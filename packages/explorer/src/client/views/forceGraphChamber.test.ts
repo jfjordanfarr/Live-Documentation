@@ -10,12 +10,10 @@ import {
   clusterDoorwayLoci,
   computeChamberApertures,
   computeChamberBounds,
-  computeClusterFootprints,
   computeContactShadows,
   countDistinctDoorways,
   createSpatialChamber,
   MAX_CHAMBER_APERTURES,
-  MAX_CHAMBER_FOOTPRINTS,
   MAX_CHAMBER_SHADOWS,
   normalizeChamberStyle,
   type ChamberBody,
@@ -519,27 +517,13 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     chamber.dispose();
   });
 
-  it("projects cluster footprints onto the chamber floor shader with zero extra draw calls and caps at 16", () => {
+  it("keeps the chamber floor free of projected cluster footprint discs while preserving contact shadows across palettes (2026-12-17)", () => {
     const clustered: ChamberBody[] = [
-      { x: -120, y: 30, z: -60, radius: 34, opacity: 0.94, isCluster: true },
-      { x: 110, y: 20, z: 80, radius: 26, opacity: 0.38, isCluster: true },
+      { x: -120, y: 30, z: -60, radius: 34, opacity: 0.94 },
+      { x: 110, y: 20, z: 80, radius: 26, opacity: 0.38 },
       { x: 0, y: 12, z: 0, radius: 7, opacity: 0.94 },
       { x: 18, y: 14, z: 12, radius: 7, opacity: 0.94 }
     ];
-    const bounds = computeChamberBounds(clustered, "cube")!;
-    const footprints = computeClusterFootprints(clustered, bounds);
-    // 2 explicit cluster shells + 1 grouped XZ pair of loose spheres = 3 footprints.
-    expect(footprints).toHaveLength(3);
-    expect(footprints[0].radius).toBeGreaterThanOrEqual(footprints[1].radius);
-
-    // Cap never exceeds MAX_CHAMBER_FOOTPRINTS even with 24 top-level clusters.
-    const manyClusters: ChamberBody[] = Array.from({ length: 24 }, (_, i) => ({
-      x: (i % 6) * 80, y: 20, z: Math.floor(i / 6) * 80, radius: 20 + (i % 5), opacity: 0.9, isCluster: true
-    }));
-    const manyBounds = computeChamberBounds(manyClusters, "cube")!;
-    expect(computeClusterFootprints(manyClusters, manyBounds).length).toBeLessThanOrEqual(MAX_CHAMBER_FOOTPRINTS);
-
-    // Rendered directly in shellMaterial floor shader -> strictly 4 chamber meshes and <= 4 draw calls.
     const scene = new Scene();
     const chamber = createSpatialChamber(scene, "terrarium", "cube");
     chamber.sync({ bodies: clustered, doorways: [], dimmingActive: false });
@@ -547,23 +531,16 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     const shell = scene.getObjectByName("Spatial chamber shell") as Mesh;
     const shellMat = shell.material as ShaderMaterial;
     expect(scene.children).toHaveLength(4);
-    expect(state.footprintCount).toBe(3);
     expect(state.drawCalls).toBe(2);
-    expect(shellMat.uniforms.uFootprintCount.value).toBe(3);
-    expect(shellMat.uniforms.uIsDay.value).toBe(1);
-    expect(shellMat.fragmentShader).toContain("uFootprints");
-    expect(shellMat.fragmentShader).toContain("vWorldPos.xz");
-    expect(shellMat.fragmentShader).toContain("uIsDay");
-    expect(shellMat.fragmentShader).toContain("densityScale");
-    // Palette/sky changes switch uIsDay and uGroundLight cleanly across Night, Day, and Paper while keeping 4 meshes.
+    expect(state.shadowCount).toBe(4);
+    expect(shellMat.uniforms).not.toHaveProperty("uFootprintCount");
+    expect(shellMat.uniforms).not.toHaveProperty("uFootprints");
+    expect(shellMat.fragmentShader).not.toContain("uFootprints");
     chamber.setPalette(GRAPHITE_VIVID, "moon");
-    expect(shellMat.uniforms.uIsDay.value).toBe(0);
     expect(shellMat.uniforms.uGroundLight.value).toBe(0);
     chamber.setPalette(GRAPHITE_VIVID, "sun");
-    expect(shellMat.uniforms.uIsDay.value).toBe(1);
     expect(shellMat.uniforms.uGroundLight.value).toBe(0);
     chamber.setPalette(PAPER, "sun");
-    expect(shellMat.uniforms.uIsDay.value).toBe(1);
     expect(shellMat.uniforms.uGroundLight.value).toBe(1);
     expect(scene.children).toHaveLength(4);
     chamber.dispose();

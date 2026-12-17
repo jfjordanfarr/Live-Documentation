@@ -409,7 +409,7 @@ test.describe("The estate on the World Map", () => {
     expect(snapshot.pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
     const postRow = page.locator('#view-map .node-card[data-id="Gateway/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
     await expect(postRow).toHaveCount(1);
-    await expect(postRow.getByRole("button", { name: "Unpin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(postRow.getByRole("button", { name: "Pin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
     // Inbound caller and outbound contract type connected to Post appear immediately in Flow.
     await expect(page.locator('#view-map .node-card[data-id="Portal/Services/GatewayClient.cs"]')).toHaveCount(1);
     await expect(page.locator('#view-map .node-card[data-id="Contracts/PaymentRequest.cs"]')).toHaveCount(1);
@@ -583,7 +583,7 @@ test.describe("The estate on the World Map", () => {
     expect(postSnap.subject).toBe("Portal/Controllers/PaymentsController.cs");
     expect(postSnap.pins).toEqual(["Portal/Controllers/PaymentsController.cs#Post"]);
     const postRow = page.locator('#view-map .node-card[data-id="Portal/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
-    await expect(postRow.getByRole("button", { name: "Unpin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(postRow.getByRole("button", { name: "Pin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
 
     // Returning to World Map and clicking "Get" (on the same file!) still refreshes and pins Get cleanly.
     await page.goBack();

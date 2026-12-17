@@ -995,7 +995,7 @@ html[data-ground="light"] .symbol-doorway-badge__icon {
 }
 .symbol-doorway-badge__label {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     white-space: normal;
     text-align: start;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1963,7 +1963,100 @@ html[data-ground="light"] .directory-conduit {
         bottom: calc(33% + 16px);
     }
 }
+.local-help-btn {
+    position: absolute;
+    right: 18px;
+    bottom: calc(68px + var(--history-room));
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--line-border);
+    background: var(--ground-deep);
+    color: var(--text-normal);
+    font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    cursor: pointer;
+    z-index: 105;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(var(--ground-shade-rgb), 0.28);
+}
+body.local-map-active .local-help-btn {
+    display: inline-flex;
+}
+body.knowledge-center-open .local-help-btn,
+body.knowledge-center-open .local-help {
+    display: none;
+}
+.local-help-btn:hover,
+.local-help-btn.on {
+    border-color: var(--role-offers);
+    background: var(--ground-raised);
+    color: var(--text-strong);
+}
+.local-help-btn:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+.local-help {
+    position: absolute;
+    right: 18px;
+    bottom: calc(108px + var(--history-room));
+    box-sizing: border-box;
+    width: 340px;
+    max-width: calc(100cqw - 36px);
+    max-height: calc(100% - 172px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    display: none;
+    padding: 14px 16px;
+    background: var(--ground-deep);
+    border: 1px solid var(--line-border);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(var(--ground-shade-rgb), 0.42);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    z-index: 107;
+}
+body.local-map-active .local-help.on {
+    display: block;
+}
+.local-help h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--text-strong);
+}
+.local-help h4 {
+    margin: 10px 0 3px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-panel-subtle);
+}
+.local-help p {
+    margin: 0 0 4px;
+}
+.local-help b {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+.local-help kbd {
+    font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--ground-raised);
+    border: 1px solid var(--line-border);
+    border-radius: 3px;
+    padding: 0 4px;
+    color: var(--text-strong);
+}
+@container main (max-width: 980px) {
+    #main:not([data-detail-drawer="open"]) .local-help-btn { bottom: calc(122px + var(--history-room)); }
+    #main:not([data-detail-drawer="open"]) .local-help { bottom: calc(162px + var(--history-room)); }
+}
 @media print {
     .empty-board-add-lot,
-    .portal-crossing { display: none !important; }
+    .portal-crossing,
+    .local-help-btn,
+    .local-help { display: none !important; }
 }

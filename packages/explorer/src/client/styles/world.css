@@ -299,6 +299,32 @@
   pointer-events: none;
 }
 
+/* Roof count badge showing how many retained Local Map pins live inside a World Map piece. */
+.world .w-pin-badge {
+  pointer-events: none;
+}
+
+.world .w-pin-badge-bg {
+  fill: var(--w-text);
+  stroke: var(--w-board);
+  stroke-width: 1.5;
+}
+
+.world .w-pin-badge-icon {
+  fill: var(--w-board);
+  stroke: var(--w-board);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.world .w-pin-badge-text {
+  font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--w-board);
+  stroke: none;
+}
+
 .world .w-spoke {
   fill: none;
   stroke-width: 2.5;

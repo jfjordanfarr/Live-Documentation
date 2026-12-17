@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { IDLE_ZOOM_ENTRY, advanceZoomEntry, autoPlace, clampOrbitGroundPoint, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldResetLabelSlots, silhouette, solidFor, spanWithin, spreadTokens, tokenLabelSteps, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { IDLE_ZOOM_ENTRY, advanceZoomEntry, autoPlace, clampOrbitGroundPoint, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldResetLabelSlots, silhouette, solidFor, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction } from "./layout";
 import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, turnScreenAroundPivot, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
 
 describe("solids and placement", () => {
@@ -57,6 +57,40 @@ describe("doors and wires", () => {
     const drum = placePiece("db", "drum", [0, 0]);
     const rim = wallPoint(camera, drum, "E", [500, 0], 0.5);
     expect(Math.hypot(rim.p[0], rim.p[1])).toBeCloseTo(40, 6);
+  });
+
+  it("spreads block wall pairs symmetrically while keeping single doors centered and clear of corners", () => {
+    expect(wallSlotFraction(0, 1)).toBe(0.5);
+    expect(wallSlotFraction(0, 2)).toBeCloseTo(0.24, 6);
+    expect(wallSlotFraction(1, 2)).toBeCloseTo(0.76, 6);
+    expect(wallSlotFraction(1, 2) - wallSlotFraction(0, 2)).toBeGreaterThan(0.5);
+    expect(wallSlotFraction(0, 3)).toBeCloseTo(0.18, 6);
+    expect(wallSlotFraction(1, 3)).toBeCloseTo(0.5, 6);
+    expect(wallSlotFraction(2, 3)).toBeCloseTo(0.82, 6);
+  });
+
+  it("keeps adjacent round-tank rim doors separated across camera azimuths instead of stacking on a tangent", () => {
+    const drum = placePiece("sqlserver", "drum", [960, 420]);
+    const pivot = { x: 600, y: 360 };
+    const k = 0.74;
+    // Two doors toward the same western caller plus one toward an eastern peer (Estate sqlserver shape).
+    const targets: Point2[] = [[660, 420], [660, 420], [1260, 420]];
+    for (const theta of [0, -0.5, -0.35, 0.35, Math.PI / 4, Math.PI / 2, Math.PI]) {
+      const view = { theta, phi: REST_ELEVATION };
+      const anchors = tankRimAnchors(view, drum, targets);
+      expect(anchors).toHaveLength(3);
+      const pts = anchors.map((anchor) => project(view, pivot, anchor.p[0], anchor.p[1], anchor.p[2]));
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const distPx = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) * k;
+          expect(distPx, `theta=${theta} pair ${i}-${j}`).toBeGreaterThanOrEqual(14);
+        }
+      }
+    }
+    const topDown = tankRimAnchors({ theta: 0, phi: TOP_DOWN }, drum, targets);
+    expect(topDown).toHaveLength(3);
+    const angles = topDown.map((a) => Math.atan2(a.out[1], a.out[0])).sort((a, b) => a - b);
+    expect(angles[1] - angles[0]).toBeGreaterThanOrEqual(0.77);
   });
 
   it("hangs a wire between two doors, leaving each along its outward direction", () => {

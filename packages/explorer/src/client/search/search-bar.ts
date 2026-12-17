@@ -10,13 +10,13 @@
  */
 
 import type { ExplorerNodePayload } from "../../shared/types";
-import { withdraw } from "../announce";
+import { announce, withdraw } from "../announce";
 import { requireElement } from "../dom";
 import type { PathHop, Reach } from "../pathfind";
 import { extractCompressedFromInput, isValidCompressedSnapshot } from "../persistence/view-code";
 import { destinationScope, type SearchHit, type SearchIndex, type SearchScope } from "./graph-search";
 import { disambiguateHopContexts } from "./path-hops";
-import { createSearchField, scrollFades } from "./search-field";
+import { createSearchField, isDroppedSearchFocus, restoreSearchFocus, scrollFades } from "./search-field";
 
 /** The words a field shows for a pinned thing or a destination: its name, and where it stands for the tooltip. */
 export interface SearchWords {
@@ -224,6 +224,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   // Things the second field offers by a name of their own, above what it finds (a World Map thing by its board name).
   let namedShown: SearchScope["named"];
   let note: string | null = null;
+  let lastErrorAnnouncement: string | null = null;
 
   // Shared-view paste recognition runs ahead of normal graph search on `#search-subject` so a valid `ld:` code
   // or `?s=`/`#s=` URL surfaces one crisp "Open shared view" row instead of announcing "Nothing found".
@@ -269,6 +270,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
     settleSubject();
     subjectInput.blur();
     options.onOpenSharedView(code);
+    if (isDroppedSearchFocus(subjectInput)) restoreSearchFocus(subjectInput, null);
   };
 
   const syncSharedViewRecognition = (): boolean => {
@@ -500,10 +502,26 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       status.append(text);
       status.className = tone ? `pathfind-status ${tone}` : "pathfind-status";
       status.hidden = false;
+      // `#pathfind-status` starts `hidden`; mirror error outcomes (such as "No path found either way") into the
+      // always-mounted `#page-status` region so assistive tech announces them reliably on the same tick.
+      const errorMessage = tone === "error" ? (at ? `${at} ${text}` : text) : null;
+      if (errorMessage) {
+        if (errorMessage !== lastErrorAnnouncement) {
+          lastErrorAnnouncement = errorMessage;
+          announce(errorMessage);
+        }
+      } else if (lastErrorAnnouncement) {
+        withdraw(lastErrorAnnouncement);
+        lastErrorAnnouncement = null;
+      }
       return status;
     },
 
     clearPath(): void {
+      if (lastErrorAnnouncement) {
+        withdraw(lastErrorAnnouncement);
+        lastErrorAnnouncement = null;
+      }
       status.hidden = true;
       status.textContent = "";
       status.removeAttribute("title");

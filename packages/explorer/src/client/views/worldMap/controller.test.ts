@@ -7,6 +7,7 @@ import {
   DOOR_PORT_RADIUS,
   GROUPED_UNMATCHED_MIN,
   computeDoorPortalFrame,
+  countPinsByPiece,
   distinctUnmatchedReferences,
   formatPieceCounts,
   resolveBoardClick,
@@ -288,6 +289,34 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain('clip-path", "url(#w-print-bench-clip)');
     expect(source).toContain('clip-path", "url(#w-print-outside-clip)');
     expect(source).toContain('backing.setAttribute("rx", "3.5");');
+    expect(source).toContain(".w-pin-badge-bg { fill: ${ink}; stroke: ${boardFill}; stroke-width: 1.5; }");
+    expect(source).toContain('class: "w-ghost-arm", "data-fixed"');
+    expect(source).toContain("Math.abs(move.shift) * 0.5");
+    expect(source).toContain("event.target === document.body || event.target === document.documentElement");
+  });
+
+  it("counts retained Local Map pins per World Map piece using longest-prefix folder ownership", () => {
+    const pieces = [
+      { name: "repo", folder: "." },
+      { name: "gateway", folder: "Gateway" },
+      { name: "gateway-wcf", folder: "Gateway/Wcf" },
+      { name: "portal", folder: "Portal/" }
+    ];
+    const counts = countPinsByPiece(pieces, [
+      "Gateway/Controllers/PaymentsController.cs",
+      "Gateway/Controllers/PaymentsController.cs",
+      "Gateway/Wcf/HubClient.cs",
+      "Portal\\Program.cs",
+      "README.md",
+      "GatewayExtra/Other.cs",
+      ""
+    ]);
+    expect(Object.fromEntries(counts)).toEqual({
+      gateway: 2,
+      "gateway-wcf": 1,
+      portal: 1,
+      repo: 2
+    });
   });
 
   it("unions visible label line boxes into one tight backing rectangle while ignoring empty boxes", () => {

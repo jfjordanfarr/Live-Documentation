@@ -38,23 +38,23 @@
     outline-offset: 1px;
 }
 
-/* Back and Forward between places; enabled buttons carry normal contrast, and a button with nowhere to go dims quietly without vanishing on the dark header. */
+/* Back and Forward between places; enabled buttons carry strong contrast, and a disabled button stays clearly legible without vanishing on the dark header. */
 .history-btn {
     font-size: 16px;
     padding: 4px;
-    color: var(--text-normal);
+    color: var(--text-strong);
 }
 
 .history-btn:disabled {
-    color: var(--text-panel-muted);
-    opacity: 0.55;
+    color: var(--text-muted);
+    opacity: 0.8;
     cursor: default;
 }
 
 .history-btn:disabled:hover {
     background: transparent;
     border-color: transparent;
-    color: var(--text-panel-muted);
+    color: var(--text-muted);
 }
 
 #stats-line {
@@ -372,6 +372,10 @@
 #main[data-detail-drawer="open"] .pin-tray {
     right: calc(var(--detail-panel-width) + 12px);
 }
+#main[data-detail-drawer="open"] .local-help-btn,
+#main[data-detail-drawer="open"] .local-help {
+    right: calc(var(--detail-panel-width) + 18px);
+}
 #main[data-detail-drawer="open"] .perspective-controls {
     /* Keep the 2D | 3D switcher anchored at 50% while #main has room between center and the 360 px drawer so opening the reader never shifts it under the pointer. */
     max-width: calc(100% - var(--detail-panel-width) - 24px);
@@ -385,6 +389,12 @@
     #main[data-detail-drawer="open"] .pin-tray,
     #main[data-detail-drawer="open"] #controls {
         bottom: calc(74px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help-btn {
+        bottom: calc(124px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help {
+        bottom: calc(164px + var(--history-room));
     }
 }
 /* Below 1240 px the right flank cannot clear the 360 px drawer from 50%; center the strip inside the uncovered space instead. */
@@ -422,6 +432,12 @@
     #main[data-detail-drawer="open"] .pin-tray,
     #main[data-detail-drawer="open"] #controls {
         bottom: calc(114px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help-btn {
+        bottom: calc(164px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help {
+        bottom: calc(204px + var(--history-room));
     }
 }
 
@@ -1809,6 +1825,9 @@ body.force-graph-active #spatial-legend { display: block; }
 }
 .frame-crumbs button:hover:not(:disabled) { background: var(--selected-subtle); color: var(--text-strong); }
 .frame-crumbs button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+/* Match `.frame-crumbs button` specificity so history arrows keep high contrast over the breadcrumb bar's muted default. */
+.frame-crumbs .history-btn { color: var(--text-strong); }
+.frame-crumbs .history-btn:disabled { color: var(--text-muted); opacity: 0.8; }
 .frame-crumbs .frame-out { flex: none; min-width: 32px; padding: 4px 4px; }
 .frame-crumb-list { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
 /* Each crumb keeps its name whole while there is room; outer directories give way first to an ellipsis. */

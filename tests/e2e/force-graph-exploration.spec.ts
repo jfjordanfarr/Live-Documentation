@@ -133,9 +133,9 @@ test("a lone file settles, small body jitter pins it, and a moving name releases
   // Reproduce a layout moving the name between the user's press and release, through real pointer capture.
   await pressed!.evaluate(element => { (element as HTMLElement).style.translate = "80px 0"; });
   await page.mouse.up();
-  expect(linkOf(page).pins).toEqual([]);
-  // The second press takes back the pin alone, and the file the link selected stays the subject (2026-11-27; until then
-  // the release dropped the subject too, which the owner met as "clicking again to unpin makes it all disappear").
+  // Pointer capture delivers the second click on the moving active pinned label: it opens the reader without silently dropping the pin.
+  await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  expect(linkOf(page).pins).toEqual([LONE]);
   expect(linkOf(page).subject).toBe(LONE);
 });
 

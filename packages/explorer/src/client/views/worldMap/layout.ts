@@ -154,18 +154,105 @@ export interface Anchor {
   out: Point2;
 }
 
+/** Balanced fraction along a block wall for the `index`-th of `count` doors, keeping pairs clear of each other and of wall corners. */
+export function wallSlotFraction(index: number, count: number): number {
+  if (count <= 1) {
+    return 0.5;
+  }
+  const edge = count === 2 ? 0.24 : 0.18;
+  return edge + ((1 - 2 * edge) * index) / (count - 1);
+}
+
+/**
+ * Places every door of a round tank across its single visible front rim (or full circumference when viewed straight
+ * down), preserving target order while separating adjacent doors so they never stack onto a silhouette tangent.
+ */
+export function tankRimAnchors(camera: Camera, placed: Placed, targets: readonly Point2[]): Anchor[] {
+  const count = targets.length;
+  if (count === 0) {
+    return [];
+  }
+  const z = placed.z0 + placed.h / 2;
+  const seenFromAbove = Math.cos(camera.phi) < 0.08;
+  const anchorAt = (cameraAngle: number): Anchor => {
+    const a = cameraAngle - camera.theta;
+    return { p: [placed.cx + placed.r * Math.cos(a), placed.cy + placed.r * Math.sin(a), z], out: [Math.cos(a), Math.sin(a)] };
+  };
+  const result = new Array<Anchor>(count);
+  if (seenFromAbove) {
+    const entries = targets
+      .map((toward, index) => {
+        const raw = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
+        return { index, angle: Math.atan2(Math.sin(raw), Math.cos(raw)) };
+      })
+      .sort((a, b) => a.angle - b.angle || a.index - b.index);
+    const minGap = Math.min(0.78, (Math.PI * 2) / count);
+    const pos = entries.map((entry) => entry.angle);
+    for (let i = 1; i < count; i++) {
+      pos[i] = Math.max(pos[i], pos[i - 1] + minGap);
+    }
+    const overflow = pos[count - 1] + minGap - (pos[0] + Math.PI * 2);
+    if (overflow > 0) {
+      pos[count - 1] = pos[0] + Math.PI * 2 - minGap;
+      for (let i = count - 2; i >= 0; i--) {
+        pos[i] = Math.min(pos[i], pos[i + 1] - minGap);
+      }
+    }
+    entries.forEach((entry, i) => {
+      result[entry.index] = anchorAt(pos[i]);
+    });
+    return result;
+  }
+  const frontCenter = Math.PI / 4;
+  const margin = 0.38;
+  const low = -Math.PI / 4 + margin;
+  const high = (3 * Math.PI) / 4 - margin;
+  const entries = targets
+    .map((toward, index) => {
+      const raw = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
+      const unwrapped = frontCenter + Math.atan2(Math.sin(raw - frontCenter), Math.cos(raw - frontCenter));
+      return { index, unwrapped, clamped: clamp(unwrapped, low, high) };
+    })
+    .sort((a, b) => a.clamped - b.clamped || a.unwrapped - b.unwrapped || a.index - b.index);
+  const pos = entries.map((entry) => entry.clamped);
+  if (count > 1) {
+    const minGap = Math.min(0.78, (high - low) / (count - 1));
+    for (let i = 1; i < count; i++) {
+      pos[i] = Math.max(pos[i], pos[i - 1] + minGap);
+    }
+    if (pos[count - 1] > high) {
+      pos[count - 1] = high;
+      for (let i = count - 2; i >= 0; i--) {
+        pos[i] = Math.min(pos[i], pos[i + 1] - minGap);
+      }
+    }
+    if (pos[0] < low) {
+      pos[0] = low;
+      for (let i = 1; i < count; i++) {
+        pos[i] = Math.max(pos[i], pos[i - 1] + minGap);
+      }
+    }
+  }
+  entries.forEach((entry, i) => {
+    result[entry.index] = anchorAt(pos[i]);
+  });
+  return result;
+}
+
 /** The point on a wall, at a fraction along it, where a door sits; on a drum, a point on the visible half of the rim facing the counterpart. */
 export function wallPoint(camera: Camera, placed: Placed, wall: Wall, toward: Point2, t: number): Anchor {
   const z = placed.z0 + placed.h / 2;
   if (placed.form === "tank") {
-    let angle = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
-    const low = -Math.PI / 4 + 0.15;
-    const high = (3 * Math.PI) / 4 - 0.15;
-    angle = Math.atan2(Math.sin(angle), Math.cos(angle));
-    if (Math.cos(camera.phi) >= 0.08 && (angle < low || angle > high)) {
-      angle = Math.abs(angle - low) < Math.abs(angle - high) || angle < -Math.PI / 2 ? low : high;
+    const raw = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
+    let cameraAngle = Math.atan2(Math.sin(raw), Math.cos(raw)) + (t - 0.5) * 0.7;
+    if (Math.cos(camera.phi) >= 0.08) {
+      const frontCenter = Math.PI / 4;
+      const low = -Math.PI / 4 + 0.34;
+      const high = (3 * Math.PI) / 4 - 0.34;
+      const unwrapped = frontCenter + Math.atan2(Math.sin(raw - frontCenter), Math.cos(raw - frontCenter));
+      cameraAngle = clamp(clamp(unwrapped, low, high) + (t - 0.5) * 0.7, low, high);
     }
-    const a = angle - camera.theta + (t - 0.5) * 0.7;
+    const a = cameraAngle - camera.theta;
     return { p: [placed.cx + placed.r * Math.cos(a), placed.cy + placed.r * Math.sin(a), z], out: [Math.cos(a), Math.sin(a)] };
   }
   switch (wall) {

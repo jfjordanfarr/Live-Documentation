@@ -1505,7 +1505,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const alpha = wrapperStyle.alpha(r.seed) * skinOf(r.seed).alpha;
       const radius = r.radius * wrapperStyle.scale(r.seed);
       uHash += Math.fround(r.centre.x) * 1.13 + Math.fround(r.centre.y) * 2.37 + Math.fround(r.centre.z) * 3.71;
-      wrapperBodies.push({ seed: r.seed, x: r.centre.x, y: r.centre.y, z: r.centre.z, radius, opacity: alpha, isCluster: true });
+      wrapperBodies.push({ seed: r.seed, x: r.centre.x, y: r.centre.y, z: r.centre.z, radius, opacity: alpha });
     }
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -1527,7 +1527,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const b = balloons[i];
       if (b.kind === "body" && b.alpha > 0.05) {
         uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;
-        wrapperBodies.push({ seed: b.seed, x: b.x, y: b.y, z: b.z, radius: b.radius, opacity: b.alpha, isCluster: true });
+        wrapperBodies.push({ seed: b.seed, x: b.x, y: b.y, z: b.z, radius: b.radius, opacity: b.alpha });
       }
       if (!b.veil || b.alpha <= 0.01) continue;
       uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;

@@ -32,6 +32,12 @@ describe("seamsOf", () => {
     expect(seamsOf("generator")).toEqual(["generator"]);
     expect(seamsOf("Scan root")).toEqual(["Scan root"]);
   });
+
+  it("breaks route templates at slashes and camel humps instead of mid-word", () => {
+    const route = "GET api/payments/{paymentId}";
+    expect(seamsOf(route)).toEqual(["GET api/", "payments/", "{payment", "Id}"]);
+    expect(seamsOf(route).join("")).toBe(route);
+  });
 });
 
 describe("seamBefore", () => {

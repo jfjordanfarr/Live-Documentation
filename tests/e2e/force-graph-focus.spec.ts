@@ -464,7 +464,12 @@ test("direct labels release independent pins, preserve required neighbors, and s
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const label = (id: string) => page.locator(`.force-graph-label[data-node-id="${id}"], .force-graph-focus[data-node-id="${id}"]`);
   await expect(label(solution)).toHaveAttribute("aria-pressed", "true");
+  const reader = page.locator("#detail-panel");
   await label(solution).click();
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  expect(linkOf(page).pins).toEqual([file, solution]);
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
+  await reader.getByRole("button", { name: "Close details", exact: true }).click();
   expect(linkOf(page).pins).toEqual([file]);
   // The pointer's preview still owns the released label until it leaves; then the released seed is dimmed as the frontier.
   const away = await emptyPoint(page);
@@ -477,8 +482,8 @@ test("direct labels release independent pins, preserve required neighbors, and s
     await expect(shared.locator(`.node-card[data-id="${file}"] .local-file-pin`)).toHaveAttribute("aria-pressed", "true");
     expect(linkOf(shared).pins).toEqual(linkOf(page).pins);
   } finally { await shared.close(); }
-  // A needed neighbor stays visible after withdrawing its own pin, and keyboard activation is the same toggle. A
-  // neighbour is named at rest only when its sphere draws large enough (2026-11-02), so it is hovered to be named.
+  // A needed neighbor stays visible after withdrawing its own pin; Enter on the active pinned label opens the reader, and explicit Unpin releases it.
+  // A neighbour is named at rest only when its sphere draws large enough (2026-11-02), so it is hovered to be named.
   const neighbor = "Portal/Models/PaymentResultModel.cs";
   const neighbourSphere = (await renderedNodes(page)).find(node => node.id === neighbor)!;
   await page.mouse.move(neighbourSphere.x, neighbourSphere.y);
@@ -488,6 +493,9 @@ test("direct labels release independent pins, preserve required neighbors, and s
   await page.keyboard.press("Enter");
   await expect(label(neighbor)).toHaveAttribute("aria-pressed", "true");
   await label(neighbor).press("Enter");
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  await expect(label(neighbor)).toHaveAttribute("aria-pressed", "true");
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
   await expect(label(neighbor)).toHaveAttribute("aria-pressed", "false");
   expect(linkOf(page).pins).toEqual([file]);
   expect((await renderedNodes(page)).some(node => node.id === neighbor)).toBe(true);

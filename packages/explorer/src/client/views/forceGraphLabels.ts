@@ -13,6 +13,16 @@ export interface LabelBox { x: number; y: number; width: number; height: number 
 /** Minimum CSS-pixel gap kept between placed 3D labels and surrounding UI obstacles. */
 export const SPATIAL_LABEL_GAP = 10;
 
+/**
+ * Minimum projected radius (CSS px) at which a giant or edge-clipped body may anchor its label inside the visible
+ * portion of its own silhouette when every perimeter candidate is off-screen or blocked (matches the giant-shell
+ * clearance threshold in `forceGraphView.ts`).
+ */
+export const LARGE_BODY_INTERIOR_LABEL_RADIUS_PX = 88;
+
+/** Side index for interior-silhouette fallback placements, kept above ordinary perimeter sides (`0..9`). */
+const INTERIOR_LABEL_SIDE = 10;
+
 /** Compact square action button (such as a peek-file Pin button) docked beside a placed 3D label. */
 export interface SpatialDockedAccessory {
   /** Square button size in CSS pixels (`26` desktop, `44` coarse touch). */
@@ -132,6 +142,96 @@ function labelCandidatesOf(label: SpatialLabel): Array<{ x: number; y: number }>
   ];
 }
 
+/**
+ * Deterministic candidate label origins lying inside the visible portion of a giant or edge-clipped body's own
+ * projected disc, used only when every ordinary perimeter candidate fails. Every returned candidate keeps its
+ * box center strictly inside the disc so the label stays visually attached to its own silhouette.
+ */
+function interiorSilhouetteCandidates(
+  label: SpatialLabel,
+  viewport: { width: number; height: number },
+  obstacles: readonly LabelBox[]
+): Array<{ x: number; y: number }> {
+  const { x, y, radius, width, height } = label;
+  const margin = 8;
+  const inset = 12;
+  if (radius < LARGE_BODY_INTERIOR_LABEL_RADIUS_PX || !(width > 0 && height > 0)) return [];
+  const maxX = viewport.width - width - margin;
+  const maxY = viewport.height - height - margin;
+  if (maxX < margin || maxY < margin) return [];
+  const nearestX = Math.max(margin, Math.min(viewport.width - margin, x));
+  const nearestY = Math.max(margin, Math.min(viewport.height - margin, y));
+  // Ignore thin edge-grazing slivers that cannot clearly display an attached silhouette label.
+  if (radius - Math.hypot(nearestX - x, nearestY - y) < Math.min(radius * 0.25, 48)) return [];
+  const vxMin = Math.max(margin, x - radius);
+  const vxMax = Math.min(viewport.width - margin, x + radius);
+  const vyMin = Math.max(margin, y - radius);
+  const vyMax = Math.min(viewport.height - margin, y + radius);
+  if (vxMax - vxMin < width || vyMax - vyMin < height) return [];
+
+  const innerR2 = Math.max(0, radius - 4) ** 2;
+  const seen = new Set<string>();
+  const out: Array<{ x: number; y: number }> = [];
+  const add = (rawX: number, rawY: number): void => {
+    const bx = Math.max(margin, Math.min(maxX, rawX));
+    const by = Math.max(margin, Math.min(maxY, rawY));
+    const dx = bx + width / 2 - x;
+    const dy = by + height / 2 - y;
+    if (dx * dx + dy * dy > innerR2) return;
+    const key = `${Math.round(bx)},${Math.round(by)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ x: bx, y: by });
+  };
+
+  const vcx = (vxMin + vxMax) / 2;
+  const vcy = (vyMin + vyMax) / 2;
+  const clippedTop = y - radius < margin;
+  const clippedBottom = y + radius > viewport.height - margin;
+  const clippedLeft = x - radius < margin;
+  const clippedRight = x + radius > viewport.width - margin;
+
+  // Prefer the visible leading rim facing into the viewport when clipped on one side (e.g. a top-clipped dome).
+  if (clippedTop && !clippedBottom) {
+    add(x - width / 2, vyMax - height - inset);
+    add(vcx - width / 2, vyMax - height - inset);
+  } else if (clippedBottom && !clippedTop) {
+    add(x - width / 2, vyMin + inset);
+    add(vcx - width / 2, vyMin + inset);
+  }
+  if (clippedLeft && !clippedRight) {
+    add(vxMax - width - inset, y - height / 2);
+    add(vxMax - width - inset, vcy - height / 2);
+  } else if (clippedRight && !clippedLeft) {
+    add(vxMin + inset, y - height / 2);
+    add(vxMin + inset, vcy - height / 2);
+  }
+
+  // Try rows tucked just outside horizontal obstacles overlapping the visible silhouette (such as top/bottom bars).
+  for (const obs of obstacles) {
+    if (obs.x < vxMax && obs.x + obs.width > vxMin) {
+      add(vcx - width / 2, obs.y + obs.height + SPATIAL_LABEL_GAP);
+      add(vcx - width / 2, obs.y - height - SPATIAL_LABEL_GAP);
+    }
+  }
+
+  add(vcx - width / 2, vyMin + inset);
+  add(vcx - width / 2, vyMax - height - inset);
+  add(vcx - width / 2, vcy - height / 2);
+  add(x - width / 2, y - height / 2);
+
+  const loX = Math.max(margin, vxMin + inset);
+  const hiX = Math.max(loX, Math.min(maxX, vxMax - width - inset));
+  const loY = Math.max(margin, vyMin + inset);
+  const hiY = Math.max(loY, Math.min(maxY, vyMax - height - inset));
+  for (const fy of [0.75, 0.25, 0.5, 0, 1]) {
+    for (const fx of [0.5, 0.25, 0.75, 0, 1]) {
+      add(loX + (hiX - loX) * fx, loY + (hiY - loY) * fy);
+    }
+  }
+  return out;
+}
+
 /** The chosen side stays the destination while the subject's name travels round its sphere. */
 type PlacedLabel = LabelBox & { side: number; travel?: number };
 
@@ -204,7 +304,8 @@ export function placeSpatialLabels(
       }
     }
     // If a farther position is blocked or no longer offered, try closer on the same side first.
-    if (remembered !== undefined) {
+    // Ignore the interior-silhouette sentinel so zooming back out restores ordinary side preference.
+    if (remembered !== undefined && remembered < INTERIOR_LABEL_SIDE) {
       const near = remembered >= ordinary ? remembered - ordinary : remembered;
       const nearIdx = sides.indexOf(near);
       if (nearIdx >= 0) sides.unshift(...sides.splice(nearIdx, 1));
@@ -216,13 +317,14 @@ export function placeSpatialLabels(
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + box.width <= viewport.width - 8 && box.y + box.height <= viewport.height - 8;
     const choosing = choices?.has(label.id);
-    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority"): boolean => bodies.some(other => {
+    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority" | "major"): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
       if (pass !== "all" && choosing && choices?.has(other.id)
         && Math.hypot(other.x - label.x, other.y - label.y) + label.radius < other.radius) return false;
-      if (pass === "priority" && other.priority > label.priority && !choices?.has(other.id)) return false;
+      if ((pass === "priority" || pass === "major") && other.priority > label.priority && !choices?.has(other.id)) return false;
       const radius = other.clear ?? other.radius;
       if (radius <= 0) return false;
+      if (pass === "major" && other.priority >= label.priority && !choices?.has(other.id) && radius < label.radius * 0.35) return false;
       const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
       return dx * dx + dy * dy < (radius + 2) ** 2;
@@ -251,6 +353,26 @@ export function placeSpatialLabels(
         if (chosen) break;
       }
       if (chosen) break;
+    }
+    if (!chosen && label.radius >= LARGE_BODY_INTERIOR_LABEL_RADIUS_PX) {
+      const interior = interiorSilhouetteCandidates(label, viewport, obstacles);
+      for (const enforceRight of rightPasses) {
+        for (const pass of ["all", "priority", "major"] as const) {
+          for (const spot of interior) {
+            const box = { ...spot, width, height, side: INTERIOR_LABEL_SIDE };
+            const dock = label.docked ? dockSpatialAccessory(box, INTERIOR_LABEL_SIDE, label.docked, viewport.height) : null;
+            const footprint = dock ? dock.combined : box;
+            if (!fitsViewport(box) || (dock && !fitsViewport(footprint))) continue;
+            if (enforceRight && label.reservedRightEdge !== undefined && footprint.x + footprint.width + gap > label.reservedRightEdge) continue;
+            if (occupied.some(other => overlaps(footprint, other))) continue;
+            if (hitsBody(box, pass)) continue;
+            chosen = box;
+            break;
+          }
+          if (chosen) break;
+        }
+        if (chosen) break;
+      }
     }
     if (chosen) {
       if (focus && label.priority === 0 && remembered !== undefined && remembered < ordinary && chosen.side < ordinary

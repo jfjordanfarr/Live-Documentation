@@ -50,10 +50,12 @@ import {
   silhouette,
   spanWithin,
   spreadTokens,
+  tankRimAnchors,
   tokenLabelSteps,
   unitsToPixels,
   wallOf,
   wallPoint,
+  wallSlotFraction,
   type Anchor,
   type Avoid,
   type LabelMove,
@@ -306,6 +308,37 @@ export function distinctUnmatchedReferences(ghosts: readonly Ghost[]): Ghost[] {
     out.push(ghost);
   }
   return out;
+}
+
+/** Counts retained Local Map pin paths per World Map piece using longest-prefix folder ownership. */
+export function countPinsByPiece(
+  pieces: ReadonlyArray<{ name: string; folder: string }>,
+  heldPaths: readonly string[]
+): Map<string, number> {
+  const normalized = pieces.map((piece) => {
+    const clean = piece.folder.replace(/\\/gu, "/").replace(/^\.\//u, "").replace(/\/+$/u, "");
+    return { name: piece.name, folder: clean === "." ? "" : clean };
+  });
+  const counts = new Map<string, number>();
+  for (const rawPath of heldPaths) {
+    const clean = rawPath.replace(/\\/gu, "/").replace(/^\.\//u, "").replace(/\/+$/u, "");
+    if (!clean) continue;
+    let bestName: string | undefined;
+    let bestLength = -1;
+    for (const piece of normalized) {
+      const matches = piece.folder === ""
+        ? true
+        : clean === piece.folder || clean.startsWith(`${piece.folder}/`);
+      if (matches && piece.folder.length > bestLength) {
+        bestLength = piece.folder.length;
+        bestName = piece.name;
+      }
+    }
+    if (bestName !== undefined) {
+      counts.set(bestName, (counts.get(bestName) ?? 0) + 1);
+    }
+  }
+  return counts;
 }
 
 /** Standalone print-ready SVG snapshot of the current World Map view (legend stays in the print page header). */
@@ -652,6 +685,8 @@ export class WorldMapController {
   /** Ordered multi-pin trail; the active hop drives the evidence panel and lights its direct connections brightly. */
   private pins: Hover[] = [];
   private activePin: Hover | null = null;
+  /** Retained Local Map pin counts grouped by owning World Map piece name, drawn as roof badges. */
+  private retainedPinCounts = new Map<string, number>();
   /** Most recent canvas click target so double-clicking an already-active piece still enters it even after click 1 unpinned it. */
   private lastClickTarget: { h: Hover; at: number } | null = null;
   /** Tracks sustained wheel-in overscroll friction before opening a piece in Local Map. */
@@ -730,7 +765,7 @@ export class WorldMapController {
     const blur = svgElement("filter", { id: "world-blur", x: "-30%", y: "-30%", width: "160%", height: "160%" }, svgElement("defs", {}, this.svg));
     svgElement("feGaussianBlur", { stdDeviation: "7" }, blur);
     this.camGroup = svgElement("g", { class: "w-cam" }, this.svg) as SVGGElement;
-    for (const name of ["ground", "under", "shadows", "roads", "blocks", "roots", "doors", "labels", "focus"]) {
+    for (const name of ["ground", "under", "shadows", "roads", "blocks", "roots", "doors", "pins", "labels", "focus"]) {
       this.layers[name] = svgElement("g", { class: `w-layer-${name}` }, this.camGroup) as SVGGElement;
     }
     this.hud = element("div", "world-hud", this.world);
@@ -968,6 +1003,7 @@ export class WorldMapController {
       this.drawStrands(placed);
     }
     this.drawLabels();
+    this.drawRetainedPinBadges();
     for (const [name, target] of this.focusTargets) {
       target.querySelector("polygon")?.setAttribute("points", silhouette(this.camera, this.pivot, this.place(name)).map((p) => p.join(",")).join(" "));
     }
@@ -985,17 +1021,72 @@ export class WorldMapController {
    * named for what the piece is, with a ring on the piece's outline that shows while the keyboard is on it. They stand
    * over the drawing and take no pointer, so a click still lands on the piece beneath.
    */
+  private pieceAriaLabel(piece: WorldModel["pieces"][number]): string {
+    const files = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"}`;
+    const pinCount = this.retainedPinCounts.get(piece.name) ?? 0;
+    const pinnedText = pinCount > 0 ? `${pinCount} pin${pinCount === 1 ? "" : "s"}` : "";
+    // The folder a piece opens is said with its name, in the scan's words: every blind tester met a box named
+    // "payments" that opened PaymentService/ and said so nowhere until it was opened (2026-11-19).
+    return [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.imagined ? "" : files, pinnedText].filter(Boolean).join(", ");
+  }
+
   private buildFocusTargets(): void {
     this.layers.focus.innerHTML = "";
     this.focusTargets.clear();
     for (const piece of this.model.pieces) {
-      const files = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"}`;
-      // The folder a piece opens is said with its name, in the scan's words: every blind tester met a box named
-      // "payments" that opened PaymentService/ and said so nowhere until it was opened (2026-11-19).
-      const said = [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.imagined ? "" : files].filter(Boolean).join(", ");
-      const target = svgElement("g", { class: "w-focus", tabindex: 0, role: "button", "aria-label": said, "data-focus": piece.name }, this.layers.focus) as SVGGElement;
+      const target = svgElement("g", { class: "w-focus", tabindex: 0, role: "button", "aria-label": this.pieceAriaLabel(piece), "data-focus": piece.name }, this.layers.focus) as SVGGElement;
       svgElement("polygon", { class: "w-focus-ring" }, target);
       this.focusTargets.set(piece.name, target);
+    }
+  }
+
+  private drawRetainedPinBadges(): void {
+    const layer = this.layers.pins;
+    if (!layer) {
+      return;
+    }
+    layer.innerHTML = "";
+    const k = Number.isFinite(this.screen.k) && this.screen.k > 0 ? this.screen.k : 1;
+    for (const piece of this.model.pieces) {
+      const target = this.focusTargets.get(piece.name);
+      if (target) {
+        target.setAttribute("aria-label", this.pieceAriaLabel(piece));
+      }
+      const count = this.retainedPinCounts.get(piece.name) ?? 0;
+      if (count <= 0) {
+        continue;
+      }
+      const placed = this.place(piece.name);
+      const [sx, sy] = project(this.camera, this.pivot, placed.cx, placed.cy, placed.z0 + placed.h);
+      const countText = String(count);
+      const height = 18;
+      const width = Math.max(30, 18 + Math.ceil(countText.length * 6.8) + 6);
+      const badge = svgElement(
+        "g",
+        {
+          class: "w-pin-badge",
+          "data-piece": piece.name,
+          "data-pin-count": countText,
+          "data-fixed": `${sx},${sy}`,
+          transform: `translate(${sx} ${sy}) scale(${1 / k})`,
+          "aria-hidden": "true"
+        },
+        layer
+      );
+      svgElement("rect", { class: "w-pin-badge-bg", x: -width / 2, y: -height / 2, width, height, rx: height / 2 }, badge);
+      svgElement("path", {
+        class: "w-pin-badge-icon",
+        d: "M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6ZM12 14v7",
+        transform: `translate(${-width / 2 + 4} -5.5) scale(0.46)`
+      }, badge);
+      const text = svgElement("text", {
+        class: "w-pin-badge-text",
+        x: -width / 2 + 16 + (width - 21) / 2,
+        y: 0,
+        dy: "3.8",
+        "text-anchor": "middle"
+      }, badge);
+      text.textContent = countText;
     }
   }
 
@@ -1131,7 +1222,7 @@ export class WorldMapController {
     for (const door of this.doors) {
       const placed = this.place(door.piece);
       door.wall = wallOf(this.camera, placed, door.toward);
-      const key = `${door.piece}:${door.wall}`;
+      const key = placed.form === "tank" ? `${door.piece}:rim` : `${door.piece}:${door.wall}`;
       groups.set(key, [...(groups.get(key) ?? []), door]);
     }
     const spacedDoors: Door[] = [];
@@ -1157,10 +1248,18 @@ export class WorldMapController {
         };
         wallList = [...list.filter((door) => door.ghost === undefined), grouped];
       }
+      if (placed.form === "tank") {
+        const anchors = tankRimAnchors(this.camera, placed, wallList.map((door) => door.toward));
+        wallList.forEach((door, i) => {
+          door.anchor = anchors[i];
+          spacedDoors.push(door);
+        });
+        continue;
+      }
       const along = wall === "E" || wall === "W" ? 1 : 0;
       wallList.sort((a, b) => a.toward[along] - b.toward[along]);
       wallList.forEach((door, i) => {
-        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, (i + 1) / (wallList.length + 1));
+        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, wallSlotFraction(i, wallList.length));
         spacedDoors.push(door);
       });
     }
@@ -1275,14 +1374,16 @@ export class WorldMapController {
         this.layers.doors
       );
       const s = project(this.camera, this.pivot, door.anchor.p[0], door.anchor.p[1], door.anchor.p[2]);
-      if (isGroupedUnmatched) {
-        // One grouped stub: 24 CSS px dashed arm along projected outward normal ending at a board-coloured count capsule.
+      const projectedOutwardUnit = (): [number, number] => {
         const outProj = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 10, door.anchor.p[1] + door.anchor.out[1] * 10, door.anchor.p[2]);
         const vx = outProj[0] - s[0];
         const vy = outProj[1] - s[1];
         const len = Math.hypot(vx, vy) || 1;
-        const ux = vx / len;
-        const uy = vy / len;
+        return [vx / len, vy / len];
+      };
+      if (isGroupedUnmatched) {
+        // One grouped stub: 24 CSS px dashed arm along projected outward normal ending at a board-coloured count capsule.
+        const [ux, uy] = projectedOutwardUnit();
         const countText = String(door.ghosts!.length);
         const capW = Math.max(24, Math.ceil(countText.length * 7.2 + 12));
         const capH = 20;
@@ -1298,12 +1399,17 @@ export class WorldMapController {
         const badgeText = svgElement("text", { class: "w-unmatched-badge-text", x: cx, y: cy, dy: 4, "text-anchor": "middle" }, fixedArm);
         badgeText.textContent = countText;
       } else if (door.ghost || door.declared) {
-        // The stub marks a single unmatched reference or a declared door without a known caller.
-        const far = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 34, door.anchor.p[1] + door.anchor.out[1] * 34, door.anchor.p[2]);
-        svgElement("path", { class: `w-stub ${door.role}`, d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
-        svgElement("path", { class: "w-road-hit", d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
-        svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": far.join(",") }, group);
-        svgElement("circle", { class: "w-ghost-end", r: 3, "data-fixed": far.join(",") }, group);
+        // Fixed CSS-pixel stub so the ghost terminal dot keeps crisp clearance off solid ports and cube edges at every zoom.
+        const [ux, uy] = projectedOutwardUnit();
+        const armStart = DOOR_PORT_RADIUS;
+        const armEnd = armStart + 20;
+        const ex = ux * armEnd;
+        const ey = uy * armEnd;
+        const fixedArm = svgElement("g", { class: "w-ghost-arm", "data-fixed": s.join(",") }, group);
+        svgElement("line", { class: `w-stub ${door.role}`, x1: ux * armStart, y1: uy * armStart, x2: ex, y2: ey }, fixedArm);
+        svgElement("line", { class: "w-road-hit", x1: ux * armStart, y1: uy * armStart, x2: ex, y2: ey }, fixedArm);
+        svgElement("circle", { class: "w-door-hit", r: 12, cx: ex, cy: ey }, fixedArm);
+        svgElement("circle", { class: "w-ghost-end", r: 3, cx: ex, cy: ey }, fixedArm);
       }
       // 24 px screen-space hit circle around every door port so small 10 px visual ports remain effortless to click/tap.
       svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": s.join(","), "data-door-hit": "1" }, group);
@@ -1753,7 +1859,7 @@ export class WorldMapController {
         const subAt = subBox ? at(subBox, move) : undefined;
         const travel = previous ? Math.hypot((move.shift - previous.shift) * span, drop(move) - drop(previous)) : 0;
         const wires = wireHits(nameAt) + (subAt ? wireHits(subAt) : 0);
-        const cost = travel + wires * 2 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
+        const cost = travel + wires * 2 + Math.abs(move.shift) * 0.5 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
         return { move, nameAt, subAt, cover: covered(nameAt), pair: !subAt || !covered(subAt), cost };
       });
       const clear = candidates.filter(c => !c.cover);
@@ -3147,6 +3253,21 @@ export class WorldMapController {
     this.unpin(false);
   }
 
+  /** Updates the retained Local Map pin count badges drawn on the roofs of owning World Map pieces. */
+  setRetainedPinCounts(counts: ReadonlyMap<string, number>): void {
+    const next = new Map<string, number>();
+    for (const [name, count] of counts) {
+      if (count > 0) {
+        next.set(name, count);
+      }
+    }
+    if (next.size === this.retainedPinCounts.size && [...next.entries()].every(([name, count]) => this.retainedPinCounts.get(name) === count)) {
+      return;
+    }
+    this.retainedPinCounts = next;
+    this.drawRetainedPinBadges();
+  }
+
   /**
    * Produces a clean self-contained print-ready SVG snapshot of the current World Map view with namespaced `<defs>`
    * IDs and optional filter summary metadata for browser-native PDF export.
@@ -3360,6 +3481,9 @@ export class WorldMapController {
       .w-ghost-end { fill: none; stroke: ${muted}; stroke-width: 1.5; }
       .w-unmatched-badge-bg { fill: ${boardFill}; stroke: ${uses}; stroke-width: 1.5; }
       .w-unmatched-badge-text { font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; fill: ${ink}; stroke: none; }
+      .w-pin-badge-bg { fill: ${ink}; stroke: ${boardFill}; stroke-width: 1.5; }
+      .w-pin-badge-icon { fill: ${boardFill}; stroke: ${boardFill}; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .w-pin-badge-text { font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; fill: ${boardFill}; stroke: none; }
       .w-spoke { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       .w-spoke.package { stroke: ${ink}; }
       .w-spoke.reference { stroke: ${faint}; }
@@ -3805,8 +3929,22 @@ export class WorldMapController {
     const isMine = (event: KeyboardEvent): boolean => this.world.isConnected && !!this.world.closest(".view-container.active")
       && !isField(event.target) && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('[aria-modal="true"]'));
 
-    // Escape lets go from anywhere on the page while the map is the view: it types nothing, and it is the way out.
+    // Escape lets go from anywhere on the page while the map is the view; ? also opens help when focus rests on the
+    // page body itself (leaving top-bar breadcrumbs and modals unaffected).
     on(window, "keydown", (event: KeyboardEvent) => {
+      if (
+        event.key === "?"
+        && !event.ctrlKey
+        && !event.metaKey
+        && !event.altKey
+        && isMine(event)
+        && !document.querySelector('[aria-modal="true"]')
+        && (event.target === document.body || event.target === document.documentElement)
+      ) {
+        event.preventDefault();
+        this.toggleHelp();
+        return;
+      }
       if (event.key !== "Escape" || !isMine(event)) {
         return;
       }

@@ -651,4 +651,24 @@ describe("detailPanel ARIA and Copy-to-Agent untrusted quoted-data envelope", ()
     expect(html).toContain(">Gateway/GatewaySettings.cs</a><div class=\"dep-symbol\">Environment</div>");
     expect(html).toContain(">Gateway/GatewaySettings.cs</a><div class=\"dep-symbol\">Workload</div>");
   });
+
+  it("renders bundled markdown for a document node even without a companion GraphFile record", () => {
+    const readmeNode: ExplorerNodePayload = {
+      id: "README.md",
+      name: "README.md",
+      codePath: "README.md",
+      codeRelativePath: "README.md",
+      archetype: "document",
+      publicSymbols: [],
+      dependencies: [],
+      dependents: [],
+      missingDependencies: []
+    };
+    const html = renderBundledDocumentNode(readmeNode, undefined, "# Payments Estate\n\nOverview text.", {
+      nodesById: new Map([[readmeNode.id, readmeNode]]),
+      files: {}
+    });
+    expect(html).toContain("Payments Estate");
+    expect(html).toContain("Overview text.");
+  });
 });

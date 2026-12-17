@@ -16,6 +16,7 @@ import {
   isPeekHoverDwellReady,
   isPeekInspectionKeptInPlace,
   isSpatialLabelOrbitButton,
+  LARGE_BODY_INTERIOR_LABEL_RADIUS_PX,
   MIN_SPATIAL_HIT_RADIUS,
   PEEK_WIRE_HOVER_REST_MS,
   pickNearestProjectedNode,
@@ -490,6 +491,95 @@ it("crosses only a competing enclosing shell before covering a neighbouring core
   expect(place()).toBeUndefined();
   expect(place(new Set(["history", "other"]))).toBeUndefined();
   expect(place(new Set(["history", "explorer"]))).toMatchObject({ x: 201, y: 227, side: 0 });
+});
+
+describe("interior-silhouette fallback for giant and edge-clipped shells", () => {
+  const viewport = { width: 1280, height: 800 };
+  const topBar: { x: number; y: number; width: number; height: number } = { x: 0, y: 0, width: 1280, height: 64 };
+
+  const overlapsWithGap = (
+    a: { x: number; y: number; width: number; height: number },
+    b: { x: number; y: number; width: number; height: number }
+  ): boolean => a.x < b.x + b.width + SPATIAL_LABEL_GAP && a.x + a.width + SPATIAL_LABEL_GAP > b.x
+    && a.y < b.y + b.height + SPATIAL_LABEL_GAP && a.y + a.height + SPATIAL_LABEL_GAP > b.y;
+
+  it("anchors a top-clipped giant shell with an off-screen centre inside its visible dome, clear of header and sibling shells", () => {
+    // Centre is off-screen above the top edge and radius spans past both sides: diagonals fall outside `[8, 1272]`
+    // while ordinary `below` (`y = 557`) is blocked by `packages`, so every ordinary perimeter candidate fails.
+    const tests: SpatialLabel = { id: "directory:tests", x: 640, y: -300, radius: 850, priority: 5, width: 112, height: 26 };
+    const packages: SpatialLabelBody = { id: "directory:packages", x: 640, y: 610, radius: 220, priority: 5 };
+    const placed = placeSpatialLabels([tests], viewport, [topBar], new Map(), [tests, packages]);
+    const box = placed.get("directory:tests");
+    expect(box).toBeDefined();
+    expect(box!.side).toBeGreaterThanOrEqual(8);
+    expect(box!.x).toBeGreaterThanOrEqual(8);
+    expect(box!.y).toBeGreaterThanOrEqual(8);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width - 8);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height - 8);
+    expect(overlapsWithGap(box!, topBar)).toBe(false);
+    // Label centre stays strictly inside `tests`'s projected disc.
+    const cx = box!.x + box!.width / 2;
+    const cy = box!.y + box!.height / 2;
+    expect(Math.hypot(cx - tests.x, cy - tests.y)).toBeLessThanOrEqual(tests.radius - 4);
+    // Still avoids the equal-priority sibling giant shell `packages`.
+    const dx = Math.max(box!.x, Math.min(packages.x, box!.x + box!.width)) - packages.x;
+    const dy = Math.max(box!.y, Math.min(packages.y, box!.y + box!.height)) - packages.y;
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(packages.radius + 2);
+  });
+
+  it("places a viewport-spanning shell inside its silhouette without crossing a higher-priority body or existing label, and ignores tiny slivers", () => {
+    const huge: SpatialLabel = { id: "directory:tests", x: 640, y: 400, radius: 700, priority: 5, width: 110, height: 26 };
+    const focused: SpatialLabel = { id: "directory:", x: 640, y: 400, radius: 12, priority: 0, width: 80, height: 24 };
+    const bottomBar = { x: 0, y: 740, width: 1280, height: 60 };
+    const placed = placeSpatialLabels([huge, focused], viewport, [topBar, bottomBar], new Map());
+    const hugeBox = placed.get("directory:tests");
+    const focusedBox = placed.get("directory:");
+    expect(focusedBox).toBeDefined();
+    expect(hugeBox).toBeDefined();
+    expect(overlapsWithGap(hugeBox!, topBar)).toBe(false);
+    expect(overlapsWithGap(hugeBox!, bottomBar)).toBe(false);
+    expect(overlapsWithGap(hugeBox!, focusedBox!)).toBe(false);
+    // Must not land on the higher-priority focused body.
+    const dx = Math.max(hugeBox!.x, Math.min(focused.x, hugeBox!.x + hugeBox!.width)) - focused.x;
+    const dy = Math.max(hugeBox!.y, Math.min(focused.y, hugeBox!.y + hugeBox!.height)) - focused.y;
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(focused.radius + 2);
+
+    // Thin edge-grazing sliver (only 12 px inside inset viewport) must not receive an interior fallback label
+    // when its ordinary below candidate (`y = 27`) is blocked by the top header.
+    const sliver: SpatialLabel = { id: "directory:sliver", x: 640, y: -380, radius: 400, priority: 5, width: 110, height: 26 };
+    expect(placeSpatialLabels([sliver], viewport, [topBar], new Map()).has("directory:sliver")).toBe(false);
+  });
+
+  it("keeps crowded sub-threshold bodies hidden and restores ordinary side preference when zooming back out", () => {
+    const tightViewport = { width: 220, height: 220 };
+    const belowThreshold: SpatialLabel = {
+      id: "small-shell",
+      x: 110,
+      y: 110,
+      radius: LARGE_BODY_INTERIOR_LABEL_RADIUS_PX - 1,
+      priority: 5,
+      width: 90,
+      height: 24
+    };
+    expect(placeSpatialLabels([belowThreshold], tightViewport, [], new Map()).has("small-shell")).toBe(false);
+
+    // Giant focused shell gets an interior placement that `focus` perimeter travel does not kick off-screen,
+    // and once zoomed out it returns to ordinary side 0 (not biased by the interior sentinel).
+    const giantFocused: SpatialLabel = { id: "shell:tests", x: 640, y: 400, radius: 700, priority: 0, width: 110, height: 26 };
+    const zoomedIn = placeSpatialLabels([giantFocused], viewport, [topBar], new Map(), [giantFocused], { hold: false, pixels: 12 }).get("shell:tests")!;
+    expect(zoomedIn.side).toBeGreaterThanOrEqual(8);
+    expect(zoomedIn.x).toBeGreaterThanOrEqual(8);
+    expect(zoomedIn.y).toBeGreaterThanOrEqual(8);
+    const zoomedOut = placeSpatialLabels(
+      [{ ...giantFocused, radius: 40 }],
+      viewport,
+      [topBar],
+      new Map([["shell:tests", zoomedIn.side]]),
+      [{ ...giantFocused, radius: 40 }],
+      { hold: false, pixels: 12 }
+    ).get("shell:tests")!;
+    expect(zoomedOut.side).toBe(0);
+  });
 });
 
 describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow cluster landmarks", () => {

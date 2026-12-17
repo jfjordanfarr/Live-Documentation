@@ -166,7 +166,6 @@ export interface SpatialVisualStudyState {
   windowCount: number;
   openingCount: number;
   openingLight: number;
-  footprintCount: number;
   chamberDrawCalls: number;
   sky: WorldSky;
   palette: string;
@@ -821,7 +820,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       windowCount: this.buffers.windowCount(),
       openingCount: chamberState.openingCount,
       openingLight: chamberState.openingLight,
-      footprintCount: chamberState.footprintCount,
       chamberDrawCalls: chamberState.drawCalls,
       sky: this.sky,
       palette: Object.entries(PALETTES).find(([, p]) => p === activePalette())?.[0] ?? "custom"

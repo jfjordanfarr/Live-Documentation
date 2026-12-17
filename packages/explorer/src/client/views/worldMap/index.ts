@@ -12,7 +12,7 @@ import { WorldMapController, type WorldMapApi, type WorldMapOptions, type WorldM
 import type { Shape } from "./layout";
 import { buildWorldModel, type WorldSlice } from "./model";
 
-export type { OpenedDoor, OpenedThing, WorldMapPrintExport, WorldMapUrlState } from "./controller";
+export { countPinsByPiece, type OpenedDoor, type OpenedThing, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 export type { WorldSlice } from "./model";
 export { heldFiles, resolveDoorSymbol, resolveDoorTarget, resolveWorldThingEntry } from "./way-down";
 
@@ -91,6 +91,8 @@ export interface WorldMapView {
   setSlice: (slice: WorldSlice | null) => void;
   /** Clears every held World Map pin in one call so unified Pin Tray `Clear all` stays synchronized. */
   clearAllPins: () => void;
+  /** Updates retained Local Map pin count badges on owning World Map pieces. */
+  setRetainedPinCounts: (counts: ReadonlyMap<string, number>) => void;
   /** Returns a standalone print-ready SVG snapshot of the current World Map view and active legend. */
   exportSvgForPrint: () => WorldMapPrintExport | null;
   /** Draws the pinned panel again, for a setting that changes what it offers. */
@@ -151,11 +153,15 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   let pendingReference: WireLine | undefined;
   let pendingState: WorldMapUrlState | undefined = initialState;
   let pendingSlice: WorldSlice | null | undefined = initialSlice;
+  let pendingPinCounts: ReadonlyMap<string, number> | undefined;
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
         model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
+      if (pendingPinCounts) {
+        controller.setRetainedPinCounts(pendingPinCounts);
+      }
     }
     if (!rendered) {
       controller.render();
@@ -198,6 +204,10 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       pendingState = pendingState ? { ...pendingState, pinned: null, pins: [] } : pendingState;
       controller?.clearAllPins();
     },
+    setRetainedPinCounts: (counts) => {
+      pendingPinCounts = new Map(counts);
+      controller?.setRetainedPinCounts(pendingPinCounts);
+    },
     exportSvgForPrint: () => controller?.exportSvgForPrint() ?? null,
     refresh: () => controller?.redrawPanel(),
     get api() {
@@ -208,7 +218,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

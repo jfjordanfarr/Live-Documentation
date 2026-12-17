@@ -1037,7 +1037,6 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     expect(buffers.doorLightCount()).toBeGreaterThan(0);
     expect((buffers.wrappers.material as ShaderMaterial).fragmentShader).toContain("bool isDofPure = uDefocusMode > 3.5;");
     expect((buffers.lines.mesh.material as unknown as { fragmentShader: string }).fragmentShader).toContain("uDefocusMode > 3.5");
-    expect(buffers.collectChamberScene().bodies.some(b => b.isCluster === true)).toBe(true);
 
     // In-Place Interior Peek picking: disabled at overview (empty peekingSeeds), hits interior file sphere when peeking,
     // and setHoveredUnit highlights the hovered interior file while calming siblings cleanly.

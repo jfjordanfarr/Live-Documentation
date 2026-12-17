@@ -288,8 +288,12 @@ test("3D multi-pin hopping promotes an already-pinned non-active sphere to activ
     expect(nonDirectB.every(l => l.opacity > 0.1 && l.opacity <= 0.2), "earlier hop B non-direct wires dim to trail alpha").toBe(true);
   }
 
-  // Clicking the already-active pinned sphere `fileA` a second time unpins it and falls back cleanly to `fileB`.
+  // Clicking the already-active pinned sphere `fileA` a second time keeps all 3 pins and opens the reader; explicit Unpin drops it and falls back cleanly to `fileB`.
   await labelA.click();
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
+  const reader = page.locator("#detail-panel");
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
   await expect(graphSvg).toHaveAttribute("data-active-hop", fileB);
   expect(errors).toEqual([]);

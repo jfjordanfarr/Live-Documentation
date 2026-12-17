@@ -46,6 +46,9 @@ const PILL_SAFE_INSET = 8;
 /** Estimated height (px) of a screen-space pin pill for overlap avoidance and clamping. */
 const PIN_PILL_HEIGHT = 24;
 
+/** Vertical clearance (px) placing a pin pill cleanly above its card's top border instead of overlapping its header row. */
+const PIN_PILL_OFFSET = 4;
+
 /** Vertical gap (px) between nudged overlapping pin pills. */
 const PIN_PILL_GAP = 4;
 
@@ -264,8 +267,8 @@ export function computePinPillPositions(
     const centerX = (cardLeft + cardRight) / 2;
     const rawLeft = centerX - width / 2;
     const left = Math.max(minLeft, Math.min(rawLeft, maxRight - width));
-    // Anchor right on the card's top rim (slightly straddling it so the pill unmistakably belongs to that card).
-    const rawTop = cardTop - PIN_PILL_HEIGHT * 0.55;
+    // Sit cleanly above the card's top rim so the pill never overlaps its own card header row.
+    const rawTop = cardTop - PIN_PILL_HEIGHT - PIN_PILL_OFFSET;
     const top = Math.max(minTop, Math.min(rawTop, maxBottom - PIN_PILL_HEIGHT));
     candidates.push({ pin, width, left, top });
   }

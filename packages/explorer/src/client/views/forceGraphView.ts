@@ -386,16 +386,16 @@ export interface ForceGraphViewOptions {
   hasBundledDoc?: (docPath: string) => boolean;
   onShowBundledDoc: (docPath: string) => void;
   /**
-   * A press on a file: pin it, or on a pinned file take back that pin alone, so that a second press returns to what the
-   * first found (2026-11-27); on a file discovered and not pinned, let the discovery go.
+   * A press on an unpinned file pins it; on an already-active pinned file, `activateNode` opens the reader without
+   * dropping the pin so unpinning happens only via an explicit Unpin action, the Pin Tray, or the action menu.
    */
   onToggleNode: (nodeId: string) => void;
   /** Explicit Pin retains even a file already discovered through inspection; Unpin takes back that pin alone. */
   onTogglePin: (nodeId: string) => void;
-  /** Open the Evidence Reader for a file inspected in place (e.g. inside a closed peeking shell) without altering pins. */
-  onInspectNode?: (node: ExplorerNodePayload) => void;
+  /** Open the Evidence Reader for a file inspected in place (optionally preserving its pinned symbol) without altering pins. */
+  onInspectNode?: (node: ExplorerNodePayload, symbol?: string) => void;
   /** Optional alias for in-place file inspection when provided by the shell host. */
-  onSelectNode?: (node: ExplorerNodePayload) => void;
+  onSelectNode?: (node: ExplorerNodePayload, symbol?: string) => void;
   onRecenterNode: (node: ExplorerNodePayload) => void;
   onShowNodeActions: (node: ExplorerNodePayload, symbol: string | undefined, point: { x: number; y: number }, onClose?: () => void) => void;
   onShowDirectoryActions: (directory: string, point: { x: number; y: number }, onClose?: () => void) => void;
@@ -540,6 +540,22 @@ export function bodyPackingInputs(
     ]);
     return { ...plan, key, files, edges };
   });
+}
+
+/**
+ * Decides what activating an already-retained 3D file sphere does: earlier hops promote to active hop, while the
+ * already-active hop opens in the reader with its newest pinned symbol intact instead of silently unpinning.
+ */
+export function planRetainedFileActivation(
+  entries: ReadonlyArray<{ nodeId: string; symbol: string }>,
+  nodeId: string,
+  primaryPinnedId: string | null
+): { kind: "promote"; nodeId: string } | { kind: "inspect"; nodeId: string; symbol?: string } {
+  if (primaryPinnedId !== nodeId) {
+    return { kind: "promote", nodeId };
+  }
+  const symbol = [...entries].reverse().find(pin => pin.nodeId === nodeId && pin.symbol !== "*")?.symbol;
+  return symbol !== undefined ? { kind: "inspect", nodeId, symbol } : { kind: "inspect", nodeId };
 }
 
 /** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
@@ -3010,7 +3026,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     });
   }
 
-  /** Spheres and their keyboard-accessible names perform the same reversible action, including historical files. */
+  /** Spheres and their keyboard-accessible names perform the same action, including historical files. */
   function activateNode(id: string): void {
     if (id.startsWith("related:")) {
       if (hasBundledDoc(id.slice(8))) onShowBundledDoc(id.slice(8));
@@ -3025,15 +3041,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       else if (action?.kind === "file") {
         const nodeId = action.node.id;
         if (isRetainedFile(nodeId)) {
-          if (currentPrimaryPinnedFile() !== nodeId) {
+          const plan = planRetainedFileActivation((state.pins ?? EMPTY_PIN_SET).entries, nodeId, currentPrimaryPinnedFile());
+          if (plan.kind === "promote") {
             // Clicking an earlier pinned sphere promotes it to the active hop (refocusing its direct wires and dimming
             // older hops) instead of unpinning it, matching World Map multi-pin hop semantics (2026-12-15).
             activeHopId = nodeId;
             updateAttention();
           } else {
-            // Clicking the already-active pinned sphere unpins it and lets `engagedFiles()` fall back to the latest remaining pin.
-            activeHopId = null;
-            options.onToggleNode(nodeId);
+            // Clicking the already-active pinned sphere keeps its exact pin (including any symbol-level pin) and opens
+            // it in the reader; releasing a pin happens only via explicit Unpin, the Pin Tray, or the action menu.
+            (options.onInspectNode ?? options.onSelectNode)?.(action.node, plan.symbol);
           }
         } else {
           activeHopId = nodeId;

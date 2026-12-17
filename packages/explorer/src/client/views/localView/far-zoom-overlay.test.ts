@@ -137,4 +137,12 @@ describe("computePinPillPositions", () => {
     expect(shown).toHaveLength(2);
     expect(Math.abs(shown[0].top - shown[1].top)).toBeGreaterThanOrEqual(24);
   });
+
+  it("places a pin pill cleanly above its card's top border when viewport headroom allows", () => {
+    const pins = [pin("Gateway/Controllers/PaymentsController.cs", 400, 400, true)];
+    const camera = { x: 200, y: 100, k: 0.5 };
+    const cardTop = camera.y + 400 * camera.k;
+    const [placed] = computePinPillPositions(pins, camera, frame, safe);
+    expect(placed.top + 24).toBeLessThan(cardTop);
+  });
 });

@@ -39,7 +39,6 @@ import {
   Quaternion,
   ShaderMaterial,
   Vector3,
-  Vector4,
   type Camera,
   type Raycaster,
   type Scene
@@ -74,9 +73,6 @@ export const MAX_CHAMBER_SHADOWS = 256;
 /** Maximum grouped doorway apertures and light shafts drawn per scene. */
 export const MAX_CHAMBER_APERTURES = 12;
 
-/** Maximum floor-projected cluster footprints evaluated in the floor fragment shader (zero extra draw calls). */
-export const MAX_CHAMBER_FOOTPRINTS = 16;
-
 /** Normalize any persisted or legacy chamber style string cleanly to `"terrarium"` or `"off"`. */
 export function normalizeChamberStyle(style: string | undefined | null): ChamberStyle {
   return style === "off" ? "off" : "terrarium";
@@ -99,8 +95,6 @@ export interface ChamberBody {
   opacity: number;
   /** Whether this body itself carries an external World Map doorway. */
   doorway?: boolean;
-  /** Whether this body represents a top-level cluster or collapsed shell (anchors a floor-projected cluster footprint). */
-  isCluster?: boolean;
 }
 
 /** One visible doorway point (free sphere or interior shell file) sourcing an exterior wall aperture & shaft. */
@@ -190,15 +184,6 @@ export interface ChamberPickedAperture {
   distance: number;
 }
 
-/** One floor-projected cluster footprint drawn directly on the chamber floor slab (zero z-fighting, zero extra draw calls). */
-export interface ChamberFootprint {
-  x: number;
-  z: number;
-  radius: number;
-  /** Subtle normalized prominence weight in `[0, 1]`. */
-  alpha: number;
-}
-
 /** One analytical contact shadow instance on the chamber floor. */
 export interface ChamberShadow {
   x: number;
@@ -232,8 +217,6 @@ export interface SpatialChamberState {
   hoveredAperture: number;
   bounds: ChamberBounds | null;
   shadowCount: number;
-  /** Floor-projected cluster footprints drawn inside the chamber floor shader (0 extra draw calls). */
-  footprintCount: number;
   /** Distinct visible exterior doorways counted before `clusterDoorwayLoci` caps apertures at 12. */
   openingCount: number;
   /** Monotonic opening-scaled interior ambient lift `openingCount / (openingCount + 3)` in `[0, 1)`. */
@@ -800,97 +783,6 @@ export function computeContactShadows(
   return ranked.map(({ x, z, radius, opacity, softness }) => ({ x, z, radius, opacity, softness }));
 }
 
-/**
- * Compute up to `maxFootprints` (default 16) subtle floor-projected cluster footprints on `Y = floorY` beneath
- * top-level clusters (wrapped shells/communities plus XZ-grouped loose sphere clusters) so 360° orbiting preserves
- * immediate planar spatial orientation with zero extra draw calls and zero z-fighting.
- */
-export function computeClusterFootprints(
-  bodies: readonly ChamberBody[],
-  bounds: ChamberBounds,
-  maxFootprints: number = MAX_CHAMBER_FOOTPRINTS
-): ChamberFootprint[] {
-  const cap = Math.max(0, Math.min(MAX_CHAMBER_FOOTPRINTS, Math.floor(maxFootprints)));
-  if (cap === 0 || bodies.length === 0) return [];
-
-  const maxRadius = Math.max(18, bounds.radius * 0.52);
-  const candidates: Array<ChamberFootprint & { score: number }> = [];
-  const loose: ChamberBody[] = [];
-
-  for (let i = 0; i < bodies.length; i++) {
-    const body = bodies[i];
-    if (!Number.isFinite(body.x) || !Number.isFinite(body.z) || !(body.radius > 0) || !(body.opacity > 0.04)) continue;
-    if (body.isCluster) {
-      const r = Math.min(maxRadius, Math.max(12, body.radius * 1.08));
-      const alpha = Math.min(0.92, Math.max(0.36, 0.34 + 0.56 * body.opacity));
-      candidates.push({ x: body.x, z: body.z, radius: r, alpha, score: r * r * (0.45 + 0.55 * body.opacity) });
-    } else {
-      loose.push(body);
-    }
-  }
-
-  // Group unwrapped/popped loose spheres into XZ floor clusters when at least 2 spheres stand near one another.
-  if (loose.length >= 2) {
-    const sortedLoose = loose.slice().sort((a, b) => b.radius - a.radius || a.x - b.x || a.z - b.z);
-    const mergeRadius = Math.max(42, Math.min(bounds.radius * 0.32, 160));
-    const mergeSq = mergeRadius * mergeRadius;
-    interface Acc {
-      sumX: number;
-      sumZ: number;
-      weight: number;
-      maxOpacity: number;
-      count: number;
-      members: ChamberBody[];
-    }
-    const groups: Acc[] = [];
-    for (let i = 0; i < sortedLoose.length; i++) {
-      const b = sortedLoose[i];
-      const w = Math.max(1, b.radius * b.radius);
-      let target: Acc | undefined;
-      let bestD2 = mergeSq;
-      for (let g = 0; g < groups.length; g++) {
-        const grp = groups[g];
-        const gx = grp.sumX / grp.weight;
-        const gz = grp.sumZ / grp.weight;
-        const d2 = (b.x - gx) * (b.x - gx) + (b.z - gz) * (b.z - gz);
-        if (d2 < bestD2) {
-          bestD2 = d2;
-          target = grp;
-        }
-      }
-      if (target) {
-        target.sumX += b.x * w;
-        target.sumZ += b.z * w;
-        target.weight += w;
-        target.maxOpacity = Math.max(target.maxOpacity, b.opacity);
-        target.count++;
-        target.members.push(b);
-      } else {
-        groups.push({ sumX: b.x * w, sumZ: b.z * w, weight: w, maxOpacity: b.opacity, count: 1, members: [b] });
-      }
-    }
-    for (let g = 0; g < groups.length; g++) {
-      const grp = groups[g];
-      if (grp.count < 2) continue;
-      const cx = grp.sumX / grp.weight;
-      const cz = grp.sumZ / grp.weight;
-      let span = 0;
-      for (let m = 0; m < grp.members.length; m++) {
-        const mb = grp.members[m];
-        const reach = Math.hypot(mb.x - cx, mb.z - cz) + mb.radius;
-        if (reach > span) span = reach;
-      }
-      const r = Math.min(maxRadius, Math.max(16, span * 1.06));
-      const alpha = Math.min(0.84, Math.max(0.30, 0.28 + 0.50 * grp.maxOpacity));
-      candidates.push({ x: cx, z: cz, radius: r, alpha, score: r * r * grp.count * 0.35 });
-    }
-  }
-
-  candidates.sort((a, b) => b.score - a.score || a.x - b.x || a.z - b.z);
-  if (candidates.length > cap) candidates.length = cap;
-  return candidates.map(({ x, z, radius, alpha }) => ({ x, z, radius, alpha }));
-}
-
 /** Build a unit open-top cuboid (`x,z in [-1,1]`, `y in [0,1]`) with exact outward CCW normals for `THREE.BackSide`. */
 function createOpenCuboidGeometry(): BufferGeometry {
   const positions: number[] = [];
@@ -1018,7 +910,6 @@ export function createSpatialChamber(
   let isInteractive = false;
   let hoveredIndex = -1;
   let shadowCount = 0;
-  let footprintCount = 0;
   let openingCount = 0;
   let openingLight = 0;
   let apertureCount = 0;
@@ -1032,16 +923,13 @@ export function createSpatialChamber(
   const shellUniforms = {
     uIsDrum: { value: currentShape === "drum" ? 1 : 0 },
     uGroundLight: { value: 0 },
-    uIsDay: { value: 1 },
     uOpeningLight: { value: 0 },
     uFloorColor: { value: new Color() },
     uWallColor: { value: new Color() },
     uWallLitColor: { value: new Color() },
     uSeamColor: { value: new Color() },
     uApertureWashColor: { value: new Color() },
-    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
-    uFootprintCount: { value: 0 },
-    uFootprints: { value: Array.from({ length: MAX_CHAMBER_FOOTPRINTS }, () => new Vector4(0, 0, 1, 0)) }
+    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() }
   };
   const shellMaterial = new ShaderMaterial({
     transparent: true,
@@ -1054,19 +942,15 @@ export function createSpatialChamber(
       varying vec2 vUv;
       varying float vPart;
       varying vec3 vOutwardNormal;
-      varying vec3 vWorldPos;
       void main() {
         vUv = uv;
         vPart = aPart;
         vOutwardNormal = normalize(normal);
-        vec4 world = modelMatrix * vec4(position, 1.0);
-        vWorldPos = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
       uniform float uIsDrum;
       uniform float uGroundLight;
-      uniform float uIsDay;
       uniform float uOpeningLight;
       uniform vec3 uFloorColor;
       uniform vec3 uWallColor;
@@ -1074,12 +958,9 @@ export function createSpatialChamber(
       uniform vec3 uSeamColor;
       uniform vec3 uApertureWashColor;
       uniform vec3 uKeyLightDir;
-      uniform int uFootprintCount;
-      uniform vec4 uFootprints[${MAX_CHAMBER_FOOTPRINTS}];
       varying vec2 vUv;
       varying float vPart;
       varying vec3 vOutwardNormal;
-      varying vec3 vWorldPos;
 
       float hairline(float dist, float widthPx) {
         float fw = max(fwidth(dist), 0.0005);
@@ -1113,44 +994,6 @@ export function createSpatialChamber(
           vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.16, 0.26, uGroundLight) * lightGrad);
           float floorOpenLift = uOpeningLight * mix(0.14 + 0.16 * lightGrad, 0.08 + 0.09 * lightGrad, uGroundLight);
           floorCol = mix(floorCol, skyAmbient, clamp(floorOpenLift, 0.0, 0.34));
-          // Legible floor-projected cluster footprints (0 extra draw calls, 0 z-fighting, palette-tokenized):
-          // calibrated per sky/ground (Night 0.27/0.34, Day 0.21/0.27, Paper 0.15/0.21) and gently softened
-          // when > 8 footprints pack dense overviews so rings orient without competing with spheres or shadows.
-          if (uFootprintCount > 0) {
-            float fpFill = 0.0;
-            float fpRing = 0.0;
-            for (int fi = 0; fi < ${MAX_CHAMBER_FOOTPRINTS}; fi++) {
-              if (fi >= uFootprintCount) break;
-              vec4 fp = uFootprints[fi];
-              float rad = max(fp.z, 1.0);
-              float normD = length(vWorldPos.xz - fp.xy) / rad;
-              if (normD > 1.08) continue;
-              float fw = max(fwidth(normD), 0.010);
-              float inside = 1.0 - smoothstep(1.0 - fw * 1.4, 1.0 + fw * 0.5, normD);
-              float ring = 1.0 - smoothstep(fw * 0.55, fw * 2.1, abs(normD - 1.0));
-              fpFill = max(fpFill, inside * fp.w);
-              fpRing = max(fpRing, ring * fp.w);
-            }
-            float densityScale = uFootprintCount > 8
-              ? mix(1.0, 0.52, clamp((float(uFootprintCount) - 8.0) / 8.0, 0.0, 1.0))
-              : 1.0;
-            float darkFillWeight = mix(0.27, 0.21, uIsDay) * densityScale;
-            float darkRingWeight = mix(0.34, 0.27, uIsDay) * densityScale;
-            float fillWeight = mix(darkFillWeight, 0.15 * densityScale, uGroundLight);
-            float ringWeight = mix(darkRingWeight, 0.21 * densityScale, uGroundLight);
-            vec3 fpFillCol = mix(
-              mix(uWallLitColor, uSeamColor, mix(0.45, 0.36, uIsDay)),
-              mix(uWallLitColor, uSeamColor, 0.30),
-              uGroundLight
-            );
-            vec3 fpRingCol = mix(
-              mix(uSeamColor, uApertureWashColor, mix(0.22, 0.14, uIsDay)),
-              uSeamColor,
-              uGroundLight
-            );
-            floorCol = mix(floorCol, fpFillCol, clamp(fpFill * fillWeight, 0.0, mix(mix(0.30, 0.24, uIsDay), 0.18, uGroundLight) * densityScale));
-            floorCol = mix(floorCol, fpRingCol, clamp(fpRing * ringWeight, 0.0, mix(mix(0.38, 0.30, uIsDay), 0.24, uGroundLight) * densityScale));
-          }
           float floorAlpha = mix(0.90, 0.92, uGroundLight);
           float borderAlpha = border * mix(0.15, 0.26, uGroundLight);
           vec3 outCol = mix(floorCol, uSeamColor, clamp(borderAlpha / max(floorAlpha, 0.25), 0.0, 0.72));
@@ -1463,7 +1306,6 @@ export function createSpatialChamber(
     const lightFlag = tokens.lightGround ? 1 : 0;
 
     shellUniforms.uGroundLight.value = lightFlag;
-    shellUniforms.uIsDay.value = currentSky === "sun" ? 1 : 0;
     shellUniforms.uFloorColor.value.set(tokens.floorColor);
     shellUniforms.uWallColor.value.set(tokens.wallColor);
     shellUniforms.uWallLitColor.value.set(tokens.wallLitColor);
@@ -1502,10 +1344,9 @@ export function createSpatialChamber(
     if (!bounds) {
       currentApertures = [];
       clearHover();
-      shadowCount = footprintCount = openingCount = apertureCount = shaftCount = 0;
+      shadowCount = openingCount = apertureCount = shaftCount = 0;
       openingLight = 0;
       shellUniforms.uOpeningLight.value = 0;
-      shellUniforms.uFootprintCount.value = 0;
       shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
       shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
       return;
@@ -1515,16 +1356,6 @@ export function createSpatialChamber(
     openingCount = countDistinctDoorways(lastInput.doorways);
     openingLight = chamberOpeningLight(openingCount);
     shellUniforms.uOpeningLight.value = openingLight;
-    const footprints = computeClusterFootprints(lastInput.bodies, bounds, MAX_CHAMBER_FOOTPRINTS);
-    footprintCount = footprints.length;
-    shellUniforms.uFootprintCount.value = footprintCount;
-    for (let i = 0; i < footprintCount; i++) {
-      const fp = footprints[i];
-      shellUniforms.uFootprints.value[i].set(fp.x, fp.z, fp.radius, fp.alpha);
-    }
-    for (let i = footprintCount; i < MAX_CHAMBER_FOOTPRINTS; i++) {
-      shellUniforms.uFootprints.value[i].set(0, 0, 1, 0);
-    }
     shellMesh.position.set(bounds.cx, bounds.floorY, bounds.cz);
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
     shellMesh.updateMatrixWorld();
@@ -1768,7 +1599,6 @@ export function createSpatialChamber(
         hoveredAperture: hoveredIndex,
         bounds: currentBounds ? { ...currentBounds } : null,
         shadowCount,
-        footprintCount,
         openingCount,
         openingLight,
         apertureCount,

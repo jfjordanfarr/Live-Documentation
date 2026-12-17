@@ -428,7 +428,7 @@ export function createDetailPanel(
     currentTarget = { kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) };
     markTitle({ file: node.codeRelativePath, ...(symbol ? { symbol } : {}) });
 
-    const bundledContent = file && node.archetype === "document"
+    const bundledContent = node.archetype === "document"
       && options.bundledMarkdown && Object.hasOwn(options.bundledMarkdown, node.codePath)
       ? options.bundledMarkdown[node.codePath]
       : undefined;

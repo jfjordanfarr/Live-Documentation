@@ -1817,9 +1817,35 @@ export class LocalViewController implements LocalViewApi {
     const focusSelector = symbol === "*"
       ? `.node-card[data-id="${CSS.escape(nodeId)}"] .local-file-pin`
       : `${selector} .local-symbol-pin`;
+    const subjectSelector = nextSubjectId
+      ? `.node-card[data-id="${CSS.escape(nextSubjectId)}"] .node-title`
+      : null;
+    const beforeTop = this.isShown() ? this.viewport.getBoundingClientRect().top + this.framePlace().top : 0;
+    const subjectBefore = subjectSelector && this.isShown()
+      ? this.container.querySelector<HTMLElement>(subjectSelector)?.getBoundingClientRect()
+      : undefined;
+    const subjectWasVisible = !!subjectBefore && subjectBefore.width > 0 && subjectBefore.top >= beforeTop;
     const frame = this.captureExplorationFrame(selector, focusSelector, ".local-file-name, .local-directory-closed__name, .empty-hint");
     return { ...frame, afterRender: () => {
       frame.afterRender();
+      if (seen && subjectWasVisible && subjectSelector && this.isShown()) {
+        const view = this.viewport.getBoundingClientRect();
+        const place = this.framePlace();
+        const top = view.top + place.top;
+        const bottom = top + place.height;
+        const subjectTitle = this.container.querySelector<HTMLElement>(subjectSelector)?.getBoundingClientRect();
+        const actedTitle = this.container.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
+        if (subjectTitle && subjectTitle.width > 0 && subjectTitle.top < top + 8) {
+          const needed = top + 8 - subjectTitle.top;
+          const slack = actedTitle ? Math.max(0, bottom - 8 - actedTitle.bottom) : needed;
+          const shift = Math.min(needed, slack);
+          if (shift > 0) {
+            this.mapTransform = { ...this.mapTransform, y: this.mapTransform.y + shift };
+            this.updateMapTransform();
+            this.drawConnections();
+          }
+        }
+      }
       newcomer();
       // Without a move to end (reduced motion, nothing re-laid out) the following camera's settle is owed here.
       if ((this.stepNewcomer || this.followsPins()) && !this.stage?.move) this.settleArrival();
@@ -2275,7 +2301,6 @@ export class LocalViewController implements LocalViewApi {
     const selectors = typeof selector === "string" ? [selector] : selector;
     const findAnchor = (): HTMLElement | null => selectors.map(each => this.container.querySelector<HTMLElement>(each)).find(found => found) ?? null;
     const before = this.isShown() ? findAnchor()?.getBoundingClientRect() : undefined;
-    const beforeTop = this.isShown() ? this.viewport.getBoundingClientRect().top + this.framePlace().top : 0;
     const keyboardFocus = this.container.contains(document.activeElement);
     return {
       leavingPath,
@@ -2290,7 +2315,7 @@ export class LocalViewController implements LocalViewApi {
           this.mapHasInitialFit = true;
           this.mapUserAdjusted = true;
           const top = this.viewport.getBoundingClientRect().top + this.framePlace().top;
-          const heldTop = top > beforeTop && before.top >= beforeTop ? Math.max(before.top, top + 8) : before.top;
+          const heldTop = Math.max(before.top, top + 8);
           this.mapTransform = { ...this.mapTransform, x: this.mapTransform.x + before.left - after.left, y: this.mapTransform.y + heldTop - after.top };
           this.updateMapTransform();
           this.drawConnections();

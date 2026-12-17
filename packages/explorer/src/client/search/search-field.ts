@@ -4,13 +4,14 @@
  * The bar makes two of these, the subject and the destination, each over a scope of its own.
  */
 
+import type { ExplorerNodePayload } from "../../shared/types";
 import { announce, withdraw } from "../announce";
 import { giveFocus } from "../dom";
 import { escapeHtml } from "../graph-helpers";
 import { DIRECTORY_ICON, FILE_ICON } from "../panels/icon-button";
 import { UNSUPPORTED, unsupportedReason } from "../panels/sources-facts";
 import { activeRootName, displayDirectoryName } from "../root-name";
-import { DIRECTORY_LIMIT, FILE_LIMIT, namedMatches, searchGraph, searchRows, type SearchHit, type SearchResult, type SearchRow, type SearchScope } from "./graph-search";
+import { DIRECTORY_LIMIT, directoryOf, FILE_LIMIT, namedMatches, searchGraph, searchRows, type SearchHit, type SearchResult, type SearchRow, type SearchScope } from "./graph-search";
 
 /** What a search field is made from: its input and its results element, the scope it searches, and what is done with the thing chosen. */
 export interface SearchFieldOptions {
@@ -122,18 +123,59 @@ const isUsableFocusTarget = (candidate: Element | null | undefined, input: HTMLI
 );
 
 /**
+ * Unambiguous accessible name for a symbol option in the search listbox, starting with the symbol's visible name
+ * (and any visible opening context) followed by its file and directory so duplicate names such as `Post` read apart.
+ */
+export function symbolOptionLabel(
+  symbol: string,
+  node: Pick<ExplorerNodePayload, "id" | "name" | "codeRelativePath">,
+  opening?: string,
+  rowsOnly = false,
+  apartBadge?: string
+): string {
+  const filePath = node.codeRelativePath || node.id;
+  const directory = directoryOf(filePath);
+  const parts = [symbol];
+  if (opening) parts.push(opening);
+  parts.push(rowsOnly ? filePath : (directory ? `${node.name} (${directory})` : node.name));
+  if (apartBadge) parts.push(apartBadge);
+  return parts.join(" · ");
+}
+
+/**
+ * Polite status message for `#page-status` after a search renders: `"Nothing found"` when empty, the scope's apart
+ * fold wording when only unreachable files match (no offered rows), and `null` whenever offered rows exist (the
+ * active descendant names the focused option, keeping `#page-status` clear per `shell-accessibility.spec.ts`).
+ */
+export function searchStatusAnnouncement(offeredRows: number, apartFoldText: string | null): string | null {
+  return offeredRows === 0 ? (apartFoldText ?? NOTHING_FOUND) : null;
+}
+
+/**
  * Restores focus after dismissing a search field with `Escape` instead of dropping
- * `document.activeElement` onto `<body>`, falling back to the active top-bar place control.
+ * `document.activeElement` onto `<body>`, falling back through the active top-bar place control.
  */
 export function restoreSearchFocus(
   input: HTMLInputElement,
   previous: HTMLElement | null,
-  fallback: HTMLElement | null = document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn')
+  fallback?: HTMLElement | null
 ): void {
   const before = isUsableFocusTarget(previous, input) ? previous : null;
-  const next = isUsableFocusTarget(fallback, input) ? fallback : null;
-  giveFocus(before, next);
+  const rawFallbacks = fallback !== undefined
+    ? [fallback]
+    : [
+        document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"]'),
+        document.querySelector<HTMLElement>("#knowledge-center-btn")
+      ];
+  const fallbacks = rawFallbacks.filter(candidate => isUsableFocusTarget(candidate, input));
+  giveFocus(before, ...fallbacks);
   if (document.activeElement === input) input.blur();
+}
+
+/** True when choosing an item left focus on `input` or dropped it onto the document root/body. */
+export function isDroppedSearchFocus(input: HTMLInputElement): boolean {
+  const active = document.activeElement;
+  return active === null || active === input || active === document.body || active === document.documentElement;
 }
 
 /** Make a search field over an input and a results element: typing searches the scope, the arrows walk the rows, Enter or a click chooses, Escape settles. */
@@ -147,8 +189,8 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
   let revealed = { offered: unrevealed(), apart: unrevealed() };
   let returnFocus: HTMLElement | null = null;
   let apartOpen = false;
-  // Whether the results now say that nothing was found, so that the page's status region says it once.
-  let emptyShown = false;
+  // The last empty/apart-only sentence spoken into `#page-status`, so repeat keystrokes do not re-announce it.
+  let lastAnnouncement: string | null = null;
 
   // A combobox over a listbox, as the ARIA pattern has it: the input owns the list, says whether it is open, and
   // names the keyboard's row while focus stays in the input.
@@ -165,8 +207,8 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
    * `unsupported`, for a file no reader read, is why, which the badge says on hover and the row to a screen reader,
    * which reads the row the keyboard stands on; its badge, where it says "Unsupported", is drawn quieter than a kind's.
    */
-  const row = (kind: string, name: string, badge: string, context: string, apart = false, words = false, unsupported: string | null = null): string =>
-    `<div class="search-row search-row--${kind}${apart ? " is-apart" : ""}" role="option" aria-selected="false"${unsupported ? ` aria-description="${escapeHtml(unsupported)}"` : ""}>`
+  const row = (kind: string, name: string, badge: string, context: string, apart = false, words = false, unsupported: string | null = null, ariaLabel: string | null = null): string =>
+    `<div class="search-row search-row--${kind}${apart ? " is-apart" : ""}" role="option" aria-selected="false"${ariaLabel ? ` aria-label="${escapeHtml(ariaLabel)}"` : ""}${unsupported ? ` aria-description="${escapeHtml(unsupported)}"` : ""}>`
     + `<span class="search-row-name">${escapeHtml(name)}</span>`
     + (context ? `<span class="search-row-context">${escapeHtml(context)}</span>` : "")
     + (badge ? `<span class="search-row-badge${words ? " search-row-badge--words" : ""}${unsupported && badge === UNSUPPORTED ? " search-row-badge--unsupported" : ""}"${unsupported ? ` title="${escapeHtml(unsupported)}"` : ""}>${escapeHtml(badge)}</span>` : "")
@@ -215,18 +257,35 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
     const html: string[] = [];
     const list: FieldRow[] = [];
     const words = !!scope.badge;
+    let groupCount = 0;
     const section = (result: SearchResult, badgeOf: (hit: SearchHit) => string, isApart: boolean): void => {
       const rootLabel = options.rootName ?? activeRootName();
       for (const group of result.groups) {
         const heading = displayDirectoryName(group.directory, rootLabel);
-        if (group.matched) html.push(row("directory", heading, badgeOf({ kind: "directory", directory: group.directory }), "", isApart, words));
-        else html.push(`<div class="search-group${isApart ? " is-apart" : ""}" role="presentation">${escapeHtml(heading)}</div>`);
+        const hasChildren = group.files.length > 0 || group.moreFiles > 0;
+        if (group.matched) {
+          // Keep a matched directory option as a direct sibling in the listbox so `.search-row--directory:first-child`
+          // styling stays intact; wrap its child files underneath in `role="group"`.
+          html.push(row("directory", heading, badgeOf({ kind: "directory", directory: group.directory }), "", isApart, words));
+          if (hasChildren) html.push(`<div class="search-group-list" role="group" aria-label="${escapeHtml(heading)}">`);
+        } else {
+          const headingId = `${results.id}-group-${groupCount++}`;
+          html.push(`<div class="search-group-list" role="group" aria-labelledby="${escapeHtml(headingId)}">`);
+          html.push(`<div id="${escapeHtml(headingId)}" class="search-group${isApart ? " is-apart" : ""}" role="presentation">${escapeHtml(heading)}</div>`);
+        }
         for (const file of group.files) {
           if (!file.rowsOnly) html.push(row("file", file.node.name, badgeOf({ kind: "file", node: file.node }), file.node.codeRelativePath, isApart, words, unsupportedReason(file.node)));
-          for (const symbol of file.symbols) html.push(row("symbol", symbol, "", file.rowsOnly ? file.node.codeRelativePath : "", isApart));
+          for (const symbol of file.symbols) {
+            const opening = file.symbolContexts?.[symbol];
+            const filePath = file.node.codeRelativePath || file.node.id;
+            const context = file.rowsOnly ? (opening ? `${opening} · ${filePath}` : filePath) : (opening ?? "");
+            const label = symbolOptionLabel(symbol, file.node, opening, !!file.rowsOnly, isApart ? scope.apart?.badge : undefined);
+            html.push(row("symbol", symbol, "", context, isApart, false, null, label));
+          }
           if (file.moreSymbols > 0) html.push(foldRow({ kind: "more", node: file.node, count: file.moreSymbols }, isApart));
         }
         if (group.moreFiles > 0) html.push(foldRow({ kind: "more-files", directory: group.directory, count: group.moreFiles }, isApart));
+        if (!group.matched || hasChildren) html.push("</div>");
       }
       if (result.elsewhere > 0) html.push(foldRow({ kind: "elsewhere", count: result.elsewhere }, isApart));
       if (result.moreDirectories > 0) html.push(foldRow({ kind: "more-directories", count: result.moreDirectories }, isApart));
@@ -238,18 +297,25 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
       list.push({ kind: "directory", directory: named.directory });
     }
     section(offered, hit => scope.badge?.(hit) ?? plainBadge(hit), false);
+    const offeredRows = list.length;
+    let apartFoldText: string | null = null;
     if (scope.apart && apart && apart.files > 0) {
-      html.push(row("apart", scope.apart.fold(apart.files, offered.files > 0), "", ""));
+      apartFoldText = scope.apart.fold(apart.files, offered.files > 0);
+      html.push(row("apart", apartFoldText, "", ""));
       list.push({ kind: "apart", count: apart.files });
       if (apartOpen) section(apart, () => scope.apart!.badge, true);
     }
     rows = list;
     selected = rows.length ? Math.min(Math.max(selected, 0), rows.length - 1) : -1;
     results.innerHTML = html.length ? html.join("") : `<div class="search-empty">${NOTHING_FOUND}</div>`;
-    // A list that empties is said once, politely; a keystroke that keeps it empty says nothing again.
-    if (!html.length && !emptyShown) announce(NOTHING_FOUND);
-    else if (html.length && emptyShown) withdraw(NOTHING_FOUND);
-    emptyShown = !html.length;
+    // Announce an empty or apart-only result once, politely; repeat keystrokes with the same message stay quiet,
+    // and offered results withdraw any prior notice so `#page-status` stays empty.
+    const announcement = searchStatusAnnouncement(offeredRows, apartFoldText);
+    if (announcement !== lastAnnouncement) {
+      if (announcement) announce(announcement);
+      else if (lastAnnouncement) withdraw(lastAnnouncement);
+      lastAnnouncement = announcement;
+    }
     let at = 0;
     for (const element of results.querySelectorAll<HTMLElement>(".search-row")) {
       element.dataset.index = String(at);
@@ -262,8 +328,8 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
   };
 
   const hide = (): void => {
-    if (emptyShown) withdraw(NOTHING_FOUND);
-    emptyShown = false;
+    if (lastAnnouncement) withdraw(lastAnnouncement);
+    lastAnnouncement = null;
     results.hidden = true;
     syncResultsFade();
     results.innerHTML = "";
@@ -304,6 +370,10 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
     if (chosen.kind === "apart") {
       apartOpen = !apartOpen;
       render();
+      if (apartOpen && at + 1 < rows.length) {
+        selected = at + 1;
+        mark();
+      }
       return;
     }
     if (chosen.kind !== "directory" && chosen.kind !== "file" && chosen.kind !== "symbol") {
@@ -314,6 +384,8 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
     returnFocus = null;
     input.blur();
     onChoose(chosen);
+    // Keep focus off `<body>` when the caller frames the view without moving DOM focus explicitly.
+    if (isDroppedSearchFocus(input)) restoreSearchFocus(input, null);
   };
 
   const dismiss = (): void => {
