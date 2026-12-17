@@ -72,6 +72,23 @@ export interface LastPinnedFile {
   readonly x: number;
   readonly y: number;
   readonly at: number;
+  /** Serialized pin set right after the pinning click so deferred packing renders for the same pin do not clear it. */
+  readonly pinsKey?: string;
+}
+
+/**
+ * Whether a pointer termination event should cancel a pending {@link LastPinnedFile}: `pointercancel` always cancels,
+ * while `lostpointercapture` cancels only when the pointer is still active (an aborted capture), never on the normal
+ * post-`pointerup` capture release from `OrbitControls`.
+ */
+export function shouldClearLastPinnedOnPointerEnd(eventType: string, pointerActive: boolean): boolean {
+  return eventType === "pointercancel" || (eventType === "lostpointercapture" && pointerActive);
+}
+
+/** Whether a render's pin-set change represents an intervening pin edit rather than the pin just recorded in `last`. */
+export function isInterveningPinChange(last: LastPinnedFile | null, pinsChanged: boolean, nextPinsKey: string): boolean {
+  if (!last || !pinsChanged) return false;
+  return last.pinsKey === undefined || last.pinsKey !== nextPinsKey;
 }
 
 /**

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -713,5 +713,29 @@ describe("In-Place Interior Peek click continuity", () => {
       shiftX: 0,
       shiftY: 21
     });
+  });
+
+  it("treats only tiny unselected non-main, non-landmark peripheral wrappers as quiet for picking", () => {
+    const base = {
+      scanRootFlow: true,
+      hasMain: true,
+      isMain: false,
+      isSecondaryLandmark: false,
+      isWrapped: true,
+      groupFiles: 2,
+      isSelectedOrPinned: false,
+      isHoveredOrPartner: false,
+      drawnRadiusPx: QUIET_STAR_MIN_PX - 1
+    };
+    expect(isQuietPeripheralWrapper(base)).toBe(true);
+    expect(isQuietPeripheralWrapper({ ...base, groupFiles: 11 })).toBe(true);
+    expect(isQuietPeripheralWrapper({ ...base, groupFiles: 12 })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, drawnRadiusPx: QUIET_STAR_MIN_PX })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isMain: true })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isSecondaryLandmark: true })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isWrapped: false })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, scanRootFlow: false })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isSelectedOrPinned: true })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isHoveredOrPartner: true })).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BUILDING_HOLD, BUILDING_SIGN_DELAY, buildingPhase, matchesRapidInspect, nextBuilding, nodePointer, NOT_BUILDING, RAPID_INSPECT_MS, RAPID_INSPECT_PX, type Building, type BuildingWork, type LastPinnedFile } from "./forceGraphBuilding";
+import { BUILDING_HOLD, BUILDING_SIGN_DELAY, buildingPhase, isInterveningPinChange, matchesRapidInspect, nextBuilding, nodePointer, NOT_BUILDING, RAPID_INSPECT_MS, RAPID_INSPECT_PX, shouldClearLastPinnedOnPointerEnd, type Building, type BuildingWork, type LastPinnedFile } from "./forceGraphBuilding";
 
 const WORK: BuildingWork = { work: true, flight: false }, FLIGHT: BuildingWork = { work: false, flight: true }, NONE: BuildingWork = { work: false, flight: false };
 
@@ -82,5 +82,20 @@ describe("rapid pin-then-inspect matching", () => {
     expect(matchesRapidInspect(pinned, { x: 403, y: 304.1, at: 1050, button: 0 })).toBeNull();
     expect(matchesRapidInspect(pinned, { x: 400, y: 300, at: 1050, button: 2 })).toBeNull();
     expect(matchesRapidInspect(pinned, { x: 400, y: 300, at: 1050, button: 1 })).toBeNull();
+  });
+
+  it("ignores normal post-pointerup lostpointercapture and deferred packing renders for the same pin, while clearing aborted captures and intervening pins", () => {
+    expect(shouldClearLastPinnedOnPointerEnd("lostpointercapture", false)).toBe(false);
+    expect(shouldClearLastPinnedOnPointerEnd("lostpointercapture", true)).toBe(true);
+    expect(shouldClearLastPinnedOnPointerEnd("pointercancel", false)).toBe(true);
+    expect(shouldClearLastPinnedOnPointerEnd("pointercancel", true)).toBe(true);
+    expect(shouldClearLastPinnedOnPointerEnd("pointerup", true)).toBe(false);
+
+    const withKey: LastPinnedFile = { ...pinned, pinsKey: '[["src/search-bar.ts","*"]]' };
+    expect(isInterveningPinChange(withKey, false, '[["src/search-bar.ts","*"]]')).toBe(false);
+    expect(isInterveningPinChange(withKey, true, '[["src/search-bar.ts","*"]]')).toBe(false);
+    expect(isInterveningPinChange(withKey, true, '[["src/search-bar.ts","*"],["src/other.ts","*"]]')).toBe(true);
+    expect(isInterveningPinChange(pinned, true, '[["src/search-bar.ts","*"]]')).toBe(true);
+    expect(isInterveningPinChange(null, true, '[["src/other.ts","*"]]')).toBe(false);
   });
 });

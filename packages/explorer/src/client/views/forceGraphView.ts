@@ -73,7 +73,7 @@ import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowCon
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { overviewRadius, SPATIAL_RING_OUTER_RADIUS, type FocusedWireEndpoint, type SpatialPeekWire, type SpatialWrapperUnit } from "./forceGraphBatches";
-import { buildingPhase, matchesRapidInspect, nextBuilding, nodePointer, NOT_BUILDING, type Building, type LastPinnedFile } from "./forceGraphBuilding";
+import { buildingPhase, isInterveningPinChange, matchesRapidInspect, nextBuilding, nodePointer, NOT_BUILDING, shouldClearLastPinnedOnPointerEnd, type Building, type LastPinnedFile } from "./forceGraphBuilding";
 import {
   applyOrbitPreservingDrift,
   cornerPanelInsets,
@@ -1244,6 +1244,23 @@ export function isQuietOverviewNode(input: {
   return input.drawnRadiusPx < QUIET_STAR_MIN_PX;
 }
 
+/** Whether a small peripheral wrapped island (`< 12` files, non-main, non-landmark) yields to larger shells when picked. */
+export function isQuietPeripheralWrapper(input: {
+  readonly scanRootFlow: boolean;
+  readonly hasMain: boolean;
+  readonly isMain: boolean;
+  readonly isSecondaryLandmark: boolean;
+  readonly isWrapped: boolean;
+  readonly groupFiles: number;
+  readonly isSelectedOrPinned: boolean;
+  readonly isHoveredOrPartner: boolean;
+  readonly drawnRadiusPx: number;
+}): boolean {
+  if (!input.scanRootFlow || !input.hasMain || input.isMain || input.isSecondaryLandmark || !input.isWrapped) return false;
+  if (input.isSelectedOrPinned || input.isHoveredOrPartner) return false;
+  return input.groupFiles < 12 && input.drawnRadiusPx < QUIET_STAR_MIN_PX;
+}
+
 const MAX_LABEL_BODY_CORRIDOR_GAP_PX = 112;
 const MAX_ACTION_CORRIDOR_GAP_PX = 80;
 
@@ -1461,6 +1478,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const filterPoseCache = layoutPoseMemory.nodes;
   let showingConnected = false;
   let lastExtentKey = "";
+  let lastPoppedCommunitiesKey = "[]";
   let changingExtent = false;
   let lastScopeKey = "";
   let lastFilterKey = "";
@@ -1887,6 +1905,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let draggingCamera = false;
   /** Most recent unpinned file pinned by a direct primary click; allows rapid second click to inspect while building. */
   let lastPinnedFile: LastPinnedFile | null = null;
+  let lastReleasedPointerId: number | null = null;
   let forwardingLabelOrbit = false;
   const setCameraDragCursor = (mode: "pan" | "orbit" | null): void => {
     const el = document.getElementById("graph-svg");
@@ -1966,7 +1985,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       : perspR;
   }
 
-  /** Shared predicate for unselected, unpinned quiet overview isolates below `QUIET_STAR_MIN_PX`. */
+  function measureNodeRadiusPx(node: ForceGraphNode, knownRadiusPx?: number): number | null {
+    if (knownRadiusPx !== undefined) return knownRadiusPx;
+    const instance = forceGraphInstance;
+    if (!instance) return 0;
+    const rect = instance.renderer().domElement.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return 0;
+    const camera = instance.camera();
+    const target = (instance.controls() as { target: Vector3 }).target;
+    const sphereScale = spatialSizeScale(target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
+    return drawnScreenRadiusOf(node, camera, target, rect.width, sphereScale);
+  }
+
+  /** Shared predicate for unselected, unpinned quiet overview isolates below `QUIET_STAR_MIN_PX` (also guards `labelBodies`). */
   function isQuietNode(node: ForceGraphNode, knownRadiusPx?: number): boolean {
     const hasOverview = node.overview !== undefined;
     const isIsolate = flowRootIsolateIds.has(node.id);
@@ -1975,20 +2006,37 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (isSelectedOrPinned) return false;
     const isHoveredOrPartner = node.id === hoveredId || node.id === restedId || Boolean(attentionNodes?.has(node.id));
     if (isHoveredOrPartner) return false;
-    let drawnRadiusPx = knownRadiusPx;
-    if (drawnRadiusPx === undefined) {
-      const instance = forceGraphInstance;
-      if (!instance) return true;
-      const rect = instance.renderer().domElement.getBoundingClientRect();
-      if (!(rect.width > 0 && rect.height > 0)) return true;
-      const camera = instance.camera();
-      const target = (instance.controls() as { target: Vector3 }).target;
-      const sphereScale = spatialSizeScale(target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
-      const measured = drawnScreenRadiusOf(node, camera, target, rect.width, sphereScale);
-      if (measured === null) return true;
-      drawnRadiusPx = measured;
-    }
+    const drawnRadiusPx = measureNodeRadiusPx(node, knownRadiusPx);
+    if (drawnRadiusPx === null) return true;
     return isQuietOverviewNode({ hasOverview, isIsolate, isSelectedOrPinned, isHoveredOrPartner, drawnRadiusPx });
+  }
+
+  /**
+   * Picking/corridor predicate: extends `isQuietNode` with tiny (`< 12`-file, `< QUIET_STAR_MIN_PX`) peripheral wrapped
+   * fixture islands so they yield to larger shells behind them (while staying clickable in empty space and staying in
+   * `labelBodies` at rest via `isQuietNode` so pills still clear 2-sphere satellite clusters).
+   */
+  function isQuietPickNode(node: ForceGraphNode, knownRadiusPx?: number): boolean {
+    if (isQuietNode(node, knownRadiusPx)) return true;
+    if (!scanRootFlowActive || flowRootMainIds.size === 0 || flowRootMainIds.has(node.id)
+      || secondaryLandmarkIds.has(node.id) || !isWrapped(node.id)) return false;
+    const isSelectedOrPinned = node.id === focusedId || node.id === selectedId || isRetainedFile(fileAt(node.id) ?? node.id);
+    if (isSelectedOrPinned) return false;
+    const isHoveredOrPartner = node.id === hoveredId || node.id === restedId || Boolean(attentionNodes?.has(node.id));
+    if (isHoveredOrPartner) return false;
+    const drawnRadiusPx = measureNodeRadiusPx(node, knownRadiusPx);
+    if (drawnRadiusPx === null) return false;
+    return isQuietPeripheralWrapper({
+      scanRootFlow: scanRootFlowActive,
+      hasMain: flowRootMainIds.size > 0,
+      isMain: false,
+      isSecondaryLandmark: false,
+      isWrapped: true,
+      groupFiles: scopeGroups.get(node.id) ?? 1,
+      isSelectedOrPinned,
+      isHoveredOrPartner,
+      drawnRadiusPx
+    });
   }
 
   /**
@@ -2001,7 +2049,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const instance = forceGraphInstance;
     if (!instance) return undefined;
     const directNode = instance.nodeAt(clientX, clientY);
-    if (directNode && !isQuietNode(directNode)) return directNode.id;
+    if (directNode && !isQuietPickNode(directNode)) return directNode.id;
     const rect = instance.renderer().domElement.getBoundingClientRect();
     if (!(rect.width > 0 && rect.height > 0)) return directNode?.id;
     const px = clientX - rect.left, py = clientY - rect.top;
@@ -2023,14 +2071,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (projected.z < -1 || projected.z > 1) continue;
       const sx = (projected.x + 1) * rect.width / 2;
       const sy = (1 - projected.y) * rect.height / 2;
-      const isShell = node.shellFiles !== undefined || chamberedGroups.has(node.id);
+      const isShell = node.shellFiles !== undefined || chamberedGroups.has(node.id) || isWrapped(node.id);
       const worldRadius = visualWorldRadiusOf(node, sphereScale);
       edge.copy(point).addScaledVector(right, worldRadius).applyMatrix4(projection);
       const perspRadius = Math.abs(edge.x - projected.x) * rect.width / 2;
       const radius = node.overview
         ? overviewRadius(perspRadius, node.overview.maxPx, camera.position.distanceTo(target), node.overview.baseDist)
         : perspRadius;
-      candidates.push({ id: node.id, x: sx, y: sy, radius, depth: projected.z, isShell, quiet: isQuietNode(node, radius) });
+      candidates.push({ id: node.id, x: sx, y: sy, radius, depth: projected.z, isShell, quiet: isQuietPickNode(node, radius) });
     }
     return pickNearestProjectedNode(candidates, px, py) ?? directNode?.id;
   }
@@ -2498,7 +2546,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const activeHoverId = restedId ?? hoveredId;
     const onDifferentLabel = Boolean(pointedLabel && pointedLabel.dataset.nodeId && pointedLabel.dataset.nodeId !== activeHoverId);
     const rawNode = rawId ? nodeCache.get(rawId) : undefined;
-    const rawIsEmptyOrQuiet = rawId === null || (rawNode !== undefined && isQuietNode(rawNode));
+    const rawIsEmptyOrQuiet = rawId === null || (rawNode !== undefined && isQuietPickNode(rawNode));
     let id = rawId;
     if (activeHoverId && rawId === activeHoverId) {
       lastDirectRested = { id: activeHoverId, at: { x: at.x, y: at.y }, surface: rawSurface };
@@ -3498,7 +3546,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (!size || size.text !== displayName || size.availableWidth !== frame.width || size.role !== hoverRole) label.hidden = false;
       const allowOuterRings = priority <= 4
         && (node.shellFiles !== undefined || (isWrapped(node.id) && (scopeGroups.get(node.id) ?? 0) >= 2));
-      measuring.push({ id: node.id, x, y, radius, priority, label, name: displayName, ...(allowOuterRings ? { allowOuterRings: true } : null) });
+      const pinRemembered = !shellPicker && (isHovered || (restedId !== null && node.id === restedId));
+      measuring.push({
+        id: node.id, x, y, radius, priority, label, name: displayName,
+        ...(allowOuterRings ? { allowOuterRings: true } : null),
+        ...(pinRemembered ? { pinRemembered: true } : null)
+      });
       buttons.set(node.id, label);
     }
     // A popped directory keeps its name, dimmed, at the centroid of what it released, a click on which wraps it again
@@ -4533,7 +4586,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           activeHopId = nodeId;
           options.onToggleNode(nodeId);
           if (!wasDiscovered && clickPoint && nodeCache.has(nodeId) && isRetainedFile(nodeId)) {
-            nextPinnedFile = { id: nodeId, x: clickPoint.x, y: clickPoint.y, at: performance.now() };
+            const pinsKey = JSON.stringify((state.pins ?? EMPTY_PIN_SET).entries.map(pin => [pin.nodeId, pin.symbol]));
+            nextPinnedFile = { id: nodeId, x: clickPoint.x, y: clickPoint.y, at: performance.now(), pinsKey };
           }
         }
       }
@@ -5773,7 +5827,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const membershipChanged = nextMembership !== membership;
     // Display filters and Connected group change what stands in the same question. Use the same settle and
     // glide back to its exact cached pose. A switch of group can replace every bubble with its files.
-    const extentKey = JSON.stringify([connected, [...poppedNow()].sort(), scanRootFlow ? [...poppedCommunities].sort() : []]);
+    const poppedCommunitiesSorted = scanRootFlow ? [...poppedCommunities].sort() : [];
+    const poppedCommunitiesKey = JSON.stringify(poppedCommunitiesSorted);
+    const extentKey = JSON.stringify([connected, [...poppedNow()].sort(), poppedCommunitiesSorted]);
     const nextFilterKey = JSON.stringify([
       state.filters.showCode !== false,
       Boolean(state.filters.showTests),
@@ -5804,7 +5860,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const groupChanged = showingConnected !== connected;
     showingConnected = connected;
     const extentChanged = extentKey !== lastExtentKey;
+    const poppedCommunitiesChanged = scanRootFlow && poppedCommunitiesKey !== lastPoppedCommunitiesKey;
     lastExtentKey = extentKey;
+    lastPoppedCommunitiesKey = poppedCommunitiesKey;
     const pureFilterToggle = Boolean(
       forceGraphInstance
       && membershipChanged
@@ -5985,11 +6043,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // reduced motion: to the one cached when it was last at rest, or to the one the motion finds ahead (2026-12-02).
         // Cold Structure <-> Flow passes `stayingIds = null` so outgoing-layout coordinates never tether the new layout.
         const steps = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : FILTER_RETURN_STEPS;
+        const communityPop = Boolean(scanRootFlow && poppedCommunitiesChanged && !coldLayoutGlide);
         if (cachedPose) motion.wakeFilterReturn(cachedPose, steps);
         else motion.wakeFilterToggle(coldLayoutGlide || groupChanged ? null : filterStayingIds, {
           steps,
-          releaseAtCalm: extentChanged || coldLayoutGlide,
-          aheadMs: coldLayoutGlide || extentChanged ? 500 : undefined
+          // Keep surrounding Flow macro communities tethered (`releaseAtCalm: false`) when popping a community so the
+          // second untethered unfold does not shove neighbours aside; folder pops and cold switches keep their release.
+          releaseAtCalm: (extentChanged && !communityPop) || coldLayoutGlide,
+          aheadMs: communityPop ? 650 : (coldLayoutGlide || extentChanged ? 500 : undefined)
         });
         simulationRunning = true;
         requireElement("graph-svg").setAttribute("aria-busy", "true");
@@ -6742,7 +6803,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (forceGraphInstance) {
       const pinsChanged = nextPinsKey !== previousPinsKey;
       previousPinsKey = nextPinsKey;
-      if (lastPinnedFile && (!present.has(lastPinnedFile.id) || pinsChanged || layoutSwitch || (focusedId !== previousFocusedId && focusedId !== lastPinnedFile.id))) {
+      if (lastPinnedFile && (!present.has(lastPinnedFile.id) || isInterveningPinChange(lastPinnedFile, pinsChanged, nextPinsKey) || layoutSwitch || (focusedId !== previousFocusedId && focusedId !== lastPinnedFile.id))) {
         lastPinnedFile = null;
       }
       membership = nextMembership;
@@ -6901,7 +6962,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       grabs: (node?: ForceGraphNode) => {
         if (isBuilding() || forwardingLabelOrbit || hoveredUnitFile !== null || !node) return false;
         if (node.id === focusedId || node.id === selectedId || isRetainedFile(fileAt(node.id) ?? node.id)) return true;
-        if (isQuietNode(node)) return false;
+        if (isQuietPickNode(node)) return false;
         const instance = forceGraphInstance;
         if (!instance) return false;
         const rect = instance.renderer().domElement.getBoundingClientRect();
@@ -6912,7 +6973,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const drawnR = drawnScreenRadiusOf(node, camera, target, rect.width, sphereScale);
         return drawnR !== null && drawnR >= QUIET_STAR_MIN_PX;
       },
-      isQuietNode,
+      isQuietNode: isQuietPickNode,
       // While Moving, a trial of 2026-12-04 (`forceGraphResolution.ts`): paced by the drawing's own time a frame.
       drawScale: () => ({ choice: state.tuning.appearance.whileMoving, drawingMs })
     });
@@ -7136,6 +7197,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         pendingLabelPress = null;
         pending.startOrbit();
       }
+      if (lastReleasedPointerId === event.pointerId) lastReleasedPointerId = null;
       activePointers.add(event.pointerId);
       pointerCoords.set(event.pointerId, { x: event.clientX, y: event.clientY });
       cancelPress();
@@ -7233,6 +7295,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Resolve each press against the uploaded instances, including fast clicks and touch taps
     // that have never produced a hover frame.
     container.addEventListener("pointerup", event => {
+      lastReleasedPointerId = event.pointerId;
       window.clearTimeout(holdTimer);
       const allowRapidMouse = Boolean(press?.rapidInspectId && event.pointerType === "mouse");
       if (!allowRapidMouse && performance.now() < suppressNextCanvasPressUntil) { cancelCanvasPress(); return; }
@@ -7288,7 +7351,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     });
     const finishPointer = (event: PointerEvent): void => {
       if (event.type === "lostpointercapture" && event.target !== forceGraphInstance?.renderer().domElement) return;
-      if (event.type === "pointercancel" || event.type === "lostpointercapture") lastPinnedFile = null;
+      const pointerActive = activePointers.has(event.pointerId) && lastReleasedPointerId !== event.pointerId;
+      if (shouldClearLastPinnedOnPointerEnd(event.type, pointerActive)) lastPinnedFile = null;
       if (event.pointerType === "touch" || event.type === "pointercancel") { touching = false; releasePointerHover(); }
       if (pendingLabelPress?.gesture.pointerId === event.pointerId && event.type === "pointercancel") {
         pendingLabelPress.cancel();
@@ -7300,6 +7364,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       pointerCoords.delete(event.pointerId);
       if (pointerCoords.size < 2) touchMidStart = null;
+      if (lastReleasedPointerId === event.pointerId) lastReleasedPointerId = null;
       if (!activePointers.delete(event.pointerId)) return;
       cancelPress();
       if (activePointers.size === 0) { draggingCamera = false; draggingNode = false; setCameraDragCursor(null); setNodeDragCursor(false); }
