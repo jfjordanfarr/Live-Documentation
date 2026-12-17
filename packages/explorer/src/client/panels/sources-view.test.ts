@@ -309,6 +309,11 @@ describe("resolveStaticWalkthroughs and renderWalkthroughsSection", () => {
     expect(viewSrc).toContain('class="action-btn ghost" id="copy-stops-agent-btn"');
     expect(viewSrc).toContain('id="copy-facts-agent-btn" type="button" class="action-btn ghost"');
     expect(viewSrc).toContain("`${entry.name}\\u00A0${entry.count.toLocaleString()}`");
+    expect(viewSrc).toContain('data-section="nested-repositories"');
+    expect(viewSrc).toContain("if (!repos || repos.length === 0)");
+    expect(viewSrc).toContain('button[data-open-directory]');
+    expect(viewSrc).toContain("formatNestedRepoStatus(repo, rootName)");
+    expect(css).toContain("#view-sources.sources-overlay .sources-nested-list");
 
     const stopsHtml = renderReadingStops({
       examined: 1,

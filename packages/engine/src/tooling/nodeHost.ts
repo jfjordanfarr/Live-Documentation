@@ -122,6 +122,8 @@ export async function listFolderEntries(absoluteFolder: string): Promise<FolderE
     } else if (entry.isDirectory()) {
       folders.push(entry.name);
     } else if (entry.isSymbolicLink()) {
+      // Never follow a symlinked `.git` entry (file or directory) so it cannot pose as a repository boundary.
+      if (entry.name === ".git") continue;
       const link = path.join(absoluteFolder, entry.name);
       try {
         const stats = await fs.stat(link);

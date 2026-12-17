@@ -64,6 +64,7 @@ import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../history/moment";
 import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type Renames } from "../history/rekey";
 import { layoutSettingsOf } from "../layout-presets";
+import { formatNestedRepoStatus, indexNestedReposByPath, nestedRepoGlyphMarkup, type NestedRepository } from "../nested-repos";
 import { activePalette, channels, groundKey, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { createItemMenu } from "../panels/item-menu";
@@ -455,6 +456,8 @@ export interface ForceGraphViewOptions {
    */
   testCoverage?: TestCoverageMap;
   docCoverage?: DocCoverageMap;
+  /** Separately versioned submodules and nested repositories recorded in the scan (omitted when empty). */
+  nestedRepositories?: readonly NestedRepository[];
 }
 
 /** Public API surface of the Force Graph view. */
@@ -1289,6 +1292,33 @@ const tmpCorridorPos = new Vector3();
 /** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
 export function createForceGraphView(options: ForceGraphViewOptions): ForceGraphViewApi {
   const rootName = options.rootName || ".";
+  const nestedReposByPath = indexNestedReposByPath(options.nestedRepositories);
+  const nestedRepoDirs: ReadonlySet<string> | undefined = nestedReposByPath.size > 0
+    ? new Set([...nestedReposByPath.values()].filter(repo => repo.state === "initialized").map(repo => repo.path))
+    : undefined;
+  let hoveredNestedDir: string | null = null;
+  const nestedRepoGlyph = (repo: NestedRepository): HTMLSpanElement => {
+    const span = document.createElement("span");
+    span.className = "force-graph-nested-glyph";
+    span.dataset.nestedPath = repo.path;
+    span.title = formatNestedRepoStatus(repo, rootName);
+    span.setAttribute("aria-hidden", "true");
+    span.innerHTML = nestedRepoGlyphMarkup("force-graph-nested-svg");
+    span.addEventListener("pointerenter", () => {
+      if (!pointerMay().hover || draggingCamera || draggingNode) return;
+      if (hoveredNestedDir !== repo.path) {
+        hoveredNestedDir = repo.path;
+        updateAttention();
+      }
+    });
+    span.addEventListener("pointerleave", () => {
+      if (hoveredNestedDir === repo.path) {
+        hoveredNestedDir = null;
+        updateAttention();
+      }
+    });
+    return span;
+  };
   const {
     state,
     graphData,
@@ -3292,7 +3322,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const displayName = pinnedSymbols.length > 0 ? name + formatPinnedSymbolSuffix(pinnedSymbols) : name;
       const community = communityShells.get(node.id);
       const isMixed = community ? mixedCommunityIds.has(community.id) : mixedCommunityIds.has(node.id);
-      writeName(label, displayName, retained, isMixed);
+      const nodeNestedRepo = nestedReposByPath.size > 0
+        ? nestedReposByPath.get(node.directoryPath ?? (node.shellFiles !== undefined ? node.codeRelativePath : ""))
+        : undefined;
+      writeName(label, displayName, retained, isMixed, nodeNestedRepo);
       const discovered = action?.kind === "file" ? state.discovery?.kind === "file" && state.discovery.nodeId === action.node.id
         : action?.kind === "directory" && state.discovery?.kind === "directory" && state.discovery.directory === action.directory;
       // A bubble a press can do nothing to holds documents alone, and is counted in them.
@@ -3312,7 +3345,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             : action?.kind === "shell" ? " · Open this shell"
             // A directory of documents alone holds no file to open: say so, as the arrow in place of the hand does.
             : node.directoryPath !== undefined ? " · Documents only, nothing to open" : ""));
-      if (label.title !== title) label.title = title;
+      const finalTitle = nodeNestedRepo ? `${title} · ${formatNestedRepoStatus(nodeNestedRepo, rootName)}` : title;
+      if (label.title !== finalTitle) label.title = finalTitle;
       if (mixedTooltip) label.setAttribute("aria-label", `${displayName} — ${mixedTooltip}`);
       else if (label.hasAttribute("aria-label")) label.removeAttribute("aria-label");
       label.dataset.nodeId = node.id;
@@ -3380,7 +3414,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         poppedChips.set(directory, chip);
       }
       const id = `popped:${directory}`, name = labelNames.get(id) ?? directory;
-      if (chip.textContent !== name) { chip.textContent = name; labelSizes.delete(chip); }
+      const poppedNested = nestedReposByPath.size > 0 ? nestedReposByPath.get(directory) : undefined;
+      if (poppedNested) {
+        writeName(chip, name, false, false, poppedNested);
+        const whole = directory || rootName;
+        const poppedTitle = `${whole} · opened · ${formatNestedRepoStatus(poppedNested, rootName)} · Wrap its files again`;
+        if (chip.title !== poppedTitle) chip.title = poppedTitle;
+      } else if (chip.textContent !== name || chip.dataset.nestedRepo !== undefined) {
+        delete chip.dataset.nestedRepo;
+        chip.textContent = name;
+        labelSizes.delete(chip);
+      }
       const size = labelSizes.get(chip);
       if (!size || size.text !== name || size.availableWidth !== frame.width) chip.hidden = false;
       measuring.push({ id, x, y, radius, clear: 0, priority: 1.5, label: chip, name });
@@ -3665,10 +3709,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         chip.dataset.hubId = hubNode.id;
         const landmarkTooltip = flowClusterLandmarkTooltip(memberPaths);
         const landmarkMixed = isMixedFlowCluster(memberPaths);
-        chip.title = landmarkTooltip ?? `${landmarkName} · ${grp.nodes.length.toLocaleString("en-US")} connected files`;
+        const hubInfo = dataById.get(hubNode.id) ?? nodeCache.get(hubNode.id);
+        const landmarkNested = nestedReposByPath.size > 0 && !landmarkMixed
+          ? nestedReposByPath.get(hubInfo?.directoryPath ?? (hubInfo?.shellFiles !== undefined ? hubPath : parentDirectory(hubPath)))
+          : undefined;
+        const baseLandmarkTitle = landmarkTooltip ?? `${landmarkName} · ${grp.nodes.length.toLocaleString("en-US")} connected files`;
+        chip.title = landmarkNested ? `${baseLandmarkTitle} · ${formatNestedRepoStatus(landmarkNested, rootName)}` : baseLandmarkTitle;
         if (landmarkTooltip) chip.setAttribute("aria-label", `${landmarkName} — ${landmarkTooltip}`);
         else if (chip.hasAttribute("aria-label")) chip.removeAttribute("aria-label");
-        writeName(chip, landmarkName, false, landmarkMixed);
+        writeName(chip, landmarkName, false, landmarkMixed, landmarkNested);
         const size = labelSizes.get(chip);
         if (!size || size.text !== landmarkName || size.availableWidth !== frame.width) chip.hidden = false;
         measuring.push({ id: key, x: lx, y: ly, radius: Math.min(lr, 72), clear: 0, priority: 4.3, label: chip, name: landmarkName });
@@ -3891,15 +3940,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * actions and the tray's count show, in the colour a pressed Pin wears in both maps, after the words as the 2D card's
    * Pin follows its name; the subject's own name, which stands for the subject, carries it only while the subject is pinned.
    */
-  function writeName(label: HTMLButtonElement, name: string, pinned: boolean, mixed = false): void {
+  function writeName(label: HTMLButtonElement, name: string, pinned: boolean, mixed = false, nestedRepo?: NestedRepository): void {
     label.dataset.pinned = String(pinned);
     if (mixed) label.dataset.community = "mixed";
     else delete label.dataset.community;
+    const nestedKey = nestedRepo ? `${nestedRepo.path}:${nestedRepo.state}:${nestedRepo.pinnedSha ?? ""}` : "";
+    if (nestedRepo) label.dataset.nestedRepo = nestedRepo.state;
+    else delete label.dataset.nestedRepo;
     const carries = label.lastElementChild?.classList.contains("force-graph-pin") ?? false;
     const hasGlyph = label.firstElementChild?.classList.contains("force-graph-community-glyph") ?? false;
-    if (label.textContent === name && carries === pinned && hasGlyph === mixed) return;
+    const prevNestedKey = label.dataset.nestedKey ?? "";
+    if (label.textContent === name && carries === pinned && hasGlyph === mixed && prevNestedKey === nestedKey) return;
+    if (nestedKey) label.dataset.nestedKey = nestedKey;
+    else delete label.dataset.nestedKey;
     const prefix = mixed ? [communityGlyph()] : [];
-    const suffix = pinned ? [pinGlyph()] : [];
+    const suffix = [
+      ...(nestedRepo ? [nestedRepoGlyph(nestedRepo)] : []),
+      ...(pinned ? [pinGlyph()] : [])
+    ];
     const parts = splitLabelCount(name);
     if (parts) {
       const countSpan = document.createElement("span");
@@ -6226,9 +6284,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const showConns = connectionsShown();
       const engaged = engagedFiles();
       // The hover isolates a file and its connections; a drawn path isolates its files; otherwise nothing is faded.
-      const attention = hovered ? new Set([hovered]) : path?.length ? new Set(path) : null;
+      const attention = hovered ? new Set([hovered]) : hoveredNestedDir !== null ? new Set<string>() : path?.length ? new Set(path) : null;
       const hoveredNode = hovered ? nodeCache.get(hovered) : undefined;
-      const hoveredDirectory = hoveredNode?.directoryPath;
+      const hoveredDirectory = hoveredNestedDir ?? hoveredNode?.directoryPath;
       const hoveredFile = Boolean(hovered && hoveredNode && hoveredDirectory === undefined && (hoveredNode.shellFiles === undefined || scanRootFlowActive) && !isDocument(hovered));
       const directoryAttention = hoveredDirectory ?? (hovered ? undefined : focusedDirectory ?? undefined);
       const nextPartnerRoles = new Map<string, "offers" | "uses" | "both">();
@@ -6278,6 +6336,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         [...engaged.ids].sort(),
         path ?? null,
         directoryAttention ?? null,
+        hoveredNestedDir,
         state.spatialLayout,
         showConns,
         opaqueReferences,
@@ -7621,7 +7680,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       enabled: wrapping(),
       loneNames: new Set(loneNames.keys()),
       askedHubIds,
-      directDeletedDirs
+      directDeletedDirs,
+      ...(nestedRepoDirs ? { doubleRuleDirs: nestedRepoDirs } : {})
     });
     instance.setMembraneDeferred(deferMembranes());
   }

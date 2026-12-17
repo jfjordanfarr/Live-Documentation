@@ -657,12 +657,16 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     loneNames: ReadonlySet<string>;
     askedHubIds: ReadonlySet<string>;
     directDeletedDirs: ReadonlySet<string>;
+    doubleRuleDirs?: ReadonlySet<string>;
   }): this {
     this.membraneMode = context.layout;
     this.membraneEnabled = context.enabled;
     this.membraneLoneNames = context.loneNames;
     this.membraneAskedHubs = context.askedHubIds;
     this.membraneDirectDeletedDirs = context.directDeletedDirs;
+    if (this.membranes.setDoubleRuleDirs(context.doubleRuleDirs)) {
+      this.appearance++;
+    }
     const nextGeomKey = JSON.stringify([context.layout, context.enabled, [...context.loneNames].sort()]);
     const nextAlphaKey = `${[...context.askedHubIds].sort().join(",")}|${[...context.directDeletedDirs].sort().join(",")}`;
     if (nextGeomKey !== this.membraneGeomContextKey) {

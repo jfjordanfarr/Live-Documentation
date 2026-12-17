@@ -127,3 +127,27 @@ it("removes temporary assets when the output writer fails", async () => {
     });
     expect(await fs.readdir(assetsTemp)).toEqual([]);
 }, BUNDLE_BUDGET_MS);
+
+it("preserves nestedRepositories in explorer-data.json when present and omits the key when empty", async () => {
+    const { root, output, assetsTemp } = await workspace();
+    await buildStaticExplorer({ workspaceRoot: root, outputDir: output, prebuiltAssets: { outDir: assetsTemp, htmlTemplate: "" }, logger: quiet });
+    const emptyData = JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as Record<string, unknown>;
+    expect(Object.hasOwn(emptyData, "nestedRepositories")).toBe(false);
+
+    const nestedRepositories = [
+        { path: "libs/auth", kind: "submodule" as const, state: "initialized" as const, pinnedSha: "a".repeat(40) },
+        { path: "vendor/plain", kind: "nested" as const, state: "initialized" as const }
+    ];
+    const scanFile = storedFormPath(root, DEFAULT_LIVE_DOCUMENTATION_CONFIG);
+    const written = await writeScan({
+        head: { root: DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, scanner: "static-builder-test", leftOut: [], nestedRepositories },
+        files: []
+    });
+    if (!written.ok) throw new Error(written.reason);
+    await fs.writeFile(scanFile, written.value);
+
+    const outputWithNested = path.join(path.dirname(output), "output-nested");
+    await buildStaticExplorer({ workspaceRoot: root, outputDir: outputWithNested, prebuiltAssets: { outDir: assetsTemp, htmlTemplate: "" }, logger: quiet });
+    const populatedData = JSON.parse(await fs.readFile(path.join(outputWithNested, "explorer-data.json"), "utf8")) as { nestedRepositories?: unknown };
+    expect(populatedData.nestedRepositories).toEqual(nestedRepositories);
+});

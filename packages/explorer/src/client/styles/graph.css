@@ -80,6 +80,10 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
 /* A name whose sphere a press does nothing to offers no press either (2026-12-02); its title says why. */
 .force-graph-label[aria-disabled="true"] { cursor: default; }
 .force-graph-label[data-community="mixed"] { border-style: dashed; }
+.force-graph-label[data-nested-repo] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--scene-chip-line) 70%, transparent); }
+.force-graph-nested-glyph { display: inline-flex; align-items: center; margin-left: 5px; color: var(--text-panel-muted); vertical-align: -1px; cursor: default; }
+.force-graph-nested-glyph:hover { color: var(--scene-chip-text); }
+.force-graph-nested-svg { display: block; width: 14px; height: 10px; pointer-events: none; }
 .force-graph-community-glyph { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; flex: none; opacity: 0.85; }
 .force-graph-label-count { white-space: nowrap; overflow-wrap: normal; }
 

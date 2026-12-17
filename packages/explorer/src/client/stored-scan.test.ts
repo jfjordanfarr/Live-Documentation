@@ -1230,6 +1230,28 @@ describe("a saved copy of several folders", () => {
     void _tag;
     expect(JSON.stringify(untagged)).not.toMatch(/"(?:[a-z]*[Hh]ash|sha\d*|digest|fingerprint)[A-Za-z]*":/u);
   });
+
+  it("propagates nestedRepositories and prefixes paths by scan folder on multi-scan estates", async () => {
+    const sha = "a".repeat(40);
+    const makeBytes = async (codePath: string, nestedRepositories: Scan["head"]["nestedRepositories"]): Promise<Uint8Array> => {
+      const written = await writeScan({
+        head: { root: ".live-documentation", scanner: "s", leftOut: [], ...(nestedRepositories ? { nestedRepositories } : {}) },
+        files: [{ codePath, entries: [], authored: "", symbols: [], dependencies: [] }]
+      });
+      if (!written.ok) throw new Error(written.reason);
+      return written.value;
+    };
+    const one = await makeBytes("a.ts", [{ path: "libs/auth", kind: "submodule", state: "initialized", pinnedSha: sha }]);
+    const two = await makeBytes("b.ts", [{ path: "vendor/plain", kind: "nested", state: "initialized" }]);
+    const lone = await hydrateEstate([{ folderName: "App", bytes: one }]);
+    expect(lone.bundle.nestedRepositories).toEqual([{ path: "libs/auth", kind: "submodule", state: "initialized", pinnedSha: sha }]);
+    expect(lone.bundle.scans?.[0].nestedRepositories).toEqual([{ path: "libs/auth", kind: "submodule", state: "initialized", pinnedSha: sha }]);
+    const both = await hydrateEstate([{ folderName: "App", bytes: one }, { folderName: "Worker", bytes: two }]);
+    expect(both.bundle.nestedRepositories).toEqual([
+      { path: "App/libs/auth", kind: "submodule", state: "initialized", pinnedSha: sha },
+      { path: "Worker/vendor/plain", kind: "nested", state: "initialized" }
+    ]);
+  });
 });
 
 describe("the page has one join, the engine's", () => {

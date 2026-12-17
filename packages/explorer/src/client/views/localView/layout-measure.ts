@@ -169,7 +169,7 @@ export function computeLayoutExtents(
     // layer's transform puts the origin, so nothing is subtracted from them: the host's padding was, once, and every
     // fit landed 12 px right and down.
     const trackedElements = contentRoot.querySelectorAll<HTMLElement>(
-      ".layout-node, .layout-box, .node-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label"
+      ".layout-node, .layout-box, .node-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label, .local-nested-empty-root"
     );
     const content = measureElementsBounds(trackedElements, containerRect);
     if (!content) {

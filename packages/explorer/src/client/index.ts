@@ -1192,6 +1192,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let lastRenderedMirrored = isMirrored(effectiveReads(state));
   const localView = createLocalView({
     rootName,
+    ...(bundle.nestedRepositories && bundle.nestedRepositories.length > 0 ? { nestedRepositories: bundle.nestedRepositories } : {}),
     bindRowComparison: show => { showRowComparisonFn = show; },
     onOpenDeclaration: (node: ExplorerNodePayload, _symbol: string, binding: ExplorerSymbolBinding): boolean => {
       if (shownMoment || !hasWorldMapBoard()) return false;
@@ -1298,6 +1299,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   const forceGraphView = createForceGraphView({
     rootName,
+    ...(bundle.nestedRepositories && bundle.nestedRepositories.length > 0 ? { nestedRepositories: bundle.nestedRepositories } : {}),
     getPath: () => localView.getActivePath()?.nodeIds,
     onStepPath: delta => stepActivePath(delta),
     worldShapeOfDirectory: directory => worldShapeLookup(directory),
@@ -1371,6 +1373,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     room: requireElement("main"),
     bundled: activeHistory,
     preloaded: hosted?.history,
+    ...(bundle.nestedRepositories && bundle.nestedRepositories.length > 0 ? { nestedRepositories: bundle.nestedRepositories } : {}),
     load: () => mountOptions.historySource
       ? openHistoryFromSource(mountOptions.historySource, activeHistory?.file ?? "embedded history")
       : loadHistory(activeHistory!.file),
@@ -2123,6 +2126,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     rootName,
     storageKey: mountOptions.boardStorageKey,
     sampleRoots: bundle.sampleRoots,
+    ...(bundle.nestedRepositories && bundle.nestedRepositories.length > 0 ? { nestedRepositories: bundle.nestedRepositories } : {}),
     scannedInPage,
     onReadBoard: boardPath && bundledMarkdown?.[boardPath] === bundle.board?.text
       ? () => openInspection({ kind: "bundled-doc", path: boardPath })
@@ -2160,6 +2164,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (node) {
         openLocalViewForNode(node);
       }
+    },
+    onOpenDirectory: (directory: string) => {
+      centreOnDirectory(directory);
     },
     onOpenThing: openThingInLocalMap,
     onOpenDoor: openDoorInLocalMap,
@@ -5911,6 +5918,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       },
       // What the scan left out, from its own record: counts only (the owner, 2026-12-03).
       leftOut: bundle.leftOut,
+      ...(bundle.nestedRepositories && bundle.nestedRepositories.length > 0 ? { nestedRepositories: bundle.nestedRepositories } : {}),
+      onOpenDirectory: (directory: string) => {
+        closeKnowledgeCenter(false, { navigate: false });
+        centreOnDirectory(directory);
+      },
       // The scanning page filled this Explorer from a scan of its own: its sources panel names no command.
       scannedInPage,
       readOnlyShare: document.body?.dataset.readOnlyShare === "true",

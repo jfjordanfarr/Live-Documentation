@@ -421,7 +421,7 @@ describe("review 2: one set of facts, one text (section 8)", () => {
     ['[null,"scanner","review 2"]', '[null,"scanner","review 2"] '],
     ['[null,"left-out","r",2,"d"]', '[null,"left-out","r",2.0,"d"]'],
     ['[null,"left-out","r",2,"d"]', '[null,"left-out","r",2e0,"d"]'],
-    ['[null,"format","fact-pack",5]', '[null,"format","fact-pack",5.0]'],
+    ['[null,"format","fact-pack",6]', '[null,"format","fact-pack",6.0]'],
     ['["a","file",null,null]', '["a","file",null,null,null]']
   ] as const) {
     it(`refuses the line ${JSON.stringify(to)}`, () => {

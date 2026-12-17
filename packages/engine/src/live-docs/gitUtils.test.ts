@@ -257,8 +257,27 @@ describe("the files that differ from the last commit", () => {
     if (posix) chmodSync(path.join(root, "tool.sh"), 0o755);
     edit(nested, "inner.ts", "export const inner = 2;\n");
 
+    const pinnedSha = git(nested, "rev-parse", "HEAD").trim();
     expect(byStatus(root)).toEqual(posix ? ["nested", "tool.sh", "undone.ts"] : ["nested", "undone.ts"]);
-    expect(await byReading(root)).toEqual([]);
+    // Un-bumped submodule stays out of `changed` and is reported honestly in `notCompared` with its pinned SHA.
+    const against = await filesAgainstLastCommit(root);
+    expect([...against.changed]).toEqual([]);
+    expect([...against.notCompared]).toEqual([["nested", `separate repository (working copy not compared; pinned at ${pinnedSha.slice(0, 8)})`]]);
+    expect(await byReading(root)).toEqual(["nested"]);
+
+    // A staged 160000 bump moves `nested` into `changed`.
+    git(nested, "add", "inner.ts");
+    git(nested, "commit", "-q", "-m", "inner-2");
+    git(root, "add", "nested");
+    const bumped = await filesAgainstLastCommit(root);
+    expect([...bumped.changed]).toEqual(["nested"]);
+    expect(bumped.notCompared.has("nested")).toBe(false);
+
+    // Removing the staged 160000 entry also puts `nested` in `changed`.
+    git(root, "rm", "-f", "--cached", "-q", "nested");
+    const removed = await filesAgainstLastCommit(root);
+    expect([...removed.changed]).toEqual(["nested"]);
+    expect(removed.notCompared.has("nested")).toBe(false);
   });
 
   it.runIf(posix)("say a file was not compared, and why, where git stores another form of it than its bytes: no filter is run to find out", async () => {

@@ -32,6 +32,7 @@
 import type { CommitInfo } from "@live-documentation/engine/live-docs/history/format";
 
 import { escapeHtml } from "../graph-helpers";
+import { formatNestedRepoHistoryNote, type NestedRepository } from "../nested-repos";
 import { CLOSE_ICON, iconButton, MORE_ICON } from "../panels/icon-button";
 import { changeCount, countWords, stepCounts, type StepSummary, type SummaryDocLink, type SummaryEdge, type SummaryFile } from "./step-summary";
 
@@ -47,6 +48,8 @@ export interface StepPanelView {
   truncated: string | null;
   /** The whole step; absent while the thumb drags, when the header alone is drawn. */
   summary?: StepSummary;
+  /** Separately versioned nested repositories recorded in today's scan (omitted when empty). */
+  nestedRepositories?: readonly NestedRepository[];
 }
 
 /** What the panel is made with. */
@@ -218,15 +221,20 @@ export function createStepPanel(options: StepPanelOptions): StepPanel {
   /** Whether the pointer went down on the backdrop, outside the dialog's box. */
   let pressedOutside = false;
 
+  const nestedNote = (next: StepPanelView): string => {
+    const count = next.nestedRepositories?.length ?? 0;
+    return count > 0 ? `<p class="history-step-note" data-nested-history-note="true">${escapeHtml(formatNestedRepoHistoryNote(count))}</p>` : "";
+  };
+
   function drawDialog(): void {
     if (!view) return;
-    const key = JSON.stringify([view.commit.id, view.showAuthors, view.truncated, view.files, view.edges, view.summary ? changeCount(view.summary) : null]);
+    const key = JSON.stringify([view.commit.id, view.showAuthors, view.truncated, view.files, view.edges, view.summary ? changeCount(view.summary) : null, view.nestedRepositories?.length ?? 0]);
     if (key === dialogDrawn) return;
     dialogDrawn = key;
     // A redraw while it is open (Back or Forward to another commit) removes the row that held the focus: the dialog keeps it.
     const focused = dialog.open && dialogBody.contains(document.activeElement);
     dialogTitle.textContent = view.commit.subject;
-    dialogBody.innerHTML = `${meta(view)}${beginning(view)}${view.summary ? groups(view.summary, path => options.hasDocument(path)) : ""}`;
+    dialogBody.innerHTML = `${meta(view)}${beginning(view)}${nestedNote(view)}${view.summary ? groups(view.summary, path => options.hasDocument(path)) : ""}`;
     dialogBody.scrollTop = 0;
     if (focused) dialog.focus();
   }
@@ -277,12 +285,12 @@ export function createStepPanel(options: StepPanelOptions): StepPanel {
     sync(next) {
       view = next;
       if (dialog.open) drawDialog();
-      const key = JSON.stringify([next.commit.id, next.showAuthors, next.truncated, next.summary ? changeCount(next.summary) : null, next.files, next.edges]);
+      const key = JSON.stringify([next.commit.id, next.showAuthors, next.truncated, next.summary ? changeCount(next.summary) : null, next.files, next.edges, next.nestedRepositories?.length ?? 0]);
       if (key === drawn) return;
       drawn = key;
       subject.textContent = next.commit.subject;
       subject.title = next.commit.subject;
-      content.innerHTML = `${meta(next)}${beginning(next)}${next.summary ? counts(next.summary) : ""}`;
+      content.innerHTML = `${meta(next)}${beginning(next)}${next.summary ? counts(next.summary) : ""}${nestedNote(next)}`;
     },
     hide(hidden) {
       element.hidden = hidden;

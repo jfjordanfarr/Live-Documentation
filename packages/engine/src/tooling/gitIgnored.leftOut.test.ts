@@ -39,4 +39,22 @@ describe("the paths a workspace's ignore rules leave out", () => {
     // Git's listing is of files that are there: a path a rule names and the disk does not hold is nothing to read.
     expect(leftOutByIgnoreRules(root, asked)).toEqual(new Set(["private/notes.md"]));
   });
+
+  it("honors nested .gitignore files inside nested repositories and gitless workspaces", () => {
+    const root = workspace("nested", "*.tmp\n");
+    mkdirSync(path.join(root, "libs", "auth", "dist"), { recursive: true });
+    writeFileSync(path.join(root, "libs", "auth", ".gitignore"), "secret.md\ndist/\n");
+    writeFileSync(path.join(root, "libs", "auth", "secret.md"), "");
+    writeFileSync(path.join(root, "libs", "auth", "dist", "gen.md"), "");
+    writeFileSync(path.join(root, "libs", "auth", "public.md"), "");
+    writeFileSync(path.join(root, "libs", "auth", "note.tmp"), "");
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1" };
+    execFileSync("git", ["init", "-q", "."], { cwd: path.join(root, "libs", "auth"), env });
+    // Gitless outer root.
+    const paths = ["libs/auth/secret.md", "libs/auth/dist/gen.md", "libs/auth/public.md", "libs/auth/note.tmp"];
+    expect(leftOutByIgnoreRules(root, paths)).toEqual(new Set(["libs/auth/secret.md", "libs/auth/dist/gen.md", "libs/auth/note.tmp"]));
+    // Outer git root (never calling git inside `libs/auth`).
+    execFileSync("git", ["init", "-q", "."], { cwd: root, env });
+    expect(leftOutByIgnoreRules(root, paths)).toEqual(new Set(["libs/auth/secret.md", "libs/auth/dist/gen.md", "libs/auth/note.tmp"]));
+  });
 });

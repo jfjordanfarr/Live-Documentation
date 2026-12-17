@@ -15,6 +15,7 @@ import type {
   ExplorerSymbolBinding
 } from "../../../shared/types";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
+import type { NestedRepository } from "../../nested-repos";
 import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
 import type { DirectoryLayout, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
@@ -96,6 +97,8 @@ export interface LocalViewOptions {
   /** A deliberate reading change, with the control the person used so that focus returns to it after the render. */
   onReadingChange?: (nodeId: string, symbol: string | undefined, open: boolean, control?: ReadingControl) => void;
   onReadTarget?: (target: InspectionTarget, fragment?: string) => void;
+  /** Separately versioned submodules and nested repositories recorded in the scan (omitted when empty). */
+  nestedRepositories?: readonly NestedRepository[];
 }
 
 /** The control a person used to act on a description: the item's name (opens reader) or its More menu (toggles inline description). */

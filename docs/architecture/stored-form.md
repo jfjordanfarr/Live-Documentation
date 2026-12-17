@@ -1,6 +1,6 @@
 # The Stored Form of a Scan's Facts
 
-_Current specification as of 2026-12-16 (layout version 5). Implemented in `packages/stored-form/src/storedForm.ts` and used in production as the sole live scan substrate (`<root>/scan.fpk`, derived and gitignored) by `live-documentation:generate` (`storedFormSink.ts`), `live-documentation:export-markdown`, `live-documentation:lint`, `live-documentation:inspect`, `live-documentation:link`, `live-documentation:board`, `live-documentation:visualize`, `live-documentation:scanner`, the single-file browser scanning page (`live-documentation-scanner.html`), and `proof:real-repositories`. Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
+_Current specification as of 2026-12-17 (layout version 6). Implemented in `packages/stored-form/src/storedForm.ts` and used in production as the sole live scan substrate (`<root>/scan.fpk`, derived and gitignored) by `live-documentation:generate` (`storedFormSink.ts`), `live-documentation:export-markdown`, `live-documentation:lint`, `live-documentation:inspect`, `live-documentation:link`, `live-documentation:board`, `live-documentation:visualize`, `live-documentation:scanner`, the single-file browser scanning page (`live-documentation-scanner.html`), and `proof:real-repositories`. Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
 
 _Written so an independent reader can be implemented from this specification alone. **Blind readings and adversarial reviews:** two blind readings (Python and Go) ran on 2026-11-22 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md)); a third blind reading (Python and Java, agreeing on `2,560 / 2,570` comparisons) and a second independent adversarial review ran on 2026-12-03 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md)). Layout version 2 (2026-12-08) replaced relative Markdown links on dependencies, type references, and documentation references with canonical target paths (`to`, optional `toSymbol`), per-`add` `MAX_SECTION` rollback, and streaming `writeTextLines`. Layout version 3 (2026-12-10) completed canonicalization by retiring mirror-era layout metadata (`baseLayer`, `extension`, `file.layer`, and relative display-link strings) so every reference field stores canonical workspace-relative paths, anchor slugs, and one-based source line numbers directly. Layout version 4 records the optional source symbol on a dependency line, including one that has no target in this scan. Where the reference module and this text disagree, this text is authoritative. Sentences marked **Provenance** provide non-normative pointers to the reference implementation. Research benchmarks: [2026-11-21 stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) and [module measurements](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
 
@@ -22,7 +22,7 @@ A sentence marked **Provenance** names a reference implementation, its tests or 
 - **varint** is an unsigned number from 0 to 2^32 − 1, seven bits a byte, least significant group first, the high bit set on every byte but the last (LEB128). It is at most five bytes, and it is written in its shortest form: a last byte of 0 after any earlier byte is refused, as is a value above 2^32 − 1 and a sixth byte.
 - **varint53** is an unsigned whole number from 0 to 2^53 − 1, encoded as LEB128 like `varint` in at most eight bytes, in its shortest form: a last byte of 0 after any earlier byte is refused, as is an eighth byte above `0x0f` (values above 2^53 − 1) and a ninth byte.
 - A **count** is a varint that says how many items follow. Every item takes at least one byte, so a count larger than the bytes left in its section is refused before anything is made for it.
-  - A reader may refuse sooner where it knows an item takes more: a left-out entry takes at least 3 bytes, and a path in the paths section at least 2.
+  - A reader may refuse sooner where it knows an item takes more: a left-out entry takes at least 3 bytes, a nested-repository entry at least 5, and a path in the paths section at least 2.
   - A frame's `count` may likewise be refused from its header alone, before anything is inflated, when it exceeds what its section's raw length can hold:
     - a string takes at least 1 byte;
     - a record 6 (its path, mark, authored words, and its three counts of entries, symbols and dependencies);
@@ -164,13 +164,15 @@ A mebibyte (MiB) is 1,048,576 bytes.
 ### 4.1 The head
 
 ```
-version:u8 (= 5)  root:text  scanner:text
+version:u8 (= 6)  root:text  scanner:text
 leftOut:count × ( reason:text  number:varint  detail:text )
+nestedRepositories:count × ( path:text  kind:varint  state:varint  mark:varint  [pinnedSha:text] )
 ```
 
 - `root` is a folder (section 2.4): the workspace-relative derived-output directory (default `.live-documentation`), or empty (`""`) for browser or portable scans with no on-disk workspace root.
-- The head's strings (`root`, `scanner`, and each left-out `reason` and `detail`) are stored directly as `text`, outside the string table (section 4.2); they may repeat each other or any string in the table.
-- A reader refuses a version other than `5`.
+- The head's strings (`root`, `scanner`, each left-out `reason` and `detail`, and each nested repository's `path` and `pinnedSha`) are stored directly as `text`, outside the string table (section 4.2); they may repeat each other or any string in the table.
+- Each `nestedRepositories` entry names a non-ignored nested repository or submodule within the scanned folder: `path` is a plain relative path (section 2.4), entries are in strict path order (section 2.3, no repeats), `kind` is `0` `submodule` or `1` `nested`, `state` is `0` `initialized` or `1` `empty`, and `mark` bit `0` (defined mask `0b1`) guards optional `pinnedSha` (40 or 64 lower-case hexadecimal digits: the outer repository's recorded `160000` commit SHA). An empty list has count `0` and is omitted from the decoded head object.
+- A reader refuses a version other than `6`.
 - Document-path layout (`--extension`) and cross-platform export-path collision refusal belong to on-demand Markdown export (`packages/engine/src/live-docs/export.ts`, section 9), not to `.fpk` itself.
 
 ### 4.2 Strings
@@ -431,10 +433,11 @@ The finished file is byte for byte the one an unstopped write gives, with the sa
 One fact a line. The text is UTF-8 with no byte-order mark (a leading `EF BB BF` is refused, not stripped), and decoded strictly as section 2.2 decodes a string. Every line ends with LF (U+000A), the last one included, and no line holds a CR. Each line is one JSON value (RFC 8259) written in exactly one way, given in section 8.1. Members whose value is absent are left out of objects. In the layout, an absent value and an empty list are kept apart, and the text keeps them apart the same way: a missing line, or a line holding `[]`.
 
 ```
-[null,"format","fact-pack",5]                        provisional name; the layout's version
+[null,"format","fact-pack",6]                        provisional name; the layout's version
 [null,"root",root]
 [null,"scanner",scanner]
 [null,"left-out",reason,number,detail]               one a line, in the head's order
+[null,"nested-repository",path,kind,state,sha?]      one a line, in strict path order; 6th value omitted when absent
 then for each file, in path order:
 [path,"file",archetype|null,generatedAt|null]
 [path,"authored",authored]
@@ -458,12 +461,13 @@ then for each file, in path order:
 - `array` and `promise` are written `true` when set and left out when not.
 - `generatedAt` is `null` in single-substrate `.fpk` scans (both CLI and browser), and carries a timestamp only when read from a historical pre-cutover Markdown Live Doc. So it is never the clock of a reading, and one folder scanned twice gives the same bytes (2026-12-03).
 
-**The lines, in their one order.** The order is required, and any other order is refused. Every head line (`format`, `root`, `scanner`, `left-out`) and the `end` line must have `null` as its first array element:
-1. the `format` line, which must be exactly `[null,"format","fact-pack",5]` (any other format name or version is refused);
+**The lines, in their one order.** The order is required, and any other order is refused. Every head line (`format`, `root`, `scanner`, `left-out`, `nested-repository`) and the `end` line must have `null` as its first array element:
+1. the `format` line, which must be exactly `[null,"format","fact-pack",6]` (any other format name or version is refused);
 2. the `root` line;
 3. the `scanner` line;
 4. every `left-out` line, in the head's order;
-5. then each file, in path order. Each file's lines carry its path and come in this order:
+5. every `nested-repository` line, in strict path order (`kind` is `"submodule"` or `"nested"`, `state` is `"initialized"` or `"empty"`, optional 6th element is the 40- or 64-digit lower-case hex `pinnedSha`);
+6. then each file, in path order. Each file's lines carry its path and come in this order:
    - exactly one `file` line;
    - exactly one `authored` line;
    - one `entry` line for each entry;
@@ -475,7 +479,7 @@ then for each file, in path order:
    - at most one `left-unlinked` line, there when bit 6 is set;
    - at most one `file-bytes` line, there when bit 7 is set, carrying a whole number from 0 to 2^53 − 1;
    - at most one `description` line, there when bit 8 is set, carrying a non-empty string;
-6. last, the `end` line, whose number is the count of files.
+7. last, the `end` line, whose number is the count of files.
 
 A line of any other kind, or a line after the end, is refused.
 
@@ -633,4 +637,5 @@ Measured on DNN Platform (`10,776` files) and 5× DNN (`53,880` files):
 - **Layout version 3 (2026-12-10, `baseLayer` retirement):** retired mirror-era head layout fields (`baseLayer`, `extension`), `file.layer`, and the last relative display-link fields (`entry.symbol.link`, `entry.declarer.link`, `symbol.source.path`, `citedBy[].link`, `reExport.from.link`), replacing them with canonical `root`, `entry.symbol.slug`, `entry.declarer`, `symbol.sourceLine`, `citedBy: string[]`, and `reExport.from: { label, to, toSymbol? }`. Moved Markdown export path validation and relative-link derivation (`docPathOf`, `docLinkOf`, `checkExportPaths`) out of `@live-documentation/stored-form` into `@live-documentation/engine/live-docs/export`.
 - **Layout version 4 (2026-12-12)** adds the optional source anchor `from` to a dependency.
 - **Layout version 5 (2026-12-16)** adds a symbol's optional `owner` and `reducedParameters` (symbol mark bits 4 and 5), written only for symbols that share a name, so that a row's address needs no position. Measured that day on 26 fresh scans, 16,327 of 227,843 rows carry either fact, and 505 rows have no address of their own ([what they are](polyglot-adapters.md#what-tells-two-rows-of-one-name-apart)). Regenerate older scans from the source files. The reader refuses earlier layouts.
+- **Layout version 6 (2026-12-17)** adds optional `nestedRepositories` to the head (section 4.1) and matching `[null,"nested-repository",...]` lines to the text form (section 8), recording each non-ignored submodule or plain nested repository (`path`, `kind`, `state`, optional outer `160000` `pinnedSha`) in strict path order so history head checks and the Explorer recognize independent revision boundaries without spawning `git` inside nested folders. Regenerate older scans from the source files. The reader refuses earlier layouts.
 - **Shared framing & companion `history.fpk` (2026-12-12, layout v3 on 2026-12-14, layout v4 on 2026-12-16):** factored the zero-dependency binary framing, LEB128 varints, strict UTF-8 decoding, Web Crypto SHA-256, raw-deflate streaming inflation bounds, and path/anchor/folder validators into `packages/stored-form/src/framing.ts`, shared by `storedForm.ts` (`scan.fpk`) and the append-only chunked binary history companion `packages/stored-form/src/historyPack.ts` (`history.fpk`, exported as `@live-documentation/stored-form/history`; see [Change over Time](change-over-time.md)). Layout 2 of the companion added a dependency's optional source anchor (`from`) to its row, and layout 3 replaced lossy content-only `touched` with lossless VCS in-place `modified` paths in `SHAPE_CHUNK` deltas so directly edited files stay distinct from unchanged affected wire-neighbours. Layout 4 keeps, for a symbol that shares its name, the same `owner` and `reducedParameters` section 4.3 keeps in the scan, so that a row's address reads at a past commit by the scan's own rule. All 14 findings from a zero-context blind independent adversarial review of `historyPack.ts` (pre-inflate `INDEX` bound & SHA-256 check, `MAX_HISTORY_CHUNK_STEPS = 1024`, writer global inflation bound, canonical lens & prototype guards, duplicate-slug/reserved-bit/canonicality refusals) are enforced and covered by regression tests in `packages/stored-form/test/historyPack.test.ts`.

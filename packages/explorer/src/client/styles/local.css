@@ -635,6 +635,14 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 .local-directory-band > .local-column { pointer-events: auto; }
 .local-membrane { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; }
+.local-membrane-inner { fill: none; stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; stroke-opacity: 0.85; pointer-events: none; }
+.local-directory-band[data-nested-repo="empty"] > .local-membrane > .local-membrane-shape,
+.local-directory-band[data-nested-repo="empty"] > .local-membrane > .local-membrane-inner { stroke-dasharray: 4 3; }
+.local-nested-glyph { display: inline-flex; align-items: center; margin-left: 5px; color: var(--text-panel-muted); flex: none; vertical-align: middle; }
+.local-nested-svg { display: block; width: 14px; height: 10px; pointer-events: none; }
+.local-nested-empty-tray { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; pointer-events: auto; }
+.local-nested-empty-root { position: absolute; left: 0; top: calc(100% + 16px); display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; z-index: 2; }
+.local-nested-empty { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border: 1px dashed var(--line-border); outline: 1px dashed var(--line-border); outline-offset: -3px; border-radius: 6px; font-size: 11px; line-height: 1.4; color: var(--text-panel-muted); background: var(--ground-deep); }
 /* Nested folder depth tonal stepping (2026-11-25): subtle alpha lift per nesting level while keeping every
    membrane's fill strictly a trace (< 0.05 alpha) and preserving var(--line-membrane) stroke contrast. */
 .local-directory-band[data-depth="0"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); }
@@ -1247,6 +1255,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .local-directory-label[data-far-handles="true"] .local-directory-ancestors { display: none; }
 /* A closed directory's whole box opens it; its name, after a disclosure chevron pointing right, is the handle that says so. */
 .local-directory-closed { box-sizing: border-box; width: 100%; min-width: 160px; position: relative; padding: 10px 12px; border: 1px solid var(--line-border); border-radius: 12px; background: rgba(var(--ground-sheen-rgb), 0.019608); color: var(--text-panel-muted); cursor: pointer; box-shadow: 4px 4px 0 -1px var(--ground-deep), 4px 4px 0 0 var(--line-border); }
+.local-directory-closed[data-nested-repo] { outline: 1px solid var(--line-border); outline-offset: -4px; }
+.local-directory-closed[data-nested-repo="empty"] { border-style: dashed; outline-style: dashed; }
 /* A counted closed box keeps clean air around its name and Show button across all zoom scales. */
 .local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: 76px; }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }

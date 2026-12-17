@@ -3,7 +3,7 @@ import path from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, LAYOUT_VERSION, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textLinesOfScan, textOf, textOfScan, writeScan, writeTextLines, type Scan, type StoredFile, type StoredSymbol } from "../src/storedForm";
+import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, LAYOUT_VERSION, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textLinesOfScan, textOf, textOfScan, writeScan, writeTextLines, type NestedRepository, type Scan, type StoredFile, type StoredSymbol } from "../src/storedForm";
 import { everyFact, random, seededScan } from "./testScans";
 
 async function bytesOf(scan: Scan): Promise<Uint8Array> {
@@ -74,11 +74,63 @@ describe("the stored form", () => {
       { kind: "import", label: "missing", from: "main" }
     ]);
     const frames = framesOf(bytes);
-    frames[0].raw[0] = 4;
-    expect(await refusal(await framed(frames))).toContain("the layout's version is 4");
-    const earlier = text.replace('"fact-pack",5', '"fact-pack",4');
+    frames[0].raw[0] = 5;
+    expect(await refusal(await framed(frames))).toContain("the layout's version is 5");
+    const earlier = text.replace('"fact-pack",6', '"fact-pack",5');
     expect(earlier).not.toBe(text);
     expect(scanOfText(earlier).ok).toBe(false);
+  });
+
+  it("keeps nested repositories in the head through binary and text, omits them when empty, and refuses invalid entries", async () => {
+    const sha40 = "a".repeat(40);
+    const sha64 = "0123456789abcdef".repeat(4);
+    const nested: NestedRepository[] = [
+      { path: "libs/auth", kind: "submodule", state: "initialized", pinnedSha: sha40 },
+      { path: "libs/empty", kind: "submodule", state: "empty", pinnedSha: sha64 },
+      { path: "vendor/plain", kind: "nested", state: "initialized" }
+    ];
+    const base = everyFact();
+    const scan: Scan = { ...base, head: { ...base.head, nestedRepositories: nested } };
+    const written = await writeScan(scan);
+    expect(written.ok, written.ok ? "" : written.reason).toBe(true);
+    if (!written.ok) return;
+    const read = await readScan(written.value);
+    expect(read.ok && read.value.head.nestedRepositories).toEqual(nested);
+    const text = textOfScan(scan);
+    expect(text).toContain(`[null,"nested-repository","libs/auth","submodule","initialized","${sha40}"]\n`);
+    expect(text).toContain(`[null,"nested-repository","vendor/plain","nested","initialized"]\n`);
+    const parsed = scanOfText(text);
+    expect(parsed.ok && parsed.value.head.nestedRepositories).toEqual(nested);
+    const rebytes = await bytesOfText(text);
+    expect(rebytes.ok && Buffer.from(rebytes.value)).toEqual(Buffer.from(written.value));
+
+    // Omitted when empty.
+    const emptyWrite = await writeScan({ ...base, head: { ...base.head, nestedRepositories: [] } });
+    expect(emptyWrite.ok).toBe(true);
+    if (emptyWrite.ok) {
+      const emptyRead = await readScan(emptyWrite.value);
+      expect(emptyRead.ok).toBe(true);
+      if (emptyRead.ok) expect("nestedRepositories" in emptyRead.value.head).toBe(false);
+    }
+
+    // Rejects unsorted, duplicate, invalid path, invalid kind/state, invalid pinnedSha, and non-string pinnedSha.
+    const badHeads: NestedRepository[][] = [
+      [{ path: "b", kind: "nested", state: "initialized" }, { path: "a", kind: "nested", state: "initialized" }],
+      [{ path: "a", kind: "nested", state: "initialized" }, { path: "a", kind: "submodule", state: "empty" }],
+      [{ path: "../escape", kind: "nested", state: "initialized" }],
+      [{ path: "", kind: "nested", state: "initialized" }],
+      [{ path: "a\\b", kind: "nested", state: "initialized" }],
+      [{ path: "a", kind: "other" as NestedRepository["kind"], state: "initialized" }],
+      [{ path: "a", kind: "nested", state: "dirty" as NestedRepository["state"] }],
+      [{ path: "a", kind: "submodule", state: "initialized", pinnedSha: "A".repeat(40) }],
+      [{ path: "a", kind: "submodule", state: "initialized", pinnedSha: "abc123" }],
+      [{ path: "a", kind: "submodule", state: "initialized", pinnedSha: "" }]
+    ];
+    for (const bad of badHeads) {
+      expect((await writeScan({ ...base, head: { ...base.head, nestedRepositories: bad } })).ok, JSON.stringify(bad)).toBe(false);
+    }
+    expect(scanOfText(text.replace(`"${sha40}"`, "null")).ok).toBe(false);
+    expect(scanOfText(text.replace(`"${sha40}"`, "123")).ok).toBe(false);
   });
 
   it("keeps a symbol's owner and reduced parameters through binary, text and the graph, and refuses either when empty", async () => {
@@ -560,7 +612,7 @@ describe("every check proved by its own refusal", () => {
     return Buffer.concat([Buffer.from(len), b]);
   };
   const headRaw = (root = ".live-documentation"): Uint8Array =>
-    Buffer.concat([Buffer.from([LAYOUT_VERSION]), encodedText(root), encodedText("t"), Buffer.from([0])]);
+    Buffer.concat([Buffer.from([LAYOUT_VERSION]), encodedText(root), encodedText("t"), Buffer.from([0, 0])]);
   const oneFileFrames = (strings: string[], record: number[], codePath = "a"): { kind: number; count: number; raw: Uint8Array }[] => [
     { kind: 1, count: 0, raw: headRaw() },
     { kind: 2, count: strings.length, raw: Buffer.concat(strings.map(encodedText)) },

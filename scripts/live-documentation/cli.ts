@@ -164,27 +164,27 @@ export function workspaceFolder(given: string | undefined): string {
 
 /**
  * What a person must be told of how the files git ignores are found in a
- * folder, when it is not by git's own word: discovery then reads the folder's
- * own `.gitignore` alone (`keptByGitAndConfiguration` in the engine's
- * discovery), and what a nested `.gitignore`, `.git/info/exclude` or the global
- * excludes file hides, a .NET project's `bin/` and `obj/` above all, gets docs,
- * and a file the repository tracks may be left out. A warning when the folder
- * lies in a repository git cannot be asked about, as when git is not on the
- * path or does not trust the folder's owner; a note when no repository holds
- * it, where each repository within it is still asked of its own files; nothing
- * when git answers. Whether a repository holds the folder is the engine's one
- * answer ({@link liesInNoRepository}), discovery's own (2026-11-20).
+ * folder, when it is not by git's own word: discovery then reads plain-text
+ * `.gitignore` files across the folder hierarchy (`keptByGitAndConfiguration`
+ * in the engine's discovery), so a file a repository tracks may be left out and
+ * what `.git/info/exclude` or global excludes hide gets docs. Git is never
+ * invoked inside a nested repository (since 2026-12-17): a nested repository's
+ * files are judged by the same plain-text `.gitignore` hierarchy. A warning when
+ * the folder lies in a repository git cannot be asked about (such as when git
+ * is not on the path or does not trust the folder's owner); a note when no
+ * repository holds it; nothing when git answers. Whether a repository holds the
+ * folder is the engine's one answer ({@link liesInNoRepository}), discovery's
+ * own (2026-11-20).
  */
 export function gitIgnoresUnasked(workspaceRoot: string): { warning: string } | { note: string } | undefined {
-  const own = path.join(workspaceRoot, ".gitignore");
   if (liesInNoRepository(workspaceRoot)) {
-    return { note: `Not in a git repository, so of what to leave out only ${own} and the configuration's exclude are read. A repository within it judges its own files by its own git.` };
+    return { note: "Not in a git repository, so plain-text .gitignore files across the folder hierarchy and the configuration's exclude are read. Nested repositories are judged by those same plain-text .gitignore files without invoking git inside them." };
   }
   let unanswered: GitUnanswered | undefined;
   if (gitIgnores(workspaceRoot, (why) => { unanswered = why; }) !== null) {
     return undefined;
   }
-  return { warning: `git could not be asked what it ignores in ${workspaceRoot}, though it lies in a repository (${unanswered?.reason ?? "git gave no reason"}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. So only ${own} is read, by which a file the repository tracks may be left out, and what another .gitignore, .git/info/exclude or the global excludes hide, such as bin/ and obj/, gets docs; name it in the configuration's exclude, or mend git.` };
+  return { warning: `git could not be asked what it ignores in ${workspaceRoot}, though it lies in a repository (${unanswered?.reason ?? "git gave no reason"}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide gets docs; name it in the configuration's exclude, or mend git.` };
 }
 
 /**

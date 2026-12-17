@@ -19,6 +19,7 @@ const ALLOWED = new Set([
   "@live-documentation/engine/live-docs/graph",
   "@live-documentation/engine/live-docs/document",
   "../../graph-helpers",
+  "../../nested-repos",
   "../../persistence/plain-address",
   "../../panels/icon-button",
   "../../palette",

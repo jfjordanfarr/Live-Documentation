@@ -13,6 +13,7 @@ import type { Ghost, ServedDoor, StandsOn, WireLine } from "@live-documentation/
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { escapeHtml } from "../../graph-helpers";
+import { formatNestedRepoStatus, NESTED_REPO_GLYPH_PATHS, nestedRepoGlyphMarkup, type NestedRepository } from "../../nested-repos";
 import { activePalette, mix, rgba, whenPaletteChanges, type WorldForm } from "../../palette";
 import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
 import { localMapHref } from "../../persistence/plain-address";
@@ -163,6 +164,9 @@ const SVG = "http://www.w3.org/2000/svg";
  */
 const SUB_DY = -6;
 const NAME_DY = -21;
+const NESTED_GLYPH_GAP = 5;
+const NESTED_GLYPH_WIDTH = 14;
+const NESTED_GLYPH_FOOTPRINT = NESTED_GLYPH_GAP + NESTED_GLYPH_WIDTH;
 /** How far a label may move sideways, in fractions of its own width: up to half, so that it stays over what it names. */
 const SHIFTS = [0, -0.25, 0.25, -0.5, 0.5];
 /**
@@ -582,6 +586,8 @@ export interface WorldMapOptions {
   onReadBoard?: () => void;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
+  /** Opens a workspace-relative directory in the Local Map (e.g. an initialized nested repository). */
+  onOpenDirectory?: (directory: string) => void;
   /** Shows both ends of an individual scanned reference in the Local Map. */
   onOpenReference?: (line: WireLine) => void;
   /**
@@ -686,6 +692,8 @@ interface CachedPieceLabel {
   group: SVGGElement;
   name: SVGElement | null;
   sub: SVGElement | null;
+  nestedGlyph: SVGGElement | null;
+  nestedGlyphOffset: SVGGElement | null;
   anchorX: number;
   anchorY: number;
 }
@@ -793,6 +801,7 @@ export class WorldMapController {
   private sliceResult: SlicedWorldModel | null = null;
   private readonly graph: LiveDocGraph;
   private readonly onOpenFile?: (file: string) => void;
+  private readonly onOpenDirectory?: (directory: string) => void;
   private readonly onOpenReference?: WorldMapOptions["onOpenReference"];
   private readonly onOpenThing?: (thing: OpenedThing) => void;
   private readonly onOpenDoor?: (door: OpenedDoor) => void;
@@ -933,6 +942,7 @@ export class WorldMapController {
     this.model = options.model;
     this.graph = options.graph;
     this.onOpenFile = options.onOpenFile;
+    this.onOpenDirectory = options.onOpenDirectory;
     this.onOpenReference = options.onOpenReference;
     this.onOpenThing = options.onOpenThing;
     this.onOpenDoor = options.onOpenDoor;
@@ -1402,8 +1412,10 @@ export class WorldMapController {
       }
       const name = group.querySelector<SVGElement>("text.w-name");
       const sub = group.querySelector<SVGElement>("text.w-sub");
+      const nestedGlyph = group.querySelector<SVGGElement>("g.w-nested-glyph");
+      const nestedGlyphOffset = nestedGlyph?.querySelector<SVGGElement>("g.w-nested-glyph-offset") ?? null;
       const [anchorX, anchorY] = parseCoordPair((name ?? sub)?.dataset.fixed);
-      this.pieceLabels.set(piece, { piece, group, name, sub, anchorX, anchorY });
+      this.pieceLabels.set(piece, { piece, group, name, sub, nestedGlyph, nestedGlyphOffset, anchorX, anchorY });
     }
     this.otherLabels = { "w-zone": [], "w-tag": [], "w-tokenlabel": [], "w-doorlabel": [] };
     for (const kind of OTHER_LABEL_KINDS) {
@@ -2218,6 +2230,11 @@ export class WorldMapController {
       const c = labelAnchor(this.camera, this.pivot, placed);
       const name = svgElement("text", { class: "w-name", "data-fixed": c.join(","), "text-anchor": "middle", dy: NAME_DY }, group);
       name.textContent = piece.name;
+      if (piece.nestedRepositories && piece.nestedRepositories.length > 0) {
+        const glyph = svgElement("g", { class: "w-nested-glyph", "data-fixed": c.join(","), "aria-hidden": "true" }, group);
+        const offset = svgElement("g", { class: "w-nested-glyph-offset" }, glyph);
+        offset.innerHTML = NESTED_REPO_GLYPH_PATHS;
+      }
       const sub = svgElement("text", { class: "w-sub", "data-fixed": c.join(","), "text-anchor": "middle", dy: SUB_DY }, group);
       sub.textContent = piece.imagined ? (piece.kind ?? "") : `${piece.kind ? `${piece.kind} · ` : ""}${formatFileCount(piece.files.length)}`;
     }
@@ -2663,6 +2680,7 @@ export class WorldMapController {
     }
     for (const kind of OTHER_LABEL_KINDS) {
       for (const node of activeOthers[kind]) {
+        node.removeAttribute("data-lod-culled");
         node.style.visibility = "";
         const side = sidesOf(node)[0];
         if (side) {
@@ -2989,6 +3007,16 @@ export class WorldMapController {
           }
         }
         const box = moved(best.box, best.dx - best.sideDx, best.dy - rest);
+        if (kind === "w-zone" && denseCull) {
+          const visW = Math.min(box.right, right) - Math.max(box.left, left);
+          const visH = Math.min(box.bottom, bottom) - Math.max(box.top, top);
+          const clipsEdge = box.left < left - 4 || box.right > right + 4 || box.top < top - 4 || box.bottom > bottom + 4;
+          if (clipsEdge && (visW < 18 || visW < resting.width * 0.25 || visH < resting.height * 0.5)) {
+            node.setAttribute("data-lod-culled", "true");
+            node.style.visibility = "hidden";
+            continue;
+          }
+        }
         if (caption && (best.cover || box.left < left || box.right > right || (dock && boxOverlapArea(box, dock)))) {
           node.style.visibility = "hidden";
           continue;
@@ -3018,26 +3046,35 @@ export class WorldMapController {
     const viewportBox: ScreenBox = { left, top, right, bottom };
     const l1RegionCounts = isL1 && denseCull ? new Map<string, number>() : null;
     for (const { entry, readName, readSub, tier } of activePieces) {
-      const { group, name, sub } = entry;
+      const { group, name, sub, nestedGlyph, nestedGlyphOffset } = entry;
       const nameBox = readName && name ? rests.get(name) : undefined;
       if (!name || !nameBox) {
         continue;
       }
+      const showNestedGlyph = nestedGlyphOffset !== null && !isL0;
       const subRect = readSub && sub ? rests.get(sub) : undefined;
       const subBox = subRect && subRect.width > 0 ? subRect : undefined;
       const span = Math.max(nameBox.width, subBox?.width ?? 0);
       if (!span) continue;
       // Below its piece, the name's top stands a few pixels under the lowest of the outline and its strands.
       const id = group.dataset.piece!;
-      const topRegion = l1RegionCounts ? (this.pieceRegionNames.get(id)?.at(-1) ?? "") : "";
-      if (l1RegionCounts && tier >= 2 && topRegion !== "" && (l1RegionCounts.get(topRegion) ?? 0) >= DENSE_L1_MAX_NAMES_PER_REGION) {
+      const cullLabel = (): void => {
         name.setAttribute("data-lod-culled", "true");
         name.style.visibility = "hidden";
         this.culledNames.push(name);
+        if (nestedGlyph) {
+          nestedGlyph.setAttribute("data-lod-culled", "true");
+          nestedGlyph.style.visibility = "hidden";
+          this.culledNames.push(nestedGlyph);
+        }
         this.lastSlots.delete(id);
         if (sub) {
           sub.style.display = "none";
         }
+      };
+      const topRegion = l1RegionCounts ? (this.pieceRegionNames.get(id)?.at(-1) ?? "") : "";
+      if (l1RegionCounts && tier >= 2 && topRegion !== "" && (l1RegionCounts.get(topRegion) ?? 0) >= DENSE_L1_MAX_NAMES_PER_REGION) {
+        cullLabel();
         continue;
       }
       const ownEntry = outlineOf.get(id);
@@ -3057,7 +3094,10 @@ export class WorldMapController {
       const drop = (move: LabelMove): number => move.rise + (move.below ? below : 0);
       const at = (box: ScreenBox, move: LabelMove): ScreenBox => moved(box, move.shift * span, drop(move));
       const candidates = moves.map((move) => {
-        const nameAt = at(nameBox, move);
+        const rawNameAt = at(nameBox, move);
+        const nameAt = showNestedGlyph
+          ? { left: rawNameAt.left, top: rawNameAt.top, right: rawNameAt.right + NESTED_GLYPH_FOOTPRINT, bottom: rawNameAt.bottom }
+          : rawNameAt;
         const subAt = subBox ? at(subBox, move) : undefined;
         const travel = previous ? Math.hypot((move.shift - previous.shift) * span, drop(move) - drop(previous)) : 0;
         const wires = wireHits(nameAt) + (subAt ? wireHits(subAt) : 0);
@@ -3082,15 +3122,6 @@ export class WorldMapController {
       // Preserve a subtitle until doing so would pull the name more than two rows away.
       const score = (candidate: typeof candidates[number]): number => candidate.cost + (candidate.pair ? 0 : 40);
       let best: typeof candidates[number];
-      const cullLabel = (): void => {
-        name.setAttribute("data-lod-culled", "true");
-        name.style.visibility = "hidden";
-        this.culledNames.push(name);
-        this.lastSlots.delete(id);
-        if (sub) {
-          sub.style.display = "none";
-        }
-      };
       if (clear.length) {
         best = clear.reduce((a, b) => score(b) < score(a) ? b : a);
       } else if (shouldCullNames) {
@@ -3120,8 +3151,16 @@ export class WorldMapController {
       } else {
         this.lastSlots.delete(id);
       }
-      name.setAttribute("dx", String(move.shift * span));
-      name.setAttribute("dy", String(NAME_DY + drop(move)));
+      const dx = move.shift * span;
+      const dy = NAME_DY + drop(move);
+      name.setAttribute("dx", String(dx));
+      name.setAttribute("dy", String(dy));
+      if (showNestedGlyph && nestedGlyphOffset) {
+        // Center the 14×10 vector glyph on the 13 px name's cap height (~9.5 px above alphabetic baseline).
+        const gx = dx + nameBox.width / 2 + NESTED_GLYPH_GAP;
+        const gy = dy - 9.5;
+        nestedGlyphOffset.setAttribute("transform", `translate(${gx.toFixed(1)} ${gy.toFixed(1)})`);
+      }
       recordPlaced(nameAt, false, true);
       if (l1RegionCounts && tier >= 2 && topRegion !== "") {
         l1RegionCounts.set(topRegion, (l1RegionCounts.get(topRegion) ?? 0) + 1);
@@ -3762,7 +3801,7 @@ export class WorldMapController {
     const shown = pinned ? matchingRoads : matchingRoads.slice(0, 5);
     const links = shown.map((road) => `<div class="f">${this.roadLink(road)}</div>`).join("");
     const more = !pinned && matchingRoads.length > shown.length ? `<div class="k">+${matchingRoads.length - shown.length} more</div>` : "";
-    const head = `<div class="h world-bundle-head" id="world-evidence-title">${this.pinLink("region", bundle.fromZone)} <span>→</span> ${this.pinLink("region", bundle.toZone)} <span class="tier"><span aria-hidden="true">· </span>${bundle.count} ${kindWord}</span></div>`;
+    const head = `<div class="h world-bundle-head" id="world-evidence-title">${this.pinLink("region", bundle.fromZone)} <span>→</span> ${this.pinLink("region", bundle.toZone)} <span class="tier">${bundle.count} ${kindWord}</span></div>`;
     const body = `<div class="k world-bundle-summary">${bundle.fromPieces.length} ${bundle.fromPieces.length === 1 ? "piece" : "pieces"} → ${bundle.toPieces.length} ${bundle.toPieces.length === 1 ? "piece" : "pieces"}</div><div class="list">${links}${more}</div>`;
     box.innerHTML = `<div class="head">${head}</div>${body}`;
     box.style.display = "block";
@@ -3787,6 +3826,7 @@ export class WorldMapController {
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
+      this.syncEvidenceScrollFade();
       return;
     }
     box.removeAttribute("role");
@@ -3801,6 +3841,16 @@ export class WorldMapController {
     const at = panelDocked(this.pointerBox(), { width: rect.width, height: rect.height }, this.panelRoom(), avoid);
     box.style.left = `${at.left}px`;
     box.style.top = `${at.top}px`;
+    box.removeAttribute("data-can-scroll-down");
+  }
+
+  /** Updates the sticky foreground bottom fade flag on the pinned evidence panel when content overflows vertically. */
+  private syncEvidenceScrollFade(): void {
+    const box = this.evidence;
+    const canScrollDown = box.classList.contains("pinned")
+      && box.style.display !== "none"
+      && box.scrollHeight - box.scrollTop - box.clientHeight > 2;
+    box.toggleAttribute("data-can-scroll-down", canScrollDown);
   }
 
   private scheduleBundleHover(bundleId: string | null): void {
@@ -3840,6 +3890,7 @@ export class WorldMapController {
       box.style.display = "none";
       box.classList.remove("pinned");
       box.removeAttribute("data-overlaps-add-lot");
+      box.removeAttribute("data-can-scroll-down");
       return;
     }
     const pinned = this.pinned !== null && this.pinned.kind === h.kind && this.pinned.id === h.id;
@@ -3904,10 +3955,12 @@ export class WorldMapController {
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
+      this.syncEvidenceScrollFade();
       return;
     }
     // Clear prior relocation before measuring so `#world-add-folder-lot` is read at its resting bottom-left slot.
     box.removeAttribute("data-overlaps-add-lot");
+    box.removeAttribute("data-can-scroll-down");
     // Measured at the left edge, where nothing narrows it, so that its size is its own wherever it then stands.
     box.style.bottom = "";
     box.style.left = "0px";
@@ -4257,8 +4310,33 @@ export class WorldMapController {
         : full && ghosts.length >= GROUPED_UNMATCHED_MIN
           ? list("unmatched", `${ghosts.length} unmatched references`, () => `<div class="list">${ghosts.join("")}</div>`)
           : `<div class="via"><span class="k">unmatched</span> ${full ? `<div class="list">${ghosts.join("")}</div>` : ghosts.slice(0, 3).join(", ") + (ghosts.length > 3 ? ` +${ghosts.length - 3} more` : "")}</div>`;
+      const nestedRepos = piece.nestedRepositories;
+      const parentLabel = piece.folder ? piece.name : this.rootName;
+      const nestedRow = (repo: NestedRepository): string => {
+        const rel = inside(repo.path);
+        const status = formatNestedRepoStatus(repo, parentLabel);
+        const glyph = nestedRepoGlyphMarkup("w-nested-svg");
+        const isEmpty = repo.state === "empty";
+        const namePart = full && repo.state === "initialized" && this.onOpenDirectory
+          ? `<button type="button" class="file world-nested-btn" data-open-directory="${escapeHtml(repo.path)}">${escapeHtml(rel)}</button>`
+          : isEmpty
+            ? `<span class="world-nested-name--empty">${escapeHtml(rel)}</span>`
+            : escapeHtml(rel);
+        const statusPart = isEmpty
+          ? `<span class="k">· <span class="world-nested-status--empty">${escapeHtml(status)}</span></span>`
+          : `<span class="k">· ${escapeHtml(status)}</span>`;
+        return `<span class="f world-nested-row">${glyph}<span>${namePart} ${statusPart}</span></span>`;
+      };
+      const nestedBlock = !nestedRepos || nestedRepos.length === 0
+        ? ""
+        : full && nestedRepos.length > 4
+          ? list("nested-repos", `${nestedRepos.length} nested repositories`, () => `<div class="list">${nestedRepos.map(nestedRow).join("")}</div>`)
+          : full
+            ? `<div class="via world-nested-block"><div class="k">${nestedRepos.length === 1 ? "Nested repository" : `${nestedRepos.length} nested repositories`}</div><div class="list">${nestedRepos.map(nestedRow).join("")}</div></div>`
+            : `<div class="via world-nested-block">${nestedRepos.slice(0, 3).map(nestedRow).join("")}${nestedRepos.length > 3 ? `<div class="k">+${nestedRepos.length - 3} more</div>` : ""}</div>`;
       const talks = connections
         + (served.length ? `<div class="via"><span class="k">offers</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
+        + nestedBlock
         + unmatchedBlock
         + (full ? standsList : stands ? `<div class="via">${stands}</div>${named}` : "");
       const open = piece.folder !== undefined && full ? `<a href="#" class="open" data-open="${escapeHtml(piece.name)}">Open ${escapeHtml(piece.name)}</a>` : "";
@@ -4501,6 +4579,7 @@ export class WorldMapController {
         return crossing ? this.crossingLink(crossing) : "";
       });
       this.evidence.querySelector(".head")?.insertAdjacentHTML("afterend", `<div class="also"><span class="k">Also here</span> ${links.join(" ")}</div>`);
+      this.syncEvidenceScrollFade();
     }
     this.revealPin(h, true, fromCanvas);
     this.sayPinnedThing();
@@ -4930,6 +5009,9 @@ export class WorldMapController {
       const parent = cloned.parentElement;
       if (!bbox || bbox.width <= 0 || bbox.height <= 0 || !parent) continue;
       const box: PrintHaloBox = { x: bbox.x, y: bbox.y, width: bbox.width, height: bbox.height };
+      if (orig.classList.contains("w-name") && this.lodBand !== "L0" && orig.nextElementSibling?.classList.contains("w-nested-glyph")) {
+        box.width += NESTED_GLYPH_FOOTPRINT;
+      }
       const presentClasses = haloToneClasses.filter((cls) => orig.classList.contains(cls));
       const transform = cloned.getAttribute("transform");
       if (parent.classList.contains("w-label")) {
@@ -5025,6 +5107,7 @@ export class WorldMapController {
       .w-print-halo { fill: ${bg}; fill-opacity: 1; stroke: none; }
       .w-print-halo.board { fill: ${boardFill}; fill-opacity: 1; }
       text { font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: ${ink}; paint-order: normal; stroke: none; }
+      .w-nested-glyph { color: ${muted}; }
       text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; paint-order: normal; stroke: none; }
       text.w-zone { font-weight: 600; font-size: 11px; letter-spacing: 0.14em; fill: ${muted}; paint-order: normal; stroke: none; }
       text.w-zone.dim-soft { opacity: 0.28; }
@@ -5035,11 +5118,11 @@ export class WorldMapController {
       .dim-soft { opacity: 0.35; }
       ${this.under ? "" : ".w-layer-under { display: none; }"}
       ${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? ".w-label.dim-soft text.w-sub { display: none; }" : ""}
-      ${this.lodBand === "L0" ? `.w-shadow { filter: none; opacity: 0.45; } .w-strands, .w-boundary-stub, .w-door-group:not(.is-focused), .w-label:not(.is-focused) text.w-name, text.w-sub { display: none; } text.w-zone { fill: ${ink}; font-weight: 700;${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " font-size: 13px; letter-spacing: 0.14em;" : ""} }` : ""}
+      ${this.lodBand === "L0" ? `.w-shadow { filter: none; opacity: 0.45; } .w-strands, .w-boundary-stub, .w-door-group:not(.is-focused), .w-label:not(.is-focused) text.w-name, text.w-sub, .w-nested-glyph { display: none; } text.w-zone { fill: ${ink}; font-weight: 700;${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " font-size: 13px; letter-spacing: 0.14em;" : ""} }` : ""}
       ${this.lodBand === "L1" ? `text.w-sub { display: none; } text.w-zone { fill: ${ink}; font-weight: 700;${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " font-size: 13px; letter-spacing: 0.14em;" : ""} }${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " .w-door-group:not(.is-focused) { display: none; }" : ""}` : ""}
       ${this.lodBand === "L2" && this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? "text.w-zone { font-size: 12px; letter-spacing: 0.12em; } .w-door-group.dim-soft { display: none; }" : ""}
       ${this.lodBand === "L3" && this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? "text.w-zone { display: none; }" : ""}
-      text.w-name[data-lod-culled="true"] { visibility: hidden; }
+      text.w-name[data-lod-culled="true"], text.w-zone[data-lod-culled="true"], .w-nested-glyph[data-lod-culled="true"] { visibility: hidden; }
     `);
     defs.appendChild(styleNode);
 
@@ -5643,10 +5726,16 @@ export class WorldMapController {
     on(this.evidence, "focusin", explainButton);
     on(this.evidence, "focusout", () => this.hideTooltip());
     on(this.evidence, "pointerout", () => this.hideTooltip());
-    on(this.evidence, "scroll", () => this.hideTooltip());
+    on(this.evidence, "scroll", () => {
+      this.hideTooltip();
+      this.syncEvidenceScrollFade();
+    });
+    const onEvidenceToggle = (): void => queueMicrotask(() => this.syncEvidenceScrollFade());
+    this.evidence.addEventListener("toggle", onEvidenceToggle, true);
+    this.disposers.push(() => this.evidence.removeEventListener("toggle", onEvidenceToggle, true));
     on(this.evidence, "click", (event: MouseEvent) => {
       this.hideTooltip();
-      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file], [data-slice-piece], [data-slice-region], [data-slice-reset], [data-copy-url]");
+      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], [data-open-directory], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file], [data-slice-piece], [data-slice-region], [data-slice-reset], [data-copy-url]");
       if (!anchor) {
         return;
       }
@@ -5662,6 +5751,9 @@ export class WorldMapController {
         if (line && this.onOpenReference) {
           this.onOpenReference(line);
         }
+      } else if (anchor.dataset.openDirectory !== undefined) {
+        event.preventDefault();
+        this.onOpenDirectory?.(anchor.dataset.openDirectory);
       } else if (anchor.dataset.open !== undefined) {
         event.preventDefault();
         this.enter(anchor.dataset.open);

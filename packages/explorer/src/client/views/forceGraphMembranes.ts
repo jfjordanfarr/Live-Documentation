@@ -88,6 +88,8 @@ export interface MembraneSceneInput {
 /** Controller returned by {@link createSpatialMembranes} and owned by `SpatialRenderer`. */
 export interface SpatialMembranes {
   setPalette(palette: Palette, sky: WorldSky): void;
+  /** Marks Structure-mode directory membranes that wear a fine double-rule Fresnel contour (nested repositories). */
+  setDoubleRuleDirs(dirs?: ReadonlySet<string>): boolean;
   syncGeometry(input: MembraneSceneInput): void;
   syncAlphas(alphaOf: (nodeId: string) => number, includeHub?: (hubId: string, directoryPath: string) => boolean, camera?: Camera): boolean;
   groupIndexOf(nodeId: string): number;
@@ -168,6 +170,20 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
 
   const groupAlphas = new Float32Array(MAX_MEMBRANE_GROUPS).fill(1);
   const groupFillScales = new Float32Array(MAX_MEMBRANE_GROUPS).fill(1);
+  const groupDoubleRules = new Float32Array(MAX_MEMBRANE_GROUPS).fill(0);
+  let doubleRuleDirs: ReadonlySet<string> = new Set();
+  const applyDoubleRuleFlags = (): boolean => {
+    let changed = false;
+    for (let g = 0; g < MAX_MEMBRANE_GROUPS; g++) {
+      const range = g < currentRanges.length ? currentRanges[g] : undefined;
+      const next = currentMode === "structure" && range?.directoryPath !== undefined && doubleRuleDirs.has(range.directoryPath) ? 1 : 0;
+      if (groupDoubleRules[g] !== next) {
+        groupDoubleRules[g] = next;
+        changed = true;
+      }
+    }
+    return changed;
+  };
   const tmpCenter = new Vector3();
   const lighting = sharedLighting ?? createSpatialLightingUniforms();
   const uniforms = {
@@ -178,6 +194,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
     uGroupAlpha: { value: groupAlphas },
     uGroupFillScale: { value: groupFillScales },
+    uGroupDoubleRule: { value: groupDoubleRules },
     uDoorLightCount: lighting.uDoorLightCount,
     uDoorLightPosRad: lighting.uDoorLightPosRad,
     uDoorLightColInt: lighting.uDoorLightColInt,
@@ -199,12 +216,14 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       attribute float aGroup;
       uniform float uGroupAlpha[${MAX_MEMBRANE_GROUPS}];
       uniform float uGroupFillScale[${MAX_MEMBRANE_GROUPS}];
+      uniform float uGroupDoubleRule[${MAX_MEMBRANE_GROUPS}];
       varying vec3 vWorldPos;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vViewDist;
       varying float vGroupAlpha;
       varying float vFillScale;
+      varying float vDoubleRule;
       void main() {
         vWorldPos = position;
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
@@ -214,6 +233,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         int idx = int(clamp(floor(aGroup + 0.5), 0.0, ${MAX_MEMBRANE_GROUPS - 1}.0));
         vGroupAlpha = uGroupAlpha[idx];
         vFillScale = uGroupFillScale[idx];
+        vDoubleRule = uGroupDoubleRule[idx];
         gl_Position = projectionMatrix * mvPos;
       }`,
     fragmentShader: `
@@ -229,6 +249,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       varying float vViewDist;
       varying float vGroupAlpha;
       varying float vFillScale;
+      varying float vDoubleRule;
       void main() {
         if (vGroupAlpha < 0.004) discard;
         if (uFocusPass > 0.5) {
@@ -258,6 +279,14 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         float darkAlpha = (0.020 + 0.038 * glaze + 0.09 * sheen + 0.045 * frostAmt) * vFillScale + 0.50 * edge;
         float paperAlpha = (0.006 + 0.010 * glaze + 0.018 * frostAmt) * vFillScale + 0.50 * edge;
         float baseAlpha = mix(darkAlpha, paperAlpha, uGroundLight);
+        // Fine secondary Fresnel contour on Structure-mode nested-repository membranes (zero cost when 0 or in Flow).
+        if (vDoubleRule > 0.5 && gl_FrontFacing) {
+          float outerBand = smoothstep(0.76, 0.88, rim);
+          float innerBand = smoothstep(0.48, 0.56, rim) * (1.0 - smoothstep(0.60, 0.68, rim));
+          float rule = max(outerBand * 0.24, innerBand * 0.40);
+          col = mix(col, uRimColor, clamp(rule * 0.75, 0.0, 0.75));
+          baseAlpha += rule;
+        }
 
         // Internal fluorescent doorway bounce softly warms enclosing glass rims from within.
         if (!isOriginal && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
@@ -391,7 +420,13 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     });
     groupAlphas.fill(1);
     groupFillScales.fill(1);
+    applyDoubleRuleFlags();
     mesh.visible = true;
+  };
+
+  const setDoubleRuleDirs = (dirs?: ReadonlySet<string>): boolean => {
+    doubleRuleDirs = dirs ?? new Set();
+    return applyDoubleRuleFlags();
   };
 
   const syncAlphas = (
@@ -458,5 +493,5 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     material.dispose();
   };
 
-  return { setPalette, syncGeometry, syncAlphas, groupIndexOf, captureTunnels, getState, dispose };
+  return { setPalette, setDoubleRuleDirs, syncGeometry, syncAlphas, groupIndexOf, captureTunnels, getState, dispose };
 }

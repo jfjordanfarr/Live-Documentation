@@ -2220,6 +2220,52 @@ body.knowledge-center-open #views::after {
     gap: 2px 8px;
     min-width: 0;
 }
+#view-sources.sources-overlay .sources-nested-list {
+    margin-top: 4px;
+}
+#view-sources.sources-overlay .sources-nested-item {
+    justify-content: space-between;
+}
+#view-sources.sources-overlay .sources-nested-btn,
+#view-sources.sources-overlay .sources-nested-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+#view-sources.sources-overlay .sources-nested-label {
+    color: var(--text-panel-muted);
+    font-size: 12px;
+}
+#view-sources.sources-overlay .sources-nested-btn .sources-directory-name,
+#view-sources.sources-overlay .sources-nested-btn .sources-nested-glyph {
+    color: var(--state-selected);
+}
+#view-sources.sources-overlay .sources-nested-label .sources-directory-name {
+    color: var(--text-panel-muted);
+    font-weight: 400;
+}
+#view-sources.sources-overlay .sources-nested-label + .sources-nested-meta .sources-count {
+    font-style: italic;
+}
+#view-sources.sources-overlay .sources-nested-glyph {
+    flex: none;
+    color: var(--text-panel-muted);
+}
+#view-sources.sources-overlay .sources-nested-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+}
+#view-sources.sources-overlay .sources-nested-kind {
+    padding: 0 5px;
+    border: 1px solid var(--line-border);
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-panel-muted);
+}
 #view-sources.sources-overlay .sources-file,
 #view-sources.sources-overlay .sources-directory,
 #view-sources.sources-overlay .sources-seed {

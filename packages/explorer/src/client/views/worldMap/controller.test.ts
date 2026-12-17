@@ -338,6 +338,17 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("hasZoneOverlap(");
     expect(source).toContain("clipsViewport(");
     expect(source).toContain("w-nowrap");
+    expect(source).toContain("syncEvidenceScrollFade()");
+    expect(source).toContain("visW < 18 || visW < resting.width * 0.25");
+    expect(source).not.toContain('<span aria-hidden="true">· </span>${bundle.count}');
+    expect(source).toContain("w-nested-glyph");
+    expect(source).toContain("w-nested-glyph-offset");
+    expect(source).toContain("NESTED_REPO_GLYPH_PATHS");
+    expect(source).not.toContain('svgElement("tspan", { class: "w-nested-glyph"');
+    expect(source).toContain("formatNestedRepoStatus(");
+    expect(source).toContain("data-open-directory");
+    expect(source).toContain("world-nested-btn");
+    expect(source).toContain("world-nested-status--empty");
     expect(source).toContain('this.layers.bundles.classList.toggle("has-focus"');
     expect(source).toContain("this.externalChromeNodes");
     expect(source).toContain('document.querySelector<HTMLElement>(".pin-tray-toggle")');
@@ -382,6 +393,15 @@ describe("World Map door-portal screen frame projection", () => {
     expect(worldCss).toContain(".w-wall-capsule-active");
     expect(worldCss).toContain(".world[data-dense=\"true\"] .w-door-group.w-port-collapsed {");
     expect(worldCss).toContain(".world-evidence .w-nowrap");
+    expect(worldCss).toContain(".world-evidence.pinned[data-can-scroll-down]::after");
+    expect(worldCss).toContain("margin: -28px 0 0;");
+    expect(worldCss).toContain(".world-evidence .relations .wire-link");
+    expect(worldCss).toContain(".world-evidence .list .f.world-nested-row");
+    expect(worldCss).toContain(".world-evidence button.file.world-nested-btn");
+    expect(worldCss).toContain(".world .w-nested-glyph");
+    expect(worldCss).not.toContain("tspan.w-nested-glyph");
+    expect(worldCss).toContain("align-items: first baseline;");
+    expect(worldCss).toContain('.world text.w-zone[data-lod-culled="true"]');
     expect(worldCss).toContain(".world-evidence .relation > span:not(.k)");
     expect(worldCss).toMatch(/\.world text\.w-sub\s*\{[^}]*stroke:\s*var\(--w-halo\);/u);
 

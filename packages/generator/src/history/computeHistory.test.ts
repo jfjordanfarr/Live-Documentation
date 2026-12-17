@@ -14,7 +14,7 @@ import { graphOf, readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs } from "../generator";
 import { formatBytes, holdLock, nextPoolRecord, poolSize, UNMEASURED_PEAK_MEMORY, usableMachine } from "./computeHistory";
-import { headDifferences, leftOutAtHead, type ReplayedMoment } from "./headCheck";
+import { headDifferences, leftOutAtHead, nestedFilesAtHead, type ReplayedMoment } from "./headCheck";
 
 describe("the check at the head", () => {
   const doc = (codePath: string, fields: Partial<LiveDoc>): { docPath: string; doc: LiveDoc } => ({
@@ -104,6 +104,57 @@ describe("the check at the head", () => {
     expect([...leftOutAtHead(scanGraph, new Map([["vendor/elsewhere.ts", reason]]))]).toEqual([]);
     unread.rows.set("src/b.ts", { ...unread.rows.get("src/b.ts")!, authored: "unread" });
     expect(headDifferences(unread, scanGraph, textOf, new Set(notCompared.keys()))).toEqual([expect.stringContaining("the authored of src/b.ts differ")]);
+  });
+
+  it("skips files inside recorded nestedRepositories and cross-boundary links at head check", () => {
+    const withNested = deriveLiveDocGraph(
+      [
+        doc("src/a.ts", {
+          dependencies: [
+            { label: "src/b.ts", link: "b.ts.md", qualifiers: ["type-only"] },
+            { label: "../libs/auth/verify", link: "../libs/auth/verify.ts.md", qualifiers: [] }
+          ],
+          symbols: [{ name: "make", slug: "make", kind: "function", flags: [], references: [{ role: "Returns", types: [{ name: "B", link: "b.ts.md#b" }] }], sections: [{ title: "Summary", body: ["Makes."] }] }]
+        }),
+        doc("src/b.ts", { symbols: [{ name: "B (interface)", slug: "b", kind: "interface", flags: [], references: [], sections: [] }] }),
+        doc("libs/auth/verify.ts", { symbols: [{ name: "VerifyToken", slug: "verifytoken", kind: "function", flags: [], references: [], sections: [] }] })
+      ],
+      { root: ".live-documentation", extension: ".md" }
+    );
+    const outerOnly = deriveLiveDocGraph(
+      [
+        doc("src/a.ts", {
+          dependencies: [
+            { label: "src/b.ts", link: "b.ts.md", qualifiers: ["type-only"] },
+            { label: "../libs/auth/verify", qualifiers: [] }
+          ],
+          symbols: [{ name: "make", slug: "make", kind: "function", flags: [], references: [{ role: "Returns", types: [{ name: "B", link: "b.ts.md#b" }] }], sections: [{ title: "Summary", body: ["Makes."] }] }]
+        }),
+        doc("src/b.ts", { symbols: [{ name: "B (interface)", slug: "b", kind: "interface", flags: [], references: [], sections: [] }] })
+      ],
+      { root: ".live-documentation", extension: ".md" }
+    );
+    const outerSum = summarizeGraph(outerOnly, "lens", "head", new Map(), new Map());
+    const outerIntern = new Interner();
+    const outerMoment: ReplayedMoment = { shape: shapeOfSummary(outerSum.summary), rows: rowsOfSummary(outerSum.summary, (h) => outerIntern.id(h)) };
+    const outerText = (id: number): string => outerSum.texts.get(outerIntern.values[id])!;
+    const skipped = nestedFilesAtHead(withNested, [{ path: "libs/auth", kind: "submodule", state: "initialized", pinnedSha: "a".repeat(40) }]);
+    expect([...skipped]).toEqual(["libs/auth/verify.ts"]);
+    expect(headDifferences(outerMoment, withNested, outerText, skipped)).toEqual([]);
+
+    // Also accept when the scan resolved the cross-boundary import into a rewritten `verify.verifyToken` label while
+    // history replay kept the unresolved specifier `"../libs/auth/verify"`, yet still catch an unrelated extra import.
+    withNested.files["src/a.ts"].dependencies = [
+      { label: "src/b.ts", to: "src/b.ts", qualifiers: ["type-only"] },
+      { label: "verify.verifyToken", to: "libs/auth/verify.ts", toSymbol: "verifytoken", qualifiers: [] }
+    ];
+    outerMoment.rows.get("src/a.ts")!.dependencies = [
+      { label: "../libs/auth/verify", kind: "import", symbols: ["verifyToken"] },
+      { label: "src/b.ts", kind: "import", typeOnly: true, to: "src/b.ts" }
+    ];
+    expect(headDifferences(outerMoment, withNested, outerText, skipped)).toEqual([]);
+    outerMoment.rows.get("src/a.ts")!.dependencies.push({ label: "lodash", kind: "import", symbols: ["debounce"] });
+    expect(headDifferences(outerMoment, withNested, outerText, skipped)).toEqual([expect.stringContaining("the dependencies of src/a.ts differ")]);
   });
 });
 

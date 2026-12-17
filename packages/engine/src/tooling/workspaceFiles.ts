@@ -99,10 +99,9 @@ export interface GitIgnoreAnswer {
   /** The paths git ignores: each, or a folder above it, is in the listing of the repository that holds it. */
   ignored: Set<string>;
   /**
-   * The paths git cannot judge: each passes through a link that git does not ignore to a folder that is not a
-   * repository's top (a plain folder, or one in the middle of a repository), and a path beyond a link is no path of the
-   * repository around to git; or lies in a folder holding a `.git` whose git could not be asked, or of which git said
-   * nothing.
+   * The paths git cannot judge: each passes through a link to a folder that git does not follow, or lies inside a
+   * nested repository (a folder holding a `.git` entry), which git is never asked about directly. Discovery evaluates
+   * these paths using plain-text `.gitignore` rules instead.
    */
   unjudged: Set<string>;
   /**
@@ -137,6 +136,12 @@ export interface GitHost {
   ignoresCase(workspaceRoot: string): boolean;
   liesInNoRepository(folder: string): boolean;
   changedFiles(workspaceRoot: string): Promise<Set<string>>;
+  /**
+   * Submodule gitlinks (`160000`) recorded in the outer repository's index beneath `workspaceRoot`, mapping
+   * workspace-relative forward-slash folder paths to their 40- or 64-character lower-case hex commit SHA; `null` when
+   * `workspaceRoot` lies in no repository or git cannot answer. Never spawns git inside a child folder.
+   */
+  submodules?(workspaceRoot: string): ReadonlyMap<string, string> | null;
 }
 
 /**

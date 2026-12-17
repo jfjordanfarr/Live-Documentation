@@ -8,6 +8,7 @@ import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
+import type { NestedRepository } from "../../nested-repos";
 import { WorldMapController, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel, type WorldSlice } from "./model";
@@ -31,6 +32,10 @@ export interface WorldMapViewOptions {
   onReadBoard?: () => void;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
+  /** Opens a workspace-relative directory in the Local Map (e.g. from a nested repository row). */
+  onOpenDirectory?: (directory: string) => void;
+  /** Optional nested repositories / submodules recorded in the scan (omitted when empty). */
+  nestedRepositories?: readonly NestedRepository[];
   /** Shows one selected file reference and both of its known ends together in the Local Map. */
   onOpenReference?: WorldMapOptions["onOpenReference"];
   /** Opens a thing's folder in the Local Map, by the wheel, a double-click or the link in its pinned panel. */
@@ -103,7 +108,7 @@ export interface WorldMapView {
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, rootName, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
+  const { root, graph, board, rootName, nestedRepositories, onReadBoard, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
   if (!board) {
     return noBoard(
       root,
@@ -123,7 +128,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   if (faults.length) {
     return noBoard(root, `The board at <code>${escape(board.path)}</code> has faults: ${faults.map((fault) => escape(fault.message)).join("; ")}`);
   }
-  const model = buildWorldModel(parsed, deriveBoardGraph(parsed, graph, board.path, options.sampleRoots), graph);
+  const model = buildWorldModel(parsed, deriveBoardGraph(parsed, graph, board.path, options.sampleRoots), graph, nestedRepositories);
   const drawnDoorKeys = new Set(
     model.roads
       .filter((road) => road.kind === "call" && road.door?.name)
@@ -157,7 +162,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        model, graph, onReadBoard, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);

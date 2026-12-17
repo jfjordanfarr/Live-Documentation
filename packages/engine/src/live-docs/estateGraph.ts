@@ -40,7 +40,7 @@
  * @module
  */
 
-import { sha256Hex, type LeftOut } from "@live-documentation/stored-form";
+import { sha256Hex, type LeftOut, type NestedRepository } from "@live-documentation/stored-form";
 
 import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import { doorLandedOn, symbolDoors } from "./board";
@@ -61,6 +61,8 @@ export interface EstateScan {
   scanner?: string;
   /** What the scan says it left out: a reason and a count each, never a path. */
   leftOut?: readonly LeftOut[];
+  /** Non-ignored nested repositories recorded in the scan's head; omitted when empty. */
+  nestedRepositories?: readonly NestedRepository[];
   /**
    * The scan's content name, 64 lower-case hexadecimal characters, as the stored form's reader gives it; absent for a
    * graph that came from no stored scan. It goes into the estate's tag ({@link scanTagOf}) and nowhere else: the join
@@ -75,6 +77,7 @@ export interface EstateScanFacts {
   files: number;
   scanner?: string;
   leftOut?: readonly LeftOut[];
+  nestedRepositories?: readonly NestedRepository[];
 }
 
 /** A link the join made: from a name a file of one scan kept, to what a file of another scan publishes. */
@@ -494,7 +497,10 @@ export function deriveEstateGraph(scans: readonly EstateScan[], config: Pick<Liv
       folder: scan.folder,
       files: Object.keys(scan.graph.files).length,
       ...(scan.scanner !== undefined ? { scanner: scan.scanner } : {}),
-      ...(scan.leftOut !== undefined ? { leftOut: scan.leftOut.map((entry) => ({ ...entry })) } : {})
+      ...(scan.leftOut !== undefined ? { leftOut: scan.leftOut.map((entry) => ({ ...entry })) } : {}),
+      ...(scan.nestedRepositories !== undefined && scan.nestedRepositories.length > 0
+        ? { nestedRepositories: scan.nestedRepositories.map((entry) => ({ ...entry })) }
+        : {})
     }));
   // The tag is of the scans' own names. A scan that came with none (a graph built from docs) leaves the copy without one.
   const named = scans.flatMap((scan) => (scan.name === undefined ? [] : [{ folder: scan.folder, name: scan.name }]));

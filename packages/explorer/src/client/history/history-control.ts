@@ -24,6 +24,7 @@ import type { HistoryPackReader } from "@live-documentation/stored-form/history"
 import type { BundledHistory } from "../../shared/staticExplorerData";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../graph-helpers";
+import type { NestedRepository } from "../nested-repos";
 import type { HistoryTuning } from "../types";
 import { pairKey } from "../views/forceGraphEmphasis";
 import { HistoryCursor } from "./cursor";
@@ -63,6 +64,8 @@ export interface HistoryControlOptions {
   onPinFile(path: string): void;
   /** Whether today's bundle carries a document, which the step panel can then open. */
   hasDocument(path: string): boolean;
+  /** Separately versioned nested repositories recorded in today's scan (omitted when empty). */
+  nestedRepositories?: readonly NestedRepository[];
   /** Read a document the bundle carries, by its path. */
   onReadDocument(path: string): void;
   /** The control opened, closed, or gained a newly attached history pack. */
@@ -641,6 +644,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       edges: cursor.shape.edges.size,
       showAuthors: context.showAuthors && head.source.authors,
       truncated: truncatedWords(history),
+      ...(options.nestedRepositories && options.nestedRepositories.length > 0 ? { nestedRepositories: options.nestedRepositories } : {}),
       ...(summaryReady ? { summary: stepSummary(history, step, cursor.shape, path => todayIds.has(path)) } : {})
     });
   }

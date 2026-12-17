@@ -80,7 +80,6 @@ import {
   type LiveDocumentationConfig,
   type LiveDocumentationConfigInput
 } from "@live-documentation/engine/config/liveDocumentationConfig";
-import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { bundledSummary } from "@live-documentation/engine/live-docs/history/bundled";
 import {
   HISTORY_DIRECTORY,
@@ -116,7 +115,7 @@ import {
 } from "@live-documentation/stored-form/history";
 
 import { generatorIdentity, sequenceCodeIdentity } from "./generatorIdentity";
-import { headDifferences, leftOutAtHead, workingTreeAtHead, workspaceScanGraph } from "./headCheck";
+import { headDifferences, leftOutAtHead, nestedFilesAtHead, workingTreeAtHead, workspaceScan } from "./headCheck";
 import { indexPath, regenerate, Scratch, summaryPath } from "./regenerate";
 
 /** What to compute. */
@@ -1212,25 +1211,28 @@ async function checkHead(moment: Moment, context: HeadCheckContext): Promise<{ a
     }
     for (const [file, reason] of tree.notCompared) treeNotCompared.set(file, reason);
   }
-  let scanGraph: LiveDocGraph | undefined;
+  let loadedScan: Awaited<ReturnType<typeof workspaceScan>>;
   try {
-    scanGraph = await workspaceScanGraph(context.workspaceRoot, context.configuration);
+    loadedScan = await workspaceScan(context.workspaceRoot, context.configuration);
   } catch (error) {
     throw new Error(`the scan at ${scanLabel} does not read, so the history's last step cannot be held to it: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
+  const scanGraph = loadedScan?.graph;
   if (scanGraph === undefined || Object.keys(scanGraph.files).length === 0) {
     if (context.asked) {
       throw new Error(`--check-head holds the history's last step to ${scanLabel}, and no scan stands there. Run \`npm run live-documentation:generate\` and run again.`);
     }
     return { applied: false, line: `the check at the head was skipped: no scan stands at ${scanLabel}` };
   }
+  const nestedRepositories = loadedScan?.head.nestedRepositories ?? [];
+  const nestedNotCompared = nestedFilesAtHead(scanGraph, nestedRepositories);
   const notCompared = NOT_READ_KINDS.map((kind) => [kind, leftOutAtHead(scanGraph, new Map(context.leftOut[kind]))] as const);
   const treeNotComparedInScan = new Map([...treeNotCompared].filter(([file]) => Object.prototype.hasOwnProperty.call(scanGraph.files, file)));
   const differences = headDifferences(
     moment,
     scanGraph,
     context.textOf,
-    new Set([...notCompared.flatMap(([, files]) => [...files.keys()]), ...treeNotComparedInScan.keys()]),
+    new Set([...notCompared.flatMap(([, files]) => [...files.keys()]), ...treeNotComparedInScan.keys(), ...nestedNotCompared]),
     context.configuration.bundleExclude
   );
   // What the history did not read at the head is named, with why, so that nothing the check passes over is passed over silently.
@@ -1240,6 +1242,9 @@ async function checkHead(moment: Moment, context: HeadCheckContext): Promise<{ a
       .map(([kind, files]) => `; not compared, since ${NOT_READ[kind].atHead} and so the history does not read them: ${[...files].map(([file, reason]) => `${file} (${reason})`).join("; ")}`),
     ...(treeNotComparedInScan.size > 0
       ? [`; not compared, since git stores them in another form than their bytes: ${[...treeNotComparedInScan].map(([file, reason]) => `${file} (${reason})`).join("; ")}`]
+      : []),
+    ...(nestedRepositories.length > 0
+      ? [`; not compared, since they belong to a separate repository: ${nestedRepositories.map((entry) => (entry.pinnedSha ? `${entry.path} (pinned at ${entry.pinnedSha.slice(0, 8)})` : entry.path)).join("; ")}`]
       : [])
   ].join("");
   if (differences.length > 0) {

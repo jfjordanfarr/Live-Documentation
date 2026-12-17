@@ -339,6 +339,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                         graph: graphOf(entry.scan),
                         scanner: entry.scan.head.scanner,
                         leftOut: entry.scan.head.leftOut,
+                        ...(entry.scan.head.nestedRepositories && entry.scan.head.nestedRepositories.length > 0
+                            ? { nestedRepositories: entry.scan.head.nestedRepositories }
+                            : {}),
                         name: entry.scan.name
                     })),
                     { root: first.scan.head.root }
@@ -421,6 +424,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 workspaceRoot,
                 graph,
                 scanHash: scanTagOf([{ folder: "", name: scan.name }]),
+                nestedRepositories: scan.head.nestedRepositories,
                 outputDir,
                 config,
                 prettyPrint: options.prettyPrint,

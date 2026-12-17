@@ -14,24 +14,14 @@
  * folder's contents but not the folder, folder negations, and a slash or `**` inside a pattern; and, made on purpose
  * since random names never make them, a tracked `.gitignore` marked skip-worktree and deleted, a file in the place of
  * a tracked folder, and a tracked folder whose case differs on the disk where `core.ignorecase` is true. Nested
- * repositories have a property of their own: a submodule, a plain nested repository and one whose `.git` is a file,
- * each judged by its own status, the outer status deciding only whether its folder is ignored; and beside them two
- * folders that hold a `.git` and are the outer repository's own, as git has them, judged by the outer status: one
- * below which the outer index holds a tracked or an intent-to-add entry, one whose `.git` names no repository, and,
- * where the disk tells case apart and `core.ignorecase` is true, a tracked folder renamed in case alone. Two nested
- * repositories git takes for repositories of their own but whose git refuses to answer, one whose configuration does
- * not parse and one whose owner git does not trust (git's `GIT_TEST_ASSUME_DIFFERENT_OWNER`, with `safe.directory`
- * naming every other repository and no global or system configuration), have no word of git's: their files are
- * expected judged by the workspace's own `.gitignore` alone, the rule for no git, read here with the same `leaveOut`
- * matcher discovery reads it with (held to `git check-ignore` by `leaveOut.oracle.test.ts`); each holds an `x.refused`
- * that `.gitignore` names, so that every seed sees them.
- * A third property makes workspaces that lie in no repository, a folder of clones: random files outside every
- * repository, judged by the workspace's own `.gitignore` alone; two repositories within it, at the top and below a
- * plain folder, each judged by its own status, each holding a tracked `x.cfg` that `.gitignore` names and a `z.only`
- * its own exclude names; and a folder whose git's configuration does not parse and one whose `.git` names no
- * repository, judged by `.gitignore` alone (2026-11-20); and below four folders whose git does not answer (an unknown
- * format, a configuration that does not parse, a `.git` file naming nothing, an empty `.git`), a working clone at one
- * depth or two, judged by its own status, with a `dist/out.ts` its `.gitignore` names.
+ * repositories have a property of their own (since 2026-12-17, git is never invoked inside a nested repository or
+ * through a symlink): files outside any `.git` boundary are judged by the outer status, and files inside a `.git`
+ * boundary (submodule, plain nested repository, `.git` file, folder with outer tracked entry, broken config, or
+ * untrusted owner) are dropped when the outer status ignores them and otherwise judged by plain-text `.gitignore`
+ * files across the workspace hierarchy via `fromGitignores` and `leaveOut` (held to `git check-ignore` by
+ * `leaveOut.oracle.test.ts`).
+ * A third property makes workspaces that lie in no repository (a folder of clones): every file is judged by the
+ * plain-text `.gitignore` hierarchy without spawning git in any nested clone.
  *
  * What the main property cannot see: the folders git ignores whole are left unread, so a file below one never reaches
  * the judging, and with folders in the listing never judged it still passes all thirty seeds. The nested property
@@ -46,13 +36,13 @@
  * of 2026-11-20 under `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/` says why.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../config/liveDocumentationConfig";
-import { fromGitignores, leaveOut } from "../tooling/leaveOut";
+import { fromGitignores, leaveOut, type LeaveOut } from "../tooling/leaveOut";
 import { discoverDocuments, discoverTargetFiles } from "./discovery";
 
 /**
@@ -250,6 +240,26 @@ const documented = async (root: string): Promise<{ files: string[]; documents: s
 
 const split = (kept: string[]): { files: string[]; documents: string[] } => ({ files: [...kept].sort(), documents: kept.filter((file) => file.endsWith(".md")).sort() });
 
+/** Plain-text `.gitignore` rules compiled across every on-disk `.gitignore` under `root`. */
+function plainRulesFor(root: string, ignoreCase: boolean): LeaveOut | null {
+  const ignoreFiles = onDisk(root)
+    .filter((file) => file === ".gitignore" || file.endsWith("/.gitignore"))
+    .map((file) => ({ path: file, text: readFileSync(path.join(root, file), "utf8") }));
+  return ignoreFiles.length > 0 ? leaveOut({ list: fromGitignores(ignoreFiles).lines.join("\n"), ignoreCase }) : null;
+}
+
+/** True when any strict ancestor folder of `file` holds a `.git` entry (dir, file, or symlink) or is itself a symlink. */
+function hasGitBoundary(root: string, file: string): boolean {
+  const parts = file.split("/");
+  for (let end = 1; end < parts.length; end += 1) {
+    const prefix = path.join(root, ...parts.slice(0, end));
+    if (lstatSync(prefix, { throwIfNoEntry: false })?.isSymbolicLink()) return true;
+    const dotGit = lstatSync(path.join(prefix, ".git"), { throwIfNoEntry: false });
+    if (dotGit !== undefined && (dotGit.isDirectory() || dotGit.isFile() || dotGit.isSymbolicLink())) return true;
+  }
+  return false;
+}
+
 const seeds = process.env.ORACLE_SEED !== undefined ? [Number(process.env.ORACLE_SEED)] : Array.from({ length: 30 }, (_seed, index) => index + 1);
 
 describe("discovery against git status, over random repositories", () => {
@@ -261,7 +271,7 @@ describe("discovery against git status, over random repositories", () => {
     expect(await documented(root), `seed ${seed}`).toEqual(split(onDisk(root).filter((file) => !ignoredBy(ignored, file))));
   }, 30_000);
 
-  it.each(seeds.slice(0, 15))("judges each nested repository's files by its own status, and the outer's decides only whether its folder is ignored: seed %i", async (seed) => {
+  it.each(seeds.slice(0, 15))("judges files outside nested .git boundaries by outer git status, and files inside them by outer ignore then plain-text .gitignore hierarchy: seed %i", async (seed) => {
     const next = random(seed * 7919);
     const own = caseFolder("nested");
     const root = path.join(own, "workspace");
@@ -331,25 +341,21 @@ describe("discovery against git status, over random repositories", () => {
     appendFileSync(path.join(root, "r1", ".git", "config"), "[broken\n");
     const emptyConfig = path.join(store, "gitconfig");
     writeFileSync(emptyConfig, "");
-    const trusted = [root, ...nested.map((folder) => path.join(root, folder))].map((folder) => realpathSync(folder).split(path.sep).join("/"));
+    const trusted = [root].map((folder) => realpathSync(folder).split(path.sep).join("/"));
     const environment = { GIT_TEST_ASSUME_DIFFERENT_OWNER: "1", GIT_CONFIG_GLOBAL: emptyConfig, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_COUNT: String(trusted.length), ...Object.fromEntries(trusted.flatMap((folder, index) => [[`GIT_CONFIG_KEY_${index}`, "safe.directory"], [`GIT_CONFIG_VALUE_${index}`, folder]])) };
     for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
     const outer = ignoredByStatus(root);
-    const inner = new Map(nested.map((folder) => [folder, ignoredByStatus(path.join(root, folder))]));
     const rootIgnoreCase = git(root, "config", "--get", "core.ignorecase").trim() === "true";
-    const rootRules = existsSync(path.join(root, ".gitignore"))
-      ? leaveOut({ list: fromGitignores([{ path: ".gitignore", text: readFileSync(path.join(root, ".gitignore"), "utf8") }]).lines.join("\n"), ignoreCase: rootIgnoreCase })
-      : null;
+    const plainRules = plainRulesFor(root, rootIgnoreCase);
     const kept = onDisk(root).filter((file) => {
-      if (refusing.some((folder) => file.startsWith(`${folder}/`))) return !ignoredBy(outer, `${file.split("/")[0]}/`) && (rootRules === null || rootRules.file(file).kept);
-      const folder = nested.find((candidate) => file.startsWith(`${candidate}/`));
-      if (folder === undefined) return !ignoredBy(outer, file);
-      return !ignoredBy(outer, `${folder}/`) && !ignoredBy(outer, folder) && !ignoredBy(inner.get(folder) ?? [], file.slice(folder.length + 1));
+      if (ignoredBy(outer, file)) return false;
+      if (!hasGitBoundary(root, file)) return true;
+      return plainRules === null || plainRules.file(file).kept;
     });
     expect(await documented(root), `seed ${seed}`).toEqual(split(kept));
   }, 30_000);
 
-  it.each(seeds.slice(0, 15))("judges each repository's files by its own status in a workspace that lies in no repository, and the rest by the workspace's .gitignore alone: seed %i", async (seed) => {
+  it.each(seeds.slice(0, 15))("judges every file in a workspace outside any repository by plain-text .gitignore hierarchy without running nested git: seed %i", async (seed) => {
     const next = random(seed * 104729);
     const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)];
     const root = caseFolder("clones");
@@ -412,12 +418,8 @@ describe("discovery against git status, over random repositories", () => {
     mkdirSync(path.join(root, "e1", ".git"));
     // Git's own word: no repository at the workspace, nor in any of those.
     for (const folder of ["", ...unanswered]) expect(spawnSync("git", ["-C", path.join(root, folder), "rev-parse"], { stdio: "ignore" }).status, `seed ${seed}: ${folder}`).toBe(128);
-    const inner = new Map(repositories.map((folder) => [folder, ignoredByStatus(path.join(root, folder))]));
-    const rootRules = leaveOut({ list: fromGitignores([{ path: ".gitignore", text: readFileSync(path.join(root, ".gitignore"), "utf8") }]).lines.join("\n"), ignoreCase: false });
-    const kept = onDisk(root).filter((file) => {
-      const folder = repositories.find((candidate) => file.startsWith(`${candidate}/`));
-      return folder === undefined ? rootRules.file(file).kept : !ignoredBy(inner.get(folder) ?? [], file.slice(folder.length + 1));
-    });
+    const plainRules = plainRulesFor(root, false);
+    const kept = onDisk(root).filter((file) => plainRules === null || plainRules.file(file).kept);
     expect(await documented(root), `seed ${seed}`).toEqual(split(kept));
   }, 30_000);
 });
