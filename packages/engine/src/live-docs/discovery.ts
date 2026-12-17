@@ -19,6 +19,7 @@ import {
   discoverWorkspaceTargetFilesWithHost,
   docsRootWithin,
   inWorkspaceOrder,
+  parseGitmodulesPaths,
   type DiscoveredTargets,
   type DiscoverOptions,
   type WorkspaceIndexes
@@ -26,7 +27,7 @@ import {
 
 registerNodeDiskFallback();
 
-export { buildWorkspaceIndexes, docsRootWithin, inWorkspaceOrder, type DiscoveredTargets, type DiscoverOptions, type WorkspaceIndexes };
+export { buildWorkspaceIndexes, docsRootWithin, inWorkspaceOrder, parseGitmodulesPaths, type DiscoveredTargets, type DiscoverOptions, type WorkspaceIndexes };
 
 /** Applies Node's disk and git hosts whenever the caller omitted them. */
 function withNodeDefaults(host?: FileHost): FileHost {

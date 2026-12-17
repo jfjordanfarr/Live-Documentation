@@ -12,7 +12,7 @@ import { gitIgnores } from "../tooling/gitIgnored";
 import { NODE_GIT_HOST } from "../tooling/nodeGitHost";
 import { NODE_FILE_HOST } from "../tooling/nodeHost";
 import type { FileHost, FolderEntries } from "../tooling/workspaceFiles";
-import { buildWorkspaceIndexes, discoverDocuments, discoverTargetFiles, discoverWorkspaceTargetFiles, inWorkspaceOrder } from "./discovery";
+import { buildWorkspaceIndexes, discoverDocuments, discoverTargetFiles, discoverWorkspaceTargetFiles, inWorkspaceOrder, parseGitmodulesPaths } from "./discovery";
 import { discoverWorkspaceTargetFilesWithHost } from "./discoveryCore";
 import { machineFailure } from "./processMark";
 
@@ -457,8 +457,25 @@ describe("the folders git ignores whole", () => {
     expect([...foldersGitIgnoresWhole(root)]).toEqual(["Build"]);
   });
 
-  it("judges a submodule's files by the submodule's own git, and a nested repository's by its own", async () => {
-    const root = await repository({ ".gitignore": "build/\n", "build/a.ts": "", "excluded/e.ts": "", "module/b.ts": "", "module/.gitignore": "own.ts\n", "module/own.ts": "", "module/mine.ts": "", "module/x.gen": "", "module/build/m.ts": "", "nest/n.ts": "", "nest/y.gen": "", "nest/mine.ts": "", "c.ts": "" });
+  it("judges a submodule's and nested repository's files by outer ignore and plain-text .gitignore hierarchy without invoking nested git", async () => {
+    const root = await repository({
+      ".gitignore": "build/\n",
+      "build/a.ts": "",
+      "excluded/e.ts": "",
+      "module/b.ts": "",
+      "module/.gitignore": "own.ts\n",
+      "module/own.ts": "",
+      "module/mine.ts": "",
+      "module/x.gen": "",
+      "module/build/m.ts": "",
+      "module/sub/.gitignore": "secret.ts\n",
+      "module/sub/secret.ts": "",
+      "module/sub/ok.ts": "",
+      "nest/n.ts": "",
+      "nest/y.gen": "",
+      "nest/mine.ts": "",
+      "c.ts": ""
+    });
     await fs.appendFile(path.join(root, ".git", "info", "exclude"), "excluded/\n*.gen\n");
     git(path.join(root, "module"), "init", "-q");
     git(path.join(root, "module"), "add", "b.ts", "x.gen", ".gitignore");
@@ -468,10 +485,14 @@ describe("the folders git ignores whole", () => {
     await fs.appendFile(path.join(root, "nest", ".git", "info", "exclude"), "mine.ts\n");
     git(root, "add", "module");
 
-    // The outer `build/` and `*.gen` reach no file of the inner repositories, which their own git does not ignore; their
-    // own `.gitignore` and `.git/info/exclude` do. Until this form `module/build/m.ts`, `module/x.gen` (which the
-    // submodule tracks) and `nest/y.gen` were dropped by the outer rules, and `module/mine.ts` and `nest/mine.ts` kept.
-    expect((await found(root)).files).toEqual([".gitignore", "c.ts", "module/.gitignore", "module/b.ts", "module/build/m.ts", "module/x.gen", "nest/n.ts", "nest/y.gen"]);
+    // Outer git never enters `module/` or `nest/`, and git is never invoked inside them: plain-text `.gitignore`
+    // files across the hierarchy judge their files (so `module/own.ts`, `module/sub/secret.ts`, and `module/build/m.ts`
+    // are dropped, while `.git/info/exclude` entries are not read inside nested repositories).
+    expect((await found(root)).files).toEqual([
+      ".gitignore", "c.ts",
+      "module/.gitignore", "module/b.ts", "module/mine.ts", "module/sub/.gitignore", "module/sub/ok.ts", "module/x.gen",
+      "nest/mine.ts", "nest/n.ts", "nest/y.gen"
+    ]);
   });
 
   it("asks of a path through a link to a folder as its link: ignored with the link, else judged by the root .gitignore alone", async () => {
@@ -496,7 +517,7 @@ describe("the folders git ignores whole", () => {
     await warned(["**/*"]);
     expect(warnings).toEqual([]);
     await warned(["*/**/*.ts"]);
-    expect(warnings).toEqual([expect.stringContaining("of 3 file(s), such as open/link/r.ts, reached through a link to a folder that is not a repository's top")]);
+    expect(warnings).toEqual([expect.stringContaining("of 3 file(s), such as open/link/r.ts, reached through a link or in a nested repository: for them plain-text .gitignore files are read instead")]);
   });
 
   it.skipIf(process.platform === "win32")("judges a folder or a file whose path begins with a colon by its name", async () => {
@@ -699,15 +720,14 @@ describe("the folders git ignores whole", () => {
     expect(warnings).toEqual([expect.stringContaining("lies outside the work tree of the repository git finds there")]);
   });
 
-  it("judges by the rule for no git, and warns, a nested repository whose configuration git cannot read", async () => {
+  it("judges by plain-text .gitignore hierarchy, and warns, a nested repository whose configuration git cannot read", async () => {
     const root = await repository({ ".gitignore": "*.tmp\n", "a.ts": "", "nest/b.ts": "", "nest/x.log": "", "nest/y.tmp": "", "nest/.gitignore": "*.log\n" });
     git(path.join(root, "nest"), "init", "-q");
     await fs.appendFile(path.join(root, "nest", ".git", "config"), "[broken\n");
     const warnings: string[] = [];
     const files = await discoverTargetFiles({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false, warn: (message) => warnings.push(message) });
-    // Git does not enter the folder, and its own git refuses: the workspace's .gitignore alone judges its files. Until
-    // 2026-11-20 it was taken for a folder of the outer repository, and every file in it kept, `y.tmp` too, in silence.
-    expect(files.map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual([".gitignore", "a.ts", "nest/.gitignore", "nest/b.ts", "nest/x.log"]);
+    // Git is never invoked inside `nest/`; plain-text `.gitignore` files across the hierarchy drop both `y.tmp` and `x.log`.
+    expect(files.map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual([".gitignore", "a.ts", "nest/.gitignore", "nest/b.ts"]);
     expect(warnings).toEqual([expect.stringContaining("of 4 file(s), such as nest/.gitignore,")]);
   });
 
@@ -721,8 +741,8 @@ describe("the folders git ignores whole", () => {
     expect([...foldersGitIgnoresWhole(root)]).toEqual([""]);
   });
 
-  it("judges each repository's files by its own git in a workspace that lies in no repository, the rest by its .gitignore, and warns of nothing", async () => {
-    // The reviewer's shape (2026-11-20): a folder of clones scanned as one, with a `.gitignore` of its own.
+  it("judges a workspace that lies in no repository by plain-text .gitignore hierarchy without invoking nested git, and warns of nothing", async () => {
+    // A folder of clones scanned as one, with `.gitignore` files at the workspace and clone levels.
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-clones-"));
     folders.push(root);
     const files: Record<string, string> = { ".gitignore": "*.cfg\n", "a.ts": "", "loose.cfg": "", "proj/.gitignore": "dist/\n", "proj/a.ts": "", "proj/settings.cfg": "", "proj/dist/bundle.js": "", "proj/README.md": "", "proj/dist/README.md": "" };
@@ -732,15 +752,12 @@ describe("the folders git ignores whole", () => {
     }
     git(path.join(root, "proj"), "init", "-q");
     git(path.join(root, "proj"), "add", ".gitignore", "a.ts", "settings.cfg");
-    // Git's own word first: no repository at the workspace; `proj` tracks `settings.cfg` and ignores `dist/`.
     expect(spawnSync("git", ["-C", root, "rev-parse"], { encoding: "utf8" }).status).toBe(128);
-    expect(spawnSync("git", ["-C", path.join(root, "proj"), "status", "--porcelain", "--ignored", "-uall"], { encoding: "utf8" }).stdout).toBe("A  .gitignore\nA  a.ts\nA  settings.cfg\n?? README.md\n!! dist/README.md\n!! dist/bundle.js\n");
     const warnings: string[] = [];
     const config = normalizeLiveDocumentationConfig({});
     const documented = (await discoverTargetFiles({ workspaceRoot: root, config, include: new Set(), changedOnly: false, warn: (message) => warnings.push(message) })).map((file) => path.relative(root, file).split(path.sep).join("/"));
-    // Until this round the workspace's `*.cfg` judged every file and `proj` was never asked: `proj/dist/bundle.js` was
-    // documented and `proj/settings.cfg`, which `proj` tracks, left out, in silence.
-    expect(documented).toEqual([".gitignore", "a.ts", "proj/.gitignore", "proj/README.md", "proj/a.ts", "proj/settings.cfg"]);
+    // Without calling git inside `proj/`, the plain-text `.gitignore` hierarchy drops both `*.cfg` and `proj/dist/`.
+    expect(documented).toEqual([".gitignore", "a.ts", "proj/.gitignore", "proj/README.md", "proj/a.ts"]);
     expect(await discoverDocuments({ workspaceRoot: root, config, warn: (message) => warnings.push(message) })).toEqual(["proj/README.md"]);
     expect(warnings).toEqual([]);
   });
@@ -1182,5 +1199,257 @@ describe("explicit leaveOut list over a host", () => {
     await expect(
       discoverWorkspaceTargetFilesWithHost({ workspaceRoot: root, config, include: new Set(), changedOnly: true, host })
     ).rejects.toThrow(/Cannot use --changed.*this host has no Git access/u);
+  });
+
+  it("collects nestedRepositories from .git entries and .gitmodules under explicit leaveOut without host.git, omitting left-out or excluded folders", async () => {
+    const root = "/virtual/browser-submodules";
+    const files: Record<string, string> = {
+      ".gitmodules": [
+        "[submodule \"auth\"]",
+        "\tpath = libs/auth",
+        "\turl = https://example.invalid/auth.git",
+        "[submodule \"empty-sub\"]",
+        "\tpath = libs/empty",
+        "[submodule \"hidden\"]",
+        "\tpath = private/sub",
+        "[submodule \"excluded\"]",
+        "\tpath = vendor/excl"
+      ].join("\n")
+    };
+    const tree: Record<string, FolderEntries> = {
+      "": { files: [".gitmodules", "app.ts"], folders: [".git", "libs", "nested-plain", "private", "vendor"], linkedFolders: ["link-dir"] },
+      "libs": { files: [], folders: ["auth", "empty"] },
+      "libs/auth": { files: [".git", "verify.ts"], folders: [] },
+      "libs/empty": { files: [], folders: [] },
+      "nested-plain": { files: ["index.ts"], folders: [".git"] },
+      "private": { files: [], folders: ["sub"] },
+      "vendor": { files: [], folders: ["excl"] },
+      "link-dir": { files: ["x.ts"], folders: [".git"] }
+    };
+    const host: FileHost = {
+      read: async (absolutePath) => {
+        const rel = path.relative(root, absolutePath).split(path.sep).join("/");
+        if (Object.hasOwn(files, rel)) return new TextEncoder().encode(files[rel]);
+        throw Object.assign(new Error(`ENOENT: ${rel}`), { code: "ENOENT", syscall: "open" });
+      },
+      head: () => Promise.reject(new Error("unexpected head")),
+      entries: async (absoluteFolder) => {
+        const rel = path.relative(root, absoluteFolder).split(path.sep).join("/");
+        return tree[rel === "." ? "" : rel] ?? { files: [], folders: [] };
+      }
+    };
+    const result = await discoverWorkspaceTargetFilesWithHost({
+      workspaceRoot: root,
+      config: normalizeLiveDocumentationConfig({ exclude: ["vendor/**"] }),
+      include: new Set(),
+      changedOnly: false,
+      host,
+      leaveOut: { list: "private/\n", ignoreCase: false }
+    });
+    expect(result.nestedRepositories).toEqual([
+      { path: "libs/auth", kind: "submodule", state: "initialized" },
+      { path: "libs/empty", kind: "submodule", state: "empty" },
+      { path: "nested-plain", kind: "nested", state: "initialized" }
+    ]);
+
+    // When no nested repositories exist, the key is omitted.
+    const plainTree: Record<string, FolderEntries> = { "": { files: ["app.ts"], folders: [".git"] } };
+    const plainHost: FileHost = { ...host, entries: async (abs) => plainTree[path.relative(root, abs) === "" ? "" : path.relative(root, abs)] ?? { files: [], folders: [] } };
+    const plainResult = await discoverWorkspaceTargetFilesWithHost({
+      workspaceRoot: root,
+      config: normalizeLiveDocumentationConfig({}),
+      include: new Set(),
+      changedOnly: false,
+      host: plainHost,
+      leaveOut: { list: "", ignoreCase: false }
+    });
+    expect(Object.hasOwn(plainResult, "nestedRepositories")).toBe(false);
+  });
+});
+
+describe("parseGitmodulesPaths and nestedRepositories discovery", () => {
+  const folders: string[] = [];
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    for (const folder of folders.splice(0)) await fs.rm(folder, { recursive: true, force: true });
+  });
+
+  const git = (cwd: string, ...args: string[]): string =>
+    execFileSync("git", ["-C", cwd, "-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+
+  it("parses only safe submodule path entries from .gitmodules plain text", () => {
+    const text = [
+      "\uFEFF# comment",
+      "[submodule \"libs/auth\"]",
+      "  path = ./libs/auth/ # inline comment",
+      "  url = https://evil.example/repo.git",
+      "[submodule \"quoted \\\"name\\\"\"]",
+      "  PATH = \"packages/shared lib\" ; semicolon comment",
+      "[other \"section\"]",
+      "  path = ignored/other",
+      "[submodule \"traversal\"]",
+      "  path = ../escape",
+      "[submodule \"abs\"]",
+      "  path = /etc/passwd",
+      "[submodule \"backslash\"]",
+      "  path = a\\\\b",
+      "[submodule \"dotgit\"]",
+      "  path = foo/.git/bar",
+      "[submodule \"drive\"]",
+      "  path = C:/repo",
+      "[submodule \"unterminated\"]",
+      "  path = \"oops",
+      "[submodule \"ok\"]",
+      "  path = vendor/ok"
+    ].join("\r\n");
+    expect([...parseGitmodulesPaths(text)].sort()).toEqual(["libs/auth", "packages/shared lib", "vendor/ok"]);
+  });
+
+  it("records initialized, empty, and plain nested repositories, honors nested .gitignore in isLeftOut, omits ignored/excluded entries, and ignores symlinked .git", async () => {
+    const base = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-nested-"));
+    folders.push(base);
+    const root = path.join(base, "ws");
+    const outside = path.join(base, "outside");
+    await fs.mkdir(root);
+    await fs.mkdir(outside);
+    const writeAll = async (dir: string, entries: Record<string, string>): Promise<void> => {
+      for (const [rel, text] of Object.entries(entries)) {
+        await fs.mkdir(path.dirname(path.join(dir, rel)), { recursive: true });
+        await fs.writeFile(path.join(dir, rel), text, "utf8");
+      }
+    };
+
+    // Empty workspace repository: `nestedRepositories` key is omitted.
+    await writeAll(root, { "app.ts": "export const app = 1;\n" });
+    git(root, "init", "-q");
+    const initial = await discoverWorkspaceTargetFiles({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false });
+    expect(Object.hasOwn(initial, "nestedRepositories")).toBe(false);
+
+    // Build an initialized submodule, an empty (uninitialized) submodule, a plain nested repo,
+    // an outer-ignored nested repo, an excluded nested repo, and a folder with symlinked `.git`.
+    await writeAll(root, {
+      ".gitignore": "ignored-sub/\n",
+      ".gitmodules": [
+        "[submodule \"auth\"]\n\tpath = libs/auth\n\turl = ./libs/auth",
+        "[submodule \"empty\"]\n\tpath = libs/empty\n\turl = ./libs/empty",
+        "[submodule \"ignored\"]\n\tpath = ignored-sub\n\turl = ./ignored-sub",
+        "[submodule \"excluded\"]\n\tpath = excluded-sub\n\turl = ./excluded-sub"
+      ].join("\n") + "\n",
+      "libs/auth/verify.ts": "export const verify = 1;\n",
+      "libs/auth/.gitignore": "secret.ts\n",
+      "libs/auth/secret.ts": "export const secret = 1;\n",
+      "libs/empty/seed.ts": "export const seed = 1;\n",
+      "vendor/plain/index.ts": "export const p = 1;\n",
+      "ignored-sub/x.ts": "export const x = 1;\n",
+      "excluded-sub/y.ts": "export const y = 1;\n",
+      "symgit/z.ts": "export const z = 1;\n"
+    });
+    git(path.join(root, "libs/auth"), "init", "-q");
+    git(path.join(root, "libs/auth"), "add", ".");
+    git(path.join(root, "libs/auth"), "commit", "-qm", "auth");
+    const authSha = git(path.join(root, "libs/auth"), "rev-parse", "HEAD").trim();
+
+    git(path.join(root, "libs/empty"), "init", "-q");
+    git(path.join(root, "libs/empty"), "add", ".");
+    git(path.join(root, "libs/empty"), "commit", "-qm", "empty");
+    const emptySha = git(path.join(root, "libs/empty"), "rev-parse", "HEAD").trim();
+
+    git(path.join(root, "vendor/plain"), "init", "-q");
+    git(path.join(root, "ignored-sub"), "init", "-q");
+    git(path.join(root, "excluded-sub"), "init", "-q");
+    git(outside, "init", "-q");
+    await symlinkDir(path.join(outside, ".git"), path.join(root, "symgit", ".git"));
+
+    git(root, "add", ".gitignore", ".gitmodules", "app.ts", "libs/auth", "libs/empty");
+    // Simulate an uninitialized submodule checkout by emptying `libs/empty` after staging its gitlink.
+    await fs.rm(path.join(root, "libs/empty"), { recursive: true, force: true });
+    await fs.mkdir(path.join(root, "libs/empty"));
+
+    const result = await discoverWorkspaceTargetFiles({
+      workspaceRoot: root,
+      config: normalizeLiveDocumentationConfig({ exclude: ["excluded-sub/**"] }),
+      include: new Set(),
+      changedOnly: false
+    });
+    const relFiles = result.files.map((file) => path.relative(root, file).split(path.sep).join("/"));
+    expect(relFiles).toContain("libs/auth/verify.ts");
+    expect(relFiles).not.toContain("libs/auth/secret.ts");
+    expect(relFiles).not.toContain("ignored-sub/x.ts");
+    expect(relFiles).not.toContain("excluded-sub/y.ts");
+    expect(result.isLeftOut("libs/auth/secret.ts")).toBe(true);
+    expect(result.isLeftOut("libs/auth/verify.ts")).toBe(false);
+    expect(result.nestedRepositories).toEqual([
+      { path: "libs/auth", kind: "submodule", state: "initialized", pinnedSha: authSha },
+      { path: "libs/empty", kind: "submodule", state: "empty", pinnedSha: emptySha },
+      { path: "vendor/plain", kind: "nested", state: "initialized" }
+    ]);
+  });
+
+  it("closes the safe.directory fail-open by reading hierarchical plain-text .gitignore when outer git refuses", async () => {
+    const base = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-safedir-"));
+    folders.push(base);
+    const root = path.join(base, "repo");
+    const emptyConfig = path.join(base, "gitconfig");
+    await fs.mkdir(path.join(root, "sub"), { recursive: true });
+    await fs.mkdir(path.join(root, "nest"), { recursive: true });
+    await fs.writeFile(emptyConfig, "");
+    await fs.writeFile(path.join(root, ".gitignore"), "*.log\n");
+    await fs.writeFile(path.join(root, "sub", ".gitignore"), "secret.ts\n");
+    await fs.writeFile(path.join(root, "nest", ".gitignore"), "private.ts\n");
+    await fs.writeFile(path.join(root, "a.ts"), "");
+    await fs.writeFile(path.join(root, "x.log"), "");
+    await fs.writeFile(path.join(root, "sub", "keep.ts"), "");
+    await fs.writeFile(path.join(root, "sub", "secret.ts"), "");
+    await fs.writeFile(path.join(root, "nest", "keep.ts"), "");
+    await fs.writeFile(path.join(root, "nest", "private.ts"), "");
+    git(root, "init", "-q");
+    git(path.join(root, "nest"), "init", "-q");
+
+    vi.stubEnv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1");
+    vi.stubEnv("GIT_CONFIG_GLOBAL", emptyConfig);
+    vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+    vi.stubEnv("GIT_CONFIG_COUNT", "0");
+    const warnings: string[] = [];
+    const result = await discoverWorkspaceTargetFiles({
+      workspaceRoot: root,
+      config: normalizeLiveDocumentationConfig({}),
+      include: new Set(),
+      changedOnly: false,
+      warn: (message) => warnings.push(message)
+    });
+    const relFiles = result.files.map((file) => path.relative(root, file).split(path.sep).join("/"));
+    expect(relFiles).toEqual([".gitignore", "a.ts", "nest/.gitignore", "nest/keep.ts", "sub/.gitignore", "sub/keep.ts"]);
+    expect(warnings.length).toBe(1);
+    expect(result.nestedRepositories).toEqual([{ path: "nest", kind: "nested", state: "initialized" }]);
+  });
+
+  it("fails closed when a nested .gitignore is unreadable as bytes or cannot be decoded as text", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-badignore-"));
+    folders.push(root);
+    await fs.mkdir(path.join(root, "nest"), { recursive: true });
+    await fs.writeFile(path.join(root, "a.ts"), "");
+    await fs.writeFile(path.join(root, "nest", "b.ts"), "");
+    const nestedIgnore = path.join(root, "nest", ".gitignore");
+    await fs.writeFile(nestedIgnore, "*.secret\n");
+    git(root, "init", "-q");
+    git(path.join(root, "nest"), "init", "-q");
+
+    const readFile = nodeFs.promises.readFile;
+    const spy = vi.spyOn(nodeFs.promises, "readFile").mockImplementation(((...args: unknown[]) =>
+      path.resolve(String(args[0])) === path.resolve(nestedIgnore)
+        ? Promise.reject(Object.assign(new Error(`EACCES: permission denied, open '${nestedIgnore}'`), { code: "EACCES", syscall: "open" }))
+        : Reflect.apply(readFile, nodeFs.promises, args)) as typeof nodeFs.promises.readFile);
+    syncBuiltinESMExports();
+    try {
+      await expect(discoverWorkspaceTargetFiles({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false }))
+        .rejects.toThrow("EACCES: permission denied");
+    } finally {
+      spy.mockRestore();
+      syncBuiltinESMExports();
+    }
+
+    await fs.writeFile(nestedIgnore, Buffer.from([0x2a, 0x00, 0x61]));
+    await expect(discoverWorkspaceTargetFiles({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false }))
+      .rejects.toThrow(/cannot read nest\/\.gitignore as text/u);
   });
 });

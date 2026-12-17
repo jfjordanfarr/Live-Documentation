@@ -7,7 +7,7 @@
  * provisional ({@link SIGNATURE}).
  *
  * This module imports only `./framing.ts` (zero external dependencies) and uses only what Node and a browser both offer: `DecompressionStream`,
- * `CompressionStream`, `crypto.subtle`, `TextEncoder` and `TextDecoder`. Nothing in it reads a file, a clock, the
+ * `CompressionStream`, `TextEncoder`, `TextDecoder`, and `crypto.subtle` (with a pure TypeScript SHA-256 fallback when `crypto.subtle` is absent). Nothing in it reads a file, a clock, the
  * network or the environment, and no string it holds is ever interpreted: a name is carried, never run, parsed as
  * markup or used as a path.
  *
@@ -52,7 +52,7 @@ import {
   type Result
 } from "./framing.ts";
 
-export { comparePaths, inflationBound, MAX_SECTION, Refusal, type Result } from "./framing.ts";
+export { comparePaths, inflationBound, MAX_SECTION, Refusal, sha256, sha256Bytes, sha256Hex, type Result } from "./framing.ts";
 
 // ============================================================================
 // The model
@@ -65,13 +65,31 @@ export interface LeftOut {
   detail: string;
 }
 
-/** What a scan says of itself: its workspace derived-output root, what made it, and what it left out. */
+/** How a nested repository is attached to the scanned folder. */
+export type NestedRepositoryKind = "submodule" | "nested";
+
+/** Whether a nested repository holds working files or a `.git` entry, or is an uninitialized empty directory. */
+export type NestedRepositoryState = "initialized" | "empty";
+
+/** A non-ignored nested repository or submodule within the scanned folder, carried in the scan's head (layout 6). */
+export interface NestedRepository {
+  /** Canonical workspace-relative folder path (`checkPath`, non-empty, sorted by `comparePaths`, unique). */
+  path: string;
+  kind: NestedRepositoryKind;
+  state: NestedRepositoryState;
+  /** Outer repository's recorded `160000` commit SHA (40 or 64 lower-case hex digits) when known. */
+  pinnedSha?: string;
+}
+
+/** What a scan says of itself: its workspace derived-output root, what made it, what it left out, and any nested repositories. */
 export interface ScanHead {
   /** Workspace-relative folder where derived outputs live (default `.live-documentation`; empty for portable/browser scans). */
   root: string;
   /** The tool that made the scan, as that tool names itself, for example `live-documentation 0.0.0`. */
   scanner: string;
   leftOut: LeftOut[];
+  /** Non-ignored nested repositories and submodules in strict `comparePaths` order; omitted when empty (layout 6). */
+  nestedRepositories?: NestedRepository[];
 }
 
 /** Why something outside the code starts a file. */
@@ -230,7 +248,7 @@ export interface Scan {
 export const SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** The layout's version, written in the head; a reader refuses any other. */
-export const LAYOUT_VERSION = 5;
+export const LAYOUT_VERSION = 6;
 
 /** Files per section of records. */
 export const CHUNK = 256;
@@ -258,6 +276,9 @@ const MIN_RECORD = 6;
 
 const ENTRY_REASONS: readonly EntryReason[] = ["program", "command", "module", "opening", "tooling", "declared"];
 const ROLES = ["Returns", "Extends", "Implements", "Constraints", "Parameters"] as const;
+const NESTED_REPO_KINDS: readonly NestedRepositoryKind[] = ["submodule", "nested"];
+const NESTED_REPO_STATES: readonly NestedRepositoryState[] = ["initialized", "empty"];
+const PINNED_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
 
 // ============================================================================
 // The record: one file's facts in the layout, and the walk both directions share
@@ -711,6 +732,32 @@ function headBytes(head: ScanHead): Uint8Array {
     out.varint(checkCount(l?.count, "how many were left out"));
     out.text(checkText(l?.detail, "the detail of what was left out"));
   }
+  const nested = head?.nestedRepositories;
+  if (nested !== undefined && !Array.isArray(nested)) refuse("the nested repositories are not a list");
+  out.varint(nested?.length ?? 0);
+  let previousPath: string | undefined;
+  for (const r of nested ?? []) {
+    const entryPath = checkPath(r?.path, "a nested repository's path");
+    if (previousPath !== undefined && comparePaths(previousPath, entryPath) >= 0) {
+      refuse(`the nested repositories are not in order at ${JSON.stringify(entryPath)}`);
+    }
+    previousPath = entryPath;
+    const kindIndex = NESTED_REPO_KINDS.indexOf(r?.kind);
+    if (kindIndex < 0) refuse("a nested repository's kind is not one the layout names");
+    const stateIndex = NESTED_REPO_STATES.indexOf(r?.state);
+    if (stateIndex < 0) refuse("a nested repository's state is not one the layout names");
+    out.text(entryPath);
+    out.varint(kindIndex);
+    out.varint(stateIndex);
+    if (r?.pinnedSha !== undefined) {
+      const sha = checkText(r.pinnedSha, "a nested repository's pinned SHA");
+      if (!PINNED_SHA.test(sha)) refuse(`a nested repository's pinned SHA ${JSON.stringify(sha)} is not 40 or 64 lower-case hexadecimal digits`);
+      out.varint(1);
+      out.text(sha);
+    } else {
+      out.varint(0);
+    }
+  }
   return out.done();
 }
 
@@ -725,8 +772,29 @@ function readHead(raw: Uint8Array): ScanHead {
   for (let i = 0; i < n; i += 1) {
     leftOut.push({ reason: checkText(input.text(), "a reason"), count: input.varint(), detail: checkText(input.text(), "a detail") });
   }
+  const nestedRepositories: NestedRepository[] = [];
+  const m = input.count(5);
+  for (let i = 0; i < m; i += 1) {
+    const entryPath = checkPath(input.text(), "a nested repository's path");
+    if (nestedRepositories.length > 0 && comparePaths(nestedRepositories[nestedRepositories.length - 1].path, entryPath) >= 0) {
+      refuse(`the nested repositories are not in order at ${JSON.stringify(entryPath)}`);
+    }
+    const kindIndex = input.varint();
+    if (kindIndex >= NESTED_REPO_KINDS.length) refuse("a nested repository's kind is not one the layout names");
+    const stateIndex = input.varint();
+    if (stateIndex >= NESTED_REPO_STATES.length) refuse("a nested repository's state is not one the layout names");
+    const mark = input.varint();
+    if ((mark & ~1) !== 0) refuse("a nested repository sets a mark the layout does not define");
+    const entry: NestedRepository = { path: entryPath, kind: NESTED_REPO_KINDS[kindIndex], state: NESTED_REPO_STATES[stateIndex] };
+    if (mark & 1) {
+      const sha = checkText(input.text(), "a nested repository's pinned SHA");
+      if (!PINNED_SHA.test(sha)) refuse(`a nested repository's pinned SHA ${JSON.stringify(sha)} is not 40 or 64 lower-case hexadecimal digits`);
+      entry.pinnedSha = sha;
+    }
+    nestedRepositories.push(entry);
+  }
   input.end();
-  return { root, scanner, leftOut };
+  return nestedRepositories.length > 0 ? { root, scanner, leftOut, nestedRepositories } : { root, scanner, leftOut };
 }
 
 function stringsBytes(strings: string[]): Uint8Array {
@@ -1462,9 +1530,14 @@ function fileLines(f: StoredFile): string[] {
 }
 
 function headLines(head: ScanHead): string[] {
-  const { root, scanner, leftOut } = head;
+  const { root, scanner, leftOut, nestedRepositories } = head;
   const out = [line([null, "format", TEXT_FORMAT, LAYOUT_VERSION]), line([null, "root", root]), line([null, "scanner", scanner])];
   for (const l of leftOut) out.push(line([null, "left-out", l.reason, l.count, l.detail]));
+  for (const r of nestedRepositories ?? []) {
+    out.push(r.pinnedSha !== undefined
+      ? line([null, "nested-repository", r.path, r.kind, r.state, r.pinnedSha])
+      : line([null, "nested-repository", r.path, r.kind, r.state]));
+  }
   return out;
 }
 
@@ -1635,6 +1708,22 @@ function parseText(text: string): Scan {
     head.leftOut.push({ reason: row[2] as string, count: row[3] as number, detail: row[4] as string });
     row = next();
   }
+  const nestedRepositories: NestedRepository[] = [];
+  while (row[0] === null && row[1] === "nested-repository") {
+    if (row.length !== 5 && row.length !== 6) refuse(`line ${n} is not a nested-repository line`);
+    const entry: NestedRepository = {
+      path: row[2] as string,
+      kind: row[3] as NestedRepositoryKind,
+      state: row[4] as NestedRepositoryState
+    };
+    if (row.length === 6) {
+      if (typeof row[5] !== "string") refuse(`line ${n}'s pinned SHA is not a string`);
+      entry.pinnedSha = row[5];
+    }
+    nestedRepositories.push(entry);
+    row = next();
+  }
+  if (nestedRepositories.length > 0) head.nestedRepositories = nestedRepositories;
   headBytes(head);
   expectSame(0, headLines(head));
   const files: StoredFile[] = [];

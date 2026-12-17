@@ -269,24 +269,24 @@ describe("what git ignores", () => {
     if (decoded.ok) {
       expect(decoded.value.files.map((file) => file.codePath)).not.toContain("src/bin/App.dll.config");
     }
-    expect(`${result.stdout}${result.stderr}`).not.toContain(".gitignore is read");
+    expect(`${result.stdout}${result.stderr}`).not.toContain("plain-text .gitignore files");
   });
 
-  it("is said to be read from the workspace's .gitignore alone when git cannot be asked, and what that lets in", async () => {
+  it("reads plain-text .gitignore files across the hierarchy when git cannot be asked, leaving nested build output out", async () => {
     const result = ran("generate, a repository without git");
     expect(result.status, result.stderr).toBe(0);
     const decoded = await readScan(new Uint8Array(fs.readFileSync(path.join(at.repoOut, "without-git.fpk"))));
     expect(decoded.ok).toBe(true);
     if (decoded.ok) {
-      expect(decoded.value.files.map((file) => file.codePath)).toContain("src/bin/App.dll.config");
+      expect(decoded.value.files.map((file) => file.codePath)).not.toContain("src/bin/App.dll.config");
     }
     expect(result.stderr).toContain(`[live-documentation] git could not be asked what it ignores in ${at.repository}`);
-    expect(result.stderr).toContain(`only ${path.join(at.repository, ".gitignore")} is read`);
+    expect(result.stderr).toContain("plain-text .gitignore files are read instead");
   });
 
-  it("is said to be read from the workspace's .gitignore alone outside a repository", () => {
+  it("explains that plain-text .gitignore files across the hierarchy are read outside a repository", () => {
     const result = ran("generate, unsupported kinds");
-    expect(result.stdout).toContain(`[live-documentation] Not in a git repository, so of what to leave out only ${path.join(at.unsupported, ".gitignore")} and the configuration's exclude are read.`);
+    expect(result.stdout).toContain("[live-documentation] Not in a git repository, so plain-text .gitignore files across the folder hierarchy and the configuration's exclude are read. Nested repositories are judged by those same plain-text .gitignore files without invoking git inside them.");
   });
 });
 

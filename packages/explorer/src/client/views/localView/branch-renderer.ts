@@ -8,6 +8,7 @@
  */
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import { assignEmptyNestedReposToContainers, formatNestedRepoStatus, indexNestedReposByPath, nestedRepoGlyphMarkup, type HostedEmptyNestedRepo, type NestedRepository } from "../../nested-repos";
 import { fileAllowedByFilters, type LocalMapTuning } from "../../types";
 import { EMPTY_PIN_SET, isSymbolPinned } from "../pin-state";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
@@ -66,6 +67,8 @@ export interface BranchStage {
   cardCache: Map<string, CachedCardEntry>;
   boxes: Map<string, HTMLElement>;
   shapes: Map<string, SVGPathElement>;
+  /** Companion inset `<path>` drawn inside open directory membranes that represent nested repositories. */
+  innerShapes: Map<string, SVGPathElement>;
   /** Subtle top-left corner depth accents drawn on nested directory membranes (`depth >= 1`). */
   corners: Map<string, SVGPathElement>;
   labels: Map<string, HTMLElement>;
@@ -267,7 +270,7 @@ interface Search {
 /** A stage for a root that holds nothing yet. */
 export function createStage(root: HTMLElement, onRefiningChange?: (refining: boolean) => void): BranchStage {
   return {
-    root, wrappers: new Map(), cardCache: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(),
+    root, wrappers: new Map(), cardCache: new Map(), boxes: new Map(), shapes: new Map(), innerShapes: new Map(), corners: new Map(),
     labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, search: null,
     flowShapes: new Map(), worker: null, workerJobId: 0, workerActive: false, workerRefining: false,
     pendingWorkerUpdate: null, preserveRestoredCamera: false, antiYankTimer: 0, pointerDown: false, lastPointerMoveMs: 0,
@@ -683,7 +686,11 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   // Every drawn directory's label says what this picture makes of it; the labels already made are refilled.
   stage.disclosures = explored.directories;
   stage.closed = explored.closed;
-  for (const [directory, label] of stage.labels) fillLabel(controller, label, directory, explored.directories.get(directory));
+  const nestedReposForRender = controller.options.nestedRepositories;
+  const nestedByPathForRender = nestedReposForRender && nestedReposForRender.length > 0
+    ? indexNestedReposByPath(nestedReposForRender)
+    : null;
+  for (const [directory, label] of stage.labels) fillLabel(controller, label, directory, explored.directories.get(directory), nestedByPathForRender);
   root.classList.add("branch-mode", "local-placed");
   root.classList.toggle("path-mode", !!path);
   root.style.gridTemplateColumns = "";
@@ -762,7 +769,22 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
         // A render builds a changed box anew; keyboard focus passes to the new handle or More button.
         const focused = wrapper.contains(document.activeElement) ? document.activeElement : null;
         const anchors: Array<[string, HTMLElement | null]> = [];
-        wrapper.replaceChildren(createClosedDirectory(recordingCardContext(controller, anchors), explored.closed.get(node.id)!));
+        const closedData = explored.closed.get(node.id)!;
+        const closedEl = createClosedDirectory(recordingCardContext(controller, anchors), closedData);
+        if (nestedByPathForRender) {
+          const repo = nestedByPathForRender.get(closedData.path);
+          if (repo) {
+            closedEl.dataset.nestedRepo = repo.state;
+            const status = formatNestedRepoStatus(repo, controller.options.rootName || ".");
+            const nameBtn = closedEl.querySelector<HTMLElement>(".local-directory-closed__name");
+            if (nameBtn) {
+              nameBtn.insertAdjacentHTML("beforeend", `<span class="local-nested-glyph" aria-hidden="true">${nestedRepoGlyphMarkup("local-nested-svg")}</span>`);
+              nameBtn.title = `${nameBtn.title}\n${status}`;
+            }
+            closedEl.title = `${closedEl.title} · ${status}`;
+          }
+        }
+        wrapper.replaceChildren(closedEl);
         stage.cardCache.set(node.id, { kind: "closed", signature: planEntry.signature, anchors });
         if (focused) wrapper.querySelector<HTMLElement>(focused.classList.contains("local-directory-actions") ? ".local-directory-actions" : ".local-directory-handle")?.focus({ preventScroll: true });
       }
@@ -1410,7 +1432,12 @@ export { BAND_BORDER };
 const cardsOf = (stage: BranchStage): HTMLElement[] => [...stage.wrappers.values()].map(wrapper => wrapper.firstElementChild as HTMLElement);
 
 /** The drawn directory's label, made when first asked for, in the root until a section hosts it. */
-function labelFor(controller: LocalViewController, stage: BranchStage, directory: string): HTMLElement {
+function labelFor(
+  controller: LocalViewController,
+  stage: BranchStage,
+  directory: string,
+  nestedByPath?: ReadonlyMap<string, NestedRepository> | null
+): HTMLElement {
   let label = stage.labels.get(directory);
   if (!label) {
     label = document.createElement("div");
@@ -1420,7 +1447,7 @@ function labelFor(controller: LocalViewController, stage: BranchStage, directory
     label.style.setProperty("--dir-line", String(HANDLE_LINE));
     label.style.setProperty("--dir-strip", String(HANDLE_STRIP));
     label.style.setProperty("--dir-air", String(HANDLE_AIR));
-    fillLabel(controller, label, directory, stage.disclosures.get(directory));
+    fillLabel(controller, label, directory, stage.disclosures.get(directory), nestedByPath);
     stage.root.append(label);
     stage.labels.set(directory, label);
   }
@@ -1440,7 +1467,13 @@ function labelFor(controller: LocalViewController, stage: BranchStage, directory
  * in a strip of constant height (`directory-handle.ts`), so the layout never waits on its text, and from the middle
  * band out the whole line is held at the file names' size, which the strip is tall enough for (local.css).
  */
-function fillLabel(controller: LocalViewController, label: HTMLElement, directory: string, disclosure: DirectoryDisclosure | undefined): void {
+function fillLabel(
+  controller: LocalViewController,
+  label: HTMLElement,
+  directory: string,
+  disclosure: DirectoryDisclosure | undefined,
+  nestedByPath?: ReadonlyMap<string, NestedRepository> | null
+): void {
   const open = disclosure?.state === "open";
   const asked = disclosure?.asked;
   const joined = disclosure?.hidden.joined;
@@ -1485,6 +1518,18 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   own.className = "local-directory-leaf";
   own.textContent = leaf;
   caption.append(own);
+  const resolvedNested = nestedByPath !== undefined
+    ? nestedByPath
+    : controller.options.nestedRepositories && controller.options.nestedRepositories.length > 0
+      ? indexNestedReposByPath(controller.options.nestedRepositories)
+      : null;
+  if (resolvedNested) {
+    const repo = resolvedNested.get(directory);
+    if (repo) {
+      caption.insertAdjacentHTML("beforeend", `<span class="local-nested-glyph" aria-hidden="true">${nestedRepoGlyphMarkup("local-nested-svg")}</span>`);
+      handle.title = `${handle.title}\n${formatNestedRepoStatus(repo, controller.options.rootName || ".")}`;
+    }
+  }
   // What an encasing directory hides: marks in the strip's free height under the line at the reading look,
   // and beside the name from the connections look out (local.css shows the one or the other).
   let cells: HTMLElement | null = null, field: HTMLElement | null = null, words: HTMLElement | null = null;
@@ -1553,7 +1598,10 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   // mark for the same file or directory in the line or the field it was in, which then keeps that toolbar's stop.
   const focused = label.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
   const toolbar = focused?.closest(".local-directory-field") ? field : cells;
-  label.replaceChildren(row, ...(field ? [field] : []));
+  const preservedEmptyTray = label.dataset.hasNestedEmpty === "1"
+    ? label.querySelector<HTMLElement>(":scope > .local-nested-empty-tray")
+    : null;
+  label.replaceChildren(row, ...(field ? [field] : []), ...(preservedEmptyTray ? [preservedEmptyTray] : []));
   label.style.removeProperty("--dir-need");
   label.style.removeProperty("--dir-name");
   label.style.removeProperty("--cells-words");
@@ -1786,6 +1834,36 @@ function answersMeasurer(kept: KeptAnswers, plan: ScenePlan, branches: BranchGra
   };
 }
 
+/** Renders or clears the non-file hollow indicator tray for uninitialized nested repositories hosted on `host`. */
+function syncEmptyNestedTray(
+  host: HTMLElement,
+  className: string,
+  items: readonly HostedEmptyNestedRepo[] | undefined,
+  rootName: string
+): void {
+  const existing = host.querySelector<HTMLElement>(`:scope > .${className}`);
+  if (!items || items.length === 0) {
+    existing?.remove();
+    delete host.dataset.hasNestedEmpty;
+    return;
+  }
+  const tray = existing ?? document.createElement("div");
+  tray.className = className;
+  tray.replaceChildren();
+  for (const { repo, label } of items) {
+    const pill = document.createElement("span");
+    pill.className = "local-nested-empty";
+    pill.dataset.nestedEmpty = repo.path;
+    const status = formatNestedRepoStatus(repo, rootName);
+    pill.title = `${repo.path} — ${status}`;
+    pill.innerHTML = `${nestedRepoGlyphMarkup("local-nested-svg")}<span></span>`;
+    pill.lastElementChild!.textContent = `${label} · Not checked out`;
+    tray.append(pill);
+  }
+  host.dataset.hasNestedEmpty = "1";
+  if (!existing) host.append(tray);
+}
+
 /**
  * Builds or finds the elements of a scene's boxes, hosts every element inside
  * the element of the box that holds it, publishes a drawn directory's segments
@@ -1806,6 +1884,11 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
   const enteringLanes: HTMLElement[] = [];
   // The elements of the scene: a section for the root and for each directory, a drawn directory's with its outline
   // and label; a spacer for each lane; each kept by its key across renders, created when new.
+  const drawn = new Set(scene.boxes.filter(box => box.kind === "directory").map(box => box.directory));
+  const nestedRepos = controller.options.nestedRepositories;
+  const nestedByPath = nestedRepos && nestedRepos.length > 0 ? indexNestedReposByPath(nestedRepos) : null;
+  const emptyByContainer = nestedRepos && nestedRepos.length > 0 ? assignEmptyNestedReposToContainers(nestedRepos, drawn) : null;
+  const nestedRootName = controller.options.rootName || ".";
   const elements = new Map<SceneBox, HTMLElement>();
   const keptBoxes = new Set<string>();
   for (const box of scene.boxes) {
@@ -1833,7 +1916,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
           corner.classList.add("local-membrane-corner");
           corner.setAttribute("aria-hidden", "true");
           svg.append(shape, corner);
-          element.append(svg, labelFor(controller, stage, box.directory));
+          element.append(svg, labelFor(controller, stage, box.directory, nestedByPath));
           stage.shapes.set(key, shape);
           stage.corners.set(key, corner);
           if (previous) entering.push(element);
@@ -1841,16 +1924,47 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
       }
       stage.boxes.set(key, element);
     }
+    if (box.kind === "directory") {
+      const repo: NestedRepository | undefined = nestedByPath?.get(box.directory);
+      if (repo) {
+        element.dataset.nestedRepo = repo.state;
+        if (!stage.innerShapes.has(key)) {
+          const svg = element.querySelector<SVGSVGElement>(":scope > svg.local-membrane");
+          if (svg) {
+            const inner = document.createElementNS(SVG_NS, "path");
+            inner.classList.add("local-membrane-inner");
+            inner.setAttribute("aria-hidden", "true");
+            svg.append(inner);
+            stage.innerShapes.set(key, inner);
+          }
+        }
+      } else {
+        if (element.dataset.nestedRepo !== undefined) delete element.dataset.nestedRepo;
+        const staleInner = stage.innerShapes.get(key);
+        if (staleInner) {
+          staleInner.remove();
+          stage.innerShapes.delete(key);
+        }
+      }
+      const dirLabel = stage.labels.get(box.directory);
+      if (dirLabel && (emptyByContainer !== null || dirLabel.dataset.hasNestedEmpty === "1")) {
+        syncEmptyNestedTray(dirLabel, "local-nested-empty-tray", emptyByContainer?.get(box.directory), nestedRootName);
+      }
+    } else if (box.kind === "root") {
+      if (emptyByContainer !== null || element.dataset.hasNestedEmpty === "1") {
+        syncEmptyNestedTray(element, "local-nested-empty-root", emptyByContainer?.get(""), nestedRootName);
+      }
+    }
     elements.set(box, element);
   }
   for (const [key, element] of stage.boxes) {
     if (keptBoxes.has(key)) continue;
     stage.boxes.delete(key);
     stage.shapes.delete(key);
+    stage.innerShapes.delete(key);
     stage.corners.delete(key);
     leaving.push(element);
   }
-  const drawn = new Set(scene.boxes.filter(box => box.kind === "directory").map(box => box.directory));
   for (const [directory, label] of stage.labels) if (!drawn.has(directory)) { label.remove(); stage.labels.delete(directory); }
   const hostElement = (anchor: SceneBox | null): HTMLElement => (anchor ? elements.get(anchor)! : root);
   for (const box of scene.boxes) if (box.kind !== "files") {
@@ -1927,6 +2041,20 @@ function applyPose(stage: BranchStage, pose: Pose, bandPadding: number, animatin
     Object.assign(element.style, { left: `${box.left - at.left}px`, width: `${box.right - box.left}px`, top: `${box.top - at.top}px`, height: `${Math.max(0, box.bottom - box.top)}px` });
     if (box.kind !== "directory") continue;
     stage.shapes.get(box.key)?.setAttribute("d", membranePath(box.segments.map(segment => ({ left: segment.left - box.left, right: segment.right - box.left, top: segment.top - box.top, bottom: segment.bottom - box.top })), bandPadding));
+    const innerShape = stage.innerShapes.get(box.key);
+    if (innerShape) {
+      const insetSegments = box.segments.map(segment => ({
+        left: segment.left - box.left + 3,
+        right: segment.right - box.left - 3,
+        top: segment.top - box.top + 3,
+        bottom: segment.bottom - box.top - 3
+      }));
+      if (insetSegments.length > 0 && insetSegments.every(segment => segment.right > segment.left && segment.bottom > segment.top)) {
+        innerShape.setAttribute("d", membranePath(insetSegments, Math.max(2, bandPadding - 3)));
+      } else {
+        innerShape.removeAttribute("d");
+      }
+    }
     const corner = stage.corners.get(box.key);
     if (corner) {
       const depth = Number(element.dataset.depth ?? "0");

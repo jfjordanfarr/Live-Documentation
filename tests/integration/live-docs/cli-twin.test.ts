@@ -270,7 +270,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       expect(fs.existsSync(outFpk)).toBe(true);
 
       // Parse the binary stored form and verify layout + files + edges.
-      expect(LAYOUT_VERSION).toBe(5);
+      expect(LAYOUT_VERSION).toBe(6);
       const rawBytes = fs.readFileSync(outFpk);
       const rawUint8 = new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
       const read = await readScan(rawUint8);

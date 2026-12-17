@@ -38,6 +38,11 @@ export interface WalkWorkspaceOptions {
    * Return `false` to skip reading this folder and everything beneath it.
    */
   shouldEnter?: (relativeFolder: string) => boolean;
+  /**
+   * Called after `host.entries` succeeds for an entered folder and before recursing into its child folders.
+   * `insideLink` is true when this folder was reached through a directory symbolic link.
+   */
+  onFolder?: (relativeFolder: string, entries: FolderEntries, insideLink: boolean) => void | Promise<void>;
 }
 
 /** Result of {@link walkWorkspace}: matched files in workspace order, unreadable folders, and the root's file names. */
@@ -229,7 +234,8 @@ export function matchesAnyGlob(relativePath: string, compiled: readonly Compiled
   return false;
 }
 
-function canMatchUnderAny(relativeFolder: string, compiled: readonly CompiledGlob[]): boolean {
+/** True when some file strictly beneath `relativeFolder` can match at least one compiled non-folder glob pattern. */
+export function canMatchUnderAny(relativeFolder: string, compiled: readonly CompiledGlob[]): boolean {
   const segments = relativeFolder.split("/");
   return compiled.some((pattern) => !pattern.folderOnly && canMatchUnderSegments(segments, pattern.segments, 0, 0));
 }
@@ -279,6 +285,9 @@ export async function walkWorkspace(options: WalkWorkspaceOptions): Promise<Walk
 
     if (relativeFolder === "") {
       rootFiles = new Set(entries.files);
+    }
+    if (options.onFolder) {
+      await options.onFolder(relativeFolder, entries, insideLink);
     }
 
     for (const file of entries.files) {

@@ -52,4 +52,17 @@ describe.skipIf(process.platform === "win32")("links met while listing a folder"
     expect(await listFolderEntries(path.join(alone, "inner"))).toEqual({ files: [], folders: [] });
     expect(linksNotFollowed().map((link) => path.relative(scratch, link))).toContain(path.join("alone", "inner", "b.ts"));
   });
+
+  it("omits symlinked .git files and directories without following them", async () => {
+    const sub = path.join(root, "sub-sym-file");
+    const subDir = path.join(root, "sub-sym-dir");
+    await fs.mkdir(sub);
+    await fs.mkdir(subDir);
+    await fs.writeFile(path.join(sub, "a.ts"), "");
+    await fs.writeFile(path.join(subDir, "b.ts"), "");
+    await fs.symlink(path.join("..", "shared", "kept.ts"), path.join(sub, ".git"));
+    await fs.symlink(path.join("..", "shared"), path.join(subDir, ".git"));
+    expect(await listFolderEntries(sub)).toEqual({ files: ["a.ts"], folders: [] });
+    expect(await listFolderEntries(subDir)).toEqual({ files: ["b.ts"], folders: [] });
+  });
 });

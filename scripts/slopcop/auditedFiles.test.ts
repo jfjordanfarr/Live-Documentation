@@ -151,7 +151,7 @@ describe("auditedFiles", () => {
     expect(audited(root)).toEqual(["a1.log.md", "a1/build/x.md", "ab/out/x.md", "bc/out/x.md", "kept.md"]);
   });
 
-  it("judges a submodule's files by the submodule's own git", () => {
+  it("judges a submodule's files by hierarchical plain-text .gitignore without invoking nested git", () => {
     const root = workspace();
     write(root, { ".gitignore": "build/\n*.gen.md\n", "build/a.md": "", "module/b.md": "", "module/.gitignore": "own.md\n", "module/own.md": "", "module/mine.md": "", "module/x.gen.md": "", "module/build/c.md": "", "README.md": "" });
     git(path.join(root, "module"), "init", "-q");
@@ -161,9 +161,9 @@ describe("auditedFiles", () => {
     git(root, "init", "-q");
     git(root, "add", "module");
 
-    // The outer `build/` and `*.gen.md` reach no file of the submodule; its own `.gitignore` and `.git/info/exclude` do.
-    // Until this form `module/build/c.md` and the tracked `module/x.gen.md` were dropped, and `module/mine.md` read.
-    expect(audited(root)).toEqual(["README.md", "module/b.md", "module/build/c.md", "module/x.gen.md"]);
+    // Git is never invoked inside `module/`: plain-text `.gitignore` rules across the hierarchy drop `module/own.md`,
+    // `module/build/c.md`, and `module/x.gen.md`, while `module/.git/info/exclude` is not read.
+    expect(audited(root)).toEqual(["README.md", "module/b.md", "module/mine.md"]);
   });
 
   it("asks of a path through a link to a folder as its link: ignored with the link, else read", () => {
@@ -198,7 +198,7 @@ describe("auditedFiles", () => {
     auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message));
     expect(warnings).toEqual([]);
     auditedFiles(root, ["*/**/*.md"], [], (message) => warnings.push(message));
-    expect(warnings).toEqual([expect.stringMatching(/^git cannot say what it ignores of 1 file\(s\), such as open\/link\/r\.md, .*: they are audited\.$/u)]);
+    expect(warnings).toEqual([expect.stringMatching(/^git cannot say what it ignores of 1 file\(s\), such as open\/link\/r\.md, reached through a link or in a nested repository: plain-text \.gitignore files are read instead/u)]);
   });
 
   it.skipIf(process.platform === "win32")("judges a folder or a file whose path begins with a colon by its name", () => {
@@ -299,17 +299,15 @@ describe("auditedFiles", () => {
     }
   });
 
-  it("judges each repository's files by its own git in a workspace that lies in no repository, reads the rest, and warns of nothing", () => {
+  it("judges a workspace that lies in no repository by hierarchical plain-text .gitignore without invoking nested git, and warns of nothing", () => {
     const root = workspace();
     write(root, { ".gitignore": "*.cfg.md\n", "README.md": "", "loose.cfg.md": "", "proj/.gitignore": "dist/\n", "proj/a.md": "", "proj/settings.cfg.md": "", "proj/dist/b.md": "" });
     git(path.join(root, "proj"), "init", "-q");
     git(path.join(root, "proj"), "add", ".gitignore", "a.md", "settings.cfg.md");
-    // Git's own word first: no repository at the workspace; `proj` ignores `dist/`.
     expect(spawnSync("git", ["-C", root, "rev-parse"], { encoding: "utf8" }).status).toBe(128);
-    expect(spawnSync("git", ["-C", path.join(root, "proj"), "status", "--porcelain", "--ignored", "-uall"], { encoding: "utf8" }).stdout).toBe("A  .gitignore\nA  a.md\nA  settings.cfg.md\n!! dist/b.md\n");
     const warnings: string[] = [];
-    // Until this round every file found was read: `proj/dist/b.md`, which `proj` ignores, among them.
-    expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual(["README.md", "loose.cfg.md", "proj/a.md", "proj/settings.cfg.md"]);
+    // Plain-text `.gitignore` files across the hierarchy drop both `*.cfg.md` and `proj/dist/` without calling git in `proj/`.
+    expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual(["README.md", "proj/a.md"]);
     expect(warnings).toEqual([]);
   });
 
@@ -350,7 +348,7 @@ describe("auditedFiles", () => {
     }) as unknown as typeof fs.readdirSync);
     try {
       // Until this round glob read `docs` as empty, and `docs/a.md` went unaudited in silence.
-      expect(() => audited(root)).toThrow(`cannot read the folder ${path.join(root, "docs")} (EMFILE: too many open files, scandir '${path.join(root, "docs")}'), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or, where it lies in a repository, have that repository's git ignore the folder itself.`);
+      expect(() => audited(root)).toThrow(`cannot read the folder ${path.join(root, "docs")} (EMFILE: too many open files, scandir '${path.join(root, "docs")}'), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or ignore the folder itself in .gitignore (or the repository's git).`);
     } finally {
       spy.mockRestore();
     }
@@ -393,7 +391,7 @@ describe("auditedFiles", () => {
       } catch (error) {
         stopped = error;
       }
-      expect(stopped).toMatchObject({ message: expect.stringMatching(/^cannot read the folder .*docs \(EACCES: permission denied, scandir .*\), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or, where it lies in a repository, have that repository's git ignore the folder itself\.$/u) });
+      expect(stopped).toMatchObject({ message: expect.stringMatching(/^cannot read the folder .*docs \(EACCES: permission denied, scandir .*\), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or ignore the folder itself in \.gitignore \(or the repository's git\)\.$/u) });
       expect(machineFailure(stopped)).toBe(true);
       // The audit's own ignore globs leave it unread.
       expect(audited(root, ["**/*.md"], ["docs/**"])).toEqual(["README.md"]);
@@ -405,36 +403,43 @@ describe("auditedFiles", () => {
     }
   });
 
-  it("stops at an unreadable folder in no repository though the workspace's .gitignore names it, and says git is a way past it only within a repository", () => {
+  it("passes over an unreadable folder named in .gitignore in no repository, and stops at one not ignored", () => {
     const root = workspace();
-    write(root, { "README.md": "", ".gitignore": "pgdata/\n", "pgdata/b.md": "" });
+    write(root, { "README.md": "", ".gitignore": "pgdata/\n", "pgdata/b.md": "", "docs/a.md": "" });
     const target = path.join(root, "pgdata");
+    const unignored = path.join(root, "docs");
+    const locked = new Set<string>();
     const readdirSync = fs.readdirSync;
+    const lockDir = (dir: string): void => {
+      locked.add(path.resolve(dir));
+      if (process.platform !== "win32") fs.chmodSync(dir, 0);
+    };
     const spy = process.platform === "win32"
       ? vi.spyOn(fs, "readdirSync").mockImplementation(((...args: unknown[]) => {
           const folder = String(args[0]);
-          if (path.resolve(folder) === path.resolve(target)) throw Object.assign(new Error(`EACCES: permission denied, scandir '${folder}'`), { code: "EACCES", syscall: "scandir", path: folder });
+          if (locked.has(path.resolve(folder))) throw Object.assign(new Error(`EACCES: permission denied, scandir '${folder}'`), { code: "EACCES", syscall: "scandir", path: folder });
           return Reflect.apply(readdirSync, fs, args);
         }) as unknown as typeof fs.readdirSync)
       : undefined;
-    if (process.platform !== "win32") fs.chmodSync(target, 0);
+    lockDir(target);
     try {
-      // The system's word, and git's: the folder cannot be read, and no repository holds the workspace.
       expect(() => fs.readdirSync(target)).toThrow(/EACCES/u);
       expect(spawnSync("git", ["-C", root, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).status).not.toBe(0);
-      // The audits read no `.gitignore` of their own, so the root one cannot pass it over; the reviewer's run of
-      // 2026-11-20, where the message still told a person to have git ignore it.
-      expect(() => audited(root)).toThrow(`cannot read the folder ${target} (EACCES: permission denied, scandir '${target}'), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or, where it lies in a repository, have that repository's git ignore the folder itself.`);
+      expect(audited(root)).toEqual(["README.md", "docs/a.md"]);
+      lockDir(unignored);
+      expect(() => audited(root)).toThrow(`cannot read the folder ${unignored} (EACCES: permission denied, scandir '${unignored}'), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or ignore the folder itself in .gitignore (or the repository's git).`);
     } finally {
       spy?.mockRestore();
-      if (process.platform !== "win32") fs.chmodSync(target, 0o755);
+      if (process.platform !== "win32") {
+        for (const dir of locked) fs.chmodSync(dir, 0o755);
+      }
     }
   });
 
-  it("walks everything where git cannot answer: outside a repository, and with no git on the path", () => {
+  it("applies plain-text .gitignore outside a repository, and walks everything when outer git is absent from PATH", () => {
     const root = workspace();
     write(root, { ".gitignore": "build/\n", "build/a.md": "", "README.md": "" });
-    expect(audited(root)).toEqual(["README.md", "build/a.md"]);
+    expect(audited(root)).toEqual(["README.md"]);
     expect(foldersGitIgnoresWhole(root).size).toBe(0);
 
     git(root, "init", "-q");

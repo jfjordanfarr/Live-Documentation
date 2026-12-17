@@ -11,14 +11,15 @@
  * @module
  */
 import { detectChangedFiles } from "../live-docs/gitUtils";
-import { gitIgnored, gitIgnores, gitIgnoresCase, liesInNoRepository } from "./gitIgnored";
+import { gitIgnored, gitIgnores, gitIgnoresCase, gitSubmodules, liesInNoRepository } from "./gitIgnored";
 import type { GitHost } from "./workspaceFiles";
 
-/** Node's {@link GitHost}: runs git subprocesses against a workspace on disk. */
+/** Node's {@link GitHost}: runs git subprocesses against the outer workspace on disk (never inside nested repos). */
 export const NODE_GIT_HOST: GitHost = {
   ignores: gitIgnores,
   ignored: gitIgnored,
   ignoresCase: gitIgnoresCase,
   liesInNoRepository,
-  changedFiles: detectChangedFiles
+  changedFiles: detectChangedFiles,
+  submodules: gitSubmodules
 };

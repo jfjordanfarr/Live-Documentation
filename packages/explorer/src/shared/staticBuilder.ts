@@ -24,6 +24,7 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
+import type { NestedRepository } from "@live-documentation/stored-form";
 
 import type { ExplorerAssets } from "./buildAssets";
 import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount } from "./publishedCopy";
@@ -50,6 +51,9 @@ export interface BuildStaticExplorerOptions {
 
     /** Short 8-character tag naming the scan when `graph` was decoded by the caller; `gatherPublishedCopy` supplies it otherwise. */
     scanHash?: string;
+
+    /** Non-ignored nested repositories recorded in `graph`'s scan head when supplied by the caller; omitted from `explorer-data.json` when empty. */
+    nestedRepositories?: readonly NestedRepository[];
 
     /** Output directory for the static bundle. */
     outputDir: string;
@@ -146,7 +150,7 @@ export async function buildStaticExplorer(
     // standing in the output folder beside whatever else is there.
     let copy: PublishedCopy;
     try {
-        copy = await gatherPublishedCopy({ workspaceRoot, config, graph: providedGraph, boardPath, boardRoot: options.boardRoot, history, documents: true });
+        copy = await gatherPublishedCopy({ workspaceRoot, config, graph: providedGraph, scanHash: options.scanHash, nestedRepositories: options.nestedRepositories, boardPath, boardRoot: options.boardRoot, history, documents: true });
     } catch (error) {
         await pruneLegacyBundledHistory(outputDir);
         await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });
@@ -167,10 +171,14 @@ export async function buildStaticExplorer(
         && (account.scans[0]?.folder ?? "") === "";
     const folderName = isSingleRootScan ? sanitizeFolderLabel(path.basename(path.resolve(workspaceRoot))) : "";
     const scanHash = copy.scanHash ?? options.scanHash;
+    const nestedRepositories = copy.nestedRepositories && copy.nestedRepositories.length > 0
+        ? copy.nestedRepositories
+        : (options.nestedRepositories && options.nestedRepositories.length > 0 ? options.nestedRepositories : undefined);
     const staticData: StaticExplorerData = {
         graph,
         ...(scanHash ? { scanHash } : {}),
         ...(folderName ? { folderName } : {}),
+        ...(nestedRepositories ? { nestedRepositories } : {}),
         bundledMarkdown: bundledMarkdownCount > 0 ? bundledMarkdown : undefined,
         bundledMarkdownTree: bundledMarkdownCount > 0 ? bundledMarkdownTree : undefined,
         relatedDocLinks: relatedDocLinks.length > 0 ? relatedDocLinks : undefined

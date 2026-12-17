@@ -11,11 +11,11 @@
  * untracked file is not when `.gitignore` at any level, `.git/info/exclude`
  * or the global excludes file names it. Where git cannot answer in the
  * repository that holds the workspace, the caller keeps every file or reads
- * `.gitignore` itself, as discovery did alone before 2026-10-16. A workspace
- * that lies in no repository has no listing of its own, but each repository
- * within it, a folder of several clones among them, is asked of its own files
- * (2026-11-20); what lies outside every repository is the caller's rule for no
- * git, with nothing to warn of.
+ * `.gitignore` itself, as discovery did alone before 2026-10-16. Git is never
+ * invoked inside a nested repository or through a symbolic link (since
+ * 2026-12-17): a workspace that lies in no repository marks every path
+ * `outside`, and a nested `.git` folder or symbolic link marks its descendants
+ * `unjudged`, so the caller evaluates them with plain-text `.gitignore` rules.
  *
  * Since 2026-11-20 (the third form of that day) git is asked one question,
  * `git ls-files --others --ignored --exclude-standard --directory`, and its
@@ -69,10 +69,8 @@ interface Repository {
  * `unanswered` is told of. A caller that gets `null` walks the whole workspace
  * and uses its rule for no git, so that a failed answer is never applied to a
  * shortened walk. Where the workspace lies in no repository
- * ({@link liesInNoRepository}) there is no listing of its own and no folder is
- * left unread, but each folder in it that holds a `.git` is asked directly, as
- * a link to a repository's top is, and the paths outside every repository are
- * {@link GitIgnoreAnswer.outside}.
+ * ({@link liesInNoRepository}) there is no listing of its own, no folder is
+ * left unread, and every path is {@link GitIgnoreAnswer.outside}.
  *
  * @remarks
  * The listing names each untracked path git ignores: a folder it ignores whole
@@ -89,29 +87,19 @@ interface Repository {
  * and the folder above the workspace that it names means that the workspace
  * is ignored whole.
  *
- * Git does not descend into a nested repository, a submodule or not, nor
- * follow a link. Whether a folder below the workspace that holds a `.git` is
- * another repository is git's own word, asked of the repository around it
- * ({@link anotherRepository}); the code re-made that judgment twice, and was
- * wrong each time. A path in another repository is judged by that
- * repository's own listing, asked with the variables that tie git to a
- * repository taken out of the environment but the command line's
- * configuration ({@link gitEnvironment}); the outer repository decides only
- * whether that folder is ignored, and a path in a repository whose git cannot
- * answer (an owner it does not trust, a configuration it cannot read) is
- * unjudged. A path beyond a link to a folder is ignored when the link or a
- * folder above it is, judged by the linked repository when git, asked in the
- * linked folder, says it is that repository's top, and is otherwise unjudged,
- * a link into the middle of a repository among them, whether its folder holds
- * no `.git` or one git climbs past (2026-11-20). The cases, tried on git
- * 2.56.1, are the tests beside this module and discovery's.
+ * Git never runs inside a nested repository or beyond a symbolic link: only the outer repository holding
+ * `workspaceRoot` is queried (since 2026-12-17; previously git was invoked inside each nested `.git` folder via
+ * `-C <nested>`). Nested `.git` folders are probed with `lstatSync` (never following symlinks or `gitdir:` pointers),
+ * and paths beneath a nested `.git` or a symbolic link are returned as {@link GitIgnoreAnswer.unjudged} (after first
+ * checking whether the outer repository ignored the folder itself) so callers evaluate them with plain-text
+ * `.gitignore` rules (`leaveOut.ts`). Where the workspace lies in no repository ({@link liesInNoRepository}), every
+ * path is {@link GitIgnoreAnswer.outside}.
  */
 export function gitIgnores(workspaceRoot: string, unanswered?: (why: GitUnanswered) => void): GitIgnores | null {
-  // `null` where the workspace lies in no repository: no repository is around its paths until one is met below it.
   let outer: Repository | null = null;
   let folders = new Set<string>();
   if (!liesInNoRepository(workspaceRoot)) {
-    const own = listing(workspaceRoot, false, false);
+    const own = listing(workspaceRoot);
     if ("reason" in own) {
       unanswered?.(own);
       return null;
@@ -119,64 +107,51 @@ export function gitIgnores(workspaceRoot: string, unanswered?: (why: GitUnanswer
     outer = { root: "", entries: own.entries };
     folders = own.folders;
   }
-  const kinds = new Map<string, Repository | "link" | "folder" | "unanswered">();
-  const kindOf = (folder: string, around: Repository | null): Repository | "link" | "folder" | "unanswered" => {
-    let kind = kinds.get(folder);
-    if (kind === undefined) {
-      const at = path.join(workspaceRoot, folder);
-      const link = fs.lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink() === true;
-      kind = link ? "link" : "folder";
-      if (fs.statSync(path.join(at, ".git"), { throwIfNoEntry: false }) !== undefined) {
-        // To the repository around, a link is a file, and it has no view of what lies beyond; where no repository is
-        // around, there is none to ask. Such a folder is asked directly, and answers where git there finds it the top of
-        // a work tree. Where git cannot say, the folder's paths are unjudged, as a repository's whose git cannot answer.
-        const direct = link || around === null;
-        const another = direct || anotherRepository(path.join(workspaceRoot, around.root), around.root === "" ? folder : folder.slice(around.root.length + 1), around.root !== "");
-        if (another === null) kind = "unanswered";
-        else if (another) {
-          const inner = listing(at, true, direct);
-          kind = "entries" in inner ? { root: folder, entries: inner.entries } : "unanswered";
-        }
-      }
-      kinds.set(folder, kind);
+  const lstatEntry = (target: string): fs.Stats | undefined => {
+    try {
+      return fs.lstatSync(target, { throwIfNoEntry: false });
+    } catch (error) {
+      throwIfMachineFailure(error);
+      return undefined;
     }
-    return kind;
   };
-  // The listings' entries in lower case, made on the first question that folds case.
-  const lowered = new WeakMap<Repository, Set<string>>();
+  const outsideOuter = new Map<string, boolean>();
+  const isOutsideOuterGit = (folder: string): boolean => {
+    let outside = outsideOuter.get(folder);
+    if (outside === undefined) {
+      const at = path.join(workspaceRoot, folder);
+      const entryStat = lstatEntry(at);
+      if (entryStat?.isSymbolicLink() === true) {
+        outside = true;
+      } else if (entryStat?.isDirectory() !== true) {
+        outside = false;
+      } else {
+        // Use `lstatSync` so a symlinked `.git` is never followed; treat a directory, file, or symlink `.git` as a
+        // boundary outer git does not enter or vouch for (never spawning git inside the child folder).
+        const gitStat = lstatEntry(path.join(at, ".git"));
+        outside = gitStat !== undefined && (gitStat.isDirectory() || gitStat.isFile() || gitStat.isSymbolicLink());
+      }
+      outsideOuter.set(folder, outside);
+    }
+    return outside;
+  };
+  let lowered: Set<string> | undefined;
   const holds = (repository: Repository, entry: string, foldCase: boolean): boolean => {
     if (!foldCase) return repository.entries.has(entry);
-    let lower = lowered.get(repository);
-    if (!lower) {
-      lower = new Set([...repository.entries].map((each) => each.toLowerCase()));
-      lowered.set(repository, lower);
-    }
-    return lower.has(entry.toLowerCase());
+    lowered ??= new Set([...repository.entries].map((each) => each.toLowerCase()));
+    return lowered.has(entry.toLowerCase());
   };
   const judged = (relative: string, foldCase: boolean): "ignored" | "kept" | "unjudged" | "outside" => {
-    if (outer?.entries.has("")) return "ignored";
+    if (outer === null) return "outside";
+    if (holds(outer, "", foldCase)) return "ignored";
     const parts = relative === "" || relative === "." ? [] : relative.split("/");
-    let repository = outer;
-    // Past a folder git has no word on, the listing around still judges what it names below it: git named it, so git
-    // entered there; beyond a link or inside a repository it does not enter, it names nothing. Where no repository is
-    // around, a link to a folder that is no repository's top leads to more of no repository, and past a folder whose
-    // git does not answer the descent goes on, each deeper `.git` asked: a working clone below a broken one is judged
-    // by its own git, and only what lies outside every clone that answers stays unjudged (2026-11-20). Whether the broken
-    // one, answering, would have ignored that clone whole is not known, and is not guessed: the person is warned of the
-    // broken repository by its own files, mending it mends what lies below, and telling a broken repository from a
-    // folder that is none would mean reading `.git`'s insides to second-guess git (the root's ruling, 2026-11-20).
-    let unsure = false;
+    let crossed = false;
     for (let end = 1; end <= parts.length; end += 1) {
       const prefix = parts.slice(0, end).join("/");
-      if (repository && holds(repository, repository.root === "" ? prefix : prefix.slice(repository.root.length + 1), foldCase)) return "ignored";
-      if (end === parts.length || (unsure && repository !== null)) continue;
-      const kind = kindOf(prefix, repository);
-      if (typeof kind === "object") {
-        repository = kind;
-        unsure = false;
-      } else if (kind === "unanswered" || (kind === "link" && repository !== null)) unsure = true;
+      if (holds(outer, prefix, foldCase)) return "ignored";
+      if (!crossed && end < parts.length && isOutsideOuterGit(prefix)) crossed = true;
     }
-    return unsure ? "unjudged" : repository === null ? "outside" : "kept";
+    return crossed ? "unjudged" : "kept";
   };
   return {
     folders,
@@ -201,41 +176,102 @@ export function gitIgnored(workspaceRoot: string, relativePaths: readonly string
   return gitIgnores(workspaceRoot)?.answer(relativePaths).ignored ?? null;
 }
 
+const GIT_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
+
+/**
+ * Submodule gitlinks (`160000`) recorded in the outer repository's index beneath `workspaceRoot`, mapping
+ * workspace-relative forward-slash folder paths to their 40- or 64-character lower-case hex commit SHA; `null` when
+ * `workspaceRoot` lies in no repository or git cannot answer. Never spawns git inside a child folder.
+ */
+export function gitSubmodules(workspaceRoot: string): ReadonlyMap<string, string> | null {
+  if (liesInNoRepository(workspaceRoot)) return null;
+  const result = runGitSync(["--literal-pathspecs", "-C", workspaceRoot, "ls-files", "-z", "--stage"], { maxBuffer: 1 << 28 });
+  if (result.error || result.status !== 0) return null;
+  const submodules = new Map<string, string>();
+  for (const entry of result.stdout.split("\0")) {
+    if (!entry.startsWith("160000 ")) continue;
+    const tab = entry.indexOf("\t");
+    if (tab < 0) continue;
+    const [, sha, stage] = entry.slice(0, tab).split(" ");
+    if (!sha || !GIT_SHA.test(sha)) continue;
+    const relative = entry.slice(tab + 1).replace(/\\/gu, "/");
+    if (relative !== "" && (stage === "0" || !submodules.has(relative))) submodules.set(relative, sha);
+  }
+  return submodules;
+}
+
 /**
  * The paths among `relativePaths` (relative to `workspaceRoot`, forward slashes) that the workspace's ignore rules
- * leave out, judged as a scan with no leave-out list of its own judges them: by git's word where git answers for the
- * path ({@link gitIgnores}), and by the workspace's root `.gitignore` where git has none (the workspace lies in no
- * repository, git cannot be asked, or the path lies beyond a link git does not follow).
+ * leave out, judged as a scan with no leave-out list of its own judges them: by outer git's word where git answers
+ * for the path ({@link gitIgnores}), and by plain-text `.gitignore` files across the folder hierarchy where git has
+ * none (the workspace lies in no repository, git cannot be asked, or the path lies inside a nested repository or
+ * beyond a link git does not follow).
  *
  * For a step that runs after a scan and reads the disk again, as the static site's bundling of linked documents does:
  * it must never read a file the scan's ignore rules left out (2026-12-16; until then a document under an ignored
  * folder was bundled whole when a kept file's comment linked to it). A leave-out list given to one scan is not known
  * here; a caller that cannot rule one out reads only what the scan itself holds.
  */
-export function leftOutByIgnoreRules(workspaceRoot: string, relativePaths: readonly string[]): Set<string> {
+export function leftOutByIgnoreRules(
+  workspaceRoot: string,
+  relativePaths: readonly string[],
+  options?: { folders?: boolean }
+): Set<string> {
   const leftOut = new Set<string>();
   if (relativePaths.length === 0) return leftOut;
+  const isFolder = options?.folders === true;
   const git = gitIgnores(workspaceRoot);
   const foldCase = git !== null && gitIgnoresCase(workspaceRoot);
   const answer = git?.answer(relativePaths, foldCase) ?? null;
-  let root: ReturnType<typeof leaveOut> | null | undefined;
-  const byRootIgnoreFile = (relative: string): boolean => {
-    if (root === undefined) {
-      try {
-        const text = fs.readFileSync(path.join(workspaceRoot, ".gitignore"), "utf8");
-        root = leaveOut({ list: fromGitignores([{ path: ".gitignore", text }]).lines.join("\n"), ignoreCase: foldCase });
-      } catch (error) {
-        // A failure of the machine's must not read as "nothing is left out".
-        throwIfMachineFailure(error);
-        // No root `.gitignore`: it leaves nothing out.
-        root = null;
+  const ignoreFiles = new Map<string, string | null>();
+  let rootReal: string | undefined;
+  const readIgnoreIn = (folder: string): void => {
+    if (ignoreFiles.has(folder)) return;
+    const file = folder === "" ? path.join(workspaceRoot, ".gitignore") : path.join(workspaceRoot, folder, ".gitignore");
+    try {
+      const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (stat === undefined) {
+        ignoreFiles.set(folder, null);
+        return;
       }
+      if (stat.isSymbolicLink()) {
+        rootReal ??= fs.realpathSync(workspaceRoot);
+        const targetReal = fs.realpathSync(file);
+        const prefix = rootReal.endsWith(path.sep) ? rootReal : `${rootReal}${path.sep}`;
+        if (targetReal !== rootReal && !targetReal.startsWith(prefix)) {
+          ignoreFiles.set(folder, null);
+          return;
+        }
+      } else if (!stat.isFile()) {
+        ignoreFiles.set(folder, null);
+        return;
+      }
+      ignoreFiles.set(folder, fs.readFileSync(file, "utf8"));
+    } catch (error) {
+      // A failure of the machine's must not read as "nothing is left out".
+      throwIfMachineFailure(error);
+      ignoreFiles.set(folder, null);
     }
-    return root !== null && !root.file(relative).kept;
+  };
+  let compiled: ReturnType<typeof leaveOut> | null = null;
+  let compiledCount = -1;
+  const byPlainIgnoreFiles = (relative: string): boolean => {
+    readIgnoreIn("");
+    for (let slash = relative.indexOf("/"); slash !== -1; slash = relative.indexOf("/", slash + 1)) {
+      readIgnoreIn(relative.slice(0, slash));
+    }
+    if (compiledCount !== ignoreFiles.size) {
+      compiledCount = ignoreFiles.size;
+      const collected = [...ignoreFiles.entries()]
+        .filter((entry): entry is [string, string] => entry[1] !== null)
+        .map(([folder, text]) => ({ path: folder === "" ? ".gitignore" : `${folder}/.gitignore`, text }));
+      compiled = collected.length > 0 ? leaveOut({ list: fromGitignores(collected).lines.join("\n"), ignoreCase: foldCase }) : null;
+    }
+    return compiled !== null && !(isFolder ? compiled.folder(relative).kept : compiled.file(relative).kept);
   };
   for (const relative of relativePaths) {
     const byGit = answer !== null && !answer.unjudged.has(relative) && !answer.outside.has(relative) ? answer.ignored.has(relative) : undefined;
-    if (byGit ?? byRootIgnoreFile(relative)) leftOut.add(relative);
+    if (byGit ?? byPlainIgnoreFiles(relative)) leftOut.add(relative);
   }
   return leftOut;
 }
@@ -292,74 +328,6 @@ export function foldersReadAsEmpty(workspaceRoot: string, folders: ReadonlySet<s
 }
 
 /**
- * The variables git itself keeps when it enters a submodule, of those that tie it to a repository: the configuration
- * given on the command line (`git -c`, and `GIT_CONFIG_COUNT` with its numbered keys and values).
- */
-const KEPT_IN_A_SUBMODULE: ReadonlySet<string> = new Set(["GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"]);
-
-/** The variables that tie git to one repository (`git rev-parse --local-env-vars`), read once, for a nested repository's question. */
-let localVariables: readonly string[] | undefined;
-
-/**
- * What a git call sets over the process's own environment: nothing, and for a nested repository the variables that tie
- * git to a repository, but {@link KEPT_IN_A_SUBMODULE}, each unset, so that git finds the nested repository by its own
- * `.git` and still reads the person's command-line configuration. Git's messages stay in the person's language: none
- * is parsed. What every call of the product sets besides is the runner's (`gitRunner.ts`).
- *
- * @remarks
- * Git's own `prepare_submodule_repo_env` keeps the same two and also sets `GIT_DIR=.git`, and a repository named by
- * `GIT_DIR` escapes git's check of its owner: that is why git answers inside a submodule whose owner it does not trust.
- * This code does not set it. A nested repository that is not a submodule, which git itself never enters, would then
- * pass the check too, and whether to trust such a repository is the owner's choice of what to trust, not this module's;
- * so a nested repository whose owner git does not trust, a submodule among them, is not asked, its paths are unjudged,
- * and the caller warns (2026-11-20).
- */
-function gitEnvironment(nested: boolean): Record<string, string | undefined> {
-  const unset: Record<string, string | undefined> = {};
-  if (nested) {
-    localVariables ??= runGitSync(["rev-parse", "--local-env-vars"]).stdout?.split("\n").filter((name) => name.length > 0) ?? [];
-    // A variable given as undefined is left out of the call's environment, whatever the process's own holds.
-    for (const name of localVariables) if (!KEPT_IN_A_SUBMODULE.has(name) && process.env[name] !== undefined) unset[name] = undefined;
-  }
-  return unset;
-}
-
-/**
- * Whether git, in the repository around `folder` (at `around`), takes `folder` (relative to `around`, holding a
- * `.git`) for another repository; `null` when git cannot say.
- *
- * @remarks
- * Git's own view, from its listing of what it does not ignore there: an untracked folder it takes for another
- * repository is printed whole, `folder/`, and never entered; a submodule's is a gitlink in the index, printed with mode
- * 160000; a folder git takes for its own it enters, printing what is in it, if anything. Git itself decides, by its own
- * rules: a `.git` naming no repository is no repository, a folder below which the index holds an entry (tracked,
- * intent-to-add, a gitlink deeper down, in whatever case `core.ignorecase` folds) is its own, and a repository git
- * would refuse to work in (an owner it does not trust, a configuration it cannot read, a format it does not know) is
- * another repository all the same. Until this form (2026-11-20) the code read the whole index and asked `git rev-parse`
- * in the folder, and was wrong for the last kind and for case. More output than a folder's own entries means git
- * entered it.
- *
- * The second pathspec, `.git`, matches nothing (git never lists nor tracks a `.git`), and is there so that the
- * pathspecs share no leading folder: given `vendor/lib` alone, `ls-files` first drops every index entry outside
- * `vendor/`, exactly in case, and a tracked `Vendor/lib/a.ts` with the folder `vendor` on the disk is then no entry, and
- * git takes the folder for another repository where `git status` enters it as its own (tried on git 2.56.1).
- *
- * Where git prints nothing, it has not said which: a folder of its own with nothing in it to print (every file
- * ignored) looks the same as a submodule whose folder's case differs from its gitlink where `core.ignorecase` is true
- * (gitlink `lib`, folder `Lib`), which git does not enter while the pathspec, matched exactly, finds no gitlink. Both
- * are `null`: the folder's paths are unjudged, but what the listing around names as ignored inside it (git entered
- * it, then) is ignored all the same.
- */
-function anotherRepository(around: string, folder: string, nested: boolean): boolean | null {
-  const result = runGitSync(["--literal-pathspecs", "-C", around, "ls-files", "-z", "--stage", "--others", "--exclude-standard", "--", folder, ".git"], { env: gitEnvironment(nested), maxBuffer: 1 << 16 });
-  if (result.error && Reflect.get(result.error, "code") === "ENOBUFS") return false;
-  if (result.error || result.status !== 0) return null;
-  const printed = result.stdout.split("\0").filter((entry) => entry.length > 0);
-  if (printed.length === 0) return null;
-  return printed.includes(`${folder}/`) || printed.some((entry) => entry.startsWith("160000 ") && entry.endsWith(`\t${folder}`));
-}
-
-/**
  * Whether `folder` lies in no repository by its own structure: no `.git` in it or in any folder above it, and none
  * named to git by `GIT_DIR`. Only there is the rule for no git the rule, and no fall-back from git's word; a stale
  * `GIT_DIR`, a `GIT_CEILING_DIRECTORIES` that hides the top, a file system's boundary and a `.git` above that names no
@@ -377,14 +345,10 @@ export function liesInNoRepository(folder: string): boolean {
 }
 
 /**
- * Git's listing of what it ignores under `folder` ({@link gitIgnores}), as paths relative to `folder` with no trailing
- * slash (`""` for `folder` itself), and the folders among them; or why git gave none. With `top`, as for a folder
- * asked directly, the listing counts only where git says `folder` is its repository's top: a link into the middle of a
- * repository, or to a folder whose `.git` git climbs past (an empty `.git/`), is not judged by the repository around
- * the place it leads to (2026-11-20).
+ * Git's listing of what it ignores under the outer workspace `folder` ({@link gitIgnores}), as paths relative to
+ * `folder` with no trailing slash (`""` for `folder` itself), and the folders among them; or why git gave none.
  */
-function listing(folder: string, nested: boolean, top: boolean): { entries: Set<string>; folders: Set<string> } | GitUnanswered {
-  const env = gitEnvironment(nested);
+function listing(folder: string): { entries: Set<string>; folders: Set<string> } | GitUnanswered {
   const failure = (result: SpawnSyncReturns<string>): GitUnanswered => ({
     reason: !result.error
       ? String(result.stderr ?? "").split("\n")[0].trim() || `git exited with ${result.status ?? result.signal}`
@@ -393,14 +357,13 @@ function listing(folder: string, nested: boolean, top: boolean): { entries: Set<
   // Where git stands in `folder`: inside a work tree or not, the way up to its top, and the folder's place below it. A
   // repository whose work tree is elsewhere, or that has none, answers for no file of the folder, the workspace's own
   // among them (2026-11-20).
-  const where = runGitSync(["-C", folder, "rev-parse", "--is-inside-work-tree", "--show-cdup", "--show-prefix"], { env });
+  const where = runGitSync(["-C", folder, "rev-parse", "--is-inside-work-tree", "--show-cdup", "--show-prefix"]);
   if (where.error || where.status !== 0) return failure(where);
   const [inside, cdup = "", above = ""] = where.stdout.split("\n");
   if (inside !== "true") return { reason: `${folder} lies outside the work tree of the repository git finds there` };
-  if (top && above !== "") return { reason: `${folder} is not the top of the repository git finds there, but its folder ${above}` };
   let failed: GitUnanswered | undefined;
   const listed = (at: readonly string[]): string[] | null => {
-    const result = runGitSync([...at, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { env, maxBuffer: 1 << 28 });
+    const result = runGitSync([...at, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { maxBuffer: 1 << 28 });
     if (!result.error && result.status === 0) return result.stdout.split("\0").filter((entry) => entry.length > 0);
     failed = failure(result);
     return null;

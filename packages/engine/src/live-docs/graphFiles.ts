@@ -18,7 +18,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { graphOf, readScan, type ScanHead } from "@live-documentation/stored-form";
+import { graphOf, readScan, type NestedRepository, type ScanHead } from "@live-documentation/stored-form";
 
 import { storedFormPath, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import { realPathWithin, registerNodeDiskFallback } from "../tooling/nodeHost";
@@ -102,13 +102,17 @@ export async function readLiveDocGraph(args: {
 export async function readLiveDocScan(args: {
   workspaceRoot: string;
   config: Pick<LiveDocumentationConfig, "root">;
-}): Promise<{ graph: LiveDocGraph; scanHash: string | undefined }> {
-  const { graph, name } = await readWorkspaceScan(args);
-  return { graph, scanHash: scanTagOf([{ folder: "", name }]) };
+}): Promise<{ graph: LiveDocGraph; scanHash: string | undefined; nestedRepositories?: readonly NestedRepository[] }> {
+  const { graph, head, name } = await readWorkspaceScan(args);
+  return {
+    graph,
+    scanHash: scanTagOf([{ folder: "", name }]),
+    ...(head.nestedRepositories && head.nestedRepositories.length > 0 ? { nestedRepositories: head.nestedRepositories } : {})
+  };
 }
 
 /** A workspace's own scan, from inside the workspace: its graph, its head and its content's name. */
-async function readWorkspaceScan(args: { workspaceRoot: string; config: Pick<LiveDocumentationConfig, "root"> }): Promise<{ graph: LiveDocGraph; head: ScanHead; name: string }> {
+export async function readWorkspaceScan(args: { workspaceRoot: string; config: Pick<LiveDocumentationConfig, "root"> }): Promise<{ graph: LiveDocGraph; head: ScanHead; name: string }> {
   const workspaceRoot = path.resolve(args.workspaceRoot);
   const scanPath = storedFormPath(workspaceRoot, args.config);
   if ((await scanOf(workspaceRoot, args.config)) === "outside") {
@@ -232,7 +236,14 @@ export async function readEstateGraph(args: {
   const read: EstateScan[] = [];
   for (const folder of scans) {
     const { graph, head, name } = await readWorkspaceScan({ workspaceRoot: path.join(workspaceRoot, folder), config: args.config });
-    read.push({ folder, graph, scanner: head.scanner, leftOut: head.leftOut, name });
+    read.push({
+      folder,
+      graph,
+      scanner: head.scanner,
+      leftOut: head.leftOut,
+      ...(head.nestedRepositories !== undefined && head.nestedRepositories.length > 0 ? { nestedRepositories: head.nestedRepositories } : {}),
+      name
+    });
   }
   return { graph: deriveEstateGraph(read, args.config), scans, issues };
 }

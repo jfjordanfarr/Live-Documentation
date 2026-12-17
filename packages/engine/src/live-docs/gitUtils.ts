@@ -25,7 +25,9 @@
  * Where the answer differs from `git status`, each by design:
  * - A change staged and then undone in the working file is no change: a scan reads working files.
  * - A change of the executable bit alone is no change: no fact of a scan depends on it.
- * - A nested repository is never looked into, and a submodule's path is never named.
+ * - A nested repository is never looked into. A submodule's outer gitlink (`160000`) is compared between `HEAD` and
+ *   the index: a staged commit change, addition, or removal is named in `changed`, while an un-bumped submodule is
+ *   named in `notCompared` (its working copy is not inspected).
  * - A file the last commit holds and a sparse checkout leaves off the disk is named, as any file that is gone.
  * - Where git converts line endings for a file (its `text` or `eol` attribute, or `core.autocrlf` where the attributes
  *   say nothing), a text file that differs from its stored form only by CRLF for LF is unchanged, as git holds the
@@ -128,11 +130,34 @@ export async function filesAgainstLastCommit(workspaceRoot: string, options: Aga
   }
   const committed = await lastCommit(ask, within);
   const listed = (await ask(["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", ...within])).split("\0").filter((name) => name !== "");
+  const staged = await stagedSubmodules(ask, within);
 
   const changed = new Set<string>();
+  const notCompared = new Map<string, string>();
   // What the last commit does not hold: a new file, or a nested repository git names by its folder.
   for (const name of listed) {
     if (!committed.has(name)) changed.add(normalizeWorkspacePath(name));
+  }
+  // Compare outer `160000` gitlinks between `HEAD` and the index without entering any nested repository.
+  const markSubmoduleChanged = (normalized: string): void => {
+    changed.delete(`${normalized}/`);
+    changed.add(normalized);
+  };
+  for (const [name, entry] of committed) {
+    if (entry.mode !== SUBMODULE_MODE) continue;
+    const indexEntry = staged.get(name);
+    const normalized = normalizeWorkspacePath(name);
+    if (indexEntry === undefined || indexEntry.conflicted || indexEntry.sha !== entry.id) {
+      markSubmoduleChanged(normalized);
+    } else {
+      notCompared.set(normalized, `separate repository (working copy not compared; pinned at ${entry.id.slice(0, 8)})`);
+    }
+  }
+  for (const name of staged.keys()) {
+    const headEntry = committed.get(name);
+    if (headEntry === undefined || headEntry.mode !== SUBMODULE_MODE) {
+      markSubmoduleChanged(normalizeWorkspacePath(name));
+    }
   }
   const held = [...committed].filter(([, entry]) => entry.mode !== SUBMODULE_MODE);
   // Files whose bytes differ and that git may hold as committed all the same, by what it stores of them.
@@ -149,7 +174,6 @@ export async function filesAgainstLastCommit(workspaceRoot: string, options: Aga
   });
   await Promise.all(readers);
 
-  const notCompared = new Map<string, string>();
   if (differing.length > 0) {
     const attributes = await attributesOf(workspaceRoot, differing.map(([name]) => name), options.env);
     const convertsByDefault = /^(?:true|yes|on|1|input)$/iu.test((await ask(["config", "--default=false", "--get", "core.autocrlf"])).trim());
@@ -197,6 +221,28 @@ async function lastCommit(ask: (args: readonly string[]) => Promise<string>, wit
     files.set(entry.slice(tab + 1), { mode, id });
   }
   return files;
+}
+
+/** Submodule gitlinks (`160000`) in the outer index below the folder asked from, flagging any unmerged conflict stage. */
+async function stagedSubmodules(
+  ask: (args: readonly string[]) => Promise<string>,
+  within: readonly string[]
+): Promise<Map<string, { sha: string; conflicted: boolean }>> {
+  const entries = new Map<string, { sha: string; conflicted: boolean }>();
+  for (const line of (await ask(["--literal-pathspecs", "ls-files", "-z", "--stage", ...within])).split("\0")) {
+    if (!line.startsWith(`${SUBMODULE_MODE} `)) continue;
+    const tab = line.indexOf("\t");
+    if (tab < 0) continue;
+    const [, sha, stage] = line.slice(0, tab).split(" ");
+    if (!sha) continue;
+    const name = line.slice(tab + 1);
+    const previous = entries.get(name);
+    entries.set(name, {
+      sha: stage === "0" ? sha : (previous?.sha ?? sha),
+      conflicted: (previous?.conflicted ?? false) || stage !== "0"
+    });
+  }
+  return entries;
 }
 
 /**

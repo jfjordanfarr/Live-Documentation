@@ -13,6 +13,7 @@ import { isSafeExternalBoardUrl, legendFor, safeBoardLinks, SHAPES, TINTS, type 
 import { declaredWireId, type BoardGraph, type BoardThing, type Wire, type WireBasis, type WireDoor, type WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
+import { assignNestedReposToPieces, type NestedRepository } from "../../nested-repos";
 import type { Shape } from "./layout";
 import type { Point2 } from "./projection";
 
@@ -53,6 +54,8 @@ export interface WorldPiece extends Pick<BoardThing, "folder" | "files" | "doors
   imagined: boolean;
   /** Authored external hyperlinks (`http:` / `https:`), rendered distinctly from in-map navigation pills. */
   links?: readonly ExternalLink[];
+  /** Separately versioned submodules or nested repositories owned by this piece's folder (omitted when empty). */
+  nestedRepositories?: readonly NestedRepository[];
 }
 
 /** A thing that holds things, drawn as a tinted region around them. */
@@ -118,7 +121,12 @@ export interface WorldModel {
 }
 
 /** Builds what the World Map draws. */
-export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDocGraph): WorldModel {
+export function buildWorldModel(
+  board: Board,
+  joined: BoardGraph,
+  graph: LiveDocGraph,
+  nestedRepositories?: readonly NestedRepository[]
+): WorldModel {
   const issues = joined.issues.map((issue) => issue.message);
   const holderOf = new Map<string, string>();
   for (const thing of board.things) {
@@ -185,6 +193,15 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
         ...(links.length > 0 ? { links } : {})
       };
     });
+  if (nestedRepositories && nestedRepositories.length > 0) {
+    const owned = assignNestedReposToPieces(pieces, nestedRepositories);
+    for (const piece of pieces) {
+      const list = owned.get(piece.name);
+      if (list && list.length > 0) {
+        piece.nestedRepositories = list;
+      }
+    }
+  }
   const pieceNames = new Set(pieces.map((piece) => piece.name));
 
   const roads: WorldRoad[] = [];

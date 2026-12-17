@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, WORLD_LOD_PHONE_REF_WIDTH, WORLD_MIN_ZOOM, bezierAt, cameraUpdateNeedsSettle, clampDoorPortRadiusPx, cuboidFaces, depthOf, doorPortSvgTransform, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, turnScreenAroundPivot, unproject, unprojectAtHeight, worldDoorPortRadiusPx, worldEffectivePiecePx, worldZoomLodBand, zoomAt, type OrbitPivot3D, type WorldZoomLodBand } from "./projection";
+import { MIN_ELEVATION, MIN_WALL_PORT_HEIGHT_PX, MIN_WALL_PORT_PITCH_PX, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, WORLD_LOD_PHONE_REF_WIDTH, WORLD_MIN_ZOOM, bezierAt, cameraUpdateNeedsSettle, clampDoorPortRadiusPx, cubic2ArcLength, cuboidFaces, dashPhaseOffsetPx, depthOf, doorPortSvgTransform, evalCubic2, evalCubic2Tangent, facing, firstOutwardCubicCrossing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, shouldCollapseWallPorts, splitCubic2, splitFrontWallRoadSegments, squaredAzimuth, subCubic2, toScreen, turnScreenAroundPivot, unproject, unprojectAtHeight, wallPortPitchPx, worldDoorPortRadiusPx, worldEffectivePiecePx, worldZoomLodBand, zoomAt, type Cubic2, type OrbitPivot3D, type Point2, type WorldZoomLodBand } from "./projection";
 
 const pivot = { x: 700, y: 450 };
 
@@ -346,16 +346,23 @@ describe("continuous semantic zoom LOD and pan-frame settle gating", () => {
     expect(mappedTopLeft[1]).toBeCloseTo(clampedAperture.corners[0][1], 8);
     expect(Math.abs(mappedBottomLeft[1] - mappedTopLeft[1])).toBeLessThan(tileHeightPx);
 
-    // Dense 13-door cube wall: clamps to wallSpanPx / (13 * 2.25) so adjacent ports keep breathing room across 0.10..0.90
+    // Dense 13-door cube wall: clamps against actual pitch reserving 2 px stroke + >= 2 px visible gap,
     // and the outermost port stays strictly inside the vertical wall corner inset.
     const denseHalf = clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, cubeSpanPx, 13);
-    expect(denseHalf).toBeCloseTo(cubeSpanPx / (13 * 2.25), 10);
     const pitchPx = (cubeSpanPx * 0.80) / 12;
-    expect(denseHalf * 2 * Math.SQRT1_2).toBeLessThan(pitchPx);
+    expect(denseHalf).toBeCloseTo((pitchPx - 4) / 2, 10);
+    expect(denseHalf * 2 + 2).toBeLessThanOrEqual(pitchPx - 2 + 1e-9);
     expect(denseHalf).toBeLessThanOrEqual(cubeSpanPx * 0.10 * 0.85);
+    // Dense 11-door L3 wall at 11.7 px pitch (146.25 px span) leaves >= 2 px gap between stroked ports.
+    const pitch11 = wallPortPitchPx(146.25, 11);
+    expect(pitch11).toBeCloseTo(11.7, 6);
+    const half11 = clampDoorPortRadiusPx(5, 120, 146.25, 11);
+    expect(half11).toBeCloseTo((11.7 - 4) / 2, 6);
+    expect(pitch11 - (half11 * 2 + 2)).toBeGreaterThanOrEqual(2 - 1e-9);
     // Count 4 skips pitch clamping; count 5 enables it when wallSpanPx is tight.
     expect(clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, 60, 4)).toBe(rawHalfPx);
-    expect(clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, 60, 5)).toBeCloseTo(60 / (5 * 2.25), 10);
+    const pitch5 = wallPortPitchPx(60, 5);
+    expect(clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, 60, 5)).toBeCloseTo((pitch5 - 4) / 2, 10);
     // Dense L2 thin slab and 9-port wall clamp cleanly with minHalfPx = 1.6.
     const l2TileHalf = clampDoorPortRadiusPx(5, 8 * Math.cos(camera.phi) * 0.7, 84 * Math.SQRT1_2 * 0.7, 1, 1.6);
     expect(l2TileHalf).toBeCloseTo(8 * Math.cos(camera.phi) * 0.7 * 0.36, 10);
@@ -434,5 +441,139 @@ describe("3D-point orbit pivot and height-plane unprojection", () => {
         expect(Math.hypot(after[0] - startScreenPoint[0], after[1] - startScreenPoint[1])).toBeLessThan(1e-9);
       }
     }
+  });
+});
+
+describe("front-wall road splitting and dense-wall port collapse", () => {
+  const regularPolygon = (cx: number, cy: number, r: number, sides: number): Point2[] =>
+    Array.from({ length: sides }, (_, i) => {
+      const a = (i / sides) * Math.PI * 2;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as Point2;
+    });
+
+  it("subdivides cubic Béziers exactly with de Casteljau and measures linear arc length accurately", () => {
+    const curve: Cubic2 = [[0, 0], [30, 90], [110, 80], [160, 10]];
+    const [left, right] = splitCubic2(curve, 0.35);
+    const mid = evalCubic2(curve, 0.35);
+    expect(left[3][0]).toBeCloseTo(mid[0], 9);
+    expect(left[3][1]).toBeCloseTo(mid[1], 9);
+    expect(right[0][0]).toBeCloseTo(mid[0], 9);
+    expect(right[0][1]).toBeCloseTo(mid[1], 9);
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      const pLeft = evalCubic2(left, u);
+      const pOrig = evalCubic2(curve, u * 0.35);
+      expect(Math.hypot(pLeft[0] - pOrig[0], pLeft[1] - pOrig[1])).toBeLessThan(1e-9);
+    }
+    const sub = subCubic2(curve, 0.2, 0.8);
+    expect(Math.hypot(sub[0][0] - evalCubic2(curve, 0.2)[0], sub[0][1] - evalCubic2(curve, 0.2)[1])).toBeLessThan(1e-9);
+    expect(Math.hypot(sub[3][0] - evalCubic2(curve, 0.8)[0], sub[3][1] - evalCubic2(curve, 0.8)[1])).toBeLessThan(1e-9);
+    expect(evalCubic2Tangent(curve, 0)).toEqual([90, 270]);
+    expect(evalCubic2Tangent(curve, 1)).toEqual([150, -210]);
+
+    const line: Cubic2 = [[0, 0], [100, 0], [200, 0], [300, 0]];
+    expect(cubic2ArcLength(line, 0, 1)).toBeCloseTo(300, 9);
+    expect(cubic2ArcLength(line, 0.25, 0.75)).toBeCloseTo(150, 9);
+    expect(cubic2ArcLength(line, 0.75, 0.25)).toBe(0);
+  });
+
+  it("finds outward silhouette crossings for cuboids, 32-gon tanks, near-tangent exits, immediate top-down exits, and fully enclosed curves", () => {
+    const cuboid: Point2[] = [[0, 0], [100, 0], [100, 80], [0, 80]];
+    const straightExit: Cubic2 = [[50, 40], [100, 40], [150, 40], [200, 40]];
+    const tCuboid = firstOutwardCubicCrossing(straightExit, cuboid);
+    expect(evalCubic2(straightExit, tCuboid)[0]).toBeCloseTo(100, 2);
+
+    const tank = regularPolygon(0, 0, 50, 32);
+    const radialExit: Cubic2 = [[0, 0], [40, 20], [80, 40], [120, 60]];
+    const tTank = firstOutwardCubicCrossing(radialExit, tank);
+    const tankPt = evalCubic2(radialExit, tTank);
+    expect(Math.hypot(tankPt[0], tankPt[1])).toBeGreaterThan(49);
+    expect(Math.hypot(tankPt[0], tankPt[1])).toBeLessThan(50.2);
+
+    // Near-tangent curve grazing the top edge before crossing outside.
+    const nearTangent: Cubic2 = [[10, 2], [45, 0.5], [80, 0.2], [110, -1]];
+    const tTan = firstOutwardCubicCrossing(nearTangent, cuboid);
+    expect(tTan).toBeGreaterThan(0.5);
+    expect(tTan).toBeLessThan(1);
+    expect(pointInPolygon(cuboid, evalCubic2(nearTangent, Math.max(0, tTan - 0.01)))).toBe(true);
+    expect(pointInPolygon(cuboid, evalCubic2(nearTangent, Math.min(1, tTan + 0.02)))).toBe(false);
+
+    // Straight top-down (phi = TOP_DOWN = pi/2) wall edge exiting immediately returns 0.
+    const immediateExit: Cubic2 = [[100.01, 40], [140, 40], [180, 40], [220, 40]];
+    expect(firstOutwardCubicCrossing(immediateExit, cuboid)).toBe(0);
+
+    // Fully enclosed curve returns 1.
+    const insideOnly: Cubic2 = [[20, 20], [40, 30], [60, 50], [80, 60]];
+    expect(firstOutwardCubicCrossing(insideOnly, cuboid)).toBe(1);
+  });
+
+  it("splits front-wall segments without overlap on touching silhouettes, keeps prefixLength accurate, and skips null back-facing ends", () => {
+    const leftBox: Point2[] = [[0, 0], [100, 0], [100, 80], [0, 80]];
+    const rightBox: Point2[] = [[100, 0], [200, 0], [200, 80], [100, 80]];
+    const overlapBox: Point2[] = [[80, 0], [200, 0], [200, 80], [80, 80]];
+    const line: Cubic2 = [[50, 40], [83, 40], [117, 40], [150, 40]];
+
+    const touching = splitFrontWallRoadSegments(line, leftBox, rightBox);
+    expect(touching.start).not.toBeNull();
+    expect(touching.end).not.toBeNull();
+    expect(touching.start!.t0).toBe(0);
+    expect(touching.start!.prefixLength).toBe(0);
+    expect(touching.end!.t1).toBe(1);
+    expect(touching.start!.t1).toBeLessThanOrEqual(touching.end!.t0);
+    expect(touching.end!.prefixLength).toBeCloseTo(cubic2ArcLength(line, 0, touching.end!.t0), 6);
+
+    const overlapping = splitFrontWallRoadSegments(line, leftBox, overlapBox);
+    expect(overlapping.start).not.toBeNull();
+    expect(overlapping.end).not.toBeNull();
+    expect(overlapping.start!.t1).toBeLessThanOrEqual(overlapping.end!.t0);
+
+    const backStart = splitFrontWallRoadSegments(line, null, rightBox);
+    expect(backStart.start).toBeNull();
+    expect(backStart.end).not.toBeNull();
+
+    const bothBack = splitFrontWallRoadSegments(line, null, null);
+    expect(bothBack).toEqual({ start: null, end: null });
+  });
+
+  it("computes positive dashPhaseOffsetPx phase-locked across zoom and flow animation periods", () => {
+    expect(dashPhaseOffsetPx(0, 1.5, 12)).toBe(0);
+    expect(dashPhaseOffsetPx(10, 1.5, 12)).toBeCloseTo(3, 9);
+    expect(dashPhaseOffsetPx(10, 3, 24)).toBeCloseTo(6, 9);
+    expect(dashPhaseOffsetPx(-2, 1, 12)).toBeCloseTo(10, 9);
+    expect(dashPhaseOffsetPx(10, 1, 0)).toBe(0);
+    expect(dashPhaseOffsetPx(Number.NaN, 1, 12)).toBe(0);
+  });
+
+  it("collapses dense-wall ports monotonically by projected pitch and vertical slab height across L0–L3", () => {
+    expect(MIN_WALL_PORT_PITCH_PX).toBe(9.0);
+    expect(MIN_WALL_PORT_HEIGHT_PX).toBe(6.0);
+    // Single ports never use capsules; multi-port tight walls collapse across L0/L1 too so focus never dumps a blob.
+    expect(shouldCollapseWallPorts(1, 10, 2)).toBe(false);
+    expect(shouldCollapseWallPorts(15, 20, 12)).toBe(true);
+    // Thin flat slab collapses regardless of wide span until height clears 6 px.
+    expect(shouldCollapseWallPorts(3, 120, 4.5)).toBe(true);
+    expect(shouldCollapseWallPorts(3, 120, 8)).toBe(false);
+    // 5 ports on a tight 38 px wall (6.1 px pitch) collapse; once expanded to 60 px they fit.
+    expect(shouldCollapseWallPorts(5, 38, 24)).toBe(true);
+    expect(shouldCollapseWallPorts(5, 60, 32)).toBe(false);
+    // 10 ports on an 80 px wall (7.0 px pitch) collapse; once expanded to 110 px they fit.
+    expect(shouldCollapseWallPorts(10, 80, 36)).toBe(true);
+    expect(shouldCollapseWallPorts(10, 110, 48)).toBe(false);
+    // Extreme 25-port wall stays collapsed even at L3 until pitch clears 9.0 px.
+    expect(shouldCollapseWallPorts(25, 220, 48)).toBe(true);
+    expect(shouldCollapseWallPorts(25, 280, 48)).toBe(false);
+    // Strictly monotonic in zoom scale: once expanded, zooming further in never re-collapses.
+    let expanded = false;
+    for (let scale = 0.2; scale <= 5.0; scale += 0.1) {
+      const collapsed = shouldCollapseWallPorts(10, 30 * scale, 20 * scale);
+      if (expanded) {
+        expect(collapsed).toBe(false);
+      } else if (!collapsed) {
+        expanded = true;
+      }
+    }
+    expect(expanded).toBe(true);
+    // Tank rim uses full usable span (no cuboid edge inset).
+    expect(shouldCollapseWallPorts(6, 30, 24, true)).toBe(true);
+    expect(shouldCollapseWallPorts(6, 50, 24, true)).toBe(false);
   });
 });

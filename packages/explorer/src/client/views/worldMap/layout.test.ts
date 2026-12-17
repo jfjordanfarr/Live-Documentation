@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { UNIT, autoPlace, boxOverlapArea, clampOrbitGroundPoint, clampStubArmLength, clearDock, corners, countPointsInBox, coveredArea, createSpatialBoxGrid, createSpatialPointGrid, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, forEachSpatialBox, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, insertSpatialBox, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, polygonBounds, rectAround, roadCurve, shouldPanOnlyOnCanvasPin, shouldResetLabelSlots, silhouette, solidFor, sortWallDoors, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction, type IndexedPoint, type ScreenBox } from "./layout";
+import { BUNDLE_EXPAND_L1_PIECE_PX, BUNDLE_EXPAND_MAX_VISIBLE_PIECES, MIN_BUNDLE_ROAD_COUNT, UNIT, autoPlace, boxOverlapArea, buildZoneRoadBundles, bundleStrokeWidth, clampOrbitGroundPoint, clampStubArmLength, clearDock, corners, countPointsInBox, coveredArea, createSpatialBoxGrid, createSpatialPointGrid, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, forEachSpatialBox, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, insertSpatialBox, isBarelyPeekingPiece, isCacheableLabelMove, labelAnchor, labelMoves, nearerOccludingPieces, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, polygonBounds, rectAround, roadBundleKindOf, roadCurve, shouldBundleZoneRoads, shouldPanOnlyOnCanvasPin, shouldResetLabelSlots, silhouette, solidFor, sortWallDoors, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction, zoneBundleCurve, zoneBundleEndpoints, zoneHeaderAnchor, type IndexedPoint, type Rect, type ScreenBox } from "./layout";
 import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, turnScreenAroundPivot, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
 
 describe("solids and placement", () => {
@@ -831,5 +831,148 @@ describe("spatial-hash grids for label settling", () => {
       const expected = items.filter((item) => boxOverlapArea(query, item.box) > 0).map((item) => item.id).sort((a, b) => a - b);
       expect(visited.sort((a, b) => a - b), `box query ${q}`).toEqual(expected);
     }
+  });
+});
+
+describe("macro inter-zone road bundling", () => {
+  it("aggregates actual inter-zone roads by ordered zone pair and relationship kind without merging directions or kinds", () => {
+    expect(MIN_BUNDLE_ROAD_COUNT).toBe(2);
+    expect(roadBundleKindOf({ kind: "call", basis: "contract" })).toBe("call");
+    expect(roadBundleKindOf({ kind: "call", basis: "declared" })).toBe("declared");
+    expect(roadBundleKindOf({ kind: "stands", basis: "source" })).toBe("stands");
+    expect(roadBundleKindOf({ kind: "stands", basis: "declared" })).toBe("declared");
+
+    const zones = new Map<string, string | undefined>([
+      ["a1", "A"], ["a2", "A"], ["b1", "B"], ["b2", "B"], ["c1", "C"], ["loose", undefined]
+    ]);
+    const roads = [
+      { id: "r1", from: "a1", to: "b1", kind: "call" as const, basis: "contract" },
+      { id: "r2", from: "a2", to: "b1", kind: "call" as const, basis: "source" },
+      { id: "r3", from: "a1", to: "b2", kind: "call" as const, basis: "configuration" },
+      // Reverse direction B -> A stays separate from A -> B.
+      { id: "r4", from: "b1", to: "a1", kind: "call" as const, basis: "contract" },
+      { id: "r5", from: "b2", to: "a2", kind: "call" as const, basis: "contract" },
+      // Declared A -> B stays separate from observed call A -> B.
+      { id: "r6", from: "a1", to: "b1", kind: "call" as const, basis: "declared" },
+      { id: "r7", from: "a2", to: "b2", kind: "call" as const, basis: "declared" },
+      // Intra-zone, lone inter-zone (count 1), and unzoned edges are excluded from bundling.
+      { id: "intra", from: "a1", to: "a2", kind: "call" as const, basis: "source" },
+      { id: "lone", from: "a1", to: "c1", kind: "call" as const, basis: "source" },
+      { id: "unzoned", from: "a1", to: "loose", kind: "call" as const, basis: "source" }
+    ];
+    const bundles = buildZoneRoadBundles(roads, zones);
+    expect(bundles.map((b) => ({ id: b.id, count: b.count }))).toEqual([
+      { id: "A>B:call", count: 3 },
+      { id: "A>B:declared", count: 2 },
+      { id: "B>A:call", count: 2 }
+    ]);
+    expect(bundles[0].roadIds).toEqual(["r1", "r2", "r3"]);
+    expect(bundles[0].fromPieces.sort()).toEqual(["a1", "a2"]);
+    expect(bundles[0].toPieces.sort()).toEqual(["b1", "b2"]);
+  });
+
+  it("uses capped sublinear width, separates reciprocal curves, and gates L1 expansion on projected density", () => {
+    expect(bundleStrokeWidth(2)).toBeLessThan(bundleStrokeWidth(4));
+    expect(bundleStrokeWidth(4)).toBeLessThan(bundleStrokeWidth(16));
+    expect(bundleStrokeWidth(16) - bundleStrokeWidth(8)).toBeLessThan(bundleStrokeWidth(4) - bundleStrokeWidth(2) + 1e-6);
+    expect(bundleStrokeWidth(60)).toBe(7.5);
+    expect(bundleStrokeWidth(500)).toBe(7.5);
+
+    const fwd = zoneBundleCurve([0, 0], [400, 0], true, 0);
+    const rev = zoneBundleCurve([400, 0], [0, 0], true, 0);
+    // Opposite directions bow onto opposite sides of y = 0.
+    expect(fwd[1][1]).toBeGreaterThan(0);
+    expect(rev[1][1]).toBeLessThan(0);
+
+    // Small boards (<= 20 pieces) never bundle.
+    expect(shouldBundleZoneRoads(7, "L0", 7, 18)).toBe(false);
+    expect(shouldBundleZoneRoads(20, "L0", 20, 18)).toBe(false);
+    // Dense boards always bundle at L0, never at L2/L3, and stay bundled at L1 until density clears.
+    expect(shouldBundleZoneRoads(200, "L0", 200, 20)).toBe(true);
+    expect(shouldBundleZoneRoads(200, "L1", BUNDLE_EXPAND_MAX_VISIBLE_PIECES + 1, 36)).toBe(true);
+    expect(shouldBundleZoneRoads(200, "L1", 10, BUNDLE_EXPAND_L1_PIECE_PX - 1)).toBe(true);
+    expect(shouldBundleZoneRoads(200, "L1", BUNDLE_EXPAND_MAX_VISIBLE_PIECES, BUNDLE_EXPAND_L1_PIECE_PX)).toBe(false);
+    expect(shouldBundleZoneRoads(200, "L2", 200, 50)).toBe(false);
+    expect(shouldBundleZoneRoads(200, "L3", 20, 180)).toBe(false);
+  });
+
+  it("spreads bundle endpoints along facing zone perimeters without crossing reciprocal pairs", () => {
+    const rects = new Map<string, Rect>([
+      ["A", { x: 0, y: 0, w: 200, d: 200 }],
+      ["B", { x: 400, y: 0, w: 200, d: 200 }],
+      ["C", { x: 400, y: -300, w: 200, d: 200 }]
+    ]);
+    const bundles = [
+      { id: "A>B:call", fromZone: "A", toZone: "B", kind: "call" as const, roadIds: ["1", "2"], count: 2, fromPieces: ["a1"], toPieces: ["b1"] },
+      { id: "B>A:call", fromZone: "B", toZone: "A", kind: "call" as const, roadIds: ["3", "4"], count: 2, fromPieces: ["b1"], toPieces: ["a1"] },
+      { id: "A>B:declared", fromZone: "A", toZone: "B", kind: "declared" as const, roadIds: ["5", "6"], count: 2, fromPieces: ["a1"], toPieces: ["b1"] },
+      { id: "A>C:call", fromZone: "A", toZone: "C", kind: "call" as const, roadIds: ["7", "8"], count: 2, fromPieces: ["a1"], toPieces: ["c1"] }
+    ];
+    const eps = zoneBundleEndpoints(bundles, rects);
+    const ab = eps.get("A>B:call")!;
+    const ba = eps.get("B>A:call")!;
+    const abDecl = eps.get("A>B:declared")!;
+    const ac = eps.get("A>C:call")!;
+    // All sit on facing edges (A's E edge x=200, B's W edge x=400), never at interior center (100, 100).
+    expect(ab.from[0]).toBe(200);
+    expect(ab.to[0]).toBe(400);
+    expect(ba.from[0]).toBe(400);
+    expect(ba.to[0]).toBe(200);
+    // Distinct y positions along the same edge — no single-point knot.
+    expect(new Set([ac.from[1], ba.to[1], ab.from[1], abDecl.from[1]]).size).toBe(4);
+    // Reciprocal ordering matches the right-hand bow: B->A (bows toward -y) stays strictly above A->B (bows toward +y) on both edges.
+    expect(ba.to[1]).toBeLessThan(ab.from[1]);
+    expect(ba.from[1]).toBeLessThan(ab.to[1]);
+    // Sibling declared A->B sits further along +y than A->B call on both edges (matching larger bow).
+    expect(ab.from[1]).toBeLessThan(abDecl.from[1]);
+    expect(ab.to[1]).toBeLessThan(abDecl.to[1]);
+  });
+
+  it("anchors dense top-level region headers on open outer perimeter edges and detects barely-peeking pieces", () => {
+    // 4x2 grid: middle-top cell has only N open; middle-bottom cell has only S open.
+    const row0: Rect[] = [0, 1, 2, 3].map((c) => ({ x: c * 300, y: 0, w: 200, d: 200 }));
+    const row1: Rect[] = [0, 1, 2, 3].map((c) => ({ x: c * 300, y: 300, w: 200, d: 200 }));
+    const all = [...row0, ...row1];
+    const boardCenter: Point2 = [550, 250];
+    const topMid = zoneHeaderAnchor(row0[1], boardCenter, all, 40);
+    expect(topMid).toEqual([400, -40]);
+    const botMid = zoneHeaderAnchor(row1[2], boardCenter, all, 40);
+    expect(botMid).toEqual([700, 540]);
+    // Surrounded 3x3 center falls back to rect center.
+    const center: Rect = { x: 300, y: 300, w: 200, d: 200 };
+    const ring3: Rect[] = [
+      { x: 0, y: 300, w: 200, d: 200 },
+      { x: 600, y: 300, w: 200, d: 200 },
+      { x: 300, y: 0, w: 200, d: 200 },
+      { x: 300, y: 600, w: 200, d: 200 },
+      center
+    ];
+    expect(zoneHeaderAnchor(center, [400, 400], ring3, 40)).toEqual([400, 400]);
+
+    const vp: ScreenBox = { left: 0, top: 0, right: 1280, bottom: 800 };
+    // Peeking 22 px on right edge with center outside -> true.
+    expect(isBarelyPeekingPiece({ left: 1258, top: 300, right: 1340, bottom: 380 }, vp)).toBe(true);
+    // Fully outside -> true.
+    expect(isBarelyPeekingPiece({ left: 1300, top: 300, right: 1380, bottom: 380 }, vp)).toBe(true);
+    // Substantially inside (center outside, 40 px visible width and 80 px height) -> false.
+    expect(isBarelyPeekingPiece({ left: 1240, top: 300, right: 1340, bottom: 380 }, vp)).toBe(false);
+    // Center inside -> false even if tiny.
+    expect(isBarelyPeekingPiece({ left: 1270, top: 300, right: 1286, bottom: 316 }, vp)).toBe(false);
+  });
+
+  it("collects strictly nearer overlapping opaque pieces for door occlusion while skipping self, distant, and imagined pieces", () => {
+    const ordered = ["rear", "imagined-mid", "front-overlap", "front-far"];
+    const bounds = new Map<string, ScreenBox>([
+      ["rear", { left: 0, top: 0, right: 80, bottom: 80 }],
+      ["imagined-mid", { left: 20, top: 20, right: 100, bottom: 100 }],
+      ["front-overlap", { left: 100, top: 0, right: 180, bottom: 80 }], // within 40-unit pad of rear
+      ["front-far", { left: 260, top: 0, right: 340, bottom: 80 }]
+    ]);
+    const opaque = (name: string): boolean => name !== "imagined-mid";
+    const orderIndex = new Map(ordered.map((n, i) => [n, i]));
+    expect(nearerOccludingPieces("rear", ordered, bounds, opaque, 40, orderIndex)).toEqual(["front-overlap"]);
+    expect(nearerOccludingPieces("front-overlap", ordered, bounds, opaque, 40, orderIndex)).toEqual([]);
+    expect(nearerOccludingPieces("front-far", ordered, bounds, opaque, 40, orderIndex)).toEqual([]);
+    expect(nearerOccludingPieces("rear", ordered, bounds, opaque, 10, orderIndex)).toEqual([]);
   });
 });

@@ -238,6 +238,18 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     const mesh = scene.getObjectByName("Spatial membranes") as Mesh;
     const mat = mesh.material as ShaderMaterial;
     const alphas = mat.uniforms.uGroupAlpha.value as Float32Array;
+    const doubleRules = mat.uniforms.uGroupDoubleRule.value as Float32Array;
+    expect(doubleRules[0]).toBe(0);
+    expect(doubleRules[1]).toBe(0);
+    expect(membranes.setDoubleRuleDirs(new Set(["packages/shared"]))).toBe(true);
+    expect(doubleRules[0]).toBe(0);
+    expect(doubleRules[1]).toBe(1);
+    expect(membranes.getState().drawCalls).toBe(1);
+    // Flow mode never draws a nested-repository double contour even when the same directory is flagged.
+    membranes.syncGeometry({ enabled: true, mode: "flow", groups });
+    expect(doubleRules[1]).toBe(0);
+    membranes.syncGeometry({ enabled: true, mode: "structure", groups });
+    expect(doubleRules[1]).toBe(1);
 
     const changed = membranes.syncAlphas(id => {
       if (id === "directory:packages/shared" || id === "directory:packages/app" || id === "packages/app/a.ts") return 1.0;

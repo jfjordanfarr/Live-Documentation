@@ -5,6 +5,7 @@
 
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
+import { comparePaths, type NestedRepository } from "@live-documentation/stored-form";
 
 /**
  * One scan a bundle is made of, as that scan's own head says of it. A bundle of several folders keeps each scan's facts
@@ -19,6 +20,8 @@ export interface StaticExplorerScanEntry {
     scanner?: string;
     /** What the scan says it left out: a reason and a count each, never a path. */
     leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
+    /** Non-ignored nested repositories recorded in the scan's head; omitted when empty. */
+    nestedRepositories?: readonly NestedRepository[];
 }
 
 /** The bundle. */
@@ -52,6 +55,9 @@ export interface StaticExplorerData {
      * scan's own stand in {@link scans}.
      */
     leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
+
+    /** Non-ignored nested repositories across the bundle's scans (prefixed by scan folder for multi-scan estates); omitted when empty. */
+    nestedRepositories?: readonly NestedRepository[];
 
     /**
      * Markdown files that Live Docs link to, keyed by workspace-relative path,
@@ -111,6 +117,23 @@ export interface BundledBoard {
 export function portablePath(value: unknown): value is string {
     return typeof value === "string" && !/^[a-z]:|\\/iu.test(value)
         && value.split("/").every(part => part !== "" && part !== "." && part !== "..");
+}
+
+/**
+ * Merges non-ignored nested repositories from one or more scan entries, prefixing each path by `scan.folder` when
+ * non-empty and sorting in strict `comparePaths` order. Shared by static-site builds and single-file scan hydration.
+ */
+export function mergeNestedRepositories(
+    scans: ReadonlyArray<{ folder: string; nestedRepositories?: readonly NestedRepository[] }>
+): NestedRepository[] {
+    const merged: NestedRepository[] = [];
+    for (const scan of scans) {
+        for (const entry of scan.nestedRepositories ?? []) {
+            merged.push(scan.folder !== "" ? { ...entry, path: `${scan.folder}/${entry.path}` } : { ...entry });
+        }
+    }
+    if (merged.length > 1) merged.sort((a, b) => comparePaths(a.path, b.path));
+    return merged;
 }
 
 /** Escape JSON inside a non-executable HTML script, including a board quoting a closing script tag. */

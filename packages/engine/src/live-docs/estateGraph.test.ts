@@ -754,4 +754,12 @@ describe("the tag of a copy's scans", () => {
     expect(scanHash).toBeDefined();
     expect(named).toEqual(deriveEstateGraph(scans, location));
   });
+
+  it("threads nestedRepositories onto EstateScanFacts and omits the key when empty", () => {
+    const empty = deriveEstateGraph([{ folder: "", graph: portal, nestedRepositories: [] }], location);
+    expect("nestedRepositories" in empty.scans[0]).toBe(false);
+    const entry = { path: "libs/auth", kind: "submodule" as const, state: "initialized" as const, pinnedSha: "a".repeat(40) };
+    const populated = deriveEstateGraph([{ folder: "Portal", graph: portal, nestedRepositories: [entry] }], location);
+    expect(populated.scans[0].nestedRepositories).toEqual([entry]);
+  });
 });

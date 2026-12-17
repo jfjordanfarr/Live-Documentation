@@ -17,6 +17,7 @@
  *
  * @module worker-block
  */
+import { sha256 } from "@live-documentation/stored-form";
 
 /** The id of the block that carries the scan's worker script. */
 export const SCAN_WORKER_ELEMENT_ID = "live-docs-scan-worker";
@@ -50,9 +51,9 @@ export function vouchForBlocks(hashes: Readonly<Record<string, string>>): void {
   built = new Map(Object.entries(hashes));
 }
 
-/** The base64 SHA-256 of a text's UTF-8 bytes, as the build writes it. */
+/** The base64 SHA-256 of a text's UTF-8 bytes, as the build writes it (works without `crypto.subtle`). */
 export async function sha256Base64(text: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  const digest = await sha256(new TextEncoder().encode(text));
   let binary = "";
   for (const byte of digest) binary += String.fromCharCode(byte);
   return btoa(binary);

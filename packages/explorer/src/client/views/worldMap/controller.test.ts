@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DENSE_DOOR_HIDE_MIN,
+  DENSE_L1_MAX_NAMES_PER_REGION,
   DENSE_LABEL_CULL_MIN,
   DENSE_VIEWPORT_CULL_MIN,
   DOOR_PORT_RADIUS,
@@ -223,13 +224,17 @@ describe("World Map door-portal screen frame projection", () => {
   });
 
   it("namespaces every print SVG defs ID and url(#...) reference without prefix collisions", () => {
-    const input = `<svg><defs><linearGradient id="world-grad-1"/><linearGradient id="world-grad-10"/><filter id="world-blur"/></defs>`
+    const input = `<svg><defs><linearGradient id="world-grad-1"/><linearGradient id="world-grad-10"/><filter id="world-blur"/><clipPath id="world-excl-3"><path d="M0,0"/></clipPath></defs>`
       + `<path stroke="url(#world-grad-1)"/><path style="stroke: url(#world-grad-10)"/><path style="stroke: url(&quot;#world-grad-10&quot;);"/>`
-      + `<polygon filter="url(#world-blur)"/><use href="#world-grad-1"/></svg>`;
+      + `<g clip-path="url(#world-excl-3)"/><polygon filter="url(#world-blur)"/><use href="#world-grad-1"/></svg>`;
     const output = rewriteSvgIds(input, "world-print-");
     expect(output).toContain('id="world-print-world-grad-1"');
     expect(output).toContain('id="world-print-world-grad-10"');
     expect(output).toContain('id="world-print-world-blur"');
+    expect(output).toContain('id="world-print-world-excl-3"');
+    expect(output).toContain('clip-path="url(#world-print-world-excl-3)"');
+    expect(output).not.toContain('id="world-excl-');
+    expect(output).not.toContain("url(#world-excl-");
     expect(output).toContain('stroke="url(#world-print-world-grad-1)"');
     expect(output).toContain('style="stroke: url(#world-print-world-grad-10)"');
     expect(output).toContain('style="stroke: url(&quot;#world-print-world-grad-10&quot;);"');
@@ -312,7 +317,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("data-overlaps-add-lot");
     expect(source).toContain('"Light board (D)"');
     expect(source).toContain("const benchTop = Math.min");
-    expect(source).toContain("this.rebuildDrawCache();");
+    expect(source).toContain("this.rebuildDrawCache(placedByPiece, silhouettes);");
     expect(source).toContain("updateFixedList(this.fixedNodes);");
     expect(source).toContain("createSpatialPointGrid(wirePoints, 64)");
     expect(source).toContain("createSpatialBoxGrid<OutlineEntry>(128)");
@@ -320,30 +325,84 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain('this.world.dataset.dense = "true"');
     expect(source).toContain("clampDoorPortRadiusPx(");
     expect(source).toContain("const shouldCullNames = denseCull && !isL0;");
-    expect(source).toContain("{ left: box.left - 8, right: box.right + 8, top: box.top - 4, bottom: box.bottom + 4 }");
+    expect(source).toContain("const nameZonePadX = isL1 && denseCull ? 18 : 8;");
+    expect(source).toContain("const nameZonePadY = isL1 && denseCull ? 12 : 4;");
+    expect(source).toContain("DENSE_L1_MAX_NAMES_PER_REGION");
+    expect(source).toContain("zoneBundleEndpoints(");
+    expect(source).toContain("zoneHeaderAnchor(");
+    expect(source).toContain("isBarelyPeekingPiece(");
+    expect(source).toContain("nearerOccludingPieces(");
+    expect(source).toContain('class: "w-door-clip"');
+    expect(source).toContain("doorHostFor(door.piece)");
+    expect(source).toContain("doorHostFor(first.placed.name)");
+    expect(source).toContain("hasZoneOverlap(");
+    expect(source).toContain("clipsViewport(");
+    expect(source).toContain("w-nowrap");
+    expect(source).toContain("syncEvidenceScrollFade()");
+    expect(source).toContain("visW < 18 || visW < resting.width * 0.25");
+    expect(source).not.toContain('<span aria-hidden="true">· </span>${bundle.count}');
+    expect(source).toContain("w-nested-glyph");
+    expect(source).toContain("w-nested-glyph-offset");
+    expect(source).toContain("NESTED_REPO_GLYPH_PATHS");
+    expect(source).not.toContain('svgElement("tspan", { class: "w-nested-glyph"');
+    expect(source).toContain("formatNestedRepoStatus(");
+    expect(source).toContain("data-open-directory");
+    expect(source).toContain("world-nested-btn");
+    expect(source).toContain("world-nested-status--empty");
+    expect(source).toContain('this.layers.bundles.classList.toggle("has-focus"');
+    expect(source).toContain("this.externalChromeNodes");
+    expect(source).toContain('document.querySelector<HTMLElement>(".pin-tray-toggle")');
     expect(source).toContain("this.fixedNodesSkippedOffscreen = skippedAny;");
     expect(source).toContain("text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; paint-order: normal; stroke: none; }");
     const methodBody = (startSig: string, nextSig: string): string =>
       source.slice(source.indexOf(startSig), source.indexOf(nextSig));
     expect(methodBody("private placeCamera(", "private updateGhostArms(")).not.toContain("querySelectorAll");
+    expect(methodBody("private syncBundleMode(", "private applyCamera(")).not.toContain("querySelectorAll");
     expect(methodBody("private applyHover(", "private quietRoads(")).not.toContain("querySelectorAll");
     expect(methodBody("private quietRoads(", "private syncConnectionsCue(")).not.toContain("querySelectorAll");
     expect(methodBody("private panelAvoid(", "private pointOnWire(")).not.toContain("querySelectorAll");
     expect(methodBody("private pieceBox(", "private evidenceFor(")).not.toContain("querySelectorAll");
     const wheelBody = methodBody('on(this.root, "wheel",', 'on(svg, "dblclick",');
     expect(wheelBody).toContain("window.clearTimeout(this.restTimer);");
+    expect(wheelBody).toContain("window.clearTimeout(this.bundleRestTimer);");
     expect(wheelBody).toContain("this.rest = NO_REST;");
+    expect(source).toContain("w-layer-roads-front");
+    expect(source).toContain("splitFrontWallRoadSegments(");
+    expect(source).toContain("dashPhaseOffsetPx(");
+    expect(source).toContain("buildZoneRoadBundles(");
+    expect(source).toContain("shouldCollapseWallPorts(");
+    expect(source).toContain("w-wall-capsule");
 
     const worldCss = fs.readFileSync(path.resolve(__dirname, "../../styles/world.css"), "utf8");
     expect(worldCss).toContain('.world[data-dense="true"][data-lod="L0"] text.w-zone');
+    expect(worldCss).toContain('.world[data-dense="true"][data-lod="L1"] text.w-zone');
     expect(worldCss).toContain("font-size: 13px;");
     expect(worldCss).toContain('.world[data-dense="true"][data-lod="L2"] text.w-zone');
+    expect(worldCss).toContain('.world[data-dense="true"][data-lod="L3"] text.w-zone');
     expect(worldCss).toContain('.world[data-lod="L1"][data-dense="true"] .w-door-group:not(.is-focused)');
     expect(worldCss).toContain('.world[data-lod="L2"][data-dense="true"] .w-door-group.dim-soft');
     expect(worldCss).toContain('.world text.w-name[data-lod-culled="true"]');
     expect(worldCss).toContain('.world[data-dense="true"] .w-label.dim-soft text.w-sub');
     expect(worldCss).toContain('.world text.w-zone.dim-soft');
     expect(worldCss).toContain('.world[data-dense="true"] .w-road-group.is-focused .w-road.declared');
+    expect(worldCss).toContain(".world .w-road-front");
+    expect(worldCss).toContain(".w-layer-bundles");
+    expect(worldCss).toContain(".w-layer-bundles.has-focus");
+    expect(worldCss).toContain("opacity: 0.22;");
+    expect(worldCss).toContain(".w-road-group.w-bundled");
+    expect(worldCss).toContain(".w-wall-capsule-active");
+    expect(worldCss).toContain(".world[data-dense=\"true\"] .w-door-group.w-port-collapsed {");
+    expect(worldCss).toContain(".world-evidence .w-nowrap");
+    expect(worldCss).toContain(".world-evidence.pinned[data-can-scroll-down]::after");
+    expect(worldCss).toContain("margin: -28px 0 0;");
+    expect(worldCss).toContain(".world-evidence .relations .wire-link");
+    expect(worldCss).toContain(".world-evidence .list .f.world-nested-row");
+    expect(worldCss).toContain(".world-evidence button.file.world-nested-btn");
+    expect(worldCss).toContain(".world .w-nested-glyph");
+    expect(worldCss).not.toContain("tspan.w-nested-glyph");
+    expect(worldCss).toContain("align-items: first baseline;");
+    expect(worldCss).toContain('.world text.w-zone[data-lod-culled="true"]');
+    expect(worldCss).toContain(".world-evidence .relation > span:not(.k)");
     expect(worldCss).toMatch(/\.world text\.w-sub\s*\{[^}]*stroke:\s*var\(--w-halo\);/u);
 
     const shellCss = fs.readFileSync(path.resolve(__dirname, "../../styles/shell.css"), "utf8");
@@ -360,6 +419,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(DENSE_LABEL_CULL_MIN).toBe(16);
     expect(DENSE_DOOR_HIDE_MIN).toBe(20);
     expect(DENSE_VIEWPORT_CULL_MIN).toBe(24);
+    expect(DENSE_L1_MAX_NAMES_PER_REGION).toBe(6);
     const entries = [
       { id: "far-leaf", tier: 2 as const, degree: 1, depth: 10 },
       { id: "near-leaf", tier: 2 as const, degree: 1, depth: 50 },

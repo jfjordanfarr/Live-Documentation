@@ -164,10 +164,143 @@ describe.skipIf(!posix)("1. a scan starts no program the scanned folder names", 
 
     const changed = generate(["--workspace", root, "--dry-run", "--changed"]);
     expect(changed.status, changed.output).toBe(0);
-    // The one file of the folder that differs; the nested repository is not looked into.
-    expect(changed.output).toContain("Processed 1 file(s)");
+    // The modified outer file plus the 3 files inside the un-bumped submodule `vendor/nested` (whose working copy is
+    // not compared internally, so `--changed` conservatively includes it without ever entering it with git).
+    expect(changed.output).toContain("Processed 4 file(s)");
+    expect(changed.output).toContain("--changed: including files under 1 nested repository/repositories whose working copies are not compared internally (vendor/nested).");
     expect(fs.existsSync(marker)).toBe(false);
   });
+
+  it("never spawns git inside any nested repo, submodule, gitdir:, or symlinked .git, withholds outer-ignored nested repos, and passes history checkHead without excluding submodules", async () => {
+    const made = folder();
+    const marker = path.join(made, "marker.txt");
+    const program = path.join(made, "planted.sh");
+    fs.writeFileSync(program, `#!/bin/sh\necho ran >> "${marker}"\ncat 2>/dev/null\nexit 0\n`);
+    fs.chmodSync(program, 0o755);
+    const root = path.join(made, "repo");
+    const outside = path.join(made, "outside");
+    const sepStore = path.join(outside, "sep.git");
+    const sub = path.join(root, "vendor", "sub");
+    const emptySub = path.join(root, "vendor", "empty");
+    const plain = path.join(root, "vendor", "plain");
+    const sep = path.join(root, "vendor", "sep");
+    const symgit = path.join(root, "vendor", "symgit");
+    const hidden = path.join(root, "zzhidden-sub");
+    fs.mkdirSync(outside, { recursive: true });
+    const setup = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+    const git = (cwd: string, ...args: string[]): string =>
+      execFileSync("git", args, { cwd, env: setup, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+
+    write(sub, {
+      "verify.ts": "export function verifyToken(): boolean { return true; }\n",
+      ".gitignore": "zzsecret-inside.ts\n",
+      ".gitattributes": "*.ts filter=planted\n"
+    });
+    git(sub, "init", "-q", ".");
+    git(sub, "add", "-A");
+    git(sub, "commit", "-q", "-m", "sub");
+    const subSha = git(sub, "rev-parse", "HEAD").trim();
+    write(sub, { "zzsecret-inside.ts": "export const SECRET_TOKEN = 1;\n" });
+
+    write(emptySub, { "seed.ts": "export const seed = 1;\n" });
+    git(emptySub, "init", "-q", ".");
+    git(emptySub, "add", "-A");
+    git(emptySub, "commit", "-q", "-m", "empty");
+    const emptySha = git(emptySub, "rev-parse", "HEAD").trim();
+
+    write(plain, { "helper.ts": "export const helper = 1;\n" });
+    git(plain, "init", "-q", ".");
+
+    fs.mkdirSync(root, { recursive: true });
+    git(root, "init", "-q", "--separate-git-dir", sepStore, sep);
+    write(sep, { "s.ts": "export const s = 1;\n" });
+
+    write(symgit, { "g.ts": "export const g = 1;\n" });
+    fs.symlinkSync(sepStore, path.join(symgit, ".git"));
+
+    write(hidden, { "secret.ts": "export const ZZ_HIDDEN_VAL = 1;\n" });
+    git(hidden, "init", "-q", ".");
+
+    for (const trap of [sub, plain, sep]) {
+      git(trap, "config", "core.fsmonitor", program);
+      git(trap, "config", "filter.planted.clean", program);
+      git(trap, "config", "filter.planted.required", "true");
+    }
+
+    write(root, {
+      ".gitignore": "zzhidden-sub/\n",
+      ".gitmodules": [
+        "[submodule \"sub\"]\n\tpath = vendor/sub\n\turl = ./vendor/sub",
+        "[submodule \"empty\"]\n\tpath = vendor/empty\n\turl = ./vendor/empty",
+        "[submodule \"hidden\"]\n\tpath = zzhidden-sub\n\turl = ./zzhidden-sub"
+      ].join("\n") + "\n",
+      "src/app.ts": "import { verifyToken } from \"../vendor/sub/verify\";\nexport const ok = verifyToken();\n"
+    });
+    git(root, "init", "-q", ".");
+    git(root, "add", ".gitignore", ".gitmodules", "src/app.ts", "vendor/sub", "vendor/empty");
+    git(root, "commit", "-q", "-m", "root");
+    // Uninitialized submodule checkout.
+    fs.rmSync(emptySub, { recursive: true, force: true });
+    fs.mkdirSync(emptySub);
+
+    // Wrap `git` on PATH to record every invocation across both `generate` and `history`.
+    const bin = folder();
+    const logFile = path.join(bin, "git.log");
+    const realGit = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+    fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh\nprintf "%s" "$PWD" >> "${logFile}"\nfor a in "$@"; do printf "|%s" "$a" >> "${logFile}"; done\nprintf "\\n" >> "${logFile}"\nexec "${realGit}" "$@"\n`, { mode: 0o755 });
+    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}` };
+
+    const scanRun = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, GENERATE, "--workspace", root], { cwd: scratch, encoding: "utf8", env });
+    expect(scanRun.status, `${scanRun.stdout}${scanRun.stderr}`).toBe(0);
+
+    const fpkPath = storedFormPath(root, DEFAULT_LIVE_DOCUMENTATION_CONFIG);
+    const fpkBytes = fs.readFileSync(fpkPath);
+    const fpkRaw = fpkBytes.toString("latin1");
+    const decoded = await readScan(new Uint8Array(fpkBytes.buffer, fpkBytes.byteOffset, fpkBytes.byteLength));
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) throw new Error(decoded.reason);
+    const decodedText = textOfScan(decoded.value);
+    const scanOut = `${scanRun.stdout}${scanRun.stderr}`;
+    for (const secret of ["zzhidden-sub", "ZZ_HIDDEN_VAL", "zzsecret-inside", "SECRET_TOKEN"]) {
+      expect(fpkRaw, `raw fpk leaked ${secret}`).not.toContain(secret);
+      expect(decodedText, `decoded scan leaked ${secret}`).not.toContain(secret);
+      expect(scanOut, `scan output leaked ${secret}`).not.toContain(secret);
+    }
+    expect(decoded.value.head.nestedRepositories).toEqual([
+      { path: "vendor/empty", kind: "submodule", state: "empty", pinnedSha: emptySha },
+      { path: "vendor/plain", kind: "nested", state: "initialized" },
+      { path: "vendor/sep", kind: "nested", state: "initialized" },
+      { path: "vendor/sub", kind: "submodule", state: "initialized", pinnedSha: subSha }
+    ]);
+
+    // Remove the untracked nested folders (`vendor/plain`, `vendor/sep`, `vendor/symgit`) and re-scan so the outer
+    // working tree is strictly clean for `history` `checkHead()`, with NO `exclude: ["vendor/**"]`.
+    fs.rmSync(plain, { recursive: true, force: true });
+    fs.rmSync(sep, { recursive: true, force: true });
+    fs.rmSync(symgit, { recursive: true, force: true });
+    const cleanScan = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, GENERATE, "--workspace", root], { cwd: scratch, encoding: "utf8", env });
+    expect(cleanScan.status, `${cleanScan.stdout}${cleanScan.stderr}`).toBe(0);
+
+    const histRun = spawnSync(
+      process.execPath,
+      [TSX_CLI, "--tsconfig", TSCONFIG, path.join(REPOSITORY, "scripts", "live-documentation", "history.ts"), "--workspace", root, "--jobs", "1"],
+      { cwd: scratch, encoding: "utf8", env }
+    );
+    const histOut = `${histRun.stdout}${histRun.stderr}`;
+    expect(histRun.status, histOut).toBe(0);
+    expect(histOut).not.toContain("the check at the head was skipped");
+    expect(histOut).toContain(`vendor/sub (pinned at ${subSha.slice(0, 8)})`);
+    expect(histOut).toContain(`vendor/empty (pinned at ${emptySha.slice(0, 8)})`);
+
+    expect(fs.existsSync(marker)).toBe(false);
+    const calls = fs.readFileSync(logFile, "utf8").trim().split("\n").filter(Boolean);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) {
+      for (const forbidden of [sub, emptySub, plain, sep, symgit, hidden, sepStore]) {
+        expect(call, `unexpected nested git call touching ${forbidden}`).not.toContain(forbidden);
+      }
+    }
+  }, 120_000);
 });
 
 describe.skipIf(!posix)("1b. the history command starts no program the repository names", () => {

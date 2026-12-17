@@ -102,6 +102,7 @@
 .history-step-meta code { font-size: 12px; user-select: all; }
 .history-step-counts { margin: 0; line-height: 1.4; }
 .history-step-note { margin: 0 0 10px; color: var(--text-panel-muted); font-size: 12px; line-height: 1.45; }
+.history-step-note[data-nested-history-note] { text-wrap: balance; }
 
 /* The whole step, a modal dialog over the page: a readable width, never wider than the viewport less its margins nor
    taller, its header standing while its body scrolls. */

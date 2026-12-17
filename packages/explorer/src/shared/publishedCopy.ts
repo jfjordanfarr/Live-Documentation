@@ -43,10 +43,11 @@ import { firstStepForWindow, type HistorySelection } from "@live-documentation/e
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { gitIgnoresCase, leftOutByIgnoreRules } from "@live-documentation/engine/tooling/gitIgnored";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
+import type { NestedRepository } from "@live-documentation/stored-form";
 import { memoryByteRangeSource, openHistoryPack, windowHistoryPack, type HistoryPackHead, type HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import { bundleRelatedDocs, type DocumentNotRead } from "./bundledMarkdownScanner";
-import { portablePath, type BundledBoard, type BundledMarkdownTreeNode, type RelatedDocLink } from "./staticExplorerData";
+import { mergeNestedRepositories, portablePath, type BundledBoard, type BundledMarkdownTreeNode, type RelatedDocLink } from "./staticExplorerData";
 
 /** How much of the history a copy carries: none of it, or the part a selection names. */
 export type ExportedHistory = { rule: "none" } | HistorySelection;
@@ -60,6 +61,8 @@ export interface PublishedCopyRequest {
     graph?: LiveDocGraph;
     /** The tag of the scan named outright (`scanTagOf` of its name), when whoever read it has one. Without it the copy carries no tag. */
     scanHash?: string;
+    /** Non-ignored nested repositories recorded in the scan named outright, when supplied by the caller. */
+    nestedRepositories?: readonly NestedRepository[];
     /** A board file to carry, relative to `boardRoot` or the workspace, or absolute. */
     boardPath?: string;
     /** Where a board's path starts when it is not the workspace (a scan named outright, with no workspace read). */
@@ -110,6 +113,8 @@ export interface PublishedCopy {
     graph: LiveDocGraph;
     /** The tag of the scans the copy is made from, by the engine's one rule; absent where a scan came with no name. */
     scanHash?: string;
+    /** Non-ignored nested repositories across the copy's scans (prefixed by scan folder for multi-scan estates); omitted when empty. */
+    nestedRepositories?: readonly NestedRepository[];
     board?: BundledBoard;
     bundledMarkdown: Record<string, string>;
     bundledMarkdownTree?: BundledMarkdownTreeNode;
@@ -146,6 +151,7 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
 
     let graph: LiveDocGraph;
     let scanHash: string | undefined;
+    let nestedRepositories: readonly NestedRepository[] | undefined;
     if (request.graph) {
         graph = request.graph;
         scanHash = request.scanHash;
@@ -153,6 +159,9 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
         account.scans = estateScans && estateScans.length > 0
             ? estateScans.map(({ folder, files }) => ({ folder, files }))
             : [{ folder: "", files: Object.keys(graph.files).length }];
+        nestedRepositories = request.nestedRepositories && request.nestedRepositories.length > 0
+            ? request.nestedRepositories
+            : (estateScans ? mergeNestedRepositories(estateScans) : undefined);
     } else if (workspaceRoot === undefined) {
         throw new Error("A published copy needs a workspace or a scan.");
     } else if (board) {
@@ -167,9 +176,10 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
         ({ scanHash, ...graph } = reading.graph);
         // The join's own account of the scans it was given, in the order of their folders.
         account.scans = reading.graph.scans.map(({ folder, files }) => ({ folder, files }));
+        nestedRepositories = mergeNestedRepositories(reading.graph.scans);
         account.notRead.push(...reading.issues);
     } else {
-        ({ graph, scanHash } = await readLiveDocScan({ workspaceRoot, config }));
+        ({ graph, scanHash, nestedRepositories } = await readLiveDocScan({ workspaceRoot, config }));
         account.scans = [{ folder: "", files: Object.keys(graph.files).length }];
     }
 
@@ -185,7 +195,15 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
         throw new Error("Cannot export history without a workspaceRoot.");
     }
 
-    return { graph, ...(scanHash !== undefined ? { scanHash } : {}), ...(board ? { board } : {}), ...documents, ...(history ? { history } : {}), account };
+    return {
+        graph,
+        ...(scanHash !== undefined ? { scanHash } : {}),
+        ...(nestedRepositories && nestedRepositories.length > 0 ? { nestedRepositories } : {}),
+        ...(board ? { board } : {}),
+        ...documents,
+        ...(history ? { history } : {}),
+        account
+    };
 }
 
 /** The account in lines, for a command to print: what the copy carries, and what was not read for it. */

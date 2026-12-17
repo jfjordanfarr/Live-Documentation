@@ -27,6 +27,7 @@ import { base64ByteRangeSource, type ByteRangeSource } from "@live-documentation
 import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
 import {
   escapeJsonForScript,
+  mergeNestedRepositories,
   portablePath,
   type BundledBoard,
   type BundledMarkdownTreeNode,
@@ -383,13 +384,24 @@ export async function hydrateEstate(scans: readonly NamedStoredScan[], options: 
 
   // One scan is its own graph. Several are joined: each scan's files under its folder's name, and the join's links marked.
   const estate: EstateGraph = deriveEstateGraph(
-    opened.map(({ name, read }) => ({ folder: several ? name : "", graph: read.graph, scanner: read.scan.head.scanner, leftOut: read.scan.head.leftOut, name: read.scan.name })),
+    opened.map(({ name, read }) => ({
+      folder: several ? name : "",
+      graph: read.graph,
+      scanner: read.scan.head.scanner,
+      leftOut: read.scan.head.leftOut,
+      ...(read.scan.head.nestedRepositories && read.scan.head.nestedRepositories.length > 0
+        ? { nestedRepositories: read.scan.head.nestedRepositories }
+        : {}),
+      name: read.scan.name
+    })),
     { root: opened[0].read.graph.root }
   );
   const { scans: scanFacts, joined, unjoined, scanHash, ...graph } = estate;
   const files = Object.keys(graph.files).length || 1;
   await explorerGraphInTurns(graph, (done) => said(Math.floor(readShare + (SHARE - readShare) * Math.min(1, done / (STEPS_A_FILE * files)))), SLICE_MS);
   await said(SHARE, true);
+
+  const nestedRepositories = mergeNestedRepositories(scanFacts);
 
   const names = opened.map((each) => each.name);
   const knownName = !several && scans[0].folderName.trim().length > 0;
@@ -399,6 +411,7 @@ export async function hydrateEstate(scans: readonly NamedStoredScan[], options: 
     leftOut: several ? leftOutTogether(opened.map((each) => each.read.scan)) : opened[0].read.scan.head.leftOut,
     // Each scan's own facts, as the join gives them: nothing here is counted a second time.
     scans: scanFacts,
+    ...(nestedRepositories.length > 0 ? { nestedRepositories } : {}),
     // The tag of these scans, from the names of the bytes read here, and never from a copy's metadata.
     ...(scanHash !== undefined ? { scanHash } : {}),
     ...(knownName ? { folderName: names[0] } : {}),

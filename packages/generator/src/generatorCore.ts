@@ -44,7 +44,8 @@ import {
   discoverDocumentsWithHost,
   discoverTargetFilesWithHost,
   discoverWorkspaceTargetFilesWithHost,
-  inWorkspaceOrder
+  inWorkspaceOrder,
+  matchesChangedPath
 } from "@live-documentation/engine/live-docs/discoveryCore";
 import {
   DEFAULT_AUTHORED_BLOCK,
@@ -313,7 +314,7 @@ export async function runLiveDocs(
     logger.warn(`A scan lies inside this folder at ${inner}. This folder's scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder.`);
   }
 
-  const { files: workspaceFiles, isLeftOut, leftOut: walkLeftOut } = await discoverWorkspaceTargetFilesWithHost({
+  const { files: workspaceFiles, isLeftOut, leftOut: walkLeftOut, nestedRepositories } = await discoverWorkspaceTargetFilesWithHost({
     workspaceRoot,
     config: normalizedConfig,
     include: new Set(),
@@ -379,8 +380,14 @@ export async function runLiveDocs(
   }
 
   const targetFiles = changedPaths
-    ? includedFiles.filter((absolute) => changedPaths.has(normalizeWorkspacePath(path.relative(workspaceRoot, absolute))))
+    ? includedFiles.filter((absolute) => matchesChangedPath(normalizeWorkspacePath(path.relative(workspaceRoot, absolute)), changedPaths))
     : includedFiles;
+  if (changedPaths && nestedRepositories && nestedRepositories.length > 0) {
+    const matchedNested = nestedRepositories.filter((entry) => changedPaths.has(entry.path) || changedPaths.has(`${entry.path}/`));
+    if (matchedNested.length > 0) {
+      logger.info(`--changed: including files under ${matchedNested.length} nested repository/repositories whose working copies are not compared internally (${matchedNested.map((entry) => entry.path).join(", ")}).`);
+    }
+  }
 
   const results: LiveDocWriteRecord[] = [];
   const failed: Array<{ sourcePath: string; reason: string; error: unknown }> = [];
@@ -397,7 +404,8 @@ export async function runLiveDocs(
     scanner: options.storedForm?.scanner ?? DEFAULT_SCANNER,
     // What was left out, counted: the record whoever asked for the scan gives (a leave-out list's, counted with the
     // list), and otherwise what this scan's own walk left out by git's ignore rules and the configuration's `exclude`.
-    leftOut: options.storedForm?.leftOut ?? (walkLeftOut ? walkLeftOutRecord(walkLeftOut) : [])
+    leftOut: options.storedForm?.leftOut ?? (walkLeftOut ? walkLeftOutRecord(walkLeftOut) : []),
+    ...(nestedRepositories && nestedRepositories.length > 0 ? { nestedRepositories } : {})
   }, {
     paths: targetFiles.flatMap((absolute) => {
       const relative = toWorkspaceRelativePath(absolute, workspaceRoot);
@@ -643,6 +651,7 @@ function memoizeHostForRun(baseHost: FileHost): FileHost {
   const ignoresCache = new Map<string, { result: GitIgnores | null; unanswered?: GitUnanswered }>();
   const ignoresCaseCache = new Map<string, boolean>();
   const noRepoCache = new Map<string, boolean>();
+  const submodulesCache = new Map<string, ReadonlyMap<string, string> | null>();
 
   return {
     ...baseHost,
@@ -679,7 +688,17 @@ function memoizeHostForRun(baseHost: FileHost): FileHost {
           noRepoCache.set(folder, cached);
         }
         return cached;
-      }
+      },
+      ...(baseGit.submodules
+        ? {
+            submodules(workspaceRoot: string): ReadonlyMap<string, string> | null {
+              if (!submodulesCache.has(workspaceRoot)) {
+                submodulesCache.set(workspaceRoot, baseGit.submodules!(workspaceRoot));
+              }
+              return submodulesCache.get(workspaceRoot)!;
+            }
+          }
+        : {})
     }
   };
 }

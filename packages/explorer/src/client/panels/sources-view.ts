@@ -15,6 +15,7 @@ import { writeClipboard } from "../copy/clipboard";
 import { formatAgentQuotedData } from "../detailPanel";
 import { requireElement } from "../dom";
 import { escapeHtml } from "../graph-helpers";
+import { formatNestedRepoStatus, nestedRepoGlyphMarkup, type NestedRepository } from "../nested-repos";
 import { writePlainAddress } from "../persistence/plain-address";
 import { activeRootName, displayDirectoryName } from "../root-name";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
@@ -81,6 +82,10 @@ export interface SourcesViewConfig {
   blankScannerHref?: string;
   /** What the scan says of what it left out, from its own record: a row each, counts only. */
   leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
+  /** Separately versioned submodules and nested repositories recorded in the scan (omitted when empty). */
+  nestedRepositories?: readonly NestedRepository[];
+  /** Opens a workspace-relative directory directly in the active Local Map (used for initialized nested repositories). */
+  onOpenDirectory?: (directory: string) => void;
   /** Optional explicit curated walkthrough links on hosted static sites. */
   walkthroughs?: readonly SampleWalkthrough[];
 }
@@ -494,6 +499,30 @@ function renderShape(config: SourcesViewConfig, rootName: string): string {
     </section>`;
 }
 
+function renderNestedRepositories(config: SourcesViewConfig, rootName: string): string {
+  const repos = config.nestedRepositories;
+  if (!repos || repos.length === 0) {
+    return "";
+  }
+  const rows = repos.map((repo) => {
+    const status = formatNestedRepoStatus(repo, rootName);
+    const glyph = nestedRepoGlyphMarkup("sources-nested-glyph");
+    const kindTag = `<span class="sources-nested-kind">${repo.kind === "submodule" ? "submodule" : "nested"}</span>`;
+    const isOpenable = repo.state === "initialized" && Boolean(config.onOpenDirectory);
+    const target = isOpenable
+      ? `<button type="button" class="sources-directory sources-nested-btn" data-open-directory="${escapeHtml(repo.path)}" title="${escapeHtml(`${repo.path} — ${status}`)}">${glyph}<span class="sources-directory-name">${escapeHtml(repo.path)}</span></button>`
+      : `<span class="sources-nested-label" title="${escapeHtml(`${repo.path} — ${status}`)}">${glyph}<span class="sources-directory-name">${escapeHtml(repo.path)}</span></span>`;
+    return `<li class="sources-nested-item">${target}<span class="sources-nested-meta">${kindTag}<span class="sources-count">${escapeHtml(status)}</span></span></li>`;
+  }).join("");
+  return `
+    <section class="sources-panel" data-section="nested-repositories">
+      <details class="sources-group" data-list="nested-repositories" open>
+        <summary><span class="sources-group-name">Nested repositories</span><span class="sources-count">${repos.length.toLocaleString("en-US")}</span></summary>
+        <ul class="sources-list sources-nested-list">${rows}</ul>
+      </details>
+    </section>`;
+}
+
 function renderUse(facts: SourcesFacts): string {
   const used = facts.mostUsed.map(entry =>
     `<li>${fileButton(entry.path)}<span class="sources-count">${plural(entry.users, "user")} · ${entry.symbolsUsed}/${entry.symbols}</span></li>`).join("");
@@ -898,6 +927,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
       ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
       ${renderWalkthroughsSection(walkthroughs)}
       ${renderShape(config, rootName)}
+      ${renderNestedRepositories(config, rootName)}
       ${renderUse(facts)}
       ${renderEntries(config, rootName)}
       ${renderUnreachable(config, rootName)}
@@ -918,6 +948,9 @@ export function renderSourcesView(config: SourcesViewConfig): void {
 
   container.querySelectorAll<HTMLButtonElement>("button[data-visit]").forEach(button => {
     button.addEventListener("click", () => config.onLocalVisit?.(button.dataset.visit!));
+  });
+  container.querySelectorAll<HTMLButtonElement>("button[data-open-directory]").forEach(button => {
+    button.addEventListener("click", () => config.onOpenDirectory?.(button.dataset.openDirectory!));
   });
   // Wire remaining file buttons outside the stops section (which wireStopsSection already bound).
   container.querySelectorAll<HTMLElement>(".sources-panel:not([data-section='stops'])").forEach(wireFileButtons);

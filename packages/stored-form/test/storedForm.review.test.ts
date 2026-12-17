@@ -141,7 +141,7 @@ describe("the review: a reader's cost is bounded by the file it is handed", () =
     async () => {
       // Give each record its six-byte minimum so both readers reach the impossible paths count.
       // The quick open refuses 2,560,000 paths in one byte before inflating any of the 10,000 frames.
-      const frames: Frame[] = [{ kind: 1, count: 0, raw: new Uint8Array([LAYOUT_VERSION, 0, 1, 0x73, 0]) }];
+      const frames: Frame[] = [{ kind: 1, count: 0, raw: new Uint8Array([LAYOUT_VERSION, 0, 1, 0x73, 0, 0]) }];
       for (let i = 0; i < 10_000; i += 1) frames.push({ kind: 3, count: 256, raw: new Uint8Array(256 * 6) });
       frames.push({ kind: 4, count: 2_560_000, raw: new Uint8Array([0]) }, { kind: 5, count: 2_560_000, raw: new Uint8Array([0]) }, { kind: 6, count: 0, raw: new Uint8Array(32) });
       const bytes = framed(frames);

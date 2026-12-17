@@ -76,13 +76,14 @@ A row's address is its file and its name, and where another row of the file has 
 | Ruby | the enclosing classes and modules (final segment of compact `A::B` declarations) | none: the language declares none |
 | PowerShell | the enclosing named functions | none |
 | Go, Rust, Python | the receiver, the enclosing scope or the class | none yet |
-| SQL, Markdown and the other readers | none | none |
+| Markdown | the enclosing headings' stateless GitHub slugs, joined by `.` (non-positional) | none |
+| SQL and the other readers | none | none |
 
 Parameter types are kept reduced, never as written: type names and their shape (array, generic arguments, optional, pointer or reference), the last segment of a qualified name, a literal as its base type, an inline object as `{}`, a function type as `function`. A dot stands only as the three of a variable tail (`String...`); a list holding any other dot is not kept, so no reader can hand on a qualified name or a module path by mistake. No parameter name, default, attribute, comment or module path is kept, and a list is never cut short or stood for by a hash; [row-facts.test.ts](../../packages/engine/src/live-docs/adapters/row-facts.test.ts) holds each reader to it and [the left-out fixture](../../tests/integration/live-docs/left-out-fixture.ts) plants an overload typed by an import of a left-out file.
 
 Rows that nothing recorded tells apart have no address of their own and are named only as a group; `live-documentation:lint` prints their exact number. Measured on 2026-12-16 over 26 fresh scans (this repository, the estate sample, the nine Rosetta programs and fifteen public repositories: 227,843 rows, 21,206 of them sharing a name), 505 rows have none, and none of those are in this repository, the estate or the Rosetta programs:
 
-- 287 Markdown headings repeated in one document, such as a changelog's `Bug fixes` under each release. Holding a heading by the headings above it would leave 58, by a scratch reading of the source lines; that is not built.
+- 287 Markdown headings repeated in one document, such as a changelog's `Bug fixes` under each release; holding each nested heading by its enclosing headings' stateless GitHub slugs (joined by `.`, matching the non-positional holder contract without altering `#anchor` slugs) reduces this to the 58 repeated headings that share an identical parent heading chain.
 - 102 PowerShell functions defined again inside a test's script blocks, which have no name to hold them.
 - 47 C# members: 21 declared twice in the branches of an `#if`, 11 in types of one name in two namespaces of one file (the holder leaves the namespace off), 11 with a parameter list longer than the 160 characters kept, and 4 overloads whose parameter types differ only by a qualifier (`Stripe.Customer`, `Braintree.Customer`), which is never kept.
 - 46 SQL objects created twice in one script, and 23 JavaScript names assigned again in one file.
