@@ -17,6 +17,8 @@
 }
 #graph-svg:focus { outline: none; }
 #graph-svg:focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); outline-offset: -2px; }
+html[data-ground="light"] .force-graph-leaders,
+html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal); stroke-opacity: 0.72; }
 
 .spatial-wire-tooltip,
 .spatial-door-tooltip {
@@ -77,6 +79,8 @@
 }
 /* A name whose sphere a press does nothing to offers no press either (2026-12-02); its title says why. */
 .force-graph-label[aria-disabled="true"] { cursor: default; }
+.force-graph-label[data-community="mixed"] { border-style: dashed; }
+.force-graph-community-glyph { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; flex: none; opacity: 0.85; }
 .force-graph-label-count { white-space: nowrap; overflow-wrap: normal; }
 
 .force-graph-focus:focus-visible,
@@ -173,6 +177,10 @@
 .force-graph-label[data-context="true"] { opacity: 1; background: rgb(var(--scene-label-ground-rgb)); background-clip: border-box; color: color-mix(in srgb, var(--text-secondary) 55%, var(--text-muted)); border-color: color-mix(in srgb, var(--scene-label-line) 82%, rgb(var(--scene-label-ground-rgb))); }
 .force-graph-label[data-kind="directory"][data-context="true"] { color: color-mix(in srgb, var(--scene-directory-label) 74%, var(--scene-label-ground)); border-color: color-mix(in srgb, var(--scene-directory-label-line) 82%, rgb(var(--scene-label-ground-rgb))); }
 html[data-ground="light"] .force-graph-label[data-context="true"] { opacity: 1; background: rgb(var(--scene-label-ground-rgb)); color: var(--text-secondary); }
+/* Keep mixed-community dashed borders clearly legible (>= 4.2:1 on dark and Paper) even on dimmed context labels. */
+.force-graph-label[data-community="mixed"],
+.force-graph-label[data-community="mixed"][data-context="true"],
+.force-graph-label[data-kind="directory"][data-community="mixed"][data-context="true"] { border-style: dashed; border-width: 1px; border-color: color-mix(in srgb, var(--line-hover) 55%, var(--text-subtle)); }
 .force-graph-label[data-lit="true"] { opacity: 1; color: var(--scene-label-text); border-color: var(--scene-chip-line); }
 .force-graph-label[data-kind="directory"][data-lit="true"] { color: var(--scene-directory-label); border-color: var(--scene-directory-label); }
 .force-graph-label[data-hovered="true"] { opacity: 1; color: var(--scene-chip-text); background: var(--ground-surface); border-color: var(--state-selected); }

@@ -5,11 +5,10 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { withExplorerAssets } from "./buildAssets";
 
-const fault = vi.hoisted(() => ({ compile: true, copy: false, defines: [] as Array<Record<string, string> | undefined> }));
+const fault = vi.hoisted(() => ({ compile: true, copy: false }));
 
 vi.mock("esbuild", () => ({
-    build: async (options?: { define?: Record<string, string> }) => {
-        fault.defines.push(options?.define);
+    build: async () => {
         if (fault.compile) throw new Error("asset compilation failed");
     }
 }));
@@ -43,9 +42,6 @@ afterEach(async () => {
     scratch = undefined;
     fault.compile = true;
     fault.copy = false;
-    fault.defines.length = 0;
-    delete process.env.LIVE_DOCS_3D_VARIANT;
-    delete process.env.LIVE_DOCS_3D_DRAG;
 });
 
 async function isolatedTempRoot(): Promise<string> {
@@ -73,25 +69,4 @@ it("removes temporary assets when a stylesheet copy fails", async () => {
     await expect(withExplorerAssets(async () => { consumed = true; })).rejects.toThrow("stylesheet copy failed");
     expect(consumed).toBe(false);
     expect(await fs.readdir(tempRoot)).toEqual([]);
-});
-
-it("forwards LIVE_DOCS_3D_VARIANT and LIVE_DOCS_3D_DRAG into esbuild defines with control/default fallbacks", async () => {
-    await isolatedTempRoot();
-    fault.compile = false;
-    await withExplorerAssets(async () => undefined);
-    const defaults = fault.defines.find(d => d && "SPATIAL_LAYOUT_VARIANT" in d);
-    expect(defaults).toMatchObject({
-        SPATIAL_LAYOUT_VARIANT: '"control"',
-        SPATIAL_DRAG_OVERRIDE: '"default"'
-    });
-
-    fault.defines.length = 0;
-    process.env.LIVE_DOCS_3D_VARIANT = "var-a";
-    process.env.LIVE_DOCS_3D_DRAG = "orbit";
-    await withExplorerAssets(async () => undefined);
-    const custom = fault.defines.find(d => d && "SPATIAL_LAYOUT_VARIANT" in d);
-    expect(custom).toMatchObject({
-        SPATIAL_LAYOUT_VARIANT: '"var-a"',
-        SPATIAL_DRAG_OVERRIDE: '"orbit"'
-    });
 });

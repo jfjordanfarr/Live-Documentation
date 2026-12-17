@@ -129,7 +129,9 @@ test("a settle draws a change of place only when a person can see it, and draws 
   await parkPointer(page);
   const box = (await page.locator("#graph-svg canvas").boundingBox())!;
   const inside = (await renderedNodes(page)).filter(node => !node.id.startsWith("directory:") && !node.id.startsWith("shell:")
-    && node.x > box.x + 60 && node.x < box.x + box.width - 60 && node.y > box.y + 60 && node.y < box.y + box.height - 60);
+    && node.screenRadius >= 8
+    && node.x > box.x + 60 && node.x < box.x + box.width - 60 && node.y > box.y + 60 && node.y < box.y + box.height - 60)
+    .sort((a, b) => b.screenRadius - a.screenRadius);
   let grabbed: { id: string; x: number; y: number } | undefined;
   for (const sphere of inside) {
     if (await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, { x: sphere.x, y: sphere.y }) === "CANVAS") { grabbed = sphere; break; }

@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 import { describeFaults, outlines, overlapsAmong, textBoxes, textOverShapes, truncations, type TextBox } from "./design-audit";
 import { boardAddress, linkOf } from "./link-state";
-import { expectSubject, setDisplay } from "./shell-nav";
+import { expectSubject, goToWorldMap, setDisplay } from "./shell-nav";
 import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 
@@ -596,6 +596,38 @@ test.describe("The estate on the World Map", () => {
     await localMapStill(page);
     await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
     expect(linkOf(page).pins).toEqual(["Portal/Controllers/PaymentsController.cs#Get"]);
+  });
+
+  test("entering a second system's door after returning via the World Map breadcrumb retains earlier Local Map pins", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    const evidence = page.locator("#view-world .world-evidence");
+
+    // 1. Enter Gateway's POST api/payments door -> 1 pin on Gateway/Controllers/PaymentsController.cs#Post.
+    const gatewayPostDoor = "offers:gateway:POST api/payments";
+    await page.evaluate((key) => window.__worldMap!.pin("door", key), gatewayPostDoor);
+    await expect(evidence).toHaveClass(/pinned/);
+    await evidence.locator(`a[data-open-door="${gatewayPostDoor}"]`).click();
+    await expect(page.locator("#view-map.active")).toHaveCount(1);
+    await localMapStill(page);
+    await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
+    expect(linkOf(page).pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
+
+    // 2. Return via the World Map breadcrumb (unlike Back, this keeps retained pins across views).
+    await goToWorldMap(page);
+    await expect(page.locator("#view-world.active")).toBeVisible();
+
+    // 3. Enter Portal's POST api/payments symbol link -> retains both Gateway and Portal Post pins (2 pins).
+    await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
+    await expect(evidence).toHaveClass(/pinned/);
+    await evidence.locator('a.door-symbol[data-open-served-symbol-name="Post"]').click();
+    await expect(page.locator("#view-map.active")).toHaveCount(1);
+    await localMapStill(page);
+    await expect(page.locator("#pin-tray-count")).toHaveText("2 pins");
+    expect(linkOf(page).pins).toEqual([
+      "Gateway/Controllers/PaymentsController.cs#Post",
+      "Portal/Controllers/PaymentsController.cs#Post"
+    ]);
   });
 
   test("clicking a piece's lower footprint selects the piece rather than its enclosing region, and toolbar buttons show accessible visible tooltips", async ({ page }) => {

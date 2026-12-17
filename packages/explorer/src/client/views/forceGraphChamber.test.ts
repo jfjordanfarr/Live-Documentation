@@ -774,12 +774,15 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
 
     expect(shaftMat.uniforms.uIsDrum.value).toBe(0);
     expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(0);
+    expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(0);
     expect((shaftMat.uniforms.uCenter.value as Vector3).toArray()).toEqual([bounds.cx, bounds.floorY, bounds.cz]);
     expect((shaftMat.uniforms.uHalf.value as Vector3).toArray()).toEqual([bounds.halfW, bounds.height, bounds.halfD]);
     chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: true, attentionIsolated: true });
     expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(1);
+    expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(1);
     chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: false });
     expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(0);
+    expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(0);
 
     // Grazing camera (dot / dist ~ 0.04 < 0.08) must NOT pick an edge-on aperture sliver.
     const backAp = chamber.getApertures().find(a => a.fileIds.includes("svc/BackWall.ts"))!;
@@ -802,12 +805,16 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(shaftMat.fragmentShader).toContain("if (camDot <= 0.0) discard;");
     expect(shaftMat.fragmentShader).toContain("if (roomEdge <= 0.0) discard;");
     expect(shaftMat.fragmentShader).toContain("roomFeather");
-    expect(shaftMat.fragmentShader).toContain("max(hovered, uAttentionIsolated * vFocus)");
-    expect(shaftMat.fragmentShader).toContain("mix(0.0, mix(0.24, 0.28, uGroundLight), activeAttention)");
+    expect(shaftMat.fragmentShader).toContain("hovered * mix(0.24, 0.28, uGroundLight)");
+    expect(shaftMat.fragmentShader).not.toContain("max(hovered, uAttentionIsolated * vFocus)");
     expect(shaftMat.fragmentShader).toContain("mix(0.115, 0.165, uGroundLight)");
 
     expect(apertureMat.vertexShader).toContain("vClipPos");
     expect(apertureMat.vertexShader).toContain("vWallNormal");
+    expect(apertureMat.fragmentShader).toContain("float engaged = max(hovered, uAttentionIsolated * vFocus * 0.32);");
+    expect(apertureMat.fragmentShader).toContain("float restFill =");
+    expect(apertureMat.fragmentShader).toContain("float restFrame =");
+    expect(apertureMat.fragmentShader).toContain("float restCap = mix(0.22, 0.30, uGroundLight);");
     expect(apertureMat.fragmentShader).toContain("smoothstep(0.96, 0.84, ndc.y)");
     expect(apertureMat.fragmentShader).toContain("smoothstep(-0.96, -0.76, ndc.y)");
     expect(apertureMat.fragmentShader).toContain("smoothstep(0.97, 0.90, abs(ndc.x))");

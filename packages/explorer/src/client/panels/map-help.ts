@@ -1,16 +1,9 @@
-/**
- * Concise controls reference and shared drag-mode wording for the 2D and 3D Local Map help popover.
- *
- * Keeping the spatial drag-mode flag and its copy in one module guarantees the popover stays truthful
- * whenever the 3D default pointer binding changes (and avoids duplicating keyboard-target guards).
- */
+/** Pointer and keyboard controls for the 2D and 3D Local Map help popover. */
 
-import { activeSpatialDragMode, type SpatialDragMode } from "../views/forceGraphVariant";
-
-export type { SpatialDragMode } from "../views/forceGraphVariant";
-
+/** Primary drag binding described in the spatial help. */
+export type SpatialDragMode = "pan" | "orbit";
 /** Active primary mouse-drag binding in the 3D Local Map (`"orbit"` = left-drag rotates; `"pan"` = left-drag pans). */
-export const SPATIAL_DRAG_MODE: SpatialDragMode = activeSpatialDragMode();
+export const SPATIAL_DRAG_MODE: SpatialDragMode = "pan";
 
 /** Returns the two concise pointer lines describing 3D drag bindings for `mode`. */
 export function spatialDragHelpLines(mode: SpatialDragMode = SPATIAL_DRAG_MODE): readonly [string, string] {

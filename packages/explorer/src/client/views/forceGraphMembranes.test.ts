@@ -1,4 +1,4 @@
-import { Mesh, Raycaster, Scene, ShaderMaterial, Vector3 } from "three";
+import { Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
@@ -11,6 +11,8 @@ import {
   MAX_MEMBRANE_GROUPS,
   MAX_MEMBRANE_VERTICES,
   membranePaletteTokens,
+  outerSkinFillScale,
+  projectedSphereAreaFraction,
   type MembraneCollectLink,
   type MembraneCollectNode,
   type MembraneGroup
@@ -620,6 +622,53 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(mat.fragmentShader).toContain("bool isDofPure = uDefocusMode > 3.5;");
     expect(mat.fragmentShader).toContain("float effectiveAlpha = isDofPure");
     expect(scene.children).toHaveLength(1);
+
+    membranes.dispose();
+  });
+
+  it("attenuates outer-skin interior fill as projected viewport coverage grows while preserving silhouette rim strength", () => {
+    expect(outerSkinFillScale(0)).toBe(1);
+    expect(outerSkinFillScale(0.08)).toBe(1);
+    expect(outerSkinFillScale(0.25)).toBeLessThan(0.85);
+    expect(outerSkinFillScale(0.25)).toBeGreaterThan(0.45);
+    expect(outerSkinFillScale(0.50)).toBeCloseTo(0.28, 6);
+    expect(outerSkinFillScale(1.2)).toBeCloseTo(0.28, 6);
+
+    const scene = new Scene();
+    const membranes = createSpatialMembranes(scene);
+    membranes.syncGeometry({
+      enabled: true,
+      mode: "flow",
+      groups: [{
+        id: "flow:wide",
+        nodes: [
+          { id: "a", x: -40, y: 0, z: 0, radius: 10 },
+          { id: "b", x: 40, y: 0, z: 0, radius: 10 }
+        ],
+        edges: [{ a: 0, b: 1, weight: 1 }],
+        alphaMemberIds: ["a", "b"]
+      }]
+    });
+    const mesh = scene.getObjectByName("Spatial membranes") as Mesh;
+    const mat = mesh.material as ShaderMaterial;
+    const scales = mat.uniforms.uGroupFillScale.value as Float32Array;
+    const farCam = new PerspectiveCamera(50, 16 / 9, 1, 5000);
+    farCam.position.set(0, 0, 1200);
+    farCam.lookAt(0, 0, 0);
+    farCam.updateMatrixWorld();
+    membranes.syncAlphas(() => 1, undefined, farCam);
+    expect(scales[0]).toBe(1);
+
+    const closeCam = new PerspectiveCamera(50, 16 / 9, 1, 5000);
+    closeCam.position.set(0, 0, 160);
+    closeCam.lookAt(0, 0, 0);
+    closeCam.updateMatrixWorld();
+    const changed = membranes.syncAlphas(() => 1, undefined, closeCam);
+    expect(changed).toBe(true);
+    expect(scales[0]).toBeLessThan(0.55);
+    expect(scales[0]).toBeGreaterThanOrEqual(0.28);
+    expect(projectedSphereAreaFraction(10, 100, 1, 1)).toBeCloseTo(Math.PI * 0.01 * 0.25, 6);
+    expect(mat.fragmentShader).toContain("* vFillScale + 0.50 * edge;");
 
     membranes.dispose();
   });

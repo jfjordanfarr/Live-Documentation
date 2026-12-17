@@ -152,6 +152,14 @@ export const MAX_VISIBLE_STRANDS = 8;
 /** Half-size in CSS pixels of every rendered World Map door port (`10×10 px` square for offers, `r = 5 px` circle for uses). */
 export const DOOR_PORT_RADIUS = 5;
 
+/**
+ * Escapes text for HTML and inserts `<wbr>` break opportunities after `://`, `/`, `.`, and `:` so long endpoint
+ * addresses wrap cleanly at structural separators instead of splitting mid-word while keeping `textContent` identical.
+ */
+export function escapeBreakableText(text: string): string {
+  return escapeHtml(text).replace(/:\/\/|[/.:]/gu, (match) => `${match}<wbr>`);
+}
+
 /** What a left-click on the World Map canvas does: background clicks clear only transient hover and never wipe held pins. */
 export type BoardClickAction = "clear-hover" | "unpin-active" | "pin";
 
@@ -2070,8 +2078,24 @@ export class WorldMapController {
     const bounds = placed.flatMap((piece) => corners(piece));
     const screen = fitScreen(this.camera, this.pivot, bounds, { width, height: Math.max(130, available) }, phone ? 18 : 40);
     screen.y += top;
-    if (phone && !this.activeSlice) {
-      return screen;
+    if (phone) {
+      // Phone framing fits pieces rather than the outer bench slab, so keep the slab's top apex cleanly below the HUD strip.
+      const benchTop = Math.min(...corners(this.bench).map(([x, y]) => toScreen(screen, project(this.camera, this.pivot, x, y, 0))[1]));
+      const needed = top + 4 - benchTop;
+      if (needed > 0) {
+        const pieceBottom = Math.max(...bounds.map(([x, y]) => toScreen(screen, project(this.camera, this.pivot, x, y, 0))[1]));
+        const roomBelow = height - bottomReserve - pieceBottom;
+        if (needed <= roomBelow) {
+          screen.y += needed;
+        } else {
+          const benchScreen = fitScreen(this.camera, this.pivot, corners(this.bench), { width, height: Math.max(130, available) }, 12);
+          benchScreen.y += top;
+          return !this.activeSlice ? benchScreen : ensureTopLabelClearance(this.camera, this.pivot, benchScreen, placed, top + 8, height - bottomReserve - 8, width);
+        }
+      }
+      if (!this.activeSlice) {
+        return screen;
+      }
     }
     return ensureTopLabelClearance(this.camera, this.pivot, screen, placed, top + 8, height - bottomReserve - 8, width);
   }
@@ -2504,6 +2528,7 @@ export class WorldMapController {
     if (!h) {
       box.style.display = "none";
       box.classList.remove("pinned");
+      box.removeAttribute("data-overlaps-add-lot");
       return;
     }
     const pinned = this.pinned !== null && this.pinned.kind === h.kind && this.pinned.id === h.id;
@@ -2564,11 +2589,14 @@ export class WorldMapController {
   private placeEvidence(h: Hover, pinned: boolean): void {
     const box = this.evidence;
     if (pinned) {
+      box.removeAttribute("data-overlaps-add-lot");
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
       return;
     }
+    // Clear prior relocation before measuring so `#world-add-folder-lot` is read at its resting bottom-left slot.
+    box.removeAttribute("data-overlaps-add-lot");
     // Measured at the left edge, where nothing narrows it, so that its size is its own wherever it then stands.
     box.style.bottom = "";
     box.style.left = "0px";
@@ -2614,6 +2642,26 @@ export class WorldMapController {
     const at = panelDocked(subject, { width: rect.width, height: rect.height }, this.panelRoom(), avoid);
     box.style.left = `${at.left}px`;
     box.style.top = `${at.top}px`;
+    const addLot = this.addFolderLotElement();
+    let overlapsAddLot = false;
+    if (addLot) {
+      const r = addLot.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        const left = this.svgLeft();
+        const top = this.svgTop();
+        overlapsAddLot = at.left < r.right - left + 4
+          && at.left + rect.width > r.left - left - 4
+          && at.top < r.bottom - top + 4
+          && at.top + rect.height > r.top - top - 4;
+      }
+    }
+    box.toggleAttribute("data-overlaps-add-lot", overlapsAddLot);
+  }
+
+  private addFolderLotElement(): HTMLElement | null {
+    return this.world.parentElement?.querySelector<HTMLElement>("#world-add-folder-lot")
+      ?? this.world.closest("#view-world")?.querySelector<HTMLElement>("#world-add-folder-lot")
+      ?? null;
   }
 
   private pointerBox(): ScreenBox {
@@ -2646,7 +2694,8 @@ export class WorldMapController {
         avoid.push({ box: { left: r.left - left - 4, top: r.top - top - 3, right: r.right - left + 4, bottom: r.bottom - top + 3 }, weight });
       }
     }
-    for (const chrome of [this.helpButton, this.tourBox]) {
+    const addLot = this.addFolderLotElement();
+    for (const chrome of [this.helpButton, this.tourBox, ...(addLot ? [addLot] : [])]) {
       const r = chrome.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
         avoid.push({ box: { left: r.left - left - 6, top: r.top - top - 6, right: r.right - left + 6, bottom: r.bottom - top + 6 }, weight: 4 });
@@ -2726,7 +2775,7 @@ export class WorldMapController {
         return nothing;
       }
       const verb = road.incidental ? "→" : road.basis !== "declared" ? "uses" : road.kind === "stands" ? "depends on" : "→";
-      const door = road.door ? `<div>${escapeHtml(road.door.name)}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
+      const door = road.door ? `<div>${escapeBreakableText(road.door.name)}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
       const over = road.over ? `<div>over ${escapeHtml(road.over)}</div>` : "";
       const crossingLine = road.kind === "call" ? this.crossingLinks(this.model.crossings.filter(c => this.crosses(road, c))) : "";
       const shown = full ? road.lines : road.lines.slice(0, 3);
@@ -2752,8 +2801,8 @@ export class WorldMapController {
       const connections = this.connectionsOf(piece.name, full, roads.filter(road => !road.incidental));
       const incidental = roads.filter(road => road.incidental);
       const ghostRow = (ghost: Ghost): string => full
-        ? `<span class="f">${escapeHtml(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`
-        : escapeHtml(ghost.label);
+        ? `<span class="f">${escapeBreakableText(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`
+        : escapeBreakableText(ghost.label);
       const packages = piece.standsOn.filter((item) => item.label.includes("@"));
       const references = piece.standsOn.filter((item) => !item.label.includes("@"));
       const manifests = [...new Set(piece.standsOn.map((item) => item.manifest))];
@@ -2763,16 +2812,16 @@ export class WorldMapController {
       ].filter(Boolean).join(", ");
       const doorRow = (door: ServedDoor): string => {
         if (!full) {
-          return escapeHtml(door.name);
+          return escapeBreakableText(door.name);
         }
         if (!door.file) {
-          return `<span class="f">${escapeHtml(door.name)} <span class="k">· ${escapeHtml(door.kind)}, declared</span></span>`;
+          return `<span class="f">${escapeBreakableText(door.name)} <span class="k">· ${escapeHtml(door.kind)}, declared</span></span>`;
         }
         const symbol = resolveDoorSymbol(fileAt(this.graph.files, door.file), door.name, door.kind);
         const doorAttrs = `data-open-served-piece="${escapeHtml(piece.name)}" data-open-served-name="${escapeHtml(door.name)}" data-open-served-kind="${escapeHtml(door.kind)}" data-open-served-file="${escapeHtml(door.file)}"`;
         const doorLink = this.onOpenDoor
-          ? `<a href="#" class="door" ${doorAttrs}${symbol ? ` data-open-served-symbol="${escapeHtml(symbol)}"` : ""} data-copy-file="${escapeHtml(door.file)}"${symbol ? ` data-copy-symbol="${escapeHtml(symbol)}"` : ""}>${escapeHtml(door.name)}</a>`
-          : escapeHtml(door.name);
+          ? `<a href="#" class="door" ${doorAttrs}${symbol ? ` data-open-served-symbol="${escapeHtml(symbol)}"` : ""} data-copy-file="${escapeHtml(door.file)}"${symbol ? ` data-copy-symbol="${escapeHtml(symbol)}"` : ""}>${escapeBreakableText(door.name)}</a>`
+          : escapeBreakableText(door.name);
         const symbolPart = symbol && symbol !== door.name
           ? ` · ${this.onOpenDoor
             ? `<a href="#" class="door-symbol" ${doorAttrs} data-open-served-symbol-name="${escapeHtml(symbol)}" data-copy-file="${escapeHtml(door.file)}" data-copy-symbol="${escapeHtml(symbol)}">${escapeHtml(symbol)}</a>`
@@ -2867,8 +2916,8 @@ export class WorldMapController {
         const inside = (file: string): string => (folder && file.startsWith(`${folder}/`) ? file.slice(folder.length + 1) : file);
         const count = door.ghosts.length;
         const rows = full
-          ? `<div class="list">${door.ghosts.map((ghost) => `<span class="f">${escapeHtml(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`).join("")}</div>`
-          : `<div class="via">${door.ghosts.slice(0, 4).map((ghost) => escapeHtml(ghost.label)).join(", ")}${count > 4 ? ` <span class="k">+${count - 4} more</span>` : ""}</div>`;
+          ? `<div class="list">${door.ghosts.map((ghost) => `<span class="f">${escapeBreakableText(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`).join("")}</div>`
+          : `<div class="via">${door.ghosts.slice(0, 4).map((ghost) => escapeBreakableText(ghost.label)).join(", ")}${count > 4 ? ` <span class="k">+${count - 4} more</span>` : ""}</div>`;
         return {
           head: title(`${count} unmatched references`, ""),
           body: `<div class="k">${this.pinLink("piece", door.piece)} references these, but nothing on this board provides them</div>${rows}`
@@ -2876,10 +2925,10 @@ export class WorldMapController {
       }
       if (door.ghost) {
         const from = door.ghost.files.map((file) => this.fileLink(file)).join(", ");
-        return { head: title(escapeHtml(door.label), "unmatched reference"), body: `<div class="k">${this.pinLink("piece", door.piece)} references this, but nothing on this board provides it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
+        return { head: title(escapeBreakableText(door.label), "unmatched reference"), body: `<div class="k">${this.pinLink("piece", door.piece)} references this, but nothing on this board provides it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
       }
       if (door.declared) {
-        return { head: title(escapeHtml(door.label), "unused endpoint"), body: `<div class="k">declared by ${this.pinLink("piece", door.piece)} · no callers on this board</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
+        return { head: title(escapeBreakableText(door.label), "unused endpoint"), body: `<div class="k">declared by ${this.pinLink("piece", door.piece)} · no callers on this board</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
       }
       const target = this.doorTarget(door);
       const candidates = target ? [] : doorServingCandidates(this.model, this.graph, door);
@@ -2914,7 +2963,7 @@ export class WorldMapController {
       const declared = door.roads.length && door.roads.every((id) => this.model.roads.find((road) => road.id === id)?.basis === "declared");
       const tier = declared ? "declared on the board" : door.role === "offers" ? "offers" : "uses";
       const sub = door.sub || `${door.roads.length} connections`;
-      return { head: title(escapeHtml(door.label), tier), body: `<div class="k">${escapeHtml(sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
+      return { head: title(escapeBreakableText(door.label), tier), body: `<div class="k">${escapeHtml(sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
     }
     if (h.kind === "region") {
       const region = this.model.regions.find((candidate) => candidate.name === h.id);
@@ -2980,7 +3029,7 @@ export class WorldMapController {
     let text = detail;
     if (!neighbours) text = `${scope}${ends} · ${detail}`;
     else if (road.door?.kind === "address" && road.over && !neighbours.some(other => other !== road && other.from === road.from && other.to === road.to)) text = road.over;
-    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeHtml(text)}</span></button>`;
+    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeBreakableText(text)}</span></button>`;
   }
 
   /** A file-level import and a parameter on a named symbol can have the same two files and label. Keep the distinction. */
@@ -2991,7 +3040,7 @@ export class WorldMapController {
     const qualifier = [from, [kind, line.parameter].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
     const target = to && to !== road.door?.name && to !== line.label && !line.label.endsWith(`.${to}`) ? to : "";
     const detail = (file: string, row: string): string => `<div class="f">${this.fileLink(file)}${row ? ` · <strong>${escapeHtml(row)}</strong>` : ""}</div>`;
-    const via = road.door && (line.label === road.door.name || line.label.endsWith(`.${road.door.name}`)) ? "" : `<div class="via">${escapeHtml(line.label)}</div>`;
+    const via = road.door && (line.label === road.door.name || line.label.endsWith(`.${road.door.name}`)) ? "" : `<div class="via">${escapeBreakableText(line.label)}</div>`;
     const action = escapeHtml(`Show ${basename(line.from)}${qualifier ? ` · ${qualifier}` : ""} → ${basename(line.to)} · ${to || line.label} in Local Map`);
     const button = full && this.onOpenReference
       ? `<button type="button" class="follow" data-open-reference="${index}" title="${action}" aria-label="${action}">${CONNECTION_ICON}</button>`
@@ -4404,6 +4453,10 @@ export class WorldMapController {
     const reset = this.button("reset");
     if (reset) {
       reset.title = resetStands ? "Put things back where you had them (R)" : "Reset layout (R)";
+    }
+    const theme = this.button("theme");
+    if (theme) {
+      theme.title = this.theme === "dark" ? "Light board (D)" : "Dark board (D)";
     }
     this.syncTooltip();
   }

@@ -553,6 +553,15 @@ describe("a docked hover peek panel", () => {
     expect(covers(at, blocker)).toBe(false);
   });
 
+  it("skips the bottom-left dock when the persistent Add another folder lot sits there", () => {
+    const subject = { left: 450, top: 300, right: 530, bottom: 380 };
+    const addLot = { left: 10, top: 736, right: 204, bottom: 784 };
+    const at = panelDocked(subject, size, room, [{ box: addLot, weight: 4 }]);
+    expect(at).toEqual({ left: room.left, top: room.top });
+    expect(covers(at, addLot)).toBe(false);
+    expect(covers(at, subject)).toBe(false);
+  });
+
   it("falls back to panelBeside when every corner is occupied", () => {
     const subject = { left: 450, top: 300, right: 530, bottom: 380 };
     const cornersBlocked = [

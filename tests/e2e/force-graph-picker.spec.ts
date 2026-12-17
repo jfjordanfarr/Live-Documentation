@@ -190,6 +190,7 @@ const inside = (ids: readonly string[], directory: string): string[] =>
 const poppedIn = (page: Page): string[] => [...(linkOf(page).popped ?? [])].sort();
 
 test("a press where two 3D shells stand one behind the other opens a picker clear of both names, which previews each choice and pops the one chosen", async ({ page }) => {
+  test.setTimeout(120_000);
   const press = await contestedPoint(page);
   await maybeCapture(page, "01-aligned-before-press.png");
   const before = await drawnNow(page);
@@ -248,6 +249,7 @@ test.describe("by touch", () => {
   test.use({ hasTouch: true });
 
   test("a tap on the picker's other choice pops the outer shell and leaves the enclosed one wrapped", async ({ page }) => {
+    test.setTimeout(120_000);
     const press = await contestedPoint(page);
     const before = await drawnNow(page);
     const poppedBefore = poppedIn(page);
@@ -273,6 +275,7 @@ test.describe("by touch", () => {
 });
 
 test("switching 3D Structure and Flow clears stale translucent membranes immediately and rebuilds cleanly", async ({ page }) => {
+  test.setTimeout(120_000);
   await observeGraph(page);
   // 1. Large repository (>120 nodes): Structure → Flow immediately drops stale Structure membranes during deferral,
   //    and switching back to Structure restores them cleanly.

@@ -17,6 +17,7 @@ import {
   Mesh,
   ShaderMaterial,
   Vector3,
+  type Camera,
   type Scene
 } from "three";
 
@@ -88,12 +89,38 @@ export interface MembraneSceneInput {
 export interface SpatialMembranes {
   setPalette(palette: Palette, sky: WorldSky): void;
   syncGeometry(input: MembraneSceneInput): void;
-  syncAlphas(alphaOf: (nodeId: string) => number, includeHub?: (hubId: string, directoryPath: string) => boolean): boolean;
+  syncAlphas(alphaOf: (nodeId: string) => number, includeHub?: (hubId: string, directoryPath: string) => boolean, camera?: Camera): boolean;
   groupIndexOf(nodeId: string): number;
   /** Flow Tunnels that survived the mesh budget and are visible in the submitted picture. */
   captureTunnels(): readonly MembraneGroup[];
   getState(): SpatialMembranesState;
   dispose(): void;
+}
+
+/** Approximate fraction of the viewport area covered by a sphere at `viewDepth` using projection matrix scales `projX` and `projY`. */
+export function projectedSphereAreaFraction(radius: number, viewDepth: number, projX: number, projY: number): number {
+  if (!(radius > 0) || !(viewDepth > 1e-4) || !(projX > 0) || !(projY > 0)) return 0;
+  const ndcRx = (radius * projX) / viewDepth;
+  const ndcRy = (radius * projY) / viewDepth;
+  return (Math.PI * ndcRx * ndcRy) * 0.25;
+}
+
+/** Projected viewport area fraction where outer-skin interior fill attenuation begins. */
+export const OUTER_SKIN_AREA_START = 0.08;
+/** Projected viewport area fraction where outer-skin interior fill attenuation reaches its cap. */
+export const OUTER_SKIN_AREA_END = 0.50;
+/** Maximum interior fill attenuation applied to large outer skins while preserving silhouette rims. */
+export const OUTER_SKIN_MAX_ATTENUATION = 0.72;
+
+/**
+ * Smoothly attenuate redundant outer-skin interior fill as projected viewport coverage grows (keeping silhouette
+ * rims and interior file colours intact, with no extra coverage pass or mask).
+ */
+export function outerSkinFillScale(areaFraction: number): number {
+  if (!Number.isFinite(areaFraction) || areaFraction <= OUTER_SKIN_AREA_START) return 1;
+  const t = Math.min(1, (areaFraction - OUTER_SKIN_AREA_START) / (OUTER_SKIN_AREA_END - OUTER_SKIN_AREA_START));
+  const s = t * t * (3 - 2 * t);
+  return 1 - OUTER_SKIN_MAX_ATTENUATION * s;
 }
 
 /** Blend two `#rrggbb` palette colours in sRGB space and return `#rrggbb`. */
@@ -133,12 +160,15 @@ export function membranePaletteTokens(palette: Palette): MembranePaletteTokens {
 export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLightingUniforms): SpatialMembranes {
   let currentMode: SpatialLayout = "structure";
   let currentRanges: MembraneGroupRange[] = [];
+  let groupBounds: Array<{ cx: number; cy: number; cz: number; radius: number }> = [];
   let tunnels: readonly MembraneGroup[] = [];
   let vertexCount = 0;
   let triangleCount = 0;
   let lastBuildMs = 0;
 
   const groupAlphas = new Float32Array(MAX_MEMBRANE_GROUPS).fill(1);
+  const groupFillScales = new Float32Array(MAX_MEMBRANE_GROUPS).fill(1);
+  const tmpCenter = new Vector3();
   const lighting = sharedLighting ?? createSpatialLightingUniforms();
   const uniforms = {
     uGroundLight: { value: 0 },
@@ -147,6 +177,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     uSpecColor: { value: new Color() },
     uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
     uGroupAlpha: { value: groupAlphas },
+    uGroupFillScale: { value: groupFillScales },
     uDoorLightCount: lighting.uDoorLightCount,
     uDoorLightPosRad: lighting.uDoorLightPosRad,
     uDoorLightColInt: lighting.uDoorLightColInt,
@@ -167,11 +198,13 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     vertexShader: `
       attribute float aGroup;
       uniform float uGroupAlpha[${MAX_MEMBRANE_GROUPS}];
+      uniform float uGroupFillScale[${MAX_MEMBRANE_GROUPS}];
       varying vec3 vWorldPos;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vViewDist;
       varying float vGroupAlpha;
+      varying float vFillScale;
       void main() {
         vWorldPos = position;
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
@@ -180,6 +213,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         vViewDist = -mvPos.z;
         int idx = int(clamp(floor(aGroup + 0.5), 0.0, ${MAX_MEMBRANE_GROUPS - 1}.0));
         vGroupAlpha = uGroupAlpha[idx];
+        vFillScale = uGroupFillScale[idx];
         gl_Position = projectionMatrix * mvPos;
       }`,
     fragmentShader: `
@@ -194,6 +228,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       varying vec3 vViewDir;
       varying float vViewDist;
       varying float vGroupAlpha;
+      varying float vFillScale;
       void main() {
         if (vGroupAlpha < 0.004) discard;
         if (uFocusPass > 0.5) {
@@ -220,8 +255,8 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         vec3 col = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + edge * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
         col += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight);
 
-        float darkAlpha = 0.020 + 0.038 * glaze + 0.09 * sheen + 0.50 * edge + 0.045 * frostAmt;
-        float paperAlpha = 0.008 + 0.014 * glaze + 0.40 * edge + 0.025 * frostAmt;
+        float darkAlpha = (0.020 + 0.038 * glaze + 0.09 * sheen + 0.045 * frostAmt) * vFillScale + 0.50 * edge;
+        float paperAlpha = (0.006 + 0.010 * glaze + 0.018 * frostAmt) * vFillScale + 0.50 * edge;
         float baseAlpha = mix(darkAlpha, paperAlpha, uGroundLight);
 
         // Internal fluorescent doorway bounce softly warms enclosing glass rims from within.
@@ -251,7 +286,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         }
 
         float effectiveAlpha = isDofPure ? max(vGroupAlpha, 0.90 * smoothstep(0.02, 0.08, vGroupAlpha)) : vGroupAlpha;
-        float outAlpha = clamp(baseAlpha * effectiveAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.44, uGroundLight));
+        float outAlpha = clamp(baseAlpha * effectiveAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.52, uGroundLight));
         if (outAlpha < 0.004) discard;
         gl_FragColor = vec4(col, outAlpha);
         #include <colorspace_fragment>
@@ -297,6 +332,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     memberGroups.clear();
     if (!input.enabled || input.groups.length === 0) {
       currentRanges = [];
+      groupBounds = [];
       vertexCount = 0;
       triangleCount = 0;
       lastBuildMs = 0;
@@ -339,16 +375,34 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       geometry.setIndex(new BufferAttribute(built.indices, 1).setUsage(DynamicDrawUsage));
     }
     geometry.setDrawRange(0, built.indices.length);
+    groupBounds = built.ranges.map(range => {
+      if (range.vertexCount === 0) return { cx: 0, cy: 0, cz: 0, radius: 0 };
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      const end = range.vertexStart + range.vertexCount;
+      for (let v = range.vertexStart; v < end; v++) {
+        const px = built.positions[v * 3], py = built.positions[v * 3 + 1], pz = built.positions[v * 3 + 2];
+        if (px < minX) minX = px; if (px > maxX) maxX = px;
+        if (py < minY) minY = py; if (py > maxY) maxY = py;
+        if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz;
+      }
+      const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+      return { cx, cy, cz, radius: Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) * 0.5 };
+    });
     groupAlphas.fill(1);
+    groupFillScales.fill(1);
     mesh.visible = true;
   };
 
   const syncAlphas = (
     alphaOf: (nodeId: string) => number,
-    includeHub?: (hubId: string, directoryPath: string) => boolean
+    includeHub?: (hubId: string, directoryPath: string) => boolean,
+    camera?: Camera
   ): boolean => {
     if (!mesh.visible || currentRanges.length === 0) return false;
     let changed = false;
+    const projX = camera ? Math.abs(camera.projectionMatrix.elements[0]) : 0;
+    const projY = camera ? Math.abs(camera.projectionMatrix.elements[5]) : 0;
     for (let g = 0; g < currentRanges.length; g++) {
       const range = currentRanges[g];
       const members = range.alphaMemberIds;
@@ -369,6 +423,16 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       if (Math.abs(groupAlphas[g] - next) > 1e-3) {
         groupAlphas[g] = next;
         changed = true;
+      }
+      if (camera && g < groupBounds.length) {
+        const b = groupBounds[g];
+        tmpCenter.set(b.cx, b.cy, b.cz).applyMatrix4(camera.matrixWorldInverse);
+        const depth = Math.max(1e-3, -tmpCenter.z);
+        const nextFill = outerSkinFillScale(projectedSphereAreaFraction(b.radius, depth, projX, projY));
+        if (Math.abs(groupFillScales[g] - nextFill) > 1e-3) {
+          groupFillScales[g] = nextFill;
+          changed = true;
+        }
       }
     }
     return changed;

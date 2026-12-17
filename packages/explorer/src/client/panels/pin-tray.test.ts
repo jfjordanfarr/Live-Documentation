@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { HeldList } from "../views/held-list";
 import { INTERNAL_SYMBOL } from "../views/pin-state";
-import { describeCompareControl, pinTrayRows, shouldShowPinTray, type PinTrayCompareCandidate } from "./pin-tray";
+import { describeCompareControl, pinTrayRows, shouldShowPinTray, slashBreakSegments, type PinTrayCompareCandidate } from "./pin-tray";
 
 describe("pinTrayRows", () => {
   const mixedList: HeldList = {
@@ -156,5 +156,19 @@ describe("pinTrayRows", () => {
     expect(source).toContain("clear.hidden = true;");
     expect(source).toContain("clear.hidden = !hasClearable;");
     expect(source).toContain("if (!hasClearable && clear === document.activeElement)");
+  });
+
+  it("splits pin tray paths strictly after folder slashes and widens the panel to 390px", () => {
+    expect(slashBreakSegments("")).toEqual([]);
+    expect(slashBreakSegments("Directory")).toEqual(["Directory"]);
+    expect(slashBreakSegments("Gateway/Controllers/PaymentsController.cs")).toEqual([
+      "Gateway/",
+      "Controllers/",
+      "PaymentsController.cs"
+    ]);
+    expect(slashBreakSegments("src/app/")).toEqual(["src/", "app/"]);
+
+    const css = fs.readFileSync(path.join(__dirname, "../styles/local.css"), "utf8");
+    expect(css).toContain("min(390px, calc(100cqw - 36px))");
   });
 });

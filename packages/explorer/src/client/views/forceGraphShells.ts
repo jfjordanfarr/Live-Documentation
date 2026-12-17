@@ -29,7 +29,7 @@ import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { ForceGraphTuning } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { seededDirection, spatialNodeRadius, type Placed, type SpatialNode } from "./forceGraphLayout";
-import { variantAStructureRootPlaces, variantBStructureRootPlaces, type SpatialLayoutVariant } from "./forceGraphLayoutVariants";
+import { variantAStructureRootPlaces } from "./forceGraphLayoutVariants";
 import { bakeBodySdf, type BodySdfNode, type MembraneEdge } from "./forceGraphMembraneSdf";
 import type { EmergentCommunityShell, EmergentSubCommunityShell } from "./forceGraphScope";
 import { computeKindWeights, selectDirectionalIndices, unitChamberSdf, type BodyOutlineEdge, type BodyUnit, type ChamberSdfMesh, type GroupMember, type GroupShape, type VeiledBagContents, type VeiledDotSample } from "./forceGraphWrappers";
@@ -2099,8 +2099,8 @@ export function packHand(units: readonly Packable[], hubRadius: number, gap: num
 /**
  * The spokes of the structure layout's bag of cells (2026-11-08, hand formation chosen by the owner 2026-12-02): each
  * hub with a shown parent stands its children in front of it, away from its parent (`packHand`), each child's place in
- * the hub's frame (`Spoke`). The root hub, with no shown parent, packs its children in a ball (`packBall`) with itself
- * at the centre. A child is as large as it stands: a file its sphere, a bubble its body, and an open subdirectory hub
+ * the hub's frame (`Spoke`). Root branches start on a common arc and settle at their own spring lengths.
+ * Each file occupies its sphere, a bubble its body, and an open subdirectory hub
  * the reach of its own formation, packed first, so that what an open subdirectory spreads around it has its room.
  *
  * The skins keep their own packing, free of their hubs: a ball centred on a small hub must be twice as wide as its
@@ -2109,7 +2109,7 @@ export function packHand(units: readonly Packable[], hubRadius: number, gap: num
  * spokes rest. By the child's id; the containment links read are those between shown nodes.
  */
 export function structureSpokes(links: ReadonlyArray<{ source: string | { id: string }; target: string | { id: string }; kind?: string }>, shown: ReadonlySet<string>,
-  radiusOf: (id: string) => number, gap: number, variant: SpatialLayoutVariant = "control"): Map<string, Spoke> {
+  radiusOf: (id: string) => number, gap: number): Map<string, Spoke> {
   const end = (endpoint: string | { id: string }): string => (typeof endpoint === "string" ? endpoint : endpoint.id);
   const children = new Map<string, string[]>(), parents = new Map<string, string>();
   for (const link of links) {
@@ -2126,15 +2126,11 @@ export function structureSpokes(links: ReadonlyArray<{ source: string | { id: st
     path.add(hub);
     const units: Packable[] = below.map(child => ({ id: child, radius: children.has(child) ? extentOf(child, path) : radiusOf(child) }));
     path.delete(hub);
-    // A hand faces away from the hub's parent; a hub with none, the root of what is shown, uses the active layout variant's root packer.
+    // Child hands face away from their parent. Root branches share the resting eye’s plane.
     const parent = parents.get(hub), framed = parent !== undefined;
     const packing: { places: Map<string, Placed>; extent: number; rests?: Map<string, number> } = framed
       ? packHand(units, own, gap)
-      : variant === "var-a"
-        ? variantAStructureRootPlaces(units, own, gap)
-        : variant === "var-b"
-          ? variantBStructureRootPlaces(units, own, gap)
-          : packBall([{ id: hub, radius: own }, ...units], gap, hub);
+      : variantAStructureRootPlaces(units, own, gap);
     const { places, extent, rests } = packing;
     for (const child of below) {
       const at = places.get(child)!;

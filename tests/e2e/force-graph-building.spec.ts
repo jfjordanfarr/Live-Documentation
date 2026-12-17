@@ -200,9 +200,9 @@ test("a press on a node while the map builds does nothing and is not replayed on
   const before = await bearing();
   await expect(map(page), "still building at the drag").toHaveAttribute("data-building", /^(begun|shown)$/);
   await page.mouse.move(sphere.x, sphere.y);
-  await page.mouse.down();
+  await page.mouse.down({ button: "right" });
   for (let step = 1; step <= 8; step++) await page.mouse.move(sphere.x + step * 20, sphere.y + step * 6);
-  await page.mouse.up();
+  await page.mouse.up({ button: "right" });
   await page.waitForTimeout(400);
   const after = await bearing();
   const turned = Math.acos(Math.min(1, before[0] * after[0] + before[1] * after[1] + before[2] * after[2])) * 180 / Math.PI;

@@ -64,7 +64,7 @@ import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../history/moment";
 import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type Renames } from "../history/rekey";
 import { layoutSettingsOf } from "../layout-presets";
-import { activePalette, channels, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
+import { activePalette, channels, groundKey, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { createItemMenu } from "../panels/item-menu";
 import { renderSpatialLegend } from "../panels/spatial-legend";
@@ -75,7 +75,6 @@ import { overviewRadius, SPATIAL_RING_OUTER_RADIUS, type SpatialPeekWire, type S
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
 import {
   applyOrbitPreservingDrift,
-  chooseColdArrivalYaw,
   cornerPanelInsets,
   cursorWheelZoomCamera,
   cursorZoomPoint,
@@ -85,10 +84,8 @@ import {
   orbitCameraBy,
   panCameraBy,
   screenAnchorTranslation,
-  SPATIAL_REST_ELEVATION,
   subjectCentroid,
   wheelZoomCamera,
-  type ArrivalLandmark,
   type CameraPoint,
   type CameraSphere
 } from "./forceGraphCamera";
@@ -106,6 +103,7 @@ import {
   flowClusterLandmarkTooltip,
   INTERIOR_PEEK_ENTER_PX,
   INTERIOR_PEEK_EXIT_PX,
+  isMixedFlowCluster,
   isPeekHoverDwellReady,
   isPeekInspectionKeptInPlace,
   LARGE_BODY_INTERIOR_LABEL_RADIUS_PX,
@@ -123,6 +121,7 @@ import {
   type LabelBox,
   type PeekedFileSelection,
   type ProjectedHitCandidate,
+  type ProjectedWireSegment,
   type SpatialDockedAccessory,
   type SpatialLabel,
   type SpatialLabelBody,
@@ -138,8 +137,7 @@ import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, 
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
 import { spatialSizeScale } from "./forceGraphSizing";
-import { activeSpatialDragMode, activeSpatialLayoutVariant } from "./forceGraphVariant";
-import { BURST, burstProgress, ringedSpheres, wrappedSeeds, wrapperHull, type BodyUnit, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
+import { BURST, burstProgress, hullExit, ringedSpheres, wrappedSeeds, wrapperHull, type BodyUnit, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
 import { capturedSphereScreenRadius } from "./perspectiveGeometry";
@@ -222,7 +220,19 @@ function pinGlyph(): HTMLSpanElement {
   return glyph;
 }
 
-/** Compact reader cue glyph beside a packed interior filename so reading in place reads apart from pinning a free sphere. */
+/** Compact connections glyph prepended on mixed Flow community pills so they read apart from pure folder containment. */
+function communityGlyph(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "force-graph-community-glyph");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "12");
+  svg.setAttribute("height", "12");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `<circle cx="3.5" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12.5" cy="4" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12.5" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.3 7.2 10.7 4.8M5.3 8.8 10.7 11.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`;
+  return svg;
+}
+
+  /** Compact reader cue glyph beside a packed interior filename so reading in place reads apart from pinning a free sphere. */
 function readerGlyph(): HTMLSpanElement {
   const glyph = document.createElement("span");
   glyph.className = "force-graph-peek-doc";
@@ -232,12 +242,13 @@ function readerGlyph(): HTMLSpanElement {
   return glyph;
 }
 
-/** Midpoint hex blend of two active palette colours for reciprocal (`both`) live peek wires. */
-function blendRoleColors(a: Colour, b: Colour): string {
+/** Linear sRGB hex blend of two active palette colours (defaults to midpoint for reciprocal peek wires). */
+function blendRoleColors(a: Colour, b: Colour, t = 0.5): string {
+  const k = Math.max(0, Math.min(1, t));
   const [ar, ag, ab] = channels(a);
   const [br, bg, bb] = channels(b);
   const hex = (v: number): string => Math.round(v).toString(16).padStart(2, "0");
-  return `#${hex((ar + br) / 2)}${hex((ag + bg) / 2)}${hex((ab + bb) / 2)}`;
+  return `#${hex(ar + (br - ar) * k)}${hex(ag + (bg - ag) * k)}${hex(ab + (bb - ab) * k)}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -459,6 +470,8 @@ export interface ForceGraphViewApi {
   placeSubjectAnchor(nodeId: string, anchor: { x: number; y: number }): void;
   /** Release a transition screen anchor and smoothly frame the 3D subject and neighborhood in the viewport. */
   settleIntoFrame(): void;
+  /** Restore the saved camera pose for the active 3D arrangement within this scope, or start clean automatic arrival (preserving Flow core framing). */
+  arriveForLayout(): void;
   /** Frame a file explicitly, for the retained-item tray, without changing the selected subject. */
   focusNode(nodeId: string): void;
   focusDirectory(directory: string): void;
@@ -701,6 +714,204 @@ export function planRetainedFileActivation(
   return symbol !== undefined ? { kind: "inspect", nodeId, symbol } : { kind: "inspect", nodeId };
 }
 
+/** Saved camera pose paired with the layout-independent scope key it belongs to. */
+export interface LayoutCameraPose {
+  position: CameraPoint;
+  target: CameraPoint;
+  scopeKey: string;
+}
+
+/**
+ * Coordinates per-layout camera poses and settled node positions across Structure <-> Flow toggles within the same
+ * scope, capturing each outgoing arrangement exactly once before async body packing begins (so framing cannot chase
+ * or overwrite the outgoing pose) and clearing cleanly when scope or force tuning changes.
+ */
+export class LayoutPoseMemory {
+  readonly nodes = new FilterPoseCache();
+  private readonly cameras = new Map<"structure" | "flow", LayoutCameraPose>();
+  private scopeKey = "";
+  private tuningKey = "";
+  private inFlight: "structure" | "flow" | null = null;
+  private pendingArrival = false;
+
+  /**
+   * Reconcile scope and outgoing-layout state at the start of a render (before async packing may return early).
+   * Returns `"departed"` on the first frame of a layout switch so the caller can freeze camera framing during packing.
+   */
+  beginRender(params: {
+    hasInstance: boolean;
+    nextScopeKey: string;
+    shownLayout: "structure" | "flow" | null;
+    nextLayout: "structure" | "flow";
+    readCamera: () => { position: CameraPoint; target: CameraPoint } | null;
+    captureNodes: () => void;
+  }): "scope-changed" | "departed" | "reversed" | "steady" {
+    const { hasInstance, nextScopeKey, shownLayout, nextLayout, readCamera, captureNodes } = params;
+    if (this.scopeKey !== "" && nextScopeKey !== this.scopeKey) {
+      this.cameras.clear();
+      this.nodes.clear();
+      this.inFlight = null;
+      this.pendingArrival = false;
+      this.scopeKey = nextScopeKey;
+      return "scope-changed";
+    }
+    this.scopeKey = nextScopeKey;
+    if (hasInstance && shownLayout !== null && shownLayout !== nextLayout && this.inFlight !== nextLayout) {
+      const pose = readCamera();
+      if (pose && this.scopeKey
+        && Number.isFinite(pose.position.x) && Number.isFinite(pose.position.y) && Number.isFinite(pose.position.z)) {
+        this.cameras.set(shownLayout, {
+          position: { ...pose.position },
+          target: { ...pose.target },
+          scopeKey: this.scopeKey
+        });
+      }
+      captureNodes();
+      this.inFlight = nextLayout;
+      return "departed";
+    }
+    if (shownLayout === nextLayout && this.inFlight !== null) {
+      this.inFlight = null;
+      this.pendingArrival = false;
+      return "reversed";
+    }
+    return "steady";
+  }
+
+  /** Clear cached node positions only when force-field tuning changes (not when toggling Structure <-> Flow). */
+  updateTuning(nextTuningKey: string): void {
+    if (this.tuningKey !== "" && this.tuningKey !== nextTuningKey) this.nodes.clear();
+    this.tuningKey = nextTuningKey;
+  }
+
+  /** Mark `layout` as actively displayed, finishing any in-flight departure switch. */
+  completeLayout(layout: "structure" | "flow"): void {
+    if (this.inFlight === layout) this.inFlight = null;
+  }
+
+  /** Request layout arrival; returns `true` to apply immediately, or `false` to defer until packing finishes. */
+  requestArrival(waiting: boolean): boolean {
+    if (waiting) {
+      this.pendingArrival = true;
+      return false;
+    }
+    this.pendingArrival = false;
+    return true;
+  }
+
+  /** Consume a deferred arrival once the incoming layout is packed and mounted. */
+  consumeArrival(waiting: boolean): boolean {
+    if (!this.pendingArrival || waiting) return false;
+    this.pendingArrival = false;
+    return true;
+  }
+
+  /** Return the saved camera pose for `layout` if it matches the active scope. */
+  cameraFor(layout: "structure" | "flow"): LayoutCameraPose | undefined {
+    const saved = this.cameras.get(layout);
+    return saved && saved.scopeKey === this.scopeKey ? saved : undefined;
+  }
+}
+
+/**
+ * Select the top detached Flow-root communities meeting the minimum file count so automatic core framing and
+ * priority landmark labelling always agree on the exact same secondary set (never picking single-file isolates).
+ */
+export function selectSecondaryFlowLandmarks<T extends { id: string }>(
+  nodes: readonly T[],
+  mainIds: ReadonlySet<string>,
+  sizeOf: (node: T) => number,
+  minFiles = 25,
+  limit = 4
+): T[] {
+  return nodes
+    .filter(node => !mainIds.has(node.id) && sizeOf(node) >= minFiles)
+    .sort((a, b) => sizeOf(b) - sizeOf(a) || a.id.localeCompare(b.id))
+    .slice(0, limit);
+}
+
+/** One endpoint's world position, world-space drawn radius, and projected silhouette radius in CSS pixels. */
+export interface FocusedWireEndInput {
+  x: number;
+  y: number;
+  z: number;
+  worldRadius: number;
+  radiusPx: number;
+}
+
+const tmpEndpointProj = new Matrix4();
+const tmpEndpointInvProj = new Matrix4();
+const tmpEndpointSrc = new Vector3();
+const tmpEndpointDst = new Vector3();
+const tmpEndpointView = new Vector3();
+const tmpEndpointRay = new Vector3();
+
+/**
+ * Compute depth-tested world coordinates for directional port glyphs (`offers` square / `uses` circle) sitting
+ * `clearancePx` outside each sphere's projected 2D silhouette along the projected wire direction, so glyphs stay
+ * crisp and unclipped by their own sphere while remaining depth-tested against intervening objects.
+ */
+export function projectFocusedWireEndpoints(
+  src: FocusedWireEndInput,
+  dst: FocusedWireEndInput,
+  camera: PerspectiveCamera,
+  width: number,
+  height: number,
+  fwd: boolean,
+  clearancePx = 5.5
+): Array<{ x: number; y: number; z: number; role: "offers" | "uses" }> {
+  if (!(width > 0 && height > 0)) return [];
+  camera.updateMatrixWorld();
+  tmpEndpointProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  tmpEndpointSrc.set(src.x, src.y, src.z).applyMatrix4(tmpEndpointProj);
+  tmpEndpointDst.set(dst.x, dst.y, dst.z).applyMatrix4(tmpEndpointProj);
+  if (tmpEndpointSrc.z < -1 || tmpEndpointSrc.z > 1 || tmpEndpointDst.z < -1 || tmpEndpointDst.z > 1) return [];
+  const sx = (tmpEndpointSrc.x + 1) * width * 0.5;
+  const sy = (1 - tmpEndpointSrc.y) * height * 0.5;
+  const dx = (tmpEndpointDst.x + 1) * width * 0.5;
+  const dy = (1 - tmpEndpointDst.y) * height * 0.5;
+  const vx = dx - sx;
+  const vy = dy - sy;
+  const distPx = Math.hypot(vx, vy);
+  if (!(distPx > 1e-3)) return [];
+  const room = distPx - src.radiusPx - dst.radiusPx;
+  if (room < 6) return [];
+  const pad = distPx < src.radiusPx + dst.radiusPx + 14 ? Math.min(clearancePx, room * 0.4) : clearancePx;
+  const ux = vx / distPx;
+  const uy = vy / distPx;
+  tmpEndpointInvProj.copy(camera.projectionMatrix).invert();
+
+  const placeEnd = (
+    cx: number,
+    cy: number,
+    end: FocusedWireEndInput,
+    sign: 1 | -1,
+    role: "offers" | "uses"
+  ): { x: number; y: number; z: number; role: "offers" | "uses" } | null => {
+    const px = cx + sign * ux * (end.radiusPx + pad);
+    const py = cy + sign * uy * (end.radiusPx + pad);
+    const ndcX = (px / width) * 2 - 1;
+    const ndcY = 1 - (py / height) * 2;
+    tmpEndpointView.set(end.x, end.y, end.z).applyMatrix4(camera.matrixWorldInverse);
+    if (!(tmpEndpointView.z < -1e-4)) return null;
+    // Place slightly forward of the sphere center solely for tangent rim grazing; depth testing still applies to occluders.
+    const depth = Math.max(camera.near * 1.01, -tmpEndpointView.z - 0.02 * end.worldRadius);
+    tmpEndpointRay.set(ndcX, ndcY, -1).applyMatrix4(tmpEndpointInvProj);
+    if (!(tmpEndpointRay.z < -1e-6)) return null;
+    tmpEndpointRay.multiplyScalar(depth / -tmpEndpointRay.z).applyMatrix4(camera.matrixWorld);
+    if (!Number.isFinite(tmpEndpointRay.x) || !Number.isFinite(tmpEndpointRay.y) || !Number.isFinite(tmpEndpointRay.z)) return null;
+    return { x: tmpEndpointRay.x, y: tmpEndpointRay.y, z: tmpEndpointRay.z, role };
+  };
+
+  // `forward` means `source` uses `target` (`target` offers to `source`); `backward` is the reverse.
+  const out: Array<{ x: number; y: number; z: number; role: "offers" | "uses" }> = [];
+  const a = placeEnd(sx, sy, src, 1, fwd ? "uses" : "offers");
+  const b = placeEnd(dx, dy, dst, -1, fwd ? "offers" : "uses");
+  if (a) out.push(a);
+  if (b) out.push(b);
+  return out;
+}
+
 /** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
 export function createForceGraphView(options: ForceGraphViewOptions): ForceGraphViewApi {
   const rootName = options.rootName || ".";
@@ -778,8 +989,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let membership = "";
   let forceSettings = "";
   let sizeSettings = "";
-  /** Remember each settled arrangement of a question across Display switches and Connected group. */
-  const filterPoseCache = new FilterPoseCache();
+  /** Remember each settled arrangement and camera pose across Display switches, Connected group, and Structure <-> Flow. */
+  const layoutPoseMemory = new LayoutPoseMemory();
+  const filterPoseCache = layoutPoseMemory.nodes;
   let showingConnected = false;
   let lastExtentKey = "";
   let changingExtent = false;
@@ -820,11 +1032,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let animation = 0;
   let focusMotion: { started: number; camera: CameraPoint; target: CameraPoint; anchor?: CameraPoint } | null = null;
   let following = false;
-  /** Variation B one-shot cold-arrival yaw state (bounded, never overrides subsequent manual user bearings). */
-  let pendingColdArrivalYaw = false;
-  let activeColdArrivalYaw: number | undefined;
   let userNavigatedCamera = false;
-  const chosenArrivalYawByScope = new Map<string, number>();
+  let suppressNextCanvasPressUntil = 0;
   /** Orbit-preserving damped tracking of the active subject or pinned/path centroid while physics evolves. */
   let trackingLocked = false;
   let trackingAnchor: CameraPoint | null = null;
@@ -916,6 +1125,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let pointerOverPeekPin = false;
   let communityLandmarkNames = new Map<string, string>();
   let communityTooltips = new Map<string, string>();
+  let mixedCommunityIds = new Set<string>();
   const peekLabels = new Map<string, HTMLButtonElement>();
   const flowLandmarkChips = new Map<string, HTMLButtonElement>();
   let allocatedShown = new WeakMap<readonly BodyUnit[], SpatialWrapperUnit[]>();
@@ -960,6 +1170,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const starOverview = { maxPx: 2.8, baseDist: Infinity };
   let flowRootIsolateIds = new Set<string>();
   let flowRootMainIds = new Set<string>();
+  /** Top detached Flow-root communities (>= 25 files) shared by both automatic core framing and priority labelling. */
+  let secondaryLandmarkIds = new Set<string>();
   /** Wrapped group seeds packed with internal `bubbleOf` chambers (`centre: undefined`), whose duplicate center dot is hidden. */
   let chamberedGroups = new Set<string>();
   /** Mass-weighted per-node charge/gravity/files overrides active in Scan-root 3D Flow overview. */
@@ -1165,6 +1377,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let pointerHoverId: string | null = null;
   /** The wire the pointer touches now, by its key, when it touches no node. */
   let touchedWire: string | null = null;
+  let hoveredWireLink: ForceGraphLink | null = null;
+  let linkVisibleFn: (link: ForceGraphLink) => boolean = () => true;
+  let lastFocusedEndpointsSig = "";
   /**
    * The pointer's rest (`pointerRest.ts`, 2026-11-19), and the node it has rested on, whose name, actions, lit wires
    * and the fading of the rest show; kept while the pointer crosses to that node's actions.
@@ -1206,6 +1421,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const activePointers = new Set<number>();
   const pointerCoords = new Map<number, { x: number; y: number }>();
   let touchMidStart: { x: number; y: number } | null = null;
+  let cancelCanvasPress = (): void => {};
   let cancelPress = (): void => {};
   let interrupt: (releaseTracking?: boolean) => void = () => {};
   let cancelGesture = (): void => {};
@@ -1277,7 +1493,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         ? base
         : Math.max(base * sphereScale, isWrapped(node.id) ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? 0) * fitOf(node.id) : 0);
       edge.copy(point).addScaledVector(right, worldRadius).applyMatrix4(projection);
-      const radius = Math.abs(edge.x - projected.x) * rect.width / 2;
+      const perspRadius = Math.abs(edge.x - projected.x) * rect.width / 2;
+      const radius = node.overview
+        ? overviewRadius(perspRadius, node.overview.maxPx, camera.position.distanceTo(target), node.overview.baseDist)
+        : perspRadius;
       candidates.push({ id: node.id, x: sx, y: sy, radius, depth: projected.z, isShell });
     }
     return pickNearestProjectedNode(candidates, px, py);
@@ -1704,7 +1923,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             : undefined);
       if (unitHit) {
         clearApertureHover();
-        touchedWire = null;
+        if (touchedWire !== null) { touchedWire = null; hoveredWireLink = null; syncFocusedEndpoints(); }
         const container = requireElement("graph-svg");
         if (container.dataset.hoveredNode !== "true") container.dataset.hoveredNode = "true";
         const pressable = String(unitHit.id.startsWith("related:") ? hasBundledDoc(unitHit.id.slice(8)) : Boolean(nodesById.get(moment ? (moment.fileReference(unitHit.id) ?? unitHit.id) : unitHit.id)));
@@ -1733,7 +1952,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       : pointed && actionStrip?.contains(pointed) ? actionTargetId
       : pointedLabel ? pointedLabel.dataset.nodeId ?? null : null;
     const wire = onCanvas && !id ? instance.wireAt(at.x, at.y) : undefined;
-    touchedWire = wire ? linkKey(wire) : null;
+    const nextTouchedWire = wire ? linkKey(wire) : null;
+    if (nextTouchedWire !== touchedWire) {
+      touchedWire = nextTouchedWire;
+      hoveredWireLink = wire ?? null;
+      syncFocusedEndpoints();
+    }
     const canExit = Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true));
     const aperture = onCanvas && !id && !wire && canExit ? instance.apertureAt(at.x, at.y) : null;
     const exitTarget = aperture ? options.resolveWorldDoorExit!(aperture.fileIds, [...(state.openDirectories ?? [])]) : null;
@@ -1815,7 +2039,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pointerPosition = null;
     const rim = pointerHoverId !== null && isWrapped(pointerHoverId);
     pointerHoverId = null;
-    touchedWire = null;
+    if (touchedWire !== null) { touchedWire = null; hoveredWireLink = null; syncFocusedEndpoints(); }
     rest = NO_REST;
     restedId = null;
     if (rim) styleWrappers();
@@ -1898,6 +2122,134 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (active) updateFocus(performance.now());
   }
 
+  /** Apply the saved camera pose for the active layout within this scope, or start clean automatic arrival. */
+  function applyLayoutArrival(): void {
+    const instance = forceGraphInstance;
+    const saved = layoutPoseMemory.cameraFor(state.spatialLayout);
+    if (instance && saved) {
+      instance.cameraPosition(saved.position, saved.target);
+      following = false;
+      fittingScope = false;
+      focusMotion = null;
+      zoomMotion = null;
+      subjectAnchor = null;
+      framedPicture = "";
+      // Disable orbit-preserving drift tracking during cached-pose glide so returning nodes do not pull the restored camera.
+      trackingLocked = false;
+      trackingAnchor = null;
+      userNavigatedCamera = true;
+      pictureChanged();
+      return;
+    }
+    // Clean automatic arrival without setting `fittingScope = true` so Flow's core-framing policy still applies.
+    subjectAnchor = null;
+    focusMotion = null;
+    zoomMotion = null;
+    framedPicture = "";
+    fittingScope = false;
+    explicitNodeFocus = false;
+    wheelTracksFocus = focusedId !== null;
+    following = true;
+    trackingLocked = true;
+    trackingAnchor = null;
+  }
+
+  function arriveForLayout(): void {
+    const waiting = packing.size > 0 || (shownLayout !== null && shownLayout !== state.spatialLayout);
+    if (!layoutPoseMemory.requestArrival(waiting)) return;
+    applyLayoutArrival();
+  }
+
+  /** Effective world-space visual radius of `node` (used for endpoint rim markers and drag/grab checks). */
+  function visualWorldRadiusOf(node: ForceGraphNode, sphereScale: number): number {
+    const base = spatialNodeRadius(node, state.tuning.forceGraph);
+    const wrappedR = isWrapped(node.id)
+      ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? wrapperRoom.get(node.id) ?? 0) * fitOf(node.id)
+      : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
+    return node.shellFiles !== undefined || wrappedR > base ? Math.max(base, wrappedR) : base * sphereScale;
+  }
+
+  /** Push focused directional wire endpoint markers (`offers` square / `uses` circle) to the renderer, or `[]` at rest. */
+  function syncFocusedEndpoints(): void {
+    const instance = forceGraphInstance;
+    if (!instance) return;
+    const camera = instance.camera();
+    const width = Math.max(1, instance.width());
+    const height = Math.max(1, instance.height());
+    const endpoints: Array<{ x: number; y: number; z: number; role: "offers" | "uses" }> = [];
+    if (camera instanceof PerspectiveCamera) {
+      const target = (instance.controls() as { target: Vector3 }).target;
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      const targetDist = camera.position.distanceTo(target);
+      const sphereScale = spatialSizeScale(target, camera, height, state.tuning.forceGraph.nodeZoomResistance);
+      const focalY = height * Math.abs(camera.projectionMatrix.elements[5]) * 0.5;
+      const viewVec = new Vector3();
+      const endInput = (node: ForceGraphNode, dirX: number, dirY: number, dirZ: number): FocusedWireEndInput | null => {
+        const nx = node.x!, ny = node.y!, nz = node.z ?? 0;
+        const base = spatialNodeRadius(node, state.tuning.forceGraph);
+        const hull = isWrapped(node.id) ? hullOf(node.id) : undefined;
+        const exit = hull ? hullExit(hull, dirX, dirY, dirZ) : undefined;
+        const wrappedR = exit !== undefined
+          ? exit * fitOf(node.id)
+          : isWrapped(node.id)
+            ? (hull?.radius ?? shapeOf(node.id)?.radius ?? wrapperRoom.get(node.id) ?? 0) * fitOf(node.id)
+            : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
+        const worldRadius = (node.shellFiles !== undefined || wrappedR > base ? Math.max(base, wrappedR) : base * sphereScale)
+          * (hasRing(node.id) ? SPATIAL_RING_OUTER_RADIUS : 1);
+        viewVec.set(nx, ny, nz).applyMatrix4(camera.matrixWorldInverse);
+        const depth = -viewVec.z;
+        if (!(depth > 1e-4)) return null;
+        const camDist = Math.hypot(viewVec.x, viewVec.y, viewVec.z);
+        const perspFactor = camDist > worldRadius * 1.01 ? camDist / Math.sqrt(camDist * camDist - worldRadius * worldRadius) : 1;
+        const rawPx = (focalY * worldRadius / depth) * perspFactor;
+        const radiusPx = node.overview ? overviewRadius(rawPx, node.overview.maxPx, targetDist, node.overview.baseDist) : rawPx;
+        return { x: nx, y: ny, z: nz, worldRadius, radiusPx };
+      };
+      const appendLink = (link: ForceGraphLink): void => {
+        if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") return;
+        const fwd = link.forward > 0;
+        const bwd = link.backward > 0;
+        // Omit unresolved or reciprocal/balanced aggregates so no false direction is claimed.
+        if (fwd === bwd) return;
+        const src = nodeCache.get(resolveLinkEndpoint(link.source));
+        const dst = nodeCache.get(resolveLinkEndpoint(link.target));
+        if (!src || !dst || src.x === undefined || src.y === undefined || dst.x === undefined || dst.y === undefined) return;
+        const vx = dst.x - src.x, vy = dst.y - src.y, vz = (dst.z ?? 0) - (src.z ?? 0);
+        const len = Math.hypot(vx, vy, vz);
+        if (!(len > 1e-4)) return;
+        const ux = vx / len, uy = vy / len, uz = vz / len;
+        const srcEnd = endInput(src, ux, uy, uz);
+        const dstEnd = endInput(dst, -ux, -uy, -uz);
+        if (!srcEnd || !dstEnd) return;
+        for (const ep of projectFocusedWireEndpoints(srcEnd, dstEnd, camera, width, height, fwd)) {
+          endpoints.push(ep);
+        }
+      };
+      if (hoveredWireLink) {
+        appendLink(hoveredWireLink);
+      } else if (focusedId && state.selectedNode && (state.pins?.entries.length ?? 0) <= 1 && !pathScope.length) {
+        const direct: ForceGraphLink[] = [];
+        for (const link of instance.graphData().links) {
+          if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") continue;
+          if (!linkVisibleFn(link)) continue;
+          const a = resolveLinkEndpoint(link.source);
+          const b = resolveLinkEndpoint(link.target);
+          if (a === focusedId || b === focusedId) direct.push(link);
+        }
+        if (direct.length <= 12) {
+          for (const link of direct) appendLink(link);
+        }
+      }
+    }
+    const sig = endpoints.length === 0
+      ? ""
+      : endpoints.map(e => `${Math.round(e.x * 16)},${Math.round(e.y * 16)},${Math.round(e.z * 16)},${e.role[0]}`).join("|");
+    if (sig === lastFocusedEndpointsSig) return;
+    lastFocusedEndpointsSig = sig;
+    instance.setFocusedEndpoints(endpoints);
+  }
+
   /** Current live 3D world point to track across physics ticks: focused subject, else centroid of pins/path. */
   function trackedSubjectPoint(): CameraPoint | null {
     const pointOf = (id: string | null | undefined): CameraPoint | null => {
@@ -1939,6 +2291,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (!value && active) {
       leaders?.replaceChildren();
       placedNames = "";
+      lastFocusedEndpointsSig = "";
       pausedAt = performance.now();
       zoomMotion = null;
       cancelGesture();
@@ -2078,6 +2431,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (!fittingScope && scanRootFlowActive && !focusedId && focusedDirectory === null && !pathScope.length) {
         const connected = rawSpheres.filter(s => !flowRootIsolateIds.has(s.id));
         if (connected.length) spheres = connected;
+        frameMargin = 74;
         const mainSpheres = rawSpheres.filter(s => flowRootMainIds.has(s.id));
         if (mainSpheres.length > 0) {
           let cx = 0, cy = 0, cz = 0;
@@ -2087,12 +2441,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           for (const s of mainSpheres) {
             mainReach = Math.max(mainReach, Math.hypot(s.center.x - cx, s.center.y - cy, s.center.z - cz) + s.radius);
           }
-          const haloLimit = Math.max(mainReach * 1.18, mainReach + 50);
+          const haloLimit = Math.max(mainReach * 1.24, mainReach + 60);
           const core = spheres.filter(s =>
-            flowRootMainIds.has(s.id) || Math.hypot(s.center.x - cx, s.center.y - cy, s.center.z - cz) + s.radius <= haloLimit
+            flowRootMainIds.has(s.id)
+            || secondaryLandmarkIds.has(s.id)
+            || Math.hypot(s.center.x - cx, s.center.y - cy, s.center.z - cz) + s.radius <= haloLimit
           );
           if (core.length > 0) spheres = core;
-          frameMargin = 62;
         }
       }
       const hasOtherPins = !explicitNodeFocus && (state.pins ?? EMPTY_PIN_SET).entries.some(pin => {
@@ -2104,44 +2459,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       let framing: { camera: CameraPoint; target: CameraPoint } | null = null;
       if (camera instanceof PerspectiveCamera) {
         const viewport = { width: instance.width(), height: instance.height(), insets };
-        if (activeSpatialLayoutVariant() === "var-b" && !fittingScope && !centered && !userNavigatedCamera && spheres.length > 0) {
-          if (pendingColdArrivalYaw && reveal.shown >= reveal.order.length && !packing.size) {
-            const landmarks: ArrivalLandmark[] = spheres.map(s => {
-              const text = labelNames.get(s.id) ?? nodeCache.get(s.id)?.name ?? "";
-              return {
-                ...s,
-                // `chooseColdArrivalYaw` selects the 24 highest priority numbers; `labelPriorities` uses 1 = highest.
-                priority: 10 - (labelPriorities.get(s.id) ?? 5),
-                labelWidthPx: Math.min(220, Math.max(36, text.length * 6.8 + 14)),
-                labelHeightPx: 18
-              };
-            });
-            const chosen = chooseColdArrivalYaw(landmarks, camera, viewport, frameMargin, undefined, SPATIAL_REST_ELEVATION, spheres);
-            const yawKey = `${state.spatialLayout}:${lastScopeKey}`;
-            if (chosen) {
-              if (chosenArrivalYawByScope.size >= 32) {
-                const oldest = chosenArrivalYawByScope.keys().next().value;
-                if (oldest !== undefined) chosenArrivalYawByScope.delete(oldest);
-              }
-              chosenArrivalYawByScope.set(yawKey, chosen.azimuth);
-              activeColdArrivalYaw = chosen.azimuth;
-              if (chosen.deltaDeg !== 0) focusMotion = null;
-            }
-            pendingColdArrivalYaw = false;
-          }
-          if (activeColdArrivalYaw !== undefined) {
-            const yawCamera = camera.clone();
-            const az = activeColdArrivalYaw;
-            yawCamera.position.set(
-              Math.cos(SPATIAL_REST_ELEVATION) * Math.sin(az),
-              Math.sin(SPATIAL_REST_ELEVATION),
-              Math.cos(SPATIAL_REST_ELEVATION) * Math.cos(az)
-            );
-            yawCamera.lookAt(0, 0, 0);
-            framing = frameCameraSpheres(yawCamera, spheres, viewport, frameMargin, centered);
-          }
-        }
-        if (!framing) framing = frameCameraSpheres(camera, spheres, viewport, frameMargin, centered);
+        framing = frameCameraSpheres(camera, spheres, viewport, frameMargin, centered);
       }
       if (framing) {
         peekArrivalDistance = Math.hypot(
@@ -2175,7 +2493,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const alpha = settleStill || deterministicGlide ? 1 : dampedFollowAlpha(dtMs, 140, reducedMotion);
           const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha, z: a.z + (b.z - a.z) * alpha });
           instance.cameraPosition(mix(curCam, framing.camera), mix(curTgt, framing.target));
-          if (settleStill) { following = false; activeColdArrivalYaw = undefined; }
+          if (settleStill) following = false;
         }
         const liveTracked = trackedSubjectPoint();
         if (liveTracked) trackingAnchor = liveTracked;
@@ -2363,11 +2681,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           .map(pin => pin.symbol)
         : [];
       const displayName = pinnedSymbols.length > 0 ? name + formatPinnedSymbolSuffix(pinnedSymbols) : name;
-      writeName(label, displayName, retained);
+      const community = communityShells.get(node.id);
+      const isMixed = community ? mixedCommunityIds.has(community.id) : mixedCommunityIds.has(node.id);
+      writeName(label, displayName, retained, isMixed);
       const discovered = action?.kind === "file" ? state.discovery?.kind === "file" && state.discovery.nodeId === action.node.id
         : action?.kind === "directory" && state.discovery?.kind === "directory" && state.discovery.directory === action.directory;
       // A bubble a press can do nothing to holds documents alone, and is counted in them.
-      const community = communityShells.get(node.id);
       const mixedTooltip = community ? communityTooltips.get(community.id) : communityTooltips.get(node.id);
       const title = mixedTooltip
         ? `${mixedTooltip}${community ? " · Open this cluster" : ""}`
@@ -2734,10 +3053,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         chip.dataset.hubId = hubNode.id;
         const landmarkTooltip = flowClusterLandmarkTooltip(memberPaths);
+        const landmarkMixed = isMixedFlowCluster(memberPaths);
         chip.title = landmarkTooltip ?? `${landmarkName} · ${grp.nodes.length.toLocaleString("en-US")} connected files`;
         if (landmarkTooltip) chip.setAttribute("aria-label", `${landmarkName} — ${landmarkTooltip}`);
         else if (chip.hasAttribute("aria-label")) chip.removeAttribute("aria-label");
-        if (chip.textContent !== landmarkName) { chip.textContent = landmarkName; labelSizes.delete(chip); }
+        writeName(chip, landmarkName, false, landmarkMixed);
         const size = labelSizes.get(chip);
         if (!size || size.text !== landmarkName || size.availableWidth !== frame.width) chip.hidden = false;
         measuring.push({ id: key, x: lx, y: ly, radius: Math.min(lr, 72), clear: 0, priority: 4.3, label: chip, name: landmarkName });
@@ -2757,12 +3077,46 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       candidates.push({ ...candidate, width: size.width, height: size.height });
     }
+    // Collect up to 120 projected visible solid dependency wires so labels & stems avoid sitting atop them.
+    const projectedWires: ProjectedWireSegment[] = [];
+    const graphLinks = instance.graphData().links;
+    if (candidates.length > 0 && graphLinks.length > 0) {
+      const scored: Array<{ link: ForceGraphLink; weight: number }> = [];
+      for (let i = 0; i < graphLinks.length; i++) {
+        const link = graphLinks[i];
+        if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") continue;
+        if (!linkVisibleFn(link)) continue;
+        const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
+        if (flowRootIsolateIds.has(a) || flowRootIsolateIds.has(b)) continue;
+        const focusBoost = (focusedId && (a === focusedId || b === focusedId)) ? 10_000 : 0;
+        scored.push({ link, weight: focusBoost + link.count });
+      }
+      if (scored.length > 120) scored.sort((x, y) => y.weight - x.weight);
+      const limit = Math.min(120, scored.length);
+      for (let i = 0; i < limit; i++) {
+        const link = scored[i].link;
+        const src = nodeCache.get(resolveLinkEndpoint(link.source));
+        const dst = nodeCache.get(resolveLinkEndpoint(link.target));
+        if (!src || !dst || src.x === undefined || src.y === undefined || dst.x === undefined || dst.y === undefined) continue;
+        point.set(src.x, src.y, src.z ?? 0);
+        projected.copy(point).applyMatrix4(projection);
+        if (projected.z < -1 || projected.z > 1) continue;
+        const x1 = (projected.x + 1) * frame.width * 0.5, y1 = (1 - projected.y) * frame.height * 0.5;
+        point.set(dst.x, dst.y, dst.z ?? 0);
+        projected.copy(point).applyMatrix4(projection);
+        if (projected.z < -1 || projected.z > 1) continue;
+        const x2 = (projected.x + 1) * frame.width * 0.5, y2 = (1 - projected.y) * frame.height * 0.5;
+        if ((x1 < 0 && x2 < 0) || (x1 > frame.width && x2 > frame.width) || (y1 < 0 && y2 < 0) || (y1 > frame.height && y2 > frame.height)) continue;
+        projectedWires.push({ x1, y1, x2, y2 });
+      }
+    }
     const now = performance.now();
     const prior = movingName?.id === focusedId ? movingName : undefined;
     const move = (changingExtent || showingConnected || prior) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const placements = placeSpatialLabels(candidates, { width: frame.width, height: frame.height }, obstacles, labelSides, labelBodies,
       move && !shellPicker ? { hold: keepFocusSide, travel: prior?.travel, pixels: prior ? Math.min(20, (now - prior.at) * .7) : 11 } : undefined,
-      shellPicker?.ids);
+      shellPicker?.ids, projectedWires);
+    syncFocusedEndpoints();
     const travel = focusedId ? placements.get(focusedId)?.travel : undefined;
     movingName = focusedId && travel !== undefined ? { id: focusedId, at: now, travel } : undefined;
     if (!simulationRunning && !following) changingExtent = false;
@@ -2914,18 +3268,23 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * actions and the tray's count show, in the colour a pressed Pin wears in both maps, after the words as the 2D card's
    * Pin follows its name; the subject's own name, which stands for the subject, carries it only while the subject is pinned.
    */
-  function writeName(label: HTMLButtonElement, name: string, pinned: boolean): void {
+  function writeName(label: HTMLButtonElement, name: string, pinned: boolean, mixed = false): void {
     label.dataset.pinned = String(pinned);
+    if (mixed) label.dataset.community = "mixed";
+    else delete label.dataset.community;
     const carries = label.lastElementChild?.classList.contains("force-graph-pin") ?? false;
-    if (label.textContent === name && carries === pinned) return;
+    const hasGlyph = label.firstElementChild?.classList.contains("force-graph-community-glyph") ?? false;
+    if (label.textContent === name && carries === pinned && hasGlyph === mixed) return;
+    const prefix = mixed ? [communityGlyph()] : [];
+    const suffix = pinned ? [pinGlyph()] : [];
     const parts = splitLabelCount(name);
     if (parts) {
       const countSpan = document.createElement("span");
       countSpan.className = "force-graph-label-count";
       countSpan.textContent = parts[1];
-      label.replaceChildren(parts[0], countSpan, ...(pinned ? [pinGlyph()] : []));
+      label.replaceChildren(...prefix, parts[0], countSpan, ...suffix);
     } else {
-      label.replaceChildren(name, ...(pinned ? [pinGlyph()] : []));
+      label.replaceChildren(...prefix, name, ...suffix);
     }
     labelSizes.delete(label);
   }
@@ -3163,7 +3522,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const canvas = forceGraphInstance?.renderer().domElement;
     if (!canvas || !active) return;
     wheelTracksFocus = false;
-    interrupt(gesture.button === 2);
+    const modified = gesture.shiftKey || gesture.ctrlKey || gesture.metaKey;
+    interrupt(gesture.button === 0 && !modified);
     cancelPress();
     draggingCamera = true;
     overFocusLabel = false;
@@ -3254,6 +3614,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         clearContextMenuSuppressionTimer = 0;
         activeLabelRightPointer = gesture.pointerId;
       }
+      cancelCanvasPress();
       if (event.isTrusted) button.setPointerCapture(event.pointerId);
     });
     button.addEventListener("pointermove", event => {
@@ -3275,9 +3636,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       });
       if (right !== "ignore") {
         const capturedId = down.id;
+        const wasForwarded = down.gesture.forwarded;
         down = null;
         suppressLabelContextMenu = true;
         scheduleContextMenuSuppressionReset();
+        if (!wasForwarded) {
+          cancelCanvasPress();
+          suppressNextCanvasPressUntil = performance.now() + 80;
+        }
         if (right === "open-menu") config.onRightClick?.(capturedId);
       }
     });
@@ -3293,14 +3659,20 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         detail: event.detail,
         building: isBuilding()
       });
-      const capturedId = event.detail === 0 ? config.captureId?.() : down?.id;
+      const currentId = config.captureId?.();
+      const capturedId = event.detail === 0 ? currentId : down?.id;
+      const recycledOrHidden = event.detail !== 0
+        && (!button.isConnected || button.hidden || (config.captureId !== undefined && currentId !== down?.id));
       down = null;
       if (pendingLabelPress?.button === button) pendingLabelPress = null;
-      if (decision !== "activate") {
+      if (decision !== "activate" || recycledOrHidden) {
         event.preventDefault();
         event.stopPropagation();
         return;
       }
+      event.stopPropagation();
+      cancelCanvasPress();
+      if (event.detail !== 0) suppressNextCanvasPressUntil = performance.now() + 80;
       config.onActivate(capturedId);
     });
   }
@@ -3973,6 +4345,38 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // The hops shown: around a question the layout's default hops; around a start what the start shows, the
     // archipelago's seeds alone in Flow and the root's children in Structure (2026-11-02).
     const hopsShown = hasQuestion ? hops : startHops(state.spatialLayout);
+    // Capture outgoing layout camera and settled node poses BEFORE async body packing may return early, so
+    // `updateFocus()` cannot chase or overwrite the outgoing pose while the incoming layout's bodies pack.
+    const nextPoseScopeKey = JSON.stringify([
+      pins.entries.map(pin => [pin.nodeId, pin.symbol]),
+      subjectAt,
+      directories,
+      discovery ?? null,
+      path ?? null,
+      state.tuning.forceGraph.groupWrappers,
+      moment?.step ?? null
+    ]);
+    const poseTransition = layoutPoseMemory.beginRender({
+      hasInstance: Boolean(forceGraphInstance),
+      nextScopeKey: nextPoseScopeKey,
+      shownLayout: shownLayout === "structure" || shownLayout === "flow" ? shownLayout : null,
+      nextLayout: state.spatialLayout,
+      readCamera: () => {
+        if (!forceGraphInstance) return null;
+        const pos = forceGraphInstance.cameraPosition();
+        const tgt = (forceGraphInstance.controls() as { target: Vector3 }).target;
+        return { position: { x: pos.x, y: pos.y, z: pos.z }, target: { x: tgt.x, y: tgt.y, z: tgt.z } };
+      },
+      captureNodes: () => {
+        if (poseSettled || (!lastWasFilterToggle && !filterPoseCache.get(lastScopeKey, lastFilterKey))) {
+          captureFilterPose();
+        }
+      }
+    });
+    if (poseTransition === "departed") {
+      following = false;
+      focusMotion = null;
+    }
     const connected = Boolean(state.connectedGroup && !path?.length && canExpandConnected(state));
     // Horizon: with wrappers on in the Flow layout while something is asked about, unreached groups' seeds are not
     // drawn and shells hold only files one step past what stands (`nextStepFiles`).
@@ -4036,6 +4440,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     let shellWires: SpatialGraphData["links"] = [];
     communityShells = new Map();
     flowRootMainIds = new Set();
+    secondaryLandmarkIds = new Set();
     chamberedGroups = new Set();
     flowNodeWeights = new Map();
     if (wrapping() && !connected) {
@@ -4240,7 +4645,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         scopeBeyond = new Map([...scope.beyond].filter(([id]) => !cells.has(id) && !loneNames.has(id) && scopeHops.has(id)));
         // Each open hub packed with its children in a hand facing away from its parent (root uses the active layout variant), apart by the link gap.
-        spokesOf = structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap, activeSpatialLayoutVariant());
+        spokesOf = structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap);
       }
     } else {
       cancelPacking();
@@ -4515,7 +4920,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       tf.groupWrappers,
       tf.shellDepth,
       scanRootFlow,
-      [...poppedCommunities].sort(),
+      scanRootFlow ? [...poppedCommunities].sort() : [],
       moment?.step ?? null,
       arriving ? arriving.nodes.length : null,
       tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
@@ -4553,6 +4958,26 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           bornAt.set(node.id, filterCachedPose.get(node.id)!);
         } else if (!bornAt.has(node.id)) {
           delete node.x; delete node.y; delete node.z;
+        }
+      }
+    }
+
+    const layoutSwitch = Boolean(
+      forceGraphInstance
+      && shownLayout !== null
+      && shownLayout !== state.spatialLayout
+      && !arriving
+      && !moment
+    );
+    let layoutCachedPose: ReadonlyMap<string, Placed> | undefined;
+    if (layoutSwitch) {
+      const cached = filterPoseCache.get(nextScopeKey, nextFilterKey);
+      if (cached && graphNodes.length > 0 && graphNodes.every(node => cached.has(node.id))) {
+        layoutCachedPose = cached;
+        for (const node of graphNodes) {
+          if (!onScreenIds.has(node.id)) {
+            bornAt.set(node.id, cached.get(node.id)!);
+          }
         }
       }
     }
@@ -4596,7 +5021,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       const nextSettings = JSON.stringify([forces, state.spatialLayout]);
       if (forceSettings === nextSettings) return;
-      if (forceSettings !== "") filterPoseCache.clear();
+      layoutPoseMemory.updateTuning(JSON.stringify(forces));
       const subjectId = focusedDirectory !== null
         ? state.spatialLayout === "structure" ? directoryNodeId(directoryAt(focusedDirectory)) : null
         : subjectAt;
@@ -4614,7 +5039,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         motion = motionForce<ForceGraphNode>({
           tuning: () => state.tuning.forceGraph,
           layout: () => state.spatialLayout,
-          variant: activeSpatialLayoutVariant,
           links: () => heldLinks,
           lifts: () => heldLifts,
           strength: () => strength,
@@ -4651,43 +5075,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
      * from where the spheres stand, or unfolding afresh for a new layout; the rest of the picture enters a share at a
      * tick (`grow`). Only the first picture warms up.
      */
-    const seedVolume = (): boolean => {
-      // A wholly new neighborhood has no meaningful places to preserve. Holding its arbitrary seed makes the
-      // field fight its anchors; surviving or previously visited positions still use the normal held update.
-      const placed = graphNodes.some(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z));
-      const layoutVariant = activeSpatialLayoutVariant();
-      const singleSubject = layoutVariant === "var-b" && state.spatialLayout === "flow" && shownLayout !== "flow"
-        && selectedAt && !userNavigatedCamera && !filterCachedPose && !pureFilterToggle && !path?.length
-        && pins.entries.length <= 1 && pins.entries.every(pin => pin.nodeId === selectedAt)
-        && graphNodes.filter(n => Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z)).length === 1
-        && liveNodes.has(selectedAt) && !bornAt.has(selectedAt)
-        && Number.isFinite(liveNodes.get(selectedAt)?.x) ? selectedAt : undefined;
-      if ((!placed || singleSubject) && layoutVariant === "var-b" && state.spatialLayout === "flow" && reveal.nodes.size > 0) {
-        // Pre-seed Variation B over the complete cold Flow scope before progressive reveal so Dijkstra landmarks see the whole graph.
-        const allNodes = [...reveal.nodes.values()];
-        const fullRadiusOf = scanRootFlowActive
-          ? (node: ForceGraphNode): number => Math.max(spatialNodeRadius(node, state.tuning.forceGraph), wrapperRoom.get(node.id) ?? 0)
-          : undefined;
-        const verticalOf = (id: string): number => flowNodePolarities.get(id)?.vertical ?? 0;
-        for (const [id, at] of placeNewSpheres(allNodes, reveal.links, state.tuning.forceGraph, "flow", undefined, fullRadiusOf, "var-b", verticalOf, singleSubject)) {
-          if (!bornAt.has(id)) bornAt.set(id, at);
-        }
-      }
-      return placed;
-    };
     const feed = (): void => {
-      const placed = seedVolume();
-      const layoutVariant = activeSpatialLayoutVariant();
-      if (layoutVariant === "var-b" && !userNavigatedCamera && (!placed || (shownLayout !== null && shownLayout !== state.spatialLayout))) {
-        const yawKey = `${state.spatialLayout}:${nextScopeKey}`;
-        if (chosenArrivalYawByScope.has(yawKey)) {
-          activeColdArrivalYaw = chosenArrivalYawByScope.get(yawKey);
-          pendingColdArrivalYaw = false;
-        } else {
-          pendingColdArrivalYaw = true;
-          activeColdArrivalYaw = undefined;
-        }
-      }
+      const placed = graphNodes.some(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z));
       const start: MotionStart = !placed || shownLayout !== null && shownLayout !== state.spatialLayout
         || (cellsMode && wholeRoot !== shownWholeRoot) ? "unfold" : "hold";
       if (wholeRoot && !shownWholeRoot && !userNavigatedCamera && !focusedId) {
@@ -4696,17 +5085,25 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         focusMotion = null;
       }
       shownLayout = state.spatialLayout;
+      layoutPoseMemory.completeLayout(state.spatialLayout);
       shownWholeRoot = wholeRoot;
       const shown = shownData();
-      setPiece(shown);
       const at = energy ?? state.tuning.forceGraph.updateEnergy;
-      if (pureFilterToggle && motion && at > 0 && shown.nodes.length > 0) {
+      if (layoutCachedPose && !(at > 0)) {
+        for (const node of shown.nodes) {
+          const target = layoutCachedPose.get(node.id);
+          if (target) { node.x = target.x; node.y = target.y; node.z = target.z; }
+        }
+      }
+      setPiece(shown);
+      const cachedPose = filterCachedPose ?? layoutCachedPose;
+      if ((pureFilterToggle || layoutCachedPose) && motion && at > 0 && shown.nodes.length > 0) {
         strength = at;
         poseSettled = false;
-        // Both ways glide to the arrangement for the new set of switches, in one step under reduced motion: to the one
-        // cached when it was last at rest, or to the one the motion finds ahead of the drawing (2026-12-02).
+        // Both ways glide to the arrangement for the new set of switches (or returning 3D layout), in one step under
+        // reduced motion: to the one cached when it was last at rest, or to the one the motion finds ahead (2026-12-02).
         const steps = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : FILTER_RETURN_STEPS;
-        if (filterCachedPose) motion.wakeFilterReturn(filterCachedPose, steps);
+        if (cachedPose) motion.wakeFilterReturn(cachedPose, steps);
         else motion.wakeFilterToggle(groupChanged ? null : filterStayingIds, { steps, releaseAtCalm: extentChanged });
         simulationRunning = true;
         requireElement("graph-svg").setAttribute("aria-busy", "true");
@@ -4832,9 +5229,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     communityLandmarkNames = communityNameInputs.length > 0 ? disambiguateFlowClusterNames(communityNameInputs) : new Map<string, string>();
     communityTooltips = new Map<string, string>();
+    mixedCommunityIds = new Set<string>();
     for (const input of communityNameInputs) {
       const tip = flowClusterLandmarkTooltip(input.files);
       if (tip) communityTooltips.set(input.id, tip);
+      if (isMixedFlowCluster(input.files)) mixedCommunityIds.add(input.id);
     }
     for (const node of graphNodes) if (node.shellFiles !== undefined) {
       const comm = communityShells.get(node.id);
@@ -4871,6 +5270,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       labelNames.set(item.id, baseName.endsWith(`/${countText})`) ? baseName : `${baseName} · ${countText}`);
       const tip = flowClusterLandmarkTooltip(item.files);
       if (tip) communityTooltips.set(item.id, tip);
+      if (isMixedFlowCluster(item.files)) mixedCommunityIds.add(item.id);
     }
     const changedNames = new Set(historyChanges?.changedFiles ?? []);
     const changedNodes = new Set(historyChanges?.changed ?? []);
@@ -4974,10 +5374,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         else if (rank < 20) flowRootPriority.set(node.id, 3 + (rank - 10) * 0.05);
         else if (files >= 20) flowRootPriority.set(node.id, 4);
       });
-      const secondaryIslands = graphNodes
-        .filter(node => !flowRootMainIds.has(node.id) && (scopeGroups.get(node.id) ?? 0) >= 25)
-        .sort((a, b) => (scopeGroups.get(b.id) ?? 0) - (scopeGroups.get(a.id) ?? 0) || a.id.localeCompare(b.id));
-      secondaryIslands.slice(0, 4).forEach((node, rank) => {
+      const secondaryIslands = selectSecondaryFlowLandmarks(
+        graphNodes,
+        flowRootMainIds,
+        node => node.shellFiles ?? scopeGroups.get(node.id) ?? 0
+      );
+      secondaryIslands.forEach((node, rank) => {
+        secondaryLandmarkIds.add(node.id);
         flowRootPriority.set(node.id, 3.6 + rank * 0.1);
       });
     }
@@ -5343,7 +5746,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // Containment is the structure itself, drawn as a line; a reference revealed in the structure layout reads
         // against the tree rather than as the faint web of the connections layout. A path's wires are drawn at full
         // strength (2026-10-30), so that the route reads over the web around it. A wire to the frontier is dimmed with it.
-        if (link.kind === "containment") return rgba(kind.directory, !visible ? 0.08 : dimmed ? 0.15 : 0.35);
+        if (link.kind === "containment") {
+          if (!visible) return rgba(kind.directory, 0.08);
+          if (dimmed) return rgba(groundKey(activePalette()) === "light" ? blendRoleColors(kind.directory, activePalette().text.secondary, 0.45) : kind.directory, groundKey(activePalette()) === "light" ? 0.36 : 0.15);
+          if (groundKey(activePalette()) === "light") {
+            // Bare light-ground `kind.directory` slate falls below 2:1 over the warm floor; blend toward `text.secondary`
+            // while staying below the 0.85 path-wire threshold so even diagonal AA spokes clear 3.0:1 cleanly.
+            return rgba(blendRoleColors(kind.directory, activePalette().text.secondary, 0.72), 0.84);
+          }
+          return rgba(kind.directory, 0.35);
+        }
         if (link.kind === "related-doc") return rgba(kind.document, !visible ? 0.04 : dimmed ? 0.15 : 0.4);
         // A document's citation of a file, in the documents' violet lightened toward white, drawn from the document.
         if (link.kind === "cited-by") return rgba(scene.citedBy, !visible ? 0.06 : dimmed ? 0.2 : 0.55);
@@ -5384,9 +5796,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         } else {
           const touchesAsked = askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0;
           if (shells.has(a) || shells.has(b)) {
-            alpha = touchesAsked ? 0.22 : 0.10;
+            alpha = touchesAsked ? 0.42 : 0.10;
           } else if (touchesAsked) {
-            alpha = Math.min(0.54, 0.24 + 0.09 * Math.log2(Math.max(1, link.count)));
+            alpha = Math.min(0.78, 0.50 + 0.08 * Math.log2(Math.max(1, link.count)));
           } else {
             alpha = dimmed ? 0.08 : 0.12;
           }
@@ -5407,16 +5819,23 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           : Math.min(3, 1 + 0.375 * Math.log2(Math.max(1, link.count)));
         return state.tuning.forceGraph.linkWidth * (onPath ? 2 : 1) * weight;
       });
-      // Hovered wires, active path wires, strong direct reference wires (`count >= 4`) touching asked subjects, and strong
-      // macro bundled community wires (`count >= 8`) stay exempt from depth fog (2026-11-25, 2026-12-06).
+      // Hovered wires, active path wires, light-ground non-dimmed containment spokes, focused single/pair-subject direct
+      // wires (bounded to avoid un-fogging giant hubs), strong direct references (`count >= 4`), and strong macro bundled
+      // community wires (`count >= 8`) stay exempt from depth fog so entry/focused wires hold >= 3.0:1 contrast.
+      const focusDirectExempt = focusedId !== null && askedAbout.size <= 2 && directSalience.size <= 24;
       forceGraphInstance?.linkFogExempt((link: ForceGraphLink) => {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
         if (path?.length && pathPairs.has(JSON.stringify([a, b].sort()))) return true;
         if (hovered && (a === hovered || b === hovered)) return true;
+        if (link.kind === "containment" && groundKey(activePalette()) === "light" && !regard(link).dimmed) return true;
         if (askedAbout.size === 0 && scanRootFlowActive && communityShells.size > 0 && isReferenceLink(link) && link.count >= 8) return true;
-        return isReferenceLink(link) && link.count >= 4 && (askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0);
+        const touchesAsked = askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0;
+        if (!isReferenceLink(link) || !touchesAsked) return false;
+        return link.count >= 4 || (focusDirectExempt && (a === focusedId || b === focusedId));
       });
-      forceGraphInstance?.linkVisibility((link: ForceGraphLink) => isReferenceVisible(link, hovered, hoveredDirectory));
+      linkVisibleFn = (link: ForceGraphLink) => isReferenceVisible(link, hovered, hoveredDirectory);
+      forceGraphInstance?.linkVisibility(linkVisibleFn);
+      syncFocusedEndpoints();
     };
 
     const nextPinsKey = JSON.stringify(pins.entries.map(pin => [pin.nodeId, pin.symbol]));
@@ -5458,11 +5877,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       syncInspectionAction();
       updateAttention();
       refreshActionStrip();
-      updateForces(!membershipChanged);
+      updateForces(!membershipChanged && !layoutCachedPose);
       lastScopeKey = nextScopeKey;
       lastFilterKey = nextFilterKey;
-      if (membershipChanged) {
-        lastWasFilterToggle = pureFilterToggle;
+      if (membershipChanged || layoutCachedPose) {
+        lastWasFilterToggle = pureFilterToggle || Boolean(layoutCachedPose);
         changingExtent = extentChanged && pureFilterToggle;
         feed();
         updateBuilding(true);
@@ -5473,25 +5892,33 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         afterAct = true;
         if (simulationRunning) motion.wake("unfold"); else move(state.tuning.forceGraph.updateEnergy, "unfold");
       }
+      if (layoutSwitch && shownLayout !== state.spatialLayout) {
+        shownLayout = state.spatialLayout;
+        layoutPoseMemory.completeLayout(state.spatialLayout);
+      }
       frameDirectory();
       refreshWrappers();
+      if (layoutPoseMemory.consumeArrival(packing.size > 0 || shownLayout !== state.spatialLayout)) {
+        applyLayoutArrival();
+      }
       setActive(true);
       return;
     }
 
     let press: { x: number; y: number; id: string | undefined; peekFileId?: string; peekSeedId?: string; choices?: readonly string[]; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
     let holdTimer = 0;
-    cancelPress = (): void => {
+    cancelCanvasPress = (): void => {
       window.clearTimeout(holdTimer);
       press = null;
+    };
+    cancelPress = (): void => {
+      cancelCanvasPress();
       pendingLabelPress?.cancel();
       pendingLabelPress = null;
     };
     interrupt = (releaseTracking = false): void => {
       shellPicker?.close();
       following = false;
-      pendingColdArrivalYaw = false;
-      activeColdArrivalYaw = undefined;
       userNavigatedCamera = true;
       historyCameraIntent = null;
       focusMotion = null;
@@ -5518,7 +5945,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     };
     container.dataset.hoveredNode = "false";
     container.dataset.pressableNode = "false";
-    if (activeSpatialLayoutVariant() === "var-b") seedVolume();
     const firstPiece = shownData();
     forceGraphInstance = new SpatialRenderer<ForceGraphNode, ForceGraphLink>(container, {
       style: {
@@ -5561,8 +5987,30 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (actionStrip) actionStrip.hidden = true;
       },
       onDragEnd: () => { draggingNode = false; pointerPickNeeded = true; refreshActionStrip(); move(1, "hold"); },
-      // A sphere is not grabbed while the map builds, while hovering an interior peeked file, or when a label drag hands off to orbit.
-      grabs: () => !isBuilding() && !forwardingLabelOrbit && hoveredUnitFile === null,
+      // Protect background camera pans from grabbing tiny (< 8 CSS px) or quiet-isolate nodes; keep pinned/selected nodes draggable.
+      grabs: (node?: ForceGraphNode) => {
+        if (isBuilding() || forwardingLabelOrbit || hoveredUnitFile !== null || !node) return false;
+        if (node.id === focusedId || node.id === selectedId || isRetainedFile(fileAt(node.id) ?? node.id)) return true;
+        if (flowRootIsolateIds.has(node.id)) return false;
+        const instance = forceGraphInstance;
+        if (!instance || node.x === undefined || node.y === undefined || node.z === undefined) return false;
+        const rect = instance.renderer().domElement.getBoundingClientRect();
+        if (!(rect.width > 0 && rect.height > 0)) return false;
+        const camera = instance.camera();
+        const target = (instance.controls() as { target: Vector3 }).target;
+        const sphereScale = spatialSizeScale(target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
+        const worldR = visualWorldRadiusOf(node, sphereScale);
+        const pos = new Vector3(node.x, node.y, node.z);
+        const proj = pos.clone().project(camera);
+        if (proj.z < -1 || proj.z > 1) return false;
+        const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const edge = pos.clone().addScaledVector(right, worldR).project(camera);
+        const perspR = Math.abs(edge.x - proj.x) * rect.width * 0.5;
+        const drawnR = node.overview
+          ? overviewRadius(perspR, node.overview.maxPx, camera.position.distanceTo(target), node.overview.baseDist)
+          : perspR;
+        return drawnR >= 8;
+      },
       // While Moving, a trial of 2026-12-04 (`forceGraphResolution.ts`): paced by the drawing's own time a frame.
       drawScale: () => ({ choice: state.tuning.appearance.whileMoving, drawingMs })
     });
@@ -5626,6 +6074,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     refreshWrappers();
     simulation.tick(REVEAL.warmup);
     shownLayout = state.spatialLayout;
+    layoutPoseMemory.completeLayout(state.spatialLayout);
     shownWholeRoot = wholeRoot;
     membership = nextMembership;
     lastScopeKey = nextScopeKey;
@@ -5774,6 +6223,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     container.addEventListener("pointerdown", event => {
       if (forwardingLabelOrbit) return;
       if (event.target !== forceGraphInstance?.renderer().domElement) return;
+      if (performance.now() < suppressNextCanvasPressUntil && event.pointerType !== "mouse") return;
       if (pendingLabelPress && pendingLabelPress.gesture.pointerId !== event.pointerId) {
         const pending = pendingLabelPress;
         pendingLabelPress = null;
@@ -5857,9 +6307,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       if (press && event.pointerId === press.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SPATIAL_DRAG_SLOP) {
         const modified = event.shiftKey || event.ctrlKey || event.metaKey;
-        const isExplicitPan = activeSpatialDragMode() === "pan"
-          ? press.button === 0 && !modified
-          : press.button === 2 || modified;
+        // Option A: left-drag pans the camera; right-drag or Shift/Ctrl/Meta-left-drag orbits.
+        const isExplicitPan = press.button === 0 && !modified;
         wheelTracksFocus = false; interrupt(isExplicitPan); cancelPress(); draggingCamera = true; clearApertureHover(); refreshActionStrip();
       }
       // The offer is kept while the pointer crosses the small gap above a sphere to its actions: `settleRest`.
@@ -5868,6 +6317,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // that have never produced a hover frame.
     container.addEventListener("pointerup", event => {
       window.clearTimeout(holdTimer);
+      if (performance.now() < suppressNextCanvasPressUntil) { cancelCanvasPress(); return; }
       if (!press || press.held || activePointers.size !== 1 || event.pointerId !== press.pointerId
         || event.button !== press.button || event.target !== forceGraphInstance?.renderer().domElement) return;
       // A press that the map began building under, or that was made while it built, does nothing.
@@ -6256,8 +6706,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const radiusOf = scanRootFlowActive
       ? (node: ForceGraphNode): number => Math.max(spatialNodeRadius(node, state.tuning.forceGraph), wrapperRoom.get(node.id) ?? 0)
       : undefined;
-    const verticalOf = (id: string): number => flowNodePolarities.get(id)?.vertical ?? 0;
-    for (const [id, start] of placeNewSpheres(nodes, links, state.tuning.forceGraph, state.spatialLayout, spokes ? child => spokes.get(child) : undefined, radiusOf, activeSpatialLayoutVariant(), verticalOf)) {
+    for (const [id, start] of placeNewSpheres(nodes, links, state.tuning.forceGraph, state.spatialLayout, spokes ? child => spokes.get(child) : undefined, radiusOf)) {
       const node = reveal.nodes.get(id)!;
       node.x = start.x; node.y = start.y; node.z = start.z;
     }
@@ -6655,5 +7104,5 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pictureChanged();
   }
 
-  return { render, refreshConnections, setActive, focusNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
+  return { render, refreshConnections, setActive, focusNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
 }

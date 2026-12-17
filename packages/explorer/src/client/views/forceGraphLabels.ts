@@ -282,6 +282,35 @@ export function segmentIntersectsBox(x1: number, y1: number, x2: number, y2: num
     && clip(dy, box.y + box.height - y1);
 }
 
+/** Projected 2D screen-space segment for a visible solid dependency wire avoided during 3D label placement. */
+export interface ProjectedWireSegment {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+}
+
+/** True when closed 2D segments `a->b` and `c->d` intersect or touch. */
+function segmentsIntersect(
+  ax: number, ay: number, bx: number, by: number,
+  cx: number, cy: number, dx: number, dy: number
+): boolean {
+  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number): number =>
+    (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  const onSeg = (px: number, py: number, qx: number, qy: number, rx: number, ry: number): boolean =>
+    qx <= Math.max(px, rx) + 1e-6 && qx >= Math.min(px, rx) - 1e-6
+    && qy <= Math.max(py, ry) + 1e-6 && qy >= Math.min(py, ry) - 1e-6;
+  const o1 = cross(ax, ay, bx, by, cx, cy);
+  const o2 = cross(ax, ay, bx, by, dx, dy);
+  const o3 = cross(cx, cy, dx, dy, ax, ay);
+  const o4 = cross(cx, cy, dx, dy, bx, by);
+  if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return true;
+  if (Math.abs(o1) <= 1e-6 && onSeg(ax, ay, cx, cy, bx, by)) return true;
+  if (Math.abs(o2) <= 1e-6 && onSeg(ax, ay, dx, dy, bx, by)) return true;
+  if (Math.abs(o3) <= 1e-6 && onSeg(cx, cy, ax, ay, dx, dy)) return true;
+  return Math.abs(o4) <= 1e-6 && onSeg(cx, cy, bx, by, dx, dy);
+}
+
 /** Place names near their spheres, keeping text readable and leaving crowded names for a closer view. */
 export function placeSpatialLabels(
   labels: readonly SpatialLabel[],
@@ -290,7 +319,8 @@ export function placeSpatialLabels(
   previous: ReadonlyMap<string, number>,
   bodies: readonly SpatialLabelBody[] = labels,
   focus?: { hold: boolean; travel?: number; pixels: number },
-  choices?: ReadonlySet<string>
+  choices?: ReadonlySet<string>,
+  wires?: readonly ProjectedWireSegment[]
 ): Map<string, PlacedLabel> {
   const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
@@ -361,6 +391,21 @@ export function placeSpatialLabels(
       if (x2 === label.x && y2 === label.y) return false;
       return placedBoxes.some(other => segmentIntersectsBox(label.x, label.y, x2, y2, other));
     };
+    const wireCrossingsOf = (box: LabelBox): number => {
+      if (!wires || wires.length === 0) return 0;
+      const x2 = Math.max(box.x, Math.min(label.x, box.x + box.width));
+      const y2 = Math.max(box.y, Math.min(label.y, box.y + box.height));
+      const hasStem = x2 !== label.x || y2 !== label.y;
+      let hits = 0;
+      for (let i = 0; i < wires.length; i++) {
+        const w = wires[i];
+        if (segmentIntersectsBox(w.x1, w.y1, w.x2, w.y2, box)
+          || (hasStem && segmentsIntersect(label.x, label.y, x2, y2, w.x1, w.y1, w.x2, w.y2))) {
+          hits++;
+        }
+      }
+      return hits;
+    };
     // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
     // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
@@ -368,6 +413,10 @@ export function placeSpatialLabels(
     const bodyPasses = choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const;
     for (const enforceRight of rightPasses) {
       for (const pass of bodyPasses) {
+        let rememberedBox: PlacedLabel | null = null;
+        let rememberedHits = Infinity;
+        let wireFallback: PlacedLabel | null = null;
+        let bestWireHits = Infinity;
         let stemFallback: PlacedLabel | null = null;
         for (const side of sides) {
           const box = { ...candidates[side], width, height, side };
@@ -385,10 +434,47 @@ export function placeSpatialLabels(
             if (!stemFallback) stemFallback = box;
             continue;
           }
+          // Prefer a side whose pill and stem stay clear of projected solid dependency wires (soft penalty, never drops).
+          // Hysteresis on the previously chosen side keeps a single grazing wire (0 -> 1) from thrashing a settled pill
+          // back and forth: an alternative must be strictly cleaner by at least 2 crossings to displace `remembered`.
+          if (!hold) {
+            const hits = wireCrossingsOf(box);
+            if (side === remembered && remembered < INTERIOR_LABEL_SIDE) {
+              if (hits <= 1) {
+                chosen = box;
+                break;
+              }
+              rememberedBox = box;
+              rememberedHits = hits;
+              continue;
+            }
+            if (rememberedBox !== null) {
+              if (hits < bestWireHits) {
+                bestWireHits = hits;
+                wireFallback = box;
+              }
+              if (hits <= rememberedHits - 2) {
+                chosen = box;
+                break;
+              }
+              continue;
+            }
+            if (hits > 0) {
+              if (hits < bestWireHits) {
+                bestWireHits = hits;
+                wireFallback = box;
+              }
+              continue;
+            }
+          }
           chosen = box;
           break;
         }
-        if (!chosen && stemFallback) chosen = stemFallback;
+        if (!chosen) {
+          chosen = rememberedBox && !(bestWireHits <= rememberedHits - 2)
+            ? rememberedBox
+            : (wireFallback ?? stemFallback);
+        }
         if (chosen) break;
       }
       if (chosen) break;
@@ -1084,6 +1170,13 @@ function analyzeFlowClusterFolders(files: readonly string[]): FlowClusterFolderS
   const buckets = [...bucketCounts.entries()]
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   return { total, normalized, exact, majority, buckets };
+}
+
+/** True when a Flow community spans 2+ files that do not all live inside one descriptive folder. */
+export function isMixedFlowCluster(files: readonly string[]): boolean {
+  const { total, exact, buckets } = analyzeFlowClusterFolders(files);
+  if (total < 2 || exact) return false;
+  return !(buckets.length === 1 && buckets[0][1] === total);
 }
 
 /**

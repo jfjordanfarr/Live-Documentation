@@ -1902,7 +1902,8 @@ html[data-world-sky="light"] body.world-active .search-bar,
 html[data-world-sky="light"] body.world-active .pin-tray,
 html[data-world-sky="light"] body.world-active .empty-board-add-lot,
 html[data-world-sky="light"] body.world-active .frame-popover,
-html[data-world-sky="light"] body.world-active .share-popover {
+html[data-world-sky="light"] body.world-active .share-popover,
+html[data-world-sky="light"] body.world-active #view-sources.sources-overlay {
     --ground-page: var(--world-light-page);
     --ground-deep: color-mix(in srgb, var(--world-light-panel) 94%, var(--world-light-page));
     --ground-surface: var(--world-light-panel);
@@ -1911,10 +1912,12 @@ html[data-world-sky="light"] body.world-active .share-popover {
     --ground-card-hover: var(--world-light-page);
     --ground-control: var(--world-light-page);
     --ground-glass: var(--world-light-panel);
+    --glass: var(--world-light-panel);
     --ground-shade: var(--world-light-shade);
     --ground-shade-rgb: var(--world-light-shade-rgb);
     --ground-sheen-rgb: var(--world-light-text-rgb);
     --line-border: var(--world-light-line);
+    --line-subtle: rgba(var(--world-light-text-rgb), 0.12);
     --line-interactive: var(--world-light-line);
     --line-hover: var(--world-light-muted);
     --text-strong: var(--world-light-text);
@@ -1936,6 +1939,11 @@ html[data-world-sky="light"] body.world-active .share-popover {
 /* Lift the floating Pin Tray border against the light World Map ground to clear WCAG 3:1 across every palette. */
 html[data-world-sky="light"] body.world-active .pin-tray {
     --line-border: color-mix(in srgb, var(--world-light-muted) 75%, var(--world-light-page));
+}
+/* Downward-only shadow on the light Knowledge Center drawer so zero blur bleeds upward onto the light header. */
+html[data-world-sky="light"] body.world-active #view-sources.sources-overlay.is-overlay {
+    border-color: color-mix(in srgb, var(--world-light-muted) 45%, var(--world-light-line));
+    box-shadow: 0 24px 30px -18px rgba(var(--world-light-shade-rgb), 0.34), 0 6px 12px -6px rgba(var(--world-light-shade-rgb), 0.16);
 }
 
 /* Off-Local-Map Appearance trigger sitting beside Share (free Print track on World Map) */
@@ -2057,24 +2065,41 @@ body.knowledge-center-open #views::after {
     overflow-x: hidden;
     overflow-y: auto;
     scroll-padding-top: 68px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-hover) transparent;
     box-sizing: border-box;
+}
+#view-sources.sources-overlay.is-overlay .sources-view::-webkit-scrollbar {
+    width: 7px;
+}
+#view-sources.sources-overlay.is-overlay .sources-view::-webkit-scrollbar-track {
+    background: color-mix(in srgb, var(--line-border) 60%, var(--ground-deep));
+}
+#view-sources.sources-overlay.is-overlay .sources-view::-webkit-scrollbar-thumb {
+    background: var(--line-hover);
+    border-radius: 4px;
+    border: 1px solid var(--ground-card);
+}
+/* Firefox-only fallback: Chromium rejects legacy `::-webkit-scrollbar` inside `@supports selector(...)` and disables
+   `::-webkit-scrollbar` whenever `scrollbar-width: thin` is applied, hiding scrollbars in headless Linux. */
+@supports (-moz-orient: inline) {
+    #view-sources.sources-overlay.is-overlay .sources-view {
+        scrollbar-width: thin;
+        scrollbar-color: var(--line-hover) color-mix(in srgb, var(--line-border) 60%, var(--ground-deep));
+    }
 }
 #view-sources.sources-overlay.is-overlay::after {
     content: "";
     position: absolute;
     left: 0;
-    right: 0;
+    right: 8px;
     bottom: 0;
-    height: 28px;
-    background: linear-gradient(to top, var(--ground-card) 15%, transparent);
+    height: 22px;
+    background: linear-gradient(to top, var(--ground-card) 0%, transparent);
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s ease;
     z-index: 4;
 }
-#view-sources.sources-overlay.is-overlay[data-can-scroll-down="true"]::after {
+#view-sources.sources-overlay.is-overlay[data-can-scroll-down]::after {
     opacity: 1;
 }
 #view-sources.sources-overlay .sources-header {
@@ -2467,6 +2492,17 @@ body.knowledge-center-open #views::after {
     }
     #view-sources.sources-overlay .sources-group summary > .sources-count {
         margin-left: auto;
+    }
+    #view-sources.sources-overlay .sources-row--history {
+        row-gap: 12px;
+    }
+    #view-sources .sources-declare .action-btn,
+    #sources-open-history-btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
     }
 }
 

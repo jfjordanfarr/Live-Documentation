@@ -113,12 +113,12 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
   const afterRest = await readStates(page);
   expect(afterRest.frames - framesAtRestStart).toBe(0);
 
-  // Orbit camera smoothly and verify geometry is NOT rebuilt (buildMs, vertexCount, triangleCount unchanged).
+  // Orbit camera smoothly (Option A: right-drag orbits) and verify geometry is NOT rebuilt (buildMs, vertexCount, triangleCount unchanged).
   const box = (await page.locator("#graph-svg canvas").boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await page.mouse.down();
+  await page.mouse.down({ button: "right" });
   await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.45, { steps: 8 });
-  await page.mouse.up();
+  await page.mouse.up({ button: "right" });
   // The pointer leaves the picture: left where the drag ended, it may stand on a sphere, whose hover shows its wires.
   await parkPointer(page);
   await page.waitForTimeout(400);

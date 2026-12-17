@@ -1069,10 +1069,15 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-trust-box--welcome {
-    padding: 14px 16px;
+    align-self: center;
+    width: 100%;
+    max-width: 420px;
+    padding: 14px 18px;
 }
 
 .scanner-welcome-stage .scanner-trust-copy {
+    flex: 1 1 auto;
+    min-width: 0;
     gap: 6px;
 }
 
@@ -1083,12 +1088,29 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 
 .scanner-welcome-stage .scanner-upload-note {
     margin-top: 0;
+    max-width: none;
+    text-wrap: pretty;
 }
 
 .scanner-welcome-stage .scanner-secondary-actions .scanner-btn {
     min-height: 36px;
     padding: 6px 14px;
     font-size: 13px;
+    background: var(--ground-surface);
+    border-color: var(--line-hover);
+    color: var(--text-normal);
+}
+
+.scanner-welcome-stage .scanner-secondary-actions #scanner-choose-folder {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--line-hover) 86%, var(--ground-page));
+    color: var(--text-muted);
+}
+
+.scanner-welcome-stage .scanner-secondary-actions #scanner-choose-folder:hover {
+    background: var(--ground-card-hover);
+    border-color: var(--line-hover);
+    color: var(--text-strong);
 }
 
 .scanner-secondary-actions {
@@ -1102,10 +1124,17 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 .scanner-explorer-bar--topbar {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     padding: 0;
     border: 0;
     background: transparent;
+}
+
+html[data-ground="light"] .scanner-explorer-bar--topbar .scanner-btn--accent,
+html[data-ground="light"] #scanner-save-copy-btn {
+    color: color-mix(in srgb, var(--role-offers) 58%, var(--text-strong));
+    border-color: color-mix(in srgb, var(--role-offers) 70%, var(--text-strong));
+    background: color-mix(in srgb, var(--ground-surface) 90%, var(--role-offers));
 }
 
 .scanner-explorer-bar--topbar .scanner-btn {

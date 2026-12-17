@@ -43,7 +43,7 @@
 
 .world[data-theme="dark"] {
   --w-bg: var(--world-dark-page);
-  --w-board: var(--world-dark-board);
+  --w-board: color-mix(in srgb, var(--world-dark-board) 72%, var(--world-dark-face-light));
   --w-text: var(--world-dark-text);
   --w-muted: var(--world-dark-muted);
   --w-faint: var(--world-dark-faint);
@@ -95,6 +95,11 @@
   stroke-width: 1.2;
 }
 
+.world[data-theme="dark"] .w-piece.imagined .w-face {
+  stroke: var(--w-muted);
+  stroke-width: 1.5;
+}
+
 .world .w-bench {
   fill: var(--w-board);
   stroke: var(--w-line);
@@ -102,8 +107,21 @@
   vector-effect: non-scaling-stroke;
 }
 
+.world[data-theme="dark"] .w-bench {
+  stroke: color-mix(in srgb, var(--world-dark-line) 50%, var(--world-dark-muted));
+  stroke-width: 1.4;
+  filter: drop-shadow(0 18px 28px rgba(var(--world-dark-shade-rgb), 0.72));
+}
+
 .world .w-region {
   stroke: none;
+}
+
+.world[data-theme="dark"] .w-region {
+  filter: brightness(1.38);
+  stroke: color-mix(in srgb, var(--world-dark-line) 65%, var(--world-dark-muted));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .world .w-grid {
@@ -845,6 +863,10 @@
   color: var(--w-offers);
 }
 
+.world[data-theme="dark"] .world-help-btn:not(:hover):not(.on) {
+  border-color: color-mix(in srgb, var(--world-dark-line) 45%, var(--world-dark-muted));
+}
+
 .world-help {
   position: absolute;
   right: 18px;
@@ -997,14 +1019,34 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--w-muted) transparent;
   /* The last line covers the bottom shadow as it scrolls into view. */
   background:
-    linear-gradient(transparent, var(--w-panel) 60%) bottom / 100% 34px no-repeat local,
-    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 26%, transparent)) bottom / 100% 18px no-repeat scroll,
+    linear-gradient(transparent, var(--w-panel) 62%) bottom / 100% 30px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 18%, transparent)) bottom / 100% 16px no-repeat scroll,
     var(--w-panel);
   padding-top: 0;
+  padding-bottom: 10px;
+}
+
+.world-evidence.pinned::-webkit-scrollbar {
+  width: 7px;
+}
+
+.world-evidence.pinned::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
+}
+
+.world-evidence.pinned::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--w-text) 48%, var(--w-panel));
+  border-radius: 4px;
+  border: 1px solid var(--w-panel);
+}
+
+@supports (-moz-orient: inline) {
+  .world-evidence.pinned {
+    scrollbar-width: thin;
+    scrollbar-color: var(--w-muted) color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
+  }
 }
 
 .world:has(.world-tour.on) .world-evidence.pinned {
@@ -1069,18 +1111,42 @@
 
 /* Mobile/tablet (<= 760px): keep canvas tools on one horizontally scrollable top-right strip with 44 px touch targets. */
 @media (max-width: 760px) {
+  .world-hud {
+    left: 8px;
+    right: 8px;
+    align-items: center;
+  }
+
+  .world-hud:has(.world-slice-chip:not([hidden])) {
+    align-items: flex-start;
+  }
+
+  .world-crumbs > button:not(.world-slice-dir):not(.world-slice-reset) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .world-tools {
+    box-sizing: border-box;
     display: flex;
     flex-wrap: nowrap;
     justify-content: flex-start;
     align-items: center;
     gap: 4px;
-    max-width: calc(100vw - 64px);
+    padding: 2px 18px 2px 2px;
+    max-width: calc(100vw - 68px);
     margin-left: auto;
+    border: 1px solid var(--w-line);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--w-panel) 88%, transparent);
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
   }
 
   .world-tools::-webkit-scrollbar {
@@ -1089,6 +1155,23 @@
 
   .world-tool-group {
     flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .world-tool-group + .world-tool-group {
+    margin-left: 2px;
+    padding-left: 4px;
+    border-left: 0;
+  }
+
+  .world-tool-group + .world-tool-group::before {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 20px;
+    align-self: center;
+    margin-right: 4px;
+    background: var(--w-line);
   }
 
   .world-tools button {
@@ -1115,8 +1198,8 @@
 
 @media (max-width: 550px) {
   .world-hud {
-    left: 6px;
-    right: 6px;
+    left: 8px;
+    right: 8px;
     top: 12px;
     flex-wrap: wrap;
     gap: 6px 4px;
@@ -1242,6 +1325,14 @@
   border: 1px solid transparent;
   color: var(--w-muted);
   cursor: pointer;
+}
+
+.world-evidence .wire-link span,
+.world-evidence a.door,
+.world-evidence .f,
+.world-evidence .via {
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .world-evidence .wire-link span {
@@ -1677,11 +1768,17 @@ html[data-world-sky="dark"] .empty-board {
 .empty-building polygon:last-child { fill: color-mix(in srgb, var(--empty-ink) 8%, var(--empty-ground)); }
 .empty-building svg + svg {
   position: absolute;
-  width: 40px;
-  height: 40px;
+  box-sizing: border-box;
+  width: 52px;
+  height: 52px;
+  padding: 10px;
   top: 56px;
   left: 50%;
   transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--empty-ground);
+  border: 1px solid var(--empty-edge);
+  box-shadow: 0 4px 12px rgba(var(--ground-shade-rgb), 0.24);
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;

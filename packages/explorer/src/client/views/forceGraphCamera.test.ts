@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyOrbitPreservingDrift,
-  chooseColdArrivalYaw,
   cornerPanelInsets,
   cursorWheelZoomCamera,
   cursorZoomPoint,
@@ -460,29 +459,5 @@ describe("orbit-preserving damped subject tracking and multi-surface camera step
     expect(emptyAnchor.y).toBeLessThan(0);
     const behindAnchor = cursorZoomPoint(camera, { x: 0, y: 0, z: 0 }, { x: 0.4, y: -0.25 }, { x: 0, y: 0, z: 900 });
     expect(behindAnchor.z).toBeCloseTo(0, 6);
-  });
-});
-
-describe("bearing on cold arrival", () => {
-  it("turns out of occlusion and keeps a clear resting view, leaving the input unchanged", () => {
-    const camera = new PerspectiveCamera(50, 1.6, .1, 5000);
-    const viewport = { width: 1280, height: 800, insets: { left: 12, top: 48, right: 304, bottom: 50 } };
-    const before = camera.clone();
-    const at = (id: string, center: Vector3) => ({ id, center, radius: 6, labelWidthPx: 54, labelHeightPx: 18, priority: 1 });
-    const axis = new Vector3().copy(spatialRestCameraPosition(60));
-    const pair = [at("front",axis), at("back",axis.clone().negate())];
-    const clear = chooseColdArrivalYaw(pair, camera, viewport)!;
-    // A side drawer moves the camera off axis, supplying parallax even at zero yaw.
-    expect(clear.deltaDeg).toBe(0);
-    expect(clear.score.slice(0,3)).toEqual([0,0,0]);
-    const centered = { width: viewport.width, height: viewport.height };
-    const result = chooseColdArrivalYaw(pair, camera, centered)!;
-    expect(Math.abs(result.deltaDeg)).toBe(15);
-    expect(result.score.slice(0,3)).toEqual([0,0,0]);
-    expect(chooseColdArrivalYaw([...pair].reverse(), camera, centered)).toEqual(result);
-    expect(chooseColdArrivalYaw([at("left", new Vector3(-40,0,0)), at("right", new Vector3(40,0,0))], camera, viewport)?.deltaDeg).toBe(0);
-    expect(chooseColdArrivalYaw([], camera, viewport)).toBeNull();
-    expect(camera.position).toEqual(before.position);
-    expect(camera.quaternion.toArray()).toEqual(before.quaternion.toArray());
   });
 });

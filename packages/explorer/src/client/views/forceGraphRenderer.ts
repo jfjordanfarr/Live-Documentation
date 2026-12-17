@@ -37,14 +37,14 @@ import { activePalette, PALETTES } from "../palette";
 import type { SpatialLayout } from "../types";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
-import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
+import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type FocusedWireEndpoint, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { OPTICAL_DEFOCUS_TREATMENTS, spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type OpticalDefocusTreatment, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
-import { activeSpatialDragMode } from "./forceGraphVariant";
+export type { FocusedWireEndpoint } from "./forceGraphBatches";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
 import { LOCAL_FIELD_OF_VIEW } from "./perspectiveGeometry";
@@ -144,8 +144,8 @@ export interface SpatialRendererOptions<N, L> {
   linkLabel(link: L): string;
   onDrag(node: N): void;
   onDragEnd(node: N): void;
-  /** Whether a press may grab a sphere to drag it; while the 3D map builds it may not, and the press turns the camera. */
-  grabs?(): boolean;
+  /** Whether a press may grab a sphere to drag it; while the 3D map builds it may not, and the press pans the camera. */
+  grabs?(node?: N): boolean;
   /** The While Moving choice and the drawing's own milliseconds a frame (`forceGraphResolution.ts`); full size without it. */
   drawScale?(): { choice: WhileMoving; drawingMs: number };
 }
@@ -389,7 +389,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.eye.position.set(rest.x, rest.y, rest.z);
     this.eye.lookAt(0, 0, 0);
     this.world.add(this.ambient, this.hemisphere, this.directional);
-    this.buffers = createSpatialBuffers(this.world, options.style, this.gpu);
+    this.buffers = createSpatialBuffers(this.world, options.style, this.gpu, () => { this.appearance++; });
     this.chamber = createSpatialChamber(this.world);
     this.membranes = createSpatialMembranes(this.world, this.buffers.lightingUniforms);
     this.membraneDraw = new MembraneDraw(this.membranes, () => this.invalidateAppearance());
@@ -404,6 +404,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     // What a press at a point of the page would take, by the picker a press uses, for whoever observes the scene as the
     // browser cases do; it changes nothing (2026-11-20, so that a case need not compute the pick a second time).
     this.world.userData.spatialPick = (clientX: number, clientY: number): string | null => this.nodeAt(clientX, clientY)?.id ?? null;
+    this.world.userData.spatialWirePick = (clientX: number, clientY: number): boolean => Boolean(this.wireAt(clientX, clientY));
     this.world.userData.spatialChamber = {
       setStyle: (style: string): void => { this.setChamberStyle(style); },
       setShape: (shape: ChamberShape): void => { this.setChamberShape(shape); },
@@ -470,11 +471,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.orbit.minPolarAngle = SPATIAL_MIN_POLAR_ANGLE;
     this.orbit.maxPolarAngle = SPATIAL_MAX_POLAR_ANGLE;
     this.orbit.screenSpacePanning = true;
-    if (activeSpatialDragMode() === "pan") {
-      // Three.js OrbitControls `case MOUSE.PAN` already switches to `_STATE.ROTATE` on Shift/Ctrl/Meta-left-drag
-      // (verified in `OrbitControls.js:1708-1717`), so no extra modifier guard or inversion is needed.
-      this.orbit.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
-    }
+    this.orbit.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
     // Wheel zoom is intercepted in capture phase by `forceGraphView.ts` (`wheelZoomCamera`), so keeping
     // `enableZoom = true` preserves middle-button mouse dolly and two-finger touch pinch without double-zooming wheel.
     this.orbit.enableZoom = true;
@@ -502,7 +499,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       // Secondary button or modifier drags always belong to the camera, never node grabbing.
       if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey) return;
       const node = this.nodeAt(event.clientX, event.clientY);
-      if (!node || this.options.grabs?.() === false) return;
+      if (!node || this.options.grabs?.(node) === false) return;
       const plane = new Plane().setFromNormalAndCoplanarPoint(this.eye.getWorldDirection(new Vector3()), new Vector3(node.x, node.y, node.z));
       this.setRay(event.clientX, event.clientY);
       if (!this.raycaster.ray.intersectPlane(plane, this.point)) return;
@@ -570,7 +567,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); this.setPeekWires([]); }
+    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); this.setPeekWires([]); this.setFocusedEndpoints([]); }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -693,7 +690,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       () => this.buffers.collectMembraneScene(this.membraneMode, true, this.membraneLoneNames));
     this.membranes.syncAlphas(
       id => this.buffers.nodeAlphaOf(id),
-      (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir)
+      (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir),
+      this.eye
     );
   }
   private prefersReducedMotion(): boolean {
@@ -1063,7 +1061,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   allDrawnUnitFiles(): readonly DrawnUnitFileInfo[] {
     return this.buffers.getAllDrawnUnitFiles();
   }
-  /** Upload pooled 1-draw-call live wires for an active interior peek file (`[]` hides at 0 GPU cost). */
+  /** Show directional ports for the focused wires only. */
+  setFocusedEndpoints(endpoints: readonly FocusedWireEndpoint[]): void {
+    this.buffers.setFocusedEndpoints(endpoints);
+  }
+  /** Upload pooled live wires for an active interior peek file. */
   setPeekWires(wires: readonly SpatialPeekWire[]): void {
     this.buffers.setPeekWires(wires);
     this.appearance++;

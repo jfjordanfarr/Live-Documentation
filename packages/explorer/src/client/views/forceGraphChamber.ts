@@ -84,7 +84,7 @@ const ACTIVE_OPACITY_FLOOR = 0.35;
 /** Small inward inset placing each wall aperture quad flush in front of its interior wall to avoid coplanar z-fighting. */
 const APERTURE_WALL_INSET = 0.35;
 /** Minimum inward wall-normal · view-direction cosine below which grazing apertures fade out and stop picking. */
-const APERTURE_GRAZE_MIN_DOT = 0.08;
+export const APERTURE_GRAZE_MIN_DOT = 0.08;
 
 /** One settled visible sphere or shell body contributing to chamber bounds and floor shadows. */
 export interface ChamberBody {
@@ -1510,6 +1510,7 @@ export function createSpatialChamber(
     uBeamDim: { value: 1 },
     uInteractive: { value: 0 },
     uHoveredIndex: { value: -1 },
+    uAttentionIsolated: { value: 0 },
     uFocusPass: { value: 0 }
   };
   const apertureMaterial = new ShaderMaterial({
@@ -1547,6 +1548,7 @@ export function createSpatialChamber(
       uniform float uBeamDim;
       uniform float uInteractive;
       uniform float uHoveredIndex;
+      uniform float uAttentionIsolated;
       uniform float uFocusPass;
       varying vec2 vUv;
       varying vec4 vClipPos;
@@ -1576,11 +1578,17 @@ export function createSpatialChamber(
         float inside = 1.0 - smoothstep(-fw, fw, d);
         float frameWidth = mix(2.0, 2.6, max(uInteractive * 0.45, hovered));
         float frame = 1.0 - smoothstep(0.0, fw * frameWidth, abs(d));
-        float glow = (1.0 - smoothstep(0.0, mix(0.44, 0.58, hovered), max(d, 0.0))) * mix(0.24, 0.42, hovered);
+        float engaged = max(hovered, uAttentionIsolated * vFocus * 0.32);
+        float glow = (1.0 - smoothstep(0.0, mix(0.36, 0.58, engaged), max(d, 0.0))) * mix(0.04, mix(0.24, 0.42, hovered), engaged);
         float verticalGrad = smoothstep(-0.70, 0.72, p.y);
         vec3 openCol = mix(uWashColor, uCoreColor, clamp(mix(0.35, 0.22, uGroundLight) + 0.55 * verticalGrad + 0.18 * hovered, 0.0, 1.0));
-        float fillStrength = mix(0.28, 0.34, uInteractive) + mix(0.0, 0.14, uGroundLight) + 0.18 * hovered;
-        float frameStrength = mix(mix(0.36, 0.64, uGroundLight), mix(0.50, 0.76, uGroundLight), uInteractive) + 0.26 * hovered;
+        // Keep resting wall apertures as quiet recessed architectural frames; restore full treatment on hover or focused attention.
+        float restFill = mix(0.08, 0.11, uInteractive) + mix(0.0, 0.02, uGroundLight);
+        float activeFill = mix(0.28, 0.34, uInteractive) + mix(0.0, 0.14, uGroundLight) + 0.18 * hovered;
+        float fillStrength = mix(restFill, activeFill, engaged);
+        float restFrame = mix(mix(0.14, 0.22, uGroundLight), mix(0.18, 0.26, uGroundLight), uInteractive);
+        float activeFrame = mix(mix(0.36, 0.64, uGroundLight), mix(0.50, 0.76, uGroundLight), uInteractive) + 0.26 * hovered;
+        float frameStrength = mix(restFrame, activeFrame, engaged);
         vec3 darkFrameCol = mix(uCoreColor, uSeamColor, mix(0.45, 0.18, max(uInteractive * 0.4, hovered)));
         vec3 paperFrameCol = mix(uSeamColor, uCoreColor, mix(0.55, 0.78, max(uInteractive * 0.4, hovered)));
         vec3 frameCol = mix(darkFrameCol, paperFrameCol, uGroundLight);
@@ -1600,7 +1608,9 @@ export function createSpatialChamber(
         float visibility = mix(edgeVis, max(edgeVis, 0.6) * hardClipEdge, hovered);
         float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.30, uGroundLight) + frame * frameStrength) * vAlpha * dim * visibility;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(col, clamp(a, 0.0, mix(mix(0.58, 0.72, uGroundLight), 0.88, hovered)));
+        float restCap = mix(0.22, 0.30, uGroundLight);
+        float activeCap = mix(mix(0.58, 0.72, uGroundLight), 0.88, hovered);
+        gl_FragColor = vec4(col, clamp(a, 0.0, mix(restCap, activeCap, engaged)));
         #include <colorspace_fragment>
       }`
   });
@@ -1721,9 +1731,8 @@ export function createSpatialChamber(
         float startFade = smoothstep(0.0, 0.12, vAlong);
         float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        // Reveal non-original shafts strictly on hover or focused doorway attention (zero resting streaks or orphan beams).
-        float activeAttention = max(hovered, uAttentionIsolated * vFocus);
-        float nonOriginal = mix(0.0, mix(0.24, 0.28, uGroundLight), activeAttention);
+        // Reveal non-original shafts strictly on direct doorway hover so hovering a code cluster never blasts beams across it.
+        float nonOriginal = hovered * mix(0.24, 0.28, uGroundLight);
         float original = mix(0.115, 0.165, uGroundLight) * mix(1.0, 2.0, hovered);
         float baseAlpha = mix(nonOriginal, original, uOriginalMode);
         float dim = mix(uBeamDim, 1.0, hovered);
@@ -1882,6 +1891,7 @@ export function createSpatialChamber(
       beamDim = 1.0;
     }
     apertureUniforms.uBeamDim.value = beamDim;
+    apertureUniforms.uAttentionIsolated.value = lastInput.attentionIsolated ? 1 : 0;
     shaftUniforms.uBeamDim.value = beamDim;
     shaftUniforms.uAttentionIsolated.value = lastInput.attentionIsolated ? 1 : 0;
 

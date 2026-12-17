@@ -902,10 +902,14 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
     expect([...spokes.keys()].sort()).toEqual([...shown].filter(id => id !== directoryNodeId("")).sort());
     expect(spokes.get("packages/engine/src/core/g.ts")!.hub).toBe(directoryNodeId("packages"));
     expect(spokes.get(directoryNodeId("packages"))!.hub).toBe(directoryNodeId(""));
-    const siblings = new Map<string, string[]>();
+    const extent = (id: string): number => Math.max(radiusOf(id), ...[...spokes]
+      .filter(([, spoke]) => spoke.hub === id)
+      .map(([child, spoke]) => spoke.rest + extent(child)));
     for (const [id, spoke] of spokes) {
-      expect(spoke.rest).toBeCloseTo(Math.hypot(spoke.at.x, spoke.at.y, spoke.at.z), 12);
-      (siblings.get(spoke.hub) ?? siblings.set(spoke.hub, []).get(spoke.hub)!).push(id);
+      const seed = Math.hypot(spoke.at.x, spoke.at.y, spoke.at.z);
+      const expected = spoke.away === undefined ? radiusOf(spoke.hub) + gap + extent(id) : seed;
+      expect(spoke.rest).toBeCloseTo(expected, 12);
+      expect(spoke.rest).toBeLessThanOrEqual(seed + 1e-9);
     }
     // Where each stands in the picture, the root at the origin and every hub where its spoke holds it.
     const placed = (id: string): { x: number; y: number; z: number } => {
@@ -996,7 +1000,7 @@ describe("a hand of a hub's members", () => {
   })();
 
   it("lets a tiny sibling settle closer than its birth arc", () => {
-    const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP, "var-a");
+    const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP);
     const file = spokes.get("r.ts")!;
     expect(file.rest).toBe(HUB + GAP + 5);
     expect(file.rest).toBeLessThan(distance(file.at));
@@ -1008,7 +1012,7 @@ describe("a hand of a hub's members", () => {
     for (const [id, at] of places) expect(at.z / distance(at), id).toBeGreaterThanOrEqual(Math.cos(HAND_OPENING) - 1e-9);
   });
 
-  it("faces each member of a hand away from its hub's parent, and leaves the root's own children in the ball", () => {
+  it("faces each member of a hand away from its hub's parent, and starts the root's children on the arc", () => {
     const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP);
     // The root has no parent shown: its children keep the ball, facing nothing.
     expect(spokes.get("a")!.away).toBeUndefined();

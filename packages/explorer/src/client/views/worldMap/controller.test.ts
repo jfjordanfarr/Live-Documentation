@@ -10,6 +10,7 @@ import {
   computeDoorPortalFrame,
   countPinsByPiece,
   distinctUnmatchedReferences,
+  escapeBreakableText,
   formatPieceCounts,
   resolveBoardClick,
   rewriteSvgIds,
@@ -303,6 +304,17 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("clampStubArmLength(");
     expect(source).toContain('class: "w-root-cap"');
     expect(source).toContain("foreignOverlap * 2");
+    expect(source).toContain("#world-add-folder-lot");
+    expect(source).toContain("data-overlaps-add-lot");
+    expect(source).toContain('"Light board (D)"');
+    expect(source).toContain("const benchTop = Math.min");
+  });
+
+  it("inserts <wbr> break opportunities only after structural address separators while escaping HTML", () => {
+    expect(escapeBreakableText("net.tcp://hub.onprem.example:8731/PaymentHub")).toBe(
+      "net.<wbr>tcp://<wbr>hub.<wbr>onprem.<wbr>example:<wbr>8731/<wbr>PaymentHub"
+    );
+    expect(escapeBreakableText("<a&b>")).toBe("&lt;a&amp;b&gt;");
   });
 
   it("counts retained Local Map pins per World Map piece using longest-prefix folder ownership", () => {

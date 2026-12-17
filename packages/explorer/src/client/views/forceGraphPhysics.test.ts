@@ -2,7 +2,7 @@ import { forceSimulation } from "d3-force-3d";
 import { describe, expect, it, vi } from "vitest";
 
 import { MOTION, QUIET_TICKS, STILL_FRACTION, UNFOLDED_FRACTION } from "./forceGraphLayout";
-import { SPATIAL_FRAME_FORWARD, VARIANT_A_HINGE_AXIS } from "./forceGraphLayoutVariants";
+import { SPATIAL_FRAME_FORWARD } from "./forceGraphLayoutVariants";
 import { diagonalOf, SpatialField, SpatialMotion, type FieldPolarity, type FieldReading, type FieldSettings, type FieldSpring, type MotionTick } from "./forceGraphPhysics";
 
 const SETTINGS: FieldSettings = { charge: 60, chargeRange: 0, approximation: 0, gravity: 0.01, collisionGap: 5, collisionStiffness: 3, tether: 0 };
@@ -1388,7 +1388,7 @@ describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)
   });
 });
 
-describe("conservative directional relief", () => {
+describe("conservative vertical hinge and component depth", () => {
   const x = Float64Array.from([1,2,3, 20,13,9, 32,6,-10, 45,26,9, 51,42,8, 99,98,97]);
   const springs = [{ a: 0, b: 1, rest: 30, strength: .2 }, { a: 1, b: 2, rest: 25, strength: .3 },
     { a: 3, b: 4, rest: 20, strength: .2 }];
@@ -1396,7 +1396,7 @@ describe("conservative directional relief", () => {
   const polarity: FieldPolarity = {
     vertical: new Float64Array(6), outward: new Float64Array(6), verticalStiffness: 0, verticalSpan: 0,
     gravityYScale: 1, outwardCoeff: 0, outwardRadius: 1,
-    directedEdges: [{ up: 0, down: 1, axis: VARIANT_A_HINGE_AXIS, height: 12, strength: .8 }]
+    directedEdges: [{ up: 0, down: 1, height: 12, strength: .8 }]
   };
   const settings = { ...SETTINGS, charge: 0, collisionStiffness: 0, gravity: 0 };
   const depth = { depthAxis: SPATIAL_FRAME_FORWARD, depthStiffness: .25 };
@@ -1425,7 +1425,7 @@ describe("conservative directional relief", () => {
     plain.forces(x,base);
     expect(reading.stiffness).toBeCloseTo(.5 + (term === "hinge" ? 1.6 : 2), 12);
     const delta = out.map((v,i) => v - base[i]);
-    expect(Math.abs(delta[0])).toBeGreaterThan(.1);
+    expect(Math.abs(delta[term === "hinge" ? 1 : 0])).toBeGreaterThan(.1);
     expect([...delta.slice(9)]).toEqual(new Array(9).fill(0));
     for (const start of [0,1,2]) expect(delta[start]+delta[start+3]+delta[start+6]).toBeCloseTo(0,12);
     const errors = out.map((v,i) => {
@@ -1440,8 +1440,7 @@ describe("conservative directional relief", () => {
 
   it("rejects non-unit axes and ignores a zero restraint", () => {
     expect(() => new SpatialField(radii,springs,{ ...settings, depthStiffness: 1 },UP)).toThrow(/unit axis/);
-    expect(() => new SpatialField(radii,springs,settings,UP,undefined,undefined,[],undefined,undefined,
-      { ...polarity, directedEdges: [{ ...polarity.directedEdges![0], axis: [0,0,0] }] })).toThrow(/unit axis/);
+    expect(() => new SpatialField(radii,springs,{ ...depth, ...settings, depthStiffness: 1, depthAxis: [0,0,0] },UP)).toThrow(/unit axis/);
     const off = new SpatialField(radii,springs,{ ...settings, ...depth, depthStiffness: 0 },UP);
     expect(energyAt(off,x)).toBe(energyAt(plain,x));
   });

@@ -30,6 +30,23 @@ export function shouldShowPinTray(view: string): boolean {
   return view === "map" || view === "world";
 }
 
+/** Splits a path strictly after `/` separators so long paths wrap between folders instead of mid-filename. */
+export function slashBreakSegments(text: string): string[] {
+  if (!text) return [];
+  const parts = text.split("/");
+  return parts.map((part, index) => (index < parts.length - 1 ? `${part}/` : part)).filter(Boolean);
+}
+
+function setSlashBreakText(element: HTMLElement, text: string): void {
+  const segments = slashBreakSegments(text);
+  const nodes: Array<Text | HTMLElement> = [];
+  segments.forEach((segment, index) => {
+    nodes.push(document.createTextNode(segment));
+    if (index < segments.length - 1) nodes.push(document.createElement("wbr"));
+  });
+  element.replaceChildren(...nodes);
+}
+
 /** One projected row for the unified pin tray, derived from a held address or reference. */
 export interface PinTrayRowModel extends HeldWords {
   /** Canonical formatted held text placed in `data-held`. */
@@ -296,10 +313,11 @@ export function createPinTray(options: PinTrayOptions): {
     words.className = "pin-tray-words";
     const title = document.createElement("span");
     title.className = "pin-tray-name";
-    setSeamedText(title, name);
+    if (name.includes("/")) setSlashBreakText(title, name);
+    else setSeamedText(title, name);
     const where = document.createElement("span");
     where.className = "pin-tray-context";
-    setSeamedText(where, context);
+    setSlashBreakText(where, context);
     const scaleBadge = document.createElement("span");
     scaleBadge.className = "pin-tray-scale";
     scaleBadge.hidden = true;
@@ -396,7 +414,8 @@ export function createPinTray(options: PinTrayOptions): {
         row.querySelectorAll<HTMLButtonElement>("button").forEach(button => { button.disabled = busy; });
         const titleEl = row.querySelector<HTMLElement>(".pin-tray-name");
         if (titleEl && row.dataset.label !== name) {
-          setSeamedText(titleEl, name);
+          if (name.includes("/")) setSlashBreakText(titleEl, name);
+          else setSeamedText(titleEl, name);
           row.dataset.label = name;
         }
         const more = row.querySelector<HTMLButtonElement>(".pin-tray-more")!;

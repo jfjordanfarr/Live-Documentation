@@ -284,11 +284,16 @@ describe("resolveStaticWalkthroughs and renderWalkthroughsSection", () => {
   it("keeps the Knowledge Center header sticky while scrolling and gives reader <pre> blocks a horizontal scroll affordance", () => {
     const css = fs.readFileSync(path.join(__dirname, "../styles/shell.css"), "utf8");
     expect(css).toMatch(/#view-sources\.sources-overlay\s+\.sources-header\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;[^}]*z-index:/u);
-    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\s+\.sources-view\s*\{[^}]*scroll-padding-top:[^}]*scrollbar-width:\s*thin;/u);
+    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\s+\.sources-view\s*\{[^}]*scroll-padding-top:/u);
+    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\s+\.sources-view::-webkit-scrollbar\s*\{[^}]*width:\s*7px;/u);
+    expect(css).toContain("@supports (-moz-orient: inline)");
+    expect(css).not.toContain("@supports not selector(::-webkit-scrollbar)");
+    expect(css).toContain("scrollbar-width: thin;");
     expect(css).toMatch(/body\.knowledge-center-open #views::after\s*\{[^}]*z-index:\s*410;[^}]*pointer-events:\s*none;/u);
     expect(css).not.toContain('html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .frame-crumbs');
+    expect(css).toContain('html[data-world-sky="light"] body.world-active #view-sources.sources-overlay');
     expect(css).toMatch(/html\[data-world-sky="light"\] body\.world-active \.pin-tray\s*\{[^}]*--line-border:\s*color-mix\(in srgb, var\(--world-light-muted\) 75%, var\(--world-light-page\)\);/u);
-    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\[data-can-scroll-down="true"\]::after\s*\{[^}]*opacity:\s*1;/u);
+    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\[data-can-scroll-down\]::after\s*\{[^}]*opacity:\s*1;/u);
     expect(css).toMatch(/\.reader-prose pre\s*\{[^}]*overflow-x:\s*auto;[^}]*scrollbar-width:\s*thin;/u);
     expect(css).toMatch(/\.reader-prose pre\s*\{[^}]*no-repeat local[^}]*no-repeat scroll/u);
 

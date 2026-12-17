@@ -3470,7 +3470,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const discovered = state.discovery?.kind === "file" && state.discovery.nodeId === nodeId;
     if (retained) unpinNode(nodeId);
     else if (discovered) releaseSpatialDiscovery(nodeId);
-    else retainNode(nodeId);
+    else {
+      // Leaving the unscoped 3D overview by pinning the first file collapses the whole-repo picture to that file's
+      // neighbourhood; record a history step so Back returns to the current 3D arrangement (e.g. Flow) instead of
+      // skipping past it to the previous layout. Ordinary pin toggles on an already-scoped picture still replace in place.
+      const leavingOverview = state.view === "map" && state.perspective === "3d"
+        && !state.selectedNode && !(state.pins?.entries.length)
+        && !(state.openDirectories?.size) && !state.discovery;
+      if (leavingOverview) stepWithinPlace();
+      retainNode(nodeId);
+    }
   }
 
   /** The explicit Pin button retains an inspected file; Unpin takes back that pin alone, as the sphere's press does. */
@@ -4190,12 +4199,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.spatialLayout === layout || changingPerspective) return;
     state.spatialLayout = layout;
     renderCurrentView();
-    const subject = state.selectedNode;
-    const singleFile = subject && !state.openDirectories?.size && !localView.getActivePath()
-      && (state.pins?.entries ?? []).every(pin => pin.nodeId === subject.id)
-      && (!state.discovery || state.discovery.kind === "file" && state.discovery.nodeId === subject.id);
-    if (singleFile) forceGraphView.focusNode(subject.id);
-    else forceGraphView.fit();
+    forceGraphView.arriveForLayout();
     persistExploration();
   }
 

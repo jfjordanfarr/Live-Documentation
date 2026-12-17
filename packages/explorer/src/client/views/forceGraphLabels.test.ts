@@ -14,6 +14,7 @@ import {
   INTERIOR_PEEK_ZOOM_ENTER_RATIO,
   INTERIOR_PEEK_ZOOM_EXIT_RATIO,
   isGenericClusterName,
+  isMixedFlowCluster,
   isPeekHoverDwellReady,
   isPeekInspectionKeptInPlace,
   isSpatialLabelOrbitButton,
@@ -994,6 +995,10 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       ...Array.from({ length: 90 }, (_, i) => `packages/explorer/src/p${i}.ts`)
     ];
     expect(flowClusterLandmarkTooltip(mixedFiles)).toBe("Mixed community (325 files): tests (140), scripts (95), explorer (90)");
+    expect(isMixedFlowCluster(["packages/explorer/src/client/a.ts", "packages/explorer/src/client/b.ts"])).toBe(false);
+    expect(isMixedFlowCluster(["packages/explorer/src/client/a.ts"])).toBe(false);
+    expect(isMixedFlowCluster(majorityFiles)).toBe(true);
+    expect(isMixedFlowCluster(mixedFiles)).toBe(true);
   });
 
   it("detects segment-vs-box stem occlusion and prefers a side whose leader stem avoids already-placed pills", () => {
@@ -1016,6 +1021,26 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
     const ix = Math.max(imgBox.x, Math.min(img.x, imgBox.x + imgBox.width));
     const iy = Math.max(imgBox.y, Math.min(img.y, imgBox.y + imgBox.height));
     expect(segmentIntersectsBox(img.x, img.y, ix, iy, ntierBox)).toBe(false);
+  });
+
+  it("avoids placing a 3D label or its leader stem across a projected solid dependency wire when a clean side exists", () => {
+    const viewport = { width: 1280, height: 800 };
+    const e2e: SpatialLabel = { id: "e2e", priority: 2, x: 500, y: 400, radius: 22, width: 110, height: 24 };
+    // Vertical solid dependency wire passes straight through side 0 (below, y=429..453), leaving side 1 (above) clear.
+    const wires = [{ x1: 500, y1: 420, x2: 500, y2: 640 }];
+    const placed = placeSpatialLabels([e2e], viewport, [], new Map(), [], undefined, undefined, wires);
+    const box = placed.get("e2e")!;
+    expect(box.side).toBe(1);
+    expect(segmentIntersectsBox(wires[0].x1, wires[0].y1, wires[0].x2, wires[0].y2, box)).toBe(false);
+
+    // Even when wires cross every side, the label is still placed (soft penalty, never dropped).
+    const crossWires = [
+      { x1: 500, y1: 200, x2: 500, y2: 650 },
+      { x1: 300, y1: 400, x2: 700, y2: 400 },
+      { x1: 320, y1: 220, x2: 680, y2: 580 },
+      { x1: 680, y1: 220, x2: 320, y2: 580 }
+    ];
+    expect(placeSpatialLabels([e2e], viewport, [], new Map(), [], undefined, undefined, crossWires).has("e2e")).toBe(true);
   });
 
   it("resets the 350 ms peek-wire hover dwell timer on wheel zoom and honors preferred left side for right-half peek labels", () => {
@@ -1148,5 +1173,67 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       .toBe("client/index.ts");
     expect(resolveActivePeekTarget({ hovered: neighbour, selected, now: 1550, lastWheelAt: 1200 })?.id)
       .toBe("client/scanner-ui.ts");
+  });
+
+  it("keeps a settled label side through a single grazing wire and switches only when an alternative is cleaner by at least two crossings", () => {
+    const viewport = { width: 800, height: 600 };
+    const label: SpatialLabel = { id: "scripts", x: 400, y: 300, radius: 14, width: 90, height: 22, priority: 2 };
+    const side0Wire1 = { x1: 350, y1: 325, x2: 450, y2: 325 };
+    const side0Wire2 = { x1: 350, y1: 332, x2: 450, y2: 332 };
+    const side0Wire3 = { x1: 350, y1: 336, x2: 450, y2: 336 };
+    const side1Wire1 = { x1: 350, y1: 270, x2: 450, y2: 270 };
+
+    // Without a remembered side, a single wire on side 0 avoids side 0 and picks side 1.
+    const fresh = placeSpatialLabels([label], viewport, [], new Map(), [], undefined, undefined, [side0Wire1]);
+    expect(fresh.get("scripts")?.side).toBe(1);
+
+    // With remembered side 0, a single grazing wire (hits = 1 vs 0) stays put (hysteresis).
+    const stayOne = placeSpatialLabels([label], viewport, [], new Map([["scripts", 0]]), [], undefined, undefined, [side0Wire1]);
+    expect(stayOne.get("scripts")?.side).toBe(0);
+
+    // With remembered side 0, 2 wires on side 0 vs 1 wire on side 1 stays on side 0 (delta = 1 < 2).
+    // Side 0/1 span x in [355, 445]; vertical wires at x = 446 and x = 354 miss side 0/1 while crossing sides 2..7.
+    const blockOtherSides = [
+      side1Wire1,
+      { x1: 446, y1: 200, x2: 446, y2: 400 },
+      { x1: 354, y1: 200, x2: 354, y2: 400 }
+    ];
+    const stayTwoVsOne = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2, ...blockOtherSides]
+    );
+    expect(stayTwoVsOne.get("scripts")?.side).toBe(0);
+
+    // With remembered side 0, 2 wires on side 0 vs 0 wires on side 1 switches cleanly to side 1 (delta = 2).
+    const switchTwoVsZero = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2]
+    );
+    expect(switchTwoVsZero.get("scripts")?.side).toBe(1);
+
+    // With remembered side 0, 3 wires on side 0 vs 1 wire on side 1 switches cleanly to side 1 (delta = 2).
+    const switchThreeVsOne = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2, side0Wire3, ...blockOtherSides]
+    );
+    expect(switchThreeVsOne.get("scripts")?.side).toBe(1);
   });
 });

@@ -5,12 +5,12 @@ import { SPATIAL_DRAG_MODE, isEditableKeyboardTarget, localMapHelpHtml, spatialD
 
 describe("local map help controls copy", () => {
   it("keeps the 3D default drag mode wired to a single exported constant", () => {
-    expect(SPATIAL_DRAG_MODE).toBe("orbit");
+    expect(SPATIAL_DRAG_MODE).toBe("pan");
     expect(spatialDragHelpLines("orbit")).toEqual([
       "<b>Drag</b> orbits the scene.",
       "<b>Right-drag</b> or <kbd>Shift</kbd>-drag pans."
     ]);
-    expect(spatialDragHelpLines("pan")).toEqual([
+    expect(spatialDragHelpLines()).toEqual([
       "<b>Drag</b> pans the scene.",
       "<b>Right-drag</b> or <kbd>Shift</kbd>-drag orbits."
     ]);
@@ -27,7 +27,7 @@ describe("local map help controls copy", () => {
     expect(html3dOrbit).toContain("<b>Drag</b> orbits");
     expect(html3dOrbit).toContain("open it in the reader");
 
-    const html3dPan = localMapHelpHtml("3d", "pan");
+    const html3dPan = localMapHelpHtml("3d");
     expect(html3dPan).toContain("<b>Drag</b> pans");
     expect(html3dPan).toContain("orbits.");
   });

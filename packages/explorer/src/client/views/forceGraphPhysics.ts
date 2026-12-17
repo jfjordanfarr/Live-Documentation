@@ -77,8 +77,6 @@ export interface FieldLift {
  * monotonically upward into an emergent tree without ever stretching a wire past its spring rest length.
  */
 export interface FieldDirectedEdge {
-  /** Unit direction from provider to consumer. Defaults to vertical. */
-  axis?: readonly [number, number, number];
   up: number;
   down: number;
   /** Minimum step along the ordering axis, typically a fraction of spring rest length. */
@@ -317,7 +315,6 @@ export class SpatialField {
       }
       if (polarity.directedEdges) {
         for (const edge of polarity.directedEdges) {
-          if (edge.axis && !validAxis(edge.axis)) throw new Error("A hinge needs a unit axis.");
           if (!(Number.isInteger(edge.up) && edge.up >= 0 && edge.up < radii.length
             && Number.isInteger(edge.down) && edge.down >= 0 && edge.down < radii.length
             && edge.up !== edge.down)) {
@@ -452,28 +449,19 @@ export class SpatialField {
       const d2 = ((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2) / (line * line);
       scratch.stiffness[lift.m] += lift.strength * (b2 + bend); scratch.stiffness[lift.h] += lift.strength * (d2 + 2 * bend); scratch.stiffness[lift.p] += lift.strength * (a2 + bend);
     }
-    // Directed ordering along a fixed unit axis. The vertical fast path keeps the original arithmetic.
+    // A one-sided vertical hinge acts only below the requested rise.
     const directedEdges = this.polarity?.directedEdges;
     if (directedEdges) {
       for (const edge of directedEdges) {
-        if (!(edge.strength > 0) || (!edge.axis && edge.height === 0)) continue;
+        if (!(edge.strength > 0) || edge.height === 0) continue;
         const u = 3 * edge.up, d = 3 * edge.down;
-        const axis = edge.axis;
-        const rise = axis ? axis[0]*(x[u]-x[d]) + axis[1]*(x[u+1]-x[d+1]) + axis[2]*(x[u+2]-x[d+2])
-          : x[u+1] - x[d+1];
+        const rise = x[u + 1] - x[d + 1];
         const q = edge.height - rise;
         if (q <= 0) continue;
         if (measureEnergy) energy += 0.5 * edge.strength * q * q;
         const force = edge.strength * q;
-        if (axis) {
-          for (let i = 0; i < 3; i++) {
-            out[u+i] += force * axis[i];
-            out[d+i] -= force * axis[i];
-          }
-        } else {
-          out[u+1] += force;
-          out[d+1] -= force;
-        }
+        out[u+1] += force;
+        out[d+1] -= force;
         const curv = 2 * edge.strength;
         scratch.stiffness[edge.up] += curv;
         scratch.stiffness[edge.down] += curv;
