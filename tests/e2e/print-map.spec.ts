@@ -6,7 +6,6 @@ import { goToWorldMap } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 const client = "Portal/Services/GatewayClient.cs";
-const controller = "Gateway/Controllers/PaymentsController.cs";
 const printer = (page: Page) => page.getByRole("button", { name: "Export to PDF" });
 
 async function openMap(page: Page, selectedNodeId = client, pinned = false): Promise<void> {
@@ -114,8 +113,15 @@ test("the button opens Print and the search shortcut remains available after clo
 });
 
 test("a larger Structure map reports the sheet count and prints without folding navigation", async ({ page }) => {
-  await openMap(page, controller);
-  await page.getByRole("button", { name: "Structure", exact: true }).click();
+  // Open multiple Estate folders with descriptions so the Structure map genuinely spans more than one tiled sheet.
+  await page.goto("/samples/estate/?s=" + linkCode({
+    start: "cards",
+    descriptions: true,
+    cards: "structure",
+    held: ["Gateway/", "Gateway/Controllers/", "Gateway/Wcf/", "PaymentService/", "PaymentService/Data/", "Hub/", "Contracts/"]
+  }));
+  await expect(printer(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   await fit(page);
   const printed = await sheets(page);
   expect(printed.length).toBeGreaterThan(1);

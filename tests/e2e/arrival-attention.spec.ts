@@ -65,12 +65,12 @@ test("a visible neighbour’s name stays reachable, then leaving resumes the rem
   expect(await hit()).toBe(false);
 });
 
-test("tabbing to Get’s query badge during pullback keeps the focused control in place", async ({ page }) => {
+test("tabbing to Get’s return badge during pullback keeps the focused control in place", async ({ page }) => {
   await openDuringPullback(page);
   await page.clock.runFor(128);
-  await page.locator(service + ' [data-symbol="Get"] [aria-label="Inspect PaymentResult"]').focus();
+  await page.locator(service + ' [data-symbol="Get"] [aria-label="Inspect PaymentQuery"]').focus();
   await page.keyboard.press("Tab");
-  const button = page.locator(query);
+  const button = page.locator(service + ' [data-symbol="Get"] [aria-label="Inspect PaymentResult"]');
   await expect(button).toBeFocused();
   const at = await button.boundingBox();
   await page.clock.runFor(900);

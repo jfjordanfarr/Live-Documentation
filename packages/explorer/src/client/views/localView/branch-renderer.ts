@@ -18,7 +18,7 @@ import type { BoundaryAlignment } from "./branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
-import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
+import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, repackStructureExploration, STRUCTURE_COLUMN_GAP, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration, type StructureItemSize } from "./branches";
 import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, describeJoinedCounts, hasCloseAction, partitionRuntimeEntries, PIN_GLYPH } from "./card-factory";
 import { textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
@@ -450,9 +450,10 @@ function explorationOf(controller: LocalViewController): Exploration {
   return remembered.length ? exploreWith(controller, new Map(remembered)) : explored;
 }
 
-/** The scene's dials from the tuning; an opened directory in flow order stands its columns from the top (2026-11-12). */
-const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean): SceneTuning => ({
-  columnGap: tuning.columnGap, itemGap: tuning.itemGap, bandGap: tuning.bandGap, neck: tuning.membraneNeck, bandPadding: tuning.membranePadding, cardMaxWidth: tuning.cardMaxWidth,
+/** The scene's dials from the tuning; an opened directory in flow order stands its columns from the top (2026-11-12), and zero-wire Structure trims the column gutter to `56 px` for clear membrane separation without unused wire lanes. */
+const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean, structure = false): SceneTuning => ({
+  columnGap: structure ? Math.min(tuning.columnGap, STRUCTURE_COLUMN_GAP) : tuning.columnGap,
+  itemGap: tuning.itemGap, bandGap: tuning.bandGap, neck: tuning.membraneNeck, bandPadding: tuning.membranePadding, cardMaxWidth: tuning.cardMaxWidth,
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, ...(flow ? { fromTop: true } : null)
 });
 
@@ -696,7 +697,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   root.style.gridTemplateColumns = "";
   root.style.alignItems = "";
   const zeroWireStructure = isZeroWireStructure(explored);
-  const sceneTuning = sceneTuningOf(tuning, explored.flow || zeroWireStructure);
+  const sceneTuning = sceneTuningOf(tuning, explored.flow || zeroWireStructure, zeroWireStructure);
   const presentRow = rowPresentation(controller, explored);
   const filterKey = `${state.filters.showCode !== false ? 1 : 0}${state.filters.showTests ? 1 : 0}${state.filters.showAssets ? 1 : 0}${state.filters.showDocs !== false ? 1 : 0}${state.filters.showUnsupported !== false ? 1 : 0}`;
   const defaultReadingOpen = state.showDescriptions !== false ? "1" : "0";
@@ -848,6 +849,29 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
 
   let exploration = explored;
+  if (zeroWireStructure && stage.wrappers.size > 0) {
+    // Repack 2D Structure columns against actual measured card and closed-box heights before layout starts so tall
+    // cards widen their folder spans instead of stacking beneath equal-count `ceil(sqrt(n))` estimates.
+    const maxWidth = tuning.cardMaxWidth === null ? "" : `${tuning.cardMaxWidth}px`;
+    for (const wrapper of stage.wrappers.values()) {
+      wrapper.style.width = "max-content";
+      wrapper.style.maxWidth = maxWidth;
+    }
+    const measuredSizes = new Map<string, StructureItemSize>();
+    for (const [id, wrapper] of stage.wrappers) {
+      const width = naturalWidthOf(wrapper, scale);
+      const height = wrapper.offsetHeight;
+      if (width > 0 && height > 0) measuredSizes.set(id, { width, height });
+    }
+    if (measuredSizes.size > 0) {
+      exploration = repackStructureExploration(explored, measuredSizes, {
+        columnGap: sceneTuning.columnGap,
+        itemGap: sceneTuning.itemGap,
+        bandGap: sceneTuning.bandGap,
+        bandInset: sceneTuning.bandPadding + BAND_BORDER
+      });
+    }
+  }
   let shape: FlowShape | null = null;
   let shapeKey: string | null = null;
   let cachedShape: ShapeSearch | undefined;
@@ -1644,10 +1668,6 @@ function parentFit(label: HTMLElement): { path: HTMLElement; text: string } | nu
     const cellsBasis = Math.min(parseFloat(label.style.getPropertyValue("--cells-words")) || 0, 56);
     room -= Math.min(cellsBasis, parseFloat(cellsStyle.maxWidth) || Infinity) + 4;
   }
-  if (label.classList.contains("local-directory-label--joined-inline")) {
-    const joined = label.querySelector<HTMLElement>(".local-directory-joined--handle");
-    if (joined?.offsetWidth && joined.offsetTop === leaf?.offsetTop) room -= joined.offsetWidth + 4;
-  }
   return { path, text: fitParentPath(full, room, textMeasure(getComputedStyle(path))) };
 }
 
@@ -1696,16 +1716,6 @@ function writeHandleNeeds(labels: readonly HTMLElement[]): void {
     if (count && count.offsetWidth) writes.push([label, "--dir-need", String(Math.ceil(nameWidth + count.offsetWidth + (parseFloat(getComputedStyle(count).marginLeft) || 0)))]);
   }
   for (const [label, prop, value] of writes) label.style.setProperty(prop, value);
-  for (const label of labels) {
-    const dirJoined = parseFloat(label.style.getPropertyValue("--dir-joined")) || 0;
-    if (!dirJoined) { label.classList.remove("local-directory-label--joined-inline"); continue; }
-    const room = parseFloat(label.style.getPropertyValue("--dir-room")) || 0;
-    const dirName = parseFloat(label.style.getPropertyValue("--dir-name")) || 0;
-    // Inline beside the folder name at far zoom when the membrane has comfortable room for the name,
-    // full-size 13 px Show/Fold pill, and More button without crowding or truncating the folder name.
-    const inlineFits = room / 2.2 >= dirName + dirJoined + 36;
-    label.classList.toggle("local-directory-label--joined-inline", inlineFits);
-  }
 }
 
 /** Where an anchor's centre stands below its card's wrapper's top, in the map's own units. */

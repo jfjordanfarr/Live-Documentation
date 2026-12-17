@@ -59,6 +59,8 @@ for (const width of [952, 1280]) {
 }
 
 test("same-name declarations remain distinct through search, inspection and reload", async ({ page }) => {
+  // Row/card More menus are reading-scale controls hidden in schematic mode (k < 0.38).
+  await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.goto(`/?view=local&mode=2d&node=${file}`);
   await page.locator(".local-placed").waitFor();
@@ -76,12 +78,18 @@ test("same-name declarations remain distinct through search, inspection and relo
   await page.getByRole("button",{name:"Close details",exact:true}).click();
   await choose(page,"subject","walk",{file,symbol:"Walk (interface)"});
   await localMapSettled(page);
+  if (await page.locator("#map-viewport").getAttribute("data-card-lod") === "schematic") {
+    await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
+    await localMapSettled(page);
+  }
   await inspectFromMore(page,card.locator('.symbol-row[data-symbol="Walk (interface)"]'),"Walk (interface)");
   await expect(panel).toContainText("What one breadth-first walk from a set of files found.");
   expect(linkOf(page).pins).toEqual([rowAddress(file, "walk"), rowAddress(file, "Walk")]);
 });
 
 test("a reader link's explicit anchor wins over a different declaration with that heading", async ({ page }) => {
+  // Card More menus are reading-scale controls hidden in schematic mode (k < 0.38).
+  await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.route("**/explorer-data.json", async route => {
     const response=await route.fetch();

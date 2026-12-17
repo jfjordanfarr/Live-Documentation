@@ -574,7 +574,7 @@ describe("a type badge that leads to more than one row", () => {
     expect(badges).toHaveLength(1);
     const [badge] = badges;
     expect(badge.tagName).toBe("button");
-    expect(badge.title).toBe("param: LiveDocumentationConfig, WorkspaceTestIndex");
+    expect(badge.title).toBe("Parameter type: LiveDocumentationConfig, WorkspaceTestIndex");
     expect(badge.getAttribute("aria-label")).toBe("Inspect LiveDocumentationConfig or WorkspaceTestIndex");
     expect(badge.getAttribute("aria-haspopup")).toBe("menu");
     // No single destination is written on a badge that has two.
@@ -613,8 +613,16 @@ describe("a type badge that leads to more than one row", () => {
 
     const none = badgesOf([{ typeName: "string", role: "return", isResolved: false }]);
     expect(none.badges[0].tagName).toBe("span");
+    expect(none.badges[0].title).toBe("Returns type: string");
     expect(none.badges[0].presses).toEqual([]);
     expect(none.badges[0].classList.contains("clickable")).toBe(false);
+
+    const paired = badgesOf([
+      { typeName: "Result", role: "return", isResolved: false },
+      { typeName: "Config", role: "parameter", isResolved: false }
+    ]);
+    expect(paired.badges.map(b => b.textContent)).toEqual(["←", "→"]);
+    expect(paired.badges.map(b => b.title)).toEqual(["Parameter type: Config", "Returns type: Result"]);
   });
 
   it("inserts word-seam break points into doorway labels and keeps stable Pin aria-labels when pressed", () => {

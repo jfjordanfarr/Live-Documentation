@@ -14,12 +14,15 @@
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts backlinks <target-path[#anchor]> [--include-records]
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts budget
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts media-index [dir] [--view <tag>] [--json] [--out <path>]
+ *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts resume <record.md>
+ *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts sync <transcript_full.jsonl> <record.md> [--dry-run] [--as-reply] [--label "Root (Antigravity)"]
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { createSlugger, slugText } from "../../packages/engine/src/tooling/githubSlugger.ts";
 import { readMarkdownLinks } from "../../packages/engine/src/tooling/markdownLinks.ts";
+import { HARNESS_NOTICE_RE, readVisibleMessages } from "./visible-messages.mjs";
 
 const REPO_ROOT = process.cwd();
 const AGENTS_CAP_BYTES = 24_000;
@@ -707,12 +710,19 @@ function splitQuotedSegments(text: string): QuotedSegments {
     fencedParts.push(currentFenceBuf.join("\n"));
   }
 
+  // Step 1b: Extract terminal `<pasted_content ...>...</pasted_content ...>` blocks into `fenced-paste`.
+  const pastedRe = /<pasted_content(?:\s[^>]*)?>[\s\S]*?<\/pasted_content(?:\s[^>]*)?>/giu;
+  const afterPasted = nonFencedLines.join("\n").replace(pastedRe, (fullMatch) => {
+    fencedParts.push(fullMatch.trim());
+    return "\n";
+  });
+
   // Step 2: Extract Codex `<response-annotations>...</response-annotations>` blocks and harness framing.
   const codexParts: string[] = [];
   const extraOwnComments: string[] = [];
   const codexRe =
     /(?:^|\n)(?:# Response annotations:[\r\n]+[\s\S]*?)?<response-annotations>([\s\S]*?)<\/response-annotations>(?:\s*## My request:\s*)?/gu;
-  const afterCodex = nonFencedLines.join("\n").replace(codexRe, (fullMatch, innerJson: string) => {
+  const afterCodex = afterPasted.replace(codexRe, (fullMatch, innerJson: string) => {
     codexParts.push(fullMatch.trim());
     try {
       const parsed: unknown = JSON.parse(innerJson.trim());
@@ -770,11 +780,11 @@ function splitQuotedSegments(text: string): QuotedSegments {
     cursor = end + 1;
   }
 
-  // Step 4: Partition remaining lines into Markdown `> ` blockquotes vs. the owner's own lines.
+  // Step 4: Partition remaining lines into Markdown blockquotes (including backslash-escaped `\>`, `\\>` from Codex/exports) vs. the owner's own lines.
   const ownLines: string[] = [];
   const blockquoteLines: string[] = [];
   for (const line of afterAg.split(/\r?\n/u)) {
-    if (/^ {0,3}>/u.test(line)) {
+    if (/^ {0,3}\\*>/u.test(line)) {
       blockquoteLines.push(line);
     } else {
       ownLines.push(line);
@@ -1686,6 +1696,405 @@ function runMediaIndex(args: string[]): void {
   }
 }
 
+function trimTrailingBlankLines(lines: string[]): string[] {
+  let end = lines.length;
+  while (end > 0 && lines[end - 1].trim() === "") end -= 1;
+  return lines.slice(0, end);
+}
+
+/**
+ * Emit a compact post-compaction resume slice of a session record: verbatim
+ * `## Turn N` owner blocks, each turn's final non-interim closing reply, and
+ * the trailing `## Resumption` block (skipping `**Root ..., interim update`
+ * pings, `### Work notes`, and `## Backfilled verbatim root replies` appendices).
+ */
+function runResume(args: string[]): void {
+  const fileArg = args.find((a) => !a.startsWith("-"));
+  if (!fileArg || args.includes("--help") || args.includes("-h")) {
+    console.error("Usage: historian-tools.mts resume <record.md>");
+    process.exit(2);
+  }
+  const absPath = path.resolve(REPO_ROOT, fileArg);
+  if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) {
+    console.error(`resume: file not found: ${fileArg}`);
+    process.exit(2);
+  }
+
+  const rawBuf = fs.readFileSync(absPath);
+  const fullBytes = rawBuf.byteLength;
+  const lines = rawBuf.toString("utf8").replace(/\r\n/gu, "\n").split("\n");
+  const relPath = path.relative(REPO_ROOT, absPath).split(path.sep).join("/");
+
+  // Split into top-level `## ` sections (fence-aware so fenced `## ` headings stay inside blocks).
+  const sections: Array<{ heading: string; start: number; end: number }> = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const fenced = readFencedBlock(lines, i, lines.length);
+    if (fenced) {
+      i = fenced.nextIdx - 1;
+      continue;
+    }
+    if (/^##\s+/u.test(lines[i])) {
+      if (sections.length > 0) sections[sections.length - 1].end = i;
+      sections.push({ heading: lines[i], start: i, end: lines.length });
+    }
+  }
+
+  const replyHeaderRe =
+    /^(?:###\s+(?:Root(?:'s)?|Claude|Codex|Assistant|Reply)\b|\*\*(?:Root(?:'s)?|Claude|Codex|Assistant|Antigravity root)\b)/iu;
+  const ownerHeaderRe = /^(?:###\s+(?:Owner|User)\b|\*\*(?:Owner|User)\b)/iu;
+  const stopSubBlockRe = /^(?:###\s+|\*\*Work notes\b|---$)/iu;
+  const isInterimHeader = (header: string): boolean =>
+    /\binterim\b/iu.test(header) && !/\breply to Turns?\b/iu.test(header);
+
+  const outParts: string[] = [];
+  let turnCount = 0;
+  let closingReplyCount = 0;
+  let interimSkipped = 0;
+  let lastResumption: string | null = null;
+
+  for (const sec of sections) {
+    if (/^##\s+Resumption\b/iu.test(sec.heading)) {
+      lastResumption = trimTrailingBlankLines(lines.slice(sec.start, sec.end)).join("\n");
+      continue;
+    }
+    if (!/^##\s+Turn\s+\d+\b/u.test(sec.heading)) continue;
+
+    turnCount += 1;
+    // Locate top-level sub-block boundaries inside the turn (fence-aware).
+    const markers: Array<{ kind: "reply" | "owner" | "other"; idx: number; header: string }> = [];
+    for (let i = sec.start + 1; i < sec.end; i += 1) {
+      const fenced = readFencedBlock(lines, i, sec.end);
+      if (fenced) {
+        i = fenced.nextIdx - 1;
+        continue;
+      }
+      const trimmed = lines[i].trim();
+      if (replyHeaderRe.test(trimmed)) markers.push({ kind: "reply", idx: i, header: trimmed });
+      else if (ownerHeaderRe.test(trimmed)) markers.push({ kind: "owner", idx: i, header: trimmed });
+      else if (stopSubBlockRe.test(trimmed)) markers.push({ kind: "other", idx: i, header: trimmed });
+    }
+
+    const firstNonOwner = markers.find((m) => m.kind !== "owner");
+    const ownerEnd = firstNonOwner ? firstNonOwner.idx : sec.end;
+    const ownerSlice = trimTrailingBlankLines(lines.slice(sec.start, ownerEnd)).join("\n");
+    if (ownerSlice) outParts.push(ownerSlice);
+
+    const nonInterimReplies: string[] = [];
+    for (let k = 0; k < markers.length; k += 1) {
+      const m = markers[k];
+      if (m.kind !== "reply") continue;
+      if (isInterimHeader(m.header)) {
+        interimSkipped += 1;
+        continue;
+      }
+      const nextIdx = k + 1 < markers.length ? markers[k + 1].idx : sec.end;
+      const slice = trimTrailingBlankLines(lines.slice(m.idx, nextIdx)).join("\n");
+      if (slice) nonInterimReplies.push(slice);
+    }
+
+    if (nonInterimReplies.length > 0) {
+      outParts.push(nonInterimReplies[nonInterimReplies.length - 1]);
+      closingReplyCount += 1;
+    }
+  }
+
+  if (lastResumption) outParts.push(lastResumption);
+
+  const body = outParts.join("\n\n");
+  const buildHeader = (totalOut: number): string => {
+    const pct = fullBytes > 0 ? ((totalOut / fullBytes) * 100).toFixed(1) : "0.0";
+    return `# Resume slice: ${relPath} (${totalOut.toLocaleString("en-US")} B / ${fullBytes.toLocaleString("en-US")} B, ${pct}% kept · ${turnCount} turns, ${closingReplyCount} closing replies, ${interimSkipped} interim skipped, resumption: ${lastResumption ? "yes" : "no"})`;
+  };
+  let output = "";
+  let est = Buffer.byteLength(body, "utf8") + 160;
+  for (let pass = 0; pass < 4; pass += 1) {
+    output = body ? `${buildHeader(est)}\n\n${body}\n` : `${buildHeader(est)}\n`;
+    const actual = Buffer.byteLength(output, "utf8");
+    if (actual === est) break;
+    est = actual;
+  }
+  process.stdout.write(output);
+}
+
+function backtickFence(body: string, minLen: number): string {
+  let maxRun = 0;
+  for (const m of body.matchAll(/`+/gu)) {
+    if (m[0].length > maxRun) maxRun = m[0].length;
+  }
+  return "`".repeat(Math.max(minLen, maxRun + 1));
+}
+
+function expandInlineQuotes(text: string, quotes: readonly string[]): { text: string; expanded: number } {
+  if (quotes.length === 0) return { text, expanded: 0 };
+  let idx = 0;
+  const out = text.replace(/@\[Quote\]/gu, (match) => {
+    if (idx >= quotes.length) return match;
+    const body = quotes[idx];
+    idx += 1;
+    return `@[Quote: ${body}]`;
+  });
+  return { text: out, expanded: idx };
+}
+
+/** Vendor-neutral visible message consumed by the session-record sync engine. */
+interface SyncMessage {
+  ts: string;
+  role: "owner" | "root";
+  body: string;
+  expandedQuotes?: number;
+}
+
+/** Antigravity `transcript_full.jsonl` adapter reusing `visible-messages.mjs`'s user-facing filter. */
+async function readAntigravitySyncMessages(absJsonl: string): Promise<{ messages: SyncMessage[]; skipped: number }> {
+  const raw = await readVisibleMessages(absJsonl, { antigravityOnly: true, includeQuotes: true }) as Array<{
+    at: string;
+    who: "owner" | "root";
+    text: string;
+    quotes?: string[];
+  }>;
+  const messages: SyncMessage[] = [];
+  let skipped = 0;
+  for (const msg of raw) {
+    if (!msg.at || (msg.who === "owner" && HARNESS_NOTICE_RE.test(msg.text))) {
+      skipped += 1;
+      continue;
+    }
+    const trimmed = msg.text.replace(/\n+$/u, "");
+    if (msg.who === "owner") {
+      const { text, expanded } = expandInlineQuotes(trimmed, msg.quotes ?? []);
+      messages.push({ ts: msg.at, role: "owner", body: text, ...(expanded > 0 ? { expandedQuotes: expanded } : {}) });
+    } else {
+      messages.push({ ts: msg.at, role: "root", body: trimmed });
+    }
+  }
+  return { messages, skipped };
+}
+
+/** Pure, vendor-neutral dedup/fence/splice engine inserting new messages before trailing `## Resumption`. */
+function spliceSyncMessages(
+  raw: string,
+  messages: readonly SyncMessage[],
+  options: { label: string; asReply: boolean }
+):
+  | { ok: true; updated: string; addedOwner: number; addedRoot: number; skipped: number; latestRootTs: string; summary: string[] }
+  | { ok: false; error: string; exitCode: number } {
+  let resumptionIdx = raw.lastIndexOf("\n## Resumption\n");
+  if (resumptionIdx === -1 && raw.endsWith("\n## Resumption")) {
+    resumptionIdx = raw.length - "\n## Resumption".length;
+  }
+  if (resumptionIdx === -1) {
+    return { ok: false, error: "missing trailing '## Resumption' heading", exitCode: 2 };
+  }
+
+  // Scan existing record outside fenced blocks for recorded turns, root comment timestamps, and replies.
+  const lines = raw.split("\n");
+  const ownerTsToTurn = new Map<string, number>();
+  const seenRootTs = new Set<string>();
+  const turnsWithReply = new Set<number>();
+  let maxTurn = 0;
+  let lastRecordOwnerTs = "";
+  let latestSyncedRootTs = "";
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const fenced = readFencedBlock(lines, i, lines.length);
+    if (fenced) {
+      i = fenced.nextIdx - 1;
+      continue;
+    }
+    const line = lines[i];
+    const turnMatch = /^##\s+Turn\s+(\d+)(?:\s*\(([^)]+)\))?/u.exec(line);
+    if (turnMatch) {
+      const n = Number(turnMatch[1]);
+      if (n > maxTurn) maxTurn = n;
+      const ts = turnMatch[2]?.trim();
+      if (ts) {
+        ownerTsToTurn.set(ts, n);
+        if (ts > lastRecordOwnerTs) lastRecordOwnerTs = ts;
+      }
+      continue;
+    }
+    const commentMatch = /^<!--\s*([^\s>]+)\s*-->$/u.exec(line.trim());
+    if (commentMatch) {
+      const ts = commentMatch[1];
+      seenRootTs.add(ts);
+      if (ts > latestSyncedRootTs) latestSyncedRootTs = ts;
+      continue;
+    }
+    const replyRange = /^\*\*(?:Root(?:'s)?|Antigravity root|Claude|Codex|Assistant)\b.*\breply to Turns\s+(\d+)\s*[–-]\s*(\d+)\b/iu.exec(line.trim());
+    if (replyRange) {
+      for (let t = Number(replyRange[1]); t <= Number(replyRange[2]); t += 1) turnsWithReply.add(t);
+    } else {
+      const replySingle = /^\*\*(?:Root(?:'s)?|Antigravity root|Claude|Codex|Assistant)\b.*\breply to Turn\s+(\d+)\b/iu.exec(line.trim());
+      if (replySingle) turnsWithReply.add(Number(replySingle[1]));
+    }
+  }
+
+  const addedBlocks: string[] = [];
+  const summary: string[] = [];
+  let addedOwner = 0;
+  let addedRoot = 0;
+  let skipped = 0;
+  let nextTurn = maxTurn;
+  let activeTurn = 0;
+
+  for (const msg of messages) {
+    if (!msg.ts) {
+      skipped += 1;
+      continue;
+    }
+    if (msg.role === "owner") {
+      const existingTurn = ownerTsToTurn.get(msg.ts);
+      if (existingTurn !== undefined) {
+        activeTurn = existingTurn;
+        skipped += 1;
+        continue;
+      }
+      nextTurn += 1;
+      activeTurn = nextTurn;
+      ownerTsToTurn.set(msg.ts, activeTurn);
+      const body = msg.body.replace(/\n+$/u, "");
+      const fence = backtickFence(body, 5);
+      const expanded = msg.expandedQuotes ?? 0;
+      const ownerLine = expanded > 0
+        ? "**Owner** *(inline `@[Quote]` expanded verbatim from attached text blocks)*"
+        : "**Owner**";
+      addedBlocks.push(`## Turn ${activeTurn} (${msg.ts})\n\n${ownerLine}\n\n${fence}text\n${body}\n${fence}`);
+      summary.push(`+ owner Turn ${activeTurn} (${msg.ts}, ${body.length} chars${expanded > 0 ? `, ${expanded} quote(s) expanded` : ""})`);
+      addedOwner += 1;
+    } else {
+      if (seenRootTs.has(msg.ts)) {
+        if (msg.ts > latestSyncedRootTs) latestSyncedRootTs = msg.ts;
+        skipped += 1;
+        continue;
+      }
+      seenRootTs.add(msg.ts);
+      if (msg.ts > latestSyncedRootTs) latestSyncedRootTs = msg.ts;
+      if (activeTurn === 0 && maxTurn > 0 && lastRecordOwnerTs && msg.ts >= lastRecordOwnerTs) {
+        activeTurn = maxTurn;
+      }
+      const isReply = options.asReply || (activeTurn > 0 && !turnsWithReply.has(activeTurn));
+      let kind: string;
+      if (isReply) {
+        if (activeTurn > 0) turnsWithReply.add(activeTurn);
+        kind = activeTurn > 0 ? `reply to Turn ${activeTurn}` : "reply";
+      } else {
+        kind = "interim update";
+      }
+      const body = msg.body.replace(/\n+$/u, "");
+      const fence = backtickFence(body, 4);
+      addedBlocks.push(`**${options.label}, ${kind} (${msg.ts})**\n\n<!-- ${msg.ts} -->\n${fence}markdown\n${body}\n${fence}`);
+      summary.push(`+ root ${kind} (${msg.ts}, ${body.length} chars)`);
+      addedRoot += 1;
+    }
+  }
+
+  // Verify no newly formatted block leaks forbidden private-reasoning or tool-call markers.
+  const forbiddenRe = /<\/?thought>|"thinking"|"tool_calls"/iu;
+  for (let i = 0; i < addedBlocks.length; i += 1) {
+    const hit = forbiddenRe.exec(addedBlocks[i]);
+    if (hit) {
+      return { ok: false, error: `newly synced block (${summary[i]}) contains forbidden marker ${JSON.stringify(hit[0])}`, exitCode: 1 };
+    }
+  }
+
+  const beforeRaw = raw.slice(0, resumptionIdx);
+  const afterRaw = raw.slice(resumptionIdx + 1);
+  let afterUpdated = afterRaw;
+  if (latestSyncedRootTs) {
+    afterUpdated = afterRaw.replace(/(all visible root replies through `)([^`]+)(` synced)/u, (full, pre: string, cur: string, post: string) =>
+      latestSyncedRootTs > cur ? `${pre}${latestSyncedRootTs}${post}` : full
+    );
+  }
+
+  let updated: string;
+  if (addedBlocks.length > 0) {
+    const beforeTrimmed = beforeRaw.replace(/\n+$/u, "");
+    updated = `${beforeTrimmed}\n\n${addedBlocks.join("\n\n")}\n\n${afterUpdated}`;
+  } else if (afterUpdated !== afterRaw) {
+    updated = `${beforeRaw}\n${afterUpdated}`;
+  } else {
+    updated = raw;
+  }
+
+  return { ok: true, updated, addedOwner, addedRoot, skipped, latestRootTs: latestSyncedRootTs, summary };
+}
+
+/**
+ * Idempotently sync new user-facing session messages into `<record.md>` before its
+ * trailing `## Resumption` heading. Uses the Antigravity JSONL reader adapter and
+ * feeds the vendor-neutral `spliceSyncMessages` writer.
+ */
+async function runSync(args: string[]): Promise<void> {
+  const usage = 'Usage: historian-tools.mts sync <transcript_full.jsonl> <record.md> [--dry-run] [--as-reply] [--label "Root (Antigravity)"]';
+  let dryRun = false;
+  let asReply = false;
+  let label = "Root (Antigravity)";
+  const positional: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--as-reply") asReply = true;
+    else if (arg === "--label") {
+      const next = args[i + 1];
+      if (!next || next.startsWith("-")) {
+        console.error(`sync: --label requires a non-empty value\n${usage}`);
+        process.exit(2);
+      }
+      label = next;
+      i += 1;
+    } else if (arg === "--help" || arg === "-h") {
+      console.error(usage);
+      process.exit(2);
+    } else if (arg.startsWith("-")) {
+      console.error(`sync: unknown flag: ${arg}`);
+      process.exit(2);
+    } else {
+      positional.push(arg);
+    }
+  }
+  if (positional.length !== 2) {
+    console.error(usage);
+    process.exit(2);
+  }
+
+  const [jsonlArg, recordArg] = positional;
+  const absJsonl = path.resolve(REPO_ROOT, jsonlArg);
+  const absRecord = path.resolve(REPO_ROOT, recordArg);
+  if (!fs.existsSync(absJsonl) || !fs.statSync(absJsonl).isFile()) {
+    console.error(`sync: transcript not found: ${jsonlArg}`);
+    process.exit(2);
+  }
+  if (!fs.existsSync(absRecord) || !fs.statSync(absRecord).isFile()) {
+    console.error(`sync: record not found: ${recordArg}`);
+    process.exit(2);
+  }
+
+  const origBuf = fs.readFileSync(absRecord);
+  const origStr = origBuf.toString("utf8");
+  const usesCrlf = origStr.includes("\r\n");
+  const raw = usesCrlf ? origStr.replace(/\r\n/gu, "\n") : origStr;
+
+  const adapted = await readAntigravitySyncMessages(absJsonl);
+  const result = spliceSyncMessages(raw, adapted.messages, { label, asReply });
+  if (!result.ok) {
+    console.error(`sync: refusing to write — ${result.error} (${recordArg})`);
+    process.exit(result.exitCode);
+  }
+
+  const finalStr = usesCrlf ? result.updated.replace(/\n/gu, "\r\n") : result.updated;
+  const deltaBytes = Buffer.byteLength(finalStr, "utf8") - origBuf.byteLength;
+  const relRecord = path.relative(REPO_ROOT, absRecord).split(path.sep).join("/");
+  const tag = dryRun ? "Sync (dry-run)" : "Sync";
+  const sign = deltaBytes >= 0 ? "+" : "";
+  const totalSkipped = adapted.skipped + result.skipped;
+  console.log(`# ${tag}: ${relRecord} (+${result.addedOwner} owner, +${result.addedRoot} root, ${sign}${deltaBytes} B, skipped ${totalSkipped}${result.latestRootTs ? `, through ${result.latestRootTs}` : ""})`);
+  for (const line of result.summary) console.log(line);
+
+  if (!dryRun && finalStr !== origStr) {
+    fs.writeFileSync(absRecord, finalStr, "utf8");
+  }
+}
+
 const [command, ...rest] = process.argv.slice(2);
 if (command === "owner") {
   runOwner(rest);
@@ -1695,7 +2104,11 @@ if (command === "owner") {
   runBudget();
 } else if (command === "media-index") {
   runMediaIndex(rest);
+} else if (command === "resume") {
+  runResume(rest);
+} else if (command === "sync") {
+  await runSync(rest);
 } else {
-  console.error("Usage: historian-tools.mts <owner|backlinks|budget|media-index> [options]");
+  console.error("Usage: historian-tools.mts <owner|backlinks|budget|media-index|resume|sync> [options]");
   process.exit(2);
 }

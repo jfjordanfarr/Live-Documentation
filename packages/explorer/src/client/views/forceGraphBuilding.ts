@@ -59,3 +59,48 @@ export function buildingPhase(building: Building, now: number): "idle" | "begun"
 export function nodePointer({ building, movedSinceBuilding }: { building: boolean; movedSinceBuilding: boolean }): { hover: boolean; press: boolean } {
   return { hover: !building && movedSinceBuilding, press: !building };
 }
+
+/** Maximum interval (ms) between pinning an unpinned file and a second primary click that inspects it instead of being dropped while building. */
+export const RAPID_INSPECT_MS = 450;
+
+/** Maximum pointer travel (CSS px) tolerated between the pinning click and the rapid inspect second click. */
+export const RAPID_INSPECT_PX = 5;
+
+/** The unpinned file most recently pinned by a direct primary click on the canvas or its label. */
+export interface LastPinnedFile {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly at: number;
+  /** Serialized pin set right after the pinning click so deferred packing renders for the same pin do not clear it. */
+  readonly pinsKey?: string;
+}
+
+/**
+ * Whether a pointer termination event should cancel a pending {@link LastPinnedFile}: `pointercancel` always cancels,
+ * while `lostpointercapture` cancels only when the pointer is still active (an aborted capture), never on the normal
+ * post-`pointerup` capture release from `OrbitControls`.
+ */
+export function shouldClearLastPinnedOnPointerEnd(eventType: string, pointerActive: boolean): boolean {
+  return eventType === "pointercancel" || (eventType === "lostpointercapture" && pointerActive);
+}
+
+/** Whether a render's pin-set change represents an intervening pin edit rather than the pin just recorded in `last`. */
+export function isInterveningPinChange(last: LastPinnedFile | null, pinsChanged: boolean, nextPinsKey: string): boolean {
+  if (!last || !pinsChanged) return false;
+  return last.pinsKey === undefined || last.pinsKey !== nextPinsKey;
+}
+
+/**
+ * Returns `last.id` when `click` is a second primary click within {@link RAPID_INSPECT_MS} and
+ * {@link RAPID_INSPECT_PX} of `last`; otherwise `null`. Allows rapid pin-then-inspect double-clicks on a just-pinned
+ * file to open the reader even while building or camera flight is underway, while every other moving target stays dropped.
+ */
+export function matchesRapidInspect(
+  last: LastPinnedFile | null,
+  click: { readonly x: number; readonly y: number; readonly at: number; readonly button: number }
+): string | null {
+  if (!last || click.button !== 0) return null;
+  if (click.at < last.at || click.at - last.at > RAPID_INSPECT_MS) return null;
+  return Math.hypot(click.x - last.x, click.y - last.y) <= RAPID_INSPECT_PX ? last.id : null;
+}

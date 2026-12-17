@@ -77,6 +77,24 @@
     border-color: var(--state-selected);
 }
 
+/* On light grounds (Paper), --selected-subtle over --ground-deep darkens the resting chosen input below its
+   toolbar with a near-black ring; lift resting fills onto bright paper tones and soften the border while keeping
+   >= 3:1 UI contrast and preserving the full --state-selected ring on :focus. */
+html[data-ground="light"] .search-input:not(:focus) {
+    background: var(--ground-card);
+    border-color: var(--line-hover);
+}
+
+html[data-ground="light"] .search-input.has-selection:not(:focus) {
+    background: color-mix(in srgb, var(--ground-card) 94%, var(--state-selected));
+    border-color: color-mix(in srgb, var(--line-hover) 75%, var(--text-secondary));
+}
+
+html[data-ground="light"] .search-input:focus {
+    background: var(--ground-card);
+    border-color: var(--state-selected);
+}
+
 /* The shortcut, shown while the first field is empty and unfocused */
 .search-shortcut {
     position: absolute;

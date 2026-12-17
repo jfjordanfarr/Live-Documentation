@@ -1461,4 +1461,36 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
     const relaxed = placeSpatialLabels([subject], viewport, corridor, new Map(), [subject, neighborR, blockLeftInner, satR, satL]);
     expect(relaxed.get("icatalog")?.side).toBe(53);
   });
+
+  it("keeps a pinRemembered hovered pill on its exact outer ring/side when a blocking non-partner fades away, unless blocked", () => {
+    const viewport = { width: 1000, height: 800 };
+    const pill: SpatialLabel = {
+      id: "client", x: 500, y: 400, radius: 16, width: 100, height: 22, priority: 2.4, allowOuterRings: true, preferredSides: [2]
+    };
+    // Narrow horizontal strip forces right side; blocker covers ring 0 right (`523..623`) so `client` settles on ring 1+ (`side >= 10`).
+    const strip = [
+      { x: 100, y: 100, width: 800, height: 278 },
+      { x: 100, y: 422, width: 800, height: 278 },
+      { x: 100, y: 380, width: 380, height: 40 }
+    ];
+    const blocker: SpatialLabelBody = { id: "other", x: 530, y: 400, radius: 8, priority: 5 };
+    const atRest = placeSpatialLabels([pill], viewport, strip, new Map(), [pill, blocker]).get("client")!;
+    expect(atRest.side).toBeGreaterThanOrEqual(10);
+
+    // On hover, `blocker` fades out and `client` rises to `priority = 1`. Without `pinRemembered`, it snaps inward to ring 0 (`side = 2`).
+    const remembered = new Map([["client", atRest.side]]);
+    const unpinned = placeSpatialLabels([{ ...pill, priority: 1 }], viewport, strip, remembered, [pill]).get("client")!;
+    expect(unpinned.side).toBe(2);
+
+    // With `pinRemembered: true`, `client` stays at its exact pre-hover ring/side (`0.0 px` jump).
+    const pinned = placeSpatialLabels([{ ...pill, priority: 1, pinRemembered: true }], viewport, strip, remembered, [pill]).get("client")!;
+    expect(pinned.side).toBe(atRest.side);
+    expect(pinned.x).toBe(atRest.x);
+    expect(pinned.y).toBe(atRest.y);
+
+    // If a non-faded partner body directly overlaps the remembered slot, `pinRemembered` yields cleanly to a clear slot.
+    const overlappingPartner: SpatialLabelBody = { id: "partner", x: atRest.x + 20, y: atRest.y + 11, radius: 10, priority: 2 };
+    const yielded = placeSpatialLabels([{ ...pill, priority: 1, pinRemembered: true }], viewport, strip, remembered, [pill, overlappingPartner]).get("client")!;
+    expect(yielded.side).not.toBe(atRest.side);
+  });
 });

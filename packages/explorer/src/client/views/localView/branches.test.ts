@@ -9,7 +9,7 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/
 import { withRelatedDocuments } from "../../graph-helpers";
 import { fileAllowedByFilters } from "../../types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
-import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, placeMembers, rankBranches, UNSUPPORTED_KIND } from "./branches";
+import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, packStructureColumns, placeMembers, rankBranches, repackStructureExploration, UNSUPPORTED_KIND } from "./branches";
 import type { LocalEdge } from "./types";
 import { referencesOf } from "./wire-gathering";
 
@@ -704,9 +704,10 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       // hiddenConnections counts ONLY what display filters actually hide (the filtered test file), never on-screen retained links!
       expect(inStructure.hiddenConnections.get("app/cli.ts")).toBe(1);
       expect(inStructure.hiddenConnections.get("lib/a.ts")).toBeUndefined();
-      // Folder grouping: lib/a.ts and lib/b.ts stand side-by-side in a 2-col grid (cols 0 and 1), not stacked in a single Flow column.
+      // Folder grouping: lib/a.ts and lib/b.ts stand side-by-side in a contiguous 2-col grid, not stacked in a single column.
       const libCols = inStructure.ranking.columns.flatMap((col, idx) => col.filter(n => n.id.startsWith("lib/")).map(() => idx));
-      expect(libCols.sort()).toEqual([0, 1]);
+      expect(new Set(libCols).size).toBe(2);
+      expect(Math.max(...libCols) - Math.min(...libCols)).toBe(1);
 
       // Journey 2: pinning inside an opened directory in Structure keeps 0 permanent wires and preserves calm folder grids.
       const openedBefore = exploreBranches(null, g, EMPTY_PIN_SET, noTests, { openDirectories: new Set(["app"]), structure: true });
@@ -766,6 +767,75 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
     expect(placeMembers([["o/a"], ["p/a"]], new Set(["p", "p/q"]), items, directoryOf)).toEqual([["o/a"], ["p/a", "p/1", "p/4", "p/q/1"], ["p/2", "p/5", "p/q/2"], ["p/3"]]);
     // Nothing pinned: from the first column.
     expect(placeMembers([], new Set(["p/q"]), items, directoryOf)).toEqual([["p/q/1"], ["p/q/2"]]);
+  });
+
+  it("packs single-item sibling directories across multiple columns in Structure instead of a 1-column tower", () => {
+    const dirs = Array.from({ length: 10 }, (_, i) => `pkg${String(i).padStart(2, "0")}`);
+    const columns = packStructureColumns(new Set(dirs), dir => [`${dir}/index.ts`]);
+    expect(columns.length).toBeGreaterThanOrEqual(3);
+    expect(columns.length).toBeLessThanOrEqual(5);
+    expect(columns.every(col => col.length > 0)).toBe(true);
+    expect(columns.flat().sort()).toEqual(dirs.map(dir => `${dir}/index.ts`).sort());
+  });
+
+  it("sizes Structure leaf widths from measured heights and avoids sprawling around one giant card", () => {
+    const four = ["a/1.ts", "a/2.ts", "a/3.ts", "a/4.ts"];
+    const tiny = packStructureColumns(new Set(["a"]), () => four, { sizeOf: () => ({ width: 240, height: 100 }) });
+    const huge = packStructureColumns(new Set(["a"]), () => four, { sizeOf: () => ({ width: 240, height: 600 }) });
+    expect(tiny.length).toBe(2);
+    expect(huge.length).toBe(4);
+    const mixed = packStructureColumns(new Set(["a"]), () => four, {
+      sizeOf: id => ({ width: 240, height: id === "a/1.ts" ? 900 : 120 })
+    });
+    expect(mixed.length).toBe(2);
+    expect(mixed[0]).toEqual(["a/1.ts"]);
+    expect(mixed[1]).toEqual(["a/2.ts", "a/3.ts", "a/4.ts"]);
+  });
+
+  it("packs nested Structure subtrees into contiguous spans and stays deterministic across directory order", () => {
+    const map: Record<string, string[]> = {
+      "packages/engine/src": ["packages/engine/src/a.ts", "packages/engine/src/b.ts", "packages/engine/src/c.ts", "packages/engine/src/d.ts"],
+      "packages/explorer/src": ["packages/explorer/src/a.ts", "packages/explorer/src/b.ts", "packages/explorer/src/c.ts"],
+      "packages/stored-form/src": ["packages/stored-form/src/a.ts", "packages/stored-form/src/b.ts"],
+      "scripts/tools": ["scripts/tools/run.ts", "scripts/tools/check.ts"]
+    };
+    const dirs = Object.keys(map);
+    const forward = packStructureColumns(new Set(dirs), d => map[d] ?? []);
+    const reversed = packStructureColumns(new Set([...dirs].reverse()), d => map[d] ?? []);
+    expect(forward).toEqual(reversed);
+    expect(forward.length).toBeGreaterThanOrEqual(4);
+    const colsOfPrefix = (prefix: string): number[] =>
+      forward.flatMap((col, idx) => col.filter(id => id.startsWith(prefix)).map(() => idx));
+    const sfCols = colsOfPrefix("packages/stored-form/src/");
+    expect(new Set(sfCols).size).toBe(2);
+    expect(Math.max(...sfCols) - Math.min(...sfCols)).toBe(1);
+    const pkgCols = colsOfPrefix("packages/");
+    const pkgUnique = new Set(pkgCols);
+    expect(pkgUnique.size).toBeGreaterThanOrEqual(3);
+    // All `packages/*` items stay inside one contiguous column span (no gap column splitting the parent membrane).
+    expect(Math.max(...pkgCols) - Math.min(...pkgCols) + 1).toBe(pkgUnique.size);
+    // Single-child chains (packages/stored-form -> src) expand using measured heights without artificial capping.
+    const tallSf = packStructureColumns(new Set(dirs), d => map[d] ?? [], {
+      sizeOf: id => ({ width: 240, height: id.startsWith("packages/stored-form/") ? 600 : 140 })
+    });
+    expect(tallSf.flat().sort()).toEqual(Object.values(map).flat().sort());
+  });
+
+  it("repacks Structure explorations with measured DOM heights and leaves Flow explorations untouched", () => {
+    const g: ExplorerGraphPayload = {
+      nodes: [node("a/1.ts"), node("a/2.ts"), node("a/3.ts"), node("a/4.ts")],
+      links: [{ source: "a/1.ts", target: "a/2.ts", kind: "dependency" }],
+      stats: { nodes: 4, links: 1, references: 1, dependenciesOutsideScan: 0 }
+    };
+    const structureExp = exploreBranches(g.nodes[0], g, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["a"]), structure: true });
+    expect(structureExp.ranking.columns.length).toBe(2);
+    const measured = new Map(g.nodes.map(n => [n.id, { width: 240, height: 650 }]));
+    const repacked = repackStructureExploration(structureExp, measured);
+    expect(repacked.ranking.columns.length).toBe(4);
+    expect(repacked.order.columns).toEqual(repacked.ranking.columns.map(col => col.map(n => n.id)));
+
+    const flowExp = exploreBranches(g.nodes[0], g, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["a"]), directoryFlow: true });
+    expect(repackStructureExploration(flowExp, measured)).toBe(flowExp);
   });
 });
 

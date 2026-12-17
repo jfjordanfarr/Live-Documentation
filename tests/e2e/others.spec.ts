@@ -193,6 +193,7 @@ test("a sphere inside a popped group can wrap that group again from its own menu
   await expect(chip).toHaveCount(1);
   // Keep the service, its config and Data in view alongside the four types it uses from Contracts.
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
+  await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-building", /./, { timeout: 10_000 });
   const nodes = await renderedNodes(page);
   expect(new Set(nodes.map(node => node.id))).toEqual(new Set([
     PAYMENT, "PaymentService/App.config", "shell:PaymentService/Data",

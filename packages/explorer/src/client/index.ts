@@ -127,7 +127,7 @@ import {
   type ViewName
 } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
-import { canExpandConnected } from "./views/forceGraphScope";
+import { canExpandConnected, isCommunityShellId } from "./views/forceGraphScope";
 import { createForceGraphView, formatDoorTooltipParts, type WorldDoorExitTarget } from "./views/forceGraphView";
 import {
   describeHeld,
@@ -872,6 +872,56 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         front: initialResolved.compare.front
       }
     : null;
+  const POPPED_COMMUNITIES_STATE_KEY = "liveDocsPoppedCommunities";
+  const isUnscopedFlowOverview = (input: {
+    view: ViewName;
+    perspective: LocalMapPerspective;
+    spatialLayout: SpatialLayout;
+    hasSubject: boolean;
+    hasHeld: boolean;
+    hasDiscovery: boolean;
+    hasDestination: boolean;
+  }): boolean =>
+    input.view === "map" && input.perspective === "3d" && input.spatialLayout === "flow"
+    && !input.hasSubject && !input.hasHeld && !input.hasDiscovery && !input.hasDestination;
+
+  function readPoppedCommunitiesState(): string[] {
+    try {
+      const raw = (window.history.state as Record<string, unknown> | null)?.[POPPED_COMMUNITIES_STATE_KEY];
+      if (!Array.isArray(raw)) return [];
+      return [...new Set(raw.filter((id): id is string => typeof id === "string" && isCommunityShellId(id)))].sort();
+    } catch {
+      return [];
+    }
+  }
+
+  function writePoppedCommunitiesState(ids: readonly string[]): void {
+    try {
+      const current: unknown = window.history.state;
+      const base: Record<string, unknown> = current && typeof current === "object" ? { ...(current as Record<string, unknown>) } : {};
+      const existing = Array.isArray(base[POPPED_COMMUNITIES_STATE_KEY]) ? (base[POPPED_COMMUNITIES_STATE_KEY] as unknown[]) : [];
+      if (existing.length === ids.length && existing.every((value, i) => value === ids[i])) return;
+      if (ids.length > 0) base[POPPED_COMMUNITIES_STATE_KEY] = [...ids];
+      else delete base[POPPED_COMMUNITIES_STATE_KEY];
+      window.history.replaceState(base, "");
+    } catch {
+      // History state writes unavailable on restricted origins.
+    }
+  }
+
+  function syncPoppedCommunitiesState(): void {
+    const poppedCommunities = isUnscopedFlowOverview({
+      view: state.view,
+      perspective: state.perspective,
+      spatialLayout: state.spatialLayout,
+      hasSubject: state.selectedNode !== null,
+      hasHeld: (state.pins?.entries.length ?? 0) > 0 || (state.openDirectories?.size ?? 0) > 0,
+      hasDiscovery: Boolean(state.discovery),
+      hasDestination: Boolean(state.destination)
+    }) ? [...forceGraphView.poppedGroups()].filter(isCommunityShellId).sort() : [];
+    writePoppedCommunitiesState(poppedCommunities);
+  }
+
   const initialPopped = new Set((initialLook?.popped ?? []).map(folder => folder.path));
   const initialViaResolved = initialResolved?.via ? resolveReferenceLine(bundle.graph, initialResolved.via, "link") : null;
 
@@ -928,6 +978,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       return projectDrawn(this.held).openDirectories;
     }
   };
+  if (isUnscopedFlowOverview({
+    view: initialView,
+    perspective: initialPerspective,
+    spatialLayout: initialSpatialLayout,
+    hasSubject: Boolean(initialResolved?.subject),
+    hasHeld: (state.pins?.entries.length ?? 0) > 0 || (state.openDirectories?.size ?? 0) > 0,
+    hasDiscovery: Boolean(initialDiscovery),
+    hasDestination: Boolean(state.destination)
+  })) {
+    for (const id of readPoppedCommunitiesState()) initialPopped.add(id);
+  }
   applyPalette(state.tuning.appearance.palette);
   applyMarbles(state.tuning.appearance.marbles);
   syncWorldSky(readStoredWorldTheme());
@@ -1410,8 +1471,22 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     },
     hasDocument: hasBundledDoc,
     onReadDocument: path => openInspection({ kind: "bundled-doc", path }),
-    // A history opened shows its own moments: a scan trial under way ends.
-    onOpenChange: () => { if (historyControl.isOpen()) scanPlay.stop(); syncPerspectiveControls(); },
+    // A history opened shows its own moments: a scan trial under way ends, and 2D settles once clear of the dock.
+    onOpenChange: () => {
+      if (historyControl.isOpen()) {
+        scanPlay.stop();
+        syncPerspectiveControls();
+        if (state.view === "map" && state.perspective === "2d") {
+          requestAnimationFrame(() => {
+            if (historyControl.isOpen() && state.view === "map" && state.perspective === "2d") {
+              localView.settleIntoFrame({ zoomOutToFit: true });
+            }
+          });
+        }
+        return;
+      }
+      syncPerspectiveControls();
+    },
     // The scrubber's speed is Tuning's Play Rate, chosen where play is (2026-10-31).
     onPlayRate: rate => {
       state.tuning.history.playRate = rate;
@@ -2539,8 +2614,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   historyButton.addEventListener("click", () => {
     // Opening the history with nothing asked about shows the whole picture, since a repository's history is the whole
     // repository's (the owner, 2026-11-02); with a question, the mode that is on stands, and the toggle changes it.
-    if (!historyControl.isOpen() && nothingAsked() && !state.openDirectories?.has("")) openRetainedDirectory("");
+    const needRoot = !historyControl.isOpen() && nothingAsked() && !state.openDirectories?.has("");
     historyControl.toggle();
+    if (needRoot) openRetainedDirectory("");
   });
   // Fit stands first in both representations (in 2D since 2026-11-12, when a newcomer pressed Reset Zoom to see the
   // whole and was taken to the newest pin): it frames everything shown and changes neither pins nor the question.
@@ -3576,7 +3652,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   function othersAfter(item: Held, strength: OthersStrength): OthersReleased {
     return releaseOthers(state.held, item, strength, {
       discovery: state.discovery ?? null,
-      popped: state.view === "map" && state.perspective === "3d" ? forceGraphView.poppedGroups() : new Set(),
+      popped: state.view === "map" && state.perspective === "3d"
+        ? new Set([...forceGraphView.poppedGroups()].filter(dir => !isCommunityShellId(dir)))
+        : new Set(),
       subject: state.selectedNode?.id ?? null,
       pathOf: id => shownMoment?.fileAt(id) ?? nodesById.get(id)?.codeRelativePath ?? id
     });
@@ -4865,6 +4943,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (options.persistToUrl || refused3d) {
         try {
           writePageLink(pageLink());
+          syncPoppedCommunitiesState();
         } catch {
           // History API unavailable on this origin.
         }
@@ -4914,6 +4993,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const nextExpanded = new Map((look?.rows ?? []).map(entry => [entry.of.path, entry.show] as const));
     const nextOpenConnected = new Set((look?.unfolded ?? []).map(folder => folder.path));
     const nextPopped = new Set((look?.popped ?? []).map(folder => folder.path));
+    if (options.expectedAddress !== undefined && isUnscopedFlowOverview({
+      view: nextView,
+      perspective: nextPerspective,
+      spatialLayout: nextSpatialLayout,
+      hasSubject: nextNode !== null,
+      hasHeld: nextDrawn.pins.entries.length > 0 || nextDrawn.openDirectories.size > 0,
+      hasDiscovery: Boolean(nextDiscovery),
+      hasDestination: Boolean(nextDestination)
+    })) {
+      for (const id of readPoppedCommunitiesState()) nextPopped.add(id);
+    }
     const nextConnectedGroup = resolved.group && canExpandConnected({
       view: nextView,
       perspective: nextPerspective,
@@ -5690,7 +5780,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
       const popped: string[] = [
         ...(forward?.popped ?? []),
-        ...[...source.popped].map(dir => formatAddress({ kind: "folder", path: dir }))
+        ...[...source.popped].filter(dir => !isCommunityShellId(dir)).map(dir => formatAddress({ kind: "folder", path: dir }))
       ];
       if (popped.length > 0) builtLook.popped = popped;
 
@@ -5798,6 +5888,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     schedulePersistNav();
     try {
       writePageLink(pageLink());
+      syncPoppedCommunitiesState();
     } catch {
       // History API unavailable on this origin (for example strict file:// contexts).
     }

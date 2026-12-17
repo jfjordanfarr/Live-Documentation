@@ -38,7 +38,7 @@ export const TRACE_VARIABLE = "LIVE_DOCUMENTATION_E2E_TRACE";
  * Used as `testMatch` in `webgl` and `testIgnore` in `dom`, guaranteeing an exact mathematical partition of every spec file.
  */
 export const WEBGL_SPEC_PATTERN =
-  /(?:^|[\\/])(?:(?:force-graph-|history-)[^\\/]*|[^\\/]*(?:webgl|3d)[^\\/]*|backward-cue|camera-tracking-and-stepping|card-reading|cited-by|copy|display-filters|explorer-navigation|flow-directory-trial|inspection|inventory-counts|knowledge-sources|labels-and-controls|link-command|local-map-branches|local-map-hidden|local-map-packing|local-map-path|nested-cell-bags|no-network|others|perspective-zoom|return-cost|returning-connections|scan-growth|scanner-left-out-names|scanner-page|spatial-legend|structure-on-pins|tuning|unsupported-files|world-map-estate)\.spec\.ts$/u;
+  /(?:^|[\\/])(?:(?:force-graph-|history-)[^\\/]*|[^\\/]*(?:webgl|3d)[^\\/]*|backward-cue|camera-tracking-and-stepping|card-reading|cited-by|copy|display-filters|explorer-navigation|flow-directory-trial|inspection|inventory-counts|labels-and-controls|link-command|local-map-branches|local-map-hidden|local-map-packing|local-map-path|nested-cell-bags|no-network|others|perspective-zoom|return-cost|returning-connections|scan-growth|scanner-left-out-names|scanner-page|spatial-legend|structure-on-pins|tuning|unsupported-files)\.spec\.ts$/u;
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 
@@ -46,7 +46,7 @@ const clamp = (value: number, min: number, max: number): number => Math.max(min,
  * Adaptive worker count for a pass given the machine's CPU threads and WebGL renderer:
  * - Direct `npx playwright test` (no pass) and `alone` stay at `1`.
  * - With hardware WebGL (`hasCard`): `dom` scales up to 6 (`floor(cpus / 3)`), `webgl` up to 4 (`floor(cpus / 5)`),
- *   measured 2026-12-11 on a 10-core/20-thread RTX 3090 machine with zero failures across the heaviest subsets.
+ *   measured on the 10-core/20-thread RTX 3090 machine (8 DOM workers nearly doubled `layout-lab` repository latencies).
  * - With software WebGL (SwiftShader): `dom` still scales up to 4 while `webgl` stays capped at 1–2 so software threads
  *   do not starve test timeouts.
  */
@@ -134,7 +134,9 @@ export const configFor = (
     ],
 
     webServer: {
-      command: `"${process.execPath}" "${httpServer}" "${path.resolve(__dirname, "../../dist/explorer")}" -p ${port} -c-1 --silent`,
+      // `dist/explorer` is immutable during a run (`served-build.ts` probes with a unique filename before tests start);
+      // caching for 60 s avoids re-serving unchanged bundles across repeated navigations within a single browser context.
+      command: `"${process.execPath}" "${httpServer}" "${path.resolve(__dirname, "../../dist/explorer")}" -p ${port} -c60 --silent`,
       port,
       reuseExistingServer: reuse,
       timeout: 15_000,

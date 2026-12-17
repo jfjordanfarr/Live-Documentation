@@ -553,6 +553,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
   }
 
   let roomShown = false;
+  let panelVisible = false;
   function setRoom(visible: boolean): void {
     roomShown = visible;
     options.room.style.setProperty("--history-room", visible ? `${scrubber.element.offsetHeight + ROOM_GAP}px` : "0px");
@@ -565,7 +566,8 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     if (nextEmphasis !== emphasizedStep) publishMoment(NO_RENAMES);
     const visible = open && context.visible && isAvailable;
     scrubber.hide(!visible);
-    panel.hide(!visible || !sequence || !cursor || !detailsShown);
+    panelVisible = visible && !!sequence && !!cursor && detailsShown;
+    panel.hide(!panelVisible);
     setRoom(visible);
     if (!visible) return;
     if (!sequence || !cursor || !reader) {
@@ -695,12 +697,17 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     toggle() {
       if (!hasBundled && !reader) return;
       open = !open;
-      options.onOpenChange();
       if (open) {
         refresh();
-        void ensureLoaded().then(refresh, () => undefined);
+        options.onOpenChange();
+        void ensureLoaded().then(() => {
+          const hadPanel = panelVisible;
+          refresh();
+          if (open && !hadPanel && panelVisible) options.onOpenChange();
+        }, () => undefined);
         return;
       }
+      options.onOpenChange();
       pause();
       detailsShown = true;
       range = null;
@@ -720,8 +727,8 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
         return;
       }
       open = true;
-      options.onOpenChange();
       refresh();
+      options.onOpenChange();
       try {
         const opened = await ensureLoaded();
         const matches = stepsMatching(timelineOfReader(opened), commit);
@@ -824,8 +831,8 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       moment = null;
       range = null;
       await installReader(newReader);
-      options.onOpenChange();
       refresh();
+      options.onOpenChange();
     },
     async loadReader() {
       if (!hasBundled && !reader) return null;

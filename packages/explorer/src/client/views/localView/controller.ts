@@ -18,6 +18,7 @@ import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { readingFiles } from "../../reading-state";
 import { fileAllowedByFilters, isShowConnectionsEnabled, type DirectoryLayout, type InspectionTarget } from "../../types";
+import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
 import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, type PinSet } from "../pin-state";
 import {
   buildNormalizedAnchorKey,
@@ -42,7 +43,7 @@ import {
   type FocusedWireEndpoint,
   type PortalRect
 } from "./exit-portals";
-import { FarZoomOverlay, PIN_PILL_THRESHOLD } from "./far-zoom-overlay";
+import { FarZoomOverlay, nextSchematicLod, PIN_PILL_THRESHOLD } from "./far-zoom-overlay";
 import {
   computeLayoutExtents,
   computeFitTransform,
@@ -126,6 +127,27 @@ interface Arrival {
   waiting: boolean;
   ease: { start: MapTransform; end: MapTransform; elapsed: number; last: number } | null;
   frame: number;
+}
+
+/**
+ * Computes the zoom-out-only settle transform when opening a dock (such as the History scrubber and step panel)
+ * shrinks the usable frame. Keeps the pan-only `settleTransform` when the content fits with frame padding, and
+ * otherwise zooms out only as far as needed via `stepWholeFrame` (never zooming in, and holding the readable
+ * `floor` unless the entire content already stood inside the pre-dock frame).
+ */
+export function settleForShrunkFrame(
+  content: Bounds,
+  current: MapTransform,
+  frame: Frame,
+  floor: number,
+  fittedBefore: boolean
+): MapTransform {
+  const settled = settleTransform(content, current, frame);
+  const { horizontal, vertical } = framePadding(frame);
+  const fitsWithPadding = content.width * current.k <= frame.width - 2 * horizontal + 0.5
+    && content.height * current.k <= frame.height - 2 * vertical + 0.5;
+  if (fitsWithPadding && boundsInsideFrame(content, settled, frame)) return settled;
+  return stepWholeFrame(content, current, frame, fittedBefore ? 0 : floor) ?? settled;
 }
 
 /** Coordinates the native Local Map, independent exploration pins and explicit FROM/TO paths. */
@@ -279,7 +301,7 @@ export class LocalViewController implements LocalViewApi {
   /** The subject whose arrival has come to rest on its neighbours, so that a later framing of it rests there too. */
   private arrivedSubject: string | null = null;
   /** Pins framed together on opening this scene. A later refinement must not anchor just one of them. */
-  private arrivalPins: { files: ReadonlySet<string> } | { rows: Frame; targets: FramingTarget[] } | null = null;
+  private arrivalPins: { files: ReadonlySet<string> } | { rows: Frame & { insetLeft: number; insetTop: number }; targets: FramingTarget[] } | null = null;
   private outsideFrame: readonly string[] = [];
   /** Return to Reading Size was pressed: the next framing of the subject is at reading size, whatever Tuning's Arrival. */
   private readingAsked = false;
@@ -532,7 +554,7 @@ export class LocalViewController implements LocalViewApi {
       this.cancelArrival();
       this.keyboardFocusTarget = null;
       if (this.arrivalPins && "rows" in this.arrivalPins) {
-        this.arrivalPins = { rows: room, targets: this.framingTargets() };
+        this.arrivalPins = { rows: { width: room.width, height: room.height, insetLeft: 0, insetTop: 0 }, targets: this.framingTargets() };
       }
       this.mapTransform = rowComparisonFrame(cards, room, panel, this.readingReferenceScale);
       this.mapInitialTransform = { ...this.mapTransform };
@@ -545,6 +567,8 @@ export class LocalViewController implements LocalViewApi {
   }
   /** The width of a wire's band last written, in the map's units: twelve of the screen's pixels at the camera's scale. */
   private wireBand = 0;
+  private viewportWireBand = 0;
+  private schematicLod = false;
   /** The band's width is owed but held back two frames after the camera stopped, clear of the frame a look changes in. */
   private bandWaits = false;
 
@@ -689,7 +713,7 @@ export class LocalViewController implements LocalViewApi {
       const cards = this.cutSigns.cardsPast(edge);
       if (!cards.length) return;
       const frame = this.frameRect();
-      this.easeFollowing(cutPan(cards, edge, this.mapTransform, frame), frame);
+      this.easeFollowing(this.fromInsetFrame(cutPan(cards, edge, this.toInsetFrame(this.mapTransform, frame), frame), frame), frame);
     });
     this.exitPortals = createExitPortals(this.viewport, portal => this.navigateToExitPortal(portal));
     const hud = document.getElementById("map-hud") ?? (() => {
@@ -703,7 +727,8 @@ export class LocalViewController implements LocalViewApi {
       hud,
       viewport: this.viewport,
       container: this.container,
-      onActivatePin: nodeId => this.focusNode(nodeId)
+      onActivatePin: nodeId => this.focusNode(nodeId),
+      onActivateDirectory: directory => this.focusDirectory(directory)
     });
     onHighlightChange(this.overlay, () => this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch"));
     this.wireAnswers = new WireAnswers({
@@ -1639,7 +1664,12 @@ export class LocalViewController implements LocalViewApi {
         }
       }
     }
+    // Ignore touch coordinates and pointers resting directly on an active/focused portal pill so a refresh
+    // between pointerdown/touchstart and the synthetic click never drops the portal the user is activating.
     const pointer = this.pointerAt
+      && this.lastPointerType !== "touch"
+      && !this.exitPortals.element.matches(":hover")
+      && !this.exitPortals.element.contains(document.activeElement)
       ? { x: this.pointerAt.x - originX, y: this.pointerAt.y - originY }
       : null;
     const portals = computeExitPortals({
@@ -1677,7 +1707,7 @@ export class LocalViewController implements LocalViewApi {
     const frame = this.frameRect();
     const { horizontal, vertical } = framePadding(frame);
     const k = this.mapTransform.k;
-    const next: MapTransform = {
+    const next: MapTransform = this.fromInsetFrame({
       x: bounds.width * k > frame.width - 2 * horizontal
         ? horizontal - bounds.left * k
         : frame.width / 2 - (bounds.left + bounds.width / 2) * k,
@@ -1685,7 +1715,7 @@ export class LocalViewController implements LocalViewApi {
         ? vertical - bounds.top * k
         : frame.height / 2 - (bounds.top + bounds.height / 2) * k,
       k
-    };
+    }, frame);
     this.mapHasInitialFit = true;
     this.mapUserAdjusted = true;
     this.easeFollowing(next, frame);
@@ -1918,7 +1948,8 @@ export class LocalViewController implements LocalViewApi {
         const to = this.stage.move.to;
         const toBounds: Bounds = { left: 0, top: 0, right: to.pictureWidth, bottom: to.pictureHeight, width: to.pictureWidth, height: to.pictureHeight };
         const k = this.mapTransform.k;
-        const target = computeFitTransform({ content: toBounds, focus: null }, this.frameRect(), { maxScale: k });
+        const frame = this.frameRect();
+        const target = this.fromInsetFrame(computeFitTransform({ content: toBounds, focus: null }, frame, { maxScale: k }), frame);
         this.focusRequest = null;
         this.readingFrameTarget = null;
         this.mapHasInitialFit = true;
@@ -2049,7 +2080,7 @@ export class LocalViewController implements LocalViewApi {
       if (newcomer) this.markNewcomer(newcomer.mark);
       if (this.reframePins()) return;
     }
-    if (settle || step) this.settleIntoFrame(settle, step);
+    if (settle || step) this.settleFrame(settle, step);
     else if (this.arrivalPins) {
       const manual = this.mapUserAdjusted || this.isDragging;
       const camera = this.runtime.mapAnimationTarget ?? this.mapTransform;
@@ -2057,13 +2088,18 @@ export class LocalViewController implements LocalViewApi {
       let next: MapTransform | null = null;
       if ("rows" in this.arrivalPins) {
         const before = this.arrivalPins.rows;
-        const resized = before.width !== frame.width || before.height !== frame.height;
+        const resized = before.width !== frame.width || before.height !== frame.height || before.insetLeft !== frame.insetLeft || before.insetTop !== frame.insetTop;
         if (manual) this.arrivalPins = { rows: frame, targets: this.framingTargets() };
-        else next = this.frameComparison(frame, resized ? undefined : camera);
+        else {
+          const compared = this.frameComparison(frame, resized ? undefined : this.toInsetFrame(camera, frame));
+          next = compared ? this.fromInsetFrame(compared, frame) : null;
+        }
         this.updateComparisonTray();
       } else if (!manual) {
         const pins = this.measureCardsBounds(this.arrivalPins.files, 2);
-        if (pins && !boundsInsideFrame(pins, camera, frame)) next = multiPinArrivalFrame(pins, frame, camera.k);
+        if (pins && !boundsInsideFrame(pins, this.toInsetFrame(camera, frame), frame)) {
+          next = this.fromInsetFrame(multiPinArrivalFrame(pins, frame, camera.k), frame);
+        }
       }
       if (next && !sameCamera(camera, next)) {
         this.mapInitialTransform = next;
@@ -2176,7 +2212,7 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /** The names stop being readable where the map switches to floating file labels. */
-  private frameComparison(frame: Frame, previous?: MapTransform): MapTransform | null {
+  private frameComparison(frame: Frame & { insetLeft: number; insetTop: number }, previous?: MapTransform): MapTransform | null {
     const targets = this.framingTargets();
     const result = comparisonFrame(targets, frame, this.readingReferenceScale, PIN_PILL_THRESHOLD, previous);
     if (!result) return null;
@@ -2189,7 +2225,8 @@ export class LocalViewController implements LocalViewApi {
   private updateComparisonTray(): void {
     if (!this.arrivalPins || !("rows" in this.arrivalPins)) return;
     const { rows, targets } = this.arrivalPins;
-    const outside = targets.filter(item => !boundsInsideFrame(item.row ?? item.brief ?? item.bounds, this.mapTransform, rows));
+    const localCamera = this.toInsetFrame(this.mapTransform, rows);
+    const outside = targets.filter(item => !boundsInsideFrame(item.row ?? item.brief ?? item.bounds, localCamera, rows));
     this.sayLeftOut(outside.map(item => item.key));
   }
 
@@ -2204,14 +2241,15 @@ export class LocalViewController implements LocalViewApi {
    * leave the oldest out; otherwise keepFrame from the camera as it stands, which never zooms in and keeps what it held.
    * The floor is the connections look's last press, or under Out To Files the overview's when every target is a file.
    */
-  private pinsFraming(frame: Frame, fresh = true): (PinsFraming & { floor: number; kept: boolean }) | null {
+  private pinsFraming(frame: Frame & { insetLeft: number; insetTop: number }, fresh = true): (PinsFraming & { floor: number; kept: boolean }) | null {
     const ceiling = this.readingReferenceScale, targets = this.framingTargets(), signature = this.followSignature();
     const files = this.options.state.tuning.localMap.framing === "follows-files" && targets.length > 0
       && targets.every(target => target.card && !target.key.endsWith("/"));
     const floor = ceiling * (files ? FILES_FLOOR_RATIO : ARRIVAL_FLOOR_RATIO);
     const last = this.followFramed;
     const held = !fresh && last?.signature === signature ? targets.filter(target => last.held.includes(target.key)) : [];
-    const kept = held.length ? keepFrame(held, this.runtime.mapAnimationTarget ?? this.mapTransform, frame, floor) : null;
+    const current = this.toInsetFrame(this.runtime.mapAnimationTarget ?? this.mapTransform, frame);
+    const kept = held.length ? keepFrame(held, current, frame, floor) : null;
     const framed = kept ? { ...kept, left: targets.filter(target => !kept.held.includes(target.key)).map(target => target.key) }
       : pinsFrame(targets, frame, ceiling, floor);
     this.followFramed = framed ? { signature, held: framed.held } : null;
@@ -2230,9 +2268,10 @@ export class LocalViewController implements LocalViewApi {
     this.readingFrameTarget = null;
     this.mapHasInitialFit = true;
     this.mapUserAdjusted = true;
-    this.mapInitialTransform = { ...framed.transform };
+    const target = this.fromInsetFrame(framed.transform, frame);
+    this.mapInitialTransform = { ...target };
     // A change of the pinned set that still moves the frame far takes the smooth zoom's path: back, across, in.
-    this.easeFollowing(framed.transform, frame, framed.kept ? null : framed.floor);
+    this.easeFollowing(target, frame, framed.kept ? null : framed.floor);
     return true;
   }
 
@@ -2427,7 +2466,7 @@ export class LocalViewController implements LocalViewApi {
         const { horizontal, vertical } = framePadding(frame);
         if (box.right - box.left > frame.width - 2 * horizontal && box.bottom - box.top > frame.height - 2 * vertical) {
           const label = withTransformReset(this.container, origin => measureElementBounds(element, origin));
-          if (label) this.animateCamera({ x: horizontal - label.left, y: vertical - label.top, k: 1 });
+          if (label) this.animateCamera(this.fromInsetFrame({ x: horizontal - label.left, y: vertical - label.top, k: 1 }, frame));
         }
       }
       this.settleArrival();
@@ -2460,7 +2499,7 @@ export class LocalViewController implements LocalViewApi {
       return { left, top, right: left + across.width, bottom: top + vertical.height, width: across.width, height: vertical.height };
     });
     let next = this.reading && element.classList.contains("node-card")
-      ? cardReadingTransform(target, frame) : focusTransform(target, this.mapTransform, frame, entry);
+      ? cardReadingTransform(target, frame) : focusTransform(target, this.toInsetFrame(this.mapTransform, frame), frame, entry);
     if (this.reading && nodeId) this.readingReferenceScale = next.k;
     const arriving = this.arrivalFocus && nodeId && element.classList.contains("node-card");
     if (arriving) {
@@ -2472,6 +2511,7 @@ export class LocalViewController implements LocalViewApi {
       // A focus asked for on one thing (the pin tray, a search choice of a retained file) is the person's own frame.
       this.setFollowing(false);
     }
+    next = this.fromInsetFrame(next, frame);
     this.mapHasInitialFit = true;
     this.mapInitialTransform = { ...next };
     this.mapUserAdjusted = !arriving || !this.arrivalPins;
@@ -2658,7 +2698,7 @@ export class LocalViewController implements LocalViewApi {
         width: move.to.pictureWidth + 2 * pad,
         height: move.to.pictureHeight + 2 * pad
       };
-      const next = wholeTransform(dest, frame, this.readingReferenceScale);
+      const next = this.fromInsetFrame(wholeTransform(dest, frame, this.readingReferenceScale), frame);
       this.animateCamera(next);
       this.mapHasInitialFit = true;
       this.mapInitialTransform = { ...next };
@@ -2999,11 +3039,22 @@ export class LocalViewController implements LocalViewApi {
    * on a wire that is moving, so the band is brought to its width once the camera has stopped, two frames after
    * (watchCamera).
    */
+  private syncSchematicWireBand(viewport: HTMLElement | null, band: number): void {
+    if (!viewport || !this.schematicLod) return;
+    if (Math.abs(band - this.viewportWireBand) > band * 0.01) {
+      this.viewportWireBand = band;
+      viewport.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
+    }
+  }
+
   private answerWires(): void {
     const band = 12 / (this.mapTransform.k || 1);
-    if (!this.cameraMoving && !this.bandWaits && Math.abs(band - this.wireBand) > band * 0.01) {
-      this.wireBand = band;
-      this.overlay.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
+    if (!this.cameraMoving && !this.bandWaits) {
+      if (Math.abs(band - this.wireBand) > band * 0.01) {
+        this.wireBand = band;
+        this.overlay.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
+      }
+      this.syncSchematicWireBand(this.runtime.container.parentElement, band);
     }
     this.wireAnswers.follow();
   }
@@ -3028,6 +3079,18 @@ export class LocalViewController implements LocalViewApi {
     const viewport = this.runtime.container.parentElement;
     if (viewport) {
       viewport.toggleAttribute("data-below-reading", this.mapTransform.k < 1);
+      const nextSchematic = nextSchematicLod(this.mapTransform.k, this.schematicLod);
+      if (nextSchematic !== this.schematicLod) {
+        this.schematicLod = nextSchematic;
+        if (nextSchematic) {
+          viewport.setAttribute("data-card-lod", "schematic");
+          this.syncSchematicWireBand(viewport, 12 / (this.mapTransform.k || 1));
+        } else {
+          viewport.removeAttribute("data-card-lod");
+          viewport.style.removeProperty("--wire-band");
+          this.viewportWireBand = 0;
+        }
+      }
       viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
       if (this.revealKeyboardFocus()) {
         viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
@@ -3161,38 +3224,100 @@ export class LocalViewController implements LocalViewApi {
     return Math.max(1, bottom - frame.top);
   }
 
+  /** Translates a layer-space camera transform into the inset-adjusted frame origin (`(0, 0)`). */
+  private toInsetFrame(transform: MapTransform, frame: { insetLeft: number; insetTop: number }): MapTransform {
+    return frame.insetLeft || frame.insetTop
+      ? { x: transform.x - frame.insetLeft, y: transform.y - frame.insetTop, k: transform.k }
+      : transform;
+  }
+
+  /** Translates an inset-frame camera transform back into `#map-layer` transform coordinates. */
+  private fromInsetFrame(transform: MapTransform, frame: { insetLeft: number; insetTop: number }): MapTransform {
+    return frame.insetLeft || frame.insetTop
+      ? { x: transform.x + frame.insetLeft, y: transform.y + frame.insetTop, k: transform.k }
+      : transform;
+  }
+
+  /** Returns the open top-left `.history-step-panel` extent relative to `frame`, or `null` when hidden. */
+  private cornerPanelRect(frame: { left: number; top: number }): { right: number; bottom: number } | null {
+    const panel = document.querySelector<HTMLElement>(".history-step-panel:not([hidden])");
+    if (!panel) return null;
+    const box = panel.getBoundingClientRect();
+    if (!box.width || !box.height) return null;
+    return { right: box.right - frame.left, bottom: box.bottom - frame.top };
+  }
+
   /**
    * The frame a fit is computed for: the map layer's own box under the toolbar, measured with its transform reset,
-   * less what the open reader covers. The layer's top is kept for {@link keepContentPutWhenLayerMoves}.
+   * less what the open reader, bottom controls/scrubber, and top-left history step panel cover. The layer's top is
+   * kept for {@link keepContentPutWhenLayerMoves}.
    */
-  private frameRect(): Frame & { left: number; top: number } {
+  private frameRect(): CornerInsetFrame & { left: number; top: number } {
     this.moveFramePlace = null;
     const layer = this.container.parentElement ?? this.viewport;
     const rect = withTransformReset(this.container, () => layer.getBoundingClientRect());
     this.layerTop = rect.top;
-    const frame = { left: rect.left, top: rect.top, width: rect.width - this.coveredWidth(rect), height: this.uncoveredHeight(rect) };
+    const baseWidth = Math.max(1, rect.width - this.coveredWidth(rect));
+    const baseHeight = this.uncoveredHeight(rect);
+    const safe = insetCornerFrame({ width: baseWidth, height: baseHeight }, this.cornerPanelRect(rect));
+    const frame = {
+      left: rect.left + safe.insetLeft,
+      top: rect.top + safe.insetTop,
+      width: safe.width,
+      height: safe.height,
+      insetLeft: safe.insetLeft,
+      insetTop: safe.insetTop
+    };
     // The farthest zoom is reckoned against the frame as last read, so that the camera's limit never reads the page.
     this.zoomFrame = { width: frame.width, height: frame.height };
     return frame;
   }
 
+  /** Estimates the usable frame before the History dock's `--history-room` and top-left step panel reduced it. */
+  private preHistoryFrame(): Frame {
+    const layer = this.container.parentElement ?? this.viewport;
+    const rect = withTransformReset(this.container, () => layer.getBoundingClientRect());
+    const main = document.getElementById("main") ?? document.documentElement;
+    const historyRoom = parseFloat(getComputedStyle(main).getPropertyValue("--history-room")) || 0;
+    return {
+      width: Math.max(1, rect.width - this.coveredWidth(rect)),
+      height: Math.max(1, this.uncoveredHeight(rect) + historyRoom)
+    };
+  }
+
   /**
    * After the subject has been held where another view left it, the picture slides the least that brings it into the
    * frame at its current scale: inside the padding when it fits, the frame full when it does not; a picture already in
-   * the frame stays. The return from 3D holds the subject through the motion and then settles so (the owner's choice,
-   * 2026-10-30; before, the hold alone could leave a card cut at the edge with the rest of the frame empty).
+   * the frame stays. When `options.zoomOutToFit` is set (used once on opening the History dock in 2D), zooms out only
+   * as far as needed so content clear of the frame before opening is not clipped behind the newly raised dock.
    */
-  settleIntoFrame(settle = true, step: LocalViewController["stepNewcomer"] = null): void {
+  settleIntoFrame(options?: { zoomOutToFit?: boolean }): void {
+    this.settleFrame(true, null, options);
+  }
+
+  private settleFrame(
+    settle = true,
+    step: LocalViewController["stepNewcomer"] = null,
+    options?: { zoomOutToFit?: boolean }
+  ): void {
     const extents = this.measureLayoutExtents();
     if (!extents) return;
-    const current = this.runtime.mapAnimationTarget ?? this.mapTransform, frame = this.frameRect();
+    const frame = this.frameRect();
+    const rawCurrent = this.runtime.mapAnimationTarget ?? this.mapTransform;
+    const current = this.toInsetFrame(rawCurrent, frame);
     // When an opened directory is the sole item on the canvas (no subject, pins, or other opened directories), frame it
     // cleanly at the current scale (centred when it fits, left/top padded when larger) rather than leaving empty void
     // beside its old root column position (2026-12-01).
     const soleOpenedDirectory = step !== null && "directory" in step && this.isSoleOpenedDirectory(step.directory);
-    let next = soleOpenedDirectory
-      ? computeFitTransform(extents, frame, { maxScale: current.k })
-      : settle ? settleTransform(extents.content, current, frame) : current;
+    let next: MapTransform;
+    if (soleOpenedDirectory) {
+      next = computeFitTransform(extents, frame, { maxScale: current.k });
+    } else if (settle && options?.zoomOutToFit) {
+      const fittedBefore = boundsInsideFrame(extents.content, rawCurrent, this.preHistoryFrame());
+      next = settleForShrunkFrame(extents.content, current, frame, this.readingReferenceScale * ARRIVAL_FLOOR_RATIO, fittedBefore);
+    } else {
+      next = settle ? settleTransform(extents.content, current, frame) : current;
+    }
     // A step's newcomer (camera-intent.ts): the least pan that brings it wholly into view at this scale, which wins over
     // the hold of what was pressed, and its outline emphasised for a moment, so that the eye finds it.
     const newcomer = step ? this.newcomerOf(step) : null;
@@ -3211,7 +3336,7 @@ export class LocalViewController implements LocalViewApi {
       // Where no scale at or above the floor holds it whole, the step does what Least Pan does, below.
       if (end) {
         this.markNewcomer(newcomer.mark);
-        this.easeFollowing(end, frame);
+        this.easeFollowing(this.fromInsetFrame(end, frame), frame);
         return;
       }
     }
@@ -3230,18 +3355,19 @@ export class LocalViewController implements LocalViewApi {
       }
       this.markNewcomer(newcomer.mark);
     }
-    if (Math.abs(next.x - current.x) < 0.5 && Math.abs(next.y - current.y) < 0.5) return;
+    if (Math.abs(next.x - current.x) < 0.5 && Math.abs(next.y - current.y) < 0.5 && Math.abs(next.k - current.k) < 1e-4) return;
+    const target = this.fromInsetFrame(next, frame);
     this.cancelInertia();
-    if (newcomer && prefersReducedMotion()) {
+    if ((newcomer || options?.zoomOutToFit) && prefersReducedMotion()) {
       // Where the person prefers reduced motion the step's pan is a cut.
       cancelAnimationFrame(this.runtime.mapAnimationFrame);
       this.runtime.mapAnimationTarget = null;
-      this.mapTransform = next;
+      this.mapTransform = target;
       this.updateMapTransform();
       this.drawConnections();
       return;
     }
-    this.animateCamera(next);
+    this.animateCamera(target);
   }
 
   /**
@@ -3266,8 +3392,12 @@ export class LocalViewController implements LocalViewApi {
     if (!element) return;
     const box = element.getBoundingClientRect();
     if (!box.width || !box.height) return;
+    const corner = insetCornerFrame(
+      { width: place.width, height: place.height },
+      this.cornerPanelRect({ left: view.left + place.left, top: view.top + place.top })
+    );
     const pad = 16;
-    const visibleLeft = view.left + place.left + pad;
+    const visibleLeft = view.left + place.left + corner.insetLeft + pad;
     const visibleRight = view.left + place.left + place.width - pad;
     if (box.right <= visibleRight) return;
     const shift = Math.min(box.right - visibleRight, Math.max(0, box.left - visibleLeft));
@@ -3404,7 +3534,7 @@ export class LocalViewController implements LocalViewApi {
    * reduced motion, or this subject's arrival has already eased back to them; otherwise the reading frame, with the
    * ease back to the neighbours scheduled for when the picture has settled.
    */
-  private arrivalFrame(subject: string, reading: MapTransform, content: Bounds, card: Bounds, frame: Frame): MapTransform {
+  private arrivalFrame(subject: string, reading: MapTransform, content: Bounds, card: Bounds, frame: Frame & { insetLeft: number; insetTop: number }): MapTransform {
     const fresh = this.arrivalPending, asked = this.readingAsked;
     this.arrivalPending = false;
     this.readingAsked = false;
@@ -3506,13 +3636,14 @@ export class LocalViewController implements LocalViewApi {
         return;
       }
       const starting = !arrival.ease || arrival.waiting;
+      const frame = this.frameRect();
       if (!arrival.ease) {
         const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`);
         const content = this.measureLayoutExtents()?.content;
         if (!card || !content) { this.cancelArrival(); return; }
         const bounds = withTransformReset(this.container, origin => measureElementBounds(card, origin));
         if (!bounds) { this.cancelArrival(); return; }
-        const end = arrivalEndFrame(content, bounds, this.frameRect(), this.readingReferenceScale, this.askedOf(subject));
+        const end = this.fromInsetFrame(arrivalEndFrame(content, bounds, frame, this.readingReferenceScale, this.askedOf(subject)), frame);
         arrival.ease = { start: { ...this.mapTransform }, end, elapsed: 0, last: now };
       }
       if (starting) {
@@ -3522,9 +3653,10 @@ export class LocalViewController implements LocalViewApi {
       const ease = arrival.ease;
       ease.elapsed += now - ease.last;
       ease.last = now;
-      const pose = arrivalPose(ease.start, ease.end, ease.elapsed, this.frameRect());
+      const pose = arrivalPose(this.toInsetFrame(ease.start, frame), this.toInsetFrame(ease.end, frame), ease.elapsed, frame);
+      const transform = this.fromInsetFrame(pose.transform, frame);
       if (pose.phase !== "hold") {
-        this.mapTransform = pose.transform;
+        this.mapTransform = transform;
         this.updateMapTransform();
       }
       if (pose.phase === "done") {
@@ -3532,7 +3664,7 @@ export class LocalViewController implements LocalViewApi {
         this.sayArrival();
         this.arrivedSubject = subject;
         this.readingFrameTarget = null;
-        this.mapInitialTransform = { ...pose.transform };
+        this.mapInitialTransform = { ...transform };
         if (this.stage) this.afterChange("wires");
         this.watchCamera();
         if (!this.runtime.mapAnimationTarget && !this.stage?.move) this.stage?.search?.resume();
@@ -4101,7 +4233,7 @@ export class LocalViewController implements LocalViewApi {
    * under the toolbar, measured with its transform reset, not the whole view),
    * sizes the container, and animates to the transform `target` computes.
    */
-  private fitMap(target: (extents: LayoutExtents, frame: Frame) => MapTransform): void {
+  private fitMap(target: (extents: LayoutExtents, frame: CornerInsetFrame) => MapTransform): void {
     cancelInertiaFn(this.runtime);
     const extents = this.measureLayoutExtents();
     const frame = this.frameRect();
@@ -4116,7 +4248,7 @@ export class LocalViewController implements LocalViewApi {
     }
 
     applyContainerDimensions(this.container, this.overlay, extents.content);
-    const next = target(extents, frame);
+    const next = this.fromInsetFrame(target(extents, frame), frame);
     // At reading size a fractional stop softens the text. Leave all intermediate frames and gestures continuous.
     if (next.k === 1) {
       const ratio = window.devicePixelRatio;

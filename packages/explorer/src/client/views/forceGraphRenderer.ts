@@ -148,7 +148,7 @@ export interface SpatialRendererOptions<N, L> {
   onDragEnd(node: N): void;
   /** Whether a press may grab a sphere to drag it; while the 3D map builds it may not, and the press pans the camera. */
   grabs?(node?: N): boolean;
-  /** Whether a sphere is a quiet overview isolate that yields to directly hit visible wrappers and peeking interiors. */
+  /** Whether a node (overview isolate or tiny peripheral wrapper) yields to directly hit non-quiet wrappers and peeking interiors. */
   isQuietNode?(node: N): boolean;
   /** The While Moving choice and the drawing's own milliseconds a frame (`forceGraphResolution.ts`); full size without it. */
   drawScale?(): { choice: WhileMoving; drawingMs: number };
@@ -1035,11 +1035,17 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
    */
   nodeAt(clientX: number, clientY: number): N | undefined {
     this.setRay(clientX, clientY);
+    const isQuiet = this.options.isQuietNode ? (node: N): boolean => this.options.isQuietNode!(node) : undefined;
+    const isQuietSeed = isQuiet ? (seed: string): boolean => { const node = this.byId.get(seed); return Boolean(node && isQuiet(node)); } : undefined;
+    let wrapper = this.buffers.pickWrapper(this.raycaster);
+    if (wrapper && isQuietSeed?.(wrapper.seed)) {
+      wrapper = this.buffers.pickWrapper(this.raycaster, isQuietSeed) ?? wrapper;
+    }
     return pickedAt(
       this.buffers.pickNodeHit(this.raycaster),
-      this.buffers.pickWrapper(this.raycaster),
+      wrapper,
       seed => this.byId.get(seed),
-      this.options.isQuietNode ? node => this.options.isQuietNode!(node) : undefined
+      isQuiet
     );
   }
   /** Pick the nearest drawn interior file sphere inside a peeking shell, yielding to closer non-quiet free spheres or occluding shells. */
@@ -1048,9 +1054,13 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.setRay(clientX, clientY);
     const unitHit = this.buffers.pickUnitFile(this.raycaster, peekingSeeds);
     if (!unitHit) return undefined;
+    const isQuiet = this.options.isQuietNode ? (node: N): boolean => this.options.isQuietNode!(node) : undefined;
     const freeHit = this.buffers.pickNodeHit(this.raycaster);
-    if (freeHit && freeHit.distance < unitHit.distance && !this.options.isQuietNode?.(freeHit.node)) return undefined;
-    const frontWrapper = this.buffers.pickWrapper(this.raycaster);
+    if (freeHit && freeHit.distance < unitHit.distance && !isQuiet?.(freeHit.node)) return undefined;
+    const frontWrapper = this.buffers.pickWrapper(
+      this.raycaster,
+      isQuiet ? seed => { const node = this.byId.get(seed); return Boolean(node && isQuiet(node)); } : undefined
+    );
     if (frontWrapper && frontWrapper.seed !== unitHit.seed && frontWrapper.distance < unitHit.distance) return undefined;
     return unitHit;
   }

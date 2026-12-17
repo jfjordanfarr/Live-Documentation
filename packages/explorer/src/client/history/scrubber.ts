@@ -131,9 +131,9 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   play.className = "history-play";
   const previous = iconButton("Previous commit", '<path d="M15 5l-7 7 7 7"/>');
   const next = iconButton("Next commit", '<path d="m9 5 7 7-7 7"/>');
-  // The coarse pair outside the fine one, in the convention for a skip: a chevron against a bar.
-  const previousMark = iconButton("Previous marked commit", '<path d="M17 5l-7 7 7 7M7 5v14"/>');
-  const nextMark = iconButton("Next marked commit", '<path d="m7 5 7 7-7 7M17 5v14"/>');
+  // The coarse pair outside the fine one: a chevron beside the timeline's filled dot (distinct from |< "jump to start").
+  const previousMark = iconButton("Previous marked commit", '<path d="M17 6l-6 6 6 6"/><circle cx="7" cy="12" r="2.2" fill="currentColor" stroke="none"/>');
+  const nextMark = iconButton("Next marked commit", '<path d="m7 6 6 6-6 6"/><circle cx="17" cy="12" r="2.2" fill="currentColor" stroke="none"/>');
   const playback = document.createElement("div");
   playback.className = "history-playback";
   playback.append(previousMark, previous, play, next, nextMark);

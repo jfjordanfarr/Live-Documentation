@@ -9,6 +9,8 @@
 
 import { describe, expect, it } from "vitest";
 
+import { CORNER_PANEL_CLEARANCE_PX, cornerPanelInsets, insetCornerFrame } from "../corner-insets";
+import { settleForShrunkFrame } from "./controller";
 import { cardReadingTransform, clamp, computeFitTransform, computePathFitTransform, focusTransform, framePadding, hiddenEdges, settleTransform, wholeTransform, type Bounds, type LayoutExtents } from "./layout-measure";
 import { farthestScale } from "./zoom-limits";
 
@@ -566,6 +568,59 @@ describe("layout-measure", () => {
       expect(transform1.x).toBe(transform2.x);
       expect(transform1.y).toBe(transform2.y);
       expect(transform1.k).toBe(transform2.k);
+    });
+  });
+
+  describe("corner panel insets shared with 3D", () => {
+    it("reserves left room beside a wide top-left panel and top room beneath a narrow one", () => {
+      expect(cornerPanelInsets({ width: 1200, height: 600 }, { right: 380, bottom: 160 })).toEqual({ left: 380, top: 0 });
+      expect(cornerPanelInsets({ width: 600, height: 600 }, { right: 380, bottom: 160 })).toEqual({ left: 0, top: 160 });
+    });
+
+    it("combines bottom-reduced room with top-left clearance and returns zero insets when absent or outside", () => {
+      const baseRoom = { width: 1280, height: 561 };
+      expect(insetCornerFrame(baseRoom, null)).toEqual({ width: 1280, height: 561, insetLeft: 0, insetTop: 0 });
+      expect(insetCornerFrame(baseRoom, { right: -10, bottom: 120 })).toEqual({ width: 1280, height: 561, insetLeft: 0, insetTop: 0 });
+      expect(insetCornerFrame(baseRoom, { right: 378, bottom: 164 })).toEqual({
+        width: 1280 - (378 + CORNER_PANEL_CLEARANCE_PX),
+        height: 561,
+        insetLeft: 378 + CORNER_PANEL_CLEARANCE_PX,
+        insetTop: 0
+      });
+      expect(insetCornerFrame({ width: 640, height: 561 }, { right: 378, bottom: 164 })).toEqual({
+        width: 640,
+        height: 561 - (164 + CORNER_PANEL_CLEARANCE_PX),
+        insetLeft: 0,
+        insetTop: 164 + CORNER_PANEL_CLEARANCE_PX
+      });
+    });
+
+    it("zooms out only as far as needed when the dock shrinks the frame below content height", () => {
+      const frame = { width: 886, height: 561 };
+      const { horizontal, vertical } = framePadding(frame);
+      // Fits comfortably with padding: stays at current scale (never zooms in).
+      const small = box(0, 0, 300, 260);
+      const smallSettled = settleForShrunkFrame(small, { x: 40, y: 40, k: 0.8 }, frame, 0.335, true);
+      expect(smallSettled.k).toBe(0.8);
+
+      // Overflows shrunk dock frame (like 07-history.png after Fit): zooms out to clear padding on all edges.
+      const fitted = box(0, 0, 480, 620);
+      const next = settleForShrunkFrame(fitted, { x: 100, y: 10, k: 1 }, frame, 0.335, true);
+      expect(next.k).toBeLessThan(1);
+      expect(next.k).toBeCloseTo((frame.height - 2 * vertical) / 620, 4);
+      expect(next.y + fitted.top * next.k).toBeGreaterThanOrEqual(vertical - 0.5);
+      expect(next.y + fitted.bottom * next.k).toBeLessThanOrEqual(frame.height - vertical + 0.5);
+      expect(next.x + fitted.left * next.k).toBeGreaterThanOrEqual(horizontal - 0.5);
+
+      // Previously fitted huge map below readable floor still pulls back gently to stay whole.
+      const huge = box(0, 0, 2400, 2400);
+      const hugeFitted = settleForShrunkFrame(huge, { x: 0, y: 0, k: 0.25 }, frame, 0.335, true);
+      expect(hugeFitted.k).toBeLessThan(0.25);
+      expect(hugeFitted.y + huge.bottom * hugeFitted.k).toBeLessThanOrEqual(frame.height - vertical + 0.5);
+
+      // Huge map zoomed in at reading scale (did NOT fit before History) stays at k = 1 when below floor.
+      const hugeReading = settleForShrunkFrame(huge, { x: 20, y: 20, k: 1 }, frame, 0.335, false);
+      expect(hugeReading.k).toBe(1);
     });
   });
 });

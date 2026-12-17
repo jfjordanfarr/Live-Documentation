@@ -107,7 +107,46 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
 }
 
 .force-graph-actions[hidden],
-.force-graph-actions button[hidden] { display: none; }
+.force-graph-actions button[hidden],
+.force-graph-action-note[hidden] { display: none; }
+
+/* Anchored out of flow so the action buttons never shift position when a mixed-community explanation appears. */
+.force-graph-action-note {
+    position: absolute;
+    box-sizing: border-box;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(calc(-50% + var(--action-note-shift, 0px)));
+    width: max-content;
+    max-width: min(200px, calc(100vw - 24px));
+    padding: 3px 8px;
+    color: var(--scene-label-text);
+    background: rgba(var(--scene-label-ground-rgb), 0.92);
+    border: 1px solid var(--scene-label-line);
+    border-radius: 4px;
+    box-shadow: 0 3px 10px rgba(var(--ground-shade-rgb), 0.45);
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+.force-graph-action-note[data-side="above"] {
+    top: auto;
+    bottom: calc(100% + 6px);
+}
+.force-graph-action-note[data-side="right"] {
+    top: 50%;
+    left: calc(100% + 6px);
+    transform: translateY(calc(-50% + var(--action-note-shift-y, 0px)));
+}
+.force-graph-action-note[data-side="left"] {
+    top: 50%;
+    left: auto;
+    right: calc(100% + 6px);
+    transform: translateY(calc(-50% + var(--action-note-shift-y, 0px)));
+}
 
 .force-graph-actions button {
     display: inline-flex;
@@ -126,15 +165,17 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
 
 .force-graph-actions button:hover { background: rgba(var(--ground-sheen-rgb), 0.101961); }
 .force-graph-actions button[aria-pressed="true"] { color: var(--state-selected); }
-.force-graph-actions button[data-kind="directory"] .force-graph-file-action,
-.force-graph-actions button[data-kind="file"] .force-graph-directory-action { display: none; }
+.force-graph-actions button:not([data-kind="file"]) .force-graph-file-action,
+.force-graph-actions button:not([data-kind="directory"]) .force-graph-directory-action,
+.force-graph-actions button:not([data-kind="document"]) .force-graph-document-action { display: none; }
 
 .force-graph-actions button:focus-visible {
     outline: 2px solid var(--state-selected);
     outline-offset: 2px;
 }
 
-/* The hand only where a press acts: a sphere under the pointer that a press does nothing to keeps the arrow (2026-12-02). */
+/* Empty-canvas cursor parity with World Map: grab at rest, pointer on pressable targets, grabbing/all-scroll on drag. */
+#graph-svg canvas { cursor: grab; }
 #graph-svg[data-pressable-node="true"] canvas { cursor: pointer; }
 
 /*
@@ -143,6 +184,8 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
  * motion. The line says nothing in words: the container's aria-busy speaks for the settle.
  */
 #graph-svg[data-building] :is(.force-graph-label, .force-graph-focus, .force-graph-actions) { pointer-events: none; }
+#graph-svg :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { transition: opacity 140ms ease; }
+#graph-svg[data-building="shown"] :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { opacity: 0; }
 /*
  * While the browser holds the 3D map's WebGL context back (2026-12-04), nothing of the picture is shown and nothing of
  * it takes a press: names floating over a blank, and a press pinning a sphere no one could see, were what it did before.
@@ -150,6 +193,12 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
 #graph-svg[data-context-lost] > * { visibility: hidden; }
 #graph-svg[data-building="shown"],
 #graph-svg[data-building="shown"] canvas { cursor: progress; }
+#graph-svg[data-camera-drag="pan"],
+#graph-svg[data-camera-drag="pan"] canvas { cursor: grabbing; }
+#graph-svg[data-camera-drag="orbit"],
+#graph-svg[data-camera-drag="orbit"] canvas { cursor: all-scroll; }
+#graph-svg[data-node-drag="true"],
+#graph-svg[data-node-drag="true"] canvas { cursor: grabbing; }
 #graph-svg::before {
     content: "";
     position: absolute;
@@ -173,6 +222,7 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
 }
 @media (prefers-reduced-motion: reduce) {
     #graph-svg[data-building="shown"]::before { animation: none; background: var(--text-secondary); opacity: .45; }
+    #graph-svg :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { transition: none; }
 }
 
 .force-graph-label { left: 0; top: 0; font-size: 13px; padding: 3px 6px; background: rgb(var(--scene-label-ground-rgb)); border-color: var(--scene-label-line); }

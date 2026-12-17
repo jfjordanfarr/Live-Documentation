@@ -132,6 +132,8 @@ export interface SpatialLabel extends SpatialLabelBody {
   reservedRightEdge?: number;
   /** Allow `22.5°` interstitial angles and up to 3 outer tethered rings (`+22/+44/+68 px`) before relaxing over bodies. */
   allowOuterRings?: boolean;
+  /** Keep `previous.get(id)` on its exact ring and side before scanning inner rings (hovered / action-anchor pill). */
+  pinRemembered?: boolean;
 }
 
 /** Inputs that decide whether a 3D node participates in label placement and at what priority. */
@@ -614,11 +616,27 @@ export function placeSpatialLabels(
     // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
     // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
+    // Keep an active hovered or action-anchor pill on its exact pre-hover ring and side when fading non-partners opens
+    // an inner slot, so resting >= 350 ms or moving onto its action strip never shifts the pill out from under the cursor.
+    if (label.pinRemembered && !choosing && remembered !== undefined && remembered < INTERIOR_LABEL_SIDE) {
+      const rememberedRing = ringEntries.find(ring => ring.sides.includes(remembered));
+      if (rememberedRing) {
+        const box: PlacedLabel = { ...rememberedRing.originOf(remembered), width, height, side: remembered };
+        const dock = label.docked ? dockSpatialAccessory(box, remembered, label.docked, viewport.height) : null;
+        const footprint = dock ? dock.combined : box;
+        const withinRight = label.reservedRightEdge === undefined || footprint.x + footprint.width + gap <= label.reservedRightEdge;
+        if (fitsViewport(box) && (!dock || fitsViewport(footprint)) && withinRight
+          && !occupied.some(other => overlaps(footprint, other))
+          && !hitsBody(box, "all", 0)) {
+          chosen = box;
+        }
+      }
+    }
     const rightPasses = label.reservedRightEdge !== undefined ? [true, false] as const : [false] as const;
     const bodyPasses = choosing
       ? ["all", "inner", "clusters", "landmarks", "priority"] as const
       : ["all", "clusters", "landmarks", "priority"] as const;
-    for (const enforceRight of rightPasses) {
+    if (!chosen) for (const enforceRight of rightPasses) {
       let strictStemFallback: PlacedLabel | null = null;
       let bestStemFallbackScore = Infinity;
       for (const pass of bodyPasses) {

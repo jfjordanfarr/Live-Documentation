@@ -151,6 +151,9 @@ describe("the browser suite's configuration under each pass", () => {
       return /\bobserveGraph\b|\brenderedGraph\b/u.test(text) && !WEBGL_SPEC_PATTERN.test(file);
     });
     expect(missedWebgl, "specs observing the 3D WebGL scene must match WEBGL_SPEC_PATTERN").toEqual([]);
+    // Strictly pure-DOM suites stay on the higher-concurrency `dom` pass.
+    expect(WEBGL_SPEC_PATTERN.test("world-map-estate.spec.ts")).toBe(false);
+    expect(WEBGL_SPEC_PATTERN.test("knowledge-sources.spec.ts")).toBe(false);
 
     // Each pass keeps distinct output directories and HTML report folders.
     const outputs = new Set([dom.outputDir, webgl.outputDir, alone.outputDir]);

@@ -23,7 +23,7 @@ import type { ClosedContents, ClosedFile, NestedContents } from "./closed-looks"
 import { constrainedFewestReturnsOrder, cycleCandidates } from "./cycle-order";
 import { parentDirectory } from "./directory-bands";
 import { computeDirectoryConduits, conduitKey, visibleDirectoryConduits, type DirectoryConduit } from "./directory-conduits";
-import { flowColumns, linksOf, pairLines, type FlowInput, type FlowShape, type UndrawnLink } from "./directory-flow";
+import { flowColumns, linksOf, NOMINAL_BOX, NOMINAL_CARD, NOMINAL_LABEL, pairLines, type FlowInput, type FlowShape, type UndrawnLink } from "./directory-flow";
 import { directoryState, NO_OPEN_DIRECTORIES, under, type OpenDirectories } from "./directory-state";
 import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
 import type { PathResult } from "./state";
@@ -499,6 +499,343 @@ export function placeMembers(
   return columns;
 }
 
+/** Default horizontal gutter (map px) between columns in zero-wire 2D Structure mode (clear membrane gutters without wire lanes). */
+export const STRUCTURE_COLUMN_GAP = 56;
+
+/** Default screen-independent landscape aspect ratio (`width / height`) targeted by 2D Structure packing. */
+export const STRUCTURE_TARGET_ASPECT = 1.5;
+
+const STRUCTURE_ITEM_GAP = 24;
+const STRUCTURE_BAND_GAP = 28;
+const STRUCTURE_BAND_INSET = 13;
+const STRUCTURE_LEAF_ASPECT = 1.25;
+const STRUCTURE_BASE_CARD_HEIGHT = 96;
+const STRUCTURE_ROW_HEIGHT = 28;
+
+/** Approximate or measured rendered size of one 2D Structure item in unscaled map units. */
+export interface StructureItemSize {
+  width: number;
+  height: number;
+}
+
+/** Deterministic geometry inputs for {@link packStructureColumns} (no viewport dimensions, so shared links match across screens). */
+export interface StructurePackOptions {
+  /** Measured or estimated `{ width, height }` for each card or closed folder box; defaults to {@link NOMINAL_CARD}. */
+  sizeOf?: (id: string) => StructureItemSize;
+  /** Target `width / height` aspect ratio for the packed atlas (defaults to {@link STRUCTURE_TARGET_ASPECT}). */
+  targetAspect?: number;
+  /** Column gutter in map px (defaults to {@link STRUCTURE_COLUMN_GAP}). */
+  columnGap?: number;
+  /** Vertical gap between stacked items in one column (defaults to `24`). */
+  itemGap?: number;
+  /** Vertical gap between stacked sibling bands sharing a column (defaults to `28`). */
+  bandGap?: number;
+  /** Padding plus border around each drawn directory membrane (defaults to `13`). */
+  bandInset?: number;
+  /** Label strip height above the leftmost segment of each drawn directory membrane (defaults to {@link NOMINAL_LABEL}). */
+  labelHeight?: number;
+}
+
+interface StructureTrieNode {
+  path: string;
+  items: string[];
+  children: Map<string, StructureTrieNode>;
+  sumH: number;
+  itemCount: number;
+}
+
+interface PackedUnit {
+  widthCols: number;
+  colHeights: number[];
+  placements: Array<{ id: string; col: number }>;
+}
+
+function compareLex(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Deterministic fallback item size when DOM heights are not yet measured (distinguishes symbol-heavy cards from nominal ones). */
+function estimateStructureItemSize(isClosed: boolean, rowCount: number): StructureItemSize {
+  if (isClosed) return { width: NOMINAL_BOX.width, height: NOMINAL_BOX.height };
+  return {
+    width: NOMINAL_CARD.width,
+    height: Math.max(NOMINAL_CARD.height, STRUCTURE_BASE_CARD_HEIGHT + rowCount * STRUCTURE_ROW_HEIGHT)
+  };
+}
+
+/**
+ * Assign one leaf directory's items across `width` columns in input order via greedy shortest-column placement so
+ * tall cards never stack unnecessarily onto other tall cards while equal-height cards stay in left-to-right order.
+ */
+function fillLeafColumns(heights: readonly number[], width: number, itemGap: number): { cols: number[]; colHeights: number[]; maxH: number } {
+  const colHeights = new Array<number>(width).fill(0);
+  const cols = new Array<number>(heights.length);
+  for (let i = 0; i < heights.length; i += 1) {
+    let best = 0;
+    for (let c = 1; c < width; c += 1) {
+      if (colHeights[c] < colHeights[best]) best = c;
+    }
+    cols[i] = best;
+    colHeights[best] += (colHeights[best] > 0 ? itemGap : 0) + heights[i];
+  }
+  let maxH = 0;
+  for (const h of colHeights) if (h > maxH) maxH = h;
+  return { cols, colHeights, maxH };
+}
+
+function chooseLeafWidth(
+  heights: readonly number[],
+  maxCols: number,
+  colStep: number,
+  columnGap: number,
+  itemGap: number,
+  headerPad: number,
+  sidePad: number,
+  targetAspect: number
+): { width: number; cols: number[]; colHeights: number[] } {
+  const limit = Math.max(1, Math.min(heights.length, maxCols));
+  let best = fillLeafColumns(heights, 1, itemGap);
+  let bestWidth = 1;
+  let bestErr = Math.abs(Math.log(Math.max(1, colStep - columnGap + sidePad) / Math.max(1, best.maxH + headerPad) / targetAspect));
+  let prevMinMaxH = best.maxH;
+  for (let w = 2; w <= limit; w += 1) {
+    const candidate = fillLeafColumns(heights, w, itemGap);
+    // Skip wider spans that do not shrink the directory's height at all (avoids sprawling around one giant card).
+    if (candidate.maxH >= prevMinMaxH) continue;
+    prevMinMaxH = candidate.maxH;
+    const gridW = Math.max(1, w * colStep - columnGap + sidePad);
+    const gridH = Math.max(1, candidate.maxH + headerPad);
+    const err = Math.abs(Math.log(gridW / gridH / targetAspect));
+    if (err < bestErr) {
+      bestErr = err;
+      bestWidth = w;
+      best = candidate;
+    }
+  }
+  return { width: bestWidth, cols: best.cols, colHeights: best.colHeights };
+}
+
+/**
+ * Deterministic hierarchical, height-aware skyline packer for 2D Structure mode.
+ *
+ * Groups directories into a lexicographically sorted trie so sibling folders and nested packages sit side-by-side in
+ * disjoint column spans (reusing `computeDirectoryBands` and `planBranches` directly) against a fixed landscape target
+ * aspect ratio (`~1.5`) instead of anchoring every directory at column `0` when `party` is empty. Uses measured or
+ * estimated card heights so tall files widen into balanced columns while sibling order remains deterministic and calm
+ * across incremental pins and folder opens.
+ */
+export function packStructureColumns(
+  directories: OpenDirectories,
+  itemsOf: (directory: string) => readonly string[],
+  options: StructurePackOptions = {}
+): string[][] {
+  const sizeOf = options.sizeOf ?? (() => ({ width: NOMINAL_CARD.width, height: NOMINAL_CARD.height }));
+  const targetAspect = Math.max(0.5, options.targetAspect ?? STRUCTURE_TARGET_ASPECT);
+  const columnGap = options.columnGap ?? STRUCTURE_COLUMN_GAP;
+  const itemGap = options.itemGap ?? STRUCTURE_ITEM_GAP;
+  const bandGap = options.bandGap ?? STRUCTURE_BAND_GAP;
+  const bandInset = options.bandInset ?? STRUCTURE_BAND_INSET;
+  const labelHeight = options.labelHeight ?? NOMINAL_LABEL;
+  const headerPad = labelHeight + 2 * bandInset;
+
+  const makeNode = (path: string): StructureTrieNode => ({ path, items: [], children: new Map(), sumH: 0, itemCount: 0 });
+  const root = makeNode("");
+  const ensureNode = (dir: string): StructureTrieNode => {
+    if (dir === "") return root;
+    const parts = dir.split("/").filter(Boolean);
+    let current = root;
+    let built = "";
+    for (const part of parts) {
+      built = built ? `${built}/${part}` : part;
+      let next = current.children.get(part);
+      if (!next) {
+        next = makeNode(built);
+        current.children.set(part, next);
+      }
+      current = next;
+    }
+    return current;
+  };
+
+  const sizeCache = new Map<string, StructureItemSize>();
+  const getSize = (id: string): StructureItemSize => {
+    let cached = sizeCache.get(id);
+    if (!cached) {
+      const raw = sizeOf(id);
+      cached = {
+        width: Number.isFinite(raw.width) && raw.width > 0 ? raw.width : NOMINAL_CARD.width,
+        height: Number.isFinite(raw.height) && raw.height > 0 ? raw.height : NOMINAL_CARD.height
+      };
+      sizeCache.set(id, cached);
+    }
+    return cached;
+  };
+
+  let totalWidth = 0;
+  let totalItems = 0;
+  let leafCount = 0;
+  for (const directory of [...directories].sort(compareLex)) {
+    const items = [...itemsOf(directory)];
+    if (!items.length) continue;
+    const node = ensureNode(directory);
+    node.items = items;
+    leafCount += 1;
+    for (const id of items) {
+      totalWidth += getSize(id).width;
+      totalItems += 1;
+    }
+  }
+  if (totalItems === 0) return [];
+
+  const avgWidth = totalWidth / totalItems;
+  const colStep = avgWidth + columnGap;
+
+  const summarize = (node: StructureTrieNode): void => {
+    let sumH = 0;
+    let count = node.items.length;
+    if (node.items.length > 0) {
+      for (const id of node.items) sumH += getSize(id).height + itemGap;
+      if (node.path !== "") sumH += headerPad + bandGap;
+    }
+    const childList = [...node.children.values()];
+    for (const child of childList) {
+      summarize(child);
+      sumH += child.sumH;
+      count += child.itemCount;
+    }
+    const childUnits = childList.length + (node.items.length > 0 ? 1 : 0);
+    if (node.path !== "" && childUnits >= 2) sumH += headerPad + bandGap;
+    node.sumH = sumH;
+    node.itemCount = count;
+  };
+  summarize(root);
+
+  const idealCols = (sumH: number, itemCount: number, aspect: number): number => {
+    if (itemCount <= 1) return 1;
+    const raw = Math.sqrt((aspect * sumH) / Math.max(1, colStep));
+    return Math.max(1, Math.min(itemCount, Math.round(raw)));
+  };
+
+  const packLeaf = (items: readonly string[], budgetCols: number, hasHeader: boolean, aspect: number): PackedUnit => {
+    const heights = items.map(id => getSize(id).height);
+    const pad = hasHeader ? headerPad : 0;
+    const sidePad = hasHeader ? 2 * bandInset : 0;
+    const chosen = chooseLeafWidth(heights, budgetCols, colStep, columnGap, itemGap, pad, sidePad, aspect);
+    const colHeights = chosen.colHeights.map((h, idx) => h + (hasHeader ? (idx === 0 ? headerPad : 2 * bandInset) : 0));
+    return {
+      widthCols: chosen.width,
+      colHeights,
+      placements: items.map((id, i) => ({ id, col: chosen.cols[i] }))
+    };
+  };
+
+  const bestSpanFor = (skyline: readonly number[], width: number): { start: number; base: number } => {
+    let bestStart = 0;
+    let bestBase = Infinity;
+    const maxStart = Math.max(0, skyline.length - width);
+    for (let start = 0; start <= maxStart; start += 1) {
+      let peak = 0;
+      for (let j = 0; j < width; j += 1) {
+        if (skyline[start + j] > peak) peak = skyline[start + j];
+      }
+      if (peak < bestBase) {
+        bestBase = peak;
+        bestStart = start;
+      }
+    }
+    return { start: bestStart, base: Number.isFinite(bestBase) ? bestBase : 0 };
+  };
+
+  const packNode = (node: StructureTrieNode, budgetCols: number, isTopLevel: boolean): PackedUnit => {
+    const safeBudget = Math.max(1, Math.min(budgetCols, node.itemCount));
+    const sortedChildren = [...node.children.entries()]
+      .sort(([a], [b]) => compareLex(a, b))
+      .map(([, child]) => child);
+
+    if (sortedChildren.length === 0) {
+      return packLeaf(node.items, safeBudget, node.path !== "", isTopLevel && leafCount === 1 ? targetAspect : STRUCTURE_LEAF_ASPECT);
+    }
+    // Single-child pass-through mirrors `computeDirectoryBands` (no extra wrapper membrane or inset).
+    if (sortedChildren.length === 1 && node.items.length === 0) {
+      return packNode(sortedChildren[0], safeBudget, isTopLevel);
+    }
+
+    interface ChildUnit {
+      isLeaf: boolean;
+      sumH: number;
+      itemCount: number;
+      pack: (limit: number) => PackedUnit;
+    }
+    const isEffectiveLeaf = (candidate: StructureTrieNode): boolean => {
+      let current = candidate;
+      while (current.items.length === 0 && current.children.size === 1) {
+        current = current.children.values().next().value!;
+      }
+      return current.children.size === 0;
+    };
+    const units: ChildUnit[] = sortedChildren.map(child => ({
+      isLeaf: isEffectiveLeaf(child),
+      sumH: child.sumH,
+      itemCount: child.itemCount,
+      pack: limit => packNode(child, limit, false)
+    }));
+    if (node.items.length > 0) {
+      const looseSumH = node.items.reduce((acc, id) => acc + getSize(id).height + itemGap, 0);
+      units.push({
+        isLeaf: true,
+        sumH: looseSumH,
+        itemCount: node.items.length,
+        pack: limit => packLeaf(node.items, limit, false, STRUCTURE_LEAF_ASPECT)
+      });
+    }
+
+    const skyline = new Array<number>(safeBudget).fill(0);
+    const placements: Array<{ id: string; col: number }> = [];
+    let usedCols = 0;
+
+    for (const unit of units) {
+      // Leaf directories already pick their own height-balanced column span inside `chooseLeafWidth`; composite subtrees
+      // target their own landscape share so one package does not claim the entire parent shelf before its siblings.
+      const initialBudget = unit.isLeaf
+        ? safeBudget
+        : Math.min(safeBudget, idealCols(unit.sumH, unit.itemCount, STRUCTURE_LEAF_ASPECT));
+      let packed = unit.pack(initialBudget);
+      let span = bestSpanFor(skyline, packed.widthCols);
+
+      // If a sibling is only slightly wider than an empty trailing strip at `y = 0`, gently narrow it into that strip
+      // rather than leaving an unused right margin while stacking down onto the first shelf.
+      const trailingEmpty = safeBudget - usedCols;
+      if (span.base > 0 && trailingEmpty >= 1 && trailingEmpty < packed.widthCols && trailingEmpty >= Math.ceil(packed.widthCols * 0.6)) {
+        const narrower = unit.pack(trailingEmpty);
+        if (narrower.widthCols <= trailingEmpty) {
+          packed = narrower;
+          span = { start: usedCols, base: 0 };
+        }
+      }
+
+      const base = span.base > 0 ? span.base + bandGap : 0;
+      for (let j = 0; j < packed.widthCols; j += 1) {
+        skyline[span.start + j] = base + packed.colHeights[j];
+      }
+      if (span.start + packed.widthCols > usedCols) usedCols = span.start + packed.widthCols;
+      for (const entry of packed.placements) {
+        placements.push({ id: entry.id, col: span.start + entry.col });
+      }
+    }
+
+    const finalCols = Math.max(1, usedCols);
+    const wrapped = node.path !== "";
+    const colHeights = skyline.slice(0, finalCols).map((h, idx) => h + (wrapped ? (idx === 0 ? headerPad : 2 * bandInset) : 0));
+    return { widthCols: finalCols, colHeights, placements };
+  };
+
+  const rootBudget = leafCount === 1 ? totalItems : Math.max(2, idealCols(root.sumH, totalItems, targetAspect));
+  const packed = packNode(root, Math.min(totalItems, rootBudget), true);
+  const columns: string[][] = Array.from({ length: packed.widthCols }, () => []);
+  for (const entry of packed.placements) columns[entry.col].push(entry.id);
+  return columns.filter(column => column.length > 0);
+}
+
 /** One reference's identity: its two files, its two symbols and its kind. */
 export function edgeKey(edge: LocalEdge): string {
   return JSON.stringify([edge.sourceId, edge.targetId, edge.sourceSymbol, edge.targetSymbol, edge.kind]);
@@ -825,12 +1162,6 @@ export function exploreBranches(
     ? { ranked: rankedIds, opened: placed, boxesOf, looseOf: directory => membersOf(directory).filter(file => !joined.has(file) && !conduitJoinedFiles.has(file)), directoryOf: directoryOfNode,
         ...(internalIds ? { internalIds } : null) }
     : null;
-  const columns = arrangement
-    ? flowColumns(arrangement)
-    : structure
-      ? placeMembers([], structureDirectories, directory => [...boxesOf(directory), ...filesInDirectory(directory)], directoryOfNode)
-      : placeMembers(rankedIds, placed, directory => [...boxesOf(directory), ...membersOf(directory)], directoryOfNode);
-  const ranking: BranchRanking = { columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])), back: fileBack, cycles: ranked.cycles };
   if (path?.fromSymbol && steps) remember(path.nodeIds[0], path.fromSymbol);
   if (path?.toSymbol && steps) remember(path.nodeIds[path.nodeIds.length - 1], path.toSymbol);
   // Reading adds rows to the order, without describing them as a pinned connection or extending their neighborhood.
@@ -842,6 +1173,14 @@ export function exploreBranches(
   }
   const rows = visibleRows(files, path ? null : center?.id ?? null, shownRows, symbolOrder);
   for (const box of [...boxes, ...rootPlace]) rows.set(box.id, []);
+  const columns = arrangement
+    ? flowColumns(arrangement)
+    : structure
+      ? packStructureColumns(structureDirectories, directory => [...boxesOf(directory), ...filesInDirectory(directory)], {
+          sizeOf: id => estimateStructureItemSize(closed.has(id), rows.get(id)?.length ?? 0)
+        })
+      : placeMembers(rankedIds, placed, directory => [...boxesOf(directory), ...membersOf(directory)], directoryOfNode);
+  const ranking: BranchRanking = { columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])), back: fileBack, cycles: ranked.cycles };
   // Every directory the picture may draw as a membrane: an ancestor of something shown, the scan root aside.
   const directories = new Map<string, DirectoryDisclosure>();
   for (const node of nodes) {
@@ -934,6 +1273,34 @@ export function arrangeExploration(exploration: Exploration, shape: FlowShape): 
   if (!exploration.arrangement) return exploration;
   const byId = new Map(exploration.subgraph.nodes.map(node => [node.id, node]));
   const columns = flowColumns(exploration.arrangement, shape);
+  return {
+    ...exploration,
+    ranking: { ...exploration.ranking, columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])) },
+    order: { ...exploration.order, columns }
+  };
+}
+
+/** Repack a 2D Structure exploration's columns using actual measured card and closed-box sizes; non-Structure inputs pass through unchanged. */
+export function repackStructureExploration(
+  exploration: Exploration,
+  sizes: ReadonlyMap<string, StructureItemSize>,
+  options: Omit<StructurePackOptions, "sizeOf"> = {}
+): Exploration {
+  if (!exploration.structure) return exploration;
+  const byId = new Map(exploration.subgraph.nodes.map(node => [node.id, node]));
+  const itemsByDir = new Map<string, string[]>();
+  const add = (dir: string, id: string): void => {
+    (itemsByDir.get(dir) ?? itemsByDir.set(dir, []).get(dir)!).push(id);
+  };
+  for (const dirPath of [...exploration.closed.keys()].sort(compareLex)) add(parentDirectory(dirPath), dirPath);
+  for (const node of [...exploration.subgraph.nodes].sort((a, b) => compareLex(a.id, b.id))) {
+    if (isClosedDirectory(node) || isRootUnsupported(node)) continue;
+    add(parentDirectory(node.codeRelativePath), node.id);
+  }
+  const columns = packStructureColumns(new Set(itemsByDir.keys()), dir => itemsByDir.get(dir) ?? [], {
+    ...options,
+    sizeOf: id => sizes.get(id) ?? estimateStructureItemSize(exploration.closed.has(id), exploration.order.rows.get(id)?.length ?? 0)
+  });
   return {
     ...exploration,
     ranking: { ...exploration.ranking, columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])) },

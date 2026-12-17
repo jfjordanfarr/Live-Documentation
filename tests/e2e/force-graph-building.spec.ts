@@ -135,7 +135,7 @@ test("a click on a seed with the pointer kept still: nothing hovers or fades whi
   // Built, the still pointer still starts nothing, through the drift and past the hover's grace.
   await page.waitForTimeout(600);
   expect(await looking(page, at)).toMatchObject({ hovered: "false", faded: 0, building: null });
-  expect(await sign(page), "the sign and the waiting cursor are gone").toMatchObject({ opacity: 0, cursor: "auto" });
+  expect(await sign(page), "the sign and the waiting cursor are gone").toMatchObject({ opacity: 0, cursor: "grab" });
   // The pointer's first move hovers as before: onto a sphere of the grown picture, the rest fading around it. The
   // picture is built and not yet at rest, and the camera still follows it, so a sphere's place on the screen is as old
   // as its reading: the largest sphere whose place holds between two readings is taken, and the pointer moves once.

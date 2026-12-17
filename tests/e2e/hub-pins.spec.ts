@@ -154,9 +154,13 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await expect(page.locator('#map-container .node-card[data-id^="tools/tool"]')).toHaveCount(USERS.tools);
   const toolsFold = page.locator('#map-container .local-directory-label[data-directory="tools"] button.local-directory-joined__toggle');
   await expect(toolsFold).toHaveAttribute("aria-pressed", "true");
-  // Fit brings the 80-card folder's handle back into view; clicking the folder's handle folds its connected expansion back,
-  // then fitting the folded scope brings the map back from overview so the continuing search finishes cleanly.
+  // Fit zooms the 80-card expansion past the HUD handoff cliff (< 8.4 px handle font, k < 0.17), so the user clicks
+  // the `#map-hud` directory pill to return to `tools` at reading scale, then clicks its restored handle to fold it back.
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapSettled(page);
+  const toolsPill = page.locator('#map-hud .local-dir-pill[data-directory="tools"]');
+  await expect(toolsPill).toBeVisible();
+  await toolsPill.click();
   await localMapSettled(page);
   await page.locator('#map-container .local-directory-label[data-directory="tools"] .local-directory-handle').click();
   await expect(page.locator('#map-container .node-card[data-id^="tools/tool"]')).toHaveCount(0);

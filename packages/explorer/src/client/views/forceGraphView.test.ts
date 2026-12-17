@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatDirectoryHubCount, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, partitionPoppedEntries, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -675,5 +675,81 @@ describe("In-Place Interior Peek click continuity", () => {
     expect(chord).toBeCloseTo(expectedChord, 5);
     // Mean `y` remains centered at `cy` (symmetric across `±π`).
     expect((fanned[0].py + fanned[1].py) * 0.5).toBeCloseTo(cy, 5);
+  });
+
+  it("places the action note outward and clears neighbor pills and viewport edges without moving the strip", () => {
+    const viewport = { width: 1280, height: 605 };
+    const note = { width: 200, height: 54 };
+    const clientPill = { x: 767, y: 328, width: 117, height: 23 };
+    const localViewPill = { x: 729, y: 400, width: 156, height: 22 };
+    const strip = { x: 891, y: 319, width: 41, height: 41 };
+
+    // Outward right side is wide open and clears both `client` and `localView`.
+    expect(chooseActionNotePlacement(strip, note, viewport, [clientPill, localViewPill], "right")).toEqual({
+      side: "right",
+      shiftX: 0,
+      shiftY: 0
+    });
+
+    // Even when `below` is preferred, a blocking neighbor pill pushes the note onto the clear right side.
+    expect(chooseActionNotePlacement(strip, note, viewport, [clientPill, localViewPill], "below")).toEqual({
+      side: "right",
+      shiftX: 0,
+      shiftY: 0
+    });
+
+    // Near the right viewport edge, `right` overflows so it falls back to `below` clamped horizontally inside the 8 px margin.
+    const edgeStrip = { x: 1220, y: 300, width: 41, height: 41 };
+    expect(chooseActionNotePlacement(edgeStrip, note, viewport, [], "right")).toEqual({
+      side: "below",
+      shiftX: -68.5,
+      shiftY: 0
+    });
+
+    // Near the top viewport edge on the outward right side, it stays `right` and shifts down into the 8 px margin.
+    const topStrip = { x: 200, y: 4, width: 41, height: 20 };
+    expect(chooseActionNotePlacement(topStrip, note, viewport, [], "right")).toEqual({
+      side: "right",
+      shiftX: 0,
+      shiftY: 21
+    });
+  });
+
+  it("treats only tiny unselected non-main, non-landmark peripheral wrappers as quiet for picking", () => {
+    const base = {
+      scanRootFlow: true,
+      hasMain: true,
+      isMain: false,
+      isSecondaryLandmark: false,
+      isWrapped: true,
+      groupFiles: 2,
+      isSelectedOrPinned: false,
+      isHoveredOrPartner: false,
+      drawnRadiusPx: QUIET_STAR_MIN_PX - 1
+    };
+    expect(isQuietPeripheralWrapper(base)).toBe(true);
+    expect(isQuietPeripheralWrapper({ ...base, groupFiles: 11 })).toBe(true);
+    expect(isQuietPeripheralWrapper({ ...base, groupFiles: 12 })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, drawnRadiusPx: QUIET_STAR_MIN_PX })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isMain: true })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isSecondaryLandmark: true })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isWrapped: false })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, scanRootFlow: false })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isSelectedOrPinned: true })).toBe(false);
+    expect(isQuietPeripheralWrapper({ ...base, isHoveredOrPartner: true })).toBe(false);
+  });
+
+  it("partitions popped directory paths from emergent community and sub-community shell IDs", () => {
+    const result = partitionPoppedEntries(["src/client", "community:src/a.ts", "subcommunity:src/b.ts", "docs"]);
+    expect([...result.directories]).toEqual(["src/client", "docs"]);
+    expect([...result.communities]).toEqual(["community:src/a.ts", "subcommunity:src/b.ts"]);
+  });
+
+  it("formats directory-hub tooltip counts honestly for docs-only, mixed, and empty folders", () => {
+    expect(formatDirectoryHubCount(0, 1)).toBe("1 visible document");
+    expect(formatDirectoryHubCount(0, 3)).toBe("3 visible documents");
+    expect(formatDirectoryHubCount(1, 0)).toBe("1 visible file");
+    expect(formatDirectoryHubCount(2, 4)).toBe("2 visible files");
+    expect(formatDirectoryHubCount(0, 0)).toBe("0 visible files");
   });
 });

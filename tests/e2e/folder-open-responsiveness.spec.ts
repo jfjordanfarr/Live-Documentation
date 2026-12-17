@@ -107,7 +107,7 @@ test("toggling a sibling folder reuses unchanged mounted .node-card DOM nodes in
   expect(preserved.same, "unchanged sibling cards reuse their mounted HTMLElement in place").toBe(preserved.total);
 });
 
-test("Flow folder open paints promptly, refines off-thread via inline Blob Worker, and Flow dock click stops refinement", async ({ page }) => {
+test("Flow folder open paints promptly, refines off-thread via inline Blob Worker, and Flow dock click stops refinement", { tag: "@alone" }, async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto(openedUrl("packages/engine/src/live-docs", "flow"));
   await localMapStill(page);

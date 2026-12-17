@@ -1663,9 +1663,9 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     lastWrapperBodies = wrapperBodies;
     lastUnitPosHash = uHash;
   };
-  /** The wrapper the ray meets first in the last picture uploaded, leaving out those bursting open (2026-11-05); `pickedAt` weighs it against the spheres. */
-  const pickWrapper = (raycaster: Raycaster): { seed: string; distance: number } | null =>
-    wrappers.visible ? wrapperAt(wrapperDrawn, raycaster.ray.origin, raycaster.ray.direction, seed => wrapperStyle.popping.has(seed)) : null;
+  /** The wrapper the ray meets first in the last picture uploaded, leaving out those bursting open (2026-11-05) or skipped by `ignore`; `pickedAt` weighs it against the spheres. */
+  const pickWrapper = (raycaster: Raycaster, ignore?: (seed: string) => boolean): { seed: string; distance: number } | null =>
+    wrappers.visible ? wrapperAt(wrapperDrawn, raycaster.ray.origin, raycaster.ray.direction, seed => wrapperStyle.popping.has(seed) || Boolean(ignore?.(seed))) : null;
   const pickNodeHit = (raycaster: Raycaster): { node: N; distance: number } | undefined => {
     let picked: N | undefined, nearest = Infinity;
     for (let slot = 0; slot < nodes.visible.length; slot++) {

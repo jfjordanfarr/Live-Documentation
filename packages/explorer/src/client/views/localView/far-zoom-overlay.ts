@@ -4,18 +4,23 @@
  * Replaces CSS zoom-look breakpoints and DOM-reflowing `Files only` layouts with pure arithmetic driven from
  * cached unscaled map coordinates:
  * - Directory handles scale monotonically up to stay legible (`>= 9.2 px` on screen) without ever clipping parent
- *   prefixes mid-word or colliding with neighbouring handles.
+ *   prefixes mid-word or colliding with neighbouring handles; once their screen font size drops below `8.4 px`,
+ *   up to {@link DIR_PILL_MAX_COUNT} quiet screen-space directory pills (`[data-dir-pill]`) take over with hysteresis
+ *   (returning to in-DOM handles at `>= 9.2 px`).
  * - Pinned cards gain crisp screen-space pills (`[data-pin-pill]`) below `PIN_PILL_THRESHOLD` (`k < 0.65`), matching
  *   3D's immediate pin salience across every zoom scale and palette.
  * - Hovered unpinned cards below `HOVER_PILL_THRESHOLD` (`k < 0.65`) show a quiet screen-space filename pill.
+ * - Pure hysteresis helpers (`nextSchematicLod`, `nextDirectoryHudMode`) coordinate paint-only quiet schematic cards
+ *   and HUD directory-pill handoff with zero mid-zoom reflow or threshold flicker.
  *
- * Pure layout math functions (`computeDirectoryHandleLayout`, `computePinPillPositions`) are exported for unit
- * testing with zero DOM dependency.
+ * Pure layout math functions (`computeDirectoryHandleLayout`, `computeDirectoryPillPositions`,
+ * `computePinPillPositions`, `nextSchematicLod`, `nextDirectoryHudMode`) are exported for unit testing with zero DOM
+ * dependency.
  *
  * @module far-zoom-overlay
  */
 
-import { HANDLE_BASE_FONT_PX, HANDLE_INDENT, HANDLE_LINE } from "./directory-handle";
+import { chevronMarkup, HANDLE_BASE_FONT_PX, HANDLE_INDENT, HANDLE_LINE, handleParts } from "./directory-handle";
 import { withTransformReset, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 
@@ -40,11 +45,36 @@ export const DIR_HANDLE_EXTREME_MAX_SCALE = 3.8;
 /** Scale threshold above which secondary handle chrome (ancestry button, under-handle cell field) yields for room. */
 export const DIR_HANDLE_FAR_CHROME_SCALE = 1.35;
 
+/** Zoom scale below which 2D cards enter paint-only quiet schematic mode (`13 * 0.38 ≈ 4.9 px` titles). */
+export const SCHEMATIC_LOD_ENTER_SCALE = 0.38;
+
+/** Zoom scale above which 2D cards leave paint-only quiet schematic mode (hysteresis band prevents threshold flicker). */
+export const SCHEMATIC_LOD_EXIT_SCALE = 0.42;
+
+/** Maximum number of quiet screen-space directory pills rendered in `#map-hud` (ceiling, not quota). */
+export const DIR_PILL_MAX_COUNT = 8;
+
+/** Unquantized in-DOM handle screen font size (px) at or above which directory labels return from `#map-hud`. */
+export const DIR_HANDLE_HUD_EXIT_FONT_PX = DIR_HANDLE_MIN_FONT_PX;
+
 /** Default horizontal / vertical inset when clamping HUD pills inside the safe viewport. */
 const PILL_SAFE_INSET = 8;
 
 /** Estimated height (px) of a screen-space pin pill for overlap avoidance and clamping. */
 const PIN_PILL_HEIGHT = 24;
+
+/** Estimated height (px) of a quiet screen-space directory pill for overlap avoidance and clamping. */
+const DIR_PILL_HEIGHT = 20;
+
+/** Horizontal width bounds (px) for a quiet screen-space directory pill. */
+const DIR_PILL_MIN_WIDTH = 44;
+const DIR_PILL_MAX_WIDTH = 180;
+
+/** Minimum projected membrane span (px) on either axis to qualify for a screen-space directory pill. */
+const DIR_PILL_MIN_BAND_PX = 20;
+
+/** Margin (px) kept between screen-space directory pills and existing HUD obstacles. */
+const DIR_PILL_COLLISION_PAD = 4;
 
 /** Vertical clearance (px) placing a pin pill cleanly above its card's top border instead of overlapping its header row. */
 const PIN_PILL_OFFSET = 4;
@@ -79,6 +109,27 @@ export interface DirectoryHandleMetric {
   joinedWidth?: number;
   /** Whole-segment parent candidates ordered longest-first (`"packages/explorer/src/"`, `"…/src/"`). */
   parentCandidates: readonly ParentPathCandidate[];
+  /** Full unscaled left edge of the enclosing `.local-directory-band` membrane (defaults to `left` when absent). */
+  bandLeft?: number;
+  /** Full unscaled top edge of the enclosing `.local-directory-band` membrane (defaults to `top` when absent). */
+  bandTop?: number;
+  /** Full unscaled width of the enclosing `.local-directory-band` membrane (defaults to `width` when absent). */
+  bandWidth?: number;
+  /** Full unscaled height of the enclosing `.local-directory-band` membrane (used to rank largest bands for HUD pills). */
+  bandHeight?: number;
+  /** Whether this handle is the deepest rendered directory enclosing at least one pinned card. */
+  isDeepestPinned?: boolean;
+  /** Pre-measured width (px) for this directory's quiet screen-space HUD pill. */
+  estimatedPillWidth?: number;
+}
+
+/** Positioned screen-space pill for one zoomed-out directory membrane inside `#map-hud`. */
+export interface DirectoryPillPlacement {
+  directory: string;
+  label: string;
+  left: number;
+  top: number;
+  width: number;
 }
 
 /** Computed per-frame visual state for one directory handle. */
@@ -88,6 +139,7 @@ export interface DirectoryHandlePlacement {
   farChrome: boolean;
   parentText: string;
   visible: boolean;
+  joinedHidden: boolean;
   screenFontPx: number;
 }
 
@@ -121,7 +173,8 @@ export interface PinPillPlacement {
   width: number;
 }
 
-interface ScreenBox {
+/** Axis-aligned rectangle in `#view-map` CSS pixels. */
+export interface ScreenBox {
   left: number;
   top: number;
   right: number;
@@ -130,6 +183,278 @@ interface ScreenBox {
 
 function boxesOverlap(a: ScreenBox, b: ScreenBox, pad: number): boolean {
   return a.left < b.right + pad && a.right + pad > b.left && a.top < b.bottom + pad && a.bottom + pad > b.top;
+}
+
+function boxOverlapArea(a: ScreenBox, b: ScreenBox, pad: number): number {
+  const w = Math.min(a.right, b.right) + pad - Math.max(a.left, b.left);
+  if (w <= 0) return 0;
+  const h = Math.min(a.bottom, b.bottom) + pad - Math.max(a.top, b.top);
+  return h > 0 ? w * h : 0;
+}
+
+/** Return whether 2D cards should render in paint-only quiet schematic mode with hysteresis across `0.38..0.42`. */
+export function nextSchematicLod(scale: number, currentlySchematic: boolean): boolean {
+  return currentlySchematic ? scale <= SCHEMATIC_LOD_EXIT_SCALE : scale < SCHEMATIC_LOD_ENTER_SCALE;
+}
+
+/**
+ * Return whether zoomed-out directory labels should hand off from in-DOM handles to `#map-hud` directory pills.
+ *
+ * Uses unquantized handle font size with hysteresis (`< 8.4 px` enters HUD, `>= 9.2 px` returns to in-DOM) so labels
+ * never flicker across the `k ≈ 0.17..0.19` cliff or oscillate on `0.02` CSS `--dir-scale` rounding steps.
+ */
+export function nextDirectoryHudMode(cameraK: number, currentlyHud: boolean): boolean {
+  const k = Math.max(cameraK, 1e-4);
+  const rawScale = Math.min(DIR_HANDLE_EXTREME_MAX_SCALE, Math.max(1, DIR_HANDLE_MIN_FONT_PX / (HANDLE_BASE_FONT_PX * k)));
+  const rawScreenFontPx = HANDLE_BASE_FONT_PX * rawScale * k;
+  return currentlyHud
+    ? rawScreenFontPx < DIR_HANDLE_HUD_EXIT_FONT_PX - 1e-4
+    : rawScreenFontPx < DIR_HANDLE_CULL_FONT_PX;
+}
+
+/** Disambiguate directory pill labels by prepending one parent segment only when two directories share a leaf name. */
+export function directoryPillLabels(directories: readonly string[]): Map<string, string> {
+  const partsByDir = new Map<string, string[]>();
+  const depthByDir = new Map<string, number>();
+  for (const dir of directories) {
+    if (partsByDir.has(dir)) continue;
+    const parts = dir.split("/").filter(Boolean);
+    partsByDir.set(dir, parts);
+    depthByDir.set(dir, 1);
+  }
+  const labelFor = (dir: string): string => {
+    const parts = partsByDir.get(dir) ?? [];
+    if (!parts.length) return handleParts(dir).leaf || dir;
+    const take = Math.min(parts.length, depthByDir.get(dir) ?? 1);
+    return parts.slice(parts.length - take).join("/");
+  };
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const groups = new Map<string, string[]>();
+    for (const dir of partsByDir.keys()) {
+      const label = labelFor(dir);
+      (groups.get(label) ?? groups.set(label, []).get(label)!).push(dir);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      for (const dir of group) {
+        const parts = partsByDir.get(dir)!;
+        const current = depthByDir.get(dir)!;
+        if (current < parts.length) {
+          depthByDir.set(dir, current + 1);
+          changed = true;
+        }
+      }
+    }
+  }
+  return new Map([...partsByDir.keys()].map(dir => [dir, labelFor(dir)]));
+}
+
+function isDescendantDirectory(child: string, ancestor: string): boolean {
+  return child.length > ancestor.length && child.startsWith(`${ancestor}/`);
+}
+
+function parentDirectoryOf(directory: string): string {
+  const slash = directory.lastIndexOf("/");
+  return slash > 0 ? directory.slice(0, slash) : "";
+}
+
+/**
+ * Project up to `maxCount` (ceiling, not quota) quiet, non-overlapping screen-space directory pills anchored to their
+ * membranes. Suppresses redundant single-child ancestor handles, prioritizes the deepest distinguishable directory
+ * enclosing each pin, fills remaining slots with substantial sibling bands by area (then broad multi-child ancestors),
+ * anchors the primary probe to the handle's own top (`metric.top`, avoiding stepped-membrane cutouts above the first
+ * column), and tries collision-free fallbacks along the top edge and bottom edge inside the band while softly
+ * preferring positions with the smallest overlap against `softAvoid` (projected pinned cards).
+ */
+export function computeDirectoryPillPositions(
+  handles: readonly DirectoryHandleMetric[],
+  camera: MapTransform,
+  frame: Frame,
+  safe: SafeRect,
+  obstacles: readonly ScreenBox[] = [],
+  maxCount: number = DIR_PILL_MAX_COUNT,
+  softAvoid: readonly ScreenBox[] = []
+): DirectoryPillPlacement[] {
+  if (!handles.length || maxCount <= 0 || frame.width <= 0 || frame.height <= 0) return [];
+  const k = Math.max(camera.k, 1e-4);
+  const minLeft = safe.left + PILL_SAFE_INSET;
+  const maxRight = Math.max(minLeft + DIR_PILL_MIN_WIDTH, safe.right - PILL_SAFE_INSET);
+  const minTop = safe.top + PILL_SAFE_INSET;
+  const maxBottom = Math.max(minTop + DIR_PILL_HEIGHT, safe.bottom - PILL_SAFE_INSET);
+  // Compute disambiguated labels across all handles (including suppressed single-child ancestors like `engine/src`) so
+  // surviving generic leaves such as `packages/stored-form/src` retain informative `stored-form/src` context.
+  const labels = directoryPillLabels(handles.map(h => h.directory));
+
+  const handleDirs = new Set(handles.map(h => h.directory));
+  const directChildCount = new Map<string, number>();
+  for (const dir of handleDirs) {
+    let ancestor = parentDirectoryOf(dir);
+    while (ancestor) {
+      if (handleDirs.has(ancestor)) {
+        directChildCount.set(ancestor, (directChildCount.get(ancestor) ?? 0) + 1);
+        break;
+      }
+      ancestor = parentDirectoryOf(ancestor);
+    }
+  }
+
+  const deepestPinned = new Set<string>();
+  const hasExplicitDeepest = handles.some(h => h.isDeepestPinned === true);
+  if (hasExplicitDeepest) {
+    for (const h of handles) if (h.isDeepestPinned) deepestPinned.add(h.directory);
+  } else {
+    for (const h of handles) {
+      if (!h.hasPinnedDescendant) continue;
+      if (!handles.some(other => other.hasPinnedDescendant && isDescendantDirectory(other.directory, h.directory))) {
+        deepestPinned.add(h.directory);
+      }
+    }
+  }
+
+  const pinnedAncestors = new Set<string>();
+  for (const dir of deepestPinned) {
+    let ancestor = parentDirectoryOf(dir);
+    while (ancestor) {
+      if (handleDirs.has(ancestor)) pinnedAncestors.add(ancestor);
+      ancestor = parentDirectoryOf(ancestor);
+    }
+  }
+
+  const tierOf = (dir: string): number => (deepestPinned.has(dir) ? 0 : pinnedAncestors.has(dir) ? 2 : 1);
+  const areaOf = (h: DirectoryHandleMetric): number => (h.bandWidth ?? h.width) * (h.bandHeight ?? h.width * 0.5);
+
+  const candidates = handles.filter(h => !((directChildCount.get(h.directory) ?? 0) === 1 && !deepestPinned.has(h.directory)));
+  const ranked = candidates.sort((a, b) => {
+    const tierDiff = tierOf(a.directory) - tierOf(b.directory);
+    if (tierDiff !== 0) return tierDiff;
+    if (tierOf(a.directory) === 2 && a.depth !== b.depth) return a.depth - b.depth;
+    const areaDiff = areaOf(b) - areaOf(a);
+    if (Math.abs(areaDiff) > 1) return areaDiff;
+    if (Math.abs(a.top - b.top) > 1) return a.top - b.top;
+    if (Math.abs(a.left - b.left) > 1) return a.left - b.left;
+    return a.directory < b.directory ? -1 : a.directory > b.directory ? 1 : 0;
+  });
+
+  const placed: ScreenBox[] = [...obstacles];
+  const result: DirectoryPillPlacement[] = [];
+  const makeBox = (left: number, top: number, width: number): ScreenBox => ({
+    left,
+    top,
+    right: left + width,
+    bottom: top + DIR_PILL_HEIGHT
+  });
+
+  for (const metric of ranked) {
+    if (result.length >= maxCount) break;
+    const bandW = (metric.bandWidth ?? metric.width) * k;
+    const bandH = (metric.bandHeight ?? HANDLE_LINE * 4) * k;
+    const bandLeft = camera.x + (metric.bandLeft ?? metric.left) * k;
+    const bandTop = camera.y + (metric.bandTop ?? metric.top) * k;
+    const bandRight = bandLeft + bandW;
+    const bandBottom = bandTop + bandH;
+    if (bandRight < 0 || bandLeft > frame.width || bandBottom < 0 || bandTop > frame.height) continue;
+    if (bandW < DIR_PILL_MIN_BAND_PX && bandH < DIR_PILL_MIN_BAND_PX) continue;
+
+    const label = labels.get(metric.directory) ?? metric.directory;
+    const rawWidth = metric.estimatedPillWidth ?? Math.max(DIR_PILL_MIN_WIDTH, Math.min(DIR_PILL_MAX_WIDTH, Math.ceil(label.length * 6.4 + 26)));
+    const width = Math.min(rawWidth, maxRight - minLeft);
+    // Clamp inside the band's screen width whenever it fits so the pill never overhangs past its folder's right edge.
+    const fitsBandWidth = bandW >= width;
+    const safeMaxLeft = maxRight - width;
+    const rawMinX = fitsBandWidth ? Math.max(minLeft, bandLeft) : Math.max(minLeft, Math.min(bandLeft, safeMaxLeft));
+    const rawMaxX = fitsBandWidth ? Math.min(safeMaxLeft, bandRight - width) : rawMinX;
+    const bxMin = rawMinX <= rawMaxX ? rawMinX : Math.max(minLeft, Math.min(bandLeft, safeMaxLeft));
+    const bxMax = rawMinX <= rawMaxX ? rawMaxX : bxMin;
+    const clampY = (y: number): number => Math.max(minTop, Math.min(y, maxBottom - DIR_PILL_HEIGHT));
+    // Anchor on the label's own column top (`metric.top`) rather than `bandTop` (`min` across stepped columns), so
+    // an L-shaped/stepped membrane never plants its pill in an empty cutout above its leftmost column.
+    const topY = clampY(camera.y + metric.top * k);
+    const steppedBandTop = metric.bandTop !== undefined && Math.abs(metric.bandTop - metric.top) > 1 ? clampY(bandTop) : topY;
+    const spanX = bxMax - bxMin;
+
+    const pushRowProbes = (rowY: number, includeFractions: boolean): void => {
+      probes.push([bxMin, rowY]);
+      if (spanX <= 2) return;
+      const startBox = makeBox(bxMin, rowY, width);
+      const hardBlocker = placed.find(existing => boxesOverlap(existing, startBox, DIR_PILL_COLLISION_PAD));
+      if (hardBlocker) {
+        const nudged = hardBlocker.right + DIR_PILL_COLLISION_PAD;
+        if (nudged >= bxMin && nudged <= bxMax) probes.push([nudged, rowY]);
+      }
+      if (softAvoid.length) {
+        const softBlocker = softAvoid.find(avoid => boxesOverlap(avoid, startBox, DIR_PILL_COLLISION_PAD));
+        if (softBlocker) {
+          const nudged = softBlocker.right + DIR_PILL_COLLISION_PAD;
+          if (nudged >= bxMin && nudged <= bxMax) probes.push([nudged, rowY]);
+        }
+      }
+      if (includeFractions) {
+        for (const fraction of [0.25, 0.5, 0.75, 1]) probes.push([bxMin + spanX * fraction, rowY]);
+      } else {
+        probes.push([bxMax, rowY]);
+      }
+    };
+
+    const probes: Array<[number, number]> = [];
+    pushRowProbes(topY, true);
+    if (steppedBandTop !== topY && spanX > 2) {
+      for (const fraction of [0.5, 0.75, 1]) probes.push([bxMin + spanX * fraction, steppedBandTop]);
+    }
+    if (bandH >= DIR_PILL_HEIGHT + 8) {
+      const bottomY = clampY(bandBottom - DIR_PILL_HEIGHT);
+      if (bottomY !== topY) pushRowProbes(bottomY, false);
+    }
+
+    const seen = new Set<string>();
+    const best: { box: ScreenBox | null; penalty: number } = { box: null, penalty: Number.POSITIVE_INFINITY };
+    const evaluate = (px: number, py: number): boolean => {
+      const key = `${Math.round(px)},${Math.round(py)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      const box = makeBox(px, py, width);
+      if (placed.some(existing => boxesOverlap(existing, box, DIR_PILL_COLLISION_PAD))) return false;
+      let penalty = 0;
+      for (const avoid of softAvoid) penalty += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
+      if (penalty < best.penalty) {
+        best.box = box;
+        best.penalty = penalty;
+      }
+      return penalty === 0;
+    };
+
+    for (const [px, py] of probes) {
+      if (evaluate(px, py)) break;
+    }
+    // Before accepting a pill that penetrates a pinned card, try outside-left and outside-above the band within
+    // safe viewport bounds (leaving zero-overlap in-band placements unchanged).
+    if (best.box && best.penalty > 0) {
+      const outsideLeft = bandLeft - width - DIR_PILL_COLLISION_PAD;
+      const outsideAbove = camera.y + metric.top * k - DIR_PILL_HEIGHT - DIR_PILL_COLLISION_PAD;
+      const bottomY = clampY(bandBottom - DIR_PILL_HEIGHT);
+      const outside: Array<[number, number]> = [];
+      if (outsideLeft >= minLeft) {
+        outside.push([outsideLeft, topY]);
+        if (bandH >= DIR_PILL_HEIGHT + 8 && bottomY !== topY) outside.push([outsideLeft, bottomY]);
+      }
+      if (outsideAbove >= minTop) outside.push([bxMin, outsideAbove]);
+      for (const [px, py] of outside) {
+        if (evaluate(px, py)) break;
+      }
+    }
+    const chosen = best.box;
+    if (!chosen) continue;
+    placed.push(chosen);
+    result.push({
+      directory: metric.directory,
+      label,
+      left: Math.round(chosen.left * 10) / 10,
+      top: Math.round(chosen.top * 10) / 10,
+      width
+    });
+  }
+  return result;
 }
 
 /**
@@ -145,7 +470,8 @@ function boxesOverlap(a: ScreenBox, b: ScreenBox, pad: number): boolean {
 export function computeDirectoryHandleLayout(
   handles: readonly DirectoryHandleMetric[],
   camera: MapTransform,
-  obstacles: readonly ScreenBox[] = []
+  obstacles: readonly ScreenBox[] = [],
+  suppressInDom = false
 ): DirectoryHandlePlacement[] {
   const k = Math.max(camera.k, 1e-4);
   const rawScale = Math.max(1, DIR_HANDLE_MIN_FONT_PX / (HANDLE_BASE_FONT_PX * k));
@@ -179,6 +505,7 @@ export function computeDirectoryHandleLayout(
     const joinedInline = farChrome && joinedWidth > 0 && rowRoom - baseControls - metric.leafWidth - joinedWidth - 2 > 0
       ? joinedWidth + 4
       : 0;
+    const joinedHidden = farChrome && joinedWidth > 0 && joinedInline === 0;
     const controls = baseControls + joinedInline;
     // Leave a 6 px cushion so canvas measureText vs HarfBuzz DOM shaping rounding never clips the leaf span.
     const parentRoom = rowRoom - metric.leafWidth - controls - 6;
@@ -197,7 +524,7 @@ export function computeDirectoryHandleLayout(
     // At reading zoom (`scale === 1`), keep every handle visible so all directories remain directly interactive.
     // When zoomed out (`scale > 1.05`), cull handles that are too narrow to hold a legible name or would render < 8.4 px.
     let visible = true;
-    if (screenFontPx < DIR_HANDLE_CULL_FONT_PX) {
+    if (suppressInDom || screenFontPx < DIR_HANDLE_CULL_FONT_PX) {
       visible = false;
     } else if (scale > 1.05) {
       const minUsableRoom = Math.min(metric.leafWidth, 64) + controls;
@@ -224,6 +551,7 @@ export function computeDirectoryHandleLayout(
       farChrome,
       parentText,
       visible,
+      joinedHidden,
       screenFontPx
     };
   }
@@ -326,6 +654,7 @@ interface CachedHandleDom {
   lastFarChrome: boolean;
   lastParentText: string;
   lastVisible: boolean;
+  lastJoinedHidden: boolean;
 }
 
 interface CachedCardHoverMetric {
@@ -345,11 +674,14 @@ export class FarZoomOverlay {
   private readonly viewport: HTMLElement;
   private readonly container: HTMLElement;
   private readonly onActivatePin: (nodeId: string) => void;
+  private readonly onActivateDirectory?: (directory: string) => void;
 
   private handles: CachedHandleDom[] = [];
   private pinnedCards: PinnedCardMetric[] = [];
   private cardsById = new Map<string, CachedCardHoverMetric>();
   private pinPillElements = new Map<string, HTMLButtonElement>();
+  private dirPillElements = new Map<string, HTMLButtonElement>();
+  private dirHudActive = false;
   private hoverPill: HTMLDivElement | null = null;
   private hoveredCardId: string | null = null;
   private lastCamera: MapTransform = { x: 0, y: 0, k: 1 };
@@ -362,11 +694,13 @@ export class FarZoomOverlay {
     viewport: HTMLElement;
     container: HTMLElement;
     onActivatePin: (nodeId: string) => void;
+    onActivateDirectory?: (directory: string) => void;
   }) {
     this.hud = options.hud;
     this.viewport = options.viewport;
     this.container = options.container;
     this.onActivatePin = options.onActivatePin;
+    this.onActivateDirectory = options.onActivateDirectory;
   }
 
   /** Measure text width at the directory handle's reading font without touching DOM layout. */
@@ -468,6 +802,11 @@ export class FarZoomOverlay {
         const controlsNear = (hasAncestry ? 54 : 28) + cellsNear;
         const controlsFar = 28 + cellsFar;
         const joinedWidth = parseFloat(label.style.getPropertyValue("--dir-joined")) || 0;
+        const bandRect = label.closest<HTMLElement>(".local-directory-band")?.getBoundingClientRect();
+        const bandLeft = bandRect && bandRect.width > 0 ? bandRect.left - origin.left : left;
+        const bandTop = bandRect && bandRect.height > 0 ? bandRect.top - origin.top : top;
+        const bandWidth = bandRect && bandRect.width > 0 ? bandRect.width : width;
+        const bandHeight = bandRect && bandRect.height > 0 ? bandRect.height : undefined;
 
         const depth = directory.split("/").filter(Boolean).length;
         const metric: DirectoryHandleMetric = {
@@ -481,7 +820,11 @@ export class FarZoomOverlay {
           controlsNear,
           controlsFar,
           ...(joinedWidth > 0 ? { joinedWidth } : null),
-          parentCandidates
+          parentCandidates,
+          bandLeft,
+          bandTop,
+          bandWidth,
+          ...(bandHeight !== undefined ? { bandHeight } : null)
         };
         this.handles.push({
           metric,
@@ -490,10 +833,28 @@ export class FarZoomOverlay {
           lastScale: Number.NaN,
           lastFarChrome: false,
           lastParentText: parentSpan?.textContent ?? "",
-          lastVisible: true
+          lastVisible: label.getAttribute("data-handle-culled") !== "true",
+          lastJoinedHidden: label.getAttribute("data-joined-hidden") === "true"
         });
       }
     });
+
+    // Mark the deepest rendered directory handle enclosing each pinned card so HUD directory pills prefer them over
+    // broad ancestors (even when one pin sits directly inside a parent directory that also has a child directory).
+    if (this.handles.length && this.pinnedCards.length) {
+      const deepestDirs = new Set<string>();
+      for (const pin of this.pinnedCards) {
+        let deepest = "";
+        for (const entry of this.handles) {
+          const dir = entry.metric.directory;
+          if (isDescendantDirectory(pin.id, dir) && dir.length > deepest.length) deepest = dir;
+        }
+        if (deepest) deepestDirs.add(deepest);
+      }
+      for (const entry of this.handles) {
+        if (deepestDirs.has(entry.metric.directory)) entry.metric.isDeepestPinned = true;
+      }
+    }
 
     // Reconcile pin pill button pool in `#map-hud` so `update()` only flips `transform` & `hidden`.
     const activeIds = new Set(this.pinnedCards.map(p => p.id));
@@ -528,6 +889,45 @@ export class FarZoomOverlay {
       if (nameSpan) nameSpan.textContent = pin.label;
       button.hidden = true;
     }
+
+    // Reconcile pooled directory pill buttons in `#map-hud` for the `< 8.4 px` / `>= 9.2 px` handoff.
+    const dirLabels = directoryPillLabels(this.handles.map(h => h.metric.directory));
+    const activeDirs = new Set(dirLabels.keys());
+    for (const [dir, button] of this.dirPillElements) {
+      if (!activeDirs.has(dir)) {
+        button.remove();
+        this.dirPillElements.delete(dir);
+      }
+    }
+    const dirChevron = chevronMarkup(true, 10);
+    for (const entry of this.handles) {
+      const dir = entry.metric.directory;
+      const labelText = dirLabels.get(dir) ?? dir;
+      entry.metric.estimatedPillWidth = Math.max(
+        DIR_PILL_MIN_WIDTH,
+        Math.min(DIR_PILL_MAX_WIDTH, Math.ceil(this.measureText(labelText, '600 10.5px "Segoe UI", system-ui, sans-serif')) + 26)
+      );
+      let button = this.dirPillElements.get(dir);
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "local-dir-pill";
+        button.dataset.dirPill = "true";
+        button.dataset.directory = dir;
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          this.onActivateDirectory?.(dir);
+        });
+        this.hud.appendChild(button);
+        this.dirPillElements.set(dir, button);
+      }
+      button.title = dir;
+      button.setAttribute("aria-label", `Focus folder ${dir}`);
+      button.innerHTML = `${dirChevron}<span class="local-dir-pill__name"></span>`;
+      const nameSpan = button.querySelector<HTMLElement>(".local-dir-pill__name");
+      if (nameSpan) nameSpan.textContent = labelText;
+      button.hidden = true;
+    }
   }
 
   /** Track hovered card ID for far-zoom unpinned hover pill (`k < 0.65`). */
@@ -544,6 +944,9 @@ export class FarZoomOverlay {
     this.cardsById.clear();
     for (const button of this.pinPillElements.values()) button.remove();
     this.pinPillElements.clear();
+    for (const button of this.dirPillElements.values()) button.remove();
+    this.dirPillElements.clear();
+    this.dirHudActive = false;
     if (this.hoverPill) {
       this.hoverPill.remove();
       this.hoverPill = null;
@@ -580,15 +983,13 @@ export class FarZoomOverlay {
       if (!shownIds.has(id) && !button.hidden) button.hidden = true;
     }
 
-    // 2. Update directory handles (scale, whole-segment parent text, per-label far-chrome flag, collision culling).
+    // 2. Update directory handles and, below the 8.4/9.2 px hysteresis cliff, swap to quiet `#map-hud` directory pills.
     // Attributes are written directly onto each contained `.local-directory-label` (never `#map-container`) so
     // crossing the far-chrome threshold never invalidates style across card/symbol subtrees.
+    this.dirHudActive = nextDirectoryHudMode(camera.k, this.dirHudActive);
     if (this.handles.length) {
-      const placements = computeDirectoryHandleLayout(
-        this.handles.map(h => h.metric),
-        camera,
-        pillObstacles
-      );
+      const metrics = this.handles.map(h => h.metric);
+      const placements = computeDirectoryHandleLayout(metrics, camera, pillObstacles, this.dirHudActive);
       for (let i = 0; i < this.handles.length; i += 1) {
         const entry = this.handles[i];
         const next = placements[i];
@@ -601,6 +1002,11 @@ export class FarZoomOverlay {
           else entry.label.setAttribute("data-handle-culled", "true");
           entry.lastVisible = next.visible;
         }
+        if (entry.lastJoinedHidden !== next.joinedHidden) {
+          if (next.joinedHidden) entry.label.setAttribute("data-joined-hidden", "true");
+          else entry.label.removeAttribute("data-joined-hidden");
+          entry.lastJoinedHidden = next.joinedHidden;
+        }
         if (entry.lastFarChrome !== next.farChrome) {
           if (next.farChrome) entry.label.setAttribute("data-far-handles", "true");
           else entry.label.removeAttribute("data-far-handles");
@@ -609,6 +1015,39 @@ export class FarZoomOverlay {
         if (entry.parentSpan && entry.lastParentText !== next.parentText) {
           entry.parentSpan.textContent = next.parentText;
           entry.lastParentText = next.parentText;
+        }
+      }
+      if (this.dirHudActive) {
+        const k = Math.max(camera.k, 1e-4);
+        const pinnedCardBoxes: ScreenBox[] = this.pinnedCards.map(pin => ({
+          left: camera.x + pin.bounds.left * k,
+          top: camera.y + pin.bounds.top * k,
+          right: camera.x + pin.bounds.right * k,
+          bottom: camera.y + pin.bounds.bottom * k
+        }));
+        const dirPositions = computeDirectoryPillPositions(
+          metrics,
+          camera,
+          frame,
+          safe,
+          pillObstacles,
+          DIR_PILL_MAX_COUNT,
+          pinnedCardBoxes
+        );
+        const shownDirs = new Set<string>();
+        for (const pos of dirPositions) {
+          const button = this.dirPillElements.get(pos.directory);
+          if (!button) continue;
+          shownDirs.add(pos.directory);
+          if (button.hidden) button.hidden = false;
+          button.style.transform = `translate3d(${pos.left}px, ${pos.top}px, 0)`;
+        }
+        for (const [dir, button] of this.dirPillElements) {
+          if (!shownDirs.has(dir) && !button.hidden) button.hidden = true;
+        }
+      } else {
+        for (const button of this.dirPillElements.values()) {
+          if (!button.hidden) button.hidden = true;
         }
       }
     }
