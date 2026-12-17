@@ -188,9 +188,9 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(groups[1].edges).toHaveLength(1);
   });
 
-  it("enforces Structure S1 direct-file ownership, excludes loneNames child files, and guards against ancestor-hub History dimming leakage", () => {
+  it("suppresses the root direct-file hub capsule while enforcing Structure direct-file ownership, loneNames exclusion, and ancestor-hub History dimming", () => {
     const nodes: MembraneCollectNode[] = [
-      // Root directory with 2 direct files (untouched in History, though root hub is ancestor-marked in changedNodes).
+      // Root directory with 2 direct files and root hub -> suppressed in Structure (spokes/chamber remain).
       { id: "directory:", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "", directoryPath: "", enabled: true },
       { id: "README.md", x: -20, y: 10, z: 0, radius: 5, codeRelativePath: "README.md", enabled: true },
       { id: "package.json", x: 20, y: 10, z: 0, radius: 5, codeRelativePath: "package.json", enabled: true },
@@ -201,7 +201,11 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       // Open nested directory with 2 direct files (one changed).
       { id: "directory:packages/app", x: -100, y: 40, z: 0, radius: 6, codeRelativePath: "packages/app", directoryPath: "packages/app", enabled: true },
       { id: "packages/app/a.ts", x: -115, y: 55, z: 0, radius: 5, codeRelativePath: "packages/app/a.ts", enabled: true },
-      { id: "packages/app/b.ts", x: -85, y: 55, z: 0, radius: 5, codeRelativePath: "packages/app/b.ts", enabled: true }
+      { id: "packages/app/b.ts", x: -85, y: 55, z: 0, radius: 5, codeRelativePath: "packages/app/b.ts", enabled: true },
+      // Second open nested directory with 2 untouched direct files whose hub is ancestor-marked in History.
+      { id: "directory:packages/shared", x: 0, y: -80, z: 0, radius: 6, codeRelativePath: "packages/shared", directoryPath: "packages/shared", enabled: true },
+      { id: "packages/shared/x.ts", x: -15, y: -65, z: 0, radius: 5, codeRelativePath: "packages/shared/x.ts", enabled: true },
+      { id: "packages/shared/y.ts", x: 15, y: -65, z: 0, radius: 5, codeRelativePath: "packages/shared/y.ts", enabled: true }
     ];
     const links: MembraneCollectLink[] = [
       { sourceId: "directory:mixed", targetId: "mixed/direct.ts", kind: "containment", enabled: true },
@@ -218,15 +222,16 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       directDeletedDirs: new Set()
     });
 
-    // `mixed` has only 1 direct file (`mixed/sub/only.ts` is in `mixed/sub`, NOT `mixed`, and is in loneNames) -> excluded!
-    expect(groups.map(g => g.id)).toEqual(["structure:", "structure:packages/app"]);
-    // Both groups include their hub in SDF geometry (`[hub, ...directFiles]`) for containment spoke bridging.
-    expect(groups[0].nodes.map(n => n.id)).toEqual(["directory:", "README.md", "package.json"]);
-    expect(groups[0].edges).toEqual([{ a: 0, b: 1, weight: 1 }, { a: 0, b: 2, weight: 1 }]);
-    // Ancestor-hub guard: root hub is NOT in alphaMemberIds unless explicitly asked/hovered or direct deletion parent!
-    expect(groups[0].alphaMemberIds).toEqual(["README.md", "package.json"]);
+    // Root (`structure:`) is omitted when the root hub exists; `mixed` has only 1 direct file -> excluded!
+    expect(groups.map(g => g.id)).toEqual(["structure:packages/app", "structure:packages/shared"]);
+    const shared = groups[1];
+    // Non-root groups include their hub in SDF geometry (`[hub, ...directFiles]`) for containment spoke bridging.
+    expect(shared.nodes.map(n => n.id)).toEqual(["directory:packages/shared", "packages/shared/x.ts", "packages/shared/y.ts"]);
+    expect(shared.edges).toEqual([{ a: 0, b: 1, weight: 1 }, { a: 0, b: 2, weight: 1 }]);
+    // Ancestor-hub guard: hub is NOT in alphaMemberIds unless explicitly asked/hovered or direct deletion parent!
+    expect(shared.alphaMemberIds).toEqual(["packages/shared/x.ts", "packages/shared/y.ts"]);
 
-    // Verify zero-rebuild alpha sync dims untouched root even when root hub itself carries alpha = 1.0!
+    // Verify zero-rebuild alpha sync dims untouched `packages/shared` even when its hub carries alpha = 1.0!
     const scene = new Scene();
     const membranes = createSpatialMembranes(scene);
     membranes.syncGeometry({ enabled: true, mode: "structure", groups });
@@ -235,27 +240,27 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     const alphas = mat.uniforms.uGroupAlpha.value as Float32Array;
 
     const changed = membranes.syncAlphas(id => {
-      if (id === "directory:" || id === "directory:packages/app" || id === "packages/app/a.ts") return 1.0;
+      if (id === "directory:packages/shared" || id === "directory:packages/app" || id === "packages/app/a.ts") return 1.0;
       return 0.2;
     });
     expect(changed).toBe(true);
     // Second call with identical alphas reports no change (protects 0 redraws at rest!).
-    expect(membranes.syncAlphas(id => (id === "directory:" || id === "directory:packages/app" || id === "packages/app/a.ts") ? 1.0 : 0.2)).toBe(false);
-    // Root membrane dims cleanly to 0.20 (NOT dragged to >= 0.72 by `directory:` ancestor hub!).
-    expect(alphas[0]).toBeCloseTo(0.2, 3);
+    expect(membranes.syncAlphas(id => (id === "directory:packages/shared" || id === "directory:packages/app" || id === "packages/app/a.ts") ? 1.0 : 0.2)).toBe(false);
     // `packages/app` has a changed file (`a.ts` at 1.0), so its membrane stays strong (`0.35 * 0.6 + 0.65 * 1.0 = 0.86`).
-    expect(alphas[1]).toBeCloseTo(0.86, 3);
+    expect(alphas[0]).toBeCloseTo(0.86, 3);
+    // `packages/shared` dims cleanly to 0.20 (NOT dragged to >= 0.72 by `directory:packages/shared` ancestor hub!).
+    expect(alphas[1]).toBeCloseTo(0.2, 3);
 
-    // Explicit `directDeletedDirs` or `askedHubIds` on root DOES allow root hub to hold its membrane un-dimmed.
+    // Explicit `directDeletedDirs` on a non-root directory DOES allow its hub to hold its membrane un-dimmed.
     const withDeletion = collectMembraneGroups({
       mode: "structure",
       nodes,
       links,
       wrappedSeeds: new Set(),
       loneNames: new Set(["mixed/sub/only.ts"]),
-      directDeletedDirs: new Set([""])
+      directDeletedDirs: new Set(["packages/shared"])
     });
-    expect(withDeletion[0].alphaMemberIds).toContain("directory:");
+    expect(withDeletion.find(g => g.id === "structure:packages/shared")?.alphaMemberIds).toContain("directory:packages/shared");
 
     membranes.dispose();
     expect(scene.children).toHaveLength(0);

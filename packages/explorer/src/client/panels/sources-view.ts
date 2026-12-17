@@ -765,27 +765,39 @@ function startOfHit(hit: SearchHit): PathDestination {
   return hit.kind === "directory" ? { kind: "directory", directory: hit.directory } : { kind: "file", nodeId: hit.node.id };
 }
 
-/** Tracks the single bottom-fade scroll observer per Knowledge Center scroll container. */
-const overlayScrollFades = new WeakMap<HTMLElement, { sync: () => void; observer: ResizeObserver | null }>();
+/** Tracks the single bottom-fade scroll observer per Knowledge Center container, bound to its scrolling `.sources-body`. */
+const overlayScrollFades = new WeakMap<HTMLElement, { scroller: HTMLElement | null; sync: () => void; observer: ResizeObserver | null }>();
 
 function wireOverlayScrollFade(container: HTMLElement): void {
+  const body = container.querySelector<HTMLElement>(".sources-body") ?? container;
   let state = overlayScrollFades.get(container);
   if (!state) {
-    const sync = (): void => {
-      const host = container.parentElement;
-      if (!host) return;
-      host.toggleAttribute("data-can-scroll-down", container.scrollHeight - container.clientHeight - container.scrollTop > 2);
+    const entry: { scroller: HTMLElement | null; sync: () => void; observer: ResizeObserver | null } = {
+      scroller: null,
+      sync: () => {
+        const host = container.parentElement;
+        const scroller = entry.scroller;
+        if (!host || !scroller) return;
+        host.toggleAttribute("data-can-scroll-down", scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 2);
+      },
+      observer: null
     };
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : null;
-    state = { sync, observer };
+    entry.observer = typeof ResizeObserver === "function" ? new ResizeObserver(entry.sync) : null;
+    state = entry;
     overlayScrollFades.set(container, state);
-    container.addEventListener("scroll", sync, { passive: true });
+    container.addEventListener("toggle", state.sync, { capture: true });
+  }
+  if (state.scroller !== body) {
+    state.scroller?.removeEventListener("scroll", state.sync);
+    state.scroller = body;
+    body.addEventListener("scroll", state.sync, { passive: true });
   }
   if (state.observer) {
     state.observer.disconnect();
     state.observer.observe(container);
-    const body = container.querySelector<HTMLElement>(".sources-body");
-    if (body) state.observer.observe(body);
+    state.observer.observe(body);
+    // Because `.sources-body` is the scrollport, its own box height stops at the drawer cap while panels grow/shrink inside it.
+    for (const child of body.children) state.observer.observe(child);
   }
   state.sync();
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(state.sync);
@@ -825,6 +837,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
     if (!fresh) return;
     existing.replaceWith(fresh);
     wireStopsSection(fresh);
+    wireOverlayScrollFade(container);
   };
 
   const wireStopsSection = (section: HTMLElement): void => {

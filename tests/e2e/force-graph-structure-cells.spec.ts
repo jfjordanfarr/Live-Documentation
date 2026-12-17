@@ -151,10 +151,19 @@ test("a click on a bubble opens its directory: its hub stands with its files and
   const skin = (await drawn(page)).nodes.get(id)!, shown = await shownUnits(page, id);
   expect(shown.filter(unit => unit.kind === "directory").length, "the portal's bubble shows its subdirectories' bubbles").toBeGreaterThan(1);
   expect(shown.filter(unit => unit.kind === "file").length, "and its own files").toBeGreaterThan(0);
-  // The page's clock stops at the click and goes one frame on: the frame of the pop is the page's own first after it.
+  // The page's clock stops at the click and goes strictly one animation frame on: the frame of the pop is the page's
+  // own first after it (advancing 20 ms spans two 16 ms fake-clock rAF boundaries whenever pause lands near a boundary).
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
   await page.locator(`.force-graph-label[data-node-id="${id}"]`).evaluate(element => (element as HTMLElement).click());
-  await page.clock.runFor(20);
+  await page.evaluate(() => {
+    const w = window as unknown as { __popFrameFired?: boolean };
+    w.__popFrameFired = false;
+    requestAnimationFrame(() => { w.__popFrameFired = true; });
+  });
+  for (let ms = 0; ms < 32; ms += 4) {
+    await page.clock.runFor(4);
+    if (await page.evaluate(() => (window as unknown as { __popFrameFired?: boolean }).__popFrameFired === true)) break;
+  }
   // The opened set is the shared one, the address's, and nothing was pinned.
   expect([...linkOf(page).openFolders]).toEqual(["Portal/"]);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");

@@ -71,7 +71,7 @@ import { renderSpatialLegend } from "../panels/spatial-legend";
 import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type ForceGraphTuning, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
-import { overviewRadius, SPATIAL_RING_OUTER_RADIUS, type SpatialPeekWire, type SpatialWrapperUnit } from "./forceGraphBatches";
+import { overviewRadius, SPATIAL_RING_OUTER_RADIUS, type FocusedWireEndpoint, type SpatialPeekWire, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
 import {
   applyOrbitPreservingDrift,
@@ -721,14 +721,24 @@ export interface LayoutCameraPose {
   scopeKey: string;
 }
 
+/** Saved In-Place Interior Peek zoom-gate state for one 3D layout within a scope. */
+export interface LayoutPeekState {
+  arrivalDistance: number;
+  zoomEngaged: boolean;
+  shells: string[];
+}
+
 /**
- * Coordinates per-layout camera poses and settled node positions across Structure <-> Flow toggles within the same
- * scope, capturing each outgoing arrangement exactly once before async body packing begins (so framing cannot chase
- * or overwrite the outgoing pose) and clearing cleanly when scope or force tuning changes.
+ * Coordinates per-layout camera poses, peek zoom-gate state, settled label sides, and settled node positions across
+ * Structure <-> Flow toggles within the same scope, capturing each outgoing arrangement exactly once before async
+ * body packing begins (so framing cannot chase or overwrite the outgoing pose) and clearing cleanly when scope or
+ * force tuning changes.
  */
 export class LayoutPoseMemory {
   readonly nodes = new FilterPoseCache();
   private readonly cameras = new Map<"structure" | "flow", LayoutCameraPose>();
+  private readonly peeks = new Map<"structure" | "flow", { state: LayoutPeekState; scopeKey: string }>();
+  private readonly sides = new Map<"structure" | "flow", { sides: Map<string, number>; scopeKey: string }>();
   private scopeKey = "";
   private tuningKey = "";
   private inFlight: "structure" | "flow" | null = null;
@@ -744,11 +754,15 @@ export class LayoutPoseMemory {
     shownLayout: "structure" | "flow" | null;
     nextLayout: "structure" | "flow";
     readCamera: () => { position: CameraPoint; target: CameraPoint } | null;
+    readPeek?: () => LayoutPeekState;
+    readLabelSides?: () => ReadonlyMap<string, number>;
     captureNodes: () => void;
   }): "scope-changed" | "departed" | "reversed" | "steady" {
-    const { hasInstance, nextScopeKey, shownLayout, nextLayout, readCamera, captureNodes } = params;
+    const { hasInstance, nextScopeKey, shownLayout, nextLayout, readCamera, readPeek, readLabelSides, captureNodes } = params;
     if (this.scopeKey !== "" && nextScopeKey !== this.scopeKey) {
       this.cameras.clear();
+      this.peeks.clear();
+      this.sides.clear();
       this.nodes.clear();
       this.inFlight = null;
       this.pendingArrival = false;
@@ -766,6 +780,16 @@ export class LayoutPoseMemory {
           scopeKey: this.scopeKey
         });
       }
+      if (readPeek && this.scopeKey) {
+        const peek = readPeek();
+        this.peeks.set(shownLayout, {
+          state: { arrivalDistance: peek.arrivalDistance, zoomEngaged: peek.zoomEngaged, shells: [...peek.shells] },
+          scopeKey: this.scopeKey
+        });
+      }
+      if (readLabelSides && this.scopeKey) {
+        this.sides.set(shownLayout, { sides: new Map(readLabelSides()), scopeKey: this.scopeKey });
+      }
       captureNodes();
       this.inFlight = nextLayout;
       return "departed";
@@ -778,9 +802,12 @@ export class LayoutPoseMemory {
     return "steady";
   }
 
-  /** Clear cached node positions only when force-field tuning changes (not when toggling Structure <-> Flow). */
+  /** Clear cached node positions and label sides only when force-field tuning changes (not on Structure <-> Flow toggles). */
   updateTuning(nextTuningKey: string): void {
-    if (this.tuningKey !== "" && this.tuningKey !== nextTuningKey) this.nodes.clear();
+    if (this.tuningKey !== "" && this.tuningKey !== nextTuningKey) {
+      this.nodes.clear();
+      this.sides.clear();
+    }
     this.tuningKey = nextTuningKey;
   }
 
@@ -810,6 +837,20 @@ export class LayoutPoseMemory {
   cameraFor(layout: "structure" | "flow"): LayoutCameraPose | undefined {
     const saved = this.cameras.get(layout);
     return saved && saved.scopeKey === this.scopeKey ? saved : undefined;
+  }
+
+  /** Return a fresh copy of the saved peek zoom-gate state for `layout` if it matches the active scope. */
+  peekFor(layout: "structure" | "flow"): LayoutPeekState | undefined {
+    const saved = this.peeks.get(layout);
+    return saved && saved.scopeKey === this.scopeKey
+      ? { arrivalDistance: saved.state.arrivalDistance, zoomEngaged: saved.state.zoomEngaged, shells: [...saved.state.shells] }
+      : undefined;
+  }
+
+  /** Return a fresh copy of the saved label sides for `layout` if they match the active scope. */
+  labelSidesFor(layout: "structure" | "flow"): Map<string, number> | undefined {
+    const saved = this.sides.get(layout);
+    return saved && saved.scopeKey === this.scopeKey ? new Map(saved.sides) : undefined;
   }
 }
 
@@ -909,6 +950,53 @@ export function projectFocusedWireEndpoints(
   const b = placeEnd(dx, dy, dst, -1, fwd ? "offers" : "uses");
   if (a) out.push(a);
   if (b) out.push(b);
+  return out;
+}
+
+/** A projected focused wire endpoint paired with its screen-space centre for hover-isolation ordering. */
+export interface ProjectedFocusedEndpoint extends FocusedWireEndpoint {
+  px: number;
+  py: number;
+}
+
+/** Opacity multiplier applied to competing wires and endpoint glyphs while hovering one wire around a focused subject. */
+export const FOCUSED_WIRE_HOVER_DIM_FACTOR = 0.22;
+/** Maximum opacity of a dimmed competing wire while hovering one wire around a focused subject. */
+export const FOCUSED_WIRE_HOVER_DIM_CAP = 0.16;
+/** Minimum full-emphasis opacity of the hovered wire during focused wire-hover isolation (below the 0.85 path threshold). */
+export const FOCUSED_WIRE_HOVER_ACTIVE_FLOOR = 0.82;
+const SHARED_ENDPOINT_COINCIDENCE_PX = 3;
+
+/**
+ * Adjust a wire's opacity during focused wire-hover isolation. Returns `baseAlpha` unchanged when isolation is inactive
+ * (`hoveredWireKey === null`) or when the wire is hidden (`baseAlpha <= 0`).
+ */
+export function focusedWireHoverAlpha(baseAlpha: number, wireKey: string, hoveredWireKey: string | null): number {
+  if (hoveredWireKey === null || baseAlpha <= 0) return baseAlpha;
+  if (wireKey === hoveredWireKey) return Math.min(0.84, Math.max(baseAlpha, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR));
+  return Math.min(FOCUSED_WIRE_HOVER_DIM_CAP, baseAlpha * FOCUSED_WIRE_HOVER_DIM_FACTOR);
+}
+
+/**
+ * Order and emphasize focused directional wire endpoints when hovering a single wire: competing glyphs fade to
+ * `dimOpacity` (omitting same-role duplicates coincident with a hovered endpoint), and the hovered wire's own glyphs
+ * are emitted last at full emphasis so they draw crisply above dimmed neighbours.
+ */
+export function isolateHoveredWireEndpoints(
+  competing: readonly ProjectedFocusedEndpoint[],
+  hovered: readonly ProjectedFocusedEndpoint[],
+  dimOpacity = FOCUSED_WIRE_HOVER_DIM_FACTOR
+): FocusedWireEndpoint[] {
+  const out: FocusedWireEndpoint[] = [];
+  for (let i = 0; i < competing.length; i++) {
+    const ep = competing[i];
+    const coincides = hovered.some(h => h.role === ep.role && Math.hypot(h.px - ep.px, h.py - ep.py) < SHARED_ENDPOINT_COINCIDENCE_PX);
+    if (!coincides) out.push({ x: ep.x, y: ep.y, z: ep.z, role: ep.role, opacity: dimOpacity });
+  }
+  for (let i = 0; i < hovered.length; i++) {
+    const ep = hovered[i];
+    out.push({ x: ep.x, y: ep.y, z: ep.z, role: ep.role, opacity: 1 });
+  }
   return out;
 }
 
@@ -1446,6 +1534,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const linkKey = (link: { kind: string; source: string | { id: string }; target: string | { id: string } }): string =>
     `${link.kind}|${resolveLinkEndpoint(link.source)}|${resolveLinkEndpoint(link.target)}`;
 
+  /** Active hovered reference-wire key when isolating a single wire around a focused subject (null at rest or on a path). */
+  const activeFocusedWireHoverKey = (): string | null =>
+    !hoveredId && touchedWire !== null && hoveredWireLink !== null
+      && hoveredWireLink.kind !== "containment" && hoveredWireLink.kind !== "related-doc" && hoveredWireLink.kind !== "cited-by"
+      && focusedId !== null && !pathScope.length
+      && (Boolean(state.selectedNode) || (state.pins?.entries.length ?? 0) > 0)
+      ? touchedWire
+      : null;
+
   /** Today's file, by its id, as it stands at the moment shown; today's id when today is shown. */
   const fileAt = (id: string): string | undefined => (moment ? moment.fileAt(id) : id);
   /** Today's directory as it stands at the moment shown. */
@@ -1923,7 +2020,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             : undefined);
       if (unitHit) {
         clearApertureHover();
-        if (touchedWire !== null) { touchedWire = null; hoveredWireLink = null; syncFocusedEndpoints(); }
+        if (touchedWire !== null) {
+          const hadFocusedWire = activeFocusedWireHoverKey() !== null;
+          touchedWire = null;
+          hoveredWireLink = null;
+          if (hadFocusedWire) updateAttention();
+          else syncFocusedEndpoints();
+        }
         const container = requireElement("graph-svg");
         if (container.dataset.hoveredNode !== "true") container.dataset.hoveredNode = "true";
         const pressable = String(unitHit.id.startsWith("related:") ? hasBundledDoc(unitHit.id.slice(8)) : Boolean(nodesById.get(moment ? (moment.fileReference(unitHit.id) ?? unitHit.id) : unitHit.id)));
@@ -1954,9 +2057,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const wire = onCanvas && !id ? instance.wireAt(at.x, at.y) : undefined;
     const nextTouchedWire = wire ? linkKey(wire) : null;
     if (nextTouchedWire !== touchedWire) {
+      const hadFocusedWire = activeFocusedWireHoverKey() !== null;
       touchedWire = nextTouchedWire;
       hoveredWireLink = wire ?? null;
-      syncFocusedEndpoints();
+      if (hadFocusedWire || activeFocusedWireHoverKey() !== null) updateAttention();
+      else syncFocusedEndpoints();
     }
     const canExit = Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true));
     const aperture = onCanvas && !id && !wire && canExit ? instance.apertureAt(at.x, at.y) : null;
@@ -2039,7 +2144,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pointerPosition = null;
     const rim = pointerHoverId !== null && isWrapped(pointerHoverId);
     pointerHoverId = null;
-    if (touchedWire !== null) { touchedWire = null; hoveredWireLink = null; syncFocusedEndpoints(); }
+    if (touchedWire !== null) { touchedWire = null; hoveredWireLink = null; }
     rest = NO_REST;
     restedId = null;
     if (rim) styleWrappers();
@@ -2122,12 +2227,26 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (active) updateFocus(performance.now());
   }
 
-  /** Apply the saved camera pose for the active layout within this scope, or start clean automatic arrival. */
+  /** Apply the saved camera, peek zoom gate, and label sides for the active layout within this scope, or start clean arrival. */
   function applyLayoutArrival(): void {
     const instance = forceGraphInstance;
     const saved = layoutPoseMemory.cameraFor(state.spatialLayout);
     if (instance && saved) {
       instance.cameraPosition(saved.position, saved.target);
+      const savedPeek = layoutPoseMemory.peekFor(state.spatialLayout);
+      if (savedPeek) {
+        peekArrivalDistance = savedPeek.arrivalDistance;
+        peekZoomEngaged = savedPeek.zoomEngaged;
+        peekingShells = new Set(savedPeek.shells.filter(id => wrapped.has(id)));
+      } else {
+        peekArrivalDistance = Number.NaN;
+        peekZoomEngaged = false;
+        peekingShells = new Set();
+      }
+      if (hoveredUnitFile && !peekingShells.has(hoveredUnitFile.seed)) clearUnitFileHover();
+      if (selectedUnitFile && !peekingShells.has(selectedUnitFile.seed)) setSelectedUnitFile(null);
+      labelSides = layoutPoseMemory.labelSidesFor(state.spatialLayout) ?? new Map<string, number>();
+      placedNames = "";
       following = false;
       fittingScope = false;
       focusMotion = null;
@@ -2142,6 +2261,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       return;
     }
     // Clean automatic arrival without setting `fittingScope = true` so Flow's core-framing policy still applies.
+    // Reset peek gate and label sides so the outgoing layout's arrival distance or sides cannot leak into a fresh layout.
+    peekArrivalDistance = Number.NaN;
+    peekZoomEngaged = false;
+    peekingShells = new Set();
+    if (hoveredUnitFile) clearUnitFileHover();
+    if (selectedUnitFile) setSelectedUnitFile(null);
+    labelSides = new Map<string, number>();
+    placedNames = "";
     subjectAnchor = null;
     focusMotion = null;
     zoomMotion = null;
@@ -2176,7 +2303,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const camera = instance.camera();
     const width = Math.max(1, instance.width());
     const height = Math.max(1, instance.height());
-    const endpoints: Array<{ x: number; y: number; z: number; role: "offers" | "uses" }> = [];
+    const endpoints: FocusedWireEndpoint[] = [];
     if (camera instanceof PerspectiveCamera) {
       const target = (instance.controls() as { target: Vector3 }).target;
       camera.lookAt(target);
@@ -2206,29 +2333,28 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const radiusPx = node.overview ? overviewRadius(rawPx, node.overview.maxPx, targetDist, node.overview.baseDist) : rawPx;
         return { x: nx, y: ny, z: nz, worldRadius, radiusPx };
       };
-      const appendLink = (link: ForceGraphLink): void => {
-        if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") return;
+      const projectLink = (link: ForceGraphLink): ProjectedFocusedEndpoint[] => {
+        if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") return [];
         const fwd = link.forward > 0;
         const bwd = link.backward > 0;
         // Omit unresolved or reciprocal/balanced aggregates so no false direction is claimed.
-        if (fwd === bwd) return;
+        if (fwd === bwd) return [];
         const src = nodeCache.get(resolveLinkEndpoint(link.source));
         const dst = nodeCache.get(resolveLinkEndpoint(link.target));
-        if (!src || !dst || src.x === undefined || src.y === undefined || dst.x === undefined || dst.y === undefined) return;
+        if (!src || !dst || src.x === undefined || src.y === undefined || dst.x === undefined || dst.y === undefined) return [];
         const vx = dst.x - src.x, vy = dst.y - src.y, vz = (dst.z ?? 0) - (src.z ?? 0);
         const len = Math.hypot(vx, vy, vz);
-        if (!(len > 1e-4)) return;
+        if (!(len > 1e-4)) return [];
         const ux = vx / len, uy = vy / len, uz = vz / len;
         const srcEnd = endInput(src, ux, uy, uz);
         const dstEnd = endInput(dst, -ux, -uy, -uz);
-        if (!srcEnd || !dstEnd) return;
-        for (const ep of projectFocusedWireEndpoints(srcEnd, dstEnd, camera, width, height, fwd)) {
-          endpoints.push(ep);
-        }
+        if (!srcEnd || !dstEnd) return [];
+        return projectFocusedWireEndpoints(srcEnd, dstEnd, camera, width, height, fwd).map(ep => {
+          viewVec.set(ep.x, ep.y, ep.z).applyMatrix4(tmpEndpointProj);
+          return { ...ep, px: (viewVec.x + 1) * width * 0.5, py: (1 - viewVec.y) * height * 0.5 };
+        });
       };
-      if (hoveredWireLink) {
-        appendLink(hoveredWireLink);
-      } else if (focusedId && state.selectedNode && (state.pins?.entries.length ?? 0) <= 1 && !pathScope.length) {
+      const collectDirectLinks = (): ForceGraphLink[] => {
         const direct: ForceGraphLink[] = [];
         for (const link of instance.graphData().links) {
           if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") continue;
@@ -2237,14 +2363,33 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const b = resolveLinkEndpoint(link.target);
           if (a === focusedId || b === focusedId) direct.push(link);
         }
+        return direct;
+      };
+      const singleFocused = Boolean(focusedId && state.selectedNode && (state.pins?.entries.length ?? 0) <= 1 && !pathScope.length);
+      const focusedWireKey = activeFocusedWireHoverKey();
+      if (focusedWireKey && singleFocused && hoveredWireLink) {
+        const direct = collectDirectLinks();
+        const competing: ProjectedFocusedEndpoint[] = [];
         if (direct.length <= 12) {
-          for (const link of direct) appendLink(link);
+          for (const link of direct) {
+            if (linkKey(link) !== focusedWireKey) competing.push(...projectLink(link));
+          }
+        }
+        endpoints.push(...isolateHoveredWireEndpoints(competing, projectLink(hoveredWireLink)));
+      } else if (hoveredWireLink) {
+        for (const ep of projectLink(hoveredWireLink)) endpoints.push({ x: ep.x, y: ep.y, z: ep.z, role: ep.role });
+      } else if (singleFocused) {
+        const direct = collectDirectLinks();
+        if (direct.length <= 12) {
+          for (const link of direct) {
+            for (const ep of projectLink(link)) endpoints.push({ x: ep.x, y: ep.y, z: ep.z, role: ep.role });
+          }
         }
       }
     }
     const sig = endpoints.length === 0
       ? ""
-      : endpoints.map(e => `${Math.round(e.x * 16)},${Math.round(e.y * 16)},${Math.round(e.z * 16)},${e.role[0]}`).join("|");
+      : endpoints.map(e => `${Math.round(e.x * 16)},${Math.round(e.y * 16)},${Math.round(e.z * 16)},${e.role[0]},${Math.round((e.opacity ?? 1) * 100)}`).join("|");
     if (sig === lastFocusedEndpointsSig) return;
     lastFocusedEndpointsSig = sig;
     instance.setFocusedEndpoints(endpoints);
@@ -4367,6 +4512,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const tgt = (forceGraphInstance.controls() as { target: Vector3 }).target;
         return { position: { x: pos.x, y: pos.y, z: pos.z }, target: { x: tgt.x, y: tgt.y, z: tgt.z } };
       },
+      readPeek: () => ({
+        arrivalDistance: peekArrivalDistance,
+        zoomEngaged: peekZoomEngaged,
+        shells: [...peekingShells].sort()
+      }),
+      readLabelSides: () => labelSides,
       captureNodes: () => {
         if (poseSettled || (!lastWasFilterToggle && !filterPoseCache.get(lastScopeKey, lastFilterKey))) {
           captureFilterPose();
@@ -4690,7 +4841,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     }
     bodyHops = bodyHop;
-    const keepCameraAlloc = hadBudgetPressure && peekingShells.size > 0 && lastShellScreenRadii.size > 0;
+    const keepCameraAlloc = !(shownLayout !== null && shownLayout !== state.spatialLayout)
+      && hadBudgetPressure && peekingShells.size > 0 && lastShellScreenRadii.size > 0;
     pictureAllocations = allocatePictureUnits([...wrapped].map(([id, key]) => ({
       id,
       shape: bodies.get(key)!.shape,
@@ -5114,6 +5266,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     };
     const present = new Set(graphNodes.map(node => node.id));
     if (hoveredId && !present.has(hoveredId)) hoveredId = null;
+    if (touchedWire && !graphLinks.some(link => linkKey(link) === touchedWire)) { touchedWire = null; hoveredWireLink = null; }
     if (pointerHoverId && !present.has(pointerHoverId)) { pointerHoverId = null; markCanvas(null); }
     if (restedId && !present.has(restedId)) restedId = null;
     if (actionTargetId && !present.has(actionTargetId)) actionTargetId = null;
@@ -5629,10 +5782,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // A force or camera edit with identical attention needs no buffer appearance update. History emphasis is
       // constant within a displayed commit, so its mode and step identify that appearance.
       const emphasis = historyChanges ? state.tuning.history.changeEmphasis : "none";
+      const focusedWireKey = !path?.length ? activeFocusedWireHoverKey() : null;
       const nextAttention = JSON.stringify([
         attention ? [...attention].sort() : null,
         hovered,
         focusedId,
+        focusedWireKey,
         engaged.primary,
         [...engaged.ids].sort(),
         path ?? null,
@@ -5756,22 +5911,30 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           }
           return rgba(kind.directory, 0.35);
         }
-        if (link.kind === "related-doc") return rgba(kind.document, !visible ? 0.04 : dimmed ? 0.15 : 0.4);
+        if (link.kind === "related-doc") {
+          const docAlpha = !visible ? 0.04 : dimmed ? 0.15 : 0.4;
+          return rgba(kind.document, focusedWireHoverAlpha(docAlpha, linkKey(link), focusedWireKey));
+        }
         // A document's citation of a file, in the documents' violet lightened toward white, drawn from the document.
-        if (link.kind === "cited-by") return rgba(scene.citedBy, !visible ? 0.06 : dimmed ? 0.2 : 0.55);
+        if (link.kind === "cited-by") {
+          const citeAlpha = !visible ? 0.06 : dimmed ? 0.2 : 0.55;
+          return rgba(scene.citedBy, focusedWireHoverAlpha(citeAlpha, linkKey(link), focusedWireKey));
+        }
         if (onPath) return rgba(scene.wire, 0.9);
         if (state.spatialLayout === "structure") {
-          if (!visible) return rgba(scene.wire, 0);
-          if (hovered) return rgba(scene.wire, 0.42);
-          if (engaged.ids.size > 1 && engaged.primary !== null) {
-            if (a === engaged.primary || b === engaged.primary) return rgba(scene.wire, 0.5);
-            if (engaged.ids.has(a) || engaged.ids.has(b)) return rgba(scene.wire, 0.18);
-            return rgba(scene.wire, showConns ? 0.20 : 0);
+          let structAlpha: number;
+          if (!visible) structAlpha = 0;
+          else if (hovered) structAlpha = 0.42;
+          else if (engaged.ids.size > 1 && engaged.primary !== null) {
+            if (a === engaged.primary || b === engaged.primary) structAlpha = 0.5;
+            else if (engaged.ids.has(a) || engaged.ids.has(b)) structAlpha = 0.18;
+            else structAlpha = showConns ? 0.20 : 0;
+          } else if (engaged.ids.size > 0 && !(engaged.ids.has(a) || engaged.ids.has(b))) {
+            structAlpha = showConns ? 0.24 : 0;
+          } else {
+            structAlpha = showConns && engaged.ids.size === 0 ? 0.34 : 0.5;
           }
-          if (engaged.ids.size > 0 && !(engaged.ids.has(a) || engaged.ids.has(b))) {
-            return rgba(scene.wire, showConns ? 0.24 : 0);
-          }
-          return rgba(scene.wire, showConns && engaged.ids.size === 0 ? 0.34 : 0.5);
+          return rgba(scene.wire, focusedWireHoverAlpha(structAlpha, linkKey(link), focusedWireKey));
         }
         const wirePolicy = intraMembraneWirePolicy(link, onPath);
         if (wirePolicy === "hide" && !(changed && glows(emphasis))) return rgba(scene.wire, 0);
@@ -5803,7 +5966,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             alpha = dimmed ? 0.08 : 0.12;
           }
         }
-        return rgba(changed && glows(emphasis) ? history.changed : scene.wire, emphasis === "none" ? alpha : emphasizedWireAlpha(alpha, changed, emphasis).toFixed(3));
+        const finalAlpha = focusedWireHoverAlpha(alpha, linkKey(link), focusedWireKey);
+        return rgba(changed && glows(emphasis) ? history.changed : scene.wire, emphasis === "none" ? finalAlpha : emphasizedWireAlpha(finalAlpha, changed, emphasis).toFixed(3));
       });
       // A common scale for every wire; reference counts retain their relative weight while camera motion and spring
       // stretch change no base width, and a path's wires are twice as wide. Zoom resistance controls the projection.
@@ -5828,6 +5992,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (path?.length && pathPairs.has(JSON.stringify([a, b].sort()))) return true;
         if (hovered && (a === hovered || b === hovered)) return true;
         if (link.kind === "containment" && groundKey(activePalette()) === "light" && !regard(link).dimmed) return true;
+        if (focusedWireKey !== null) return isReferenceLink(link) && linkKey(link) === focusedWireKey;
         if (askedAbout.size === 0 && scanRootFlowActive && communityShells.size > 0 && isReferenceLink(link) && link.count >= 8) return true;
         const touchesAsked = askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0;
         if (!isReferenceLink(link) || !touchesAsked) return false;

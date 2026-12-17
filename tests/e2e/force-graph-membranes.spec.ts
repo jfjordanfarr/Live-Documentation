@@ -188,7 +188,8 @@ test("3D Structure wraps direct open directories, Flow wraps independent compone
   const structureState = await readStates(page);
   expect(structureState.membranes.visible).toBe(true);
   expect(structureState.membranes.mode).toBe("structure");
-  expect(structureState.membranes.groupCount).toBe(2);
+  // Root (`structure:`) omits its hub-and-direct-files capsule skin, leaving only `structure:Gateway`.
+  expect(structureState.membranes.groupCount).toBe(1);
   expect(structureState.membranes.drawCalls).toBe(1);
 
   // Turning Group Wrappers Off hides `"Spatial membranes"` cleanly; turning Skin back on restores it.

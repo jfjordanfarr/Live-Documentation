@@ -5,9 +5,9 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ExplorerNodePayload } from "../../shared/types";
-import { executePeekedFilePress, isPeekInspectionKeptInPlace, type PeekedFileSelection } from "./forceGraphLabels";
+import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { flowIsolates, formatPinnedSymbolSuffix, hullLabelStem, labelStem, LayoutPoseMemory, projectFocusedWireEndpoints, selectSecondaryFlowLandmarks, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, labelStem, LayoutPoseMemory, projectFocusedWireEndpoints, selectSecondaryFlowLandmarks, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -361,6 +361,148 @@ describe("In-Place Interior Peek click continuity", () => {
     expect(memory.cameraFor("structure")).toBeUndefined();
     expect(memory.cameraFor("flow")).toBeUndefined();
     expect(memory.nodes.size).toBe(0);
+  });
+
+  it("preserves per-layout peek gate state and valid label sides across repeated toggles, rejects overlapping restored sides, and clears on scope change", () => {
+    const memory = new LayoutPoseMemory();
+    const structCam = { position: { x: 0, y: 0, z: 600 }, target: { x: 0, y: 0, z: 0 } };
+    const flowCam = { position: { x: 0, y: 0, z: 1400 }, target: { x: 0, y: 0, z: 0 } };
+    let liveCam = structCam;
+    let livePeek = { arrivalDistance: 600, zoomEngaged: false, shells: [] as string[] };
+    let liveSides = new Map<string, number>([["directory:packages", 1], ["directory:scripts", 2]]);
+
+    memory.updateTuning("forces-v1");
+    memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "structure",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    });
+
+    // Structure -> Flow: saves Structure's arrival distance (600, un-peeked) and label sides.
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    })).toBe("departed");
+    memory.completeLayout("flow");
+
+    // Mutate live state to Flow's much farther arrival distance (1400) and different sides.
+    liveCam = flowCam;
+    livePeek = { arrivalDistance: 1400, zoomEngaged: false, shells: [] };
+    liveSides = new Map([["comm:0", 0]]);
+
+    // Without restoring peek state, 600 / 1400 = 0.43 would falsely engage peek on Structure return.
+    expect(updatePeekZoomGate(false, 600, 1400)).toBe(true);
+
+    // Flow -> Structure: restores Structure's 600 arrival distance (peek stays disengaged) and valid label sides.
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "flow",
+      nextLayout: "structure",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    })).toBe("departed");
+    memory.completeLayout("structure");
+
+    const restoredPeek = memory.peekFor("structure")!;
+    expect(restoredPeek).toEqual({ arrivalDistance: 600, zoomEngaged: false, shells: [] });
+    expect(updatePeekZoomGate(restoredPeek.zoomEngaged, 600, restoredPeek.arrivalDistance)).toBe(false);
+    const restoredSides = memory.labelSidesFor("structure")!;
+    expect([...restoredSides.entries()]).toEqual([["directory:packages", 1], ["directory:scripts", 2]]);
+    // Returning a copy prevents external mutation from corrupting cached memory.
+    restoredSides.set("directory:packages", 7);
+    expect(memory.labelSidesFor("structure")?.get("directory:packages")).toBe(1);
+
+    // Restored side is kept when open, and strictly rejected by fresh collision checks when blocked by a body/obstacle.
+    const pkgLabel = { id: "directory:packages", x: 400, y: 300, radius: 14, width: 90, height: 22, priority: 2 };
+    const open = placeSpatialLabels([pkgLabel], { width: 800, height: 600 }, [], memory.labelSidesFor("structure")!);
+    expect(open.get("directory:packages")?.side).toBe(1);
+    const blocker = { x: open.get("directory:packages")!.x, y: open.get("directory:packages")!.y, width: 90, height: 22 };
+    const blocked = placeSpatialLabels([pkgLabel], { width: 800, height: 600 }, [blocker], memory.labelSidesFor("structure")!);
+    expect(blocked.get("directory:packages")?.side).not.toBe(1);
+
+    // Repeat Structure (now zoomed-in peeking) -> Flow -> Structure: preserves engaged peek state & Flow's state.
+    liveCam = { position: { x: 0, y: 0, z: 420 }, target: { x: 0, y: 0, z: 0 } };
+    livePeek = { arrivalDistance: 600, zoomEngaged: true, shells: ["directory:packages"] };
+    liveSides = new Map([["directory:packages", 3]]);
+    memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    });
+    memory.completeLayout("flow");
+    expect(memory.peekFor("flow")).toEqual({ arrivalDistance: 1400, zoomEngaged: false, shells: [] });
+    expect(memory.peekFor("structure")).toEqual({ arrivalDistance: 600, zoomEngaged: true, shells: ["directory:packages"] });
+    expect(memory.labelSidesFor("structure")?.get("directory:packages")).toBe(3);
+
+    // Tuning change clears cached label sides (nodes will re-settle) while keeping peek/camera.
+    memory.updateTuning("forces-v2");
+    expect(memory.labelSidesFor("structure")).toBeUndefined();
+    expect(memory.peekFor("structure")?.zoomEngaged).toBe(true);
+
+    // Scope change clears camera, peek state, label sides, and nodes.
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "dir:packages",
+      shownLayout: "flow",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    })).toBe("scope-changed");
+    expect(memory.peekFor("structure")).toBeUndefined();
+    expect(memory.peekFor("flow")).toBeUndefined();
+    expect(memory.labelSidesFor("flow")).toBeUndefined();
+  });
+
+  it("isolates a hovered focused wire and its endpoint glyphs while keeping unhovered and hidden wires unchanged", () => {
+    // Inactive (rest / unhovered focused) leaves opacity untouched; hidden wires stay hidden.
+    expect(focusedWireHoverAlpha(0.5, "ref|a|b", null)).toBe(0.5);
+    expect(focusedWireHoverAlpha(0, "ref|a|b", "ref|a|b")).toBe(0);
+    // Hovered wire stays at full emphasis while staying strictly below the 0.85 path-wire threshold.
+    const active = focusedWireHoverAlpha(0.5, "ref|a|b", "ref|a|b");
+    expect(active).toBe(FOCUSED_WIRE_HOVER_ACTIVE_FLOOR);
+    expect(active).toBeLessThan(0.85);
+    // Competing focused wires fade cleanly and stay capped.
+    expect(focusedWireHoverAlpha(0.5, "ref|a|c", "ref|a|b")).toBeCloseTo(0.5 * FOCUSED_WIRE_HOVER_DIM_FACTOR, 5);
+    expect(focusedWireHoverAlpha(0.9, "ref|a|c", "ref|a|b")).toBe(FOCUSED_WIRE_HOVER_DIM_CAP);
+
+    // Endpoint isolation dims competing glyphs, drops a same-role duplicate coincident with a hovered shared endpoint,
+    // and emits both hovered endpoints last at full emphasis.
+    const hovered = [
+      { x: 1, y: 0, z: 0, role: "uses" as const, px: 100, py: 200 },
+      { x: 10, y: 0, z: 0, role: "offers" as const, px: 200, py: 200 }
+    ];
+    const competing = [
+      { x: 1, y: 0, z: 0, role: "uses" as const, px: 101, py: 201 }, // coincident shared endpoint -> omitted
+      { x: 0, y: 5, z: 0, role: "uses" as const, px: 100, py: 160 }, // distinct angle -> dimmed
+      { x: 0, y: 12, z: 0, role: "offers" as const, px: 100, py: 110 } // partner -> dimmed
+    ];
+    const result = isolateHoveredWireEndpoints(competing, hovered);
+    expect(result).toHaveLength(4);
+    expect(result[0].opacity).toBe(FOCUSED_WIRE_HOVER_DIM_FACTOR);
+    expect(result[1].opacity).toBe(FOCUSED_WIRE_HOVER_DIM_FACTOR);
+    expect(result[2]).toEqual({ x: 1, y: 0, z: 0, role: "uses", opacity: 1 });
+    expect(result[3]).toEqual({ x: 10, y: 0, z: 0, role: "offers", opacity: 1 });
   });
 
   it("places focused directional wire endpoints outside each projected sphere silhouette and skips crushed pairs", () => {

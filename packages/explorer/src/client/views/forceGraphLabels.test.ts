@@ -1235,5 +1235,41 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       [side0Wire1, side0Wire2, side0Wire3, ...blockOtherSides]
     );
     expect(switchThreeVsOne.get("scripts")?.side).toBe(1);
+
+    // With remembered side 0 crossed by 4 wires and side 1 crossed by 2 wires, keep scanning to a 0-crossing side
+    // instead of stopping at side 1 and double-hopping on the next settle frame.
+    const side0Wire4 = { x1: 350, y1: 340, x2: 450, y2: 340 };
+    const side1Wire2 = { x1: 350, y1: 266, x2: 450, y2: 266 };
+    const jumpStraightToZero = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2, side0Wire3, side0Wire4, side1Wire1, side1Wire2]
+    );
+    expect(jumpStraightToZero.get("scripts")?.side).toBe(2);
+  });
+
+  it("holds a remembered label side across the 2 px body-margin band while still ejecting on actual body overlap", () => {
+    const viewport = { width: 800, height: 600 };
+    const label: SpatialLabel = { id: "live-docs", x: 400, y: 300, radius: 14, width: 90, height: 22, priority: 2 };
+    const base = placeSpatialLabels([label], viewport, [], new Map()).get("live-docs")!;
+    expect(base.side).toBe(0);
+    const boxBottom = base.y + base.height;
+    const neighbourRadius = 20;
+
+    // Fresh placement (no remembered side) avoids a neighbour 1 px outside its radius (inside `radius + 2`).
+    const grazing: SpatialLabelBody = { id: "peer", x: 400, y: boxBottom + neighbourRadius + 1, radius: neighbourRadius, priority: 2 };
+    expect(placeSpatialLabels([label], viewport, [], new Map(), [grazing]).get("live-docs")?.side).toBe(1);
+
+    // A remembered side stays put across the 1 px graze (still strictly outside the neighbour's radius).
+    expect(placeSpatialLabels([label], viewport, [], new Map([["live-docs", 0]]), [grazing]).get("live-docs")?.side).toBe(0);
+
+    // Once the neighbour actually enters the pill (`radius - 1`), the remembered side still ejects cleanly.
+    const overlapping: SpatialLabelBody = { id: "peer", x: 400, y: boxBottom + neighbourRadius - 1, radius: neighbourRadius, priority: 2 };
+    expect(placeSpatialLabels([label], viewport, [], new Map([["live-docs", 0]]), [overlapping]).get("live-docs")?.side).toBe(1);
   });
 });

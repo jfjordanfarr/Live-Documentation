@@ -334,8 +334,9 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const letterSpacing = style.letterSpacing === "normal" ? 0 : px(style.letterSpacing);
       const label = element.matches(".symbol-label, .local-disclosure");
+      const titleName = element.matches(".node-title") ? element.querySelector<HTMLElement>(":scope > .local-file-name") : null;
       const code = element.matches("pre") ? element.querySelector("code") : null;
-      const key = `${font}|${letterSpacing}|${style.lineHeight}|${label ? "label" : code ? "pre-code" : "text"}`;
+      const key = `${font}|${letterSpacing}|${style.lineHeight}|${label ? "label" : titleName ? "title" : code ? "pre-code" : "text"}`;
       if (!fonts[key]) {
         const probe = document.createElement("div");
         Object.assign(probe.style, { position: "absolute", visibility: "hidden", whiteSpace: "nowrap", left: "0", top: "0",
@@ -349,13 +350,17 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         for (const glyph of GLYPHS) glyphs[glyph] = canvas.measureText(glyph).width + letterSpacing;
         fonts[key] = { font, letterSpacing, lineHeight, glyphs };
       }
-      if ((label || code) && !calibrated.has(key) && element.getBoundingClientRect().width > 0) {
-        // Flex labels and pre/code struts round their fractional line boxes in their formatting context. Calibrate
-        // one short line there, preserving the original nodes/listeners; Pretext independently reflows the real text.
-        const host = code ?? element, children = [...host.childNodes];
+      if ((label || titleName || code) && !calibrated.has(key) && element.getBoundingClientRect().width > 0) {
+        // Flex labels, title buttons (`.local-file-name`), and pre/code struts round/truncate fractional unitless
+        // line-heights in their formatting context (e.g. `13px * 1.15 = 14.9375px` vs the `div` probe's serialized
+        // `14.953125px`). Calibrate one short line there, preserving the original nodes/listeners; Pretext independently
+        // reflows the real text.
+        const host = titleName ?? code ?? element, children = [...host.childNodes];
         host.replaceChildren("Xg");
-        const height = element.getBoundingClientRect().height / scale - px(style.paddingTop) - px(style.paddingBottom)
-          - px(style.borderTopWidth) - px(style.borderBottomWidth);
+        const target = titleName ?? element;
+        const targetStyle = titleName ? getComputedStyle(target) : style;
+        const height = target.getBoundingClientRect().height / scale - px(targetStyle.paddingTop) - px(targetStyle.paddingBottom)
+          - px(targetStyle.borderTopWidth) - px(targetStyle.borderBottomWidth);
         fonts[key].lineHeight = Math.round(height * 64) / 64;
         host.replaceChildren(...children);
         calibrated.add(key);

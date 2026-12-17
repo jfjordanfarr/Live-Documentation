@@ -372,7 +372,7 @@ export function placeSpatialLabels(
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + box.width <= viewport.width - 8 && box.y + box.height <= viewport.height - 8;
     const choosing = choices?.has(label.id);
-    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority" | "major"): boolean => bodies.some(other => {
+    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority" | "major", margin = 2): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
       if (pass !== "all" && choosing && choices?.has(other.id)
         && Math.hypot(other.x - label.x, other.y - label.y) + label.radius < other.radius) return false;
@@ -382,7 +382,7 @@ export function placeSpatialLabels(
       if (pass === "major" && other.priority >= label.priority && !choices?.has(other.id) && radius < label.radius * 0.35) return false;
       const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
-      return dx * dx + dy * dy < (radius + 2) ** 2;
+      return dx * dx + dy * dy < (radius + margin) ** 2;
     });
     const stemCrossesPlacedPill = (box: LabelBox): boolean => {
       if (placedBoxes.length === 0) return false;
@@ -427,8 +427,11 @@ export function placeSpatialLabels(
           if (occupied.some(other => overlaps(footprint, other))) continue;
           // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
           // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
-          const hold = focus?.hold === true && label.priority === 0 && side === remembered;
-          if (hitsBody(box, hold ? "priority" : pass)) continue;
+          // For any settled remembered side, drop only the extra 2 px outer margin (never allowing overlap with the
+          // sphere's own radius) so sub-pixel settle drift at `radius + 2` does not kick a pill back and forth.
+          const isRemembered = side === remembered && remembered < INTERIOR_LABEL_SIDE;
+          const hold = focus?.hold === true && label.priority === 0 && isRemembered;
+          if (hitsBody(box, hold ? "priority" : pass, isRemembered ? 0 : 2)) continue;
           // Prefer a side whose leader stem does not run behind an already-placed pill (e.g. img · 52 behind NTier).
           if (!hold && stemCrossesPlacedPill(box)) {
             if (!stemFallback) stemFallback = box;
@@ -453,7 +456,9 @@ export function placeSpatialLabels(
                 bestWireHits = hits;
                 wireFallback = box;
               }
-              if (hits <= rememberedHits - 2) {
+              // Only stop early on a zero-crossing side; otherwise scan the remaining sides so a `4 -> 0` jump
+              // does not bounce through an intermediate `2`-crossing side across consecutive settle frames.
+              if (hits === 0) {
                 chosen = box;
                 break;
               }

@@ -323,6 +323,10 @@ export function collectMembraneGroups(input: MembraneCollectInput): MembraneGrou
       }
 
       if (hub) {
+        // The scan root is already enclosed by the chamber and linked to its direct files by containment spokes;
+        // omit its hub-and-direct-files capsule skin while keeping spheres, spokes, picking, shadows, closed
+        // directory skins, and every non-root open directory skin intact.
+        if (dir === "") continue;
         const groupNodes: MembraneNode[] = [
           { id: hub.id, x: hub.x, y: hub.y, z: hub.z, radius: hub.radius, weight: 1 },
           ...directFiles.map(f => ({ id: f.id, x: f.x, y: f.y, z: f.z, radius: f.radius, weight: 1 }))

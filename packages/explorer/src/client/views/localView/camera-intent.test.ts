@@ -56,11 +56,11 @@ describe("an arrival's end frame", () => {
     expect((drawn.left + drawn.right) / 2).toBeCloseTo(600, 6);
   });
 
-  it("stops at four 20% steps below reading scale and centres the subject there, cutting far neighbours", () => {
+  it("stops at six 20% steps below reading scale and centres the subject there, cutting far neighbours", () => {
     const content = box(0, 0, 20_000, 9_000), subject = box(15_000, 2_000, 400, 600);
     const end = arrivalEndFrame(content, subject, frame, 1.1);
     expect(end.k).toBeCloseTo(1.1 * ARRIVAL_FLOOR_RATIO, 9);
-    expect(ARRIVAL_FLOOR_RATIO).toBeCloseTo(STEP_RATIO ** -4, 12);
+    expect(ARRIVAL_FLOOR_RATIO).toBeCloseTo(STEP_RATIO ** -6, 12);
     const drawn = onScreen(subject, end);
     expect((drawn.left + drawn.right) / 2).toBeCloseTo(600, 6);
     expect((drawn.top + drawn.bottom) / 2).toBeCloseTo(400, 6);

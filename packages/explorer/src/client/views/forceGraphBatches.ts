@@ -247,6 +247,8 @@ export interface SpatialPeekWire {
 /** A visible wire end on a sphere rim, in world coordinates. */
 export interface FocusedWireEndpoint extends Placed {
   role: "offers" | "uses";
+  /** Optional visual emphasis in `[0, 1]` (defaults to `1`); competing glyphs fade while hovering one focused wire. */
+  opacity?: number;
 }
 
 /** One depth-tested point per port. The role stroke has a page-coloured keyline on both edges. */
@@ -265,22 +267,26 @@ function focusedPorts(scene: Scene, onChange?: () => void) {
     uniforms: { uOffers: { value: offers }, uUses: { value: uses }, uPage: { value: page }, uRatio: ratio },
     vertexShader: `
       attribute float offer;
+      attribute float emphasis;
       varying float vOffer;
+      varying float vEmphasis;
       uniform float uRatio;
       void main() {
         vOffer = offer;
+        vEmphasis = emphasis;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = 10.0 * uRatio;
       }`,
     fragmentShader: `
       varying float vOffer;
+      varying float vEmphasis;
       uniform vec3 uOffers, uUses, uPage;
       void main() {
         vec2 p = abs(gl_PointCoord - 0.5) * 10.0;
         float d = mix(length(p), max(p.x, p.y), vOffer);
         float edge = abs(d - 3.2);
         float aa = max(0.01, 0.5 * fwidth(d));
-        float alpha = 1.0 - smoothstep(1.65 - aa, 1.65 + aa, edge);
+        float alpha = (1.0 - smoothstep(1.65 - aa, 1.65 + aa, edge)) * clamp(vEmphasis, 0.0, 1.0);
         if (alpha <= 0.0) discard;
         float stroke = 1.0 - smoothstep(1.05 - aa, 1.05 + aa, edge);
         gl_FragColor = vec4(mix(uPage, mix(uUses, uOffers, vOffer), stroke), alpha);
@@ -310,19 +316,24 @@ function focusedPorts(scene: Scene, onChange?: () => void) {
       points.geometry.dispose();
       points.geometry = new BufferGeometry()
         .setAttribute("position", new BufferAttribute(new Float32Array(3 * capacity), 3).setUsage(DynamicDrawUsage))
-        .setAttribute("offer", new BufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
+        .setAttribute("offer", new BufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage))
+        .setAttribute("emphasis", new BufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
     }
-    const { position, offer } = points.geometry.attributes;
+    const { position, offer, emphasis } = points.geometry.attributes;
     for (let i = 0; i < count; i++) {
-      const { x, y, z, role } = ends[i], square = role === "offers" ? 1 : 0;
+      const { x, y, z, role, opacity } = ends[i];
+      const square = role === "offers" ? 1 : 0;
+      const op = opacity === undefined ? 1 : Math.max(0, Math.min(1, opacity));
       if (position.getX(i) === Math.fround(x) && position.getY(i) === Math.fround(y) &&
-          position.getZ(i) === Math.fround(z) && offer.getX(i) === square) continue;
+          position.getZ(i) === Math.fround(z) && offer.getX(i) === square &&
+          emphasis.getX(i) === Math.fround(op)) continue;
       changed = true;
       position.setXYZ(i, x, y, z);
       offer.setX(i, square);
+      emphasis.setX(i, op);
     }
     if (changed) {
-      position.needsUpdate = offer.needsUpdate = true;
+      position.needsUpdate = offer.needsUpdate = emphasis.needsUpdate = true;
       points.geometry.setDrawRange(0, count);
       if (!points.parent) scene.add(points);
       points.visible = true;

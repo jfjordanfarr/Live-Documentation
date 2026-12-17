@@ -71,10 +71,11 @@ export function arrivalRestStartsAgain(waits: ArrivalWait, pointed: boolean): bo
 export const STEP_MARK_MS = 1000;
 
 /**
- * The farthest an arrival frames the neighbours, as a ratio of reading scale: four 20% steps out (`1.2 ** -4 ≈ 0.482`),
- * keeping cards and their neighbours readable on dense graphs without collapsing to micro-text (Fit still frames all).
+ * The farthest an arrival frames the neighbours, as a ratio of reading scale: six 20% steps out (`1.2 ** -6 ≈ 0.335`),
+ * matching the settled connections-look floor so medium nested-membrane pictures stay wholly in view after the reading-size
+ * rest while far-zoom pills keep pinned titles legible (Fit still frames arbitrarily large maps).
  */
-export const ARRIVAL_FLOOR_RATIO = STEP_RATIO ** -4;
+export const ARRIVAL_FLOOR_RATIO = STEP_RATIO ** -6;
 
 /**
  * The floor of Framing's "Follows Pins, Out To Files": ten 20% steps out (`1.2 ** -10 ≈ 0.162`). Used when every target

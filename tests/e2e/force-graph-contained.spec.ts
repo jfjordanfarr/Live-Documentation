@@ -27,7 +27,8 @@ async function arrive(page: Page, native: boolean) {
   });
   await observeGraph(page);
   await page.goto(entry);
-  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
+  // SwiftShader advances physics substeps slowly under parallel WebGL workers (~5 substeps/s); allow headroom without relaxing any pixel oracle.
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: native ? 60_000 : 25_000 });
   const renderer = await page.locator("#graph-svg canvas").evaluate((canvas: HTMLCanvasElement) => {
     const gl = canvas.getContext("webgl2")!, info = gl.getExtension("WEBGL_debug_renderer_info");
     return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
@@ -42,6 +43,7 @@ for (const native of [false, true]) {
   // Run only the exact native comparison in SwiftShader. Both independent draws keep multisampling and the same shaders.
   const compare = native ? test.extend({ launchOptions: browserLaunchOptions({ ...process.env, [RENDERER_VARIABLE]: "software" }) }) : test;
   compare(`${backend} contained files match independent native rendering through clipping, lens shifts and overlap${native ? " (software WebGL)" : ""}`, async ({ page }) => {
+    if (native) test.setTimeout(120_000);
     const { errors, renderer } = await arrive(page, native);
     if (native) expect(renderer, "the exact native comparison uses software WebGL").toContain("SwiftShader");
     const report = await compareContainedRendering(page, native);
