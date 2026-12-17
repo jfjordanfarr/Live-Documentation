@@ -279,10 +279,14 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     assert.match(ownOnly.stdout, /\(0 shown \/ 3 total; 1 \[QUOTED\]-only skipped by --own-only\)/);
   });
 
-  await t.test('escaped annotation marker and JSON comment field remain [OWN]', () => {
+  await t.test('escaped annotation marker is [QUOTED:blockquote] while JSON comment field remains [OWN]', () => {
     const escaped = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'Annotation1', '--index']);
     assert.equal(escaped.status, 0);
-    assert.match(escaped.stdout, /Turn 48 \[OWN\]/);
+    assert.match(escaped.stdout, /Turn 48 \[QUOTED:blockquote\]/);
+
+    const escapedOwnOnly = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'Annotation1', '--own-only']);
+    assert.equal(escapedOwnOnly.status, 0);
+    assert.match(escapedOwnOnly.stdout, /\(0 shown \/ 3 total; 1 \[QUOTED\]-only skipped by --own-only\)/);
 
     const comment = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'check boundary comment', '--own-only', '--index']);
     assert.equal(comment.status, 0);
@@ -356,9 +360,45 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     const dec15 = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--own-only', '--index']);
     assert.equal(dec15.status, 0);
     assert.match(dec15.stdout, /\(3 shown \/ 3 total; --own-only/);
-    assert.match(dec15.stdout, /Turn 48 \[OWN\+QUOTED:codex-annotation\]/);
+    assert.match(dec15.stdout, /Turn 48 \[OWN\+QUOTED:codex-annotation\+blockquote\]/);
     assert.match(dec15.stdout, /check boundary comment/);
     assert.doesNotMatch(dec15.stdout, /every interface can be opened/);
+  });
+
+  await t.test('--own-only strips backslash-escaped Codex quotes and <pasted_content> blocks', () => {
+    writeText(cwd, '2026-12-12.1.record.md', [
+      '# December 12',
+      '',
+      '## Turn 1',
+      '**Owner**',
+      '`````text',
+      '\\>Single-escaped assistant quote to strip.',
+      '\\\\>Double-escaped assistant quote to strip.',
+      '<pasted_content id="a340">',
+      'Terminal pasted ticket body to strip.',
+      '</pasted_content id="a340">',
+      '<pasted_content>Plain pasted block to strip.</pasted_content>',
+      'Actual owner reply survives.',
+      '`````',
+      '',
+      '## Turn 2',
+      '**Owner**',
+      '`````text',
+      '\\>Only escaped quoted text here.',
+      '`````'
+    ]);
+
+    const res = runTool(cwd, ['owner', '2026-12-12.1.record.md', '--own-only']);
+    assert.equal(res.stderr, '');
+    assert.equal(res.status, 0);
+    assert.match(res.stdout, /\(1 shown \/ 2 total; --own-only \(quoted segments stripped; 1 \[QUOTED\]-only skipped\)\)/);
+    assert.match(res.stdout, /## Turn 1 \[OWN\+QUOTED:blockquote\+fenced-paste\]/);
+    assert.match(res.stdout, /Actual owner reply survives\./);
+    assert.doesNotMatch(res.stdout, /Single-escaped assistant quote/);
+    assert.doesNotMatch(res.stdout, /Double-escaped assistant quote/);
+    assert.doesNotMatch(res.stdout, /Terminal pasted ticket body/);
+    assert.doesNotMatch(res.stdout, /Plain pasted block/);
+    assert.doesNotMatch(res.stdout, /## Turn 2/);
   });
 
   await t.test('CLI flag validation refuses mistyped options and invalid regex', () => {

@@ -710,12 +710,19 @@ function splitQuotedSegments(text: string): QuotedSegments {
     fencedParts.push(currentFenceBuf.join("\n"));
   }
 
+  // Step 1b: Extract terminal `<pasted_content ...>...</pasted_content ...>` blocks into `fenced-paste`.
+  const pastedRe = /<pasted_content(?:\s[^>]*)?>[\s\S]*?<\/pasted_content(?:\s[^>]*)?>/giu;
+  const afterPasted = nonFencedLines.join("\n").replace(pastedRe, (fullMatch) => {
+    fencedParts.push(fullMatch.trim());
+    return "\n";
+  });
+
   // Step 2: Extract Codex `<response-annotations>...</response-annotations>` blocks and harness framing.
   const codexParts: string[] = [];
   const extraOwnComments: string[] = [];
   const codexRe =
     /(?:^|\n)(?:# Response annotations:[\r\n]+[\s\S]*?)?<response-annotations>([\s\S]*?)<\/response-annotations>(?:\s*## My request:\s*)?/gu;
-  const afterCodex = nonFencedLines.join("\n").replace(codexRe, (fullMatch, innerJson: string) => {
+  const afterCodex = afterPasted.replace(codexRe, (fullMatch, innerJson: string) => {
     codexParts.push(fullMatch.trim());
     try {
       const parsed: unknown = JSON.parse(innerJson.trim());
@@ -773,11 +780,11 @@ function splitQuotedSegments(text: string): QuotedSegments {
     cursor = end + 1;
   }
 
-  // Step 4: Partition remaining lines into Markdown `> ` blockquotes vs. the owner's own lines.
+  // Step 4: Partition remaining lines into Markdown blockquotes (including backslash-escaped `\>`, `\\>` from Codex/exports) vs. the owner's own lines.
   const ownLines: string[] = [];
   const blockquoteLines: string[] = [];
   for (const line of afterAg.split(/\r?\n/u)) {
-    if (/^ {0,3}>/u.test(line)) {
+    if (/^ {0,3}\\*>/u.test(line)) {
       blockquoteLines.push(line);
     } else {
       ownLines.push(line);
