@@ -212,7 +212,10 @@ test("a real bundled section link uses its canonical punctuation-bearing anchor 
   expect(snapshot(page)).toMatchObject({ subject: source, read: target, pins: [] });
   const heading = page.locator(`#detail-body #${fragment}`);
   await expect(heading).toContainText("The Local Map's Many-File Layout");
-  const atSection = async () => Math.abs((await heading.boundingBox())!.y - (await page.locator("#detail-body").boundingBox())!.y);
+  const atSection = async () => Math.abs((await heading.boundingBox())!.y - await page.locator("#detail-body").evaluate(el => {
+    const jumps = el.querySelector<HTMLElement>(".reader-jumps:not([hidden])");
+    return jumps ? jumps.getBoundingClientRect().bottom : el.getBoundingClientRect().top;
+  }));
   await expect.poll(atSection).toBeLessThan(2);
   await expect(heading).toBeInViewport({ ratio: 1 });
   await page.reload();
@@ -260,13 +263,17 @@ test("a file's evidence reads Description, then its facts, and a jump list at it
   expect(await dependentsLabel.evaluate(label => { const box = label.getBoundingClientRect(), panel = document.querySelector("#detail-body")!.getBoundingClientRect(); return box.top >= panel.top && box.bottom <= panel.bottom; }),
     "Dependents starts out of the panel's view").toBe(false);
   await jumps.filter({ hasText: /^Dependents$/u }).click();
-  const atDependents = async () => Math.abs(await top(dependents) - (await body.boundingBox())!.y);
-  await expect.poll(atDependents).toBeLessThan(2);
+  const visibleTop = () => body.evaluate(el => {
+    const bar = el.querySelector<HTMLElement>(".reader-jumps:not([hidden])");
+    return bar ? bar.getBoundingClientRect().bottom : el.getBoundingClientRect().top;
+  });
+  await expect.poll(async () => Math.abs(await top(dependents) - await visibleTop())).toBeLessThan(2);
+  expect(Math.abs(await top(body.locator(".reader-jumps")) - (await body.boundingBox())!.y), "the jump list stays sticky at the top while scrolled").toBeLessThan(2);
   await expect(dependentsLabel).toBeInViewport({ ratio: 1 });
   await expect(dependentsLabel).toBeFocused();
   expect(await page.evaluate(() => [window.scrollX, window.scrollY, document.documentElement.scrollTop])).toEqual(pageScroll);
   await jumps.filter({ hasText: /^Public Symbols$/u }).click();
-  await expect.poll(async () => Math.abs(await top(symbols) - (await body.boundingBox())!.y)).toBeLessThan(2);
+  await expect.poll(async () => Math.abs(await top(symbols) - await visibleTop())).toBeLessThan(2);
   await expect(symbols.locator(":scope > .detail-label")).toBeInViewport({ ratio: 1 });
 });
 

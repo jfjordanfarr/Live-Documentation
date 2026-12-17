@@ -5,6 +5,7 @@
  */
 
 import { announce, withdraw } from "../announce";
+import { giveFocus } from "../dom";
 import { escapeHtml } from "../graph-helpers";
 import { DIRECTORY_ICON, FILE_ICON } from "../panels/icon-button";
 import { UNSUPPORTED, unsupportedReason } from "../panels/sources-facts";
@@ -30,6 +31,8 @@ export interface SearchField {
   focus(): void;
   /** Hide the results and put back the shown words. */
   settle(): void;
+  /** Settle the field and restore focus to the element active before entering it. */
+  dismiss(): void;
 }
 
 /** What the results say, and the page's status region with them, when the words find nothing. */
@@ -109,6 +112,30 @@ export function scrollFades(list: HTMLElement, axis: "x" | "y"): () => void {
   return sync;
 }
 
+const isUsableFocusTarget = (candidate: Element | null | undefined, input: HTMLInputElement, results?: HTMLElement): candidate is HTMLElement => (
+  candidate instanceof HTMLElement
+  && candidate !== input
+  && candidate !== document.body
+  && candidate !== document.documentElement
+  && !results?.contains(candidate)
+  && !candidate.closest("[hidden], [inert], [aria-hidden='true']")
+);
+
+/**
+ * Restores focus after dismissing a search field with `Escape` instead of dropping
+ * `document.activeElement` onto `<body>`, falling back to the active top-bar place control.
+ */
+export function restoreSearchFocus(
+  input: HTMLInputElement,
+  previous: HTMLElement | null,
+  fallback: HTMLElement | null = document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn')
+): void {
+  const before = isUsableFocusTarget(previous, input) ? previous : null;
+  const next = isUsableFocusTarget(fallback, input) ? fallback : null;
+  giveFocus(before, next);
+  if (document.activeElement === input) input.blur();
+}
+
 /** Make a search field over an input and a results element: typing searches the scope, the arrows walk the rows, Enter or a click chooses, Escape settles. */
 export function createSearchField(options: SearchFieldOptions): SearchField {
   const { input, results, onChoose } = options;
@@ -118,6 +145,7 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
   let selected = -1;
   let expanded = new Set<string>();
   let revealed = { offered: unrevealed(), apart: unrevealed() };
+  let returnFocus: HTMLElement | null = null;
   let apartOpen = false;
   // Whether the results now say that nothing was found, so that the page's status region says it once.
   let emptyShown = false;
@@ -283,11 +311,27 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
       return;
     }
     settle();
+    returnFocus = null;
     input.blur();
     onChoose(chosen);
   };
 
-  input.addEventListener("focus", () => input.select());
+  const dismiss = (): void => {
+    settle();
+    const target = returnFocus;
+    returnFocus = null;
+    restoreSearchFocus(input, target);
+  };
+
+  input.addEventListener("focus", event => {
+    const from = event.relatedTarget;
+    if (from instanceof Element && isUsableFocusTarget(from, input, results)) {
+      returnFocus = from;
+    } else if (from !== input && !(from instanceof Node && results.contains(from))) {
+      returnFocus = null;
+    }
+    input.select();
+  });
   const search = (): void => {
     query = input.value;
     selected = 0;
@@ -304,8 +348,7 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
     if (event.key === "Escape") {
       // The field has used this Escape; the reader or map behind it must not act on it too.
       event.preventDefault();
-      settle();
-      input.blur();
+      dismiss();
     } else if (event.key === "ArrowDown" && rows.length) {
       event.preventDefault();
       selected = (selected + 1) % rows.length;
@@ -322,7 +365,10 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
   // Leaving the field without a choice puts back what it showed; a click on a row is a choice, not a leave.
   input.addEventListener("blur", () => {
     setTimeout(() => {
-      if (document.activeElement !== input) settle();
+      if (document.activeElement !== input) {
+        settle();
+        returnFocus = null;
+      }
     }, 150);
   });
   results.addEventListener("mousedown", event => event.preventDefault());
@@ -340,6 +386,7 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
       input.focus();
       input.select();
     },
-    settle
+    settle,
+    dismiss
   };
 }

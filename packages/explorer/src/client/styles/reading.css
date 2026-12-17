@@ -169,7 +169,7 @@
    Forward, as the full reader of a narrow or short screen does. */
 #detail-panel.reading-dialog .detail-navigation { display: flex; flex-shrink: 0; }
 #detail-panel.reading-dialog .detail-header h2 { flex: 1; }
-#detail-panel.reading-dialog .detail-scroll { font-size: 15px; line-height: 1.65; padding: 20px 26px; }
+#detail-panel.reading-dialog .detail-scroll { font-size: 15px; line-height: 1.65; --detail-pad-y: 20px; --detail-pad-x: 26px; }
 #detail-panel.reading-dialog .detail-section { font-size: 15px; line-height: 1.65; }
 #detail-panel.reading-dialog .reader-prose, #detail-panel.reading-dialog .detail-content { font-size: 15px; line-height: 1.65; }
 #detail-panel.reading-dialog .reader-symbol-entry { padding: 13px 16px; }
@@ -186,5 +186,5 @@
 }
 @media (max-width: 600px), (max-height: 480px) {
     #detail-panel.reading-dialog { inset: 8px; max-height: calc(100dvh - 16px); }
-    #detail-panel.reading-dialog .detail-scroll { padding: 16px; }
+    #detail-panel.reading-dialog .detail-scroll { --detail-pad-y: 16px; --detail-pad-x: 16px; }
 }

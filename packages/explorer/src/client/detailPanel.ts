@@ -352,11 +352,13 @@ export function createDetailPanel(
     scrollReaderTo(target);
   }
 
-  /** Bring an element of the reader to the reader's top, or the reader to its start. */
+  /** Bring an element of the reader directly below any visible sticky section-jump bar, or the reader to its start. */
   function scrollReaderTo(target?: Element): void {
+    const jumps = body.querySelector<HTMLElement>(".reader-jumps:not([hidden])");
+    const stickyOffset = jumps ? jumps.getBoundingClientRect().height : 0;
     body.scrollTop = target
       // Scroll positions round to whole pixels in Chromium. Round down so a heading's fractional top stays visible.
-      ? Math.floor(body.scrollTop + target.getBoundingClientRect().top - body.getBoundingClientRect().top)
+      ? readerScrollTargetTop(body.scrollTop, target.getBoundingClientRect().top, body.getBoundingClientRect().top, stickyOffset)
       : 0;
   }
 
@@ -1074,7 +1076,9 @@ function renderDependencyItem(
     : "";
   
   if (target) {
-    return `<div class="dep-item">${readerLink(inspection!, escapeHtml(displayPath))}${symbolLine}</div>`;
+    // Disambiguate repeated dependency file links by appending the referenced symbol to the accessible name (WCAG 2.4.4 / 2.5.3).
+    const ariaLabel = symbol ? `${displayPath} · ${symbol}` : undefined;
+    return `<div class="dep-item">${readerLink(inspection!, escapeHtml(displayPath), ariaLabel)}${symbolLine}</div>`;
   }
   return `<div class="dep-item"><span class="dep-path">${escapeHtml(displayPath)}</span>${symbolLine}</div>`;
 }
@@ -1297,4 +1301,9 @@ function attachBundledDocLinkHandlers(
       }
     });
   });
+}
+
+/** Computes the whole-pixel `scrollTop` that places a reader element directly below any sticky section-jump bar. */
+export function readerScrollTargetTop(scrollTop: number, targetTop: number, bodyTop: number, stickyOffset: number): number {
+  return Math.max(0, Math.floor(scrollTop + targetTop - bodyTop - Math.max(0, stickyOffset)));
 }

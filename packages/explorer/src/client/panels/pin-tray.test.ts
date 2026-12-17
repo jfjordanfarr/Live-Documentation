@@ -125,4 +125,36 @@ describe("pinTrayRows", () => {
     expect(css).toMatch(/\.empty-board-add-lot:hover[\s\S]*?background:\s*var\(--ground-raised\);[\s\S]*?color:\s*var\(--text-strong\);/u);
     expect(css).toContain(".view-container.portal-settled");
   });
+
+  it("applies dynamic boardLabelOf counts for grouped unmatched stubs and hides Clear all when empty", () => {
+    const heldList: HeldList = {
+      things: [
+        { kind: "door", name: "gateway?group.unmatched references" },
+        { kind: "door", name: "gateway?group.unmatched references (E)" }
+      ]
+    };
+    const rows = pinTrayRows(
+      heldList,
+      () => undefined,
+      "estate",
+      "world",
+      held => {
+        if ("name" in held && held.kind === "door") {
+          return held.name.endsWith("(E)") ? "6 unmatched references (E)" : "18 unmatched references";
+        }
+        return undefined;
+      }
+    );
+    expect(rows.map(r => r.name)).toEqual(["6 unmatched references (E)", "18 unmatched references"]);
+    expect(rows.map(r => r.description)).toEqual([
+      "6 unmatched references (E) on gateway",
+      "18 unmatched references on gateway"
+    ]);
+    expect(rows.map(r => r.context)).toEqual(["gateway", "gateway"]);
+
+    const source = fs.readFileSync(path.join(__dirname, "pin-tray.ts"), "utf8");
+    expect(source).toContain("clear.hidden = true;");
+    expect(source).toContain("clear.hidden = !hasClearable;");
+    expect(source).toContain("if (!hasClearable && clear === document.activeElement)");
+  });
 });

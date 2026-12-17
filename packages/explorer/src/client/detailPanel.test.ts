@@ -11,6 +11,7 @@ import {
   createReaderGestureGuard,
   detailActionAriaPressed,
   formatAgentQuotedData,
+  readerScrollTargetTop,
   renderBundledDocumentNode,
   renderDocumentation,
   symbolBlockHtml,
@@ -594,5 +595,60 @@ describe("detailPanel ARIA and Copy-to-Agent untrusted quoted-data envelope", ()
     guard.arm();
     guard.onMouseDown(2);
     expect(guard.shouldBlockClick(2)).toBe(true);
+  });
+
+  it("offsets reader scroll targets below the sticky section-jump bar and clamps at zero", () => {
+    expect(readerScrollTargetTop(0, 420, 100, 40)).toBe(280);
+    expect(readerScrollTargetTop(280, 140.8, 100, 40)).toBe(280);
+    expect(readerScrollTargetTop(0, 120, 100, 40)).toBe(0);
+    expect(readerScrollTargetTop(50, 200, 100, 0)).toBe(150);
+  });
+
+  it("gives repeated dependency file links distinct accessible names that include each referenced symbol", () => {
+    const settingsNode: ExplorerNodePayload = {
+      id: "Gateway/GatewaySettings.cs",
+      name: "GatewaySettings.cs",
+      codePath: "Gateway/GatewaySettings.cs",
+      codeRelativePath: "Gateway/GatewaySettings.cs",
+      archetype: "implementation",
+      publicSymbols: ["Environment", "Workload"],
+      dependencies: [],
+      dependents: ["Gateway/Program.cs"],
+      missingDependencies: []
+    };
+    const programNode: ExplorerNodePayload = {
+      id: "Gateway/Program.cs",
+      name: "Program.cs",
+      codePath: "Gateway/Program.cs",
+      codeRelativePath: "Gateway/Program.cs",
+      archetype: "implementation",
+      publicSymbols: [],
+      dependencies: [
+        { targetId: "Gateway/GatewaySettings.cs", targetSymbol: "Environment", label: "Environment", raw: "./GatewaySettings.cs", resolved: true, kind: "dependency" },
+        { targetId: "Gateway/GatewaySettings.cs", targetSymbol: "Workload", label: "Workload", raw: "./GatewaySettings.cs", resolved: true, kind: "dependency" },
+        { targetId: "Gateway/GatewaySettings.cs", targetSymbol: "Environment", label: "Environment", raw: "./GatewaySettings.cs", resolved: true, kind: "dependency" }
+      ],
+      dependents: [],
+      missingDependencies: []
+    };
+    const emptyFile = (codePath: string): GraphFile => ({
+      codePath,
+      archetype: "implementation",
+      entries: [],
+      authored: "",
+      symbols: [],
+      dependencies: [],
+      edges: [],
+      outbound: [],
+      inbound: []
+    });
+    const html = renderDocumentation(emptyFile(programNode.codePath), programNode, {
+      nodesById: new Map([[settingsNode.id, settingsNode], [programNode.id, programNode]]),
+      files: { [settingsNode.codePath]: emptyFile(settingsNode.codePath), [programNode.codePath]: emptyFile(programNode.codePath) }
+    });
+    expect(html.match(/aria-label="Gateway\/GatewaySettings\.cs · Environment"/gu)).toHaveLength(1);
+    expect(html.match(/aria-label="Gateway\/GatewaySettings\.cs · Workload"/gu)).toHaveLength(1);
+    expect(html).toContain(">Gateway/GatewaySettings.cs</a><div class=\"dep-symbol\">Environment</div>");
+    expect(html).toContain(">Gateway/GatewaySettings.cs</a><div class=\"dep-symbol\">Workload</div>");
   });
 });

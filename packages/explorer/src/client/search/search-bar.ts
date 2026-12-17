@@ -38,6 +38,8 @@ export interface SearchBarOptions {
   index: SearchIndex;
   /** A thing chosen in the first field: pinned, and the path's start. */
   onChooseSubject: (hit: SearchHit) => void;
+  /** Release the active subject shown in the first field. */
+  onClearSubject?: () => void;
   /** A thing chosen in the second field: the path's end, asked at once. */
   onChooseDestination: (hit: SearchHit) => void;
   onClearDestination: () => void;
@@ -137,6 +139,7 @@ export interface SearchBar {
  */
 export function createSearchBar(options: SearchBarOptions): SearchBar {
   const subjectInput = requireElement<HTMLInputElement>("search-subject");
+  const subjectClear = document.getElementById("search-subject-clear") as HTMLButtonElement | null;
   const subjectResults = requireElement("search-subject-results");
   const destinationGroup = requireElement("search-destination-field");
   const destinationInput = requireElement<HTMLInputElement>("search-destination");
@@ -227,6 +230,10 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   let pendingSharedCode: string | null = null;
   const validateSharedCode = options.validateSharedCode ?? isValidCompressedSnapshot;
   let settleSubject = (): void => {};
+  let dismissSubject = (): void => {
+    settleSubject();
+    subjectInput.blur();
+  };
 
   const renderSharedViewRow = (compressed: string): void => {
     pendingSharedCode = compressed;
@@ -291,8 +298,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
         event.preventDefault();
         event.stopImmediatePropagation();
         pendingSharedCode = null;
-        settleSubject();
-        subjectInput.blur();
+        dismissSubject();
       } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -318,6 +324,15 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   settleSubject = (): void => {
     subject.settle();
   };
+  dismissSubject = (): void => {
+    subject.dismiss();
+  };
+  subjectClear?.addEventListener("click", event => {
+    pendingSharedCode = null;
+    subject.settle();
+    options.onClearSubject?.();
+    if (event.detail === 0) subject.focus();
+  });
   if (options.onOpenSharedView && document.activeElement === subjectInput && subjectInput.value) {
     syncSharedViewRecognition();
   }
@@ -375,6 +390,11 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       subject.show(newest?.name ?? "");
       subjectInput.title = newest ? `${newest.context}: the newest pin, where a path starts` : "";
       subjectInput.classList.toggle("has-selection", !!newest);
+      if (subjectClear) {
+        subjectClear.hidden = !(newest && options.onClearSubject);
+        subjectClear.setAttribute("aria-label", newest ? `Clear ${newest.name}` : "Clear pinned subject");
+        subjectClear.title = newest ? `Clear ${newest.name}` : "Clear pinned subject";
+      }
       destinationGroup.hidden = !newest;
       if (reach !== reachShown) {
         reachShown = reach;

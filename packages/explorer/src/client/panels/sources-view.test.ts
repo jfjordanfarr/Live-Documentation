@@ -1,3 +1,5 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { StopsReport } from "@live-documentation/engine/live-docs/stops";
@@ -277,5 +279,13 @@ describe("resolveStaticWalkthroughs and renderWalkthroughsSection", () => {
     })).toEqual([]);
 
     expect(renderWalkthroughsSection([])).toBe("");
+  });
+
+  it("keeps the Knowledge Center header sticky while scrolling and gives reader <pre> blocks a horizontal scroll affordance", () => {
+    const css = fs.readFileSync(path.join(__dirname, "../styles/shell.css"), "utf8");
+    expect(css).toMatch(/#view-sources\.sources-overlay\s+\.sources-header\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;[^}]*z-index:/u);
+    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\s+\.sources-view\s*\{[^}]*scroll-padding-top:/u);
+    expect(css).toMatch(/\.reader-prose pre\s*\{[^}]*overflow-x:\s*auto;[^}]*scrollbar-width:\s*thin;/u);
+    expect(css).toMatch(/\.reader-prose pre\s*\{[^}]*no-repeat local[^}]*no-repeat scroll/u);
   });
 });

@@ -61,4 +61,10 @@
     #map-print svg[data-world-ink="monochrome"] {
         filter: grayscale(100%) contrast(1.15);
     }
+
+    /* Prevent Skia/PDF from emitting doubled Type 3 stroked glyphs in the selectable text layer. */
+    #map-print text {
+        paint-order: normal;
+        stroke: none;
+    }
 }

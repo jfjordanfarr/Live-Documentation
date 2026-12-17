@@ -9,6 +9,7 @@ import explorerPackage from "../../package.json";
 import {
   activeWorldSlice,
   awaitDropHandle,
+  clearProgressStatus,
   createDirectoryHandleAdapter,
   createFileListAdapter,
   createWebkitDirectoryAdapter,
@@ -431,5 +432,24 @@ describe("scanner-ui manifest identity and live decoded Save Copy honesty", () =
     const source = readFileSync(path.resolve(__dirname, "scanner-ui.ts"), "utf8");
     expect(source).not.toContain("summarizeLeftOut");
     expect(source).toContain("leftOutRecord(");
+  });
+
+  it("clears the scanner progress live region text, role, and aria-live when hiding the shell", () => {
+    const attrs = new Map<string, string>([["role", "status"], ["aria-live", "polite"]]);
+    const heading = {
+      textContent: "Opening saved scan on your machine…",
+      removeAttribute: (name: string): void => { attrs.delete(name); }
+    };
+    const container = {
+      querySelector: (selector: string) => (selector === "#scanner-progress-heading" ? heading : null)
+    } as unknown as ParentNode;
+
+    clearProgressStatus(container);
+    expect(heading.textContent).toBe("");
+    expect(attrs.has("role")).toBe(false);
+    expect(attrs.has("aria-live")).toBe(false);
+
+    const source = readFileSync(path.resolve(__dirname, "scanner-ui.ts"), "utf8");
+    expect(source.match(/clearProgressStatus\(shell\);/gu)).toHaveLength(2);
   });
 });

@@ -101,7 +101,8 @@
     color: var(--state-selected);
 }
 
-.search-field--destination .search-input {
+.search-field--destination .search-input,
+#search-subject-field .search-input.has-selection {
     padding-right: 28px;
 }
 

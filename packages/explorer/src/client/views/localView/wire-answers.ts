@@ -179,6 +179,37 @@ export function wireChoiceCopy(total: number, index: number): {
   };
 }
 
+/**
+ * Pure label for one numbered `<option>` in the bundled-wire `One at a time` selector.
+ * Matches `referencePair`'s left-to-right reading order (`offers ← uses` by default, `uses → offers`
+ * when mirrored) so the arrow points consistently from consumer to provider, omits empty or `Internals`
+ * row names to avoid dangling `·` separators, and omits `line.label` when it repeats the target symbol.
+ */
+export function wireChoiceOptionLabel(
+  index: number,
+  line: WireLine,
+  names: ReadonlyMap<string, string>,
+  rowNameOf: (file: string, slug?: string) => string | undefined,
+  usesFirst = false
+): string {
+  const cleanRow = (file: string, slug?: string): string | undefined => {
+    const raw = rowNameOf(file, slug)?.trim();
+    return raw && raw !== "__internals__" && raw !== "Internals" ? raw : undefined;
+  };
+  const fromRow = cleanRow(line.from, line.fromSymbol);
+  const toRow = cleanRow(line.to, line.toSymbol);
+  const formatEnd = (file: string, row?: string): string =>
+    [(names.get(file) ?? file).trim(), row].filter(Boolean).join(" · ");
+  const usesEnd = formatEnd(line.from, fromRow);
+  const offersEnd = formatEnd(line.to, toRow);
+  const pair = usesFirst ? `${usesEnd} → ${offersEnd}` : `${offersEnd} ← ${usesEnd}`;
+  const relation = (line.parameter ?? line.basis ?? line.kind)?.trim();
+  const rawLabel = line.label?.trim();
+  const extraLabel = rawLabel && rawLabel !== toRow && !(toRow && rawLabel.endsWith(`.${toRow}`)) ? rawLabel : undefined;
+  const summary = [pair, relation, extraLabel].filter(Boolean).join(" · ");
+  return `${index + 1}. ${summary}`;
+}
+
 /** A peeled path includes its ports. If the full answer fits on no side, scroll it in
  * the deeper clear edge band. Its close button stays outside the scrolling content. */
 export function wirePanelRoom(room: ScreenBox, lane: ScreenBox, size: { width: number; height: number }): ScreenBox {
@@ -539,12 +570,10 @@ export class WireAnswers {
     const list = document.createElement("select");
     list.setAttribute("aria-label", "Choose a connection");
     list.add(new Option(copy.allOption, ""));
+    const usesFirst = Boolean(this.host.layer()?.hasAttribute(READS_ATTRIBUTE));
+    const rowNameOf = (file: string, slug?: string): string | undefined => referenceRowName(graph, file, slug);
     for (const [i, line] of lines.entries()) {
-      const end = (file: string, slug?: string) =>
-        [answer.names.get(file) ?? file, referenceRowName(graph, file, slug)].filter(Boolean).join(" · ");
-      const name = [end(line.from, line.fromSymbol) + " → " + end(line.to, line.toSymbol),
-        line.parameter ?? line.basis ?? line.kind, line.label].filter(Boolean).join(" · ");
-      list.add(new Option((i + 1) + ". " + name, String(i)));
+      list.add(new Option(wireChoiceOptionLabel(i, line, answer.names, rowNameOf, usesFirst), String(i)));
     }
     const detail = document.createElement("div");
     detail.className = "wire-detail";

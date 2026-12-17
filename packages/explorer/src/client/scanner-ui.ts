@@ -1697,6 +1697,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     activeAdapter = null;
     pendingMergeBase = null;
     document.body.dataset.scannerMode = "explorer";
+    clearProgressStatus(shell);
     shell.hidden = true;
     setState("explorer");
   }
@@ -3734,6 +3735,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const { scans, meta, fromPage } = payload;
     lastScan = { scans, meta, fromPage };
     document.body.dataset.scannerMode = "explorer";
+    clearProgressStatus(shell);
     shell.hidden = true;
     onOpenExplorer(payload);
     attachExplorerBar(payload);
@@ -4285,4 +4287,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     attachExplorerBar,
     handle
   };
+}
+
+/** Clears the scanner progress live region once the shell is hidden behind the Explorer. */
+export function clearProgressStatus(container: ParentNode): void {
+  const heading = container.querySelector("#scanner-progress-heading");
+  if (!heading) return;
+  heading.textContent = "";
+  heading.removeAttribute("role");
+  heading.removeAttribute("aria-live");
 }

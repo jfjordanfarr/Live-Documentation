@@ -95,7 +95,7 @@ test.describe("World Map", () => {
     await expect(faces.first()).toHaveAttribute("stroke-dasharray", "5 4");
     await expect(page.locator('#view-world .w-piece[data-piece="live-documentation"] .w-face.imagined')).toHaveCount(0);
     await expect(page.locator('#view-world .w-label[data-piece="browser"] text.w-sub')).toHaveText("local-scanner");
-    await expect(page.locator('#view-world .w-label[data-piece="live-documentation"] text.w-sub')).toHaveText(/^repository · \d+ files$/u);
+    await expect(page.locator('#view-world .w-label[data-piece="live-documentation"] text.w-sub')).toHaveText(/^repository · [\d,]+ files$/u);
     await page.evaluate(() => window.__worldMap!.pin("piece", "browser"));
     await expect(page.locator("#view-world .world-evidence")).toContainText("No folder in this scan");
   });

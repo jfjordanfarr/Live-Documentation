@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { packLink } from "../persistence/link-format";
 import { encodeViewCode } from "../persistence/view-code";
 import { isSearchShortcut, recognizeSharedViewInput } from "./search-bar";
+import { restoreSearchFocus } from "./search-field";
 
 const sampleCompressed = packLink({
   ask: { held: ["system:explorer"] },
@@ -81,5 +82,64 @@ describe("isSearchShortcut", () => {
     expect(isSearchShortcut(key({ key: "/", target: { tagName: "DIV", isContentEditable: true } as unknown as EventTarget }))).toBe(false);
     expect(isSearchShortcut(key({ key: "/", ctrlKey: true }))).toBe(false);
     expect(isSearchShortcut(key({ key: "k", ctrlKey: true, altKey: true }))).toBe(false);
+  });
+});
+
+describe("restoreSearchFocus", () => {
+  const originalDocument = globalThis.document;
+  const originalHTMLElement = globalThis.HTMLElement;
+
+  afterEach(() => {
+    if (originalDocument === undefined) delete (globalThis as { document?: Document }).document;
+    else globalThis.document = originalDocument;
+    if (originalHTMLElement === undefined) delete (globalThis as { HTMLElement?: typeof HTMLElement }).HTMLElement;
+    else globalThis.HTMLElement = originalHTMLElement;
+  });
+
+  it("returns focus to the prior connected control, skips hidden/body targets, and falls back instead of dropping to body", () => {
+    class FakeElement {
+      isConnected = true;
+      hiddenAncestor = false;
+      focused = 0;
+      blurred = 0;
+      focus(): void {
+        this.focused += 1;
+        doc.activeElement = this;
+      }
+      blur(): void {
+        this.blurred += 1;
+        doc.activeElement = body;
+      }
+      closest(selector: string): Element | null {
+        if (this.hiddenAncestor && selector.includes("[hidden]")) return this as unknown as Element;
+        return null;
+      }
+    }
+    const body = new FakeElement();
+    const docEl = new FakeElement();
+    const input = new FakeElement();
+    const prior = new FakeElement();
+    const hiddenPrior = new FakeElement();
+    hiddenPrior.hiddenAncestor = true;
+    const fallback = new FakeElement();
+    const doc = {
+      body,
+      documentElement: docEl,
+      activeElement: input,
+      querySelector: () => fallback
+    };
+    globalThis.HTMLElement = FakeElement as unknown as typeof HTMLElement;
+    globalThis.document = doc as unknown as Document;
+
+    restoreSearchFocus(input as unknown as HTMLInputElement, prior as unknown as HTMLElement);
+    expect(doc.activeElement).toBe(prior);
+
+    doc.activeElement = input;
+    restoreSearchFocus(input as unknown as HTMLInputElement, hiddenPrior as unknown as HTMLElement);
+    expect(doc.activeElement).toBe(fallback);
+
+    doc.activeElement = input;
+    restoreSearchFocus(input as unknown as HTMLInputElement, body as unknown as HTMLElement);
+    expect(doc.activeElement).toBe(fallback);
   });
 });

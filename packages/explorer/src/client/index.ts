@@ -40,7 +40,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, giveFocus, perspectiveModeCenterPx, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
@@ -2596,21 +2596,22 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     keyButton,
     tuningButton
   });
+  const releaseHeldItem = (item: Held): void => {
+    const next = release(state.held, item);
+    if (isBoardHeld(item)) {
+      state.held = next;
+      if (bundle.board) worldMapView.applyUrlState(worldUrlStateOf(next, state.builtOn, worldMapView.connections()));
+      syncRetainedWords();
+      persistExploration();
+      return;
+    }
+    applyHeldChange(next);
+  };
   const pinTray = createPinTray({
     parent: requireElement("main"),
     nodes: nodesById,
     rootName,
-    onRelease: item => {
-      const next = release(state.held, item);
-      if (isBoardHeld(item)) {
-        state.held = next;
-        if (bundle.board) worldMapView.applyUrlState(worldUrlStateOf(next, state.builtOn, worldMapView.connections()));
-        syncRetainedWords();
-        persistExploration();
-        return;
-      }
-      applyHeldChange(next);
-    },
+    onRelease: releaseHeldItem,
     onClearDirectory: directory => applyHeldChange(
       releaseFolder(state.held, directory, heldDisplayPath),
       !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory)
@@ -2637,7 +2638,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onShowCompareMenu: (commands, anchor, onClose) => itemMenu.show(anchor, commands, onClose, "Compare rows"),
     onFocus: focusHeldItem,
     onOpen: () => closeInspection(),
-    canClear: () => !!state.discovery || !!state.selectedNode || state.held.things.length > 0
+    canClear: () => !!state.discovery || !!state.selectedNode || state.held.things.length > 0,
+    boardLabelOf: item => {
+      if (isReference(item) || item.kind !== "door") return undefined;
+      const focus = ghostGroupFocusByHeldKey.get(formatHeld(item));
+      if (!focus) return undefined;
+      const count = worldMapView.api?.ghostGroupCount(focus.id);
+      if (count === undefined) return undefined;
+      const wallMatch = /\(([NSEW])\)$/u.exec(item.name);
+      const suffix = wallMatch ? ` (${wallMatch[1]})` : "";
+      return `${count.toLocaleString("en-US")} unmatched reference${count === 1 ? "" : "s"}${suffix}`;
+    }
   });
   pinTrayReady = true;
   // Honest context-aware sharing across every view (2026-12-10): hosted HTTP(S) web origins offer both Share link
@@ -3242,6 +3253,25 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const searchBar = createSearchBar({
     index: searchIndex,
     onChooseSubject: pinHit,
+    onClearSubject: () => {
+      const from = boardQuestion();
+      if (from) {
+        const boardItem = [...state.held.things].reverse().find(isBoardHeld);
+        boardThing = null;
+        if (boardItem) {
+          releaseHeldItem(boardItem);
+        } else {
+          if (bundle.board) worldMapView.api?.clearAllPins();
+          syncRetainedWords();
+        }
+        return;
+      }
+      const origin = activePathOrigin();
+      if (!origin) return;
+      const next = release(state.held, origin);
+      if (state.destination && !newestOf(next, "map")) leavePath();
+      applyHeldChange(next);
+    },
     onChooseDestination: hit => {
       const from = boardQuestion();
       if (from) askChain(from, hit);
@@ -3801,6 +3831,36 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return null;
   }
 
+  let lastPerspectiveAnchorKey = "";
+  const alignPerspectiveMode = (force = false): void => {
+    if (perspectiveControls.hidden) {
+      lastPerspectiveAnchorKey = "";
+      return;
+    }
+    const key = [
+      fitButton.hidden,
+      mirrorButton.hidden,
+      descriptionsButton.hidden,
+      connectedButton.hidden,
+      wholeButton.hidden,
+      keyButton.hidden,
+      tuningButton.hidden,
+      mapButton.hidden,
+      graphButton.hidden,
+      historyButton.hidden
+    ].map(flag => (flag ? "0" : "1")).join("");
+    if (!force && key === lastPerspectiveAnchorKey) return;
+    const bar = perspectiveControls.getBoundingClientRect();
+    const left = mapButton.getBoundingClientRect();
+    const right = graphButton.getBoundingClientRect();
+    if (bar.width <= 0 || left.width <= 0 || right.width <= 0) {
+      lastPerspectiveAnchorKey = "";
+      return;
+    }
+    perspectiveControls.style.setProperty("--perspective-mode-center", `${perspectiveModeCenterPx(bar.left, left.left, right.right).toFixed(2)}px`);
+    lastPerspectiveAnchorKey = key;
+  };
+
   function syncPerspectiveControls(): void {
     perspectiveControls.hidden = state.view !== "map";
     frame?.sync();
@@ -3947,6 +4007,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     });
     syncRetainedWords();
     syncStatsLine();
+    alignPerspectiveMode();
   }
 
   /**
@@ -4218,6 +4279,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (printMedia.matches) return;
     syncReaderPresentation();
     positionSourcesOverlay();
+    alignPerspectiveMode(true);
     if (state.view === "map" && state.perspective === "2d") {
       localView.drawConnections();
     }
