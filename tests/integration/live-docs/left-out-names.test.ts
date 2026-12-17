@@ -17,10 +17,6 @@
  * that writes the type or the holder with the names leading to it, and those names spell a left-out folder. What the
  * scan keeps of those rows is compared whole, so a reader that began to keep any name in front of a type fails here
  * even where the name is no planted one.
- *
- * A part of the scan known to write a name that spells a left-out path today is scanned apart and held by a test
- * expected to fail (`KNOWN_FAULTS`): the fault is listed where everyone reads it, and the day the part is mended the
- * test says so. A fault is looked for only where it shows, so that mending one is not hidden by another.
  */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -42,13 +38,11 @@ import { explorerGraphOf } from "../../../packages/explorer/src/shared/graph";
 import {
   DECLARED_NAMES,
   KEPT_FILES,
-  KNOWN_FAULTS,
   LEAVE_OUT_LIST,
   LEFT_OUT_FILES,
   PLANTED_PATH_NAMES,
   ROW_FACTS,
   STILL_NAMED,
-  writeKnownFault,
   writeLeftOutFixture
 } from "./left-out-fixture";
 
@@ -255,9 +249,18 @@ describe("a path the person left out of a scan is never named, only counted", ()
       // The markup's master page and two controls; the other page's code-behind; two dot-sourced scripts and a module;
       // and the TypeScript's import (a value and a type, one path), re-export, extensionless import and the import of a
       // path a `!` line does not keep. The project file, the configuration and the SQL's `:r` are not read as connections.
-      // The C++ file's include of a left-out header is one more.
-      expect(counts).toEqual({ "App/Default.aspx": 3, "App/Other.aspx": 1, "App/Main.ps1": 3, "App/main.ts": 4, "App/members.cpp": 1 });
-      expect(sourcesFacts(scanned.graph, { references: 0 }).shape.leftOut).toEqual({ connections: 12, files: 5 });
+      // The C++ file's include of a left-out header, the C# `using`, the Java import and the Python import are four more.
+      expect(counts).toEqual({
+        "App/Default.aspx": 3,
+        "App/Other.aspx": 1,
+        "App/Main.ps1": 3,
+        "App/main.ts": 4,
+        "App/members.cpp": 1,
+        "App/Usings.cs": 1,
+        "com/acme/app/Loader.java": 1,
+        "App/imports.py": 1
+      });
+      expect(sourcesFacts(scanned.graph, { references: 0 }).shape.leftOut).toEqual({ connections: 15, files: 8 });
     }
   });
 
@@ -268,13 +271,32 @@ describe("a path the person left out of a scan is never named, only counted", ()
       }
     }
     // The canaries do write the names in front: a fixture that stopped writing them would prove nothing.
-    for (const file of Object.keys(ROW_FACTS)) expect(KEPT_FILES[file], file).toMatch(/zzleftout/u);
+    for (const file of Object.keys(ROW_FACTS)) expect(KEPT_FILES[file], file).toMatch(/zzleftout/iu);
+    // Compact Ruby `class Zzleftout::DeclaredSampi` keeps only `DeclaredSampi` with no holder.
+    for (const scanned of [byList, byGit]) {
+      expect(rowFacts(scanned.graph, "App/holders.rb").find((row) => row.name === "DeclaredSampi")).toEqual({
+        name: "DeclaredSampi",
+        holder: null,
+        parameters: null
+      });
+    }
+  });
+
+  it("omits files whose cached raw facts name a left-out path from extraction-v1.json while keeping clean files cached", () => {
+    for (const scanned of [byList, byGit]) {
+      const cache = JSON.parse(scanned.surfaces[`${DOCS_ROOT}/cache/extraction-v1.json`]) as { entries: Record<string, unknown> };
+      for (const omitted of ["App/Loaders.cs", "App/holders.rs", "App/Usings.cs", "com/acme/app/Loader.java", "App/imports.py", "App/qualified.cpp"]) {
+        expect(cache.entries, omitted).not.toHaveProperty(omitted);
+      }
+      expect(cache.entries).toHaveProperty("App/Default.aspx.cs");
+      expect(cache.entries).toHaveProperty("zzsecret/Kept.ts");
+    }
   });
 
   it("records in the stored form's head what the leave-out list left out, matching leftOutRecord and a hand count", async () => {
     const expected = [
       { reason: "leave-out list", count: 3, detail: "6 patterns (case-insensitive)" },
-      { reason: "leave-out list, folders not looked inside", count: 2, detail: "2 folders" }
+      { reason: "leave-out list, folders not looked inside", count: 3, detail: "3 folders" }
     ];
     expect(byList.head.leftOut).toEqual(expected);
 
@@ -302,11 +324,11 @@ describe("a path the person left out of a scan is never named, only counted", ()
   it("records in the stored form's head what git's ignore rules left out when no list is given", () => {
     expect(byGit.head.leftOut).toEqual([
       { reason: "git ignore", count: 3, detail: "" },
-      { reason: "git ignore, folders not looked inside", count: 2, detail: "2 folders" }
+      { reason: "git ignore, folders not looked inside", count: 3, detail: "3 folders" }
     ]);
     expect(byGit.head.leftOut.map(scanLeftOutWords)).toEqual([
       { row: "left-out-git-ignore", label: "Left out by Git ignore rules", value: "3 files left out" },
-      { row: "left-out-git-ignore-folders", label: "Left out by Git ignore rules", value: "2 folders left out whole, not looked inside" }
+      { row: "left-out-git-ignore-folders", label: "Left out by Git ignore rules", value: "3 folders left out whole, not looked inside" }
     ]);
   });
 });
@@ -339,7 +361,7 @@ describe("what a scan's head records of what it left out", () => {
     const first = await readHeadAndName(folder);
     expect(first.head.leftOut).toEqual([
       { reason: "leave-out list", count: 3, detail: "6 patterns (case-insensitive)" },
-      { reason: "leave-out list, folders not looked inside", count: 2, detail: "2 folders" }
+      { reason: "leave-out list, folders not looked inside", count: 3, detail: "3 folders" }
     ]);
     expect(first.head.leftOut.some((entry) => entry.reason.startsWith("own output"))).toBe(false);
 
@@ -500,44 +522,43 @@ describe("what a scan's head records of what it left out", () => {
     expect(fs.readFileSync(GENERATE, "utf8")).toContain('process.platform === "win32"');
     expect(fs.readFileSync(LEAVE_OUT_CLI, "utf8")).toContain('process.platform === "win32"');
   }, 120_000);
-});
-
-describe.each(KNOWN_FAULTS)("a known fault of $part", (fault) => {
-  let scanned: Scanned;
-  /** Every planted name found, apart by where: in the cache the scan keeps beside itself, or anywhere else. */
-  let found: { inTheCache: Find[]; elsewhere: Find[] };
-
-  beforeAll(async () => {
-    const top = fs.mkdtempSync(path.join(os.tmpdir(), "left-out-fault-"));
+  it("purges previously cached raw facts when a new leave-out rule is added, on both full and --changed rescans", async () => {
+    const top = fs.mkdtempSync(path.join(os.tmpdir(), "left-out-cache-purge-"));
     made.push(top);
-    const folder = path.join(top, "listed");
-    writeKnownFault(folder, fault);
+    const repo = path.join(top, "repo");
+    fs.mkdirSync(path.join(repo, "App"), { recursive: true });
+    fs.mkdirSync(path.join(repo, "zzleftout"), { recursive: true });
+    fs.writeFileSync(path.join(repo, "App/Loaders.cs"), KEPT_FILES["App/Loaders.cs"], "utf8");
+    fs.writeFileSync(path.join(repo, "App/Other.ts"), "export const other = 1;\n", "utf8");
+    fs.writeFileSync(path.join(repo, "zzleftout/CanaryPhi.cs"), LEFT_OUT_FILES["zzleftout/CanaryPhi.cs"], "utf8");
+    expect(git(repo, ["init", "-q", "."]).status).toBe(0);
+    expect(git(repo, ["config", "user.email", "test@example.com"]).status).toBe(0);
+    expect(git(repo, ["config", "user.name", "Test"]).status).toBe(0);
+    expect(git(repo, ["add", "."]).status).toBe(0);
+    expect(git(repo, ["commit", "-q", "-m", "initial"]).status).toBe(0);
+
+    const cachePath = path.join(repo, DOCS_ROOT, "cache", "extraction-v1.json");
     const list = path.join(top, "leave-out.txt");
-    fs.writeFileSync(list, LEAVE_OUT_LIST, "utf8");
-    scanned = await written(folder, ["--leave-out", list, "--ignore-case"]);
-    const all = finds(scanned.surfaces, [...PLANTED_PATH_NAMES, ...fault.planted]);
-    const cache = `${DOCS_ROOT}/cache/extraction-v1.json`;
-    found = { inTheCache: all.filter((find) => find.surface === cache), elsewhere: all.filter((find) => find.surface !== cache) };
-  }, 600_000);
+    fs.writeFileSync(list, "", "utf8");
+    expect(run(GENERATE, ["--workspace", repo, "--leave-out", list, "--ignore-case"], REPOSITORY).status).toBe(0);
+    expect(JSON.parse(fs.readFileSync(cachePath, "utf8")).entries).toHaveProperty("App/Loaders.cs");
 
-  it("leaves the fault's left-out files out of the scan, and keeps rightly the rows said to be right", () => {
-    expect(Object.keys(scanned.graph.files).sort()).toEqual(Object.keys(fault.kept).sort());
-    for (const [file, rows] of Object.entries(fault.rows ?? {})) {
-      expect(sharingAName(rowFacts(scanned.graph, file)), file).toEqual(rows);
-    }
-  });
+    // Add `zzleftout/` to the leave-out list and touch only `App/Other.ts`; `--changed` must still purge `App/Loaders.cs`.
+    fs.writeFileSync(list, "zzleftout/\n", "utf8");
+    fs.writeFileSync(path.join(repo, "App/Other.ts"), "export const other = 2;\n", "utf8");
+    const changed = run(GENERATE, ["--workspace", repo, "--leave-out", list, "--ignore-case", "--changed"], REPOSITORY);
+    expect(changed.status, changed.output).toBe(0);
+    const afterChangedText = fs.readFileSync(cachePath, "utf8");
+    expect(afterChangedText.toLowerCase()).not.toContain("zzleftout");
+    expect(afterChangedText.toLowerCase()).not.toContain("canaryphi");
+    expect(JSON.parse(afterChangedText).entries).not.toHaveProperty("App/Loaders.cs");
 
-  it("is the fault described and no other", () => {
-    // A fault that shows only in the cache leaves the scan itself clean. One that shows in the scan shows a name only
-    // as the fault's kept code spells it, a package, a module or a namespace: never a name kept code does not write
-    // (a left-out file's own), and never one beside a slash, a path written as a path, which would be another fault.
-    const keptText = Object.values(fault.kept).join("\n").toLowerCase();
-    const besideASlash = (find: Find): boolean => new RegExp(`[\\\\/]${find.name}|${find.name}[\\\\/]`, "iu").test(find.context);
-    const expected = (find: Find): boolean => fault.shows === "the scan" && keptText.includes(find.name.toLowerCase()) && !besideASlash(find);
-    expect(found.elsewhere.filter((find) => !expected(find)).map(told)).toEqual([]);
-  });
-
-  it.fails(`a known fault: ${fault.part} ${fault.fault}`, () => {
-    expect((fault.shows === "the cache" ? found.inTheCache : found.elsewhere).map(told)).toEqual([]);
-  });
+    // Full warm rescan after seeding the cache again also purges the entry and emits a clean scan.
+    fs.writeFileSync(list, "", "utf8");
+    expect(run(GENERATE, ["--workspace", repo, "--leave-out", list, "--ignore-case"], REPOSITORY).status).toBe(0);
+    expect(JSON.parse(fs.readFileSync(cachePath, "utf8")).entries).toHaveProperty("App/Loaders.cs");
+    fs.writeFileSync(list, "zzleftout/\n", "utf8");
+    const full = await written(repo, ["--leave-out", list, "--ignore-case"]);
+    expect(leaks(full.surfaces)).toEqual([]);
+  }, 120_000);
 });

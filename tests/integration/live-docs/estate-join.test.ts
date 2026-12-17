@@ -320,8 +320,8 @@ describe("a scan that left files out, joined to a scan beside it", () => {
     }
     const counted = (files: ReadonlyArray<{ dependencies: Parameters<typeof connectionsToLeftOut>[0] }>): number => files.reduce((sum, file) => sum + connectionsToLeftOut(file.dependencies), 0);
     const inTheJoin = (folder: string): number => counted(Object.values(both.page.bundle.graph.files).filter((file) => file.codePath.startsWith(`${folder}/`)));
-    expect(counted(own.Site.files)).toBe(12);
-    expect(inTheJoin("Site")).toBe(12);
+    expect(counted(own.Site.files)).toBe(15);
+    expect(inTheJoin("Site")).toBe(15);
     expect(inTheJoin("Beside")).toBe(0);
   });
 

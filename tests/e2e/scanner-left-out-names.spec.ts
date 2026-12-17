@@ -103,7 +103,7 @@ test("a scan in the page never names what its list left out, in any view or anyt
     await page.locator("#detail-close").click();
     await openKnowledgeCenter(page);
     const sources = page.locator("#view-sources");
-    await expect(sources).toContainText("12 connections to files left out, from 5 files", { timeout: 15_000 });
+    await expect(sources).toContainText("15 connections to files left out, from 8 files", { timeout: 15_000 });
     await expect(sources.locator('[data-row="scan"]')).toHaveCount(0);
     await expect.soft(sources.locator('[data-row="left-out-by-list"]'), "what the scan left out, counted in Knowledge Sources").toContainText(/\d+ files? left out/u);
     seen["Knowledge Sources"] = await viewText(page);
@@ -145,7 +145,7 @@ test("a scan in the page never names what its list left out, in any view or anyt
     await again.waitForFunction(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
     await again.waitForFunction(() => !!document.querySelector("#map-container .local-placed, #map-container .empty-hint"), undefined, { timeout: 60_000 });
     await openKnowledgeCenter(again);
-    await expect(again.locator("#view-sources")).toContainText("12 connections to files left out, from 5 files", { timeout: 15_000 });
+    await expect(again.locator("#view-sources")).toContainText("15 connections to files left out, from 8 files", { timeout: 15_000 });
     expect(plantedIn(await viewText(again)), "left-out names in the saved copy opened again").toEqual([]);
     // A saved copy does not know the list: it offers no "Save Leave-Out List".
     await again.locator("#scanner-save-copy-btn").click();

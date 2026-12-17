@@ -39,12 +39,18 @@ interface PendingDocBlock {
  * Group 3: name (including namespacing like Foo::Bar)
  * Group 4: parent class if present (e.g., "< ParentClass")
  */
-const CLASS_OR_MODULE_PATTERN = /^(\s*)(class|module)\s+([A-Za-z_][A-Za-z0-9_:]*)(?:\s*<\s*([A-Za-z_][A-Za-z0-9_:]*))?/;
+const CLASS_OR_MODULE_PATTERN = /^(\s*)(class|module)\s+((?:::)?[A-Za-z_][A-Za-z0-9_:]*)(?:\s*<\s*((?:::)?[A-Za-z_][A-Za-z0-9_:]*))?/;
 const METHOD_PATTERN = /^(\s*)def\s+(self\.)?([A-Za-z_][A-Za-z0-9_!?=]*)/;
 const ATTR_PATTERN = /^(\s*)attr_(reader|writer|accessor)\s+(.+)/;
 const REQUIRE_PATTERN = /^(\s*)require(_relative)?\s+(["'])([^"']+)(["'])/;
 const INCLUDE_PATTERN = /^(\s*)(include|extend|prepend)\s+([A-Za-z_][A-Za-z0-9_:]*)/;
-const CONSTANT_PATTERN = /^(\s*)([A-Z][A-Za-z0-9_:]*)\s*=\s*(?:Struct\.new|module|class)/;
+const CONSTANT_PATTERN = /^(\s*)((?:::)?[A-Z][A-Za-z0-9_:]*)\s*=\s*(?:Struct\.new|module|class)/;
+
+/** Returns the final constant segment of a compactly nested Ruby name (`A::B::C` -> `C`) so enclosing module names never stand in the row's own name or holder. */
+function lastConstantSegment(raw: string): string {
+  const parts = raw.split("::").filter(Boolean);
+  return parts[parts.length - 1] ?? raw;
+}
 const LINE_COMMENT_PATTERN = /^\s*#/;
 const BLOCK_COMMENT_BEGIN = /^\s*=begin\b/i;
 const BLOCK_COMMENT_END = /^\s*=end\b/i;
@@ -215,7 +221,7 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
     const classOrModuleMatch = CLASS_OR_MODULE_PATTERN.exec(raw);
     if (classOrModuleMatch) {
       const kind = classOrModuleMatch[2] === "class" ? "class" : "module";
-      const name = classOrModuleMatch[3];
+      const name = lastConstantSegment(classOrModuleMatch[3]);
       const parentClass = classOrModuleMatch[4];
 
       const typeReferences: TypeReference[] = [];
@@ -291,7 +297,7 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
     const constantMatch = CONSTANT_PATTERN.exec(raw);
     if (constantMatch) {
       entries.push({
-        name: constantMatch[2],
+        name: lastConstantSegment(constantMatch[2]),
         kind: "const",
         location: {
           line: index + 1,

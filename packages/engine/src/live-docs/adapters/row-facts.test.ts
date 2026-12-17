@@ -191,6 +191,29 @@ describe("Ruby", () => {
       "12 method helper |  | -"
     ]);
   });
+
+  it("drops enclosing module prefixes from compact `::` class, module and constant declarations", async () => {
+    const absolutePath = await write("compact.rb", [
+      "class Zzleftout::DeclaredSampi",
+      "  def load; end",
+      "end",
+      "",
+      "class ::RootScoped",
+      "  def run; end",
+      "end",
+      "",
+      "Zzleftout::Pair = Struct.new(:a)"
+    ]);
+    const analysis = await rubyAdapter.analyze({ absolutePath, workspaceRoot });
+    expect(facts(analysis!.symbols)).toEqual([
+      "1 class DeclaredSampi |  | -",
+      "2 method load | DeclaredSampi | -",
+      "5 class RootScoped |  | -",
+      "6 method run | RootScoped | -",
+      "9 const Pair |  | -"
+    ]);
+    expect(analysis!.symbols.map((symbol) => `${symbol.name}\n${symbol.owner ?? ""}`).join("\n")).not.toContain("Zzleftout");
+  });
 });
 
 describe("C and C++", () => {
@@ -219,6 +242,31 @@ describe("C and C++", () => {
       "11 function acme.apply | ()"
     ]);
     expect(analysis!.symbols.map((symbol) => symbol.reducedParameters ?? "").join("\n")).not.toMatch(/acme|zzleftout|std|rows|cols|factor|other|times|argv|items|= ?1/u);
+  });
+
+  it("omits enclosing namespaces from C++ row holders, including out-of-line types and members", async () => {
+    await write("holders.cpp", [
+      "namespace acme::zzleftout {",
+      "class Inside {",
+      " public:",
+      "  void ping();",
+      "};",
+      "}",
+      "class acme::zzleftout::Outer {",
+      " public:",
+      "  void pong();",
+      "};",
+      "void acme::zzleftout::Outer::pong() {}"
+    ]);
+    const analysis = await cAdapter.analyze({ absolutePath: path.join(workspaceRoot, "holders.cpp"), workspaceRoot });
+    expect(facts(analysis!.symbols)).toEqual([
+      "2 class Inside |  | -",
+      "4 method ping | Inside | ()",
+      "7 class Outer |  | -",
+      "9 method pong | Outer | ()",
+      "11 method pong | Outer | ()"
+    ]);
+    expect(analysis!.symbols.map((symbol) => `${symbol.name}\n${symbol.owner ?? ""}`).join("\n")).not.toMatch(/acme|zzleftout/u);
   });
 });
 

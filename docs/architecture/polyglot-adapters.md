@@ -72,8 +72,8 @@ A row's address is its file and its name, and where another row of the file has 
 | C# | the enclosing types, without the namespace | every member with a parameter list; `<T>` on a generic type |
 | Java | the enclosing types, without the package | methods and constructors; `<T>` on a generic type |
 | TypeScript and JavaScript | from the qualified name, where a row has one | functions, an untyped parameter as `_`; `<T>` on a class, interface or type alias |
-| C and C++ | the enclosing scopes | functions and methods |
-| Ruby | the enclosing classes and modules | none: the language declares none |
+| C and C++ | the enclosing types, without namespaces (innermost qualifier for out-of-line members) | functions and methods |
+| Ruby | the enclosing classes and modules (final segment of compact `A::B` declarations) | none: the language declares none |
 | PowerShell | the enclosing named functions | none |
 | Go, Rust, Python | the receiver, the enclosing scope or the class | none yet |
 | SQL, Markdown and the other readers | none | none |

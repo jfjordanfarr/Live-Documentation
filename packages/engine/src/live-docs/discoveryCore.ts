@@ -285,6 +285,7 @@ export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWith
     host: options.host,
     reads: options.reads,
     leaveOutInput: options.leaveOut,
+    needRootRulesForLeftOut: true,
     warn: options.warn,
     onListed: options.onListed
   });
@@ -357,10 +358,12 @@ async function walkedAndKept(args: {
   host: FileHost;
   reads: WorkspaceReads | undefined;
   leaveOutInput: LeaveOutInput | undefined;
+  /** Whether the caller consumes `isLeftOut` for withholding (loads root `.gitignore` as a pattern fallback for synthetic paths absent from disk). */
+  needRootRulesForLeftOut?: boolean;
   warn?: (message: string) => void;
   onListed?: (count: number) => void;
 }): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean; leftOut?: WalkLeftOut }> {
-  const { workspaceRoot, patterns, neverWalkedFolders, considers, neverDocumented, config, host, reads, leaveOutInput, warn, onListed } = args;
+  const { workspaceRoot, patterns, neverWalkedFolders, considers, neverDocumented, config, host, reads, leaveOutInput, needRootRulesForLeftOut, warn, onListed } = args;
 
   const hostWithListingProgress = (): FileHost => {
     if (!onListed) return host;
@@ -477,6 +480,7 @@ async function walkedAndKept(args: {
     ownOutput,
     neverDocumented,
     gitIgnoresHere: judging,
+    needRootRulesForLeftOut: needRootRulesForLeftOut === true,
     warn
   });
   return {
@@ -512,9 +516,10 @@ async function keptByGitAndConfiguration(args: {
   ownOutput: (folder: string) => boolean;
   neverDocumented: (relative: string) => boolean;
   gitIgnoresHere: GitIgnores | null;
+  needRootRulesForLeftOut: boolean;
   warn?: (message: string) => void;
 }): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean; dropped: { ignored: number; excluded: number; ignoredFolders: number; excludedFolders: number } }> {
-  const { considered, unreadable, rootFiles, workspaceRoot, host, reads, ignoreCase, excluded, excludedWhole, ownOutput, neverDocumented, gitIgnoresHere, warn } = args;
+  const { considered, unreadable, rootFiles, workspaceRoot, host, reads, ignoreCase, excluded, excludedWhole, ownOutput, neverDocumented, gitIgnoresHere, needRootRulesForLeftOut, warn } = args;
   const git = gitIgnoresHere?.answer(considered.map((entry) => entry.relative)) ?? null;
   if (git !== null && git.unjudged.size > 0) {
     const [first] = git.unjudged;
@@ -522,7 +527,7 @@ async function keptByGitAndConfiguration(args: {
   }
   const folders = gitIgnoresHere?.answer(unreadable.map((entry) => entry.relative)) ?? null;
   const byRootRules = (answer: GitIgnoreAnswer | null): boolean => answer === null || answer.unjudged.size > 0 || answer.outside.size > 0;
-  const rootLeaveOut = byRootRules(git) || (unreadable.length > 0 && byRootRules(folders))
+  const rootLeaveOut = needRootRulesForLeftOut || byRootRules(git) || (unreadable.length > 0 && byRootRules(folders))
     ? await loadRootGitignore(workspaceRoot, host, reads, ignoreCase, rootFiles)
     : null;
   const ignored = (answer: GitIgnoreAnswer | null, relative: string, folder: boolean): boolean =>
@@ -553,12 +558,17 @@ async function keptByGitAndConfiguration(args: {
     return true;
   });
   // Asked of a path as a kept file writes it, which need not be spelt as the disk's: where git folds case, so does this.
+  // `git ls-files --ignored` lists only paths present on disk, so for a path not among the kept files (such as a dotted
+  // namespace turned into `Site/zzleftout/index` or a missing import matching `.gitignore`), also consult the root
+  // `.gitignore` rules so git-backed scans fail safe just like `--leave-out`.
+  const keptPaths = new Set(kept.map((entry) => (ignoreCase ? entry.relative.toLowerCase() : entry.relative)));
   const isLeftOut = (relative: string): boolean => {
     if (neverDocumented(relative) || excluded(relative)) return true;
     if (gitIgnoresHere !== null) {
       const verdict = gitIgnoresHere.answer([relative], ignoreCase);
-      if (!verdict.unjudged.has(relative) && !verdict.outside.has(relative)) return verdict.ignored.has(relative);
+      if (!verdict.unjudged.has(relative) && !verdict.outside.has(relative) && verdict.ignored.has(relative)) return true;
     }
+    if (keptPaths.has(ignoreCase ? relative.toLowerCase() : relative)) return false;
     return rootLeaveOut !== null && !rootLeaveOut.file(relative).kept;
   };
   return { kept, isLeftOut, dropped };

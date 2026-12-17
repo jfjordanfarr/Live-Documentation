@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { leaveOut } from "../tooling/leaveOut";
 import type { DependencyEntry, SourceAnalysisResult } from "./coreTypes";
-import { candidatePaths, LEFT_OUT_LABEL, LEFT_OUT_NOTICE, mightNameLeftOut, withholdLeftOutPaths } from "./leftOutPaths";
+import { candidatePaths, factsMightNameLeftOut, LEFT_OUT_LABEL, LEFT_OUT_NOTICE, mightNameLeftOut, modulePathContextOf, withholdLeftOutPaths } from "./leftOutPaths";
 
 /** A list's decider, as the scan asks it: a path is left out when the list does not keep it. */
 const rules = (list: string, ignoreCase = false) => {
@@ -128,5 +128,104 @@ describe("the rule every reader's answer passes", () => {
     const analysis: SourceAnalysisResult = { symbols: [], dependencies: [dependency("./missing")] };
     expect(withholdLeftOutPaths(analysis, "src/entry.ts", isLeftOut)).toBe(analysis);
     expect(withholdLeftOutPaths({ symbols: [], dependencies: [dependency("../generated/x")] }, "src/entry.ts", undefined).dependencies[0].specifier).toBe("../generated/x");
+  });
+
+  it("matches dotted and colon-separated module references without stripping legitimate external packages", () => {
+    const csRules = rules("/zzleftout/\n*.json\n/Plugins/*/\n[Tt]ools/*\n", true);
+    const csContext = modulePathContextOf([
+      { name: "Usings", kind: "class", qualifiedName: "Site.Web.Usings", owner: "" }
+    ], "App/Web/Usings.cs");
+    expect(csContext).toEqual({ ownNamespaces: ["Site", "Site.Web"] });
+    expect(mightNameLeftOut("Site.zzleftout", "App/Web/Usings.cs", csRules, csContext)).toBe(true);
+    expect(mightNameLeftOut("global::Site.zzleftout.Helper", "App/Web/Usings.cs", csRules, csContext)).toBe(true);
+    // Legitimate external namespaces never trip `*.json`, arbitrary suffixes (`[Tt]ools/*`), or sourceFolder (`/Plugins/*/`).
+    expect(mightNameLeftOut("Newtonsoft.Json", "App/Web/Usings.cs", csRules, csContext)).toBe(false);
+    expect(mightNameLeftOut("Cake.Common.Tools.NuGet", "App/Web/Usings.cs", csRules, csContext)).toBe(false);
+    expect(mightNameLeftOut("log4net", "Plugins/PluginInfo.cs", csRules)).toBe(false);
+    // Never emits bare `License` / `Notice` that would trip `isNeverDocumented`'s plain-text document rule.
+    const neverDoc = (relative: string): boolean => /^(?:.*\/)?(?:license|notice)$/iu.test(relative);
+    expect(mightNameLeftOut("Site.License", "App/Usings.cs", neverDoc, csContext)).toBe(false);
+    expect(mightNameLeftOut("notice", "App/imports.py", neverDoc)).toBe(false);
+
+    // Java packages anchored via `packageRoots` (e.g. Maven `src/main/java`).
+    const javaContext = modulePathContextOf([
+      { name: "Loader", kind: "class", qualifiedName: "com.acme.app.Loader", owner: "" }
+    ], "src/main/java/com/acme/app/Loader.java");
+    expect(javaContext).toEqual({ packageRoots: ["src/main/java"] });
+    const javaRules = rules("/src/main/java/com/acme/zzleftout/\n");
+    expect(mightNameLeftOut("com.acme.zzleftout.DeclaredTau", "src/main/java/com/acme/app/Loader.java", javaRules, javaContext)).toBe(true);
+    expect(mightNameLeftOut("com.acme.zzleftout.*", "src/main/java/com/acme/app/Loader.java", javaRules, javaContext)).toBe(true);
+    expect(mightNameLeftOut("org.slf4j.Logger", "src/main/java/com/acme/app/Loader.java", javaRules, javaContext)).toBe(false);
+
+    // Python absolute and relative imports, including `from . import canary` via `dependency.symbols`.
+    const pyRules = rules("zzleftout/\nApp/canary.py\n");
+    expect(mightNameLeftOut("zzleftout.canary_omega", "App/imports.py", pyRules)).toBe(true);
+    expect(mightNameLeftOut("..zzleftout.mod", "App/sub/imports.py", pyRules)).toBe(true);
+    expect(mightNameLeftOut("pathlib", "App/imports.py", pyRules)).toBe(false);
+    const pyResult = withholdLeftOutPaths({
+      symbols: [],
+      dependencies: [
+        dependency(".", { symbols: ["canary"] }),
+        dependency(".", { symbols: ["helper"] })
+      ]
+    }, "App/imports.py", pyRules);
+    expect(pyResult.dependencies.map((entry) => entry.specifier)).toEqual([".", LEFT_OUT_LABEL]);
+
+    // Rust `crate::`/`super::` and Ruby `::` scope separator (not a URI scheme), plus Ruby `typeReferences` scrubbing.
+    const colonRules = rules("zzleftout/\n", true);
+    expect(mightNameLeftOut("crate::zzleftout::canary_psi::DeclaredPsi", "src/lib.rs", colonRules)).toBe(true);
+    expect(mightNameLeftOut("super::zzleftout::Item", "src/sub/mod.rs", colonRules)).toBe(true);
+    expect(mightNameLeftOut("std::collections::HashMap", "src/lib.rs", colonRules)).toBe(false);
+    const rbResult = withholdLeftOutPaths({
+      symbols: [
+        {
+          name: "Child",
+          kind: "class",
+          owner: "",
+          typeReferences: [
+            { name: "Zzleftout::Base", role: "extends" },
+            { name: "ApplicationController::Base", role: "extends" }
+          ]
+        }
+      ],
+      dependencies: []
+    }, "app/child.rb", colonRules);
+    expect(rbResult.symbols[0].typeReferences).toEqual([
+      { name: "Base", role: "extends" },
+      { name: "ApplicationController::Base", role: "extends" }
+    ]);
+  });
+
+  it("detects left-out dotted/colon references in packed cache facts while skipping prose and unrelated identifier lists", () => {
+    const leftOut = rules("/zzleftout/\n", true);
+    expect(factsMightNameLeftOut({
+      csharp: { value: { blocks: [{ namespace: "Site", usings: [] }], parameterTypes: ["global::Site.zzleftout.DeclaredPhi[]"] } }
+    }, "App/Loaders.cs", leftOut)).toBe(true);
+    expect(factsMightNameLeftOut({
+      rust: { value: { paths: [["crate", "zzleftout", "canary_psi", "DeclaredPsi"]] } }
+    }, "App/holders.rs", leftOut)).toBe(true);
+    expect(factsMightNameLeftOut({
+      c: { value: { declarations: [{ name: "run", qualifiedName: "zzleftout.DeclaredKoppa.run" }] } }
+    }, "App/qualified.cpp", leftOut)).toBe(true);
+    expect(factsMightNameLeftOut({
+      python: { value: { imports: [{ level: 1, module: [], names: [{ name: "zzleftout", alias: "zzleftout" }] }] } }
+    }, "imports.py", leftOut)).toBe(true);
+    // Prose fields and unrelated identifier sets must not be joined into fake module paths.
+    expect(factsMightNameLeftOut({
+      c: { value: { documentation: { summary: "zzleftout::Foo" }, identifiers: ["zzleftout", "Foo"] } }
+    }, "App/clean.cpp", leftOut)).toBe(false);
+    // C# external references stay clean.
+    expect(factsMightNameLeftOut({
+      csharp: { value: { blocks: [{ namespace: "Site", usings: ["System.Collections.Generic"] }], nameUses: [{ chain: ["System", "Text", "Encoding"] }] } }
+    }, "App/Clean.cs", leftOut)).toBe(false);
+    // An extensionless TS import or Markdown link resolving to a kept `.ts` file is not evicted when sibling `*.js` is ignored.
+    const jsIgnored = rules("packages/**/src/**/*.js\n");
+    const kept = new Set(["packages/engine/src/core.ts"]);
+    expect(factsMightNameLeftOut({
+      ts: { value: { imports: ["./core"] } }
+    }, "packages/engine/src/index.ts", jsIgnored, undefined, (p) => kept.has(p))).toBe(false);
+    expect(factsMightNameLeftOut({
+      ts: { value: { imports: ["./missing"] } }
+    }, "packages/engine/src/index.ts", jsIgnored, undefined, (p) => kept.has(p))).toBe(true);
   });
 });

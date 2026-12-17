@@ -313,4 +313,35 @@ describe("javaAdapter", () => {
     expect(await analyze("Inner.java")).not.toHaveProperty("program");
     expect((await analyze("Static.java")).program).toEqual({ symbol: "main", line: 2 });
   });
+
+  it("emits simple names for qualified type references and binds them without leaking packages or false-linking namesakes", async () => {
+    await write({
+      "com/acme/other/Order.java": "package com.acme.other;\n\npublic class Order {}\n",
+      "com/acme/fake/Custom.java": "package com.acme.fake;\n\npublic class Custom {}\n",
+      "com/acme/outer/Box.java":   "package com.acme.outer;\n\npublic class Box {}\n",
+      "com/acme/app/Service.java": [
+        "package com.acme.app;",
+        "",
+        "public class Service extends com.acme.other.Order {",
+        "    public static class Local {}",
+        "    public void run(com.acme.app.Service.Local local, org.external.Custom ext, com.acme.outer.Box.Missing missing) {}",
+        "}",
+        ""
+      ].join("\n")
+    });
+
+    const result = await analyze("com/acme/app/Service.java");
+    const service = result.symbols.find((symbol) => symbol.name === "Service");
+    const run = result.symbols.find((symbol) => symbol.name === "run");
+    expect(service?.typeReferences).toEqual([
+      { name: "Order", role: "extends", binding: { kind: "import", specifier: "com/acme/other/Order.java", exportedName: "Order" } }
+    ]);
+    expect(run?.typeReferences).toEqual([
+      { name: "Local", role: "parameter", parameterName: "local" },
+      // External `org.external.Custom` and missing nested `Box.Missing` are bound to nothing rather than linking to namesakes or `Box`.
+      { name: "Custom", role: "parameter", parameterName: "ext", binding: { kind: "bound" } },
+      { name: "Missing", role: "parameter", parameterName: "missing", binding: { kind: "bound" } }
+    ]);
+    expect(JSON.stringify(result.symbols.map((symbol) => symbol.typeReferences))).not.toMatch(/com\.acme|org\.external/u);
+  });
 });

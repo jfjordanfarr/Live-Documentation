@@ -52,7 +52,14 @@ import {
   everyLineUnread,
   type LineSpan
 } from "@live-documentation/engine/live-docs/document";
-import { connectionsToLeftOut, LEFT_OUT_NOTICE, withholdLeftOutPaths } from "@live-documentation/engine/live-docs/leftOutPaths";
+import {
+  connectionsToLeftOut,
+  factsMightNameLeftOut,
+  LEFT_OUT_NOTICE,
+  modulePathContextOf,
+  withholdLeftOutPaths,
+  type ModulePathContext
+} from "@live-documentation/engine/live-docs/leftOutPaths";
 import { markProcess } from "@live-documentation/engine/live-docs/processMark";
 import { citingDocuments, isMarkdownDocument, type DocumentText } from "@live-documentation/engine/live-docs/relatedDocs";
 import { analyzeSourceFile as defaultAnalyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
@@ -272,6 +279,7 @@ export async function runLiveDocs(
     }
   );
   let extractionCache: RunExtractionCache | undefined;
+  const fileContexts = new Map<string, ModulePathContext>();
   if (cacheStore) {
     let loaded: SerializedExtractionCache | undefined;
     try {
@@ -444,17 +452,16 @@ export async function runLiveDocs(
       const binary = cachedMeta ? cachedMeta.binary : await reads.isBinary(absoluteSourcePath);
 
       // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
-      // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`). A file whose reading named a left-out path
-      // written as a path is also kept out of the local extraction cache. That is a builder's extension of the rule
-      // (2026-12-09, when the cache was added), not the owner's, and it is narrower than it once claimed here: the
-      // cache holds what each reader took from a kept file before any name is resolved, so a left-out folder that kept
-      // code spells with dots or colons (`Site.zzleftout.Type`, `crate::zzleftout::x`) is in the cache as written. The
-      // cache is local, ignores itself for git, and is copied into nothing; `--no-cache` writes none. The fault is
-      // held by a test expected to fail (`tests/integration/live-docs/left-out-fixture.ts`, `KNOWN_FAULTS`).
+      // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`). A file whose reading changed here is kept out
+      // of the local extraction cache, and before the cache is saved every remaining entry's raw pre-resolution facts
+      // are also checked with `factsMightNameLeftOut` so dotted/colon references that the scan itself dropped (such as
+      // `Site.zzleftout.Type` or `crate::zzleftout::x`) never linger in `extraction-v1.json`.
       const rawReading = await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex);
       const reading = withholdLeftOutPaths(rawReading, normalizedSourcePath, isLeftOut);
       if (reading !== rawReading) {
         extractionCache?.dropEntry(normalizedSourcePath);
+      } else if (extractionCache) {
+        fileContexts.set(normalizedSourcePath, modulePathContextOf(rawReading.symbols, normalizedSourcePath));
       }
       // A file its kind's reader found is none of the files it reads is unsupported, and nothing of the reading is drawn
       // or said. A file whose reader hit parse errors (`unreadLines`, whether partly read or unread whole) also takes the
@@ -531,8 +538,26 @@ export async function runLiveDocs(
       if (includeSet.size === 0 && !options.changedOnly) {
         extractionCache.prune(new Set(keptPaths));
       }
+      const serialized = extractionCache.serialize();
+      const leftOutMemo = new Map<string, boolean>();
+      const cachedIsLeftOut = (relativePath: string): boolean => {
+        const known = leftOutMemo.get(relativePath);
+        if (known !== undefined) return known;
+        const result = isLeftOut(relativePath);
+        leftOutMemo.set(relativePath, result);
+        return result;
+      };
+      const isKept = (relativePath: string): boolean => fileIndex.has(relativePath);
+      for (const [relativePath, entry] of Object.entries(serialized.entries)) {
+        if (
+          cachedIsLeftOut(relativePath)
+          || (entry.facts && factsMightNameLeftOut(entry.facts, relativePath, cachedIsLeftOut, fileContexts.get(relativePath), isKept))
+        ) {
+          delete serialized.entries[relativePath];
+        }
+      }
       try {
-        await cacheStore.save(extractionCache.serialize());
+        await cacheStore.save(serialized);
       } catch (error) {
         logger.warn(`Could not save extraction cache: ${error instanceof Error ? error.message : String(error)}`);
       }
