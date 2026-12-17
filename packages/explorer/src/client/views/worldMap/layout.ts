@@ -334,7 +334,8 @@ export function tankRimAnchors(camera: Camera, placed: Placed, targets: readonly
     return result;
   }
   const frontCenter = Math.PI / 4;
-  const margin = 0.25;
+  // Dense tank rims (5+ doors) pull slightly further inward from the cylinder silhouette tangent while keeping sparse rims (e.g. sqlserver) unchanged.
+  const margin = count >= 5 ? 0.34 : 0.25;
   const low = -Math.PI / 4 + margin;
   const high = (3 * Math.PI) / 4 - margin;
   const entries = targets
@@ -1326,4 +1327,349 @@ export function hitPieceSurface3D(
     }
   }
   return null;
+}
+
+/** Relationship family preserved separately when aggregating macro inter-zone road bundles. */
+export type RoadBundleKind = "call" | "declared" | "stands";
+
+/** Minimum parallel roads between an ordered `(fromZone, toZone, kind)` before replacing them with a macro bundle. */
+export const MIN_BUNDLE_ROAD_COUNT = 2;
+/** Maximum visible pieces inside the viewport at which a spacious `L1` board expands inter-zone bundles. */
+export const BUNDLE_EXPAND_MAX_VISIBLE_PIECES = 24;
+/** Minimum effective projected piece span at which a spacious `L1` board may expand inter-zone bundles. */
+export const BUNDLE_EXPAND_L1_PIECE_PX = 34;
+
+/** One directed macro bundle of actual inter-zone roads sharing `(fromZone, toZone, kind)`. */
+export interface ZoneRoadBundle {
+  id: string;
+  fromZone: string;
+  toZone: string;
+  kind: RoadBundleKind;
+  roadIds: string[];
+  count: number;
+  fromPieces: string[];
+  toPieces: string[];
+}
+
+/** Classifies a road into its macro bundle relationship family without merging observed, declared, or stand edges. */
+export function roadBundleKindOf(road: { kind: "call" | "stands"; basis: string }): RoadBundleKind {
+  if (road.basis === "declared") {
+    return "declared";
+  }
+  return road.kind;
+}
+
+/**
+ * Aggregates actual inter-zone roads by ordered `(fromZone, toZone)` pair and relationship family.
+ * Opposite directions and incompatible kinds are never merged; counts are never invented; only groups with
+ * at least `minCount` (default {@link MIN_BUNDLE_ROAD_COUNT}) roads become bundles (lone edges stay direct).
+ */
+export function buildZoneRoadBundles(
+  roads: ReadonlyArray<{ id: string; from: string; to: string; kind: "call" | "stands"; basis: string }>,
+  zoneOfPiece: ReadonlyMap<string, string | undefined>,
+  minCount = MIN_BUNDLE_ROAD_COUNT
+): ZoneRoadBundle[] {
+  const buckets = new Map<string, { fromZone: string; toZone: string; kind: RoadBundleKind; roadIds: string[]; fromSet: Set<string>; toSet: Set<string> }>();
+  for (const road of roads) {
+    const fromZone = zoneOfPiece.get(road.from);
+    const toZone = zoneOfPiece.get(road.to);
+    if (!fromZone || !toZone || fromZone === toZone) {
+      continue;
+    }
+    const kind = roadBundleKindOf(road);
+    const id = `${fromZone}>${toZone}:${kind}`;
+    let bucket = buckets.get(id);
+    if (!bucket) {
+      bucket = { fromZone, toZone, kind, roadIds: [], fromSet: new Set(), toSet: new Set() };
+      buckets.set(id, bucket);
+    }
+    bucket.roadIds.push(road.id);
+    bucket.fromSet.add(road.from);
+    bucket.toSet.add(road.to);
+  }
+  const result: ZoneRoadBundle[] = [];
+  for (const [id, bucket] of buckets) {
+    if (bucket.roadIds.length < minCount) {
+      continue;
+    }
+    result.push({
+      id,
+      fromZone: bucket.fromZone,
+      toZone: bucket.toZone,
+      kind: bucket.kind,
+      roadIds: bucket.roadIds,
+      count: bucket.roadIds.length,
+      fromPieces: [...bucket.fromSet],
+      toPieces: [...bucket.toSet]
+    });
+  }
+  return result.sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+}
+
+/** Sublinear stroke width (in CSS pixels) for a macro inter-zone bundle, capped so heavy corridors never blot pieces. */
+export function bundleStrokeWidth(count: number): number {
+  return Math.min(7.5, 1.8 + 1.15 * Math.log2(Math.max(1, count)));
+}
+
+/**
+ * Decides whether dense-board (`pieceCount > 20`) inter-zone roads render as macro zone-to-zone bundles.
+ * Small boards and `L2`/`L3` always stay expanded; `L0` always bundles; `L1` stays bundled while projected density
+ * remains high (`visiblePieces > 24` or `piecePx < 34`) rather than dumping every wire at the `L0 -> L1` boundary.
+ */
+export function shouldBundleZoneRoads(
+  pieceCount: number,
+  lodBand: WorldZoomLodBand,
+  visiblePieces: number,
+  piecePx: number
+): boolean {
+  if (pieceCount <= 20 || lodBand === "L2" || lodBand === "L3") {
+    return false;
+  }
+  if (lodBand === "L0") {
+    return true;
+  }
+  return visiblePieces > BUNDLE_EXPAND_MAX_VISIBLE_PIECES || piecePx < BUNDLE_EXPAND_L1_PIECE_PX;
+}
+
+/** Perimeter-spaced board endpoints (`from`, `to`) for one macro inter-zone bundle. */
+export interface ZoneBundleEndpoints {
+  from: Point2;
+  to: Point2;
+}
+
+/**
+ * Distributes every bundle's departure and arrival endpoints along the facing perimeter edge of each zone mat
+ * (rather than converging on one interior center point), sorted monotonically by slope toward the partner zone
+ * with reciprocal-pair and sibling tie-breaks aligned to {@link zoneBundleCurve}'s right-hand bow.
+ */
+export function zoneBundleEndpoints(
+  bundles: readonly ZoneRoadBundle[],
+  regionRects: ReadonlyMap<string, Rect>
+): Map<string, ZoneBundleEndpoints> {
+  type Side = "N" | "S" | "W" | "E";
+  interface Slot {
+    bundleId: string;
+    role: "from" | "to";
+    side: Side;
+    slope: number;
+    tie: number;
+  }
+  const pairSet = new Set(bundles.map((b) => `${b.fromZone}>${b.toZone}`));
+  const siblingCounts = new Map<string, number>();
+  const buckets = new Map<string, Slot[]>();
+  const centerOf = (r: Rect): Point2 => [r.x + r.w / 2, r.y + r.d / 2];
+  const facingSide = (own: Rect, target: Point2): Side => {
+    const [cx, cy] = centerOf(own);
+    const dx = target[0] - cx;
+    const dy = target[1] - cy;
+    const nx = Math.abs(dx) / Math.max(1, own.w * 0.5);
+    const ny = Math.abs(dy) / Math.max(1, own.d * 0.5);
+    if (nx >= ny) {
+      return dx >= 0 ? "E" : "W";
+    }
+    return dy >= 0 ? "S" : "N";
+  };
+  const pushSlot = (zone: string, side: Side, slot: Slot): void => {
+    const key = `${zone}:${side}`;
+    let list = buckets.get(key);
+    if (!list) {
+      list = [];
+      buckets.set(key, list);
+    }
+    list.push(slot);
+  };
+
+  for (const bundle of bundles) {
+    const fromRect = regionRects.get(bundle.fromZone);
+    const toRect = regionRects.get(bundle.toZone);
+    if (!fromRect || !toRect) {
+      continue;
+    }
+    const pairKey = `${bundle.fromZone}>${bundle.toZone}`;
+    const siblingIndex = siblingCounts.get(pairKey) ?? 0;
+    siblingCounts.set(pairKey, siblingIndex + 1);
+    const hasReverse = pairSet.has(`${bundle.toZone}>${bundle.fromZone}`);
+    const fromC = centerOf(fromRect);
+    const toC = centerOf(toRect);
+    const dx = toC[0] - fromC[0];
+    const dy = toC[1] - fromC[1];
+    const dist = Math.hypot(dx, dy) || 1;
+    // Right-hand perpendicular to from -> to; projecting onto the side axis keeps reciprocal/sibling curves uncrossed.
+    const rnx = -dy / dist;
+    const rny = dx / dist;
+    const bowWeight = (hasReverse ? 1 : 0.3) + siblingIndex * 0.5;
+
+    const fromSide = facingSide(fromRect, toC);
+    const toSide = facingSide(toRect, fromC);
+    const slopeFor = (side: Side, ownC: Point2, otherC: Point2): number =>
+      side === "E" || side === "W"
+        ? (otherC[1] - ownC[1]) / Math.max(1, Math.abs(otherC[0] - ownC[0]))
+        : (otherC[0] - ownC[0]) / Math.max(1, Math.abs(otherC[1] - ownC[1]));
+    const tieFor = (side: Side): number => (side === "E" || side === "W" ? rny : rnx) * bowWeight;
+
+    pushSlot(bundle.fromZone, fromSide, {
+      bundleId: bundle.id,
+      role: "from",
+      side: fromSide,
+      slope: slopeFor(fromSide, fromC, toC),
+      tie: tieFor(fromSide)
+    });
+    pushSlot(bundle.toZone, toSide, {
+      bundleId: bundle.id,
+      role: "to",
+      side: toSide,
+      slope: slopeFor(toSide, toC, fromC),
+      tie: tieFor(toSide)
+    });
+  }
+
+  const partial = new Map<string, Partial<ZoneBundleEndpoints>>();
+  for (const [key, list] of buckets) {
+    const zone = key.slice(0, key.lastIndexOf(":"));
+    const rect = regionRects.get(zone);
+    if (!rect) {
+      continue;
+    }
+    list.sort((a, b) => a.slope - b.slope || a.tie - b.tie || a.bundleId.localeCompare(b.bundleId));
+    const inset = list.length <= 1 ? 0.5 : Math.max(0.08, 0.24 - (list.length - 2) * 0.015);
+    list.forEach((slot, index) => {
+      const t = list.length <= 1 ? 0.5 : inset + ((1 - 2 * inset) * index) / (list.length - 1);
+      const pt: Point2 = slot.side === "N"
+        ? [rect.x + rect.w * t, rect.y]
+        : slot.side === "S"
+          ? [rect.x + rect.w * t, rect.y + rect.d]
+          : slot.side === "W"
+            ? [rect.x, rect.y + rect.d * t]
+            : [rect.x + rect.w, rect.y + rect.d * t];
+      let entry = partial.get(slot.bundleId);
+      if (!entry) {
+        entry = {};
+        partial.set(slot.bundleId, entry);
+      }
+      entry[slot.role] = pt;
+    });
+  }
+
+  const result = new Map<string, ZoneBundleEndpoints>();
+  for (const [id, entry] of partial) {
+    if (entry.from && entry.to) {
+      result.set(id, { from: entry.from, to: entry.to });
+    }
+  }
+  return result;
+}
+
+/**
+ * Picks a resting board-plane anchor for a dense top-level region header on an unobstructed outer perimeter edge
+ * (facing open canvas rather than tucked inside interior zone junctions), falling back to the region center when
+ * every side is surrounded.
+ */
+export function zoneHeaderAnchor(
+  rect: Rect,
+  boardCenter: Point2,
+  allTopRects: readonly Rect[],
+  outset = 44
+): Point2 {
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.d / 2;
+  const others = allTopRects.filter((r) => r !== rect);
+  const overlapX = (r: Rect): boolean => r.x < rect.x + rect.w - 1 && r.x + r.w > rect.x + 1;
+  const overlapY = (r: Rect): boolean => r.y < rect.y + rect.d - 1 && r.y + r.d > rect.y + 1;
+  const candidates: Array<{ pt: Point2; axisRank: number; dist2: number }> = [];
+  const openN = !others.some((r) => overlapX(r) && r.y + r.d <= rect.y + 1);
+  const openS = !others.some((r) => overlapX(r) && r.y >= rect.y + rect.d - 1);
+  const openW = !others.some((r) => overlapY(r) && r.x + r.w <= rect.x + 1);
+  const openE = !others.some((r) => overlapY(r) && r.x >= rect.x + rect.w - 1);
+  const add = (pt: Point2, axisRank: number): void => {
+    const dx = pt[0] - boardCenter[0];
+    const dy = pt[1] - boardCenter[1];
+    candidates.push({ pt, axisRank, dist2: dx * dx + dy * dy });
+  };
+  // Prefer N/S (NE/SW isometric rims) when open so row headers align cleanly along the board's long outer edges.
+  if (openN) add([cx, rect.y - outset], 0);
+  if (openS) add([cx, rect.y + rect.d + outset], 0);
+  if (openW) add([rect.x - outset, cy], 1);
+  if (openE) add([rect.x + rect.w + outset, cy], 1);
+  if (candidates.length === 0) {
+    return [cx, cy];
+  }
+  candidates.sort((a, b) => a.axisRank - b.axisRank || b.dist2 - a.dist2);
+  return candidates[0].pt;
+}
+
+/**
+ * True when a piece's projected screen center lies outside `viewport` and less than `minVisiblePx` of its width or
+ * height peeks inside — used to stop barely-visible edge pieces from stamping labels over neighboring visible pieces.
+ */
+export function isBarelyPeekingPiece(box: ScreenBox, viewport: ScreenBox, minVisiblePx = 24): boolean {
+  const cx = (box.left + box.right) * 0.5;
+  const cy = (box.top + box.bottom) * 0.5;
+  const centerOutside = cx < viewport.left || cx > viewport.right || cy < viewport.top || cy > viewport.bottom;
+  if (!centerOutside) {
+    return false;
+  }
+  const visW = Math.max(0, Math.min(box.right, viewport.right) - Math.max(box.left, viewport.left));
+  const visH = Math.max(0, Math.min(box.bottom, viewport.bottom) - Math.max(box.top, viewport.top));
+  return visW < minVisiblePx || visH < minVisiblePx;
+}
+
+/**
+ * Returns every opaque piece drawn strictly after (nearer than) `ownerName` in `orderedNames` whose projected
+ * silhouette bounding box overlaps `ownerName`'s box padded by `pad` board units (covering ports, capsules, and
+ * ghost arms). Never includes `ownerName` itself or hollow/imagined pieces.
+ */
+export function nearerOccludingPieces(
+  ownerName: string,
+  orderedNames: readonly string[],
+  boundsByName: ReadonlyMap<string, ScreenBox>,
+  isOpaque: (name: string) => boolean,
+  pad = 40,
+  orderIndex?: ReadonlyMap<string, number>
+): string[] {
+  const ownerOrder = orderIndex?.get(ownerName) ?? orderedNames.indexOf(ownerName);
+  const ownerBounds = boundsByName.get(ownerName);
+  if (ownerOrder < 0 || !ownerBounds) {
+    return [];
+  }
+  const expanded: ScreenBox = {
+    left: ownerBounds.left - pad,
+    top: ownerBounds.top - pad,
+    right: ownerBounds.right + pad,
+    bottom: ownerBounds.bottom + pad
+  };
+  const result: string[] = [];
+  for (let i = ownerOrder + 1; i < orderedNames.length; i += 1) {
+    const other = orderedNames[i];
+    if (!isOpaque(other)) {
+      continue;
+    }
+    const otherBounds = boundsByName.get(other);
+    if (otherBounds && boxOverlapArea(expanded, otherBounds) > 0) {
+      result.push(other);
+    }
+  }
+  return result;
+}
+
+/**
+ * Builds a bowed 3D cubic curve between two board endpoints from `fromPoint` toward `toPoint`, offset laterally so
+ * opposite directions (`A -> B` vs `B -> A`) and distinct relationship families stay clearly separated.
+ */
+export function zoneBundleCurve(
+  fromPoint: Point2,
+  toPoint: Point2,
+  hasReverse: boolean,
+  siblingIndex = 0
+): RoadCurve {
+  const dx = toPoint[0] - fromPoint[0];
+  const dy = toPoint[1] - fromPoint[1];
+  const dist = Math.hypot(dx, dy) || 1;
+  // Right-hand perpendicular to (dx, dy) so A -> B and B -> A bow onto opposite sides of the chord.
+  const nx = -dy / dist;
+  const ny = dx / dist;
+  const bow = (hasReverse ? 1 : 0.35) * Math.min(140, dist * 0.16) + siblingIndex * 36;
+  const z = FLOAT * 0.45;
+  const c1: Point3 = [fromPoint[0] + dx * 0.32 + nx * bow, fromPoint[1] + dy * 0.32 + ny * bow, z];
+  const c2: Point3 = [fromPoint[0] + dx * 0.68 + nx * bow, fromPoint[1] + dy * 0.68 + ny * bow, z];
+  return [[fromPoint[0], fromPoint[1], z], c1, c2, [toPoint[0], toPoint[1], z]];
 }

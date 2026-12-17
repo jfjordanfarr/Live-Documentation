@@ -3,6 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { rowAddresses } from "../address";
 import { composeDependencies, composeDescription, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "../compose";
 import { buildWorkspaceIndexes } from "../discovery";
 import { parseLiveDoc, renderLiveDoc } from "../document";
@@ -455,5 +456,84 @@ describe("markdownAdapter", () => {
     expect(result!.dependencies).toEqual([
       { specifier: "src/kept.ts", resolvedPath: "src/kept.ts", symbols: [], kind: "import" }
     ]);
+  });
+
+  it("assigns non-positional stateless parent-heading owners across ATX, Setext, skipped levels, duplicate parents, and empty/punctuation siblings without altering anchors", async () => {
+    const { workspaceRoot, fileIndex } = await createWorkspace({
+      "docs/changelog.md": [
+        "Release Notes",
+        "=============",
+        "",
+        "## v1.0.0 — Initial",
+        "",
+        "#### Bug fixes",
+        "",
+        "v2.0.0",
+        "------",
+        "",
+        "### Bug fixes",
+        "",
+        "##",
+        "",
+        "### Standalone",
+        "",
+        "## ???",
+        "",
+        "### Standalone",
+        "",
+        "## Repeat",
+        "",
+        "### Notes",
+        "",
+        "## Repeat",
+        "",
+        "### Notes"
+      ].join("\n")
+    });
+
+    const result = await markdownAdapter.analyze({
+      absolutePath: path.join(workspaceRoot, "docs/changelog.md"),
+      workspaceRoot,
+      fileIndex
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.symbols.map((s) => ({
+      name: s.name,
+      qualifiedName: s.qualifiedName,
+      owner: s.owner
+    }))).toEqual([
+      { name: "Release Notes", qualifiedName: "release-notes", owner: undefined },
+      { name: "v1.0.0 — Initial", qualifiedName: "v100--initial", owner: "release-notes" },
+      { name: "Bug fixes", qualifiedName: "bug-fixes", owner: "release-notes.v100--initial" },
+      { name: "v2.0.0", qualifiedName: "v200", owner: "release-notes" },
+      { name: "Bug fixes", qualifiedName: "bug-fixes-1", owner: "release-notes.v200" },
+      // Empty `##` closed `v2.0.0`, leaving only `Release Notes` above the first `Standalone`.
+      { name: "Standalone", qualifiedName: "standalone", owner: "release-notes" },
+      { name: "???", qualifiedName: undefined, owner: "release-notes" },
+      // Punctuation-only `## ???` closed `v2.0.0` and contributed no empty slug segment.
+      { name: "Standalone", qualifiedName: "standalone-1", owner: "release-notes" },
+      { name: "Repeat", qualifiedName: "repeat", owner: "release-notes" },
+      { name: "Notes", qualifiedName: "notes", owner: "release-notes.repeat" },
+      // Second `Repeat` gets GitHub anchor `repeat-1`, yet its child's owner stays stateless `release-notes.repeat` (no `-1`).
+      { name: "Repeat", qualifiedName: "repeat-1", owner: "release-notes" },
+      { name: "Notes", qualifiedName: "notes-1", owner: "release-notes.repeat" }
+    ]);
+
+    const blocks = composeSymbolBlocks({
+      headings: computePublicSymbolHeadingInfo(result!.symbols),
+      sourceRelativePath: "docs/changelog.md"
+    });
+    // Unique headings drop `owner` in composed stored symbols; colliding headings keep it.
+    expect(blocks.find((b) => b.name === "v1.0.0 — Initial")?.owner).toBeUndefined();
+    const addresses = rowAddresses(blocks);
+    const bugFixBlocks = blocks.filter((b) => b.name === "Bug fixes" || b.name.startsWith("Bug fixes ("));
+    expect(bugFixBlocks.map((b) => addresses.own.get(b))).toEqual([
+      "release-notes.v100--initial.Bug fixes",
+      "release-notes.v200.Bug fixes"
+    ]);
+    // Same-parent duplicates remain honestly unaddressable.
+    const noteBlocks = blocks.filter((b) => b.name === "Notes" || b.name.startsWith("Notes ("));
+    expect(noteBlocks.map((b) => addresses.own.get(b))).toEqual([undefined, undefined]);
   });
 });

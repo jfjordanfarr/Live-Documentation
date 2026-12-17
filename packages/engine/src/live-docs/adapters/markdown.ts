@@ -823,18 +823,30 @@ function extractMarkdownFacts(raw: string): MarkdownFileFacts {
   const reading = readMarkdownLinks(structure.linkScanText);
   const definitions = reading.definitions;
 
-  // 1. Extract headings as public symbols with exact GitHub anchor slugs.
+  // 1. Extract headings as public symbols with exact GitHub anchor slugs and non-positional parent-heading holders.
   const slugger = createSlugger();
+  const headingStack: Array<{ readonly level: number; readonly slug: string }> = [];
   const symbols: PublicSymbolEntry[] = [];
   let firstLeadingH1: string | undefined;
   let sawNonH1 = false;
 
   for (let index = 0; index < structure.headings.length; index += 1) {
     const heading = structure.headings[index];
+    // Close any enclosing heading at the same or deeper level before skipping empty headings so a blank sibling closes its predecessor.
+    while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= heading.level) {
+      headingStack.pop();
+    }
     const displayName = renderHeadingDisplayName(heading.rawText, definitions);
     if (!displayName) continue;
 
-    const headingSlug = slugger.slug(slugText(heading.rawText));
+    // `slug` keeps GitHub's deduplicated `#anchor` (with `-1`/`-2` suffixes); `base` is strictly stateless so parent
+    // holders stay non-positional and duplicate parent sections remain honestly grouped.
+    const { slug: headingSlug, base: baseSlug } = slugger.slugWithContext(slugText(heading.rawText));
+    const owner = headingStack
+      .map((above) => above.slug)
+      .filter((part) => part !== "")
+      .join(".");
+    headingStack.push({ level: heading.level, slug: baseSlug });
     if (firstLeadingH1 === undefined && !sawNonH1) {
       if (heading.level === 1) {
         firstLeadingH1 = displayName;
@@ -856,6 +868,7 @@ function extractMarkdownFacts(raw: string): MarkdownFileFacts {
       kind: "heading",
       location: { line: heading.line, character: 1 },
       ...(headingSlug !== "" ? { qualifiedName: headingSlug } : {}),
+      ...(owner !== "" ? { owner } : {}),
       ...(summary !== undefined ? { documentation: { source: "markdown", summary } } : {})
     };
     symbols.push(entry);

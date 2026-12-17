@@ -25,3 +25,16 @@ it("ignores incoming view parameters but honours a changed board at the same add
   expect(await scannerStorageScope(new URL("?web=1#s=abc", page), { board })).toBe(original);
   expect(await scannerStorageScope(page, { board: { ...board, text: "# Shipping" } })).not.toBe(original);
 });
+
+it("produces the same storage scope key when crypto.subtle is absent", async () => {
+  const input = { folders: ["gateway", "portal"] };
+  const expected = await scannerStorageScope(page, input);
+  const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  Object.defineProperty(globalThis, "crypto", { value: { subtle: undefined }, configurable: true, writable: true });
+  try {
+    expect(await scannerStorageScope(page, input)).toBe(expected);
+  } finally {
+    if (originalCrypto) Object.defineProperty(globalThis, "crypto", originalCrypto);
+    else Reflect.deleteProperty(globalThis, "crypto");
+  }
+});

@@ -101,10 +101,10 @@
 }
 
 .world[data-theme="dark"] .w-piece.imagined .w-face {
-  stroke: var(--w-faint);
-  stroke-opacity: 0.78;
-  stroke-width: 1.1;
-  stroke-dasharray: 4 4;
+  stroke: color-mix(in srgb, var(--w-faint) 82%, var(--w-muted));
+  stroke-opacity: 0.85;
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
 }
 
 .world .w-bench {
@@ -148,15 +148,22 @@
   fill: var(--w-shade);
 }
 
-.world .w-road {
+.world .w-road,
+.world .w-road-front {
   fill: none;
   stroke-width: 3;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
+/* Front-wall departure/arrival segments end cleanly on the silhouette boundary so caps never double-alpha over w-road. */
+.world .w-road-front {
+  stroke-linecap: butt;
+}
+
 /* A wire drawn by the author shares the two role colours. Its broken stroke stays still. */
 .world .w-road.declared,
+.world .w-road-front.declared,
 .world .w-stand.declared {
   stroke-dasharray: 6 6;
   stroke-width: 2;
@@ -186,7 +193,8 @@
   cursor: pointer;
 }
 
-.world .w-flow {
+.world .w-flow,
+.world .w-flow-front {
   fill: none;
   stroke: var(--w-flow);
   stroke-opacity: 0.5;
@@ -198,9 +206,16 @@
   pointer-events: none;
 }
 
+.world .w-flow-front {
+  stroke-linecap: butt;
+}
+
 @keyframes world-flow {
+  from {
+    stroke-dashoffset: var(--w-flow-offset, 0px);
+  }
   to {
-    stroke-dashoffset: -24;
+    stroke-dashoffset: calc(var(--w-flow-offset, 0px) - 24px);
   }
 }
 
@@ -330,6 +345,133 @@
 
 .world .w-unmatched-badge-text {
   font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--w-text);
+  stroke: none;
+  pointer-events: none;
+}
+
+/* Macro inter-zone road bundles rendered on dense boards at L0 and crowded L1.
+   Resting opacity lives on the isolated group layer so overlapping ribbons composite at one flat ceiling without stacking. */
+.world .w-layer-bundles {
+  opacity: 0.36;
+  transition: opacity 0.25s;
+}
+
+.world[data-theme="dark"] .w-layer-bundles {
+  opacity: 0.22;
+}
+
+.world .w-layer-bundles.has-focus {
+  opacity: 1;
+}
+
+.world:not([data-bundled="true"]) .w-layer-bundles {
+  display: none;
+}
+
+.world .w-bundle-group {
+  pointer-events: stroke;
+  cursor: pointer;
+  transition: opacity 0.25s, visibility 0s;
+}
+
+.world .w-bundle {
+  fill: none;
+  stroke-linecap: round;
+  stroke-opacity: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.world .w-bundle.declared {
+  stroke-dasharray: 8 6;
+}
+
+.world .w-bundle.stands {
+  stroke: var(--w-muted);
+  stroke-dasharray: 3 5;
+}
+
+.world .w-bundle-chevron {
+  fill: none;
+  stroke: var(--w-text);
+  stroke-opacity: 0.85;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.world .w-layer-bundles.has-focus .w-bundle-group.dim:not(.quiet) {
+  opacity: 0.12;
+}
+
+.world[data-theme="dark"] .w-layer-bundles.has-focus .w-bundle-group.dim:not(.quiet) {
+  opacity: 0.10;
+}
+
+.world .w-bundle-group.w-bundle-expanded:not(.quiet) {
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.world .w-bundle-group.w-bundle-selected .w-bundle {
+  stroke-opacity: 0.24;
+}
+
+.world .w-bundle-group.w-bundle-selected .w-bundle-chevron {
+  stroke-opacity: 0.45;
+}
+
+.world .w-bundle-group.quiet {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Compact count capsule replacing overcrowded or thin-slab wall ports on dense boards until zoom/space fits them. */
+.world .w-wall-capsule {
+  display: none;
+  cursor: pointer;
+}
+
+.world[data-dense="true"] .w-wall-capsule.w-wall-capsule-active:not(.dim-soft) {
+  display: inline;
+}
+
+/* Resting L0/L1 capsules stay hidden (matching resting unfocused doors), while focused macro pieces keep tight walls
+   collapsed into a crisp count capsule instead of dumping overlapping port blobs onto a tiny cube face. */
+.world[data-dense="true"][data-lod="L0"] .w-wall-capsule:not(.is-focused),
+.world[data-dense="true"][data-lod="L1"] .w-wall-capsule:not(.is-focused) {
+  display: none;
+}
+
+.world[data-dense="true"] .w-door-group.w-port-collapsed {
+  display: none;
+}
+
+.world .w-wall-capsule-bg {
+  fill: var(--w-board);
+  stroke: var(--w-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.world .w-wall-capsule-bg.dashed {
+  stroke-dasharray: 3 2;
+}
+
+.world .w-wall-capsule-bg.offers {
+  stroke: var(--w-offers);
+}
+
+.world .w-wall-capsule-bg.uses {
+  stroke: var(--w-uses);
+}
+
+.world .w-wall-capsule-text {
+  font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
   fill: var(--w-text);
   stroke: none;
@@ -492,7 +634,8 @@
 }
 
 /* Earlier hops in a multi-pin trail stay gently visible beneath the active hop rather than snapping off. */
-.world .w-road-group.dim-trail {
+.world .w-road-group.dim-trail,
+.world .w-road-front-group.dim-trail {
   opacity: 0.30;
 }
 
@@ -527,17 +670,21 @@
 
 .world [data-piece],
 .world .w-road-group,
+.world .w-road-front-group,
 .world .w-token,
 .world text.w-tag,
 .world text.w-zone {
   transition: opacity 0.25s;
 }
 
-.world.under .w-road-group {
+.world.under .w-road-group,
+.world.under .w-road-front-group,
+.world.under .w-bundle-group:not(.w-bundle-expanded):not(.dim) {
   opacity: 0.15;
 }
 
-.world.under .w-road-group.w-stand-group:not(.dim) {
+.world.under .w-road-group.w-stand-group:not(.dim),
+.world.under .w-bundle-group.w-bundle-stands:not(.dim):not(.w-bundle-expanded) {
   opacity: 1;
 }
 
@@ -554,17 +701,33 @@
   transition: opacity 0.25s, visibility 0s;
 }
 
+.world .w-road-front-group {
+  pointer-events: none;
+  transition: opacity 0.25s, visibility 0s;
+}
+
 .world .w-road-group.quiet,
-.world.under .w-road-group.quiet {
+.world.under .w-road-group.quiet,
+.world .w-road-front-group.quiet,
+.world.under .w-road-front-group.quiet,
+.world .w-bundle-group.quiet,
+.world.under .w-bundle-group.quiet {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: opacity 0.25s, visibility 0s linear 0.25s;
 }
 
+.world[data-bundled="true"] .w-road-group.w-bundled:not(.is-focused):not(.dim-trail),
+.world[data-bundled="true"] .w-road-front-group.w-bundled:not(.is-focused):not(.dim-trail) {
+  display: none;
+}
+
 /* Pause dash flow animation on hidden or dimmed wires so off-focus roads incur zero compositor cost. */
 .world .w-road-group.quiet .w-flow,
-.world .w-road-group.dim .w-flow {
+.world .w-road-group.dim .w-flow,
+.world .w-road-front-group.quiet .w-flow-front,
+.world .w-road-front-group.dim .w-flow-front {
   animation: none;
 }
 
@@ -583,12 +746,14 @@
   display: none;
 }
 
-.world[data-lod="L0"] .w-road {
+.world[data-lod="L0"] .w-road,
+.world[data-lod="L0"] .w-road-front {
   stroke-width: 1.5;
   stroke-opacity: 0.65;
 }
 
-.world[data-lod="L0"] .w-road-group:not(.is-focused) .w-flow {
+.world[data-lod="L0"] .w-road-group:not(.is-focused) .w-flow,
+.world[data-lod="L0"] .w-road-front-group:not(.is-focused) .w-flow-front {
   display: none;
   animation: none;
 }
@@ -601,15 +766,17 @@
   stroke-width: 4.5px;
 }
 
-.world[data-dense="true"][data-lod="L0"] text.w-zone {
+.world[data-dense="true"][data-lod="L0"] text.w-zone,
+.world[data-dense="true"][data-lod="L1"] text.w-zone {
   font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.14em;
+  fill: var(--w-text);
   stroke-width: 5.5px;
   paint-order: stroke;
   stroke-linejoin: round;
 }
 
-.world[data-dense="true"][data-lod="L1"] text.w-zone,
 .world[data-dense="true"][data-lod="L2"] text.w-zone {
   font-size: 12px;
   letter-spacing: 0.12em;
@@ -618,8 +785,8 @@
   stroke-linejoin: round;
 }
 
-.world[data-dense="true"][data-lod="L1"] text.w-zone {
-  fill: var(--w-muted);
+.world[data-dense="true"][data-lod="L3"] text.w-zone {
+  display: none;
 }
 
 .world[data-lod="L1"] text.w-sub,
@@ -636,50 +803,70 @@
   stroke-width: 1.6;
 }
 
-.world[data-lod="L1"] .w-road {
+.world[data-lod="L1"] .w-road,
+.world[data-lod="L1"] .w-road-front {
   stroke-width: 2.2;
+}
+
+.world[data-dense="true"][data-lod="L2"] .w-door {
+  stroke-width: 1.3;
 }
 
 /* Calm dense resting roads (including declared dashed strokes) so solid pieces lead figure-ground while keeping focus bright. */
 .world[data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road,
-.world[data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road.declared {
+.world[data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road.declared,
+.world[data-dense="true"][data-lod="L0"] .w-road-front-group:not(.is-focused) .w-road-front,
+.world[data-dense="true"][data-lod="L0"] .w-road-front-group:not(.is-focused) .w-road-front.declared {
   stroke-width: 1.1;
   stroke-opacity: 0.34;
 }
 
 .world[data-theme="dark"][data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road,
-.world[data-theme="dark"][data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road.declared {
+.world[data-theme="dark"][data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road.declared,
+.world[data-theme="dark"][data-dense="true"][data-lod="L0"] .w-road-front-group:not(.is-focused) .w-road-front,
+.world[data-theme="dark"][data-dense="true"][data-lod="L0"] .w-road-front-group:not(.is-focused) .w-road-front.declared {
   stroke-opacity: 0.26;
 }
 
 .world[data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road,
-.world[data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road.declared {
+.world[data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road.declared,
+.world[data-dense="true"][data-lod="L1"] .w-road-front-group:not(.is-focused) .w-road-front,
+.world[data-dense="true"][data-lod="L1"] .w-road-front-group:not(.is-focused) .w-road-front.declared {
   stroke-width: 1.4;
   stroke-opacity: 0.44;
 }
 
 .world[data-theme="dark"][data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road,
-.world[data-theme="dark"][data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road.declared {
+.world[data-theme="dark"][data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road.declared,
+.world[data-theme="dark"][data-dense="true"][data-lod="L1"] .w-road-front-group:not(.is-focused) .w-road-front,
+.world[data-theme="dark"][data-dense="true"][data-lod="L1"] .w-road-front-group:not(.is-focused) .w-road-front.declared {
   stroke-opacity: 0.34;
 }
 
 .world[data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road,
-.world[data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road.declared {
+.world[data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road.declared,
+.world[data-dense="true"][data-lod="L2"] .w-road-front-group:not(.is-focused) .w-road-front,
+.world[data-dense="true"][data-lod="L2"] .w-road-front-group:not(.is-focused) .w-road-front.declared {
   stroke-opacity: 0.58;
 }
 
 .world[data-theme="dark"][data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road,
-.world[data-theme="dark"][data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road.declared {
+.world[data-theme="dark"][data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road.declared,
+.world[data-theme="dark"][data-dense="true"][data-lod="L2"] .w-road-front-group:not(.is-focused) .w-road-front,
+.world[data-theme="dark"][data-dense="true"][data-lod="L2"] .w-road-front-group:not(.is-focused) .w-road-front.declared {
   stroke-opacity: 0.48;
 }
 
 .world[data-dense="true"] .w-road-group.is-focused .w-road,
-.world[data-dense="true"] .w-road-group.is-focused .w-road.declared {
+.world[data-dense="true"] .w-road-group.is-focused .w-road.declared,
+.world[data-dense="true"] .w-road-front-group.is-focused .w-road-front,
+.world[data-dense="true"] .w-road-front-group.is-focused .w-road-front.declared {
   stroke-opacity: 1;
 }
 
 /* At neighborhood zoom only actively hovered or pinned roads animate dashes, keeping idle compositor cost at zero. */
-.world[data-lod="L1"] .w-road-group:not(.is-focused) .w-flow {
+.world[data-lod="L1"] .w-road-group:not(.is-focused) .w-flow,
+.world[data-lod="L1"] .w-road-front-group:not(.is-focused) .w-flow-front {
   animation: none;
   stroke-opacity: 0;
 }
@@ -1120,11 +1307,12 @@
   overscroll-behavior: contain;
   /* The last line covers the bottom shadow as it scrolls into view. */
   background:
-    linear-gradient(transparent, var(--w-panel) 62%) bottom / 100% 30px no-repeat local,
-    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 18%, transparent)) bottom / 100% 16px no-repeat scroll,
+    linear-gradient(transparent, var(--w-panel) 60%) bottom / 100% 36px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 24%, transparent)) bottom / 100% 22px no-repeat scroll,
     var(--w-panel);
   padding-top: 0;
-  padding-bottom: 10px;
+  padding-bottom: 16px;
+  scroll-padding-bottom: 16px;
 }
 
 .world-evidence.pinned::-webkit-scrollbar {
@@ -1199,6 +1387,35 @@
 
 .world-evidence .relation {
   display: contents;
+}
+
+.world-evidence .relation > span:not(.k) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.world-evidence .w-nowrap {
+  white-space: nowrap;
+}
+
+.world-evidence .head .h.world-bundle-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.world-evidence .head .h.world-bundle-head .tier {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+.world-evidence .world-bundle-summary {
+  margin: 4px 0 6px;
 }
 
 /* On a narrow board share space vertically. Leave the help button free beside the dock. */
@@ -1529,9 +1746,15 @@
 
 .world-evidence .relation a.world-nav-pill {
   display: inline-flex;
+  flex: 0 1 auto;
   min-height: 22px;
-  line-height: 1.45;
-  padding: 1px 8px;
+  line-height: 1.3;
+  padding: 2px 8px;
+  border-radius: 10px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .world-evidence .head a.world-nav-pill {

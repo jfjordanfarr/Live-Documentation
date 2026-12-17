@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -579,7 +579,7 @@ describe("In-Place Interior Peek click continuity", () => {
     expect(isWithinSpatialHoverCorridor({ at: { x: 250, y: 180 }, from: fromLabelBottom, surface: "label", actionBox, labelBox, body })).toBe(false);
     expect(isWithinSpatialHoverCorridor({ at: { x: 320, y: 230 }, from: fromLabelBottom, surface: "label", actionBox, labelBox, body })).toBe(false);
 
-    // Leaving shell rim upward toward its label pill holds across the gap and refuses overly distant (> 64 px) pills.
+    // Leaving shell rim upward toward its label pill holds across the gap and refuses overly distant (> 112 px) pills.
     const fromBodyRim = { x: 250, y: 224 };
     expect(isWithinSpatialHoverCorridor({ at: { x: 250, y: 214 }, from: fromBodyRim, surface: "body", actionBox, labelBox, body })).toBe(true);
     const farLabel = { left: 200, top: 80, right: 300, bottom: 104 };
@@ -612,5 +612,68 @@ describe("In-Place Interior Peek click continuity", () => {
     expect(shouldHoldRestedHover({ restedId: "a.cs", nextRested: null, currentRestTarget: "a.cs", nearActionStrip: false, inCorridor: false })).toBe(true);
     expect(shouldHoldRestedHover({ restedId: "a.cs", nextRested: null, currentRestTarget: "shell:Hub", nearActionStrip: false, inCorridor: false })).toBe(false);
     expect(shouldHoldRestedHover({ restedId: "a.cs", nextRested: "shell:Hub", currentRestTarget: "shell:Hub", nearActionStrip: true, inCorridor: true })).toBe(false);
+  });
+
+  it("computes exact off-axis perspective sphere silhouette half-extent and returns null near the camera", () => {
+    const cam = new PerspectiveCamera(45, 1280 / 702, 1, 5000);
+    const m00 = cam.projectionMatrix.elements[0];
+    const m11 = cam.projectionMatrix.elements[5];
+    const onAxis = projectedSphereHalfExtentPx(0, 0, -1000, 100, m00, m11, 1280, 702)!;
+    const expectedOnAxis = (m11 * 100 / Math.sqrt(1000 * 1000 - 100 * 100)) * 702 * 0.5;
+    expect(onAxis).toBeCloseTo(expectedOnAxis, 6);
+
+    // Off-axis right sphere stretches horizontally beyond the on-axis tangent-cone radius.
+    const offAxis = projectedSphereHalfExtentPx(500, 0, -1000, 100, m00, m11, 1280, 702)!;
+    const kCenter = 0.5;
+    const kRight = (500 * 1000 + 100 * Math.sqrt(500 * 500 + 1000 * 1000 - 100 * 100)) / (1000 * 1000 - 100 * 100);
+    expect(offAxis).toBeCloseTo((kRight - kCenter) * m00 * 1280 * 0.5, 6);
+    expect(offAxis).toBeGreaterThan(onAxis + 10);
+
+    expect(projectedSphereHalfExtentPx(0, 0, -100, 100, m00, m11, 1280, 702)).toBeNull();
+    expect(projectedSphereHalfExtentPx(0, 0, 50, 100, m00, m11, 1280, 702)).toBeNull();
+  });
+
+  it("routes hullLabelStem to the closest unobstructed hull vertex when a nearer lobe would cross another pill", () => {
+    const box = { x: 200, y: 100, width: 100, height: 22 };
+    // Closer left lobe (`x = 220`, gap 28) shoots straight through the neighbouring pill at `x = 160..226, y = 132..146`.
+    // Slightly farther right lobe (`x = 270`, gap 36) clears the neighbour cleanly.
+    const points = [{ x: 220, y: 150 }, { x: 270, y: 158 }];
+    const neighbour = { x: 160, y: 132, width: 66, height: 14 };
+    expect(hullLabelStem(points, box, 4)).toEqual({ x1: 220, y1: 150, x2: 220, y2: 122 });
+    expect(hullLabelStem(points, box, 4, [neighbour])).toEqual({ x1: 270, y1: 158, x2: 270, y2: 122 });
+    // Still omits the stem when the pill is flush (< minGap) against the closest hull vertex.
+    expect(hullLabelStem([{ x: 220, y: 124 }, { x: 270, y: 158 }], box, 4, [neighbour])).toBeNull();
+  });
+
+  it("fans overlapping focused wire endpoints symmetrically across the ±π seam while leaving separated glyphs untouched", () => {
+    const cx = 640, cy = 422, orbitPx = 24;
+    const mk = (nodeId: string, angle: number) => ({
+      nodeId,
+      cx,
+      cy,
+      orbitPx,
+      angle,
+      px: cx + Math.cos(angle) * orbitPx,
+      py: cy + Math.sin(angle) * orbitPx
+    });
+    // Two endpoints straddling the left edge (`±π`), ~5.8 px apart (< 12 px).
+    const a = mk("payments", Math.PI - 0.12);
+    const b = mk("payments", -Math.PI + 0.12);
+    // One well-separated endpoint on the right edge (`0 rad`), plus an endpoint on another sphere.
+    const right = mk("payments", 0);
+    const other = mk("hub", Math.PI - 0.12);
+    const fanned = fanOverlappingSphereEndpoints([a, b, right, other], 12);
+    expect(fanned[0].moved).toBe(true);
+    expect(fanned[1].moved).toBe(true);
+    expect(fanned[2].moved).toBe(false);
+    expect(fanned[3].moved).toBe(false);
+    // Exact perimeter orbit radius preserved and symmetric angular separation reaches >= 12 px arc (`~11.87 px` chord).
+    expect(Math.hypot(fanned[0].px - cx, fanned[0].py - cy)).toBeCloseTo(orbitPx, 6);
+    expect(Math.hypot(fanned[1].px - cx, fanned[1].py - cy)).toBeCloseTo(orbitPx, 6);
+    const chord = Math.hypot(fanned[0].px - fanned[1].px, fanned[0].py - fanned[1].py);
+    const expectedChord = 2 * orbitPx * Math.sin(12 / (2 * orbitPx));
+    expect(chord).toBeCloseTo(expectedChord, 5);
+    // Mean `y` remains centered at `cy` (symmetric across `±π`).
+    expect((fanned[0].py + fanned[1].py) * 0.5).toBeCloseTo(cy, 5);
   });
 });

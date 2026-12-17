@@ -40,10 +40,9 @@
  * @module
  */
 
-import type { LeftOut } from "@live-documentation/stored-form";
+import { sha256Hex, type LeftOut } from "@live-documentation/stored-form";
 
 import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig";
-import { sha256Hex } from "../tooling/extractionCache";
 import { doorLandedOn, symbolDoors } from "./board";
 import { symbolName } from "./document";
 import { type EdgeBasis, type GraphEdge, graphFilesByPath, type LiveDocGraph, type StoredReference } from "./graph";

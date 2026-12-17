@@ -114,6 +114,7 @@ import {
   resolvePeekWires,
   resolveSpatialLabelClick,
   resolveSpatialLabelRightUp,
+  segmentIntersectsBox,
   SPATIAL_LABEL_GAP,
   spatialLabelAttention,
   updatePeekingShells,
@@ -617,27 +618,95 @@ export function labelStem(
   return { x1: body.x + dx * body.radius / d, y1: body.y + dy * body.radius / d, x2, y2 };
 }
 
-/** Connect the closest sampled silhouette point on a concave wrapped hull to the nearest point on a detached name. */
+/**
+ * Exact maximum CSS-pixel silhouette half-extent of a perspective-projected sphere from its projected center,
+ * accounting for both finite-distance tangent-cone expansion and off-axis horizontal/vertical perspective stretch
+ * (Mara & McGuire / exact tangent planes in camera space). Returns `null` when the sphere grazes or crosses the camera.
+ */
+export function projectedSphereHalfExtentPx(
+  xEye: number,
+  yEye: number,
+  zEye: number,
+  radius: number,
+  proj00: number,
+  proj11: number,
+  width: number,
+  height: number
+): number | null {
+  const z = -zEye;
+  if (!(z > radius * 1.05 && radius > 0)) return null;
+  const r2 = radius * radius;
+  const denom = z * z - r2;
+  const ndcX = (proj00 * xEye) / z;
+  const ndcY = (proj11 * yEye) / z;
+  const sx = radius * Math.sqrt(Math.max(0, xEye * xEye + z * z - r2));
+  const sy = radius * Math.sqrt(Math.max(0, yEye * yEye + z * z - r2));
+  const ndcLeft = (proj00 * (xEye * z - sx)) / denom;
+  const ndcRight = (proj00 * (xEye * z + sx)) / denom;
+  const ndcBottom = (proj11 * (yEye * z - sy)) / denom;
+  const ndcTop = (proj11 * (yEye * z + sy)) / denom;
+  const rx = Math.max(Math.abs(ndcRight - ndcX), Math.abs(ndcX - ndcLeft)) * width * 0.5;
+  const ry = Math.max(Math.abs(ndcTop - ndcY), Math.abs(ndcY - ndcBottom)) * height * 0.5;
+  return Math.max(rx, ry);
+}
+
+/**
+ * Connect the closest sampled silhouette point on a concave wrapped hull to the nearest point on a detached name.
+ * When `avoidBoxes` is supplied, prefers the closest unobstructed hull point (within a bounded detour) so a vertical
+ * or diagonal stem from an offset lobe does not slice behind a neighbouring placed pill.
+ */
 export function hullLabelStem(
   points: ReadonlyArray<{ x: number; y: number }>,
   box: LabelBox,
-  minGap = 4
+  minGap = 4,
+  avoidBoxes?: readonly LabelBox[],
+  avoidPad = 2
 ) {
-  let bestDist2 = Infinity;
-  let bestX1 = 0, bestY1 = 0, bestX2 = 0, bestY2 = 0;
+  let bestAnyDist2 = Infinity;
+  let anyX1 = 0, anyY1 = 0, anyX2 = 0, anyY2 = 0;
+  let bestClearDist2 = Infinity;
+  let clearX1 = 0, clearY1 = 0, clearX2 = 0, clearY2 = 0;
   const xMax = box.x + box.width, yMax = box.y + box.height;
+  const checkAvoid = Boolean(avoidBoxes && avoidBoxes.length > 0);
+  const minGap2 = minGap * minGap;
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
     const x2 = Math.max(box.x, Math.min(p.x, xMax));
     const y2 = Math.max(box.y, Math.min(p.y, yMax));
     const dx = x2 - p.x, dy = y2 - p.y, d2 = dx * dx + dy * dy;
-    if (d2 < bestDist2) {
-      bestDist2 = d2;
-      bestX1 = p.x; bestY1 = p.y; bestX2 = x2; bestY2 = y2;
+    if (d2 < bestAnyDist2) {
+      bestAnyDist2 = d2;
+      anyX1 = p.x; anyY1 = p.y; anyX2 = x2; anyY2 = y2;
+    }
+    if (checkAvoid && d2 < bestClearDist2) {
+      let blocked = false;
+      for (let j = 0; j < avoidBoxes!.length; j++) {
+        const other = avoidBoxes![j];
+        if (segmentIntersectsBox(p.x, p.y, x2, y2, {
+          x: other.x - avoidPad,
+          y: other.y - avoidPad,
+          width: other.width + avoidPad * 2,
+          height: other.height + avoidPad * 2
+        })) {
+          blocked = true;
+          break;
+        }
+      }
+      if (!blocked) {
+        bestClearDist2 = d2;
+        clearX1 = p.x; clearY1 = p.y; clearX2 = x2; clearY2 = y2;
+      }
     }
   }
-  if (!Number.isFinite(bestDist2) || bestDist2 < minGap * minGap) return null;
-  return { x1: bestX1, y1: bestY1, x2: bestX2, y2: bestY2 };
+  if (!Number.isFinite(bestAnyDist2) || bestAnyDist2 < minGap2) return null;
+  if (checkAvoid && Number.isFinite(bestClearDist2)) {
+    const anyDist = Math.sqrt(bestAnyDist2);
+    const maxDetour = Math.max(anyDist + 64, anyDist * 3);
+    if (bestClearDist2 <= maxDetour * maxDetour) {
+      return { x1: clearX1, y1: clearY1, x2: clearX2, y2: clearY2 };
+    }
+  }
+  return { x1: anyX1, y1: anyY1, x2: anyX2, y2: anyY2 };
 }
 
 const TRAILING_LABEL_COUNT = /^(.*?\s)?(\S+ · [\d,]+)$/u;
@@ -887,6 +956,29 @@ const tmpEndpointDst = new Vector3();
 const tmpEndpointView = new Vector3();
 const tmpEndpointRay = new Vector3();
 
+/** Unproject a 2D screen-space CSS-pixel coordinate `(px, py)` onto the viewing plane just in front of `end`. */
+function unprojectFocusedEndpoint(
+  px: number,
+  py: number,
+  end: FocusedWireEndInput,
+  camera: PerspectiveCamera,
+  width: number,
+  height: number,
+  role: "offers" | "uses"
+): { x: number; y: number; z: number; role: "offers" | "uses" } | null {
+  const ndcX = (px / width) * 2 - 1;
+  const ndcY = 1 - (py / height) * 2;
+  tmpEndpointView.set(end.x, end.y, end.z).applyMatrix4(camera.matrixWorldInverse);
+  if (!(tmpEndpointView.z < -1e-4)) return null;
+  // Place slightly forward of the sphere center solely for tangent rim grazing; depth testing still applies to occluders.
+  const depth = Math.max(camera.near * 1.01, -tmpEndpointView.z - 0.02 * end.worldRadius);
+  tmpEndpointRay.set(ndcX, ndcY, -1).applyMatrix4(tmpEndpointInvProj);
+  if (!(tmpEndpointRay.z < -1e-6)) return null;
+  tmpEndpointRay.multiplyScalar(depth / -tmpEndpointRay.z).applyMatrix4(camera.matrixWorld);
+  if (!Number.isFinite(tmpEndpointRay.x) || !Number.isFinite(tmpEndpointRay.y) || !Number.isFinite(tmpEndpointRay.z)) return null;
+  return { x: tmpEndpointRay.x, y: tmpEndpointRay.y, z: tmpEndpointRay.z, role };
+}
+
 /**
  * Compute depth-tested world coordinates for directional port glyphs (`offers` square / `uses` circle) sitting
  * `clearancePx` outside each sphere's projected 2D silhouette along the projected wire direction, so glyphs stay
@@ -922,35 +1014,105 @@ export function projectFocusedWireEndpoints(
   const uy = vy / distPx;
   tmpEndpointInvProj.copy(camera.projectionMatrix).invert();
 
-  const placeEnd = (
-    cx: number,
-    cy: number,
-    end: FocusedWireEndInput,
-    sign: 1 | -1,
-    role: "offers" | "uses"
-  ): { x: number; y: number; z: number; role: "offers" | "uses" } | null => {
-    const px = cx + sign * ux * (end.radiusPx + pad);
-    const py = cy + sign * uy * (end.radiusPx + pad);
-    const ndcX = (px / width) * 2 - 1;
-    const ndcY = 1 - (py / height) * 2;
-    tmpEndpointView.set(end.x, end.y, end.z).applyMatrix4(camera.matrixWorldInverse);
-    if (!(tmpEndpointView.z < -1e-4)) return null;
-    // Place slightly forward of the sphere center solely for tangent rim grazing; depth testing still applies to occluders.
-    const depth = Math.max(camera.near * 1.01, -tmpEndpointView.z - 0.02 * end.worldRadius);
-    tmpEndpointRay.set(ndcX, ndcY, -1).applyMatrix4(tmpEndpointInvProj);
-    if (!(tmpEndpointRay.z < -1e-6)) return null;
-    tmpEndpointRay.multiplyScalar(depth / -tmpEndpointRay.z).applyMatrix4(camera.matrixWorld);
-    if (!Number.isFinite(tmpEndpointRay.x) || !Number.isFinite(tmpEndpointRay.y) || !Number.isFinite(tmpEndpointRay.z)) return null;
-    return { x: tmpEndpointRay.x, y: tmpEndpointRay.y, z: tmpEndpointRay.z, role };
-  };
-
   // `forward` means `source` uses `target` (`target` offers to `source`); `backward` is the reverse.
   const out: Array<{ x: number; y: number; z: number; role: "offers" | "uses" }> = [];
-  const a = placeEnd(sx, sy, src, 1, fwd ? "uses" : "offers");
-  const b = placeEnd(dx, dy, dst, -1, fwd ? "offers" : "uses");
+  const a = unprojectFocusedEndpoint(sx + ux * (src.radiusPx + pad), sy + uy * (src.radiusPx + pad), src, camera, width, height, fwd ? "uses" : "offers");
+  const b = unprojectFocusedEndpoint(dx - ux * (dst.radiusPx + pad), dy - uy * (dst.radiusPx + pad), dst, camera, width, height, fwd ? "offers" : "uses");
   if (a) out.push(a);
   if (b) out.push(b);
   return out;
+}
+
+/** A sphere-attached focused port glyph anchored at `(cx, cy)` with screen-space orbit radius `orbitPx`. */
+export interface SphereAnchoredEndpoint {
+  nodeId: string;
+  cx: number;
+  cy: number;
+  orbitPx: number;
+  px: number;
+  py: number;
+  angle: number;
+}
+
+/**
+ * Symmetrically fan focused wire-endpoint glyphs attached to the same projected sphere whenever adjacent centers fall
+ * closer than `minSpacingPx` CSS pixels along its perimeter (seam-safe across `±π`, leaving already-separated glyphs
+ * untouched and preserving each glyph's silhouette offset `orbitPx`).
+ */
+export function fanOverlappingSphereEndpoints<T extends SphereAnchoredEndpoint>(
+  items: readonly T[],
+  minSpacingPx = 12
+): Array<T & { moved: boolean }> {
+  const result = items.map(item => ({ ...item, moved: false }));
+  const byNode = new Map<string, number[]>();
+  for (let i = 0; i < result.length; i++) {
+    const id = result[i].nodeId;
+    const list = byNode.get(id);
+    if (list) list.push(i);
+    else byNode.set(id, [i]);
+  }
+  const TWO_PI = Math.PI * 2;
+  for (const indices of byNode.values()) {
+    const n = indices.length;
+    if (n < 2) continue;
+    const norm = (a: number): number => {
+      const m = ((a + Math.PI) % TWO_PI + TWO_PI) % TWO_PI;
+      return m - Math.PI;
+    };
+    const sorted = indices.map(idx => ({ idx, angle: norm(result[idx].angle) })).sort((a, b) => a.angle - b.angle);
+    // Rotate to start immediately after the largest circular gap so clusters straddling `±π` stay contiguous.
+    let maxGap = -1;
+    let start = 0;
+    for (let i = 0; i < n; i++) {
+      const next = (i + 1) % n;
+      const gap = next === 0 ? sorted[0].angle + TWO_PI - sorted[i].angle : sorted[next].angle - sorted[i].angle;
+      if (gap > maxGap) {
+        maxGap = gap;
+        start = next;
+      }
+    }
+    const ordered: Array<{ idx: number; angle: number }> = [];
+    for (let i = 0; i < n; i++) {
+      const entry = sorted[(start + i) % n];
+      let angle = entry.angle;
+      if (i > 0 && angle < ordered[i - 1].angle) angle += TWO_PI;
+      ordered.push({ idx: entry.idx, angle });
+    }
+    let minOrbit = Infinity;
+    for (let i = 0; i < n; i++) minOrbit = Math.min(minOrbit, Math.max(8, result[ordered[i].idx].orbitPx));
+    const step = Math.min((Math.PI * 1.85) / n, Math.min(Math.PI * 0.45, minSpacingPx / minOrbit));
+    // Pool-adjacent-violators merge: evenly space overlapping contiguous runs around their weighted mean angle.
+    const clusters: Array<{ start: number; count: number; center: number }> = [];
+    for (let i = 0; i < n; i++) {
+      clusters.push({ start: i, count: 1, center: ordered[i].angle });
+      while (clusters.length >= 2) {
+        const curr = clusters[clusters.length - 1];
+        const prev = clusters[clusters.length - 2];
+        const prevRight = prev.center + ((prev.count - 1) * step) / 2;
+        const currLeft = curr.center - ((curr.count - 1) * step) / 2;
+        if (prevRight + step <= currLeft + 1e-6) break;
+        const total = prev.count + curr.count;
+        prev.center = (prev.center * prev.count + curr.center * curr.count) / total;
+        prev.count = total;
+        clusters.pop();
+      }
+    }
+    for (const cluster of clusters) {
+      if (cluster.count < 2) continue;
+      const left = cluster.center - ((cluster.count - 1) * step) / 2;
+      for (let k = 0; k < cluster.count; k++) {
+        const entry = ordered[cluster.start + k];
+        const nextAngle = left + k * step;
+        if (Math.abs(nextAngle - entry.angle) <= 1e-6) continue;
+        const item = result[entry.idx];
+        item.angle = norm(nextAngle);
+        item.px = item.cx + Math.cos(nextAngle) * item.orbitPx;
+        item.py = item.cy + Math.sin(nextAngle) * item.orbitPx;
+        item.moved = true;
+      }
+    }
+  }
+  return result;
 }
 
 /** A projected focused wire endpoint paired with its screen-space centre for hover-isolation ordering. */
@@ -1016,7 +1178,7 @@ export function isQuietOverviewNode(input: {
   return input.drawnRadiusPx < QUIET_STAR_MIN_PX;
 }
 
-const MAX_LABEL_BODY_CORRIDOR_GAP_PX = 64;
+const MAX_LABEL_BODY_CORRIDOR_GAP_PX = 112;
 const MAX_ACTION_CORRIDOR_GAP_PX = 80;
 
 /** Surface of a rested 3D target that the pointer most recently touched directly. */
@@ -1268,6 +1430,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let focusLabel: HTMLButtonElement | null = null;
   const nameLabels = new Map<string, HTMLButtonElement>();
   let labelSides = new Map<string, number>();
+  /** Saved layout label sides re-applied once a cached-pose return glide settles (subject to fresh collision checks). */
+  let pendingRestoredLabelSides: Map<string, number> | null = null;
   let movingName: { id: string; at: number; travel: number } | undefined;
   let labelSizes = new WeakMap<HTMLButtonElement, { width: number; height: number; text: string; availableWidth: number; role: string }>();
   let labelPriorities = new Map<string, number>();
@@ -2481,7 +2645,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       if (hoveredUnitFile && !peekingShells.has(hoveredUnitFile.seed)) clearUnitFileHover();
       if (selectedUnitFile && !peekingShells.has(selectedUnitFile.seed)) setSelectedUnitFile(null);
-      labelSides = layoutPoseMemory.labelSidesFor(state.spatialLayout) ?? new Map<string, number>();
+      const restoredSides = layoutPoseMemory.labelSidesFor(state.spatialLayout);
+      labelSides = restoredSides ?? new Map<string, number>();
+      pendingRestoredLabelSides = restoredSides && simulationRunning ? new Map(restoredSides) : null;
       placedNames = "";
       following = false;
       fittingScope = false;
@@ -2504,6 +2670,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (hoveredUnitFile) clearUnitFileHover();
     if (selectedUnitFile) setSelectedUnitFile(null);
     labelSides = new Map<string, number>();
+    pendingRestoredLabelSides = null;
     placedNames = "";
     subjectAnchor = null;
     focusMotion = null;
@@ -2569,14 +2736,20 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const radiusPx = node.overview ? overviewRadius(rawPx, node.overview.maxPx, targetDist, node.overview.baseDist) : rawPx;
         return { x: nx, y: ny, z: nz, worldRadius, radiusPx };
       };
-      const projectLink = (link: ForceGraphLink): ProjectedFocusedEndpoint[] => {
+      type AnchoredProjectedEndpoint = ProjectedFocusedEndpoint & SphereAnchoredEndpoint & {
+        end: FocusedWireEndInput;
+        key: string;
+      };
+      const projectLink = (link: ForceGraphLink): AnchoredProjectedEndpoint[] => {
         if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") return [];
         const fwd = link.forward > 0;
         const bwd = link.backward > 0;
         // Omit unresolved or reciprocal/balanced aggregates so no false direction is claimed.
         if (fwd === bwd) return [];
-        const src = nodeCache.get(resolveLinkEndpoint(link.source));
-        const dst = nodeCache.get(resolveLinkEndpoint(link.target));
+        const srcId = resolveLinkEndpoint(link.source);
+        const dstId = resolveLinkEndpoint(link.target);
+        const src = nodeCache.get(srcId);
+        const dst = nodeCache.get(dstId);
         if (!src || !dst || src.x === undefined || src.y === undefined || dst.x === undefined || dst.y === undefined) return [];
         const vx = dst.x - src.x, vy = dst.y - src.y, vz = (dst.z ?? 0) - (src.z ?? 0);
         const len = Math.hypot(vx, vy, vz);
@@ -2585,9 +2758,43 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const srcEnd = endInput(src, ux, uy, uz);
         const dstEnd = endInput(dst, -ux, -uy, -uz);
         if (!srcEnd || !dstEnd) return [];
-        return projectFocusedWireEndpoints(srcEnd, dstEnd, camera, width, height, fwd).map(ep => {
+        const raw = projectFocusedWireEndpoints(srcEnd, dstEnd, camera, width, height, fwd);
+        if (raw.length === 0) return [];
+        const key = linkKey(link);
+        const srcRole: "offers" | "uses" = fwd ? "uses" : "offers";
+        const scx = (tmpEndpointSrc.x + 1) * width * 0.5;
+        const scy = (1 - tmpEndpointSrc.y) * height * 0.5;
+        const dcx = (tmpEndpointDst.x + 1) * width * 0.5;
+        const dcy = (1 - tmpEndpointDst.y) * height * 0.5;
+        return raw.map(ep => {
           viewVec.set(ep.x, ep.y, ep.z).applyMatrix4(tmpEndpointProj);
-          return { ...ep, px: (viewVec.x + 1) * width * 0.5, py: (1 - viewVec.y) * height * 0.5 };
+          const px = (viewVec.x + 1) * width * 0.5;
+          const py = (1 - viewVec.y) * height * 0.5;
+          const isSrc = ep.role === srcRole;
+          const cx = isSrc ? scx : dcx;
+          const cy = isSrc ? scy : dcy;
+          return {
+            ...ep,
+            px,
+            py,
+            nodeId: isSrc ? srcId : dstId,
+            cx,
+            cy,
+            orbitPx: Math.hypot(px - cx, py - cy),
+            angle: Math.atan2(py - cy, px - cx),
+            end: isSrc ? srcEnd : dstEnd,
+            key
+          };
+        });
+      };
+      const fanDirect = (raw: readonly AnchoredProjectedEndpoint[]): ProjectedFocusedEndpoint[] => {
+        if (raw.length < 2) return raw.map(ep => ({ x: ep.x, y: ep.y, z: ep.z, role: ep.role, px: ep.px, py: ep.py }));
+        const fanned = fanOverlappingSphereEndpoints(raw, 12);
+        tmpEndpointInvProj.copy(camera.projectionMatrix).invert();
+        return fanned.map(ep => {
+          if (!ep.moved) return { x: ep.x, y: ep.y, z: ep.z, role: ep.role, px: ep.px, py: ep.py };
+          const moved = unprojectFocusedEndpoint(ep.px, ep.py, ep.end, camera, width, height, ep.role);
+          return moved ? { ...moved, px: ep.px, py: ep.py } : { x: ep.x, y: ep.y, z: ep.z, role: ep.role, px: ep.px, py: ep.py };
         });
       };
       const collectDirectLinks = (): ForceGraphLink[] => {
@@ -2605,21 +2812,27 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const focusedWireKey = activeFocusedWireHoverKey();
       if (focusedWireKey && singleFocused && hoveredWireLink) {
         const direct = collectDirectLinks();
-        const competing: ProjectedFocusedEndpoint[] = [];
+        const allRaw: AnchoredProjectedEndpoint[] = [];
         if (direct.length <= 12) {
-          for (const link of direct) {
-            if (linkKey(link) !== focusedWireKey) competing.push(...projectLink(link));
-          }
+          for (const link of direct) allRaw.push(...projectLink(link));
         }
-        endpoints.push(...isolateHoveredWireEndpoints(competing, projectLink(hoveredWireLink)));
+        if (!allRaw.some(ep => ep.key === focusedWireKey)) allRaw.push(...projectLink(hoveredWireLink));
+        const fanned = fanDirect(allRaw);
+        const competing: ProjectedFocusedEndpoint[] = [];
+        const hovered: ProjectedFocusedEndpoint[] = [];
+        for (let i = 0; i < allRaw.length; i++) {
+          if (allRaw[i].key === focusedWireKey) hovered.push(fanned[i]);
+          else competing.push(fanned[i]);
+        }
+        endpoints.push(...isolateHoveredWireEndpoints(competing, hovered));
       } else if (hoveredWireLink) {
         for (const ep of projectLink(hoveredWireLink)) endpoints.push({ x: ep.x, y: ep.y, z: ep.z, role: ep.role });
       } else if (singleFocused) {
         const direct = collectDirectLinks();
         if (direct.length <= 12) {
-          for (const link of direct) {
-            for (const ep of projectLink(link)) endpoints.push({ x: ep.x, y: ep.y, z: ep.z, role: ep.role });
-          }
+          const allRaw: AnchoredProjectedEndpoint[] = [];
+          for (const link of direct) allRaw.push(...projectLink(link));
+          for (const ep of fanDirect(allRaw)) endpoints.push({ x: ep.x, y: ep.y, z: ep.z, role: ep.role });
         }
       }
     }
@@ -2961,8 +3174,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const eligiblePeekShells = new Set<string>();
     // A directory's framing scope includes its entire subtree, but its deep descendants are not all label priorities.
     const projection = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    const point = new Vector3(), projected = new Vector3(), edge = new Vector3();
+    const point = new Vector3(), projected = new Vector3(), edge = new Vector3(), eyePoint = new Vector3();
     const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    const isPerspective = camera instanceof PerspectiveCamera;
+    const proj00 = camera.projectionMatrix.elements[0];
+    const proj11 = camera.projectionMatrix.elements[5];
     const sphereScale = spatialSizeScale(instance.controls().target, camera, frame.height, state.tuning.forceGraph.nodeZoomResistance);
     for (const node of instance.graphData().nodes) {
       if (!Number.isFinite(node.x)) continue;
@@ -2978,11 +3194,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const isWrappedBody = node.shellFiles !== undefined || wrappedWorldRadius > baseWorldRadius;
       edge.copy(point).addScaledVector(right, effectiveWorldRadius).applyMatrix4(projection);
       const rawPerspectiveRadius = inDepth ? Math.abs(edge.x - projected.x) * frame.width / 2 : 0;
-      const camDist = camera.position.distanceTo(point);
-      const perspFactor = camDist > effectiveWorldRadius * 1.01
-        ? camDist / Math.sqrt(camDist * camDist - effectiveWorldRadius * effectiveWorldRadius)
-        : 1;
-      const perspectiveRadius = rawPerspectiveRadius * perspFactor;
+      let perspectiveRadius = rawPerspectiveRadius;
+      if (inDepth && isPerspective && effectiveWorldRadius > 0) {
+        eyePoint.copy(point).applyMatrix4(camera.matrixWorldInverse);
+        perspectiveRadius = projectedSphereHalfExtentPx(
+          eyePoint.x, eyePoint.y, eyePoint.z, effectiveWorldRadius, proj00, proj11, frame.width, frame.height
+        ) ?? rawPerspectiveRadius;
+      }
       const isClosedWrappedShell = isWrapped(node.id) && !bursts.has(node.id) && !poppingCells.has(node.id);
       if (isClosedWrappedShell) {
         const inView = inDepth && x + perspectiveRadius >= 0 && y + perspectiveRadius >= 0
@@ -3026,12 +3244,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const clear = willPeek
         ? 0
         : node.shellFiles !== undefined && radius > 88
-          ? radius * 0.72
+          ? radius * (state.spatialLayout === "flow" ? 0.9 : 0.78)
           : undefined;
       // Skip unselected quiet overview stars from label-body avoidance so hundreds of faint 2.8 px background specks
       // cannot force community pills out of the strict pass and across real neighboring clusters.
       if (!isQuietNode(node, radius)) {
-        labelBodies.push({ id: node.id, x, y, radius, clear, priority: priority ?? 5 });
+        const isCluster = isWrappedBody && (node.shellFiles !== undefined || (scopeGroups.get(node.id) ?? 0) >= 2);
+        labelBodies.push({ id: node.id, x, y, radius, clear, priority: priority ?? 5, ...(isCluster ? { cluster: true } : null) });
       }
       if (priority === null) continue;
       const centerOnScreen = x >= 0 && y >= 0 && x <= frame.width && y <= frame.height;
@@ -3505,6 +3724,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const now = performance.now();
     const prior = movingName?.id === focusedId ? movingName : undefined;
     const move = (changingExtent || showingConnected || prior) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (pendingRestoredLabelSides && !simulationRunning && !motionHeld && hoveredId === null && attentionNodes === null) {
+      labelSides = pendingRestoredLabelSides;
+      pendingRestoredLabelSides = null;
+    }
     const placements = placeSpatialLabels(candidates, { width: frame.width, height: frame.height }, obstacles, labelSides, labelBodies,
       move && !shellPicker ? { hold: keepFocusSide, travel: prior?.travel, pixels: prior ? Math.min(20, (now - prior.at) * .7) : 11 } : undefined,
       shellPicker?.ids, projectedWires);
@@ -3552,6 +3775,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     for (const [key, chip] of peekLabels) chip.hidden = !placements.has(key);
     for (const [key, chip] of flowLandmarkChips) chip.hidden = !placements.has(key);
     const hullPts: Array<{ x: number; y: number }> = [];
+    const placedEntries = [...placements.entries()];
+    const otherPlacedBoxes: LabelBox[] = [];
     for (const item of candidates) {
       const box = placements.get(item.id);
       if (!box) continue;
@@ -3596,7 +3821,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
               }
             }
           }
-          if (hullPts.length > 0) stem = hullLabelStem(hullPts, box);
+          if (hullPts.length > 0) {
+            otherPlacedBoxes.length = 0;
+            for (let p = 0; p < placedEntries.length; p++) {
+              if (placedEntries[p][0] !== item.id) otherPlacedBoxes.push(placedEntries[p][1]);
+            }
+            stem = hullLabelStem(hullPts, box, 4, otherPlacedBoxes, 3);
+          }
         }
       }
       if (stem) {
@@ -4771,6 +5002,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
       }
     });
+    if (poseTransition === "scope-changed" || poseTransition === "departed" || poseTransition === "reversed") {
+      pendingRestoredLabelSides = null;
+    }
     if (poseTransition === "departed") {
       following = false;
       focusMotion = null;
@@ -5421,6 +5655,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const nextSettings = JSON.stringify([forces, state.spatialLayout]);
       if (forceSettings === nextSettings) return;
       layoutPoseMemory.updateTuning(JSON.stringify(forces));
+      pendingRestoredLabelSides = null;
       const subjectId = focusedDirectory !== null
         ? state.spatialLayout === "structure" ? directoryNodeId(directoryAt(focusedDirectory)) : null
         : subjectAt;
@@ -5453,6 +5688,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             if (reveal.shown === reveal.order.length) {
               simulationRunning = false;
               poseSettled = true;
+              if (pendingRestoredLabelSides) placedNames = "";
               captureFilterPose();
             }
           },

@@ -7,7 +7,7 @@
  * provisional ({@link SIGNATURE}).
  *
  * This module imports only `./framing.ts` (zero external dependencies) and uses only what Node and a browser both offer: `DecompressionStream`,
- * `CompressionStream`, `crypto.subtle`, `TextEncoder` and `TextDecoder`. Nothing in it reads a file, a clock, the
+ * `CompressionStream`, `TextEncoder`, `TextDecoder`, and `crypto.subtle` (with a pure TypeScript SHA-256 fallback when `crypto.subtle` is absent). Nothing in it reads a file, a clock, the
  * network or the environment, and no string it holds is ever interpreted: a name is carried, never run, parsed as
  * markup or used as a path.
  *
@@ -52,7 +52,7 @@ import {
   type Result
 } from "./framing.ts";
 
-export { comparePaths, inflationBound, MAX_SECTION, Refusal, type Result } from "./framing.ts";
+export { comparePaths, inflationBound, MAX_SECTION, Refusal, sha256, sha256Bytes, sha256Hex, type Result } from "./framing.ts";
 
 // ============================================================================
 // The model

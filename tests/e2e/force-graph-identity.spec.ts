@@ -79,6 +79,21 @@ for (const [base, subject] of [["/", "packages/generator/src/generator.ts"], ["/
       && node.y - node.screenRadius > frame.y && node.y + node.screenRadius < frame.y + frame.height);
     await expect.poll(framed).toBe(true);
     await readableNames(page);
+    // Let post-settle cosmetic tails (90 ms chamber sync, 120 ms membrane flush, 140 ms chamber-bounds shrink)
+    // finish after physics `aria-busy="false"` (matching `force-graph-membranes.spec.ts`), then verify strict 0 redraws.
+    let lastFrames = -1;
+    let quietSince = 0;
+    await expect.poll(async () => {
+      const busy = await page.locator("#graph-svg").getAttribute("aria-busy");
+      const { frames } = await engineActivity(page);
+      const now = Date.now();
+      if (busy !== "false" || frames !== lastFrames) {
+        lastFrames = frames;
+        quietSince = now;
+        return false;
+      }
+      return now - quietSince >= 150;
+    }, { timeout: 10_000, intervals: [80] }).toBe(true);
     const idle = await engineActivity(page);
     const rewrittenNames = await page.evaluate(async () => {
       let changes = 0;

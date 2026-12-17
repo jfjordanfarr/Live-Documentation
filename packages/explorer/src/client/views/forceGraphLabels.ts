@@ -20,16 +20,47 @@ export const SPATIAL_LABEL_GAP = 10;
  */
 export const LARGE_BODY_INTERIOR_LABEL_RADIUS_PX = 88;
 
-/** Side indices `10..25` hold the two outer tethered rings (`+22 px`, `+44 px`) for boxed-in shell/community labels. */
-const OUTER_RING_OFFSETS = [22, 44] as const;
+/**
+ * Side-index layout for `placeSpatialLabels` (preserved in `previous` / `LayoutPoseMemory`):
+ * - `0..7`: ring 0 compass sides (`r + 7`).
+ * - `8..9`: ring 0 half-gap edge-slide nudges for `priority <= 1`.
+ * - `10..17`: ring 1 compass (`+22 px`).
+ * - `18..25`: ring 2 compass (`+44 px`).
+ * - `26..33`: ring 0 interstitial `22.5°` sides (`r + 7`).
+ * - `34..41`: ring 1 interstitial `22.5°` sides (`+22 px`).
+ * - `42..49`: ring 2 interstitial `22.5°` sides (`+44 px`).
+ * - `50..57`: ring 3 compass (`+68 px`).
+ * - `58..65`: ring 3 interstitial `22.5°` sides (`+68 px`).
+ * - `66..89`: cardinal tangential slides (`±28 px` X on top/bottom, `±18 px` Y on left/right) on rings 0, 1, 2.
+ * - `100`: interior-silhouette fallback for giant/clipped shells.
+ */
 const OUTER_RING_START = 10;
-/** Side index for interior-silhouette fallback placements, kept above ordinary and outer-ring perimeter sides. */
-const INTERIOR_LABEL_SIDE = 30;
+const RING0_INTERSTITIAL_START = 26;
+const RING3_COMPASS_START = 50;
+const CARDINAL_SLIDE_START = 66;
+const INTERIOR_LABEL_SIDE = 100;
+
+const DEG_TO_RAD = Math.PI / 180;
+/** Eight `22.5°` interstitial directions `[cos, sin, nearestCompassSide]` ordered below, above, right, left. */
+const INTERSTITIAL_SPECS: ReadonlyArray<readonly [number, number, number]> = [
+  [Math.cos(67.5 * DEG_TO_RAD), Math.sin(67.5 * DEG_TO_RAD), 4],
+  [Math.cos(112.5 * DEG_TO_RAD), Math.sin(112.5 * DEG_TO_RAD), 5],
+  [Math.cos(-67.5 * DEG_TO_RAD), Math.sin(-67.5 * DEG_TO_RAD), 6],
+  [Math.cos(-112.5 * DEG_TO_RAD), Math.sin(-112.5 * DEG_TO_RAD), 7],
+  [Math.cos(22.5 * DEG_TO_RAD), Math.sin(22.5 * DEG_TO_RAD), 4],
+  [Math.cos(-22.5 * DEG_TO_RAD), Math.sin(-22.5 * DEG_TO_RAD), 6],
+  [Math.cos(157.5 * DEG_TO_RAD), Math.sin(157.5 * DEG_TO_RAD), 5],
+  [Math.cos(-157.5 * DEG_TO_RAD), Math.sin(-157.5 * DEG_TO_RAD), 7]
+];
 
 function compassSideOf(side: number): number {
   if (side < 8) return side;
   if (side < OUTER_RING_START) return side - 8;
-  if (side < INTERIOR_LABEL_SIDE) return (side - OUTER_RING_START) % 8;
+  if (side < RING0_INTERSTITIAL_START) return (side - OUTER_RING_START) % 8;
+  if (side < RING3_COMPASS_START) return INTERSTITIAL_SPECS[(side - RING0_INTERSTITIAL_START) % 8][2];
+  if (side < RING3_COMPASS_START + 8) return side - RING3_COMPASS_START;
+  if (side < CARDINAL_SLIDE_START) return INTERSTITIAL_SPECS[(side - RING3_COMPASS_START - 8) % 8][2];
+  if (side < INTERIOR_LABEL_SIDE) return Math.floor(((side - CARDINAL_SLIDE_START) % 8) / 2);
   return INTERIOR_LABEL_SIDE;
 }
 
@@ -81,6 +112,8 @@ export interface SpatialLabelBody {
    */
   clear?: number;
   priority: number;
+  /** True for multi-file wrapped clusters so they stay protected in the `"clusters"` pass even when projected small. */
+  cluster?: boolean;
 }
 
 /** A measured name beside its projected body; lower priorities are placed first. */
@@ -97,7 +130,7 @@ export interface SpatialLabel extends SpatialLabelBody {
    * so opening the panel does not push the label or its docked button across the sphere mid-slide.
    */
   reservedRightEdge?: number;
-  /** Allow 1–2 outer tethered rings (`+22 px`, `+44 px`) before falling back over lower-priority bodies or dropping. */
+  /** Allow `22.5°` interstitial angles and up to 3 outer tethered rings (`+22/+44/+68 px`) before relaxing over bodies. */
   allowOuterRings?: boolean;
 }
 
@@ -152,6 +185,34 @@ function labelCandidatesOf(label: SpatialLabel, extra = 0): Array<{ x: number; y
     { x: x - gap * .7 - width, y: y + gap * .7 },
     { x: x + gap * .7, y: y - gap * .7 - height },
     { x: x - gap * .7 - width, y: y - gap * .7 - height }
+  ];
+}
+
+/** Eight `22.5°` interstitial positions whose nearest corner sits strictly at `label.radius + 7 + extra` from center. */
+function labelInterstitialsOf(label: SpatialLabel, extra = 0): Array<{ x: number; y: number }> {
+  const { x, y, width, height } = label;
+  const gap = label.radius + 7 + extra;
+  return INTERSTITIAL_SPECS.map(([ux, uy]) => ({
+    x: ux >= 0 ? x + ux * gap : x + ux * gap - width,
+    y: uy >= 0 ? y + uy * gap : y + uy * gap - height
+  }));
+}
+
+/** Eight cardinal tangential slides keeping exact `>= label.radius + 7 + extra` clearance while dodging nearby satellites. */
+function labelCardinalSlidesOf(label: SpatialLabel, extra = 0): Array<{ x: number; y: number }> {
+  const { x, y, width, height } = label;
+  const gap = label.radius + 7 + extra;
+  const sx = 28;
+  const sy = 18;
+  return [
+    { x: x - width / 2 + sx, y: y + gap },
+    { x: x - width / 2 - sx, y: y + gap },
+    { x: x - width / 2 + sx, y: y - gap - height },
+    { x: x - width / 2 - sx, y: y - gap - height },
+    { x: x + gap, y: y - height / 2 + sy },
+    { x: x + gap, y: y - height / 2 - sy },
+    { x: x - gap - width, y: y - height / 2 + sy },
+    { x: x - gap - width, y: y - height / 2 - sy }
   ];
 }
 
@@ -338,6 +399,8 @@ export function placeSpatialLabels(
   const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
   const placedBoxes: LabelBox[] = [];
+  const placedStems: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+  const STEM_PILL_PAD = 3;
   const gap = SPATIAL_LABEL_GAP;
   const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
     && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
@@ -386,27 +449,46 @@ export function placeSpatialLabels(
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + box.width <= viewport.width - 8 && box.y + box.height <= viewport.height - 8;
     const choosing = choices?.has(label.id);
-    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "clusters" | "priority" | "major", margin = 2): boolean => bodies.some(other => {
+    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "clusters" | "landmarks" | "priority" | "major", margin = 2): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
       if (pass !== "all" && choosing && choices?.has(other.id)
         && Math.hypot(other.x - label.x, other.y - label.y) + label.radius < other.radius) return false;
+      // `"landmarks"` protects every equal/higher-priority body and every labeled/major body (`priority < 5`)
+      // regardless of rank stagger (`2.30..3.90`), relaxing only strictly lower-priority unlabeled bodies (`>= 5`).
+      if (pass === "landmarks" && other.priority > label.priority && other.priority >= 5 && !choices?.has(other.id)) return false;
       if ((pass === "priority" || pass === "major") && other.priority > label.priority && !choices?.has(other.id)) return false;
       const radius = other.clear ?? other.radius;
       if (radius <= 0) return false;
-      // The `"clusters"` pass relaxes only tiny lower-priority spheres (`< 5 px`, since quiet overview stars are already
-      // excluded from `bodies`) so small wrapped clusters stay protected before falling back to `"priority"`.
-      if (pass === "clusters" && other.priority > label.priority && !choices?.has(other.id) && radius < 5) return false;
+      // The `"clusters"` pass relaxes only tiny non-cluster lower-priority spheres (`< 4 px`, since quiet overview stars
+      // are already excluded from `bodies`) so small 2-sphere wrapped clusters stay protected before falling back to `"priority"`.
+      if (pass === "clusters" && other.priority > label.priority && !choices?.has(other.id) && !other.cluster && radius < 4) return false;
       if (pass === "major" && other.priority >= label.priority && !choices?.has(other.id) && radius < label.radius * 0.35) return false;
       const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
       return dx * dx + dy * dy < (radius + margin) ** 2;
     });
+    const padBox = (b: LabelBox, pad: number): LabelBox => ({
+      x: b.x - pad,
+      y: b.y - pad,
+      width: b.width + pad * 2,
+      height: b.height + pad * 2
+    });
     const stemCrossesPlacedPill = (box: LabelBox): boolean => {
-      if (placedBoxes.length === 0) return false;
-      const x2 = Math.max(box.x, Math.min(label.x, box.x + box.width));
-      const y2 = Math.max(box.y, Math.min(label.y, box.y + box.height));
-      if (x2 === label.x && y2 === label.y) return false;
-      return placedBoxes.some(other => segmentIntersectsBox(label.x, label.y, x2, y2, other));
+      if (placedBoxes.length > 0) {
+        const x2 = Math.max(box.x, Math.min(label.x, box.x + box.width));
+        const y2 = Math.max(box.y, Math.min(label.y, box.y + box.height));
+        if ((x2 !== label.x || y2 !== label.y)
+          && placedBoxes.some(other => segmentIntersectsBox(label.x, label.y, x2, y2, padBox(other, STEM_PILL_PAD)))) {
+          return true;
+        }
+      }
+      if (placedStems.length > 0) {
+        const padded = padBox(box, STEM_PILL_PAD);
+        if (placedStems.some(stem => segmentIntersectsBox(stem.x1, stem.y1, stem.x2, stem.y2, padded))) {
+          return true;
+        }
+      }
+      return false;
     };
     const wireCrossingsOf = (box: LabelBox): number => {
       if (!wires || wires.length === 0) return 0;
@@ -423,38 +505,170 @@ export function placeSpatialLabels(
       }
       return hits;
     };
+    const stemSegmentOf = (box: LabelBox): { x1: number; y1: number; x2: number; y2: number } | null => {
+      const x2 = Math.max(box.x, Math.min(label.x, box.x + box.width));
+      const y2 = Math.max(box.y, Math.min(label.y, box.y + box.height));
+      const dx = x2 - label.x;
+      const dy = y2 - label.y;
+      const d = Math.hypot(dx, dy);
+      if (d - label.radius < 4 || d <= 1e-4) return null;
+      return {
+        x1: label.x + (dx * label.radius) / d,
+        y1: label.y + (dy * label.radius) / d,
+        x2,
+        y2
+      };
+    };
+    const stemCrossingsOf = (box: LabelBox): number => {
+      if (placedStems.length === 0) return 0;
+      const stem = stemSegmentOf(box);
+      if (!stem) return 0;
+      let hits = 0;
+      for (let i = 0; i < placedStems.length; i++) {
+        const s = placedStems[i];
+        if (segmentsIntersect(stem.x1, stem.y1, stem.x2, stem.y2, s.x1, s.y1, s.x2, s.y2)) hits++;
+      }
+      return hits;
+    };
+    const stemBodyHitsOf = (box: LabelBox): { labeled: number; cluster: number } => {
+      const stem = stemSegmentOf(box);
+      if (!stem) return { labeled: 0, cluster: 0 };
+      const sx = stem.x2 - stem.x1;
+      const sy = stem.y2 - stem.y1;
+      const len2 = sx * sx + sy * sy;
+      if (!(len2 > 1e-6)) return { labeled: 0, cluster: 0 };
+      let labeled = 0;
+      let cluster = 0;
+      for (let i = 0; i < bodies.length; i++) {
+        const other = bodies[i];
+        if (other.id === label.id) continue;
+        const r = other.clear ?? other.radius;
+        if (r <= 0) continue;
+        const isLabeled = other.priority < 5 || choices?.has(other.id) === true;
+        if (!isLabeled && !other.cluster) continue;
+        const ox = other.x - stem.x1;
+        const oy = other.y - stem.y1;
+        const r2 = r * r;
+        const dot = ox * sx + oy * sy;
+        // Skip an overlapping neighbor when the stem starts inside its circle and does not plunge deeper toward its
+        // center, so overlapping/concentric shells never falsely penalize every side while shooting across still counts.
+        if (ox * ox + oy * oy < r2 && dot <= 1e-6 * len2) continue;
+        const t = Math.max(0, Math.min(1, dot / len2));
+        const cx = ox - t * sx;
+        const cy = oy - t * sy;
+        if (cx * cx + cy * cy < r2) {
+          if (isLabeled) labeled++;
+          else cluster++;
+        }
+      }
+      return { labeled, cluster };
+    };
+    const relaxedBodyPenalty = (box: LabelBox): number => {
+      let penalty = 0;
+      for (let i = 0; i < bodies.length; i++) {
+        const other = bodies[i];
+        if (other.id === label.id) continue;
+        const r = other.clear ?? other.radius;
+        if (r <= 0) continue;
+        const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
+        const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
+        const limit = r + 4;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < limit * limit) {
+          const d = Math.sqrt(d2);
+          const marginPen = limit - d;
+          const overlapPen = d < r ? (r - d) * 4 : 0;
+          const weight = other.priority < 5 ? 100 : other.cluster ? 10 : 1;
+          penalty += (marginPen + overlapPen) * weight;
+        }
+      }
+      return penalty;
+    };
     const ringEntries: Array<{ sides: number[]; originOf: (side: number) => { x: number; y: number } }> = [
       { sides: ring0Sides, originOf: side => candidates[side] }
     ];
     if (label.allowOuterRings && !choosing && !label.docked) {
-      for (let r = 0; r < OUTER_RING_OFFSETS.length; r++) {
-        const base = OUTER_RING_START + r * 8;
-        const ringCandidates = labelCandidatesOf(label, OUTER_RING_OFFSETS[r]);
+      const pushRing = (base: number, ringCandidates: Array<{ x: number; y: number }>, interstitial: boolean): void => {
         const ringSides = ringCandidates.map((_, i) => base + i);
         if (remembered !== undefined && remembered >= base && remembered < base + 8) {
           const idx = ringSides.indexOf(remembered);
           if (idx >= 0) ringSides.unshift(...ringSides.splice(idx, 1));
-        } else if (rememberedCompass !== undefined && rememberedCompass < 8) {
+        } else if (!interstitial && rememberedCompass !== undefined && rememberedCompass < 8) {
           const idx = ringSides.indexOf(base + rememberedCompass);
           if (idx >= 0) ringSides.unshift(...ringSides.splice(idx, 1));
         }
         ringEntries.push({ sides: ringSides, originOf: side => ringCandidates[side - base] });
-      }
+      };
+      // Prefer cardinal tangential slides and `22.5°` interstitials right at `r + 7` before extending outward (`+22/+44/+68 px`).
+      pushRing(CARDINAL_SLIDE_START, labelCardinalSlidesOf(label, 0), true);
+      pushRing(RING0_INTERSTITIAL_START, labelInterstitialsOf(label, 0), true);
+      pushRing(OUTER_RING_START, labelCandidatesOf(label, 22), false);
+      pushRing(CARDINAL_SLIDE_START + 8, labelCardinalSlidesOf(label, 22), true);
+      pushRing(RING0_INTERSTITIAL_START + 8, labelInterstitialsOf(label, 22), true);
+      pushRing(OUTER_RING_START + 8, labelCandidatesOf(label, 44), false);
+      pushRing(CARDINAL_SLIDE_START + 16, labelCardinalSlidesOf(label, 44), true);
+      pushRing(RING0_INTERSTITIAL_START + 16, labelInterstitialsOf(label, 44), true);
+      pushRing(RING3_COMPASS_START, labelCandidatesOf(label, 68), false);
+      pushRing(RING3_COMPASS_START + 8, labelInterstitialsOf(label, 68), true);
     }
     // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
     // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
     const rightPasses = label.reservedRightEdge !== undefined ? [true, false] as const : [false] as const;
-    const bodyPasses = choosing ? ["all", "inner", "clusters", "priority"] as const : ["all", "clusters", "priority"] as const;
+    const bodyPasses = choosing
+      ? ["all", "inner", "clusters", "landmarks", "priority"] as const
+      : ["all", "clusters", "landmarks", "priority"] as const;
     for (const enforceRight of rightPasses) {
+      let strictStemFallback: PlacedLabel | null = null;
+      let bestStemFallbackScore = Infinity;
       for (const pass of bodyPasses) {
         const baseMargin = pass === "all" || pass === "clusters" ? 4 : 2;
+        if (pass === "landmarks" || pass === "priority") {
+          if (strictStemFallback) {
+            chosen = strictStemFallback;
+            break;
+          }
+          // On relaxed passes, evaluate every ring and pick the minimum weighted penetration rather than blindly
+          // dropping onto ring-0 side 0 straight through a neighbouring community or 2-sphere satellite cluster.
+          let bestRelaxed: PlacedLabel | null = null;
+          let bestScore = Infinity;
+          for (let ringIdx = 0; ringIdx < ringEntries.length; ringIdx++) {
+            const ring = ringEntries[ringIdx];
+            for (const side of ring.sides) {
+              const box = { ...ring.originOf(side), width, height, side };
+              const dock = label.docked ? dockSpatialAccessory(box, side, label.docked, viewport.height) : null;
+              const footprint = dock ? dock.combined : box;
+              if (!fitsViewport(box) || (dock && !fitsViewport(footprint))) continue;
+              if (enforceRight && label.reservedRightEdge !== undefined && footprint.x + footprint.width + gap > label.reservedRightEdge) continue;
+              if (occupied.some(other => overlaps(footprint, other))) continue;
+              const isRemembered = side === remembered && remembered < INTERIOR_LABEL_SIDE;
+              const hold = focus?.hold === true && label.priority === 0 && isRemembered;
+              if (hitsBody(box, hold ? "priority" : pass, isRemembered ? 0 : baseMargin)) continue;
+              if (hold) {
+                chosen = box;
+                break;
+              }
+              const hits = wireCrossingsOf(box) + stemCrossingsOf(box) * 2;
+              const pillCross = stemCrossesPlacedPill(box) ? 600 : 0;
+              const stemBody = stemBodyHitsOf(box);
+              const stemBodyPen = stemBody.labeled * 400 + stemBody.cluster * 25;
+              const score = relaxedBodyPenalty(box) + pillCross + stemBodyPen + hits * 3 + ringIdx * 1.5 - (isRemembered ? 6 : 0);
+              if (score < bestScore - 1e-6) {
+                bestScore = score;
+                bestRelaxed = box;
+              }
+            }
+            if (chosen) break;
+          }
+          if (!chosen && bestRelaxed) chosen = bestRelaxed;
+          if (chosen) break;
+          continue;
+        }
         for (const ring of ringEntries) {
           let rememberedBox: PlacedLabel | null = null;
           let rememberedHits = Infinity;
           let wireFallback: PlacedLabel | null = null;
           let bestWireHits = Infinity;
-          let stemFallback: PlacedLabel | null = null;
           for (const side of ring.sides) {
             const box = { ...ring.originOf(side), width, height, side };
             const dock = label.docked ? dockSpatialAccessory(box, side, label.docked, viewport.height) : null;
@@ -469,16 +683,21 @@ export function placeSpatialLabels(
             const isRemembered = side === remembered && remembered < INTERIOR_LABEL_SIDE;
             const hold = focus?.hold === true && label.priority === 0 && isRemembered;
             if (hitsBody(box, hold ? "priority" : pass, isRemembered ? 0 : baseMargin)) continue;
-            // Prefer a side whose leader stem does not run behind an already-placed pill (e.g. img · 52 behind NTier).
-            if (!hold && stemCrossesPlacedPill(box)) {
-              if (!stemFallback) stemFallback = box;
-              continue;
-            }
-            // Prefer a side whose pill and stem stay clear of projected solid dependency wires (soft penalty, never drops).
-            // Hysteresis on the previously chosen side keeps a single grazing wire (0 -> 1) from thrashing a settled pill
-            // back and forth: an alternative must be strictly cleaner by at least 2 crossings to displace `remembered`.
+            // Prefer a side whose leader stem does not run behind an already-placed pill or spear another labeled cluster.
             if (!hold) {
-              const hits = wireCrossingsOf(box);
+              const crossesPill = stemCrossesPlacedPill(box);
+              const stemBody = stemBodyHitsOf(box);
+              if (crossesPill || stemBody.labeled > 0) {
+                const score = (crossesPill ? 600 : 0) + stemBody.labeled * 400 + stemBody.cluster * 25;
+                if (score < bestStemFallbackScore) {
+                  bestStemFallbackScore = score;
+                  strictStemFallback = box;
+                }
+                continue;
+              }
+              // Prefer a side whose pill and stem stay clear of projected solid dependency wires and earlier label stems
+              // (soft penalty, never drops). Hysteresis keeps a single grazing wire (0 -> 1) from thrashing a settled pill.
+              const hits = wireCrossingsOf(box) + stemCrossingsOf(box) * 2;
               if (side === remembered && remembered < INTERIOR_LABEL_SIDE) {
                 if (hits <= 1) {
                   chosen = box;
@@ -515,12 +734,13 @@ export function placeSpatialLabels(
           if (!chosen) {
             chosen = rememberedBox && !(bestWireHits <= rememberedHits - 2)
               ? rememberedBox
-              : (wireFallback ?? stemFallback);
+              : wireFallback;
           }
           if (chosen) break;
         }
         if (chosen) break;
       }
+      if (!chosen && strictStemFallback) chosen = strictStemFallback;
       if (chosen) break;
     }
     if (!chosen && label.radius >= LARGE_BODY_INTERIOR_LABEL_RADIUS_PX) {
@@ -553,6 +773,10 @@ export function placeSpatialLabels(
       const footprint = label.docked ? dockSpatialAccessory(chosen, chosen.side, label.docked, viewport.height).combined : chosen;
       occupied.push(footprint);
       placedBoxes.push(footprint);
+      if (chosen.side !== INTERIOR_LABEL_SIDE) {
+        const stem = stemSegmentOf(chosen);
+        if (stem) placedStems.push(stem);
+      }
     }
   }
   return placed;

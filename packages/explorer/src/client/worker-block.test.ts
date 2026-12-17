@@ -125,4 +125,22 @@ describe("the scan's worker and grammar blocks, checked before they are run", ()
     const bytes = await grammars.grammar("c-sharp");
     expect([...bytes]).toEqual([...grammarBytes]);
   });
+
+  it("verifies and refuses tampered blocks identically when crypto.subtle is unavailable", async () => {
+    const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+    Object.defineProperty(globalThis, "crypto", { value: { subtle: undefined }, configurable: true, writable: true });
+    try {
+      vouchForBlocks({ [WORKER_BLOCK]: workerHash, [grammarBlockKey("c-sharp")]: grammarHash });
+      expect(await sha256Base64(script)).toBe(hashOf(script));
+      expect(await checkedBlock(WORKER_BLOCK, packedWorker)).toBe(packedWorker);
+      expect(await checkedBlock(grammarBlockKey("c-sharp"), packedGrammar)).toBe(packedGrammar);
+
+      const tampered = `${packedWorker.slice(0, -1)}${packedWorker.endsWith("A") ? "B" : "A"}`;
+      await expect(checkedBlock(WORKER_BLOCK, tampered)).rejects.toThrow(BlockRefusedError);
+      await expect(checkedBlock(grammarBlockKey("c-sharp"), `${packedGrammar} `)).rejects.toThrow(BlockRefusedError);
+    } finally {
+      if (originalCrypto) Object.defineProperty(globalThis, "crypto", originalCrypto);
+      else Reflect.deleteProperty(globalThis, "crypto");
+    }
+  });
 });

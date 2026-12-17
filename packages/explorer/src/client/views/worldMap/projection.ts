@@ -393,7 +393,7 @@ export function bezierAt(curve: [Point3, Point3, Point3, Point3], t: number): Po
 }
 
 /** Whether a point lies inside a polygon, by ray casting. */
-export function pointInPolygon(polygon: Point2[], point: Point2): boolean {
+export function pointInPolygon(polygon: readonly Point2[], point: Point2): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const [xi, yi] = polygon[i];
@@ -468,11 +468,21 @@ export function projectWallAperture(
   };
 }
 
+/** Center-to-center screen-pixel pitch between adjacent ports on a wall or tank rim carrying `wallCount >= 2` doors. */
+export function wallPortPitchPx(wallSpanPx: number, wallCount: number, isTank = false): number {
+  if (wallCount < 2 || !Number.isFinite(wallSpanPx) || wallSpanPx <= 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const edge = wallCount <= 2 ? 0.24 : wallCount <= 5 ? 0.18 : Math.max(0.10, 0.18 - (wallCount - 5) * 0.015);
+  const usableFraction = isTank ? 1 : 1 - 2 * edge;
+  return (wallSpanPx * usableFraction) / (wallCount - 1);
+}
+
 /**
  * Clamps a door port half-size against its owning wall's projected vertical height (so ports on thin flat slabs such
  * as `tile` never overhang top or bottom lips), against the per-port horizontal pitch on dense walls (`wallCount >= 5`)
- * so adjacent ports keep a clear gap instead of shingling, and against the outer corner inset on walls with
- * `wallCount >= 6` so the outermost port never straddles the vertical wall edge.
+ * leaving at least `2 px` of visible background gap between stroked ports, and against the outer corner inset on walls
+ * with `wallCount >= 6` so the outermost port never straddles the vertical wall edge.
  */
 export function clampDoorPortRadiusPx(
   halfPx: number,
@@ -486,7 +496,8 @@ export function clampDoorPortRadiusPx(
     limit = Math.min(limit, wallHeightPx * 0.36);
   }
   if (wallCount >= 5 && Number.isFinite(wallSpanPx) && wallSpanPx > 0) {
-    limit = Math.min(limit, wallSpanPx / (wallCount * 2.25));
+    // Reserve 2 px for the port stroke plus >= 2 px visible background gap between adjacent stroked ports.
+    limit = Math.min(limit, (wallPortPitchPx(wallSpanPx, wallCount) - 4) / 2);
   }
   if (wallCount >= 6 && Number.isFinite(wallSpanPx) && wallSpanPx > 0) {
     const edge = Math.max(0.10, 0.18 - (wallCount - 5) * 0.015);
@@ -537,4 +548,213 @@ export function doorPortSvgTransform(
   const dx = wallDownX * t;
   const dy = halfPx * (1 - t) + wallDownY * t;
   return `matrix(${rx / denom} ${ry / denom} ${dx / denom} ${dy / denom} ${s[0]} ${s[1]})`;
+}
+
+/** A 2D cubic Bézier curve in picture-plane (or screen) coordinates. */
+export type Cubic2 = [Point2, Point2, Point2, Point2];
+
+/** One short front-wall departure or arrival subcurve painted above opaque piece faces and below door ports. */
+export interface FrontWallSegment {
+  /** Projected 2D cubic Bézier lying strictly across the owning piece's front-facing silhouette. */
+  curve: Cubic2;
+  /** Endpoint that owns this segment (`"start"` = provider at `t = 0`, `"end"` = consumer at `t = 1`). */
+  end: "start" | "end";
+  /** Start parameter `t ∈ [0, 1]` along the full projected curve. */
+  t0: number;
+  /** End parameter `t ∈ [0, 1]` along the full projected curve. */
+  t1: number;
+  /** Picture-plane arc length from `t = 0` to `t0`, used to keep dashed and animated strokes phase-locked. */
+  prefixLength: number;
+}
+
+/** Front-wall departure and/or arrival segments split from a single projected `call` road cubic. */
+export interface FrontWallRoadSplit {
+  start: FrontWallSegment | null;
+  end: FrontWallSegment | null;
+}
+
+/** Evaluates a 2D cubic Bézier at `t ∈ [0, 1]`. */
+export function evalCubic2(curve: Cubic2, t: number): Point2 {
+  const u = 1 - t;
+  const uu = u * u;
+  const tt = t * t;
+  const [p0, p1, p2, p3] = curve;
+  return [
+    uu * u * p0[0] + 3 * uu * t * p1[0] + 3 * u * tt * p2[0] + tt * t * p3[0],
+    uu * u * p0[1] + 3 * uu * t * p1[1] + 3 * u * tt * p2[1] + tt * t * p3[1]
+  ];
+}
+
+/** Evaluates the first-derivative tangent vector of a 2D cubic Bézier at `t ∈ [0, 1]`. */
+export function evalCubic2Tangent(curve: Cubic2, t: number): Point2 {
+  const u = 1 - t;
+  const [p0, p1, p2, p3] = curve;
+  return [
+    3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]),
+    3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1])
+  ];
+}
+
+/** Exact de Casteljau subdivision of a 2D cubic Bézier at `t ∈ [0, 1]`. */
+export function splitCubic2(curve: Cubic2, t: number): [Cubic2, Cubic2] {
+  const lerp = (a: Point2, b: Point2): Point2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const [p0, p1, p2, p3] = curve;
+  const q0 = lerp(p0, p1);
+  const q1 = lerp(p1, p2);
+  const q2 = lerp(p2, p3);
+  const r0 = lerp(q0, q1);
+  const r1 = lerp(q1, q2);
+  const s = lerp(r0, r1);
+  return [[p0, q0, r0, s], [s, r1, q2, p3]];
+}
+
+/** Extracts the exact subcurve of a 2D cubic Bézier over `[t0, t1]` (`0 <= t0 <= t1 <= 1`). */
+export function subCubic2(curve: Cubic2, t0: number, t1: number): Cubic2 {
+  const a = Math.max(0, Math.min(1, t0));
+  const b = Math.max(a, Math.min(1, t1));
+  if (a <= 0 && b >= 1) {
+    return curve;
+  }
+  const [, right] = splitCubic2(curve, a);
+  if (b >= 1 || a >= 1) {
+    return right;
+  }
+  const [middle] = splitCubic2(right, (b - a) / (1 - a));
+  return middle;
+}
+
+/** Approximates the 2D arc length of `curve` over `[t0, t1]` using uniform chord subdivision. */
+export function cubic2ArcLength(curve: Cubic2, t0 = 0, t1 = 1, steps = 32): number {
+  if (t1 <= t0) {
+    return 0;
+  }
+  let total = 0;
+  let prev = evalCubic2(curve, t0);
+  for (let i = 1; i <= steps; i += 1) {
+    const next = evalCubic2(curve, t0 + ((t1 - t0) * i) / steps);
+    total += Math.hypot(next[0] - prev[0], next[1] - prev[1]);
+    prev = next;
+  }
+  return total;
+}
+
+/**
+ * Returns the positive SVG `stroke-dashoffset` (in CSS pixels) that phase-locks a split subcurve starting at
+ * `prefixLengthBoard` picture-plane units into a parent curve using `vector-effect: non-scaling-stroke`.
+ */
+export function dashPhaseOffsetPx(prefixLengthBoard: number, scale: number, periodPx: number): number {
+  if (!Number.isFinite(prefixLengthBoard) || !Number.isFinite(scale) || !Number.isFinite(periodPx) || periodPx <= 0) {
+    return 0;
+  }
+  const raw = (prefixLengthBoard * scale) % periodPx;
+  return (raw + periodPx) % periodPx;
+}
+
+/**
+ * Finds the smallest `t ∈ [0, 1]` where `curve` exits `polygon` (assuming `curve[0]` lies on or inside the owning
+ * piece's convex projected silhouette). Returns `0` when the curve leaves immediately (e.g. straight top-down view)
+ * and `1` if the entire curve remains inside `polygon`.
+ */
+export function firstOutwardCubicCrossing(curve: Cubic2, polygon: readonly Point2[], samples = 64, refineSteps = 14): number {
+  if (polygon.length < 3) {
+    return 0;
+  }
+  const bisect = (loInit: number, hiInit: number): number => {
+    let lo = loInit;
+    let hi = hiInit;
+    for (let i = 0; i < refineSteps; i += 1) {
+      const mid = (lo + hi) * 0.5;
+      if (pointInPolygon(polygon, evalCubic2(curve, mid))) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  };
+  const tinyProbe = 0.0005;
+  if (!pointInPolygon(polygon, evalCubic2(curve, tinyProbe))) {
+    return 0;
+  }
+  let prevT = tinyProbe;
+  for (let i = 1; i <= samples; i += 1) {
+    const t = i / samples;
+    if (t <= prevT) {
+      continue;
+    }
+    if (!pointInPolygon(polygon, evalCubic2(curve, t))) {
+      return bisect(prevT, t);
+    }
+    prevT = t;
+  }
+  return 1;
+}
+
+/**
+ * Splits a projected `call` road cubic into its short departure (`startPoly`) and/or arrival (`endPoly`) segments
+ * crossing the owning opaque front-facing silhouettes. Pass `null` for an endpoint that is back-facing or hollow.
+ * Prevents overlap between the two segments when two pieces sit close enough for their silhouettes to touch.
+ */
+export function splitFrontWallRoadSegments(
+  curve: Cubic2,
+  startPoly: readonly Point2[] | null,
+  endPoly: readonly Point2[] | null
+): FrontWallRoadSplit {
+  const minSpan = 0.002;
+  let start: FrontWallSegment | null = null;
+  if (startPoly && startPoly.length >= 3) {
+    const tStart = firstOutwardCubicCrossing(curve, startPoly);
+    if (tStart > minSpan) {
+      start = { curve: subCubic2(curve, 0, tStart), end: "start", t0: 0, t1: tStart, prefixLength: 0 };
+    }
+  }
+  let end: FrontWallSegment | null = null;
+  if (endPoly && endPoly.length >= 3) {
+    const reversed: Cubic2 = [curve[3], curve[2], curve[1], curve[0]];
+    const tRev = firstOutwardCubicCrossing(reversed, endPoly);
+    if (tRev > minSpan) {
+      let tEnd = 1 - tRev;
+      if (start && tEnd < start.t1) {
+        tEnd = start.t1;
+      }
+      if (1 - tEnd > minSpan) {
+        end = {
+          curve: subCubic2(curve, tEnd, 1),
+          end: "end",
+          t0: tEnd,
+          t1: 1,
+          prefixLength: cubic2ArcLength(curve, 0, tEnd)
+        };
+      }
+    }
+  }
+  return { start, end };
+}
+
+/** Minimum screen-pixel center-to-center pitch before a dense wall's ports collapse into one grouped capsule. */
+export const MIN_WALL_PORT_PITCH_PX = 9.0;
+/** Minimum projected vertical wall height before multi-port walls on thin slabs collapse into one grouped capsule. */
+export const MIN_WALL_PORT_HEIGHT_PX = 6.0;
+
+/**
+ * Decides whether a wall (or tank rim) carrying `wallCount` doors should collapse into a compact count capsule
+ * rather than overlapping ports or overflowing a thin flat slab. Purely geometric and strictly monotonic in zoom
+ * across every LOD band (`L0`–`L3`): returns `false` when `wallCount < 2`, and expands only once the wall's projected
+ * pitch reaches {@link MIN_WALL_PORT_PITCH_PX} and height reaches {@link MIN_WALL_PORT_HEIGHT_PX}. Resting visibility
+ * of capsules at `L0`/`L1` is governed separately by CSS so focused macro pieces keep tight walls collapsed instead
+ * of dumping overlapping blobs.
+ */
+export function shouldCollapseWallPorts(
+  wallCount: number,
+  wallSpanPx: number,
+  wallHeightPx: number,
+  isTank = false
+): boolean {
+  if (wallCount < 2) {
+    return false;
+  }
+  if (Number.isFinite(wallHeightPx) && wallHeightPx > 0 && wallHeightPx < MIN_WALL_PORT_HEIGHT_PX) {
+    return true;
+  }
+  return wallPortPitchPx(wallSpanPx, wallCount, isTank) < MIN_WALL_PORT_PITCH_PX;
 }

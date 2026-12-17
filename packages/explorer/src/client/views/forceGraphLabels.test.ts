@@ -192,7 +192,8 @@ describe("spatial names", () => {
     const dy = Math.max(box.y, Math.min(shellBelow.y, box.y + box.height)) - shellBelow.y;
     expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(shellBelow.radius + 2);
 
-    // When lower-priority bodies surround every one of the 8 sides, Pass 2 falls back to side 0 over them.
+    // When lower-priority bodies surround every one of the 8 sides, the relaxed pass still places the pinned label
+    // and chooses the least-overlapping side (2026-12-17: side 2 avoids hitting `b-below` plus both bottom corners).
     const surrounded: SpatialLabelBody[] = [
       { id: "b-below", priority: 5, x: 210, y: 195, radius: 20 },
       { id: "b-above", priority: 5, x: 210, y: 125, radius: 20 },
@@ -203,10 +204,13 @@ describe("spatial names", () => {
       { id: "b-tr", priority: 5, x: 260, y: 125, radius: 20 },
       { id: "b-tl", priority: 5, x: 160, y: 125, radius: 20 }
     ];
-    expect(placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, ...surrounded]).get("pinned")?.side).toBe(0);
-    // Even in Pass 2, an equal- or higher-priority body on side 0 still forces the label onto another side.
+    const fallbackSide = placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, ...surrounded]).get("pinned")?.side;
+    expect(fallbackSide).toBe(2);
+    // Even on the relaxed pass, an equal- or higher-priority body on the chosen side still forces the label off it.
+    const higherRight = surrounded.map(body => body.id === "b-right" ? { ...body, priority: 1 } : body);
+    expect(placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, ...higherRight]).get("pinned")?.side).not.toBe(2);
     const higherBelow = surrounded.map(body => body.id === "b-below" ? { ...body, priority: 1 } : body);
-    expect(placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, ...higherBelow]).get("pinned")?.side).toBe(1);
+    expect(placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, ...higherBelow]).get("pinned")?.side).not.toBe(0);
   });
 
   it("avoids the visible edge of an unnamed ring whose centre is outside the viewport", () => {
@@ -1336,5 +1340,125 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
     // Once the neighbour actually enters the pill (`radius - 1`), the remembered side still ejects cleanly.
     const overlapping: SpatialLabelBody = { id: "peer", x: 400, y: boxBottom + neighbourRadius - 1, radius: neighbourRadius, priority: 2 };
     expect(placeSpatialLabels([label], viewport, [], new Map([["live-docs", 0]]), [overlapping]).get("live-docs")?.side).toBe(1);
+  });
+
+  it("protects tiny lower-priority wrapped satellite clusters in the clusters pass and keeps later pills off earlier stems", () => {
+    const viewport = { width: 800, height: 600 };
+    const landmark: SpatialLabel = { id: "comm:main", x: 400, y: 300, radius: 24, width: 90, height: 22, priority: 2.4 };
+    // Tiny `radius = 3.5` wrapped 2-sphere satellite on side 0 (below `comm:main`, `y = 331..353`) plus a `2 px`
+    // single-file speck on side 1: without outer rings, `"all"` fails on both, and `"clusters"` still protects the
+    // `3.5 px` wrapped cluster while relaxing the `2 px` non-cluster speck, choosing side 1 instead of side 0.
+    const satellite: SpatialLabelBody = { id: "sat-2", x: 400, y: 342, radius: 3.5, priority: 5, cluster: true };
+    const speck: SpatialLabelBody = { id: "speck-1", x: 400, y: 258, radius: 2, priority: 5 };
+    // Block all other sides with high-priority bodies so only side 0 vs side 1 compete.
+    const walls: SpatialLabelBody[] = [
+      { id: "w-right", x: 530, y: 300, radius: 75, priority: 1 },
+      { id: "w-left", x: 270, y: 300, radius: 75, priority: 1 }
+    ];
+    const placedSat = placeSpatialLabels([landmark], viewport, [], new Map(), [landmark, satellite, speck, ...walls]);
+    expect(placedSat.get("comm:main")?.side).toBe(1);
+    // With outer rings enabled, `"all"` steps cleanly past both bodies via an outer tethered ring (`side >= 10`).
+    const placedOuter = placeSpatialLabels([{ ...landmark, allowOuterRings: true }], viewport, [], new Map(), [landmark, satellite, speck, ...walls]);
+    expect(placedOuter.get("comm:main")!.side).toBeGreaterThanOrEqual(10);
+
+    // Reverse stem check: a lower-priority label avoids straddling a higher-priority pill's visible stem.
+    const upper: SpatialLabel = { id: "upper", x: 400, y: 200, radius: 10, width: 80, height: 20, priority: 1, allowOuterRings: true };
+    // Force `upper` onto outer ring 2 below (`side = 18`, `y = 261..281`, vertical stem at `x = 400`, `y = 210..261`).
+    const blockers = [
+      { x: 240, y: 110, width: 320, height: 70 }, // above + upper diagonals (`bottom = 180`)
+      { x: 456, y: 186, width: 140, height: 140 }, // right + lower-right
+      { x: 240, y: 186, width: 104, height: 50 }  // left + lower-left (`right = 344`)
+    ];
+    const ring0BelowBody: SpatialLabelBody = { id: "block-0", x: 436, y: 222, radius: 4, priority: 1 };
+    const ring1BelowBody: SpatialLabelBody = { id: "block-1", x: 436, y: 244, radius: 4, priority: 1 };
+    // `lower`'s preferred side 2 (`x = 388..424, y = 233..247`) is clear of every body and pill, failing only because
+    // it straddles `upper`'s vertical stem at `x = 400`, so placement chooses side 1 (`x = 358..394, y = 214..228`).
+    const lower: SpatialLabel = { id: "lower", x: 376, y: 240, radius: 5, width: 36, height: 14, priority: 3, preferredSides: [2, 1] };
+    const both = placeSpatialLabels([upper, lower], viewport, blockers, new Map(), [upper, lower, ring0BelowBody, ring1BelowBody]);
+    const upperBox = both.get("upper")!;
+    const lowerBox = both.get("lower")!;
+    expect(upperBox?.side).toBe(18);
+    expect(lowerBox?.side).toBe(1);
+  });
+
+  it("protects fellow staggered landmarks on the landmarks pass, minimizes relaxed satellite penetration, and avoids stem-on-stem crossings", () => {
+    const viewport = { width: 800, height: 600 };
+    // `mime` (`priority = 2.55`) is boxed in on all 8 compass sides by unlabeled satellites (`priority = 5`), with a
+    // fellow main community `imap` (`priority = 2.65`) directly on side 0 (below). `"landmarks"` must keep `mime` off
+    // `imap` and never bisect `imap` just because `2.65 > 2.55`.
+    const mime: SpatialLabel = { id: "mime", x: 400, y: 300, radius: 28, width: 120, height: 22, priority: 2.55 };
+    const imap: SpatialLabelBody = { id: "imap", x: 400, y: 346, radius: 26, priority: 2.65, cluster: true };
+    const sats: SpatialLabelBody[] = Array.from({ length: 8 }, (_, side) => {
+      const box = placeSpatialLabels([mime], viewport, [], new Map([["mime", side]])).get("mime")!;
+      // Side 1 (above) only barely grazes (`r = 10` shifted slightly off the edge); other sides sit squarely inside.
+      const offset = side === 1 ? 19 : 0;
+      return { id: `sat-${side}`, x: box.x + box.width / 2, y: box.y + box.height / 2 - offset, radius: side === 1 ? 10 : 18, priority: 5, cluster: true };
+    });
+    const placed = placeSpatialLabels([mime], viewport, [], new Map(), [mime, imap, ...sats]).get("mime")!;
+    expect(placed).toBeDefined();
+    expect(placed.side).not.toBe(0);
+    // Must stay strictly clear of fellow community `imap`.
+    const idx = Math.max(placed.x, Math.min(imap.x, placed.x + placed.width)) - imap.x;
+    const idy = Math.max(placed.y, Math.min(imap.y, placed.y + placed.height)) - imap.y;
+    expect(Math.hypot(idx, idy)).toBeGreaterThanOrEqual(imap.radius + 2 - 1e-6);
+    // Among the relaxed satellite hits, picks side 1 (smallest penetration) rather than blindly taking the first side.
+    expect(placed.side).toBe(1);
+
+    // Soft stem-on-stem tie-breaker: `first` owns a vertical stem at `x = 400, y = 210..261`.
+    // `second` at `(380, 236)` would cross that stem on preferred side 2 (right) and switches cleanly to side 3 (left).
+    const first: SpatialLabel = { id: "first", x: 400, y: 200, radius: 10, width: 80, height: 20, priority: 1, allowOuterRings: true };
+    const chBlockers = [
+      { x: 240, y: 110, width: 320, height: 70 },
+      { x: 456, y: 186, width: 140, height: 140 },
+      { x: 240, y: 186, width: 104, height: 24 }
+    ];
+    const b0: SpatialLabelBody = { id: "b0", x: 436, y: 222, radius: 4, priority: 1 };
+    const b1: SpatialLabelBody = { id: "b1", x: 436, y: 244, radius: 4, priority: 1 };
+    const second: SpatialLabel = { id: "second", x: 380, y: 236, radius: 6, width: 44, height: 16, priority: 3, preferredSides: [2, 3] };
+    const both = placeSpatialLabels([first, second], viewport, chBlockers, new Map(), [first, second, b0, b1]);
+    expect(both.get("first")?.side).toBe(18);
+    expect(both.get("second")?.side).toBe(3);
+  });
+
+  it("avoids routing a dotted leader stem through another labeled cluster without dropping labels or penalizing outward overlapping exits", () => {
+    const viewport = { width: 1000, height: 800 };
+    // Narrow horizontal corridor (y = 389..411 fits with SPATIAL_LABEL_GAP = 10) isolating left vs right compass rings.
+    const corridor = [
+      { x: 200, y: 200, width: 600, height: 178 },
+      { x: 200, y: 422, width: 600, height: 178 }
+    ];
+    const subject: SpatialLabel = {
+      id: "icatalog", x: 500, y: 400, radius: 16, width: 100, height: 22, priority: 2.4, allowOuterRings: true, preferredSides: [2, 3]
+    };
+    const neighborR: SpatialLabelBody = { id: "solution", x: 550, y: 400, radius: 12, priority: 2.7, cluster: true };
+    // Blocks left rings 0..2 boxes (`333..477`) while leaving ring 3 left (`309..409`) and its `y = 400` stem clear.
+    const blockLeftInner: SpatialLabelBody = { id: "bL", x: 430, y: 390, radius: 5, priority: 1 };
+
+    // Ring 2 right (`side = 20`) clears `neighborR`'s body, but its stem `(516,400)->(567,400)` spears `neighborR`;
+    // strict pass defers it and picks the unobstructed ring 3 left slot (`side = 53`).
+    const routed = placeSpatialLabels([subject], viewport, corridor, new Map(), [subject, neighborR, blockLeftInner]);
+    expect(routed.get("icatalog")?.side).toBe(53);
+
+    // When both sides spear a labeled cluster, the label is still placed via the strict stem fallback (never dropped).
+    const neighborL: SpatialLabelBody = { id: "solutionL", x: 450, y: 400, radius: 12, priority: 2.8, cluster: true };
+    const fallback = placeSpatialLabels([subject], viewport, corridor, new Map(), [subject, neighborR, neighborL]);
+    expect(fallback.get("icatalog")?.side).toBe(20);
+
+    // Overlapping neighbor containing stem start `(516, 400)`: exiting outward (`dot < 0`) is NOT penalized,
+    // so ring 1 right (`side = 12`) wins immediately over ring 3 left (`side = 53`).
+    const overlapOutward: SpatialLabelBody = { id: "ovOut", x: 506, y: 400, radius: 22, priority: 2.7 };
+    expect(placeSpatialLabels([subject], viewport, corridor, new Map(), [subject, overlapOutward, blockLeftInner]).get("icatalog")?.side).toBe(12);
+
+    // Overlapping neighbor whose center sits ahead of stem start `(516, 400)` (`dot > 0`): plunging straight through
+    // its center IS penalized, routing to unobstructed ring 3 left (`side = 53`).
+    const overlapAhead: SpatialLabelBody = { id: "ovAhead", x: 520, y: 400, radius: 8, priority: 2.7 };
+    expect(placeSpatialLabels([subject], viewport, corridor, new Map(), [subject, overlapAhead, blockLeftInner]).get("icatalog")?.side).toBe(53);
+
+    // Relaxed `"landmarks"` pass: both sides overlap unlabeled satellites (left slightly deeper: 340 vs 240),
+    // yet the `+400` labeled-cluster stem penalty still keeps `icatalog` off `neighborR` on `side = 53`.
+    const satR: SpatialLabelBody = { id: "satR", x: 600, y: 400, radius: 4, priority: 5, cluster: true };
+    const satL: SpatialLabelBody = { id: "satL", x: 360, y: 400, radius: 6, priority: 5, cluster: true };
+    const relaxed = placeSpatialLabels([subject], viewport, corridor, new Map(), [subject, neighborR, blockLeftInner, satR, satL]);
+    expect(relaxed.get("icatalog")?.side).toBe(53);
   });
 });
