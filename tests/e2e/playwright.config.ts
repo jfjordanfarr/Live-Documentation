@@ -45,8 +45,8 @@ const clamp = (value: number, min: number, max: number): number => Math.max(min,
 /**
  * Adaptive worker count for a pass given the machine's CPU threads and WebGL renderer:
  * - Direct `npx playwright test` (no pass) and `alone` stay at `1`.
- * - With hardware WebGL (`hasCard`): `dom` scales up to 8 (`floor(cpus * 0.4)`), `webgl` up to 4 (`floor(cpus / 5)`),
- *   so pure-DOM suites saturate the CPU while keeping `webgl` at <= 4 for hardware-WebGL responsiveness bounds.
+ * - With hardware WebGL (`hasCard`): `dom` scales up to 6 (`floor(cpus / 3)`), `webgl` up to 4 (`floor(cpus / 5)`),
+ *   measured on the 10-core/20-thread RTX 3090 machine (8 DOM workers nearly doubled `layout-lab` repository latencies).
  * - With software WebGL (SwiftShader): `dom` still scales up to 4 while `webgl` stays capped at 1–2 so software threads
  *   do not starve test timeouts.
  */
@@ -61,7 +61,7 @@ export function workersFor(
   const cpus = Math.max(1, machine.cpus ?? os.cpus().length);
   const hasCard = machine.hasCard ?? asksForCard(browserLaunchOptions(env));
   if (pass === "dom") {
-    return hasCard ? clamp(Math.floor(cpus * 0.4), 2, 8) : clamp(Math.floor(cpus / 3), 1, 4);
+    return hasCard ? clamp(Math.floor(cpus / 3), 2, 6) : clamp(Math.floor(cpus / 3), 1, 4);
   }
   return hasCard ? clamp(Math.floor(cpus / 5), 2, 4) : cpus >= 8 ? 2 : 1;
 }

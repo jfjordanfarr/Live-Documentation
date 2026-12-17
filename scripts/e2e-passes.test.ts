@@ -125,7 +125,7 @@ describe("the browser suite's configuration under each pass", () => {
       configFor("alone", undefined, {}, { cpus: 20, hasCard: true }),
       configFor(undefined, undefined, {}, { cpus: 20, hasCard: true })
     ];
-    expect([dom.workers, webgl.workers, alone.workers, direct.workers]).toEqual([8, 4, 1, 1]);
+    expect([dom.workers, webgl.workers, alone.workers, direct.workers]).toEqual([6, 4, 1, 1]);
     expect([dom.fullyParallel, webgl.fullyParallel, alone.fullyParallel, direct.fullyParallel]).toEqual([true, true, false, false]);
 
     const specs = listAllSpecFiles();
@@ -165,7 +165,7 @@ describe("the browser suite's configuration under each pass", () => {
 
   it("scales workers adaptively for hardware WebGL, software WebGL, low-core machines, and env overrides", () => {
     // 20-thread RTX 3090 machine
-    expect(workersFor("dom", {}, { cpus: 20, hasCard: true })).toBe(8);
+    expect(workersFor("dom", {}, { cpus: 20, hasCard: true })).toBe(6);
     expect(workersFor("webgl", {}, { cpus: 20, hasCard: true })).toBe(4);
     expect(workersFor("alone", {}, { cpus: 20, hasCard: true })).toBe(1);
     // 4-core laptop with no GPU (software WebGL)

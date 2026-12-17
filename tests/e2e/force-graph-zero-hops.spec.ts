@@ -361,6 +361,8 @@ test("in Structure with Skin, draws a file with its folder's one level; a press 
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
   await page.waitForTimeout(700);
   await settled(page);
+  // `aria-busy` covers simulation/packing only; wait for the building flight + hold to finish so the hub click is not dropped.
+  await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-building", /./, { timeout: 10_000 });
   await page.mouse.move(2, 2);
   const frontierHub = directoryNodeId(parent(level.folder));
   const hub = (await renderedNodes(page)).find(node => node.id === frontierHub)!;
