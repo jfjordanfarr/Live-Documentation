@@ -21,12 +21,10 @@ import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointer
 import {
   FLOAT,
   GRID,
-  IDLE_ZOOM_ENTRY,
-  ZOOM_ENTRY_VIEWPORT_RATIO,
-  advanceZoomEntry,
   autoPlace,
   clamp,
   clampOrbitGroundPoint,
+  clampStubArmLength,
   corners,
   coveredArea,
   doorLabelGap,
@@ -48,6 +46,7 @@ import {
   roadCurve,
   shouldResetLabelSlots,
   silhouette,
+  sortWallDoors,
   spanWithin,
   spreadTokens,
   tankRimAnchors,
@@ -63,8 +62,7 @@ import {
   type Rect,
   type RoadCurve,
   type ScreenBox,
-  type Wall,
-  type ZoomEntryState
+  type Wall
 } from "./layout";
 import {
   focusConnectionIds,
@@ -148,6 +146,8 @@ const SHIFTS = [0, -0.25, 0.25, -0.5, 0.5];
 const LABEL_MOVES = [...labelMoves([0, -14], SHIFTS), ...labelMoves([0, 14], SHIFTS).map((move) => ({ ...move, below: true }))];
 /** The longest strand a piece hangs, in board pixels: the longest `drawStrands` draws. */
 const LONGEST_STRAND = 26;
+/** Maximum underside dependency strands drawn per piece so heavy-dependency pieces stay crisp instead of forming a dense comb. */
+export const MAX_VISIBLE_STRANDS = 8;
 /** Half-size in CSS pixels of every rendered World Map door port (`10×10 px` square for offers, `r = 5 px` circle for uses). */
 export const DOOR_PORT_RADIUS = 5;
 
@@ -512,8 +512,8 @@ export interface WorldMapOptions {
   /** Shows both ends of an individual scanned reference in the Local Map. */
   onOpenReference?: (line: WireLine) => void;
   /**
-   * Opens a thing's folder in the Local Map: the wheel past half the view, a double-click, or the link in its pinned
-   * panel. Where the way down carries the question, with the files that carry the thing's wires.
+   * Opens a thing's folder in the Local Map: a double-click, keyboard activation, or the link in its pinned
+   * panel (never on wheel zoom). Where the way down carries the question, includes the files carrying its wires.
    */
   onOpenThing?: (thing: OpenedThing) => void;
   /**
@@ -689,8 +689,6 @@ export class WorldMapController {
   private retainedPinCounts = new Map<string, number>();
   /** Most recent canvas click target so double-clicking an already-active piece still enters it even after click 1 unpinned it. */
   private lastClickTarget: { h: Hover; at: number } | null = null;
-  /** Tracks sustained wheel-in overscroll friction before opening a piece in Local Map. */
-  private zoomEntry: ZoomEntryState = IDLE_ZOOM_ENTRY;
   /** Incremented whenever manual camera input or a new pin cancels an active 1-hop framing tween. */
   private frameToken = 0;
   private under = false;
@@ -1256,10 +1254,9 @@ export class WorldMapController {
         });
         continue;
       }
-      const along = wall === "E" || wall === "W" ? 1 : 0;
-      wallList.sort((a, b) => a.toward[along] - b.toward[along]);
-      wallList.forEach((door, i) => {
-        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, wallSlotFraction(i, wallList.length));
+      const ordered = sortWallDoors(wallList, placed, wall);
+      ordered.forEach((door, i) => {
+        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, wallSlotFraction(i, ordered.length));
         spacedDoors.push(door);
       });
     }
@@ -1405,7 +1402,7 @@ export class WorldMapController {
         const armEnd = armStart + 20;
         const ex = ux * armEnd;
         const ey = uy * armEnd;
-        const fixedArm = svgElement("g", { class: "w-ghost-arm", "data-fixed": s.join(",") }, group);
+        const fixedArm = svgElement("g", { class: "w-ghost-arm", "data-fixed": s.join(","), "data-stub-dir": `${ux},${uy}`, "data-stub-piece": door.piece }, group);
         svgElement("line", { class: `w-stub ${door.role}`, x1: ux * armStart, y1: uy * armStart, x2: ex, y2: ey }, fixedArm);
         svgElement("line", { class: "w-road-hit", x1: ux * armStart, y1: uy * armStart, x2: ex, y2: ey }, fixedArm);
         svgElement("circle", { class: "w-door-hit", r: 12, cx: ex, cy: ey }, fixedArm);
@@ -1507,27 +1504,38 @@ export class WorldMapController {
     tag.textContent = crossings.length > 1 ? `${crossings.length} declared crossings` : `${crossing.over ?? "crossing"} · declared`;
   }
 
-  /** Strands beneath a piece: one for each thing it stands on, another piece's code or what its manifests name outside. */
+  /** Strands beneath a piece: capped for legibility while encoding heavier dependency counts via density and length. */
   private drawStrands(placed: Placed): void {
     const piece = this.model.pieces.find((candidate) => candidate.name === placed.name);
     const n = piece ? piece.standsOn.length + this.model.roads.filter((road) => road.kind === "stands" && road.from === piece.name).length : 0;
     if (n === 0 || placed.form === "tank") {
       return;
     }
+    const visible = Math.min(n, MAX_VISIBLE_STRANDS);
+    const density = Math.min(1, n / 12);
+    const lengthScale = 0.65 + 0.35 * density;
     const box = corners({ x: placed.x, y: placed.y, w: placed.w, d: placed.d });
     const near = box.map((c, i) => [depthOf(this.camera, this.pivot, c[0], c[1]), i] as [number, number]).sort((p, q) => q[0] - p[0])[0][1];
     const edges: Array<[Point2, Point2]> = [[box[near], box[(near + 1) % 4]], [box[near], box[(near + 3) % 4]]];
-    const group = svgElement("g", { class: "w-strands", "data-piece": placed.name }, this.layers.roots);
-    for (let i = 0; i < n; i += 1) {
-      const [a, c] = edges[i % 2];
-      const per = Math.ceil(n / 2);
+    const group = svgElement("g", { class: "w-strands", "data-piece": placed.name, "data-strand-count": String(n) }, this.layers.roots);
+    const title = svgElement("title", {}, group);
+    title.textContent = `Stands on ${n} ${n === 1 ? "dependency" : "dependencies"}`;
+    const perEdge = [Math.ceil(visible / 2), Math.floor(visible / 2)];
+    for (let i = 0; i < visible; i += 1) {
+      const edgeIndex = i % 2;
+      const [a, c] = edges[edgeIndex];
+      const per = Math.max(1, perEdge[edgeIndex]);
       const t = 0.15 + 0.7 * (((i >> 1) + 0.5) / per);
       const p: Point2 = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
-      const length = LONGEST_STRAND - 7 * (2 - ((i * 7) % 3));
+      const offset = (i >> 1) - (per - 1) / 2;
+      const taper = 1 - Math.min(0.28, (Math.abs(offset) / Math.max(1, per / 2)) * 0.24);
+      const length = LONGEST_STRAND * 0.88 * lengthScale * taper;
       const [sx, sy] = project(this.camera, this.pivot, p[0], p[1], placed.z0);
       const [ex, ey] = project(this.camera, this.pivot, p[0], p[1], placed.z0 - length);
-      const wobble = (((i * 13) % 5) - 2) * 2.5;
-      svgElement("path", { class: "w-root", d: `M${sx},${sy} Q${sx + wobble},${(sy + ey) / 2} ${ex + wobble * 0.6},${ey}` }, group);
+      const wobble = (((i * 3) % 3) - 1) * 1.1;
+      const tipX = ex + wobble * 0.5;
+      svgElement("path", { class: "w-root", d: `M${sx},${sy} Q${sx + wobble},${(sy + ey) / 2} ${tipX},${ey}` }, group);
+      svgElement("circle", { class: "w-root-cap", cx: tipX, cy: ey, r: 1.6 }, group);
     }
   }
 
@@ -1653,6 +1661,34 @@ export class WorldMapController {
           ? hitScale
           : 1;
       node.setAttribute("transform", `translate(${x} ${y}) scale(${factor / this.screen.k})`);
+    }
+    const ghostArms = [...this.layers.doors.querySelectorAll<SVGGElement>(".w-ghost-arm[data-stub-dir]")];
+    if (ghostArms.length > 0) {
+      const pieceSilhouettes = this.model.pieces.map((piece) => ({
+        name: piece.name,
+        poly: silhouette(this.camera, this.pivot, this.place(piece.name)).map((pt) => toScreen(this.screen, pt))
+      }));
+      const armStart = DOOR_PORT_RADIUS;
+      const minArm = armStart + 6;
+      const maxArm = armStart + 20;
+      for (const arm of ghostArms) {
+        const [bx, by] = (arm.dataset.fixed ?? "0,0").split(",").map(Number);
+        const [ux, uy] = (arm.dataset.stubDir ?? "1,0").split(",").map(Number);
+        const owner = arm.dataset.stubPiece ?? "";
+        const origin = toScreen(this.screen, [bx, by]);
+        const obstacles = pieceSilhouettes.filter((entry) => entry.name !== owner).map((entry) => entry.poly);
+        const armEnd = clampStubArmLength(origin, [ux, uy], obstacles, minArm, maxArm, 9);
+        const ex = String(ux * armEnd);
+        const ey = String(uy * armEnd);
+        for (const line of arm.querySelectorAll<SVGLineElement>("line")) {
+          line.setAttribute("x2", ex);
+          line.setAttribute("y2", ey);
+        }
+        for (const circle of arm.querySelectorAll<SVGCircleElement>("circle")) {
+          circle.setAttribute("cx", ex);
+          circle.setAttribute("cy", ey);
+        }
+      }
     }
   }
 
@@ -1926,6 +1962,17 @@ export class WorldMapController {
         // At most two rows sideways from a door. Half a long address can leave it beside the wrong piece.
         const reach = kind === "w-doorlabel" ? Math.min(resting.width, 4 * resting.height) : resting.width;
         const zonePad = kind === "w-zone" || kind === "w-tag" ? 6 : 0;
+        const ownPiece = node.dataset.piece ?? "";
+        const foreignBoxes: ScreenBox[] = kind === "w-doorlabel"
+          ? [...outlineOf.entries()]
+            .filter(([pieceName]) => pieceName !== ownPiece)
+            .map(([, poly]) => ({
+              left: Math.min(...poly.map((pt) => pt[0])) - 4,
+              right: Math.max(...poly.map((pt) => pt[0])) + 4,
+              top: Math.min(...poly.map((pt) => pt[1])) - resting.height * 3,
+              bottom: Math.max(...poly.map((pt) => pt[1])) + resting.height * 3
+            }))
+          : [];
         let best = { dy: rest, dx: Number(node.dataset.dx ?? "0"), cover: Number.POSITIVE_INFINITY, padded: Number.POSITIVE_INFINITY, wires: Number.POSITIVE_INFINITY, side: sides[0], box: resting as ScreenBox, sideDx: 0 };
         search: for (const [index, side] of sides.entries()) {
           const sideDx = Number(side?.dx ?? "0");
@@ -1953,9 +2000,12 @@ export class WorldMapController {
               const cover = covered(positioned);
               const gap = door ? doorLabelGap(positioned, door, ports) : 0;
               if (!Number.isFinite(gap)) continue;
+              const foreignOverlap = foreignBoxes.length > 0
+                ? foreignBoxes.reduce((sum, other) => sum + rectOverlap(positioned, other), 0)
+                : 0;
               const padded = zonePad > 0
                 ? covered({ left: positioned.left - zonePad, right: positioned.right + zonePad, top: positioned.top - zonePad, bottom: positioned.bottom + zonePad })
-                : cover + Math.max(0, gap - 10);
+                : cover + Math.max(0, gap - 10) + foreignOverlap * 2;
               const wires = zonePad ? wireHits(positioned, caption ? node.dataset.tagRoad : undefined) : 0;
               if (cover < best.cover || (cover === best.cover && (padded < best.padded || (padded === best.padded && wires < best.wires)))) {
                 best = { dy: rest + step, dx: sideDx + shift * reach + beyond, cover, padded, wires, side, box, sideDx };
@@ -3470,7 +3520,8 @@ export class WorldMapController {
       .w-tunnel { fill: none; stroke: ${warm}; stroke-width: 10; stroke-opacity: 0.22; vector-effect: non-scaling-stroke; }
       .w-tunnel-dashed { fill: none; stroke: ${warm}; stroke-width: 2; stroke-opacity: 0.6; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
       .w-portal { fill: none; stroke: ${warm}; stroke-width: 1.5; }
-      .w-root { fill: none; stroke: ${muted}; stroke-opacity: 0.6; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+      .w-root { fill: none; stroke: ${muted}; stroke-opacity: 0.5; stroke-width: 1.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .w-root-cap { fill: ${muted}; fill-opacity: 0.55; }
       .w-door { stroke-width: 2; fill: ${boardFill}; vector-effect: non-scaling-stroke; }
       .w-door.offers { stroke: ${offers}; }
       .w-door.uses { stroke: ${uses}; }
@@ -3728,39 +3779,6 @@ export class WorldMapController {
     }
   }
 
-  /**
-   * Opens the piece under `(sx, sy)` only after deliberate wheel-in overscroll friction (lid already fills `>= 85%`
-   * of viewport width or height across sustained push ticks) so casually inspecting close-up L3 doors never ejects
-   * the reader out of World Map.
-   */
-  private maybeEnter(sx: number, sy: number): boolean {
-    const { width, height } = this.viewport();
-    let hitPiece: string | null = null;
-    let fillsViewport = false;
-    for (const piece of this.model.pieces) {
-      if (piece.folder === undefined) {
-        continue;
-      }
-      const lid = this.lidCorners(piece.name);
-      if (!pointInPolygon(lid, [sx, sy])) {
-        continue;
-      }
-      hitPiece = piece.name;
-      const xs = lid.map((p) => p[0]);
-      const ys = lid.map((p) => p[1]);
-      fillsViewport = Math.max(...xs) - Math.min(...xs) >= ZOOM_ENTRY_VIEWPORT_RATIO * width
-        || Math.max(...ys) - Math.min(...ys) >= ZOOM_ENTRY_VIEWPORT_RATIO * height;
-      break;
-    }
-    const next = advanceZoomEntry(this.zoomEntry, hitPiece, fillsViewport, performance.now());
-    this.zoomEntry = next.state;
-    if (next.enter) {
-      this.enter(next.enter);
-      return true;
-    }
-    return false;
-  }
-
   // ==========================================================================
   // Input
   // ==========================================================================
@@ -3787,7 +3805,6 @@ export class WorldMapController {
       svg.setPointerCapture(event.pointerId);
       window.clearTimeout(this.restTimer);
       const [px, py] = fromScreen(this.screen, sx, sy);
-      this.zoomEntry = IDLE_ZOOM_ENTRY;
       this.drag = {
         x0: event.clientX,
         y0: event.clientY,
@@ -3909,11 +3926,6 @@ export class WorldMapController {
       const sy = event.clientY - this.svgTop();
       this.screen = zoomAt(this.screen, Math.exp(-event.deltaY * 0.0016), sx, sy);
       this.request("camera");
-      if (event.deltaY < 0) {
-        this.maybeEnter(sx, sy);
-      } else {
-        this.zoomEntry = IDLE_ZOOM_ENTRY;
-      }
     }, { passive: false });
 
     on(svg, "dblclick", (event: MouseEvent) => {

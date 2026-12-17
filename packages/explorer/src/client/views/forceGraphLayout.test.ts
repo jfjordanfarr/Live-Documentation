@@ -6,8 +6,9 @@ import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
 import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MAX_DIRECTED_CURVATURE, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { fromSpatialFrame, projectOnSpatialFrame, SPATIAL_FRAME_FORWARD, VARIANT_A_HINGE_AXIS, type SpatialLayoutVariant } from "./forceGraphLayoutVariants";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
-import { DEFAULT_DOOR_PULL, FLOW_POLARITY_PRESETS, MAX_DOOR_PULL, type SpatialNodePolarity } from "./forceGraphPolarity";
+import { computeFilePolarities, DEFAULT_DOOR_PULL, FLOW_POLARITY_PRESETS, MAX_DOOR_PULL, type SpatialNodePolarity } from "./forceGraphPolarity";
 
 const node = (id: string, symbols: number): SpatialNode => ({ id, publicSymbols: Array.from({ length: symbols }, (_, index) => `symbol${index}`) });
 const separation = (nodes: SpatialNode[]): number => Math.hypot(nodes[0].x! - nodes[1].x!, nodes[0].y! - nodes[1].y!, nodes[0].z! - nodes[1].z!);
@@ -21,6 +22,24 @@ const links: SpatialLink[] = [
   { source: "a/one", target: "a/two", count: 1 }, { source: "a/one.test", target: "a/one", count: 1 },
   { source: "b/three", target: "b/four", count: 1 }, { source: "b/three.test", target: "b/three", count: 1 }
 ];
+it("translates a fresh branching volume around its sole survivor and keeps warm neighbours", () => {
+  const tuning = getDefaultTuning().forceGraph;
+  const group = files.slice(0,3).map(file => ({ ...file }));
+  const edges = links.slice(0,2);
+  const cold = placeNewSpheres(group, edges, tuning, "flow", undefined, undefined, "var-b");
+  const id = group[0].id;
+  Object.assign(group[0], { x: 10, y: 20, z: 30 });
+  const warm = () => placeNewSpheres(group, edges, tuning, "flow", undefined, undefined, "var-b", undefined, id);
+  const anchored = warm();
+  expect(anchored.has(id)).toBe(false);
+  for (const file of group.slice(1)) {
+    for (const k of ["x","y","z"] as const) expect(anchored.get(file.id)![k]).toBeCloseTo(
+      cold.get(file.id)![k] + group[0][k]! - cold.get(id)![k]!, 10);
+  }
+  Object.assign(group[1], { x: 0, y: 0, z: 0 });
+  expect(warm()).toEqual(placeNewSpheres(group, edges, tuning, "flow", undefined, undefined, "var-b"));
+});
+
 const isTest = (file: SpatialNode): boolean => file.id.endsWith(".test");
 const untested = links.filter(link => !String(link.source).endsWith(".test"));
 
@@ -1757,5 +1776,145 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
     expect(leafYs.filter(y => y > hubY).length).toBeGreaterThan(leafCount / 2);
     expect(byId.get(chainTop.id)!.y!).toBeGreaterThan(byId.get(chainMid.id)!.y!);
     expect(byId.get(chainMid.id)!.y!).toBeGreaterThan(hubY);
+  });
+});
+
+describe("selectable 3D field and cold placement", () => {
+  const tuning = getDefaultTuning().forceGraph;
+  const nodes = [..."abc"].map(id => node(id,0));
+  const chain = [{ source: "a", target: "b", count: 1 }, { source: "b", target: "c", count: 2 }];
+
+  it("forms a broad belt around a connected mass without collapsing into a plane", () => {
+    const stars = Array.from({length: 100}, (_,i) => node(String(i),0));
+    const bodies = [node("main", 0), ...stars];
+    const field = spatialFieldOf(bodies, [], { ...tuning, gravity: .01, charge: 60, approximation: 0, componentSeparation: 0 }, "flow",
+      undefined, [], n => n.id === "main" ? { charge: 3, gravity: 8 } : { charge: .05, gravity: .03, isolate: true });
+    const positions = new Float64Array(3*bodies.length);
+    stars.forEach((_,i) => {
+      const y = (2*i+1)/100 - 1, r = Math.sqrt(1-y*y), angle = i*2.4;
+      positions.set([240*r*Math.cos(angle),240*y,240*r*Math.sin(angle)],3*i+3);
+    });
+    const motion = new SpatialMotion(field, positions, MOTION);
+    motion.release();
+    for (let i=0;i<6000;i++) motion.tick(1);
+    const latitude = stars.map((_,i) => Math.abs(positions[3*i+4])/Math.hypot(...positions.subarray(3*i+3,3*i+6))).sort((a,b)=>a-b);
+    expect(latitude[50]).toBeGreaterThan(.20);
+    expect(latitude[50]).toBeLessThan(.28);
+  });
+
+  it("reproduces the pre-variant control numbers exactly, with either spelling", () => {
+    for (const variant of [undefined, "control"] as const) {
+      const starts = placeNewSpheres(nodes,chain,tuning,"flow",undefined,undefined,variant);
+      expect([...starts]).toEqual([
+        ["b", { x: 30.091626130840112, y: 63.19960303808835, z: 94.996337890625 }],
+        ["a", { x: 69.20672678066134, y: 125.54945869823766, z: 187.22705078125 }],
+        ["c", { x: 44.19637465863672, y: 90.09419736755402, z: 135.10370342548077 }]
+      ]);
+      const field = spatialFieldOf(nodes,chain,tuning,"flow",undefined,[],undefined,undefined,variant);
+      const out = new Float64Array(9);
+      expect(field.forces(Float64Array.from([1,2,3,30,10,6,-5,4,1]),out)).toEqual({
+        energy: -675.7149615812164, stiffness: 14.076560865262266, overlaps: 1, worstOverlap: 9.3667504192892
+      });
+      expect([...out]).toEqual([29.541774063627837,-20.643421156943223,13.878715808278692,
+        25.442643405386967,6.149281121335013,2.9174991515576676,-55.296417469014806,14.302140035608208,-16.916214959836356]);
+    }
+  });
+
+  it("preserves warm positions and uses landmarks only for a cold volume", () => {
+    const cold = placeNewSpheres(nodes,chain,tuning,"flow",undefined,()=>4,"var-b");
+    expect(projectOnSpatialFrame(cold.get("a")!).x).toBeGreaterThan(projectOnSpatialFrame(cold.get("c")!).x);
+    for (const p of cold.values()) expect(projectOnSpatialFrame(p).z).toBeCloseTo(0,10);
+    const warm = [{ ...nodes[0], x: 10, y: 5, z: 6 }, ...nodes.slice(1)];
+    expect(placeNewSpheres(warm,chain,tuning,"flow",undefined,undefined,"var-b")).toEqual(placeNewSpheres(warm,chain,tuning,"flow"));
+    const relief = placeNewSpheres(warm,chain,tuning,"flow",undefined,undefined,"var-a");
+    expect(relief.has("a")).toBe(false);
+    expect(projectOnSpatialFrame(relief.get("b")!).x).toBeLessThan(projectOnSpatialFrame({ x:10,y:5,z:6 }).x);
+    expect(relief).toEqual(placeNewSpheres([...warm].reverse(),[...chain].reverse(),tuning,"flow",undefined,undefined,"var-a"));
+  });
+
+  it("retains independent component seats and the control position for isolated files", () => {
+    const graph = [..."abcdef"].map(id => node(id,0));
+    const edges = [...chain, { source: "d", target: "e", count: 1 }];
+    const start = (variant: SpatialLayoutVariant) => placeNewSpheres(graph,edges,tuning,"flow",undefined,undefined,variant);
+    const baseline = start("control"), volume = start("var-b");
+    expect(volume.get("f")).toEqual(baseline.get("f"));
+    for (const axis of ["x","y","z"] as const) {
+      expect((volume.get("a")![axis] + volume.get("b")![axis] + volume.get("c")![axis])/3).toBeCloseTo(baseline.get("b")![axis],10);
+      expect((volume.get("d")![axis] + volume.get("e")![axis])/2).toBeCloseTo(baseline.get("d")![axis],10);
+    }
+  });
+
+  it("carries a transverse bearing through the coordinate-axis tie without flipping a hand", () => {
+    const place = (offset: number) => {
+      const spokes = new Map([
+        ["b", { hub: "a", at: { x: 1 + offset, y: 1, z: 2 } }],
+        ["c", { hub: "b", away: "a", at: { x: 10, y: 0, z: 1 } }]
+      ]);
+      const at = placeNewSpheres([...nodes].reverse(),chain.map(l => ({ ...l, kind: "containment" })),
+        tuning,"structure",id => spokes.get(id),undefined,"var-a");
+      return at.get("c")!;
+    };
+    expect(distance(place(-1e-6),place(1e-6))).toBeLessThan(1e-4);
+  });
+
+  it("restrains containment depth independently of Flow polarity", () => {
+    const field = spatialFieldOf(nodes, chain.map(l => ({ ...l, kind: "containment" })), tuning,"structure",undefined,[],undefined,undefined,"var-a");
+    expect(field.settings.depthAxis).toEqual(SPATIAL_FRAME_FORWARD);
+    expect(field.settings.depthStiffness).toBe(2*tuning.gravity);
+    expect(field.polarity).toBeUndefined();
+  });
+
+  it("rebuilds a running motion when the selected field changes", () => {
+    const run = (change: boolean) => {
+      let variant: SpatialLayoutVariant = "control";
+      const moving = nodes.map((n,i) => ({ ...n, ...fromSpatialFrame(i*12, i*7, i*50) }));
+      const force = motionForce<SpatialNode>({ tuning: () => tuning, links: () => chain, layout: () => "flow", strength: () => 1, variant: () => variant });
+      const simulation = forceSimulation<SpatialNode>(moving,3).stop().force("motion",force);
+      simulation.tick();
+      if (change) variant = "var-a";
+      simulation.tick(3);
+      return placesOf(moving);
+    };
+    expect(run(true)).not.toEqual(run(false));
+  });
+
+  it.each([
+    { name: "chain", pairs: ["ab","bc","cd"], count: 8 },
+    { name: "diamond", pairs: ["ab","ac","bd","cd"], count: 1 }
+  ])("orders the $name along the relief axis with a shallower resting depth", ({ pairs,count }) => {
+    const graph = [..."abcd"].map(id => node(id,0));
+    const edges = pairs.map(([source,target]) => ({ source,target,count,forward: count }));
+    const polarities = computeFilePolarities(graph,edges);
+    const settle = (variant: SpatialLayoutVariant) => {
+      const p = placeNewSpheres(graph,edges,tuning,"flow",undefined,()=>4,variant);
+      const field = spatialFieldOf(graph,edges,tuning,"flow",undefined,[],undefined,
+        { settings: FLOW_POLARITY_PRESETS.hyphae, of: n => polarities.get(n.id) },variant);
+      if (variant === "var-a") {
+        expect(field.polarity?.directedEdges).toHaveLength(edges.length);
+        for (const e of field.polarity!.directedEdges!) expect(e.axis).toEqual(VARIANT_A_HINGE_AXIS);
+      }
+      const x = Float64Array.from(graph.flatMap(n => Object.values(p.get(n.id)!)));
+      const motion = new SpatialMotion(field,x,MOTION);
+      motion.release();
+      for (let i = 0; i < 1800; i++) motion.tick(1);
+      return graph.map((_,i) => projectOnSpatialFrame({ x:x[3*i], y:x[3*i+1], z:x[3*i+2] }));
+    };
+    const points = settle("var-a");
+    const spread = (ps: typeof points): number => Math.max(...ps.map(p => p.z)) - Math.min(...ps.map(p => p.z));
+    expect(spread(points)).toBeLessThan(spread(settle("control")));
+    const [a,b,c,d] = points;
+    for (const axis of ["x","y"] as const) {
+      expect(a[axis]).toBeGreaterThan((b[axis]+c[axis])/2);
+      expect((b[axis]+c[axis])/2).toBeGreaterThan(d[axis]);
+    }
+    for (const [source,target] of pairs) {
+      const up = points["abcd".indexOf(source)], down = points["abcd".indexOf(target)];
+      // A diagonal hinge orders the projection. Separate diamond arms can trade height for width.
+      expect(.6*(up.x-down.x) + .8*(up.y-down.y)).toBeGreaterThan(0);
+      if (pairs.length === 3) {
+        expect(up.x).toBeGreaterThan(down.x);
+        expect(up.y).toBeGreaterThan(down.y);
+      }
+    }
   });
 });

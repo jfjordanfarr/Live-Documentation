@@ -53,6 +53,15 @@
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+/* Lock row-2 search fields to the exact 32 px height of adjacent snapshot/share/print controls on desktop;
+   mobile overrides via `min-height: 44px` in shell.css while horizontal clear-button padding stays untouched. */
+.search-bar .search-input {
+    box-sizing: border-box;
+    height: 32px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
 .search-input:focus {
     border-color: var(--state-selected);
     box-shadow: 0 0 0 2px rgba(var(--state-selected-rgb), 0.2);

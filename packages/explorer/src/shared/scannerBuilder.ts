@@ -37,7 +37,7 @@ import { gzipSync } from "node:zlib";
 import type { HistoryPackHead } from "@live-documentation/stored-form/history";
 
 import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../client/palette";
-import { bundleLayoutWorkerScript } from "./buildAssets";
+import { bundleLayoutWorkerScript, spatialVariantDefines } from "./buildAssets";
 import {
   escapeJsonForScript,
   type BundledMarkdownTreeNode,
@@ -391,7 +391,8 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
       bundleScannerScript("scanner-entry.ts", minify, {
         define: {
           SCAN_BLOCK_HASHES: "{}",
-          LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+          LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript),
+          ...spatialVariantDefines()
         },
         inlineInHtml: true
       })
@@ -419,7 +420,8 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     page = await bundleScannerScript("scanner-entry.ts", minify, {
       define: {
         SCAN_BLOCK_HASHES: JSON.stringify(blockHashes),
-        LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+        LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript),
+        ...spatialVariantDefines()
       },
       inlineInHtml: true
     });

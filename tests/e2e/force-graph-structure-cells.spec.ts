@@ -6,7 +6,7 @@ import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { directoryNodeId, spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
-import { allocatePictureUnits, bodyShape, DRAWN_FILES, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
+import { allocatePictureUnits, bodyShape, DRAWN_FILES, MIN_NESTED_LEVEL_SCALE, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
 import { openTuning } from "./shell-nav";
@@ -169,7 +169,10 @@ test("a click on a bubble opens its directory: its hub stands with its files and
     const born = popped.nodes.get(unit.kind === "file" ? unit.id : directoryNodeId(unit.id)) ?? popped.nodes.get(unit.id);
     expect(born, `${unit.id} stands at the frame of the pop`).toBeDefined();
     expect(Math.hypot(born!.x - unit.x, born!.y - unit.y, born!.z - unit.z), `${unit.id} stands where it was shown`).toBeLessThan(tick);
-    if (unit.kind === "directory" && born!.shellBody !== undefined) expect(born!.shellBody, `${unit.id} keeps its bubble's size`).toBeCloseTo(unit.radius, 6);
+    if (unit.kind === "directory" && born!.shellBody !== undefined) {
+      expect(born!.shellBody, `${unit.id} is at least as large as its nested bubble`).toBeGreaterThanOrEqual(unit.radius - 1e-6);
+      expect(born!.shellBody, `${unit.id} pop expansion is bounded by MIN_NESTED_LEVEL_SCALE`).toBeLessThanOrEqual(unit.radius / MIN_NESTED_LEVEL_SCALE + 1e-6);
+    }
     expect(Math.hypot(born!.x - skin.x, born!.y - skin.y, born!.z - skin.z) + unit.radius, `${unit.id} stands inside the skin`).toBeLessThanOrEqual(skin.shellBody! + tick);
   }
   await page.clock.resume();

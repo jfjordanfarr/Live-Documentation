@@ -12,6 +12,10 @@ import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-
 
 import { isDocumentArchetypeLike } from "../graph-helpers";
 import { isCodeArchetype, type ForceGraphTuning, type SpatialLayout } from "../types";
+import {
+  computeFlowLandmarkSeeds, fromSpatialFrame, referenceBalance, SPATIAL_FRAME_FORWARD,
+  SPATIAL_FRAME_RIGHT, transverseOf, VARIANT_A_HINGE_AXIS, type LandmarkEdge, type SpatialLayoutVariant
+} from "./forceGraphLayoutVariants";
 import { nodeScaleValue, type NodeScaleReference } from "./forceGraphNodeScale";
 import { diagonalOf, SpatialField, SpatialMotion, type FieldDirectedEdge, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
 import {
@@ -28,6 +32,8 @@ import { under } from "./localView/directory-state";
 
 /** The documented interface and mutable position of a file, or of a directory hub, in the spatial layout. */
 export interface SpatialNode extends SimulationNodeDatum {
+  /** Shared CSS radius limit and arrival distance for quiet root Flow stars. */
+  overview?: Readonly<{ maxPx: number; baseDist: number }>;
   id: string;
   publicSymbols: readonly string[];
   /** The public-symbol count when the names are not at hand, as at a step of the history (2026-10-18); `publicSymbols.length` otherwise. */
@@ -216,7 +222,7 @@ export function linkPulls(link: Pick<SpatialLink, "kind">, layout: SpatialLayout
  * offset from the hub along the line from `parent` through `hub`, and across it by two directions square to it, chosen
  * from the picture's axes the same way every time. A hub standing where its parent stands leaves the place unturned.
  */
-export function framedOffset(at: Placed, hub: Placed, parent: Placed): Placed {
+export function framedOffset(at: Placed, hub: Placed, parent: Placed, parentTransverse?: readonly [number, number, number]): Placed {
   const ax = hub.x - parent.x, ay = hub.y - parent.y, az = hub.z - parent.z, length = Math.hypot(ax, ay, az);
   if (!(length > 1e-9)) return { ...at };
   const zx = ax / length, zy = ay / length, zz = az / length;
@@ -226,6 +232,7 @@ export function framedOffset(at: Placed, hub: Placed, parent: Placed): Placed {
   let xx = zy * wz - zz * wy, xy = zz * wx - zx * wz, xz = zx * wy - zy * wx;
   const across = Math.hypot(xx, xy, xz);
   xx /= across; xy /= across; xz /= across;
+  if (parentTransverse) [xx, xy, xz] = transverseOf(hub, parent, parentTransverse);
   const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
   return { x: at.x * xx + at.y * yx + at.z * zx, y: at.x * xy + at.y * yy + at.z * zy, z: at.x * xz + at.y * yz + at.z * zz };
 }
@@ -303,20 +310,85 @@ function massRadiusOf<N extends PlaceableNode>(nodes: readonly N[], positionOf: 
  * result is the start of each sphere placed here.
  */
 export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  spokeOf?: (id: string) => { hub: string; at: Placed; away?: string } | undefined, radiusOf?: (node: N) => number): Map<string, Placed> {
+  spokeOf?: (id: string) => { hub: string; at: Placed; away?: string } | undefined, radiusOf?: (node: N) => number,
+  variant: SpatialLayoutVariant = "control", verticalOf?: (id: string) => number, soleSubject?: string): Map<string, Placed> {
+  if (soleSubject && variant === "var-b" && layout === "flow") {
+    const survivors = nodes.filter(isPlaced);
+    const anchor = survivors[0];
+    if (survivors.length === 1 && anchor.id === soleSubject && isPlaced(anchor)) {
+      const fresh = nodes.map(node => {
+        const copy = { ...node };
+        delete copy.x; delete copy.y; delete copy.z;
+        return copy;
+      });
+      const unresolved = links.map(link => ({ ...link,
+        source: typeof link.source === "string" ? link.source : link.source.id,
+        target: typeof link.target === "string" ? link.target : link.target.id }));
+      const seats = placeNewSpheres(fresh, unresolved, tuning, layout, spokeOf, radiusOf, variant, verticalOf);
+      const origin = seats.get(soleSubject)!;
+      seats.delete(soleSubject);
+      for (const p of seats.values()) {
+        p.x += anchor.x - origin.x; p.y += anchor.y - origin.y; p.z += anchor.z - origin.z;
+      }
+      return seats;
+    }
+  }
   const starts = new Map<string, Placed>();
   const byId = new Map(nodes.map(node => [node.id, node]));
   const positionOf = (node: N): Placed | undefined => starts.get(node.id) ?? (isPlaced(node) ? { x: node.x, y: node.y, z: node.z } : undefined);
-  const neighbours = new Map<string, Array<{ node: N; count: number }>>();
-  const besideOf = (id: string): Array<{ node: N; count: number }> => neighbours.get(id) ?? neighbours.set(id, []).get(id)!;
+  const relief = variant === "var-a" && layout === "flow";
+  const coldVolume = variant === "var-b" && layout === "flow" && nodes.every(node => !isPlaced(node));
+  const edges: LandmarkEdge[] = [];
+  type Neighbour = { node: N; count: number; balance?: number };
+  const neighbours = new Map<string, Neighbour[]>();
+  const besideOf = (id: string): Neighbour[] => neighbours.get(id) ?? neighbours.set(id, []).get(id)!;
   for (const link of links) {
     if (!linkPulls(link, layout, tuning)) continue;
     const source = typeof link.source === "string" ? byId.get(link.source) : link.source;
     const target = typeof link.target === "string" ? byId.get(link.target) : link.target;
     if (!source || !target) continue;
-    besideOf(source.id).push({ node: target, count: link.count });
-    besideOf(target.id).push({ node: source, count: link.count });
+    const forward: Neighbour = { node: target, count: link.count }, reverse: Neighbour = { node: source, count: link.count };
+    if (relief) {
+      forward.balance = referenceBalance(link);
+      reverse.balance = -forward.balance;
+    }
+    if (coldVolume && byId.has(source.id) && byId.has(target.id)) {
+      edges.push({ ...link, source: source.id, target: target.id, rest: spatialLinkDistance({ ...link, source, target }, tuning) });
+    }
+    besideOf(source.id).push(forward);
+    besideOf(target.id).push(reverse);
   }
+  const rank = new Map<string, number>();
+  if (relief) [...byId.keys()].sort().forEach((id, index) => rank.set(id, index));
+  // A stable turn per ID separates siblings even if their incident balances agree.
+  const directionOf = (id: string, balance?: number): Placed => {
+    if (!relief) return seededDirection(id);
+    const index = rank.get(id) ?? 0;
+    const angle = index * Math.PI * (3 - Math.sqrt(5));
+    // A disconnected component has no directional evidence. Preserve a volume for the outer population.
+    if (balance === undefined) {
+      const depth = (2 * index + 1) / rank.size - 1, r = Math.sqrt(1 - depth * depth);
+      return fromSpatialFrame(r * Math.cos(angle), r * Math.sin(angle), depth);
+    }
+    if (!balance) return fromSpatialFrame(Math.cos(angle), Math.sin(angle), 0);
+    const slope = .75, depth = .45 * Math.sin(angle);
+    const scale = 1 / Math.hypot(1, slope, depth), sign = Math.sign(balance);
+    return fromSpatialFrame(sign * scale, sign * slope * scale, depth * scale);
+  };
+  const transverse = new Map<string, typeof SPATIAL_FRAME_RIGHT>();
+  // Reconstruct the inherited basis even when an ancestor came from a previous reveal.
+  const basisOf = (id: string): typeof SPATIAL_FRAME_RIGHT => {
+    const cached = transverse.get(id);
+    if (cached) return cached;
+    transverse.set(id, SPATIAL_FRAME_RIGHT);
+    const spoke = spokeOf?.(id);
+    const hub = spoke && byId.get(spoke.hub), child = byId.get(id);
+    const parent = hub && positionOf(hub), current = child && positionOf(child);
+    if (!current || !parent || !hub) return SPATIAL_FRAME_RIGHT;
+    const axis = transverseOf(current, parent, basisOf(hub.id));
+    transverse.set(id, axis);
+    return axis;
+  };
   const centroid = (points: readonly Placed[]): Placed => ({
     x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
     y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
@@ -324,10 +396,11 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
   });
   const startOf = (node: N): Placed | undefined => {
     const spoke = spokeOf?.(node.id), hub = spoke ? byId.get(spoke.hub) : undefined, from = hub && positionOf(hub);
+    if (variant !== "control" && spoke && hub && !from) return undefined;
     if (spoke && from) {
       // A member of a hand or a plate is born in its hub's frame, facing away from the hub's parent (2026-12-02).
       const parent = spoke.away !== undefined ? byId.get(spoke.away) : undefined, behind = parent && positionOf(parent);
-      const at = behind ? framedOffset(spoke.at, from, behind) : spoke.at;
+      const at = behind ? framedOffset(spoke.at, from, behind, variant === "var-a" ? basisOf(spoke.hub) : undefined) : spoke.at;
       return { x: from.x + at.x, y: from.y + at.y, z: from.z + at.z };
     }
     if (node.directoryPath !== undefined) {
@@ -337,9 +410,9 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
     const beside = (neighbours.get(node.id) ?? []).filter(({ node: other }) => positionOf(other));
     if (!beside.length) return undefined;
     const anchor = centroid(beside.map(({ node: other }) => positionOf(other)!));
-    if (node.shellFiles !== undefined) return outside(node, anchor);
+    if (node.shellFiles !== undefined && !relief) return outside(node, anchor);
     const reach = beside.reduce((sum, { node: other, count }) => sum + spatialLinkDistance({ source: node, target: other, count }, tuning), 0) / beside.length;
-    const direction = seededDirection(node.id);
+    const direction = directionOf(node.id, relief ? beside.reduce((sum, entry) => sum + (entry.balance ?? 0), 0) : 0);
     return { x: anchor.x + reach * direction.x, y: anchor.y + reach * direction.y, z: anchor.z + reach * direction.z };
   };
   /**
@@ -385,6 +458,14 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
     return best!;
   };
   const waiting = nodes.filter(node => !isPlaced(node));
+  if (relief) {
+    waiting.sort((a,b) => rank.get(a.id)! - rank.get(b.id)!);
+    for (const list of neighbours.values()) list.sort((a,b) => rank.get(a.node.id)! - rank.get(b.node.id)!);
+  }
+  if (variant !== "control" && layout === "structure" && spokeOf && nodes.every(node => !isPlaced(node))) {
+    const roots = waiting.filter(node => !spokeOf(node.id) && neighbours.has(node.id));
+    if (roots.length === 1) starts.set(roots[0].id, { x: 0, y: 0, z: 0 });
+  }
   const besidePlaced = (): void => {
     for (let placed = true; placed;) {
       placed = false;
@@ -395,7 +476,7 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
       }
     }
   };
-  besidePlaced();
+  if (!coldVolume) besidePlaced();
   // The rest has no placed partner: each is born on the outside of the connected mass, in its own seeded direction, a
   // spring's length beyond the farthest sphere of the largest placed group (so that islands born one after another
   // share one belt, rather than each born beyond the last), the most connected first, so that an island's seed is born
@@ -404,18 +485,51 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
   const degree = (node: N): number => (neighbours.get(node.id) ?? []).length;
   const radius = (node: N): number => radiusOf ? radiusOf(node) : spatialNodeRadius(node, tuning);
   let coldStart = radiusOf !== undefined && nodes.every(node => !positionOf(node));
+  const islandSeat = (seed: N): Placed => {
+    const reach = radiusOf !== undefined
+      ? Math.max(mass + tuning.linkGap * 1.4, mass * 1.35) + 2 * radius(seed)
+      : mass + tuning.linkGap + 2 * radius(seed);
+    const direction = directionOf(seed.id);
+    return { x: reach * direction.x, y: reach * direction.y, z: reach * direction.z };
+  };
+  const seedOrder = (a: N, b: N): number => {
+    const degreeDifference = degree(b) - degree(a);
+    if (degreeDifference !== 0) return degreeDifference;
+    if (radiusOf) {
+      const difference = radius(b) - radius(a);
+      if (Math.abs(difference) > 1e-6) return difference;
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  };
+  if (coldVolume) {
+    const volumes = new Map<string, Map<string, Placed>>();
+    for (const { places } of computeFlowLandmarkSeeds(edges, verticalOf)) {
+      for (const id of places.keys()) volumes.set(id, places);
+    }
+    // One seat per connected component. Sorting the seeds once avoids rescanning the entire
+    // population for every disconnected pair or isolate in a large cold scan.
+    for (const seed of waiting.sort(seedOrder)) {
+      if (starts.has(seed.id)) continue;
+      const at = coldStart ? { x: 0, y: 0, z: 0 } : islandSeat(seed);
+      const places = volumes.get(seed.id);
+      if (places) {
+        for (const [id, p] of places) starts.set(id, { x: at.x + p.x, y: at.y + p.y, z: at.z + p.z });
+      } else starts.set(seed.id, at);
+      if (coldStart) {
+        mass = massRadiusOf(nodes, positionOf, neighbours, radiusOf);
+        coldStart = false;
+      }
+    }
+    return starts;
+  }
   for (;;) {
     const outside = waiting.filter(node => !starts.has(node.id));
     if (!outside.length) break;
-    const seed = outside.reduce((best, node) => {
-      const dd = degree(node) - degree(best);
-      if (dd !== 0) return dd > 0 ? node : best;
-      if (radiusOf) {
-        const dr = radius(node) - radius(best);
-        if (Math.abs(dr) > 1e-6) return dr > 0 ? node : best;
-      }
-      return node.id < best.id ? node : best;
-    });
+    if (variant !== "control" && layout === "flow" && !coldStart && outside.every(node => !degree(node))) {
+      for (const node of outside) starts.set(node.id, islandSeat(node));
+      break;
+    }
+    const seed = outside.reduce((best, node) => seedOrder(node, best) < 0 ? node : best);
     if (coldStart) {
       // Place the primary (highest-degree / largest-body) component at the origin first, then seat outer islands
       // cleanly outside its true body extent rather than inside its belly.
@@ -425,11 +539,7 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
       coldStart = false;
       continue;
     }
-    const reach = radiusOf !== undefined
-      ? Math.max(mass + tuning.linkGap * 1.4, mass * 1.35) + 2 * radius(seed)
-      : mass + tuning.linkGap + 2 * radius(seed);
-    const direction = seededDirection(seed.id);
-    starts.set(seed.id, { x: reach * direction.x, y: reach * direction.y, z: reach * direction.z });
+    starts.set(seed.id, islandSeat(seed));
     besidePlaced();
   }
   return starts;
@@ -541,6 +651,7 @@ export const UNFOLDED_FRACTION = 1e-3;
 
 /** Optional per-node physical weights for mass-weighted Scan-root Flow overview (charge, gravity, and represented files). */
 export interface SpatialNodeWeights {
+  isolate?: boolean;
   charge?: number;
   gravity?: number;
   files?: number;
@@ -566,11 +677,11 @@ export const MAX_DIRECTED_CURVATURE = 6;
  * own, or the larger that `clearance` asks for it: a wrapped group's seed keeps the room its wrapper takes (2026-11-05).
  * A directory shell's contacts are soft (`SHELL_SOFTNESS`, 2026-11-06); a picture without shells is the field it was.
  */
-export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], tuning: ForceGraphTuning, layout: SpatialLayout,
+export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<SpatialNode>[], tuning: ForceGraphTuning, layout: SpatialLayout,
   clearance?: (node: N) => number | undefined, lifts: readonly MemberLift[] = [], weights?: (node: N) => SpatialNodeWeights | undefined,
-  polarity?: SpatialPolarityInput<N>): SpatialField {
+  polarity?: SpatialPolarityInput<N>, variant: SpatialLayoutVariant = "control"): SpatialField {
   const index = new Map(nodes.map((node, i) => [node.id, i]));
-  const endpoint = (end: string | N): N | undefined => {
+  const endpoint = (end: string | SpatialNode): N | undefined => {
     const at = index.get(typeof end === "string" ? end : end.id);
     return at === undefined ? undefined : nodes[at];
   };
@@ -662,6 +773,7 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
           directedEdges.push({
             up,
             down,
+            ...(variant === "var-a" ? { axis: VARIANT_A_HINGE_AXIS } : {}),
             height: s.rest * ps.directedRiseFraction,
             strength: s.strength * ps.directedStrength * asymmetry
           });
@@ -793,7 +905,12 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     }
   }
   return new SpatialField(radii, springs,
-    { charge: tuning.charge, chargeRange: tuning.chargeRange, approximation: tuning.approximation, gravity: tuning.gravity, componentSeparation: tuning.componentSeparation, collisionGap: tuning.collisionGap, collisionStiffness: COLLISION_STIFFNESS, tether: tuning.tether },
+    { charge: tuning.charge, chargeRange: tuning.chargeRange, approximation: tuning.approximation, gravity: tuning.gravity, componentSeparation: tuning.componentSeparation, collisionGap: tuning.collisionGap, collisionStiffness: COLLISION_STIFFNESS, tether: tuning.tether,
+      ...(layout === "flow" && nodeWeights?.some(w => w?.isolate) ? {
+        equatorial: Float64Array.from(nodeWeights, w => w?.isolate
+          ? .55 * tuning.gravity * (1 - (tuning.componentSeparation ?? 0)) * (w.gravity ?? 1) : 0)
+      } : {}),
+      ...(variant === "var-a" && tuning.gravity > 0 ? { depthAxis: SPATIAL_FRAME_FORWARD, depthStiffness: 2 * tuning.gravity } : {}) },
     (low, high) => seededDirection(`${nodes[low].id}\0${nodes[high].id}`),
     soft ? Float64Array.from(nodes.map((node, i) => { const f = filesOf(node, i); return f !== undefined && f >= 2 ? SHELL_SOFTNESS : 1; })) : undefined,
     soft ? Float64Array.from(nodes.map((node, i) => shellMass(filesOf(node, i)))) : undefined,
@@ -967,6 +1084,7 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
 
 /** What the motion force reads at every tick. */
 export interface MotionSource<N extends SpatialNode> {
+  variant?(): SpatialLayoutVariant;
   tuning(): ForceGraphTuning;
   layout(): SpatialLayout;
   /** Every link the page holds; the field takes the pulling ones. */
@@ -1036,6 +1154,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   let nodes: N[] = [];
   let motion: SpatialMotion | null = null;
   let builtFor: readonly string[] = [];
+  let variant = source.variant?.() ?? "control";
   /** `settled`: whether the Settle Hold has taken hold since the last wake or membership change; `settledHold`: its added tether strength. */
   let quiet = 0, still = false, holding = false, settled = false, settledHold = 0;
   let revision = 0, evaluations = 0, pace = Infinity;
@@ -1113,7 +1232,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
           ? { ...FLOW_POLARITY_PRESETS.off, doorPull: explicitDoorPull }
           : undefined);
     const field = spatialFieldOf(nodes, source.links(), tuning, source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? [], source.weights ? node => source.weights!(node) : undefined,
-      source.polarity && effectivePolSettings ? { of: node => source.polarity!(node), settings: effectivePolSettings } : undefined);
+      source.polarity && effectivePolSettings ? { of: node => source.polarity!(node), settings: effectivePolSettings } : undefined, variant);
     const places = nodes.map(node => [node.x ?? 0, node.y ?? 0, node.z ?? 0]);
     const positions = Float64Array.from(places.flat());
     const velocity = Float64Array.from(nodes.flatMap(node => kept.get(node.id)?.velocity ?? [0, 0, 0]));
@@ -1152,6 +1271,12 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   };
   const force = ((): void => {
     if (!nodes.length) return;
+    const selected = source.variant?.() ?? "control";
+    if (variant !== selected) {
+      variant = selected;
+      force.invalidate();
+      force.wake("unfold");
+    }
     const anyFixed = nodes.some(node => node.fx != null || node.fy != null || node.fz != null);
     // A hand grabbing a sphere immediately cancels any filter-toggle glide or calm tether so Swings responds at full strength.
     if (anyFixed && (pendingReturn || returnGlide || filterTether || ahead)) {
@@ -1414,6 +1539,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
 
 /** How a headless easing runs: its constant strength, how it begins, and the most ticks it may take. */
 export interface EaseOptions {
+  variant?: SpatialLayoutVariant;
   strength?: number;
   start?: MotionStart;
   maxTicks?: number;
@@ -1443,7 +1569,7 @@ export interface EaseOptions {
  * the result says whether the picture came to rest, over the spheres shown.
  */
 export function easeSpatialLayout(nodes: readonly StartableNode[], links: readonly SpatialLink[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  { strength = 1, start = "unfold", maxTicks = 20_000, hops, reveal = {}, polarity }: EaseOptions = {}): { nodes: SpatialNode[]; links: SpatialLink[]; ticks: number; still: boolean } {
+  { strength = 1, start = "unfold", maxTicks = 20_000, hops, reveal = {}, polarity, variant = "control" }: EaseOptions = {}): { nodes: SpatialNode[]; links: SpatialLink[]; ticks: number; still: boolean } {
   if (!Number.isInteger(maxTicks) || maxTicks < 0) throw new Error("Spatial easing's tick bound must be a nonnegative integer.");
   // D3 treats NaN positions/velocities as a request for its seed. Missing coordinates are a new sphere; corrupted
   // coordinates are a failure, never a replacement picture that the caller could mistake for a successful easing.
@@ -1482,9 +1608,14 @@ export function easeSpatialLayout(nodes: readonly StartableNode[], links: readon
   let shown = kept.length ? Math.max(kept.length, Math.min(order.length, kept.length + first)) : first;
   const simulation = forceSimulation<SpatialNode>([], 3).stop();
   const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => layout, links: () => edges, strength: () => strength,
-    readyToAnchor: () => shown >= order.length,
+    variant: () => variant, readyToAnchor: () => shown >= order.length,
     ...(polarity ? { polarity: node => polarity.of(node), polaritySettings: () => polarity.settings } : {}) });
   simulation.force("motion", motion);
+  // Fit the geodesic bearings once on the complete scope, before a progressive reveal can fragment it.
+  if (variant === "var-b" && layout === "flow" && !kept.length) {
+    for (const [id, at] of placeNewSpheres(placed, edges, tuning, layout, undefined, undefined, variant,
+      id => polarity?.of(byId.get(id)!)?.vertical ?? 0)) Object.assign(byId.get(id)!, at);
+  }
   const feed = (): void => {
     const ids = new Set(order.slice(0, shown));
     const shownNodes = placed.filter(node => ids.has(node.id));
@@ -1494,7 +1625,7 @@ export function easeSpatialLayout(nodes: readonly StartableNode[], links: readon
       link.source = byId.get(idOf(link.source))!;
       link.target = byId.get(idOf(link.target))!;
     }
-    for (const [id, at] of placeNewSpheres(shownNodes, shownLinks, tuning, layout)) { const node = byId.get(id)!; node.x = at.x; node.y = at.y; node.z = at.z; }
+    for (const [id, at] of placeNewSpheres(shownNodes, shownLinks, tuning, layout, undefined, undefined, variant)) { const node = byId.get(id)!; node.x = at.x; node.y = at.y; node.z = at.z; }
     simulation.nodes(shownNodes);
   };
   feed();

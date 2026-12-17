@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
+import { focusQuietly } from "../dom";
 import type { ViewName } from "../types";
 import { createFrame } from "./frame";
 
@@ -75,14 +76,27 @@ class FakeNode {
     return this.attrs.get(name) ?? null;
   }
 
-  addEventListener(type: string, handler: (event: unknown) => void): void {
+  removeAttribute(name: string): void {
+    this.attrs.delete(name);
+  }
+
+  addEventListener(type: string, handler: (event: unknown) => void, options?: { once?: boolean }): void {
     const list = this.listeners.get(type) ?? [];
-    list.push(handler);
+    if (options?.once) {
+      const wrapped = (event: unknown): void => {
+        const cur = this.listeners.get(type);
+        if (cur) this.listeners.set(type, cur.filter(fn => fn !== wrapped));
+        handler(event);
+      };
+      list.push(wrapped);
+    } else {
+      list.push(handler);
+    }
     this.listeners.set(type, list);
   }
 
   dispatch(type: string, event: unknown = {}): void {
-    for (const handler of this.listeners.get(type) ?? []) handler(event);
+    for (const handler of [...(this.listeners.get(type) ?? [])]) handler(event);
   }
 
   focus(): void {
@@ -392,5 +406,49 @@ describe("single-frame shell controller", () => {
     currentView = "map";
     frame.sync();
     expect(dom.fakeDoc.activeElement).toBe(dom.kcBtn);
+  });
+
+  it("preserves data-focus-programmatic across sync() only when the prior crumb carried it, and clears on Tab or blur", () => {
+    const dom = installFakeDom();
+    let currentView: ViewName = "map";
+    const frame = createFrame({
+      hasBoard: true,
+      rootName: () => "Live-Documentation",
+      view: () => currentView,
+      subject: () => ({ kind: "file", path: "src/app.ts" }),
+      counts: () => "12 files",
+      onWorld: () => undefined,
+      onDirectory: () => undefined,
+      onFile: () => undefined,
+      onKnowledgeCenter: () => undefined,
+      keyButton: dom.keyButton as unknown as HTMLButtonElement,
+      tuningButton: dom.tuningButton as unknown as HTMLButtonElement
+    });
+
+    const initialCurrent = dom.crumbList.querySelector('[aria-current="location"]')!;
+    focusQuietly(initialCurrent as unknown as HTMLElement);
+    expect(initialCurrent.getAttribute("data-focus-programmatic")).toBe("true");
+
+    // Rebuilding crumbs transfers the quiet-focus marker to the new location crumb.
+    currentView = "world";
+    frame.sync();
+    const worldCurrent = dom.crumbList.querySelector('[aria-current="location"]')!;
+    expect(dom.fakeDoc.activeElement).toBe(worldCurrent);
+    expect(worldCurrent.getAttribute("data-focus-programmatic")).toBe("true");
+
+    // Tab clears the marker; a subsequent rebuild keeps keyboard focus un-suppressed.
+    dom.fakeDoc.dispatch("keydown", { key: "Tab" });
+    expect(worldCurrent.getAttribute("data-focus-programmatic")).toBeNull();
+    currentView = "map";
+    frame.sync();
+    const mapCurrent = dom.crumbList.querySelector('[aria-current="location"]')!;
+    expect(dom.fakeDoc.activeElement).toBe(mapCurrent);
+    expect(mapCurrent.getAttribute("data-focus-programmatic")).toBeNull();
+
+    // Blur also removes the marker.
+    focusQuietly(mapCurrent as unknown as HTMLElement);
+    expect(mapCurrent.getAttribute("data-focus-programmatic")).toBe("true");
+    mapCurrent.dispatch("blur");
+    expect(mapCurrent.getAttribute("data-focus-programmatic")).toBeNull();
   });
 });

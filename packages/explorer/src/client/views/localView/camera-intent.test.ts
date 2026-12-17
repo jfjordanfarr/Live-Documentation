@@ -39,10 +39,10 @@ describe("a restored folder with revealed rows", () => {
 
 describe("an arrival's end frame", () => {
   it("frames the whole picture, centred inside the padding, as Fit does, where it fits between the floor and reading scale", () => {
-    const content = box(0, 0, 2000, 1000), subject = box(900, 400, 300, 200);
+    const content = box(0, 0, 1600, 800), subject = box(700, 300, 300, 200);
     const end = arrivalEndFrame(content, subject, frame, 1.2);
     const { horizontal } = framePadding(frame);
-    expect(end.k).toBeCloseTo((frame.width - 2 * horizontal) / 2000, 6);
+    expect(end.k).toBeCloseTo((frame.width - 2 * horizontal) / 1600, 6);
     const drawn = onScreen(content, end);
     expect(drawn.left).toBeCloseTo(horizontal, 6);
     expect((drawn.top + drawn.bottom) / 2).toBeCloseTo(frame.height / 2, 6);
@@ -56,11 +56,11 @@ describe("an arrival's end frame", () => {
     expect((drawn.left + drawn.right) / 2).toBeCloseTo(600, 6);
   });
 
-  it("stops at six 20% steps below reading scale and centres the subject there, cutting far neighbours", () => {
+  it("stops at four 20% steps below reading scale and centres the subject there, cutting far neighbours", () => {
     const content = box(0, 0, 20_000, 9_000), subject = box(15_000, 2_000, 400, 600);
     const end = arrivalEndFrame(content, subject, frame, 1.1);
     expect(end.k).toBeCloseTo(1.1 * ARRIVAL_FLOOR_RATIO, 9);
-    expect(ARRIVAL_FLOOR_RATIO).toBeCloseTo(STEP_RATIO ** -6, 12);
+    expect(ARRIVAL_FLOOR_RATIO).toBeCloseTo(STEP_RATIO ** -4, 12);
     const drawn = onScreen(subject, end);
     expect((drawn.left + drawn.right) / 2).toBeCloseTo(600, 6);
     expect((drawn.top + drawn.bottom) / 2).toBeCloseTo(400, 6);
@@ -347,9 +347,9 @@ describe("the frame that follows the pins (Framing, Follows Pins)", () => {
   it("frames one symbol's row with its name line at reading scale where they fit, smaller where they do not, never past the floor", () => {
     const near = box(0, 0, 300, 400);
     expect(pinsFrame([target("s", near)], frame, reading, floor)!.transform.k).toBe(reading);
-    const far = box(0, 0, 300, 1400);
+    const far = box(0, 0, 300, 1100);
     const framed = pinsFrame([target("s", far)], frame, reading, floor)!;
-    expect(framed.transform.k).toBeCloseTo(room.height / 1400, 9);
+    expect(framed.transform.k).toBeCloseTo(room.height / 1100, 9);
     expect(within(far, framed.transform)).toBe(true);
     const beyond = pinsFrame([target("s", box(0, 0, 300, 20_000))], frame, reading, floor)!;
     expect(beyond.transform.k).toBe(floor);
@@ -362,9 +362,9 @@ describe("the frame that follows the pins (Framing, Follows Pins)", () => {
     const pair = unionOf([rowA, rowB])!;
     expect(framed.transform.k).toBe(reading);
     expect(within(pair, framed.transform)).toBe(true);
-    const spread = [target("a", box(0, 0, 200, 100)), target("b", box(1800, 900, 200, 100))];
+    const spread = [target("a", box(0, 0, 200, 100)), target("b", box(1400, 700, 200, 100))];
     const wide = pinsFrame(spread, frame, reading, floor)!;
-    expect(wide.transform.k).toBeCloseTo(Math.min(room.width / 2000, room.height / 1000), 9);
+    expect(wide.transform.k).toBeCloseTo(Math.min(room.width / 1600, room.height / 800), 9);
     expect(wide.transform.k).toBeLessThan(reading);
     expect(within(unionOf(spread.map(each => each.bounds))!, wide.transform)).toBe(true);
     expect(wide.held).toEqual(["a", "b"]);
@@ -389,7 +389,7 @@ describe("the frame that follows the pins (Framing, Follows Pins)", () => {
 
   it("holds a target by its brief beside others and whole alone: a tall unpinned subject's name line beside a new pin", () => {
     const subject = target("subject", box(0, 0, 300, 3000), true), name = box(0, 0, 300, 40);
-    const pin = target("pin", box(600, 1200, 300, 400), true);
+    const pin = target("pin", box(600, 800, 300, 400), true);
     const withPin = pinsFrame([{ ...subject, brief: name }, pin], frame, reading, floor)!;
     expect(withPin.held).toEqual(["subject", "pin"]);
     expect(within(name, withPin.transform) && within(pin.bounds, withPin.transform)).toBe(true);
@@ -399,7 +399,7 @@ describe("the frame that follows the pins (Framing, Follows Pins)", () => {
 
   it("holds the newest whole and the older by their names: an older whole-file pin keeps its name line beside a new one", () => {
     const older = { ...target("older", box(0, 0, 300, 2400), true), brief: box(0, 0, 300, 40) };
-    const newest = target("newest", box(500, 1200, 300, 500), true);
+    const newest = target("newest", box(500, 700, 300, 500), true);
     const framed = pinsFrame([older, newest], frame, reading, floor)!;
     expect(framed.held).toEqual(["older", "newest"]);
     expect(within(older.brief, framed.transform) && within(newest.bounds, framed.transform)).toBe(true);
@@ -492,7 +492,7 @@ describe("a re-frame the person did not cause (keepFrame)", () => {
 
   it("zooms out only as far as the held targets need, never past the floor, and keeps every one it can", () => {
     const camera = { x: 0, y: 0, k: reading };
-    const held = [target("a", box(0, 0, 200, 100)), target("b", box(2000, 0, 200, 100))];
+    const held = [target("a", box(0, 0, 200, 100)), target("b", box(1400, 0, 200, 100))];
     const kept = keepFrame(held, camera, frame, floor)!;
     expect(kept.transform.k).toBeLessThan(reading);
     expect(kept.transform.k).toBeGreaterThanOrEqual(floor);

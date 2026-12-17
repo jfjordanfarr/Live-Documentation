@@ -57,9 +57,13 @@ test("whole overview finds isolated files and returns to the independent directo
   await page.reload();
   await settled(page);
   expect(linkOf(page).openFolders).toEqual([folderAddress(LONE_DIRECTORY)]);
-  // The pinned file is named at rest; its name releases it as its sphere would.
+  // The pinned file is named at rest; pressing its name opens the reader without silently dropping the pin, and explicit Unpin releases it (2026-12-17).
   await expect(orphan).toBeVisible();
   await orphan.click();
+  const reader = page.locator("#detail-panel");
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
+  await reader.getByRole("button", { name: "Close details", exact: true }).click();
   await settled(page);
   expect(linkOf(page).pins).toEqual([]);
   expect((await renderedNodes(page)).map(node => node.id).sort()).toEqual(local);

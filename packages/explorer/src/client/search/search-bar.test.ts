@@ -104,6 +104,11 @@ describe("restoreSearchFocus", () => {
       hiddenAncestor = false;
       focused = 0;
       blurred = 0;
+      attrs = new Map<string, string>();
+      setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
+      getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+      removeAttribute(name: string): void { this.attrs.delete(name); }
+      addEventListener(): void {}
       focus(): void {
         this.focused += 1;
         doc.activeElement = this;
@@ -139,6 +144,7 @@ describe("restoreSearchFocus", () => {
     doc.activeElement = input;
     restoreSearchFocus(input as unknown as HTMLInputElement, hiddenPrior as unknown as HTMLElement);
     expect(doc.activeElement).toBe(fallback);
+    expect(fallback.getAttribute("data-focus-programmatic")).toBe("true");
 
     doc.activeElement = input;
     restoreSearchFocus(input as unknown as HTMLInputElement, body as unknown as HTMLElement);
@@ -222,6 +228,7 @@ describe("createSearchField accessibility, announcements, and focus handoff", ()
         toggle: (name: string, on: boolean) => { if (on) this.classes.add(name); else this.classes.delete(name); }
       };
       setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
+      getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
       removeAttribute(name: string): void { this.attrs.delete(name); }
       addEventListener(type: string, fn: Listener): void {
         this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);

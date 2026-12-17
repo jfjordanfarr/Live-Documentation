@@ -5,11 +5,12 @@
  * whenever the 3D default pointer binding changes (and avoids duplicating keyboard-target guards).
  */
 
-/** Active primary mouse-drag binding in the 3D Local Map (`"orbit"` = left-drag rotates; `"pan"` = left-drag pans). */
-export const SPATIAL_DRAG_MODE: "pan" | "orbit" = "orbit";
+import { activeSpatialDragMode, type SpatialDragMode } from "../views/forceGraphVariant";
 
-/** Supported Local Map spatial drag modes. */
-export type SpatialDragMode = "pan" | "orbit";
+export type { SpatialDragMode } from "../views/forceGraphVariant";
+
+/** Active primary mouse-drag binding in the 3D Local Map (`"orbit"` = left-drag rotates; `"pan"` = left-drag pans). */
+export const SPATIAL_DRAG_MODE: SpatialDragMode = activeSpatialDragMode();
 
 /** Returns the two concise pointer lines describing 3D drag bindings for `mode`. */
 export function spatialDragHelpLines(mode: SpatialDragMode = SPATIAL_DRAG_MODE): readonly [string, string] {

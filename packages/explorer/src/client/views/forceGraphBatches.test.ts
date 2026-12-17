@@ -21,6 +21,21 @@ const setup = (sphere?: (node: Node) => boolean, renderer?: WebGLRenderer) => {
 };
 
 describe("direct spatial buffers", () => {
+  it("caps distant stars in CSS pixels and recovers the physical radius up close", () => {
+    const { camera, buffers, draw } = setup();
+    const star = { ...node("star", 0, 0, 0, 44), overview: { maxPx: 2.8, baseDist: 1000 } };
+    buffers.setData({ nodes: [star], links: [] });
+    const radius = (distance: number): number => {
+      camera.position.z = distance;
+      camera.updateMatrixWorld();
+      draw(1);
+      return buffers.nodes.mesh.instanceMatrix.array[0];
+    };
+    const far = radius(1000);
+    expect(far * 500 * Math.sqrt(3) / Math.sqrt(1e6 - far*far)).toBeCloseTo(2.8, 5);
+    expect(radius(475)).toBeCloseTo(22.77, 1);
+    expect(radius(250)).toBe(44);
+  });
   it("draws a sphere's backing marks only where it is large enough on screen: its rim in the spheres' buffer, its rings in a batch of their own that takes no pointer", () => {
     const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
     camera.position.z = 1000; camera.updateMatrixWorld();

@@ -244,6 +244,13 @@ export interface SpatialPeekWire {
   internal: boolean;
 }
 
+/** Return from the overview to a file's own radius without zoom resistance. */
+export function overviewRadius(base: number, cap: number, distance: number, arrival: number): number {
+  if (!Number.isFinite(arrival)) return Math.min(base, cap);
+  const t = Math.min(1, Math.max(0, (distance / Math.max(1, arrival) - .25) / .45));
+  return base + (Math.min(base, cap) - base) * t*t*(3 - 2*t);
+}
+
 /** Pack documented nodes and wires straight into three instance buffers; camera changes never build scene proxies. */
 export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDrawLink<N>>(scene: Scene, style: SpatialDrawStyle<N, L>, renderer?: WebGLRenderer) {
   // The spheres' linear-light uniforms shared by every sphere material (marbles' two roles, the history change rim and
@@ -770,7 +777,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const node = nodes.entries[i].data, p = i * 3, c = i * 4;
       const x = positions[p] = node.x ?? 0, y = positions[p + 1] = node.y ?? 0, z = positions[p + 2] = node.z ?? 0;
       const baseRadius = nodes.appearance[i * 5 + 4];
-      const r = drawnRadii[i] = baseRadius * (nodes.enabled[i] ? nodeScale : 1);
+      clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
+      let r = baseRadius * (nodes.enabled[i] ? nodeScale : 1);
+      const star = node.overview;
+      if (star && nodes.enabled[i] && clipStart.w > 0 && pixelScale > 0) {
+        // Invert the grazing cone used below, so a foreground star obeys the same pixel limit.
+        const distance = Math.hypot(x-eye.x, y-eye.y, z-eye.z);
+        const cap = star.maxPx * clipStart.w / pixelScale;
+        const small = Math.min(baseRadius, cap * distance / Math.hypot(distance, cap));
+        r = overviewRadius(baseRadius, small, camDist, star.baseDist);
+      }
+      drawnRadii[i] = r;
       const posTerm = Math.fround(x) * 1.13 + Math.fround(y) * 2.37 + Math.fround(z) * 3.71;
       nodePosHash += posTerm;
       if (nodes.enabled[i]) {
@@ -779,7 +796,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         membraneRadHash += Math.fround(baseRadius) * (i + 1);
       }
       endHulls[i] = wrapperLook === "off" ? undefined : wrapperHullOf(node.id);
-      clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
       nodes.depths[i] = clipStart.z / clipStart.w;
       // The silhouette's radius in the plane through the centre facing the camera, from the cone that grazes the sphere,
       // and on screen: what the backing marks are held against (2026-11-27).

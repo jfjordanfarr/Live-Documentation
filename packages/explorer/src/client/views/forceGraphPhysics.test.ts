@@ -2,6 +2,7 @@ import { forceSimulation } from "d3-force-3d";
 import { describe, expect, it, vi } from "vitest";
 
 import { MOTION, QUIET_TICKS, STILL_FRACTION, UNFOLDED_FRACTION } from "./forceGraphLayout";
+import { SPATIAL_FRAME_FORWARD, VARIANT_A_HINGE_AXIS } from "./forceGraphLayoutVariants";
 import { diagonalOf, SpatialField, SpatialMotion, type FieldPolarity, type FieldReading, type FieldSettings, type FieldSpring, type MotionTick } from "./forceGraphPhysics";
 
 const SETTINGS: FieldSettings = { charge: 60, chargeRange: 0, approximation: 0, gravity: 0.01, collisionGap: 5, collisionStiffness: 3, tether: 0 };
@@ -1384,5 +1385,97 @@ describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)
     const rPlain = plain.forces(x, fPlain);
     expect(rExt.energy).toBeCloseTo(rPlain.energy, 12);
     expect(Array.from(fExt)).toEqual(Array.from(fPlain));
+  });
+});
+
+describe("conservative directional relief", () => {
+  const x = Float64Array.from([1,2,3, 20,13,9, 32,6,-10, 45,26,9, 51,42,8, 99,98,97]);
+  const springs = [{ a: 0, b: 1, rest: 30, strength: .2 }, { a: 1, b: 2, rest: 25, strength: .3 },
+    { a: 3, b: 4, rest: 20, strength: .2 }];
+  const weights = Float64Array.from([1,4,2,0,0,5]);
+  const polarity: FieldPolarity = {
+    vertical: new Float64Array(6), outward: new Float64Array(6), verticalStiffness: 0, verticalSpan: 0,
+    gravityYScale: 1, outwardCoeff: 0, outwardRadius: 1,
+    directedEdges: [{ up: 0, down: 1, axis: VARIANT_A_HINGE_AXIS, height: 12, strength: .8 }]
+  };
+  const settings = { ...SETTINGS, charge: 0, collisionStiffness: 0, gravity: 0 };
+  const depth = { depthAxis: SPATIAL_FRAME_FORWARD, depthStiffness: .25 };
+  const radii = new Float64Array(6).fill(2);
+  const plain = new SpatialField(radii, springs, settings, UP);
+
+  it("confines only designated stars along Y with a conservative step bound", () => {
+    const belt = new Float64Array([.125, 0]);
+    const field = new SpatialField(new Float64Array(2).fill(1), [], { ...settings, equatorial: belt }, UP);
+    const at = new Float64Array([4, -7, 9, 2, 6, -1]), out = new Float64Array(6);
+    expect(field.forces(at, out).stiffness).toBe(.25);
+    expect([...out]).toEqual([0, .875, 0, 0, 0, 0]);
+    const errors = out.map((v, i) => {
+      const plus = at.slice(), minus = at.slice(), h = 1e-5;
+      plus[i] += h; minus[i] -= h;
+      return Math.abs(v + (energyAt(field, plus) - energyAt(field, minus)) / (2*h));
+    });
+    expect(Math.max(...errors)).toBeLessThan(1e-9);
+  });
+
+  it.each(["hinge", "depth"])("matches the exact energy gradient and balances each component for %s", term => {
+    const field = new SpatialField(radii, springs, term === "depth" ? { ...settings, ...depth } : settings,
+      UP, undefined, undefined, [], undefined, weights, term === "hinge" ? polarity : undefined);
+    const out = new Float64Array(x.length), base = out.slice();
+    const reading = field.forces(x,out);
+    plain.forces(x,base);
+    expect(reading.stiffness).toBeCloseTo(.5 + (term === "hinge" ? 1.6 : 2), 12);
+    const delta = out.map((v,i) => v - base[i]);
+    expect(Math.abs(delta[0])).toBeGreaterThan(.1);
+    expect([...delta.slice(9)]).toEqual(new Array(9).fill(0));
+    for (const start of [0,1,2]) expect(delta[start]+delta[start+3]+delta[start+6]).toBeCloseTo(0,12);
+    const errors = out.map((v,i) => {
+      const plus = x.slice(), minus = x.slice(), h = 1e-5;
+      plus[i] += h; minus[i] -= h;
+      return Math.abs(v + (energyAt(field, plus) - energyAt(field, minus)) / (2*h));
+    });
+    expect(Math.max(...errors)).toBeLessThan(1e-7);
+    const moved = x.map((v,i) => v + (i < 9 ? 12 : -200));
+    expect(energyAt(field,moved)).toBeCloseTo(reading.energy,10);
+  });
+
+  it("rejects non-unit axes and ignores a zero restraint", () => {
+    expect(() => new SpatialField(radii,springs,{ ...settings, depthStiffness: 1 },UP)).toThrow(/unit axis/);
+    expect(() => new SpatialField(radii,springs,settings,UP,undefined,undefined,[],undefined,undefined,
+      { ...polarity, directedEdges: [{ ...polarity.directedEdges![0], axis: [0,0,0] }] })).toThrow(/unit axis/);
+    const off = new SpatialField(radii,springs,{ ...settings, ...depth, depthStiffness: 0 },UP);
+    expect(energyAt(off,x)).toBe(energyAt(plain,x));
+  });
+
+  it.each([0, .3])("settles with decreasing total energy and no residual overlap at approximation %s", approximation => {
+    const connected = [...springs, { a: 2, b: 3, rest: 25, strength: .25 }, { a: 4, b: 5, rest: 30, strength: .3 }];
+    const field = new SpatialField(radii,connected,{ ...SETTINGS, approximation, ...depth },UP,
+      undefined,undefined,[],undefined,undefined,polarity);
+    const motion = new SpatialMotion(field,x.slice(),MOTION);
+    motion.release();
+    let last = Infinity, move = Infinity, overlaps = Infinity;
+    let peakIncrease = -Infinity;
+    for (let i = 0; i < 22000 && move > 1e-7; i++) {
+      const tick = motion.tick(1);
+      const total = tick.energy + motion.velocity.reduce((s,v) => s + v*v/2, 0);
+      peakIncrease = Math.max(peakIncrease, total - last);
+      last = total;
+      move = tick.moveMax;
+      overlaps = tick.overlaps;
+    }
+    expect(Number.isFinite(last)).toBe(true);
+    expect(peakIncrease).toBeLessThan(1e-8);
+    expect(move).toBeLessThan(1e-7);
+    expect(overlaps).toBe(0);
+
+    // Separate components can drift relative to one another even after internal convergence.
+    const loose = new SpatialMotion(new SpatialField(radii,springs,{ ...SETTINGS, approximation, ...depth },UP,
+      undefined,undefined,[],undefined,undefined,polarity),x.slice(),MOTION);
+    loose.release();
+    let tick = loose.tick(1);
+    const initial = tick.energy;
+    for (let i = 1; i < 6000; i++) tick = loose.tick(1);
+    expect(tick.energy).toBeLessThan(initial);
+    expect(tick.moveMax).toBeLessThan(1e-3);
+    expect(tick.overlaps).toBe(0);
   });
 });

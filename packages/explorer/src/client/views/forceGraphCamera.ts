@@ -9,6 +9,7 @@
 
 import { Vector3, type Camera, type PerspectiveCamera } from "three";
 
+import { SPATIAL_REST_AZIMUTH } from "./forceGraphLayoutVariants";
 import { REST_ELEVATION } from "./worldMap/projection";
 
 /** A position in the Force Graph's world coordinate system. */
@@ -21,7 +22,7 @@ export const SPATIAL_MAX_POLAR_ANGLE = (125 * Math.PI) / 180;
 /** Resting elevation above the floor: matches World Map's `REST_ELEVATION` (30° above floor, 60° polar from `+Y`). */
 export const SPATIAL_REST_ELEVATION = REST_ELEVATION;
 /** Resting azimuth (35° off `+Z`) so fresh 3D scenes open into a crisp World-Map-matched two-wall + floor architectural corner. */
-export const SPATIAL_REST_AZIMUTH = (35 * Math.PI) / 180;
+export { SPATIAL_REST_AZIMUTH };
 
 /** Initial upright camera position matching the World Map's resting elevation and corner-showing azimuth. */
 export function spatialRestCameraPosition(distance = 1000, target: CameraPoint = { x: 0, y: 0, z: 0 }): CameraPoint {
@@ -434,4 +435,89 @@ export class OrbitStepper {
     this.lastTarget.copy(this.orbit.target);
     return true;
   }
+}
+
+/** The projected name and sphere used to compare first views without moving the active camera. */
+export interface ArrivalLandmark extends CameraSphere {
+  id: string;
+  priority: number;
+  labelWidthPx: number;
+  labelHeightPx: number;
+}
+
+interface ArrivalYaw {
+  azimuth: number;
+  deltaDeg: number;
+  camera: CameraPoint;
+  target: CameraPoint;
+  score: readonly [number, number, number, number, number];
+}
+
+function discIntersection(r: number, s: number, d: number): number {
+  if (d >= r + s) return 0;
+  if (d <= Math.abs(r - s)) return Math.PI * Math.min(r,s)**2;
+  const segment = (radius: number, other: number): number => {
+    const cosine = (d*d + radius*radius - other*other) / (2*d*radius);
+    const angle = Math.acos(Math.max(-1, Math.min(1, cosine)));
+    return radius*radius * (angle - Math.sin(angle) * Math.cos(angle));
+  };
+  return segment(r,s) + segment(s,r);
+}
+
+/**
+ * Evaluate five upright bearings once on cold entry. Fit all supplied bodies, but score at most
+ * 24 priority landmarks. A name is modelled directly below its disc before collision placement.
+ */
+export function chooseColdArrivalYaw(
+  landmarks: readonly ArrivalLandmark[],
+  camera: PerspectiveCamera,
+  viewport: Parameters<typeof frameCameraSpheres>[2],
+  padding = 70,
+  baseAzimuth = SPATIAL_REST_AZIMUTH,
+  elevation = SPATIAL_REST_ELEVATION,
+  spheres: readonly CameraSphere[] = landmarks
+): ArrivalYaw | null {
+  if (!landmarks.length) return null;
+  const selected = [...landmarks].sort((a,b) => b.priority - a.priority || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0,24);
+  const eye = camera.clone();
+  const { width, height } = viewport;
+  const { left, right, top, bottom } = viewport.insets ?? { left: 0, right: 0, top: 0, bottom: 0 };
+  const focal = height / (2 * Math.tan(eye.getEffectiveFOV() * Math.PI / 360));
+  let best: ArrivalYaw | null = null;
+  for (const [order, deltaDeg] of [0,15,-15,30,-30].entries()) {
+    const azimuth = baseAzimuth + deltaDeg * Math.PI / 180;
+    eye.position.set(Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation), Math.cos(elevation) * Math.cos(azimuth));
+    eye.lookAt(0,0,0);
+    const pose = frameCameraSpheres(eye, spheres, viewport, padding);
+    if (!pose) return null;
+    eye.position.copy(pose.camera);
+    eye.updateMatrixWorld();
+    let clipped = 0, hidden = 0, area = 0;
+    const discs = selected.map(l => {
+      const p = new Vector3().copy(l.center).applyMatrix4(eye.matrixWorldInverse);
+      const depth = -p.z;
+      p.applyMatrix4(eye.projectionMatrix);
+      const x = (1 + p.x) * width / 2, y = (1 - p.y) * height / 2;
+      const radius = focal * l.radius / depth;
+      const labelY = y + radius + 4;
+      if (x - l.labelWidthPx / 2 < left || x + l.labelWidthPx / 2 > width - right
+        || labelY < top || labelY + l.labelHeightPx > height - bottom) clipped++;
+      return { x, y, depth, radius };
+    }).sort((a,b) => a.depth - b.depth);
+    discs.forEach((d,i) => {
+      let occluded = false;
+      for (let j = 0; j < i; j++) {
+        const near = discs[j];
+        const distance = Math.hypot(d.x - near.x, d.y - near.y);
+        if (near.depth < d.depth && distance < near.radius) occluded = true;
+        area += discIntersection(d.radius, near.radius, distance);
+      }
+      if (occluded) hidden++;
+    });
+    const score: ArrivalYaw["score"] = [clipped, hidden, area, Math.abs(deltaDeg), order];
+    const previous = best?.score;
+    const index = previous ? score.findIndex((value,i) => previous[i] !== value) : -1;
+    if (!previous || (index >= 0 && score[index] < previous[index])) best = { ...pose, azimuth, deltaDeg, score };
+  }
+  return best;
 }

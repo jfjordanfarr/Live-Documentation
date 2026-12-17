@@ -41,20 +41,22 @@
 /* Back and Forward between places; enabled buttons carry strong contrast, and a disabled button stays clearly legible without vanishing on the dark header. */
 .history-btn {
     font-size: 16px;
+    font-weight: 600;
     padding: 4px;
     color: var(--text-strong);
 }
 
 .history-btn:disabled {
-    color: var(--text-muted);
-    opacity: 0.8;
+    color: var(--text-panel-muted);
+    font-weight: 400;
+    opacity: 0.92;
     cursor: default;
 }
 
 .history-btn:disabled:hover {
     background: transparent;
     border-color: transparent;
-    color: var(--text-muted);
+    color: var(--text-panel-muted);
 }
 
 #stats-line {
@@ -1824,10 +1826,14 @@ body.force-graph-active #spatial-legend { display: block; }
     box-sizing: border-box;
 }
 .frame-crumbs button:hover:not(:disabled) { background: var(--selected-subtle); color: var(--text-strong); }
-.frame-crumbs button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+.frame-crumbs button:focus:not(:focus-visible) { outline: none; }
+.frame-crumbs button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
+/* Suppress Chromium's inherited `:focus-visible` ring when focus was moved programmatically off a text input or
+   departing view; `dom.ts` strips the attribute on `blur` or the next `Tab` / `Arrow*` keydown. */
+.frame-crumbs button[data-focus-programmatic="true"]:focus-visible { outline: none; }
 /* Match `.frame-crumbs button` specificity so history arrows keep high contrast over the breadcrumb bar's muted default. */
 .frame-crumbs .history-btn { color: var(--text-strong); }
-.frame-crumbs .history-btn:disabled { color: var(--text-muted); opacity: 0.8; }
+.frame-crumbs .history-btn:disabled { color: var(--text-panel-muted); opacity: 0.92; }
 .frame-crumbs .frame-out { flex: none; min-width: 32px; padding: 4px 4px; }
 .frame-crumb-list { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
 /* Each crumb keeps its name whole while there is room; outer directories give way first to an ellipsis. */
@@ -1840,6 +1846,28 @@ body.force-graph-active #spatial-legend { display: block; }
 .frame-crumb[aria-current="location"] { color: var(--text-strong); font-weight: 500; }
 /* On narrow screens, Out replaces intermediate crumbs; at wide room every crumb is its own way out. */
 .frame-crumbs .frame-out { display: none; }
+/* Collapse deep middle ancestor crumbs (preserving board icon, root, parent, and leaf) into one ellipsis until hovered
+   or a middle crumb receives keyboard focus, keeping every .frame-crumb intact in the DOM for assistive tech and tests. */
+@media (min-width: 761px) {
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(n+4):nth-last-child(n+3) {
+        display: none;
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) {
+        flex: none;
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb {
+        padding-inline: 6px;
+        color: var(--text-muted);
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb > .frame-crumb-name {
+        display: none;
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb::after {
+        content: "\2026";
+        font-size: 13px;
+        line-height: 1;
+    }
+}
 
 /* Knowledge Center trigger carrying #stats-line visibly right inside the header */
 .knowledge-center-btn {
@@ -1854,15 +1882,53 @@ body.force-graph-active #spatial-legend { display: block; }
     gap: 6px;
 }
 @media (min-width: 1024px) {
-    /* On desktop widths, let the full summary read without truncating into open header space while still shrinking when breadcrumbs are long. */
+    /* On desktop widths, let full 3D summary lines read untruncated while still shrinking when breadcrumbs are long. */
     .knowledge-center-btn {
-        max-width: min(680px, 100%);
+        max-width: min(860px, 100%);
     }
 }
 .knowledge-center-btn[aria-expanded="true"] {
     border-color: var(--state-selected);
     background: var(--selected-subtle);
     color: var(--text-strong);
+}
+
+/* Match shell chrome and floating pills to the bright daytime World Map using palette world.light tokens (zero hex literals). */
+html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .frame-crumbs,
+html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .search-bar,
+html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .pin-tray,
+html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .empty-board-add-lot,
+html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .frame-popover,
+html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .share-popover {
+    --ground-page: var(--world-light-page);
+    --ground-deep: color-mix(in srgb, var(--world-light-panel) 94%, var(--world-light-page));
+    --ground-surface: var(--world-light-panel);
+    --ground-raised: var(--world-light-page);
+    --ground-card: var(--world-light-panel);
+    --ground-card-hover: var(--world-light-page);
+    --ground-control: var(--world-light-page);
+    --ground-glass: var(--world-light-panel);
+    --ground-shade: var(--world-light-shade);
+    --ground-shade-rgb: var(--world-light-shade-rgb);
+    --ground-sheen-rgb: var(--world-light-text-rgb);
+    --line-border: var(--world-light-line);
+    --line-interactive: var(--world-light-line);
+    --line-hover: var(--world-light-muted);
+    --text-strong: var(--world-light-text);
+    --text-normal: var(--world-light-text);
+    --text-secondary: var(--world-light-text);
+    --text-muted: var(--world-light-muted);
+    --text-subtle: var(--world-light-muted);
+    --text-panel-muted: var(--world-light-muted);
+    --text-panel-subtle: var(--world-light-muted);
+    --text-on-selected: var(--world-light-panel);
+    --state-selected: var(--world-light-offers);
+    --state-selected-rgb: var(--world-light-offers-rgb);
+    --state-selected-hover: var(--world-light-offers);
+    --selected-subtle: var(--second-values-world-light-pressed);
+    --role-offers: var(--world-light-offers);
+    --role-uses: var(--world-light-uses);
+    color-scheme: light;
 }
 
 /* Off-Local-Map Appearance trigger sitting beside Share (free Print track on World Map) */

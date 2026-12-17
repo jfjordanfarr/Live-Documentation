@@ -17,6 +17,7 @@ import {
   LinearFilter,
   LinearSRGBColorSpace,
   Mesh,
+  MOUSE,
   OrthographicCamera,
   PerspectiveCamera,
   Plane,
@@ -43,6 +44,7 @@ import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { OPTICAL_DEFOCUS_TREATMENTS, spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type OpticalDefocusTreatment, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
+import { activeSpatialDragMode } from "./forceGraphVariant";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
 import { LOCAL_FIELD_OF_VIEW } from "./perspectiveGeometry";
@@ -342,6 +344,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private lastChamberSig = "";
   private lastChamberSyncAt = -Infinity;
   private chamberSyncPending = false;
+  private chamberEaseTick = 0;
   private membraneMode: SpatialLayout = "structure";
   private membraneEnabled = true;
   private membraneGeomContextKey = "";
@@ -456,8 +459,9 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const resistance = this.options.resistance();
       const now = typeof performance === "undefined" ? Infinity : performance.now();
       const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
+      if (!this.chamber.isBoundsSettled()) this.chamberEaseTick++;
       const pendingMembrane = this.membraneDraw.due(now) ? 1 : 0;
-      return [this.revision, this.appearance, pendingChamber, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
+      return [this.revision, this.appearance, pendingChamber, this.chamberEaseTick, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
     this.orbit = new OrbitControls(this.eye, this.gpu.domElement);
     // OrbitControls.connect() writes inline `cursor: auto`, which would override CSS `cursor: pointer` on pressable
@@ -466,6 +470,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.orbit.minPolarAngle = SPATIAL_MIN_POLAR_ANGLE;
     this.orbit.maxPolarAngle = SPATIAL_MAX_POLAR_ANGLE;
     this.orbit.screenSpacePanning = true;
+    if (activeSpatialDragMode() === "pan") {
+      // Three.js OrbitControls `case MOUSE.PAN` already switches to `_STATE.ROTATE` on Shift/Ctrl/Meta-left-drag
+      // (verified in `OrbitControls.js:1708-1717`), so no extra modifier guard or inversion is needed.
+      this.orbit.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
+    }
     // Wheel zoom is intercepted in capture phase by `forceGraphView.ts` (`wheelZoomCamera`), so keeping
     // `enableZoom = true` preserves middle-button mouse dolly and two-finger touch pinch without double-zooming wheel.
     this.orbit.enableZoom = true;
@@ -629,6 +638,14 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.appearance++;
     return this;
   }
+  /** Reset displayed chamber bounds and cached doorways cleanly across a full scan change. */
+  resetChamber(): void {
+    this.chamber.reset();
+    this.lastChamberSig = "";
+    this.lastChamberSyncAt = -Infinity;
+    this.chamberSyncPending = false;
+    this.appearance++;
+  }
   /** Update mode-symmetric electron-density membrane context without forcing geometry rebuilds on pure hover/History changes. */
   setMembraneContext(context: {
     layout: SpatialLayout;
@@ -676,24 +693,38 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir)
     );
   }
-  /** Sync chamber bounds, shadows, and doorway shafts ONLY when graph positions, appearance, or shape change (zero orbit cost). */
+  private prefersReducedMotion(): boolean {
+    return typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  /** Sync chamber bounds, shadows, and doorway shafts: full clustering on the 90 ms cadence, cheap per-frame bounds easing while unsettled (zero idle orbit cost). */
   private syncChamber(): void {
     const sig = this.buffers.chamberSignature();
     const now = typeof performance !== "undefined" ? performance.now() : 0;
-    if (sig === this.lastChamberSig) {
-      if (!this.chamberSyncPending) return;
-    } else {
+    const reducedMotion = this.prefersReducedMotion();
+    const updateWindowAnchors = (): void => {
+      const apertures = this.chamber.getApertures();
+      this.buffers.setWindowAnchors(apertures.map(a => ({ x: a.anchor[0], y: a.anchor[1], z: a.anchor[2] })));
+    };
+    if (sig === this.lastChamberSig && !this.chamberSyncPending) {
+      if (this.chamber.isBoundsSettled()) return;
+      if (this.chamber.stepBounds(now, undefined, reducedMotion)) updateWindowAnchors();
+      return;
+    }
+    if (sig !== this.lastChamberSig) {
       this.lastChamberSig = sig;
       if (now - this.lastChamberSyncAt < 90) {
         this.chamberSyncPending = true;
+        const scene = this.buffers.collectChamberScene();
+        if (this.chamber.stepBounds(now, scene.bodies, reducedMotion)) updateWindowAnchors();
         return;
       }
     }
     this.chamberSyncPending = false;
     this.lastChamberSyncAt = now;
-    this.chamber.sync(this.buffers.collectChamberScene());
-    const apertures = this.chamber.getApertures();
-    this.buffers.setWindowAnchors(apertures.map(a => ({ x: a.anchor[0], y: a.anchor[1], z: a.anchor[2] })));
+    this.chamber.sync(this.buffers.collectChamberScene(), { nowMs: now, reducedMotion });
+    updateWindowAnchors();
   }
 
   /** Lazy half-res Dual-Kawase Focus/Context Split (`0.5× → 0.25× → 0.5×`), keeping focused foreground native MSAA. */

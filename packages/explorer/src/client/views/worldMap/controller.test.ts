@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   DOOR_PORT_RADIUS,
   GROUPED_UNMATCHED_MIN,
+  MAX_VISIBLE_STRANDS,
   computeDoorPortalFrame,
   countPinsByPiece,
   distinctUnmatchedReferences,
@@ -293,6 +294,15 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain('class: "w-ghost-arm", "data-fixed"');
     expect(source).toContain("Math.abs(move.shift) * 0.5");
     expect(source).toContain("event.target === document.body || event.target === document.documentElement");
+    expect(source).not.toContain("maybeEnter");
+    expect(source).not.toContain("advanceZoomEntry");
+    expect(MAX_VISIBLE_STRANDS).toBe(8);
+    expect(source).toContain("const visible = Math.min(n, MAX_VISIBLE_STRANDS);");
+    expect(source).toContain("Stands on ${n} ${n === 1 ? \"dependency\" : \"dependencies\"}");
+    expect(source).toContain("sortWallDoors(wallList, placed, wall)");
+    expect(source).toContain("clampStubArmLength(");
+    expect(source).toContain('class: "w-root-cap"');
+    expect(source).toContain("foreignOverlap * 2");
   });
 
   it("counts retained Local Map pins per World Map piece using longest-prefix folder ownership", () => {

@@ -252,7 +252,35 @@
 .local-column .symbol-label:focus-visible { color: var(--link-file); }
 .local-column .symbol-label:hover .symbol-label-text,
 .local-column .symbol-label:focus-visible .symbol-label-text { text-decoration: underline; text-underline-offset: 2px; }
-.local-column .type-badge:is(button) { border: 0; cursor: pointer; }
+/* Opaque mixed badge fills keep WCAG AA contrast (>= 4.9:1 across every palette) even over tinted pinned/selected rows. */
+.local-column .type-badge {
+    border: 1px solid color-mix(in srgb, var(--ground-card) 28%, var(--type-ref-plain));
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-plain));
+    color: var(--type-ref-plain-text);
+    font-size: 10px;
+    font-weight: 600;
+}
+.local-column .type-badge-return {
+    border-color: color-mix(in srgb, var(--ground-card) 35%, var(--second-values-offers-pin));
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--second-values-offers-pin));
+    color: var(--type-ref-returns-text);
+}
+.local-column .type-badge-param {
+    border-color: color-mix(in srgb, var(--ground-card) 35%, var(--second-values-uses-pin));
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--second-values-uses-pin));
+    color: var(--type-ref-takes-text);
+}
+.local-column .type-badge-extends {
+    border-color: color-mix(in srgb, var(--ground-card) 28%, var(--type-ref-extends));
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-extends));
+    color: var(--type-ref-extends-text);
+}
+.local-column .type-badge-implements {
+    border-color: color-mix(in srgb, var(--ground-card) 28%, var(--type-ref-implements));
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-implements));
+    color: var(--type-ref-implements-text);
+}
+.local-column .type-badge:is(button) { cursor: pointer; }
 .local-symbol-pin, .local-symbol-more { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 1px; line-height: 0; color: var(--text-panel-subtle); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
 .local-symbol-pin:hover, .local-symbol-more:hover { color: var(--state-selected); border-color: var(--state-selected); }
 /* A small control's press area is 24 px tall without its box growing (the owner, 2026-12-01: "Anything which can be
@@ -267,13 +295,13 @@
 :is(.local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button)) { position: relative; }
 :is(.local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button))::after { content: ""; position: absolute; top: calc(50% - 12px); right: 0; left: 0; height: 24px; }
 .local-symbol-pin[aria-pressed="true"], .local-file-pin[aria-pressed="true"] {
-    color: var(--text-on-selected);
-    background: var(--state-selected);
+    color: var(--state-selected);
+    background: var(--selected-subtle);
     border-color: var(--state-selected);
 }
 .local-symbol-pin[aria-pressed="true"]:hover, .local-file-pin[aria-pressed="true"]:hover {
-    color: var(--text-on-selected);
-    background: var(--state-selected-hover);
+    color: var(--state-selected-hover);
+    background: var(--selected-subtle);
     border-color: var(--state-selected-hover);
 }
 /* Pinned file card presence across all zoom scales and themes: high-contrast selection ring distinct from outer green
@@ -1647,13 +1675,13 @@ html[data-ground="light"] .directory-conduit {
     border-color: var(--state-selected-hover);
 }
 .local-pin-pill--primary {
-    background: var(--state-selected);
-    color: var(--text-on-selected);
+    background: var(--ground-raised);
+    color: var(--text-strong);
     border-color: var(--state-selected);
 }
-.local-pin-pill--primary svg { color: var(--text-on-selected); }
+.local-pin-pill--primary svg { color: var(--state-selected); }
 .local-pin-pill--primary:hover {
-    background: var(--state-selected-hover);
+    background: var(--selected-subtle);
     border-color: var(--state-selected-hover);
 }
 .local-pin-pill:focus-visible {

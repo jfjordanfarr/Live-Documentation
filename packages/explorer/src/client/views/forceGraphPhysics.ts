@@ -77,9 +77,11 @@ export interface FieldLift {
  * monotonically upward into an emergent tree without ever stretching a wire past its spring rest length.
  */
 export interface FieldDirectedEdge {
+  /** Unit direction from provider to consumer. Defaults to vertical. */
+  axis?: readonly [number, number, number];
   up: number;
   down: number;
-  /** Desired minimum vertical step `h_e >= 0` (`y_up - y_down >= height`), typically a fraction of spring rest length. */
+  /** Minimum step along the ordering axis, typically a fraction of spring rest length. */
   height: number;
   /** Hinge stiffness `k_e >= 0`. */
   strength: number;
@@ -141,6 +143,11 @@ export interface FieldPolarity {
 
 /** The field's constants, read from the tuning. */
 export interface FieldSettings {
+  /** Optional restraint on depth about each connected component's own weighted centroid. */
+  depthAxis?: readonly [number, number, number];
+  depthStiffness?: number;
+  /** Additional vertical spring constants about the gravity origin, including body weights. */
+  equatorial?: Float64Array;
   /** The repulsion's magnitude: two spheres at distance r push apart with charge / r. */
   charge: number;
   /** How far the repulsion reaches; zero or less is unbounded. */
@@ -267,6 +274,15 @@ export class SpatialField {
     if (chargeWeight && (chargeWeight.length !== radii.length || !chargeWeight.every(value => Number.isFinite(value) && value >= 0))) {
       throw new Error("A sphere's charge weight must be finite and nonnegative, one per sphere.");
     }
+    if (settings.equatorial && (settings.equatorial.length !== radii.length ||
+        !settings.equatorial.every(k => Number.isFinite(k) && k >= 0))) {
+      throw new Error("Expected one finite nonnegative equatorial stiffness per sphere.");
+    }
+    const depth = settings.depthStiffness ?? 0;
+    const validAxis = (axis: readonly [number, number, number]): boolean => Math.abs(Math.hypot(...axis) - 1) < 1e-12;
+    if (!(Number.isFinite(depth) && depth >= 0) || (depth > 0 && !(settings.depthAxis && validAxis(settings.depthAxis)))) {
+      throw new Error("Depth restraint requires nonnegative stiffness and a unit axis.");
+    }
     if (gravityWeight && (gravityWeight.length !== radii.length || !gravityWeight.every(value => Number.isFinite(value) && value >= 0))) {
       throw new Error("A sphere's gravity weight must be finite and nonnegative, one per sphere.");
     }
@@ -301,6 +317,7 @@ export class SpatialField {
       }
       if (polarity.directedEdges) {
         for (const edge of polarity.directedEdges) {
+          if (edge.axis && !validAxis(edge.axis)) throw new Error("A hinge needs a unit axis.");
           if (!(Number.isInteger(edge.up) && edge.up >= 0 && edge.up < radii.length
             && Number.isInteger(edge.down) && edge.down >= 0 && edge.down < radii.length
             && edge.up !== edge.down)) {
@@ -435,22 +452,68 @@ export class SpatialField {
       const d2 = ((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2) / (line * line);
       scratch.stiffness[lift.m] += lift.strength * (b2 + bend); scratch.stiffness[lift.h] += lift.strength * (d2 + 2 * bend); scratch.stiffness[lift.p] += lift.strength * (a2 + bend);
     }
-    // Directed vertical ordering hinges (2026-12-08): smooth C^1 one-sided quadratic potential
-    // `0.5 * strength * max(0, height - (y_up - y_down))^2`, zero net force, exact Hessian bound `2 * strength`.
+    // Directed ordering along a fixed unit axis. The vertical fast path keeps the original arithmetic.
     const directedEdges = this.polarity?.directedEdges;
     if (directedEdges) {
       for (const edge of directedEdges) {
-        if (!(edge.strength > 0 && edge.height > 0)) continue;
-        const uY = 3 * edge.up + 1, dY = 3 * edge.down + 1;
-        const q = edge.height - (x[uY] - x[dY]);
+        if (!(edge.strength > 0) || (!edge.axis && edge.height === 0)) continue;
+        const u = 3 * edge.up, d = 3 * edge.down;
+        const axis = edge.axis;
+        const rise = axis ? axis[0]*(x[u]-x[d]) + axis[1]*(x[u+1]-x[d+1]) + axis[2]*(x[u+2]-x[d+2])
+          : x[u+1] - x[d+1];
+        const q = edge.height - rise;
         if (q <= 0) continue;
         if (measureEnergy) energy += 0.5 * edge.strength * q * q;
-        const fy = edge.strength * q;
-        out[uY] += fy;
-        out[dY] -= fy;
+        const force = edge.strength * q;
+        if (axis) {
+          for (let i = 0; i < 3; i++) {
+            out[u+i] += force * axis[i];
+            out[d+i] -= force * axis[i];
+          }
+        } else {
+          out[u+1] += force;
+          out[d+1] -= force;
+        }
         const curv = 2 * edge.strength;
         scratch.stiffness[edge.up] += curv;
         scratch.stiffness[edge.down] += curv;
+      }
+    }
+    const belt = this.settings.equatorial;
+    if (belt) {
+      for (let i = 0; i < belt.length; i++) {
+        if (!belt[i]) continue;
+        const j = 3*i + 1;
+        out[j] -= belt[i] * x[j];
+        if (measureEnergy) energy += .5 * belt[i] * x[j] * x[j];
+        scratch.stiffness[i] += 2 * belt[i];
+      }
+    }
+    // Weighted variance is translation invariant. Its centroid derivative cancels in the sum.
+    // Accumulate in the same per-body stiffness rows as springs, before mass scaling and tree work.
+    const { depthAxis, depthStiffness } = this.settings;
+    if (depthAxis && depthStiffness) {
+      const [a, b, c] = depthAxis;
+      const depth = (i: number): number => a*x[3*i] + b*x[3*i+1] + c*x[3*i+2];
+      for (const group of this.groups()) {
+        if (group.length < 2) continue;
+        let sum = 0, weight = 0;
+        for (const i of group) {
+          const w = this.gravityWeight?.[i] ?? 1;
+          weight += w;
+          sum += w * depth(i);
+        }
+        if (!weight) continue;
+        const mean = sum / weight;
+        for (const i of group) {
+          const k = depthStiffness * (this.gravityWeight?.[i] ?? 1);
+          const delta = depth(i) - mean, force = k * delta;
+          if (measureEnergy) energy += .5 * force * delta;
+          out[3*i] -= force * a;
+          out[3*i+1] -= force * b;
+          out[3*i+2] -= force * c;
+          scratch.stiffness[i] += 2 * k;
+        }
       }
     }
     const { charge, collisionStiffness } = this.settings;

@@ -29,6 +29,7 @@ import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { ForceGraphTuning } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { seededDirection, spatialNodeRadius, type Placed, type SpatialNode } from "./forceGraphLayout";
+import { variantAStructureRootPlaces, variantBStructureRootPlaces, type SpatialLayoutVariant } from "./forceGraphLayoutVariants";
 import { bakeBodySdf, type BodySdfNode, type MembraneEdge } from "./forceGraphMembraneSdf";
 import type { EmergentCommunityShell, EmergentSubCommunityShell } from "./forceGraphScope";
 import { computeKindWeights, selectDirectionalIndices, unitChamberSdf, type BodyOutlineEdge, type BodyUnit, type ChamberSdfMesh, type GroupMember, type GroupShape, type VeiledBagContents, type VeiledDotSample } from "./forceGraphWrappers";
@@ -667,13 +668,85 @@ function sharedNames(a: readonly string[], b: readonly string[]): number {
 export type BodyBuilding = Generator<void, GroupShape, void>;
 
 /**
- * The bubble of these files, from the leaves (2026-11-06, second round): the deepest directory holding them all, so that
- * a chain of directories holding nothing but one subdirectory collapses into what it holds; its own files each a unit,
- * each subdirectory of one file that file, and each other subdirectory a bubble of its own, built the same way and
- * first; the units packed apart by the gap, and the bubble as large as holds them with the margin, so that the
- * polyhedra a hull stands in for their padded spheres with stay within it. Its radius is the same whether it is a body
- * of the picture or a bubble inside one. It pauses after each bubble it packs, so that a large body's building can be
- * spread over frames (2026-11-07, third round).
+ * Target packing density for a directory shell's depth-invariant closed radius (2026-12-17), matching `packBall`'s
+ * own initial ball density (`0.5`) so a nested subtree is sized from its descendant files rather than compounding
+ * `~0.30^d` bounding-sphere void across deep directory chains.
+ */
+const CLOSED_SHELL_PACKING = 0.5;
+
+/** Share of `collisionGap` used between sibling units when packing a container that holds nested sub-bubbles. */
+const INNER_LEVEL_GAP_SHARE = 0.5;
+
+/**
+ * Minimum uniform scale factor applied at any single nesting level when fitting packed children inside their
+ * parent's depth-invariant closed radius (2026-12-17). Keeps the worst-case single-pop size step bounded at
+ * `1 / 0.55 ≈ 1.82×` across both shallow 2-file splits and deep trees without re-introducing exponential bloat.
+ */
+export const MIN_NESTED_LEVEL_SCALE = 0.55;
+
+/** Maps any scaled `BodyNode` clone back to its original unscaled standalone `BodyNode` for exact `innerShape()` pops. */
+const unscaledNode = new WeakMap<BodyNode, BodyNode>();
+
+/** Depth-invariant target radius for a closed shell from its descendant files' radii, sorted ascending for order invariance. */
+function closedShellRadius(descendantRadii: readonly number[], gaps: BodyGaps): number {
+  let volume = 0;
+  for (const radius of [...descendantRadii].sort((a, b) => a - b)) {
+    volume += (radius + gaps.gap / 2) ** 3;
+  }
+  return Math.cbrt(volume / CLOSED_SHELL_PACKING) + gaps.margin;
+}
+
+/** Recursively clone `node` with every radius and child offset scaled by `factor`, preserving a pointer to its unscaled root. */
+function scaleBodyNode(node: BodyNode, factor: number): BodyNode {
+  if (factor === 1) return node;
+  const scaled: BodyNode = {
+    ...node,
+    radius: node.radius * factor,
+    children: node.children.map(child => ({
+      node: scaleBodyNode(child.node, factor),
+      x: child.x * factor,
+      y: child.y * factor,
+      z: child.z * factor
+    }))
+  };
+  unscaledNode.set(scaled, unscaledNode.get(node) ?? node);
+  return scaled;
+}
+
+/**
+ * Uniformly shrink a nested container's packed children (never below {@link MIN_NESTED_LEVEL_SCALE}) when their
+ * raw bounding-sphere packing exceeds the container's depth-invariant {@link closedShellRadius}, while keeping the
+ * full outer `gaps.margin` clearance between scaled children and `bubble.radius`.
+ */
+function compactNestedBubble(bubble: BodyNode, descendantRadii: readonly number[], gaps: BodyGaps): BodyNode {
+  const target = closedShellRadius(descendantRadii, gaps);
+  const rawExtent = bubble.radius - gaps.margin;
+  if (!(rawExtent > 1e-9) || bubble.radius <= target) return bubble;
+  const available = Math.max(0.5 * target, target - gaps.margin);
+  const scale = Math.max(MIN_NESTED_LEVEL_SCALE, Math.min(1, available / rawExtent));
+  if (scale >= 1) return bubble;
+  return {
+    ...bubble,
+    radius: rawExtent * scale + gaps.margin,
+    children: bubble.children.map(child => ({
+      node: scaleBodyNode(child.node, scale),
+      x: child.x * scale,
+      y: child.y * scale,
+      z: child.z * scale
+    }))
+  };
+}
+
+/**
+ * The bubble of these files, from the leaves (2026-11-06, second round; depth-invariant proportional closed-shell
+ * scaling, 2026-12-17): the deepest directory holding them all, so that a chain of directories holding nothing but one
+ * subdirectory collapses into what it holds; its own files each a unit, each subdirectory of one file that file, and
+ * each other subdirectory a bubble of its own, built the same way and first. Leaf directories stay unscaled at full
+ * `gaps.gap`; containers that hold subdirectories pack with a halved inner gap and apply at most one bounded uniform
+ * shrink (`>= MIN_NESTED_LEVEL_SCALE`) so their outer radius tracks their descendant files' true volume instead of
+ * compounding `~0.30^d` spherical void across deep trees. Each bubble's unscaled standalone `BodyNode` is preserved for
+ * `innerShape()` pops. It pauses after each bubble it packs, so that a large body's building can be spread over frames
+ * (2026-11-07, third round).
  */
 function* bubbleOf(files: readonly TreeFile[], gaps: BodyGaps, flowAdj?: FlowAdjacency): Generator<void, BodyNode, void> {
   let depth = files[0].parts.length;
@@ -693,10 +766,18 @@ function* bubbleOf(files: readonly TreeFile[], gaps: BodyGaps, flowAdj?: FlowAdj
     if (file.parts.length === depth) units.push(toFileNode(file));
     else (groups.get(file.parts[depth]) ?? groups.set(file.parts[depth], []).get(file.parts[depth])!).push(file);
   }
+  let hasSubdirs = false;
   for (const group of groups.values()) {
-    units.push(group.length === 1 ? toFileNode(group[0]) : yield* bubbleOf(group, gaps, flowAdj));
+    if (group.length === 1) {
+      units.push(toFileNode(group[0]));
+    } else {
+      hasSubdirs = true;
+      units.push(yield* bubbleOf(group, gaps, flowAdj));
+    }
   }
-  const bubble = enclose(directory, units, gaps, undefined, flowAdj);
+  const levelGaps = hasSubdirs ? { gap: gaps.gap * INNER_LEVEL_GAP_SHARE, margin: gaps.margin } : gaps;
+  const packed = enclose(directory, units, levelGaps, undefined, flowAdj);
+  const bubble = hasSubdirs ? compactNestedBubble(packed, files.map(file => file.radius), gaps) : packed;
   yield;
   return bubble;
 }
@@ -944,7 +1025,9 @@ export function* communityBodySteps<N extends SpatialNode & { codeRelativePath?:
   for (const file of files) {
     if (!covered.has(file.id)) topUnits.push(fileUnit(file));
   }
-  const root = enclose(seed, topUnits, gaps, undefined, flowAdj);
+  const levelGaps = { gap: gaps.gap * INNER_LEVEL_GAP_SHARE, margin: gaps.margin };
+  const packed = enclose(seed, topUnits, levelGaps, undefined, flowAdj);
+  const root = compactNestedBubble(packed, files.map(file => spatialNodeRadius(file, tuning)), gaps);
   yield;
   return assembled(seed, root, gaps);
 }
@@ -1070,7 +1153,7 @@ const assembledFrom = new WeakMap<GroupShape, { root: BodyNode; gaps: BodyGaps; 
 export function innerShape(shape: GroupShape, directory: string, seed = shellId(directory)): GroupShape | undefined {
   const from = assembledFrom.get(shape);
   const bubble = from?.root.children.find(child => child.node.kind === "directory" && child.node.id === directory)?.node;
-  return bubble && from ? assembled(seed, bubble, from.gaps) : undefined;
+  return bubble && from ? assembled(seed, unscaledNode.get(bubble) ?? bubble, from.gaps) : undefined;
 }
 
 /**
@@ -2026,7 +2109,7 @@ export function packHand(units: readonly Packable[], hubRadius: number, gap: num
  * spokes rest. By the child's id; the containment links read are those between shown nodes.
  */
 export function structureSpokes(links: ReadonlyArray<{ source: string | { id: string }; target: string | { id: string }; kind?: string }>, shown: ReadonlySet<string>,
-  radiusOf: (id: string) => number, gap: number): Map<string, Spoke> {
+  radiusOf: (id: string) => number, gap: number, variant: SpatialLayoutVariant = "control"): Map<string, Spoke> {
   const end = (endpoint: string | { id: string }): string => (typeof endpoint === "string" ? endpoint : endpoint.id);
   const children = new Map<string, string[]>(), parents = new Map<string, string>();
   for (const link of links) {
@@ -2043,12 +2126,19 @@ export function structureSpokes(links: ReadonlyArray<{ source: string | { id: st
     path.add(hub);
     const units: Packable[] = below.map(child => ({ id: child, radius: children.has(child) ? extentOf(child, path) : radiusOf(child) }));
     path.delete(hub);
-    // A hand faces away from the hub's parent; a hub with none, the root of what is shown, keeps the ball.
+    // A hand faces away from the hub's parent; a hub with none, the root of what is shown, uses the active layout variant's root packer.
     const parent = parents.get(hub), framed = parent !== undefined;
-    const { places, extent } = framed ? packHand(units, own, gap) : packBall([{ id: hub, radius: own }, ...units], gap, hub);
+    const packing: { places: Map<string, Placed>; extent: number; rests?: Map<string, number> } = framed
+      ? packHand(units, own, gap)
+      : variant === "var-a"
+        ? variantAStructureRootPlaces(units, own, gap)
+        : variant === "var-b"
+          ? variantBStructureRootPlaces(units, own, gap)
+          : packBall([{ id: hub, radius: own }, ...units], gap, hub);
+    const { places, extent, rests } = packing;
     for (const child of below) {
       const at = places.get(child)!;
-      spokes.set(child, { hub, rest: Math.hypot(at.x, at.y, at.z), at, ...(framed ? { away: parent } : {}) });
+      spokes.set(child, { hub, rest: rests?.get(child) ?? Math.hypot(at.x, at.y, at.z), at, ...(framed ? { away: parent } : {}) });
     }
     extents.set(hub, extent);
     return extent;

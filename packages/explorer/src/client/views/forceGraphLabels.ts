@@ -982,9 +982,25 @@ function folderLabelFromSegments(segments: readonly string[]): string | null {
   return null;
 }
 
+/** Pick the first non-generic top-level folder bucket for a file's directory segments (disjoint across siblings). */
+function topBucketFromSegments(segments: readonly string[]): string | null {
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (seg && !GENERIC_DIR_SEGMENTS.has(seg.toLowerCase())) return seg;
+  }
+  return folderLabelFromSegments(segments);
+}
+
+const SHARE_SUFFIX_PATTERN = /^(.*?)(\s+\([\d,]+\/[\d,]+\))$/u;
+
 /**
- * Derive a readable Flow cluster landmark name from its member files' dominant folder prefix or hub file.
- * Never returns a synthetic placeholder like `"Cluster 1"`.
+ * Derive an honest, readable Flow cluster landmark name from its member files without presenting a partial majority
+ * or single hub filename as a pure directory (2026-12-17):
+ * - 100% shared descriptive folder prefix -> plain folder name (caller appends `· count`).
+ * - `>= 55%` shared descriptive folder prefix -> qualified share `folder (matched/total)` (callers should omit a
+ *   duplicate trailing `· total` when `name.endsWith(`/${total.toLocaleString("en-US")})`)`).
+ * - `< 55%` cross-cutting set spanning multiple folders -> top two disjoint folder buckets (`a + b` or `a + b + …`).
+ * - Never returns bare generic stems (`index`, `types`) or synthetic placeholders (`"Cluster 1"`).
  */
 export function flowClusterLandmarkName(
   files: readonly string[],
@@ -995,14 +1011,13 @@ export function flowClusterLandmarkName(
     .map(normalizeLandmarkPath)
     .filter(p => p.length > 0)
     .sort();
+  const total = normalized.length;
 
-  // 1. Prefer the deepest folder/package prefix shared by >= 55% of cluster files when the cluster has >= 2 files.
-  if (normalized.length >= 2) {
-    const threshold = Math.ceil(normalized.length * 0.55);
+  if (total >= 2) {
     const prefixCounts = new Map<string, { depth: number; count: number; segments: string[] }>();
-    for (let i = 0; i < normalized.length; i++) {
-      const parts = normalized[i].split("/").filter(Boolean);
-      const dirs = parts.slice(0, -1);
+    const bucketCounts = new Map<string, number>();
+    for (let i = 0; i < total; i++) {
+      const dirs = normalized[i].split("/").filter(Boolean).slice(0, -1);
       let acc = "";
       for (let d = 0; d < dirs.length; d++) {
         acc = d === 0 ? dirs[0] : `${acc}/${dirs[d]}`;
@@ -1010,22 +1025,49 @@ export function flowClusterLandmarkName(
         if (existing) existing.count++;
         else prefixCounts.set(acc, { depth: d + 1, count: 1, segments: dirs.slice(0, d + 1) });
       }
+      const bucket = topBucketFromSegments(dirs);
+      if (bucket) bucketCounts.set(bucket, (bucketCounts.get(bucket) ?? 0) + 1);
     }
-    let best: { label: string; depth: number; count: number } | null = null;
-    for (const entry of prefixCounts.values()) {
-      if (entry.count < threshold) continue;
-      const label = folderLabelFromSegments(entry.segments);
-      if (!label) continue;
-      if (!best
-        || entry.depth > best.depth
-        || (entry.depth === best.depth && (entry.count > best.count || (entry.count === best.count && label < best.label)))) {
-        best = { label, depth: entry.depth, count: entry.count };
+
+    const pickDeepestAt = (minCount: number): { label: string; count: number } | null => {
+      let best: { label: string; depth: number; count: number } | null = null;
+      for (const entry of prefixCounts.values()) {
+        if (entry.count < minCount) continue;
+        const label = folderLabelFromSegments(entry.segments);
+        if (!label) continue;
+        if (!best
+          || entry.depth > best.depth
+          || (entry.depth === best.depth && (entry.count > best.count || (entry.count === best.count && label < best.label)))) {
+          best = { label, depth: entry.depth, count: entry.count };
+        }
       }
+      return best ? { label: best.label, count: best.count } : null;
+    };
+
+    // 1. Exact 100% containment: deepest descriptive folder holding every member file.
+    const exact = pickDeepestAt(total);
+    if (exact) return exact.label;
+
+    // 2. Partial majority (>= 55%): qualify explicitly with `matched/total` so a majority never reads as a pure folder.
+    const totalText = total.toLocaleString("en-US");
+    const majority = pickDeepestAt(Math.ceil(total * 0.55));
+    if (majority) return `${majority.label} (${majority.count.toLocaleString("en-US")}/${totalText})`;
+
+    // 3. Cross-cutting (< 55%): surface the top disjoint top-level folder buckets instead of a single folder or hub file.
+    const buckets = [...bucketCounts.entries()]
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    if (buckets.length >= 2) {
+      const covered = buckets[0][1] + buckets[1][1];
+      return covered === total ? `${buckets[0][0]} + ${buckets[1][0]}` : `${buckets[0][0]} + ${buckets[1][0]} + …`;
     }
-    if (best) return best.label;
+    if (buckets.length === 1) {
+      return buckets[0][1] === total
+        ? buckets[0][0]
+        : `${buckets[0][0]} (${buckets[0][1].toLocaleString("en-US")}/${totalText})`;
+    }
   }
 
-  // 2. Otherwise name the cluster from its hub file (qualifying generic stems like `index` with their folder).
+  // 4. Single-file, root-only, or empty fallback: hub file stem (qualifying generic stems like `index` with their folder).
   const sourcePath = hubPath ? normalizeLandmarkPath(hubPath) : (normalized[0] ?? "");
   if (sourcePath) {
     const parts = sourcePath.split("/").filter(Boolean);
@@ -1041,18 +1083,61 @@ export function flowClusterLandmarkName(
         ? `${dirLabel}/${stem}`
         : dirLabel;
     }
-    if (stem) return stem;
   }
 
   if (fallback && !isGenericClusterName(fallback)) return fallback.trim();
   return "workspace";
 }
 
+/** Extract descriptive ancestor folder segments above `baseHead`, ordered bottom-up (nearest ancestor first). */
+function ancestorChainAbove(
+  baseHead: string,
+  files: readonly string[],
+  hubPath?: string
+): string[] {
+  const lead = baseHead.split("/")[0]?.trim().toLowerCase() ?? "";
+  const candidates: string[] = [];
+  if (hubPath) {
+    const n = normalizeLandmarkPath(hubPath);
+    if (n) candidates.push(n);
+  }
+  for (let i = 0; i < files.length; i++) {
+    const n = normalizeLandmarkPath(files[i]);
+    if (n && n !== candidates[0]) candidates.push(n);
+  }
+  let chosenDirs: string[] | null = null;
+  let anchorIdx = -1;
+  for (let i = 0; i < candidates.length; i++) {
+    const dirs = candidates[i].split("/").filter(Boolean).slice(0, -1);
+    if (lead) {
+      const idx = dirs.map(d => d.toLowerCase()).lastIndexOf(lead);
+      if (idx >= 0) {
+        chosenDirs = dirs;
+        anchorIdx = idx;
+        break;
+      }
+    }
+  }
+  if (!chosenDirs) {
+    if (candidates.length === 0) return [];
+    chosenDirs = candidates[0].split("/").filter(Boolean).slice(0, -1);
+    anchorIdx = chosenDirs.length;
+  }
+  const chain: string[] = [];
+  for (let i = anchorIdx - 1; i >= 0; i--) {
+    const seg = chosenDirs[i];
+    if (seg && !GENERIC_DIR_SEGMENTS.has(seg.toLowerCase())) chain.push(seg);
+  }
+  return chain;
+}
+
 /**
  * Derive distinct, readable Flow cluster landmark names across a set of sibling clusters:
- * prefers each cluster's dominant folder/package name (`flowClusterLandmarkName`), and disambiguates
- * any colliding folder names with each cluster's hub file stem (e.g. `client · forceGraphView`) so
- * sibling clusters never collapse into identical labels or opaque single-file names.
+ * prefers each cluster's honest folder/share name (`flowClusterLandmarkName`), disambiguates
+ * colliding names with each cluster's hub file stem inserted before any `(matched/total)` share suffix
+ * (e.g. `live-docs / address (4/6)`), and walks descriptive ancestor folders (skipping generic segments
+ * such as `src` and segments shared across the colliding group) whenever a collision remains
+ * (e.g. `eShopLegacyNTier / eShopWCFService` vs `eShopModernizedNTier / eShopWCFService`).
  */
 export function disambiguateFlowClusterNames(
   clusters: readonly { readonly id: string; readonly files: readonly string[]; readonly hubPath?: string; readonly fallback?: string }[]
@@ -1073,13 +1158,100 @@ export function disambiguateFlowClusterNames(
       result.set(c.id, base);
       continue;
     }
+    const match = SHARE_SUFFIX_PATTERN.exec(base);
+    const head = match ? match[1] : base;
+    const shareSuffix = match ? match[2] : "";
     const hub = c.hubPath ? normalizeLandmarkPath(c.hubPath) : "";
     const filename = hub.split("/").filter(Boolean).pop() ?? "";
     const stem = fileStemOf(filename);
-    if (stem && !GENERIC_FILE_STEMS.has(stem.toLowerCase()) && stem.toLowerCase() !== base.toLowerCase()) {
-      result.set(c.id, `${base} / ${stem}`);
+    if (stem && !GENERIC_FILE_STEMS.has(stem.toLowerCase()) && stem.toLowerCase() !== head.toLowerCase()) {
+      result.set(c.id, `${head} / ${stem}${shareSuffix}`);
     } else {
       result.set(c.id, base);
+    }
+  }
+
+  // Pass 2: if distinct clusters still collide after hub-stem disambiguation (e.g. identical leaf folder & hub stem
+  // across sibling projects), prepend only the nearest differentiating descriptive ancestor segment(s).
+  const byLabel = new Map<string, number[]>();
+  for (let i = 0; i < clusters.length; i++) {
+    const label = result.get(clusters[i].id)!;
+    const bucket = byLabel.get(label);
+    if (bucket) bucket.push(i);
+    else byLabel.set(label, [i]);
+  }
+  const allOccupied = new Set(result.values());
+  for (const [label, group] of byLabel) {
+    if (group.length <= 1) continue;
+    const chains = group.map(idx => {
+      const c = clusters[idx];
+      const base = baseNames.get(c.id)!;
+      const baseMatch = SHARE_SUFFIX_PATTERN.exec(base);
+      const baseHead = baseMatch ? baseMatch[1] : base;
+      return ancestorChainAbove(baseHead, c.files, c.hubPath);
+    });
+    const maxLen = chains.reduce((m, ch) => Math.max(m, ch.length), 0);
+    if (maxLen === 0) continue;
+
+    // Pick only ancestor depths that actually distinguish remaining colliding members inside this group.
+    const picked: string[][] = group.map(() => []);
+    for (let depth = 0; depth < maxLen; depth++) {
+      const subCounts = new Map<string, number[]>();
+      for (let g = 0; g < group.length; g++) {
+        const key = `${baseNames.get(clusters[group[g]].id)!}\0${picked[g].join("/").toLowerCase()}`;
+        const list = subCounts.get(key);
+        if (list) list.push(g);
+        else subCounts.set(key, [g]);
+      }
+      let anyCollision = false;
+      for (const sub of subCounts.values()) {
+        if (sub.length <= 1) continue;
+        anyCollision = true;
+        const distinct = new Set(sub.map(g => (chains[g][depth] ?? "").toLowerCase()));
+        if (distinct.size <= 1) continue;
+        for (const g of sub) {
+          const seg = chains[g][depth];
+          if (seg) picked[g].unshift(seg);
+        }
+      }
+      if (!anyCollision) break;
+    }
+
+    const labelMatch = SHARE_SUFFIX_PATTERN.exec(label);
+    const curHead = labelMatch ? labelMatch[1] : label;
+    const shareSuffix = labelMatch ? labelMatch[2] : "";
+    const firstBase = baseNames.get(clusters[group[0]].id)!;
+    const allSameBase = group.every(idx => baseNames.get(clusters[idx].id) === firstBase);
+    const stemWasUninformative = allSameBase && group.length === (counts.get(firstBase) ?? 0);
+    const baseMatch = SHARE_SUFFIX_PATTERN.exec(firstBase);
+    const baseHead = baseMatch ? baseMatch[1] : firstBase;
+
+    const buildCandidates = (displayHead: string): string[] => group.map((idx, g) => {
+      const prefix = picked[g].join("/");
+      return prefix ? `${prefix} / ${displayHead}${shareSuffix}` : result.get(clusters[idx].id)!;
+    });
+    const isCollisionFree = (candidates: readonly string[]): boolean => {
+      const seen = new Set<string>();
+      for (const cand of candidates) {
+        if (seen.has(cand)) return false;
+        if (cand !== label && allOccupied.has(cand)) return false;
+        seen.add(cand);
+      }
+      return true;
+    };
+
+    const compact = stemWasUninformative && baseHead !== curHead ? buildCandidates(baseHead) : null;
+    const chosen = compact && isCollisionFree(compact) ? compact : buildCandidates(curHead);
+    if (chosen.every(cand => cand === label)) continue;
+    allOccupied.delete(label);
+    for (let g = 0; g < group.length; g++) {
+      const next = chosen[g];
+      if (next !== label && allOccupied.has(next)) {
+        allOccupied.add(label);
+        continue;
+      }
+      result.set(clusters[group[g]].id, next);
+      allOccupied.add(next);
     }
   }
   return result;

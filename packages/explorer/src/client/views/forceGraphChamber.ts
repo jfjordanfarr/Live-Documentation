@@ -83,6 +83,8 @@ const ACTIVE_OPACITY_FLOOR = 0.35;
 
 /** Small inward inset placing each wall aperture quad flush in front of its interior wall to avoid coplanar z-fighting. */
 const APERTURE_WALL_INSET = 0.35;
+/** Minimum inward wall-normal · view-direction cosine below which grazing apertures fade out and stop picking. */
+const APERTURE_GRAZE_MIN_DOT = 0.08;
 
 /** One settled visible sphere or shell body contributing to chamber bounds and floor shadows. */
 export interface ChamberBody {
@@ -233,7 +235,17 @@ export interface SpatialChamber {
   shape(): ChamberShape;
   setShape(shape: ChamberShape): boolean;
   setPalette(palette: Palette, sky: WorldSky): void;
-  sync(input: ChamberSceneInput): void;
+  sync(input: ChamberSceneInput, options?: ChamberSyncOptions): void;
+  /**
+   * Advance only the cheap displayed-bounds easing state (shell transform, shadow floor plane, and wall-anchored
+   * aperture placement over cached doorway clusters — skipping `clusterDoorwayLoci`). Returns `true` when displayed
+   * bounds or aperture positions changed so callers can refresh window lighting anchors without idle rebuilds.
+   */
+  stepBounds(nowMs: number, bodies?: readonly ChamberBody[], reducedMotion?: boolean): boolean;
+  /** True when displayed bounds have converged to the requested target (or the chamber is hidden/off). */
+  isBoundsSettled(): boolean;
+  /** Clear displayed-bounds history and cached clusters (call on scan change). */
+  reset(): void;
   setInteractive(interactive: boolean): void;
   setHoveredAperture(index: number): boolean;
   /** Toggle pre-fix legacy shaft dimming for direct side-by-side comparison. */
@@ -383,6 +395,301 @@ export function computeChamberBounds(bodies: readonly ChamberBody[], shape: Cham
     floorY,
     ceilingY: floorY + height,
     height
+  };
+}
+
+/** Duration (ms) for smoothstep (`t^2(3 - 2t)`) chamber bounds expansion (2026-12-17). */
+export const CHAMBER_EXPAND_DURATION_MS = 240;
+
+/** Exponential decay time constant (ms) for reclaiming spare room post-settle (`1 - exp(-dt / 140)`). */
+export const CHAMBER_SHRINK_TAU_MS = 140;
+
+/** World-unit tolerance below which displayed bounds snap cleanly to requested bounds and mark settled. */
+const CHAMBER_BOUNDS_EPS = 0.05;
+
+/**
+ * Cap on cumulative optical depth (pre-`strength` units, normalized to the dark-ground `0.66` reference) inside
+ * {@link computeContactShadows} so dense overlapping stacks plateau gracefully (~47% max darkening on dark grounds,
+ * ~26% on light grounds) instead of collapsing into flat solid black, while leaving isolated shadows untouched.
+ */
+export const MAX_SHADOW_STACK_DEPTH = 0.95;
+
+/** Reference dark-ground shadow strength used to convert `NormalBlending` alpha to additive optical depth. */
+const SHADOW_DEPTH_REF_STRENGTH = 0.66;
+
+/** Resolution of the lightweight floor optical-depth grid used to bound stacked contact shadows (`32 * 32 = 1024`). */
+const SHADOW_STACK_GRID = 32;
+
+/** Minimum post-attenuation shadow opacity emitted so 8-bit blending and the `0.004` fragment discard never drop discs. */
+const MIN_SHADOW_OPACITY = 0.03;
+
+/** Optional timing and accessibility controls passed to {@link SpatialChamber.sync}. */
+export interface ChamberSyncOptions {
+  /** Monotonic timestamp in ms (e.g. `performance.now()`). Omit to snap bounds immediately (synchronous callers). */
+  nowMs?: number;
+  /** True when `prefers-reduced-motion: reduce` is active (snaps straight to requested bounds). */
+  reducedMotion?: boolean;
+}
+
+/** Pure state machine snapshot tracking displayed chamber bounds across expansion, reversal, shrink, and empty frames. */
+export interface ChamberBoundsMotion {
+  displayed: ChamberBounds | null;
+  /** Smoothstep expansion anchor latched from the last painted bounds when expansion starts or changes destination. */
+  from: ChamberBounds | null;
+  /** Latched smoothstep expansion destination (union of `from` and requested bounds on expansion). */
+  target: ChamberBounds | null;
+  /** Elapsed milliseconds along the active smoothstep expansion in `[0, expandDurationMs]`. */
+  elapsedMs: number;
+  /** True when `displayed` matches the latest requested target (no further easing frames needed). */
+  settled: boolean;
+}
+
+/** Options for advancing {@link ChamberBoundsMotion} by one frame via {@link stepChamberBounds}. */
+export interface StepChamberBoundsOptions {
+  /** Elapsed milliseconds since the previous painted frame (`>= 0`). */
+  dtMs: number;
+  /** Active displayed spheres for this frame; displayed bounds are expanded immediately as needed to clear every one. */
+  bodies?: readonly ChamberBody[];
+  /** True when `prefers-reduced-motion: reduce` is active; jumps straight to `requested`. */
+  reducedMotion?: boolean;
+  /** Override for smoothstep expansion duration in ms (defaults to {@link CHAMBER_EXPAND_DURATION_MS}). */
+  expandDurationMs?: number;
+  /** Override for post-settle exponential shrink time constant in ms (defaults to {@link CHAMBER_SHRINK_TAU_MS}). */
+  shrinkTauMs?: number;
+}
+
+/** Create an empty initial {@link ChamberBoundsMotion} (first non-null bounds snap immediately with zero cold-start drift). */
+export function createChamberBoundsMotion(): ChamberBoundsMotion {
+  return { displayed: null, from: null, target: null, elapsedMs: 0, settled: true };
+}
+
+interface BoxFaces {
+  minX: number;
+  maxX: number;
+  floorY: number;
+  ceilingY: number;
+  minZ: number;
+  maxZ: number;
+  radius: number;
+}
+
+function toFaces(b: ChamberBounds): BoxFaces {
+  return {
+    minX: b.cx - b.halfW,
+    maxX: b.cx + b.halfW,
+    floorY: b.floorY,
+    ceilingY: b.ceilingY,
+    minZ: b.cz - b.halfD,
+    maxZ: b.cz + b.halfD,
+    radius: b.radius
+  };
+}
+
+function fromFaces(shape: ChamberShape, f: BoxFaces): ChamberBounds {
+  const cx = (f.minX + f.maxX) * 0.5;
+  const cz = (f.minZ + f.maxZ) * 0.5;
+  const halfW = Math.max(0, (f.maxX - f.minX) * 0.5);
+  const halfD = Math.max(0, (f.maxZ - f.minZ) * 0.5);
+  const height = Math.max(0, f.ceilingY - f.floorY);
+  if (shape === "drum") {
+    const radius = Math.max(halfW, halfD, f.radius);
+    return { shape, cx, cz, halfW: radius, halfD: radius, radius, floorY: f.floorY, ceilingY: f.floorY + height, height };
+  }
+  return { shape, cx, cz, halfW, halfD, radius: Math.max(halfW, halfD), floorY: f.floorY, ceilingY: f.floorY + height, height };
+}
+
+function maxFaceDiff(a: BoxFaces, b: BoxFaces): number {
+  return Math.max(
+    Math.abs(a.minX - b.minX),
+    Math.abs(a.maxX - b.maxX),
+    Math.abs(a.floorY - b.floorY),
+    Math.abs(a.ceilingY - b.ceilingY),
+    Math.abs(a.minZ - b.minZ),
+    Math.abs(a.maxZ - b.maxZ),
+    Math.abs(a.radius - b.radius)
+  );
+}
+
+function unionFaces(a: BoxFaces, b: BoxFaces): BoxFaces {
+  const minX = Math.min(a.minX, b.minX);
+  const maxX = Math.max(a.maxX, b.maxX);
+  const minZ = Math.min(a.minZ, b.minZ);
+  const maxZ = Math.max(a.maxZ, b.maxZ);
+  return {
+    minX,
+    maxX,
+    floorY: Math.min(a.floorY, b.floorY),
+    ceilingY: Math.max(a.ceilingY, b.ceilingY),
+    minZ,
+    maxZ,
+    radius: Math.max(a.radius, b.radius, (maxX - minX) * 0.5, (maxZ - minZ) * 0.5)
+  };
+}
+
+function lerpFaces(a: BoxFaces, b: BoxFaces, t: number): BoxFaces {
+  return {
+    minX: a.minX + (b.minX - a.minX) * t,
+    maxX: a.maxX + (b.maxX - a.maxX) * t,
+    floorY: a.floorY + (b.floorY - a.floorY) * t,
+    ceilingY: a.ceilingY + (b.ceilingY - a.ceilingY) * t,
+    minZ: a.minZ + (b.minZ - a.minZ) * t,
+    maxZ: a.maxZ + (b.maxZ - a.maxZ) * t,
+    radius: a.radius + (b.radius - a.radius) * t
+  };
+}
+
+function extendsOutside(candidate: BoxFaces, container: BoxFaces, eps: number): boolean {
+  return candidate.minX < container.minX - eps
+    || candidate.maxX > container.maxX + eps
+    || candidate.floorY < container.floorY - eps
+    || candidate.ceilingY > container.ceilingY + eps
+    || candidate.minZ < container.minZ - eps
+    || candidate.maxZ > container.maxZ + eps
+    || candidate.radius > container.radius + eps;
+}
+
+/** Expand `faces` as little as needed so no active finite body sphere ever pokes outside the displayed chamber. */
+function enforceBodyClearance(
+  shape: ChamberShape,
+  faces: BoxFaces,
+  req: BoxFaces,
+  bodies: readonly ChamberBody[] | undefined
+): BoxFaces {
+  if (!bodies || bodies.length === 0) return faces;
+  let { minX, maxX, floorY, ceilingY, minZ, maxZ, radius } = faces;
+  let changed = false;
+  for (let i = 0; i < bodies.length; i++) {
+    const b = bodies[i];
+    if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.z)) continue;
+    const r = Number.isFinite(b.radius) && b.radius > 0 ? b.radius : 4;
+    const needMinX = Math.max(req.minX, b.x - r - 1);
+    const needMaxX = Math.min(req.maxX, b.x + r + 1);
+    const needFloor = Math.max(req.floorY, b.y - r - 1);
+    const needCeil = Math.min(req.ceilingY, b.y + r + 1);
+    const needMinZ = Math.max(req.minZ, b.z - r - 1);
+    const needMaxZ = Math.min(req.maxZ, b.z + r + 1);
+    const hardMinX = b.x - r < needMinX ? b.x - r : needMinX;
+    const hardMaxX = b.x + r > needMaxX ? b.x + r : needMaxX;
+    const hardFloor = b.y - r < needFloor ? b.y - r : needFloor;
+    const hardCeil = b.y + r > needCeil ? b.y + r : needCeil;
+    const hardMinZ = b.z - r < needMinZ ? b.z - r : needMinZ;
+    const hardMaxZ = b.z + r > needMaxZ ? b.z + r : needMaxZ;
+    if (hardMinX < minX) { minX = hardMinX; changed = true; }
+    if (hardMaxX > maxX) { maxX = hardMaxX; changed = true; }
+    if (hardFloor < floorY) { floorY = hardFloor; changed = true; }
+    if (hardCeil > ceilingY) { ceilingY = hardCeil; changed = true; }
+    if (hardMinZ < minZ) { minZ = hardMinZ; changed = true; }
+    if (hardMaxZ > maxZ) { maxZ = hardMaxZ; changed = true; }
+  }
+  if (shape === "drum") {
+    const cx = (minX + maxX) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+    let needR = Math.max(radius, (maxX - minX) * 0.5, (maxZ - minZ) * 0.5);
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
+      if (!Number.isFinite(b.x) || !Number.isFinite(b.z)) continue;
+      const r = Number.isFinite(b.radius) && b.radius > 0 ? b.radius : 4;
+      const reach = Math.hypot(b.x - cx, b.z - cz) + r;
+      const padded = Math.min(req.radius, reach + 1);
+      const hardR = reach > padded ? reach : padded;
+      if (hardR > needR) { needR = hardR; changed = true; }
+    }
+    if (needR !== radius) {
+      radius = needR;
+      minX = cx - needR;
+      maxX = cx + needR;
+      minZ = cz - needR;
+      maxZ = cz + needR;
+    }
+  } else {
+    radius = Math.max((maxX - minX) * 0.5, (maxZ - minZ) * 0.5);
+  }
+  return changed ? { minX, maxX, floorY, ceilingY, minZ, maxZ, radius } : faces;
+}
+
+/**
+ * Pure displayed-bounds easing step (`design-spec.md` §37–38, 2026-12-17):
+ * - First non-null bounds (or `reducedMotion` / primitive shape switch) snap immediately.
+ * - `requested === null` (empty rebuild) keeps the last good displayed bounds and marks settled.
+ * - Expansion reserves the union of `displayed` and `requested` and eases via smoothstep `s = t^2(3 - 2t)`,
+ *   re-latching from the last painted bounds on any mid-flight target change or reversal.
+ * - Once `displayed` encloses `requested`, spare room is reclaimed via exponential decay `1 - exp(-dt / 140 ms)`.
+ * - Active `bodies` are never clipped: `displayed` expands immediately as far as needed to clear every sphere.
+ */
+export function stepChamberBounds(
+  state: ChamberBoundsMotion,
+  requested: ChamberBounds | null,
+  options: StepChamberBoundsOptions
+): ChamberBoundsMotion {
+  if (!requested) {
+    return state.displayed
+      ? { displayed: state.displayed, from: null, target: null, elapsedMs: 0, settled: true }
+      : { displayed: null, from: null, target: null, elapsedMs: 0, settled: true };
+  }
+  const dt = Number.isFinite(options.dtMs) && options.dtMs > 0 ? options.dtMs : 0;
+  const expandDuration = Math.max(1, options.expandDurationMs ?? CHAMBER_EXPAND_DURATION_MS);
+  const shrinkTau = Math.max(1, options.shrinkTauMs ?? CHAMBER_SHRINK_TAU_MS);
+
+  if (!state.displayed || options.reducedMotion || state.displayed.shape !== requested.shape) {
+    const reqFaces = toFaces(requested);
+    const safe = fromFaces(requested.shape, enforceBodyClearance(requested.shape, reqFaces, reqFaces, options.bodies));
+    return { displayed: safe, from: null, target: null, elapsedMs: 0, settled: true };
+  }
+
+  const shape = requested.shape;
+  const dispFaces = toFaces(state.displayed);
+  const reqFaces = toFaces(requested);
+  const needsExpand = extendsOutside(reqFaces, dispFaces, CHAMBER_BOUNDS_EPS);
+
+  let from = state.from;
+  let target = state.target;
+  let elapsedMs = state.elapsedMs;
+  let nextFaces: BoxFaces;
+
+  if (needsExpand) {
+    const desiredTarget = fromFaces(shape, unionFaces(dispFaces, reqFaces));
+    const latchedMatches = from !== null && target !== null
+      && maxFaceDiff(toFaces(target), toFaces(desiredTarget)) <= CHAMBER_BOUNDS_EPS;
+    if (!latchedMatches) {
+      from = state.displayed;
+      target = desiredTarget;
+      elapsedMs = 0;
+    }
+    elapsedMs = Math.min(expandDuration, elapsedMs + dt);
+    const t = Math.max(0, Math.min(1, elapsedMs / expandDuration));
+    const s = t * t * (3 - 2 * t);
+    nextFaces = lerpFaces(toFaces(from!), toFaces(target!), s);
+    if (t >= 1) {
+      from = null;
+      target = null;
+      elapsedMs = 0;
+    }
+  } else {
+    from = null;
+    target = null;
+    elapsedMs = 0;
+    const alpha = dt > 0 ? 1 - Math.exp(-dt / shrinkTau) : 0;
+    nextFaces = lerpFaces(dispFaces, reqFaces, alpha);
+  }
+
+  const guardedRaw = enforceBodyClearance(shape, nextFaces, reqFaces, options.bodies);
+  const guardedBounds = fromFaces(shape, guardedRaw);
+  if (from !== null && target !== null && extendsOutside(toFaces(guardedBounds), toFaces(fromFaces(shape, nextFaces)), CHAMBER_BOUNDS_EPS)) {
+    // Clearance pushed a wall ahead of the smoothstep curve: re-latch from the painted cleared wall so the remaining
+    // padding continues gliding smoothly without stalling until the earlier curve overtakes it.
+    from = guardedBounds;
+    elapsedMs = 0;
+  }
+  const safeReqBounds = fromFaces(shape, enforceBodyClearance(shape, reqFaces, reqFaces, options.bodies));
+  if (maxFaceDiff(toFaces(guardedBounds), toFaces(safeReqBounds)) <= CHAMBER_BOUNDS_EPS) {
+    return { displayed: safeReqBounds, from: null, target: null, elapsedMs: 0, settled: true };
+  }
+  return {
+    displayed: guardedBounds,
+    from,
+    target,
+    elapsedMs,
+    settled: false
   };
 }
 
@@ -705,8 +1012,24 @@ export function computeChamberApertures(
 }
 
 /**
+ * Evaluate the analytical contact-shadow radial kernel matching `shadowMaterial`'s fragment shader (`r2 in [0, 1]`).
+ */
+export function contactShadowKernel(r2: number, softness: number): number {
+  if (!(r2 >= 0) || r2 >= 1) return 0;
+  const s = Math.max(0, Math.min(1, (softness - 0.03) / (0.38 - 0.03)));
+  const coreWeight = 0.52 + (0.08 - 0.52) * (s * s * (3 - 2 * s));
+  const core = Math.exp(-3.2 * r2);
+  const r = Math.sqrt(r2);
+  const e = Math.max(0, Math.min(1, (r - 0.45) / (1.0 - 0.45)));
+  const penumbra = Math.exp(-2.05 * r2) * (1 - e * e * (3 - 2 * e));
+  return coreWeight * core + (1 - coreWeight) * penumbra;
+}
+
+/**
  * Compute up to `maxShadows` height-aware analytical contact shadows on the chamber floor (`y = bounds.floorY`),
  * projected opposite the World Map sky vector with a soft minimum penumbra so small elevated spheres read smoothly.
+ * Bounds combined optical depth against {@link MAX_SHADOW_STACK_DEPTH} over a lightweight `32 × 32` floor grid so
+ * dense overlapping stacks plateau gracefully instead of crushing to pitch black, leaving isolated shadows unchanged.
  */
 export function computeContactShadows(
   bodies: readonly ChamberBody[],
@@ -724,6 +1047,7 @@ export function computeContactShadows(
   const roomScale = Math.max(bounds.halfW, bounds.halfD);
 
   interface Ranked {
+    order: number;
     x: number;
     z: number;
     radius: number;
@@ -745,7 +1069,7 @@ export function computeContactShadows(
     const bodyPenumbra = body.radius * (2.0 + 2.6 * normH) + (8.0 + 20.0 * normH) * Math.sqrt(Math.max(4, body.radius) / 8);
     const shadowRadius = Math.min(roomScale * 0.48, Math.max(minPenumbra, bodyPenumbra));
     const opacity = Math.min(0.92, body.opacity * heightFade);
-    if (opacity < 0.03) continue;
+    if (opacity < MIN_SHADOW_OPACITY) continue;
 
     let sx = body.x - (lx / safeLy) * h * shiftScale;
     let sz = body.z - (lz / safeLy) * h * shiftScale;
@@ -766,6 +1090,7 @@ export function computeContactShadows(
     }
 
     ranked.push({
+      order: ranked.length,
       x: sx,
       z: sz,
       radius: shadowRadius,
@@ -775,12 +1100,88 @@ export function computeContactShadows(
     });
   }
 
-  if (ranked.length > cap) {
-    ranked.sort((a, b) => b.score - a.score || a.x - b.x || a.z - b.z);
-    ranked.length = cap;
+  if (ranked.length <= 1) {
+    return ranked.map(({ x, z, radius, opacity, softness }) => ({ x, z, radius, opacity, softness }));
   }
 
-  return ranked.map(({ x, z, radius, opacity, softness }) => ({ x, z, radius, opacity, softness }));
+  // Strongest (largest/lowest) shadows claim darkness first; deterministic tie-break on coordinates.
+  ranked.sort((a, b) => b.score - a.score || a.x - b.x || a.z - b.z);
+  const grid = SHADOW_STACK_GRID;
+  const depth = new Float32Array(grid * grid);
+  const halfW = Math.max(1, bounds.halfW);
+  const halfD = Math.max(1, bounds.halfD);
+  const minX = bounds.cx - halfW;
+  const minZ = bounds.cz - halfD;
+  const cellW = (halfW * 2) / grid;
+  const cellD = (halfD * 2) / grid;
+  const toOpticalDepth = (op: number): number => {
+    const a = Math.min(0.999, Math.max(0, op * SHADOW_DEPTH_REF_STRENGTH));
+    return a > 0 ? -Math.log(1 - a) / SHADOW_DEPTH_REF_STRENGTH : 0;
+  };
+  const clampCell = (v: number): number => Math.max(0, Math.min(grid - 1, Math.floor(v)));
+
+  const kept: Ranked[] = [];
+  for (let i = 0; i < ranked.length && kept.length < cap; i++) {
+    const s = ranked[i];
+    const r = Math.max(1e-3, s.radius);
+    const invR2 = 1 / (r * r);
+    const coreR = r * 0.6; // r2 <= 0.36 covers the disc's inner core without penalizing faint outer-penumbra neighbors.
+    const cx0 = clampCell((s.x - coreR - minX) / cellW);
+    const cx1 = clampCell((s.x + coreR - minX) / cellW);
+    const cz0 = clampCell((s.z - coreR - minZ) / cellD);
+    const cz1 = clampCell((s.z + coreR - minZ) / cellD);
+    const centerIdx = clampCell((s.z - minZ) / cellD) * grid + clampCell((s.x - minX) / cellW);
+    let peak = depth[centerIdx];
+    for (let gz = cz0; gz <= cz1; gz++) {
+      const wz = minZ + (gz + 0.5) * cellD;
+      const dz = wz - s.z;
+      const row = gz * grid;
+      for (let gx = cx0; gx <= cx1; gx++) {
+        const wx = minX + (gx + 0.5) * cellW;
+        const dx = wx - s.x;
+        if ((dx * dx + dz * dz) * invR2 <= 0.36) {
+          const d = depth[row + gx];
+          if (d > peak) peak = d;
+        }
+      }
+    }
+    const scale = peak <= 1e-4 ? 1 : Math.max(0, (MAX_SHADOW_STACK_DEPTH - peak) / MAX_SHADOW_STACK_DEPTH);
+    const effective = s.opacity * scale;
+    if (effective < MIN_SHADOW_OPACITY) continue;
+    kept.push({ ...s, opacity: effective });
+
+    const fx0 = clampCell((s.x - r - minX) / cellW);
+    const fx1 = clampCell((s.x + r - minX) / cellW);
+    const fz0 = clampCell((s.z - r - minZ) / cellD);
+    const fz1 = clampCell((s.z + r - minZ) / cellD);
+    const subCell = r < Math.max(cellW, cellD);
+    let wroteExactCenter = false;
+    for (let gz = fz0; gz <= fz1; gz++) {
+      const wz = minZ + (gz + 0.5) * cellD;
+      const dz = wz - s.z;
+      const row = gz * grid;
+      for (let gx = fx0; gx <= fx1; gx++) {
+        const wx = minX + (gx + 0.5) * cellW;
+        const dx = wx - s.x;
+        const r2 = (dx * dx + dz * dz) * invR2;
+        if (r2 >= 1) continue;
+        const k = contactShadowKernel(r2, s.softness);
+        if (k > 0) {
+          const idx = row + gx;
+          const addK = subCell && idx === centerIdx ? 1 : k;
+          depth[idx] += toOpticalDepth(effective * addK);
+          if (idx === centerIdx) wroteExactCenter = true;
+        }
+      }
+    }
+    if (!wroteExactCenter) {
+      depth[centerIdx] += toOpticalDepth(effective);
+    }
+  }
+
+  // Restore original input order for callers indexing kept shadows against input bodies.
+  kept.sort((a, b) => a.order - b.order);
+  return kept.map(({ x, z, radius, opacity, softness }) => ({ x, z, radius, opacity, softness }));
 }
 
 /** Build a unit open-top cuboid (`x,z in [-1,1]`, `y in [0,1]`) with exact outward CCW normals for `THREE.BackSide`. */
@@ -905,6 +1306,9 @@ export function createSpatialChamber(
   let currentSky: WorldSky = "sun";
   let currentPalette: Palette = activePalette();
   let currentBounds: ChamberBounds | null = null;
+  let boundsMotion: ChamberBoundsMotion = createChamberBoundsMotion();
+  let lastBoundsStepAt = -Infinity;
+  let cachedClusters: ChamberDoorwayCluster[] = [];
   let currentApertures: ChamberAperture[] = [];
   let lastInput: ChamberSceneInput = { bodies: [], doorways: [], dimmingActive: false };
   let isInteractive = false;
@@ -1082,7 +1486,7 @@ export function createSpatialChamber(
         // Firm grounded contact core near the floor; silky broad diffuse penumbra once elevated (zero freckles).
         float coreWeight = mix(0.52, 0.08, smoothstep(0.03, 0.38, vSoftness));
         float core = exp(-3.2 * r2);
-        float penumbra = exp(-1.35 * r2) * (1.0 - smoothstep(0.45, 1.0, sqrt(r2)));
+        float penumbra = exp(-2.05 * r2) * (1.0 - smoothstep(0.45, 1.0, sqrt(r2)));
         float strength = mix(0.66, 0.31, uGroundLight);
         float a = (coreWeight * core + (1.0 - coreWeight) * penumbra) * vAlpha * strength;
         if (a < 0.004) discard;
@@ -1117,6 +1521,9 @@ export function createSpatialChamber(
     vertexShader: `
       attribute vec3 aApertureInfo;
       varying vec2 vUv;
+      varying vec4 vClipPos;
+      varying vec3 vWorldPos;
+      varying vec3 vWallNormal;
       varying float vAlpha;
       varying float vIndex;
       varying float vFocus;
@@ -1125,7 +1532,12 @@ export function createSpatialChamber(
         vAlpha = aApertureInfo.x;
         vIndex = aApertureInfo.y;
         vFocus = aApertureInfo.z;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vec4 clipPos = projectionMatrix * viewMatrix * worldPos;
+        vClipPos = clipPos;
+        vWorldPos = worldPos.xyz;
+        vWallNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        gl_Position = clipPos;
       }`,
     fragmentShader: `
       uniform vec3 uCoreColor;
@@ -1137,6 +1549,9 @@ export function createSpatialChamber(
       uniform float uHoveredIndex;
       uniform float uFocusPass;
       varying vec2 vUv;
+      varying vec4 vClipPos;
+      varying vec3 vWorldPos;
+      varying vec3 vWallNormal;
       varying float vAlpha;
       varying float vIndex;
       varying float vFocus;
@@ -1172,7 +1587,17 @@ export function createSpatialChamber(
         vec3 col = mix(uWashColor, openCol, inside);
         col = mix(col, frameCol, frame * mix(mix(0.65, 0.86, uGroundLight), 0.94, hovered));
         float dim = mix(uBeamDim, 1.0, hovered);
-        float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.30, uGroundLight) + frame * frameStrength) * vAlpha * dim;
+        // Fade smoothly near viewport edges (no header/toolbar slicing) and at grazing wall angles (no bright slivers).
+        vec2 ndc = vClipPos.xy / max(abs(vClipPos.w), 1e-4);
+        float edgeY = smoothstep(0.99, 0.88, ndc.y) * smoothstep(-0.98, -0.78, ndc.y);
+        float edgeX = smoothstep(0.995, 0.94, abs(ndc.x));
+        vec3 toCam = cameraPosition - vWorldPos;
+        float camDist = length(toCam);
+        float facing = camDist > 1e-4 ? abs(dot(toCam / camDist, normalize(vWallNormal))) : 1.0;
+        float graze = smoothstep(0.08, 0.34, facing);
+        float edgeVis = edgeY * edgeX * graze;
+        float visibility = mix(edgeVis, max(edgeVis, 0.6), hovered);
+        float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.30, uGroundLight) + frame * frameStrength) * vAlpha * dim * visibility;
         if (a < 0.004) discard;
         gl_FragColor = vec4(col, clamp(a, 0.0, mix(mix(0.58, 0.72, uGroundLight), 0.88, hovered)));
         #include <colorspace_fragment>
@@ -1190,14 +1615,19 @@ export function createSpatialChamber(
   shaftGeometry.translate(0, 0.5, 0);
   shaftGeometry.setAttribute("aShaftParams", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 4), 4).setUsage(DynamicDrawUsage));
   shaftGeometry.setAttribute("aShaftFocus", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES), 1).setUsage(DynamicDrawUsage));
+  shaftGeometry.setAttribute("aShaftWallNormal", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 3), 3).setUsage(DynamicDrawUsage));
   const shaftUniforms = {
     uShaftColor: { value: new Color() },
     uCoreColor: { value: new Color() },
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
     uHoveredIndex: { value: -1 },
+    uAttentionIsolated: { value: 0 },
     uOriginalMode: { value: 0 },
-    uFocusPass: { value: 0 }
+    uFocusPass: { value: 0 },
+    uIsDrum: { value: 0 },
+    uCenter: { value: new Vector3() },
+    uHalf: { value: new Vector3(120, 120, 120) }
   };
   const shaftMaterial = new ShaderMaterial({
     transparent: true,
@@ -1208,8 +1638,12 @@ export function createSpatialChamber(
     vertexShader: `
       attribute vec4 aShaftParams;
       attribute float aShaftFocus;
+      attribute vec3 aShaftWallNormal;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
+      varying vec3 vWorldPos;
+      varying vec3 vAnchorWorld;
+      varying vec3 vWallNormal;
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
@@ -1219,10 +1653,14 @@ export function createSpatialChamber(
         float along = clamp(position.y, 0.0, 1.0);
         float rad = mix(aShaftParams.x, aShaftParams.y, along);
         vec3 localPos = vec3(position.x * rad, along, position.z * rad);
-        vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(localPos, 1.0);
+        vec4 worldPos = modelMatrix * instanceMatrix * vec4(localPos, 1.0);
+        vec4 mvPos = viewMatrix * worldPos;
         vec3 localN = normalize(vec3(normal.x, 0.0, normal.z));
         vViewNormal = normalize(normalMatrix * mat3(instanceMatrix) * localN);
         vViewDir = normalize(-mvPos.xyz);
+        vWorldPos = worldPos.xyz;
+        vAnchorWorld = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vWallNormal = normalize(aShaftWallNormal);
         vViewDist = -mvPos.z;
         vAlong = along;
         vOpacity = aShaftParams.z;
@@ -1236,16 +1674,40 @@ export function createSpatialChamber(
       uniform float uGroundLight;
       uniform float uBeamDim;
       uniform float uHoveredIndex;
+      uniform float uAttentionIsolated;
       uniform float uOriginalMode;
       uniform float uFocusPass;
+      uniform float uIsDrum;
+      uniform vec3 uCenter;
+      uniform vec3 uHalf;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
+      varying vec3 vWorldPos;
+      varying vec3 vAnchorWorld;
+      varying vec3 vWallNormal;
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
       varying float vIndex;
       varying float vFocus;
       void main() {
+        // Match aperture back-face culling (gl_FrontFacing): smoothly fade & discard shafts on vanished front walls.
+        vec3 toCam = cameraPosition - vAnchorWorld;
+        float camDist = length(toCam);
+        float camDot = camDist > 1e-4 ? dot(toCam / camDist, normalize(vWallNormal)) : 1.0;
+        if (camDot <= 0.0) discard;
+        float wallFacing = smoothstep(0.0, 0.14, camDot);
+
+        // Clip & feather shaft volume cleanly against the displayed chamber bounds (design-spec §39).
+        vec2 relXZ = vWorldPos.xz - uCenter.xz;
+        float horizEdge = uIsDrum > 0.5
+          ? (uHalf.x - length(relXZ))
+          : min(uHalf.x - abs(relXZ.x), uHalf.z - abs(relXZ.y));
+        float vertEdge = min(vWorldPos.y - uCenter.y, (uCenter.y + uHalf.y) - vWorldPos.y);
+        float roomEdge = min(horizEdge, vertEdge);
+        if (roomEdge <= 0.0) discard;
+        float roomFeather = smoothstep(0.0, max(6.0, min(uHalf.x, uHalf.z) * 0.06), roomEdge);
+
         float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
         if (uFocusPass > 0.5) {
           bool isFocused = hovered > 0.5 || vFocus > 0.5;
@@ -1258,10 +1720,13 @@ export function createSpatialChamber(
         float startFade = smoothstep(0.0, 0.12, vAlong);
         float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        float restBase = mix(mix(0.145, 0.175, uGroundLight), mix(0.115, 0.165, uGroundLight), uOriginalMode);
-        float baseAlpha = restBase * mix(1.0, 1.50, hovered);
+        // Reveal non-original shafts strictly on hover or focused doorway attention (zero resting streaks or orphan beams).
+        float activeAttention = max(hovered, uAttentionIsolated * vFocus);
+        float nonOriginal = mix(0.0, mix(0.24, 0.28, uGroundLight), activeAttention);
+        float original = mix(0.115, 0.165, uGroundLight) * mix(1.0, 2.0, hovered);
+        float baseAlpha = mix(nonOriginal, original, uOriginalMode);
         float dim = mix(uBeamDim, 1.0, hovered);
-        float a = edge * startFade * endFade * nearCam * vOpacity * dim * baseAlpha;
+        float a = edge * startFade * endFade * nearCam * wallFacing * roomFeather * vOpacity * dim * baseAlpha;
         if (a < 0.002) discard;
         vec3 darkShaft = mix(uShaftColor, uCoreColor, (1.0 - vAlong) * mix(0.52, 0.72, hovered));
         vec3 paperShaft = mix(uShaftColor, uCoreColor, 0.45 + (1.0 - vAlong) * mix(0.32, 0.48, hovered));
@@ -1332,40 +1797,44 @@ export function createSpatialChamber(
     shaftUniforms.uHoveredIndex.value = -1;
   };
 
-  const rebuild = (): void => {
+  const hideAll = (): void => {
+    currentBounds = null;
+    currentApertures = [];
+    clearHover();
+    shadowCount = openingCount = apertureCount = shaftCount = 0;
+    openingLight = 0;
+    shellUniforms.uOpeningLight.value = 0;
+    shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
+    shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
+  };
+
+  /** Upload shell transform, contact shadows, and wall apertures/shafts for `bounds`, optionally re-clustering doorways. */
+  const applyDisplayedBounds = (bounds: ChamberBounds, recluster: boolean, bodies: readonly ChamberBody[]): void => {
+    currentBounds = bounds;
     shellUniforms.uIsDrum.value = currentShape === "drum" ? 1 : 0;
     shadowUniforms.uIsDrum.value = currentShape === "drum" ? 1 : 0;
-
+    shaftUniforms.uIsDrum.value = currentShape === "drum" ? 1 : 0;
     const wantGeom = currentShape === "drum" ? drumGeometry : cuboidGeometry;
     if (shellMesh.geometry !== wantGeom) shellMesh.geometry = wantGeom;
 
-    const bounds = currentStyle === "off" ? null : computeChamberBounds(lastInput.bodies, currentShape);
-    currentBounds = bounds;
-    if (!bounds) {
-      currentApertures = [];
-      clearHover();
-      shadowCount = openingCount = apertureCount = shaftCount = 0;
-      openingLight = 0;
-      shellUniforms.uOpeningLight.value = 0;
-      shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
-      shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
-      return;
-    }
-
     // 1. Place the BackSide cutaway shell and scale interior ambient light by distinct visible openings (`n / (n + 3)`).
-    openingCount = countDistinctDoorways(lastInput.doorways);
-    openingLight = chamberOpeningLight(openingCount);
-    shellUniforms.uOpeningLight.value = openingLight;
+    if (recluster) {
+      openingCount = countDistinctDoorways(lastInput.doorways);
+      openingLight = chamberOpeningLight(openingCount);
+      shellUniforms.uOpeningLight.value = openingLight;
+    }
     shellMesh.position.set(bounds.cx, bounds.floorY, bounds.cz);
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
     shellMesh.updateMatrixWorld();
     shellMesh.visible = currentFocusPass !== 2;
 
-    // 2. Upload analytical contact shadows.
-    const shadows = computeContactShadows(lastInput.bodies, bounds, currentStyle, skyDir, MAX_CHAMBER_SHADOWS);
+    // 2. Upload analytical contact shadows glued to the displayed floor plane.
+    const shadows = computeContactShadows(bodies, bounds, currentStyle, skyDir, MAX_CHAMBER_SHADOWS);
     shadowCount = shadows.length;
     shadowUniforms.uCenter.value.set(bounds.cx, bounds.floorY, bounds.cz);
     shadowUniforms.uHalf.value.set(bounds.halfW, bounds.height, bounds.halfD);
+    shaftUniforms.uCenter.value.set(bounds.cx, bounds.floorY, bounds.cz);
+    shaftUniforms.uHalf.value.set(bounds.halfW, bounds.height, bounds.halfD);
     const shadowInfoAttr = shadowMesh.geometry.getAttribute("aShadowInfo") as InstancedBufferAttribute;
     const shadowY = bounds.floorY + 0.15;
     for (let i = 0; i < shadows.length; i++) {
@@ -1384,8 +1853,12 @@ export function createSpatialChamber(
       shadowInfoAttr.needsUpdate = true;
     }
 
-    // 3. Upload grouped wall-anchored doorway apertures and volumetric light shafts.
-    const clusters = clusterDoorwayLoci(lastInput.doorways, bounds, MAX_CHAMBER_APERTURES);
+    // 3. Re-anchor grouped wall doorway apertures and volumetric light shafts against the displayed walls.
+    //    Expensive doorway clustering (`clusterDoorwayLoci`) runs only when `recluster` is true (existing 90 ms cadence).
+    if (recluster) {
+      cachedClusters = clusterDoorwayLoci(lastInput.doorways, bounds, MAX_CHAMBER_APERTURES);
+    }
+    const clusters = cachedClusters;
     const apertures = computeChamberApertures(clusters, bounds, currentStyle, skyDir);
     currentApertures = apertures;
     if (hoveredIndex >= apertures.length) clearHover();
@@ -1409,10 +1882,12 @@ export function createSpatialChamber(
     }
     apertureUniforms.uBeamDim.value = beamDim;
     shaftUniforms.uBeamDim.value = beamDim;
+    shaftUniforms.uAttentionIsolated.value = lastInput.attentionIsolated ? 1 : 0;
 
     const apertureInfoAttr = apertureMesh.geometry.getAttribute("aApertureInfo") as InstancedBufferAttribute;
     const shaftParamsAttr = shaftMesh.geometry.getAttribute("aShaftParams") as InstancedBufferAttribute;
     const shaftFocusAttr = shaftMesh.geometry.getAttribute("aShaftFocus") as InstancedBufferAttribute;
+    const shaftWallNormalAttr = shaftMesh.geometry.getAttribute("aShaftWallNormal") as InstancedBufferAttribute;
 
     for (let i = 0; i < apertures.length; i++) {
       const ap = apertures[i];
@@ -1454,6 +1929,7 @@ export function createSpatialChamber(
       shaftMesh.setMatrixAt(i, tmpMatrix);
       shaftParamsAttr.setXYZW(i, ap.shaftStartRadius, ap.shaftEndRadius, alpha, i);
       shaftFocusAttr.setX(i, inFocus);
+      shaftWallNormalAttr.setXYZ(i, ap.normal[0], ap.normal[1], ap.normal[2]);
     }
 
     apertureMesh.count = apertureCount;
@@ -1468,7 +1944,36 @@ export function createSpatialChamber(
       shaftMesh.instanceMatrix.needsUpdate = true;
       shaftParamsAttr.needsUpdate = true;
       shaftFocusAttr.needsUpdate = true;
+      shaftWallNormalAttr.needsUpdate = true;
     }
+  };
+
+  const advanceBounds = (nowMs: number | undefined, bodies: readonly ChamberBody[], reducedMotion: boolean): ChamberBounds | null => {
+    const req = computeChamberBounds(bodies, currentShape);
+    if (nowMs === undefined || !Number.isFinite(nowMs)) {
+      boundsMotion = stepChamberBounds(boundsMotion, req, { dtMs: 0, bodies, reducedMotion: true });
+      lastBoundsStepAt = -Infinity;
+      return boundsMotion.displayed;
+    }
+    const dtMs = !boundsMotion.settled && Number.isFinite(lastBoundsStepAt)
+      ? Math.max(0, Math.min(100, nowMs - lastBoundsStepAt))
+      : 0;
+    lastBoundsStepAt = nowMs;
+    boundsMotion = stepChamberBounds(boundsMotion, req, { dtMs, bodies, reducedMotion });
+    return boundsMotion.displayed;
+  };
+
+  const rebuild = (options?: ChamberSyncOptions): void => {
+    if (currentStyle === "off") {
+      hideAll();
+      return;
+    }
+    const displayed = advanceBounds(options?.nowMs, lastInput.bodies, Boolean(options?.reducedMotion));
+    if (!displayed) {
+      hideAll();
+      return;
+    }
+    applyDisplayedBounds(displayed, true, lastInput.bodies);
   };
 
   applyPalette();
@@ -1495,9 +2000,32 @@ export function createSpatialChamber(
       applyPalette();
       if (currentStyle !== "off" && lastInput.bodies.length > 0) rebuild();
     },
-    sync(input: ChamberSceneInput): void {
+    sync(input: ChamberSceneInput, options?: ChamberSyncOptions): void {
       lastInput = input;
-      rebuild();
+      rebuild(options);
+    },
+    stepBounds(nowMs: number, bodies?: readonly ChamberBody[], reducedMotion = false): boolean {
+      if (currentStyle === "off") return false;
+      const activeBodies = bodies ?? lastInput.bodies;
+      const prev = currentBounds;
+      const displayed = advanceBounds(nowMs, activeBodies, reducedMotion);
+      if (!displayed) {
+        if (prev !== null) hideAll();
+        return prev !== null;
+      }
+      const moved = !prev || prev.shape !== displayed.shape || maxFaceDiff(toFaces(prev), toFaces(displayed)) > 1e-6;
+      if (moved || bodies !== undefined) {
+        applyDisplayedBounds(displayed, false, activeBodies);
+      }
+      return moved;
+    },
+    isBoundsSettled: () => currentStyle === "off" || boundsMotion.settled,
+    reset(): void {
+      boundsMotion = createChamberBoundsMotion();
+      lastBoundsStepAt = -Infinity;
+      cachedClusters = [];
+      lastInput = { bodies: [], doorways: [], dimmingActive: false };
+      hideAll();
     },
     setInteractive(interactive: boolean): void {
       isInteractive = Boolean(interactive);
@@ -1546,9 +2074,13 @@ export function createSpatialChamber(
         const nx = ap.normal[0];
         const ny = ap.normal[1];
         const nz = ap.normal[2];
-        // Match fragment back-face culling (`if (!gl_FrontFacing) discard;`): vanished front-wall doors are never pickable.
-        const camDot = (camPos.x - ap.anchor[0]) * nx + (camPos.y - ap.anchor[1]) * ny + (camPos.z - ap.anchor[2]) * nz;
-        if (!(camDot > 0)) continue;
+        // Match fragment back-face culling and grazing fade: vanished front-wall or edge-on sliver doors are never pickable.
+        const cdx = camPos.x - ap.anchor[0];
+        const cdy = camPos.y - ap.anchor[1];
+        const cdz = camPos.z - ap.anchor[2];
+        const camDist = Math.hypot(cdx, cdy, cdz);
+        const camDot = cdx * nx + cdy * ny + cdz * nz;
+        if (!(camDot > 0) || (camDist > 1e-4 && camDot / camDist < APERTURE_GRAZE_MIN_DOT)) continue;
 
         const denom = rayDir.x * nx + rayDir.y * ny + rayDir.z * nz;
         if (!(denom < -1e-6)) continue;

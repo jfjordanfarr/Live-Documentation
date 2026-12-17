@@ -992,23 +992,21 @@ test.describe("World Map", () => {
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
   });
 
-  test("wheeling into a thing opens it, and the board is ready for the next look when you come back", async ({ page }) => {
+  test("fast repeated inward wheel ticks zoom the board without leaving World Map", async ({ page }) => {
     await openWorldMap(page, "/samples/estate/");
     const box0 = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     const lid = await page.evaluate(() => window.__worldMap!.lidCorners("gateway"));
     const sx = box0.x + lid.reduce((sum, p) => sum + p[0], 0) / 4;
     const sy = box0.y + lid.reduce((sum, p) => sum + p[1], 0) / 4;
+    const kBefore = await page.evaluate(() => window.__worldMap!.state().k);
     await page.mouse.move(sx, sy);
-    for (let i = 0; i < 30 && !(await page.locator("#view-map.active").count()); i += 1) {
+    for (let i = 0; i < 30; i += 1) {
       await page.mouse.wheel(0, -120);
     }
-    await expect(page.locator("#view-map.active")).toHaveCount(1);
-    await expect(page.locator('#view-map .local-directory-label[data-directory="Gateway"]')).toContainText("Gateway");
-    await goToWorldMap(page);
     await expect(page.locator("#view-world.active")).toHaveCount(1);
-    const after = await page.evaluate(() => window.__worldMap!.lidCorners("gateway"));
-    const xs = after.map((p) => p[0]);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(box0.width * 0.5);
+    await expect(page.locator("#view-map.active")).toHaveCount(0);
+    const kAfter = await page.evaluate(() => window.__worldMap!.state().k);
+    expect(kAfter).toBeGreaterThan(kBefore * 2);
   });
 
   test("a double-click opens a thing too", async ({ page }) => {

@@ -40,7 +40,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, giveFocus, perspectiveModeCenterPx, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, giveFocus, giveQuietFocus, perspectiveModeCenterPx, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
@@ -3389,6 +3389,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    * Pin then Unpin leaves the map as it was. Releasing a file together with the subject is the close's and the tray's.
    */
   function unpinNode(nodeId: string): void {
+    if (state.discovery?.kind === "file" && state.discovery.nodeId === nodeId) state.discovery = null;
     const next = releaseFile(state.held, nodeId);
     if (next !== state.held) changeHeldPin(nodeId, "*", next, false, true);
   }
@@ -4235,7 +4236,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // page), so the focus is lent to the current place crumb or Knowledge Center trigger; the control takes it back
     // when the change is done, unless the reader has moved it meanwhile.
     if (began && document.activeElement === document.body) {
-      giveFocus(began, document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
+      giveQuietFocus(began, document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
     }
     const lent = document.activeElement;
     const returnFocus = (): void => { if (began && began !== lent && document.activeElement === lent) giveFocus(began); };
@@ -5284,7 +5285,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (!validated) return;
     historyControl.pause();
     state.inspection = validated;
-    if (state.view === "map" && state.perspective === "3d" && validated.kind !== "bundled-doc" && !readingDialog()) {
+    const alreadyPinnedFile = validated.kind === "file"
+      && (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === validated.nodeId);
+    if (state.view === "map" && state.perspective === "3d" && validated.kind !== "bundled-doc" && !readingDialog() && !alreadyPinnedFile) {
       state.discovery = validated.kind === "file" ? { kind: "file", nodeId: validated.nodeId } : validated;
     }
     itemMenu.close();

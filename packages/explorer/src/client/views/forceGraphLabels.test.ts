@@ -666,19 +666,37 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       "packages/explorer/src/shared/types.ts"
     ])).toBe("explorer/shared");
 
-    // Cross-cutting Flow cluster spanning unrelated folders falls back to hub file stem.
+    // Partial majority (>= 55% with no 100% shared descriptive folder) is explicitly qualified with `matched/total`.
+    expect(flowClusterLandmarkName([
+      "packages/explorer/src/client/a.ts",
+      "packages/explorer/src/client/b.ts",
+      "packages/explorer/src/client/c.ts",
+      "scripts/helper.ts"
+    ])).toBe("client (3/4)");
+
+    // Cross-cutting Flow cluster spanning unrelated folders (< 55%) lists top disjoint buckets instead of a hub filename.
     expect(flowClusterLandmarkName([
       "api/PaymentsController.cs",
       "domain/Ledger.cs",
       "infra/SqlStore.cs",
       "tests/PaymentsTest.cs"
-    ], "api/PaymentsController.cs", "Cluster 4")).toBe("PaymentsController");
+    ], "api/PaymentsController.cs", "Cluster 4")).toBe("api + domain + …");
 
-    // Cross-cutting cluster with generic hub stem (`index.ts`) promotes its descriptive parent folder.
+    // Cross-cutting cluster across two packages (no generic `packages` label, no pretending it is only `billing`).
     expect(flowClusterLandmarkName([
       "packages/billing/src/index.ts",
       "packages/shipping/src/carrier.ts"
-    ], "packages/billing/src/index.ts")).toBe("billing");
+    ], "packages/billing/src/index.ts")).toBe("billing + shipping");
+
+    // One folder plus root-level file qualifies the share rather than claiming the root file sits inside the folder.
+    expect(flowClusterLandmarkName([
+      "packages/billing/src/a.ts",
+      "root.ts"
+    ])).toBe("billing (1/2)");
+
+    // Single-file or root-only cluster still falls back to a non-generic hub stem and never emits bare `index`/`types`.
+    expect(flowClusterLandmarkName(["PaymentsController.cs", "Ledger.cs"], "PaymentsController.cs")).toBe("PaymentsController");
+    expect(flowClusterLandmarkName(["index.ts", "types.ts"], "index.ts", "Cluster 2")).toBe("workspace");
 
     // Even with a synthetic fallback and empty file list, never outputs "Cluster N".
     const fallbackName = flowClusterLandmarkName([], undefined, "Cluster 7");
@@ -864,11 +882,14 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       }
     ]);
 
-    expect(names.get("comm:1")).toBe("views");
+    // `comm:3` holds 2 files in `localView` plus `forceGraphCamera.ts` directly in `views`, so its exact 100%
+    // containing folder is `views` — disambiguated honestly beside `comm:1` instead of claiming pure `localView`.
+    expect(names.get("comm:1")).toBe("views / forceGraphView");
     expect(names.get("comm:2")).toBe("worldMap");
-    expect(names.get("comm:3")).toBe("localView");
+    expect(names.get("comm:3")).toBe("views / render");
 
-    // Two sibling clusters sharing the same dominant folder disambiguate cleanly via their distinct hub stems.
+    // Two sibling clusters sharing the same dominant folder disambiguate cleanly via their distinct hub stems,
+    // inserting ` / stem` before any `(matched/total)` share suffix so callers can suppress duplicate `· total`.
     const collided = disambiguateFlowClusterNames([
       {
         id: "a",
@@ -879,10 +900,84 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
         id: "b",
         files: ["packages/engine/src/live-docs/c.ts", "packages/engine/src/live-docs/d.ts"],
         hubPath: "packages/engine/src/live-docs/scanner.ts"
+      },
+      {
+        id: "m1",
+        files: ["packages/engine/src/live-docs/a.ts", "packages/engine/src/live-docs/b.ts", "scripts/x.ts"],
+        hubPath: "packages/engine/src/live-docs/address.ts"
+      },
+      {
+        id: "m2",
+        files: ["packages/engine/src/live-docs/c.ts", "packages/engine/src/live-docs/d.ts", "scripts/y.ts"],
+        hubPath: "packages/engine/src/live-docs/scanner.ts"
       }
     ]);
     expect(collided.get("a")).toBe("live-docs / address");
     expect(collided.get("b")).toBe("live-docs / scanner");
+    expect(collided.get("m1")).toBe("live-docs / address (2/3)");
+    expect(collided.get("m2")).toBe("live-docs / scanner (2/3)");
+
+    // When two distinct clusters still collide after leaf folder + hub stem (e.g. legacy vs modernized sibling projects),
+    // walk up descriptive ancestors (skipping generic `src` and shared intermediate/root segments) and keep `(matched/total)` last.
+    const ancestorCollided = disambiguateFlowClusterNames([
+      {
+        id: "legacy",
+        files: [
+          "repo/eShopLegacyNTier/src/Services/eShopWCFService/ICatalogService.cs",
+          "repo/eShopLegacyNTier/src/Services/eShopWCFService/CatalogService.cs"
+        ],
+        hubPath: "repo/eShopLegacyNTier/src/Services/eShopWCFService/ICatalogService.cs"
+      },
+      {
+        id: "modern",
+        files: [
+          "repo/eShopModernizedNTier/src/Services/eShopWCFService/ICatalogService.cs",
+          "repo/eShopModernizedNTier/src/Services/eShopWCFService/CatalogService.cs"
+        ],
+        hubPath: "repo/eShopModernizedNTier/src/Services/eShopWCFService/ICatalogService.cs"
+      },
+      {
+        id: "mix-a",
+        files: [
+          "appA/src/Catalog/Item.cs",
+          "appA/src/Catalog/Store.cs",
+          "shared/Util.cs"
+        ],
+        hubPath: "appA/src/Catalog/Item.cs"
+      },
+      {
+        id: "mix-b",
+        files: [
+          "appB/src/Catalog/Item.cs",
+          "appB/src/Catalog/Store.cs",
+          "shared/Util.cs"
+        ],
+        hubPath: "appB/src/Catalog/Item.cs"
+      },
+      {
+        id: "tri-1",
+        files: ["alpha/src/Api/Index.ts", "alpha/src/Api/Orders.ts"],
+        hubPath: "alpha/src/Api/Orders.ts"
+      },
+      {
+        id: "tri-2",
+        files: ["beta/src/Api/Index.ts", "beta/src/Api/Orders.ts"],
+        hubPath: "beta/src/Api/Orders.ts"
+      },
+      {
+        id: "tri-3",
+        files: ["alpha/src/Api/Index.ts", "alpha/src/Api/Billing.ts"],
+        hubPath: "alpha/src/Api/Billing.ts"
+      }
+    ]);
+    expect(ancestorCollided.get("legacy")).toBe("eShopLegacyNTier / eShopWCFService");
+    expect(ancestorCollided.get("modern")).toBe("eShopModernizedNTier / eShopWCFService");
+    expect(ancestorCollided.get("mix-a")).toBe("appA / Catalog (2/3)");
+    expect(ancestorCollided.get("mix-b")).toBe("appB / Catalog (2/3)");
+    // When a third sibling shares `Api` with a distinct hub stem (`Billing`), keep `Orders` so `tri-1` stays distinct from `tri-3`.
+    expect(ancestorCollided.get("tri-1")).toBe("alpha / Api / Orders");
+    expect(ancestorCollided.get("tri-2")).toBe("beta / Api / Orders");
+    expect(ancestorCollided.get("tri-3")).toBe("Api / Billing");
   });
 
   it("resets the 350 ms peek-wire hover dwell timer on wheel zoom and honors preferred left side for right-half peek labels", () => {

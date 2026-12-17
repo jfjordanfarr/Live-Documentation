@@ -5,7 +5,7 @@
  * cached unscaled map coordinates:
  * - Directory handles scale monotonically up to stay legible (`>= 9.2 px` on screen) without ever clipping parent
  *   prefixes mid-word or colliding with neighbouring handles.
- * - Pinned cards gain crisp screen-space pills (`[data-pin-pill]`) below `PIN_PILL_THRESHOLD` (`k < 0.85`), matching
+ * - Pinned cards gain crisp screen-space pills (`[data-pin-pill]`) below `PIN_PILL_THRESHOLD` (`k < 0.65`), matching
  *   3D's immediate pin salience across every zoom scale and palette.
  * - Hovered unpinned cards below `HOVER_PILL_THRESHOLD` (`k < 0.65`) show a quiet screen-space filename pill.
  *
@@ -19,8 +19,8 @@ import { HANDLE_BASE_FONT_PX, HANDLE_INDENT, HANDLE_LINE } from "./directory-han
 import { withTransformReset, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 
-/** Zoom scale below which pinned cards show screen-space pills (`11 px` font <= `13 * 0.85 = 11.05 px`, monotonic). */
-export const PIN_PILL_THRESHOLD = 0.85;
+/** Zoom scale below which pinned cards show screen-space pills (`13 * 0.65 ≈ 8.45 px` card text, so pills appear only once card titles get small). */
+export const PIN_PILL_THRESHOLD = 0.65;
 
 /** Zoom scale below which hovering an unpinned card shows a quiet screen-space filename pill. */
 export const HOVER_PILL_THRESHOLD = 0.65;

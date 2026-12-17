@@ -60,6 +60,17 @@ export function bundleLayoutWorkerScript(minify = true): Promise<string> {
 }
 
 /**
+ * Returns the temporary esbuild `define` entries selecting the build-time 3D layout variant and drag-mode override,
+ * shared across both static-site (`withExplorerAssets`) and single-file (`buildScannerHtml`) bundles.
+ */
+export function spatialVariantDefines(): Record<string, string> {
+    return {
+        SPATIAL_LAYOUT_VARIANT: JSON.stringify(process.env.LIVE_DOCS_3D_VARIANT ?? "control"),
+        SPATIAL_DRAG_OVERRIDE: JSON.stringify(process.env.LIVE_DOCS_3D_DRAG ?? "default")
+    };
+}
+
+/**
  * Builds the client assets in a temporary directory and keeps them available
  * only while the consumer writes its output. The directory is removed whether
  * building or consuming the assets succeeds or fails.
@@ -82,7 +93,8 @@ export async function withExplorerAssets(consume: (assets: ExplorerAssets) => Pr
             // The force graph brings three.js, which unminified makes the bundle several times larger.
             minify: true,
             define: {
-                LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+                LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript),
+                ...spatialVariantDefines()
             },
             target: "es2022",
             logLevel: "silent",

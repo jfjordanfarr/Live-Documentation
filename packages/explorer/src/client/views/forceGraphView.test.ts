@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation } from "./forceGraphView";
+import { activeSpatialDragMode, activeSpatialLayoutVariant } from "./forceGraphVariant";
+import { flowIsolates, hullLabelStem, labelStem, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -194,5 +195,81 @@ describe("In-Place Interior Peek click continuity", () => {
       .toEqual({ kind: "inspect", nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" });
     expect(planRetainedFileActivation(entries, "Portal/Program.cs", "Portal/Program.cs"))
       .toEqual({ kind: "inspect", nodeId: "Portal/Program.cs" });
+  });
+
+  it("caps peripheral speck gravity so massive isolate belts never invert buoyancy over main communities", () => {
+    const weights = computeFlowRootWeights({
+      qMain: 8.18,
+      maxMainCharge: 1.67,
+      outerCount: 1036,
+      mainExtent: 120,
+      forceRatio: 3000,
+      maxMainG: 8.5
+    });
+    const mainG = weights.mainGravityOf(1.67, 1.4);
+    const mainBuoyancy = 1.67 / mainG;
+    expect(mainG).toBeLessThanOrEqual(8.5);
+    expect(weights.qSpeck).toBe(0.05);
+    expect(weights.gSpeck).toBeGreaterThanOrEqual(1e-4);
+    expect(mainBuoyancy).toBeLessThan(weights.speckBuoyancy);
+    expect(weights.speckBuoyancy / mainBuoyancy).toBeGreaterThanOrEqual(2.3 - 1e-9);
+
+    // Even with a tiny maxMainG that forces gSpeck below the old 0.03 floor, buoyancy stays strictly ordered.
+    const extreme = computeFlowRootWeights({
+      qMain: 2,
+      maxMainCharge: 5,
+      outerCount: 5000,
+      mainExtent: 100,
+      forceRatio: 5000,
+      maxMainG: 1
+    });
+    expect(extreme.gSpeck).toBeLessThan(0.03);
+    expect(5 / extreme.mainGravityOf(5, 0.5)).toBeLessThan(extreme.speckBuoyancy);
+  });
+
+  it("splits trailing count suffixes cleanly without altering textContent and ignores plain names", () => {
+    expect(splitLabelCount("packages/explorer · 44")).toEqual(["", "packages/explorer · 44"]);
+    expect(splitLabelCount("tests · 1,147")).toEqual(["", "tests · 1,147"]);
+    expect(splitLabelCount("packages/explorer · 44")?.join("")).toBe("packages/explorer · 44");
+    expect(splitLabelCount("forceGraphView.ts")).toBeNull();
+    expect(splitLabelCount("a · b")).toBeNull();
+    expect(splitLabelCount("eShopModernizedWebForms / CatalogItem · 44")).toEqual(["eShopModernizedWebForms / ", "CatalogItem · 44"]);
+  });
+
+  it("keeps grouped, wired and main files out of the isolate belt", () => {
+    const nodes = ["a","b","c","main","group"].map(id => ({ id }));
+    expect(flowIsolates([...nodes, { id: "shell", shellFiles: 1 }], new Set(["main"]), new Map([["group", 3]]),
+      [{ source: "a", target: "b", forward: 1, backward: 0, count: 1, kind: "cited-by" }])).toEqual(new Set(["c"]));
+  });
+
+  it("stops at the nearest edge, omits snug stems below 4 px, and spans concave wrapped-hull gaps", () => {
+    const body = { x: 0, y: 0, radius: 10 };
+    expect(labelStem(body, { x: 13, y: -5, width: 90, height: 10 })).toBeNull();
+    expect(labelStem(body, { x: 15, y: -5, width: 90, height: 10 })).toEqual({ x1: 10, y1: 0, x2: 15, y2: 0 });
+    expect(labelStem(body, { x: 18, y: -5, width: 90, height: 10 })).toEqual({ x1: 10, y1: 0, x2: 18, y2: 0 });
+    expect(labelStem(body, { x: 58, y: -5, width: 90, height: 10 })).toEqual({ x1: 10, y1: 0, x2: 58, y2: 0 });
+    expect(labelStem(body, { x: 12, y: 16, width: 90, height: 10 })).toEqual({ x1: 6, y1: 8, x2: 12, y2: 16 });
+    // Concave wrapped hull whose visible left lobe sits at x=366 while the detached pill ends at x=318 (48 px gap).
+    const concavePoints = [{ x: 366, y: 420 }, { x: 410, y: 310 }, { x: 410, y: 530 }, { x: 460, y: 420 }];
+    expect(hullLabelStem(concavePoints, { x: 218, y: 408, width: 100, height: 24 })).toEqual({ x1: 366, y1: 420, x2: 318, y2: 420 });
+    expect(hullLabelStem(concavePoints, { x: 263, y: 408, width: 100, height: 24 })).toBeNull();
+    expect(hullLabelStem([], { x: 218, y: 408, width: 100, height: 24 })).toBeNull();
+  });
+
+  it("computes minimal shift inside the unobstructed inspection room and falls back to fit only when the union overflows", () => {
+    const room = { left: 0, right: 920, top: 0, bottom: 720 };
+    expect(computeInspectionShiftPx([{ left: 200, right: 400, top: 200, bottom: 300 }], room, 24)).toEqual({ kind: "none" });
+    // Right edge of label at 940 intrudes into 920 - 24 = 896 by 44 px -> shift left by -44 px.
+    expect(computeInspectionShiftPx([
+      { left: 600, right: 640, top: 250, bottom: 290 },
+      { left: 780, right: 940, top: 295, bottom: 320 }
+    ], room, 24)).toEqual({ kind: "shift", dx: -44, dy: 0 });
+    // Union wider than 920 - 48 = 872 falls back to fit.
+    expect(computeInspectionShiftPx([{ left: 0, right: 1000, top: 200, bottom: 300 }], room, 24)).toEqual({ kind: "fit" });
+  });
+
+  it("defaults the build-time 3D variant switch to control and orbit when esbuild globals are absent", () => {
+    expect(activeSpatialLayoutVariant()).toBe("control");
+    expect(activeSpatialDragMode()).toBe("orbit");
   });
 });

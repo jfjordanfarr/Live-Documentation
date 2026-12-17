@@ -1084,8 +1084,11 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-bar-provenance--compact {
+    box-sizing: border-box;
+    height: 32px;
     min-height: 32px;
-    padding: 4px 8px;
+    padding: 0 10px;
+    line-height: 1;
     white-space: nowrap;
 }
 
@@ -1145,6 +1148,7 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-bar-provenance {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1155,6 +1159,15 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     border-radius: 5px;
     background: var(--ground-card);
     border: 1px solid var(--line-border);
+}
+
+.scanner-explorer-bar--topbar .scanner-bar-provenance--compact {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
 }
 
 .scanner-bar-provenance .scanner-icon {

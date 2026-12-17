@@ -124,7 +124,9 @@ describe("computePinPillPositions", () => {
 
   it("stays empty at reading scale and shows crisp clamped pills below PIN_PILL_THRESHOLD", () => {
     const pins = [pin("a/headCheck.ts", 200, 100, true)];
+    expect(PIN_PILL_THRESHOLD).toBe(0.65);
     expect(computePinPillPositions(pins, { x: 0, y: 0, k: PIN_PILL_THRESHOLD }, frame, safe)).toEqual([]);
+    expect(computePinPillPositions(pins, { x: 0, y: 0, k: 0.75 }, frame, safe)).toEqual([]);
     const shown = computePinPillPositions(pins, { x: 300, y: 120, k: 0.3 }, frame, safe);
     expect(shown).toHaveLength(1);
     expect(shown[0].left).toBeGreaterThanOrEqual(safe.left);

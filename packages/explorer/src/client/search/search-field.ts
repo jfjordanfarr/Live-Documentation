@@ -6,7 +6,7 @@
 
 import type { ExplorerNodePayload } from "../../shared/types";
 import { announce, withdraw } from "../announce";
-import { giveFocus } from "../dom";
+import { giveQuietFocus } from "../dom";
 import { escapeHtml } from "../graph-helpers";
 import { DIRECTORY_ICON, FILE_ICON } from "../panels/icon-button";
 import { UNSUPPORTED, unsupportedReason } from "../panels/sources-facts";
@@ -168,7 +168,7 @@ export function restoreSearchFocus(
         document.querySelector<HTMLElement>("#knowledge-center-btn")
       ];
   const fallbacks = rawFallbacks.filter(candidate => isUsableFocusTarget(candidate, input));
-  giveFocus(before, ...fallbacks);
+  giveQuietFocus(before, ...fallbacks);
   if (document.activeElement === input) input.blur();
 }
 
