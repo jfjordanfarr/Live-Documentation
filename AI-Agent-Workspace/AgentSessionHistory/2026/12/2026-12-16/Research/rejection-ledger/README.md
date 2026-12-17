@@ -166,3 +166,12 @@
 8. Checked `--own-only --next` across the archive so nothing already rejected is rebuilt or proven winner deleted? *(8)*
 9. Every gesture reversible, non-competing, and bookmark-preserving? *(9)*
 10. Zero hype, zero jargon, falsifications first? *(10)*
+
+---
+
+## 2026-12-17 Addendum
+
+- **Three standalone toy HTML continuity prototypes (`Diorama`, `Continuous`, `Membrane lens`) rejected** ([2026-12-17 Turn 4](../../../2026-12-17/2026-12-17.1.record.md#turn-4-2026-12-17t062516z); [radical-prototypes/README.md](../../../2026-12-17/Probes/radical-prototypes/README.md)): none beat the live Explorer. Echoes **§3** (near-duplicates), **§4** (reopening rejected automatic wheel-crossing), and **§2/§10** (blind LLM critics ranked `A > B > C` and praised Round 2 polish, yet the owner rejected all three in real hands):
+  - *"none of Diorama, Continuous, or Membrane lens were better than what we have now, with Continuous being the most aesthetically pleasing to see but the most frustrating to use. I think that Diorama and Continuous were extraordinariliy similar to one another, and I think that these toy examples which try to fit the universe to their aesthetics suffer when placed against real examples."*
+  - **Method & scope pivot:** Test true variations inside the **real Explorer** against real scans and the parts already working well (especially the 2D Local Map), rather than relying exclusively on throwaway toy HTMLs. Keep 3D Local Map distinct from World Map (*"There is not one perfect sauce, only perfect _sauces_."* — vastly more primitives in 3D) and aim for **perceived** (not necessarily programmatically *actual*) inside/outside continuity.
+- **Unrequested 3D floor footprints (`computeClusterFootprints`, `6a69fc826`) flagged on first sight** ([2026-12-17 Turn 4](../../../2026-12-17/2026-12-17.1.record.md#turn-4-2026-12-17t062516z)): echoes **§5** (half-measure visual layer without drop-lines, labels, or legend). Agent-added shader floor rings/discs projected straight down beside offset dark contact shadows read as *"weird blobby objects on the ground that look like they are attempting to be shadows or something"* on the owner's first viewing (`1:54–2:05` of `ExpA-Astra-MouseOnly.webm`).

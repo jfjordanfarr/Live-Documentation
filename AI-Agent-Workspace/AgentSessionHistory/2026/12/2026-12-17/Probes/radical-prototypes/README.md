@@ -1,5 +1,7 @@
 # One estate, three ways in
 
+> **Status: Archived / Rejected (2026-12-17 Turn 4).** After testing all three standalone HTML prototypes, the owner ruled none was better than the live Explorer: `Diorama` and `Continuous` were *"extraordinariliy similar to one another"*, `Continuous` was *"the most aesthetically pleasing to see but the most frustrating to use"*, and toy aesthetics suffered against real scans. Future continuity variations should be tested inside the **real Explorer** against real scans and the 2D Local Map rather than only in throwaway toy HTMLs. See [2026-12-17 Turn 4](../../2026-12-17.1.record.md#turn-4-2026-12-17t062516z) and the [Rejection Ledger addendum](../../../2026-12-16/Research/rejection-ledger/README.md#2026-12-17-addendum).
+
 [Open the offline launcher](index.html) · [Diorama](proto-a-diorama.html) · [Continuous](proto-b-continuous.html) · [Membrane lens](proto-c-membrane-lens.html)
 
 These are standalone interaction trials, with no scanner, source viewer, saved state on disk or network. Give the operator one HTML file and the task, withholding this page. The [visual review](../../Research/visual-trajectory/Visual-Trajectory.md) explains the hypotheses. The [design philosophy](../../../../../../../docs/design-philosophy.md) supplies the value names.
