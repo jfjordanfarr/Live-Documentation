@@ -73,7 +73,7 @@ import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowCon
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { overviewRadius, SPATIAL_RING_OUTER_RADIUS, type FocusedWireEndpoint, type SpatialPeekWire, type SpatialWrapperUnit } from "./forceGraphBatches";
-import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
+import { buildingPhase, matchesRapidInspect, nextBuilding, nodePointer, NOT_BUILDING, type Building, type LastPinnedFile } from "./forceGraphBuilding";
 import {
   applyOrbitPreservingDrift,
   cornerPanelInsets,
@@ -131,6 +131,7 @@ import {
 } from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
 import { externalDoorwayOpeningCount, hasServedOpening, OPTICAL_DEFOCUS_TREATMENTS, type ChamberShape, type OpticalDefocusTreatment } from "./forceGraphLighting";
+import { collectMembraneGroups, openMembranePads } from "./forceGraphMembranes";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer, type SpatialVisualStudyState } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
@@ -195,6 +196,68 @@ export function shellPickerOrder(
     if (!outer || inner.direction.angleTo(outer.direction) + inner.halfAngle >= outer.halfAngle) return hits;
   }
   return [bright[0], ...hits.filter(id => id !== bright[0])];
+}
+
+/** Placement side of the out-of-flow `.force-graph-action-note` relative to `.force-graph-actions`. */
+export type ActionNoteSide = "right" | "left" | "below" | "above";
+
+const ACTION_NOTE_ORDERS: Readonly<Record<ActionNoteSide, readonly ActionNoteSide[]>> = {
+  right: ["right", "below", "above", "left"],
+  left: ["left", "below", "above", "right"],
+  above: ["above", "right", "left", "below"],
+  below: ["below", "right", "left", "above"]
+};
+
+function rectOverlapArea(a: LabelBox, b: LabelBox): number {
+  return Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
+    * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+}
+
+/**
+ * Choose the side and cross-axis clamp shift for `.force-graph-action-note` beside `strip` from a single measurement
+ * of its size, minimizing viewport overflow first, then obstacle overlap, breaking ties outward from `preferred`.
+ */
+export function chooseActionNotePlacement(
+  strip: LabelBox,
+  note: { readonly width: number; readonly height: number },
+  viewport: { readonly width: number; readonly height: number },
+  obstacles: readonly LabelBox[],
+  preferred: ActionNoteSide,
+  gap = 6,
+  margin = 8
+): { side: ActionNoteSide; shiftX: number; shiftY: number } {
+  const safeW = Math.max(0, viewport.width - 2 * margin);
+  const safeH = Math.max(0, viewport.height - 2 * margin);
+  const area = note.width * note.height;
+  let best = { side: preferred, shiftX: 0, shiftY: 0, overflow: Number.POSITIVE_INFINITY, overlap: Number.POSITIVE_INFINITY };
+  for (const side of ACTION_NOTE_ORDERS[preferred]) {
+    let rawX: number;
+    let rawY: number;
+    let shiftX = 0;
+    let shiftY = 0;
+    if (side === "right" || side === "left") {
+      rawX = side === "right" ? strip.x + strip.width + gap : strip.x - gap - note.width;
+      rawY = strip.y + strip.height / 2 - note.height / 2;
+      const clampedY = Math.max(margin, Math.min(margin + Math.max(0, safeH - note.height), rawY));
+      shiftY = clampedY - rawY;
+    } else {
+      rawX = strip.x + strip.width / 2 - note.width / 2;
+      rawY = side === "above" ? strip.y - gap - note.height : strip.y + strip.height + gap;
+      const clampedX = Math.max(margin, Math.min(margin + Math.max(0, safeW - note.width), rawX));
+      shiftX = clampedX - rawX;
+    }
+    const box: LabelBox = { x: rawX + shiftX, y: rawY + shiftY, width: note.width, height: note.height };
+    const insideW = Math.max(0, Math.min(box.x + box.width, viewport.width - margin) - Math.max(box.x, margin));
+    const insideH = Math.max(0, Math.min(box.y + box.height, viewport.height - margin) - Math.max(box.y, margin));
+    const overflow = Math.max(0, area - insideW * insideH);
+    let overlap = 0;
+    for (const obstacle of obstacles) overlap += rectOverlapArea(box, obstacle);
+    if (overflow < best.overflow || (overflow === best.overflow && overlap < best.overlap)) {
+      best = { side, shiftX, shiftY, overflow, overlap };
+      if (overflow === 0 && overlap === 0) break;
+    }
+  }
+  return { side: best.side, shiftX: best.shiftX, shiftY: best.shiftY };
 }
 
 /** Keep the choice beside the press and clear of the names it offers, even at the edge of the map. */
@@ -1767,6 +1830,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     return hop !== undefined && hop > 0 && hop >= frontierHop && !shells.has(id) && !communityShells.has(id) && !released.has(id) && !cells.has(id) && !loneNames.has(id) && !isDocument(id);
   };
   let actionStrip: HTMLDivElement | null = null;
+  let actionNote: HTMLDivElement | null = null;
   let doorTooltip: HTMLDivElement | null = null;
   let hoveredApertureIndex = -1;
   let actionTargetId: string | null = null;
@@ -1821,7 +1885,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   let afterAct = false, lastFrameAt = 0, drawingMs = 40, physicsMs = 0;
   let draggingCamera = false;
+  /** Most recent unpinned file pinned by a direct primary click; allows rapid second click to inspect while building. */
+  let lastPinnedFile: LastPinnedFile | null = null;
   let forwardingLabelOrbit = false;
+  const setCameraDragCursor = (mode: "pan" | "orbit" | null): void => {
+    const el = document.getElementById("graph-svg");
+    if (!el) return;
+    if (mode) el.dataset.cameraDrag = mode;
+    else delete el.dataset.cameraDrag;
+  };
+  const setNodeDragCursor = (dragging: boolean): void => {
+    const el = document.getElementById("graph-svg");
+    if (!el) return;
+    if (dragging) el.dataset.nodeDrag = "true";
+    else delete el.dataset.nodeDrag;
+  };
   let pendingLabelPress: { button: HTMLButtonElement; gesture: SpatialLabelGesture; startOrbit: () => void; cancel: () => void } | null = null;
   let activeLabelRightPointer: number | null = null;
   let suppressLabelContextMenu = false;
@@ -1971,7 +2049,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const now = performance.now(), reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // While a scan fills the picture (the trial of 2026-11-22) the map does not build: every arrival is a change of what
     // is shown, and a rule that refuses the pointer for the length of a scan would refuse the exploring it was asked for.
-    const work = !arriving && (beginning || transitioning || packing.size > 0 || reveal.shown < reveal.order.length);
+    const work = !arriving && (beginning || transitioning || packing.size > 0 || reveal.shown < reveal.order.length || Boolean(motion?.gliding));
     // The flight is the 650 ms from its start; a camera that follows without one, as when the picture has no room to be
     // framed in, is no flight (a history step built for ever so, measured on the scripted sample).
     const flight = !arriving && following && !!focusMotion && !reduced && now - focusMotion.started < 650;
@@ -2030,6 +2108,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function setSelectedUnitFile(next: PeekedFileSelection | null): void {
+    if (next) lastPinnedFile = null;
     const same = selectedUnitFile?.id === next?.id
       && selectedUnitFile?.seed === next?.seed
       && selectedUnitFile?.openedInspection === next?.openedInspection;
@@ -2659,6 +2738,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** Apply the saved camera, peek zoom gate, and label sides for the active layout within this scope, or start clean arrival. */
   function applyLayoutArrival(): void {
+    lastPinnedFile = null;
     const instance = forceGraphInstance;
     const saved = layoutPoseMemory.cameraFor(state.spatialLayout);
     if (instance && saved) {
@@ -3027,7 +3107,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     lastFocusFrameAt = now;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const framingKey = following ? JSON.stringify([pictureRevision, focusedId, focusedDirectory, fittingScope, insets,
-      pathScope, [...retainedScope], state.tuning.forceGraph.nodeZoomResistance, forceGraphInstance.width(), forceGraphInstance.height(),
+      pathScope, [...retainedScope], state.tuning.forceGraph.nodeZoomResistance, wrapping(), forceGraphInstance.membraneMembershipSig(), forceGraphInstance.width(), forceGraphInstance.height(),
       forceGraphInstance.camera().matrixWorld.elements.map(Math.fround)]) : "";
     if (following && advanceCamera && (framingKey !== framedPicture || !focusMotion || now - focusMotion.started < 650)) {
       framedPicture = framingKey;
@@ -3039,14 +3119,56 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const subject = focusedId ? nodeCache.get(focusedId) : undefined;
       const ids = pathScope.length || retainedScope.size || focusedId || focusedDirectory !== null ? framingIds() : null;
       const sphereScale = spatialSizeScale(controls.target, camera, instance.height(), state.tuning.forceGraph.nodeZoomResistance);
-      const rawSpheres = instance.graphData().nodes.filter(node => (!ids || ids.has(node.id)) && Number.isFinite(node.x))
+      const drawnNodes = instance.graphData().nodes.filter(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z));
+      // Include open-membrane SDF padding for free spheres in >= 2-member groups so tight folder framing clears the
+      // membrane crown without shifting `cameraInsets().top` (`uGroupDoubleRule` is fragment-only: 0 extra radius).
+      let membranePads: ReadonlyMap<string, number> | null = null;
+      if (wrapping() && drawnNodes.some(node => node.shellFiles === undefined && !isWrapped(node.id))) {
+        const collectNodes = drawnNodes.map(node => {
+          const base = spatialNodeRadius(node, state.tuning.forceGraph);
+          return {
+            id: node.id,
+            x: node.x!,
+            y: node.y!,
+            z: node.z!,
+            radius: node.shellFiles !== undefined ? base : base * sphereScale,
+            codeRelativePath: node.codeRelativePath,
+            directoryPath: node.directoryPath,
+            shellFiles: node.shellFiles,
+            enabled: true
+          };
+        });
+        const collectLinks = state.spatialLayout === "flow"
+          ? instance.graphData().links
+              .filter(link => linkVisibleFn(link))
+              .map(link => ({
+                sourceId: resolveLinkEndpoint(link.source),
+                targetId: resolveLinkEndpoint(link.target),
+                kind: link.kind,
+                count: link.count,
+                forward: link.forward,
+                backward: link.backward,
+                enabled: true
+              }))
+          : [];
+        const groups = collectMembraneGroups({
+          mode: state.spatialLayout,
+          nodes: collectNodes,
+          links: collectLinks,
+          wrappedSeeds: new Set(wrapped.keys()),
+          loneNames: new Set(loneNames.keys())
+        });
+        if (groups.length > 0) membranePads = openMembranePads(groups);
+      }
+      const rawSpheres = drawnNodes.filter(node => !ids || ids.has(node.id))
         .map(node => {
           const base = spatialNodeRadius(node, state.tuning.forceGraph);
           // A shell is drawn at its body's true size regardless of zoom resistance; include its packing radius before its hull builds.
           const drawn = node.shellFiles !== undefined ? base : base * sphereScale;
           const wrappedRadius = isWrapped(node.id) ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? 0) * fitOf(node.id)
             : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
-          return { id: node.id, center: { x: node.x!, y: node.y!, z: node.z! }, radius: Math.max(drawn, wrappedRadius) };
+          const membranePad = node.shellFiles === undefined && !isWrapped(node.id) ? (membranePads?.get(node.id) ?? 0) : 0;
+          return { id: node.id, center: { x: node.x!, y: node.y!, z: node.z! }, radius: Math.max(drawn + membranePad, wrappedRadius) };
         });
       // At the root in 3D Flow (when not explicitly pressing Fit), frame the main connected mass with breathing room
       // for perimeter labels and the surrounding Kuiper belt, without letting distant outer specks shrink the main codebase.
@@ -3096,24 +3218,26 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (!focusMotion) focusMotion = { started: now, camera: { ...instance.cameraPosition() },
           target: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
           anchor: centered && changingExtent ? trackingAnchor ?? centered : undefined };
-        const motion = focusMotion;
-        const t = reducedMotion ? 1 : Math.min(1, (now - motion.started) / 650);
+        const activeFlight = focusMotion;
+        const t = reducedMotion ? 1 : Math.min(1, (now - activeFlight.started) / 650);
         if (t < 1) {
           const k = 1 - Math.pow(1 - t, 3);
           const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
           // On a change of extent the subject moves with the layout. Interpolate both ends of the flight in
           // its moving frame, so an already centred subject doesn't drift off centre and then snap back.
-          const from = motion.anchor && centered
-            ? applyOrbitPreservingDrift(motion.camera, motion.target, motion.anchor, centered, 1) : motion;
+          const from = activeFlight.anchor && centered
+            ? applyOrbitPreservingDrift(activeFlight.camera, activeFlight.target, activeFlight.anchor, centered, 1) : activeFlight;
           instance.cameraPosition(mix(from.camera, framing.camera), mix(from.target, framing.target));
         } else {
           // Past the initial 650 ms flight, smoothly track evolving live physics with framerate-independent
-          // exponential damping, while locking exact framing (`alpha = 1`) once physics stops or during a
+          // exponential damping, while locking exact framing (`alpha = 1`) once physics stops or during an active
           // deterministic filter/packing glide so cached straight-line glides never suffer damping overshoot.
+          // Checking `motion?.gliding` restores damped follow once a cut glide hands back to live physics while keeping
+          // `lastWasFilterToggle` intact so interrupted post-cut poses are never cached into `filterPoseCache`.
           const curCam = instance.cameraPosition();
           const curTgt: CameraPoint = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
           const settleStill = !simulationRunning && reveal.shown >= reveal.order.length && !packing.size;
-          const deterministicGlide = !simulationRunning || lastWasFilterToggle || packing.size > 0;
+          const deterministicGlide = !simulationRunning || (lastWasFilterToggle && Boolean(motion?.gliding)) || packing.size > 0;
           const alpha = settleStill || deterministicGlide ? 1 : dampedFollowAlpha(dtMs, 140, reducedMotion);
           const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha, z: a.z + (b.z - a.z) * alpha });
           instance.cameraPosition(mix(curCam, framing.camera), mix(curTgt, framing.target));
@@ -3340,7 +3464,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           : `${node.codeRelativePath} · ${count} public ${count === 1 ? "symbol" : "symbols"}`)
           + (scopeGroups.has(node.id) && scopeGroups.get(node.id)! > 1 ? ` · ${scopeGroups.get(node.id)!.toLocaleString("en-US")} files in this group` : "")
           + (more ? ` · ${more} more connected, not shown` : "")
-          + (action?.kind === "file" ? ` · ${retained ? "Unpin this file" : discovered ? "Release this discovery" : isWrapped(node.id) ? "Open this group and pin this file" : "Pin this file"}`
+          + (action?.kind === "file" ? ` · ${retained ? "Inspect this file" : discovered ? "Release this discovery" : isWrapped(node.id) ? "Open this group and pin this file" : "Pin this file"}`
             : action?.kind === "directory" ? ` · ${cells.has(node.id) ? "Open this directory" : discovered ? "Release this discovery" : "Explore this directory"}`
             : action?.kind === "shell" ? " · Open this shell"
             // A directory of documents alone holds no file to open: say so, as the arrow in place of the hand does.
@@ -3701,7 +3825,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           chip.dataset.context = "true";
           bindSpatialLabel(chip, {
             captureId: () => chip!.dataset.hubId,
-            onActivate: id => { if (id && isPressable(id)) activateNode(id); }
+            onActivate: (id, point) => { if (id && isPressable(id)) activateNode(id, point); }
           });
           container.append(chip);
           flowLandmarkChips.set(key, chip);
@@ -4022,6 +4146,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function focusDirectory(directory: string): void {
+    lastPinnedFile = null;
     historyCameraIntent = "scope";
     focusedDirectory = directory;
     explicitDirectoryFocus = true;
@@ -4050,6 +4175,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const id = fileAt(todayId);
     const node = id ? nodeCache.get(id) : undefined;
     if (!id || !node || node.directoryPath !== undefined) return;
+    if (lastPinnedFile?.id !== id) lastPinnedFile = null;
     historyCameraIntent = "subject";
     focusedDirectory = null;
     explicitDirectoryFocus = false;
@@ -4204,9 +4330,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (!canvas || !active) return;
     wheelTracksFocus = false;
     const modified = gesture.shiftKey || gesture.ctrlKey || gesture.metaKey;
-    interrupt(gesture.button === 0 && !modified);
+    const isExplicitPan = gesture.button === 0 && !modified;
+    lastPinnedFile = null;
+    interrupt(isExplicitPan);
     cancelPress();
     draggingCamera = true;
+    setCameraDragCursor(isExplicitPan ? "pan" : "orbit");
     overFocusLabel = false;
     window.clearTimeout(hideActionsTimer);
     if (gesture.button === 2) {
@@ -4253,7 +4382,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function bindSpatialLabel(
     button: HTMLButtonElement,
     config: {
-      onActivate: (capturedId: string | undefined) => void;
+      onActivate: (capturedId: string | undefined, clickPoint?: { x: number; y: number }) => void;
       onRightClick?: (capturedId: string | undefined) => void;
       captureId?: () => string | undefined;
     }
@@ -4354,7 +4483,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       event.stopPropagation();
       cancelCanvasPress();
       if (event.detail !== 0) suppressNextCanvasPressUntil = performance.now() + 80;
-      config.onActivate(capturedId);
+      config.onActivate(capturedId, event.detail !== 0 ? { x: event.clientX, y: event.clientY } : undefined);
     });
   }
 
@@ -4362,7 +4491,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function bindNodeActivation(button: HTMLButtonElement): void {
     bindSpatialLabel(button, {
       captureId: () => button.dataset.nodeId,
-      onActivate: id => { if (id) activateNode(id); },
+      onActivate: (id, point) => { if (id) activateNode(id, point); },
       onRightClick: id => {
         if (!id) return;
         const rect = button.getBoundingClientRect();
@@ -4372,7 +4501,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   /** Spheres and their keyboard-accessible names perform the same action, including historical files. */
-  function activateNode(id: string): void {
+  function activateNode(id: string, clickPoint?: { x: number; y: number }): void {
+    let nextPinnedFile: LastPinnedFile | null = null;
     if (id.startsWith("related:")) {
       if (hasBundledDoc(id.slice(8))) onShowBundledDoc(id.slice(8));
     } else {
@@ -4398,17 +4528,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             (options.onInspectNode ?? options.onSelectNode)?.(action.node, plan.symbol);
           }
         } else {
+          const wasDiscovered = state.discovery?.kind === "file" && state.discovery.nodeId === nodeId;
+          lastPinnedFile = null;
           activeHopId = nodeId;
           options.onToggleNode(nodeId);
+          if (!wasDiscovered && clickPoint && nodeCache.has(nodeId) && isRetainedFile(nodeId)) {
+            nextPinnedFile = { id: nodeId, x: clickPoint.x, y: clickPoint.y, at: performance.now() };
+          }
         }
       }
     }
+    lastPinnedFile = nextPinnedFile;
     syncInspectionAction();
     placedNames = "";
     refreshActionStrip();
   }
 
   function showActions(id: string, point: { x: number; y: number }): void {
+    lastPinnedFile = null;
     const action = currentAction(id);
     if (!action) return;
     const epoch = ++menuEpoch;
@@ -4451,6 +4588,41 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * on in the reader gives focus back to More, and the file it centred came to rest under its own actions, which hid
    * its name.
    */
+  function collectActionObstacles(frame: { readonly left: number; readonly top: number }, excludePill: HTMLElement | null = null): LabelBox[] {
+    const obstacles: LabelBox[] = [];
+    if (actionBody && actionBody.id === actionTargetId) {
+      const { x, y, radius } = actionBody;
+      obstacles.push({ x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius });
+    }
+    for (const element of document.querySelectorAll<HTMLElement>(".force-graph-label, .force-graph-focus, .perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .spatial-wire-tooltip")) {
+      if (element === excludePill || element.hidden) continue;
+      const box = element.getBoundingClientRect();
+      if (box.width && box.height && getComputedStyle(element).visibility !== "hidden") {
+        obstacles.push({ x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height });
+      }
+    }
+    return obstacles;
+  }
+
+  function positionActionNote(
+    preferred: ActionNoteSide,
+    strip: LabelBox,
+    viewport: { readonly width: number; readonly height: number },
+    obstacles?: readonly LabelBox[]
+  ): void {
+    if (!actionNote || actionNote.hidden) return;
+    const rect = actionNote.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return;
+    const resolvedObstacles = obstacles ?? collectActionObstacles(requireElement("graph-svg").getBoundingClientRect());
+    const placed = chooseActionNotePlacement(strip, { width: rect.width, height: rect.height }, viewport, resolvedObstacles, preferred);
+    if (placed.side === "below") delete actionNote.dataset.side;
+    else actionNote.dataset.side = placed.side;
+    if (placed.shiftX !== 0) actionNote.style.setProperty("--action-note-shift", `${Math.round(placed.shiftX)}px`);
+    else actionNote.style.removeProperty("--action-note-shift");
+    if (placed.shiftY !== 0) actionNote.style.setProperty("--action-note-shift-y", `${Math.round(placed.shiftY)}px`);
+    else actionNote.style.removeProperty("--action-note-shift-y");
+  }
+
   function positionActionStrip(): void {
     if (!actionStrip || !actionTargetId || !forceGraphInstance) return;
     if (draggingNode || draggingCamera) { actionStrip.hidden = true; return; }
@@ -4478,8 +4650,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             const clearance = Math.max(10, radius + 10);
             const above = screen.y - clearance - height;
             const below = screen.y + clearance;
+            const top = Math.max(8, Math.min(instance.height() - height - 8, above >= 8 ? above : below));
             actionStrip.style.left = `${x}px`;
-            actionStrip.style.top = `${Math.max(8, Math.min(instance.height() - height - 8, above >= 8 ? above : below))}px`;
+            actionStrip.style.top = `${top}px`;
+            positionActionNote(above >= 8 ? "above" : "below", { x: x - width / 2, y: top, width, height }, { width: instance.width(), height: instance.height() });
             return;
           }
         }
@@ -4502,25 +4676,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const pTop = pillRect.top - frame.top, pBottom = pillRect.bottom - frame.top;
           const pMidX = (pLeft + pRight) / 2, pMidY = (pTop + pBottom) / 2;
           const gap = 6;
-          const obstacles: LabelBox[] = [];
-          if (actionBody && actionBody.id === actionTargetId) {
-            const { x, y, radius } = actionBody;
-            obstacles.push({ x: x - radius, y: y - radius, width: 2*radius, height: 2*radius });
-          }
-          for (const element of document.querySelectorAll<HTMLElement>(".force-graph-label, .force-graph-focus, .perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .spatial-wire-tooltip")) {
-            if (element === pill || element.hidden) continue;
-            const box = element.getBoundingClientRect();
-            if (box.width && box.height && getComputedStyle(element).visibility !== "hidden") {
-              obstacles.push({ x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height });
-            }
-          }
+          const obstacles = collectActionObstacles(frame, pill);
           const clampSpot = (left: number, top: number): { left: number; top: number } => ({
             left: Math.max(8, Math.min(instance.width() - width - 8, left)),
             top: Math.max(8, Math.min(instance.height() - height - 8, top))
           });
           const overlapArea = (spot: { left: number; top: number }, box: LabelBox): number =>
-            Math.max(0, Math.min(spot.left + width, box.x + box.width) - Math.max(spot.left, box.x))
-            * Math.max(0, Math.min(spot.top + height, box.y + box.height) - Math.max(spot.top, box.y));
+            rectOverlapArea({ x: spot.left, y: spot.top, width, height }, box);
           const pillBox: LabelBox = { x: pLeft, y: pTop, width: pillRect.width, height: pillRect.height };
           const candidates = [
             clampSpot(pRight + gap, pMidY - height / 2),
@@ -4536,6 +4698,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           }
           actionStrip.style.left = `${best.spot.left + width / 2}px`;
           actionStrip.style.top = `${best.spot.top}px`;
+          const noteSide: ActionNoteSide = best.spot.left >= pRight - 1 ? "right"
+            : best.spot.left + width <= pLeft + 1 ? "left"
+            : best.spot.top + height <= pTop + 1 ? "above"
+            : "below";
+          positionActionNote(noteSide, { x: best.spot.left, y: best.spot.top, width, height }, { width: instance.width(), height: instance.height() }, [...obstacles, pillBox]);
           return;
         }
       }
@@ -4565,8 +4732,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const clearance = Math.max(10, radius + 10);
     const above = screen.y - clearance - height;
     const below = screen.y + clearance;
+    const top = Math.max(8, Math.min(instance.height() - height - 8, above >= 8 ? above : below));
     actionStrip.style.left = `${x}px`;
-    actionStrip.style.top = `${Math.max(8, Math.min(instance.height() - height - 8, above >= 8 ? above : below))}px`;
+    actionStrip.style.top = `${top}px`;
+    positionActionNote(above >= 8 ? "above" : "below", { x: x - width / 2, y: top, width, height }, { width: instance.width(), height: instance.height() });
   }
 
   /** An inspection persists as a named target; a hover is only a temporary offer of actions. */
@@ -4632,6 +4801,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     moreAction.title = moreAction.getAttribute("aria-label")!;
     actionStrip.dataset.nodeId = id;
+    if (actionNote) {
+      const noteText = action.kind === "community"
+        ? (communityTooltips.get(action.id) ?? null)
+        : (communityTooltips.get(id) ?? null);
+      if (noteText) {
+        if (actionNote.textContent !== noteText) actionNote.textContent = noteText;
+        actionNote.hidden = false;
+        actionStrip.setAttribute("aria-describedby", actionNote.id);
+      } else {
+        actionNote.hidden = true;
+        actionStrip.removeAttribute("aria-describedby");
+      }
+    }
     placedNames = "";
     if (action.kind === "shell" || action.kind === "community") {
       positionNames();
@@ -4699,6 +4881,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function fit(): void {
+    lastPinnedFile = null;
     historyCameraIntent = "scope";
     fittingScope = true;
     explicitNodeFocus = false;
@@ -5590,7 +5773,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const membershipChanged = nextMembership !== membership;
     // Display filters and Connected group change what stands in the same question. Use the same settle and
     // glide back to its exact cached pose. A switch of group can replace every bubble with its files.
-    const extentKey = JSON.stringify([connected, [...poppedNow()].sort()]);
+    const extentKey = JSON.stringify([connected, [...poppedNow()].sort(), scanRootFlow ? [...poppedCommunities].sort() : []]);
     const nextFilterKey = JSON.stringify([
       state.filters.showCode !== false,
       Boolean(state.filters.showTests),
@@ -5611,7 +5794,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       tf.groupWrappers,
       tf.shellDepth,
       scanRootFlow,
-      scanRootFlow ? [...poppedCommunities].sort() : [],
       moment?.step ?? null,
       arriving ? arriving.nodes.length : null,
       tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
@@ -5752,7 +5934,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           },
           onNodes: () => { pictureChanged(); },
           // A whole tick at a call until the first picture has warmed up hidden; a part within the frame's budget after.
-          budget: () => !ready ? undefined : motionFrameBudget(afterAct, draggingNode || draggingCamera, drawingMs, FRAME_BUDGET),
+          // Exclude `motion.gliding` from `afterAct` escalation so an ahead-of-draw solve stays capped at `3 * FRAME_BUDGET`
+          // (`30 ms`/frame) and yields cleanly every frame even when triggered while a prior arrival is still finishing.
+          budget: () => !ready ? undefined : motionFrameBudget(afterAct && !motion?.gliding, draggingNode || draggingCamera, drawingMs, FRAME_BUDGET),
           inSubpixelTail: () => !afterAct && motionHeld && !draggingNode && !draggingCamera
             && Boolean(forceGraphInstance)
             && !visiblyMoved(drawnPlaces, forceGraphInstance!.graphData().nodes, (x, y, z) => forceGraphInstance!.graph2ScreenCoords(x, y, z))
@@ -5793,14 +5977,20 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       setPiece(shown);
       const cachedPose = filterCachedPose ?? layoutCachedPose;
-      if ((pureFilterToggle || layoutCachedPose) && motion && at > 0 && shown.nodes.length > 0) {
+      const coldLayoutGlide = Boolean(layoutSwitch && !layoutCachedPose && !pureFilterToggle);
+      if ((pureFilterToggle || layoutCachedPose || coldLayoutGlide) && motion && at > 0 && shown.nodes.length > 0) {
         strength = at;
         poseSettled = false;
-        // Both ways glide to the arrangement for the new set of switches (or returning 3D layout), in one step under
+        // Both ways glide to the arrangement for the new set of switches (or 3D layout switch), in one step under
         // reduced motion: to the one cached when it was last at rest, or to the one the motion finds ahead (2026-12-02).
+        // Cold Structure <-> Flow passes `stayingIds = null` so outgoing-layout coordinates never tether the new layout.
         const steps = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : FILTER_RETURN_STEPS;
         if (cachedPose) motion.wakeFilterReturn(cachedPose, steps);
-        else motion.wakeFilterToggle(groupChanged ? null : filterStayingIds, { steps, releaseAtCalm: extentChanged });
+        else motion.wakeFilterToggle(coldLayoutGlide || groupChanged ? null : filterStayingIds, {
+          steps,
+          releaseAtCalm: extentChanged || coldLayoutGlide,
+          aheadMs: coldLayoutGlide || extentChanged ? 500 : undefined
+        });
         simulationRunning = true;
         requireElement("graph-svg").setAttribute("aria-busy", "true");
         return;
@@ -6552,6 +6742,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (forceGraphInstance) {
       const pinsChanged = nextPinsKey !== previousPinsKey;
       previousPinsKey = nextPinsKey;
+      if (lastPinnedFile && (!present.has(lastPinnedFile.id) || pinsChanged || layoutSwitch || (focusedId !== previousFocusedId && focusedId !== lastPinnedFile.id))) {
+        lastPinnedFile = null;
+      }
       membership = nextMembership;
       // Cached data objects can carry new sizes or archetypes even when attention is unchanged.
       forceGraphInstance.invalidateAppearance();
@@ -6587,11 +6780,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       syncInspectionAction();
       updateAttention();
       refreshActionStrip();
-      updateForces(!membershipChanged && !layoutCachedPose);
+      const coldLayoutGlide = Boolean(layoutSwitch && !layoutCachedPose && !pureFilterToggle);
+      updateForces(!membershipChanged && !layoutCachedPose && !coldLayoutGlide);
       lastScopeKey = nextScopeKey;
       lastFilterKey = nextFilterKey;
-      if (membershipChanged || layoutCachedPose) {
-        lastWasFilterToggle = pureFilterToggle || Boolean(layoutCachedPose);
+      if (membershipChanged || layoutCachedPose || coldLayoutGlide) {
+        lastWasFilterToggle = pureFilterToggle || Boolean(layoutCachedPose) || coldLayoutGlide;
         changingExtent = extentChanged && pureFilterToggle;
         feed();
         updateBuilding(true);
@@ -6615,7 +6809,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       return;
     }
 
-    let press: { x: number; y: number; id: string | undefined; peekFileId?: string; peekSeedId?: string; choices?: readonly string[]; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
+    let press: { x: number; y: number; id: string | undefined; rapidInspectId?: string; peekFileId?: string; peekSeedId?: string; choices?: readonly string[]; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
     let holdTimer = 0;
     cancelCanvasPress = (): void => {
       window.clearTimeout(holdTimer);
@@ -6627,6 +6821,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pendingLabelPress = null;
     };
     interrupt = (releaseTracking = false): void => {
+      lastPinnedFile = null;
       shellPicker?.close();
       following = false;
       userNavigatedCamera = true;
@@ -6640,6 +6835,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     };
     cancelGesture = (): void => {
+      lastPinnedFile = null;
       shellPicker?.close();
       cancelPress();
       window.clearTimeout(clearContextMenuSuppressionTimer);
@@ -6651,6 +6847,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       touchMidStart = null;
       draggingNode = false;
       draggingCamera = false;
+      setCameraDragCursor(null);
+      setNodeDragCursor(false);
       releasePointerHover();
     };
     container.dataset.hoveredNode = "false";
@@ -6690,13 +6888,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           link.backward ? uses(nameOf(link.target), nameOf(link.source), link.backward) : ""].filter(Boolean).join("; ");
       },
       onDrag: () => {
+        lastPinnedFile = null;
         pictureChanged(); cancelPress(); interrupt(true);
         filterPoseCache.clear();
         if (!draggingNode) move(1, "hold");
         draggingNode = true;
+        setNodeDragCursor(true);
         if (actionStrip) actionStrip.hidden = true;
       },
-      onDragEnd: () => { draggingNode = false; pointerPickNeeded = true; refreshActionStrip(); move(1, "hold"); },
+      onDragEnd: () => { draggingNode = false; setNodeDragCursor(false); pointerPickNeeded = true; refreshActionStrip(); move(1, "hold"); },
       // Protect background camera pans from grabbing tiny (< 8 CSS px) or quiet-isolate nodes; keep pinned/selected nodes draggable.
       grabs: (node?: ForceGraphNode) => {
         if (isBuilding() || forwardingLabelOrbit || hoveredUnitFile !== null || !node) return false;
@@ -6817,6 +7017,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     primaryAction.addEventListener("click", event => {
       event.stopPropagation();
       if (refused(event)) return;
+      lastPinnedFile = null;
       const action = actionTargetId ? currentAction(actionTargetId) : null;
       if (action?.kind === "community") popCommunity(action.id);
       else if (action?.kind === "shell") popShell(action.directory);
@@ -6850,7 +7051,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const rect = moreAction!.getBoundingClientRect();
       showActions(actionTargetId, { x: rect.left + rect.width / 2, y: rect.bottom });
     });
-    actionStrip.append(primaryAction, centreAction, moreAction);
+    actionNote = document.createElement("div");
+    actionNote.id = "force-graph-action-note";
+    actionNote.className = "force-graph-action-note";
+    actionNote.hidden = true;
+    actionStrip.append(primaryAction, centreAction, moreAction, actionNote);
     actionStrip.addEventListener("pointerenter", () => { if (!pointerMay().hover) return; pointerOverActions = true; window.clearTimeout(hideActionsTimer); refreshActionStrip(); });
     actionStrip.addEventListener("pointerleave", () => { pointerOverActions = false; deferHoverExit(); });
     actionStrip.addEventListener("focusin", focusActions);
@@ -6935,6 +7140,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pointerCoords.set(event.pointerId, { x: event.clientX, y: event.clientY });
       cancelPress();
       if (activePointers.size > 1) {
+        lastPinnedFile = null;
         draggingCamera = true;
         wheelTracksFocus = false;
         clearApertureHover();
@@ -6959,6 +7165,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         ? forceGraphInstance?.unitFileAt(event.clientX, event.clientY, peekingShells)
         : undefined;
       const pressedId = peekHit ? undefined : (may ? nodeAt(event.clientX, event.clientY) : undefined);
+      const rapidCandidate = matchesRapidInspect(lastPinnedFile, { x: event.clientX, y: event.clientY, at: performance.now(), button: event.button });
+      if (!rapidCandidate) lastPinnedFile = null;
+      const rapidInspectId = rapidCandidate && nodeCache.has(rapidCandidate) && isRetainedFile(rapidCandidate)
+        && (!may || following || !pressedId || pressedId === rapidCandidate)
+        ? rapidCandidate
+        : undefined;
       let apertureExit: WorldDoorExitTarget | null = null;
       const canExit = Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true));
       if (may && !peekHit && !pressedId && event.button === 0 && canExit) {
@@ -6967,6 +7179,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (ap) apertureExit = options.resolveWorldDoorExit!(ap.fileIds, [...(state.openDirectories ?? [])]);
       }
       press = { x: event.clientX, y: event.clientY, id: pressedId,
+        ...(rapidInspectId ? { rapidInspectId } : null),
         ...(peekHit ? { peekFileId: peekHit.id, peekSeedId: peekHit.seed } : null),
         apertureExit,
         pointerId: event.pointerId, button: event.button, held: false, dropped: !may };
@@ -7011,7 +7224,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const modified = event.shiftKey || event.ctrlKey || event.metaKey;
         // Option A: left-drag pans the camera; right-drag or Shift/Ctrl/Meta-left-drag orbits.
         const isExplicitPan = press.button === 0 && !modified;
-        wheelTracksFocus = false; interrupt(isExplicitPan); cancelPress(); draggingCamera = true; clearApertureHover(); refreshActionStrip();
+        wheelTracksFocus = false; interrupt(isExplicitPan); cancelPress(); draggingCamera = true;
+        setCameraDragCursor(isExplicitPan ? "pan" : "orbit");
+        clearApertureHover(); refreshActionStrip();
       }
       // The offer is kept while the pointer crosses the small gap above a sphere to its actions: `settleRest`.
     });
@@ -7019,9 +7234,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // that have never produced a hover frame.
     container.addEventListener("pointerup", event => {
       window.clearTimeout(holdTimer);
-      if (performance.now() < suppressNextCanvasPressUntil) { cancelCanvasPress(); return; }
+      const allowRapidMouse = Boolean(press?.rapidInspectId && event.pointerType === "mouse");
+      if (!allowRapidMouse && performance.now() < suppressNextCanvasPressUntil) { cancelCanvasPress(); return; }
       if (!press || press.held || activePointers.size !== 1 || event.pointerId !== press.pointerId
         || event.button !== press.button || event.target !== forceGraphInstance?.renderer().domElement) return;
+      if (press.rapidInspectId && press.button === 0) {
+        const rapidId = matchesRapidInspect(lastPinnedFile, { x: event.clientX, y: event.clientY, at: performance.now(), button: 0 });
+        lastPinnedFile = null;
+        if (rapidId === press.rapidInspectId && isRetainedFile(rapidId)) {
+          const rapidNode = nodeCache.get(rapidId);
+          if (rapidNode) {
+            (options.onInspectNode ?? options.onSelectNode)?.(rapidNode);
+            syncInspectionAction();
+            placedNames = "";
+            refreshActionStrip();
+            return;
+          }
+        }
+      }
       // A press that the map began building under, or that was made while it built, does nothing.
       if (press.dropped || !pointerMay().press) return;
       // The sphere pressed is the one acted on: a settling layout can carry it a little way under a still pointer.
@@ -7054,10 +7284,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       const choices = press.choices?.filter(isDirectorySkin);
       if (choices && choices.length > 1 && choices.includes(id)) chooseDirectory(press, choices);
-      else activateNode(id);
+      else activateNode(id, { x: event.clientX, y: event.clientY });
     });
     const finishPointer = (event: PointerEvent): void => {
       if (event.type === "lostpointercapture" && event.target !== forceGraphInstance?.renderer().domElement) return;
+      if (event.type === "pointercancel" || event.type === "lostpointercapture") lastPinnedFile = null;
       if (event.pointerType === "touch" || event.type === "pointercancel") { touching = false; releasePointerHover(); }
       if (pendingLabelPress?.gesture.pointerId === event.pointerId && event.type === "pointercancel") {
         pendingLabelPress.cancel();
@@ -7071,7 +7302,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (pointerCoords.size < 2) touchMidStart = null;
       if (!activePointers.delete(event.pointerId)) return;
       cancelPress();
-      if (activePointers.size === 0) { draggingCamera = false; draggingNode = false; }
+      if (activePointers.size === 0) { draggingCamera = false; draggingNode = false; setCameraDragCursor(null); setNodeDragCursor(false); }
       refreshActionStrip();
     };
     window.addEventListener("pointerup", finishPointer);
@@ -7079,7 +7310,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     container.addEventListener("lostpointercapture", finishPointer);
     window.addEventListener("blur", cancelGesture);
     window.addEventListener("keydown", event => {
-      if (event.key === "Escape") { shellPicker?.close(); cancelPress(); }
+      if (event.key === "Escape") { lastPinnedFile = null; shellPicker?.close(); cancelPress(); }
     });
     // A right press opens on release so a right drag can orbit/pan without opening a menu first.
     container.addEventListener("contextmenu", event => {
@@ -7187,6 +7418,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     });
     container.addEventListener("wheel", event => {
       if (!forceGraphInstance) return;
+      lastPinnedFile = null;
       cancelPress();
       event.preventDefault(); event.stopPropagation();
       const wheelNow = performance.now();
@@ -7349,6 +7581,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function setMoment(next: HistoryMoment | null, renames: Renames, energy?: number, changes: HistoryChanges | null = next): void {
+    lastPinnedFile = null;
     const intent = historyCameraIntent;
     moment = next;
     historyChanges = changes;
@@ -7567,6 +7800,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * balloon full of balloons. Its directory keeps a name a click on which wraps it again.
    */
   function popShell(directory: string): void {
+    lastPinnedFile = null;
     const id = shellId(directory), key = wrapped.get(id), node = nodeCache.get(id);
     const skin = key === undefined ? undefined : bodies.get(key)?.shape.radius;
     if (skin !== undefined) poppedSkins.set(directory, skin);
@@ -7583,6 +7817,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** Wrap a popped directory's files again, with every directory popped beneath it. */
   function wrapShell(directory: string): void {
+    lastPinnedFile = null;
     if (inPinned(directory)) pinnedPopped = poppedAfter(pinnedPopped, directory, false);
     else popped = poppedAfter(popped, directory, false);
     render();
@@ -7591,6 +7826,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** Pop an emergent community (or sub-community) shell open in place into its coarsened sub-clusters and wired files. */
   function popCommunity(id: string): void {
+    lastPinnedFile = null;
     const key = wrapped.get(id), node = nodeCache.get(id);
     const skin = key === undefined ? undefined : bodies.get(key)?.shape.radius;
     if (skin !== undefined) poppedSkins.set(id, skin);
@@ -7605,6 +7841,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** Wrap a popped emergent community (and any sub-communities opened inside it) back into one shell. */
   function wrapCommunity(id: string): void {
+    lastPinnedFile = null;
     const next = new Set(poppedCommunities);
     next.delete(id);
     const parent = macroCommunities.find(c => c.id === id);

@@ -895,8 +895,8 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     const run = (releaseAtCalm: boolean) => {
       const nodes = [{ ...node("a", 1), x: -100, y: 0, z: 0 }, { ...node("b", 1), x: 100, y: 0, z: 0 }];
       const sim = forceSimulation(nodes, 3).stop();
-      let clock = 0;
-      const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 0.01));
+      let clock = 0, step = 0.01;
+      const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += step));
       try {
         const force = motionForce<SpatialNode>({
           tuning: () => ({ ...tuning, gravity: 0, charge: 0, tether: 0, settleHold: 0 }),
@@ -907,8 +907,10 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
         force.wakeFilterToggle(new Set(["a", "b"]), options);
         sim.tick(3);
         expect(separation(nodes)).toBe(200);
-        clock += FILTER_AHEAD_MS;
+        // Simulate spending the remaining cumulative physics CPU budget on the next frame so `ahead` cuts short.
+        step = FILTER_AHEAD_MS;
         sim.tick();
+        step = 0.01;
         const first = separation(nodes);
         expect(first).toBeLessThan(200);
         expect(force.still).toBe(false);
@@ -1228,31 +1230,37 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     expect(restForce.still).toBe(true);
     const rest = snapshotPos(restNodes);
 
-    // A frame every 50 ms, and a budget that holds one tick a call.
-    let clock = 0;
-    const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 0.01));
+    // A frame every 50 ms of idle gap, with each single-tick ahead call spending 25 ms of physics CPU time.
+    const tickCpu = 25;
+    let clock = 0, step = tickCpu, cpuSpent = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => {
+      clock += step;
+      return clock;
+    });
     const nodes = offNodes.map(n => ({ ...n }));
     const sim = forceSimulation(nodes, 3).stop();
     const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links, strength: () => 1, budget: () => 1e-9 });
     sim.force("motion", force);
-    const pressedAt = clock;
     force.wakeFilterToggle(offIds);
     const started = snapshotPos(nodes);
     const trail: Array<Map<string, { x: number; y: number; z: number }>> = [];
-    let firstMove: number | null = null;
+    let firstMoveCpu: number | null = null;
     for (let call = 0; call < 4000 && !force.still; call++) {
       clock += 50;
       const before = snapshotPos(nodes);
+      step = firstMoveCpu === null ? tickCpu : 0.01;
       sim.tick();
+      if (firstMoveCpu === null) cpuSpent += tickCpu;
       const after = snapshotPos(nodes);
-      if (firstMove === null && nodes.some(n => distance(after.get(n.id)!, before.get(n.id)!) > 0)) firstMove = clock - pressedAt;
+      if (firstMoveCpu === null && nodes.some(n => distance(after.get(n.id)!, before.get(n.id)!) > 0)) firstMoveCpu = cpuSpent;
       trail.push(after);
     }
     now.mockRestore();
     expect(force.still).toBe(true);
-    // Moving by the first frame past the cap, where at the first round's code it waited for the motion to be still.
-    expect(firstMove).not.toBeNull();
-    expect(firstMove!).toBeLessThanOrEqual(FILTER_AHEAD_MS + 2 * 50);
+    // Moving once cumulative physics CPU time reaches `FILTER_AHEAD_MS` (ignoring the 50 ms idle gaps between frames).
+    expect(firstMoveCpu).not.toBeNull();
+    expect(firstMoveCpu!).toBeGreaterThanOrEqual(FILTER_AHEAD_MS);
+    expect(firstMoveCpu!).toBeLessThanOrEqual(FILTER_AHEAD_MS + tickCpu);
     // No staying sphere ever stood beyond where it came to rest, seen from where it began: no ring, on screen included.
     const end = trail[trail.length - 1], diagonal = sizeOf(nodes);
     let overshoot = 0;
@@ -1861,5 +1869,82 @@ describe("Flow and Structure placement", () => {
     expect(field.settings.depthAxis).toEqual(SPATIAL_FRAME_FORWARD);
     expect(field.settings.depthStiffness).toBe(2*tuning.gravity);
     expect(field.polarity).toBeUndefined();
+  });
+
+  it("reports gliding true only during filter/layout ahead-of-draw solves and deterministic glides, never during ordinary settle tails", () => {
+    const pair = [{ id: "a", x: 0, y: 0, z: 0, publicSymbols: [] as string[] }, { id: "b", x: 200, y: 0, z: 0, publicSymbols: [] as string[] }];
+    const links = [{ source: "a", target: "b", kind: "import" as const, count: 1, forward: 1, backward: 0 }];
+    const sim = forceSimulation(pair).stop();
+    const motion = motionForce({
+      tuning: () => tuning,
+      layout: () => "flow",
+      links: () => links,
+      strength: () => 1
+    });
+    sim.force("motion", motion);
+    expect(motion.gliding).toBe(false);
+
+    // Ordinary wake and its slow settle tail never mark `gliding`.
+    motion.wake("unfold");
+    expect(motion.gliding).toBe(false);
+    sim.tick();
+    expect(motion.gliding).toBe(false);
+
+    // `wakeFilterToggle` keeps `gliding` true through the ahead solve and glide steps, then clears once done.
+    motion.wakeFilterToggle(null, { steps: 3, releaseAtCalm: true });
+    expect(motion.gliding).toBe(true);
+    sim.tick(); // completes ahead solve (unbudgeted) and executes glide step 1 of 3
+    expect(motion.gliding).toBe(true);
+    sim.tick(); // step 2 of 3
+    expect(motion.gliding).toBe(true);
+    sim.tick(); // step 3 of 3 -> finished
+    expect(motion.gliding).toBe(false);
+
+    // `wakeFilterReturn` keeps `gliding` true during its deterministic return steps and clears on completion or `wake()`.
+    const targets = new Map([["a", { x: -10, y: 0, z: 0 }], ["b", { x: 10, y: 0, z: 0 }]]);
+    motion.wakeFilterReturn(targets, 2);
+    expect(motion.gliding).toBe(true);
+    sim.tick(); // step 1 of 2
+    expect(motion.gliding).toBe(true);
+    sim.tick(); // step 2 of 2
+    expect(motion.gliding).toBe(false);
+
+    motion.wakeFilterReturn(targets, 4);
+    expect(motion.gliding).toBe(true);
+    motion.wake("hold");
+    expect(motion.gliding).toBe(false);
+  });
+
+  it("budgets wakeFilterToggle ahead-of-draw solves by cumulative physics CPU time (ignoring frame gaps) and honors custom aheadMs", () => {
+    const runWithCap = (aheadMs?: number) => {
+      const pair = [{ id: "a", x: -400, y: 0, z: 0, publicSymbols: [] as string[] }, { id: "b", x: 400, y: 0, z: 0, publicSymbols: [] as string[] }];
+      const links = [{ source: "a", target: "b", kind: "import" as const, count: 1, forward: 1, backward: 0, rest: 40 }];
+      const sim = forceSimulation(pair, 3).stop();
+      let clock = 0;
+      const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 20));
+      try {
+        const motion = motionForce<SpatialNode>({
+          tuning: () => ({ ...tuning, gravity: 0, charge: 0, tether: 0, settleHold: 0 }),
+          layout: () => "flow",
+          links: () => links,
+          strength: () => 1,
+          budget: () => 1e-9 // 1 ahead tick per frame, each consuming 20 ms of simulated physics CPU
+        });
+        sim.force("motion", motion);
+        motion.wakeFilterToggle(null, { steps: 1, aheadMs });
+        let calls = 0;
+        while (calls < 100 && pair[0].x === -400) {
+          clock += 500; // Large inter-frame wall-clock gap (must not count against physics CPU budget).
+          sim.tick();
+          calls++;
+        }
+        return calls;
+      } finally {
+        now.mockRestore();
+      }
+    };
+    expect(runWithCap(undefined)).toBe(Math.ceil(FILTER_AHEAD_MS / 20)); // 150 / 20 -> 8 calls despite 4,000 ms of idle gaps
+    expect(runWithCap(60)).toBe(3); // 3 * 20 = 60 ms
+    expect(runWithCap(120)).toBe(6); // 6 * 20 = 120 ms
   });
 });

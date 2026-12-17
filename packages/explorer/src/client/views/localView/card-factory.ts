@@ -1853,13 +1853,16 @@ function createTypeReferenceIndicator(
 
   const badges: HTMLElement[] = [];
 
-  if (returnRefs.length > 0) {
-    const badge = createTypeBadge(context, returnRefs, "→", "return");
+  // Order parameter (left, uses/inbound polarity) before return (right, offers/outbound polarity) so paired
+  // badges read [←][→] pointing toward their matching anchor sides rather than converging tip-to-tip;
+  // under Mirror (usesFirst), local.css reverses flex order and mirrors both glyphs to match.
+  if (paramRefs.length > 0) {
+    const badge = createTypeBadge(context, paramRefs, "←", "param");
     badges.push(badge);
   }
 
-  if (paramRefs.length > 0) {
-    const badge = createTypeBadge(context, paramRefs, "←", "param");
+  if (returnRefs.length > 0) {
+    const badge = createTypeBadge(context, returnRefs, "→", "return");
     badges.push(badge);
   }
 
@@ -1909,6 +1912,7 @@ export function typeBadgeTargets(refs: readonly ExplorerTypeReference[]): TypeBa
 
 /** The stored form's own word for each group of type references, which names the menu of a badge's several rows. */
 const TYPE_GROUP_WORDS = { return: "Returns", param: "Parameters", extends: "Extends", implements: "Implements" } as const;
+const TYPE_BADGE_TITLES = { return: "Returns type", param: "Parameter type", extends: "Extends type", implements: "Implements type" } as const;
 
 let badgeMenu: ReturnType<typeof createItemMenu> | undefined;
 
@@ -1937,7 +1941,7 @@ function createTypeBadge(
   badge.className = `type-badge type-badge-${kind}`;
 
   const typeNames = refs.map(r => r.typeName).join(", ");
-  badge.title = `${kind}: ${typeNames}`;
+  badge.title = `${TYPE_BADGE_TITLES[kind]}: ${typeNames}`;
   badge.textContent = icon;
   if (targets.length === 0) return badge;
 

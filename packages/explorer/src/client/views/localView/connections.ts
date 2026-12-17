@@ -691,7 +691,9 @@ function drawWire(
   path.style.strokeOpacity = String(presence);
   if (!extraClass) {
     const count = referencesOf(edge);
-    path.style.strokeWidth = count > 1 ? gatheredWidth(count) + "px" : "";
+    if (count > 1) path.style.setProperty("--wire-width", `${gatheredWidth(count)}px`);
+    else path.style.removeProperty("--wire-width");
+    path.style.strokeWidth = "";
   }
   path.classList.toggle("doubling", doubling);
   if (pathWire) path.dataset.pathWire = "true";
@@ -724,7 +726,7 @@ function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: 
       });
       const d = wire.getAttribute("d") ?? "";
       if (band.getAttribute("d") !== d) band.setAttribute("d", d);
-      band.style.setProperty("--wire-width", wire.style.strokeWidth || "2.2px");
+      band.style.setProperty("--wire-width", wire.style.getPropertyValue("--wire-width").trim() || wire.style.strokeWidth || "2.2px");
       band.dataset.targetId = ends.providerId;
       if (ends.consumerId) band.dataset.sourceId = ends.consumerId;
       band.dataset.fromY = String(Math.round(ends.from.y));
@@ -738,7 +740,7 @@ function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: 
 /** Writes a wire's chevrons into its path, where `markStations` stands them, pointing along it or against it. */
 function markWire(path: SVGPathElement, marks: Exclude<DirectionMarks, "none">): void {
   const d = path.getAttribute("d") ?? "";
-  const strokes = markStrokes(d, parseFloat(path.style.strokeWidth) || 2.2, marks === "against");
+  const strokes = markStrokes(d, parseFloat(path.style.getPropertyValue("--wire-width") || path.style.strokeWidth) || 2.2, marks === "against");
   if (strokes) path.setAttribute("d", `${d} ${strokes}`);
 }
 
@@ -1462,7 +1464,8 @@ function writeStructureHoverWires(
     path.setAttribute("d", routed.d);
     registerWireRoute(path, routed.d);
     const count = referencesOf(edge);
-    path.style.strokeWidth = `${gatheredWidth(count).toFixed(2)}px`;
+    path.style.setProperty("--wire-width", `${gatheredWidth(count).toFixed(2)}px`);
+    path.style.strokeWidth = "";
     path.style.strokeOpacity = String(Math.min(providerInfo.presence, consumerInfo.presence));
     path.dataset.references = String(count);
     drawn++;
@@ -1723,7 +1726,8 @@ function dressGathered(path: SVGElement | undefined, count: number, description:
   if (!path) return;
   path.classList.add("gathered");
   path.dataset.gathered = "true";
-  path.style.strokeWidth = `${gatheredWidth(count).toFixed(2)}px`;
+  path.style.setProperty("--wire-width", `${gatheredWidth(count).toFixed(2)}px`);
+  path.style.strokeWidth = "";
   path.dataset.references = String(count);
   if (named) {
     path.setAttribute("role", "img");

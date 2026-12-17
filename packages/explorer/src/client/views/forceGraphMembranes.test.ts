@@ -8,9 +8,11 @@ import {
   buildMembraneGeometry,
   collectMembraneGroups,
   createSpatialMembranes,
+  groupFieldParams,
   MAX_MEMBRANE_GROUPS,
   MAX_MEMBRANE_VERTICES,
   membranePaletteTokens,
+  openMembranePads,
   outerSkinFillScale,
   projectedSphereAreaFraction,
   type MembraneCollectLink,
@@ -688,5 +690,32 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(mat.fragmentShader).toContain("* vFillScale + 0.50 * edge;");
 
     membranes.dispose();
+  });
+
+  it("computes openMembranePads from groupFieldParams with smooth-max overshoot only when siblings are within reach", () => {
+    // Single-node groups never render an open membrane and receive zero framing pad.
+    expect(openMembranePads([{ id: "structure:lone", nodes: [{ id: "only", x: 0, y: 0, z: 0, radius: 10 }], edges: [], alphaMemberIds: ["only"] }]).size).toBe(0);
+
+    // Close 3-file directory: each member lies within rA + rB + k, so pad includes padFor(r) + 0.25 * k.
+    const closeNodes = [
+      { id: "a", x: 0, y: 0, z: 0, radius: 10 },
+      { id: "b", x: 24, y: 0, z: 0, radius: 10 },
+      { id: "c", x: 12, y: 20, z: 0, radius: 12 }
+    ];
+    const closeParams = groupFieldParams(closeNodes);
+    const closePads = openMembranePads([{ id: "structure:libs/shared-auth", nodes: closeNodes, edges: [], alphaMemberIds: ["a", "b", "c"] }]);
+    expect(closePads.get("a")).toBeCloseTo(closeParams.padFor(10) + 0.25 * closeParams.k, 6);
+    expect(closePads.get("c")).toBeCloseTo(closeParams.padFor(12) + 0.25 * closeParams.k, 6);
+
+    // Distant pair well beyond rA + rB + k gets padFor(r) alone (no smooth-max overshoot).
+    const farNodes = [
+      { id: "x", x: 0, y: 0, z: 0, radius: 10 },
+      { id: "y", x: 500, y: 0, z: 0, radius: 10 },
+      { id: "z", x: 0, y: 0, z: 500, radius: 10, weight: 0 }
+    ];
+    const farParams = groupFieldParams(farNodes);
+    const farPads = openMembranePads([{ id: "flow:far", nodes: farNodes, edges: [], alphaMemberIds: ["x", "y"] }]);
+    expect(farPads.get("x")).toBeCloseTo(farParams.padFor(10), 6);
+    expect(farPads.has("z")).toBe(false);
   });
 });

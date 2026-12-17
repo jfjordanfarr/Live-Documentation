@@ -878,11 +878,11 @@ export function dampingDrag(stiffnessPerMass: number, strength: number, ratio = 
  */
 export const FILTER_RETURN_STEPS = 16;
 /**
- * The most milliseconds the motion runs ahead of the drawing, from its first call, to find the arrangement for a new
- * set of Display switches (2026-12-02): about the limit under which a response reads as immediate. A picture not still
- * by then glides to where it got, and its motion goes on from there on screen, its staying spheres critically damped, so
- * that they cannot ring. Headlessly, with no budget, it runs ahead until still, or `FILTER_AHEAD_TICKS`. One rule both
- * ways: the first OFF in the whole repository's picture, cut so, moved at 240 ms against 470 ms run to stillness.
+ * Default cumulative physics CPU milliseconds the motion may run ahead of the drawing to find the arrangement for a new
+ * set of Display switches (2026-12-02): idle wall-clock gaps between animation frames are excluded, and callers may pass
+ * a larger `aheadMs` for heavier cold layout switches or extent changes. A picture not still by then glides to where it
+ * got, and its motion goes on from there on screen, its staying spheres critically damped so they cannot ring.
+ * Headlessly, with no budget, it runs ahead until still, or `FILTER_AHEAD_TICKS`.
  */
 export const FILTER_AHEAD_MS = 150;
 /**
@@ -966,9 +966,10 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
   /**
    * Glide to a new arrangement. Display switches hold `stayingIds` with a firmer mass-scaled tether. Directory
    * bubbles release that hold once the new files slow down. Connected group starts free (null). All run ahead of
-   * the drawing until still or `FILTER_AHEAD_MS` have passed, glide there over `steps` ticks, then finish on screen.
+   * the drawing until still or `aheadMs` of cumulative physics CPU time (default `FILTER_AHEAD_MS`) have been spent,
+   * glide there over `steps` ticks, then finish on screen.
    */
-  wakeFilterToggle(stayingIds: ReadonlySet<string> | null, options?: { releaseAtCalm?: boolean; steps?: number }): void;
+  wakeFilterToggle(stayingIds: ReadonlySet<string> | null, options?: { releaseAtCalm?: boolean; steps?: number; aheadMs?: number }): void;
   /**
    * Smoothly glide spheres back to a cached equilibrium pose for this `(scopeKey, filterKey)` over `steps` ticks,
    * delivering exact round-trip return; cancelled immediately if a hand drags a sphere.
@@ -980,6 +981,12 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
   stir(): void;
   /** Whether the spheres have been still for `QUIET_TICKS` ticks since the last `wake`. */
   readonly still: boolean;
+  /**
+   * True while the motion is actively running a filter/layout-switch ahead-of-draw solve (`FILTER_AHEAD_MS` /
+   * `FILTER_AHEAD_TICKS`) or stepping a deterministic return/toggle glide (`FILTER_RETURN_STEPS`); false during the
+   * slower post-glide settle tail (including past `ARRIVED_PACE`).
+   */
+  readonly gliding: boolean;
   /** Changes only when a force call writes different positions, including an accepted part of a tick. */
   readonly revision: number;
   /**
@@ -1087,11 +1094,11 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   /** A directory borrows the Display hold only until the new arrangement takes shape. */
   let filterTether: { stayingIds: ReadonlySet<string>; releaseAtCalm: boolean } | null = null;
   /**
-   * The motion running ahead of the drawing for a Display switch: where the spheres were drawn when it began (none
-   * until its first call), the glide's length, its ticks, whether it has been still for `QUIET_TICKS`, and when its
-   * first call ran, which `FILTER_AHEAD_MS` counts from.
+   * The motion running ahead of the drawing for a Display switch or layout/extent transition: where the spheres were
+   * drawn when it began (none until its first call), the glide's length, its ticks, whether it has been still for
+   * `QUIET_TICKS`, and the cumulative physics CPU milliseconds spent against `aheadMs`.
    */
-  let ahead: { from: Float64Array | null; steps: number; ticks: number; rested: boolean; startedAt?: number } | null = null;
+  let ahead: { from: Float64Array | null; steps: number; ticks: number; rested: boolean; spentMs: number; aheadMs: number } | null = null;
   /** Active smooth glide back to a cached `(scopeKey, filterKey)` equilibrium pose. */
   let pendingReturn: { targets: ReadonlyMap<string, Placed>; steps: number } | null = null;
   /**
@@ -1102,7 +1109,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   /** Run the motion ahead again from where the spheres are drawn, when its field was rebuilt under it. */
   const restartAhead = (): void => {
     if (!ahead) return;
-    ahead = { from: null, steps: ahead.steps, ticks: 0, rested: false, startedAt: ahead.startedAt };
+    ahead = { from: null, steps: ahead.steps, ticks: 0, rested: false, spentMs: ahead.spentMs, aheadMs: ahead.aheadMs };
     quiet = 0; begin = filterTether ? "hold" : "unfold"; settled = false; settledHold = 0;
   };
   /**
@@ -1226,7 +1233,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
         const stayingIds = new Set(nodes.filter(node => Number.isFinite(node.x)).map(node => node.id));
         begin = "hold";
         filterTether = { stayingIds, releaseAtCalm: false };
-        ahead = { from: null, steps, ticks: 0, rested: false };
+        ahead = { from: null, steps, ticks: 0, rested: false, spentMs: 0, aheadMs: FILTER_AHEAD_MS };
       }
     }
     if (returnGlide) {
@@ -1273,22 +1280,25 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const stepStrength = source.strength();
     const budget = source.budget?.();
     if (ahead) {
-      // A Display switch: the motion runs ahead of the drawing, whole ticks for as long as the budget holds, and the
-      // spheres stay where they are drawn until it is still; then they glide there, a step at each call from this one.
-      // Past `FILTER_AHEAD_MS` from its first call, the spheres glide to where it has got, and the rest plays on screen.
+      // Run ahead of the drawing in whole ticks within each frame's `share`, leaving drawn spheres still until rested.
+      // Budget cumulative physics CPU time (excluding inter-frame gaps) up to `running.aheadMs`; past it, glide to where
+      // it got and let the remainder finish on screen.
       const running = ahead;
       running.from ??= Float64Array.from(x);
-      const started = performance.now();
-      running.startedAt ??= started;
-      const timeUp = (): boolean => budget !== undefined && performance.now() - running.startedAt! >= FILTER_AHEAD_MS;
+      const started = budget === undefined ? 0 : performance.now();
       const share = budget === undefined ? Infinity : FILTER_AHEAD_BUDGET_SHARE * budget;
-      for (let first = true; !running.rested && running.ticks < FILTER_AHEAD_TICKS && !timeUp() && (first || performance.now() - started < share); first = false) {
+      let elapsed = 0;
+      for (let first = true; !running.rested && running.ticks < FILTER_AHEAD_TICKS; first = false) {
+        if (budget !== undefined && running.spentMs + elapsed >= running.aheadMs) break;
+        if (!first && elapsed >= share) break;
         const tick = motion.tick(stepStrength, fixed);
         evaluations += motion.evaluated / motion.field.count;
         running.ticks++;
         settle(tick, fixed);
+        if (budget !== undefined) elapsed = Math.max(0, performance.now() - started);
       }
-      if (!running.rested && running.ticks < FILTER_AHEAD_TICKS && !timeUp()) return;
+      if (budget !== undefined) running.spentMs += elapsed;
+      if (!running.rested && running.ticks < FILTER_AHEAD_TICKS && (budget === undefined || running.spentMs < running.aheadMs)) return;
       ahead = null;
       returnGlide = { from: running.from, to: Float64Array.from(x), step: 0, steps: running.steps, end: running.rested ? "rested" : "cut" };
       glide();
@@ -1451,10 +1461,11 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   Object.assign(force, {
     initialize: (next: N[]): void => { keep(); motion = null; nodes = next; pace = Infinity; arrived = true; settled = false; settledHold = 0; returnGlide = null; restartAhead(); source.onNodes?.(next); },
     wake: (start: MotionStart = "hold"): void => { pace = Infinity; still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ahead = null; pendingReturn = null; returnGlide = null; },
-    wakeFilterToggle: (stayingIds: ReadonlySet<string> | null, { releaseAtCalm = false, steps = FILTER_RETURN_STEPS }: { releaseAtCalm?: boolean; steps?: number } = {}): void => {
+    wakeFilterToggle: (stayingIds: ReadonlySet<string> | null, { releaseAtCalm = false, steps = FILTER_RETURN_STEPS, aheadMs = FILTER_AHEAD_MS }: { releaseAtCalm?: boolean; steps?: number; aheadMs?: number } = {}): void => {
       still = false; quiet = 0; begin = stayingIds ? "hold" : "unfold"; settled = false; settledHold = 0;
       filterTether = stayingIds ? { stayingIds: new Set(stayingIds), releaseAtCalm } : null;
-      ahead = { from: null, steps: Math.max(1, Math.round(steps)), ticks: 0, rested: false };
+      const cap = Number.isFinite(aheadMs) && aheadMs >= 0 ? aheadMs : FILTER_AHEAD_MS;
+      ahead = { from: null, steps: Math.max(1, Math.round(steps)), ticks: 0, rested: false, spentMs: 0, aheadMs: cap };
       pendingReturn = null; returnGlide = null;
     },
     wakeFilterReturn: (targets: ReadonlyMap<string, Placed>, steps = FILTER_RETURN_STEPS): void => {
@@ -1466,6 +1477,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     stir: (): void => { still = false; quiet = 0; }
   });
   Object.defineProperty(force, "still", { get: () => still });
+  Object.defineProperty(force, "gliding", { get: () => Boolean(ahead || (pendingReturn && source.strength() > 0) || returnGlide) });
   Object.defineProperty(force, "revision", { get: () => revision });
   Object.defineProperty(force, "evaluations", { get: () => evaluations });
   Object.defineProperty(force, "pace", { get: () => pace });

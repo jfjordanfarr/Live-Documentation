@@ -491,9 +491,14 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .perspective-controls :is(button, select)[data-focus-programmatic="true"]:focus-visible { outline: none; }
 html[data-ground="light"] .perspective-controls,
 html[data-ground="light"] .pin-tray .pin-tray-toggle,
-html[data-ground="light"] .pin-tray-panel,
-html[data-ground="light"] .local-help-btn {
+html[data-ground="light"] .pin-tray-panel {
     border-color: var(--text-secondary);
+}
+/* Match Paper's circular ? help button ring to the zoom controls at a calmer >= 3:1 UI border (3.99:1 vs page). */
+html[data-ground="light"] .local-help-btn:not(:hover):not(.on),
+html[data-ground="light"] #controls .control-btn:not(:hover) {
+    border-color: var(--line-hover);
+    background: var(--ground-raised);
 }
 html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D"]) {
     background: color-mix(in srgb, var(--ground-surface) 75%, var(--line-border));
@@ -1391,6 +1396,10 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)).doc-backed::after { opacity: 0; }
 /* The room between two cards through which threaded wires pass; the router reads its place from the page. */
 .local-pass-through { flex: none; width: 100%; pointer-events: none; }
+/* Base stroke width reads --wire-width so gathered wires scale cleanly while zoomed-out focused routes clamp above a hairline. */
+.connections-layer .connection-path:not(.bundle-run):not(.self-loop):not(.returning) {
+    stroke-width: var(--wire-width, 2.2px);
+}
 /* A reference that reads against the columns shows as laces at its pins; its route appears while a hover keeps it. */
 .connection-path.back-route:not(.connection-highlighted) { display: none; }
 /* What the 3D button's cue counts is drawn in the cue's own colour, from its token, so that the button and the map cannot
@@ -1398,6 +1407,19 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    laces (their fill, written on them, connections.ts), its route while shown, and a forward wire whose route doubles
    back. */
 .connection-path.back-route, .connection-path.doubling { stroke: var(--signal-cue); }
+/* Below reading scale, clamp returning-cycle and un-dimmed active/focused routes to a legible minimum projected
+   stroke and opacity via the existing --wire-band (12 / k) token, leaving resting bundles and hover dimming intact. */
+.connections-layer .connection-path.back-route.connection-highlighted {
+    stroke-width: max(var(--wire-width, 2.2px), calc(var(--wire-band, 12px) / 6));
+    opacity: max(var(--wire-opacity), 0.95);
+}
+[data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover) :is(.connection-path[data-path-wire="true"], .connection-path.quiet-revealed, .connection-path.structure-hover-wire:not(.structure-resting-wire)):not(.bundle-run):not(.returning),
+[data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover):not(.quiet-isolate) .connection-path.doubling:not(.bundle-run):not(.returning),
+[data-below-reading] .connections-layer.symbol-hover-active .connection-path.connection-highlighted:not(.bundle-run):not(.returning),
+[data-below-reading] .connections-layer.flow-hover:not(.symbol-hover-active) .connection-path.flow-lit:not(.bundle-run):not(.returning) {
+    stroke-width: max(var(--wire-width, 2.2px), calc(var(--wire-band, 12px) / 7.5));
+    opacity: max(var(--wire-opacity), 0.9);
+}
 /* A returning connection's lace takes the pointer and the keyboard's focus, which keep its whole connection (its two
    laces, its route and both cards) and fade the rest, as a row's hover does. The lace is a few pixels across, so the
    pointer finds it within a band around it that is not drawn: its stroke, which is none. */

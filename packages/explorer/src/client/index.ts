@@ -1410,8 +1410,22 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     },
     hasDocument: hasBundledDoc,
     onReadDocument: path => openInspection({ kind: "bundled-doc", path }),
-    // A history opened shows its own moments: a scan trial under way ends.
-    onOpenChange: () => { if (historyControl.isOpen()) scanPlay.stop(); syncPerspectiveControls(); },
+    // A history opened shows its own moments: a scan trial under way ends, and 2D settles once clear of the dock.
+    onOpenChange: () => {
+      if (historyControl.isOpen()) {
+        scanPlay.stop();
+        syncPerspectiveControls();
+        if (state.view === "map" && state.perspective === "2d") {
+          requestAnimationFrame(() => {
+            if (historyControl.isOpen() && state.view === "map" && state.perspective === "2d") {
+              localView.settleIntoFrame({ zoomOutToFit: true });
+            }
+          });
+        }
+        return;
+      }
+      syncPerspectiveControls();
+    },
     // The scrubber's speed is Tuning's Play Rate, chosen where play is (2026-10-31).
     onPlayRate: rate => {
       state.tuning.history.playRate = rate;
@@ -2539,8 +2553,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   historyButton.addEventListener("click", () => {
     // Opening the history with nothing asked about shows the whole picture, since a repository's history is the whole
     // repository's (the owner, 2026-11-02); with a question, the mode that is on stands, and the toggle changes it.
-    if (!historyControl.isOpen() && nothingAsked() && !state.openDirectories?.has("")) openRetainedDirectory("");
+    const needRoot = !historyControl.isOpen() && nothingAsked() && !state.openDirectories?.has("");
     historyControl.toggle();
+    if (needRoot) openRetainedDirectory("");
   });
   // Fit stands first in both representations (in 2D since 2026-11-12, when a newcomer pressed Reset Zoom to see the
   // whole and was taken to the newest pin): it frames everything shown and changes neither pins nor the question.

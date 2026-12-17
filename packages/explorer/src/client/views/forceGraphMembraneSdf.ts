@@ -390,7 +390,7 @@ function medianInPlace(values: number[]): number {
 }
 
 /** Compute local spacing (`pitch`), sphere padding, capsule neck radius, and smooth-max blend `k` for one group. */
-function groupFieldParams(nodes: readonly MembraneNode[]): {
+export function groupFieldParams(nodes: readonly MembraneNode[]): {
   medianRadius: number;
   pitch: number;
   neck: number;
@@ -429,6 +429,56 @@ function groupFieldParams(nodes: readonly MembraneNode[]): {
   const k = Math.max(medianRadius * 1.0, Math.min(pitch * 0.40, medianRadius * 3.6));
   const padFor = (radius: number): number => Math.max(radius * 0.55, basePad);
   return { medianRadius, pitch, neck, k, padFor };
+}
+
+/**
+ * Extra radial framing allowance (world units) for each node in a `>= 2`-member open membrane group.
+ * Matches `buildGroupMesh`'s `padFor(rn)` plus the smooth-max `smax` blend overshoot (`0.25 * k`) when a sibling in
+ * the same group sits within `rA + rB + k`. `uGroupDoubleRule` is fragment-only and adds zero geometric radius.
+ */
+export function openMembranePads(groups: readonly MembraneGroup[]): Map<string, number> {
+  const pads = new Map<string, number>();
+  for (const group of groups) {
+    const { nodes } = group;
+    if (nodes.length < MIN_MEMBRANE_GROUP_SIZE) continue;
+    const semanticBonds = group.id.startsWith("flow:");
+    const { k, padFor } = groupFieldParams(nodes);
+    const radii = new Float64Array(nodes.length);
+    const basePads = new Float64Array(nodes.length);
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
+      const rn = Math.max(0.5, n.radius);
+      const haloScale = semanticBonds && n.haloScale !== undefined ? n.haloScale : 1;
+      basePads[i] = w > 0.001 ? padFor(rn) * haloScale * w : 0;
+      radii[i] = rn * w + basePads[i];
+    }
+    const denseGroup = nodes.length > 128;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      if (!a.id || !(basePads[i] > 0)) continue;
+      let extra = basePads[i];
+      if (denseGroup) {
+        if (group.edges.length > 0) extra += 0.25 * k;
+      } else {
+        for (let j = 0; j < nodes.length; j++) {
+          if (i === j || !(radii[j] > 0)) continue;
+          const b = nodes[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dz = b.z - a.z;
+          const reach = radii[i] + radii[j] + k;
+          if (dx * dx + dy * dy + dz * dz < reach * reach) {
+            extra += 0.25 * k;
+            break;
+          }
+        }
+      }
+      const prev = pads.get(a.id) ?? 0;
+      if (extra > prev) pads.set(a.id, extra);
+    }
+  }
+  return pads;
 }
 
 /** 12 cube edge pairs over corner bit indices `b = dx | (dy << 1) | (dz << 2)`. */

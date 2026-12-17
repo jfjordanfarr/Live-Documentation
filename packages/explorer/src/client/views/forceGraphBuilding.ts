@@ -59,3 +59,31 @@ export function buildingPhase(building: Building, now: number): "idle" | "begun"
 export function nodePointer({ building, movedSinceBuilding }: { building: boolean; movedSinceBuilding: boolean }): { hover: boolean; press: boolean } {
   return { hover: !building && movedSinceBuilding, press: !building };
 }
+
+/** Maximum interval (ms) between pinning an unpinned file and a second primary click that inspects it instead of being dropped while building. */
+export const RAPID_INSPECT_MS = 450;
+
+/** Maximum pointer travel (CSS px) tolerated between the pinning click and the rapid inspect second click. */
+export const RAPID_INSPECT_PX = 5;
+
+/** The unpinned file most recently pinned by a direct primary click on the canvas or its label. */
+export interface LastPinnedFile {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly at: number;
+}
+
+/**
+ * Returns `last.id` when `click` is a second primary click within {@link RAPID_INSPECT_MS} and
+ * {@link RAPID_INSPECT_PX} of `last`; otherwise `null`. Allows rapid pin-then-inspect double-clicks on a just-pinned
+ * file to open the reader even while building or camera flight is underway, while every other moving target stays dropped.
+ */
+export function matchesRapidInspect(
+  last: LastPinnedFile | null,
+  click: { readonly x: number; readonly y: number; readonly at: number; readonly button: number }
+): string | null {
+  if (!last || click.button !== 0) return null;
+  if (click.at < last.at || click.at - last.at > RAPID_INSPECT_MS) return null;
+  return Math.hypot(click.x - last.x, click.y - last.y) <= RAPID_INSPECT_PX ? last.id : null;
+}
