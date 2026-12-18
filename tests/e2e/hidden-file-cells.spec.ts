@@ -173,9 +173,10 @@ test("on the folded picture, a folder's joined files stand among its cells and a
 test("clicking the bundled cell cluster fans out a spacious picker; picking a file pins it, unpinning restores it, and picking a directory opens it", async ({ browser }) => {
   test.setTimeout(240_000);
   const { context, page } = await visit(browser);
-  await zoomStepsOut(page, 4);
+  // Keep reading scale (k = 1.0): four zoom-out presses land at k ≈ 0.48, inside the 0.62 schematic LOD that suppresses
+  // hidden-file cell triggers on directory handles.
   await panIntoView(page, page.locator(`.local-directory-label[data-directory="${HISTORY}"]`));
-  const trigger = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-cells .local-directory-cells-trigger:not([hidden])`).first();
+  const trigger = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field .local-directory-cells-trigger:not([hidden])`).first();
   await expect(trigger).toBeVisible();
   await expect(trigger).toHaveAttribute("aria-label", new RegExp(`hidden in ${HISTORY}$`, "u"));
   // The bundled cluster trigger is comfortably sized on screen rather than a 7 px dot.
@@ -184,7 +185,7 @@ test("clicking the bundled cell cluster fans out a spacious picker; picking a fi
   expect(reach.height).toBeGreaterThanOrEqual(20);
   // Under the pointer all marks in the cluster brighten together.
   await trigger.hover();
-  const strengths = () => page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-handle-cells [data-mark]`).evaluateAll(marks => marks.map(mark => Number(getComputedStyle(mark).opacity)));
+  const strengths = () => page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field .local-handle-cells [data-mark]`).evaluateAll(marks => marks.map(mark => Number(getComputedStyle(mark).opacity)));
   await expect.poll(async () => Math.min(...await strengths())).toBe(1);
   // Clicking the trigger opens the anchored fan-out picker without opening the directory itself.
   await trigger.click();
@@ -212,12 +213,12 @@ test("clicking the bundled cell cluster fans out a spacious picker; picking a fi
   await page.locator(`#map-container .node-card[data-id="${path}"] .local-file-pin`).dispatchEvent("click");
   await still(page);
   await expect(page.locator(`#map-container .node-card[data-id="${path}"]`)).toHaveCount(0);
-  await page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-cells .local-directory-cells-trigger`).dispatchEvent("click");
+  await page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field .local-directory-cells-trigger`).dispatchEvent("click");
   await expect(page.locator(`.local-cells-picker .local-cells-picker__item[data-path="${path}"]`)).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.locator(".local-cells-picker")).toHaveCount(0);
   // A directory not drawn appears at the top of the picker; clicking it opens that directory.
-  await page.locator(`.local-directory-label[data-directory="${PACKAGES}"] .local-directory-cells .local-directory-cells-trigger`).dispatchEvent("click");
+  await page.locator(`.local-directory-label[data-directory="${PACKAGES}"] .local-directory-field .local-directory-cells-trigger`).dispatchEvent("click");
   const dirItem = page.locator(`.local-cells-picker[data-directory="${PACKAGES}"] .local-cells-picker__item--directory`).first();
   const directory = (await dirItem.getAttribute("data-path"))!;
   await expect(dirItem).toHaveAccessibleName(`Open ${directory}`);

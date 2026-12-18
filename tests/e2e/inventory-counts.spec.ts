@@ -21,14 +21,20 @@ interface Bundle { graph: { files: Record<string, IndexFile> }; history?: { file
 /** The digits of a count as the page prints it, separators and all. */
 const count = (text: string): number => Number(text.replace(/[^0-9]/g, ""));
 
-/** The top bar's line of counts in its three parts; the third is absent at a moment of the history. */
+/** The top bar's line of counts: compact visible primary count plus full breakdown in DOM textContent, aria-label, and title. */
 async function statsLine(page: Page): Promise<{ text: string; files: number; references: number; outside?: number }> {
-  const text = await page.locator("#stats-line").innerText();
+  const stats = page.locator("#stats-line");
+  const visible = (await stats.innerText()).trim();
+  const text = (await stats.textContent() ?? "").trim();
   // In 3D the line goes on to say how many files the picture shows of those the filters allow (discovery, 2026-10-31), and
   // how many groups the files fall into over their references, with the files alone (2026-11-02), where the picture shows
   // every group: since 2026-12-01 not where something asked about leaves the unreached groups undrawn.
   const match = /^([\d,.\s]+) files, ([\d,.\s]+) references(?:, ([\d,.\s]+) dependencies outside the scan)?(?: · [\d,]+ of [\d,]+ files shown(?: · [\d,]+ groups?, [\d,]+ alone)?)?$/.exec(text);
   expect(match, `the top bar's line: ${text}`).not.toBeNull();
+  expect(visible, "visible top-bar summary shows the compact file count").toBe(`${match![1]} files`);
+  const trigger = page.locator("#knowledge-center-btn");
+  await expect(trigger).toHaveAttribute("title", `Knowledge Center — ${text}`);
+  await expect(trigger).toHaveAttribute("aria-label", `Knowledge Center: ${text}`);
   return { text, files: count(match![1]), references: count(match![2]), ...(match![3] !== undefined ? { outside: count(match![3]) } : {}) };
 }
 

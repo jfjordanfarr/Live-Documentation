@@ -126,10 +126,10 @@
 .local-slot-card .local-reading-purpose[data-reading-open="false"] { display: none; }
 /* The path under the file name and the directory membrane already name where a file lives; hide the redundant italic footer. */
 .local-slot-card .node-directory { display: none; }
-.local-slot-card.local-file-unsupported--compact .node-path { padding-bottom: 2px; }
+.local-slot-card.local-file-unsupported--compact .node-path { padding-bottom: 0; }
 
 /* Lock line-height across OS fallback fonts so card rhythm stays uniform between Windows and Linux. */
-.node-card.local-slot-card { line-height: 1.15; min-width: min(232px, var(--reading-card-width, 232px)); }
+.node-card.local-slot-card { line-height: 1.15; min-width: min(248px, var(--reading-card-width, 248px)); }
 .local-slot-card .symbol-label .symbol-label-text { display: inline-block; max-width: 100%; }
 
 /* Compact natural symbol rows: 28 px floor leaves crisp air for 14 px anchor dots and 24 px out-of-flow hit targets,

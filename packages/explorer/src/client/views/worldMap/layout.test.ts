@@ -560,14 +560,27 @@ describe("a pinned inspector", () => {
     expect(clearDock([{ ...clear, right: 990, top: 100 }, obscured], dock, room)).toEqual([0, 0]);
   });
 
-  it("frames off-screen 1-hop neighbours cleanly without zooming in, clamping gently on narrow/phone viewports", () => {
+  it("frames 1-hop neighbours cleanly, enlarging small neighbourhoods when maxScale > 1 and preserving close-up or phone bounds", () => {
     const inView = { left: 500, right: 600, top: 200, bottom: 300 };
     expect(framePinSubjects([inView], [inView], dock, room)).toBeNull();
+
+    // Small neighbourhood with desktop maxScale = 2.4 enlarges and centres cleanly inside the right-of-dock candidate.
+    const enlarged = framePinSubjects([inView], [inView], dock, room, { minScale: 0.45, maxScale: 2.4, enlargeDeadzone: 1.15, pad: 20 });
+    expect(enlarged).not.toBeNull();
+    expect(enlarged!.scale).toBeGreaterThan(1.15);
+    expect(enlarged!.scale).toBeLessThanOrEqual(2.4);
+    const mapEnlargedX = (x: number): number => enlarged!.anchor[0] + (x - enlarged!.anchor[0]) * enlarged!.scale + enlarged!.dx;
+    expect(mapEnlargedX(inView.left)).toBeGreaterThanOrEqual(dock.right + 20 - 1e-6);
+    expect(mapEnlargedX(inView.right)).toBeLessThanOrEqual(room.right - 20 + 1e-6);
+
+    // A neighbourhood already filling most of the dock-free box (within the 1.15 deadzone) does not jitter.
+    const snug = { left: 400, right: 960, top: 100, bottom: 720 };
+    expect(framePinSubjects([snug], [snug], dock, room, { minScale: 0.45, maxScale: 2.4, enlargeDeadzone: 1.15, pad: 20 })).toBeNull();
 
     // Wide 1-hop span extending past the right edge: pans + zooms out cleanly within desktop [0.45, 1.0].
     const leftEnd = { left: 420, right: 520, top: 200, bottom: 320 };
     const offscreenRight = { left: 1320, right: 1440, top: 200, bottom: 320 };
-    const desktop = framePinSubjects([leftEnd, offscreenRight], [leftEnd, offscreenRight], dock, room, { minScale: 0.45 });
+    const desktop = framePinSubjects([leftEnd, offscreenRight], [leftEnd, offscreenRight], dock, room, { minScale: 0.45, maxScale: 2.4 });
     expect(desktop).not.toBeNull();
     expect(desktop!.scale).toBeGreaterThanOrEqual(0.45);
     expect(desktop!.scale).toBeLessThan(1);
@@ -578,7 +591,7 @@ describe("a pinned inspector", () => {
     // Narrow phone viewport clamps relative zoom-out to >= 0.80 so pieces stay legible.
     const phoneRoom = { left: 8, top: 56, right: 382, bottom: 780 };
     const phoneDock = { left: 0, top: 520, right: 336, bottom: 800 };
-    const phone = framePinSubjects([leftEnd, offscreenRight], [leftEnd, offscreenRight], phoneDock, phoneRoom, { minScale: 0.8 });
+    const phone = framePinSubjects([leftEnd, offscreenRight], [leftEnd, offscreenRight], phoneDock, phoneRoom, { minScale: 0.8, maxScale: 1 });
     expect(phone).not.toBeNull();
     expect(phone!.scale).toBeGreaterThanOrEqual(0.8);
     expect(phone!.scale).toBeLessThanOrEqual(1);

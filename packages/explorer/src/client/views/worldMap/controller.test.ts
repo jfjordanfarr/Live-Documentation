@@ -8,6 +8,7 @@ import {
   DENSE_L1_MAX_NAMES_PER_REGION,
   DENSE_LABEL_CULL_MIN,
   DENSE_VIEWPORT_CULL_MIN,
+  DOOR_PORT_LABEL_PAD,
   DOOR_PORT_RADIUS,
   GROUPED_UNMATCHED_MIN,
   MAX_VISIBLE_STRANDS,
@@ -17,7 +18,9 @@ import {
   distinctUnmatchedReferences,
   escapeBreakableText,
   formatPieceCounts,
+  hoverAddressLabel,
   resolveBoardClick,
+  resolvedDoorPortHalfPx,
   rewriteSvgIds,
   scopeWorldPrintCss,
   shouldIncludeBoardTool,
@@ -302,7 +305,9 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain('backing.setAttribute("rx", "3.5");');
     expect(source).toContain(".w-pin-badge-bg { fill: ${ink}; stroke: ${boardFill}; stroke-width: 1.5; }");
     expect(source).toContain('class: "w-ghost-arm", "data-fixed"');
-    expect(source).toContain("Math.abs(move.shift) * 0.5");
+    expect(source).toContain("Math.abs(move.shift) * 1.5");
+    expect(source).toContain("wires > 0 ? 48 + wires * 18 : 0");
+    expect(source).toContain("const foreignPad = ownPiece ? 4 : 0;");
     expect(source).toContain("event.target === document.body || event.target === document.documentElement");
     expect(source).not.toContain("maybeEnter");
     expect(source).not.toContain("advanceZoomEntry");
@@ -315,7 +320,8 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("foreignOverlap * 2");
     expect(source).toContain("#world-add-folder-lot");
     expect(source).toContain("data-overlaps-add-lot");
-    expect(source).toContain('"Light board (D)"');
+    expect(source).toContain("this.onThemeChange?.(this.theme);");
+    expect(source).toContain('box.style.display = pinned ? "flex" : "block";');
     expect(source).toContain("const benchTop = Math.min");
     expect(source).toContain("this.rebuildDrawCache(placedByPiece, silhouettes);");
     expect(source).toContain("updateFixedList(this.fixedNodes);");
@@ -338,7 +344,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("hasZoneOverlap(");
     expect(source).toContain("clipsViewport(");
     expect(source).toContain("w-nowrap");
-    expect(source).toContain("syncEvidenceScrollFade()");
+    expect(source).not.toContain("syncEvidenceScrollFade()");
     expect(source).toContain("visW < 18 || visW < resting.width * 0.25");
     expect(source).not.toContain('<span aria-hidden="true">· </span>${bundle.count}');
     expect(source).toContain("w-nested-glyph");
@@ -353,7 +359,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("this.externalChromeNodes");
     expect(source).toContain('document.querySelector<HTMLElement>(".pin-tray-toggle")');
     expect(source).toContain("this.fixedNodesSkippedOffscreen = skippedAny;");
-    expect(source).toContain("text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; paint-order: normal; stroke: none; }");
+    expect(source).toContain("text.w-sub { font-weight: 400; font-size: 12px; fill: ${muted}; paint-order: normal; stroke: none; }");
     const methodBody = (startSig: string, nextSig: string): string =>
       source.slice(source.indexOf(startSig), source.indexOf(nextSig));
     expect(methodBody("private placeCamera(", "private updateGhostArms(")).not.toContain("querySelectorAll");
@@ -382,7 +388,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(worldCss).toContain('.world[data-lod="L1"][data-dense="true"] .w-door-group:not(.is-focused)');
     expect(worldCss).toContain('.world[data-lod="L2"][data-dense="true"] .w-door-group.dim-soft');
     expect(worldCss).toContain('.world text.w-name[data-lod-culled="true"]');
-    expect(worldCss).toContain('.world[data-dense="true"] .w-label.dim-soft text.w-sub');
+    expect(worldCss).toContain(".world .w-label.dim-soft text.w-sub");
     expect(worldCss).toContain('.world text.w-zone.dim-soft');
     expect(worldCss).toContain('.world[data-dense="true"] .w-road-group.is-focused .w-road.declared');
     expect(worldCss).toContain(".world .w-road-front");
@@ -393,8 +399,8 @@ describe("World Map door-portal screen frame projection", () => {
     expect(worldCss).toContain(".w-wall-capsule-active");
     expect(worldCss).toContain(".world[data-dense=\"true\"] .w-door-group.w-port-collapsed {");
     expect(worldCss).toContain(".world-evidence .w-nowrap");
-    expect(worldCss).toContain(".world-evidence.pinned[data-can-scroll-down]::after");
-    expect(worldCss).toContain("margin: -28px 0 0;");
+    expect(worldCss).not.toContain(".world-evidence.pinned[data-can-scroll-down]::after");
+    expect(worldCss).not.toContain("filter: brightness(1.38)");
     expect(worldCss).toContain(".world-evidence .relations .wire-link");
     expect(worldCss).toContain(".world-evidence .list .f.world-nested-row");
     expect(worldCss).toContain(".world-evidence button.file.world-nested-btn");
@@ -474,5 +480,25 @@ describe("World Map door-portal screen frame projection", () => {
       { x: -24, y: -32, width: 48, height: 14 },
       { x: -42, y: -16, width: 84, height: 11 }
     ])).toEqual({ x: -42, y: -32, width: 84, height: 27 });
+  });
+
+  it("compacts scheme-prefixed URIs inside transient hover peeks while leaving plain text intact", () => {
+    expect(hoverAddressLabel("net.tcp://payments-staging.onprem.example:8732/PaymentService")).toBe("PaymentService");
+    expect(hoverAddressLabel("https://jfjordanfarr.github.io/Live-Documentation/")).toBe("Live-Documentation");
+    expect(hoverAddressLabel("https://nowhere.example/")).toBe("nowhere.example");
+    expect(hoverAddressLabel("over net.tcp://hub.onprem.example:8731/PaymentHub")).toBe("over PaymentHub");
+    expect(hoverAddressLabel("POST api/payments")).toBe("POST api/payments");
+  });
+
+  it("computes consistent door-port obstacle half-sizes across sparse and dense LOD bands", () => {
+    expect(DOOR_PORT_LABEL_PAD).toBe(3);
+    expect(resolvedDoorPortHalfPx("L2", false, DOOR_PORT_RADIUS, 1)).toBe(DOOR_PORT_RADIUS);
+    expect(resolvedDoorPortHalfPx("L2", false, DOOR_PORT_RADIUS, 0.72, { wallHeightBoard: 32, wallSpanBoard: 60, wallCount: 1 })).toBe(DOOR_PORT_RADIUS);
+    const denseTight = resolvedDoorPortHalfPx("L2", true, DOOR_PORT_RADIUS, 0.72, { wallHeightBoard: 12, wallSpanBoard: 40, wallCount: 4 });
+    expect(denseTight).toBeGreaterThanOrEqual(1.6);
+    expect(denseTight).toBeLessThan(DOOR_PORT_RADIUS);
+    const l3Clamped = resolvedDoorPortHalfPx("L3", false, 8, 3, { wallHeightBoard: 6, wallSpanBoard: 40, wallCount: 2 });
+    expect(l3Clamped).toBeLessThanOrEqual(12);
+    expect(l3Clamped).toBeGreaterThan(0);
   });
 });

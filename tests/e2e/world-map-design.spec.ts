@@ -34,16 +34,6 @@ async function boardLabels(page: Page) {
   return boxes;
 }
 
-/** A thing opened into the Local Map, its cards settled after the layout's animation. */
-async function openThing(page: Page, name: string) {
-  await page.evaluate((thing) => window.__worldMap!.enter(thing), name);
-  await page.waitForFunction(() => getComputedStyle(document.querySelector("#view-map")!).opacity === "1");
-  await page.waitForTimeout(800);
-  const boxes = await textBoxes(page, LOCAL_TEXT);
-  expect(boxes.length).toBeGreaterThan(5);
-  return boxes;
-}
-
 test.describe("World Map design audit", () => {
   test("no two labels collide on the board at rest", async ({ page }) => {
     await openWorldMap(page);
@@ -84,7 +74,10 @@ test.describe("World Map design audit", () => {
     await page.locator('.w-label[data-piece="browser"] .w-name').click();
     const panel = page.locator(".world-evidence.pinned");
     await expect(panel.locator(".h")).toHaveText(/^browser/u);
-    expect(await panel.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+    expect(await panel.evaluate(el => {
+      const scroller = el.querySelector<HTMLElement>(".ev-body") ?? el;
+      return scroller.scrollHeight - scroller.clientHeight;
+    })).toBe(0);
     const floor = (await panel.boundingBox())!.y;
     for (const name of await names.all()) {
       const box = (await name.boundingBox())!;
@@ -117,7 +110,21 @@ test.describe("World Map design audit", () => {
 
   test("a thing opened into the Local Map: no two words collide and nothing is cut off", async ({ page }) => {
     await openWorldMap(page);
-    const overlaps = overlapsAmong(await openThing(page, "live-documentation"));
+    await page.evaluate(() => window.__worldMap!.enter("live-documentation"));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#view-map")!).opacity === "1");
+    await page.waitForTimeout(800);
+    const mapBoxes = await textBoxes(page, LOCAL_MAP.text);
+    const controlBoxes = await textBoxes(page, ["#controls .control-btn"]);
+    expect(mapBoxes.length + controlBoxes.length).toBeGreaterThan(5);
+    // Keep full offscreen map-vs-map collision auditing, while clipping map text against `#view-map`'s `overflow: clip`
+    // viewport boundary (local.css) before comparing against `#controls` seated outside `#view-map` below it.
+    const viewRect = (await page.locator("#view-map").boundingBox())!;
+    const clippedMap = mapBoxes.flatMap(b => {
+      const x1 = Math.max(b.x, viewRect.x), y1 = Math.max(b.y, viewRect.y);
+      const x2 = Math.min(b.x + b.w, viewRect.x + viewRect.width), y2 = Math.min(b.y + b.h, viewRect.y + viewRect.height);
+      return x2 > x1 + 0.5 && y2 > y1 + 0.5 ? [{ ...b, x: x1, y: y1, w: x2 - x1, h: y2 - y1 }] : [];
+    });
+    const overlaps = [...overlapsAmong(mapBoxes), ...overlapsAmong([...clippedMap, ...controlBoxes])];
     const cut = await truncations(page, LOCAL_TEXT);
     expect([...overlaps, ...cut], describeFaults(overlaps, cut)).toEqual([]);
   });

@@ -293,14 +293,14 @@ const PLAIN_TYPE_REF: Palette["typeRef"] = {
  */
 export const TODAY: Palette = {
   ground: {
-    page: "#18181a", deep: "#111111", surface: "#1e1e1e", raised: "#1f1f22", card: "#232326", cardHover: "#2f2f33",
+    page: "#0f0f12", deep: "#111111", surface: "#1e1e1e", raised: "#1f1f22", card: "#26262a", cardHover: "#2f2f35",
     control: "#333333", glass: "#222225", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#2f2f34", interactive: "#3f3f46", hover: "#777777", membrane: "#3d3d45", flow: "#ffffff" },
+  line: { border: "#34343a", interactive: "#45454e", hover: "#7c7c85", membrane: "#36363f", flow: "#ffffff" },
   text: {
-    strong: "#ffffff", normal: "#e4e4e4", secondary: "#cccccc", muted: "#939393", subtle: "#8a8a8a", disabled: "#666666",
-    panelMuted: "#9ca3bc", panelSubtle: "#828a9a", cardFileName: "#f2f2f2", cardSymbolName: "#ededed", cardProse: "#b0b0b0",
-    cardUnconnected: "#97979e", onSelected: "#08101a"
+    strong: "#ffffff", normal: "#e4e4e4", secondary: "#cccccc", muted: "#939393", subtle: "#8e8e94", disabled: "#666666",
+    panelMuted: "#9ca3bc", panelSubtle: "#868e9e", cardFileName: "#f2f2f2", cardSymbolName: "#ededed", cardProse: "#b0b0b0",
+    cardUnconnected: "#9898a0", onSelected: "#08101a"
   },
   state: { selected: "#1e9bff", selectedHover: "#4bb0ff" },
   role: { offers: "#5ad8ff", uses: "#4cf5a8" },
@@ -327,22 +327,22 @@ export const TODAY: Palette = {
   },
   world: {
     light: {
-      page: "#e3e6eb", board: "#ffffff", panel: "#ffffff", line: "#c3cad4", text: "#0f141b", muted: "#4b5563", faint: "#8b95a5",
+      page: "#dde0e4", board: "#f6f7f9", panel: "#ffffff", line: "#c3cad4", text: "#0f141b", muted: "#4b5563", faint: "#8b95a5",
       offers: "#046aac", uses: "#008e60", warm: "#824200", flow: "#ffffff", shade: "#000000",
-      faceLight: "#ffffff", faceDark: "#98a2b1", faceEdge: "#505c6b", drumEdge: "#505c6b",
-      tints: { blue: "#ddeaf8", orange: "#f9e8d8", green: "#daf1e6", grey: "#e5e8eb", violet: "#ebe3f7", rose: "#f8e2e8" }
+      faceLight: "#ffffff", faceDark: "#7889a1", faceEdge: "#475466", drumEdge: "#475466",
+      tints: { blue: "#caddf2", orange: "#f4d9bd", green: "#c1e6d4", grey: "#d7dbe0", violet: "#e2d9f2", rose: "#f3d3db" }
     },
     dark: {
-      page: "#0b0d11", board: "#14171d", panel: "#161b23", line: "#283040", text: "#e6ebf2", muted: "#94a1b3", faint: "#5f6d80",
+      page: "#0d0f12", board: "#1d222a", panel: "#161b23", line: "#283040", text: "#e6ebf2", muted: "#94a1b3", faint: "#5f6d80",
       offers: "#5ad8ff", uses: "#4cf5a8", warm: "#f5a06f", flow: "#ffffff", shade: "#000000",
-      faceLight: "#62708a", faceDark: "#323c4e", faceEdge: "#6e7c94", drumEdge: "#6b7a90",
-      tints: { blue: "#17202c", orange: "#25211d", green: "#19241f", grey: "#212327", violet: "#221d2b", rose: "#2a1d20" }
+      faceLight: "#8e9fb8", faceDark: "#2f394c", faceEdge: "#a5afc0", drumEdge: "#a5afc0",
+      tints: { blue: "#2b3b4f", orange: "#46382a", green: "#283e33", grey: "#343942", violet: "#403455", rose: "#51343b" }
     }
   },
   secondValues: {
     offersPin: "#5ad8ff", usesPin: "#4cf5a8", selectedRing: "#1e9bff", sourcesHover: "#4bb0ff", testLabel: "#46c320",
     implementationLabelTint: "#0084f5", testLabelTint: "#46c320", assetLabelTint: "#f24886", errorWash: "#ff8888",
-    pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2", worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60",
+    pathFoundWash: "#8bd49a", worldLightPressed: "#cfe0ed", worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60",
     worldDarkWireOffers: "#5ad8ff", worldDarkWireUses: "#4cf5a8"
   }
 };
@@ -355,7 +355,9 @@ export const TODAY: Palette = {
  */
 export const GRAPHITE_VIVID: Palette = {
   ...TODAY,
-  text: { ...TODAY.text, onSelected: "#111318" },
+  ground: { ...TODAY.ground, page: "#0f1013", card: "#26282d", cardHover: "#2f3138" },
+  line: { ...TODAY.line, border: "#353840", interactive: "#474b56", membrane: "#363a44" },
+  text: { ...TODAY.text, subtle: "#8e9096", panelSubtle: "#8890a0", cardUnconnected: "#9a9ca4", onSelected: "#111318" },
   state: { selected: "#c9ced8", selectedHover: "#aab1bd" },
   role: { offers: "#5ed6f7", uses: "#50f2a8" },
   kind: { ...TODAY.kind, implementation: "#008dfe", test: "#80b83a", asset: "#fe4986", document: "#a95ec9", directory: "#c66a08" },
@@ -381,7 +383,7 @@ export const GRAPHITE_VIVID: Palette = {
   secondValues: {
     offersPin: "#5ed6f7", usesPin: "#50f2a8", selectedRing: "#c9ced8", sourcesHover: "#aab1bd",
     testLabel: "#80b83a", implementationLabelTint: "#008dfe", testLabelTint: "#80b83a", assetLabelTint: "#fe4986",
-    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
+    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#cfe0ed",
     worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#5ed6f7", worldDarkWireUses: "#50f2a8"
   }
 };
@@ -398,11 +400,11 @@ export const GRAPHITE_VIVID: Palette = {
 export const MOONLIT_INK: Palette = {
   ...TODAY,
   ground: {
-    page: "#13151b", deep: "#0c0e13", surface: "#171a21", raised: "#1a1d24", card: "#1d2028", cardHover: "#282c36",
+    page: "#0b0d12", deep: "#0c0e13", surface: "#171a21", raised: "#1a1d24", card: "#222630", cardHover: "#2b303c",
     control: "#2c303a", glass: "#1c1f27", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#2a2e38", interactive: "#3a3f4c", hover: "#737b8a", membrane: "#383d4a", flow: "#ffffff" },
-  text: { ...TODAY.text, cardUnconnected: "#8e94a3", onSelected: "#10131a" },
+  line: { border: "#2e3340", interactive: "#404656", hover: "#788191", membrane: "#323846", flow: "#ffffff" },
+  text: { ...TODAY.text, subtle: "#8e929e", panelSubtle: "#868fa2", cardUnconnected: "#949aa8", onSelected: "#10131a" },
   state: { selected: "#dfe5ef", selectedHover: "#bcc5d3" },
   role: { offers: "#01aafd", uses: "#64e9a4" },
   kind: { ...TODAY.kind, implementation: "#a8d2ff", test: "#b686c9", asset: "#de4282", document: "#fef4e1", directory: "#c66905" },
@@ -428,7 +430,7 @@ export const MOONLIT_INK: Palette = {
   secondValues: {
     offersPin: "#01aafd", usesPin: "#64e9a4", selectedRing: "#dfe5ef", sourcesHover: "#bcc5d3",
     testLabel: "#b686c9", implementationLabelTint: "#a8d2ff", testLabelTint: "#b686c9", assetLabelTint: "#de4282",
-    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
+    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#cfe0ed",
     worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#01aafd", worldDarkWireUses: "#64e9a4"
   }
 };
@@ -476,7 +478,7 @@ export const SLATE_STRUCTURE: Palette = {
   secondValues: {
     offersPin: "#7cd9ff", usesPin: "#46fdb6", selectedRing: "#dce4f0", sourcesHover: "#becae0",
     testLabel: "#6fb120", implementationLabelTint: "#6082fe", testLabelTint: "#6fb120", assetLabelTint: "#dc5679",
-    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
+    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#cfe0ed",
     worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#7cd9ff", worldDarkWireUses: "#46fdb6"
   }
 };
@@ -492,7 +494,7 @@ export const SLATE_STRUCTURE: Palette = {
  */
 export const AURORA_NIGHT: Palette = {
   ground: {
-    page: "#16141f", deep: "#0f0d17", surface: "#1a1826", raised: "#1d1b28", card: "#221f30", cardHover: "#2e2b3c",
+    page: "#0d0b15", deep: "#0f0d17", surface: "#1a1826", raised: "#1d1b28", card: "#252234", cardHover: "#2f2c40",
     control: "#322f40", glass: "#211f2c", shade: "#000000", sheen: "#ffffff"
   },
   line: { border: "#2f2c3f", interactive: "#403d51", hover: "#7a778c", membrane: "#3e3b4f", flow: "#ffffff" },
@@ -538,7 +540,7 @@ export const AURORA_NIGHT: Palette = {
   secondValues: {
     offersPin: "#a37ef9", usesPin: "#78f7ab", selectedRing: "#e3e0f0", sourcesHover: "#c7c4d8",
     testLabel: "#b7d1ff", implementationLabelTint: "#03c8c8", testLabelTint: "#b7d1ff", assetLabelTint: "#3164f6",
-    errorWash: "#ff6b6b", pathFoundWash: "#8bd49a", worldLightPressed: "#e7e0f3",
+    errorWash: "#ff6b6b", pathFoundWash: "#8bd49a", worldLightPressed: "#e0d9ee",
     worldLightWireOffers: "#6a3db5", worldLightWireUses: "#118659", worldDarkWireOffers: "#a37ef9", worldDarkWireUses: "#78f7ab"
   }
 };
@@ -553,7 +555,7 @@ export const AURORA_NIGHT: Palette = {
  */
 export const ROSEWOOD_JADE: Palette = {
   ground: {
-    page: "#1b1715", deep: "#120f0d", surface: "#211c19", raised: "#251e1b", card: "#28221f", cardHover: "#342c28",
+    page: "#100d0b", deep: "#120f0d", surface: "#211c19", raised: "#251e1b", card: "#2a2420", cardHover: "#342d28",
     control: "#38302c", glass: "#261f1c", shade: "#000000", sheen: "#ffffff"
   },
   line: { border: "#362d29", interactive: "#483d39", hover: "#837873", membrane: "#463b37", flow: "#ffffff" },
@@ -599,7 +601,7 @@ export const ROSEWOOD_JADE: Palette = {
   secondValues: {
     offersPin: "#d364b9", usesPin: "#79e6f5", selectedRing: "#f2e6d6", sourcesHover: "#d3c5b8",
     testLabel: "#bcadfd", implementationLabelTint: "#46b98d", testLabelTint: "#bcadfd", assetLabelTint: "#fff3e1",
-    errorWash: "#ff5f56", pathFoundWash: "#8bd49a", worldLightPressed: "#ecdbe8",
+    errorWash: "#ff5f56", pathFoundWash: "#8bd49a", worldLightPressed: "#e4d4e3",
     worldLightWireOffers: "#881b72", worldLightWireUses: "#218695", worldDarkWireOffers: "#d364b9", worldDarkWireUses: "#79e6f5"
   }
 };
@@ -656,7 +658,7 @@ export const PAPER: Palette = {
       page: "#ece8df", board: "#fbf9f4", panel: "#fffefb", line: "#cfc8ba", text: "#1d1b18", muted: "#4e4a43", faint: "#7d766a",
       offers: "#0066af", uses: "#026325", warm: "#5e2500", flow: "#ffffff", shade: "#1d1b18",
       faceLight: "#fffefb", faceDark: "#b8b0a1", faceEdge: "#5e584e", drumEdge: "#5e584e",
-      tints: { blue: "#e1e8ef", orange: "#f3e6d6", green: "#e0ece2", grey: "#e8e5df", violet: "#ebe4ef", rose: "#f3e3e7" }
+      tints: { blue: "#d3dee9", orange: "#ecdcca", green: "#cee3d4", grey: "#e0dcd7", violet: "#e4dcea", rose: "#edd9de" }
     },
     dark: { ...TODAY.world.dark, offers: "#4fb0ec", uses: "#3aa860", warm: "#f7c27a" }
   },

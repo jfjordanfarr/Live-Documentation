@@ -135,8 +135,9 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
   expect(new Set(undescribed.map(item => item.row)).size, "one short row's height").toBe(1);
   expect(undescribed[0].row, "a short row").toBeLessThan(described.row);
   expect(await proseLines(purpose)).toEqual({ shown: 2, clipped: true });
-  // At the ordinary card width, the slot card's since 2026-11-06, the service's description no longer fits two lines either.
-  expect(await proseLines(row.locator(".local-reading-prose"))).toEqual({ shown: 2, clipped: true });
+  // Since 2026-12-18 the 248 px card floor and 13 px symbol labels widen PaymentService.cs enough that its 111-char
+  // service description fits cleanly in two lines (34 px), while the longer file purpose above stays clipped at 2 lines.
+  expect(await proseLines(row.locator(".local-reading-prose"))).toEqual({ shown: 2, clipped: false });
   const name = row.locator(".symbol-label");
   expect(await name.getAttribute("aria-expanded")).toBeNull();
   const before = await geometry(page), layout = await layoutBoxes(page);
@@ -155,8 +156,9 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
   expect(state(page).described ?? []).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(reader).not.toHaveClass(/visible/u);
-  // Three presses out with Pure-GPU zoom keeps descriptions and card boxes invariant; a tap still opens the reader cleanly.
-  for (let press = 0; press < 3; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
+  // Two presses out (k ≈ 0.69, staying above the 0.62 schematic LOD threshold that hides inline prose) with Pure-GPU zoom
+  // keeps descriptions and card boxes invariant; a tap still opens the reader cleanly.
+  for (let press = 0; press < 2; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
   await still(page);
   await expect(subject.locator(".local-reading-purpose")).toBeVisible();
   expect(await layoutBoxes(page)).toEqual(layout);
@@ -255,7 +257,10 @@ test("Slot Lines sets every described symbol's allotment at once, an undescribed
     await expect(page.locator("#tuning-slot-lines-value")).toHaveText(String(lines));
     await still(page);
     const rows = await allotments(subject);
-    expect(described(rows).every(item => item.prose === prose), `${lines} lines of 17 px`).toBe(true);
+    // PaymentService's description fits in two lines (34 px) at the widened card width, and inline prose slots cap rather
+    // than pad short text with blank lines (reading.css), so it stays 34 px at 3 lines and clips to 17 px at 1 line while
+    // the longer file purpose below expands to the full 51 px allotment.
+    expect(described(rows).every(item => item.prose === Math.min(prose, 34)), `${lines} lines cap (natural 34 px)`).toBe(true);
     expect(undescribed(rows).map(item => item.row), "the short rows stay").toEqual([shortRow, shortRow]);
     expect(await subject.locator(".local-reading-purpose .local-reading-prose").evaluate(element => element.clientHeight)).toBe(prose);
     const box = (await layoutBoxes(page)).find(item => item.id === payment)!;

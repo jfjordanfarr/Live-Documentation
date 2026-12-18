@@ -40,7 +40,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, focusQuietly, giveFocus, giveQuietFocus, perspectiveModeCenterPx, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, focusQuietly, giveFocus, giveQuietFocus, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
@@ -2194,6 +2194,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   // The authored board can differ from a Markdown file at the same path, e.g. with a separately supplied scan.
   const boardPath = bundle.board?.path;
+  let pendingBoardBook: HTMLButtonElement | null = null;
+  let sharePopoverHandle: { close(returnFocus?: boolean): void } | null = null;
   const worldMapView = createWorldMapView({
     root: requireElement("world-root"),
     graph: bundle.graph,
@@ -2206,6 +2208,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onReadBoard: boardPath && bundledMarkdown?.[boardPath] === bundle.board?.text
       ? () => openInspection({ kind: "bundled-doc", path: boardPath })
       : undefined,
+    onBoardBook: button => {
+      pendingBoardBook = button;
+      frame?.setBoardBook(button);
+    },
+    onToggleAppearance: trigger => {
+      itemMenu.close();
+      sharePopoverHandle?.close(false);
+      frame?.toggleKey(trigger);
+    },
+    onThemeChange: () => {
+      frame?.sync();
+    },
     initialState: worldUrlStateOf(state.held, state.builtOn, initialWorldConnections, worldSlice),
     initialSlice: worldSlice,
     onSliceChange: next => {
@@ -2674,6 +2688,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     crumbView: () => (state.view === "sources" ? viewBehindSources : state.view),
     subject: frameSubject,
     counts: () => fullStatsText,
+    worldTheme: bundle.board
+      ? {
+          isDark: () => worldMapView.theme() === "dark",
+          toggle: () => worldMapView.toggleTheme()
+        }
+      : undefined,
     onWorld: () => {
       const fromMap = state.view === "map";
       const leavingEl = fromMap ? requireElement(state.perspective === "3d" ? "view-graph" : "view-map") : null;
@@ -2729,6 +2749,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     keyButton,
     tuningButton
   });
+  if (pendingBoardBook) frame.setBoardBook(pendingBoardBook);
   const releaseHeldItem = (item: Held): void => {
     const next = release(state.held, item);
     if (isBoardHeld(item)) {
@@ -2837,16 +2858,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     getShareValues: request => shareValues(request),
     onApplyCode: applySharedCode
   });
+  sharePopoverHandle = sharePopover;
   shareButton.addEventListener("click", () => {
     itemMenu.close();
+    frame?.closePopovers(false);
     sharePopover.toggle();
   });
   const appearanceTrigger = document.getElementById("frame-appearance-btn");
-  const searchBarEl = requireElement("search-bar");
-  if (appearanceTrigger && appearanceTrigger.parentElement === searchBarEl) {
-    searchBarEl.insertBefore(shareButton, appearanceTrigger);
+  const actionsUtilsEl = document.getElementById("frame-actions-utils") ?? requireElement("search-bar");
+  const frameHeaderEl = document.getElementById("frame-header") ?? requireElement("search-bar");
+  if (appearanceTrigger && appearanceTrigger.parentElement === actionsUtilsEl) {
+    actionsUtilsEl.insertBefore(shareButton, appearanceTrigger);
   } else {
-    searchBarEl.append(shareButton);
+    actionsUtilsEl.append(shareButton);
   }
   installMapPrinting(shareButton, lifecycle.signal, {
     getWorldPrintSource: () => {
@@ -2873,7 +2897,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
   });
   const arrivalBar = createArrivalBar({
-    after: searchBarEl,
+    after: frameHeaderEl,
     onChooseMatch: (id, candidateValue) => chooseArrivalMatch(id, candidateValue),
     onDismiss: () => {
       if (state.arrival) state.arrival = { ...state.arrival, dismissed: true };
@@ -4026,36 +4050,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return null;
   }
 
-  let lastPerspectiveAnchorKey = "";
-  const alignPerspectiveMode = (force = false): void => {
-    if (perspectiveControls.hidden) {
-      lastPerspectiveAnchorKey = "";
-      return;
-    }
-    const key = [
-      fitButton.hidden,
-      mirrorButton.hidden,
-      descriptionsButton.hidden,
-      connectedButton.hidden,
-      wholeButton.hidden,
-      keyButton.hidden,
-      tuningButton.hidden,
-      mapButton.hidden,
-      graphButton.hidden,
-      historyButton.hidden
-    ].map(flag => (flag ? "0" : "1")).join("");
-    if (!force && key === lastPerspectiveAnchorKey) return;
-    const bar = perspectiveControls.getBoundingClientRect();
-    const left = mapButton.getBoundingClientRect();
-    const right = graphButton.getBoundingClientRect();
-    if (bar.width <= 0 || left.width <= 0 || right.width <= 0) {
-      lastPerspectiveAnchorKey = "";
-      return;
-    }
-    perspectiveControls.style.setProperty("--perspective-mode-center", `${perspectiveModeCenterPx(bar.left, left.left, right.right).toFixed(2)}px`);
-    lastPerspectiveAnchorKey = key;
-  };
-
   function syncPerspectiveControls(): void {
     perspectiveControls.hidden = state.view !== "map";
     if (state.view !== "map" || knowledgeCenterOpen) setLocalHelpOpen(false);
@@ -4204,7 +4198,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     });
     syncRetainedWords();
     syncStatsLine();
-    alignPerspectiveMode();
   }
 
   /**
@@ -4503,7 +4496,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (printMedia.matches) return;
     syncReaderPresentation();
     positionSourcesOverlay();
-    alignPerspectiveMode(true);
     if (state.view === "map" && state.perspective === "2d") {
       localView.drawConnections();
     }

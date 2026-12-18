@@ -7,7 +7,7 @@ import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-
 import { linkCode, linkOf } from "./link-state";
 import { choose } from "./search-bar";
 import { parkPointer } from "./shell-nav";
-import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, panIntoView, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The two wire trials of 2026-11-21, on strangers' top-ranked stumble, which way a line runs (the probe
@@ -464,6 +464,12 @@ test.describe("Wire Answers", () => {
     await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
     await page.locator(".local-placed").waitFor();
     await still(page);
+    // The folded shelf arrival auto-fits to k ≈ 0.528, inside the 0.62 schematic LOD that hides closed-folder Show pills;
+    // zoom in two steps (k ≈ 0.76, above the 0.67 exit scale) while keeping the folded picture framed in view.
+    for (let press = 0; press < 2; press += 1) {
+      await page.getByRole("button", { name: "Zoom In", exact: true }).click();
+      await still(page);
+    }
     await expect(page.locator("#tuning-hub-pins"), "the product's default picture, folded").toHaveValue("folders");
     /**
      * A wire's route laid through the first count of the given selector in view and on across the map's ground beside
@@ -497,6 +503,9 @@ test.describe("Wire Answers", () => {
     const route = (key: string) => page.evaluate(key => document.querySelector<SVGElement>(`.wire-band[data-connection-key="${CSS.escape(key)}"]`)?.getAttribute("d") ?? null, key);
     // `src/cli`'s: its two files drawn, its line has room for its name and the count that folds them back.
     for (const [count, what] of [['.local-directory-closed[data-directory="src/cli"] .local-directory-joined button', "a closed box's count"], ['.local-directory-label[data-directory="src/cli"] .local-directory-joined button[aria-pressed="true"]', "the count its press left on the folder's line"]] as const) {
+      await panIntoView(page, page.locator(count).first());
+      await parkPointer(page);
+      await still(page);
       const under = await laid(count);
       expect(under, `${what} in view, with ground beside it for a wire's route`).not.toBeNull();
       // On the ground, the laid wire answers: the reach is its route's.

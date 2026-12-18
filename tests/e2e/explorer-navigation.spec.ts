@@ -40,15 +40,16 @@ test("two boards named board.md keep separate places on one site, including alia
   expect(initial.positions.portal).toEqual([1, 1]);
   await page.evaluate(() => {
     window.__worldMap!.move("portal", 2, 4);
-    window.__worldMap!.connections(false);
+    window.__worldMap!.connections(true);
     window.__worldMap!.theme("dark");
   });
-  const moved = { connections: false, positions: { portal: [2, 4] } };
+  const moved = { connections: true, positions: { portal: [2, 4] } };
   expect(await board(alias)).toMatchObject(moved);
-  expect.soft(await board("/")).toMatchObject({ connections: true, theme: "dark" });
+  // World Map rests with connections hidden by default (2026-12-18); toggling estate to true must leave `/` at false.
+  expect.soft(await board("/")).toMatchObject({ connections: false, theme: "dark" });
   await page.evaluate(() => {
     window.__worldMap!.move("live-documentation", 4, 3);
-    window.__worldMap!.connections(true);
+    window.__worldMap!.connections(false);
   });
   expect.soft(await board(estate)).toMatchObject(moved);
   await openKnowledgeCenter(page);

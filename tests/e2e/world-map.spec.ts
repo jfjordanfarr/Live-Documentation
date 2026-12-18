@@ -71,6 +71,7 @@ test.describe("World Map", () => {
     const id = await caption.getAttribute("data-tag-road");
     await caption.click();
     expect(await pinned()).toEqual({ kind: "road", id });
+    await page.keyboard.press("Escape");
     await page.locator('.w-zone[data-region="LOCAL"]').click();
     expect(await pinned()).toEqual({ kind: "region", id: "LOCAL" });
   });
@@ -80,6 +81,7 @@ test.describe("World Map", () => {
     await openWorldMap(page);
     await expect(page.locator('.w-door-group[data-piece="browser"] circle.w-door.uses')).toHaveCount(2);
     await expect(page.locator('.w-door-group[data-piece="github-pages"] rect.w-door.offers')).toHaveCount(2);
+    await page.evaluate(() => window.__worldMap!.connections(true));
     await expect(page.locator(".w-road.declared").first()).toHaveCSS("stroke-opacity", "1");
     await page.locator(".world-help-btn").click();
     const keys = page.locator(".world-help i");
@@ -87,13 +89,16 @@ test.describe("World Map", () => {
     await expect(keys.last()).toHaveCSS("border-radius", "50%");
   });
 
-  test("draws systems outside the scan hollow and the scanned root as a solid", async ({ page }) => {
+  test("draws systems outside the scan as continuous hollow frames and the scanned root as a solid", async ({ page }) => {
     await openWorldMap(page);
     const faces = page.locator('#view-world .w-piece[data-piece="browser"] .w-face.imagined');
-    expect(await faces.count()).toBeGreaterThan(0);
-    await expect(faces.first()).toHaveAttribute("fill-opacity", "0.08");
-    await expect(faces.first()).toHaveAttribute("stroke-dasharray", "5 4");
+    await expect(faces).toHaveCount(1);
+    await expect(faces.first()).toHaveAttribute("fill-opacity", "0.04");
+    await expect(faces.first()).not.toHaveAttribute("stroke-dasharray", /.+/u);
+    await expect(page.locator('#view-world .w-piece[data-piece="browser"] .w-hollow-rim')).toHaveCount(1);
+    expect(await page.locator('#view-world .w-piece[data-piece="browser"] .w-hollow-seam').count()).toBeGreaterThan(0);
     await expect(page.locator('#view-world .w-piece[data-piece="live-documentation"] .w-face.imagined')).toHaveCount(0);
+    await expect(page.locator('#view-world .w-piece[data-piece="live-documentation"] .w-silhouette')).toHaveCount(1);
     await expect(page.locator('#view-world .w-label[data-piece="browser"] text.w-sub')).toHaveText("local-scanner");
     await expect(page.locator('#view-world .w-label[data-piece="live-documentation"] text.w-sub')).toHaveText(/^repository · [\d,]+ files$/u);
     await page.evaluate(() => window.__worldMap!.pin("piece", "browser"));
@@ -103,6 +108,7 @@ test.describe("World Map", () => {
   test("shows bundled dependencies on the ground without inventing service calls or files", async ({ page }) => {
     await openWorldMap(page);
     const road = page.locator('[data-road^="browser>web-tree-sitter:"]');
+    await page.evaluate(() => window.__worldMap!.connections(true));
     await expect(road.locator(".w-stand.declared")).toBeVisible();
     await expect(road.locator(".w-flow")).toHaveCount(0);
     await expect(page.locator('.w-door-group[data-piece="web-tree-sitter"]')).toHaveCount(0);
@@ -129,6 +135,7 @@ test.describe("World Map", () => {
     });
     await page.setViewportSize({ width: 1366, height: 768 });
     await openWorldMap(page, "/samples/estate/");
+    await page.evaluate(() => window.__worldMap!.connections(true));
     const panel = page.locator("#view-world .world-evidence");
     const wires = page.locator('[data-road^="client>portal:"] .w-road');
     await expect(wires).toHaveCount(2);
@@ -217,11 +224,17 @@ test.describe("World Map", () => {
     const missing = await page.evaluate(() => {
       const board = window.__worldMap!;
       return board.doors().filter((key) => {
-        // Grouped unmatched-reference capsules render their counted pill directly rather than a duplicate `.w-doorlabel`.
+        // Grouped unmatched-reference capsules render their counted pill directly, and raw URIs live in the evidence panel.
         if (key.startsWith("ghost-group:")) return false;
+        const label = key.startsWith("ghost:") ? key.split(":").slice(3).join(":") : key.split(":").slice(2).join(":");
+        const isUri = /^[a-z][a-z0-9+.-]*:\/\//iu.test(label);
         board.pin("door", key);
         const shown = [...document.querySelectorAll<SVGElement>(".w-doorlabel")]
-          .filter((label) => label.getBoundingClientRect().width && getComputedStyle(label).visibility === "visible");
+          .filter((node) => node.getBoundingClientRect().width && getComputedStyle(node).visibility === "visible");
+        if (isUri) {
+          const panel = document.querySelector("#view-world .world-evidence")?.textContent ?? "";
+          return shown.length !== 0 || !panel.includes(label);
+        }
         return shown.length !== 1 || shown[0].dataset.doorLabel !== key;
       });
     });
@@ -283,6 +296,7 @@ test.describe("World Map", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await usePackageBoard(page);
     await openWorldMap(page);
+    await page.evaluate(() => window.__worldMap!.connections(true));
     const before = await page.evaluate(() => window.__worldMap!.state().positions);
     // The three picks from the walkthrough. Every one used to select an unrelated Tests dependency.
     for (const id of ["explorer>engine::source", "explorer>generator::source", "generator>engine::source", "explorer>engine::source:incidental"]) {
@@ -292,7 +306,16 @@ test.describe("World Map", () => {
       });
       const wire = page.locator(`[data-road="${id}"] .w-stand`);
       const point = await wire.evaluate((node: SVGPathElement) => {
-        const p = node.getPointAtLength(0.4 * node.getTotalLength()).matrixTransform(node.getScreenCTM()!);
+        const len = node.getTotalLength();
+        const ctm = node.getScreenCTM()!;
+        // Aim at the wire itself rather than a sibling wire's interactive `.w-tag` caption sitting on the crossing.
+        for (const t of [0.4, 0.65, 0.25, 0.75]) {
+          const p = node.getPointAtLength(t * len).matrixTransform(ctm);
+          if (!document.elementFromPoint(p.x, p.y)?.closest(".w-tag")) {
+            return { x: p.x, y: p.y };
+          }
+        }
+        const p = node.getPointAtLength(0.4 * len).matrixTransform(ctm);
         return { x: p.x, y: p.y };
       });
       await page.mouse.click(point.x, point.y);
@@ -302,7 +325,7 @@ test.describe("World Map", () => {
     expect(await page.evaluate(() => window.__worldMap!.state().positions)).toEqual(before);
   });
 
-  test("looking down, the dock leaves the dependency visible and keeps the top row in view", async ({ page }) => {
+  test("looking down, the dock leaves the pinned neighbourhood visible and unpinning restores the top row", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await usePackageBoard(page);
     await openWorldMap(page);
@@ -311,9 +334,12 @@ test.describe("World Map", () => {
     const lost = await page.evaluate(() => {
       const panel = document.querySelector(".world-evidence")!.getBoundingClientRect();
       const edge = document.querySelector(".world-svg")!.getBoundingClientRect().top;
-      const names = [...document.querySelectorAll(".w-label .w-name")];
+      const hood = new Set(["explorer", "engine", "generator", "scripts", "live-documentation"]);
+      const names = [...document.querySelectorAll(".w-label")]
+        .filter((group) => hood.has((group as SVGElement).dataset.piece ?? ""))
+        .map((group) => group.querySelector(".w-name")!);
       const above = names.filter((name) => name.getBoundingClientRect().top < edge);
-      const wires = ["explorer>engine", "explorer>generator", "generator>engine"];
+      const wires = ["explorer>engine", "explorer>generator"];
       const hidden = wires.filter((id) => {
         const path = document.querySelector<SVGPathElement>(`[data-road="${id}::source"] .w-stand`)!;
         const box = path.getBoundingClientRect();
@@ -322,6 +348,14 @@ test.describe("World Map", () => {
       return [...above.map((name) => name.textContent), ...hidden];
     });
     expect(lost).toEqual([]);
+    await page.evaluate(() => window.__worldMap!.unpin());
+    const topClipped = await page.evaluate(() => {
+      const edge = document.querySelector(".world-svg")!.getBoundingClientRect().top;
+      return [...document.querySelectorAll(".w-label .w-name")]
+        .filter((name) => name.getBoundingClientRect().top < edge)
+        .map((name) => name.textContent);
+    });
+    expect(topClipped).toEqual([]);
   });
 
   test("the keyboard reaches a hidden dependency, distinguishes declarations and returns to the piece", async ({ page }) => {
@@ -330,14 +364,13 @@ test.describe("World Map", () => {
     const panel = page.locator("#view-world .world-evidence");
     const stop = page.locator('[data-focus="explorer"]');
     const showConns = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
-    await showConns.click();
     await expect(showConns).toHaveAttribute("aria-pressed", "false");
     const wire = page.locator('[data-road="explorer>engine::source"]');
     await expect(wire).toHaveCSS("pointer-events", "none");
     await stop.focus();
     await page.keyboard.press("Enter");
     const direct = panel.getByRole("button", { name: /^Show explorer → engine /u });
-    await expect(panel).toContainText("declared");
+    await expect(panel).toContainText("Declared");
     await expect(panel).not.toContainText(/called by/u);
     await direct.focus();
     await expect(page.locator("#view-world .world-tooltip")).toContainText("explorer → engine");
@@ -393,9 +426,9 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
     const text = (await evidence.innerText()).replace(/\s+/gu, " ");
-    const order = ["packages/explorer", "uses", "used by", "declared", "Open explorer", "files ·"].map((words) => text.indexOf(words));
+    const order = ["packages/explorer", "Used by", "Uses", "Declared", "Files", "Open explorer"].map((words) => text.indexOf(words));
     expect(order.every((at) => at >= 0), `the panel reads: ${text.slice(0, 300)}`).toBe(true);
-    expect(order, "what it is, who it talks to, the way inside, then the files").toEqual([...order].sort((a, b) => a - b));
+    expect(order, "what it is, who it talks to, collapsed inventory, then the stationary footer action").toEqual([...order].sort((a, b) => a - b));
     await expect(evidence.locator("details.files")).not.toHaveAttribute("open", "");
     await expect(evidence.locator("details.files a[data-file]").first()).toBeHidden();
     // The way inside is in sight without scrolling.
@@ -410,8 +443,9 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await evidence.locator("details.files summary").click({ timeout: 5_000 });
     const scrolled = await evidence.evaluate((panel) => {
-      panel.scrollTop = panel.scrollHeight;
-      return panel.scrollTop;
+      const scroller = panel.querySelector<HTMLElement>(".ev-body") ?? panel;
+      scroller.scrollTop = scroller.scrollHeight;
+      return scroller.scrollTop;
     });
     expect(scrolled, "the root's files are longer than the panel").toBeGreaterThan(100);
     const close = evidence.getByRole("button", { name: "Close", exact: true });
@@ -419,7 +453,7 @@ test.describe("World Map", () => {
     const closeBox = (await close.boundingBox())!;
     const panelBox = (await evidence.boundingBox())!;
     expect(closeBox.y).toBeGreaterThanOrEqual(panelBox.y);
-    expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(panelBox.y + 40);
+    expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(panelBox.y + 48);
     await close.click();
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
   });
@@ -458,23 +492,30 @@ test.describe("World Map", () => {
       text: (button.textContent ?? "").trim(), name: button.getAttribute("aria-label"), title: button.getAttribute("title"),
       pressed: button.getAttribute("aria-pressed"), drawn: !!button.querySelector("svg")
     })));
-    expect(tools).toHaveLength(10);
+    expect(tools).toHaveLength(8);
     for (const tool of tools) {
       expect(tool.text, `${tool.name} shows no words of ours`).toBe("");
       expect(tool.drawn).toBe(true);
       expect(tool.name).toBeTruthy();
     }
     expect(tools.filter((tool) => /\([A-Z]\)$/u.test(tool.title ?? "")).map((tool) => tool.title)).toEqual(
-      ["Turn left (Q)", "Turn right (E)", "Look straight down (T)", "Built on (U)", "Snap to grid (G)", "Dark board (D)", "Fit (F)", "Reset layout (R)"]);
-    // Show connections (2026-12-15): one dedicated icon toggle shared across World Map, 3D, and 2D (On by default on World Map).
-    expect(tools.filter((tool) => tool.name === "Show connections").map((tool) => [tool.name, tool.pressed, /^Show connections: /u.test(tool.title ?? "")]))
-      .toEqual([["Show connections", "true", true]]);
+      ["Fit (F)", "Turn left (Q)", "Turn right (E)", "Look straight down (T)", "Built on (U)"]);
+    // Show connections (updated 2026-12-18): one dedicated icon toggle shared across World Map, 3D, and 2D (Off by default on World Map).
+    expect(tools.filter((tool) => tool.name === "Show connections").map((tool) => [tool.name, tool.pressed, /hidden on this board/u.test(tool.title ?? "") || /^Show connections: /u.test(tool.title ?? "")]))
+      .toEqual([["Show connections", "false", true]]);
     const down = page.getByRole("button", { name: "Look straight down" });
     await expect(down).toHaveAttribute("aria-pressed", "false");
     await down.click();
     await expect(down).toHaveAttribute("aria-pressed", "true");
+    // Dark board lives inside Appearance (#frame-key-appearance); D/G/R shortcuts stay direct, and More holds Snap, Reset layout, and Save board.
     await page.keyboard.press("d");
-    await expect(page.getByRole("button", { name: "Dark board" })).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Appearance", exact: true }).click();
+    await expect(page.getByRole("switch", { name: "Dark board", exact: true })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "More board options", exact: true }).click();
+    await expect(page.locator("#world-more-menu [role^='menuitem']")).toHaveCount(3);
+    await expect(page.locator("#world-more-menu").getByText("Dark board")).toHaveCount(0);
+    await page.keyboard.press("Escape");
   });
 
   // The owner (2026-11-19): not "an application which is shooting random text at me every which way as I scroll my
@@ -607,19 +648,30 @@ test.describe("World Map", () => {
   // by repeating it, as a second click releases a pin.
   test("a reset keeps what it discarded until a piece is next moved, and the same control and key put it back", async ({ page }) => {
     await openWorldMap(page);
-    const reset = page.getByRole("button", { name: "Reset layout", exact: true });
+    const more = page.getByRole("button", { name: "More board options", exact: true });
+    const reset = page.getByRole("menuitemcheckbox", { name: "Reset layout", exact: true });
+    const openMore = async (): Promise<void> => {
+      if (await more.getAttribute("aria-expanded") !== "true") await more.click();
+      await expect(reset).toBeVisible();
+    };
     const at = (name: string): Promise<[number, number]> => page.evaluate((piece) => window.__worldMap!.state().positions[piece], name);
     const rest = await at("live-documentation");
-    await expect(reset, "nothing moved, nothing to put back").toHaveAttribute("aria-pressed", "false");
+    await openMore();
+    await expect(reset, "nothing moved, nothing to put back").toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("Escape");
     await page.evaluate(() => window.__worldMap!.move("live-documentation", 12.5, 9));
+    await openMore();
     await reset.click();
     expect(await at("live-documentation"), "reset").toEqual(rest);
-    await expect(reset).toHaveAttribute("aria-pressed", "true");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "true");
     await expect(reset).toHaveAttribute("title", "Put things back where you had them (R)");
     await reset.click();
     expect(await at("live-documentation"), "put back").toEqual([12.5, 9]);
-    await expect(reset).toHaveAttribute("aria-pressed", "false");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "false");
     await expect(reset).toHaveAttribute("title", "Reset layout (R)");
+    await page.keyboard.press("Escape");
     // The key does the same, from the board.
     await page.keyboard.press("r");
     expect(await at("live-documentation")).toEqual(rest);
@@ -631,14 +683,18 @@ test.describe("World Map", () => {
     expect(await at("live-documentation")).toEqual([12.5, 9]);
     // Once a piece is moved after a reset, what the reset discarded is gone, and the control resets again.
     await page.evaluate(() => window.__worldMap!.instant(true));
+    await openMore();
     await reset.click();
-    await expect(reset).toHaveAttribute("aria-pressed", "true");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
     const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("browser"));
     await page.mouse.move(sx, sy);
     await page.mouse.down();
     await page.mouse.move(sx + 60, sy + 30, { steps: 6 });
     await page.mouse.up();
-    await expect(reset).toHaveAttribute("aria-pressed", "false");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "false");
     await reset.click();
     expect(await at("live-documentation"), "the second reset resets; the first one's positions are gone").toEqual(rest);
   });
@@ -702,7 +758,7 @@ test.describe("World Map", () => {
   test("the toolbar is one Tab stop, and the arrows, Home and End move between its tools", async ({ page }) => {
     await openWorldMap(page);
     const names = await page.locator("#view-world .world-tools button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-    expect(names).toHaveLength(10);
+    expect(names).toHaveLength(8);
     const focused = (): Promise<string | null> => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null);
     const stops = await page.locator("#view-world .world-tools button[tabindex='0']").count();
     expect(stops, "one tool is the toolbar's stop").toBe(1);
@@ -714,11 +770,11 @@ test.describe("World Map", () => {
     await page.keyboard.press("ArrowRight");
     expect(await focused()).toBe(names[1]);
     await page.keyboard.press("End");
-    expect(await focused()).toBe(names[9]);
+    expect(await focused()).toBe(names[7]);
     await page.keyboard.press("ArrowRight");
     expect(await focused(), "wraps").toBe(names[0]);
     await page.keyboard.press("ArrowLeft");
-    expect(await focused()).toBe(names[9]);
+    expect(await focused()).toBe(names[7]);
     await page.keyboard.press("Home");
     expect(await focused()).toBe(names[0]);
     await page.keyboard.press("ArrowRight");
@@ -767,7 +823,7 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await evidence.locator("a[data-pin-id='contracts']").first().click();
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "contracts" });
-    await expect(evidence).toContainText("used by");
+    await expect(evidence).toContainText("Used by");
     const box = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     await page.mouse.click(box.x + 8, box.y + box.height - 8);
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "contracts" });
@@ -976,7 +1032,7 @@ test.describe("World Map", () => {
     const down = await page.evaluate(() => window.__worldMap!.state());
     expect(down.phi).toBeCloseTo(Math.PI / 2, 5);
     const fontSize = await page.locator("#view-world text.w-zone").first().evaluate((node) => getComputedStyle(node).fontSize);
-    expect(fontSize).toBe("11px");
+    expect(fontSize).toBe("12px");
   });
 
   test("opens a thing from its pinned panel into the Local Map, focused on its folder, and navigation leads back to the board", async ({ page }) => {

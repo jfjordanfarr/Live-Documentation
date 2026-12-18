@@ -204,8 +204,8 @@ test("a press held on a card is let go when the window loses focus, its release 
   expect((await selectionNow(page)).text.length, "a drag after the abandoned press selects again").toBeGreaterThan(0);
 });
 
-/** The picture wheeled out to a mid-zoom scale (`k <= 0.7`), still, with the cards and their texts read afresh. */
-async function zoomedOut(page: Page, subject = "main.ts", targetK = 0.7): Promise<void> {
+/** The picture wheeled out to a mid-zoom scale (`k <= 0.72`, staying above the `0.62` schematic threshold), still, with the cards and their texts read afresh. */
+async function zoomedOut(page: Page, subject = "main.ts", targetK = 0.72): Promise<void> {
   await open(page, subject);
   const frame = (await page.locator("#main").boundingBox())!;
   for (let turn = 0; turn < 20; turn++) {

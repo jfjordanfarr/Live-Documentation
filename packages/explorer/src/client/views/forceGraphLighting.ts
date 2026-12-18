@@ -229,12 +229,12 @@ export function spatialLightRig(palette: Palette, sky: WorldSky): SpatialLightRi
       sky,
       clearColor: scene.ground,
       ambientColor: scene.ambientLight,
-      ambientIntensity: 0.48 * Math.PI,
+      ambientIntensity: 0.42 * Math.PI,
       hemisphereSkyColor: blendHex(scene.directionalLight, door.wash, 0.14),
       hemisphereGroundColor: scene.ground,
-      hemisphereIntensity: 0.72 * Math.PI,
+      hemisphereIntensity: 0.70 * Math.PI,
       directionalColor: blendHex(scene.directionalLight, door.beam, 0.10),
-      directionalIntensity: 0.50 * Math.PI,
+      directionalIntensity: 0.58 * Math.PI,
       directionalPosition: [-0.38, 0.86, 0.48],
       stageBounceColor: blendHex(scene.ground, scene.labelGround, 0.35),
       stageBounceStrength: 1.0,
@@ -247,12 +247,12 @@ export function spatialLightRig(palette: Palette, sky: WorldSky): SpatialLightRi
     sky,
     clearColor: scene.ground,
     ambientColor: scene.ambientLight,
-    ambientIntensity: 0.44 * Math.PI,
+    ambientIntensity: 0.34 * Math.PI,
     hemisphereSkyColor: blendHex(scene.directionalLight, door.wash, 0.16),
     hemisphereGroundColor: blendHex(scene.ground, scene.skinShine, 0.30),
-    hemisphereIntensity: 0.34 * Math.PI,
+    hemisphereIntensity: 0.30 * Math.PI,
     directionalColor: blendHex(scene.directionalLight, door.beam, 0.14),
-    directionalIntensity: 0.84 * Math.PI,
+    directionalIntensity: 0.96 * Math.PI,
     directionalPosition: [-0.38, 0.86, 0.48],
     stageBounceColor: scene.ground,
     stageBounceStrength: 0.0,
@@ -878,6 +878,11 @@ if (vHollow <= 0.5) {
     float spEnvMix = clamp((0.02 + 0.045 * spDarkLift + (0.18 + 0.14 * spDarkLift) * spFresnel + (0.04 + 0.07 * spDarkLift) * spUnderBounce) * uStageBounce * spPaperGate, 0.0, 0.42);
     outgoingLight = mix(outgoingLight, uStageColor, spEnvMix);
     outgoingLight += mix(uStageColor, uDoorwayWash, 0.12) * ((0.055 + 0.085 * spDarkLift) * spSoftbox * uStageBounce * spPaperGate);
+  } else if (spDimGate > 0.001) {
+    // Broad restrained directional highlight on dark-ground spheres to pair with a readable shadow hemisphere.
+    vec3 spDarkHalf = normalize(spKeyView + spViewDir);
+    float spBroadSpec = pow(max(dot(spNormal, spDarkHalf), 0.0), 10.0) * smoothstep(-0.20, 0.72, dot(spNormal, spKeyView));
+    outgoingLight += mix(vec3(1.0), diffuseColor.rgb, 0.35) * (0.11 * spBroadSpec * spDimGate);
   }
 
   // 2. Dark-ground cluster-emitted bounce light: up to 6 prominent clusters illuminate nearby spheres' facing sides

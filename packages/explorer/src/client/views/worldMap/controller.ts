@@ -15,7 +15,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { formatNestedRepoStatus, NESTED_REPO_GLYPH_PATHS, nestedRepoGlyphMarkup, type NestedRepository } from "../../nested-repos";
 import { activePalette, mix, rgba, whenPaletteChanges, type WorldForm } from "../../palette";
-import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
+import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, iconButton, MORE_ICON } from "../../panels/icon-button";
 import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
@@ -163,24 +163,55 @@ const SVG = "http://www.w3.org/2000/svg";
  * pixels clear of the outline, and the name stands one line above it.
  */
 const SUB_DY = -6;
-const NAME_DY = -21;
+const NAME_DY = -23;
 const NESTED_GLYPH_GAP = 5;
 const NESTED_GLYPH_WIDTH = 14;
 const NESTED_GLYPH_FOOTPRINT = NESTED_GLYPH_GAP + NESTED_GLYPH_WIDTH;
 /** How far a label may move sideways, in fractions of its own width: up to half, so that it stays over what it names. */
 const SHIFTS = [0, -0.25, 0.25, -0.5, 0.5];
+const PIECE_SHIFTS = [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75];
 /**
- * Where a piece's label may move from where it rests when a nearer piece's label or any piece's outline is in its way:
- * above its piece, up a line at most and sideways; then below its piece, clear of the strands it hangs, and sideways.
- * A label lifted further read as the next piece's (2026-11-12).
+ * Where a piece's label may move from where it rests when a nearer piece's label, a visible wire, an unmatched stub,
+ * or any piece's outline is in its way: above its piece, up and sideways; then below its piece, clear of strands.
+ * When displaced more than `8 px` from its own silhouette, `settleLabels` attaches a quiet `.w-label-leader` hairline.
  */
-const LABEL_MOVES = [...labelMoves([0, -14], SHIFTS), ...labelMoves([0, 14], SHIFTS).map((move) => ({ ...move, below: true }))];
+const LABEL_MOVES = [...labelMoves([0, -14, -26], PIECE_SHIFTS), ...labelMoves([0, 14, 26], PIECE_SHIFTS).map((move) => ({ ...move, below: true }))];
 /** The longest strand a piece hangs, in board pixels: the longest `drawStrands` draws. */
 const LONGEST_STRAND = 26;
 /** Maximum underside dependency strands drawn per piece so heavy-dependency pieces stay crisp instead of forming a dense comb. */
 export const MAX_VISIBLE_STRANDS = 8;
 /** Half-size in CSS pixels of every rendered World Map door port (`10×10 px` square for offers, `r = 5 px` circle for uses). */
 export const DOOR_PORT_RADIUS = 5;
+/** Outer stroke half (`1 px` at `stroke-width: 2`) plus `2 px` label breathing margin around visible door ports. */
+export const DOOR_PORT_LABEL_PAD = 3;
+
+/**
+ * Computes the rendered half-size (in CSS pixels, excluding stroke) of a single World Map door port at the current
+ * zoom and LOD band, shared by fixed-glyph scaling and label settling so obstacle boxes match the painted glyph.
+ */
+export function resolvedDoorPortHalfPx(
+  lod: WorldZoomLodBand,
+  denseDoors: boolean,
+  activePortRadius: number,
+  k: number,
+  wall?: { wallHeightBoard: number; wallSpanBoard: number; wallCount: number }
+): number {
+  if (!wall) {
+    return activePortRadius;
+  }
+  if (lod === "L3") {
+    const rawL3HalfPx = worldDoorPortRadiusPx(WORLD_LOD_BASE_PIECE_PX * k, lod, DOOR_PORT_RADIUS);
+    return clampDoorPortRadiusPx(rawL3HalfPx, wall.wallHeightBoard * k, wall.wallSpanBoard * k, wall.wallCount);
+  }
+  if (denseDoors && (lod === "L1" || lod === "L2")) {
+    const wallHeightPx = wall.wallHeightBoard * k;
+    const minHalf = Number.isFinite(wallHeightPx) && wallHeightPx < 5.6
+      ? Math.max(0.8, (wallHeightPx - 1.2) * 0.42)
+      : 1.6;
+    return clampDoorPortRadiusPx(activePortRadius, wallHeightPx, wall.wallSpanBoard * k, wall.wallCount, minHalf);
+  }
+  return activePortRadius;
+}
 /** Minimum piece count before `L1`/`L2` piece names settle by priority and cull overlapping non-priority labels. */
 export const DENSE_LABEL_CULL_MIN = 16;
 /** Piece count above which `L1` hides unfocused `.w-door-group` markers so dense boards stay calm. */
@@ -226,6 +257,89 @@ function parseCoordPair(value: string | undefined, fallbackX = 0, fallbackY = 0)
  */
 export function escapeBreakableText(text: string): string {
   return escapeHtml(text).replace(/:\/\/|[/.:]/gu, (match) => `${match}<wbr>`);
+}
+
+/** True when `text` is a scheme-prefixed URI/address (rendered in the evidence panel, never floated over the board SVG). */
+export function isRawAddress(text: string): boolean {
+  return /^[a-z][a-z0-9+.-]*:\/\//iu.test(text.trim());
+}
+
+/** Short trailing path segment for an address link inside a compact relation row; full URI stays in title/copy/panel. */
+function shortAddressName(address: string): string | null {
+  const trimmed = address.trim().replace(/\/+$/u, "");
+  const schemeEnd = trimmed.indexOf("://");
+  if (schemeEnd < 0) return null;
+  const slash = trimmed.lastIndexOf("/");
+  if (slash <= schemeEnd + 2) return null;
+  const segment = trimmed.slice(slash + 1);
+  return segment.length > 0 && segment.length <= 40 ? segment : null;
+}
+
+/** Compact human-readable form for scheme-prefixed URIs inside transient hover peeks (full verbatim URI stays in pinned panels). */
+export function hoverAddressLabel(text: string): string {
+  return text.replace(/[a-z][a-z0-9+.-]*:\/\/[^\s,)>\]]+/giu, (uri) => {
+    const short = shortAddressName(uri);
+    if (short) return short;
+    const withoutScheme = uri.slice(uri.indexOf("://") + 3).replace(/\/+$/u, "");
+    return withoutScheme || uri;
+  });
+}
+
+function capitalizeKind(kind: string): string {
+  return kind.length > 0 ? kind[0].toUpperCase() + kind.slice(1) : kind;
+}
+
+function closestBoxToPoint(box: ScreenBox, px: number, py: number): { x: number; y: number; dist: number } {
+  const x = clamp(px, box.left, box.right);
+  const y = clamp(py, box.top, box.bottom);
+  return { x, y, dist: Math.hypot(px - x, py - y) };
+}
+
+function closestPointOnSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): Point2 {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-9) return [ax, ay];
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
+  return [ax + dx * t, ay + dy * t];
+}
+
+function closestBoxToPolygon(box: ScreenBox, poly: readonly Point2[]): { a: Point2; b: Point2; dist: number } {
+  if (poly.length === 0) {
+    const cx = (box.left + box.right) / 2;
+    const cy = (box.top + box.bottom) / 2;
+    return { a: [cx, cy], b: [cx, cy], dist: 0 };
+  }
+  const mx = (box.left + box.right) / 2;
+  const my = (box.top + box.bottom) / 2;
+  const boxPts: Point2[] = [
+    [box.left, box.top], [mx, box.top], [box.right, box.top],
+    [box.left, my], [box.right, my],
+    [box.left, box.bottom], [mx, box.bottom], [box.right, box.bottom]
+  ];
+  let bestA: Point2 = boxPts[0];
+  let bestB: Point2 = poly[0];
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < poly.length; i += 1) {
+    const p1 = poly[i];
+    const p2 = poly[(i + 1) % poly.length];
+    const fromVertex = closestBoxToPoint(box, p1[0], p1[1]);
+    if (fromVertex.dist < bestDist) {
+      bestDist = fromVertex.dist;
+      bestA = [fromVertex.x, fromVertex.y];
+      bestB = p1;
+    }
+    for (const bp of boxPts) {
+      const q = closestPointOnSegment(bp[0], bp[1], p1[0], p1[1], p2[0], p2[1]);
+      const d = Math.hypot(bp[0] - q[0], bp[1] - q[1]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestA = bp;
+        bestB = q;
+      }
+    }
+  }
+  return { a: bestA, b: bestB, dist: bestDist };
 }
 
 /** What a left-click on the World Map canvas does: background clicks clear only transient hover and never wipe held pins. */
@@ -519,11 +633,24 @@ const CONNECTIONS_ON_WORDS = "Show connections: hide resting connections on this
 const CONNECTIONS_OFF_WORDS = "Show connections: draw resting connections on this board";
 
 /**
- * The board's tools, four groups parted by rules: turning the camera, Show connections, what else the board shows, and
- * the layout. Each is an icon with its name, and its key where it has one, in its tooltip (the owner, 2026-10-30:
+ * The board's bottom-dock tools, four groups parted by rules: fit, turning the camera, Show connections & Built on,
+ * and Appearance (which pairs Palette with Dark board) & More (which holds Snap to grid, Reset layout, and Save board in an upward menu).
+ * Each is an icon with its name, and its key where it has one, in its tooltip (the owner, 2026-10-30:
  * "everything is an icon and text only appears when it is user-authored"). The drawings are the application's own.
  */
-const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: boolean; words?: string; drawing: string }>> = [
+interface BoardToolSpec {
+  act: string;
+  label: string;
+  key?: string;
+  toggle?: boolean;
+  words?: string;
+  drawing: string;
+}
+
+const TOOLS: BoardToolSpec[][] = [
+  [
+    { act: "fit", label: "Fit", key: "F", drawing: '<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>' }
+  ],
   [
     // Open circular arrows, the usual sign for turning; a cube with its top face filled, the usual sign for a view from
     // above; layers, for what lies under the things. First drawn as arcs round a diamond, an arrow onto a box and a
@@ -535,19 +662,20 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
   // One unified Show Connections toggle across World Map, 3D, and 2D (2026-12-15): nothing on the board moves when
   // resting connections are hidden or drawn; hovering, focusing, or pinning reveals direct connections interactively.
   [
-    { act: "connections", label: "Show connections", toggle: true, words: CONNECTIONS_ON_WORDS, drawing: CONNECTIONS_ICON }
+    { act: "connections", label: "Show connections", toggle: true, words: CONNECTIONS_ON_WORDS, drawing: CONNECTIONS_ICON },
+    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' }
   ],
   [
-    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' },
-    { act: "snap", label: "Snap to grid", key: "G", toggle: true, drawing: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/>' },
-    { act: "theme", label: "Dark board", key: "D", toggle: true, drawing: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>' }
-  ],
-  [
-    { act: "fit", label: "Fit", key: "F", drawing: '<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>' },
-    // Pressed while a reset stands that a second press takes back (see `resetLayout`).
-    { act: "reset", label: "Reset layout", key: "R", toggle: true, drawing: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>' },
-    { act: "save", label: "Save board", drawing: '<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 15v4.5h16V15"/>' }
+    { act: "appearance", label: "Appearance", drawing: APPEARANCE_ICON },
+    { act: "more", label: "More board options", drawing: MORE_ICON }
   ]
+];
+
+const MORE_TOOLS: BoardToolSpec[] = [
+  { act: "snap", label: "Snap to grid", key: "G", toggle: true, drawing: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/>' },
+  // Checked while a reset stands that a second press takes back (see `resetLayout`).
+  { act: "reset", label: "Reset layout", key: "R", toggle: true, drawing: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>' },
+  { act: "save", label: "Save board", drawing: '<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 15v4.5h16V15"/>' }
 ];
 
 /** What the pointer is on. */
@@ -559,7 +687,7 @@ export interface WorldMapUrlState {
   /** Earlier retained pins in the hop-by-hop trail (oldest first, excluding active `pinned`). */
   pins?: readonly WorldFocus[];
   under?: boolean;
-  /** Whether resting board connections are shown (`true` default); omitted when matching default. */
+  /** Whether resting board connections are shown (`false` default); omitted when matching default. */
   connections?: boolean;
   /** Optional derived board slice restored from `ask.slice`. */
   slice?: WorldSlice | null;
@@ -584,6 +712,12 @@ export interface WorldMapOptions {
   graph: LiveDocGraph;
   /** Opens the board author’s description and declarations in the reader. */
   onReadBoard?: () => void;
+  /** Mounts (or clears) the board-reader book button beside the World Map header crumb. */
+  onBoardBook?: (button: HTMLButtonElement | null) => void;
+  /** Opens or closes the shared Appearance popover anchored above the World Map bottom dock. */
+  onToggleAppearance?: (trigger: HTMLButtonElement) => void;
+  /** Notified whenever the board sky switches between light and dark (including initial restore). */
+  onThemeChange?: (theme: "light" | "dark") => void;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
   /** Opens a workspace-relative directory in the Local Map (e.g. an initialized nested repository). */
@@ -664,6 +798,9 @@ interface CachedFixedNode {
   y: number;
   kind: "port" | "hit" | "other";
   doorKey?: string;
+  group?: Element | null;
+  width?: number;
+  height?: number;
   lastK: number;
   lastLod: WorldZoomLodBand | "";
 }
@@ -673,7 +810,9 @@ interface CachedGhostArm {
   by: number;
   ux: number;
   uy: number;
+  armEnd: number;
   owner: string;
+  group: Element | null;
   lines: SVGLineElement[];
   circles: SVGCircleElement[];
 }
@@ -776,10 +915,10 @@ interface Drag {
 }
 
 /** How dark a piece's footprint is on each board: its colour is the palette's, its strength the board's. */
-const SHADOW_STRENGTH = { light: 0.26, dark: 0.55 } as const;
+const SHADOW_STRENGTH = { light: 0.16, dark: 0.32 } as const;
 
-/** How much of a face an imagined thing keeps: enough to catch the pointer, too little to read as a solid. */
-const HOLLOW = 0.08;
+/** How much of a face an imagined thing keeps: enough to catch the pointer, while reading as an open hollow frame. */
+const HOLLOW = 0.04;
 
 const BASIS_WORDS: Record<string, string> = {
   source: "from source",
@@ -810,20 +949,25 @@ export class WorldMapController {
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
   private readonly onStateChange?: WorldMapOptions["onStateChange"];
   private readonly onSliceChange?: WorldMapOptions["onSliceChange"];
+  private readonly onBoardBook?: (button: HTMLButtonElement | null) => void;
+  private readonly onToggleAppearance?: (trigger: HTMLButtonElement) => void;
+  private readonly onThemeChange?: (theme: "light" | "dark") => void;
+  private bookButton: HTMLButtonElement | null = null;
   private sliceChip: HTMLElement | null = null;
   private lodBand: WorldZoomLodBand = "L2";
   private lastFixedK = Number.NaN;
   private pendingInitialPin: Hover | null = null;
   private pendingInitialPins: Hover[] = [];
+  private lastSnappedEvidenceKey = "";
 
   private readonly world: HTMLElement;
   private readonly svg: SVGSVGElement;
   private readonly defs: SVGElement;
   private readonly camGroup: SVGGElement;
   private readonly layers: Record<string, SVGGElement> = {};
-  private readonly hud: HTMLElement;
   private readonly crumbs: HTMLElement;
   private readonly tools: HTMLElement;
+  private readonly moreMenu: HTMLElement;
   /** Accessible visible tooltip for toolbar and help icon controls on hover or keyboard focus. */
   private readonly tooltip: HTMLElement;
   private tooltipTarget: HTMLButtonElement | null = null;
@@ -867,11 +1011,13 @@ export class WorldMapController {
   private lastClickTarget: { h: Hover; at: number } | null = null;
   /** Incremented whenever manual camera input or a new pin cancels an active 1-hop framing tween. */
   private frameToken = 0;
+  /** Camera bearing and screen framing captured before the current pin session started; restored on unpin unless manually moved. */
+  private beforePinView: { camera: Camera; screen: Screen } | null = null;
   private under = false;
   private snap = false;
   private theme: "light" | "dark" = "light";
-  /** Whether resting connections between things are drawn (`true` by default on World Map, remembered per board). */
-  private showConnections = true;
+  /** Whether resting connections between things are drawn (`false` by default, matching `defaultShowConnections("world")`). */
+  private showConnections = false;
   /**
    * The roads and crossings Show Connections (Off) leaves undrawn at this moment: every one but those of any active or
    * trailed focus (hovered, focused, or pinned), and, while Built on is pressed, the dotted stand lines.
@@ -929,6 +1075,7 @@ export class WorldMapController {
   private readonly disposers: Array<() => void> = [];
   private readonly resizeHandler = (): void => {
     this.lookedDown = null;
+    this.toggleMoreMenu(false);
     this.applyCamera();
   };
 
@@ -951,6 +1098,9 @@ export class WorldMapController {
     this.onPinnedThing = options.onPinnedThing;
     this.onStateChange = options.onStateChange;
     this.onSliceChange = options.onSliceChange;
+    this.onBoardBook = options.onBoardBook;
+    this.onToggleAppearance = options.onToggleAppearance;
+    this.onThemeChange = options.onThemeChange;
     this.pendingInitialPin = options.initialState?.pinned ?? null;
     this.pendingInitialPins = options.initialState?.pins ? [...options.initialState.pins] : [];
     if (options.initialSlice) {
@@ -968,24 +1118,25 @@ export class WorldMapController {
     // board takes focus from a press anywhere on it that lands on nothing focusable of its own, as the browser gives a
     // press to the nearest focusable thing under it: a tool, a link or a pinned panel keeps the focus a press gives it.
     this.world.tabIndex = -1;
-    this.drawSky();
     this.svg = svgElement("svg", { class: "world-svg" }, this.world) as SVGSVGElement;
     this.defs = svgElement("defs", {}, this.svg);
     const blur = svgElement("filter", { id: "world-blur", x: "-30%", y: "-30%", width: "160%", height: "160%" }, svgElement("defs", {}, this.svg));
-    svgElement("feGaussianBlur", { stdDeviation: "7" }, blur);
+    svgElement("feGaussianBlur", { stdDeviation: "3.5" }, blur);
     this.camGroup = svgElement("g", { class: "w-cam" }, this.svg) as SVGGElement;
-    for (const name of ["ground", "under", "shadows", "bundles", "roads", "blocks", "roots", "roadsFront", "doors", "pins", "labels", "focus"]) {
+    for (const name of ["ground", "under", "shadows", "bundles", "roads", "blocks", "roots", "roadsFront", "doors", "pins", "leaders", "labels", "focus"]) {
       const cls = name === "roadsFront" ? "w-layer-roads-front" : `w-layer-${name}`;
-      this.layers[name] = svgElement("g", { class: cls }, this.camGroup) as SVGGElement;
+      const attrs: Record<string, string> = { class: cls };
+      if (name === "leaders") attrs["aria-hidden"] = "true";
+      this.layers[name] = svgElement("g", attrs, this.camGroup) as SVGGElement;
     }
-    this.hud = element("div", "world-hud", this.world);
-    this.crumbs = element("div", "world-crumbs", this.hud);
-    this.tools = element("div", "world-tools", this.hud);
+    this.crumbs = element("div", "world-crumbs", this.world);
+    this.tools = element("div", "world-tools", this.world);
     this.tools.setAttribute("role", "toolbar");
     this.tools.setAttribute("aria-label", "Board");
     const readOnlyShare = typeof document !== "undefined" && document.body?.dataset.readOnlyShare === "true";
     for (const group of TOOLS) {
-      const visibleTools = group.filter((tool) => shouldIncludeBoardTool(tool.act, readOnlyShare));
+      const visibleTools = group.filter((tool) => shouldIncludeBoardTool(tool.act, readOnlyShare)
+        && (tool.act !== "appearance" || Boolean(this.onToggleAppearance)));
       if (visibleTools.length === 0) continue;
       const span = element("span", "world-tool-group", this.tools);
       for (const tool of visibleTools) {
@@ -1000,7 +1151,48 @@ export class WorldMapController {
         if (tool.toggle) {
           button.setAttribute("aria-pressed", "false");
         }
+        if (tool.act === "appearance") {
+          button.setAttribute("aria-haspopup", "dialog");
+          button.setAttribute("aria-expanded", "false");
+          button.setAttribute("aria-controls", "frame-key");
+        } else if (tool.act === "more") {
+          button.setAttribute("aria-haspopup", "menu");
+          button.setAttribute("aria-expanded", "false");
+          button.setAttribute("aria-controls", "world-more-menu");
+        }
         span.append(button);
+      }
+    }
+    this.moreMenu = element("div", "world-more-menu", this.world);
+    this.moreMenu.id = "world-more-menu";
+    this.moreMenu.setAttribute("role", "menu");
+    this.moreMenu.setAttribute("aria-label", "More board options");
+    this.moreMenu.hidden = true;
+    for (const tool of MORE_TOOLS) {
+      if (!shouldIncludeBoardTool(tool.act, readOnlyShare)) continue;
+      const item = element("button", "world-more-item", this.moreMenu);
+      item.type = "button";
+      item.dataset.act = tool.act;
+      item.setAttribute("role", tool.toggle ? "menuitemcheckbox" : "menuitem");
+      item.setAttribute("aria-label", tool.label);
+      item.tabIndex = -1;
+      if (tool.key) {
+        item.title = `${tool.label} (${tool.key})`;
+        item.setAttribute("aria-keyshortcuts", tool.key);
+      } else {
+        item.title = tool.label;
+      }
+      if (tool.toggle) {
+        item.setAttribute("aria-checked", "false");
+      }
+      item.innerHTML = `<svg class="world-more-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${tool.drawing}</svg>`;
+      element("span", "world-more-label", item, tool.label);
+      if (tool.key) {
+        element("kbd", "world-more-key", item, tool.key);
+      }
+      if (tool.toggle) {
+        const check = element("span", "world-more-check", item);
+        check.setAttribute("aria-hidden", "true");
       }
     }
     // One Tab stop for the toolbar, its first tool until another is chosen; the arrows move inside it (`attachInput`).
@@ -1077,7 +1269,11 @@ export class WorldMapController {
   dispose(): void {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.frameToken++;
+    this.beforePinView = null;
     this.pending = null;
+    this.onBoardBook?.(null);
+    this.bookButton = null;
     for (const dispose of this.disposers) {
       dispose();
     }
@@ -1148,10 +1344,7 @@ export class WorldMapController {
     for (const region of this.regionRects().values()) {
       rects.push(region);
     }
-    const around = rectAround(rects, 140) ?? { x: 0, y: 0, w: 1400, d: 900 };
-    const w = Math.max(around.w, 900);
-    const d = Math.max(around.d, 600);
-    return { x: around.x - (w - around.w) / 2, y: around.y - (d - around.d) / 2, w, d };
+    return rectAround(rects, 48) ?? { x: 0, y: 0, w: 900, d: 600 };
   }
 
   private place(name: string): Placed {
@@ -1294,9 +1487,10 @@ export class WorldMapController {
       });
     }
     this.roadSamples = [];
+    const roadSteps = this.roadCurves.size <= 120 ? 32 : 16;
     for (const [roadId, curve] of this.roadCurves) {
-      for (let i = 1; i <= 15; i += 1) {
-        const [px, py] = project(this.camera, this.pivot, ...bezierAt(curve, i / 16));
+      for (let i = 1; i < roadSteps; i += 1) {
+        const [px, py] = project(this.camera, this.pivot, ...bezierAt(curve, i / roadSteps));
         this.roadSamples.push({ px, py, roadId });
       }
     }
@@ -1324,7 +1518,16 @@ export class WorldMapController {
         : node.dataset.doorHit !== undefined
           ? "hit"
           : "other";
-      this.fixedNodes.push({ node, x, y, kind, doorKey: node.dataset.doorKey, lastK: Number.NaN, lastLod: "" });
+      this.fixedNodes.push({
+        node,
+        x,
+        y,
+        kind,
+        doorKey: node.dataset.doorKey,
+        group: kind === "port" ? node.closest(".w-door-group") : null,
+        lastK: Number.NaN,
+        lastLod: ""
+      });
     }
     this.roadGroups = [...this.svg.querySelectorAll<SVGElement>(".w-road-group")];
     this.roadFrontByRoadId.clear();
@@ -1387,7 +1590,9 @@ export class WorldMapController {
         by,
         ux,
         uy,
+        armEnd: DOOR_PORT_RADIUS + 20,
         owner: arm.dataset.stubPiece ?? "",
+        group: arm.closest(".w-door-group"),
         lines: [...arm.querySelectorAll<SVGLineElement>("line")],
         circles: [...arm.querySelectorAll<SVGCircleElement>("circle")]
       });
@@ -1487,7 +1692,7 @@ export class WorldMapController {
         },
         layer
       ) as SVGGElement;
-      this.pinBadgeNodes.push({ node: badge, x: sx, y: sy, kind: "other", lastK: k, lastLod: this.lodBand });
+      this.pinBadgeNodes.push({ node: badge, x: sx, y: sy, kind: "other", width, height, lastK: k, lastLod: this.lodBand });
       svgElement("rect", { class: "w-pin-badge-bg", x: -width / 2, y: -height / 2, width, height, rx: height / 2 }, badge);
       svgElement("path", {
         class: "w-pin-badge-icon",
@@ -1556,18 +1761,57 @@ export class WorldMapController {
     // Hollow pieces have no From clause. They may already exist outside the scan.
     const imagined = this.model.pieces.find((piece) => piece.name === placed.name)?.imagined === true;
     const footprint = placed.form === "tank" ? ring(placed.cx, placed.cy, placed.r, 0, 24).map((p) => [p[0], p[1]] as Point2) : corners({ x: placed.x, y: placed.y, w: placed.w, d: placed.d });
-    svgElement("polygon", { class: "w-shadow", "data-piece": placed.name, filter: "url(#world-blur)", "fill-opacity": SHADOW_STRENGTH[this.theme] * (placed.z0 > FLOAT ? 0.6 : 1) * (imagined ? 0.35 : 1), points: footprint.map(([x, y]) => this.P(x + 6, y + 6, 0)).join(" ") }, this.layers.shadows);
+    // Offset shadows in projected picture-plane space (+5, +5) so upper-left light casts down-right for both cuboids and cylinders at every orbit angle.
+    const shadowPoints = footprint.map(([x, y]) => {
+      const [px, py] = project(this.camera, this.pivot, x, y, 0);
+      return `${(px + 5).toFixed(2)},${(py + 5).toFixed(2)}`;
+    }).join(" ");
+    svgElement("polygon", { class: "w-shadow", "data-piece": placed.name, filter: "url(#world-blur)", "fill-opacity": SHADOW_STRENGTH[this.theme] * (placed.z0 > FLOAT ? 0.6 : 1) * (imagined ? 0.18 : 1), points: shadowPoints }, this.layers.shadows);
     const group = svgElement("g", { class: `w-piece${imagined ? " imagined" : ""}`, "data-piece": placed.name }, this.layers.blocks);
+    const outlinePoints = silhouette(this.camera, this.pivot, placed).map((p) => p.join(",")).join(" ");
     if (placed.form === "tank") {
-      this.drawTank(group, placed, imagined);
+      this.drawTank(group, placed, imagined, outlinePoints);
+      return;
+    }
+    if (imagined) {
+      svgElement("polygon", { class: "w-face imagined", points: outlinePoints, fill: colours.faceLight, "fill-opacity": HOLLOW, stroke: colours.faceEdge }, group);
+      const visibleFaces = cuboidFaces(this.camera, this.pivot, placed).filter(
+        (face) => face.normal[2] > 0.5 || facing(this.camera, [face.normal[0], face.normal[1]]) > 0
+      );
+      const keyOf = (p: Point3): string => `${p[0].toFixed(2)},${p[1].toFixed(2)},${p[2].toFixed(2)}`;
+      const shared = new Map<string, { a: Point3; b: Point3; count: number }>();
+      for (const face of visibleFaces) {
+        for (let i = 0; i < face.points.length; i += 1) {
+          const a = face.points[i];
+          const b = face.points[(i + 1) % face.points.length];
+          const ka = keyOf(a);
+          const kb = keyOf(b);
+          const edgeKey = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+          const existing = shared.get(edgeKey);
+          if (existing) existing.count += 1;
+          else shared.set(edgeKey, { a, b, count: 1 });
+        }
+      }
+      for (const edge of shared.values()) {
+        if (edge.count !== 2) continue;
+        const [x1, y1] = project(this.camera, this.pivot, edge.a[0], edge.a[1], edge.a[2]);
+        const [x2, y2] = project(this.camera, this.pivot, edge.b[0], edge.b[1], edge.b[2]);
+        svgElement("line", { class: "w-hollow-seam", x1, y1, x2, y2, stroke: colours.faceEdge }, group);
+      }
+      const inset = Math.min(placed.w * 0.22, placed.d * 0.22, 7);
+      if (inset >= 1.5) {
+        const rim = corners({ x: placed.x + inset, y: placed.y + inset, w: placed.w - inset * 2, d: placed.d - inset * 2 });
+        svgElement("polygon", { class: "w-hollow-rim", points: rim.map(([x, y]) => this.P(x, y, placed.z0 + placed.h)).join(" "), stroke: colours.faceEdge }, group);
+      }
       return;
     }
     for (const face of cuboidFaces(this.camera, this.pivot, placed)) {
-      svgElement("polygon", { class: `w-face${imagined ? " imagined" : ""}`, points: face.points.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(shade(this.camera, face.normal)), "fill-opacity": imagined ? HOLLOW : 1, stroke: imagined ? colours.drumEdge : colours.faceEdge, "stroke-dasharray": imagined ? "5 4" : "" }, group);
+      svgElement("polygon", { class: "w-face", points: face.points.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(shade(this.camera, face.normal)), "fill-opacity": 1, stroke: colours.faceEdge }, group);
     }
+    svgElement("polygon", { class: "w-silhouette", points: outlinePoints, stroke: colours.faceEdge }, group);
   }
 
-  private drawTank(group: SVGElement, placed: Placed, imagined = false): void {
+  private drawTank(group: SVGElement, placed: Placed, imagined: boolean, outlinePoints: string): void {
     const count = 40;
     const bottom = ring(placed.cx, placed.cy, placed.r, placed.z0, count);
     const top = ring(placed.cx, placed.cy, placed.r, placed.z0 + placed.h, count);
@@ -1578,10 +1822,23 @@ export class WorldMapController {
     for (let k = 0, i = start; k < front.length; k += 1, i = (i + 1) % count) {
       ordered.push(i);
     }
-    const side = [...ordered.map((i) => bottom[i]), ...ordered.slice().reverse().map((i) => top[i])];
     const colours = this.themeColours();
-    svgElement("polygon", { class: `w-face${imagined ? " imagined" : ""}`, points: side.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.55), "fill-opacity": imagined ? HOLLOW : 1, "stroke-dasharray": "4 3", stroke: colours.drumEdge }, group);
-    svgElement("polygon", { class: `w-face${imagined ? " imagined" : ""}`, points: top.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.9), "fill-opacity": imagined ? HOLLOW : 1, "stroke-dasharray": "4 3", stroke: colours.drumEdge }, group);
+    if (imagined) {
+      svgElement("polygon", { class: "w-face imagined", points: outlinePoints, fill: colours.faceLight, "fill-opacity": HOLLOW, stroke: colours.faceEdge }, group);
+      if (ordered.length > 1) {
+        svgElement("polyline", { class: "w-hollow-seam", points: ordered.map((i) => this.P(top[i][0], top[i][1], top[i][2])).join(" "), stroke: colours.faceEdge }, group);
+      }
+      const inset = Math.min(placed.r * 0.25, 7);
+      if (inset >= 1.5) {
+        const inner = ring(placed.cx, placed.cy, placed.r - inset, placed.z0 + placed.h, count);
+        svgElement("polygon", { class: "w-hollow-rim", points: inner.map((p) => this.P(p[0], p[1], p[2])).join(" "), stroke: colours.faceEdge }, group);
+      }
+      return;
+    }
+    const side = [...ordered.map((i) => bottom[i]), ...ordered.slice().reverse().map((i) => top[i])];
+    svgElement("polygon", { class: "w-face", points: side.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.55), "fill-opacity": 1, stroke: colours.faceEdge }, group);
+    svgElement("polygon", { class: "w-face", points: top.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.9), "fill-opacity": 1, stroke: colours.faceEdge }, group);
+    svgElement("polygon", { class: "w-silhouette", points: outlinePoints, stroke: colours.faceEdge }, group);
   }
 
   private faceFill(value: number): string {
@@ -1824,7 +2081,8 @@ export class WorldMapController {
         const from = this.positions.get(road.from)!;
         const to = this.positions.get(road.to)!;
         const parallel = ground.get(`${road.from}>${road.to}`)!.indexOf(road);
-        const curve = groundCurve(from, to, this.bench, this.positions.values(), ground.has(`${road.to}>${road.from}`), parallel);
+        const routeBounds: Rect = { x: this.bench.x - 92, y: this.bench.y - 92, w: this.bench.w + 184, d: this.bench.d + 184 };
+        const curve = groundCurve(from, to, routeBounds, this.positions.values(), ground.has(`${road.to}>${road.from}`), parallel);
         this.roadCurves.set(road.id, curve);
         const d = this.pathOf(curve);
         const line = svgElement("path", { class: "w-stand", d }, group);
@@ -2022,16 +2280,28 @@ export class WorldMapController {
       const port = { class: `w-door ${door.role}${door.ghost || isGroupedUnmatched ? " ghost" : ""}${door.declared ? " declared" : ""}`, "data-fixed": s.join(","), "data-door-port": "1", "data-door-key": door.key };
       if (door.role === "offers") svgElement("rect", { ...port, x: -DOOR_PORT_RADIUS, y: -DOOR_PORT_RADIUS, width: DOOR_PORT_RADIUS * 2, height: DOOR_PORT_RADIUS * 2 }, group);
       else svgElement("circle", { ...port, r: DOOR_PORT_RADIUS }, group);
-      const leftward = door.anchor.out[0] < 0 || (door.anchor.out[0] === 0 && door.anchor.out[1] < 0);
-      const dy = door.role === "offers" ? -6 : 14;
-      const text = svgElement("text", { class: "w-doorlabel", "data-fixed": s.join(","), "data-piece": door.piece, "data-door-label": door.key, "data-anchor": leftward ? "end" : "start", "data-dx": leftward ? -10 : 10, "text-anchor": leftward ? "end" : "start", dx: leftward ? -10 : 10, dy, "data-dy": dy }, this.layers.labels);
-      text.textContent = door.label;
       const roads = door.roads.map(id => this.model.roads.find(road => road.id === id));
       const first = roads[0]?.door?.name;
       const address = door.ghost || door.declared ? door.label : roads.every(road => road?.door?.name === first) ? first : undefined;
       if (address) {
         group.dataset.copyName = address;
+        const portTitle = svgElement("title", {}, group);
+        portTitle.textContent = address;
+      }
+      // Never float raw scheme-prefixed URIs over the board SVG; the evidence panel and port copy/tooltip keep them verbatim.
+      if (isRawAddress(door.label)) {
+        continue;
+      }
+      const leftward = door.anchor.out[0] < 0 || (door.anchor.out[0] === 0 && door.anchor.out[1] < 0);
+      const dy = door.role === "offers" ? -6 : 14;
+      const text = svgElement("text", { class: "w-doorlabel", "data-fixed": s.join(","), "data-piece": door.piece, "data-door-label": door.key, "data-anchor": leftward ? "end" : "start", "data-dx": leftward ? -10 : 10, "text-anchor": leftward ? "end" : "start", dx: leftward ? -10 : 10, dy, "data-dy": dy }, this.layers.labels);
+      text.textContent = door.label;
+      if (address) {
         text.dataset.copyName = address;
+      }
+      const usesPrefix = `uses:${door.piece}:`;
+      if (door.role === "uses" && !door.ghost && !isGroupedUnmatched && door.key.startsWith(usesPrefix)) {
+        text.dataset.usesTarget = door.key.slice(usesPrefix.length);
       }
       // The board author may already have named this wire, or a grouped unmatched capsule already carries its count.
       if (isGroupedUnmatched) text.classList.add("captioned", "grouped-unmatched");
@@ -2113,6 +2383,7 @@ export class WorldMapController {
 
   /** A short caption stays with its wire. The full wording is in the panel even where no caption fits. */
   private labelRoad(road: WorldRoad, curve: RoadCurve, label: string): void {
+    if (isRawAddress(label)) return;
     const mid = bezierAt(curve, 0.5);
     const text = svgElement("text", { class: "w-tag caption", "data-tag-road": road.id, "data-fixed": this.P(...mid), "text-anchor": "middle", dy: -8, "data-dy": -8 }, this.layers.labels);
     text.textContent = label;
@@ -2155,7 +2426,7 @@ export class WorldMapController {
     const at = project(this.camera, this.pivot, mid[0], mid[1], mid[2]);
     // The tag rests above the sleeve's middle (clear of region banners and stand lines below); settling moves it off
     // labels, wires and pieces' outlines from there with 6 px breathing room.
-    const tag = svgElement("text", { class: "w-tag", "data-tag-road": road.id, "data-fixed": at.join(","), "text-anchor": "middle", dy: -16, "data-dy": -16 }, this.layers.labels);
+    const tag = svgElement("text", { class: "w-tag", "data-tag-road": road.id, "data-fixed": at.join(","), "text-anchor": "middle", dy: -10, "data-dy": -10 }, this.layers.labels);
     tag.textContent = crossings.length > 1 ? `${crossings.length} declared crossings` : `${crossing.over ?? "crossing"} · declared`;
   }
 
@@ -2364,8 +2635,8 @@ export class WorldMapController {
     const portScale = activePortRadius / DOOR_PORT_RADIUS;
     const hitScale = this.lodBand === "L1" ? 0.6 : this.lodBand === "L3" ? Math.max(1, portScale * 0.75) : 1;
     const isL3 = this.lodBand === "L3";
-    const clampDenseL12 = !isL3 && (this.lodBand === "L1" || this.lodBand === "L2") && this.model.pieces.length > DENSE_DOOR_HIDE_MIN;
-    const rawL3HalfPx = isL3 ? worldDoorPortRadiusPx(WORLD_LOD_BASE_PIECE_PX * k, this.lodBand, DOOR_PORT_RADIUS) : 0;
+    const denseDoors = this.model.pieces.length > DENSE_DOOR_HIDE_MIN;
+    const clampDenseL12 = !isL3 && (this.lodBand === "L1" || this.lodBand === "L2") && denseDoors;
     let skippedAny = false;
     const updateFixedList = (list: readonly CachedFixedNode[]): void => {
       for (const entry of list) {
@@ -2383,30 +2654,14 @@ export class WorldMapController {
         if (entry.kind === "port" && entry.doorKey && (isL3 || clampDenseL12)) {
           const meta = this.doorMetaByKey.get(entry.doorKey);
           if (meta) {
+            const halfPx = resolvedDoorPortHalfPx(this.lodBand, denseDoors, activePortRadius, k, meta);
             if (isL3) {
-              const maxHalfPx = clampDoorPortRadiusPx(
-                rawL3HalfPx,
-                meta.wallHeightBoard * k,
-                meta.wallSpanBoard * k,
-                meta.wallCount
-              );
               entry.node.setAttribute(
                 "transform",
-                doorPortSvgTransform(this.camera, this.pivot, this.screen, meta.door.anchor.p, meta.door.anchor.out, this.lodBand, DOOR_PORT_RADIUS, maxHalfPx)
+                doorPortSvgTransform(this.camera, this.pivot, this.screen, meta.door.anchor.p, meta.door.anchor.out, this.lodBand, DOOR_PORT_RADIUS, halfPx)
               );
             } else {
-              const wallHeightPx = meta.wallHeightBoard * k;
-              const minHalf = Number.isFinite(wallHeightPx) && wallHeightPx < 5.6
-                ? Math.max(0.8, (wallHeightPx - 1.2) * 0.42)
-                : 1.6;
-              const clamped = clampDoorPortRadiusPx(
-                activePortRadius,
-                wallHeightPx,
-                meta.wallSpanBoard * k,
-                meta.wallCount,
-                minHalf
-              );
-              entry.node.setAttribute("transform", `translate(${entry.x} ${entry.y}) scale(${(clamped / DOOR_PORT_RADIUS) * invK})`);
+              entry.node.setAttribute("transform", `translate(${entry.x} ${entry.y}) scale(${(halfPx / DOOR_PORT_RADIUS) * invK})`);
             }
             entry.lastK = k;
             entry.lastLod = this.lodBand;
@@ -2499,6 +2754,7 @@ export class WorldMapController {
         obstacles.push(sil.poly.map((pt): Point2 => [pt[0] * k + sx, pt[1] * k + sy]));
       }
       const armEnd = obstacles.length > 0 ? clampStubArmLength(origin, [arm.ux, arm.uy], obstacles, minArm, maxArm, clearance) : maxArm;
+      arm.armEnd = armEnd;
       const ex = String(arm.ux * armEnd);
       const ey = String(arm.uy * armEnd);
       for (const line of arm.lines) {
@@ -2618,7 +2874,7 @@ export class WorldMapController {
     for (const entry of this.pieceLabels.values()) {
       const isFocused = entry.group.classList.contains("is-focused");
       const readName = entry.name !== null && (!isL0 || isFocused);
-      const readSub = entry.sub !== null && !isL0 && !isL1;
+      const readSub = entry.sub !== null && !isL0 && !isL1 && !entry.group.classList.contains("dim-soft");
       if (!readName && !readSub) {
         continue;
       }
@@ -2642,6 +2898,7 @@ export class WorldMapController {
     }
 
     const activeOthers: Record<OtherLabelKind, SVGElement[]> = { "w-zone": [], "w-tag": [], "w-tokenlabel": [], "w-doorlabel": [] };
+    const anchorByNode = new Map<SVGElement, Point2>();
     for (const kind of OTHER_LABEL_KINDS) {
       if (kind === "w-tokenlabel" && !this.under) {
         continue;
@@ -2661,6 +2918,9 @@ export class WorldMapController {
         if ((kind === "w-tag" || kind === "w-tokenlabel") && viewportCull && !node.classList.contains("is-focused") && !inViewportMargin(item.anchorX, item.anchorY)) {
           continue;
         }
+        if (kind === "w-tag") {
+          anchorByNode.set(node, [item.anchorX, item.anchorY]);
+        }
         target.push(node);
       }
     }
@@ -2669,7 +2929,7 @@ export class WorldMapController {
     // laid out once for all of them. Hidden LOD bands and far off-viewport labels on large boards are skipped outright.
     for (const { entry, readName, readSub } of activePieces) {
       if (readName && entry.name) {
-        entry.name.setAttribute("dy", String(NAME_DY));
+        entry.name.setAttribute("dy", String(readSub ? NAME_DY : SUB_DY));
         entry.name.setAttribute("dx", "0");
       }
       if (readSub && entry.sub) {
@@ -2790,6 +3050,24 @@ export class WorldMapController {
       .map((node) => node.getBoundingClientRect())
       .filter((rect) => rect.width > 0 && rect.height > 0)
       .map((rect) => ({ left: rect.left - chromePad, top: rect.top - chromePad, right: rect.right + chromePad, bottom: rect.bottom + chromePad }));
+    if (this.ghostArms.length > 0 && (!doorsHiddenByLod || focus !== null)) {
+      const stubRadius = DOOR_PORT_RADIUS + 4;
+      for (const arm of this.ghostArms) {
+        const focused = arm.group?.classList.contains("is-focused") ?? false;
+        if (doorsHiddenByLod && !focused) continue;
+        if (arm.group?.classList.contains("dim-soft")) continue;
+        const ox = arm.bx * k + offsetX;
+        const oy = arm.by * k + offsetY;
+        const ex = ox + arm.ux * arm.armEnd;
+        const ey = oy + arm.uy * arm.armEnd;
+        const minX = Math.min(ox, ex) - stubRadius;
+        const maxX = Math.max(ox, ex) + stubRadius;
+        const minY = Math.min(oy, ey) - stubRadius;
+        const maxY = Math.max(oy, ey) + stubRadius;
+        if (maxX < left || minX > right || maxY < top || minY > bottom) continue;
+        chromeBoxes.push({ left: minX, top: minY, right: maxX, bottom: maxY });
+      }
+    }
     if (denseDoors && this.wallCapsules.length > 0) {
       const capPad = 4;
       const macroLod = isL0 || isL1;
@@ -2809,6 +3087,37 @@ export class WorldMapController {
         }
         chromeBoxes.push({ left: cx - hw, top: cy - hh, right: cx + hw, bottom: cy + hh });
       }
+    }
+    if (!doorsHiddenByLod || focus !== null) {
+      const activePortRadius = this.activeDoorPortRadius();
+      for (const entry of this.fixedNodes) {
+        if (entry.kind !== "port") continue;
+        const group = entry.group;
+        if (group?.classList.contains("dim-soft")) continue;
+        if (denseDoors && group?.classList.contains("w-port-collapsed")) continue;
+        if (doorsHiddenByLod && !group?.classList.contains("is-focused")) continue;
+        const px = entry.x * k + offsetX;
+        const py = entry.y * k + offsetY;
+        const meta = entry.doorKey ? this.doorMetaByKey.get(entry.doorKey) : undefined;
+        const hr = resolvedDoorPortHalfPx(this.lodBand, denseDoors, activePortRadius, k, meta) + DOOR_PORT_LABEL_PAD;
+        if (px + hr < left || px - hr > right || py + hr < top || py - hr > bottom) continue;
+        chromeBoxes.push({ left: px - hr, top: py - hr, right: px + hr, bottom: py + hr });
+      }
+    }
+    if (this.pinBadgeNodes.length > 0) {
+      for (const badge of this.pinBadgeNodes) {
+        if (!badge.width || !badge.height || badge.node.classList.contains("dim-soft")) continue;
+        const cx = badge.x * k + offsetX;
+        const cy = badge.y * k + offsetY;
+        const hw = badge.width * 0.5 + DOOR_PORT_LABEL_PAD;
+        const hh = badge.height * 0.5 + DOOR_PORT_LABEL_PAD;
+        if (cx + hw < left || cx - hw > right || cy + hh < top || cy - hh > bottom) continue;
+        chromeBoxes.push({ left: cx - hw, top: cy - hh, right: cx + hw, bottom: cy + hh });
+      }
+    }
+    const chromeGrid = createSpatialBoxGrid<{ box: ScreenBox; stamp: number }>(64);
+    for (const chrome of chromeBoxes) {
+      insertSpatialBox(chromeGrid, { box: chrome, stamp: 0 });
     }
 
     interface PlacedEntry {
@@ -2870,15 +3179,20 @@ export class WorldMapController {
       box.left < left + clipInset || box.right > right - clipInset || box.top < top + clipInset || box.bottom > bottom - clipInset;
 
     const hitsChrome = (box: ScreenBox): boolean => {
-      for (const chrome of chromeBoxes) {
-        if (boxOverlapArea(box, chrome) > 0) {
-          return true;
-        }
+      if (chromeGrid.cells.size === 0) {
+        return false;
       }
-      return false;
+      let hit = false;
+      queryStamp += 1;
+      forEachSpatialBox(chromeGrid, box, queryStamp, (entry) => {
+        if (boxOverlapArea(box, entry.box) > 0) {
+          hit = true;
+        }
+      });
+      return hit;
     };
 
-    const covered = (box: ScreenBox): number => {
+    const covered = (box: ScreenBox, ownPiece?: string): number => {
       const edgePad = shouldCullNames ? clipInset : 3;
       let total = (Math.max(left + edgePad - box.left, 0) + Math.max(box.right - right + edgePad, 0)) * (box.bottom - box.top);
       if (shouldCullNames) {
@@ -2892,12 +3206,17 @@ export class WorldMapController {
         }
         total += boxOverlapArea(box, { left: entry.box.left - 3, right: entry.box.right + 3, top: entry.box.top - 1, bottom: entry.box.bottom + 1 });
       });
-      for (const chrome of chromeBoxes) {
-        total += boxOverlapArea(box, chrome) * 8;
-      }
       queryStamp += 1;
-      forEachSpatialBox(outlineGrid, box, queryStamp, (entry) => {
-        total += coveredArea(box, entry.poly);
+      forEachSpatialBox(chromeGrid, box, queryStamp, (entry) => {
+        total += boxOverlapArea(box, entry.box) * 8;
+      });
+      const foreignPad = ownPiece ? 4 : 0;
+      const outlineQuery: ScreenBox = foreignPad > 0
+        ? { left: box.left - foreignPad, right: box.right + foreignPad, top: box.top - foreignPad, bottom: box.bottom + foreignPad }
+        : box;
+      queryStamp += 1;
+      forEachSpatialBox(outlineGrid, outlineQuery, queryStamp, (entry) => {
+        total += coveredArea(foreignPad > 0 && entry.name !== ownPiece ? outlineQuery : box, entry.poly);
       });
       return total;
     };
@@ -2905,7 +3224,8 @@ export class WorldMapController {
     const moved = (box: ScreenBox, dx: number, dy: number): ScreenBox => ({ left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy });
     // A region's name labels an area, not a point, so it may travel further along the region's side than the others.
     // Door labels include fine vertical steps so dense multi-door walls (e.g. live-docs) stack with 0 px² overlap.
-    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
+    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -14, 14, -26, 26, -38, 38], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
+    const leaders: Array<{ x1: number; y1: number; x2: number; y2: number; cls: string }> = [];
     const doorBoxes: ScreenBox[] = [];
     const subsShown = new Map<SVGElement, ScreenBox>();
     const direct = focus?.kind === "door" || focus?.kind === "road";
@@ -2945,13 +3265,13 @@ export class WorldMapController {
         const shifts = caption ? [0, -0.12, 0.12] : kind === "w-zone"
           ? [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -1, 1, -1.25, 1.25]
           : kind === "w-tag"
-            ? [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75]
+            ? [0, -0.18, 0.18, -0.36, 0.36]
             : SHIFTS;
         // At most two rows sideways from a door. Half a long address can leave it beside the wrong piece.
         const reach = kind === "w-doorlabel" ? Math.min(resting.width, 4 * resting.height) : resting.width;
         const zonePad = kind === "w-zone" || kind === "w-tag" ? 6 : 0;
         const ownPiece = node.dataset.piece ?? "";
-        const foreignPadY = resting.height * 3;
+        const foreignPadY = resting.height * 5;
         let best = { dy: rest, dx: Number(node.dataset.dx ?? "0"), cover: Number.POSITIVE_INFINITY, padded: Number.POSITIVE_INFINITY, wires: Number.POSITIVE_INFINITY, side: sides[0], box: resting as ScreenBox, sideDx: 0 };
         search: for (const [index, side] of sides.entries()) {
           const sideDx = Number(side?.dx ?? "0");
@@ -3036,6 +3356,22 @@ export class WorldMapController {
         node.setAttribute("dx", String(best.dx));
         node.setAttribute("dy", String(best.dy));
         recordPlaced(box, false, kind === "w-zone", kind === "w-zone");
+        if (kind === "w-tag" && node.style.visibility !== "hidden" && k > 0) {
+          const anchor = anchorByNode.get(node);
+          if (anchor) {
+            const ax = anchor[0] * k + offsetX;
+            const ay = anchor[1] * k + offsetY;
+            const near = closestBoxToPoint(box, ax, ay);
+            if (near.dist > (caption ? 14 : 8)) {
+              const cls = node.classList.contains("dim")
+                ? "w-label-leader dim"
+                : node.classList.contains("dim-trail")
+                  ? "w-label-leader dim-trail"
+                  : "w-label-leader";
+              leaders.push({ x1: (near.x - offsetX) / k, y1: (near.y - offsetY) / k, x2: anchor[0], y2: anchor[1], cls });
+            }
+          }
+        }
       }
     };
 
@@ -3047,14 +3383,20 @@ export class WorldMapController {
     const l1RegionCounts = isL1 && denseCull ? new Map<string, number>() : null;
     for (const { entry, readName, readSub, tier } of activePieces) {
       const { group, name, sub, nestedGlyph, nestedGlyphOffset } = entry;
-      const nameBox = readName && name ? rests.get(name) : undefined;
-      if (!name || !nameBox) {
+      const rawNameBox = readName && name ? rests.get(name) : undefined;
+      if (!name || !rawNameBox) {
         continue;
       }
       const showNestedGlyph = nestedGlyphOffset !== null && !isL0;
       const subRect = readSub && sub ? rests.get(sub) : undefined;
       const subBox = subRect && subRect.width > 0 ? subRect : undefined;
-      const span = Math.max(nameBox.width, subBox?.width ?? 0);
+      // When a subtitle is hidden by CSS (e.g. mobile), pull the name baseline down to SUB_DY so it hugs the silhouette.
+      const baseNameDy = subBox ? NAME_DY : SUB_DY;
+      const dyAdjust = baseNameDy - (readSub ? NAME_DY : SUB_DY);
+      const nameBox: ScreenBox = dyAdjust === 0
+        ? rawNameBox
+        : { left: rawNameBox.left, top: rawNameBox.top + dyAdjust, right: rawNameBox.right, bottom: rawNameBox.bottom + dyAdjust };
+      const span = Math.max(rawNameBox.width, subBox?.width ?? 0);
       if (!span) continue;
       // Below its piece, the name's top stands a few pixels under the lowest of the outline and its strands.
       const id = group.dataset.piece!;
@@ -3101,8 +3443,8 @@ export class WorldMapController {
         const subAt = subBox ? at(subBox, move) : undefined;
         const travel = previous ? Math.hypot((move.shift - previous.shift) * span, drop(move) - drop(previous)) : 0;
         const wires = wireHits(nameAt) + (subAt ? wireHits(subAt) : 0);
-        const cost = travel + wires * 2 + Math.abs(move.shift) * 0.5 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
-        const cover = covered(nameAt);
+        const cost = travel * 0.35 + (wires > 0 ? 48 + wires * 18 : 0) + Math.abs(move.rise) * 0.25 + (move.below ? 6 : 0) + Math.abs(move.shift) * 1.5 + Math.max(0, Math.abs(move.shift) - 0.5) * 6;
+        const cover = covered(nameAt, id);
         const overlapsZone = shouldCullNames ? hasZoneOverlap(nameAt) : false;
         const overlapsNameOrZone = shouldCullNames ? (overlapsZone || hasNameZoneOverlap(nameAt)) : false;
         const overlapsChrome = shouldCullNames && cover > 0 ? hitsChrome(nameAt) : false;
@@ -3116,7 +3458,7 @@ export class WorldMapController {
             }
           });
         }
-        return { move, nameAt, subAt, cover, overlapsZone, outOfView, overlapsObstacle: overlapsNameOrZone || overlapsChrome || outOfView, overlapsForeign, pair: !subAt || !covered(subAt), cost };
+        return { move, nameAt, subAt, cover, overlapsZone, overlapsChrome, outOfView, overlapsObstacle: overlapsNameOrZone || overlapsChrome || outOfView, overlapsForeign, pair: !subAt || !covered(subAt, id), cost };
       });
       const clear = candidates.filter((c) => !c.cover && !c.overlapsObstacle && !c.overlapsForeign);
       // Preserve a subtitle until doing so would pull the name more than two rows away.
@@ -3133,7 +3475,8 @@ export class WorldMapController {
           continue;
         } else {
           const inViewZoneSafe = candidates.filter((c) => !c.overlapsZone && !c.outOfView);
-          const zoneSafe = inViewZoneSafe.length ? inViewZoneSafe : candidates.filter((c) => !c.overlapsZone);
+          const chromeSafe = inViewZoneSafe.filter((c) => !c.overlapsChrome);
+          const zoneSafe = chromeSafe.length ? chromeSafe : inViewZoneSafe.length ? inViewZoneSafe : candidates.filter((c) => !c.overlapsZone);
           const pool = zoneSafe.length ? zoneSafe : candidates;
           best = pool.reduce((a, b) => b.cover < a.cover ? b : a);
         }
@@ -3146,32 +3489,64 @@ export class WorldMapController {
         best = nonForeign.reduce((a, b) => b.cover < a.cover ? b : a);
       }
       const { move, nameAt, subAt } = best;
+      // Suppress dimmed peripheral piece names that cross a viewport edge or float detached from a mostly-offscreen piece (> 75% outside viewport).
+      if (group.classList.contains("dim-soft")) {
+        const clipsEdge = nameAt.left < left || nameAt.right > right || nameAt.top < top || nameAt.bottom > bottom;
+        let detached = false;
+        if (hasOwn && ownEntry) {
+          const ob = ownEntry.box;
+          const area = Math.max(0, ob.right - ob.left) * Math.max(0, ob.bottom - ob.top);
+          if (area <= 0) {
+            detached = true;
+          } else {
+            const visW = Math.max(0, Math.min(ob.right, right) - Math.max(ob.left, left));
+            const visH = Math.max(0, Math.min(ob.bottom, bottom) - Math.max(ob.top, top));
+            detached = (visW * visH) / area < 0.25;
+          }
+        }
+        if (clipsEdge || detached) {
+          cullLabel();
+          continue;
+        }
+      }
       if (isCacheableLabelMove(move)) {
         this.lastSlots.set(id, move);
       } else {
         this.lastSlots.delete(id);
       }
       const dx = move.shift * span;
-      const dy = NAME_DY + drop(move);
+      const dy = baseNameDy + drop(move);
       name.setAttribute("dx", String(dx));
       name.setAttribute("dy", String(dy));
       if (showNestedGlyph && nestedGlyphOffset) {
-        // Center the 14×10 vector glyph on the 13 px name's cap height (~9.5 px above alphabetic baseline).
-        const gx = dx + nameBox.width / 2 + NESTED_GLYPH_GAP;
-        const gy = dy - 9.5;
+        // Center the 14×10 vector glyph on the 15 px name's cap height (~10.8 px above alphabetic baseline).
+        const gx = dx + rawNameBox.width / 2 + NESTED_GLYPH_GAP;
+        const gy = dy - 10.8;
         nestedGlyphOffset.setAttribute("transform", `translate(${gx.toFixed(1)} ${gy.toFixed(1)})`);
       }
       recordPlaced(nameAt, false, true);
       if (l1RegionCounts && tier >= 2 && topRegion !== "") {
         l1RegionCounts.set(topRegion, (l1RegionCounts.get(topRegion) ?? 0) + 1);
       }
+      let subVisible = false;
       if (readSub && sub) {
-        sub.style.display = best.pair && !best.cover ? "" : "none";
-        if (best.pair && !best.cover && subAt) {
+        subVisible = best.pair && !best.cover;
+        sub.style.display = subVisible ? "" : "none";
+        if (subVisible && subAt) {
           sub.setAttribute("dx", String(move.shift * span));
           sub.setAttribute("dy", String(SUB_DY + drop(move)));
           recordPlaced(subAt, true, shouldCullNames);
           subsShown.set(sub, subAt);
+        }
+      }
+      if (hasOwn && ownEntry && k > 0 && !isL0) {
+        const blockBox: ScreenBox = subVisible && subAt
+          ? { left: Math.min(nameAt.left, subAt.left), top: Math.min(nameAt.top, subAt.top), right: Math.max(nameAt.right, subAt.right), bottom: Math.max(nameAt.bottom, subAt.bottom) }
+          : nameAt;
+        const gap = closestBoxToPolygon(blockBox, ownEntry.poly);
+        if (gap.dist > 8) {
+          const cls = group.classList.contains("dim-soft") ? "w-label-leader dim-soft" : "w-label-leader";
+          leaders.push({ x1: (gap.a[0] - offsetX) / k, y1: (gap.a[1] - offsetY) / k, x2: (gap.b[0] - offsetX) / k, y2: (gap.b[1] - offsetY) / k, cls });
         }
       }
     }
@@ -3185,23 +3560,45 @@ export class WorldMapController {
         node.style.display = "none";
       }
     }
+    const leaderLayer = this.layers.leaders;
+    if (leaderLayer) {
+      leaderLayer.innerHTML = "";
+      for (const leader of leaders) {
+        svgElement("line", { class: leader.cls, x1: leader.x1.toFixed(2), y1: leader.y1.toFixed(2), x2: leader.x2.toFixed(2), y2: leader.y2.toFixed(2) }, leaderLayer);
+      }
+    }
   }
 
-  private fitParams(): Screen {
+  private fitParams(ignoreDock = false): Screen {
     const viewport = this.viewport();
     const { width, height } = viewport;
     const phone = width < 550 && width < height;
-    const panel = this.pinned ? this.evidence.getBoundingClientRect() : undefined;
-    const dock = panel?.height ? height - panel.top + this.svgTop() : 0;
-    const top = this.panelRoom().top;
+    const panel = !ignoreDock && this.pinned ? this.evidence.getBoundingClientRect() : undefined;
+    const svgTop = this.svgTop();
+    const svgLeft = this.svgLeft();
+    const dock = panel?.height ? height - panel.top + svgTop : 0;
+    const dockRight = panel?.width ? panel.right - svgLeft : 0;
+    const room = this.panelRoom();
+    const top = room.top;
     if ((!phone && !dock) || !this.model.pieces.length) {
-      // A little room below the opening view lets most pins appear without moving the board.
-      const base = fitScreen(this.camera, this.pivot, corners(this.bench), { width, height: height - Math.min(64, height / 10) }, 28);
       if (!this.model.pieces.length) {
-        return base;
+        return fitScreen(this.camera, this.pivot, corners(this.bench), { width, height: Math.max(130, room.bottom - top) }, 28);
       }
-      const placed = this.model.pieces.map((piece) => this.place(piece.name));
-      return ensureTopLabelClearance(this.camera, this.pivot, base, placed, top + 8, height - 20, width);
+      return this.fitOccupiedInBox(room.left, top, room.right, room.bottom, 48, 44, 24);
+    }
+    if (!phone && dock > 0) {
+      const candidates: Array<[number, number, number, number]> = [
+        [Math.max(room.left, dockRight + 16), top, room.right, room.bottom],
+        [room.left, top, room.right, Math.min(room.bottom, height - dock - 16)]
+      ].filter(([l, t, r, b]) => r - l >= 160 && b - t >= 130) as Array<[number, number, number, number]>;
+      if (candidates.length > 0) {
+        let best = this.fitOccupiedInBox(...candidates[0], 32, 40, 20);
+        for (let i = 1; i < candidates.length; i += 1) {
+          const next = this.fitOccupiedInBox(...candidates[i], 32, 40, 20);
+          if (next.k > best.k) best = next;
+        }
+        return best;
+      }
     }
     // Keep space for the panel between taps on a phone. Fitting or tilting while pinned must keep the subject above it.
     const bottomReserve = Math.max(dock, phone ? height * 0.33 + 14 : 0);
@@ -3230,6 +3627,43 @@ export class WorldMapController {
       }
     }
     return ensureTopLabelClearance(this.camera, this.pivot, screen, placed, top + 8, height - bottomReserve - 8, width);
+  }
+
+  /** Fits occupied projected geometry (3D piece silhouettes and region extents) inside a screen box, ignoring bench margins. */
+  private fitOccupiedInBox(left: number, top: number, right: number, bottom: number, padX: number, padTop: number, padBottom: number): Screen {
+    const placed = this.model.pieces.map((piece) => this.place(piece.name));
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    const include = (px: number, py: number): void => {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    };
+    for (const piece of placed) {
+      for (const [px, py] of silhouette(this.camera, this.pivot, piece)) include(px, py);
+      const [lx, ly] = labelAnchor(this.camera, this.pivot, piece);
+      include(lx, ly);
+    }
+    for (const region of this.regionRects().values()) {
+      for (const [rx, ry] of corners(region)) {
+        const [px, py] = project(this.camera, this.pivot, rx, ry, 0);
+        include(px, py);
+      }
+    }
+    const spanX = Math.max(1, maxX - minX);
+    const spanY = Math.max(1, maxY - minY);
+    const availW = Math.max(120, right - left - padX * 2);
+    const availH = Math.max(100, bottom - top - padTop - padBottom);
+    const k = clamp(Math.min(availW / spanX, availH / spanY), 0.08, 1.35);
+    const base: Screen = {
+      x: (left + right) / 2 - ((minX + maxX) / 2) * k,
+      y: top + padTop + availH / 2 - ((minY + maxY) / 2) * k,
+      k
+    };
+    return ensureTopLabelClearance(this.camera, this.pivot, base, placed, top + 8, bottom - 12, this.viewport().width);
   }
 
   /** Pans and zooms so that the whole board is in view. */
@@ -3458,6 +3892,10 @@ export class WorldMapController {
         }
       }
       for (const node of doorLabels) {
+        const usesTarget = node.dataset.usesTarget;
+        if (usesTarget && this.pieceLabels.has(usesTarget)) {
+          continue;
+        }
         if (node.dataset.piece === h.id && !node.classList.contains("captioned")) {
           node.style.display = "inline";
         }
@@ -3799,14 +4237,16 @@ export class WorldMapController {
         : (bundle.count === 1 ? "call" : "calls");
     const matchingRoads = this.model.roads.filter((road) => entry.roadIdSet.has(road.id));
     const shown = pinned ? matchingRoads : matchingRoads.slice(0, 5);
-    const links = shown.map((road) => `<div class="f">${this.roadLink(road)}</div>`).join("");
+    const links = shown.map((road) => `<div class="f">${this.roadLink(road, undefined, !pinned)}</div>`).join("");
     const more = !pinned && matchingRoads.length > shown.length ? `<div class="k">+${matchingRoads.length - shown.length} more</div>` : "";
     const head = `<div class="h world-bundle-head" id="world-evidence-title">${this.pinLink("region", bundle.fromZone)} <span>→</span> ${this.pinLink("region", bundle.toZone)} <span class="tier">${bundle.count} ${kindWord}</span></div>`;
     const body = `<div class="k world-bundle-summary">${bundle.fromPieces.length} ${bundle.fromPieces.length === 1 ? "piece" : "pieces"} → ${bundle.toPieces.length} ${bundle.toPieces.length === 1 ? "piece" : "pieces"}</div><div class="list">${links}${more}</div>`;
-    box.innerHTML = `<div class="head">${head}</div>${body}`;
-    box.style.display = "block";
+    box.innerHTML = `<div class="head">${head}</div><div class="ev-body">${body}</div>`;
+    box.style.display = pinned ? "flex" : "block";
     box.classList.toggle("pinned", pinned);
     box.scrollTop = 0;
+    const bundleBody = box.querySelector<HTMLElement>(".ev-body");
+    if (bundleBody) bundleBody.scrollTop = 0;
     box.dataset.pin = pinId;
     box.dataset.pinCount = pinned ? "1" : "";
     if (pinned) {
@@ -3826,7 +4266,7 @@ export class WorldMapController {
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
-      this.syncEvidenceScrollFade();
+      this.snapPinnedEvidenceHeight(true);
       return;
     }
     box.removeAttribute("role");
@@ -3841,16 +4281,6 @@ export class WorldMapController {
     const at = panelDocked(this.pointerBox(), { width: rect.width, height: rect.height }, this.panelRoom(), avoid);
     box.style.left = `${at.left}px`;
     box.style.top = `${at.top}px`;
-    box.removeAttribute("data-can-scroll-down");
-  }
-
-  /** Updates the sticky foreground bottom fade flag on the pinned evidence panel when content overflows vertically. */
-  private syncEvidenceScrollFade(): void {
-    const box = this.evidence;
-    const canScrollDown = box.classList.contains("pinned")
-      && box.style.display !== "none"
-      && box.scrollHeight - box.scrollTop - box.clientHeight > 2;
-    box.toggleAttribute("data-can-scroll-down", canScrollDown);
   }
 
   private scheduleBundleHover(bundleId: string | null): void {
@@ -3890,7 +4320,6 @@ export class WorldMapController {
       box.style.display = "none";
       box.classList.remove("pinned");
       box.removeAttribute("data-overlaps-add-lot");
-      box.removeAttribute("data-can-scroll-down");
       return;
     }
     const pinned = this.pinned !== null && this.pinned.kind === h.kind && this.pinned.id === h.id;
@@ -3901,17 +4330,22 @@ export class WorldMapController {
     }
     const keyboardWasHere = box.contains(document.activeElement);
     const lists: Array<() => string> = [];
-    const { head, body } = this.evidenceFor(h, pinned, lists);
-    // The head holds what the panel is about and, pinned, its clear-trail and close controls; sticky while the rest scrolls.
-    box.innerHTML = `<div class="head">${head}</div>${body}`;
+    const { head, body, footer } = this.evidenceFor(h, pinned, lists);
+    // Pinned panels use a flex column: stationary head, scrollable .ev-body, and stationary .ev-footer for primary actions.
+    box.innerHTML = `<div class="head">${head}</div><div class="ev-body">${body}</div>${pinned && footer ? `<div class="ev-footer">${footer}</div>` : ""}`;
     // A system can own the entire scan. Build the lists of files and sample evidence only on first opening.
     for (const details of box.querySelectorAll<HTMLDetailsElement>("details[data-list]")) {
       const content = lists[Number(details.dataset.list)];
       details.addEventListener("toggle", () => details.insertAdjacentHTML("beforeend", content()), { once: true });
+      if (pinned) {
+        details.addEventListener("toggle", () => this.snapPinnedEvidenceHeight(true));
+      }
     }
-    box.style.display = "block";
+    box.style.display = pinned ? "flex" : "block";
     box.classList.toggle("pinned", pinned);
     box.scrollTop = 0;
+    const bodyEl = box.querySelector<HTMLElement>(".ev-body");
+    if (bodyEl) bodyEl.scrollTop = 0;
     box.dataset.pin = pinId;
     box.dataset.pinCount = pinCount;
     if (pinned) {
@@ -3948,6 +4382,131 @@ export class WorldMapController {
    * bottom-left corner when clear of the subject, its connected neighbours, and visible board labels, or step to the
    * least-occluding slot beside the subject so hovering never buries the graph under the pointer (2026-12-01).
    */
+  private snapPinnedEvidenceHeight(force = false): void {
+    const box = this.evidence;
+    if (!box.classList.contains("pinned") || box.style.display === "none") {
+      if (box.style.height) box.style.height = "";
+      this.lastSnappedEvidenceKey = "";
+      return;
+    }
+    const body = box.querySelector<HTMLElement>(".ev-body");
+    if (!body || body.scrollTop > 0) return;
+    const key = `${box.dataset.pin ?? ""}|${window.innerWidth}x${window.innerHeight}|${body.scrollHeight}`;
+    if (!force && key === this.lastSnappedEvidenceKey) return;
+    box.style.height = "";
+    if (body.scrollHeight <= body.clientHeight + 0.5) {
+      this.lastSnappedEvidenceKey = `${box.dataset.pin ?? ""}|${window.innerWidth}x${window.innerHeight}|${body.scrollHeight}`;
+      return;
+    }
+    const panelRect = box.getBoundingClientRect();
+    const bodyRect = body.getBoundingClientRect();
+    if (panelRect.height <= 0 || bodyRect.height <= 0) return;
+    const units: Array<{ top: number; bottom: number }> = [];
+    const rectOf = (el: Element | null | undefined): DOMRect | null => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return r.height > 0.5 ? r : null;
+    };
+    const pushListAfter = (headRect: DOMRect | null, list: Element | null, outerTop?: number): void => {
+      const items = list ? [...list.children] : [];
+      const firstRect = items.length ? rectOf(items[0]) : null;
+      const top = headRect ? Math.min(headRect.top, outerTop ?? headRect.top) : (outerTop ?? firstRect?.top ?? 0);
+      if (headRect && firstRect) {
+        units.push({ top, bottom: firstRect.bottom });
+        for (let i = 1; i < items.length; i += 1) {
+          const r = rectOf(items[i]);
+          if (r) units.push({ top: r.top, bottom: r.bottom });
+        }
+        return;
+      }
+      if (headRect) units.push({ top, bottom: headRect.bottom });
+      for (const item of items) {
+        const r = rectOf(item);
+        if (r) units.push({ top: r.top, bottom: r.bottom });
+      }
+    };
+    const pushDetails = (details: HTMLDetailsElement, outerTop?: number): void => {
+      const detailsRect = rectOf(details);
+      const sumRect = rectOf(details.querySelector(":scope > summary"));
+      if (!details.open) {
+        const r = detailsRect ?? sumRect;
+        if (r) units.push({ top: Math.min(r.top, outerTop ?? r.top), bottom: r.bottom });
+        return;
+      }
+      pushListAfter(sumRect, details.querySelector(":scope > .list"), Math.min(detailsRect?.top ?? Infinity, outerTop ?? Infinity));
+    };
+    for (const child of [...body.children]) {
+      const childRect = rectOf(child);
+      if (!childRect) continue;
+      if (child.classList.contains("relations")) {
+        for (const grp of [...child.children]) {
+          const grpRect = rectOf(grp);
+          const heading = rectOf(grp.querySelector(":scope > .ev-heading"));
+          const rels = [...grp.querySelectorAll(":scope > .relation")];
+          const firstRel = rels.length ? rectOf(rels[0]) : null;
+          if (heading && firstRel) {
+            units.push({ top: Math.min(heading.top, grpRect?.top ?? heading.top), bottom: firstRel.bottom });
+            for (let i = 1; i < rels.length; i += 1) {
+              const r = rectOf(rels[i]);
+              if (r) units.push({ top: r.top, bottom: r.bottom });
+            }
+          } else if (grpRect) {
+            units.push({ top: grpRect.top, bottom: grpRect.bottom });
+          }
+        }
+      } else if (child.classList.contains("ev-inventory")) {
+        for (const item of [...child.children]) {
+          if (item instanceof HTMLDetailsElement) pushDetails(item, item === child.firstElementChild ? childRect.top : undefined);
+          else {
+            const r = rectOf(item);
+            if (r) units.push({ top: r.top, bottom: r.bottom });
+          }
+        }
+      } else if (child instanceof HTMLDetailsElement) {
+        pushDetails(child);
+      } else if (child.classList.contains("ev-section") || child.classList.contains("world-nested-block")) {
+        const nestedInv = child.querySelector(":scope > .ev-inventory");
+        if (nestedInv) {
+          for (const item of [...nestedInv.children]) {
+            if (item instanceof HTMLDetailsElement) pushDetails(item, childRect.top);
+          }
+        } else {
+          const headEl = child.querySelector(":scope > .ev-heading, :scope > .k");
+          const listEl = child.querySelector(":scope > .list");
+          if (listEl) pushListAfter(rectOf(headEl), listEl, childRect.top);
+          else units.push({ top: childRect.top, bottom: childRect.bottom });
+        }
+      } else if (child.classList.contains("list")) {
+        pushListAfter(null, child);
+      } else {
+        units.push({ top: childRect.top, bottom: childRect.bottom });
+      }
+    }
+    if (units.length) {
+      units.sort((a, b) => a.top - b.top);
+      let lastFitBottom = bodyRect.top;
+      let nextTop: number | null = null;
+      for (const unit of units) {
+        if (unit.bottom <= bodyRect.bottom - 1) {
+          if (unit.bottom > lastFitBottom) lastFitBottom = unit.bottom;
+        } else {
+          nextTop = unit.top;
+          break;
+        }
+      }
+      if (nextTop !== null && lastFitBottom > bodyRect.top) {
+        const padBottom = parseFloat(getComputedStyle(body).paddingBottom) || 0;
+        let desiredBodyH = Math.ceil((lastFitBottom - bodyRect.top) + Math.min(padBottom, 10));
+        desiredBodyH = Math.min(desiredBodyH, Math.floor(nextTop - bodyRect.top - 1));
+        const delta = bodyRect.height - desiredBodyH;
+        if (delta > 0.5 && desiredBodyH >= 48) {
+          box.style.height = `${Math.floor(panelRect.height - delta)}px`;
+        }
+      }
+    }
+    this.lastSnappedEvidenceKey = `${box.dataset.pin ?? ""}|${window.innerWidth}x${window.innerHeight}|${body.scrollHeight}`;
+  }
+
   private placeEvidence(h: Hover, pinned: boolean): void {
     const box = this.evidence;
     if (pinned) {
@@ -3955,12 +4514,13 @@ export class WorldMapController {
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
-      this.syncEvidenceScrollFade();
+      this.snapPinnedEvidenceHeight(true);
       return;
     }
+    box.style.height = "";
+    this.lastSnappedEvidenceKey = "";
     // Clear prior relocation before measuring so `#world-add-folder-lot` is read at its resting bottom-left slot.
     box.removeAttribute("data-overlaps-add-lot");
-    box.removeAttribute("data-can-scroll-down");
     // Measured at the left edge, where nothing narrows it, so that its size is its own wherever it then stands.
     box.style.bottom = "";
     box.style.left = "0px";
@@ -4155,11 +4715,16 @@ export class WorldMapController {
     return { left: cx - 12, top: cy - 12, right: cx + 12, bottom: cy + 12 };
   }
 
-  /** The room a panel has, in the view's pixels: inside the view, below the board's title and tools. */
+  /** The room a panel or fit has, in the view's pixels: inside the view, clear of any active top chip and the bottom dock. */
   private panelRoom(): ScreenBox {
     const { width, height } = this.viewport();
-    const below = this.hud.getBoundingClientRect().bottom - this.svgTop();
-    return { left: 16, top: Math.max(16, below + 8), right: width - 16, bottom: height - 16 };
+    const svgTop = this.svgTop();
+    const crumbsRect = this.crumbs.getBoundingClientRect();
+    const toolsRect = this.tools.getBoundingClientRect();
+    const top = crumbsRect.height > 0 ? Math.max(16, crumbsRect.bottom - svgTop + 8) : 16;
+    const toolsIsBottom = toolsRect.height > 0 && toolsRect.top - svgTop > height * 0.5;
+    const bottom = toolsIsBottom ? Math.min(height - 16, toolsRect.top - svgTop - 12) : height - 16;
+    return { left: 16, top, right: width - 16, bottom };
   }
 
   /** Projected silhouette bounding box of a piece in view pixels, using cached picture-plane bounds when available. */
@@ -4217,8 +4782,9 @@ export class WorldMapController {
    * The panel's words for what the pointer is on, a peek on hover and everything when pinned: its head, the line that
    * names it, and its body.
    */
-  private evidenceFor(h: Hover, full: boolean, lists: Array<() => string>): { head: string; body: string } {
+  private evidenceFor(h: Hover, full: boolean, lists: Array<() => string>): { head: string; body: string; footer?: string } {
     const nothing = { head: "", body: "" };
+    const peekText = (text: string): string => (full ? text : hoverAddressLabel(text));
     const title = (name: string, tier: string): string => tier
       ? `<div class="h" id="world-evidence-title">${name} <span class="tier">${tier}</span></div>`
       : `<div class="h" id="world-evidence-title">${name}</div>`;
@@ -4228,9 +4794,9 @@ export class WorldMapController {
         return nothing;
       }
       const verb = road.incidental ? "→" : road.basis !== "declared" ? "uses" : road.kind === "stands" ? "depends on" : "→";
-      const door = road.door ? `<div>${escapeBreakableText(road.door.name)}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
-      const over = road.over ? `<div>over ${escapeHtml(road.over)}</div>` : "";
-      const crossingLine = road.kind === "call" ? this.crossingLinks(this.model.crossings.filter(c => this.crosses(road, c))) : "";
+      const door = road.door ? `<div>${escapeBreakableText(peekText(road.door.name))}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
+      const over = road.over ? `<div>over ${escapeHtml(peekText(road.over))}</div>` : "";
+      const crossingLine = road.kind === "call" ? this.crossingLinks(this.model.crossings.filter(c => this.crosses(road, c)), full) : "";
       const shown = full ? road.lines : road.lines.slice(0, 3);
       const lines = shown.map((line, index) => this.referenceRow(line, index, road, full)).join("");
       const source = road.basis === "declared" ? "" : `<div class="k">${referenceCount(road)} in this scan</div>`;
@@ -4240,7 +4806,11 @@ export class WorldMapController {
         ? `<a href="#" class="open" data-open-road="${escapeHtml(road.id)}">Open ${escapeHtml(road.from)} and ${escapeHtml(road.to)}</a>` : "";
       const tier = road.basis === "declared" ? "declared on the board" : BASIS_WORDS[road.basis];
       const scope = road.incidental ? "Tests or samples · " : "";
-      return { head: title(`${scope}${this.pinLink("piece", road.from)} ${verb} ${this.pinLink("piece", road.to)}`, tier), body: `${door}${over}${crossingLine}${source}${lines}${open}` };
+      return {
+        head: title(`${scope}${this.pinLink("piece", road.from)} ${verb} ${this.pinLink("piece", road.to)}`, tier),
+        body: `${door}${over}${crossingLine}${source}${lines}`,
+        footer: open ? `<div class="world-panel-actions">${open}</div>` : ""
+      };
     }
     if (h.kind === "piece") {
       const piece = this.model.pieces.find((candidate) => candidate.name === h.id);
@@ -4255,7 +4825,7 @@ export class WorldMapController {
       const incidental = roads.filter(road => road.incidental);
       const ghostRow = (ghost: Ghost): string => full
         ? `<span class="f">${escapeBreakableText(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`
-        : escapeBreakableText(ghost.label);
+        : escapeBreakableText(hoverAddressLabel(ghost.label));
       const packages = piece.standsOn.filter((item) => item.label.includes("@"));
       const references = piece.standsOn.filter((item) => !item.label.includes("@"));
       const manifests = [...new Set(piece.standsOn.map((item) => item.manifest))];
@@ -4265,7 +4835,7 @@ export class WorldMapController {
       ].filter(Boolean).join(", ");
       const doorRow = (door: ServedDoor): string => {
         if (!full) {
-          return escapeBreakableText(door.name);
+          return escapeBreakableText(hoverAddressLabel(door.name));
         }
         if (!door.file) {
           return `<span class="f">${escapeBreakableText(door.name)} <span class="k">· ${escapeHtml(door.kind)}, declared</span></span>`;
@@ -4308,8 +4878,10 @@ export class WorldMapController {
       const unmatchedBlock = ghosts.length === 0
         ? ""
         : full && ghosts.length >= GROUPED_UNMATCHED_MIN
-          ? list("unmatched", `${ghosts.length} unmatched references`, () => `<div class="list">${ghosts.join("")}</div>`)
-          : `<div class="via"><span class="k">unmatched</span> ${full ? `<div class="list">${ghosts.join("")}</div>` : ghosts.slice(0, 3).join(", ") + (ghosts.length > 3 ? ` +${ghosts.length - 3} more` : "")}</div>`;
+          ? `<div class="ev-section ev-unmatched"><div class="ev-inventory">${list("unmatched", `<span>Unmatched</span><span class="ev-count">${ghosts.length}</span>`, () => `<div class="list">${ghosts.join("")}</div>`)}</div></div>`
+          : full
+            ? `<div class="ev-section ev-unmatched"><div class="ev-heading"><span>Unmatched</span><span class="ev-count">${ghosts.length}</span></div><div class="list">${ghosts.join("")}</div></div>`
+            : `<div class="via"><span class="k">unmatched</span> ${ghosts.slice(0, 3).join(", ") + (ghosts.length > 3 ? ` +${ghosts.length - 3} more` : "")}</div>`;
       const nestedRepos = piece.nestedRepositories;
       const parentLabel = piece.folder ? piece.name : this.rootName;
       const nestedRow = (repo: NestedRepository): string => {
@@ -4334,11 +4906,11 @@ export class WorldMapController {
           : full
             ? `<div class="via world-nested-block"><div class="k">${nestedRepos.length === 1 ? "Nested repository" : `${nestedRepos.length} nested repositories`}</div><div class="list">${nestedRepos.map(nestedRow).join("")}</div></div>`
             : `<div class="via world-nested-block">${nestedRepos.slice(0, 3).map(nestedRow).join("")}${nestedRepos.length > 3 ? `<div class="k">+${nestedRepos.length - 3} more</div>` : ""}</div>`;
-      const talks = connections
-        + (served.length ? `<div class="via"><span class="k">offers</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
-        + nestedBlock
-        + unmatchedBlock
-        + (full ? standsList : stands ? `<div class="via">${stands}</div>${named}` : "");
+      const offersBlock = served.length
+        ? full
+          ? list("offers", `<span>Offers</span><span class="ev-count">${served.length}</span>`, () => `<div class="list">${served.join("")}</div>`)
+          : `<div class="via"><span class="k">offers</span> ${served.join(", ")}</div>`
+        : "";
       const open = piece.folder !== undefined && full ? `<a href="#" class="open" data-open="${escapeHtml(piece.name)}">Open ${escapeHtml(piece.name)}</a>` : "";
       const isFocusedSlice = this.activeSlice !== null
         && this.activeSlice.of.length === 1
@@ -4363,10 +4935,20 @@ export class WorldMapController {
       const files = piece.imagined
         ? ""
         : full && piece.files.length
-          ? list("files", count, () => `<div class="list">${piece.files.map((file) => `<span class="f">${this.fileLink(file, inside(file))}</span>`).join("")}</div>`)
+          ? list("files", `<span title="${escapeHtml(count)}">Files</span><span class="ev-count">${piece.files.length.toLocaleString("en-US")}</span>`, () => `<div class="list">${piece.files.map((file) => `<span class="f">${this.fileLink(file, inside(file))}</span>`).join("")}</div>`)
           : `<div class="src">${count}</div>`;
-      const tier = `${escapeHtml(piece.kind ?? "system")}${regions.length ? ` · ${regions.map((region) => this.pinLink("region", region.name)).join(" · ")}` : ""}`;
-      return { head: title(escapeHtml(piece.name), tier), body: `${what}${talks}${boundaryNote}${externalLinks}${actions}${examples}${files}` };
+      const tier = `${escapeHtml(capitalizeKind(piece.kind ?? "system"))}${regions.length ? ` · ${regions.map((region) => this.pinLink("region", region.name)).join(" · ")}` : ""}`;
+      if (full) {
+        const inventoryRows = [offersBlock, files, standsList, examples].filter(Boolean);
+        const inventory = inventoryRows.length ? `<div class="ev-inventory">${inventoryRows.join("")}</div>` : "";
+        return {
+          head: title(escapeHtml(piece.name), tier),
+          body: `${what}${connections}${unmatchedBlock}${nestedBlock}${boundaryNote}${externalLinks}${inventory}`,
+          footer: actions
+        };
+      }
+      const peekStands = stands ? `<div class="via">${stands}</div>${named}` : "";
+      return { head: title(escapeHtml(piece.name), tier), body: `${what}${connections}${unmatchedBlock}${offersBlock}${nestedBlock}${peekStands}${files}` };
     }
     if (h.kind === "token") {
       const token = this.tokens.find((candidate) => candidate.key === h.id);
@@ -4395,7 +4977,7 @@ export class WorldMapController {
         const count = door.ghosts.length;
         const rows = full
           ? `<div class="list">${door.ghosts.map((ghost) => `<span class="f">${escapeBreakableText(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`).join("")}</div>`
-          : `<div class="via">${door.ghosts.slice(0, 4).map((ghost) => escapeBreakableText(ghost.label)).join(", ")}${count > 4 ? ` <span class="k">+${count - 4} more</span>` : ""}</div>`;
+          : `<div class="via">${door.ghosts.slice(0, 4).map((ghost) => escapeBreakableText(hoverAddressLabel(ghost.label))).join(", ")}${count > 4 ? ` <span class="k">+${count - 4} more</span>` : ""}</div>`;
         return {
           head: title(`${count} unmatched references`, ""),
           body: `<div class="k">${this.pinLink("piece", door.piece)} references these, but nothing on this board provides them</div>${rows}`
@@ -4403,10 +4985,10 @@ export class WorldMapController {
       }
       if (door.ghost) {
         const from = door.ghost.files.map((file) => this.fileLink(file)).join(", ");
-        return { head: title(escapeBreakableText(door.label), "unmatched reference"), body: `<div class="k">${this.pinLink("piece", door.piece)} references this, but nothing on this board provides it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
+        return { head: title(escapeBreakableText(peekText(door.label)), "unmatched reference"), body: `<div class="k">${this.pinLink("piece", door.piece)} references this, but nothing on this board provides it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
       }
       if (door.declared) {
-        return { head: title(escapeBreakableText(door.label), "unused endpoint"), body: `<div class="k">declared by ${this.pinLink("piece", door.piece)} · no callers on this board</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
+        return { head: title(escapeBreakableText(peekText(door.label)), "unused endpoint"), body: `<div class="k">declared by ${this.pinLink("piece", door.piece)} · no callers on this board</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
       }
       const target = this.doorTarget(door);
       const candidates = target ? [] : doorServingCandidates(this.model, this.graph, door);
@@ -4441,7 +5023,11 @@ export class WorldMapController {
       const declared = door.roads.length && door.roads.every((id) => this.model.roads.find((road) => road.id === id)?.basis === "declared");
       const tier = declared ? "declared on the board" : door.role === "offers" ? "offers" : "uses";
       const sub = door.sub || `${door.roads.length} connections`;
-      return { head: title(escapeBreakableText(door.label), tier), body: `<div class="k">${escapeHtml(sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
+      return {
+        head: title(escapeBreakableText(peekText(door.label)), tier),
+        body: `<div class="k">${escapeHtml(peekText(sub))}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}`,
+        footer: open ? `<div class="world-panel-actions">${open}</div>` : ""
+      };
     }
     if (h.kind === "region") {
       const region = this.model.regions.find((candidate) => candidate.name === h.id);
@@ -4449,7 +5035,7 @@ export class WorldMapController {
         return nothing;
       }
       const isRegion = (name: string): boolean => this.model.regions.some((candidate) => candidate.name === name);
-      const crossings = this.crossingLinks(this.model.crossings.filter(c => c.from === h.id || c.to === h.id));
+      const crossings = this.crossingLinks(this.model.crossings.filter(c => c.from === h.id || c.to === h.id), full);
       const isRegionSlice = this.activeSlice !== null
         && this.activeSlice.of.length === 1
         && (this.activeSlice.of[0] === region.name || this.activeSlice.of[0] === `region:${region.name}`);
@@ -4459,54 +5045,65 @@ export class WorldMapController {
           : `<button type="button" class="world-slice-btn" data-slice-region="${escapeHtml(region.name)}">Only this region</button>`}</div>`
         : "";
       const externalLinks = full ? this.externalLinksMarkup(region.links) : "";
-      return { head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")), body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}${externalLinks}${regionSliceAction}` };
+      return {
+        head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")),
+        body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}${externalLinks}`,
+        footer: regionSliceAction
+      };
     }
     const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
     return crossing
-      ? { head: title(`${this.pinLink("region", crossing.from)} &rarr; ${this.pinLink("region", crossing.to)}`, "declared on the board"), body: escapeHtml(declarationDetail(crossing)) }
+      ? { head: title(`${this.pinLink("region", crossing.from)} &rarr; ${this.pinLink("region", crossing.to)}`, "declared on the board"), body: escapeHtml(peekText(declarationDetail(crossing))) }
       : nothing;
   }
 
   /** A regional declaration supplies context. It cannot identify the transport of an individual call. */
-  private crossingLinks(crossings: WorldCrossing[]): string {
+  private crossingLinks(crossings: WorldCrossing[], full = true): string {
     if (!crossings.length) return "";
-    return `<div class="via"><span class="k">Declared between regions</span> ${crossings.map(c => `<div>${this.crossingLink(c)}</div>`).join("")}</div>`;
+    return `<div class="via"><span class="k">Declared between regions</span> ${crossings.map(c => `<div>${this.crossingLink(c, full)}</div>`).join("")}</div>`;
   }
 
-  private crossingLink(crossing: WorldCrossing): string {
+  private crossingLink(crossing: WorldCrossing, full = true): string {
     const { id, from, to } = crossing;
-    return this.pinLink("crossing", id, `${from} → ${to} · ${declarationDetail(crossing)}`);
+    const detail = declarationDetail(crossing);
+    return this.pinLink("crossing", id, `${from} → ${to} · ${full ? detail : hoverAddressLabel(detail)}`);
   }
 
   /** A neighbour's name visits that piece. Its wire opens the evidence, including when no part of the line is exposed. */
   private connectionsOf(piece: string, full: boolean, touching: WorldRoad[]): string {
-    const groups = ["uses", "used by", "declared", "to", "from"];
+    const groups = ["used by", "uses", "declared", "from", "to"] as const;
+    const labels: Record<(typeof groups)[number], string> = { "used by": "Used by", uses: "Uses", declared: "Declared", from: "From", to: "To" };
     const grouped = groups.map((heading) => {
       const rows = touching.filter((road) => heading === (road.incidental ? (road.from === piece ? "to" : "from") : road.basis === "declared" ? "declared" : road.from === piece ? "uses" : "used by"));
       if (!rows.length) return "";
       const names = rows.map((road) => road.from === piece ? road.to : road.from);
       if (!full) return `<div class="via"><span class="k">${heading}</span> ${[...new Set(names)].map(escapeHtml).join(", ")}</div>`;
-      return rows.map((road, i) => {
+      const items = rows.map((road, i) => {
         const direction = road.basis !== "declared" ? "" : road.kind === "stands"
           ? (road.from === piece ? "depends on " : "dependency of ")
           : (road.from === piece ? "to " : "from ");
-        return `<div class="relation">${i ? '<span class="k"></span>' : `<span class="k">${heading}</span> `}<span>${direction}${this.pinLink("piece", names[i])}</span> ${this.roadLink(road, rows)}</div>`;
+        return `<div class="relation"><span>${direction}${this.pinLink("piece", names[i])}</span> ${this.roadLink(road, rows)}</div>`;
       }).join("");
+      return `<div class="ev-rel-group"><div class="ev-heading"><span>${labels[heading]}</span><span class="ev-count">${rows.length}</span></div>${items}</div>`;
     }).join("");
     return full && grouped ? `<div class="relations">${grouped}</div>` : grouped;
   }
 
-  private roadLink(road: WorldRoad, neighbours?: WorldRoad[]): string {
+  private roadLink(road: WorldRoad, neighbours?: WorldRoad[], compact = false): string {
     const detail = road.basis === "declared" ? declarationDetail(road) : road.door?.name ?? referenceCount(road);
     const verb = road.basis === "declared" && road.kind === "stands" ? "depends on" : "→";
     const ends = `${road.from} ${verb} ${road.to}`;
     const scope = road.incidental ? "tests or samples · " : "";
     const label = escapeHtml(`Show ${scope}${ends} · ${detail} (${BASIS_WORDS[road.basis]})`);
     const copy = road.door ? ` data-copy-name="${escapeHtml(road.door.name)}"` : "";
-    // A long address can crowd other neighbours off a phone. Keep it on the wire and tooltip unless needed here.
+    // A long address can crowd other neighbours off a relation row. Keep the verbatim URI in title/copy/panel.
     let text = detail;
-    if (!neighbours) text = `${scope}${ends} · ${detail}`;
-    else if (road.door?.kind === "address" && road.over && !neighbours.some(other => other !== road && other.from === road.from && other.to === road.to)) text = road.over;
+    if (!neighbours) text = `${scope}${ends} · ${compact ? hoverAddressLabel(detail) : detail}`;
+    else if (road.door?.kind === "address" && !neighbours.some(other => other !== road && other.from === road.from && other.to === road.to)) {
+      text = road.over || shortAddressName(road.door.name) || detail;
+    } else if (compact) {
+      text = hoverAddressLabel(detail);
+    }
     const labelHtml = escapeBreakableText(text).replace(/\bover ([^\s·<]+)/gu, '<span class="w-nowrap">over $1</span>');
     return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${labelHtml}</span></button>`;
   }
@@ -4519,7 +5116,8 @@ export class WorldMapController {
     const qualifier = [from, [kind, line.parameter].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
     const target = to && to !== road.door?.name && to !== line.label && !line.label.endsWith(`.${to}`) ? to : "";
     const detail = (file: string, row: string): string => `<div class="f">${this.fileLink(file)}${row ? ` · <strong>${escapeHtml(row)}</strong>` : ""}</div>`;
-    const via = road.door && (line.label === road.door.name || line.label.endsWith(`.${road.door.name}`)) ? "" : `<div class="via">${escapeBreakableText(line.label)}</div>`;
+    const shownVia = full ? line.label : hoverAddressLabel(line.label);
+    const via = road.door && (line.label === road.door.name || line.label.endsWith(`.${road.door.name}`)) ? "" : `<div class="via">${escapeBreakableText(shownVia)}</div>`;
     const action = escapeHtml(`Show ${basename(line.from)}${qualifier ? ` · ${qualifier}` : ""} → ${basename(line.to)} · ${to || line.label} in Local Map`);
     const button = full && this.onOpenReference
       ? `<button type="button" class="follow" data-open-reference="${index}" title="${action}" aria-label="${action}">${CONNECTION_ICON}</button>`
@@ -4566,6 +5164,9 @@ export class WorldMapController {
    */
   pin(h: Hover, alternatives: string[] = [], fromCanvas = false): void {
     this.clearBundleSelection();
+    if (!this.tour.on && this.pins.length === 0 && this.activePin === null && !this.beforePinView) {
+      this.beforePinView = { camera: { ...this.camera }, screen: { ...this.screen } };
+    }
     this.pins = [...this.pins.filter((item) => !focusEquals(item, h)), h];
     this.activePin = h;
     this.evidence.dataset.pin = "";
@@ -4579,7 +5180,6 @@ export class WorldMapController {
         return crossing ? this.crossingLink(crossing) : "";
       });
       this.evidence.querySelector(".head")?.insertAdjacentHTML("afterend", `<div class="also"><span class="k">Also here</span> ${links.join(" ")}</div>`);
-      this.syncEvidenceScrollFade();
     }
     this.revealPin(h, true, fromCanvas);
     this.sayPinnedThing();
@@ -4620,14 +5220,14 @@ export class WorldMapController {
     if (!rect.width) return;
     const { width, height } = this.viewport();
     const svgRect = this.svg.getBoundingClientRect();
-    const dock = { left: 0, top: rect.top - svgRect.top - 8, right: rect.right - svgRect.left + 8, bottom: height };
+    const dock = { left: 0, top: rect.top - svgRect.top - 16, right: rect.right - svgRect.left + 16, bottom: height };
     const room = this.panelRoom();
     const allPieces = this.model.pieces.map((piece) => this.pieceBox(piece.name, svgRect));
     let frame: ReturnType<typeof framePinSubjects> | undefined;
     if (fromCanvas && h.kind === "piece") {
       const clickedBox = this.pieceBox(h.id, svgRect);
-      if (shouldPanOnlyOnCanvasPin(this.screen.k, this.fitParams().k, this.lodBand, clickedBox, room)) {
-        frame = framePinSubjects([clickedBox], allPieces, dock, room, { minScale: 1 });
+      if (shouldPanOnlyOnCanvasPin(this.screen.k, this.fitParams(true).k, this.lodBand, clickedBox, room)) {
+        frame = framePinSubjects([clickedBox], allPieces, dock, room, { minScale: 1, maxScale: 1 });
       }
     }
     if (frame === undefined) {
@@ -4648,7 +5248,8 @@ export class WorldMapController {
       }
       for (const name of pieces) subjects.push(this.pieceBox(name, svgRect));
       const minScale = width <= 760 ? 0.8 : 0.45;
-      frame = framePinSubjects(subjects, allPieces, dock, room, { minScale });
+      const maxScale = width <= 760 ? 1 : Math.max(1, Math.min(2.4, 2.4 / Math.max(0.05, this.screen.k)));
+      frame = framePinSubjects(subjects, allPieces, dock, room, { minScale, maxScale, enlargeDeadzone: 1.15, pad: 36 });
     }
     if (!frame || !Number.isFinite(frame.scale) || !Number.isFinite(frame.dx) || !Number.isFinite(frame.dy) || frame.scale <= 0) return;
     const token = ++this.frameToken;
@@ -4665,7 +5266,7 @@ export class WorldMapController {
       };
       this.applyCamera();
     };
-    if (animate) void this.tween(260, pan);
+    if (animate) void this.tween(350, pan);
     else pan(1);
   }
 
@@ -4729,6 +5330,8 @@ export class WorldMapController {
    * `localStorage` preferences or triggering a fresh URL write.
    */
   applyUrlState(next?: WorldMapUrlState): void {
+    const savedBeforePin = this.beforePinView;
+    this.beforePinView = null;
     this.pendingInitialPin = null;
     this.pendingInitialPins = [];
     const sliceChanged = next !== undefined && "slice" in next ? this.applySliceModel(next.slice ?? null) : false;
@@ -4754,6 +5357,9 @@ export class WorldMapController {
       this.draw();
     }
     this.restorePinsFromUrl(next?.pinned, next?.pins, true);
+    if (!sliceChanged && !this.activePin && this.pins.length === 0 && savedBeforePin) {
+      this.restorePrePinView(savedBeforePin, false);
+    }
   }
 
   /** Returns the active derived World Map slice, or `null` when showing the full board. */
@@ -4767,6 +5373,7 @@ export class WorldMapController {
    * mark connections crossing outside the slice.
    */
   setSlice(slice: WorldSlice | null): void {
+    this.beforePinView = null;
     this.clearBundleSelection();
     const changed = this.applySliceModel(slice);
     if (!changed) {
@@ -4842,7 +5449,7 @@ export class WorldMapController {
 
   /** Clears every held World Map pin in one call, keeping the unified Pin Tray synchronized. */
   clearAllPins(): void {
-    this.unpin(false);
+    this.unpin(false, true);
   }
 
   /** Updates the retained Local Map pin count badges drawn on the roofs of owning World Map pieces. */
@@ -5056,7 +5663,12 @@ export class WorldMapController {
         --w-halo: ${halo}; --w-warm: ${warm}; --w-line: ${line}; --w-shade: ${shadeCol};
         font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
       .w-bench { fill: ${boardFill}; stroke: ${line}; stroke-width: 1; vector-effect: non-scaling-stroke; }
-      .w-face { stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-face { stroke-width: 0.65; stroke-opacity: 0.55; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-silhouette { fill: none; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-piece.imagined .w-face { stroke-width: 1.5; stroke-opacity: 1; stroke-dasharray: none; }
+      .w-piece.imagined .w-hollow-seam { fill: none; stroke-width: 0.85; stroke-opacity: 0.65; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-piece.imagined .w-hollow-rim { fill: none; stroke-width: 0.9; stroke-opacity: 0.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-label-leader { fill: none; stroke: ${muted}; stroke-opacity: 0.55; stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       .w-shadow { fill: ${shadeCol}; }
       .w-road, .w-road-front { fill: none; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       .w-road-front { stroke-linecap: butt; }
@@ -5106,18 +5718,18 @@ export class WorldMapController {
       circle.w-station { fill: ${muted}; stroke: ${boardFill}; stroke-width: 1; }
       .w-print-halo { fill: ${bg}; fill-opacity: 1; stroke: none; }
       .w-print-halo.board { fill: ${boardFill}; fill-opacity: 1; }
-      text { font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: ${ink}; paint-order: normal; stroke: none; }
+      text { font: 600 15px/19px system-ui, -apple-system, "Segoe UI", sans-serif; fill: ${ink}; paint-order: normal; stroke: none; }
       .w-nested-glyph { color: ${muted}; }
-      text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; paint-order: normal; stroke: none; }
-      text.w-zone { font-weight: 600; font-size: 11px; letter-spacing: 0.14em; fill: ${muted}; paint-order: normal; stroke: none; }
+      text.w-sub { font-weight: 400; font-size: 12px; fill: ${muted}; paint-order: normal; stroke: none; }
+      text.w-zone { font-weight: 600; font-size: 12px; letter-spacing: 0.10em; fill: ${muted}; paint-order: normal; stroke: none; }
       text.w-zone.dim-soft { opacity: 0.28; }
       text.w-tag { font-weight: 500; font-size: 11px; fill: ${warm}; }
       text.w-tag.caption { fill: ${ink}; }
       text.w-tag.dim-trail, .w-print-halo.dim-trail { opacity: 0.42; }
       .dim { opacity: 0.12; }
       .dim-soft { opacity: 0.35; }
+      .w-label.dim-soft text.w-sub { display: none; }
       ${this.under ? "" : ".w-layer-under { display: none; }"}
-      ${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? ".w-label.dim-soft text.w-sub { display: none; }" : ""}
       ${this.lodBand === "L0" ? `.w-shadow { filter: none; opacity: 0.45; } .w-strands, .w-boundary-stub, .w-door-group:not(.is-focused), .w-label:not(.is-focused) text.w-name, text.w-sub, .w-nested-glyph { display: none; } text.w-zone { fill: ${ink}; font-weight: 700;${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " font-size: 13px; letter-spacing: 0.14em;" : ""} }` : ""}
       ${this.lodBand === "L1" ? `text.w-sub { display: none; } text.w-zone { fill: ${ink}; font-weight: 700;${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " font-size: 13px; letter-spacing: 0.14em;" : ""} }${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " .w-door-group:not(.is-focused) { display: none; }" : ""}` : ""}
       ${this.lodBand === "L2" && this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? "text.w-zone { font-size: 12px; letter-spacing: 0.12em; } .w-door-group.dim-soft { display: none; }" : ""}
@@ -5243,9 +5855,13 @@ export class WorldMapController {
    * Lets go of every pinned item. The keyboard returns from a panel to its piece (a wire's source), unless the caller
    * is leaving the board.
    */
-  unpin(returnFocus = true): void {
+  unpin(returnFocus = true, keepPrePin = false): void {
     const from = this.activePin;
     const hadPins = this.pins.length > 0 || from !== null;
+    const restore = returnFocus && hadPins && !this.tour.on ? this.beforePinView : null;
+    if (!keepPrePin) {
+      this.beforePinView = null;
+    }
     const keyboardWasHere = this.evidence.contains(document.activeElement);
     this.clearBundleSelection();
     this.pins = [];
@@ -5256,6 +5872,9 @@ export class WorldMapController {
     if (hadPins) {
       this.emitStateChange();
     }
+    if (restore) {
+      this.restorePrePinView(restore);
+    }
     if (returnFocus && keyboardWasHere && from) {
       const piece = from.kind === "piece" ? from.id
         : from.kind === "road" ? this.model.roads.find((road) => road.id === from.id)?.from
@@ -5263,6 +5882,37 @@ export class WorldMapController {
         : undefined;
       (piece ? this.focusTargets.get(piece) : this.world)?.focus({ preventScroll: true });
     }
+  }
+
+  /** Smoothly restores the exact pre-pin bearing, scale, and position on unpin unless cancelled by manual input. */
+  private restorePrePinView(target: { camera: Camera; screen: Screen }, animate = true): void {
+    const sameAngle = Math.abs(this.camera.theta - target.camera.theta) < 1e-4 && Math.abs(this.camera.phi - target.camera.phi) < 1e-4;
+    const sameScreen = Math.abs(this.screen.x - target.screen.x) < 0.5
+      && Math.abs(this.screen.y - target.screen.y) < 0.5
+      && Math.abs(this.screen.k - target.screen.k) < 1e-4;
+    if (sameAngle && sameScreen) return;
+    const token = ++this.frameToken;
+    const fromCam = { ...this.camera };
+    const fromScreen = { ...this.screen };
+    let previous = this.screen;
+    const apply = (t: number): void => {
+      if (this.frameToken !== token || this.pinned !== null || this.drag || this.screen !== previous || !this.world.isConnected) return;
+      const step = smooth(t);
+      if (sameAngle) {
+        this.screen = previous = {
+          x: fromScreen.x + (target.screen.x - fromScreen.x) * step,
+          y: fromScreen.y + (target.screen.y - fromScreen.y) * step,
+          k: fromScreen.k + (target.screen.k - fromScreen.k) * step
+        };
+        this.applyCamera();
+        return;
+      }
+      const frame = orbitFrame(this.pivot, fromCam, target.camera, fromScreen, target.screen, step);
+      if (frame.screen) this.screen = previous = frame.screen;
+      this.setCamera(frame.camera.theta, frame.camera.phi);
+    };
+    if (animate) void this.tween(350, apply);
+    else apply(1);
   }
 
   // ==========================================================================
@@ -5292,7 +5942,7 @@ export class WorldMapController {
     // that Back and the sidebar's World Map return to the question as it was left.
     const carries = this.carriesQuestion();
     if (!carries) {
-      this.unpin(false);
+      this.unpin(false, true);
     }
     const [p0, p1, , p3] = this.lidCorners(name);
     const span = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p3[0] - p0[0], p3[1] - p0[1]);
@@ -5329,7 +5979,7 @@ export class WorldMapController {
     }
     this.hover = null;
     if (!this.carriesQuestion()) {
-      this.unpin(false);
+      this.unpin(false, true);
     }
     this.onOpenDoor(target);
   }
@@ -5341,7 +5991,7 @@ export class WorldMapController {
     }
     this.hover = null;
     if (!this.carriesQuestion()) {
-      this.unpin(false);
+      this.unpin(false, true);
     }
     this.onOpenDoor({ name, ...(kind ? { kind } : {}), piece, role: "offers", file, ...(symbol ? { symbol } : {}) });
   }
@@ -5418,6 +6068,7 @@ export class WorldMapController {
         const drag = this.drag;
         if (Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) > 3) {
           drag.moved = true;
+          if (!drag.piece) this.beforePinView = null;
         }
         if (drag.piece && drag.moved && drag.pos0) {
           const [px, py] = fromScreen(this.screen, this.lastPointer[0], this.lastPointer[1]);
@@ -5539,6 +6190,7 @@ export class WorldMapController {
         return;
       }
       this.frameToken++;
+      this.beforePinView = null;
       event.preventDefault();
       window.clearTimeout(this.restTimer);
       window.clearTimeout(this.bundleRestTimer);
@@ -5584,7 +6236,10 @@ export class WorldMapController {
       if (event.key !== "Escape" || !isMine(event)) {
         return;
       }
-      if (this.tour.on) {
+      if (!this.moreMenu.hidden) {
+        this.hideTooltip();
+        this.toggleMoreMenu(false, true);
+      } else if (this.tour.on) {
         this.hideTooltip();
         this.endTour();
       } else if (this.help.classList.contains("on")) {
@@ -5623,45 +6278,101 @@ export class WorldMapController {
       }
       if (key === "q") {
         this.frameToken++;
+        this.beforePinView = null;
         void this.rotateBy(-Math.PI / 2);
       } else if (key === "e") {
         this.frameToken++;
+        this.beforePinView = null;
         void this.rotateBy(Math.PI / 2);
       } else if (key === "f") {
         this.frameToken++;
+        this.beforePinView = null;
         this.fit();
       } else if (key === "t") {
         this.frameToken++;
+        this.beforePinView = null;
         void this.topDown();
       } else if (key === "u") {
         this.setUnder(!this.under);
       } else if (key === "r") {
         this.frameToken++;
+        this.beforePinView = null;
         this.resetLayout();
       } else if (key === "g") {
         this.setSnap(!this.snap);
       }
     });
 
+    const runToolAction = (act: string, button: HTMLButtonElement): void => {
+      const actions: Record<string, () => void> = {
+        rotl: () => { this.frameToken++; this.beforePinView = null; void this.rotateBy(-Math.PI / 2); },
+        rotr: () => { this.frameToken++; this.beforePinView = null; void this.rotateBy(Math.PI / 2); },
+        tilt: () => { this.frameToken++; this.beforePinView = null; void this.topDown(); },
+        connections: () => this.setConnections(!this.showConnections),
+        under: () => this.setUnder(!this.under),
+        snap: () => this.setSnap(!this.snap),
+        fit: () => { this.frameToken++; this.beforePinView = null; this.fit(); },
+        reset: () => { this.frameToken++; this.beforePinView = null; this.resetLayout(); },
+        save: () => this.saveBoard(),
+        appearance: () => {
+          this.hideTooltip();
+          this.toggleMoreMenu(false);
+          this.onToggleAppearance?.(button);
+        },
+        more: () => {
+          this.hideTooltip();
+          this.toggleMoreMenu();
+        }
+      };
+      actions[act]?.();
+    };
     on(this.tools, "click", (event: MouseEvent) => {
       const button = (event.target as Element).closest("button");
       if (!button) {
         return;
       }
-      const actions: Record<string, () => void> = {
-        rotl: () => { this.frameToken++; void this.rotateBy(-Math.PI / 2); },
-        rotr: () => { this.frameToken++; void this.rotateBy(Math.PI / 2); },
-        tilt: () => { this.frameToken++; void this.topDown(); },
-        connections: () => this.setConnections(!this.showConnections),
-        under: () => this.setUnder(!this.under),
-        snap: () => this.setSnap(!this.snap),
-        theme: () => this.setTheme(this.theme === "dark" ? "light" : "dark"),
-        fit: () => { this.frameToken++; this.fit(); },
-        reset: () => { this.frameToken++; this.resetLayout(); },
-        save: () => this.saveBoard()
-      };
-      actions[button.dataset.act ?? ""]?.();
+      runToolAction(button.dataset.act ?? "", button);
     });
+    on(this.moreMenu, "click", (event: MouseEvent) => {
+      const button = (event.target as Element).closest("button");
+      if (!button) {
+        return;
+      }
+      runToolAction(button.dataset.act ?? "", button);
+      this.toggleMoreMenu(false, event.detail === 0);
+    });
+    on(this.moreMenu, "keydown", (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        this.toggleMoreMenu(false);
+        return;
+      }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        return;
+      }
+      const items = [...this.moreMenu.querySelectorAll<HTMLButtonElement>("button")];
+      if (!items.length) {
+        return;
+      }
+      event.preventDefault();
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.key === "Home" ? 0
+        : event.key === "End" ? items.length - 1
+          : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus();
+    });
+    const onDocPointerDown = (event: PointerEvent): void => {
+      if (this.moreMenu.hidden) {
+        return;
+      }
+      const target = event.target instanceof Node ? event.target : null;
+      const moreBtn = this.button("more");
+      if (!target || this.moreMenu.contains(target) || moreBtn?.contains(target)) {
+        return;
+      }
+      this.toggleMoreMenu(false);
+    };
+    document.addEventListener("pointerdown", onDocPointerDown);
+    this.disposers.push(() => document.removeEventListener("pointerdown", onDocPointerDown));
 
     // The toolbar is one Tab stop, and the arrows, Home and End move between its tools, as the WAI-ARIA Authoring
     // Practices' toolbar does: nine stops before the board's things were nine presses of Tab for nothing. The tool last
@@ -5695,7 +6406,11 @@ export class WorldMapController {
         this.hideTooltip();
       }
     });
-    for (const button of [this.helpButton, ...this.crumbs.querySelectorAll("button")]) {
+    const tipButtons = new Set<HTMLButtonElement>([this.helpButton, ...this.crumbs.querySelectorAll("button")]);
+    if (this.bookButton) {
+      tipButtons.add(this.bookButton);
+    }
+    for (const button of tipButtons) {
       const hide = (): void => {
         if (this.tooltipTarget === button) this.hideTooltip();
       };
@@ -5728,11 +6443,7 @@ export class WorldMapController {
     on(this.evidence, "pointerout", () => this.hideTooltip());
     on(this.evidence, "scroll", () => {
       this.hideTooltip();
-      this.syncEvidenceScrollFade();
-    });
-    const onEvidenceToggle = (): void => queueMicrotask(() => this.syncEvidenceScrollFade());
-    this.evidence.addEventListener("toggle", onEvidenceToggle, true);
-    this.disposers.push(() => this.evidence.removeEventListener("toggle", onEvidenceToggle, true));
+    }, { capture: true });
     on(this.evidence, "click", (event: MouseEvent) => {
       this.hideTooltip();
       const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], [data-open-directory], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file], [data-slice-piece], [data-slice-region], [data-slice-reset], [data-copy-url]");
@@ -5800,8 +6511,8 @@ export class WorldMapController {
     // grown where it stood. The `toggle` event it replaces comes in a task of its own, which may follow a painted frame
     // with the unfolded panel's foot below the view (2026-11-19).
     const resized = new ResizeObserver(() => {
-      if (this.pinned && this.evidence.style.display !== "none") {
-        this.placeEvidence(this.pinned, true);
+      if ((this.pinned || this.pinnedBundleId) && this.evidence.style.display !== "none") {
+        this.snapPinnedEvidenceHeight(false);
       }
     });
     resized.observe(this.evidence);
@@ -5867,8 +6578,12 @@ export class WorldMapController {
         void this.tourStep(this.tour.at + (button.dataset.tour === "next" ? 1 : -1));
       }
     });
-    window.addEventListener("resize", this.resizeHandler);
-    this.disposers.push(() => window.removeEventListener("resize", this.resizeHandler));
+    const onWindowResize = (): void => {
+      this.resizeHandler();
+      this.snapPinnedEvidenceHeight(true);
+    };
+    window.addEventListener("resize", onWindowResize);
+    this.disposers.push(() => window.removeEventListener("resize", onWindowResize));
   }
 
   private svgLeft(): number {
@@ -5987,10 +6702,12 @@ export class WorldMapController {
     const pad = 12;
     const centeredLeft = btnRect.left - worldRect.left + (btnRect.width - tipRect.width) / 2;
     const left = clamp(centeredLeft, pad, Math.max(pad, worldRect.width - tipRect.width - pad));
-    const placeAbove = button === this.helpButton || (btnRect.bottom + 6 + tipRect.height > worldRect.bottom - pad);
+    const inDock = this.tools.contains(button);
+    const placeAbove = inDock || button === this.helpButton || (btnRect.bottom + 6 + tipRect.height > worldRect.bottom - pad);
+    const anchorTop = inDock ? Math.min(btnRect.top, this.tools.getBoundingClientRect().top) : btnRect.top;
     const top = placeAbove
-      ? Math.max(pad, btnRect.top - worldRect.top - tipRect.height - 6)
-      : btnRect.bottom - worldRect.top + 6;
+      ? Math.max(pad, anchorTop - worldRect.top - tipRect.height - 8)
+      : Math.max(8, btnRect.bottom - worldRect.top + 6);
     this.tooltip.style.left = `${Math.round(left)}px`;
     this.tooltip.style.top = `${Math.round(top)}px`;
   }
@@ -6014,26 +6731,59 @@ export class WorldMapController {
   // ==========================================================================
 
   private button(act: string): HTMLButtonElement | null {
-    return this.tools.querySelector<HTMLButtonElement>(`[data-act="${act}"]`);
+    return this.tools.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)
+      ?? this.moreMenu.querySelector<HTMLButtonElement>(`[data-act="${act}"]`);
+  }
+
+  private toggleMoreMenu(value?: boolean, restoreFocus = false): void {
+    const moreBtn = this.button("more");
+    if (!moreBtn || this.moreMenu.children.length === 0) {
+      return;
+    }
+    const open = value === undefined ? this.moreMenu.hidden : value;
+    if (!open && this.moreMenu.hidden) {
+      return;
+    }
+    if (open) {
+      this.toggleHelp(false);
+      this.hideTooltip();
+    }
+    this.moreMenu.hidden = !open;
+    moreBtn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const worldRect = this.world.getBoundingClientRect();
+      const toolsRect = this.tools.getBoundingClientRect();
+      const btnRect = moreBtn.getBoundingClientRect();
+      const menuRect = this.moreMenu.getBoundingClientRect();
+      const pad = 12;
+      const width = Math.min(Math.max(menuRect.width, 210), Math.max(160, worldRect.width - pad * 2));
+      const left = clamp(btnRect.right - worldRect.left - width, pad, Math.max(pad, worldRect.width - width - pad));
+      const bottom = Math.max(pad, Math.round(worldRect.bottom - toolsRect.top + 8));
+      this.moreMenu.style.minWidth = `${Math.round(width)}px`;
+      this.moreMenu.style.left = `${Math.round(left)}px`;
+      this.moreMenu.style.bottom = `${bottom}px`;
+      this.moreMenu.querySelector<HTMLButtonElement>("button")?.focus();
+    } else if (restoreFocus) {
+      moreBtn.focus();
+    }
   }
 
   /**
-   * Each toggle says whether it is on, for the eye by its fill and for a screen reader by its pressed state. Reset is
-   * pressed while a reset stands that it can take back, and its tooltip says which of the two it will do; its name
-   * stays, as a toggle's does.
+   * Each toggle says whether it is on, for the eye by its fill and for a screen reader by its pressed or checked state.
+   * Reset is active while a reset stands that it can take back, and its tooltip says which of the two it will do; its
+   * name stays, as a toggle's does.
    */
   private syncButtons(): void {
     const resetStands = this.beforeReset !== null;
-    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under], ["snap", this.snap], ["theme", this.theme === "dark"], ["reset", resetStands]] as Array<[string, boolean]>) {
+    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under]] as Array<[string, boolean]>) {
       this.button(act)?.setAttribute("aria-pressed", String(on));
+    }
+    for (const [act, on] of [["snap", this.snap], ["reset", resetStands]] as Array<[string, boolean]>) {
+      this.button(act)?.setAttribute("aria-checked", String(on));
     }
     const reset = this.button("reset");
     if (reset) {
       reset.title = resetStands ? "Put things back where you had them (R)" : "Reset layout (R)";
-    }
-    const theme = this.button("theme");
-    if (theme) {
-      theme.title = this.theme === "dark" ? "Light board (D)" : "Dark board (D)";
     }
     this.syncTooltip();
   }
@@ -6054,7 +6804,12 @@ export class WorldMapController {
     this.emitStateChange();
   }
 
-  /** Switches between the white board and the dark one, remembering the choice. */
+  /** Current World Map board sky theme (`"light"` or `"dark"`). */
+  getTheme(): "light" | "dark" {
+    return this.theme;
+  }
+
+  /** Switches between the light board and the dark one, remembering the choice. */
   setTheme(theme: "light" | "dark"): void {
     this.theme = theme;
     this.world.dataset.theme = theme;
@@ -6065,6 +6820,7 @@ export class WorldMapController {
       // Storage may be unavailable.
     }
     this.syncButtons();
+    this.onThemeChange?.(this.theme);
     this.draw();
   }
 
@@ -6080,6 +6836,7 @@ export class WorldMapController {
     this.world.dataset.theme = this.theme;
     syncWorldSky(this.theme);
     this.syncButtons();
+    this.onThemeChange?.(this.theme);
   }
 
   /** Whether resting connections on this board are shown (`true`) or revealed interactively (`false`). */
@@ -6109,34 +6866,14 @@ export class WorldMapController {
       const stored = this.storageKey && window.localStorage.getItem(`${this.storageKey}.connections`);
       if (stored === "on" || stored === "off") {
         this.showConnections = stored === "on";
+      } else {
+        this.showConnections = false;
       }
     } catch {
-      // Storage may be unavailable.
+      this.showConnections = false;
     }
     this.world.dataset.connections = this.showConnections ? "on" : "off";
     this.syncButtons();
-  }
-
-  /**
-   * The dark board's sky: a quiet crescent moon and three distant pinpoints of starlight in the deep page behind the
-   * board (the owner, 2026-12-05: "Totally fine if you want a cute literal moon in the deep sky of dark mode in the
-   * world map"). It stands at the far distance, so it neither pans nor turns with the board, the board passes in front
-   * of it, and it takes no pointer. Its light is the dark form's own text colour, thinly, so that every palette lights
-   * it in its own tone; the light board has no sky.
-   */
-  private drawSky(): void {
-    const sky = svgElement("svg", { class: "world-sky", viewBox: "0 0 180 180", "aria-hidden": "true", focusable: "false" }, this.world);
-    const defs = svgElement("defs", {}, sky);
-    const glow = svgElement("radialGradient", { id: "world-moon-glow" }, defs);
-    for (const [offset, opacity] of [[0, 0.085], [0.24, 0.04], [0.55, 0.012], [1, 0]] as Array<[number, number]>) {
-      svgElement("stop", { offset, style: `stop-color: var(--w-text); stop-opacity: ${opacity}` }, glow);
-    }
-    svgElement("circle", { class: "w-moon-glow", cx: 90, cy: 86, r: 84, fill: "url(#world-moon-glow)" }, sky);
-    for (const [cx, cy, r, opacity] of [[42, 58, 0.9, 0.22], [134, 62, 1.05, 0.28], [124, 120, 0.8, 0.18]] as Array<[number, number, number, number]>) {
-      svgElement("circle", { class: "w-star", cx, cy, r, "fill-opacity": opacity }, sky);
-    }
-    // Analytical crescent path (outer disc r=15.5 at (90,86) minus cutout disc r=13.5 at (97.5,80.5)), avoiding inline mask colour literals.
-    svgElement("path", { class: "w-moon", d: "M 104.2 92.22 A 15.5 15.5 0 1 1 88.33 70.59 A 13.5 13.5 0 0 0 104.2 92.22 Z" }, sky);
   }
 
   /**
@@ -6243,12 +6980,18 @@ export class WorldMapController {
       const book = iconButton(`Read ${this.fullModel.title}`, '<path d="M12 6C9 4 6 4 2 4v15q5 0 10 2q5-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>');
       book.title = `Read ${this.fullModel.title} · ${parts.join(", ")}`;
       book.dataset.docPath = this.boardPath;
+      book.className = "frame-board-book";
       book.addEventListener("click", () => {
         this.hideTooltip();
         onReadBoard();
       });
-      this.crumbs.append(book);
-    } else {
+      this.bookButton = book;
+      if (this.onBoardBook) {
+        this.onBoardBook(book);
+      } else {
+        this.crumbs.append(book);
+      }
+    } else if (!this.onBoardBook) {
       element("b", "", this.crumbs, this.fullModel.title);
     }
     if (this.fullModel.issues.length) {
@@ -6320,6 +7063,7 @@ export class WorldMapController {
     this.helpButton.classList.toggle("on", on);
     this.helpButton.setAttribute("aria-expanded", String(on));
     if (on) {
+      this.toggleMoreMenu(false);
       this.hideTooltip();
     }
   }
@@ -6366,6 +7110,7 @@ export class WorldMapController {
 
   /** Begins the walkthrough at its first step, remembering the view it began on. */
   async startTour(): Promise<void> {
+    this.beforePinView = null;
     if (!this.tour.on) {
       this.tour.start = { camera: { ...this.camera }, screen: { ...this.screen }, under: this.under };
     }
@@ -6381,6 +7126,7 @@ export class WorldMapController {
   endTour(): void {
     const start = this.tour.start;
     this.tour = { on: false, at: 0 };
+    this.beforePinView = null;
     this.tourBox.classList.remove("on");
     this.status.textContent = "";
     this.hover = null;

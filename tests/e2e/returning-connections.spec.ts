@@ -210,9 +210,12 @@ test("a returning connection's laces wear the cue's colour, are named by their t
     expect(await cardOpacities(page), how).toEqual(restCards);
   };
 
-  // The pointer on either lace, at its middle.
+  // The pointer on either lace, at its middle. With the 256 px card width (2026-12-18) App.config's lace can start just
+  // past the left edge of a 1440 px frame, so pan each lace into the frame before pointing at it.
   for (const index of [0, 1]) {
-    const box = (await page.locator("#map-connections polygon.returning").nth(index).boundingBox())!;
+    const lace = page.locator("#map-connections polygon.returning").nth(index);
+    await intoFrame(page, lace);
+    const box = (await lace.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expectKept(`lace ${index} pointed at`);
     await page.mouse.move(1430, 890);
@@ -226,6 +229,7 @@ test("a returning connection's laces wear the cue's colour, are named by their t
   // Either card's foot, by the pointer and by the keyboard.
   for (const file of [CONFIG, SERVICE]) {
     const foot = page.locator(`.node-card[data-id="${file}"] .local-back-references`);
+    await intoFrame(page, foot);
     await foot.hover();
     await expectKept(`${file}'s foot pointed at`);
     await page.mouse.move(1430, 890);

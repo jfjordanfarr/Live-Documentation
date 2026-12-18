@@ -112,10 +112,10 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
   await expect(descriptionsButton).toHaveAttribute("aria-pressed", "false");
   await expect(subject.locator(".local-reading-purpose")).toBeHidden();
   await expect(describedRow).toHaveClass(/local-row-short/u);
-  // The doorway short row: the 17 px name track, the doorway badge and the gaps. The badge is a button of the least
-  // target height, 24 px, and 12 px type since 2026-12-16 (an 18 px mark before, the row 41 px); the row measured 48 px
-  // at that day's gate.
-  expect(await describedRow.evaluate(el => (el as HTMLElement).offsetHeight)).toBe(48);
+  // The doorway short row: the name track, the doorway badge and the gaps. The badge is a button of the least target
+  // height, 24 px, and 12 px type since 2026-12-16 (an 18 px mark before, the row 41 px; 48 px with 17 px name track),
+  // and 49 px since 2026-12-18 when the symbol label rose to 13/18 px.
+  expect(await describedRow.evaluate(el => (el as HTMLElement).offsetHeight)).toBe(49);
   expect(await subject.evaluate(el => (el as HTMLElement).offsetHeight)).toBeLessThan(openHeight);
   expect(state(page).descriptions).toBe(false);
   expect(state(page).described ?? []).toEqual([]);

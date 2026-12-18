@@ -37,10 +37,10 @@ const handle = (overrides: Partial<DirectoryHandleMetric> & { directory: string 
 });
 
 describe("computeDirectoryHandleLayout", () => {
-  it("keeps screen font size monotonically non-decreasing across a smooth zoom sweep from 0.18 to 2.0 and culls safely below 8.4 px", () => {
+  it("keeps screen font size monotonically non-decreasing across a smooth zoom sweep from 0.21 to 2.0 and culls safely below 8.4 px", () => {
     const metrics = [handle({ directory: "packages/stored-form/src", width: 800, hasPinnedDescendant: true })];
     let previousFont = 0;
-    for (const k of [0.18, 0.25, 0.35, 0.5, 0.7, 0.85, 1.0, 1.4, 2.0]) {
+    for (const k of [0.21, 0.25, 0.35, 0.5, 0.7, 0.85, 1.0, 1.4, 2.0]) {
       const [placement] = computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k });
       expect(placement.visible, `visible at k=${k}`).toBe(true);
       expect(placement.screenFontPx, `>= ${DIR_HANDLE_CULL_FONT_PX}px at k=${k}`).toBeGreaterThanOrEqual(DIR_HANDLE_CULL_FONT_PX);
@@ -67,9 +67,9 @@ describe("computeDirectoryHandleLayout", () => {
     ];
     // Reading scale (k=1, scale=1): room 340 - 40 - 54 - 4 = 242 -> full parent fits.
     expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 1 })[0].parentText).toBe("packages/explorer/");
-    // Mid zoom (k=0.35, scale=2.02): room 168 - 40 - 28 - 4 = 96 -> only "…/explorer/" fits.
+    // Mid zoom (k=0.35, scale≈1.76): room ≈ 193 - 40 - 28 - 4 = 121 -> only "…/explorer/" fits.
     expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.35 })[0].parentText).toBe("\u2026/explorer/");
-    // Far zoom (k=0.22, scale=3.22): room 105 - 40 - 28 - 4 = 33 -> parent hidden completely, clean leaf only.
+    // Far zoom (k=0.22, scale≈2.78): room ≈ 122 - 40 - 28 - 4 = 50 -> parent hidden completely, clean leaf only.
     expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.22 })[0].parentText).toBe("");
   });
 
@@ -117,14 +117,14 @@ describe("computeDirectoryHandleLayout", () => {
     expect(near.parentText).toBe("\u2026/rosetta/");
     expect(near.joinedHidden).toBe(false);
 
-    // Far zoom (k=0.45, scale=1.58): rowRoom = 164.6; baseControls=28, leaf=74, joined=68 -> 164.6 - 28 - 74 - 68 - 2 < 0 (joined yields and leaves tab order);
-    // at wider strip (width=420, rowRoom=265.8), inline joined fits (265.8 - 28 - 74 - 68 - 2 = 93.8 > 0), reserving 68+4=72 -> parentRoom = 265.8 - 74 - 100 - 6 = 85.8 -> picks 70, NOT 150.
-    const [narrowFar] = computeDirectoryHandleLayout([withAncestry], { x: 0, y: 0, k: 0.45 });
+    // Far zoom (k=0.38, scale≈1.62): rowRoom ≈ 160.5; baseControls=28, leaf=74, joined=68 -> 160.5 - 28 - 74 - 68 - 2 < 0 (joined yields and leaves tab order);
+    // at wider strip (width=420, rowRoom ≈ 259.3), inline joined fits (259.3 - 28 - 74 - 68 - 2 = 87.3 > 0), reserving 68+4=72 -> parentRoom ≈ 259.3 - 74 - 100 - 6 = 79.3 -> picks 70, NOT 150.
+    const [narrowFar] = computeDirectoryHandleLayout([withAncestry], { x: 0, y: 0, k: 0.38 });
     expect(narrowFar.farChrome).toBe(true);
     expect(narrowFar.joinedHidden).toBe(true);
 
     const wideWithJoined = { ...withAncestry, width: 420 };
-    const [far] = computeDirectoryHandleLayout([wideWithJoined], { x: 0, y: 0, k: 0.45 });
+    const [far] = computeDirectoryHandleLayout([wideWithJoined], { x: 0, y: 0, k: 0.38 });
     expect(far.farChrome).toBe(true);
     expect(far.joinedHidden).toBe(false);
     expect(far.parentText).toBe("\u2026/rosetta/");
@@ -167,21 +167,201 @@ describe("computePinPillPositions", () => {
     const [placed] = computePinPillPositions(pins, camera, frame, safe);
     expect(placed.top + 24).toBeLessThan(cardTop);
   });
+
+  it("dodges an unpinned schematic card immediately above the pinned card and avoids sibling cards", () => {
+    const camera = { x: 0, y: 0, k: 0.25 };
+    // Pinned card projected to x760..840, y166..301 (matching `export.ts` in Structure Fit).
+    const pins: PinnedCardMetric[] = [{
+      id: "packages/engine/src/export.ts",
+      label: "export.ts",
+      bounds: { left: 3040, top: 664, right: 3360, bottom: 1204, width: 320, height: 540 },
+      isPrimary: true,
+      estimatedPillWidth: 80
+    }];
+    // Unpinned card sitting flush above `export.ts` (x760..840, y130..162, plus 6 px socket margin).
+    const blocker: ScreenBox = projectAvoidBox(
+      { left: 3040, top: 520, right: 3360, bottom: 648, width: 320, height: 128 },
+      camera,
+      DIR_PILL_SOCKET_MARGIN_X
+    );
+    const [placed] = computePinPillPositions(pins, camera, frame, safe, [], [blocker]);
+    const pillBox: ScreenBox = { left: placed.left, top: placed.top, right: placed.left + placed.width, bottom: placed.top + 24 };
+    const overlapsBlocker = pillBox.left < blocker.right && pillBox.right > blocker.left && pillBox.top < blocker.bottom && pillBox.bottom > blocker.top;
+    expect(overlapsBlocker).toBe(false);
+    // When forced below/above beyond the default socket-margin clearance, a short hairline tether connects back to the card.
+    const aboveOrBelow = pillBox.bottom <= 166 || pillBox.top >= 301 || pillBox.right <= 760 || pillBox.left >= 840;
+    expect(aboveOrBelow).toBe(true);
+    if (pillBox.bottom < 155) {
+      expect(placed.tether).toBeDefined();
+      expect(placed.tether!.y2).toBeCloseTo(166, 0);
+    }
+  });
+
+  it("emits a hairline tether when forced to jump past a card directly above with all closer sides blocked", () => {
+    const camera = { x: 0, y: 0, k: 0.25 };
+    const pins: PinnedCardMetric[] = [{
+      id: "packages/engine/src/export.ts",
+      label: "export.ts",
+      bounds: { left: 2000, top: 1000, right: 2320, bottom: 1320, width: 320, height: 320 }, // screen x500..580, y250..330
+      isPrimary: true,
+      estimatedPillWidth: 80
+    }];
+    const secondary: ScreenBox[] = [
+      { left: 490, top: 224, right: 590, bottom: 248 }, // thin card directly above (24 px tall)
+      { left: 480, top: 332, right: 600, bottom: 420 }, // blocked below
+      { left: 390, top: 200, right: 496, bottom: 360 }, // blocked left
+      { left: 584, top: 200, right: 700, bottom: 360 }  // blocked right
+    ];
+    const [placed] = computePinPillPositions(pins, camera, frame, safe, [], secondary);
+    expect(placed.top + 24).toBeLessThanOrEqual(224);
+    expect(placed.tether).toBeDefined();
+    expect(placed.tether!.y1).toBeCloseTo(placed.top + 24, 0);
+    expect(placed.tether!.y2).toBeCloseTo(250, 0);
+  });
+
+  it("preserves clearance from pinned cards ahead of unpinned cards and avoids wire segments", () => {
+    const camera = { x: 0, y: 0, k: 0.25 };
+    const pins: PinnedCardMetric[] = [{
+      id: "a/target.ts",
+      label: "target.ts",
+      bounds: { left: 2000, top: 1000, right: 2320, bottom: 1200, width: 320, height: 200 }, // screen x500..580, y250..300
+      isPrimary: true,
+      estimatedPillWidth: 80
+    }];
+    // Another pinned card occupies the slot above; a wire cuts through the below slot; right flank is clear.
+    const pinnedAbove: ScreenBox = { left: 480, top: 200, right: 600, bottom: 248 };
+    const wireBelow: ScreenSegment = { x1: 480, y1: 314, x2: 600, y2: 314 };
+    const [placed] = computePinPillPositions(pins, camera, frame, safe, [pinnedAbove], [], [wireBelow]);
+    const pillBox: ScreenBox = { left: placed.left, top: placed.top, right: placed.left + placed.width, bottom: placed.top + 24 };
+    const hitsPinned = pillBox.left < pinnedAbove.right && pillBox.right > pinnedAbove.left && pillBox.top < pinnedAbove.bottom && pillBox.bottom > pinnedAbove.top;
+    const hitsWire = pillBox.top <= 314 && pillBox.bottom >= 314 && pillBox.right >= 480 && pillBox.left <= 600;
+    expect(hitsPinned).toBe(false);
+    expect(hitsWire).toBe(false);
+  });
+
+  it("places an active schematic subject pill inside its vacant schematic header and stays active across the 0.65..0.67 exit band", () => {
+    const subject: PinnedCardMetric = {
+      id: "packages/generator/src/generator.ts",
+      label: "generator.ts",
+      bounds: { left: 1000, top: 400, right: 1520, bottom: 720, width: 520, height: 320 },
+      isPrimary: true,
+      isSubjectOnly: true,
+      estimatedPillWidth: 88
+    };
+    const [arrival] = computePinPillPositions([subject], { x: 0, y: 0, k: 0.48 }, frame, safe, [], [], [], true);
+    expect(arrival.left).toBeGreaterThanOrEqual(480);
+    expect(arrival.left + arrival.width).toBeLessThanOrEqual(730);
+    expect(arrival.top).toBeGreaterThanOrEqual(192);
+    expect(arrival.top + 24).toBeLessThanOrEqual(230);
+    expect(arrival.tether).toBeUndefined();
+    // Inside the 0.65..0.67 schematic hysteresis exit band, schematicActive keeps the pill mounted (zero dead zone).
+    const exitBand = computePinPillPositions([subject], { x: 0, y: 0, k: 0.66 }, frame, safe, [], [], [], true);
+    expect(exitBand).toHaveLength(1);
+    expect(computePinPillPositions([subject], { x: 0, y: 0, k: 0.66 }, frame, safe, [], [], [], false)).toEqual([]);
+  });
+
+  it("prefers the card's own vacant schematic header when every external slot hits a wire bundle or needs a folder-crossing tether", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const card: PinnedCardMetric = {
+      id: "packages/engine/src/live-docs/export.ts",
+      label: "export.ts",
+      bounds: { left: 2720, top: 1830, right: 3120, bottom: 2500, width: 400, height: 670 }, // screen x544..624, y366..500 (80x134)
+      isPrimary: true,
+      estimatedPillWidth: 78
+    };
+    const ownAvoid = projectAvoidBox(card.bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
+    const secondary: ScreenBox[] = [
+      { left: 538, top: 340, right: 630, bottom: 363 }, // card directly above
+      { left: 538, top: 504, right: 630, bottom: 536 }, // collapsed folder directly below
+      { left: 430, top: 340, right: 532, bottom: 520 }, // card on left
+      { left: 646, top: 340, right: 740, bottom: 472 }  // card on upper right
+    ];
+    // Dense wire bundle running right through the only open lower-right slot (y474..510).
+    const wires: ScreenSegment[] = [
+      { x1: 626, y1: 482, x2: 760, y2: 482 },
+      { x1: 626, y1: 488, x2: 760, y2: 488 },
+      { x1: 626, y1: 494, x2: 760, y2: 494 }
+    ];
+    const [placed] = computePinPillPositions([card], camera, frame, safe, [ownAvoid], secondary, wires, true);
+    expect(placed.left).toBeGreaterThanOrEqual(540);
+    expect(placed.left + placed.width).toBeLessThanOrEqual(628);
+    expect(placed.top).toBeGreaterThanOrEqual(366);
+    expect(placed.top + 24).toBeLessThanOrEqual(410);
+    expect(placed.tether).toBeUndefined();
+    expect(placed.internal).toBe(true);
+  });
+
+  it("rejects internal pin-pill placements that touch left/right socket rails and uses the compact internal width to stay clear", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    // Card at screen x544..623, y318..452 (79x134) matching export.ts in 02-fit.
+    const toMap = (left: number, top: number, right: number, bottom: number) => ({
+      left: left / 0.2,
+      top: top / 0.2,
+      right: right / 0.2,
+      bottom: bottom / 0.2,
+      width: (right - left) / 0.2,
+      height: (bottom - top) / 0.2
+    });
+    const socketRows = [338, 349, 360, 368, 379, 390, 401, 412, 423, 434];
+    const sockets = [
+      toMap(621.8, 321, 623.8, 323), // outbound hub near top-right corner
+      ...socketRows.flatMap(y => [toMap(546.8, y, 548.8, y + 2), toMap(618.2, y, 620.2, y + 2)])
+    ];
+    const surround: ScreenBox[] = [
+      { left: 538, top: 290, right: 630, bottom: 315 },
+      { left: 538, top: 456, right: 630, bottom: 490 },
+      { left: 440, top: 290, right: 534, bottom: 490 },
+      { left: 644, top: 290, right: 740, bottom: 490 }
+    ];
+    const compactCard: PinnedCardMetric = {
+      id: "packages/engine/src/live-docs/export.ts",
+      label: "export.ts",
+      bounds: toMap(544, 318, 623, 452),
+      isPrimary: false,
+      estimatedPillWidth: 77.5,
+      estimatedInternalPillWidth: 56.5,
+      socketBounds: sockets
+    };
+    const [compact] = computePinPillPositions([compactCard], camera, frame, safe, [projectAvoidBox(compactCard.bounds, camera, DIR_PILL_SOCKET_MARGIN_X)], surround, [], true);
+    expect(compact.internal).toBe(true);
+    expect(compact.width).toBe(56.5);
+    expect(compact.left).toBeGreaterThanOrEqual(548.8 + 2 - 0.1);
+    expect(compact.left + compact.width).toBeLessThanOrEqual(618.2 - 2 + 0.1);
+    expect(compact.tether).toBeUndefined();
+
+    // When a pill is wider than the corridor between socket rails, it must NOT sit across a socket row; instead it picks
+    // a socket-free vertical gap inside the card (here y356..396 is open between socket bands y338..340 and y404..406).
+    const gappedSockets = [
+      toMap(546.8, 338, 548.8, 340),
+      toMap(618.2, 338, 620.2, 340),
+      toMap(546.8, 404, 548.8, 406),
+      toMap(618.2, 404, 620.2, 406)
+    ];
+    const wideCard: PinnedCardMetric = {
+      ...compactCard,
+      estimatedInternalPillWidth: 74,
+      socketBounds: gappedSockets
+    };
+    const [gapped] = computePinPillPositions([wideCard], camera, frame, safe, [projectAvoidBox(wideCard.bounds, camera, DIR_PILL_SOCKET_MARGIN_X)], surround, [], true);
+    expect(gapped.internal).toBe(true);
+    expect(gapped.top).toBeGreaterThanOrEqual(340 + 2 - 0.1);
+    expect(gapped.top + 24).toBeLessThanOrEqual(404 - 2 + 0.1);
+  });
 });
 
 describe("nextSchematicLod", () => {
-  it("applies hysteresis across 0.38..0.42 so schematic mode never flickers at the boundary", () => {
-    expect(SCHEMATIC_LOD_ENTER_SCALE).toBe(0.38);
-    expect(SCHEMATIC_LOD_EXIT_SCALE).toBe(0.42);
+  it("applies hysteresis across 0.62..0.67 so schematic mode never flickers at the boundary", () => {
+    expect(SCHEMATIC_LOD_ENTER_SCALE).toBe(0.62);
+    expect(SCHEMATIC_LOD_EXIT_SCALE).toBe(0.67);
     expect(nextSchematicLod(1.0, false)).toBe(false);
-    expect(nextSchematicLod(0.40, false)).toBe(false);
-    expect(nextSchematicLod(0.38, false)).toBe(false);
-    expect(nextSchematicLod(0.379, false)).toBe(true);
-    // Once schematic, stays schematic through the hysteresis band up to and including 0.42.
-    expect(nextSchematicLod(0.38, true)).toBe(true);
-    expect(nextSchematicLod(0.40, true)).toBe(true);
-    expect(nextSchematicLod(0.42, true)).toBe(true);
-    expect(nextSchematicLod(0.421, true)).toBe(false);
+    expect(nextSchematicLod(0.65, false)).toBe(false);
+    expect(nextSchematicLod(0.62, false)).toBe(false);
+    expect(nextSchematicLod(0.619, false)).toBe(true);
+    // Once schematic, stays schematic through the hysteresis band up to and including 0.67.
+    expect(nextSchematicLod(0.62, true)).toBe(true);
+    expect(nextSchematicLod(0.65, true)).toBe(true);
+    expect(nextSchematicLod(0.67, true)).toBe(true);
+    expect(nextSchematicLod(0.671, true)).toBe(false);
   });
 });
 
@@ -190,23 +370,23 @@ describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
   const safe = { left: 48, top: 96, right: 1420, bottom: 820 };
 
   it("hands off to HUD directory pills below 8.4 px and returns to in-DOM handles at >= 9.2 px without flicker", () => {
-    // k = 0.18 -> 13 * 3.8 * 0.18 = 8.892 px (inside hysteresis band: holds previous state).
+    // k = 0.195 -> 15 * 3 * 0.195 = 8.775 px (inside hysteresis band: holds previous state).
     expect(nextDirectoryHudMode(0.25, false)).toBe(false);
-    expect(nextDirectoryHudMode(0.18, false)).toBe(false);
-    expect(nextDirectoryHudMode(0.17, false)).toBe(true); // 8.398 < 8.4
+    expect(nextDirectoryHudMode(0.195, false)).toBe(false);
+    expect(nextDirectoryHudMode(0.18, false)).toBe(true); // 8.1 < 8.4
     expect(nextDirectoryHudMode(0.15, false)).toBe(true);
-    expect(nextDirectoryHudMode(0.175, true)).toBe(true);
-    expect(nextDirectoryHudMode(0.18, true)).toBe(true);
-    // Above 9.2 / (13 * 3.8) ≈ 0.1862, returns cleanly and stays false across quantization steps.
-    for (const k of [0.19, 0.21, 0.25, 0.35, 0.5, 0.7, 1.0]) {
+    expect(nextDirectoryHudMode(0.19, true)).toBe(true);
+    expect(nextDirectoryHudMode(0.20, true)).toBe(true); // 9.0 < 9.2
+    // Above 9.2 / (15 * 3) ≈ 0.2044, returns cleanly and stays false across quantization steps.
+    for (const k of [0.21, 0.25, 0.35, 0.5, 0.7, 1.0]) {
       expect(nextDirectoryHudMode(k, true), `exit HUD at k=${k}`).toBe(false);
     }
   });
 
   it("suppresses in-DOM handles inside the hysteresis band when HUD mode is active", () => {
     const metrics = [handle({ directory: "packages/engine", width: 800 })];
-    expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.18 }, [], false)[0].visible).toBe(true);
-    expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.18 }, [], true)[0].visible).toBe(false);
+    expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.195 }, [], false)[0].visible).toBe(true);
+    expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.195 }, [], true)[0].visible).toBe(false);
   });
 
   it("caps directory pills at 8, prefers shallower and larger bands, yields to pin pills, and avoids collisions", () => {

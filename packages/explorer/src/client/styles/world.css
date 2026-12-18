@@ -43,7 +43,7 @@
 
 .world[data-theme="dark"] {
   --w-bg: var(--world-dark-page);
-  --w-board: color-mix(in srgb, var(--world-dark-board) 80%, var(--world-dark-face-light));
+  --w-board: var(--world-dark-board);
   --w-text: var(--world-dark-text);
   --w-muted: var(--world-dark-muted);
   --w-faint: var(--world-dark-faint);
@@ -85,26 +85,52 @@
 }
 
 .world .w-face {
-  stroke-width: 1;
+  stroke-width: 0.65;
+  stroke-opacity: 0.55;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-/* No folder in this scan. The outlined piece may be outside the scan or still planned. */
+.world .w-silhouette {
+  fill: none;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* No folder in this scan: continuous hollow architectural frame with open centre and visible near edges only. */
 .world .w-piece.imagined .w-face {
-  stroke-width: 1.2;
+  stroke-width: 1.5;
+  stroke-opacity: 1;
+  stroke-dasharray: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
-.world[data-dense="true"] .w-piece.imagined .w-face {
-  stroke-opacity: 0.75;
-  stroke-dasharray: 4 4;
+.world .w-piece.imagined .w-hollow-seam {
+  fill: none;
+  stroke-width: 0.85;
+  stroke-opacity: 0.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 
-.world[data-theme="dark"] .w-piece.imagined .w-face {
-  stroke: color-mix(in srgb, var(--w-faint) 82%, var(--w-muted));
-  stroke-opacity: 0.85;
-  stroke-width: 1.25;
-  stroke-dasharray: 4 3;
+.world .w-piece.imagined .w-hollow-rim {
+  fill: none;
+  stroke-width: 0.9;
+  stroke-opacity: 0.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.world[data-theme="dark"] .w-piece.imagined .w-face,
+.world[data-theme="dark"] .w-piece.imagined .w-hollow-seam,
+.world[data-theme="dark"] .w-piece.imagined .w-hollow-rim {
+  stroke: var(--world-dark-face-edge);
 }
 
 .world .w-bench {
@@ -131,7 +157,6 @@
 }
 
 .world[data-theme="dark"] .w-region {
-  filter: brightness(1.38);
   stroke: color-mix(in srgb, var(--world-dark-line) 78%, var(--world-dark-muted));
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
@@ -564,7 +589,7 @@
 }
 
 .world text {
-  font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 600 15px/19px system-ui, -apple-system, "Segoe UI", sans-serif;
   fill: var(--w-text);
   paint-order: stroke;
   stroke: var(--w-halo);
@@ -574,13 +599,24 @@
   cursor: pointer;
 }
 
+.world .w-label-leader {
+  fill: none;
+  stroke: var(--w-muted);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
 .world text.w-tag.dim {
   pointer-events: none;
 }
 
 .world text.w-sub {
   font-weight: 400;
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 16px;
   fill: var(--w-muted);
   stroke: var(--w-halo);
   stroke-width: 2.5px;
@@ -588,7 +624,7 @@
   stroke-linejoin: round;
 }
 
-/* Slate-ink revision glyph beside piece names that own nested repositories (shown L1–L3, off roofs and walls). */
+/* Muted revision glyph beside piece names that own nested repositories (shown L1–L3, off roofs and walls). */
 .world .w-nested-glyph {
   color: var(--w-muted);
   pointer-events: none;
@@ -600,8 +636,8 @@
 
 .world text.w-zone {
   font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.10em;
   fill: var(--w-muted);
 }
 
@@ -670,7 +706,7 @@
   opacity: 0.18;
 }
 
-.world[data-dense="true"] .w-label.dim-soft text.w-sub {
+.world .w-label.dim-soft text.w-sub {
   display: none;
 }
 
@@ -887,52 +923,30 @@
   stroke-width: 2.2;
 }
 
-/* The dark board's sky (controller.ts, `drawSky`): a crescent moon and three distant pinpoints of starlight far behind
-   the board, lit thinly in the dark form's own text colour, high in the corner opposite the board's name and under the
-   tools. The board passes in front of it; it takes no pointer, and the light board has none. */
-.world-sky {
-  position: absolute;
-  top: 40px;
-  right: 4%;
-  width: 180px;
-  height: 180px;
-  display: none;
-  pointer-events: none;
-}
-
-.world[data-theme="dark"] .world-sky {
-  display: block;
-}
-
-.world-sky .w-moon {
-  fill: var(--w-text);
-  fill-opacity: 0.5;
-}
-
-.world-sky .w-star {
-  fill: var(--w-text);
-}
-
-.world-hud {
-  position: absolute;
-  top: 14px;
-  left: 16px;
-  right: 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  pointer-events: none;
-  z-index: 3;
-}
-
+/* Floating top-left container shown only while a board issue badge or active slice chip is present (0x0 at rest). */
 .world-crumbs {
-  pointer-events: auto;
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 3;
+  pointer-events: none;
   font-size: 13px;
   color: var(--w-muted);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  max-width: calc(100% - 32px);
+}
+
+.world-crumbs > * {
+  pointer-events: auto;
+}
+
+.world-crumbs:not(:has(> :not([hidden]))) {
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 .world-crumbs b {
@@ -941,9 +955,18 @@
 }
 
 .world-crumbs .w-wanting {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--w-panel);
+  border: 1px solid var(--w-warm);
   color: var(--w-warm);
   text-decoration: none;
+  font-size: 12px;
   font-weight: 600;
+  box-shadow: 0 4px 12px rgba(var(--w-shade-rgb), 0.12);
 }
 
 /* Honest top indicator when the World Map is sliced to a derived subset (`Showing M of N · Show all`). */
@@ -1034,29 +1057,59 @@
   padding: 0;
 }
 
-/* The board's tools: icons in four groups parted by rules, as in the Local Map's toolbar; a pressed toggle is filled. */
+/* Unified 48 px bottom-centre floating dock matching Local Map's .perspective-controls grammar:
+   single outer boundary, sparse dividers, 36 px targets, 18 px icons, filled pressed state, no resting icon borders. */
 .world-tools {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 4;
   pointer-events: auto;
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  min-height: 48px;
+  padding: 5px 6px;
+  max-width: calc(100% - 32px);
+  background: var(--w-panel);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(var(--w-shade-rgb), 0.14);
+}
+
+.world[data-theme="dark"] .world-tools {
+  box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.34);
 }
 
 .world-tool-group {
   display: inline-flex;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
+  flex: none;
 }
 
 .world-tool-group + .world-tool-group {
+  position: relative;
   margin-left: 4px;
-  padding-left: 8px;
-  border-left: 1px solid var(--w-line);
+  padding-left: 6px;
 }
 
-.world-crumbs button,
-.world-tools button {
+.world-tool-group + .world-tool-group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 20px;
+  background: var(--w-line);
+  pointer-events: none;
+}
+
+.world-crumbs button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1072,6 +1125,29 @@
   cursor: pointer;
 }
 
+.world-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  background: transparent;
+  color: var(--w-text);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.world-tools button svg {
+  width: 18px;
+  height: 18px;
+}
+
 .world-help button,
 .world-tour button {
   min-height: 28px;
@@ -1084,18 +1160,24 @@
   cursor: pointer;
 }
 
-.world-crumbs button:hover,
-.world-tools button:hover {
+.world-crumbs button:hover {
   border-color: var(--w-muted);
 }
 
-.world-tools button[aria-pressed="true"] {
-  border-color: var(--w-offers);
+.world-tools button:hover {
+  background: color-mix(in srgb, var(--w-text) 7%, transparent);
+  color: var(--w-text);
+  border-color: transparent;
+}
+
+.world-tools button[aria-pressed="true"],
+.world-tools button[aria-expanded="true"] {
+  border-color: transparent;
   color: var(--w-offers);
   background: var(--w-pressed);
 }
 
-/* Quiet neutral dot on Flow while Structure leaves connections undrawn, matching local.css. */
+/* Quiet neutral dot on Show connections while connections remain undrawn, matching local.css. */
 .world-tools button.has-unshown-connections {
   position: relative;
 }
@@ -1103,13 +1185,105 @@
 .world-tools button.has-unshown-connections::after {
   content: "";
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  right: 6px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--w-muted);
   pointer-events: none;
+}
+
+/* Upward-opening board overflow menu (Snap to grid, Reset layout, Save board). */
+.world-more-menu {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  min-width: 210px;
+  max-width: calc(100% - 24px);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--w-panel);
+  color: var(--w-text);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.18);
+  font: 500 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.world[data-theme="dark"] .world-more-menu {
+  box-shadow: 0 12px 32px rgba(var(--w-shade-rgb), 0.38);
+}
+
+.world-more-menu[hidden] {
+  display: none;
+}
+
+.world-more-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--w-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.world-more-item:hover {
+  background: color-mix(in srgb, var(--w-text) 7%, transparent);
+}
+
+.world-more-item[aria-checked="true"] {
+  background: var(--w-pressed);
+  color: var(--w-offers);
+}
+
+.world-more-item:focus-visible {
+  outline: 2px solid var(--w-offers);
+  outline-offset: -2px;
+}
+
+.world-more-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.world-more-label {
+  flex: 1 1 auto;
+}
+
+.world-more-key {
+  flex: none;
+  font: 11px ui-monospace, Consolas, monospace;
+  color: var(--w-muted);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--w-text) 6%, transparent);
+}
+
+.world-more-check {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--w-offers);
+}
+
+.world-more-item[aria-checked="true"] .world-more-check::after {
+  content: "\2713";
 }
 
 .world-crumbs button:focus-visible,
@@ -1172,7 +1346,7 @@
   box-sizing: border-box;
   width: 390px;
   max-width: calc(100% - 32px);
-  max-height: calc(100% - 172px);
+  max-height: calc(100% - 124px);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -1247,7 +1421,7 @@
 .world-tour {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: 76px;
   transform: translateX(-50%);
   width: 540px;
   max-width: calc(100% - 40px);
@@ -1290,85 +1464,122 @@
   position: absolute;
   display: none;
   box-sizing: border-box;
-  max-width: min(384px, calc(50% - 24px));
-  padding: 10px 12px;
+  max-width: min(320px, calc(50% - 24px));
+  padding: 12px 14px;
   background: var(--w-panel);
-  box-shadow: 0 8px 30px rgba(var(--w-shade-rgb), 0.18);
+  box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.14);
   border: 1px solid var(--w-line);
-  border-radius: 6px;
+  border-radius: 10px;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.42;
   overflow-wrap: anywhere;
   pointer-events: none;
   z-index: 5;
   color: var(--w-text);
 }
 
-/* Pinned, the panel anchors stably in the bottom-left dock so walking links never teleports the card or close control,
-   while staying clear of the board's pieces and scrolling inside when unfolded (2026-12-01). */
+.world-evidence:not(.pinned) .head {
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--w-line) 65%, transparent);
+}
+
+.world-evidence:not(.pinned) .head .h {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.world-evidence:not(.pinned) .head .tier {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--w-muted);
+}
+
+/* Pinned, the panel anchors stably in the bottom-left dock as a calm editorial flex column with a stationary header,
+   scrollable middle body (no bottom fade mask), and stationary primary-action footer. */
 .world-evidence.pinned {
-  --w-ev-pad-x: 12px;
-  --w-ev-pad-b: 16px;
+  --w-ev-pad-x: 20px;
+  --w-ev-pad-b: 14px;
+  flex-direction: column;
   left: 16px;
   bottom: 16px;
   top: auto;
+  width: 400px;
+  max-width: calc(100% - 32px);
   pointer-events: auto;
-  border-color: var(--w-offers);
-  border-left-width: 3px;
-  max-height: min(42%, calc(100% - 80px));
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.14);
+  max-height: min(420px, 50vh, calc(100% - 80px));
+  overflow: hidden;
+  background: var(--w-panel);
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.world-evidence.pinned .ev-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  padding: 8px var(--w-ev-pad-x) 12px;
+  scroll-padding-bottom: 12px;
+}
+
+.world-evidence.pinned .ev-footer {
+  flex: none;
+  padding: 9px var(--w-ev-pad-x) 12px;
+  border-top: 1px solid var(--w-line);
   background: var(--w-panel);
-  padding: 0 var(--w-ev-pad-x) 0;
-  scroll-padding-bottom: var(--w-ev-pad-b);
 }
 
-.world-evidence.pinned > :last-child {
-  margin-bottom: var(--w-ev-pad-b);
+.world-evidence.pinned .ev-footer .world-panel-actions {
+  margin-top: 0;
 }
 
-.world-evidence.pinned::after {
-  content: "";
-  display: none;
-  position: sticky;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1;
-  height: 28px;
-  margin: -28px 0 0;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--w-panel) 94%, transparent) 78%, var(--w-panel));
-  pointer-events: none;
+@media (max-width: 1360px) {
+  .world-evidence.pinned {
+    width: 368px;
+  }
 }
 
-.world-evidence.pinned[data-can-scroll-down]::after {
-  display: block;
+/* Stack the pinned evidence panel cleanly above the bottom-centre dock before they crowd horizontally. */
+@media (max-width: 1160px) {
+  .world-evidence.pinned {
+    bottom: 76px;
+    max-height: min(400px, 50vh, calc(100% - 100px));
+  }
 }
 
-.world-evidence.pinned::-webkit-scrollbar {
+.world-evidence.pinned .ev-body::-webkit-scrollbar {
   width: 7px;
 }
 
-.world-evidence.pinned::-webkit-scrollbar-track {
+.world-evidence.pinned .ev-body::-webkit-scrollbar-track {
   background: color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
 }
 
-.world-evidence.pinned::-webkit-scrollbar-thumb {
+.world-evidence.pinned .ev-body::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--w-text) 48%, var(--w-panel));
   border-radius: 4px;
   border: 1px solid var(--w-panel);
 }
 
 @supports (-moz-orient: inline) {
-  .world-evidence.pinned {
+  .world-evidence.pinned .ev-body {
     scrollbar-width: thin;
     scrollbar-color: var(--w-muted) color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
   }
 }
 
 .world:has(.world-tour.on) .world-evidence.pinned {
-  bottom: 120px;
+  bottom: 168px;
 }
 
 /* The line that names what the panel is about, with the close control: pinned, it stays at the top while the rest
@@ -1386,16 +1597,127 @@
 }
 
 .world-evidence.pinned .head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding-top: 10px;
+  flex: none;
+  padding: 16px var(--w-ev-pad-x) 10px;
+  margin-bottom: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--w-line) 75%, transparent);
   background: var(--w-panel);
+}
+
+.world-evidence.pinned .head .h {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 0;
+}
+
+.world-evidence.pinned .head .tier {
+  display: block;
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--w-muted);
+}
+
+.world-evidence .ev-section {
+  margin-top: 10px;
+}
+
+.world-evidence .ev-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--w-muted);
+  margin-bottom: 4px;
+}
+
+.world-evidence .ev-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--w-muted);
+}
+
+.world-evidence .ev-unmatched {
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--w-line) 65%, transparent);
+}
+
+.world-evidence .ev-unmatched .ev-heading,
+.world-evidence .ev-unmatched .ev-count {
+  color: var(--w-warm);
+}
+
+.world-evidence .ev-unmatched .list {
+  margin: 4px 0 2px;
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--w-warm) 75%, transparent);
+}
+
+.world-evidence .ev-unmatched .f {
+  color: var(--w-text);
+  font-size: 12px;
+}
+
+.world-evidence .ev-inventory {
+  margin-top: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--w-line) 65%, transparent);
+}
+
+.world-evidence .ev-inventory details {
+  border-top: 1px solid color-mix(in srgb, var(--w-line) 65%, transparent);
+  margin-top: 0;
+  padding: 6px 0;
+}
+
+.world-evidence .ev-inventory details > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--w-text);
+}
+
+.world-evidence .ev-inventory details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.world-evidence .ev-inventory details > summary::before {
+  content: "\25B8";
+  flex: none;
+  font-size: 10px;
+  color: var(--w-muted);
+  transition: transform 0.14s ease;
+}
+
+.world-evidence .ev-inventory details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.world-evidence .ev-inventory details > summary:hover {
+  color: var(--w-offers);
+}
+
+.world-evidence .ev-inventory details > .list {
+  margin: 6px 0 2px 14px;
 }
 
 /* A piece's files, folded behind their count, last in its panel */
 .world-evidence details.files {
   margin-top: 8px;
+}
+
+.world-evidence .ev-inventory details.files {
+  margin-top: 0;
 }
 
 .world-evidence summary {
@@ -1409,15 +1731,23 @@
 
 /* Two targets per neighbour. A name changes piece, the wire beside it pins the actual connection. */
 .world-evidence .relations {
-  display: grid;
-  grid-template-columns: max-content minmax(0, auto) minmax(36%, 1fr);
-  align-items: first baseline;
-  gap: 2px 10px;
-  margin: 5px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+
+.world-evidence .ev-rel-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .world-evidence .relation {
-  display: contents;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: first baseline;
+  gap: 4px 10px;
 }
 
 .world-evidence .relation > span:not(.k) {
@@ -1432,6 +1762,9 @@
 /* Keep the text span as the wire-link's first baseline so "over …" matches "from"/"to" and line 1 of wrapped pills. */
 .world-evidence .relations .wire-link {
   align-items: first baseline;
+  justify-self: end;
+  text-align: end;
+  font-size: 12px;
 }
 
 .world-evidence .relations .wire-link svg {
@@ -1467,16 +1800,12 @@
   }
 }
 
-/* Mobile/tablet (<= 760px): keep canvas tools on one horizontally scrollable top-right strip with 44 px touch targets. */
+/* Mobile/tablet (<= 760px): keep the bottom-centre dock scrollable if narrower than all 44 px touch targets. */
 @media (max-width: 760px) {
-  .world-hud {
+  .world-crumbs {
+    top: 8px;
     left: 8px;
-    right: 8px;
-    align-items: center;
-  }
-
-  .world-hud:has(.world-slice-chip:not([hidden])) {
-    align-items: flex-start;
+    max-width: calc(100% - 16px);
   }
 
   .world-crumbs > button:not(.world-slice-dir):not(.world-slice-reset) {
@@ -1487,24 +1816,15 @@
   }
 
   .world-tools {
-    box-sizing: border-box;
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 18px 2px 2px;
-    max-width: calc(100vw - 68px);
-    margin-left: auto;
-    border: 1px solid var(--w-line);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--w-panel) 88%, transparent);
+    bottom: 12px;
+    padding: 4px;
+    gap: 1px;
+    min-height: 54px;
+    max-width: calc(100% - 16px);
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    -webkit-mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
-    mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
   }
 
   .world-tools::-webkit-scrollbar {
@@ -1514,22 +1834,12 @@
   .world-tool-group {
     flex: 0 0 auto;
     align-items: center;
+    gap: 1px;
   }
 
   .world-tool-group + .world-tool-group {
     margin-left: 2px;
-    padding-left: 4px;
-    border-left: 0;
-  }
-
-  .world-tool-group + .world-tool-group::before {
-    content: "";
-    flex: none;
-    width: 1px;
-    height: 20px;
-    align-self: center;
-    margin-right: 4px;
-    background: var(--w-line);
+    padding-left: 5px;
   }
 
   .world-tools button {
@@ -1540,43 +1850,33 @@
     min-height: 44px;
   }
 
+  .world-more-item {
+    min-height: 44px;
+  }
+
   .world-help-btn {
     right: 10px;
-    bottom: 66px;
+    bottom: 132px;
     width: 44px;
     height: 44px;
   }
 
   .world-help {
     right: 10px;
-    bottom: 118px;
-    max-height: calc(100% - 190px);
+    bottom: 184px;
+    max-height: calc(100% - 200px);
+  }
+
+  .world-evidence.pinned {
+    bottom: 78px;
+  }
+
+  .world-tour {
+    bottom: 78px;
   }
 }
 
 @media (max-width: 550px) {
-  .world-hud {
-    left: 8px;
-    right: 8px;
-    top: 12px;
-    flex-wrap: wrap;
-    gap: 6px 4px;
-  }
-
-  .world-crumbs {
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  /* Keep the active filter bar on its own full-width row so all 10 toolbar controls stay 100% onscreen below it. */
-  .world-hud:has(.world-slice-chip:not([hidden])) .world-crumbs {
-    flex: 1 0 100%;
-  }
-
-  .world-hud:has(.world-slice-chip:not([hidden])) .world-tools {
-    margin-left: auto;
-  }
-
   .world-crumbs .world-slice-chip {
     box-sizing: border-box;
     flex-shrink: 1;
@@ -1604,11 +1904,11 @@
 
   .world-help-btn {
     right: 8px;
-    bottom: 60px;
+    bottom: 132px;
   }
 
   .world:has(.world-evidence.pinned) .world-help-btn {
-    bottom: calc(33% + 68px);
+    bottom: calc(33% + 140px);
   }
 
   .world .w-label text.w-name {
@@ -1623,22 +1923,77 @@
     --w-ev-pad-x: 9px;
     --w-ev-pad-b: 6px;
     left: 8px;
-    bottom: 8px;
+    bottom: 76px;
     max-height: 33%;
     width: calc(100% - 54px);
     max-width: calc(100% - 54px);
-    padding: 0 var(--w-ev-pad-x) 0;
-    line-height: 1.28;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1.22;
+    border-radius: 8px;
   }
 
   .world-evidence.pinned .head {
-    padding-top: 6px;
+    padding: 6px var(--w-ev-pad-x) 4px;
+    margin-bottom: 0;
+  }
+
+  .world-evidence.pinned .ev-body {
+    padding: 4px var(--w-ev-pad-x) var(--w-ev-pad-b);
+  }
+
+  .world-evidence.pinned .ev-footer {
+    padding: 5px var(--w-ev-pad-x) 6px;
+  }
+
+  .world-evidence.pinned .head .h {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .world-evidence.pinned .head .tier {
+    display: inline;
+    margin: 0 0 0 4px;
+    font-size: 11px;
   }
 
   .world-evidence .relations {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2px;
+    margin: 2px 0 1px;
+  }
+
+  .world-evidence .ev-rel-group {
+    gap: 0;
+  }
+
+  .world-evidence .ev-heading {
+    font-size: 11px;
+    line-height: 1.15;
+    margin-bottom: 0;
+  }
+
+  .world-evidence .ev-section,
+  .world-evidence .ev-inventory {
+    margin-top: 3px;
+  }
+
+  .world-evidence .ev-inventory details {
+    padding: 2px 0;
+  }
+
+  .world-evidence .ev-inventory details > summary {
+    font-size: 11px;
+  }
+
+  .world-evidence .relation {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
     gap: 0 5px;
-    margin: 2px 0;
+  }
+
+  .world-evidence .relations .wire-link {
+    justify-self: end;
+    text-align: end;
+    font-size: 11px;
   }
 
   .world .world-evidence .wire-link {
@@ -2108,6 +2463,7 @@
 /* Names in the panel read at its own size and face: files, doors, packages and ghosts are words to read */
 .world-evidence .f {
   color: var(--w-muted);
+  font-size: 12px;
 }
 
 .world-evidence .k {

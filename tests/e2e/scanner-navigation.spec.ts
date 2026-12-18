@@ -7,7 +7,7 @@ import path from "node:path";
 import { linkOf, readLink } from "./link-state";
 import { SCANNER_HTML } from "./scanner-drop";
 import { choose } from "./search-bar";
-import { knowledgeCenter, openKnowledgeCenter, scanAction, scanActions } from "./shell-nav";
+import { knowledgeCenter, openKnowledgeCenter, scanAction } from "./shell-nav";
 
 test.use({ contextOptions: { reducedMotion: "reduce", serviceWorkers: "block" } });
 
@@ -53,7 +53,8 @@ test("Save Copy can be checked and closed by pointer on a narrow map, from the t
   await expect(page.locator("#scanner-save-trust")).toBeInViewport({ ratio: 1 });
   await page.click("#scanner-save-close");
   await expect(page.locator("#scanner-save-trust")).toBeHidden();
-  await expect(scanActions(page).locator("#scanner-save-copy-btn")).toBeVisible();
+  await expect(page.locator("#frame-more-btn")).toBeVisible();
+  await expect(await scanAction(page, "#scanner-save-copy-btn")).toBeVisible();
 });
 
 test("reloading the hosted scanner never sends the name of a pinned local file", async ({ page }, info) => {

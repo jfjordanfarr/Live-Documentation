@@ -1,7 +1,7 @@
 import { BackSide, FrontSide, InstancedMesh, Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector2, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
+import { channels, GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
 import {
   CHAMBER_EXPAND_DURATION_MS,
   CHAMBER_SHAPES,
@@ -697,7 +697,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
         const dz = z - s.z;
         const r2 = (dx * dx + dz * dz) / (s.radius * s.radius);
         if (r2 >= 1) continue;
-        const a = Math.min(0.72, contactShadowKernel(r2, s.softness) * s.opacity * strength);
+        const a = Math.min(0.36, contactShadowKernel(r2, s.softness) * s.opacity * strength);
         if (a < 0.004) continue;
         transmit *= 1 - a;
       }
@@ -713,7 +713,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(pair).toHaveLength(2);
     expect(pair[0]).toEqual(solo[0]);
 
-    // 2. 50 coincident bodies stack smoothly below pitch-black on both dark (0.66) and Paper (0.31) grounds.
+    // 2. 50 coincident bodies stack smoothly at halved maximum darkening on both dark (0.33) and Paper (0.155) grounds.
     const stack: ChamberBody[] = Array.from({ length: 50 }, () => ({ x: 0, y: 6, z: 0, radius: 12, opacity: 0.94 }));
     const stackBounds = computeChamberBounds(stack, "cube")!;
     const stackShadows = computeContactShadows(stack, stackBounds, "terrarium", SKY_DIR);
@@ -721,15 +721,15 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(stackShadows.length).toBeLessThan(stack.length);
     for (const s of stackShadows) expect(s.opacity).toBeGreaterThanOrEqual(0.03);
     const center = stackShadows[0];
-    const darkAlpha = compositeAt(stackShadows, center.x, center.z, 0.66);
-    const paperAlpha = compositeAt(stackShadows, center.x, center.z, 0.31);
-    expect(MAX_SHADOW_STACK_DEPTH).toBe(0.95);
-    expect(darkAlpha).toBeGreaterThan(0.35);
-    expect(darkAlpha).toBeLessThanOrEqual(0.55);
-    expect(paperAlpha).toBeGreaterThan(0.16);
-    expect(paperAlpha).toBeLessThanOrEqual(0.34);
+    const darkAlpha = compositeAt(stackShadows, center.x, center.z, 0.33);
+    const paperAlpha = compositeAt(stackShadows, center.x, center.z, 0.155);
+    expect(MAX_SHADOW_STACK_DEPTH).toBe(0.80);
+    expect(darkAlpha).toBeGreaterThan(0.14);
+    expect(darkAlpha).toBeLessThanOrEqual(0.28);
+    expect(paperAlpha).toBeGreaterThan(0.06);
+    expect(paperAlpha).toBeLessThanOrEqual(0.17);
 
-    // 3. Dense offset ring (50 discs clustered around the center) also plateaus instead of clipping to solid black,
+    // 3. Dense offset ring (50 discs clustered around the center) also plateaus instead of clipping to dark pools,
     // and tightened diffuse penumbra (exp(-2.05 * r2)) leaves clearer tonal separation away from each core.
     const ring: ChamberBody[] = Array.from({ length: 50 }, (_, i) => {
       const ang = (i / 50) * Math.PI * 2;
@@ -740,11 +740,38 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     let maxRingDark = 0;
     for (const s of ringShadows) {
       expect(s.opacity).toBeGreaterThanOrEqual(0.03);
-      maxRingDark = Math.max(maxRingDark, compositeAt(ringShadows, s.x, s.z, 0.66));
+      maxRingDark = Math.max(maxRingDark, compositeAt(ringShadows, s.x, s.z, 0.33));
     }
-    expect(maxRingDark).toBeLessThanOrEqual(0.62);
+    expect(maxRingDark).toBeLessThanOrEqual(0.32);
     // Exact analytic value for exp(-2.05 * 0.5) at softness 0.8 (tightened from ~0.2736 under exp(-1.35 * 0.5)).
     expect(contactShadowKernel(0.5, 0.8)).toBeCloseTo(0.19728, 4);
+  });
+
+  it("holds composited wall (~1.15-1.25:1) and floor (~1.35-1.45:1) luminance separation from scene.ground across all palettes (2026-12-18)", () => {
+    const toLin = (v: number): number => {
+      const n = v / 255;
+      return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+    };
+    const contrastOver = (fg: string, bg: string, alpha: number): number => {
+      const cf = channels(fg).map(toLin);
+      const cb = channels(bg).map(toLin);
+      const l1 = 0.2126 * (cf[0] * alpha + cb[0] * (1 - alpha))
+        + 0.7152 * (cf[1] * alpha + cb[1] * (1 - alpha))
+        + 0.0722 * (cf[2] * alpha + cb[2] * (1 - alpha));
+      const l2 = 0.2126 * cb[0] + 0.7152 * cb[1] + 0.0722 * cb[2];
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    for (const [name, palette] of Object.entries(PALETTES)) {
+      const tokens = chamberPaletteTokens(palette, "sun");
+      const wallAlpha = tokens.lightGround ? 0.72 : 0.70;
+      const floorAlpha = tokens.lightGround ? 0.92 : 0.90;
+      const wallCr = contrastOver(tokens.wallColor, palette.scene.ground, wallAlpha);
+      const floorCr = contrastOver(tokens.floorColor, palette.scene.ground, floorAlpha);
+      expect(wallCr, `${name} wall contrast`).toBeGreaterThanOrEqual(1.15);
+      expect(wallCr, `${name} wall contrast`).toBeLessThanOrEqual(1.25);
+      expect(floorCr, `${name} floor contrast`).toBeGreaterThanOrEqual(1.35);
+      expect(floorCr, `${name} floor contrast`).toBeLessThanOrEqual(1.45);
+    }
   });
 
   it("hides resting shafts until hover/attention, fades edge/grazing apertures, and skips picking grazing slivers (2026-12-17)", () => {

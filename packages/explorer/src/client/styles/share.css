@@ -7,11 +7,6 @@
  * desktop (1280x720) and narrow mobile (390x844) viewports.
  */
 
-/* Keep Share beside Print on a 2D map and at the end of the search bar elsewhere. */
-.share-trigger-btn {
-    margin-left: auto;
-}
-
 #main:not(:has(#view-map.active)) #print-map-btn {
     display: none;
 }
@@ -26,19 +21,18 @@
     width: 32px;
     height: 32px;
     padding: 0;
-    border: 1px solid var(--line-border);
+    border: 1px solid transparent;
     border-radius: 6px;
-    background: var(--ground-surface);
+    background: transparent;
     color: var(--text-normal);
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 
 .share-trigger-btn:hover,
 #print-map-btn:hover,
 .share-trigger-btn[aria-expanded="true"] {
     background: var(--selected-subtle);
-    border-color: var(--state-selected);
     color: var(--state-selected);
 }
 
@@ -46,35 +40,6 @@
 #print-map-btn:focus-visible {
     outline: 2px solid var(--state-selected);
     outline-offset: 2px;
-}
-
-@media (max-width: 760px) {
-    .search-bar:has(.share-trigger-btn) #search-subject-field {
-        flex: 1 1 160px;
-        min-width: 0;
-        max-width: 360px;
-    }
-}
-
-/* Leave room for two 32px actions and their 12px gaps. Keep the same row breaks during the turn to 3D. */
-#main:has(#view-map.active, #view-graph.active) .search-bar {
-    container-type: inline-size;
-}
-
-#main:has(#view-map.active, #view-graph.active) .search-field {
-    flex: 1 1 min(360px, 100% - 88px);
-    min-width: 0;
-    max-width: 360px;
-}
-
-@container (min-width: 540px) {
-    #main:has(#view-map.active, #view-graph.active) .search-field {
-        flex-basis: 220px;
-    }
-}
-
-#main:has(#view-map.active, #view-graph.active) .search-input {
-    min-width: 0;
 }
 
 .share-popover {

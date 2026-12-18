@@ -163,11 +163,19 @@ async function readExtras(page: Page): Promise<Extras> {
     }
     // Active (visible, undimmed) symbol labels lead prose; unconnected/muted non-doorway rows deliberately sit at the WCAG AA floor.
     const activeSymbol = `${subject} .symbol-row:not(.internals-row):is(:not(.branch-symbol-unconnected):not(.branch-symbol-muted), .symbol-doorway) .symbol-label-text`;
+    // In schematic LOD (k < 0.62) the in-card file name is intentionally silenced to `color: transparent` while a
+    // screen-space `#map-hud .local-pin-pill` carries the subject's name; only treat it as absent when that pill is mounted.
+    const subjectId = document.querySelector<HTMLElement>(subject)?.dataset.id ?? "";
+    const hasSchematicSubjectPill = Boolean(
+      document.getElementById("map-viewport")?.dataset.cardLod === "schematic"
+      && subjectId
+      && document.querySelector(`.local-pin-pill[data-node-id="${CSS.escape(subjectId)}"]:not([hidden])`)
+    );
     return {
       rootColumns: [...rootColumns].map(([x, top]) => ({ x, top })),
       names,
       raw: {
-        fileName: colourOf([`${subject} .local-file-name-held`, `${subject} .local-file-name-text`]),
+        fileName: hasSchematicSubjectPill ? null : colourOf([`${subject} .local-file-name-held`, `${subject} .local-file-name-text`]),
         symbolName: colourOf([activeSymbol]),
         purpose: colourOf([`${subject} .local-reading-purpose .local-reading-prose`]),
         description: colourOf([`${subject} .symbol-row .local-reading-slot[data-reading-open="true"] .local-reading-prose`])

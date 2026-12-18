@@ -1049,7 +1049,117 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 224px;
+    min-height: 276px;
+}
+
+/* Sculpted open-building arrival using the active World Map material tokens (280x196 SVG, open drop interior,
+   no enclosing circle around the folder mark, and one 44 px primary Choose folder action beneath). */
+#scanner-drop-zone .empty-board {
+    --empty-board: var(--world-dark-board);
+    --empty-page: var(--world-dark-page);
+    --empty-face-light: var(--world-dark-face-light);
+    --empty-face-dark: var(--world-dark-face-dark);
+    --empty-face-edge: var(--world-dark-face-edge);
+    --empty-ink: var(--world-dark-text);
+    --empty-shade-rgb: var(--world-dark-shade-rgb);
+    --empty-shadow-alpha: 0.32;
+    padding: 8px 0 4px;
+    background: none;
+}
+
+html[data-ground="light"] #scanner-drop-zone .empty-board {
+    --empty-board: var(--world-light-board);
+    --empty-page: var(--world-light-page);
+    --empty-face-light: var(--world-light-face-light);
+    --empty-face-dark: var(--world-light-face-dark);
+    --empty-face-edge: var(--world-light-face-edge);
+    --empty-ink: var(--world-light-text);
+    --empty-shade-rgb: var(--world-light-shade-rgb);
+    --empty-shadow-alpha: 0.16;
+}
+
+#scanner-drop-zone .empty-building {
+    width: min(280px, 100%);
+    gap: 18px;
+    color: var(--empty-ink);
+}
+
+#scanner-drop-zone .empty-building svg:first-child {
+    width: min(280px, 100%);
+    height: 196px;
+    stroke: var(--empty-face-edge);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(5px 6px 4px rgba(var(--empty-shade-rgb), var(--empty-shadow-alpha)));
+    transition: stroke 0.15s ease, filter 0.15s ease;
+}
+
+#scanner-drop-zone .empty-building polygon:first-child {
+    fill: color-mix(in srgb, var(--empty-face-dark) 44%, var(--empty-board));
+}
+
+#scanner-drop-zone .empty-building polygon:nth-child(2) {
+    fill: color-mix(in srgb, var(--empty-face-light) 34%, var(--empty-board));
+}
+
+#scanner-drop-zone .empty-building polygon:nth-child(3) {
+    fill: var(--empty-face-dark);
+}
+
+#scanner-drop-zone .empty-building polygon:last-child {
+    fill: var(--empty-face-light);
+}
+
+#scanner-drop-zone .empty-building svg + svg {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    top: 72px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-strong);
+    stroke-width: 1.9;
+}
+
+#scanner-drop-zone .empty-building span {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 24px;
+    border-radius: 8px;
+    background: var(--role-offers);
+    border: 1px solid var(--role-offers);
+    color: var(--text-on-selected);
+    font-size: 14px;
+    font-weight: 600;
+    transition: border-color 0.15s ease, filter 0.15s ease;
+}
+
+#scanner-drop-zone .empty-building:is(:hover, :focus-visible:not([data-focus-programmatic="true"])) span,
+#scanner-drop-zone .empty-board.drag-over .empty-building span {
+    border-color: var(--text-strong);
+}
+
+#scanner-drop-zone .empty-building:is(:hover, :focus-visible:not([data-focus-programmatic="true"])) svg:first-child,
+#scanner-drop-zone .empty-board.drag-over .empty-building svg:first-child {
+    stroke: var(--state-selected);
+    stroke-width: 2;
+}
+
+@media (max-width: 600px) {
+    #scanner-drop-zone .empty-building {
+        width: min(240px, 100%);
+    }
+    #scanner-drop-zone .empty-building svg:first-child {
+        width: min(240px, 100%);
+        height: 168px;
+    }
+    #scanner-drop-zone .empty-building svg + svg {
+        top: 62px;
+        width: 34px;
+        height: 34px;
+    }
 }
 
 @media (max-height: 460px) {
@@ -1063,10 +1173,19 @@ body[data-scanner-mode="explorer"] #scanner-shell {
         gap: 8px;
     }
     .scanner-empty-board-host {
-        min-height: 150px;
+        min-height: 180px;
+    }
+    #scanner-drop-zone .empty-building svg:first-child {
+        width: min(200px, 100%);
+        height: 140px;
+    }
+    #scanner-drop-zone .empty-building svg + svg {
+        top: 52px;
+        width: 30px;
+        height: 30px;
     }
     .scanner-trust-box--welcome {
-        padding: 8px 12px;
+        padding: 8px 4px 0;
     }
 }
 
@@ -1074,22 +1193,48 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     align-self: center;
     width: 100%;
     max-width: 420px;
-    padding: 14px 18px;
+    padding: 14px 4px 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--line-border);
+    border-radius: 0;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.scanner-trust-box--welcome .scanner-icon {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: var(--text-secondary);
 }
 
 .scanner-welcome-stage .scanner-trust-copy {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
-    gap: 6px;
+    gap: 3px;
+    text-align: left;
 }
 
 .scanner-welcome-stage .scanner-trust-lead {
-    margin-bottom: 2px;
+    margin-bottom: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-normal);
+}
+
+.scanner-welcome-stage .scanner-trust-detail {
+    font-size: 12px;
+    color: var(--text-secondary);
 }
 
 .scanner-welcome-stage .scanner-upload-note {
-    margin-top: 0;
+    margin-top: 4px;
     max-width: none;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-muted);
     text-wrap: pretty;
 }
 
@@ -1097,15 +1242,22 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     align-self: center;
     width: 100%;
     max-width: 420px;
+    gap: 8px;
 }
 
 .scanner-welcome-stage .scanner-secondary-actions .scanner-btn {
-    min-height: 36px;
-    padding: 6px 14px;
-    font-size: 13px;
-    background: var(--ground-surface);
-    border-color: var(--line-hover);
-    color: var(--text-normal);
+    min-height: 34px;
+    padding: 5px 12px;
+    font-size: 12px;
+    background: transparent;
+    border-color: var(--line-border);
+    color: var(--text-secondary);
+}
+
+.scanner-welcome-stage .scanner-secondary-actions .scanner-btn:hover {
+    background: var(--ground-card-hover);
+    border-color: var(--line-interactive);
+    color: var(--text-strong);
 }
 
 .scanner-welcome-stage .scanner-secondary-actions:has(> :nth-child(2)) .scanner-btn {
@@ -1114,7 +1266,7 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 
 .scanner-welcome-stage .scanner-secondary-actions #scanner-choose-folder {
     background: transparent;
-    border-color: var(--line-hover);
+    border-color: var(--line-border);
     color: var(--text-secondary);
 }
 

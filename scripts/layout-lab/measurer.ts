@@ -226,7 +226,7 @@ export function capturedMeasurer(capture: Capture, branches: BranchGraph, option
           readingWidths.set(id, width);
           widths.set(id, width);
         } else {
-          // Fixed-slot cards obey `min-width: min(232px, var(--reading-card-width))` (reading.css), where
+          // Fixed-slot cards obey `min-width: min(248px, var(--reading-card-width))` (reading.css), where
           // `--reading-card-width` is bounded below by 200 px and above by `cardMaxWidth` (controller.ts).
           const minWidth = card.slot ? Math.min(card.minWidth, Math.max(200, cardMaxWidth ?? Infinity)) : card.minWidth;
           widths.set(id, Math.max(Math.min(card.naturalWidth, cardMaxWidth ?? Infinity), minWidth));

@@ -38,7 +38,7 @@ const pinBy = {
     await firstRow(page).locator(".local-symbol-more").click();
     await page.getByRole("menu").getByRole("menuitem", { name: "Pin symbol", exact: true }).click();
   },
-  // At 6 presses out (1.2^-6 ≈ 0.335 < 0.38), card micro-controls intentionally hide in schematic mode; search stays reachable.
+  // At 3+ presses out (1.2^-3 ≈ 0.579 < 0.62), card micro-controls intentionally hide in schematic mode; search stays reachable.
   rowSearch: async (page: Page) => {
     await choose(page, "subject", searchSymbol, { file: stillPicture, symbol: searchSymbol });
   }
@@ -57,7 +57,7 @@ async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Prom
     await zoomOut.click();
     await localMapStill(page);
   }
-  if (presses === 6) await expect(page.locator("#map-viewport")).toHaveAttribute("data-card-lod", "schematic");
+  if (presses >= 3) await expect(page.locator("#map-viewport")).toHaveAttribute("data-card-lod", "schematic");
   await pin(page);
   await localMapStill(page);
   return { layout: await laidOut(page) };
@@ -66,8 +66,9 @@ async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Prom
 test("a picture drawn at any zoom scale lays out every card, row and pin identically to reading scale", async ({ page }) => {
   test.setTimeout(360_000);
   const states = [
+    { name: "one press out", presses: 1, pin: pinBy.rowMore },
     { name: "two presses out", presses: 2, pin: pinBy.rowPin },
-    { name: "three presses out", presses: 3, pin: pinBy.rowMore },
+    { name: "three presses out", presses: 3, pin: pinBy.rowSearch },
     { name: "six presses out", presses: 6, pin: pinBy.rowSearch }
   ];
   for (const state of states) {

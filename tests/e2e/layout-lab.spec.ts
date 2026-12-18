@@ -178,12 +178,12 @@ test.describe("phone coarse-pointer reading geometry", () => {
     const graph = await loadBundleGraph(run);
     expect(capture.warnings).toEqual([]);
     expect(driftOf(capture, layOut(capture, graph, run, baselineConfig()))).toEqual([]);
-    // Fixed-slot cards keep a 232 px floor on ordinary phone viewports (`min(232px, var(--reading-card-width))`),
+    // Fixed-slot cards keep a 248 px floor on ordinary phone viewports (`min(248px, var(--reading-card-width))`),
     // and drop below it when a tighter `cardMaxWidth` cap asks for narrower cards.
-    expect(capture.cards[run.subject].minWidth).toBe(232);
+    expect(capture.cards[run.subject].minWidth).toBe(248);
     expect(capture.cards[run.subject].footer).toBeUndefined();
 
-    // This cap narrows cards below the 232 px floor, separates TESTS from its taller chips,
+    // This cap narrows cards below the 248 px floor, separates TESTS from its taller chips,
     // and exercises the name seams and long prose tokens that the ordinary phone width does not.
     const config = { ...baselineConfig(), cardMaxWidth: 225 };
     const predicted = layOut(capture, graph, run, config);

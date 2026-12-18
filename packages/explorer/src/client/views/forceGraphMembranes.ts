@@ -145,7 +145,7 @@ export function membranePaletteTokens(palette: Palette): MembranePaletteTokens {
     return {
       lightGround: true,
       bodyColor: blendHex(scene.skin, scene.cloud, 0.50),
-      rimColor: blendHex(scene.skinShine, scene.wire, 0.52),
+      rimColor: blendHex(scene.skinShine, scene.hoverRim, 0.84),
       specColor: scene.directionalLight
     };
   }
@@ -275,11 +275,13 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         float sideFactor = gl_FrontFacing ? 1.0 : mix(0.22, 0.14, uGroundLight);
         float nearFade = smoothstep(28.0, 112.0, vViewDist);
 
-        vec3 col = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + edge * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
-        col += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight);
+        float rimTint = mix(clamp(glaze * 0.32 + edge * 0.68, 0.0, 1.0), smoothstep(0.32, 0.78, rim), uGroundLight);
+        vec3 col = mix(uBodyColor, uRimColor, rimTint);
+        col += uSpecColor * sheen * mix(0.12, 0.026, uGroundLight);
 
-        float darkAlpha = (0.020 + 0.038 * glaze + 0.09 * sheen + 0.045 * frostAmt) * vFillScale + 0.50 * edge;
-        float paperAlpha = (0.006 + 0.010 * glaze + 0.018 * frostAmt) * vFillScale + 0.50 * edge;
+        float paperEdge = 1.0 - smoothstep(0.0, 2.2 * max(fwidth(ndotv), 0.001), ndotv);
+        float darkAlpha = (0.015 + 0.028 * glaze + 0.06 * sheen + 0.045 * frostAmt) * vFillScale + 0.34 * edge;
+        float paperAlpha = (0.005 + 0.008 * glaze + 0.018 * frostAmt) * vFillScale + 0.58 * edge + 0.22 * paperEdge;
         float baseAlpha = mix(darkAlpha, paperAlpha, uGroundLight);
         // Fine secondary Fresnel contour on Structure-mode nested-repository membranes (zero cost when 0 or in Flow).
         if (vDoubleRule > 0.5 && gl_FrontFacing) {
@@ -317,7 +319,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         }
 
         float effectiveAlpha = isDofPure ? max(vGroupAlpha, 0.90 * smoothstep(0.02, 0.08, vGroupAlpha)) : vGroupAlpha;
-        float outAlpha = clamp(baseAlpha * effectiveAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.52, uGroundLight));
+        float outAlpha = clamp(baseAlpha * effectiveAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.72, uGroundLight));
         if (outAlpha < 0.004) discard;
         gl_FragColor = vec4(col, outAlpha);
         #include <colorspace_fragment>

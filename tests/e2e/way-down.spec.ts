@@ -327,7 +327,6 @@ test.describe("The way down from the World Map", () => {
   test("even with World Map resting connections hidden, Carries The Question overrides with 2D Flow when a thing carries wire files", async ({ browser }) => {
     const { page, close } = await visit(browser, "question");
     const showConns = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
-    await showConns.click();
     await expect(showConns).toHaveAttribute("aria-pressed", "false");
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
     await evidence(page).locator("a[data-open]").click();

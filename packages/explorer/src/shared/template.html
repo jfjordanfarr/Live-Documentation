@@ -30,49 +30,61 @@
   <a class="skip-link" href="#views">Skip to the map</a>
 
   <main id="main">
-    <!-- Single-frame top bar: history arrows, breadcrumbs, and Knowledge Center count trigger -->
-    <nav id="frame-crumbs" class="frame-crumbs" aria-label="Places">
-      <span class="frame-arrows">
-        <button id="history-back" class="sidebar-toggle-btn history-btn" title="Back to the last place" aria-label="Back" disabled>←</button>
-        <button id="history-forward" class="sidebar-toggle-btn history-btn" title="Forward to the next place" aria-label="Forward" disabled>→</button>
-      </span>
-      <button id="frame-out" type="button" class="frame-out" aria-label="Out" title="Out" hidden>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
-      </button>
-      <ol id="frame-crumb-list" class="frame-crumb-list"></ol>
-      <button id="knowledge-center-btn" type="button" class="knowledge-center-btn" aria-expanded="false" aria-controls="view-sources" title="Knowledge Center">
-        <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/></svg>
-        <span id="stats-line"><span class="stats-primary">Loading…</span><span class="stats-detail"></span></span>
-        <span id="stats-narrow-shown" class="stats-narrow-shown" hidden></span>
-      </button>
-    </nav>
+    <!-- Single-row 48 px desktop header (> 980 px): Places (left), Search (centre), Actions (right); two purposeful rows below 980 px -->
+    <div id="frame-header" class="frame-header">
+      <nav id="frame-crumbs" class="frame-crumbs" aria-label="Places">
+        <span class="frame-arrows">
+          <button id="history-back" class="sidebar-toggle-btn history-btn" title="Back to the last place" aria-label="Back" disabled>←</button>
+          <button id="history-forward" class="sidebar-toggle-btn history-btn" title="Forward to the next place" aria-label="Forward" disabled>→</button>
+        </span>
+        <button id="frame-out" type="button" class="frame-out" aria-label="Out" title="Out" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+        </button>
+        <ol id="frame-crumb-list" class="frame-crumb-list"></ol>
+        <span id="frame-board-slot" class="frame-board-slot" hidden></span>
+      </nav>
 
-    <!-- One search for the whole Explorer; the second field, the end of a path, appears once anything is pinned -->
-    <div id="search-bar" class="search-bar" role="search">
-      <div class="search-field" id="search-subject-field">
-        <input type="text" id="search-subject" class="search-input" placeholder="Search files, symbols and directories"
-          aria-label="Search files, symbols and directories; choose one to hold it on the map" autocomplete="off" />
-        <kbd class="search-shortcut" aria-hidden="true">Ctrl+K</kbd>
-        <button type="button" id="search-subject-clear" class="search-clear" aria-label="Clear pinned subject" hidden>&times;</button>
-        <div id="search-subject-results" class="search-results" hidden></div>
+      <!-- One search for the whole Explorer; the second field, the end of a path, shares this slot once anything is pinned -->
+      <div id="search-bar" class="search-bar" role="search">
+        <div class="search-field" id="search-subject-field">
+          <input type="text" id="search-subject" class="search-input" placeholder="Search files, symbols and directories"
+            aria-label="Search files, symbols and directories; choose one to hold it on the map" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">Ctrl+K</kbd>
+          <button type="button" id="search-subject-clear" class="search-clear" aria-label="Clear pinned subject" hidden>&times;</button>
+          <div id="search-subject-results" class="search-results" hidden></div>
+        </div>
+        <span id="search-subject-absence" class="search-absence" hidden></span>
+        <div class="search-field search-field--destination" id="search-destination-field" hidden>
+          <svg class="search-marker" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10Z" />
+            <circle cx="12" cy="11" r="2.5" />
+          </svg>
+          <input type="text" id="search-destination" class="search-input" placeholder="Path to…"
+            aria-label="Destination of a path from the active held item" autocomplete="off" />
+          <button type="button" id="search-destination-clear" class="search-clear" aria-label="Clear the path" hidden>&times;</button>
+          <div id="search-destination-results" class="search-results" hidden></div>
+        </div>
+        <span id="search-destination-absence" class="search-absence" hidden></span>
       </div>
-      <span id="search-subject-absence" class="search-absence" hidden></span>
-      <div class="search-field search-field--destination" id="search-destination-field" hidden>
-        <svg class="search-marker" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10Z" />
-          <circle cx="12" cy="11" r="2.5" />
-        </svg>
-        <input type="text" id="search-destination" class="search-input" placeholder="Path to…"
-          aria-label="Destination of a path from the active held item" autocomplete="off" />
-        <button type="button" id="search-destination-clear" class="search-clear" aria-label="Clear the path" hidden>&times;</button>
-        <div id="search-destination-results" class="search-results" hidden></div>
+
+      <div id="frame-actions" class="frame-actions">
+        <button id="knowledge-center-btn" type="button" class="knowledge-center-btn" aria-expanded="false" aria-controls="view-sources" title="Knowledge Center">
+          <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/></svg>
+          <span id="stats-line"><span class="stats-primary">Loading…</span><span class="stats-detail"></span></span>
+          <span id="stats-narrow-shown" class="stats-narrow-shown" hidden></span>
+        </button>
+        <div id="frame-actions-utils" class="frame-actions-utils">
+          <div id="scan-actions-slot" class="scan-actions-slot"></div>
+          <button id="frame-appearance-btn" type="button" class="frame-appearance-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="frame-key" title="Appearance" aria-label="Appearance" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
+          </button>
+          <button id="frame-more-btn" type="button" class="frame-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="frame-more-menu" title="More actions" aria-label="More actions" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></g></svg>
+          </button>
+          <div id="frame-more-menu" class="frame-more-menu" role="menu" aria-label="More actions" hidden></div>
+        </div>
       </div>
-      <span id="search-destination-absence" class="search-absence" hidden></span>
-      <div id="scan-actions-slot" class="scan-actions-slot"></div>
-      <button id="frame-appearance-btn" type="button" class="frame-appearance-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="frame-key" title="Appearance" aria-label="Appearance" hidden>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
-      </button>
     </div>
 
     <!-- One path report for both Local Map representations; other views keep the question without showing its report -->
@@ -150,6 +162,10 @@
             <option value="paper">Paper</option>
           </select>
         </label>
+        <div id="frame-world-theme-row" class="frame-key-toggle-row" hidden>
+          <span class="frame-key-toggle-label">Dark board <kbd class="frame-key-kbd">D</kbd></span>
+          <button id="frame-world-theme-toggle" type="button" class="frame-switch" role="switch" aria-checked="false" aria-label="Dark board" aria-keyshortcuts="D" title="Dark board (D)"></button>
+        </div>
       </section>
 
       <fieldset id="frame-key-display" class="frame-key-section frame-key-fieldset sidebar-section">

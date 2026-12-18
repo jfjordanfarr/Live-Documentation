@@ -3070,7 +3070,8 @@ export class LocalViewController implements LocalViewApi {
     this.farZoomOverlay.update(
       { x: this.mapTransform.x + place.left, y: this.mapTransform.y + place.top, k: this.mapTransform.k },
       { width: place.left + place.width, height: place.top + place.height },
-      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height }
+      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height },
+      this.schematicLod
     );
   }
 
@@ -3105,7 +3106,8 @@ export class LocalViewController implements LocalViewApi {
     this.farZoomOverlay.update(
       { x: this.mapTransform.x + place.left, y: this.mapTransform.y + place.top, k: this.mapTransform.k },
       { width: place.left + place.width, height: place.top + place.height },
-      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height }
+      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height },
+      this.schematicLod
     );
     this.reportZoomLimits();
     this.watchCamera();

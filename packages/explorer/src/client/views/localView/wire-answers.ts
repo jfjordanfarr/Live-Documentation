@@ -771,7 +771,7 @@ export class WireAnswers {
       if (!kept || kept.d !== d) { kept = { d, reach: reachOf(d) }; this.reaches.set(band, kept); }
       return { wire: band, reach: kept.reach };
     });
-    const half = (band: SVGElement): number => Math.max(least, (parseFloat(band.style.getPropertyValue("--wire-width")) || 2.2) + REACH_OVER_WIRE) / 2;
+    const half = (band: SVGElement): number => Math.max(least, (parseFloat(band.style.getPropertyValue("--wire-width")) || 2) + REACH_OVER_WIRE) / 2;
     return wireAt(wires, at.x, at.y, half, Math.max(least, 48) / 2);
   }
 

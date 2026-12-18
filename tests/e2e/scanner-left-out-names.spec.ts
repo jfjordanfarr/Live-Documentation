@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { textOf } from "@live-documentation/stored-form";
 
 import { DECLARED_NAMES, LEAVE_OUT_LIST, PLANTED_PATH_NAMES, STILL_NAMED, writeLeftOutFixture } from "../integration/live-docs/left-out-fixture";
-import { goToLocalMap, openKnowledgeCenter } from "./shell-nav";
+import { goToLocalMap, openKnowledgeCenter, scanAction } from "./shell-nav";
 
 /**
  * The scanning page's side of the owner's decision of 2026-12-03 that a file a person left out of a scan is never named,
@@ -148,7 +148,7 @@ test("a scan in the page never names what its list left out, in any view or anyt
     await expect(again.locator("#view-sources")).toContainText("15 connections to files left out, from 8 files", { timeout: 15_000 });
     expect(plantedIn(await viewText(again)), "left-out names in the saved copy opened again").toEqual([]);
     // A saved copy does not know the list: it offers no "Save Leave-Out List".
-    await again.locator("#scanner-save-copy-btn").click();
+    await (await scanAction(again, "#scanner-save-copy-btn")).click();
     await expect(again.locator("#scanner-save-dialog")).toBeVisible();
     await expect(again.locator("#scanner-save-gitignore")).toHaveCount(0);
   } finally {

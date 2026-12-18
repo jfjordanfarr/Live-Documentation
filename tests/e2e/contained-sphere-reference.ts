@@ -39,7 +39,10 @@ export async function compareContainedRendering(page: Page, native: boolean) {
     const slot = records.findIndex(record => record.id === "Portal/Models/PaymentRequestModel.cs");
     if (slot < 0) throw new Error("The real Models contained file was not uploaded");
     const Geometry = nodes.geometry.constructor as new (radius: number, width: number, height: number) => SphereGeometry;
-    const reference = new Geometry(1, native ? 12 : 192, native ? 12 : 128);
+    // Dense tessellation keeps the reference mesh's polygonal chord sagitta below the inter-sphere intersection seam
+    // in the 4-sphere overlap pose so directional specular highlights on distinct adjacent normals match the analytic
+    // sphere depth without excluding seam pixels from the strict interior oracle.
+    const reference = new Geometry(1, native ? 12 : 512, native ? 12 : 384);
     for (const [name, attribute] of Object.entries(files.geometry.attributes)) {
       if ("isInstancedBufferAttribute" in attribute) reference.setAttribute(name, attribute);
     }

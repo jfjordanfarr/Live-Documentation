@@ -146,6 +146,8 @@ for (const perspective of ["2d", "3d"] as const) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
+    await expect(page.locator("#knowledge-center-btn")).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
     if (perspective === "2d") {
       await page.keyboard.press("Tab");

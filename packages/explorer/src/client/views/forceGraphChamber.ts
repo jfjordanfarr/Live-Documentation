@@ -268,30 +268,60 @@ function blendHex(a: string, b: string, t: number): string {
   return `#${ca.map((v, i) => Math.round(v + (cb[i] - v) * clamped).toString(16).padStart(2, "0")).join("")}`;
 }
 
+function srgbChannelToLinear(value: number): number {
+  const n = value / 255;
+  return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+}
+
+/** Find the sRGB blend factor from `base` toward `target` whose composited luminance contrast over `base` reaches `goal`. */
+function blendTowardContrast(base: string, target: string, goal: number, alpha: number): string {
+  const cb = channels(base).map(srgbChannelToLinear);
+  const baseLum = 0.2126 * cb[0] + 0.7152 * cb[1] + 0.0722 * cb[2];
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 18; i += 1) {
+    const mid = (lo + hi) / 2;
+    const cf = channels(blendHex(base, target, mid)).map(srgbChannelToLinear);
+    const outR = cf[0] * alpha + cb[0] * (1 - alpha);
+    const outG = cf[1] * alpha + cb[1] * (1 - alpha);
+    const outB = cf[2] * alpha + cb[2] * (1 - alpha);
+    const lum = 0.2126 * outR + 0.7152 * outG + 0.0722 * outB;
+    const ratio = (Math.max(lum, baseLum) + 0.05) / (Math.min(lum, baseLum) + 0.05);
+    if (ratio < goal) lo = mid;
+    else hi = mid;
+  }
+  return blendHex(base, target, hi);
+}
+
 /** Derive every chamber surface, hairline, shadow, aperture, and light-shaft colour strictly from `palette` and `sky`. */
 export function chamberPaletteTokens(palette: Palette, sky: WorldSky): ChamberPaletteTokens {
   const lightGround = groundKey(palette) === "light";
   const door = palette.doorway[sky];
   const { scene, ground } = palette;
   if (lightGround) {
+    const wallColor = blendTowardContrast(scene.ground, ground.shade, 1.18, 0.72);
+    const floorColor = blendTowardContrast(scene.ground, ground.shade, 1.42, 0.92);
     return {
       lightGround: true,
-      floorColor: blendHex(scene.ground, scene.skin, 0.44),
-      wallColor: blendHex(scene.ground, scene.skin, 0.19),
-      wallLitColor: blendHex(scene.ground, scene.labelGround, 0.60),
-      seamColor: blendHex(scene.skinShine, scene.wire, 0.30),
+      floorColor,
+      wallColor,
+      wallLitColor: blendHex(scene.ground, scene.labelGround, 0.65),
+      seamColor: blendHex(floorColor, ground.shade, 0.14),
       shadowColor: ground.shade,
       apertureCoreColor: door.beam,
       apertureWashColor: door.wash,
       shaftColor: blendHex(door.wash, door.beam, 0.34)
     };
   }
+  const wallColor = blendTowardContrast(scene.ground, scene.skin, 1.18, 0.70);
+  const wallLitColor = blendTowardContrast(scene.ground, scene.skin, 1.24, 0.70);
+  const floorColor = blendTowardContrast(scene.ground, scene.skin, 1.42, 0.90);
   return {
     lightGround: false,
-    floorColor: blendHex(scene.ground, scene.skin, 0.115),
-    wallColor: blendHex(scene.ground, scene.skin, 0.052),
-    wallLitColor: blendHex(scene.ground, scene.skin, 0.095),
-    seamColor: blendHex(scene.skin, scene.wire, 0.22),
+    floorColor,
+    wallColor,
+    wallLitColor,
+    seamColor: blendHex(floorColor, scene.skin, 0.14),
     shadowColor: ground.shade,
     apertureCoreColor: door.beam,
     apertureWashColor: door.wash,
@@ -408,14 +438,15 @@ export const CHAMBER_SHRINK_TAU_MS = 140;
 const CHAMBER_BOUNDS_EPS = 0.05;
 
 /**
- * Cap on cumulative optical depth (pre-`strength` units, normalized to the dark-ground `0.66` reference) inside
- * {@link computeContactShadows} so dense overlapping stacks plateau gracefully (~47% max darkening on dark grounds,
- * ~26% on light grounds) instead of collapsing into flat solid black, while leaving isolated shadows untouched.
+ * Cap on cumulative optical depth (pre-`strength` units, normalized to the dark-ground `0.33` reference) inside
+ * {@link computeContactShadows} so dense overlapping stacks plateau gently (~23% max darkening on dark grounds,
+ * ~12% on light grounds — halved from ~47% / ~26% so clusters stay grounded without crushing the floor) while leaving
+ * isolated shadows' relative height dependence untouched.
  */
-export const MAX_SHADOW_STACK_DEPTH = 0.95;
+export const MAX_SHADOW_STACK_DEPTH = 0.80;
 
 /** Reference dark-ground shadow strength used to convert `NormalBlending` alpha to additive optical depth. */
-const SHADOW_DEPTH_REF_STRENGTH = 0.66;
+const SHADOW_DEPTH_REF_STRENGTH = 0.33;
 
 /** Resolution of the lightweight floor optical-depth grid used to bound stacked contact shadows (`32 * 32 = 1024`). */
 const SHADOW_STACK_GRID = 32;
@@ -1376,7 +1407,7 @@ export function createSpatialChamber(
         vec3 inwardN = -normalize(vOutwardNormal);
         // Opening-scaled sky-tinted ambient target: crisp luminous daylight on Paper (never yellow/muddy),
         // and cool architectural luminance + subtle sky whisper on dark grounds (never brown over linear charcoal).
-        vec3 darkAmbient = uWallLitColor * 1.55 + uApertureWashColor * 0.018;
+        vec3 darkAmbient = uWallLitColor * 1.25 + uApertureWashColor * 0.015;
         vec3 paperAmbient = mix(uWallLitColor, uApertureWashColor, 0.14);
         vec3 skyAmbient = mix(darkAmbient, paperAmbient, uGroundLight);
 
@@ -1392,15 +1423,15 @@ export function createSpatialChamber(
             edgeDist = 1.0 - max(centered.x, centered.y);
           }
 
-          float border = hairline(edgeDist, 1.25);
+          float border = hairline(edgeDist, 0.9);
           vec2 floorDir = (vUv - 0.5) * 2.0;
           float lightGrad = clamp(0.5 + 0.5 * dot(floorDir, normalize(uKeyLightDir.xz + vec2(0.0001))), 0.0, 1.0);
-          vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.16, 0.26, uGroundLight) * lightGrad);
-          float floorOpenLift = uOpeningLight * mix(0.14 + 0.16 * lightGrad, 0.08 + 0.09 * lightGrad, uGroundLight);
-          floorCol = mix(floorCol, skyAmbient, clamp(floorOpenLift, 0.0, 0.34));
+          vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.14, 0.20, uGroundLight) * lightGrad);
+          float floorOpenLift = uOpeningLight * mix(0.12 + 0.14 * lightGrad, 0.07 + 0.08 * lightGrad, uGroundLight);
+          floorCol = mix(floorCol, skyAmbient, clamp(floorOpenLift, 0.0, 0.30));
           float floorAlpha = mix(0.90, 0.92, uGroundLight);
-          float borderAlpha = border * mix(0.15, 0.26, uGroundLight);
-          vec3 outCol = mix(floorCol, uSeamColor, clamp(borderAlpha / max(floorAlpha, 0.25), 0.0, 0.72));
+          float borderAlpha = border * mix(0.045, 0.08, uGroundLight);
+          vec3 outCol = mix(floorCol, uSeamColor, clamp(borderAlpha / max(floorAlpha, 0.25), 0.0, 0.35));
           float outAlpha = clamp(max(floorAlpha, borderAlpha), 0.0, 0.96);
           gl_FragColor = vec4(outCol, outAlpha);
           #include <colorspace_fragment>
@@ -1413,15 +1444,15 @@ export function createSpatialChamber(
         vec3 wallCol = mix(uWallColor, uWallLitColor, wallLight * mix(0.90, 0.95, uGroundLight));
         float wallOpenLift = uOpeningLight * mix(0.16 + 0.22 * h, 0.07 + 0.09 * h, uGroundLight) * (0.55 + 0.45 * wallLight);
         wallCol = mix(wallCol, skyAmbient, clamp(wallOpenLift, 0.0, 0.34));
-        float cornerSeam = uIsDrum > 0.5 ? 0.0 : hairline(min(vUv.x, 1.0 - vUv.x), 1.15);
-        float baseSeam = hairline(h, 1.25);
+        float cornerSeam = uIsDrum > 0.5 ? 0.0 : hairline(min(vUv.x, 1.0 - vUv.x), 0.85) * 0.55;
+        float baseSeam = hairline(h, 0.95) * 0.75;
         float topFade = 1.0 - smoothstep(0.80, 1.0, h);
         float baseFill = mix(0.70, 0.72, uGroundLight) * topFade;
-        float seamStrength = mix(0.16, 0.25, uGroundLight) * (1.0 - smoothstep(0.82, 1.0, h));
+        float seamStrength = mix(0.045, 0.085, uGroundLight) * (1.0 - smoothstep(0.75, 1.0, h));
         float seam = max(cornerSeam, baseSeam) * seamStrength;
         float outAlpha = clamp(max(baseFill, seam), 0.0, 0.90);
         if (outAlpha < 0.004) discard;
-        vec3 outCol = mix(wallCol, uSeamColor, clamp(seam / max(outAlpha, 0.15), 0.0, 0.72));
+        vec3 outCol = mix(wallCol, uSeamColor, clamp(seam / max(outAlpha, 0.15), 0.0, 0.35));
         gl_FragColor = vec4(outCol, outAlpha);
         #include <colorspace_fragment>
       }`
@@ -1487,10 +1518,10 @@ export function createSpatialChamber(
         float coreWeight = mix(0.52, 0.08, smoothstep(0.03, 0.38, vSoftness));
         float core = exp(-3.2 * r2);
         float penumbra = exp(-2.05 * r2) * (1.0 - smoothstep(0.45, 1.0, sqrt(r2)));
-        float strength = mix(0.66, 0.31, uGroundLight);
+        float strength = mix(0.33, 0.155, uGroundLight);
         float a = (coreWeight * core + (1.0 - coreWeight) * penumbra) * vAlpha * strength;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(uShadowColor, clamp(a, 0.0, 0.72));
+        gl_FragColor = vec4(uShadowColor, clamp(a, 0.0, 0.36));
         #include <colorspace_fragment>
       }`
   });

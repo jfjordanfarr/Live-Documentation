@@ -100,8 +100,8 @@ describe("today's palette preserves its classic charcoal and midnight-navy frame
       const a = (s / 100) * Math.min(l / 100, 1 - l / 100), f = (n: number): number => { const k = (n + h / 30) % 12; return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
       return `#${[f(0), f(8), f(4)].map(value => Math.round(value * 255).toString(16).padStart(2, "0")).join("")}`;
     };
-    expect(world.light.tints).toEqual({ blue: hsl(212, 68, 92), orange: hsl(30, 72, 91), green: hsl(150, 45, 90), grey: hsl(215, 12, 91), violet: hsl(262, 55, 93), rose: hsl(345, 60, 93) });
-    expect(world.dark.tints).toEqual({ blue: hsl(214, 32, 13), orange: hsl(30, 12, 13), green: hsl(150, 18, 12), grey: hsl(215, 8, 14), violet: hsl(262, 20, 14), rose: hsl(345, 18, 14) });
+    expect(world.light.tints).toEqual({ blue: hsl(212, 60, 87), orange: hsl(30, 72, 85), green: hsl(150, 42, 83), grey: hsl(215, 12, 86), violet: hsl(262, 50, 90), rose: hsl(345, 56, 89) });
+    expect(world.dark.tints).toEqual({ blue: hsl(214, 29, 24), orange: hsl(30, 25, 22), green: hsl(150, 22, 20), grey: hsl(215, 12, 23), violet: hsl(262, 24, 27), rose: hsl(345, 22, 26) });
   });
 
   it("runs the transition's background from the 2D ground to the 3D ground", () => {
@@ -166,11 +166,16 @@ function shortfalls(palette: Palette): string[] {
   // it stands out from the ground it is drawn on.
   stands({ "the neutral an unsupported sphere wears": kind.other }, { "the 3D ground": scene.ground }, 3);
 
-  // World Map marks.
+  // World Map marks and region tint separation against their board.
   for (const form of ["light", "dark"] as const) {
     const marks = { [`${form} offers`]: world[form].offers, [`${form} uses`]: world[form].uses, [`${form} warm`]: world[form].warm };
     pairs(marks);
     stands(marks, { [`the ${form} board`]: world[form].board }, 3);
+    const tintFloor = form === "light" ? 1.2 : 1.3;
+    for (const [tintName, tintColour] of Object.entries(world[form].tints)) {
+      const ratio = contrast(tintColour, world[form].board);
+      if (ratio < tintFloor) found.push(`${form} tint ${tintName} stands at ${ratio.toFixed(2)}:1 on the ${form} board (need >= ${tintFloor.toFixed(2)}:1)`);
+    }
   }
 
   // Returning-connection cue vs solar gold history change and directory orange.
@@ -212,6 +217,13 @@ function shortfalls(palette: Palette): string[] {
     const a = channels(base), b = channels(over);
     return `#${a.map((v, i) => Math.round(v * (1 - alpha) + b[i] * alpha).toString(16).padStart(2, "0")).join("")}`;
   };
+  // 2D Local Map luminance hierarchy: cards must stand >= 1.18:1 apart from the worst-case capped directory fill
+  // (dark palettes cap accumulated sheen at <= 0.03 over ground.page; light palettes step down by >= 0.035 at depth 0).
+  const worstDirFill = blend(ground.page, ground.sheen, groundKey(palette) === "light" ? 0.035 : 0.03);
+  const cardDirContrast = contrast(ground.card, worstDirFill);
+  if (cardDirContrast < 1.18) {
+    found.push(`2D card stands at ${cardDirContrast.toFixed(2)}:1 against capped directory fill ${worstDirFill} (need >= 1.18:1)`);
+  }
   for (const sky of ["sun", "moon"] as const) {
     const light = doorway[sky];
     const doorwaySurface = blend(ground.card, light.wash, groundKey(palette) === "light" ? 0.36 : 0.22);

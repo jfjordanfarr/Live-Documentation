@@ -46,7 +46,7 @@ export interface GatheredWire {
 }
 
 /** The least and greatest width of a gathered wire, in the map's own pixels: one wire's own width, and four times it. */
-export const GATHERED_WIDTH = { least: 2.2, greatest: 8.8 } as const;
+export const GATHERED_WIDTH = { least: 2, greatest: 8 } as const;
 
 /**
  * Every pair of files joined by a wire, once each way: the wires from one file to another gathered under one, in the

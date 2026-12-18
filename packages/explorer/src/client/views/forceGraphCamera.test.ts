@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyOrbitPreservingDrift,
+  clearLandingSightlines,
   cornerPanelInsets,
   cursorWheelZoomCamera,
   cursorZoomPoint,
@@ -14,6 +15,8 @@ import {
   OrbitStepper,
   panCameraBy,
   screenAnchorTranslation,
+  SIGHTLINE_MAX_BODIES,
+  SIGHTLINE_MAX_EDGES,
   SPATIAL_MAX_POLAR_ANGLE,
   SPATIAL_MIN_POLAR_ANGLE,
   SPATIAL_REST_AZIMUTH,
@@ -459,5 +462,54 @@ describe("orbit-preserving damped subject tracking and multi-surface camera step
     expect(emptyAnchor.y).toBeLessThan(0);
     const behindAnchor = cursorZoomPoint(camera, { x: 0, y: 0, z: 0 }, { x: 0.4, y: -0.25 }, { x: 0, y: 0, z: 900 });
     expect(behindAnchor.z).toBeCloseTo(0, 6);
+  });
+
+  it("nudges the initial Flow landing camera by the smallest angle clearing false wire-to-sphere T-junctions, and leaves clear or dense scenes unchanged", () => {
+    const viewport = { width: 1440, height: 852 };
+    const camera = new PerspectiveCamera(50, viewport.width / viewport.height, 1, 20000);
+    const target = { x: 0, y: 0, z: 0 };
+    const rest = spatialRestCameraPosition(600, target);
+
+    // Already clear: non-endpoint sits far away from the edge -> returns exact (0, 0) unchanged.
+    const clearBodies = [
+      { id: "a", center: { x: -160, y: 0, z: 0 }, radius: 18 },
+      { id: "b", center: { x: 160, y: 0, z: 0 }, radius: 18 },
+      { id: "c", center: { x: 0, y: 180, z: 0 }, radius: 18 }
+    ];
+    const clearResult = clearLandingSightlines(camera, rest, target, viewport, clearBodies, [{ source: "a", target: "b" }], 4);
+    expect(clearResult.deltaAzimuthDeg).toBe(0);
+    expect(clearResult.deltaElevationDeg).toBe(0);
+    expect(clearResult.collisions).toBe(0);
+    expect(clearResult.camera).toEqual(rest);
+
+    // Occluded along the resting line of sight: `c` sits behind the midpoint of `a -> b` so at (0, 0) the edge slices right through `c`.
+    const dir = new Vector3(rest.x - target.x, rest.y - target.y, rest.z - target.z).normalize();
+    const occludedBodies = [
+      { id: "a", center: { x: -160, y: 0, z: 0 }, radius: 18 },
+      { id: "b", center: { x: 160, y: 0, z: 0 }, radius: 18 },
+      { id: "c", center: { x: -dir.x * 220, y: -dir.y * 220, z: -dir.z * 220 }, radius: 24 }
+    ];
+    const nudged = clearLandingSightlines(camera, rest, target, viewport, occludedBodies, [{ source: "a", target: "b" }], 4);
+    expect(nudged.collisions).toBe(0);
+    expect(nudged.minClearancePx).toBeGreaterThanOrEqual(4);
+    expect(Math.hypot(nudged.deltaAzimuthDeg, nudged.deltaElevationDeg)).toBeGreaterThan(0);
+    // Keeps the camera strictly above the chamber floor (>= 10° elevation).
+    const nudgedOffset = new Vector3(nudged.camera.x - target.x, nudged.camera.y - target.y, nudged.camera.z - target.z);
+    const elevationDeg = Math.asin(nudgedOffset.y / nudgedOffset.length()) * (180 / Math.PI);
+    expect(elevationDeg).toBeGreaterThanOrEqual(10 - 1e-6);
+
+    // Dense scenes past the compact budget return unchanged without running the angle sweep.
+    const manyBodies = Array.from({ length: SIGHTLINE_MAX_BODIES + 1 }, (_, i) => ({
+      id: `n${i}`,
+      center: { x: i, y: 0, z: 0 },
+      radius: 10
+    }));
+    const denseBodiesResult = clearLandingSightlines(camera, rest, target, viewport, manyBodies, [{ source: "n0", target: "n1" }], 4);
+    expect(denseBodiesResult.deltaAzimuthDeg).toBe(0);
+    expect(denseBodiesResult.deltaElevationDeg).toBe(0);
+    const manyEdges = Array.from({ length: SIGHTLINE_MAX_EDGES + 1 }, () => ({ source: "a", target: "b" }));
+    const denseEdgesResult = clearLandingSightlines(camera, rest, target, viewport, occludedBodies, manyEdges, 4);
+    expect(denseEdgesResult.deltaAzimuthDeg).toBe(0);
+    expect(denseEdgesResult.deltaElevationDeg).toBe(0);
   });
 });

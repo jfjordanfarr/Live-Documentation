@@ -37,19 +37,19 @@ export const DIR_HANDLE_MIN_FONT_PX = 9.2;
 export const DIR_HANDLE_CULL_FONT_PX = 8.4;
 
 /**
- * Maximum CSS scale factor applied to a directory handle row at far zoom (`15 * 3.8 = 57 px <= 60 px` strip height),
+ * Maximum CSS scale factor applied to a directory handle row at far zoom (`20 * 3 = 60 px <= 60 px` strip height),
  * keeping every handle strictly inside its header strip with clean air above the first card below it.
  */
-export const DIR_HANDLE_EXTREME_MAX_SCALE = 3.8;
+export const DIR_HANDLE_EXTREME_MAX_SCALE = 3;
 
 /** Scale threshold above which secondary handle chrome (ancestry button, under-handle cell field) yields for room. */
 export const DIR_HANDLE_FAR_CHROME_SCALE = 1.35;
 
-/** Zoom scale below which 2D cards enter paint-only quiet schematic mode (`13 * 0.38 ≈ 4.9 px` titles). */
-export const SCHEMATIC_LOD_ENTER_SCALE = 0.38;
+/** Zoom scale below which 2D cards enter paint-only quiet schematic mode (`15 * 0.62 ≈ 9.3 px` titles). */
+export const SCHEMATIC_LOD_ENTER_SCALE = 0.62;
 
 /** Zoom scale above which 2D cards leave paint-only quiet schematic mode (hysteresis band prevents threshold flicker). */
-export const SCHEMATIC_LOD_EXIT_SCALE = 0.42;
+export const SCHEMATIC_LOD_EXIT_SCALE = 0.67;
 
 /** Maximum number of quiet screen-space directory pills rendered in `#map-hud` (ceiling, not quota). */
 export const DIR_PILL_MAX_COUNT = 8;
@@ -90,7 +90,7 @@ const DIR_PILL_TETHER_MAX_GAP = 48;
 /** Map-unit fallback arc-length step and total cached segment cap for visible wire/conduit paths in `syncFromDom()`. */
 const WIRE_SAMPLE_STEP_MAP = 120;
 const WIRE_SAMPLE_MAX_SEGMENTS = 8000;
-const WIRE_SAMPLE_SELECTOR = "path.connection-path:not(.bundle-run):not(.self-loop):not(.returning), path.directory-conduit";
+const WIRE_SAMPLE_SELECTOR = "path.connection-path:not(.self-loop):not(.returning), path.directory-conduit";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** Vertical clearance (px) placing a pin pill cleanly above its card's top border instead of overlapping its header row. */
@@ -171,13 +171,19 @@ export interface DirectoryHandlePlacement {
   screenFontPx: number;
 }
 
-/** Cached unscaled map-space metrics for one pinned card. */
+/** Cached unscaled map-space metrics for one pinned (or active schematic subject) card. */
 export interface PinnedCardMetric {
   id: string;
   label: string;
   bounds: Bounds;
   isPrimary: boolean;
+  /** True when this entry represents an unpinned active subject surfaced only while schematic LOD hides card titles. */
+  isSubjectOnly?: boolean;
   estimatedPillWidth: number;
+  /** Measured or estimated width of the compact icon-free internal schematic variant (`data-internal="true"`). */
+  estimatedInternalPillWidth?: number;
+  /** Cached unscaled map-space bounds of visible `.symbol-anchor` sockets on this card (guarded during internal placement). */
+  socketBounds?: readonly Bounds[];
 }
 
 /** Screen-space viewport safe-area rectangle inside `#view-map` (coordinates relative to `#view-map`). */
@@ -197,8 +203,12 @@ export interface PinPillPlacement {
   left: number;
   /** Top edge in `#view-map` CSS pixels. */
   top: number;
-  /** Estimated width in CSS pixels (used for obstacle avoidance by directory handles). */
+  /** Estimated or measured width in CSS pixels (used for obstacle avoidance by directory handles). */
   width: number;
+  /** True when placed inside its own schematic card using the compact internal pill variant (`data-internal="true"`). */
+  internal?: boolean;
+  /** Optional short hairline attachment emitted when displaced far from its pinned card (`> 10 px`). */
+  tether?: DirectoryPillTether;
 }
 
 /** Axis-aligned rectangle in `#view-map` CSS pixels. */
@@ -613,7 +623,7 @@ function boxOverlapArea(a: ScreenBox, b: ScreenBox, pad: number): number {
   return h > 0 ? w * h : 0;
 }
 
-/** Return whether 2D cards should render in paint-only quiet schematic mode with hysteresis across `0.38..0.42`. */
+/** Return whether 2D cards should render in paint-only quiet schematic mode with hysteresis across `0.62..0.67`. */
 export function nextSchematicLod(scale: number, currentlySchematic: boolean): boolean {
   return currentlySchematic ? scale <= SCHEMATIC_LOD_EXIT_SCALE : scale < SCHEMATIC_LOD_ENTER_SCALE;
 }
@@ -622,7 +632,7 @@ export function nextSchematicLod(scale: number, currentlySchematic: boolean): bo
  * Return whether zoomed-out directory labels should hand off from in-DOM handles to `#map-hud` directory pills.
  *
  * Uses unquantized handle font size with hysteresis (`< 8.4 px` enters HUD, `>= 9.2 px` returns to in-DOM) so labels
- * never flicker across the `k ≈ 0.17..0.19` cliff or oscillate on `0.02` CSS `--dir-scale` rounding steps.
+ * never flicker across the `k ≈ 0.187..0.204` cliff or oscillate on `0.02` CSS `--dir-scale` rounding steps.
  */
 export function nextDirectoryHudMode(cameraK: number, currentlyHud: boolean): boolean {
   const k = Math.max(cameraK, 1e-4);
@@ -1367,27 +1377,38 @@ export function computeDirectoryHandleLayout(
 }
 
 /**
- * Project pinned card bounds into clamped, non-overlapping screen-space HUD pill coordinates when zoomed below
- * `PIN_PILL_THRESHOLD`. Returns an empty array at reading zoom (`camera.k >= PIN_PILL_THRESHOLD`).
+ * Project pinned card (and, while `schematicActive` is true, active unpinned subject) bounds into clamped,
+ * non-overlapping screen-space HUD pill coordinates when zoomed below `PIN_PILL_THRESHOLD` or while schematic LOD is active.
  */
 export function computePinPillPositions(
   pins: readonly PinnedCardMetric[],
   camera: MapTransform,
   frame: Frame,
-  safe: SafeRect
+  safe: SafeRect,
+  pinnedCardAvoid: readonly ScreenBox[] = [],
+  secondaryAvoid: readonly ScreenBox[] = [],
+  wireSegments: readonly ScreenSegment[] = [],
+  schematicActive = false
 ): PinPillPlacement[] {
-  if (!pins.length || camera.k >= PIN_PILL_THRESHOLD || frame.width <= 0 || frame.height <= 0) return [];
+  if (!pins.length || (camera.k >= PIN_PILL_THRESHOLD && !schematicActive) || frame.width <= 0 || frame.height <= 0) return [];
   const k = camera.k;
   const minLeft = safe.left + PILL_SAFE_INSET;
   const maxRight = Math.max(minLeft + 40, safe.right - PILL_SAFE_INSET);
   const minTop = safe.top + PILL_SAFE_INSET;
   const maxBottom = Math.max(minTop + PIN_PILL_HEIGHT, safe.bottom - PILL_SAFE_INSET);
+  const useAvoidance = pinnedCardAvoid.length > 0 || secondaryAvoid.length > 0 || wireSegments.length > 0 || schematicActive;
 
   interface Candidate {
     pin: PinnedCardMetric;
     width: number;
+    internalWidth: number;
     left: number;
     top: number;
+    cardLeft: number;
+    cardRight: number;
+    cardTop: number;
+    cardBottom: number;
+    centerX: number;
   }
 
   const candidates: Candidate[] = [];
@@ -1399,13 +1420,14 @@ export function computePinPillPositions(
     // Skip cards completely outside the viewport frame.
     if (cardRight < 0 || cardLeft > frame.width || cardBottom < 0 || cardTop > frame.height) continue;
     const width = Math.min(pin.estimatedPillWidth, maxRight - minLeft);
+    const internalWidth = Math.min(pin.estimatedInternalPillWidth ?? width, maxRight - minLeft);
     const centerX = (cardLeft + cardRight) / 2;
     const rawLeft = centerX - width / 2;
     const left = Math.max(minLeft, Math.min(rawLeft, maxRight - width));
     // Sit cleanly above the card's top rim so the pill never overlaps its own card header row.
     const rawTop = cardTop - PIN_PILL_HEIGHT - PIN_PILL_OFFSET;
     const top = Math.max(minTop, Math.min(rawTop, maxBottom - PIN_PILL_HEIGHT));
-    candidates.push({ pin, width, left, top });
+    candidates.push({ pin, width, internalWidth, left, top, cardLeft, cardRight, cardTop, cardBottom, centerX });
   }
 
   // Primary subject first, then top-to-bottom, left-to-right for deterministic de-overlapping.
@@ -1417,34 +1439,318 @@ export function computePinPillPositions(
 
   const placed: ScreenBox[] = [];
   const result: PinPillPlacement[] = [];
+  const allAvoid: readonly ScreenBox[] = useAvoidance ? [...pinnedCardAvoid, ...secondaryAvoid] : [];
+  const boxGap = (a: ScreenBox, b: ScreenBox): number => {
+    const dx = a.right < b.left ? b.left - a.right : a.left > b.right ? a.left - b.right : 0;
+    const dy = a.bottom < b.top ? b.top - a.bottom : a.top > b.bottom ? a.top - b.bottom : 0;
+    return Math.hypot(dx, dy);
+  };
 
   for (const item of candidates) {
-    let top = item.top;
-    const makeBox = (t: number): ScreenBox => ({ left: item.left, top: t, right: item.left + item.width, bottom: t + PIN_PILL_HEIGHT });
-    let box = makeBox(top);
-    let attempts = 0;
-    while (attempts < 8 && placed.some(other => boxesOverlap(other, box, PIN_PILL_GAP))) {
-      const blocking = placed.find(other => boxesOverlap(other, box, PIN_PILL_GAP))!;
-      const below = blocking.bottom + PIN_PILL_GAP;
-      const above = blocking.top - PIN_PILL_GAP - PIN_PILL_HEIGHT;
-      if (below + PIN_PILL_HEIGHT <= maxBottom) {
-        top = below;
-      } else if (above >= minTop) {
-        top = above;
-      } else {
-        break;
+    const makeBox = (l: number, t: number, w = item.width): ScreenBox => ({ left: l, top: t, right: l + w, bottom: t + PIN_PILL_HEIGHT });
+    let chosenLeft = item.left;
+    let chosenTop: number;
+    let chosenWidth = item.width;
+    let chosenInternal = false;
+    let chosenTether: DirectoryPillTether | undefined;
+
+    if (useAvoidance) {
+      const ownBox: ScreenBox = { left: item.cardLeft, top: item.cardTop, right: item.cardRight, bottom: item.cardBottom };
+      const safeMaxLeft = Math.max(minLeft, maxRight - item.width);
+      const safeMaxTop = Math.max(minTop, maxBottom - PIN_PILL_HEIGHT);
+      const clampX = (x: number): number => Math.max(minLeft, Math.min(x, safeMaxLeft));
+      const clampY = (y: number): number => Math.max(minTop, Math.min(y, safeMaxTop));
+      const aboveY = item.cardTop - PIN_PILL_HEIGHT - PIN_PILL_OFFSET;
+      const belowY = item.cardBottom + PIN_PILL_OFFSET;
+      const leftOut = item.cardLeft - DIR_PILL_SOCKET_MARGIN_X - item.width - PIN_PILL_OFFSET;
+      const leftSnug = item.cardLeft - item.width - PIN_PILL_OFFSET;
+      const rightOut = item.cardRight + DIR_PILL_SOCKET_MARGIN_X + PIN_PILL_OFFSET;
+      const rightSnug = item.cardRight + PIN_PILL_OFFSET;
+      const cardW = item.cardRight - item.cardLeft;
+      const cardH = item.cardBottom - item.cardTop;
+      const isOwnAvoid = (avoid: ScreenBox): boolean =>
+        avoid.left <= ownBox.left + 0.5
+        && avoid.right >= ownBox.right - 0.5
+        && Math.abs(avoid.top - ownBox.top) < 1
+        && Math.abs(avoid.bottom - ownBox.bottom) < 1;
+
+      const reach = DIR_PILL_TETHER_MAX_GAP + Math.max(item.width, PIN_PILL_HEIGHT) + 16;
+      const localWires: ScreenSegment[] = [];
+      for (const seg of wireSegments) {
+        if (
+          Math.max(seg.x1, seg.x2) + DIR_PILL_WIRE_PAD >= ownBox.left - reach
+          && Math.min(seg.x1, seg.x2) - DIR_PILL_WIRE_PAD <= ownBox.right + reach
+          && Math.max(seg.y1, seg.y2) + DIR_PILL_WIRE_PAD >= ownBox.top - reach
+          && Math.min(seg.y1, seg.y2) - DIR_PILL_WIRE_PAD <= ownBox.bottom + reach
+        ) {
+          localWires.push(seg);
+        }
       }
-      box = makeBox(top);
-      attempts += 1;
+
+      const probes: Array<[number, number]> = [];
+      const pushRow = (y: number): void => {
+        if (y < minTop - 0.1 || y > safeMaxTop + 0.1) return;
+        const xs = [clampX(item.centerX - item.width / 2), clampX(item.cardLeft), clampX(item.cardRight - item.width), clampX(leftOut), clampX(rightOut)];
+        for (const x of xs) probes.push([x, y]);
+      };
+      const pushFlankYs = (x: number): void => {
+        if (x < minLeft - 0.1 || x > safeMaxLeft + 0.1) return;
+        const ys = [clampY(item.cardTop), clampY((item.cardTop + item.cardBottom - PIN_PILL_HEIGHT) / 2), clampY(item.cardBottom - PIN_PILL_HEIGHT)];
+        if (cardH > 64) {
+          ys.push(clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.25), clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.75));
+        }
+        for (const y of ys) probes.push([x, y]);
+      };
+
+      pushRow(clampY(aboveY));
+      pushRow(clampY(belowY));
+      pushFlankYs(leftOut);
+      pushFlankYs(rightOut);
+      pushFlankYs(leftSnug);
+      pushFlankYs(rightSnug);
+
+      // Step just past immediate vertical blockers above or below the pinned card (e.g. a thin sibling card above `export.ts`).
+      for (const blocker of allAvoid) {
+        if (blocker.right <= ownBox.left - item.width || blocker.left >= ownBox.right + item.width) continue;
+        const stepAbove = blocker.top - PIN_PILL_HEIGHT - PIN_PILL_GAP;
+        if (stepAbove >= minTop && ownBox.top - (stepAbove + PIN_PILL_HEIGHT) <= DIR_PILL_TETHER_MAX_GAP) pushRow(stepAbove);
+        const stepBelow = blocker.bottom + PIN_PILL_GAP;
+        if (stepBelow <= safeMaxTop && stepBelow - ownBox.bottom <= DIR_PILL_TETHER_MAX_GAP) pushRow(stepBelow);
+      }
+
+      // Step horizontally just past side blockers on any probed row while remaining within tether range.
+      const extraHorizontal: Array<[number, number]> = [];
+      for (const [px, py] of probes) {
+        const b = makeBox(px, py);
+        for (const blocker of allAvoid) {
+          if (!boxesOverlap(blocker, b, 2)) continue;
+          const nudgeLeft = blocker.left - item.width - PIN_PILL_GAP;
+          if (nudgeLeft >= minLeft && ownBox.left - (nudgeLeft + item.width) <= DIR_PILL_TETHER_MAX_GAP) extraHorizontal.push([nudgeLeft, py]);
+          const nudgeRight = blocker.right + PIN_PILL_GAP;
+          if (nudgeRight <= safeMaxLeft && nudgeRight - ownBox.right <= DIR_PILL_TETHER_MAX_GAP) extraHorizontal.push([nudgeRight, py]);
+        }
+        if (localWires.length) {
+          const padBox: ScreenBox = { left: b.left - DIR_PILL_WIRE_PAD, top: b.top - DIR_PILL_WIRE_PAD, right: b.right + DIR_PILL_WIRE_PAD, bottom: b.bottom + DIR_PILL_WIRE_PAD };
+          for (const seg of localWires) {
+            const hitX = clipSegmentMaxX(seg.x1, seg.y1, seg.x2, seg.y2, padBox, 0, 1, false);
+            if (!Number.isNaN(hitX)) {
+              const nudgeRight = hitX + DIR_PILL_WIRE_PAD + 1;
+              if (nudgeRight <= safeMaxLeft && nudgeRight - ownBox.right <= DIR_PILL_TETHER_MAX_GAP) extraHorizontal.push([nudgeRight, py]);
+            }
+          }
+        }
+      }
+      for (const pt of extraHorizontal) probes.push(pt);
+
+      const seen = new Set<string>();
+      const tetherThreshold = PIN_PILL_OFFSET + DIR_PILL_SOCKET_MARGIN_X + 0.5;
+      const INTERNAL_SOCKET_PAD = 2;
+      const leftSockets: ScreenBox[] = [];
+      const rightSockets: ScreenBox[] = [];
+      const socketIntervals: Array<[number, number]> = [];
+      if (schematicActive && item.pin.socketBounds?.length) {
+        for (const sb of item.pin.socketBounds) {
+          const sBox: ScreenBox = {
+            left: camera.x + sb.left * k,
+            top: camera.y + sb.top * k,
+            right: camera.x + sb.right * k,
+            bottom: camera.y + sb.bottom * k
+          };
+          if ((sBox.left + sBox.right) / 2 < item.centerX) leftSockets.push(sBox);
+          else rightSockets.push(sBox);
+          socketIntervals.push([sBox.top, sBox.bottom]);
+        }
+        socketIntervals.sort((a, b) => a[0] - b[0]);
+      }
+      const hitsSocketRail = (box: ScreenBox): boolean => {
+        for (const s of leftSockets) {
+          if (box.bottom > s.top - INTERNAL_SOCKET_PAD && box.top < s.bottom + INTERNAL_SOCKET_PAD && box.left < s.right + INTERNAL_SOCKET_PAD) {
+            return true;
+          }
+        }
+        for (const s of rightSockets) {
+          if (box.bottom > s.top - INTERNAL_SOCKET_PAD && box.top < s.bottom + INTERNAL_SOCKET_PAD && box.right > s.left - INTERNAL_SOCKET_PAD) {
+            return true;
+          }
+        }
+        return false;
+      };
+      const probeList: Array<{ x: number; y: number; internal: boolean }> = [];
+      const innerW = item.internalWidth;
+      if (schematicActive && cardH >= PIN_PILL_HEIGHT + 4 && cardW >= innerW - 0.1) {
+        const safeMaxInnerLeft = Math.max(minLeft, maxRight - innerW);
+        const clampInnerX = (x: number): number => Math.max(minLeft, Math.min(x, safeMaxInnerLeft));
+        const maxLeftRail = leftSockets.reduce((m, s) => Math.max(m, s.right + INTERNAL_SOCKET_PAD), item.cardLeft);
+        const minRightRail = rightSockets.reduce((m, s) => Math.min(m, s.left - INTERNAL_SOCKET_PAD), item.cardRight);
+        const centerInnerX = clampInnerX(item.centerX - innerW / 2);
+        const innerXs: number[] = [];
+        if (cardW >= innerW + 12) innerXs.push(clampInnerX(item.cardLeft + 6));
+        innerXs.push(centerInnerX);
+        if (minRightRail - maxLeftRail >= innerW) {
+          innerXs.push(clampInnerX((maxLeftRail + minRightRail - innerW) / 2));
+        }
+        const innerYs: number[] = [
+          clampY(item.cardTop + Math.min(6, Math.max(2, (cardH - PIN_PILL_HEIGHT) / 2))),
+          clampY(item.cardTop + 2)
+        ];
+        if (socketIntervals.length > 0) {
+          const merged: Array<[number, number]> = [];
+          for (const [st, sb] of socketIntervals) {
+            const prev = merged[merged.length - 1];
+            if (prev && st <= prev[1] + INTERNAL_SOCKET_PAD * 2) prev[1] = Math.max(prev[1], sb);
+            else merged.push([st, sb]);
+          }
+          const aboveFirst = merged[0][0] - PIN_PILL_HEIGHT - INTERNAL_SOCKET_PAD;
+          if (aboveFirst >= item.cardTop + 1) innerYs.push(clampY(aboveFirst));
+          for (let i = 0; i + 1 < merged.length; i += 1) {
+            const gapTop = merged[i][1] + INTERNAL_SOCKET_PAD;
+            const gapBottom = merged[i + 1][0] - INTERNAL_SOCKET_PAD;
+            if (gapBottom - gapTop >= PIN_PILL_HEIGHT) {
+              innerYs.push(clampY(gapTop + (gapBottom - gapTop - PIN_PILL_HEIGHT) / 2));
+            }
+          }
+          const belowLast = merged[merged.length - 1][1] + INTERNAL_SOCKET_PAD;
+          if (belowLast + PIN_PILL_HEIGHT <= item.cardBottom - 1) innerYs.push(clampY(belowLast));
+        }
+        if (cardH >= PIN_PILL_HEIGHT + 28) {
+          innerYs.push(
+            clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.25),
+            clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.5),
+            clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.75),
+            clampY(item.cardBottom - PIN_PILL_HEIGHT - 4)
+          );
+          if (minRightRail - maxLeftRail >= innerW && localWires.length > 0) {
+            for (let y = item.cardTop + 6; y <= item.cardBottom - PIN_PILL_HEIGHT - 4; y += 16) {
+              innerYs.push(clampY(y));
+            }
+          }
+        }
+        for (const iy of innerYs) {
+          for (const ix of innerXs) probeList.push({ x: ix, y: iy, internal: true });
+        }
+      }
+      for (const [px, py] of probes) probeList.push({ x: px, y: py, internal: false });
+
+      let best: { left: number; top: number; width: number; internal: boolean; gap: number; primary: number; secondary: number; wires: number; tetherHits: number; penalty: number } | null = null;
+      for (const { x: px, y: py, internal } of probeList) {
+        const key = `${internal ? "i" : "e"}:${Math.round(px * 10)},${Math.round(py * 10)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const w = internal ? item.internalWidth : item.width;
+        const box = makeBox(px, py, w);
+        if (box.left < minLeft - 1e-6 || box.right > maxRight + 1e-6 || box.top < minTop - 1e-6 || box.bottom > maxBottom + 1e-6) continue;
+        if (internal) {
+          if (box.left < item.cardLeft - 0.1 || box.right > item.cardRight + 0.1 || box.top < item.cardTop - 0.1 || box.bottom > item.cardBottom + 0.1) continue;
+          if (hitsSocketRail(box)) continue;
+        }
+        if (placed.some(other => boxesOverlap(other, box, PIN_PILL_GAP))) continue;
+        const gap = internal ? 0 : boxGap(box, ownBox);
+        if (gap > DIR_PILL_TETHER_MAX_GAP) continue;
+        let primary = internal ? 0 : boxOverlapArea(box, ownBox, 2);
+        for (const avoid of pinnedCardAvoid) {
+          if (internal && isOwnAvoid(avoid)) continue;
+          primary += boxOverlapArea(box, avoid, 2);
+        }
+        let secondary = 0;
+        for (const avoid of secondaryAvoid) secondary += boxOverlapArea(box, avoid, 2);
+        let wires = 0;
+        if (localWires.length) {
+          const pad = internal ? 0 : DIR_PILL_WIRE_PAD;
+          const padBox: ScreenBox = { left: box.left - pad, top: box.top - pad, right: box.right + pad, bottom: box.bottom + pad };
+          for (const seg of localWires) {
+            if (segmentIntersectsBox(seg.x1, seg.y1, seg.x2, seg.y2, padBox, 0, 1, false)) wires += 1;
+          }
+        }
+        let tetherHits = 0;
+        if (!internal && gap > tetherThreshold && primary === 0 && secondary === 0) {
+          const probeTether = resolvePillTether(box, null, ownBox);
+          if (probeTether.status === "tethered") {
+            const { x1, y1, x2, y2 } = probeTether.tether;
+            for (const avoid of allAvoid) {
+              if (isOwnAvoid(avoid)) continue;
+              const inner: ScreenBox = { left: avoid.left + DIR_PILL_SOCKET_MARGIN_X + 1, top: avoid.top + 1, right: avoid.right - DIR_PILL_SOCKET_MARGIN_X - 1, bottom: avoid.bottom - 1 };
+              if (inner.right > inner.left && inner.bottom > inner.top && segmentIntersectsBox(x1, y1, x2, y2, inner, 0, 1, false)) tetherHits += 1;
+            }
+          }
+        }
+        const isBelow = !internal && box.top >= ownBox.bottom - 1;
+        const isSide = !internal && (box.right <= ownBox.left + 1 || box.left >= ownBox.right - 1);
+        const penalty = internal
+          ? ((item.pin.isSubjectOnly || cardW >= item.width + 20) ? 2 : 18) + (py > item.cardTop + 10 ? 3 + (py - item.cardTop) * 0.01 : 0)
+          : gap * 2 + (isBelow ? 4 : isSide ? 8 : 0) + Math.abs((box.left + box.right) / 2 - item.centerX) * 0.08;
+        if (
+          !best
+          || primary < best.primary
+          || (primary === best.primary && secondary < best.secondary)
+          || (primary === best.primary && secondary === best.secondary && wires < best.wires)
+          || (primary === best.primary && secondary === best.secondary && wires === best.wires && tetherHits < best.tetherHits)
+          || (primary === best.primary && secondary === best.secondary && wires === best.wires && tetherHits === best.tetherHits && penalty < best.penalty)
+        ) {
+          best = { left: px, top: py, width: w, internal, gap, primary, secondary, wires, tetherHits, penalty };
+        }
+        if (primary === 0 && secondary === 0 && wires === 0 && tetherHits === 0 && penalty <= 2.5) {
+          break;
+        }
+      }
+      if (best) {
+        chosenLeft = best.left;
+        chosenTop = best.top;
+        chosenWidth = best.width;
+        chosenInternal = best.internal;
+        if (best.gap > tetherThreshold) {
+          const resolved = resolvePillTether(makeBox(roundTenth(chosenLeft), roundTenth(chosenTop), chosenWidth), null, ownBox);
+          if (resolved.status === "tethered") chosenTether = resolved.tether;
+        }
+      } else {
+        // Fallback: preserve default vertical de-overlap so a pinned card never drops its pill.
+        let top = item.top;
+        let box = makeBox(item.left, top);
+        let attempts = 0;
+        while (attempts < 8 && placed.some(other => boxesOverlap(other, box, PIN_PILL_GAP))) {
+          const blocking = placed.find(other => boxesOverlap(other, box, PIN_PILL_GAP))!;
+          const below = blocking.bottom + PIN_PILL_GAP;
+          const above = blocking.top - PIN_PILL_GAP - PIN_PILL_HEIGHT;
+          if (below + PIN_PILL_HEIGHT <= maxBottom) top = below;
+          else if (above >= minTop) top = above;
+          else break;
+          box = makeBox(item.left, top);
+          attempts += 1;
+        }
+        chosenTop = top;
+      }
+    } else {
+      let top = item.top;
+      let box = makeBox(item.left, top);
+      let attempts = 0;
+      while (attempts < 8 && placed.some(other => boxesOverlap(other, box, PIN_PILL_GAP))) {
+        const blocking = placed.find(other => boxesOverlap(other, box, PIN_PILL_GAP))!;
+        const below = blocking.bottom + PIN_PILL_GAP;
+        const above = blocking.top - PIN_PILL_GAP - PIN_PILL_HEIGHT;
+        if (below + PIN_PILL_HEIGHT <= maxBottom) {
+          top = below;
+        } else if (above >= minTop) {
+          top = above;
+        } else {
+          break;
+        }
+        box = makeBox(item.left, top);
+        attempts += 1;
+      }
+      chosenTop = top;
     }
-    placed.push(box);
+
+    const finalLeft = roundTenth(chosenLeft);
+    const finalTop = roundTenth(chosenTop);
+    placed.push(makeBox(finalLeft, finalTop, chosenWidth));
     result.push({
       id: item.pin.id,
       label: item.pin.label,
       isPrimary: item.pin.isPrimary,
-      left: Math.round(item.left * 10) / 10,
-      top: Math.round(top * 10) / 10,
-      width: item.width
+      left: finalLeft,
+      top: finalTop,
+      width: chosenWidth,
+      ...(chosenInternal ? { internal: true } : null),
+      ...(chosenTether ? { tether: chosenTether } : null)
     });
   }
 
@@ -1551,8 +1857,9 @@ export class FarZoomOverlay {
         const nameEl = card.querySelector<HTMLElement>(".node-name, .local-file-name-text");
         const label = (nameEl?.textContent ?? id.split("/").pop() ?? id).trim();
         const pinned = card.classList.contains("file-pinned") || pinnedIds.has(id);
+        const isSubjectOnly = !pinned && primaryId !== null && id === primaryId;
         this.cardsById.set(id, { id, label, bounds, pinned });
-        if (pinned) {
+        if (pinned || isSubjectOnly) {
           const slash = id.lastIndexOf("/");
           let dir = slash > 0 ? id.slice(0, slash) : "";
           while (dir) {
@@ -1560,13 +1867,28 @@ export class FarZoomOverlay {
             const next = dir.lastIndexOf("/");
             dir = next > 0 ? dir.slice(0, next) : "";
           }
-          const estimatedPillWidth = Math.max(54, Math.min(220, Math.ceil(this.measureText(label, '600 11px "Segoe UI", system-ui, sans-serif')) + 30));
+          const textWidth = Math.ceil(this.measureText(label, '600 11px "Segoe UI", system-ui, sans-serif'));
+          const iconPad = isSubjectOnly ? 16 : 26;
+          const estimatedPillWidth = Math.max(48, Math.min(220, textWidth + iconPad));
+          const estimatedInternalPillWidth = isSubjectOnly ? estimatedPillWidth : Math.max(32, Math.min(220, textWidth + 10));
+          const socketBounds: Bounds[] = [];
+          for (const anchor of card.querySelectorAll<HTMLElement>(".symbol-anchor.dot, .symbol-anchor.hub.hub-ends-wire, .symbol-anchor.hub.conduit-ends-pin")) {
+            if (anchor.hidden || anchor.style.visibility === "hidden" || anchor.style.display === "none") continue;
+            const ar = anchor.getBoundingClientRect();
+            if (ar.width <= 0 || ar.height <= 0) continue;
+            const al = ar.left - origin.left;
+            const at = ar.top - origin.top;
+            socketBounds.push({ left: al, top: at, right: al + ar.width, bottom: at + ar.height, width: ar.width, height: ar.height });
+          }
           this.pinnedCards.push({
             id,
             label,
             bounds,
             isPrimary: id === primaryId,
-            estimatedPillWidth
+            ...(isSubjectOnly ? { isSubjectOnly: true } : null),
+            estimatedPillWidth,
+            estimatedInternalPillWidth,
+            ...(socketBounds.length > 0 ? { socketBounds } : null)
           });
         } else {
           this.secondaryAvoidBounds.push(bounds);
@@ -1686,10 +2008,10 @@ export class FarZoomOverlay {
         const parentSpan = label.querySelector<HTMLElement>(".local-directory-parent");
         const leafSpan = label.querySelector<HTMLElement>(".local-directory-leaf");
         const leafStyle = leafSpan ? getComputedStyle(leafSpan) : getComputedStyle(label);
-        const leafFont = `${leafStyle.fontStyle || "normal"} ${leafStyle.fontWeight || "600"} ${leafStyle.fontSize || "13px"} ${leafStyle.fontFamily || "sans-serif"}`;
+        const leafFont = `${leafStyle.fontStyle || "normal"} ${leafStyle.fontWeight || "650"} ${leafStyle.fontSize || "15px"} ${leafStyle.fontFamily || "sans-serif"}`;
         const leafSpacing = leafStyle.letterSpacing === "normal" ? "0px" : leafStyle.letterSpacing;
         const parentStyle = parentSpan ? getComputedStyle(parentSpan) : getComputedStyle(label);
-        const parentFont = `${parentStyle.fontStyle || "normal"} ${parentStyle.fontWeight || "400"} ${parentStyle.fontSize || "13px"} ${parentStyle.fontFamily || "sans-serif"}`;
+        const parentFont = `${parentStyle.fontStyle || "normal"} ${parentStyle.fontWeight || "400"} ${parentStyle.fontSize || "15px"} ${parentStyle.fontFamily || "sans-serif"}`;
         const parentSpacing = parentStyle.letterSpacing === "normal" ? "0px" : parentStyle.letterSpacing;
 
         const leafText = leafSpan?.textContent ?? "";
@@ -1802,7 +2124,7 @@ export class FarZoomOverlay {
         this.pinPillElements.delete(id);
       }
     }
-    for (const pin of this.pinnedCards) {
+    const pinButtons = this.pinnedCards.map(pin => {
       let button = this.pinPillElements.get(pin.id);
       if (!button) {
         button = document.createElement("button");
@@ -1819,14 +2141,22 @@ export class FarZoomOverlay {
         this.hud.appendChild(button);
         this.pinPillElements.set(pin.id, button);
       }
+      const subjectOnly = Boolean(pin.isSubjectOnly);
+      button.dataset.pinned = subjectOnly ? "false" : "true";
       button.classList.toggle("local-pin-pill--primary", pin.isPrimary);
-      button.title = `Pinned: ${pin.id}`;
-      button.setAttribute("aria-label", `Focus pinned file ${pin.label}`);
-      button.innerHTML = `${PIN_ICON_SVG}<span class="local-pin-pill__name"></span>`;
+      button.classList.toggle("local-pin-pill--subject", subjectOnly);
+      button.title = subjectOnly ? pin.id : `Pinned: ${pin.id}`;
+      button.setAttribute("aria-label", subjectOnly ? `Focus ${pin.label}` : `Focus pinned file ${pin.label}`);
+      button.innerHTML = subjectOnly
+        ? '<span class="local-pin-pill__name"></span>'
+        : `${PIN_ICON_SVG}<span class="local-pin-pill__name"></span>`;
       const nameSpan = button.querySelector<HTMLElement>(".local-pin-pill__name");
       if (nameSpan) nameSpan.textContent = pin.label;
-      button.hidden = true;
-    }
+      delete button.dataset.internal;
+      button.style.visibility = "hidden";
+      button.hidden = false;
+      return { pin, button };
+    });
 
     // Reconcile pooled directory pill buttons in `#map-hud` for the `< 8.4 px` / `>= 9.2 px` handoff.
     const dirLabels = directoryPillLabels(this.handles.map(h => h.metric.directory));
@@ -1864,8 +2194,22 @@ export class FarZoomOverlay {
       button.hidden = false;
       return { entry, button, labelText };
     });
-    // Single batched layout read of true rendered `.local-dir-pill` widths (zero per-frame DOM reads in `update()`),
+    // Single batched layout read of true rendered `.local-pin-pill` and `.local-dir-pill` widths (zero per-frame DOM reads in `update()`),
     // eliminating font-fallback drift between canvas `measureText` (`system-ui`) and DOM CSS (`sans-serif`).
+    for (const { pin, button } of pinButtons) {
+      const measured = button.getBoundingClientRect().width;
+      if (measured > 0) pin.estimatedPillWidth = Math.min(240, roundTenth(measured));
+    }
+    const compactPinButtons = pinButtons.filter(({ pin }) => !pin.isSubjectOnly);
+    for (const { button } of compactPinButtons) button.dataset.internal = "true";
+    for (const { pin, button } of compactPinButtons) {
+      const measured = button.getBoundingClientRect().width;
+      if (measured > 0) pin.estimatedInternalPillWidth = Math.min(240, roundTenth(measured));
+    }
+    for (const { button } of compactPinButtons) delete button.dataset.internal;
+    for (const { pin } of pinButtons) {
+      if (pin.isSubjectOnly) pin.estimatedInternalPillWidth = pin.estimatedPillWidth;
+    }
     for (const { entry, button, labelText } of pillButtons) {
       const measured = button.getBoundingClientRect().width;
       entry.metric.estimatedPillWidth = measured > 0
@@ -1874,6 +2218,10 @@ export class FarZoomOverlay {
             DIR_PILL_MIN_WIDTH,
             Math.min(DIR_PILL_MAX_WIDTH, Math.ceil(this.measureText(labelText, '600 10.5px "Segoe UI", sans-serif')) + 28)
           );
+    }
+    for (const { button } of pinButtons) {
+      button.hidden = true;
+      button.style.visibility = "";
     }
     for (const { button } of pillButtons) {
       button.hidden = true;
@@ -1916,20 +2264,67 @@ export class FarZoomOverlay {
   /**
    * Project cached geometry for the current camera transform. Pure arithmetic — performs ZERO DOM layout reads.
    */
-  public update(camera: MapTransform, frame: Frame, safe: SafeRect): void {
+  public update(camera: MapTransform, frame: Frame, safe: SafeRect, schematicActive = false): void {
     this.lastCamera = camera;
     this.lastFrame = frame;
     this.lastSafe = safe;
 
-    // 1. Update screen-space pin pills below PIN_PILL_THRESHOLD first so directory handles can yield cleanly around them.
-    const pillPositions = computePinPillPositions(this.pinnedCards, camera, frame, safe);
+    // Project card/folder avoidance boxes and visible wire segments once per frame whenever pin pills or directory pills run.
+    this.dirHudActive = nextDirectoryHudMode(camera.k, this.dirHudActive);
+    const activePins = schematicActive ? this.pinnedCards : this.pinnedCards.filter(pin => !pin.isSubjectOnly);
+    const hasPinPills = activePins.length > 0 && (camera.k < PIN_PILL_THRESHOLD || schematicActive) && frame.width > 0 && frame.height > 0;
+    const pinnedCardBoxes: ScreenBox[] = [];
+    const secondaryAvoidBoxes: ScreenBox[] = [];
+    const wireSegments: ScreenSegment[] = [];
+    if (hasPinPills || (this.dirHudActive && this.handles.length > 0)) {
+      const cullRight = Math.max(safe.right, safe.left + PILL_SAFE_INSET + DIR_PILL_MIN_WIDTH);
+      const cullBottom = Math.max(safe.bottom, safe.top + PILL_SAFE_INSET + Math.max(DIR_PILL_HEIGHT, PIN_PILL_HEIGHT));
+      const inAvoidRange = (box: ScreenBox): boolean =>
+        box.right + DIR_PILL_COLLISION_PAD > safe.left
+        && box.left - DIR_PILL_COLLISION_PAD < cullRight
+        && box.bottom + DIR_PILL_COLLISION_PAD > safe.top
+        && box.top - DIR_PILL_COLLISION_PAD < cullBottom;
+      for (const pin of this.pinnedCards) {
+        const box = projectAvoidBox(pin.bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
+        if (inAvoidRange(box)) pinnedCardBoxes.push(box);
+      }
+      for (const bounds of this.secondaryAvoidBounds) {
+        const box = projectAvoidBox(bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
+        if (inAvoidRange(box)) secondaryAvoidBoxes.push(box);
+      }
+      const k = Math.max(camera.k, 1e-4);
+      const wireCoords = this.wireSegmentCoords;
+      for (let i = 0; i < wireCoords.length; i += 4) {
+        const sx1 = camera.x + wireCoords[i] * k;
+        const sy1 = camera.y + wireCoords[i + 1] * k;
+        const sx2 = camera.x + wireCoords[i + 2] * k;
+        const sy2 = camera.y + wireCoords[i + 3] * k;
+        if (Math.max(sx1, sx2) + DIR_PILL_WIRE_PAD > safe.left
+          && Math.min(sx1, sx2) - DIR_PILL_WIRE_PAD < cullRight
+          && Math.max(sy1, sy2) + DIR_PILL_WIRE_PAD > safe.top
+          && Math.min(sy1, sy2) - DIR_PILL_WIRE_PAD < cullBottom) {
+          wireSegments.push({ x1: sx1, y1: sy1, x2: sx2, y2: sy2 });
+        }
+      }
+    }
+
+    // 1. Update screen-space pin pills below PIN_PILL_THRESHOLD (and across schematic LOD) first so directory handles and pills yield cleanly around them.
+    const pillPositions = hasPinPills
+      ? computePinPillPositions(activePins, camera, frame, safe, pinnedCardBoxes, secondaryAvoidBoxes, wireSegments, schematicActive)
+      : [];
     const pillObstacles: ScreenBox[] = [];
     const shownIds = new Set<string>();
+    const tethered: Array<{ left: number; top: number; width: number; height: number; tether?: DirectoryPillTether }> = [];
     for (const pos of pillPositions) {
       const button = this.pinPillElements.get(pos.id);
       if (!button) continue;
       shownIds.add(pos.id);
       if (button.hidden) button.hidden = false;
+      const isInternal = Boolean(pos.internal);
+      if ((button.dataset.internal === "true") !== isInternal) {
+        if (isInternal) button.dataset.internal = "true";
+        else delete button.dataset.internal;
+      }
       button.style.transform = `translate3d(${pos.left}px, ${pos.top}px, 0)`;
       pillObstacles.push({
         left: pos.left,
@@ -1937,6 +2332,7 @@ export class FarZoomOverlay {
         right: pos.left + pos.width,
         bottom: pos.top + PIN_PILL_HEIGHT
       });
+      if (pos.tether) tethered.push({ left: pos.left, top: pos.top, width: pos.width, height: PIN_PILL_HEIGHT, tether: pos.tether });
     }
     for (const [id, button] of this.pinPillElements) {
       if (!shownIds.has(id) && !button.hidden) button.hidden = true;
@@ -1945,7 +2341,6 @@ export class FarZoomOverlay {
     // 2. Update directory handles and, below the 8.4/9.2 px hysteresis cliff, swap to quiet `#map-hud` directory pills.
     // Attributes are written directly onto each contained `.local-directory-label` (never `#map-container`) so
     // crossing the far-chrome threshold never invalidates style across card/symbol subtrees.
-    this.dirHudActive = nextDirectoryHudMode(camera.k, this.dirHudActive);
     if (this.handles.length) {
       const metrics = this.handles.map(h => h.metric);
       const placements = computeDirectoryHandleLayout(metrics, camera, pillObstacles, this.dirHudActive);
@@ -1977,38 +2372,6 @@ export class FarZoomOverlay {
         }
       }
       if (this.dirHudActive) {
-        const cullRight = Math.max(safe.right, safe.left + PILL_SAFE_INSET + DIR_PILL_MIN_WIDTH);
-        const cullBottom = Math.max(safe.bottom, safe.top + PILL_SAFE_INSET + DIR_PILL_HEIGHT);
-        const inAvoidRange = (box: ScreenBox): boolean =>
-          box.right + DIR_PILL_COLLISION_PAD > safe.left
-          && box.left - DIR_PILL_COLLISION_PAD < cullRight
-          && box.bottom + DIR_PILL_COLLISION_PAD > safe.top
-          && box.top - DIR_PILL_COLLISION_PAD < cullBottom;
-        const pinnedCardBoxes: ScreenBox[] = [];
-        for (const pin of this.pinnedCards) {
-          const box = projectAvoidBox(pin.bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
-          if (inAvoidRange(box)) pinnedCardBoxes.push(box);
-        }
-        const secondaryAvoidBoxes: ScreenBox[] = [];
-        for (const bounds of this.secondaryAvoidBounds) {
-          const box = projectAvoidBox(bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
-          if (inAvoidRange(box)) secondaryAvoidBoxes.push(box);
-        }
-        const k = Math.max(camera.k, 1e-4);
-        const wireSegments: ScreenSegment[] = [];
-        const wireCoords = this.wireSegmentCoords;
-        for (let i = 0; i < wireCoords.length; i += 4) {
-          const sx1 = camera.x + wireCoords[i] * k;
-          const sy1 = camera.y + wireCoords[i + 1] * k;
-          const sx2 = camera.x + wireCoords[i + 2] * k;
-          const sy2 = camera.y + wireCoords[i + 3] * k;
-          if (Math.max(sx1, sx2) + DIR_PILL_WIRE_PAD > safe.left
-            && Math.min(sx1, sx2) - DIR_PILL_WIRE_PAD < cullRight
-            && Math.max(sy1, sy2) + DIR_PILL_WIRE_PAD > safe.top
-            && Math.min(sy1, sy2) - DIR_PILL_WIRE_PAD < cullBottom) {
-            wireSegments.push({ x1: sx1, y1: sy1, x2: sx2, y2: sy2 });
-          }
-        }
         const dirPositions = computeDirectoryPillPositions(
           metrics,
           camera,
@@ -2028,27 +2391,25 @@ export class FarZoomOverlay {
           shownDirs.add(pos.directory);
           if (button.hidden) button.hidden = false;
           button.style.transform = `translate3d(${pos.left}px, ${pos.top}px, 0)`;
+          if (pos.tether) tethered.push({ left: pos.left, top: pos.top, width: pos.width, height: DIR_PILL_HEIGHT, tether: pos.tether });
         }
         for (const [dir, button] of this.dirPillElements) {
           if (!shownDirs.has(dir) && !button.hidden) button.hidden = true;
         }
-        this.renderDirectoryTethers(dirPositions);
       } else {
         for (const button of this.dirPillElements.values()) {
           if (!button.hidden) button.hidden = true;
         }
-        this.renderDirectoryTethers([]);
       }
-    } else {
-      this.renderDirectoryTethers([]);
     }
+    this.renderDirectoryTethers(tethered);
 
     // 3. Update far-zoom unpinned hover pill if active.
     this.renderHoverPill();
   }
 
-  /** Reconcile pooled hairline connectors inside `#map-hud` linking outside-band directory pills to their contours. */
-  private renderDirectoryTethers(positions: readonly DirectoryPillPlacement[]): void {
+  /** Reconcile pooled hairline connectors inside `#map-hud` linking displaced pin and directory pills to their anchors. */
+  private renderDirectoryTethers(positions: ReadonlyArray<{ left: number; top: number; width: number; height?: number; tether?: DirectoryPillTether }>): void {
     let count = 0;
     for (const pos of positions) if (pos.tether) count += 1;
     if (count === 0) {
@@ -2084,9 +2445,10 @@ export class FarZoomOverlay {
       const len = Math.hypot(dx, dy);
       // Tuck the rendered start behind the opaque `z-index: 1` pill rim (4 px near its 4 px rounded corners, 1 px on
       // straight edges) so sub-pixel rounding never leaves a hairline gap; `(x2, y2)` stays strictly on the contour.
+      const pillHeight = pos.height ?? DIR_PILL_HEIGHT;
       const nearCorner =
         Math.min(Math.abs(tether.x1 - pos.left), Math.abs(tether.x1 - (pos.left + pos.width))) < 4
-        && Math.min(Math.abs(tether.y1 - pos.top), Math.abs(tether.y1 - (pos.top + DIR_PILL_HEIGHT))) < 4;
+        && Math.min(Math.abs(tether.y1 - pos.top), Math.abs(tether.y1 - (pos.top + pillHeight))) < 4;
       const inset = nearCorner ? 4 : 1;
       const startX = len > 1e-4 ? roundTenth(tether.x1 - (dx / len) * inset) : tether.x1;
       const startY = len > 1e-4 ? roundTenth(tether.y1 - (dy / len) * inset) : tether.y1;
@@ -2110,7 +2472,13 @@ export class FarZoomOverlay {
   private renderHoverPill(): void {
     const id = this.hoveredCardId;
     const card = id ? this.cardsById.get(id) : undefined;
-    const shouldShow = Boolean(card && !card.pinned && this.lastCamera.k < HOVER_PILL_THRESHOLD && this.lastFrame.width > 0);
+    const shouldShow = Boolean(
+      card
+      && !card.pinned
+      && this.pinPillElements.get(card.id)?.hidden !== false
+      && this.lastCamera.k < HOVER_PILL_THRESHOLD
+      && this.lastFrame.width > 0
+    );
     if (!shouldShow || !card) {
       if (this.hoverPill && !this.hoverPill.hidden) this.hoverPill.hidden = true;
       return;

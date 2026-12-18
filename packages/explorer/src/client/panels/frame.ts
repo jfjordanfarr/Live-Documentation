@@ -30,6 +30,8 @@ export interface FrameConfig {
   subject: () => CrumbSubject | null;
   /** Full count string for accessible descriptions and resting tooltips. */
   counts: () => string;
+  /** Optional World Map board sky toggle shown inside Appearance whenever a boarded World Map is active. */
+  worldTheme?: { isDark: () => boolean; toggle: () => void };
   onWorld: () => void;
   onDirectory: (path: string) => void;
   onFile: (path: string) => void;
@@ -41,11 +43,15 @@ export interface FrameConfig {
 
 /** Handle to the single-frame shell controller. */
 export interface Frame {
-  /** Sync breadcrumbs, outward button, Appearance trigger visibility, and Key section scoping. */
+  /** Sync breadcrumbs, outward button, board book slot, Appearance/More triggers, and Key section scoping. */
   sync(): void;
   toggleSheet(): void;
   toggleKey(trigger?: HTMLButtonElement): void;
   closePopovers(focusTrigger?: boolean): void;
+  /** Mounts (or clears) the World Map board-reader book button beside the World Map crumb. */
+  setBoardBook(button: HTMLButtonElement | null): void;
+  /** Refreshes visibility of `#frame-more-btn` from the visible items inside `#frame-more-menu`. */
+  syncMoreMenu(): void;
 }
 
 const WORLD_ICON = '<path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/>';
@@ -56,20 +62,27 @@ const KEY_ICON = '<rect x="4" y="5" width="4" height="4" rx="1"/><circle cx="6" 
 export const FRAME_KEY_ICON = KEY_ICON;
 
 /**
- * Wires the single-frame top bar (`#frame-crumbs`, `#knowledge-center-btn`,
- * `#frame-appearance-btn`) and bottom/top popovers (`#frame-key`, `#frame-sheet`).
+ * Wires the single-frame top bar (`#frame-header`, `#frame-crumbs`, `#frame-board-slot`,
+ * `#frame-actions`, `#knowledge-center-btn`, `#frame-appearance-btn`, `#frame-more-btn`)
+ * and bottom/top popovers (`#frame-key`, `#frame-sheet`, `#frame-more-menu`).
  */
 export function createFrame(config: FrameConfig): Frame {
   const main = document.getElementById("main")!;
+  const header = document.getElementById("frame-header");
   const nav = document.getElementById("frame-crumbs")!;
   const list = document.getElementById("frame-crumb-list") as HTMLOListElement;
+  const boardSlot = document.getElementById("frame-board-slot");
   const outButton = document.getElementById("frame-out") as HTMLButtonElement;
   const knowledgeBtn = document.getElementById("knowledge-center-btn") as HTMLButtonElement | null;
   const appearanceBtn = document.getElementById("frame-appearance-btn") as HTMLButtonElement | null;
+  const moreBtn = document.getElementById("frame-more-btn") as HTMLButtonElement | null;
+  const moreMenu = document.getElementById("frame-more-menu");
   const key = document.getElementById("frame-key")!;
   const sheet = document.getElementById("frame-sheet")!;
   const keyDisplaySection = document.getElementById("frame-key-display");
   const keyLegendSection = document.getElementById("frame-key-legend");
+  const worldThemeRow = document.getElementById("frame-world-theme-row");
+  const worldThemeToggle = document.getElementById("frame-world-theme-toggle") as HTMLButtonElement | null;
 
   config.keyButton.setAttribute("aria-controls", key.id);
   config.keyButton.setAttribute("aria-expanded", "false");
@@ -77,22 +90,25 @@ export function createFrame(config: FrameConfig): Frame {
   config.tuningButton.setAttribute("aria-expanded", "false");
   appearanceBtn?.setAttribute("aria-controls", key.id);
   appearanceBtn?.setAttribute("aria-expanded", "false");
+  moreBtn?.setAttribute("aria-expanded", "false");
 
   let shownSignature = "";
   let outward: Crumb | null = null;
   let activeKeyTrigger: HTMLButtonElement = config.keyButton;
+  let boardBookEl: HTMLButtonElement | null = null;
 
   const strip = config.keyButton.closest<HTMLElement>(".perspective-controls");
 
   /**
    * Positions `#frame-key` or `#frame-sheet` inside `#main`:
-   * - From the bottom strip (Local Map): anchored upward above `.perspective-controls`.
-   * - From `#frame-appearance-btn` (World Map / off-map): anchored downward right below the trigger.
+   * - From the bottom dock (Local Map `.perspective-controls` or World Map `.world-tools`): anchored upward above the dock.
+   * - From `#frame-appearance-btn` (off-map / Knowledge Center): anchored downward right below the trigger.
    */
   const place = (element: HTMLElement, trigger?: HTMLButtonElement): void => {
     if (element.hidden) return;
     const room = main.getBoundingClientRect();
     const headerBottom = Math.max(
+      header?.getBoundingClientRect().bottom ?? room.top,
       nav.getBoundingClientRect().bottom,
       document.getElementById("search-bar")?.getBoundingClientRect().bottom ?? room.top
     );
@@ -107,7 +123,11 @@ export function createFrame(config: FrameConfig): Frame {
       element.style.transform = "none";
       element.style.maxHeight = `${Math.max(120, Math.round(room.bottom - Math.max(headerBottom, btnRect.bottom) - 16))}px`;
     } else {
-      const stripTop = strip && !strip.hidden ? strip.getBoundingClientRect().top : room.bottom;
+      const dock = (trigger && trigger !== appearanceBtn
+        ? trigger.closest<HTMLElement>(".perspective-controls, .world-tools")
+        : null) ?? strip;
+      const dockRect = dock && !dock.hidden ? dock.getBoundingClientRect() : null;
+      const stripTop = dockRect && dockRect.height > 0 ? dockRect.top : room.bottom;
       element.style.top = "";
       element.style.left = "";
       element.style.right = "";
@@ -117,30 +137,101 @@ export function createFrame(config: FrameConfig): Frame {
     }
   };
 
+  const placeMoreMenu = (): void => {
+    if (!moreBtn || !moreMenu || moreMenu.hidden) return;
+    const anchor = moreBtn.getBoundingClientRect();
+    const margin = 8;
+    const measured = moreMenu.getBoundingClientRect();
+    const width = Math.min(Math.max(measured.width, 196), Math.max(160, window.innerWidth - margin * 2));
+    const left = Math.max(margin, Math.min(anchor.right - width, window.innerWidth - width - margin));
+    const top = Math.max(margin, Math.round(anchor.bottom + 6));
+    moreMenu.style.minWidth = `${Math.round(width)}px`;
+    moreMenu.style.left = `${Math.round(left)}px`;
+    moreMenu.style.top = `${top}px`;
+    moreMenu.style.maxHeight = `${Math.max(120, Math.round(window.innerHeight - top - margin))}px`;
+  };
+
+  const setMoreOpen = (open: boolean, focusButton = false): void => {
+    if (!moreBtn || !moreMenu) return;
+    if (open) {
+      if (!sheet.hidden) setOpen(sheet, config.tuningButton, false);
+      if (!key.hidden) setOpen(key, activeKeyTrigger, false);
+    }
+    moreMenu.hidden = !open;
+    moreBtn.setAttribute("aria-expanded", String(open));
+    if (open) placeMoreMenu();
+    if (!open && focusButton && !moreBtn.hidden) moreBtn.focus();
+  };
+
+  const syncMoreMenu = (): void => {
+    if (!moreBtn || !moreMenu) return;
+    const hasVisibleItem = Array.from(moreMenu.children).some(child => !(child as { hidden?: boolean }).hidden);
+    moreBtn.hidden = !hasVisibleItem;
+    if (!hasVisibleItem && !moreMenu.hidden) {
+      moreMenu.hidden = true;
+      moreBtn.setAttribute("aria-expanded", "false");
+    }
+  };
+
+  if (moreMenu && typeof MutationObserver === "function" && typeof Node === "function" && moreMenu instanceof Node) {
+    new MutationObserver(syncMoreMenu).observe(moreMenu, {
+      childList: true,
+      attributes: true,
+      subtree: false,
+      attributeFilter: ["hidden"]
+    });
+  }
+
   window.addEventListener("resize", () => {
     place(key, activeKeyTrigger);
     place(sheet);
+    placeMoreMenu();
   });
 
-  const syncKeySections = (onLocalMap: boolean): void => {
+  const syncKeySections = (onLocalMap: boolean, hasWorldDock = config.view() === "world" && config.hasBoard): void => {
     if (keyDisplaySection) keyDisplaySection.hidden = !onLocalMap;
     if (keyLegendSection) keyLegendSection.hidden = !onLocalMap;
+    const showWorldTheme = hasWorldDock && Boolean(config.worldTheme);
+    if (worldThemeRow) worldThemeRow.hidden = !showWorldTheme;
+    if (showWorldTheme && worldThemeToggle && config.worldTheme) {
+      const dark = config.worldTheme.isDark();
+      worldThemeToggle.setAttribute("aria-checked", String(dark));
+      worldThemeToggle.title = dark ? "Light board (D)" : "Dark board (D)";
+    }
   };
 
   const setOpen = (element: HTMLElement, button: HTMLButtonElement, open: boolean, focusButton = false): void => {
+    if (open && moreMenu && !moreMenu.hidden) setMoreOpen(false);
     element.hidden = !open;
-    button.setAttribute("aria-expanded", String(open));
     if (element === key) {
-      const other = button === config.keyButton ? appearanceBtn : config.keyButton;
-      other?.setAttribute("aria-expanded", "false");
+      if (activeKeyTrigger !== button) activeKeyTrigger.setAttribute("aria-expanded", "false");
+      if (config.keyButton !== button) config.keyButton.setAttribute("aria-expanded", "false");
+      if (appearanceBtn && appearanceBtn !== button) appearanceBtn.setAttribute("aria-expanded", "false");
     }
+    button.setAttribute("aria-expanded", String(open));
     if (open) place(element, button);
     if (!open && focusButton && !button.hidden) button.focus();
   };
 
   const closePopovers = (focusTrigger = false): void => {
+    if (moreMenu && !moreMenu.hidden) setMoreOpen(false, focusTrigger);
     if (!sheet.hidden) setOpen(sheet, config.tuningButton, false, focusTrigger);
     if (!key.hidden) setOpen(key, activeKeyTrigger, false, focusTrigger);
+  };
+
+  const syncBoardSlot = (): void => {
+    if (!boardSlot) return;
+    const showingWorld = (config.crumbView ?? config.view)() === "world";
+    boardSlot.hidden = !showingWorld || !boardBookEl;
+  };
+
+  const setBoardBook = (button: HTMLButtonElement | null): void => {
+    boardBookEl = button;
+    if (boardSlot) {
+      if (button) boardSlot.replaceChildren(button);
+      else boardSlot.replaceChildren();
+      syncBoardSlot();
+    }
   };
 
   outButton.addEventListener("click", () => {
@@ -156,10 +247,53 @@ export function createFrame(config: FrameConfig): Frame {
     toggleKey(appearanceBtn);
   });
 
+  worldThemeToggle?.addEventListener("click", () => {
+    if (!config.worldTheme) return;
+    config.worldTheme.toggle();
+    syncKeySections(config.view() === "map");
+  });
+
+  moreBtn?.addEventListener("click", () => {
+    if (!moreMenu) return;
+    const opening = moreMenu.hidden;
+    setMoreOpen(opening);
+    if (opening) moreMenu.querySelector<HTMLElement>("a[href], button:not(:disabled)")?.focus();
+  });
+
+  moreMenu?.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target.closest("a[href], button") : null;
+    if (target) setMoreOpen(false, false);
+  });
+
+  moreMenu?.addEventListener("keydown", event => {
+    if (event.key === "Tab") {
+      setMoreOpen(false, false);
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const items = [...moreMenu.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)")].filter(item => !item.hidden);
+    if (!items.length) return;
+    event.preventDefault();
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === "Home" ? 0
+      : event.key === "End" ? items.length - 1
+        : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[next]?.focus();
+  });
+
   document.addEventListener("pointerdown", event => {
     const target = event.target instanceof Node ? event.target : null;
     if (!target) return;
-    if (!key.hidden && !key.contains(target) && !config.keyButton.contains(target) && !(appearanceBtn?.contains(target))) {
+    if (moreMenu && !moreMenu.hidden && !moreMenu.contains(target) && !(moreBtn?.contains(target))) {
+      setMoreOpen(false);
+    }
+    if (
+      !key.hidden
+      && !key.contains(target)
+      && !config.keyButton.contains(target)
+      && !(appearanceBtn?.contains(target))
+      && !activeKeyTrigger.contains(target)
+    ) {
       setOpen(key, activeKeyTrigger, false);
     }
     if (!sheet.hidden && !sheet.contains(target) && !config.tuningButton.contains(target)) {
@@ -170,6 +304,11 @@ export function createFrame(config: FrameConfig): Frame {
   // Escape closes the innermost open shell popover and returns focus to the button that opened it.
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
+    if (moreMenu && !moreMenu.hidden) {
+      setMoreOpen(false, true);
+      event.stopPropagation();
+      return;
+    }
     if (!sheet.hidden) {
       setOpen(sheet, config.tuningButton, false, true);
       event.stopPropagation();
@@ -241,8 +380,8 @@ export function createFrame(config: FrameConfig): Frame {
   };
 
   const toggleKey = (trigger: HTMLButtonElement = config.view() === "map" ? config.keyButton : (appearanceBtn ?? config.keyButton)): void => {
-    const onLocalMap = config.view() === "map";
-    syncKeySections(onLocalMap);
+    const currentView = config.view();
+    syncKeySections(currentView === "map", currentView === "world" && config.hasBoard);
     const opening = key.hidden || activeKeyTrigger !== trigger;
     if (!sheet.hidden) setOpen(sheet, config.tuningButton, false);
     activeKeyTrigger = trigger;
@@ -260,12 +399,24 @@ export function createFrame(config: FrameConfig): Frame {
   const sync = (): void => {
     const currentView = config.view();
     const onLocalMap = currentView === "map";
+    const hasWorldDock = currentView === "world" && config.hasBoard;
     const rootName = config.rootName();
-    if (appearanceBtn) appearanceBtn.hidden = onLocalMap;
-    syncKeySections(onLocalMap);
+    if (appearanceBtn) appearanceBtn.hidden = onLocalMap || hasWorldDock;
+    syncBoardSlot();
+    syncMoreMenu();
+    syncKeySections(onLocalMap, hasWorldDock);
     if (!onLocalMap && !sheet.hidden) setOpen(sheet, config.tuningButton, false);
     if (!key.hidden) {
-      activeKeyTrigger = onLocalMap ? config.keyButton : (appearanceBtn ?? config.keyButton);
+      const nextTrigger = onLocalMap
+        ? config.keyButton
+        : hasWorldDock && activeKeyTrigger.closest(".world-tools")
+          ? activeKeyTrigger
+          : (appearanceBtn && !appearanceBtn.hidden ? appearanceBtn : config.keyButton);
+      if (nextTrigger !== activeKeyTrigger) {
+        activeKeyTrigger.setAttribute("aria-expanded", "false");
+        activeKeyTrigger = nextTrigger;
+        activeKeyTrigger.setAttribute("aria-expanded", "true");
+      }
       place(key, activeKeyTrigger);
     }
 
@@ -310,6 +461,8 @@ export function createFrame(config: FrameConfig): Frame {
     sync,
     toggleSheet,
     toggleKey,
-    closePopovers
+    closePopovers,
+    setBoardBook,
+    syncMoreMenu
   };
 }

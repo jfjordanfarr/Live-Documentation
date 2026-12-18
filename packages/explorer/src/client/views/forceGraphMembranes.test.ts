@@ -687,7 +687,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(scales[0]).toBeLessThan(0.55);
     expect(scales[0]).toBeGreaterThanOrEqual(0.28);
     expect(projectedSphereAreaFraction(10, 100, 1, 1)).toBeCloseTo(Math.PI * 0.01 * 0.25, 6);
-    expect(mat.fragmentShader).toContain("* vFillScale + 0.50 * edge;");
+    expect(mat.fragmentShader).toContain("* vFillScale + 0.34 * edge;");
 
     membranes.dispose();
   });

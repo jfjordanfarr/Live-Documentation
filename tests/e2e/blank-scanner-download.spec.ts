@@ -248,6 +248,8 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
         await page.goto("/?view=sources");
         await page.waitForSelector("#sources-container h1", { timeout: 15_000 });
 
+        await expect(await scanAction(page, "#sidebar-download-blank-copy")).toBeVisible();
+        await page.locator('[data-section="blank-copy"]').scrollIntoViewIfNeeded();
         const selectors = [
           "#sidebar-download-blank-copy",
           "#sidebar-open-scanner",

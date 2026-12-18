@@ -4071,6 +4071,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const { signal } = explorerBarEvents;
     document.getElementById("scanner-explorer-bar")?.remove();
     document.getElementById("scanner-scan-menu")?.remove();
+    document.getElementById("scanner-save-copy-btn")?.remove();
 
     const fileCount = Object.keys(payload.data.graph.files).length;
     const isSaved = payload.meta.source === "saved";
@@ -4106,23 +4107,28 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       return;
     }
 
+    const moreMenu = document.getElementById("frame-more-menu");
     const saveCopyBtn = el(
       "button",
       {
         id: "scanner-save-copy-btn",
         type: "button",
-        class: "scanner-btn scanner-btn--accent scanner-bar-save",
+        class: moreMenu ? "frame-more-item frame-more-item--primary" : "scanner-btn scanner-btn--accent scanner-bar-save",
+        ...(moreMenu ? { role: "menuitem" } : {}),
         "aria-haspopup": "dialog",
         "aria-expanded": "false",
         "aria-label": "Save Copy",
         title: "Save a Lightweight Share HTML, Portable Workbench HTML, blank copy, or stored scan (.fpk)"
       },
       svgIcon("save"),
-      el("span", { class: "scanner-bar-label", text: "Save Copy" })
+      el("span", { class: moreMenu ? "frame-more-item-label" : "scanner-bar-label", text: "Save Copy" })
     );
     saveCopyBtn.addEventListener("click", () => {
       closeScanMenu();
-      openSaveCopyModal(payload, saveCopyBtn);
+      const anchor = moreMenu
+        ? (document.getElementById("frame-more-btn") as HTMLButtonElement | null) ?? saveCopyBtn
+        : saveCopyBtn;
+      openSaveCopyModal(payload, anchor);
     });
 
     const addFolderBtn = el(
@@ -4250,12 +4256,15 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         role: "group",
         "aria-label": "Scan controls"
       },
-      saveCopyBtn,
+      ...(moreMenu ? [] : [saveCopyBtn]),
       scanMenuBtn,
       scanMenu,
       addFolderInput
     );
 
+    if (moreMenu) {
+      moreMenu.prepend(saveCopyBtn);
+    }
     slot.append(bar);
   }
 
