@@ -2,7 +2,44 @@
 
 - **Date:** 2026-12-18
 - **Record:** [2026-12-18.1.record.md](../2026-12-18.1.record.md)
-- **Note:** All PNGs below were copied verbatim via `cp` from `/tmp/ld-audit-out/` (`9` files, `1,195,593 B` total / `1.14 MiB`). None are owner-accepted yet.
+- **Note:** All PNGs below were copied verbatim via `cp` from `/tmp/ld-audit-out/` (`9` files, `1,195,593 B`) and `/tmp/ld-visual/` (`16` files, `4,957,163 B`) — **`25` files, `6,152,756 B` total (`5.87 MiB`)**. Dimensions were read from PNG IHDR headers (never opened inline). **None are owner-accepted yet.**
+
+## Visual transformation — before / after plates (`2884×900`)
+
+LEFT = Turn-8 baseline (`da54ad4ab`); RIGHT = final shipped surface (right halves on `ba-01`, `ba-07`, `ba-10`, `ba-13`, and `ba-14` were captured on the listed earlier commits whose corresponding surfaces were untouched by subsequent commits through `921e00031`).
+
+| File | Subject | Dimensions | Bytes | Commit base (L → R) | Status |
+| --- | --- | ---: | ---: | --- | --- |
+| [ba-01-world-estate-light.png](ba-01-world-estate-light.png) | World Map, Estate light at rest (quiet default, 48 px header, sculpted regions) | `2884×900` | `188,888` | `da54ad4ab` → `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+| [ba-03-world-estate-hub-pinned.png](ba-03-world-estate-hub-pinned.png) | World Map, Estate Hub pinned with evidence panel and dock | `2884×900` | `264,157` | `da54ad4ab` → `921e00031` | `critic-verified (SHIP, not owner-accepted)` |
+| [ba-07-2d-estate-dark.png](ba-07-2d-estate-dark.png) | 2D Local Map, Estate dark (luminance lift, cards, dock) | `2884×900` | `322,269` | `da54ad4ab` → `38ba21a3c` | `critic-verified (SHIP, not owner-accepted)` |
+| [ba-10-3d-estate-flow.png](ba-10-3d-estate-flow.png) | 3D Local Map, Estate Flow (chamber, lighting, opening sightline) | `2884×900` | `298,922` | `da54ad4ab` → `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+| [ba-13-knowledge-center.png](ba-13-knowledge-center.png) | Knowledge Center drawer over map | `2884×900` | `233,137` | `da54ad4ab` → `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+| [ba-14-scanner-arrival.png](ba-14-scanner-arrival.png) | Blank scanner arrival screen | `2884×900` | `73,325` | `da54ad4ab` → `04c8b4e9f` | `critic-verified (SHIP, not owner-accepted)` |
+
+## Matched style fork — `A | B` plates (`2884×900`)
+
+LEFT = Direction A (shipped architectural-model finish, recommended); RIGHT = Direction B (runtime DOM/CSS technical-illustration overlay inside the shipped Explorer). Plates `01`, `02`, and `06` were captured on `d14acab59` (corresponding surfaces untouched by `921e00031`); plates `03`, `200-dense-light`, and `200-dense-l2` were re-captured on `921e00031` with the `.pin-tray` flattening fix and door-port reservation.
+
+| File | Subject | Dimensions | Bytes | Commit base | Status |
+| --- | --- | ---: | ---: | --- | --- |
+| [plate-01-estate-light-AB.png](plate-01-estate-light-AB.png) | Estate light at rest (`A` winner) | `2884×900` | `167,900` | `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+| [plate-02-estate-dark-AB.png](plate-02-estate-dark-AB.png) | Estate dark at rest (`A` winner) | `2884×900` | `168,799` | `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+| [plate-03-estate-hub-pinned-AB.png](plate-03-estate-hub-pinned-AB.png) | Estate Hub pinned with `.pin-tray` flattened in `B` (`A` winner) | `2884×900` | `220,130` | `921e00031` | `critic-verified (SHIP, not owner-accepted)` |
+| [plate-06-repo-light-AB.png](plate-06-repo-light-AB.png) | Repository board light at rest (`A` winner) | `2884×900` | `142,793` | `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+| [plate-200-dense-light-AB.png](plate-200-dense-light-AB.png) | Synthetic `Board-200 L1` light (`A` narrow winner) | `2884×900` | `756,870` | `921e00031` | `critic-verified (SHIP, not owner-accepted)` |
+| [plate-200-dense-l2-AB.png](plate-200-dense-l2-AB.png) | Synthetic `Board-200 L2` dense (`B` narrow winner; port `(1215, 325)` clear) | `2884×900` | `1,143,119` | `921e00031` | `critic-verified (SHIP, not owner-accepted)` |
+
+## Visual transformation — motion contact sheet & final individual stills
+
+| File | Subject | Dimensions | Bytes | Commit base | Status |
+| --- | --- | ---: | ---: | --- | --- |
+| [dec18-walkthrough-4x3.png](dec18-walkthrough-4x3.png) | `4×3` stepped contact sheet (`12/12` populated, `0` blank) from `dist/VisualUnification/Dec18-Visual-Transformation.webm` (`35.64 s`, `1280×720`, `25 fps`, `V_VP8`) | `1713×726` | `518,340` | `921e00031` | `critic-verified (SHIP, not owner-accepted)` |
+| [final-2d-02-fit.png](final-2d-02-fit.png) | 2D Local Map Dark Fit (`export.ts` compact internal pill, `6/6 px` socket clearance) | `1440×900` | `184,896` | `d14acab59` (pre-2-line 3D-only guard; identical 2D/shell code) | `critic-verified (SHIP, not owner-accepted)` |
+| [final-3d-10p-paper.png](final-3d-10p-paper.png) | 3D Local Map Estate Flow, `Paper` palette (outer rim lift, opening sightline) | `1440×900` | `149,639` | `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+| [final-kc-13-repo.png](final-kc-13-repo.png) | Repository Knowledge Center drawer (`Reading stops → Walkthroughs → Blank copy`, `456 px`, `20%` scrim) | `1440×900` | `123,979` | `d14acab59` | `critic-verified (SHIP, not owner-accepted)` |
+
+Critique series: [Research/visual-direction/README.md](../Research/visual-direction/README.md) (final sign-off in [astra-final-signoff.md](../Research/visual-direction/astra-final-signoff.md)).
 
 ## 2D far-zoom directory pills — v4 keeper stills
 
