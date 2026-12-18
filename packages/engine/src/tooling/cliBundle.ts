@@ -1,0 +1,101 @@
+/**
+ * Runtime helpers shared by Node modules that run both unbundled (from the checkout
+ * under `tsx` or Vitest) and inside the compiled standalone CLI (`dist/cli/live-documentation.cjs`
+ * built by `scripts/build-cli.mjs`).
+ *
+ * Keeps `__LIVE_DOCS_CLI_BUNDLE__` detection, symlink-safe `realpathSync(__filename)`
+ * lookup of the sibling `assets/` directory, embedded package versions, and bundled
+ * code fingerprinting in one Node-only place. Never import this module from browser-bound
+ * engine or generator core modules.
+ *
+ * @module
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import path from "node:path";
+
+declare const __LIVE_DOCS_CLI_BUNDLE__: boolean | undefined;
+declare const __LIVE_DOCS_PACKAGE_VERSIONS__: Readonly<Record<string, string>> | undefined;
+
+/** The 8 language grammars bundled beside the `web-tree-sitter` runtime inside `assets/grammars/`. */
+export const BUNDLED_GRAMMAR_LANGUAGES: readonly string[] = [
+  "powershell",
+  "c-sharp",
+  "cpp",
+  "go",
+  "java",
+  "python",
+  "ruby",
+  "rust"
+];
+
+/**
+ * Whether this module is executing inside the compiled standalone CLI bundle (`scripts/build-cli.mjs`).
+ * Returns `false` when running unbundled source or compiled package files via `tsx`, Node, or Vitest.
+ */
+export function isBundledCli(): boolean {
+  return typeof __LIVE_DOCS_CLI_BUNDLE__ !== "undefined" && __LIVE_DOCS_CLI_BUNDLE__ === true;
+}
+
+/**
+ * Returns the canonical real path of the executing CLI bundle (`realpathSync(__filename)`),
+ * following symlinks such as `node_modules/.bin/live-documentation` or global install links.
+ */
+export function bundledCliFile(): string {
+  if (!isBundledCli()) {
+    throw new Error("bundledCliFile() was called outside the compiled CLI bundle.");
+  }
+  return realpathSync(__filename);
+}
+
+/**
+ * Returns the sibling `assets/` directory next to the executing CLI bundle, throwing one plain-English
+ * error when `assets/` (or its `manifest.json`) is missing (for example when `live-documentation.cjs`
+ * was copied without its sibling `assets/` folder).
+ */
+export function bundledAssetsDir(commandLabel?: string): string {
+  const cliFile = bundledCliFile();
+  const assetsDir = path.join(path.dirname(cliFile), "assets");
+  const manifestFile = path.join(assetsDir, "manifest.json");
+  if (!existsSync(manifestFile)) {
+    const prefix = commandLabel ? `Cannot run ${commandLabel}: ` : "";
+    throw new Error(
+      `${prefix}missing required sibling "assets" directory at ${assetsDir} (expected beside ${cliFile}). Copy the entire dist/cli/ folder (both ${path.basename(cliFile)} and assets/) together.`
+    );
+  }
+  return assetsDir;
+}
+
+/**
+ * Reads the package version injected into the compiled CLI bundle for one of the workspace packages
+ * (`engine`, `generator`, `explorer`, `stored-form`), or `undefined` when running unbundled.
+ */
+export function embeddedPackageVersion(packageName: string): string | undefined {
+  if (typeof __LIVE_DOCS_PACKAGE_VERSIONS__ === "object" && __LIVE_DOCS_PACKAGE_VERSIONS__ !== null) {
+    return __LIVE_DOCS_PACKAGE_VERSIONS__[packageName];
+  }
+  return undefined;
+}
+
+let cachedBundleHash: string | undefined;
+
+/**
+ * Computes a deterministic 64-character SHA-256 hex digest covering the compiled CLI bundle bytes
+ * and its sibling `assets/manifest.json` bytes. Cached once per process so the extraction cache and
+ * history identity both invalidate whenever the bundle or its pre-built assets change.
+ */
+export function bundledCliCodeHash(commandLabel?: string): string {
+  if (cachedBundleHash !== undefined) {
+    return cachedBundleHash;
+  }
+  const cliFile = bundledCliFile();
+  const assetsDir = bundledAssetsDir(commandLabel);
+  const hash = createHash("sha256");
+  hash.update("cli\0");
+  hash.update(readFileSync(cliFile));
+  hash.update("\0manifest\0");
+  hash.update(readFileSync(path.join(assetsDir, "manifest.json")));
+  hash.update("\0");
+  cachedBundleHash = hash.digest("hex");
+  return cachedBundleHash;
+}

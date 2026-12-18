@@ -49,6 +49,7 @@ import { putTexts } from "@live-documentation/engine/live-docs/history/textStore
 import type { WorkingTree, WorkingTreeOptions } from "@live-documentation/engine/live-docs/history/versionControl";
 import { machineFailure, processMarks, type ProcessMark } from "@live-documentation/engine/live-docs/processMark";
 import { relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import { runGit } from "@live-documentation/engine/tooling/gitRunner";
 import { graphOf, readScan } from "@live-documentation/stored-form";
 
@@ -336,7 +337,12 @@ function heldMemory(): Pick<WorkerReport, "heldMemory" | "heapShare"> {
   return { heldMemory: rss, heapShare: heapUsed / getHeapStatistics().heap_size_limit };
 }
 
-if (require.main === module) {
+/** Runs the history worker IPC loop against `store` (git directory) using `folder` for scratch trees. */
+export function runHistoryWorker(store: string, folder: string): void {
+  work(store, folder);
+}
+
+if (!isBundledCli() && require.main === module) {
   const [mode, store, folder] = process.argv.slice(2);
   if (mode !== "--worker" || store === undefined || folder === undefined) {
     process.stderr.write("usage: summarizeChange --worker <git directory> <folder>\n");

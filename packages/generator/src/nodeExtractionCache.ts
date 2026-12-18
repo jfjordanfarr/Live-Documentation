@@ -15,6 +15,7 @@ import * as fsSync from "node:fs";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
+import { bundledCliCodeHash, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import {
   EXTRACTION_CACHE_FORMAT_VERSION,
   type ExtractionCacheStore,
@@ -115,6 +116,12 @@ export function computeExtractionToolKey(): string {
   const hash = crypto.createHash("sha256");
   hash.update(`format:${EXTRACTION_CACHE_FORMAT_VERSION}\0`);
   hash.update(`unicode:${process.versions.unicode ?? "unknown"}\0`);
+
+  if (isBundledCli()) {
+    hash.update(`bundle:${bundledCliCodeHash("scan")}\0`);
+    cachedToolKey = hash.digest("hex");
+    return cachedToolKey;
+  }
 
   const generatorDir = path.resolve(__dirname, "..");
   const engineDir = resolvePackageDir("@live-documentation/engine/package.json") ?? path.resolve(generatorDir, "../engine");

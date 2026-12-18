@@ -2,7 +2,7 @@
 
 _Current as of 2026-12-18. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
 
-All commands run through the compiled 5-verb `live-documentation` CLI (`dist/cli/live-documentation.cjs`, built by `npm run build` and exposed in root `package.json` `"bin"`, running from a built checkout with Node and no `tsx` at runtime), or via the checkout `npm run <script> [-- <options>]` aliases (or `npm --prefix <checkout> run <script> [-- <options>]` from another folder).
+All commands run through the compiled 5-verb `live-documentation` CLI (`dist/cli/`, built by `npm run build` and exposed in root `package.json` `"bin"` as `dist/cli/live-documentation.cjs`), or via the checkout `npm run <script> [-- <options>]` aliases (or `npm --prefix <checkout> run <script> [-- <options>]` from another folder). Copy the entire `dist/cli/` folder (`live-documentation.cjs` and its sibling `assets/` directory together) anywhere with Node 26 to run it standalone with no `tsx` and no `node_modules/`.
 
 - **Windows PowerShell 5.1:** write `npm.cmd` in place of `npm` when using checkout aliases (for example, `npm.cmd run live-documentation:generate -- --workspace <folder>`) to bypass `npm.ps1`, which can be blocked by execution policy or strip `--`.
 - **Workspace resolution:** relative paths are taken from the directory you run the command from. Without `--workspace`, a command targets the nearest ancestor directory containing `.live-documentation.config.json`, or the current directory if none exists.

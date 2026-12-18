@@ -112,7 +112,7 @@ Choose what you want a colleague to receive.
 
 ### Share a map from CI
 
-To publish a lightweight, self-contained HTML artifact on every build from a built checkout (with no server required at view time — colleagues can open it from disk or directly inside Microsoft Teams file preview, fully offline):
+To publish a lightweight, self-contained HTML artifact on every build (with no server required at view time — colleagues can open it from disk or directly inside Microsoft Teams file preview, fully offline), copy the entire `dist/cli/` folder (`live-documentation.cjs` and its sibling `assets/` directory together) to your runner and invoke it with Node 26 (no `node_modules/` required):
 
 ```bash
 node dist/cli/live-documentation.cjs scan --workspace "$TARGET_REPO" --stored-form out/scan.fpk

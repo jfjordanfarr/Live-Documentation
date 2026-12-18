@@ -4,9 +4,9 @@
  * `static/` scripts and styles) from a Live Docs workspace, multi-scan estate
  * board, or pre-decoded graph.
  *
- * Asset bundling is imported lazily so callers that only inspect types or data
- * do not load `esbuild`, and stale history files are deleted whenever an export
- * omits history.
+ * Copies the pre-built Explorer static assets produced at build time
+ * (`buildAssets.ts`) into `static/` without invoking `esbuild` at runtime, and
+ * deletes stale history files whenever an export omits history.
  *
  * Everything a site takes from the workspace (its scans, board, documents and
  * history) is gathered in one place, `publishedCopy.ts`, by one set of rules;
@@ -26,7 +26,7 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import type { NestedRepository } from "@live-documentation/stored-form";
 
-import type { ExplorerAssets } from "./buildAssets";
+import { withExplorerAssets, type ExplorerAssets } from "./buildAssets";
 import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount } from "./publishedCopy";
 import { sanitizeFolderLabel } from "./rootName";
 import type { StaticExplorerData } from "./staticExplorerData";
@@ -37,9 +37,6 @@ const BUNDLED_HISTORY_FILE = "explorer-history.fpk";
 /** Retired legacy JSON history filenames cleaned up on every build. */
 const LEGACY_HISTORY_FILE = "explorer-history.json";
 const LEGACY_WORDS_DIRECTORY = "explorer-history-words";
-
-// Lazy import to keep esbuild out of the initial module graph; a dynamic import names its file as Node resolves it.
-const withExplorerAssetsModule = async () => (await import("./buildAssets.js")).withExplorerAssets;
 
 /** Options controlling a static Explorer build. */
 export interface BuildStaticExplorerOptions {
@@ -89,7 +86,7 @@ export interface BuildStaticExplorerOptions {
 
     /**
      * Pre-built Explorer client assets from {@link withExplorerAssets}, reused
-     * across batch sample builds so esbuild runs once instead of once per sample.
+     * across batch sample builds so `template.html` is read once per batch.
      */
     prebuiltAssets?: ExplorerAssets;
 
@@ -226,7 +223,6 @@ export async function buildStaticExplorer(
     if (prebuiltAssets) {
         await writeViewerAssets(prebuiltAssets);
     } else {
-        const withExplorerAssets = await withExplorerAssetsModule();
         await withExplorerAssets(writeViewerAssets);
     }
 

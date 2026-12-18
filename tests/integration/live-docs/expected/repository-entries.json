@@ -76,6 +76,9 @@
     "scripts/build-cli.mjs": [
       "command build of package.json"
     ],
+    "scripts/build-explorer-assets.mjs": [
+      "command build of packages/explorer/package.json"
+    ],
     "scripts/ci-status.mjs": [
       "command ci:status of package.json"
     ],

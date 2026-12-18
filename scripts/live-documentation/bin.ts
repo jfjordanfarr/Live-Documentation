@@ -2,12 +2,16 @@
 /**
  * Compiled 5-verb `live-documentation` CLI router (`scan`, `inspect`, `link`, `pack`, `export`).
  *
- * Compiles via `scripts/build-cli.mjs` into `dist/cli/live-documentation.cjs` so users, agents, and
- * pipelines can run every Live Documentation command from a built checkout directly through Node without `tsx`.
+ * Compiles via `scripts/build-cli.mjs` into the standalone `dist/cli/` folder
+ * (`live-documentation.cjs` beside its pre-built `assets/` directory) so users, agents, and
+ * pipelines can run every Live Documentation command with Node 26 alone—no `tsx` and no
+ * `node_modules/`. Keep `live-documentation.cjs` and `assets/` together when copying.
  *
  * @module bin
  */
 import process from "node:process";
+
+import { runHistoryWorker } from "@live-documentation/generator/history/summarizeChange";
 
 import { run as runBoard } from "./board";
 import { run as runBuildScanner } from "./build-scanner";
@@ -146,5 +150,14 @@ const isMain = isBundledCli()
   ? typeof require === "function" && require.main === module
   : isDirectEntry("bin.ts");
 if (isMain) {
-  runCommand("live-documentation", () => run());
+  if (isBundledCli() && process.argv[2] === "--internal-history-worker" && typeof process.send === "function") {
+    const [, , , store, folder] = process.argv;
+    if (store === undefined || folder === undefined) {
+      process.stderr.write("usage: live-documentation --internal-history-worker <git directory> <folder>\n");
+      process.exit(2);
+    }
+    runHistoryWorker(store, folder);
+  } else {
+    runCommand("live-documentation", () => run());
+  }
 }

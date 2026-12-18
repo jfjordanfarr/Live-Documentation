@@ -15,6 +15,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { LIVE_DOCUMENTATION_CONFIG_FILENAME, type LiveDocumentationConfigInput, parseLiveDocumentationConfigBytes } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { embeddedPackageVersion, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-documentation/engine/tooling/gitIgnored";
 
 const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/u;
@@ -226,24 +227,22 @@ export function gitIgnoresUnasked(workspaceRoot: string): { warning: string } | 
   return { warning: `git could not be asked what it ignores in ${safeRoot}, though it lies in a repository (${safeReason}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide is still scanned; name it in the configuration's exclude, or mend git.` };
 }
 
-declare const __LIVE_DOCS_CLI_BUNDLE__: boolean | undefined;
-declare const __LIVE_DOCS_PACKAGE_VERSIONS__: Readonly<Record<string, string>> | undefined;
-
-/**
- * Whether this module is executing inside the esbuild-compiled CLI bundle (`scripts/build-cli.mjs`).
- * Returns `false` when running unbundled source modules via `tsx` or Vitest.
- */
-export function isBundledCli(): boolean {
-  return typeof __LIVE_DOCS_CLI_BUNDLE__ !== "undefined" && __LIVE_DOCS_CLI_BUNDLE__ === true;
-}
+export { isBundledCli };
 
 /**
  * The version of one of this repository's packages, from its manifest: a command prints its package's version,
- * never a constant of its own. Resolves through Node's package loader first, then the checkout's `packages/`
- * directory, and finally falls back to the manifest versions injected into the compiled CLI bundle so `--version`
- * stays reliable regardless of install layout.
+ * never a constant of its own. Inside the compiled standalone CLI bundle, reads the version injected at build
+ * time so `--version` needs no `node_modules/` or checkout layout; otherwise resolves through Node's package
+ * loader and the checkout's `packages/` directory.
  */
 export async function packageVersion(packageName: "engine" | "generator" | "explorer" | "stored-form"): Promise<string> {
+  if (isBundledCli()) {
+    const embedded = embeddedPackageVersion(packageName);
+    if (embedded !== undefined) {
+      return embedded;
+    }
+    throw new Error(`Compiled CLI bundle is missing its embedded ${packageName} version.`);
+  }
   try {
     const req = createRequire(typeof __filename === "string" ? __filename : path.join(process.cwd(), "package.json"));
     const manifestPath = req.resolve(`@live-documentation/${packageName}/package.json`);
@@ -255,9 +254,7 @@ export async function packageVersion(packageName: "engine" | "generator" | "expl
       const { version } = JSON.parse(await fs.readFile(manifest, "utf8")) as { version: string };
       return version;
     } catch (error) {
-      const embedded = typeof __LIVE_DOCS_PACKAGE_VERSIONS__ === "object" && __LIVE_DOCS_PACKAGE_VERSIONS__ !== null
-        ? __LIVE_DOCS_PACKAGE_VERSIONS__[packageName]
-        : undefined;
+      const embedded = embeddedPackageVersion(packageName);
       if (embedded !== undefined) {
         return embedded;
       }

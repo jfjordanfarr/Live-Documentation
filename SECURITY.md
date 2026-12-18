@@ -97,18 +97,17 @@ Production dependencies are kept to a minimum. Everything else is a development 
 | `web-tree-sitter`, `@vscode/tree-sitter-wasm` | engine                               | The tree-sitter runtime and its grammars for other languages                |
 | `minimatch`                                   | engine                               | Path and pattern matching                                                   |
 | `smol-toml`                                   | engine                               | Reading the TOML manifests of Rust and Python projects                      |
-| `esbuild`                                     | explorer                             | Bundles the Explorer client into the static site                            |
 | `lz-string`, `jszip`                          | explorer                             | Compressed URL state and downloadable exports in the Explorer               |
 | `three`, `d3-force-3d`                        | explorer                             | The 3D Local Map, both bundled into the page                                |
 
-One production dependency runs an install script: `esbuild`'s `postinstall` (`node install.js`) checks that the binary for your platform, which arrives as an optional dependency, is present and runs; if it is missing, it installs it with npm or downloads it from `registry.npmjs.org` and checks its SHA-256. `npm ci --ignore-scripts` skips it. List every install script among the production dependencies, and check for known vulnerabilities, with:
+No production dependency runs an install script (`0` production `preinstall`, `install`, or `postinstall` scripts; `esbuild` is a development-only build dependency whose output is pre-built into `packages/explorer/dist/assets/` and `dist/cli/`). Verify this yourself, and check for known vulnerabilities, with:
 
 ```bash
 npm ls --parseable --all --omit=dev | node -e "for (const dir of require('fs').readFileSync(0, 'utf8').trim().split('\n').slice(1)) { const p = require(dir + '/package.json'); for (const k of ['preinstall', 'install', 'postinstall']) if (p.scripts?.[k]) console.log(p.name, k + ':', p.scripts[k]); }"
 npm audit
 ```
 
-Installing from a clone, as the README does, also installs the development dependencies, and two of those run install scripts on every platform. `tree-sitter-cli` (`node install.js`) downloads the tree-sitter command-line binary for your platform from `github.com/tree-sitter/tree-sitter/releases`; it is used only by `packages/engine/grammars/build.sh`, to rebuild the PowerShell and C# grammars this repository commits. `unrs-resolver`, which the linter's import resolver depends on, runs `napi-postinstall unrs-resolver <version> check`, which checks that its native binding is present. The lockfile also marks `fsevents`, installed only on macOS, as having an install script; it was not examined here. Leave `--omit=dev` out of the command above to list them all, and `npm ci --ignore-scripts` skips them all.
+Installing from a clone, as the README does, also installs the development dependencies, and three of those run install scripts on every platform. `esbuild` (`node install.js`), used only at build time, checks that the binary for your platform, which arrives as an optional dependency, is present and runs; if it is missing, it installs it with npm or downloads it from `registry.npmjs.org` and checks its SHA-256. `tree-sitter-cli` (`node install.js`) downloads the tree-sitter command-line binary for your platform from `github.com/tree-sitter/tree-sitter/releases`; it is used only by `packages/engine/grammars/build.sh`, to rebuild the PowerShell and C# grammars this repository commits. `unrs-resolver`, which the linter's import resolver depends on, runs `napi-postinstall unrs-resolver <version> check`, which checks that its native binding is present. The lockfile also marks `fsevents`, installed only on macOS, as having an install script; it was not examined here. Leave `--omit=dev` out of the command above to list them all, and `npm ci --ignore-scripts` skips them all.
 
 Dependabot monitors the lockfile for known vulnerabilities.
 

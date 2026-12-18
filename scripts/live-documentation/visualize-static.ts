@@ -449,7 +449,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
             console.log(`  Blank scanner: ${BLANK_SCANNER_FILE} (${formatBytes(scannerResult.sizeBytes)})`);
         }
         console.log("\nServe the folder to view it; a page opened as a file cannot load its data. For example:");
-        console.log(`  npx http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
+        console.log(`  npx --no-install http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
         return;
     }
 
@@ -488,7 +488,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         console.log(`  Blank scanner: ${BLANK_SCANNER_FILE} (${formatBytes(scannerResult.sizeBytes)})`);
     }
     console.log("\nServe the folder to view it; a page opened as a file cannot load its data. For example:");
-    console.log(`  npx http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
+    console.log(`  npx --no-install http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
 }
 
 async function emitBlankScanner(outputDir: string, includeScanner: boolean): Promise<BuildScannerHtmlResult | undefined> {

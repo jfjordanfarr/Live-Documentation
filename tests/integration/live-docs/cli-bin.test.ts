@@ -1,23 +1,35 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
+
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 const CLI_BUILD_SCRIPT = path.join(REPO_ROOT, "scripts", "build-cli.mjs");
-const CLI_BINARY = path.join(REPO_ROOT, "dist", "cli", "live-documentation.cjs");
+const CLI_DIR = path.join(REPO_ROOT, "dist", "cli");
+const CLI_BINARY = path.join(CLI_DIR, "live-documentation.cjs");
+
+function isolatedEnv(extra?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([key]) => !key.startsWith("npm_") && key !== "INIT_CWD" && key !== "NODE_PATH"
+      )
+    ),
+    ...extra
+  };
+}
 
 function runBin(args: string[], options?: { cwd?: string; input?: string }): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [CLI_BINARY, ...args], {
     cwd: options?.cwd ?? REPO_ROOT,
     encoding: "utf8",
     input: options?.input,
-    // Strip npm_* lifecycle vars so invocationFolder uses cwd cleanly.
-    env: Object.fromEntries(
-      Object.entries(process.env).filter(([key]) => !key.startsWith("npm_") && key !== "INIT_CWD")
-    )
+    env: isolatedEnv()
   });
   return {
     status: result.status,
@@ -144,60 +156,237 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
     expect(unknown.stderr).toContain("live-documentation --help");
   });
 
-  it("dispatches bin.ts regardless of filename (renamed copy or symlink) and does not execute when required", async () => {
-    const aliasDir = await fs.mkdtemp(path.join(tempDir, "aliases-"));
-    const nodePath = [path.join(REPO_ROOT, "node_modules"), process.env.NODE_PATH].filter(Boolean).join(path.delimiter);
-    const cleanEnv = Object.fromEntries(
-      Object.entries(process.env).filter(([key]) => !key.startsWith("npm_") && key !== "INIT_CWD")
-    );
-    const runAt = (entry: string, args: string[], extraEnv?: NodeJS.ProcessEnv) =>
+  it("dispatches bin.ts regardless of filename (renamed copy or symlink) without NODE_PATH and does not execute when required", async () => {
+    const aliasDir = await fs.mkdtemp(path.join(os.tmpdir(), "ld-cli-aliases-"));
+    const cleanEnv = isolatedEnv();
+    const runAt = (entry: string, args: string[]) =>
       spawnSync(process.execPath, [entry, ...args], {
         cwd: aliasDir,
         encoding: "utf8",
-        env: { ...cleanEnv, ...extraEnv }
+        env: cleanEnv
       });
 
-    for (const name of ["ld.cjs", "inspect.cjs"]) {
-      const copied = path.join(aliasDir, `copy-${name}`);
-      await fs.copyFile(CLI_BINARY, copied);
-      const help = runAt(copied, ["--help"], { NODE_PATH: nodePath });
-      expect(help.status, `${name} copy stderr: ${help.stderr}`).toBe(0);
-      expect(help.stdout).toContain("Usage: live-documentation <command> [options]");
-      expect(help.stdout).not.toContain("--direction <dir>");
+    try {
+      for (const name of ["ld.cjs", "inspect.cjs"]) {
+        const copied = path.join(aliasDir, `copy-${name}`);
+        await fs.copyFile(CLI_BINARY, copied);
+        const help = runAt(copied, ["--help"]);
+        expect(help.status, `${name} copy stderr: ${help.stderr}`).toBe(0);
+        expect(help.stdout).toContain("Usage: live-documentation <command> [options]");
+        expect(help.stdout).not.toContain("--direction <dir>");
 
-      const version = runAt(copied, ["--version"], { NODE_PATH: nodePath });
-      expect(version.status, `${name} version stderr: ${version.stderr}`).toBe(0);
-      expect(version.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/u);
-    }
-
-    // Exact subcommand-stem name `inspect.cjs` must still invoke the 5-verb router, not `inspect.ts`.
-    const renamedInspect = path.join(aliasDir, "inspect.cjs");
-    await fs.copyFile(CLI_BINARY, renamedInspect);
-    const renamedHelp = runAt(renamedInspect, ["--help"], { NODE_PATH: nodePath });
-    expect(renamedHelp.status, renamedHelp.stderr).toBe(0);
-    expect(renamedHelp.stdout).toContain("Usage: live-documentation <command> [options]");
-    expect(renamedHelp.stdout).not.toContain("--direction <dir>");
-
-    if (process.platform !== "win32") {
-      for (const name of ["sym-ld.cjs", "inspect"]) {
-        const linked = path.join(aliasDir, name);
-        await fs.symlink(CLI_BINARY, linked);
-        const symHelp = runAt(linked, ["--help"]);
-        expect(symHelp.status, `${name} symlink stderr: ${symHelp.stderr}`).toBe(0);
-        expect(symHelp.stdout).toContain("Usage: live-documentation <command> [options]");
-        expect(symHelp.stdout).not.toContain("--direction <dir>");
+        const version = runAt(copied, ["--version"]);
+        expect(version.status, `${name} version stderr: ${version.stderr}`).toBe(0);
+        expect(version.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/u);
       }
-    }
 
-    // Requiring the bundle must not auto-execute the CLI router.
-    const required = spawnSync(process.execPath, ["-e", "const m = require(process.argv[1]); if (typeof m.run !== 'function') process.exit(2);", CLI_BINARY], {
-      cwd: aliasDir,
-      encoding: "utf8",
-      env: cleanEnv
-    });
-    expect(required.status, required.stderr).toBe(0);
-    expect(required.stdout).toBe("");
+      // Exact subcommand-stem name `inspect.cjs` must still invoke the 5-verb router, not `inspect.ts`.
+      const renamedInspect = path.join(aliasDir, "inspect.cjs");
+      await fs.copyFile(CLI_BINARY, renamedInspect);
+      const renamedHelp = runAt(renamedInspect, ["--help"]);
+      expect(renamedHelp.status, renamedHelp.stderr).toBe(0);
+      expect(renamedHelp.stdout).toContain("Usage: live-documentation <command> [options]");
+      expect(renamedHelp.stdout).not.toContain("--direction <dir>");
+
+      if (process.platform !== "win32") {
+        for (const name of ["sym-ld.cjs", "inspect"]) {
+          const linked = path.join(aliasDir, name);
+          await fs.symlink(CLI_BINARY, linked);
+          const symHelp = runAt(linked, ["--help"]);
+          expect(symHelp.status, `${name} symlink stderr: ${symHelp.stderr}`).toBe(0);
+          expect(symHelp.stdout).toContain("Usage: live-documentation <command> [options]");
+          expect(symHelp.stdout).not.toContain("--direction <dir>");
+        }
+      }
+
+      // Requiring the bundle must not auto-execute the CLI router.
+      const required = spawnSync(process.execPath, ["-e", "const m = require(process.argv[1]); if (typeof m.run !== 'function') process.exit(2);", CLI_BINARY], {
+        cwd: aliasDir,
+        encoding: "utf8",
+        env: cleanEnv
+      });
+      expect(required.status, required.stderr).toBe(0);
+      expect(required.stdout).toBe("");
+
+      // Invoking `--internal-history-worker` directly from a terminal (without IPC) is refused as an unknown command.
+      const workerDirect = runAt(renamedInspect, ["--internal-history-worker"]);
+      expect(workerDirect.status).toBe(1);
+      expect(workerDirect.stderr).toContain('Unknown command "--internal-history-worker"');
+    } finally {
+      await fs.rm(aliasDir, { recursive: true, force: true });
+    }
   });
+
+  it("runs fully standalone from an isolated dist/cli/ copy with zero NODE_PATH and zero node_modules", async () => {
+    const sandbox = await fs.mkdtemp(path.join(os.tmpdir(), "ld-cli-standalone-"));
+    try {
+      const copiedCliDir = path.join(sandbox, "cli");
+      const copiedBin = path.join(copiedCliDir, "live-documentation.cjs");
+      const loneBin = path.join(sandbox, "lone", "live-documentation.cjs");
+      const repoDir = path.join(sandbox, "repo");
+      const outDir = path.join(sandbox, "out");
+      await fs.cp(CLI_DIR, copiedCliDir, { recursive: true });
+      await fs.mkdir(path.dirname(loneBin), { recursive: true });
+      await fs.copyFile(CLI_BINARY, loneBin);
+      await fs.mkdir(path.join(repoDir, "src"), { recursive: true });
+      await fs.mkdir(outDir, { recursive: true });
+
+      const gitEnv = isolatedEnv({
+        GIT_CONFIG_GLOBAL: emptyGitConfigFile(),
+        GIT_CONFIG_NOSYSTEM: "1"
+      });
+      const git = (...args: string[]) =>
+        execFileSync("git", args, { cwd: repoDir, env: gitEnv, stdio: "pipe", encoding: "utf8" });
+
+      git("init", "-q", "-b", "main");
+      await fs.writeFile(path.join(repoDir, ".gitignore"), "src/secret.ts\n.live-documentation/\n", "utf8");
+      await fs.writeFile(
+        path.join(repoDir, "src", "a.ts"),
+        "/** Entry point. */\nexport function alpha(): number { return 1; }\n",
+        "utf8"
+      );
+      await fs.writeFile(
+        path.join(repoDir, "src", "b.py"),
+        "\"\"\"Python helper.\"\"\"\ndef compute_total(value):\n    return value + 1\n",
+        "utf8"
+      );
+      await fs.writeFile(
+        path.join(repoDir, "src", "secret.ts"),
+        "export const TOP_SECRET_MARKER = 'do-not-leak';\n",
+        "utf8"
+      );
+      await fs.writeFile(
+        path.join(repoDir, "board.md"),
+        [
+          "# Standalone board",
+          "",
+          "## Metadata",
+          "- Layer: 3",
+          "",
+          "## Authored",
+          "### Purpose",
+          "Minimal standalone test board.",
+          "",
+          "## Declared",
+          "",
+          "### Things",
+          "",
+          "#### `core`",
+          "- Kind: service",
+          "- From: `src`",
+          "",
+          "#### `cli`",
+          "- Kind: tool",
+          "",
+          "### Connections",
+          "- `cli` to `core` over `call`",
+          ""
+        ].join("\n"),
+        "utf8"
+      );
+      git("add", ".gitignore", "src/a.ts", "src/b.py", "board.md");
+      git("-c", "user.name=Test", "-c", "user.email=test@example.test", "commit", "-qm", "Initial commit");
+
+      await fs.writeFile(
+        path.join(repoDir, "src", "a.ts"),
+        "/** Entry point v2. */\nexport function alpha(): number { return 2; }\nexport function beta(): number { return alpha(); }\n",
+        "utf8"
+      );
+      git("add", "src/a.ts");
+      git("-c", "user.name=Test", "-c", "user.email=test@example.test", "commit", "-qm", "Add beta");
+
+      const runCopied = (entry: string, args: string[], cwd = outDir) =>
+        spawnSync(process.execPath, [entry, ...args], { cwd, encoding: "utf8", env: gitEnv });
+
+      expect(runCopied(copiedBin, ["--help"]).status).toBe(0);
+      expect(runCopied(copiedBin, ["--version"]).stdout.trim()).toMatch(/^\d+\.\d+\.\d+/u);
+
+      const isolatedScan = path.join(outDir, "scan.fpk");
+      const scanRes = runCopied(copiedBin, ["scan", "--workspace", repoDir, "--stored-form", isolatedScan]);
+      expect(scanRes.status, scanRes.stderr).toBe(0);
+
+      // Python grammar (.wasm.gz) must load from assets/grammars/ and parse `compute_total`.
+      const exportPy = runCopied(copiedBin, ["export", isolatedScan, "--file", "src/b.py"]);
+      expect(exportPy.status, exportPy.stderr).toBe(0);
+      expect(exportPy.stdout).toContain("compute_total");
+
+      // Ignored `src/secret.ts` must not appear in the scan.
+      const inspectSecret = runCopied(copiedBin, ["inspect", "--from-stored-form", isolatedScan, "--from", "src/secret.ts"]);
+      expect(inspectSecret.status).not.toBe(0);
+
+      const inspectRes = runCopied(copiedBin, ["inspect", "--from-stored-form", isolatedScan, "--stops", "--json"]);
+      expect(inspectRes.status, inspectRes.stderr).toBe(0);
+
+      const boardRes = runCopied(copiedBin, ["scan", "board", path.join(repoDir, "board.md"), "--workspace", repoDir]);
+      expect(boardRes.status, boardRes.stderr).toBe(0);
+
+      const linkRes = runCopied(copiedBin, ["link", "--from-stored-form", isolatedScan, "--pin", "src/a.ts#alpha", "--view-code"]);
+      expect(linkRes.status, linkRes.stderr).toBe(0);
+      expect(linkRes.stdout.trim().startsWith("ld:")).toBe(true);
+
+      // Pack a read-only single-file HTML snapshot with strict matching CSP hash and zero leaked secret text.
+      const mapHtmlPath = path.join(outDir, "map.html");
+      const packMap = runCopied(copiedBin, [
+        "pack",
+        "--workspace",
+        repoDir,
+        "--from-stored-form",
+        isolatedScan,
+        "--single-file",
+        mapHtmlPath,
+        "--read-only"
+      ]);
+      expect(packMap.status, packMap.stderr).toBe(0);
+      const mapHtml = await fs.readFile(mapHtmlPath, "utf8");
+      expect(mapHtml.length).toBeGreaterThan(100_000);
+      expect(mapHtml).not.toContain("TOP_SECRET_MARKER");
+      expect(mapHtml).not.toContain("secret.ts");
+      const mapScripts = [...mapHtml.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
+      expect(mapScripts).toHaveLength(1);
+      const mapHash = createHash("sha256").update(mapScripts[0][1], "utf8").digest("base64");
+      expect(mapHtml).toContain(`'sha256-${mapHash}'`);
+
+      // Pack a blank single-file scanner quickly (< 5 s) with valid CSP hash.
+      const blankHtmlPath = path.join(outDir, "blank.html");
+      const blankStarted = performance.now();
+      const packBlank = runCopied(copiedBin, ["pack", "--blank", "-o", blankHtmlPath]);
+      const blankElapsedMs = performance.now() - blankStarted;
+      expect(packBlank.status, packBlank.stderr).toBe(0);
+      expect(blankElapsedMs).toBeLessThan(5_000);
+      const blankHtml = await fs.readFile(blankHtmlPath, "utf8");
+      const blankScripts = [...blankHtml.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
+      expect(blankScripts).toHaveLength(1);
+      const blankHash = createHash("sha256").update(blankScripts[0][1], "utf8").digest("base64");
+      expect(blankHtml).toContain(`'sha256-${blankHash}'`);
+
+      // Symlinked entry outside `cli/` still finds sibling `assets/` via `realpathSync(__filename)`.
+      if (process.platform !== "win32") {
+        const binLinkDir = path.join(sandbox, "bin");
+        await fs.mkdir(binLinkDir, { recursive: true });
+        const symBin = path.join(binLinkDir, "live-documentation");
+        await fs.symlink(copiedBin, symBin);
+        const symBlank = runCopied(symBin, ["pack", "--blank", "-o", path.join(outDir, "sym-blank.html")]);
+        expect(symBlank.status, symBlank.stderr).toBe(0);
+      }
+
+      // `scan history` proves forked `--internal-history-worker` and bundled `generatorIdentity.ts` work with zero NODE_PATH.
+      const historyRes = runCopied(copiedBin, ["scan", "history", "--workspace", repoDir]);
+      expect(historyRes.status, historyRes.stderr).toBe(0);
+      const historyPack = await fs.stat(path.join(repoDir, ".live-documentation", "history", "history.fpk"));
+      expect(historyPack.size).toBeGreaterThan(0);
+
+      // Lone `.cjs` without sibling `assets/` fails loudly with a clear message naming `assets/`.
+      const lonePack = runCopied(loneBin, ["pack", "--blank", "-o", path.join(outDir, "nope.html")]);
+      expect(lonePack.status).not.toBe(0);
+      expect(lonePack.stderr).toMatch(/missing required sibling "assets" directory/u);
+
+      const loneScan = runCopied(loneBin, ["scan", "--workspace", repoDir, "--no-cache", "--stored-form", path.join(outDir, "nope.fpk")]);
+      expect(loneScan.status).not.toBe(0);
+      expect(loneScan.stderr).toMatch(/missing required sibling "assets" directory/u);
+    } finally {
+      await fs.rm(sandbox, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("prints invocation-aware help without stale pre-scan wording across subcommands", () => {
     const cases: Array<[string[], string]> = [

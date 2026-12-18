@@ -244,7 +244,8 @@ describe("the lens's key", () => {
     // summarizes in that tree (since 2026-11-20; `history-workers.test.ts` holds a worker's later changes to a fresh
     // process's summaries of them, which a stale index would change).
     const regenerate = readFileSync(path.join(repository, "packages/generator/src/history/regenerate.ts"), "utf8");
-    expect(regenerate).toMatch(/fork\(worker, \["--worker", context\.store, folder\], \{[^}]*env: summarizingEnvironment\(process\.env\),/u);
+    expect(regenerate).toMatch(/const mode = bundled \? "--internal-history-worker" : "--worker";/u);
+    expect(regenerate).toMatch(/fork\(worker, \[mode, context\.store, folder\], \{[^}]*env: summarizingEnvironment\(process\.env\),/u);
     expect(regenerate).not.toMatch(/env:\s*(?:\{\s*\.\.\.process\.env|process\.env)/u);
     const worker = readFileSync(path.join(repository, "packages/generator/src/history/summarizeChange.ts"), "utf8");
     expect(worker).toMatch(/const \{ environment \} = tree;\s*Object\.assign\(process\.env, environment\);\s*try \{[^]*?await summarizeChange\([^]*?\} finally \{\s*for \(const name of Object\.keys\(environment\)\) delete process\.env\[name\];/u);
@@ -263,8 +264,9 @@ describe("the lens's key", () => {
   it("starts the summarizing process with node flags of its own, never the command's", () => {
     // `fork` passes the command's `process.execArgv` unless told otherwise (the fourth review of 2026-11-19).
     const regenerate = readFileSync(path.join(repository, "packages/generator/src/history/regenerate.ts"), "utf8");
-    expect(regenerate).toMatch(/fork\(worker, \["--worker", context\.store, folder\], \{[^}]*execArgv: summarizingFlags\(worker\)/u);
+    expect(regenerate).toMatch(/fork\(worker, \[mode, context\.store, folder\], \{[^}]*execArgv: summarizingFlags\(worker\)/u);
     expect(summarizingFlags("/x/summarizeChange.js")).toEqual([]);
+    expect(summarizingFlags("/x/live-documentation.cjs")).toEqual([]);
     const flags = summarizingFlags("/x/summarizeChange.ts");
     expect(flags).toHaveLength(2);
     expect(flags[0]).toBe("--import");

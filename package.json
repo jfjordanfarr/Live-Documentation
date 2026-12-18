@@ -32,7 +32,6 @@
   },
   "files": [
     "dist/cli",
-    "dist/scanner",
     "LICENSE",
     "README.md",
     "SECURITY.md",
