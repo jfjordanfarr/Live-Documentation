@@ -66,7 +66,7 @@ What we build is built whole and at its cause, in honest increments. No minimum 
 - **In the owner's words.** "Do it _the right way!_ Solve problems and solve them completely!" "I don't want to compromise on quality in the slightest. I don't want to hear words like \"MVP\" and things like deadline-hitting causing us to cut corners." "You have enough good judgment to build the right thing, fully. Not in a night, but in honest common-sense increments." And on making it a value (2026-11-22): "It is true up and down the agent stack and true up and down what we ultimately present to users."
 - **What it has decided.** Comparison trials built side-by-side stay labeled as trials until chosen; defaults that clearly win are shipped directly and remain open to the owner's eye to reverse. Workarounds are used only when the owner asks for one. A check is never weakened to pass, and a check found wrong is corrected with its evidence. A reader's rule is held to an independent oracle before its mend. A problem met is ours to mend, whenever it began. No date buys a shortcut.
 - **What it costs.** Time, always: where speed of delivery paid in the trades below, this is what it was paid to. Work that passed is opened again when it is found wrong.
-- **Where its rules live.** [AGENTS.md](../AGENTS.md) ("Lead developer", "Simplest complete, correct form", and "Causes, not gates").
+- **Where its rules live.** [AGENTS.md](../AGENTS.md) ("Lead developer", "As simple as possible, and no simpler", and "Causes, not gates").
 
 ## The method: the design is found between them
 

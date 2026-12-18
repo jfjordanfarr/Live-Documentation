@@ -1,8 +1,10 @@
+import { compressToEncodedURIComponent } from "lz-string";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, afterEach } from "vitest";
 
+import { packLink } from "../../packages/explorer/src/client/persistence/link-format";
 import { findBrokenMarkdownLinks } from "./markdownLinks";
 
 const tempDirs: string[] = [];
@@ -186,6 +188,38 @@ describe("markdown link audit", () => {
 
     expect(issues).toHaveLength(1);
     expect(issues[0].target).toBe("missing.md");
+  });
+
+  it("validates hosted and relative Explorer ?s=/#s= payloads against Format 4 when checkExplorerLinks is enabled", () => {
+    const workspace = createWorkspace();
+    const docPath = path.join(workspace, "README.md");
+    const valid = packLink({ ask: {}, start: { picture: "center" } });
+    const format3 = compressToEncodedURIComponent(JSON.stringify({ v: 3, w: "sources" }));
+    const malformed = compressToEncodedURIComponent(JSON.stringify({ v: 4, ask: {}, start: { picture: "nope" } }));
+    const hosted = "https://jfjordanfarr.github.io/Live-Documentation/";
+
+    writeFileSync(
+      docPath,
+      [
+        `[Valid hosted](${hosted}?s=${valid})`,
+        `[Valid hosted hash](${hosted}#s=${valid})`,
+        `[Valid relative](/?s=${valid})`,
+        `[Valid other host](https://example.com/?s=search-term)`,
+        `Inline \`[example](${hosted}?s=${format3})\` is ignored.`,
+        `[Stale v3](${hosted}?s=${format3})`,
+        `[Malformed](${hosted}?s=${malformed})`,
+        `[Empty](${hosted}?s=)`
+      ].join("\n")
+    );
+
+    expect(findBrokenMarkdownLinks(docPath, { workspaceRoot: workspace })).toEqual([]);
+
+    const issues = findBrokenMarkdownLinks(docPath, { workspaceRoot: workspace, checkExplorerLinks: true });
+    expect(issues.map(issue => [issue.line, issue.reason])).toEqual([
+      [6, "This link is in format 3. This version reads format 4."],
+      [7, expect.stringContaining("This link does not read:")],
+      [8, "This is not a Live Documentation link."]
+    ]);
   });
 });
 

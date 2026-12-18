@@ -102,6 +102,8 @@ import { HISTORY_SUMMARY_FORMAT, textHash, type CommitSummary } from "@live-docu
 import { TEXT_STORE_DIRECTORY, textPath } from "@live-documentation/engine/live-docs/history/textStore";
 import type { MainlineChange, VersionControl } from "@live-documentation/engine/live-docs/history/versionControl";
 import { appendedTextReferences, wordsDirectoriesOf } from "@live-documentation/engine/live-docs/history/words";
+import { excludeGitRoot } from "@live-documentation/engine/tooling/gitRunner";
+import { assertNoSymlinkWithin } from "@live-documentation/engine/tooling/nodeHost";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 import {
   appendHistoryPack,
@@ -296,6 +298,15 @@ export function usableMachine(reported: { totalMemory: number; constrainedMemory
 /** Computes the history and writes the sequence. */
 export async function computeHistory(options: HistoryOptions): Promise<HistoryRun> {
   const workspaceRoot = path.resolve(options.workspace);
+  const releaseGitRoot = excludeGitRoot(workspaceRoot);
+  try {
+    return await computeHistoryWithin(options, workspaceRoot);
+  } finally {
+    releaseGitRoot();
+  }
+}
+
+async function computeHistoryWithin(options: HistoryOptions, workspaceRoot: string): Promise<HistoryRun> {
   const versionControl = await openGitRepository(workspaceRoot);
   const configuration = await lensConfiguration(workspaceRoot, options.configPath);
   // Both identities are taken before any work, so that the record a run leaves is keyed with the code that did the run,
@@ -316,7 +327,7 @@ export async function computeHistory(options: HistoryOptions): Promise<HistoryRu
 
   const historyFolder = path.join(workspaceRoot, configuration.root, HISTORY_DIRECTORY);
   const cacheFolder = path.join(historyFolder, lens.key);
-  await prepareHistoryFolder(historyFolder, cacheFolder);
+  await prepareHistoryFolder(workspaceRoot, historyFolder, cacheFolder);
   const scratch = new Scratch();
   return scratch.during(async () => {
     // A signal removes the claim with the scratch folders; a run that ends removes it here.
@@ -389,7 +400,7 @@ async function run(options: HistoryOptions, context: RunContext): Promise<Histor
     const at = Math.max(1, Math.min(machineJobs, changes.length));
     jobsUsed = Math.max(jobsUsed, at);
     const began = Date.now();
-    const regeneration = await regenerate(changes, { store: versionControl.store, configuration, lens, cacheFolder, keepIndex: options.keepIndex, jobs: at, memory: poolMemory(machine), scratch: context.scratch, deadline, progress: options.progress });
+    const regeneration = await regenerate(changes, { store: versionControl.store, workspaceRoot, configuration, lens, cacheFolder, keepIndex: options.keepIndex, jobs: at, memory: poolMemory(machine), scratch: context.scratch, deadline, progress: options.progress });
     regenerationMilliseconds += Date.now() - began;
     timings.push(...regeneration.timings);
     peakMemory = Math.max(peakMemory, regeneration.peakMemory);
@@ -503,7 +514,7 @@ async function run(options: HistoryOptions, context: RunContext): Promise<Histor
   }
   // The twin is never superseded, but it is disk the person may want to know of, so it is listed with its size too.
   const twinFolder = path.join(historyFolder, twin);
-  if (await fs.stat(twinFolder).then((stats) => stats.isDirectory(), (error: unknown) => {
+  if (await fs.lstat(twinFolder).then((stats) => !stats.isSymbolicLink() && stats.isDirectory(), (error: unknown) => {
     throwIfMachineFailure(error);
     return false;
   })) {
@@ -585,13 +596,30 @@ function alive(pid: number): boolean {
   }
 }
 
-/** Removes every file a stopped run left half written under the history folder, `*.partial`, and returns how many. */
+/** Removes every file a stopped run left half written under the history folder, `*.partial`, without following symlinks, and returns how many. */
 async function removeLeftovers(historyFolder: string): Promise<number> {
+  const rootStat = await fs.lstat(historyFolder);
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
+    throw new Error(`the history folder ${historyFolder} is reached through a link and will not be swept.`);
+  }
   let removed = 0;
-  for (const entry of await fs.readdir(historyFolder, { withFileTypes: true, recursive: true })) {
-    if (entry.name.endsWith(".partial")) {
-      await fs.rm(path.join(entry.parentPath, entry.name), { recursive: true, force: true });
-      removed += 1;
+  const stack = [historyFolder];
+  while (stack.length > 0) {
+    const dir = stack.pop()!;
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.name.endsWith(".partial")) {
+        const stat = await fs.lstat(full).catch((error: unknown) => {
+          throwIfMachineFailure(error);
+          return undefined;
+        });
+        if (!stat || stat.isSymbolicLink()) continue;
+        await fs.rm(full, { recursive: stat.isDirectory(), force: true });
+        removed += 1;
+      } else if (entry.isDirectory()) {
+        stack.push(full);
+      }
     }
   }
   return removed;
@@ -639,11 +667,26 @@ async function supersededCaches(historyFolder: string, kept: readonly string[], 
   const others: Array<{ lens: string; folder: string; whole?: string }> = [];
   for (const entry of await fs.readdir(historyFolder, { withFileTypes: true })) {
     // A lens key is sixteen hexadecimal digits (`lensOf`); nothing else the history folder holds is named so.
-    if (!entry.isDirectory() || !/^[0-9a-f]{16}$/u.test(entry.name) || kept.includes(entry.name)) {
+    if (entry.isSymbolicLink() || !entry.isDirectory() || !/^[0-9a-f]{16}$/u.test(entry.name) || kept.includes(entry.name)) {
       continue;
     }
     const folder = path.join(historyFolder, entry.name);
-    const whole = await fs.readFile(path.join(folder, WHOLE_MARKER), "utf8").then((text) => (JSON.parse(text) as { at?: string }).at, () => undefined);
+    const folderStat = await fs.lstat(folder).catch((error: unknown) => {
+      throwIfMachineFailure(error);
+      return undefined;
+    });
+    if (!folderStat || folderStat.isSymbolicLink() || !folderStat.isDirectory()) continue;
+    const wholeFile = path.join(folder, WHOLE_MARKER);
+    const wholeStat = await fs.lstat(wholeFile).catch((error: unknown) => {
+      throwIfMachineFailure(error);
+      return undefined;
+    });
+    const whole = wholeStat && !wholeStat.isSymbolicLink() && wholeStat.isFile()
+      ? await fs.readFile(wholeFile, "utf8").then((text) => (JSON.parse(text) as { at?: string }).at, (error: unknown) => {
+          throwIfMachineFailure(error);
+          return undefined;
+        })
+      : undefined;
     others.push({ lens: entry.name, folder, ...(typeof whole === "string" ? { whole } : {}) });
   }
   const newestWhole = others.filter((other) => other.whole !== undefined).sort((a, b) => compare(b.whole!, a.whole!))[0]?.lens;
@@ -652,19 +695,35 @@ async function supersededCaches(historyFolder: string, kept: readonly string[], 
     const bytes = await folderBytes(other.folder);
     const removed = remove === "all" || (remove === "all but the newest whole" && other.lens !== newestWhole);
     if (removed) {
-      await fs.rm(other.folder, { recursive: true, force: true });
+      const check = await fs.lstat(other.folder).catch((error: unknown) => {
+        throwIfMachineFailure(error);
+        return undefined;
+      });
+      if (check && !check.isSymbolicLink() && check.isDirectory()) {
+        await fs.rm(other.folder, { recursive: true, force: true });
+      }
     }
     caches.push({ lens: other.lens, folder: relative(other.folder), bytes, removed });
   }
   return caches.sort((a, b) => compare(a.lens, b.lens));
 }
 
-/** The bytes of every file under a folder. */
+/** The bytes of every regular file under a folder, never following symbolic links. */
 async function folderBytes(folder: string): Promise<number> {
+  const rootStat = await fs.lstat(folder);
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) return 0;
   let bytes = 0;
-  for (const entry of await fs.readdir(folder, { withFileTypes: true, recursive: true })) {
-    if (entry.isFile()) {
-      bytes += (await fs.stat(path.join(entry.parentPath, entry.name))).size;
+  const stack = [folder];
+  while (stack.length > 0) {
+    const dir = stack.pop()!;
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isFile()) {
+        bytes += (await fs.lstat(full)).size;
+      } else if (entry.isDirectory()) {
+        stack.push(full);
+      }
     }
   }
   return bytes;
@@ -753,8 +812,15 @@ async function lensConfiguration(workspaceRoot: string, configPath: string | und
   return configuration;
 }
 
-/** Makes the history folder, which ignores itself, since nothing derived from local history is committed. */
-async function prepareHistoryFolder(historyFolder: string, cacheFolder: string): Promise<void> {
+/** Makes the history folder after verifying no segment beneath `workspaceRoot` is a symlink; writes a self-ignoring `.gitignore`. */
+async function prepareHistoryFolder(workspaceRoot: string, historyFolder: string, cacheFolder: string): Promise<void> {
+  await assertNoSymlinkWithin(workspaceRoot, cacheFolder, "the history folder");
+  await assertNoSymlinkWithin(workspaceRoot, path.join(cacheFolder, TEXT_STORE_DIRECTORY), "the history text store");
+  await assertNoSymlinkWithin(workspaceRoot, path.join(historyFolder, ".gitignore"), "the history .gitignore");
+  await assertNoSymlinkWithin(workspaceRoot, path.join(historyFolder, HISTORY_FILE), "the history pack");
+  await assertNoSymlinkWithin(workspaceRoot, path.join(historyFolder, CONTINUATION_FILE), "the history resume record");
+  await assertNoSymlinkWithin(workspaceRoot, path.join(historyFolder, POOL_RECORD), "the history pool record");
+  await assertNoSymlinkWithin(workspaceRoot, path.join(cacheFolder, WHOLE_MARKER), "the history completion marker");
   await fs.mkdir(cacheFolder, { recursive: true });
   await fs.writeFile(
     path.join(historyFolder, ".gitignore"),
@@ -1363,12 +1429,26 @@ async function writeHistoryPackFile(
   return { head, indexSha256: footerHashHex(footerRes.value.footer), packBytes: packBytes.byteLength };
 }
 
-/** Removes retired legacy JSON history files (`history.json`, `history-words*`) beside `history.fpk`. */
+/** Removes retired legacy JSON history files (`history.json`, `history-words*`) beside `history.fpk`, never following symlinks. */
 async function pruneLegacyHistoryArtifacts(historyFolder: string): Promise<void> {
-  await fs.rm(path.join(historyFolder, "history.json"), { force: true });
+  const legacyFile = path.join(historyFolder, "history.json");
+  const legacyStat = await fs.lstat(legacyFile).catch((error: unknown) => {
+    throwIfMachineFailure(error);
+    return undefined;
+  });
+  if (legacyStat && !legacyStat.isSymbolicLink() && legacyStat.isFile()) {
+    await fs.rm(legacyFile, { force: true });
+  }
   for (const entry of await fs.readdir(historyFolder, { withFileTypes: true })) {
-    if (entry.isDirectory() && (entry.name === "history-words" || entry.name.startsWith("history-words-"))) {
-      await fs.rm(path.join(historyFolder, entry.name), { recursive: true, force: true });
+    if (!entry.isSymbolicLink() && entry.isDirectory() && (entry.name === "history-words" || entry.name.startsWith("history-words-"))) {
+      const target = path.join(historyFolder, entry.name);
+      const stat = await fs.lstat(target).catch((error: unknown) => {
+        throwIfMachineFailure(error);
+        return undefined;
+      });
+      if (stat && !stat.isSymbolicLink() && stat.isDirectory()) {
+        await fs.rm(target, { recursive: true, force: true });
+      }
     }
   }
 }
@@ -1381,13 +1461,13 @@ async function appendBytesAtomically(target: string, prefixLength: number, tailB
     throw new Error(`expected ${target} to hold ${prefixLength} bytes before append, found ${existing.byteLength}`);
   }
   const combined = Buffer.concat([existing, Buffer.from(tailBytes.buffer, tailBytes.byteOffset, tailBytes.byteLength)]);
-  await fs.writeFile(temporary, combined);
+  await fs.writeFile(temporary, combined, { flag: "wx" });
   await fs.rename(temporary, target);
 }
 
 async function writeBytesInPlace(target: string, content: Uint8Array): Promise<void> {
   const temporary = `${target}.${process.pid}.partial`;
-  await fs.writeFile(temporary, content);
+  await fs.writeFile(temporary, content, { flag: "wx" });
   await fs.rename(temporary, target);
 }
 
@@ -1402,7 +1482,7 @@ async function readSummaryFile(file: string, lens: string, change: string): Prom
 
 async function writeInPlace(target: string, content: string): Promise<void> {
   const temporary = `${target}.${process.pid}.partial`;
-  await fs.writeFile(temporary, content, "utf8");
+  await fs.writeFile(temporary, content, { encoding: "utf8", flag: "wx" });
   await fs.rename(temporary, target);
 }
 

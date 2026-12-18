@@ -33,7 +33,7 @@ import {
 } from "@live-documentation/generator/storedFormExport";
 import { comparePaths, type StoredFile } from "@live-documentation/stored-form";
 
-import { endQuietlyWhenThePipeCloses, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, stringifyTerminalSafeJson, typedPath, UsageError, workspaceFolder } from "./cli";
 import { resolveArtifactIdentifier } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormFile, readStoredFormGraph } from "./storedFormCli";
 
@@ -113,8 +113,9 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
 }
 
 function usage(): string {
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:export-markdown --";
   return [
-    "Usage: npm run live-documentation:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]",
+    `Usage: ${cmd} [<file.fpk>] (--file <path> | --output <dir>) [options]`,
     "",
     "Exports canonical Live Doc Markdown on demand from a compact binary stored-form (.fpk) scan.",
     "When no <file.fpk> or --from-stored-form is given, reads the workspace's <root>/scan.fpk.",
@@ -130,15 +131,16 @@ function usage(): string {
     "                             With --file: write that single file's Markdown to <path>.",
     "  --extension <suffix>       File suffix appended to each exported Markdown file (default: .md).",
     "  --json                     Emit structured JSON output.",
+    "  --stack                    Print the full error stack trace on failure.",
     "  -v, --version              Print the generator's version.",
     "  -h, --help                 Print this help.",
     "",
     "Examples:",
-    "  npm run live-documentation:export-markdown -- --output ./exported-docs",
-    "  npm run live-documentation:export-markdown -- --file src/app.ts",
-    "  npm run live-documentation:export-markdown -- scan.fpk --output ./exported-docs",
-    "  npm run live-documentation:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md",
-    "  npm run live-documentation:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs --json"
+    `  ${cmd} --output ./exported-docs`,
+    `  ${cmd} --file src/app.ts`,
+    `  ${cmd} scan.fpk --output ./exported-docs`,
+    `  ${cmd} --from-stored-form scan.fpk --file src/app.ts --output ./app.md`,
+    `  ${cmd} --from-stored-form scan.fpk --output ./exported-docs --json`
   ].join("\n");
 }
 
@@ -167,7 +169,7 @@ function writeStdout(text: string): Promise<void> {
 
 function formatPathIssues(issues: readonly ExportPathIssue[]): string {
   const details = issues
-    .map((issue) => `  - ${issue.codePath} -> ${issue.docPath || "(none)"}: ${issue.reason}`)
+    .map((issue) => `  - ${sanitizeSingleLineTerminalText(issue.codePath)} -> ${sanitizeSingleLineTerminalText(issue.docPath || "(none)")}: ${sanitizeSingleLineTerminalText(issue.reason)}`)
     .join("\n");
   return `refused to export ${issues.length} unsafe document path(s) before writing any file:\n${details}`;
 }
@@ -246,24 +248,20 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 
     if (args.json) {
       console.log(
-        JSON.stringify(
-          {
-            kind: "export-markdown",
-            mode: "file",
-            codePath: resolvedCodePath,
-            docPath,
-            ...(outputFile !== undefined ? { outputFile } : {}),
-            markdown
-          },
-          null,
-          2
-        )
+        stringifyTerminalSafeJson({
+          kind: "export-markdown",
+          mode: "file",
+          codePath: resolvedCodePath,
+          docPath,
+          ...(outputFile !== undefined ? { outputFile } : {}),
+          markdown
+        })
       );
       return;
     }
 
     if (outputFile !== undefined) {
-      console.log(`Exported ${resolvedCodePath} to ${outputFile}`);
+      console.log(`Exported ${sanitizeSingleLineTerminalText(resolvedCodePath)} to ${sanitizeSingleLineTerminalText(outputFile)}`);
       return;
     }
 
@@ -329,23 +327,19 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 
   if (args.json) {
     console.log(
-      JSON.stringify(
-        {
-          kind: "export-markdown",
-          mode: "directory",
-          storedForm: resolvedScanPath,
-          outputDir,
-          filesWritten: rendered.length,
-          location: exportLocation
-        },
-        null,
-        2
-      )
+      stringifyTerminalSafeJson({
+        kind: "export-markdown",
+        mode: "directory",
+        storedForm: resolvedScanPath,
+        outputDir,
+        filesWritten: rendered.length,
+        location: exportLocation
+      })
     );
     return;
   }
 
-  console.log(`Exported ${rendered.length} Live Doc(s) from ${resolvedScanPath} into ${outputDir}`);
+  console.log(`Exported ${rendered.length} Live Doc(s) from ${sanitizeSingleLineTerminalText(resolvedScanPath)} into ${sanitizeSingleLineTerminalText(outputDir)}`);
 }
 
 if (isDirectEntry("export-markdown.ts")) {

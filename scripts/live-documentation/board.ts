@@ -31,7 +31,7 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { EstateScanFacts } from "@live-documentation/engine/live-docs/estateGraph";
 import { readBoardWithin, readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
-import { isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, isDirectEntry, optionValue, readConfiguration, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, stringifyTerminalSafeJson, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -81,10 +81,11 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:board --";
   return [
-    "Usage: npm run live-documentation:board -- [<board.md>] [options]",
+    `Usage: ${cmd} [<board.md>] [options]`,
     "",
-    "Reads a board, checks it, joins it to the docs of the scans its things name, and prints its",
+    "Reads a board, checks it, joins it to the scans its things name, and prints its",
     "things, doors and wires. Without <board.md>, the board the configuration names as \"board\".",
     "",
     "Options:",
@@ -95,6 +96,7 @@ function usage(): string {
     `  --files              Under each thing its files, and under each wire the file that uses and the file`,
     `                       it uses, at most ${LISTED} of each with the number left out said.`,
     "  --json               Include every file and reference, with symbol anchors where known. No list limit.",
+    "  --stack              Print the full error stack trace on failure.",
     "  -h, --help           Print this help."
   ].join("\n");
 }
@@ -188,14 +190,14 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     board = parseBoard(text);
   } catch (error) {
     if (error instanceof LiveDocSyntaxError) {
-      console.error(`${boardPath}: ${error.message}`);
+      console.error(`${sanitizeSingleLineTerminalText(boardPath)}: ${sanitizeTerminalText(error.message)}`);
       process.exit(1);
     }
     throw error;
   }
   const faults = lintBoard(board);
   for (const fault of faults) {
-    console.error(`${boardPath}: ${fault.message}`);
+    console.error(sanitizeTerminalText(`${boardPath}: ${fault.message}`));
   }
   if (faults.length) {
     process.exit(1);
@@ -205,10 +207,10 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const derived = deriveBoardGraph(board, reading.graph, boardPath, config.sampleRoots);
   if (args.json) {
     const issues = [...reading.issues.map(message => ({ message })), ...derived.issues];
-    console.log(JSON.stringify({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }));
+    console.log(stringifyTerminalSafeJson({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }, 0));
     return;
   }
-  console.log(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n"));
+  console.log(sanitizeTerminalText(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n")));
 }
 
 if (isDirectEntry("board.ts")) {

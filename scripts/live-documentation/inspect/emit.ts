@@ -26,7 +26,9 @@ import {
 } from "@live-documentation/engine/live-docs/pathfind";
 import { leftUnlinkedByReason, type StopsReport } from "@live-documentation/engine/live-docs/stops";
 
-import { getCommandInvocation } from "../cli";
+import { getCommandInvocation, sanitizeSingleLineTerminalText, sanitizeTerminalText, stringifyTerminalSafeJson } from "../cli";
+
+export { sanitizeSingleLineTerminalText, sanitizeTerminalText, stringifyTerminalSafeJson };
 
 /** Exit code when a path is found at the precision asked (or for non-path inspect queries). */
 export const EXIT_FOUND = 0;
@@ -39,45 +41,7 @@ export const EXIT_NO_PATH = 4;
 /** Exit code when `inspect --view` decoded a valid link whose names are partly missing or ambiguous in this scan. */
 export const EXIT_VIEW_INCOMPLETE = 5;
 
-// Control bytes < 0x20 except newline (\n), DEL/C1 controls (0x7f-0x9f), and Unicode bidi overrides/isolates/marks.
-// eslint-disable-next-line no-control-regex
-const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
-// All ASCII controls (< 0x20 including \r and \n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi marks.
-// eslint-disable-next-line no-control-regex
-const UNSAFE_SINGLE_LINE_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
-// C1/DEL controls, line/paragraph separators, and bidi marks left unescaped by JSON.stringify.
-const UNSAFE_JSON_TEXT_CHARS = /[\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
-
-/**
- * Escape terminal control bytes (`< 0x20` except `\n`, DEL/C1) and Unicode bidi overrides before printing any
- * repository-derived path, symbol, label, or description to a terminal.
- */
-export function sanitizeTerminalText(text: string): string {
-  return text.replace(UNSAFE_TERMINAL_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
-}
-
-/**
- * Escape every control byte (`< 0x20` including `\r` and `\n`, DEL/C1 `0x7f-0x9f`), Unicode line/paragraph
- * separator (`U+2028`, `U+2029`), and bidi override/isolate/mark so a single-line link or path label never
- * injects newlines, fake lines, or terminal escape sequences.
- */
-export function sanitizeSingleLineTerminalText(text: string): string {
-  return text.replace(UNSAFE_SINGLE_LINE_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
-}
-
-/**
- * Serializes JSON with standard `\uXXXX` escapes for DEL/C1 controls (`0x7f-0x9f`), Unicode line/paragraph
- * separators, and bidi marks so raw terminal output never carries unsafe control or bidi bytes while
- * `JSON.parse` recovers the exact original strings losslessly.
- */
-export function stringifyTerminalSafeJson(value: unknown): string {
-  return JSON.stringify(value, null, 2).replace(
-    UNSAFE_JSON_TEXT_CHARS,
-    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`
-  );
-}
-
-const clean = sanitizeTerminalText;
+const clean = sanitizeSingleLineTerminalText;
 
 /** Descriptor for a node in path output. */
 export interface NodeDescriptor {
@@ -224,7 +188,7 @@ export function emitPathResult(
       ...(asked ? { asked: askedOf(asked) } : {}),
       ...filePath(graph, pathNodes, direction, verbose)
     };
-    console.log(JSON.stringify(payload, null, 2));
+    console.log(stringifyTerminalSafeJson(payload));
     return;
   }
   const each = direction === "inbound" ? "is used by" : "uses";
@@ -284,7 +248,7 @@ export function emitNotFound(
   };
 
   if (json) {
-    console.log(JSON.stringify(payload, null, 2));
+    console.log(stringifyTerminalSafeJson(payload));
     return;
   }
 
@@ -427,7 +391,7 @@ export function emitNeighbourResult(
   // What its doc says it left unlinked, and why, apart from the neighbours: never a line, so never walked (2026-12-04).
   const leftUnlinked = file?.leftUnlinked ?? [];
   if (json) {
-    console.log(JSON.stringify({ kind: "neighbours" as const, from: describeNode(graph, from, verbose), ...(documents ? { documents } : {}), neighbours: listed, documentation: word, ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}) }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "neighbours" as const, from: describeNode(graph, from, verbose), ...(documents ? { documents } : {}), neighbours: listed, documentation: word, ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}) }));
     return;
   }
   for (const way of listed) {
@@ -475,7 +439,7 @@ export function emitNeighbourResult(
     console.log(`Cited by: ${documents.citedBy.map(clean).join(", ")}`);
   }
   if (verbose && file?.description) {
-    console.log(`Description:\n${clean(file.description).split("\n").map((line) => `  ${line}`).join("\n")}`);
+    console.log(`Description:\n${sanitizeTerminalText(file.description).split("\n").map((line) => `  ${line}`).join("\n")}`);
   }
 }
 
@@ -525,7 +489,7 @@ export function emitReachableResult(
   };
 
   if (json) {
-    console.log(JSON.stringify(payload, null, 2));
+    console.log(stringifyTerminalSafeJson(payload));
     return;
   }
 
@@ -556,7 +520,7 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
   // name left unlinked is no line (2026-12-04). Knowledge Sources counts the same, by the same function.
   const leftUnlinked = leftUnlinkedByReason(Object.values(graph.files));
   if (json) {
-    console.log(JSON.stringify({ kind: "reachable" as const, maxDepth, ...result, leftUnlinked }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "reachable" as const, maxDepth, ...result, leftUnlinked }));
     return;
   }
 
@@ -616,7 +580,7 @@ export function emitGroups(result: FileGroups, graph: LiveDocGraph, json: boolea
   const files = Object.keys(graph.files).length;
 
   if (json) {
-    console.log(JSON.stringify({ kind: "groups" as const, files, ...result }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "groups" as const, files, ...result }));
     return;
   }
 
@@ -640,7 +604,7 @@ export function emitGroups(result: FileGroups, graph: LiveDocGraph, json: boolea
  */
 export function emitStops(report: StopsReport, json: boolean): void {
   if (json) {
-    console.log(JSON.stringify({ kind: "stops" as const, ...report }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "stops" as const, ...report }));
     return;
   }
   const files = `${report.examined} file${report.examined === 1 ? "" : "s"}`;
@@ -650,7 +614,7 @@ export function emitStops(report: StopsReport, json: boolean): void {
   }
   console.log(`Where reading stopped across ${files}: ${report.total} stop${report.total === 1 ? "" : "s"}.`);
   for (const group of report.groups) {
-    console.log(`  ${group.label} (${group.count}): ${group.detail}`);
+    console.log(`  ${clean(group.label)} (${group.count}): ${clean(group.detail)}`);
     for (const item of group.items.slice(0, NOT_READ_LISTED)) {
       if (group.reason === "left-out") {
         const n = item.count ?? 0;
@@ -678,7 +642,7 @@ export function emitCommunities(
   verbose: boolean = false
 ): void {
   if (json) {
-    console.log(JSON.stringify({ kind: "communities" as const, ...result }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "communities" as const, ...result }));
     return;
   }
 
@@ -688,7 +652,7 @@ export function emitCommunities(
 
   if (!mainComponent.partitioned) {
     console.log(
-      `Main component (${count(mainComponent.memberCount, "file")}) kept unsplit (modularity Q = ${qText}, reason: ${mainComponent.reason ?? "unsplit"}); ` +
+      `Main component (${count(mainComponent.memberCount, "file")}) kept unsplit (modularity Q = ${qText}, reason: ${clean(mainComponent.reason ?? "unsplit")}); ` +
       `${count(otherGroups.length, "other group")}, ${count(alone.length, "file")} alone.`
     );
     return;
@@ -756,7 +720,7 @@ export function emitDualDirectionResult(
     ? { found: true, verdict: "found-files" as const, ...filePath(graph, result.path, direction, verbose) }
     : { found: false, verdict: "no-path" as const, direction, maxDepth, ...(unread ? { notRead: unread } : {}) };
   if (json) {
-    console.log(JSON.stringify({ kind: "dual-direction" as const, verdict, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward), reverse: way(inboundResult, "inbound", notRead.reverse) }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "dual-direction" as const, verdict, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward), reverse: way(inboundResult, "inbound", notRead.reverse) }));
     return;
   }
 
@@ -904,8 +868,8 @@ export function emitSymbolRoutes(
       ? "found-files"
       : "no-path";
   if (json) {
-    console.log(JSON.stringify(dual
+    console.log(stringifyTerminalSafeJson(dual
       ? { kind: "dual-direction-symbol", verdict: topVerdict, from: asked.from, to: asked.to, forward, reverse: backward }
-      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from: asked.from, to: asked.to, ...forward, reverse: back }, null, 2));
+      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from: asked.from, to: asked.to, ...forward, reverse: back }));
   }
 }

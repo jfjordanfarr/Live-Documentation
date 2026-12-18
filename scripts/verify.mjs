@@ -116,6 +116,8 @@ async function buildAndTypecheckAll() {
       await runStepAsync("Build engine", process.execPath, [tscBin, "-p", path.join(repoRoot, "packages", "engine", "tsconfig.json")], { cwd: repoRoot });
       await runStepAsync("Build generator", process.execPath, [tscBin, "-p", path.join(repoRoot, "packages", "generator", "tsconfig.json")], { cwd: repoRoot });
       await runStepAsync("Build explorer (node/shared)", process.execPath, [tscBin, "-p", path.join(repoRoot, "packages", "explorer", "tsconfig.json")], { cwd: repoRoot });
+      await runStepAsync("Build explorer assets", process.execPath, [path.join(repoRoot, "scripts", "build-explorer-assets.mjs")], { cwd: repoRoot });
+      await runStepAsync("Build standalone CLI", process.execPath, [path.join(repoRoot, "scripts", "build-cli.mjs")], { cwd: repoRoot });
     },
     () => runStepAsync("Type-check explorer client", process.execPath, [tscBin, "--noEmit", "-p", path.join(repoRoot, "packages", "explorer", "src", "client", "tsconfig.json")], { cwd: repoRoot }),
     () => runStepAsync("Type-check tests", process.execPath, [tscBin, "-p", path.join(repoRoot, "tests", "tsconfig.json")], { cwd: repoRoot })

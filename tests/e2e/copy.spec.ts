@@ -321,6 +321,7 @@ test("in 3D, Ctrl+C with the pointer on a popped directory's name copies its dir
   const chip = page.locator("button.force-graph-label[data-directory]");
   await expect(chip.first()).toBeAttached({ timeout: 60_000 });
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
+  await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-building", /.*/, { timeout: 120_000 });
   await page.evaluate(text => navigator.clipboard.writeText(text), SENTINEL);
   const pointed = await pointAt(page, "button.force-graph-label[data-directory]");
   expect(pointed.directory, "a chip stands in the window").not.toBeNull();

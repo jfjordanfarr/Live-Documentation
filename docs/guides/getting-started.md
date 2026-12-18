@@ -1,6 +1,6 @@
 # Getting Started with Live Documentation
 
-_Current as of 2026-12-11._
+_Current as of 2026-12-18._
 
 Live Documentation turns a folder of source files into a map you can look at. There are two ways to start: open the self-contained **single-file browser scanner** with zero install, or run the **CLI** from this checkout to generate `<root>/scan.fpk` (a compact derived binary scan) and build the static Explorer site.
 
@@ -21,7 +21,7 @@ If you have `live-documentation-scanner.html` (downloaded from a hosted Explorer
 
 Live Documentation is not yet published to npm. To run the CLI and build static sites:
 
-- **Prerequisites:** **Node.js 26** (see `.nvmrc`) and **Git**
+- **Prerequisites:** **Node.js 26** (see `.nvmrc`, which pins `26`) and **Git** (needed to clone the repository and for `--changed` or `history`; scanning an existing folder also works without Git)
 
 ```bash
 git clone https://github.com/jfjordanfarr/Live-Documentation.git
@@ -55,10 +55,10 @@ The scan lands where `.live-documentation.config.json` says (`.live-documentatio
 
 ```bash
 npm run live-documentation:visualize
-npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
+npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-Open `http://127.0.0.1:8766/`. A multi-file bundle must be served over HTTP because browsers block local `fetch()` over `file://`; `http-server` is included in `npm install`. `live-documentation:visualize` also places a fresh blank `live-documentation-scanner.html` beside `index.html`.
+Open `http://127.0.0.1:8766/`. A multi-file bundle must be served over HTTP because browsers block local `fetch()` over `file://`; `http-server` is installed by `npm install` (passing `--no-install` keeps `npx` offline, or use any static file server such as `python3 -m http.server`). `live-documentation:visualize` also places a fresh blank `live-documentation-scanner.html` beside `index.html`.
 
 A fresh bundle opens on the **World Map** when it carries a board (configured via `board` or `--board <board.md>`), otherwise on the **Local Map** at its entry point or workspace root. Switch explicitly between **2D** and **3D** in the Local Map, toggle **Structure** or **Flow**, tap/click names to read descriptions or evidence, use **Pin** to retain connections, and **Centre** to move focus deliberately. **Knowledge Center** reports the inventory, entry points, reachability, unsupported files, and exports. See [Visualizing Your Codebase](visualizing-codebase.md).
 
@@ -87,10 +87,10 @@ Pass `--workspace <folder>` from this checkout (or run `npm --prefix <checkout> 
 ```bash
 npm run live-documentation:generate -- --workspace <folder>
 npm run live-documentation:visualize -- --workspace <folder>
-npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
+npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-Without Git — or whenever you want explicit control over ignored build/package folders — preview and save a leave-out list first with `npm run live-documentation:leave-out -- --workspace <folder> --propose --write .live-documentation-leave-out` and pass `--leave-out .live-documentation-leave-out` to `live-documentation:generate`.
+Without Git, `live-documentation:generate` still reads plain-text `.gitignore` files across the folder hierarchy plus `exclude` in `.live-documentation.config.json`. Whenever you want explicit one-list control over ignored build/package folders, preview and save a leave-out list first with `npm run live-documentation:leave-out -- --workspace <folder> --propose --write .live-documentation-leave-out` and pass `--leave-out .live-documentation-leave-out` to `live-documentation:generate`.
 
 A nested folder that holds its own Live Docs is documented with a warning: scans do not nest inside one another.
 
@@ -140,7 +140,7 @@ Place `.live-documentation.config.json` at the root of the folder you document (
 
 ### Multi-file Explorer refuses to load when opened as `file://`
 
-Browsers restrict `fetch()` from `file://` origins. Serve `dist/explorer` with `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`, or use the single-file scanner (`live-documentation-scanner.html`) / `visualize --from-stored-form scan.fpk --single-file map.html` for direct `file://` viewing.
+Browsers restrict `fetch()` from `file://` origins. Serve `dist/explorer` with `npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`, or use the single-file scanner (`live-documentation-scanner.html`) / `visualize --from-stored-form scan.fpk --single-file map.html` for direct `file://` viewing.
 
 ### Missing or stale scan
 

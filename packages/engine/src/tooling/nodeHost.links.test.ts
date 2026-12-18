@@ -35,7 +35,14 @@ describe.skipIf(process.platform === "win32")("links met while listing a folder"
   it("follows a link that stays inside the folder a walk began at, and leaves one that leads out unlisted and remembered", async () => {
     // A walk lists its top folder first.
     expect(await listFolderEntries(root)).toEqual({ files: [], folders: ["shared", "src"] });
-    expect(await listFolderEntries(path.join(root, "src", "deep"))).toEqual({ files: ["inside.ts"], folders: [], linkedFolders: ["inside-folder"] });
+    const deepEntries = await listFolderEntries(path.join(root, "src", "deep"));
+    expect(deepEntries.files).toEqual(["inside.ts"]);
+    expect(deepEntries.folders).toEqual([]);
+    expect(deepEntries.linkedFolders).toEqual(["inside-folder"]);
+    expect({ ...deepEntries.linkTargets }).toEqual({
+      "inside.ts": path.join(root, "shared", "kept.ts"),
+      "inside-folder": path.join(root, "shared")
+    });
     expect(linksNotFollowed().map((link) => path.relative(root, link)).sort()).toEqual([path.join("src", "deep", "outside-folder"), path.join("src", "deep", "outside.ts")]);
     // Listed again, a link is remembered once.
     await listFolderEntries(path.join(root, "src", "deep"));

@@ -15,9 +15,61 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { LIVE_DOCUMENTATION_CONFIG_FILENAME, type LiveDocumentationConfigInput, parseLiveDocumentationConfigBytes } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { embeddedPackageVersion, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-documentation/engine/tooling/gitIgnored";
 
 const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/u;
+// Control bytes < 0x20 except newline (\n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi overrides/isolates/marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+// All ASCII controls (< 0x20 including \r and \n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_SINGLE_LINE_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+// C1/DEL controls, line/paragraph separators, and bidi marks left unescaped by JSON.stringify.
+const UNSAFE_JSON_TEXT_CHARS = /[\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+
+/**
+ * Escapes terminal control bytes (`< 0x20` except `\n`, DEL/C1) and Unicode bidi overrides before printing any
+ * repository-derived path, symbol, label, or error to a terminal. Preserves valid UTF-8 and ordinary punctuation.
+ */
+export function sanitizeTerminalText(text: string): string {
+  return text.replace(UNSAFE_TERMINAL_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Escapes every control byte (`< 0x20` including `\r` and `\n`, DEL/C1 `0x7f-0x9f`), Unicode line/paragraph
+ * separator (`U+2028`, `U+2029`), and bidi override/isolate/mark so a single-line path, extension, or link label
+ * never injects newlines, fake lines, or terminal escape sequences.
+ */
+export function sanitizeSingleLineTerminalText(text: string): string {
+  return text.replace(UNSAFE_SINGLE_LINE_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Serializes JSON with standard `\uXXXX` escapes for DEL/C1 controls (`0x7f-0x9f`), Unicode line/paragraph
+ * separators, and bidi marks so raw terminal output never carries unsafe control or bidi bytes while
+ * `JSON.parse` recovers the exact original strings losslessly.
+ */
+/** Pass `space = 0` for compact single-line output (for example JSONL). */
+export function stringifyTerminalSafeJson(value: unknown, space = 2): string {
+  return JSON.stringify(value, null, space).replace(
+    UNSAFE_JSON_TEXT_CHARS,
+    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
+}
+
+/** Reads an explicit `--leave-out <file>` list specified on the command line (resolved from {@link invocationFolder}). */
+export async function readLeaveOutFile(leaveOutFile: string): Promise<string> {
+  const leaveOutPath = typedPath(leaveOutFile);
+  try {
+    return await fs.readFile(leaveOutPath, "utf8");
+  } catch (error) {
+    throw new Error(
+      `cannot read leave-out list at ${leaveOutPath}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
+    );
+  }
+}
 
 function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
   if (env[name] !== undefined) {
@@ -167,7 +219,7 @@ export function workspaceFolder(given: string | undefined): string {
  * folder, when it is not by git's own word: discovery then reads plain-text
  * `.gitignore` files across the folder hierarchy (`keptByGitAndConfiguration`
  * in the engine's discovery), so a file a repository tracks may be left out and
- * what `.git/info/exclude` or global excludes hide gets docs. Git is never
+ * what `.git/info/exclude` or global excludes hide is still scanned. Git is never
  * invoked inside a nested repository (since 2026-12-17): a nested repository's
  * files are judged by the same plain-text `.gitignore` hierarchy. A warning when
  * the folder lies in a repository git cannot be asked about (such as when git
@@ -184,35 +236,55 @@ export function gitIgnoresUnasked(workspaceRoot: string): { warning: string } | 
   if (gitIgnores(workspaceRoot, (why) => { unanswered = why; }) !== null) {
     return undefined;
   }
-  return { warning: `git could not be asked what it ignores in ${workspaceRoot}, though it lies in a repository (${unanswered?.reason ?? "git gave no reason"}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide gets docs; name it in the configuration's exclude, or mend git.` };
+  const safeRoot = sanitizeSingleLineTerminalText(workspaceRoot);
+  const safeReason = sanitizeSingleLineTerminalText(unanswered?.reason ?? "git gave no reason");
+  return { warning: `git could not be asked what it ignores in ${safeRoot}, though it lies in a repository (${safeReason}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide is still scanned; name it in the configuration's exclude, or mend git.` };
 }
+
+export { isBundledCli };
 
 /**
  * The version of one of this repository's packages, from its manifest: a command prints its package's version,
- * never a constant of its own. Resolves through Node's package loader first so both source `tsx` runs and the
- * compiled standalone binary find the manifest regardless of output directory depth.
+ * never a constant of its own. Inside the compiled standalone CLI bundle, reads the version injected at build
+ * time so `--version` needs no `node_modules/` or checkout layout; otherwise resolves through Node's package
+ * loader and the checkout's `packages/` directory.
  */
 export async function packageVersion(packageName: "engine" | "generator" | "explorer" | "stored-form"): Promise<string> {
+  if (isBundledCli()) {
+    const embedded = embeddedPackageVersion(packageName);
+    if (embedded !== undefined) {
+      return embedded;
+    }
+    throw new Error(`Compiled CLI bundle is missing its embedded ${packageName} version.`);
+  }
   try {
     const req = createRequire(typeof __filename === "string" ? __filename : path.join(process.cwd(), "package.json"));
     const manifestPath = req.resolve(`@live-documentation/${packageName}/package.json`);
     const { version } = JSON.parse(await fs.readFile(manifestPath, "utf8")) as { version: string };
     return version;
   } catch {
-    const manifest = path.resolve(__dirname, "..", "..", "packages", packageName, "package.json");
-    const { version } = JSON.parse(await fs.readFile(manifest, "utf8")) as { version: string };
-    return version;
+    try {
+      const manifest = path.resolve(__dirname, "..", "..", "packages", packageName, "package.json");
+      const { version } = JSON.parse(await fs.readFile(manifest, "utf8")) as { version: string };
+      return version;
+    } catch (error) {
+      const embedded = embeddedPackageVersion(packageName);
+      if (embedded !== undefined) {
+        return embedded;
+      }
+      throw error;
+    }
   }
 }
 
 /**
  * Whether `scriptBasename` (for example `"lint.ts"`) is the directly executed CLI entry point.
- * Compares the normalized script stem against `process.argv[1]` so subcommand modules bundled into
- * `dist/cli/live-documentation.cjs` (where CJS `require.main === module` is true for every bundled file)
- * never auto-execute when imported by the standalone router or by unit tests.
+ * Always returns `false` inside the compiled CLI bundle (where `bin.ts` dispatches via `require.main === module`),
+ * so renaming the bundle (for example to `inspect.cjs`) can never fire a subcommand module instead of the router.
+ * Outside the bundle, compares the normalized script stem against `process.argv[1]`.
  */
 export function isDirectEntry(scriptBasename: string, argv1: string | undefined = process.argv[1]): boolean {
-  if (!argv1) return false;
+  if (isBundledCli() || !argv1) return false;
   const stem = scriptBasename.replace(/\.(?:[cm]?[jt]s)$/u, "").toLowerCase();
   const runningStem = path.basename(filePathOf(argv1)).replace(/\.(?:[cm]?[jt]s)$/u, "").toLowerCase();
   return runningStem === stem;
@@ -278,11 +350,11 @@ export function runCommand(name: string, main: () => Promise<void>): void {
   main().catch((error: unknown) => {
     const label = activeInvocation ?? name;
     if (error instanceof UsageError) {
-      console.error(`${label}: ${error.message} Run "${formatHelpCommand(name)}" to list the options.`);
+      console.error(`${label}: ${sanitizeTerminalText(error.message)} Run "${formatHelpCommand(name)}" to list the options.`);
     } else if (withStack) {
-      console.error(`${label} failed: ${stackOf(error)}`);
+      console.error(`${label} failed: ${sanitizeTerminalText(stackOf(error))}`);
     } else {
-      console.error(`${label} failed: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`${label} failed: ${sanitizeTerminalText(error instanceof Error ? error.message : String(error))}`);
       console.error(`To see where it failed, run the command again with ${STACK_OPTION}.`);
     }
     process.exitCode = 1;

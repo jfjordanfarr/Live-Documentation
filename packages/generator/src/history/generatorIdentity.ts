@@ -62,6 +62,8 @@ import path from "node:path";
 import { filesAgainstLastCommit, gitBlobId } from "@live-documentation/engine/live-docs/gitUtils";
 import type { GeneratorIdentity } from "@live-documentation/engine/live-docs/history/format";
 import { HISTORY_GIT_ENVIRONMENT, historyGit } from "@live-documentation/engine/live-docs/history/git";
+import { bundledCliCodeHash, bundledCliFile, embeddedPackageVersion, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
+import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 
 // This module lies in `src/history` of the generator package, or in `dist/history` once built: the package is two folders up.
 const PACKAGE_ROOT = path.resolve(__dirname, "..", "..");
@@ -321,6 +323,19 @@ export function keysTheLens(file: string): boolean {
  * scanned project's lock is never read.
  */
 export async function generatorIdentity(): Promise<GeneratorIdentity> {
+  if (isBundledCli()) {
+    const version = embeddedPackageVersion("generator");
+    if (version === undefined) {
+      throw new Error("Compiled CLI bundle is missing its embedded generator version.");
+    }
+    return {
+      version,
+      code: bundledCliCodeHash("scan history").slice(0, 16),
+      commit: null,
+      modified: null,
+      unicode: process.versions.unicode ?? null
+    };
+  }
   const manifest = JSON.parse(await fs.readFile(path.join(PACKAGE_ROOT, "package.json"), "utf8")) as { version: string };
   const checkout = await checkoutOf(PACKAGE_ROOT, keysTheLens);
   return { version: manifest.version, code: checkout?.code ?? null, commit: checkout?.commit ?? null, modified: checkout?.modified ?? null, unicode: process.versions.unicode ?? null };
@@ -349,6 +364,21 @@ export function readsSummaries(file: string): boolean {
  * steps derived anew than those written.
  */
 export async function sequenceCodeIdentity(): Promise<string> {
+  if (isBundledCli()) {
+    const version = embeddedPackageVersion("generator");
+    if (version === undefined) {
+      throw new Error("Compiled CLI bundle is missing its embedded generator version.");
+    }
+    const cliDir = path.dirname(bundledCliFile());
+    const identity = {
+      version,
+      code: bundledCliCodeHash("scan history").slice(0, 16),
+      modified: null,
+      unicode: process.versions.unicode ?? null,
+      git: (await git(cliDir, ["--version"])).trim()
+    };
+    return createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0, 16);
+  }
   const manifest = JSON.parse(await fs.readFile(path.join(PACKAGE_ROOT, "package.json"), "utf8")) as { version: string };
   const checkout = await checkoutOf(PACKAGE_ROOT, readsSummaries);
   const identity = { version: manifest.version, code: checkout?.code ?? null, modified: checkout?.modified ?? null, unicode: process.versions.unicode ?? null, git: (await git(PACKAGE_ROOT, ["--version"])).trim() };
@@ -364,7 +394,8 @@ export async function checkoutOf(packageRoot: string, keyed: (file: string) => b
   let topLevel: string;
   try {
     topLevel = (await git(packageRoot, ["rev-parse", "--show-toplevel"])).trim();
-  } catch {
+  } catch (error) {
+    throwIfMachineFailure(error);
     return undefined;
   }
   // A checkout of this repository holds the generator at packages/generator; a copy installed into another repository does not.

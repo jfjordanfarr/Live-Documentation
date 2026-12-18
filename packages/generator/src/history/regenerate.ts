@@ -49,6 +49,7 @@ import { summarizedConfiguration } from "@live-documentation/engine/live-docs/hi
 import { TEXT_STORE_DIRECTORY } from "@live-documentation/engine/live-docs/history/textStore";
 import type { MainlineChange } from "@live-documentation/engine/live-docs/history/versionControl";
 import type { ProcessMark } from "@live-documentation/engine/live-docs/processMark";
+import { bundledCliFile, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 
 import type { WorkerReport, WorkerTask } from "./summarizeChange";
 
@@ -126,6 +127,8 @@ export interface RegenerationContext {
    * command in the person's environment, which each worker is handed so that it never looks for the repository itself.
    */
   store: string;
+  /** Original scanned workspace root, excluded from `git` `PATH` lookups inside forked workers. */
+  workspaceRoot?: string;
   configuration: LiveDocumentationConfig;
   lens: HistoryLens;
   cacheFolder: string;
@@ -316,9 +319,14 @@ export interface Worker {
  * task that summarizes in it.
  */
 async function startWorker(context: RegenerationContext): Promise<Worker> {
-  const worker = path.join(__dirname, `summarizeChange${path.extname(__filename)}`);
+  const bundled = isBundledCli();
+  const worker = bundled ? bundledCliFile() : path.join(__dirname, `summarizeChange${path.extname(__filename)}`);
+  const mode = bundled ? "--internal-history-worker" : "--worker";
   const folder = await context.scratch.folder("live-docs-history-");
-  const child = fork(worker, ["--worker", context.store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment(process.env), execArgv: summarizingFlags(worker) });
+  const workerArgs = context.workspaceRoot !== undefined
+    ? [mode, context.store, folder, context.workspaceRoot]
+    : [mode, context.store, folder];
+  const child = fork(worker, workerArgs, { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment(process.env), execArgv: summarizingFlags(worker) });
   context.scratch.started(child);
   let errors = "";
   child.stderr?.setEncoding("utf8");

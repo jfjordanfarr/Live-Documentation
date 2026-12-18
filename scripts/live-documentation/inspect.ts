@@ -41,7 +41,7 @@ import {
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { stopsOf } from "@live-documentation/engine/live-docs/stops";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeTerminalText, UsageError, workspaceFolder } from "./cli";
 import {
   emitCommunities,
   emitDualDirectionResult,
@@ -258,7 +258,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         if (!(error instanceof HistoryRefusal)) {
           throw error;
         }
-        console.error(error.message);
+        console.error(sanitizeTerminalText(error.message));
         process.exit(1);
       }
       return;
@@ -713,6 +713,7 @@ function parseArgs(argv: string[]): ParsedArgs {
 
 function usage(): string {
   const cmd = getCommandInvocation() ?? "npm run live-documentation:inspect --";
+  const historyCmd = getCommandInvocation() ? "live-documentation scan history" : "npm run live-documentation:history";
   return `Usage: ${cmd} [options]\n\n` +
     `Options:\n` +
     `  --from <path>            Starting file or directory.\n` +
@@ -769,7 +770,7 @@ function usage(): string {
     `                           --reachable, the walk from that commit's entries, from the shape alone.\n` +
     `                           Past commits store file neighbours only (no notRead report; a must-not-reach\n` +
     `                           check cannot pass at a past commit).\n` +
-    `                           npm run live-documentation:history computes the history.\n` +
+    `                           ${historyCmd} computes the history.\n` +
     `  --words                  With --at and --from, the file's words that day: its authored block and each\n` +
     `                           symbol's description, or why they cannot be read.\n` +
     `  --between <a> <b>        From the history, what changed from commit a to the later commit b: files created,\n` +
@@ -779,6 +780,7 @@ function usage(): string {
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
     `                           Cannot be combined with --at, --between or --root.\n` +
     `  --root <path>            In place of the configuration's root.\n` +
+    `  --stack                  Print the full error stack trace on failure.\n` +
     `  -v, --version            Print the engine's version.\n` +
     `  -h, --help               Print this help.\n` +
     `\nAddresses (single-quote one that holds a space):\n` +
@@ -788,16 +790,16 @@ function usage(): string {
     `  internals:path/to/file.ts      what the file does that none of its symbols names (with --held)\n` +
     `  A # in a path is written %23, a ' %27 and a % %25.\n` +
     `\nExamples:\n` +
-    `  npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts\n` +
-    `  npm run live-documentation:inspect -- --from packages/engine/src/live-docs/pathfind.ts#isEntry --to packages/engine/src/live-docs/graph.ts#GraphFile --json\n` +
-    `  npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound --json\n` +
-    `  npm run live-documentation:inspect -- --from packages/engine/src/live-docs/graph.ts --reachable --direction both\n` +
-    `  npm run live-documentation:inspect -- --reachable --json\n` +
-    `  npm run live-documentation:inspect -- --held packages/engine/src/live-docs/ --held scripts/live-documentation/lint.ts\n` +
-    `  npm run live-documentation:inspect -- --groups\n` +
-    `  npm run live-documentation:inspect -- --communities\n` +
-    `  npm run live-documentation:inspect -- --at 690f5d27 --from packages/engine/src/live-docs/graph.ts\n` +
-    `  npm run live-documentation:inspect -- --between cad63bdd d23a6f90 --json\n`;
+    `  ${cmd} --from src/cli.ts --to src/core.ts\n` +
+    `  ${cmd} --from src/orders.ts#createOrder --to src/model.ts#Order --json\n` +
+    `  ${cmd} --from src/config.ts --direction inbound --json\n` +
+    `  ${cmd} --from src/core.ts --reachable --direction both\n` +
+    `  ${cmd} --reachable --json\n` +
+    `  ${cmd} --held src/shared/ --held src/cli.ts\n` +
+    `  ${cmd} --groups\n` +
+    `  ${cmd} --communities\n` +
+    `  ${cmd} --at abc1234 --from src/core.ts\n` +
+    `  ${cmd} --between abc1234 def5678 --json\n`;
 }
 
 if (isDirectEntry("inspect.ts")) {

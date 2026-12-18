@@ -7,7 +7,7 @@ import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../packages/explorer/src/shared/types";
 import type { Capture } from "./capture";
 import type { CardMetrics } from "./card-model";
-import { baselineConfig, evaluate, evaluateAlignment, includeNode } from "./evaluate";
+import { baselineConfig, evaluate, evaluateAlignment, finalizeEvaluation, includeNode, placeBranches } from "./evaluate";
 import { refine, refinementJson } from "./refine";
 import type { ScopeRun } from "./scopes";
 
@@ -18,7 +18,8 @@ vi.mock("./measurer", () => ({ capturedMeasurer: (): SceneMeasurer & { metrics: 
   measure: () => ({ heights: new Map([["a/x.ts", 100], ["a/y.ts", 100]]), pin: id => id === "a/x.ts" ? 80 : 10, labelHeights: new Map() })
 }) }));
 // Routed-wire diagnostics do not participate in choosing a placement.
-vi.mock("./routes", () => ({ routeScene: () => [] }));
+const { mockRouteScene } = vi.hoisted(() => ({ mockRouteScene: vi.fn(() => []) }));
+vi.mock("./routes", () => ({ routeScene: mockRouteScene }));
 
 function node(id: string): ExplorerNodePayload {
   return { id, name: id, codePath: id, codeRelativePath: id,
@@ -73,9 +74,17 @@ describe("the lab's alignment evaluation", () => {
     const capture = { capturedAt: "2026-10-13" } as Capture;
     const config = { ...baselineConfig(), orderStarts: 0, membraneEvenness: 0, membraneSimplicity: 50, rowLevelness: 0, crossingCost: 0, heightCost: 0, widthCost: 0 };
     const settings = { searchStarts: 3, searchPatience: 2, churnCost: 0 };
+    mockRouteScene.mockClear();
     const result = refine(capture, graph, run, config, settings);
     expect(result.trials.slice(0, 3).map(trial => trial.kind)).toEqual(["alignment", "seed", "alignment"]);
     expect(result.alignmentAdopted).toBeGreaterThan(0);
+    // Only `initial` and the winning `final` picture are routed; discarded intermediate trials are not.
+    expect(mockRouteScene).toHaveBeenCalledTimes(2);
+    const finalizedFromScratch = finalizeEvaluation(
+      placeBranches(result.initial, capture, run, result.final.branches, result.final.start, result.final.alignments),
+      capture
+    );
+    expect({ ...result.final, ms: 0 }).toEqual({ ...finalizedFromScratch, ms: 0 });
     expect(result.state.status).toBe("settled");
     expect(result.state.tried).toBe(2);
     expect(result.final.signals.steps).toBe(0);
@@ -91,7 +100,11 @@ describe("the lab's alignment evaluation", () => {
     expect(refine(capture, graph, run, config, settings).trials).toEqual(result.trials);
 
     for (const stopped of [{ ...settings, searchStarts: 0 }, { ...settings, searchPatience: 0 }]) {
-      expect(refine(capture, graph, run, config, stopped).trials).toEqual([]);
+      mockRouteScene.mockClear();
+      const unchanged = refine(capture, graph, run, config, stopped);
+      expect(unchanged.trials).toEqual([]);
+      expect(unchanged.final).toBe(unchanged.initial);
+      expect(mockRouteScene).toHaveBeenCalledTimes(1);
     }
     expect(refine(capture, graph, run, { ...config, orderSeed: 2 }, settings).trials).toEqual([]);
     // Least Gain judged as the page judges it (2026-11-30): none is the search as above, and a share refuses a better
@@ -99,7 +112,10 @@ describe("the lab's alignment evaluation", () => {
     expect(refine(capture, graph, run, config, { ...settings, searchLeastGain: 0 }).trials).toEqual(result.trials);
     // Just above the smallest share any adoption above gained, so that at least that adoption is refused.
     const least = 100 * Math.min(...result.trials.filter(trial => trial.adopted).map(trial => trial.gain / (trial.score + trial.gain))) * 1.001;
+    mockRouteScene.mockClear();
     const strict = refine(capture, graph, run, config, { ...settings, searchLeastGain: least });
+    expect(strict.final).toBe(strict.initial);
+    expect(mockRouteScene).toHaveBeenCalledTimes(1);
     expect(strict.trials.some(trial => trial.gain > 0 && !trial.adopted), "a better picture gaining less than the least is refused").toBe(true);
     expect(strict.trials.filter(trial => trial.adopted).every(trial => trial.gain >= (least / 100) * (trial.score + trial.gain))).toBe(true);
     const free = refine(capture, graph, run, { ...config, membraneSimplicity: 0 }, settings);

@@ -15,11 +15,13 @@ import * as fsSync from "node:fs";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
+import { bundledCliCodeHash, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import {
   EXTRACTION_CACHE_FORMAT_VERSION,
   type ExtractionCacheStore,
   type SerializedExtractionCache
 } from "@live-documentation/engine/tooling/extractionCache";
+import { assertNoSymlinkWithin } from "@live-documentation/engine/tooling/nodeHost";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 
 const CACHE_GITIGNORE = "# Written by Live Documentation: per-file extraction cache, derived locally and never committed.\n*\n";
@@ -116,6 +118,12 @@ export function computeExtractionToolKey(): string {
   hash.update(`format:${EXTRACTION_CACHE_FORMAT_VERSION}\0`);
   hash.update(`unicode:${process.versions.unicode ?? "unknown"}\0`);
 
+  if (isBundledCli()) {
+    hash.update(`bundle:${bundledCliCodeHash("scan")}\0`);
+    cachedToolKey = hash.digest("hex");
+    return cachedToolKey;
+  }
+
   const generatorDir = path.resolve(__dirname, "..");
   const engineDir = resolvePackageDir("@live-documentation/engine/package.json") ?? path.resolve(generatorDir, "../engine");
   const storedFormDir = resolvePackageDir("@live-documentation/stored-form/package.json") ?? path.resolve(generatorDir, "../stored-form");
@@ -148,6 +156,8 @@ export function nodeSha256Hex(bytes: Uint8Array): string {
 export interface NodeExtractionCacheStoreOptions {
   /** Override the computed tool key (useful for deterministic invalidation tests). */
   toolKey?: string;
+  /** When set, refuse reading or writing the cache (or its `.gitignore`) through any symlink beneath this workspace root. */
+  workspaceRoot?: string;
 }
 
 /**
@@ -160,6 +170,7 @@ export function createNodeExtractionCacheStore(
   options?: NodeExtractionCacheStoreOptions
 ): ExtractionCacheStore {
   const resolvedPath = path.resolve(cacheFilePath);
+  const workspaceRoot = options?.workspaceRoot !== undefined ? path.resolve(options.workspaceRoot) : undefined;
   const toolKey = options?.toolKey ?? computeExtractionToolKey();
 
   return {
@@ -167,6 +178,9 @@ export function createNodeExtractionCacheStore(
     hashBytes: nodeSha256Hex,
 
     async load(): Promise<SerializedExtractionCache | undefined> {
+      if (workspaceRoot !== undefined) {
+        await assertNoSymlinkWithin(workspaceRoot, resolvedPath, "the extraction cache");
+      }
       let text: string;
       try {
         text = await fs.readFile(resolvedPath, "utf8");
@@ -204,6 +218,12 @@ export function createNodeExtractionCacheStore(
 
     async save(cache: SerializedExtractionCache): Promise<void> {
       const dir = path.dirname(resolvedPath);
+      if (workspaceRoot !== undefined) {
+        await assertNoSymlinkWithin(workspaceRoot, resolvedPath, "the extraction cache");
+        if (path.basename(dir) === "cache") {
+          await assertNoSymlinkWithin(workspaceRoot, path.join(dir, ".gitignore"), "the extraction cache .gitignore");
+        }
+      }
       await fs.mkdir(dir, { recursive: true });
 
       if (path.basename(dir) === "cache") {
@@ -215,7 +235,7 @@ export function createNodeExtractionCacheStore(
 
       const tempPath = `${resolvedPath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
       try {
-        await fs.writeFile(tempPath, JSON.stringify(cache), "utf8");
+        await fs.writeFile(tempPath, JSON.stringify(cache), { encoding: "utf8", flag: "wx" });
         await fs.rename(tempPath, resolvedPath);
       } catch (error) {
         await fs.unlink(tempPath).catch(() => undefined);

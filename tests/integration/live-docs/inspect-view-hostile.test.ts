@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { MAX_ADDRESS_LENGTH } from "@live-documentation/engine/live-docs/address";
+import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 import { readScan } from "@live-documentation/stored-form";
 
@@ -79,7 +80,7 @@ function runInspect(args: string[], cwd: string): { status: number; stdout: stri
   const result = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, INSPECT, ...args], {
     cwd,
     encoding: "utf8",
-    env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" }
+    env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile() }
   });
   if (result.error) throw result.error;
   return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };

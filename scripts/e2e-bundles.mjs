@@ -40,7 +40,8 @@ export const SUITE_BUNDLES = [
 const CLIENT_SOURCES = [
   path.join(repoRoot, "packages", "explorer", "src", "client"),
   path.join(repoRoot, "packages", "explorer", "src", "shared", "buildAssets.ts"),
-  path.join(repoRoot, "packages", "explorer", "src", "shared", "template.html")
+  path.join(repoRoot, "packages", "explorer", "src", "shared", "template.html"),
+  path.join(repoRoot, "scripts", "build-explorer-assets.mjs")
 ];
 
 const SCRIPT = path.join("static", "index.js");
@@ -146,6 +147,7 @@ export const SCANNING_PAGE = path.join(repoRoot, "dist", "page-scan");
 async function buildAll() {
   const started = performance.now();
   try {
+    runNpmScript("Build explorer assets (packages/explorer)", ["run", "build", "-w", "packages/explorer"]);
     runNpmScript("Generate repository scan (.live-documentation/scan.fpk)", ["run", "live-documentation:generate"]);
 
     // Start the slowest bundle (`history-sample`) first so every smaller bundle finishes alongside it.

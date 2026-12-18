@@ -8,18 +8,21 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
+import { defaultOutputFile } from "./build-scanner";
 import {
   formatHelpCommand,
   getCommandInvocation,
   invocationFolder,
+  isBundledCli,
   isDirectEntry,
   nearestConfiguredFolder,
   packageVersion,
   readConfiguration,
   setCommandInvocation
 } from "./cli";
+import { defaultOutputDir } from "./visualize-static";
 
 const folders: string[] = [];
 
@@ -178,12 +181,25 @@ describe("standalone CLI helpers", () => {
   });
 
   it("identifies direct script entry without firing when bundled into live-documentation.cjs or imported by tests", () => {
+    expect(isBundledCli()).toBe(false);
     expect(isDirectEntry("lint.ts", "/repo/scripts/live-documentation/lint.ts")).toBe(true);
     expect(isDirectEntry("lint.ts", "file:///repo/scripts/live-documentation/lint.ts")).toBe(true);
     expect(isDirectEntry("lint.ts", "/repo/dist/cli/live-documentation.cjs")).toBe(false);
     expect(isDirectEntry("lint.ts", "/usr/local/bin/live-documentation")).toBe(false);
     expect(isDirectEntry("lint.ts", "/repo/node_modules/vitest/dist/workers/forks.js")).toBe(false);
     expect(isDirectEntry("lint.ts", undefined)).toBe(false);
+  });
+
+  it("resolves default pack and scanner output paths from the invocation folder rather than __dirname", () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "cli-out-"));
+    folders.push(outside);
+    const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(outside);
+    try {
+      expect(defaultOutputDir()).toBe(path.join(outside, "dist", "explorer"));
+      expect(defaultOutputFile()).toBe(path.join(outside, "dist", "scanner", "live-documentation-scanner.html"));
+    } finally {
+      cwdSpy.mockRestore();
+    }
   });
 
   it("formats --help hints according to whether a standalone invocation is active", () => {

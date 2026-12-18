@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { detectChangedFiles, filesAgainstLastCommit, gitBlobId } from "./gitUtils";
+import { emptyGitConfigFile } from "./history/git";
 
 /**
  * Which files differ from the last commit, answered without git comparing a working file, held against git's own
@@ -20,7 +21,7 @@ afterAll(() => {
 });
 
 /** Git as a test sets a repository up and as the oracle answers: none of the person's configuration, a fixed author. */
-const plainEnvironment: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+const plainEnvironment: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
 const git = (cwd: string, ...args: string[]): string => execFileSync("git", args, { cwd, env: plainEnvironment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
 let counter = 0;

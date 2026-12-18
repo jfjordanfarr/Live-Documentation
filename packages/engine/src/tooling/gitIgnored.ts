@@ -43,18 +43,27 @@
  *
  * @module
  */
-import type { FSOption } from "glob";
 import type { SpawnSyncReturns } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { runGitSync } from "./gitRunner";
+import { runGitSync, validateNearestGitEntry } from "./gitRunner";
 import { fromGitignores, leaveOut } from "./leaveOut";
 import { throwIfMachineFailure } from "./sourceText";
 import type { GitIgnoreAnswer, GitIgnores, GitUnanswered } from "./workspaceFiles";
 
 export type { GitIgnoreAnswer, GitIgnores, GitUnanswered };
+
+/** Minimal `fs` subset accepted by `glob`'s `fs` option so {@link foldersReadAsEmpty} needs no dependency on `glob`. */
+export interface EmptyFoldersFs {
+  readdir: (
+    folder: string,
+    options: { withFileTypes: true },
+    callback: (error: NodeJS.ErrnoException | null, entries?: fs.Dirent[]) => void
+  ) => void;
+  readdirSync: (folder: string, options: { withFileTypes: true }) => fs.Dirent[];
+}
 
 /** A repository the judging has met: the folder at its top, workspace-relative, and its listing. */
 interface Repository {
@@ -185,7 +194,8 @@ const GIT_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
  */
 export function gitSubmodules(workspaceRoot: string): ReadonlyMap<string, string> | null {
   if (liesInNoRepository(workspaceRoot)) return null;
-  const result = runGitSync(["--literal-pathspecs", "-C", workspaceRoot, "ls-files", "-z", "--stage"], { maxBuffer: 1 << 28 });
+  if (validateNearestGitEntry(workspaceRoot, process.env).kind === "refused") return null;
+  const result = runGitSync(["--literal-pathspecs", "-C", workspaceRoot, "ls-files", "-z", "--stage"], { workspaceRoot, maxBuffer: 1 << 28 });
   if (result.error || result.status !== 0) return null;
   const submodules = new Map<string, string>();
   for (const entry of result.stdout.split("\0")) {
@@ -222,9 +232,42 @@ export function leftOutByIgnoreRules(
   const isFolder = options?.folders === true;
   const git = gitIgnores(workspaceRoot);
   const foldCase = git !== null && gitIgnoresCase(workspaceRoot);
-  const answer = git?.answer(relativePaths, foldCase) ?? null;
   const ignoreFiles = new Map<string, string | null>();
-  let rootReal: string | undefined;
+  let rootReal: string | null | undefined;
+  const realWorkspaceRoot = (): string | undefined => {
+    if (rootReal !== undefined) return rootReal ?? undefined;
+    try {
+      rootReal = fs.realpathSync(workspaceRoot);
+    } catch (error) {
+      throwIfMachineFailure(error);
+      rootReal = null;
+    }
+    return rootReal ?? undefined;
+  };
+  const realRelativeTarget = (relative: string): string | undefined => {
+    if (relative === "" || relative === ".") return undefined;
+    const outer = realWorkspaceRoot();
+    if (outer === undefined) return undefined;
+    let targetReal: string;
+    try {
+      targetReal = fs.realpathSync(path.join(workspaceRoot, relative));
+    } catch (error) {
+      throwIfMachineFailure(error);
+      return undefined;
+    }
+    const prefix = outer.endsWith(path.sep) ? outer : `${outer}${path.sep}`;
+    if (targetReal === outer || !targetReal.startsWith(prefix)) return undefined;
+    const resolved = targetReal.slice(prefix.length).split(path.sep).join("/");
+    return resolved !== relative ? resolved : undefined;
+  };
+  // Judge every symbolic link by both its own workspace path and the real target it leads to inside the workspace.
+  const realTargets = new Map<string, string>();
+  for (const relative of relativePaths) {
+    const target = realRelativeTarget(relative);
+    if (target !== undefined) realTargets.set(relative, target);
+  }
+  const allPaths = realTargets.size > 0 ? [...new Set([...relativePaths, ...realTargets.values()])] : relativePaths;
+  const answer = git?.answer(allPaths, foldCase) ?? null;
   const readIgnoreIn = (folder: string): void => {
     if (ignoreFiles.has(folder)) return;
     const file = folder === "" ? path.join(workspaceRoot, ".gitignore") : path.join(workspaceRoot, folder, ".gitignore");
@@ -235,10 +278,10 @@ export function leftOutByIgnoreRules(
         return;
       }
       if (stat.isSymbolicLink()) {
-        rootReal ??= fs.realpathSync(workspaceRoot);
+        const outer = realWorkspaceRoot();
         const targetReal = fs.realpathSync(file);
-        const prefix = rootReal.endsWith(path.sep) ? rootReal : `${rootReal}${path.sep}`;
-        if (targetReal !== rootReal && !targetReal.startsWith(prefix)) {
+        const prefix = outer !== undefined ? (outer.endsWith(path.sep) ? outer : `${outer}${path.sep}`) : "";
+        if (outer === undefined || (targetReal !== outer && !targetReal.startsWith(prefix))) {
           ignoreFiles.set(folder, null);
           return;
         }
@@ -269,9 +312,13 @@ export function leftOutByIgnoreRules(
     }
     return compiled !== null && !(isFolder ? compiled.folder(relative).kept : compiled.file(relative).kept);
   };
-  for (const relative of relativePaths) {
+  const isPathLeftOut = (relative: string): boolean => {
     const byGit = answer !== null && !answer.unjudged.has(relative) && !answer.outside.has(relative) ? answer.ignored.has(relative) : undefined;
-    if (byGit ?? byPlainIgnoreFiles(relative)) leftOut.add(relative);
+    return byGit ?? byPlainIgnoreFiles(relative);
+  };
+  for (const relative of relativePaths) {
+    const target = realTargets.get(relative);
+    if (isPathLeftOut(relative) || (target !== undefined && isPathLeftOut(target))) leftOut.add(relative);
   }
   return leftOut;
 }
@@ -283,7 +330,8 @@ export function leftOutByIgnoreRules(
  * when the setting is false or absent, or git cannot answer.
  */
 export function gitIgnoresCase(workspaceRoot: string): boolean {
-  const result = runGitSync(["-C", workspaceRoot, "config", "--type=bool", "--get", "core.ignorecase"]);
+  if (validateNearestGitEntry(workspaceRoot, process.env).kind === "refused") return false;
+  const result = runGitSync(["-C", workspaceRoot, "config", "--type=bool", "--get", "core.ignorecase"], { workspaceRoot });
   return !result.error && result.status === 0 && result.stdout.trim() === "true";
 }
 
@@ -302,7 +350,7 @@ export function gitIgnoresCase(workspaceRoot: string): boolean {
  * machine's (too many open files) must stop the walk, not lose its files in
  * silence (2026-11-20).
  */
-export function foldersReadAsEmpty(workspaceRoot: string, folders: ReadonlySet<string>, failed?: (error: NodeJS.ErrnoException) => void): FSOption {
+export function foldersReadAsEmpty(workspaceRoot: string, folders: ReadonlySet<string>, failed?: (error: NodeJS.ErrnoException) => void): EmptyFoldersFs {
   const empty = (folder: string): boolean => folders.has(toWorkspacePath(workspaceRoot, folder));
   return {
     readdir: (folder, options, callback) => {
@@ -349,6 +397,8 @@ export function liesInNoRepository(folder: string): boolean {
  * `folder` with no trailing slash (`""` for `folder` itself), and the folders among them; or why git gave none.
  */
 function listing(folder: string): { entries: Set<string>; folders: Set<string> } | GitUnanswered {
+  const nearest = validateNearestGitEntry(folder, process.env);
+  if (nearest.kind === "refused") return { reason: nearest.reason };
   const failure = (result: SpawnSyncReturns<string>): GitUnanswered => ({
     reason: !result.error
       ? String(result.stderr ?? "").split("\n")[0].trim() || `git exited with ${result.status ?? result.signal}`
@@ -357,13 +407,13 @@ function listing(folder: string): { entries: Set<string>; folders: Set<string> }
   // Where git stands in `folder`: inside a work tree or not, the way up to its top, and the folder's place below it. A
   // repository whose work tree is elsewhere, or that has none, answers for no file of the folder, the workspace's own
   // among them (2026-11-20).
-  const where = runGitSync(["-C", folder, "rev-parse", "--is-inside-work-tree", "--show-cdup", "--show-prefix"]);
+  const where = runGitSync(["-C", folder, "rev-parse", "--is-inside-work-tree", "--show-cdup", "--show-prefix"], { workspaceRoot: folder });
   if (where.error || where.status !== 0) return failure(where);
   const [inside, cdup = "", above = ""] = where.stdout.split("\n");
   if (inside !== "true") return { reason: `${folder} lies outside the work tree of the repository git finds there` };
   let failed: GitUnanswered | undefined;
   const listed = (at: readonly string[]): string[] | null => {
-    const result = runGitSync([...at, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { maxBuffer: 1 << 28 });
+    const result = runGitSync([...at, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { workspaceRoot: folder, maxBuffer: 1 << 28 });
     if (!result.error && result.status === 0) return result.stdout.split("\0").filter((entry) => entry.length > 0);
     failed = failure(result);
     return null;

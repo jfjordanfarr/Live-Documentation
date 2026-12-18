@@ -17,7 +17,7 @@ import * as path from "node:path";
 import { buildScannerHtml } from "@live-documentation/explorer/shared/scannerBuilder";
 import { readScan } from "@live-documentation/stored-form";
 
-import { isDirectEntry, optionValue, runCommand, typedPath, UsageError } from "./cli";
+import { getCommandInvocation, isDirectEntry, optionValue, runCommand, typedPath, UsageError } from "./cli";
 
 interface CliOptions {
   help: boolean;
@@ -27,7 +27,13 @@ interface CliOptions {
   readOnly: boolean;
 }
 
-const DEFAULT_OUTPUT = path.resolve(__dirname, "..", "..", "dist", "scanner", "live-documentation-scanner.html");
+/**
+ * Default output HTML path when no `--output` is given: `dist/scanner/live-documentation-scanner.html`
+ * under the folder the command was invoked from (never relative to the compiled CLI's install directory).
+ */
+export function defaultOutputFile(): string {
+  return typedPath(path.join("dist", "scanner", "live-documentation-scanner.html"));
+}
 
 function parseArgs(args: string[]): CliOptions {
   const options: CliOptions = { help: false, readOnly: false };
@@ -51,16 +57,18 @@ function parseArgs(args: string[]): CliOptions {
 }
 
 function usage(): string {
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:scanner --";
   return [
-    "Usage: build-scanner [options]",
+    `Usage: ${cmd} [options]`,
     "",
     "Builds the single self-contained HTML scanning page that runs directly from file:// with zero server.",
     "",
     "Options:",
-    "  -o, --output <file>   Where to write the HTML file (default: dist/scanner/live-documentation-scanner.html).",
+    "  -o, --output <file>   Where to write the HTML file (default: dist/scanner/live-documentation-scanner.html in the current directory).",
     "  --embed <file.fpk>    Embed a verified stored-form scan (.fpk) so the HTML opens directly in the Explorer.",
     "  --read-only           Omit the scan worker and WASM grammars for a lightweight read-only share HTML (~2.3 MB; requires --embed).",
     "  --name <folderName>   Display name for the embedded scan (defaults to the .fpk file name).",
+    "  --stack               Print the full error stack trace on failure.",
     "  -h, --help            Print this help."
   ].join("\n");
 }
@@ -83,7 +91,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     throw new UsageError("--read-only requires --embed <file.fpk>.");
   }
 
-  const outputFile = options.outputFile ? typedPath(options.outputFile) : DEFAULT_OUTPUT;
+  const outputFile = options.outputFile ? typedPath(options.outputFile) : defaultOutputFile();
 
   let embedScan: { bytes: Uint8Array; meta: { folderName: string; scanner: string; source: "saved"; readOnly?: boolean } } | undefined;
   let embeddedFileCount: number | undefined;

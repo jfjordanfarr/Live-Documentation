@@ -197,8 +197,8 @@ describe("discoverTargetFiles", () => {
     expect(await discover({}, include)).toEqual([".devcontainer.json", ".devcontainer/devcontainer.json", source]);
   });
 
-  it("derives the derived-output root from the configuration, however it is spelled", async () => {
-    for (const root of ["docs/ld", "./docs/ld/", path.join(workspace, "docs", "ld")]) {
+  it("derives the derived-output root from the configuration, however a relative path is spelled, and refuses an absolute root", async () => {
+    for (const root of ["docs/ld", "./docs/ld/", "docs\\ld"]) {
       const files = await discover({ root });
       expect(files, root).toContain(".live-documentation/scan.fpk");
       expect(files, root).toContain(".live-documentation/cache/extract.json");
@@ -206,6 +206,7 @@ describe("discoverTargetFiles", () => {
       expect(files, root).toContain(".live-documentation/source/helper.ts");
       expect(files, root).not.toContain("docs/ld/scan.fpk");
     }
+    await expect(discover({ root: path.join(workspace, "docs", "ld") })).rejects.toThrow(/must be a relative folder inside the workspace/u);
   });
 
   it("documents the build once the .gitignore no longer ignores it", async () => {
@@ -495,7 +496,7 @@ describe("the folders git ignores whole", () => {
     ]);
   });
 
-  it("asks of a path through a link to a folder as its link: ignored with the link, else judged by the root .gitignore alone", async () => {
+  it("judges a path through a link to a folder by both the link path and its real target path", async () => {
     const root = await repository({ ".gitignore": "*.gen.ts\n", "src/real/r.ts": "", "src/real/s.gen.ts": "", "src/real/t.local.ts": "", "build/kept.ts": "" });
     await fs.appendFile(path.join(root, ".git", "info", "exclude"), "build/\n*.local.ts\n");
     for (const folder of ["build", "open"]) {
@@ -505,11 +506,12 @@ describe("the folders git ignores whole", () => {
     // A tracked file keeps `build` from being a folder git ignores whole, so that the walk finds what is under its link.
     git(root, "add", "-f", "build/kept.ts");
 
-    // `*/**/*.ts` follows both links; `build/link` lies in a folder git ignores, and so does all that is under it. Git
-    // judges no path beyond `open/link`, which it does not ignore: the root .gitignore alone drops `s.gen.ts` there.
-    expect((await found(root, { glob: ["*/**/*.ts", "**/*.md"] })).files).toEqual(["build/kept.ts", "open/link/r.ts", "open/link/t.local.ts", "src/real/r.ts"]);
+    // `*/**/*.ts` follows both links; `build/link` lies in a folder git ignores, and so does all that is under it.
+    // `open/link` is not ignored itself, so each entry is also judged at its real target under `src/real/`: both
+    // `s.gen.ts` (`.gitignore`) and `t.local.ts` (`.git/info/exclude`) are dropped rather than leaked through the link.
+    expect((await found(root, { glob: ["*/**/*.ts", "**/*.md"] })).files).toEqual(["build/kept.ts", "open/link/r.ts", "src/real/r.ts"]);
     expect((await found(root)).files).toEqual([".gitignore", "build/kept.ts", "src/real/r.ts"]);
-    // The run is told of the files git cannot judge, and only of them.
+    // The run is told only of the linked file whose real target was not already ignored (`open/link/r.ts`).
     const warnings: string[] = [];
     const warned = async (glob: string[]): Promise<void> => {
       await discoverTargetFiles({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({ glob }), include: new Set(), changedOnly: false, warn: (message) => warnings.push(message) });
@@ -517,7 +519,7 @@ describe("the folders git ignores whole", () => {
     await warned(["**/*"]);
     expect(warnings).toEqual([]);
     await warned(["*/**/*.ts"]);
-    expect(warnings).toEqual([expect.stringContaining("of 3 file(s), such as open/link/r.ts, reached through a link or in a nested repository: for them plain-text .gitignore files are read instead")]);
+    expect(warnings).toEqual([expect.stringContaining("of 1 file(s), such as open/link/r.ts, reached through a link or in a nested repository: for them plain-text .gitignore files are read instead")]);
   });
 
   it.skipIf(process.platform === "win32")("judges a folder or a file whose path begins with a colon by its name", async () => {
@@ -697,7 +699,8 @@ describe("the folders git ignores whole", () => {
       if (process.platform !== "win32") expect(badGitfile).toMatch(/^Schwerwiegend: gitfile does not point/u);
       else expect(badGitfile.length).toBeGreaterThan(0);
       await told(path.join(stray, "ws"));
-      expect(warnings).toEqual([expect.stringContaining(`(${badGitfile}`)]);
+      // Refused before invoking git so a planted `.git` file cannot direct git at another repository.
+      expect(warnings).toEqual([expect.stringContaining(`gitfile ${path.join(stray, ".git")} does not point to a git directory`)]);
     } finally {
       for (const [name, value] of Object.entries(given)) {
         if (value === undefined) delete process.env[name];

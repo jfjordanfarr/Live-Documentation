@@ -1,7 +1,6 @@
 /**
  * Says which files of a folder differ from its last commit (`filesAgainstLastCommit`, and `detectChangedFiles` for
- * `--changed` generation), and wraps a command's start in a Promise (`execFileAsync`) with configurable buffer size and
- * environment overrides.
+ * `--changed` generation).
  *
  * Git is asked only what it has stored: whether the folder lies in a working tree, the files of the last commit with
  * their ids, the names in its index and of the untracked files no ignore rule covers and, for a file whose bytes
@@ -40,13 +39,12 @@
  * only some folders names them (`within`), and only those are read.
  */
 
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { runGit, spawnGit } from "../tooling/gitRunner";
+import { runGit, spawnGit, validateNearestGitEntry } from "../tooling/gitRunner";
 import { normalizeWorkspacePath } from "../tooling/pathUtils";
 import { throwIfMachineFailure } from "../tooling/sourceText";
 
@@ -116,9 +114,13 @@ export async function detectChangedFiles(workspaceRoot: string): Promise<Set<str
  * @throws {@link GitDidNotAnswer} when git cannot say what the last commit holds.
  */
 export async function filesAgainstLastCommit(workspaceRoot: string, options: AgainstLastCommitOptions = {}): Promise<AgainstLastCommit> {
+  const nearest = validateNearestGitEntry(workspaceRoot, options.env ? { ...process.env, ...options.env } : process.env);
+  if (nearest.kind === "refused") {
+    throw new GitDidNotAnswer(nearest.reason);
+  }
   const ask = async (args: readonly string[]): Promise<string> => {
     try {
-      return (await runGit(args, { cwd: workspaceRoot, maxBuffer: 1 << 28, ...(options.env ? { env: options.env } : {}) })).stdout;
+      return (await runGit(args, { cwd: workspaceRoot, workspaceRoot, maxBuffer: 1 << 28, ...(options.env ? { env: options.env } : {}) })).stdout;
     } catch (error) {
       throw new GitDidNotAnswer(error instanceof Error ? error.message : String(error), { cause: error });
     }
@@ -209,7 +211,8 @@ async function lastCommit(ask: (args: readonly string[]) => Promise<string>, wit
   const files = new Map<string, Committed>();
   try {
     await ask(["rev-parse", "--quiet", "--verify", "HEAD^{commit}"]);
-  } catch {
+  } catch (error) {
+    throwIfMachineFailure(error);
     // Inside a working tree and no commit to name: nothing is committed, and every file present is new.
     return files;
   }
@@ -253,8 +256,9 @@ async function attributesOf(workspaceRoot: string, paths: readonly string[], env
   const written = await new Promise<string>((resolve, reject) => {
     let child;
     try {
-      child = spawnGit(["check-attr", "-z", "--stdin", ...ATTRIBUTES], { cwd: workspaceRoot, ...(env ? { env } : {}) });
+      child = spawnGit(["check-attr", "-z", "--stdin", ...ATTRIBUTES], { cwd: workspaceRoot, workspaceRoot, ...(env ? { env } : {}) });
     } catch (error) {
+      throwIfMachineFailure(error);
       reject(error instanceof Error ? error : new Error(String(error)));
       return;
     }
@@ -347,47 +351,4 @@ function withoutCarriageReturns(bytes: Uint8Array): Uint8Array | undefined {
     length += 1;
   }
   return length === bytes.length ? undefined : out.subarray(0, length);
-}
-
-/**
- * Promise wrapper for starting a command. Git is started through the product's one runner, with everything every git
- * call sets ({@link runGit}); any other command through Node's `execFile`.
- *
- * @param command - The command to execute
- * @param args - Command arguments
- * @param options - Execution options: the working directory, the largest output accepted (Node's default is 1 MiB, which a listing of a large repository exceeds), and variables to set in the environment the command inherits
- * @returns Promise resolving to stdout/stderr
- */
-export function execFileAsync(
-  command: string,
-  args: readonly string[],
-  options: { cwd: string; maxBuffer?: number; env?: Record<string, string> }
-): Promise<{ stdout: string; stderr: string }> {
-  if (command === "git") {
-    return runGit(args, options);
-  }
-  const env = options.env ? { ...process.env, ...options.env } : undefined;
-  return new Promise((resolve, reject) => {
-    execFile(command, args, { cwd: options.cwd, maxBuffer: options.maxBuffer, env }, (error, stdout, stderr) => {
-      if (error) {
-        let message: string;
-        if (error instanceof Error) {
-          message = error.message;
-        } else if (typeof error === "string") {
-          message = error;
-        } else {
-          try {
-            message = JSON.stringify(error);
-          } catch {
-            message = "Unknown error";
-          }
-        }
-
-        reject(new Error(message));
-        return;
-      }
-
-      resolve({ stdout: stdout.toString(), stderr: stderr.toString() });
-    });
-  });
 }

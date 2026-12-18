@@ -37,7 +37,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.tsbuildinfo"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -45,7 +47,6 @@
   },
   "dependencies": {
     "@live-documentation/engine": "file:../engine",
-    "@live-documentation/stored-form": "file:../stored-form",
-    "glob": "^14.0.6"
+    "@live-documentation/stored-form": "file:../stored-form"
   }
 }

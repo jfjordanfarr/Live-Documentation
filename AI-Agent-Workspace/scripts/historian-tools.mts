@@ -26,6 +26,7 @@ import { HARNESS_NOTICE_RE, readVisibleMessages } from "./visible-messages.mjs";
 
 const REPO_ROOT = process.cwd();
 const AGENTS_CAP_BYTES = 24_000;
+const ROLE_CAP_BYTES = 4_000;
 const ONE_READ_BYTES = 36_000;
 const ONE_READ_LINES = 750;
 const NEXT_PREVIEW_LINES = 8;
@@ -1060,6 +1061,11 @@ function runOwner(args: string[]): void {
     grepSummary = `; --own-only (quoted segments stripped; ${skippedQuotedOnly} [QUOTED]-only skipped)`;
   }
   console.log(`# Owner turns in ${targetRel} (${matches.length} shown / ${totalTurns} total${scopeSuffix}${grepSummary})`);
+  if (grepRegex && ownOnly) {
+    console.log(
+      `# Note: --own-only with --grep filters matches on quote-stripped text; full-turn output stays unstripped for context (omit --grep to strip printed bodies).`
+    );
+  }
   console.log(`# Deterministic slice only — inspect surrounding turns and replies before citing as current truth.\n`);
 
   for (const item of matches) {
@@ -1282,6 +1288,7 @@ function formatSection(title: string, rows: BudgetRow[], showAll: boolean): void
 
 function runBudget(): void {
   const agents = [path.join(REPO_ROOT, "AGENTS.md")].filter((f) => fs.existsSync(f)).map((f) => measureFile(f, AGENTS_CAP_BYTES, null));
+  const roles = walkMarkdown(path.join(REPO_ROOT, "AI-Agent-Workspace/Roles"), () => true).map((f) => measureFile(f, ROLE_CAP_BYTES, null));
   const memory = walkMarkdown(path.join(REPO_ROOT, "AI-Agent-Workspace/Memory"), () => true).map((f) => measureFile(f, ONE_READ_BYTES, ONE_READ_LINES));
   const allSummaries = walkMarkdown(path.join(REPO_ROOT, "AI-Agent-Workspace/AgentSessionHistory"), (p) => p.endsWith(".SUMMARIZED.md"));
   const monthly = allSummaries.filter((p) => /\/\d{4}-\d{2}\.SUMMARIZED\.md$/u.test(p)).map((f) => measureFile(f, ONE_READ_BYTES, ONE_READ_LINES));
@@ -1290,6 +1297,7 @@ function runBudget(): void {
 
   console.log("# Historian One-Read & Rule Cap Budget\n");
   formatSection("Workspace Rules (24,000 B hard cap)", agents, true);
+  formatSection("Role Contracts (4,000 B cap)", roles, true);
   formatSection("Memory (36,000 B / 750 L soft target)", memory, true);
   formatSection("Monthly Summaries (36,000 B / 750 L soft target)", monthly, true);
   formatSection("Daily Summaries (36,000 B / 750 L soft target — showing over-cap only)", daily, false);

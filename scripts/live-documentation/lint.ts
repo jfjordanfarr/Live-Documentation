@@ -24,7 +24,7 @@ import { fileGroups } from "@live-documentation/engine/live-docs/pathfind";
 import { graphOf, type StoredFile } from "@live-documentation/stored-form";
 
 import { absoluteLinks } from "./absoluteLinks";
-import { isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, UsageError, workspaceFolder } from "./cli";
 import { readStoredFormFile } from "./storedFormCli";
 
 /** Maximum number of islands to display before truncating */
@@ -97,8 +97,9 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:lint --";
   return [
-    "Usage: npm run live-documentation:lint -- [options]",
+    `Usage: ${cmd} [options]`,
     "",
     "Verifies the stored-form scan (<root>/scan.fpk or --from-stored-form <file>), checks that",
     "every stored link is relative, warns about disconnected code files, and counts the rows that",
@@ -111,6 +112,7 @@ function usage(): string {
     "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
     "                             when it has one, else the shipped defaults).",
     "  --root <path>              In place of the configuration's root.",
+    "  --stack                    Print the full error stack trace on failure.",
     "  -v, --version              Print the engine's version.",
     "  -h, --help                 Print this help."
   ].join("\n");
@@ -183,14 +185,14 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   if (warnings.length > 0) {
     console.warn("\nLive Doc lint warnings:");
     for (const warning of warnings) {
-      console.warn(`- ${warning.file}: ${warning.message}`);
+      console.warn(`- ${sanitizeSingleLineTerminalText(warning.file)}: ${sanitizeTerminalText(warning.message)}`);
     }
   }
 
   if (issues.length > 0) {
     console.error("\nLive Doc lint failures:");
     for (const issue of issues) {
-      console.error(`- ${issue.file}: ${issue.message}`);
+      console.error(`- ${sanitizeSingleLineTerminalText(issue.file)}: ${sanitizeSingleLineTerminalText(issue.message)}`);
     }
     process.exitCode = 1;
     return;
@@ -222,7 +224,7 @@ function countAddresses(graph: LiveDocGraph, warnings: LintWarning[]): { all: nu
     }
     for (const [name, count] of [...byName].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
       withoutAddress += count;
-      shared.push(`${codePath}#${name} (${count} rows)`);
+      shared.push(`${sanitizeSingleLineTerminalText(codePath)}#${sanitizeSingleLineTerminalText(name)} (${count} rows)`);
     }
   }
   if (withoutAddress > 0) {
@@ -270,7 +272,7 @@ function validateConnectivity(graph: LiveDocGraph, warnings: LintWarning[]): voi
       if (displayedCount >= MAX_ISLAND_DISPLAY) {
         break;
       }
-      groupedIslands.push(`${dir}/${file}`);
+      groupedIslands.push(`${sanitizeSingleLineTerminalText(dir)}/${sanitizeSingleLineTerminalText(file)}`);
       displayedCount++;
     }
     if (displayedCount >= MAX_ISLAND_DISPLAY) {

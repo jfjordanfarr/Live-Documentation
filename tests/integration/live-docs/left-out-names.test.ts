@@ -27,6 +27,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { normalizeLiveDocumentationConfig, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
+import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { createFileHostLeaveOutSource, createLeaveOutSession, leftOutRecord } from "@live-documentation/engine/tooling/leaveOutModel";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
@@ -56,13 +57,13 @@ const DOCS_ROOT = ".live-documentation";
 
 /** Git with the machine's own configuration kept out, names matched without regard to case as on Windows. */
 const git = (cwd: string, args: string[], input?: string) => spawnSync("git", ["-c", "core.excludesFile=", "-c", "core.ignorecase=true", ...args], {
-  cwd, input, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" }
+  cwd, input, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile() }
 });
 
 /** A command line script's whole output, its standard output and error together. */
 function run(script: string, args: string[], cwd: string, extraEnv?: NodeJS.ProcessEnv): { status: number; output: string } {
   const result = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, script, ...args], {
-    cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", ...extraEnv }
+    cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile(), ...extraEnv }
   });
   if (result.error) throw result.error;
   return { status: result.status ?? 1, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };

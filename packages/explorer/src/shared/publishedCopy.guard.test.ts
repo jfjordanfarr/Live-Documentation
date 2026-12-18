@@ -43,13 +43,13 @@ describe("what a published copy takes from a workspace", () => {
       if (count > 0) reads[module] = count;
     }
     expect(reads).toEqual({
-      // The Explorer's own styles and page template.
-      "packages/explorer/src/shared/buildAssets.ts": 3,
+      // The Explorer's own pre-built page template (`assets/explorer/template.html`).
+      "packages/explorer/src/shared/buildAssets.ts": 1,
       // Each document and the history, each from inside the workspace. The board is read by the engine's one reader of
       // board files (`readBoardWithin`), which the `board` command shares.
       "packages/explorer/src/shared/publishedCopy.ts": 3,
-      // The scanning page's own styles, template and built scripts.
-      "packages/explorer/src/shared/scannerBuilder.ts": 5,
+      // The scanning page's own pre-built manifest, styles, template body, page script, metafile, worker, and grammars.
+      "packages/explorer/src/shared/scannerBuilder.ts": 7,
       // The built Explorer assets, copied into the site.
       "packages/explorer/src/shared/staticBuilder.ts": 1,
       // The Rosetta sample's own manifest, a file of this repository.

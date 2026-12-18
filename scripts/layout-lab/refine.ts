@@ -14,7 +14,7 @@ import { orderExploration } from "../../packages/explorer/src/client/views/local
 import { cycleOrdersOf, nextCycleTrial, standingOrders } from "../../packages/explorer/src/client/views/localView/cycle-trials";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import type { Capture } from "./capture";
-import { createLabExplorer, evaluate, evaluateAlignment, evaluateBranches, type Evaluation, type LabConfig } from "./evaluate";
+import { createLabExplorer, evaluate, finalizeEvaluation, placeBranches, type Evaluation, type LabConfig, type PlacedEvaluation } from "./evaluate";
 import type { ScopeRun } from "./scopes";
 
 /**
@@ -65,7 +65,7 @@ export function refine(capture: Capture, graph: ExplorerGraphPayload, run: Scope
   const cyclesEnabled = to >= from;
   const cycleOrders = cycleOrdersOf(standingExploration.ranking.cycles);
   let cycleNext = 0, cycleTried = 0, cycleAdopted = 0;
-  let shown = initial;
+  let shown: PlacedEvaluation = initial;
   // Every picture is priced as the page prices it, by `pictureScore`: its ranking's two terms belong to the price the
   // command reports (`state.shown`) whether or not a cycle offers another order.
   let state = beginSearch({ from, to, patience: Math.floor(settings.searchPatience), leastGain: Math.max(0, settings.searchLeastGain ?? 0) / 100 }, pictureScore(signalsOf(initial.branches, initial.scene, null), { ...costs, churn: 0 }, config.returnCost, initial.scene, initial.branches));
@@ -87,7 +87,7 @@ export function refine(capture: Capture, graph: ExplorerGraphPayload, run: Scope
       const ranked = trialExploration.ranking.columns.map(column => column.map(node => node.id));
       const starts = candidateStarts(0, null, shown.scene.tops, ranked);
       const branches = orderExploration(trialExploration, { sweeps: config.orderSweeps, ...startOrder(starts[starts.length - 1]) });
-      const candidate = evaluateBranches(shown, capture, run, branches, `cycle ${cycleTried}`);
+      const candidate = placeBranches(shown, capture, run, branches, `cycle ${cycleTried}`);
       const signals = signalsOf(candidate.branches, candidate.scene, shown.scene.tops);
       const score = pictureScore(signals, costs, config.returnCost, candidate.scene, candidate.branches);
       const base = pictureScore(signals, { ...costs, churn: 0 }, config.returnCost, candidate.scene, candidate.branches);
@@ -107,8 +107,8 @@ export function refine(capture: Capture, graph: ExplorerGraphPayload, run: Scope
     preferAlignment = kind === "seed";
     const seed = state.next;
     const candidate = kind === "alignment"
-      ? evaluateAlignment(shown, capture, run, alignments[alignmentIndex++])
-      : evaluateBranches(shown, capture, run, orderExploration(standingExploration, { sweeps: config.orderSweeps, seed }), `seed ${seed}`);
+      ? placeBranches(shown, capture, run, shown.branches, shown.start, alignments[alignmentIndex++])
+      : placeBranches(shown, capture, run, orderExploration(standingExploration, { sweeps: config.orderSweeps, seed }), `seed ${seed}`);
     if (kind === "alignment") alignmentTried++;
     const signals = signalsOf(candidate.branches, candidate.scene, shown.scene.tops);
     const score = pictureScore(signals, costs, config.returnCost, candidate.scene, candidate.branches);
@@ -124,7 +124,10 @@ export function refine(capture: Capture, graph: ExplorerGraphPayload, run: Scope
       alignmentIndex = 0;
     }
   }
-  return { initial, final: shown, costs, settings, state, trials, cycleTried, cycleAdopted, alignmentTried, alignmentAdopted };
+  // Route and measure wire signals only once on the winning picture (matching the page, which scores trials from
+  // `signalsOf` alone and never routes discarded candidates).
+  const final = shown === initial ? initial : finalizeEvaluation(shown, capture);
+  return { initial, final, costs, settings, state, trials, cycleTried, cycleAdopted, alignmentTried, alignmentAdopted };
 }
 
 /** Serializable metrics and geometry of a picture, with enough ownership and column context to inspect its shape. */

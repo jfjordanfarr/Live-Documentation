@@ -1,43 +1,36 @@
 /**
- * Builds the single self-contained HTML scanning page (blank or pre-filled with a stored-form scan).
+ * Assembles the single self-contained HTML scanning page (blank, pre-filled with a stored-form scan,
+ * or read-only snapshot) purely from the pre-built assets emitted by `scripts/build-explorer-assets.mjs`.
  *
  * @remarks
  * Combines:
  * - Explorer's `template.html` body markup (single source of truth; zero duplicated markup),
  * - Explorer's palette stylesheet + `styles.css` (with `@import`s inlined in exact cascade order) + `styles/scanner.css`,
- * - All 9 tree-sitter WebAssembly payloads (runtime + PowerShell + 7 bundled language grammars) gzipped and base64-encoded
- *   inside non-executable `<script type="application/octet-stream" data-grammar="...">` blocks, each verified before
- *   compilation against its SHA-256 baked into the page's own script (`worker-block.ts`),
+ * - All 9 shared tree-sitter WebAssembly payloads (`assets/grammars/*.wasm.gz`: runtime + PowerShell + C# + 6 bundled
+ *   language grammars) base64-encoded inside non-executable `<script type="application/octet-stream" data-grammar="...">`
+ *   blocks, each verified against `manifest.json` and against the SHA-256 baked into the page's own script (`worker-block.ts`),
  * - Non-executable `#live-docs-stored-scan` and `#live-docs-scan-meta` data blocks (empty for a blank scanner, populated
- *   when `embedScan` is supplied), and
- * - The scan's worker script, an IIFE bundle of `client/scan-worker-entry.ts` (the engine and TypeScript), gzipped and
- *   base64-encoded in a non-executable `<script id="live-docs-scan-worker" type="application/octet-stream">` block that
- *   the page makes into its scan's worker when a scan begins, after checking it against the SHA-256 its own script
- *   carries (`worker-block.ts`), and
- * - One IIFE browser bundle of `client/scanner-entry.ts` built by esbuild with ZERO Node builtins under `packages/`,
- *   pinned by its exact SHA-256 hash in the page's strict `Content-Security-Policy` meta tag (`connect-src 'none'`),
- *   with the hashes of the worker script and every grammar block written into it.
+ *   when `embedScan` / `embedScans` is supplied),
+ * - The pre-built gzipped scan worker (`assets/scanner/worker.js.gz`), base64-encoded inside
+ *   `<script id="live-docs-scan-worker" type="application/octet-stream">` (omitted for `readOnly`), and
+ * - The pre-built classic IIFE page script (`assets/scanner/page.js` or `page-readonly.js`), pinned by its exact SHA-256
+ *   hash in the page's strict `Content-Security-Policy` meta tag (`connect-src 'none'`).
  *
  * Because the executable `<script>` never varies with embedded scan data, blank and pre-filled HTML files (and every
- * later self-saved copy generated in the browser) keep the exact same SHA-256 CSP hash. Until 2026-12-04 the worker
- * was made from the page's own script, which so held the engine; the page's thread compiled and started it before its
- * first screen (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/the-page.md`).
+ * later self-saved copy generated in the browser) keep the exact same SHA-256 CSP hash, and zero bundling runs at CLI
+ * runtime.
  *
  * @module scannerBuilder
  */
 
-import { build, type Metafile, type Plugin } from "esbuild";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
-import { createRequire, isBuiltin } from "node:module";
 import * as path from "node:path";
-import { gzipSync } from "node:zlib";
 
+import { BUNDLED_GRAMMAR_LANGUAGES } from "@live-documentation/engine/tooling/cliBundle";
 import type { HistoryPackHead } from "@live-documentation/stored-form/history";
 
-import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../client/palette";
-import { bundleLayoutWorkerScript } from "./buildAssets";
+import { resolveExplorerAssetsDir } from "./buildAssets";
 import {
   escapeJsonForScript,
   type BundledMarkdownTreeNode,
@@ -48,11 +41,38 @@ import {
 /** The id of the block carrying the scan's worker script, as the page's script reads it (`SCAN_WORKER_ELEMENT_ID`, `client/worker-block.ts`). */
 const SCAN_WORKER_ELEMENT_ID = "live-docs-scan-worker";
 
-/** The hash-table key for the worker script block (`WORKER_BLOCK`, `client/worker-block.ts`). */
-const WORKER_BLOCK = "worker";
+/** Minimal pruned esbuild metafile shape written by `scripts/build-explorer-assets.mjs` for bundle-boundary verification. */
+export interface ScannerBundleMetafile {
+  inputs: Record<string, { bytes: number; imports: ReadonlyArray<{ path: string; kind: string; original?: string }> }>;
+  outputs: Record<string, unknown>;
+}
 
-/** Namespace prefix for WebAssembly grammar blocks (`GRAMMAR_BLOCK_PREFIX`, `client/worker-block.ts`). */
-const GRAMMAR_BLOCK_PREFIX = "grammar:";
+interface ManifestGrammarEntry {
+  key: string;
+  file: string;
+  base64Sha256: string;
+}
+
+interface ExplorerAssetsManifest {
+  version: number;
+  grammars: readonly ManifestGrammarEntry[];
+  scanner: {
+    workerFile: string;
+    workerBase64Sha256: string;
+    blockHashes: Record<string, string>;
+    pageFile: string;
+    pageScriptHash: string;
+    readOnlyPageFile: string;
+    readOnlyScriptHash: string;
+    metafileFile: string;
+  };
+}
+
+interface ScannerMetafiles {
+  worker: ScannerBundleMetafile;
+  page: ScannerBundleMetafile;
+  readOnlyPage: ScannerBundleMetafile;
+}
 
 /** Embedded Markdown documents payload carried inside `#live-docs-bundled-docs` for offline single-file copies. */
 export interface EmbeddedBundledDocsPayload {
@@ -75,11 +95,9 @@ export interface BuildScannerHtmlOptions {
   embedHistory?: { bytes: Uint8Array; head: HistoryPackHead };
   /**
    * When true, omits the scan worker and all tree-sitter WebAssembly grammar blocks to emit a lightweight (~2.3 MB)
-   * read-only share HTML snapshot suitable for SharePoint/Teams. Requires `embedScan`.
+   * read-only share HTML snapshot suitable for SharePoint/Teams. Requires `embedScan` or `embedScans`.
    */
   readOnly?: boolean;
-  /** Whether to minify the bundled browser script (defaults to `true`). */
-  minify?: boolean;
   /** Optional progress logger. */
   logger?: Pick<Console, "log" | "error">;
 }
@@ -94,46 +112,25 @@ export interface BuildScannerHtmlResult {
   scriptHash: string;
   /** Number of tree-sitter `.wasm` grammar payloads inlined into the page. */
   grammarCount: number;
-  /** esbuild metafile of both scripts, for verifying zero Node builtin imports in `packages/`. */
-  metafile: Metafile;
-  /** esbuild metafile of the page's own script alone, for what its thread compiles and starts. */
-  pageMetafile: Metafile;
+  /** Build-time bundle metafile of both scripts (or page only for `readOnly`), for verifying zero Node builtin imports in `packages/`. */
+  metafile: ScannerBundleMetafile;
+  /** Build-time bundle metafile of the page's own script alone, for what its thread compiles and starts. */
+  pageMetafile: ScannerBundleMetafile;
   /** Base64-encoded SHA-256 of the packed worker script block, which the page's script carries and checks. */
   workerHash: string;
   /** Base64-encoded SHA-256 of every non-executable code block (worker + all 9 grammars), baked into the page's script. */
   blockHashes: Readonly<Record<string, string>>;
 }
 
-// Works identically whether executed from `packages/explorer/src/shared` (tsx) or `packages/explorer/dist/shared` (node).
-const explorerPackageRoot = path.resolve(__dirname, "..", "..");
-const repoRoot = path.resolve(explorerPackageRoot, "..", "..");
-
-/** Node's own resolution of a package's file, as the rest of the build finds its packages: a worktree has no `node_modules` of its own. */
-const resolvePackage = createRequire(__filename).resolve;
-
 /**
- * The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads, as absolute paths: the
- * tree-sitter runtime and the 8 language grammars the readers name (`readTree("<grammar>", …)`), each the engine's
- * own build under `packages/engine/grammars/<grammar>/` where there is one (PowerShell's since 2026-10-16, C#'s since
- * 2026-12-04), as the command line's host prefers it (`nodeGrammars.ts`), and otherwise `@vscode/tree-sitter-wasm`'s.
- * The packages' files are found by Node's resolution; until 2026-11-30 they were read from a `node_modules` under the
- * checkout, which a git worktree does not have, so the scanning page could not be built there
- * (`tests/page-scan/build-page.mjs` was mended the same way that afternoon).
+ * The 9 canonical `.wasm` payloads carried in `assets/grammars/` (gzipped) and shared between the standalone
+ * Node CLI (`nodeGrammars.ts`) and the single-file browser scanning page: the tree-sitter runtime plus the
+ * 8 language grammars named by the readers (`readTree("<grammar>", ...)`).
  */
 export const SCANNER_GRAMMARS: readonly string[] = [
-  resolvePackage("web-tree-sitter/web-tree-sitter.wasm"),
-  ...["powershell", "c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map((grammar) => {
-    const own = path.join(repoRoot, "packages/engine/grammars", grammar, `tree-sitter-${grammar}.wasm`);
-    return existsSync(own) ? own : resolvePackage(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`);
-  })
+  "web-tree-sitter.wasm",
+  ...BUNDLED_GRAMMAR_LANGUAGES.map((grammar) => `tree-sitter-${grammar}.wasm`)
 ];
-const clientRoot = path.join(explorerPackageRoot, "src", "client");
-const sharedRoot = path.join(explorerPackageRoot, "src", "shared");
-
-/** Derives the `data-grammar` key (`"runtime"` or language grammar name) from a `.wasm` file path. */
-function grammarKeyOf(file: string): string {
-  return /tree-sitter-([^/\\]+)\.wasm$/u.exec(file)?.[1] ?? "runtime";
-}
 
 /** Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash. */
 export function scannerCspForHash(scriptHash: string, readOnly = false): string {
@@ -191,125 +188,22 @@ export function hasHtmlScriptEscapeHazard(script: string): boolean {
   return state === "double-escaped";
 }
 
-function isInsideFolder(file: string, folder: string): boolean {
-  const rel = path.relative(path.join(repoRoot, folder), file);
-  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+function sha256Base64Utf8(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("base64");
 }
 
-/**
- * Bundles one of the page's two scripts (`client/scanner-entry.ts`, the page's; `client/scan-worker-entry.ts`, the
- * worker's) as a browser IIFE with zero Node stand-ins: any module under `packages/` importing a Node builtin fails the
- * build immediately. `define` writes constants into the script, as the worker's hash into the page's.
- */
-async function bundleScannerScript(
-  entry: string,
-  minify: boolean,
-  options: { define?: Record<string, string>; inlineInHtml?: boolean } = {}
-): Promise<{ script: string; metafile: Metafile }> {
-  const { define = {}, inlineInHtml = false } = options;
-  const zeroNodeBuiltins: Plugin = {
-    name: "zero-node-builtins",
-    setup(builder) {
-      builder.onResolve({ filter: /.*/ }, (args) => {
-        if (!isBuiltin(args.path)) return undefined;
-        if (isInsideFolder(args.importer, "packages")) {
-          return {
-            errors: [
-              {
-                text: `${path.relative(repoRoot, args.importer)} imports Node builtin "${args.path}", which is forbidden in the single-file browser scanner.`
-              }
-            ]
-          };
-        }
-        return { path: args.path, external: true };
-      });
-    }
-  };
-
-  const result = await build({
-    entryPoints: [path.join(clientRoot, entry)],
-    bundle: true,
-    write: false,
-    metafile: true,
-    minify,
-    define,
-    format: "iife",
-    platform: "browser",
-    target: "es2022",
-    absWorkingDir: repoRoot,
-    tsconfig: path.join(clientRoot, "tsconfig.json"),
-    plugins: [zeroNodeBuiltins],
-    logLevel: "silent"
-  });
-
-  const rawScript = result.outputFiles[0].text;
-  // Prevent any literal `</script` sequence inside string literals from prematurely terminating an inline HTML <script> tag.
-  const script = inlineInHtml ? rawScript.replace(/<\/(script)/giu, "<\\/$1") : rawScript;
-  if (inlineInHtml && hasHtmlScriptEscapeHazard(script)) {
-    throw new Error(`Bundled inline script "${entry}" contains an unsafe HTML5 script-escape sequence.`);
-  }
-  return { script, metafile: result.metafile };
-}
-
-/** The two bundles' accounts as one: every input either script holds, and both outputs. */
-function mergedMetafile(page: Metafile, worker: Metafile): Metafile {
+function mergedMetafile(page: ScannerBundleMetafile, worker: ScannerBundleMetafile): ScannerBundleMetafile {
   return { inputs: { ...worker.inputs, ...page.inputs }, outputs: { ...worker.outputs, ...page.outputs } };
 }
 
-/** Inlines the default palette, `styles.css` (resolving every `@import` in exact cascade order), and `styles/scanner.css`. */
-async function buildInlinedStylesheet(): Promise<string> {
-  const parts: string[] = [paletteStylesheet(PALETTES[DEFAULT_PALETTE])];
-  const stylesIndex = await fs.readFile(path.join(clientRoot, "styles.css"), "utf8");
-  const importPattern = /@import\s+url\(\s*["']([^"']+)["']\s*\)\s*;/gu;
-
-  let cursor = 0;
-  for (const match of stylesIndex.matchAll(importPattern)) {
-    const start = match.index;
-    const before = stylesIndex.slice(cursor, start).trim();
-    if (before) parts.push(before);
-    const importedPath = path.resolve(clientRoot, match[1]);
-    parts.push(await fs.readFile(importedPath, "utf8"));
-    cursor = start + match[0].length;
+/** Reads and validates the pre-built `assets/manifest.json` emitted by `scripts/build-explorer-assets.mjs`. */
+async function readManifest(assetsDir: string): Promise<ExplorerAssetsManifest> {
+  const manifestPath = path.join(assetsDir, "manifest.json");
+  const parsed = JSON.parse(await fs.readFile(manifestPath, "utf8")) as Partial<ExplorerAssetsManifest>;
+  if (parsed.version !== 1 || !Array.isArray(parsed.grammars) || !parsed.scanner) {
+    throw new Error(`Unsupported or corrupt Explorer assets manifest at ${manifestPath}. Rebuild with "npm run build".`);
   }
-  const trailing = stylesIndex.slice(cursor).trim();
-  if (trailing) parts.push(trailing);
-
-  parts.push(await fs.readFile(path.join(clientRoot, "styles", "scanner.css"), "utf8"));
-  return parts.join("\n").replace(/<\/(style)/giu, "<\\/$1");
-}
-
-/** Extracts the Explorer `<body>` markup from `template.html` and strips external `<script src=...>` tags. */
-async function extractExplorerBodyMarkup(): Promise<string> {
-  const template = await fs.readFile(path.join(sharedRoot, "template.html"), "utf8");
-  const match = /<body\b[^>]*>([\s\S]*)<\/body>/iu.exec(template);
-  if (!match) {
-    throw new Error("Could not extract <body> content from packages/explorer/src/shared/template.html.");
-  }
-  return match[1]
-    .replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>/giu, "")
-    .trim();
-}
-
-/** Reads and gzip-compresses all 9 tree-sitter `.wasm` files into non-executable base64 `<script>` data blocks. */
-async function buildGrammarBlocks(): Promise<{ html: string; count: number; hashes: Record<string, string> }> {
-  const entries = await Promise.all(
-    SCANNER_GRAMMARS.map(async (file) => {
-      const key = grammarKeyOf(file);
-      const bytes = await fs.readFile(file);
-      const packed = gzipSync(bytes, { level: 9 }).toString("base64");
-      const hash = createHash("sha256").update(packed, "utf8").digest("base64");
-      return {
-        key,
-        hash,
-        tag: `<script type="application/octet-stream" data-grammar="${key}">${packed}</script>`
-      };
-    })
-  );
-  const hashes: Record<string, string> = {};
-  for (const entry of entries) {
-    hashes[`${GRAMMAR_BLOCK_PREFIX}${entry.key}`] = entry.hash;
-  }
-  return { html: entries.map((entry) => entry.tag).join("\n"), count: entries.length, hashes };
+  return parsed as ExplorerAssetsManifest;
 }
 
 /** The non-executable data blocks for a blank or filled scanner, independent of the application bundle. */
@@ -359,77 +253,83 @@ export function scannerDataBlocks(
 }
 
 /**
- * Builds the single self-contained HTML scanning page (or lightweight read-only share snapshot when `readOnly` is true)
- * and writes it to `options.outputFile`.
+ * Assembles the single self-contained HTML scanning page (or lightweight read-only share snapshot when `readOnly` is true)
+ * from pre-built assets and writes it to `options.outputFile`.
  */
 export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promise<BuildScannerHtmlResult> {
-  const { outputFile, embedScan, embedScans, readOnly = false, minify = true, logger } = options;
+  const { outputFile, embedScan, embedScans, readOnly = false, logger } = options;
   const hasEmbeddedScan = Boolean(embedScan || (embedScans && embedScans.scans.length > 0));
   if (readOnly && !hasEmbeddedScan) {
     throw new Error("buildScannerHtml: readOnly requires embedScan.");
   }
+  const assetsDir = resolveExplorerAssetsDir("pack");
+  const scannerDir = path.join(assetsDir, "scanner");
+  const grammarsDir = path.join(assetsDir, "grammars");
   const resolvedOutput = path.resolve(outputFile);
 
-  logger?.log(readOnly ? "Bundling lightweight read-only share HTML..." : "Bundling single-file browser scanner...");
+  logger?.log(readOnly ? "Assembling lightweight read-only share HTML..." : "Assembling single-file browser scanner...");
+
+  const manifest = await readManifest(assetsDir);
+  const pageFile = readOnly ? manifest.scanner.readOnlyPageFile : manifest.scanner.pageFile;
+  const expectedScriptHash = readOnly ? manifest.scanner.readOnlyScriptHash : manifest.scanner.pageScriptHash;
+
+  const [css, explorerBody, script, rawMetafiles] = await Promise.all([
+    fs.readFile(path.join(scannerDir, "styles.css"), "utf8"),
+    fs.readFile(path.join(scannerDir, "body.html"), "utf8"),
+    fs.readFile(path.join(scannerDir, pageFile), "utf8"),
+    fs.readFile(path.join(scannerDir, manifest.scanner.metafileFile), "utf8")
+  ]);
+
+  const scriptHash = sha256Base64Utf8(script);
+  if (scriptHash !== expectedScriptHash) {
+    throw new Error(
+      `Pre-built scanner script "${pageFile}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. Rebuild with "npm run build".`
+    );
+  }
+  const metafiles = JSON.parse(rawMetafiles) as ScannerMetafiles;
 
   let workerHash = "";
   let packedWorker = "";
   let grammarsHtml = "";
   let grammarCount = 0;
   let blockHashes: Record<string, string> = {};
-  let css: string;
-  let explorerBody: string;
-  let page: { script: string; metafile: Metafile };
-  let metafile: Metafile;
-
-  const layoutWorkerScript = await bundleLayoutWorkerScript(minify);
+  let pageMetafile: ScannerBundleMetafile;
+  let metafile: ScannerBundleMetafile;
 
   if (readOnly) {
-    [css, explorerBody, page] = await Promise.all([
-      buildInlinedStylesheet(),
-      extractExplorerBodyMarkup(),
-      bundleScannerScript("scanner-entry.ts", minify, {
-        define: {
-          SCAN_BLOCK_HASHES: "{}",
-          LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
-        },
-        inlineInHtml: true
-      })
-    ]);
-    metafile = page.metafile;
+    pageMetafile = metafiles.readOnlyPage;
+    metafile = metafiles.readOnlyPage;
   } else {
-    // Bundle the worker and pack all 9 grammars first so the page's executable script can carry every block's SHA-256
-    // hash; the page runs the worker and compiles each grammar only after checking its block against those hashes.
-    const [worker, builtCss, builtBody, grammars] = await Promise.all([
-      bundleScannerScript("scan-worker-entry.ts", minify),
-      buildInlinedStylesheet(),
-      extractExplorerBodyMarkup(),
-      buildGrammarBlocks()
+    const [workerGz, grammarTags] = await Promise.all([
+      fs.readFile(path.join(scannerDir, manifest.scanner.workerFile)),
+      Promise.all(
+        manifest.grammars.map(async (entry) => {
+          const gz = await fs.readFile(path.join(grammarsDir, entry.file));
+          const packed = gz.toString("base64");
+          if (sha256Base64Utf8(packed) !== entry.base64Sha256) {
+            throw new Error(
+              `Pre-built grammar "${entry.file}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. Rebuild with "npm run build".`
+            );
+          }
+          return `<script type="application/octet-stream" data-grammar="${entry.key}">${packed}</script>`;
+        })
+      )
     ]);
-    css = builtCss;
-    explorerBody = builtBody;
-    packedWorker = gzipSync(Buffer.from(worker.script, "utf8"), { level: 9 }).toString("base64");
-    workerHash = createHash("sha256").update(packedWorker, "utf8").digest("base64");
-    grammarsHtml = grammars.html;
-    grammarCount = grammars.count;
-    blockHashes = {
-      [WORKER_BLOCK]: workerHash,
-      ...grammars.hashes
-    };
-    page = await bundleScannerScript("scanner-entry.ts", minify, {
-      define: {
-        SCAN_BLOCK_HASHES: JSON.stringify(blockHashes),
-        LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
-      },
-      inlineInHtml: true
-    });
-    metafile = mergedMetafile(page.metafile, worker.metafile);
+    packedWorker = workerGz.toString("base64");
+    workerHash = sha256Base64Utf8(packedWorker);
+    if (workerHash !== manifest.scanner.workerBase64Sha256) {
+      throw new Error(
+        `Pre-built scan worker "${manifest.scanner.workerFile}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. Rebuild with "npm run build".`
+      );
+    }
+    grammarsHtml = grammarTags.join("\n");
+    grammarCount = manifest.grammars.length;
+    blockHashes = { ...manifest.scanner.blockHashes };
+    pageMetafile = metafiles.page;
+    metafile = mergedMetafile(metafiles.page, metafiles.worker);
   }
 
-  const script = page.script;
-  const scriptHash = createHash("sha256").update(script, "utf8").digest("base64");
   const csp = scannerCspForHash(scriptHash, readOnly);
-
   const titleFolderName = embedScans?.meta.folderName ?? embedScan?.meta.folderName;
   const title = titleFolderName
     ? `${titleFolderName} \u2014 Live Documentation`
@@ -473,7 +373,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     scriptHash,
     grammarCount,
     metafile,
-    pageMetafile: page.metafile,
+    pageMetafile,
     workerHash,
     blockHashes
   };

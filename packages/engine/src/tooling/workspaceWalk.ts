@@ -14,12 +14,15 @@
  */
 import { machineFailure } from "../live-docs/processMark";
 import path from "./enginePath";
+import { toWorkspaceRelativePath } from "./pathUtils";
 import type { FileHost, FolderEntries } from "./workspaceFiles";
 
 /** A file found by a walk: its absolute path and its workspace-relative path with forward slashes. */
 export interface WalkedFile {
   absolute: string;
   relative: string;
+  /** Canonical workspace-relative path (forward slashes) when reached through a symbolic link; omitted otherwise. */
+  realRelative?: string;
 }
 
 /** A folder the walk could not read for a cause of the machine's: its paths and the error. */
@@ -35,9 +38,10 @@ export interface WalkWorkspaceOptions {
   patterns?: readonly string[];
   /**
    * Called before calling `host.entries` on a folder (including `""` for `workspaceRoot`).
+   * `realRelativeFolder` is supplied when the folder was reached through a symbolic link inside the workspace.
    * Return `false` to skip reading this folder and everything beneath it.
    */
-  shouldEnter?: (relativeFolder: string) => boolean;
+  shouldEnter?: (relativeFolder: string, realRelativeFolder?: string) => boolean;
   /**
    * Called after `host.entries` succeeds for an entered folder and before recursing into its child folders.
    * `insideLink` is true when this folder was reached through a directory symbolic link.
@@ -265,9 +269,30 @@ export async function walkWorkspace(options: WalkWorkspaceOptions): Promise<Walk
   const files: WalkedFile[] = [];
   const unreadable: UnreadableFolder[] = [];
   let rootFiles: ReadonlySet<string> | undefined;
+  let realRoot: string | undefined;
+  if (options.host.realPath) {
+    try {
+      realRoot = path.resolve(await options.host.realPath(root));
+    } catch (error) {
+      const errno = error as NodeJS.ErrnoException;
+      if (machineFailure(error) && errno.code !== "ENOENT") throw error;
+    }
+  }
+  const resolveRealRelative = (realAbsolute: string): { outside: true } | { outside: false; relative: string | undefined } => {
+    if (realRoot === undefined) return { outside: false, relative: undefined };
+    const normalized = path.resolve(realAbsolute);
+    if (normalized === realRoot) return { outside: false, relative: undefined };
+    const rel = toWorkspaceRelativePath(normalized, realRoot);
+    return rel === undefined ? { outside: true } : { outside: false, relative: rel };
+  };
 
-  const visit = async (relativeFolder: string, insideLink: boolean): Promise<void> => {
-    if (options.shouldEnter && !options.shouldEnter(relativeFolder)) return;
+  const visit = async (
+    relativeFolder: string,
+    insideLink: boolean,
+    realFolder: string | undefined,
+    realRelativeFolder: string | undefined
+  ): Promise<void> => {
+    if (options.shouldEnter && !options.shouldEnter(relativeFolder, realRelativeFolder)) return;
     const absoluteFolder = relativeFolder === "" ? root : path.join(root, relativeFolder);
     let entries: FolderEntries;
     try {
@@ -278,7 +303,12 @@ export async function walkWorkspace(options: WalkWorkspaceOptions): Promise<Walk
         // A symlink target `stat` failure (such as EACCES on an unreachable target) stops the walk immediately;
         // a folder `scandir` failure is recorded so discovery can pass over ignored/excluded folders.
         if (errno.syscall === "stat") throw error;
-        unreadable.push({ absolute: absoluteFolder, relative: relativeFolder, error: errno });
+        unreadable.push({
+          absolute: absoluteFolder,
+          relative: relativeFolder,
+          ...(realRelativeFolder !== undefined ? { realRelative: realRelativeFolder } : {}),
+          error: errno
+        });
       }
       return;
     }
@@ -290,17 +320,43 @@ export async function walkWorkspace(options: WalkWorkspaceOptions): Promise<Walk
       await options.onFolder(relativeFolder, entries, insideLink);
     }
 
+    const targets = entries.linkTargets;
     for (const file of entries.files) {
       const relative = relativeFolder === "" ? file : `${relativeFolder}/${file}`;
       if (!compiled || matchesAnyGlob(relative, compiled)) {
-        files.push({ absolute: path.join(absoluteFolder, file), relative });
+        const linkTarget = targets && Object.hasOwn(targets, file) ? targets[file] : undefined;
+        let realRelative: string | undefined;
+        if (linkTarget !== undefined || insideLink) {
+          const realAbsolute = linkTarget ?? (realFolder !== undefined ? path.join(realFolder, file) : undefined);
+          if (realAbsolute !== undefined) {
+            const resolved = resolveRealRelative(realAbsolute);
+            if (resolved.outside) continue;
+            if (resolved.relative !== undefined && resolved.relative !== relative) {
+              realRelative = resolved.relative;
+            }
+          }
+        }
+        files.push({
+          absolute: path.join(absoluteFolder, file),
+          relative,
+          ...(realRelative !== undefined ? { realRelative } : {})
+        });
       }
     }
 
     for (const folder of entries.folders) {
       const childRelative = relativeFolder === "" ? folder : `${relativeFolder}/${folder}`;
       if (!compiled || canMatchUnderAny(childRelative, compiled)) {
-        await visit(childRelative, insideLink);
+        const childRealFolder = realFolder !== undefined ? path.join(realFolder, folder) : undefined;
+        let childRealRelative: string | undefined;
+        if (insideLink && childRealFolder !== undefined) {
+          const resolved = resolveRealRelative(childRealFolder);
+          if (resolved.outside) continue;
+          if (resolved.relative !== undefined && resolved.relative !== childRelative) {
+            childRealRelative = resolved.relative;
+          }
+        }
+        await visit(childRelative, insideLink, childRealFolder, childRealRelative);
       }
     }
 
@@ -309,13 +365,22 @@ export async function walkWorkspace(options: WalkWorkspaceOptions): Promise<Walk
       for (const folder of entries.linkedFolders) {
         const childRelative = relativeFolder === "" ? folder : `${relativeFolder}/${folder}`;
         if (followsLinkedUnderAny(childRelative, compiled)) {
-          await visit(childRelative, true);
+          const linkTarget = targets && Object.hasOwn(targets, folder) ? targets[folder] : undefined;
+          let childRealRelative: string | undefined;
+          if (linkTarget !== undefined) {
+            const resolved = resolveRealRelative(linkTarget);
+            if (resolved.outside) continue;
+            if (resolved.relative !== undefined && resolved.relative !== childRelative) {
+              childRealRelative = resolved.relative;
+            }
+          }
+          await visit(childRelative, true, linkTarget, childRealRelative);
         }
       }
     }
   };
 
-  await visit("", false);
+  await visit("", false, realRoot, undefined);
   files.sort(byCodeUnit);
   return { files, unreadable, rootFiles };
 }

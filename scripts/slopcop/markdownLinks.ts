@@ -12,6 +12,8 @@ import path from "node:path";
 
 import { linkPath, readMarkdownLinks } from "@live-documentation/engine/tooling/markdownLinks";
 
+import { readLinkText } from "../../packages/explorer/src/client/persistence/link-format";
+import { readLocationParam } from "../../packages/explorer/src/client/persistence/view-code";
 import { computeLineStarts, toLineAndColumn } from "./markdownShared";
 
 /** A broken link detected in a markdown file. */
@@ -21,15 +23,21 @@ export interface MarkdownLinkIssue {
   column: number;
   raw: string;
   target: string;
+  reason?: string;
 }
 
 /** Configuration for scanning markdown files for broken local links. */
 export interface MarkdownLinkAuditOptions {
   workspaceRoot: string;
   ignoreTargetPatterns?: RegExp[];
+  /** When true, validate `?s=` and `#s=` Explorer state parameters against the current Format 4 link decoder. */
+  checkExplorerLinks?: boolean;
 }
 
 const EXTERNAL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const HOSTED_EXPLORER_HOST = "jfjordanfarr.github.io";
+const HOSTED_EXPLORER_PREFIX = "/Live-Documentation";
+const RELATIVE_URL_BASE = "https://live-docs.invalid/";
 
 /**
  * Scans a markdown file for links and images, inline or by reference, whose
@@ -53,7 +61,18 @@ export function findBrokenMarkdownLinks(
 
   for (const link of reading.links) {
     const target = link.destination;
-    if (link.kind === "autolink" || !isLocalPath(target) || shouldIgnoreTarget(target, ignorePatterns)) {
+    if (link.kind === "autolink" || shouldIgnoreTarget(target, ignorePatterns)) {
+      continue;
+    }
+
+    if (options.checkExplorerLinks) {
+      const stateReason = invalidExplorerLinkReason(target);
+      if (stateReason !== undefined) {
+        issues.push(makeIssue(filePath, link.start, content.slice(link.start, link.end), target, lineStarts, stateReason));
+      }
+    }
+
+    if (!isLocalPath(target)) {
       continue;
     }
 
@@ -78,7 +97,8 @@ function makeIssue(
   index: number,
   raw: string,
   target: string,
-  lineStarts: number[]
+  lineStarts: number[],
+  reason?: string
 ): MarkdownLinkIssue {
   const position = toLineAndColumn(index, lineStarts);
   return {
@@ -86,8 +106,38 @@ function makeIssue(
     line: position.line,
     column: position.column,
     raw,
-    target
+    target,
+    ...(reason === undefined ? {} : { reason })
   };
+}
+
+/**
+ * Returns the Format 4 reader's refusal line when `target` is a local or hosted Explorer URL carrying an
+ * invalid or stale-version `?s=` / `#s=` payload, or `undefined` when it carries none or decodes cleanly.
+ */
+function invalidExplorerLinkReason(target: string): string | undefined {
+  if (!target.includes("?") && !target.includes("#")) {
+    return undefined;
+  }
+  let parsed: URL;
+  try {
+    parsed = EXTERNAL_SCHEME.test(target) ? new URL(target) : new URL(target, RELATIVE_URL_BASE);
+  } catch {
+    return undefined;
+  }
+  const isLocalOrigin = parsed.origin === new URL(RELATIVE_URL_BASE).origin;
+  const isHostedExplorer = (parsed.protocol === "https:" || parsed.protocol === "http:")
+    && parsed.hostname === HOSTED_EXPLORER_HOST
+    && (parsed.pathname === HOSTED_EXPLORER_PREFIX || parsed.pathname.startsWith(`${HOSTED_EXPLORER_PREFIX}/`));
+  if (!isLocalOrigin && !isHostedExplorer) {
+    return undefined;
+  }
+  const packed = readLocationParam(parsed, "s");
+  if (packed === null) {
+    return undefined;
+  }
+  const reading = readLinkText(packed);
+  return reading.ok ? undefined : reading.line;
 }
 
 function isLocalPath(target: string): boolean {

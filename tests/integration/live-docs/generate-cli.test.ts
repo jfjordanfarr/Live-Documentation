@@ -387,7 +387,7 @@ describe("another folder, mapped end to end", () => {
     expect(data.board).toBeUndefined();
     // The build ends by saying how to serve what it wrote, to this machine alone, since a page opened as a file cannot
     // load its data.
-    expect(built.stdout).toContain(`npx http-server ${output} -a 127.0.0.1 -p 8766 -c-1`);
+    expect(built.stdout).toContain(`npx --no-install http-server ${output} -a 127.0.0.1 -p 8766 -c-1`);
   });
 });
 

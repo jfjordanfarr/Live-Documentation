@@ -11,7 +11,9 @@ import {
   hasReader,
   isDocumentArchetype,
   isMediaAsset,
+  normalizeConfigRoot,
   normalizeLiveDocumentationConfig,
+  parseLiveDocumentationConfigBytes,
   storedFormPath
 } from "./liveDocumentationConfig";
 
@@ -149,5 +151,31 @@ describe("normalizeLiveDocumentationConfig", () => {
     expect(STORED_FORM_FILENAME).toBe("scan.fpk");
     expect(storedFormPath("/repo", { root: ".mdmd" })).toBe("/repo/.mdmd/scan.fpk");
     expect(storedFormPath("/repo", normalizeLiveDocumentationConfig())).toBe("/repo/.live-documentation/scan.fpk");
+    expect(normalizeConfigRoot("./docs/ld/")).toBe("docs/ld");
+  });
+
+  it("refuses absolute, drive-letter, UNC, climbing, self, and NUL root values", () => {
+    for (const bad of ["/tmp/escaped", "//server/share", "\\Windows\\Temp", "\\\\server\\share", "C:\\escaped", "C:/escaped", "c:relative", "../escaped", "docs/../escaped", ".", "./", "docs\0bad"]) {
+      expect(() => normalizeLiveDocumentationConfig({ root: bad }), bad).toThrow(/Invalid configuration "root"/u);
+      expect(() => storedFormPath("/repo", { root: bad }), bad).toThrow(/Invalid configuration "root"/u);
+    }
+  });
+
+  it("refuses non-string or wrong-typed configuration fields instead of crashing on .trim()", () => {
+    const asInput = (value: unknown) => value as Parameters<typeof normalizeLiveDocumentationConfig>[0];
+    expect(() => normalizeLiveDocumentationConfig(asInput(null))).toThrow(/expected a JSON object/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput([]))).toThrow(/expected a JSON object/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ root: 123 }))).toThrow(/"root": expected a string/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ root: null }))).toThrow(/"root": expected a string/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ glob: "src/**" }))).toThrow(/"glob": expected an array of strings/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ glob: ["src/**", 42] }))).toThrow(/"glob": expected an array of strings/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ exclude: [null] }))).toThrow(/"exclude": expected an array of strings/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ board: 99 }))).toThrow(/"board": expected a string/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ citedBy: "true" }))).toThrow(/"citedBy": expected a boolean/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ archetypeOverrides: [] }))).toThrow(/"archetypeOverrides": expected an object/u);
+    expect(() => normalizeLiveDocumentationConfig(asInput({ archetypeOverrides: { "a.ts": 1 } }))).toThrow(/"archetypeOverrides" entry/u);
+    for (const json of ["null", "[]", "\"text\"", "42"]) {
+      expect(() => parseLiveDocumentationConfigBytes(Buffer.from(json, "utf8")), json).toThrow(/must be a JSON object/u);
+    }
   });
 });

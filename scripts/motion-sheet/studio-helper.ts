@@ -381,17 +381,20 @@ export function inspectWebmCodec(filePath: string): WebmCodec {
 
 /**
  * Enforces that `filePath` is encoded as `V_VP8` (required by VS Code Video Preview) and, when
- * `ffmpegPath` is provided, verifies that the file decodes cleanly via `ffmpeg -v error -f null -`.
+ * `ffmpeg` is provided (either an executable path or a `[command, ...prefixArgs]` vector, spawned
+ * without a shell), verifies that the file decodes cleanly via `-v error -i <filePath> -f null -`.
  */
-export function assertVp8AndDecodable(filePath: string, ffmpegPath?: string): void {
+export function assertVp8AndDecodable(filePath: string, ffmpeg?: string | readonly [string, ...string[]]): void {
   const codec = inspectWebmCodec(filePath);
   if (codec !== "V_VP8") {
     throw new Error(`Expected V_VP8 WebM at ${filePath}, but detected ${codec} (VS Code Video Preview rejects non-VP8).`);
   }
-  if (!ffmpegPath) return;
-  const result = spawnSync(ffmpegPath, ["-v", "error", "-i", filePath, "-f", "null", "-"], { encoding: "utf8" });
+  if (!ffmpeg) return;
+  const [command, ...prefixArgs] = typeof ffmpeg === "string" ? [ffmpeg] : ffmpeg;
+  if (!command) return;
+  const result = spawnSync(command, [...prefixArgs, "-v", "error", "-i", filePath, "-f", "null", "-"], { encoding: "utf8" });
   if (result.error) {
-    throw new Error(`Failed to execute ffmpeg (${ffmpegPath}) on ${filePath}: ${result.error.message}`);
+    throw new Error(`Failed to execute ffmpeg (${command}) on ${filePath}: ${result.error.message}`);
   }
   const stderr = (result.stderr ?? "").trim();
   if (result.status !== 0 || stderr.length > 0) {

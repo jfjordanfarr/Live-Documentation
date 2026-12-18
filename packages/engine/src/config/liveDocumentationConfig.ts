@@ -143,6 +143,40 @@ export const LIVE_DOCUMENTATION_DEFAULT_ROOT = ".live-documentation";
 /** Canonical filename for the compact binary stored-form scan under the configured docs root. */
 export const STORED_FORM_FILENAME = "scan.fpk";
 
+const WINDOWS_DRIVE_PREFIX = /^[A-Za-z]:/u;
+
+/**
+ * Validates and normalizes a configured output root folder (`root` in `.live-documentation.config.json` or `--root`).
+ * Refuses non-strings, NUL bytes, POSIX or Windows absolute paths (including drive-letter and UNC paths), parent-folder
+ * traversal (`..`), and `.` (the workspace itself) so derived outputs stay strictly inside the scanned workspace.
+ */
+export function normalizeConfigRoot(
+  value: unknown,
+  fallback: string = LIVE_DOCUMENTATION_DEFAULT_ROOT
+): string {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string") {
+    throw new Error("Invalid configuration \"root\": expected a string.");
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return fallback;
+  if (trimmed.includes("\0")) {
+    throw new Error("Invalid configuration \"root\": contains a NUL byte.");
+  }
+  if (trimmed.startsWith("/") || trimmed.startsWith("\\") || WINDOWS_DRIVE_PREFIX.test(trimmed)) {
+    throw new Error(`Invalid configuration "root" (${trimmed}): must be a relative folder inside the workspace. Use --stored-form <file> to write a scan outside the workspace.`);
+  }
+  const rawSegments = trimmed.replace(/\\/gu, "/").split("/");
+  if (rawSegments.includes("..")) {
+    throw new Error(`Invalid configuration "root" (${trimmed}): cannot climb out of the workspace with "..". Use --stored-form <file> to write a scan outside the workspace.`);
+  }
+  const segments = rawSegments.filter((segment) => segment !== "" && segment !== ".");
+  if (segments.length === 0) {
+    throw new Error(`Invalid configuration "root" (${trimmed}): must name a subfolder inside the workspace, not the workspace itself.`);
+  }
+  return segments.join("/");
+}
+
 /**
  * Canonical path to a workspace's stored-form scan (`<workspaceRoot>/<root>/scan.fpk`).
  * Uses pure path arithmetic with no Node imports so browser bundles can call it too.
@@ -151,9 +185,7 @@ export function storedFormPath(
   workspaceRoot: string,
   config: Pick<LiveDocumentationConfig, "root">
 ): string {
-  return path.isAbsolute(config.root)
-    ? path.join(config.root, STORED_FORM_FILENAME)
-    : path.join(workspaceRoot, config.root, STORED_FORM_FILENAME);
+  return path.join(workspaceRoot, normalizeConfigRoot(config.root), STORED_FORM_FILENAME);
 }
 /**
  * The extensions of every file the generator can read: the scripts the
@@ -292,32 +324,52 @@ export const DEFAULT_LIVE_DOCUMENTATION_CONFIG: LiveDocumentationConfig = {
 export function normalizeLiveDocumentationConfig(
   input?: LiveDocumentationConfigInput
 ): LiveDocumentationConfig {
-  const inputGlobs = Array.isArray(input?.glob) ? input?.glob : undefined;
+  if (input !== undefined && (typeof input !== "object" || input === null || Array.isArray(input))) {
+    throw new Error("Invalid Live Documentation configuration: expected a JSON object.");
+  }
+  const root = normalizeConfigRoot(input?.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root);
+
+  const inputGlobs = expectStringArray(input?.glob, "glob");
   const glob = inputGlobs && inputGlobs.length
     ? dedupeStrings(inputGlobs)
     : [...DEFAULT_LIVE_DOCUMENTATION_CONFIG.glob];
 
-  const archetypeOverrides = input?.archetypeOverrides
-    ? { ...input.archetypeOverrides }
-    : {};
+  let archetypeOverrides: Record<string, LiveDocumentationArchetype> = {};
+  if (input?.archetypeOverrides !== undefined) {
+    if (typeof input.archetypeOverrides !== "object" || input.archetypeOverrides === null || Array.isArray(input.archetypeOverrides)) {
+      throw new Error("Invalid configuration \"archetypeOverrides\": expected an object mapping patterns to archetype names.");
+    }
+    for (const [pattern, value] of Object.entries(input.archetypeOverrides)) {
+      if (typeof value !== "string") {
+        throw new Error(`Invalid configuration "archetypeOverrides" entry for "${pattern}": expected a string.`);
+      }
+    }
+    archetypeOverrides = { ...input.archetypeOverrides };
+  }
 
-  const inputBundleExclude = Array.isArray(input?.bundleExclude) ? input?.bundleExclude : undefined;
+  const inputBundleExclude = expectStringArray(input?.bundleExclude, "bundleExclude");
   const bundleExclude = inputBundleExclude ? dedupeStrings(inputBundleExclude) : [];
-  const sampleRoots = dedupeStrings(Array.isArray(input?.sampleRoots) ? input.sampleRoots : [])
-    .map(root => root.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "").replace(/\/+$/, "") || ".");
-  const entryPoints = normalizeWorkspacePatterns(input?.entryPoints);
-  const exclude = normalizeWorkspacePatterns(input?.exclude);
-  const board = typeof input?.board === "string" ? normalizeWorkspacePatterns([input.board])[0] : undefined;
+  const sampleRoots = dedupeStrings(expectStringArray(input?.sampleRoots, "sampleRoots") ?? [])
+    .map(entry => entry.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "").replace(/\/+$/, "") || ".");
+  const entryPoints = normalizeWorkspacePatterns(expectStringArray(input?.entryPoints, "entryPoints"));
+  const exclude = normalizeWorkspacePatterns(expectStringArray(input?.exclude, "exclude"));
+  if (input?.board !== undefined && typeof input.board !== "string") {
+    throw new Error("Invalid configuration \"board\": expected a string.");
+  }
+  const board = input?.board !== undefined ? normalizeWorkspacePatterns([input.board])[0] : undefined;
+  if (input?.citedBy !== undefined && typeof input.citedBy !== "boolean") {
+    throw new Error("Invalid configuration \"citedBy\": expected a boolean.");
+  }
 
   return {
-    root: normalizeStringOption(input?.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root),
+    root,
     glob,
     archetypeOverrides,
     sampleRoots: [...new Set(sampleRoots)],
     entryPoints,
     exclude,
     bundleExclude,
-    citedBy: typeof input?.citedBy === "boolean" ? input.citedBy : DEFAULT_LIVE_DOCUMENTATION_CONFIG.citedBy,
+    citedBy: input?.citedBy ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.citedBy,
     ...(board ? { board } : {})
   };
 }
@@ -333,17 +385,24 @@ export function normalizeLiveDocumentationConfig(
  * the Explorer's page can carry: the caller reads the bytes, and says which
  * file it could not read.
  *
- * @throws SyntaxError when the text is not JSON.
+ * @throws SyntaxError when the text is not JSON, or Error when the JSON root is not an object.
  */
 export function parseLiveDocumentationConfigBytes(bytes: Uint8Array): LiveDocumentationConfigInput {
   const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "utf-8";
   // The decoder drops the mark of the encoding it decodes.
-  return JSON.parse(new TextDecoder(encoding).decode(bytes)) as LiveDocumentationConfigInput;
+  const parsed: unknown = JSON.parse(new TextDecoder(encoding).decode(bytes));
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Configuration must be a JSON object.");
+  }
+  return parsed;
 }
 
-function normalizeStringOption(value: string | undefined, fallback: string): string {
-  const normalized = value?.trim();
-  return normalized && normalized.length > 0 ? normalized : fallback;
+function expectStringArray(value: unknown, field: string): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || !value.every((item): item is string => typeof item === "string")) {
+    throw new Error(`Invalid configuration "${field}": expected an array of strings.`);
+  }
+  return value;
 }
 
 /** Workspace-relative paths or globs as a configuration names them: trimmed, with forward slashes, without a leading `./`, deduplicated. */

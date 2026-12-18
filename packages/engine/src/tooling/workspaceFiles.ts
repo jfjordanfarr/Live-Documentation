@@ -31,6 +31,8 @@ export interface FolderEntries {
   folders: readonly string[];
   /** Subfolder names that are symbolic links to directories: not entered by a bare `**` walk, entered only when a pattern walks through them. */
   linkedFolders?: readonly string[];
+  /** Resolved canonical absolute target paths for immediate entries that are symbolic links inside the workspace. */
+  linkTargets?: Readonly<Record<string, string>>;
 }
 
 /** What lies at a path: a file, or a folder. */
@@ -173,6 +175,8 @@ export interface FileHost {
   stat?(absolutePath: string): Promise<{ size: number; mtimeMs: number }>;
   /** A folder's immediate files and subfolders, sorted by name. A failure is thrown as the host met it. */
   entries(absoluteFolder: string): Promise<FolderEntries>;
+  /** Optional canonical path resolver (resolving symbolic links); omitted by hosts without symbolic links. */
+  realPath?(absolutePath: string): Promise<string>;
   /** Optional provider of tree-sitter runtime and grammar bytes. */
   grammars?: GrammarHost;
   /** Optional git port; absent in browser hosts that cannot spawn git. */

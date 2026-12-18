@@ -241,6 +241,40 @@ function searchCycles(capture: Capture, run: ScopeRun, config: LabConfig, explor
   return { tried: walk.tried.map((trial, index) => ({ ...trial, terms: terms[index] })), firstPrice, orders: walk.picture.orders, branches: walk.picture.branches, scene: walk.picture.scene, price: walk.picture.price };
 }
 
+/** A placed and shape-priced candidate before routed-wire diagnostics (`routeScene` and `measureScene`) are computed. */
+export type PlacedEvaluation = Omit<Evaluation, "signals" | "routes">;
+
+/**
+ * Places and shape-prices an ordered branch graph (cycle, seed, or alignment trial) against a previous picture without
+ * routing or counting wire crossings. Call {@link finalizeEvaluation} only on the picture that is kept.
+ */
+export function placeBranches(
+  previous: Pick<Evaluation, "config" | "unconnected" | "scene" | "cycleSearch">,
+  capture: Capture,
+  run: ScopeRun,
+  branches: BranchGraph,
+  start: string,
+  alignments: readonly BoundaryAlignment[] = []
+): PlacedEvaluation {
+  const started = performance.now();
+  const { config, unconnected } = previous;
+  const { scene, metrics } = placeConfiguration(capture, run, config, branches, alignments, unconnected);
+  const signals = signalsOf(branches, scene, previous.scene.tops);
+  const score = pictureScore(signals, { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: 0, evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity }, config.returnCost, scene, branches);
+  return {
+    config, ms: performance.now() - started, branches, scene, metrics,
+    start, starts: [{ name: start, signals, score }], alignments: [...alignments], cycleSearch: previous.cycleSearch, unconnected
+  };
+}
+
+/** Routes and measures wire signals for a placed candidate once it is chosen as a kept {@link Evaluation}. */
+export function finalizeEvaluation(placed: PlacedEvaluation, capture: Capture): Evaluation {
+  const started = performance.now();
+  const routes = routeScene(placed.scene, placed.branches, capture, placed.metrics, getDefaultTuning().bezier);
+  const signals = measureScene(placed.scene, placed.branches, routes);
+  return { ...placed, signals, routes, ms: placed.ms + (performance.now() - started) };
+}
+
 /** Places and scores an ordered branch graph (cycle trial, seed trial, or alignment trial) against a previous picture. */
 export function evaluateBranches(
   previous: Evaluation,
@@ -250,16 +284,7 @@ export function evaluateBranches(
   start: string,
   alignments: readonly BoundaryAlignment[] = []
 ): Evaluation {
-  const started = performance.now();
-  const { config, unconnected } = previous;
-  const { scene, metrics } = placeConfiguration(capture, run, config, branches, alignments, unconnected);
-  const routes = routeScene(scene, branches, capture, metrics, getDefaultTuning().bezier);
-  const signals = signalsOf(branches, scene, previous.scene.tops);
-  const score = pictureScore(signals, { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: 0, evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity }, config.returnCost, scene, branches);
-  return {
-    config, signals: measureScene(scene, branches, routes), ms: performance.now() - started, branches, scene, routes, metrics,
-    start, starts: [{ name: start, signals, score }], alignments: [...alignments], cycleSearch: previous.cycleSearch, unconnected
-  };
+  return finalizeEvaluation(placeBranches(previous, capture, run, branches, start, alignments), capture);
 }
 
 /** Re-solves a shown order with explicit alignment constraints, preserving its source scene and reporting the same shape price as the page. */

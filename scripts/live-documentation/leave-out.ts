@@ -30,10 +30,13 @@ import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
 
 import {
   endQuietlyWhenThePipeCloses,
+  getCommandInvocation,
   isDirectEntry,
   optionValue,
   readConfiguration,
   runCommand,
+  sanitizeSingleLineTerminalText,
+  sanitizeTerminalText,
   typedPath,
   UsageError,
   workspaceFolder
@@ -143,30 +146,32 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:leave-out --";
   return [
-    "Usage: tsx scripts/live-documentation/leave-out.ts [options]",
+    `Usage: ${cmd} [options]`,
     "",
     "Previews what a scan keeps and leaves out using the one-list leave-out model.",
     "",
     "Options:",
-    "  --workspace <path>        The folder to inspect (default: the nearest folder, from the current",
-    "                            directory up, that holds a .live-documentation.config.json; else the current directory).",
-    "  --leave-out <file>        Read the leave-out pattern list (.gitignore syntax) from <file>.",
-    "  --use-gitignore           Seed the list from discovered .gitignore and .tfignore files.",
-    "  --propose                 Append evidence-based starting lines for build output and package folders.",
-    "  --ignore-case             Match pattern names without regard to case.",
-    "  --case-sensitive          Match pattern names with regard to case (default on Linux).",
-    "  --own-output <folder>     Folder treated as this tool's own output, always left out (can repeat;",
-    "                            default: the configured root or .live-documentation).",
-    "  --explain <path>          Explain why a workspace-relative path is kept or left out.",
-    "  --write <file>            Write the effective pattern list text to <file>.",
-    "  --json                    Print structured JSON instead of the plain-text summary.",
-    "  -h, --help                Print this help.",
+    "  --workspace <path>            The folder to inspect (default: the nearest folder, from the current",
+    "                                directory up, that holds a .live-documentation.config.json; else the current directory).",
+    "  --leave-out <file>            Read the leave-out pattern list (.gitignore syntax) from <file>.",
+    "  --use-gitignore, --use-found  Seed the list from discovered .gitignore and .tfignore files.",
+    "  --propose                     Append evidence-based starting lines for build output and package folders.",
+    "  --ignore-case                 Match pattern names without regard to case.",
+    "  --case-sensitive              Match pattern names with regard to case (default on Linux).",
+    "  --own-output <folder>         Folder treated as this tool's own output, always left out (can repeat;",
+    "                                default: the configured root or .live-documentation).",
+    "  --explain <path>              Explain why a workspace-relative path is kept or left out.",
+    "  --write <file>                Write the effective pattern list text to <file>.",
+    "  --json                        Print structured JSON instead of the plain-text summary.",
+    "  --stack                       Print the full error stack trace on failure.",
+    "  -h, --help                    Print this help.",
     "",
     "Examples:",
-    "  tsx scripts/live-documentation/leave-out.ts --workspace ../my-project --propose",
-    "  tsx scripts/live-documentation/leave-out.ts --workspace ../my-project --use-gitignore --write .live-documentation-leave-out",
-    "  tsx scripts/live-documentation/leave-out.ts --workspace ../my-project --leave-out .live-documentation-leave-out --explain src/app.ts --json"
+    `  ${cmd} --workspace ../my-project --propose`,
+    `  ${cmd} --workspace ../my-project --use-gitignore --write .live-documentation-leave-out`,
+    `  ${cmd} --workspace ../my-project --leave-out .live-documentation-leave-out --explain src/app.ts --json`
   ].join("\n");
 }
 
@@ -292,17 +297,17 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       return;
     }
 
-    console.log(formatLeaveOutSummary(result, { usedFound }));
+    console.log(sanitizeTerminalText(formatLeaveOutSummary(result, { usedFound })));
     if (explanation !== undefined) {
       console.log("");
-      console.log(`${explanation.path}: ${explanation.summary}`);
+      console.log(`${sanitizeSingleLineTerminalText(explanation.path)}: ${sanitizeSingleLineTerminalText(explanation.summary)}`);
       for (const note of explanation.notes) {
-        console.log(`  Note: ${note}`);
+        console.log(`  Note: ${sanitizeSingleLineTerminalText(note)}`);
       }
     }
     if (args.writeFile !== undefined) {
       console.log("");
-      console.log(`Wrote leave-out list to ${typedPath(args.writeFile)}.`);
+      console.log(`Wrote leave-out list to ${sanitizeSingleLineTerminalText(typedPath(args.writeFile))}.`);
     }
   } finally {
     session.dispose();

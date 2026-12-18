@@ -1,25 +1,21 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { withExplorerAssets } from "./buildAssets";
+import { resolveExplorerAssetsDir, withExplorerAssets } from "./buildAssets";
 
-const fault = vi.hoisted(() => ({ compile: true, copy: false }));
+const state = vi.hoisted(() => ({ hideManifest: false }));
 
-vi.mock("esbuild", () => ({
-    build: async () => {
-        if (fault.compile) throw new Error("asset compilation failed");
-    }
-}));
-
-vi.mock("fs/promises", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("fs/promises")>();
+vi.mock("node:fs", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("node:fs")>();
     return {
         ...actual,
-        copyFile: async (source: string, destination: string) => {
-            if (fault.copy && source.endsWith(".css")) throw new Error("stylesheet copy failed");
-            await actual.copyFile(source, destination);
+        existsSync: (target: Parameters<typeof actual.existsSync>[0]) => {
+            if (state.hideManifest && String(target).endsWith(`${path.sep}manifest.json`)) {
+                return false;
+            }
+            return actual.existsSync(target);
         }
     };
 });
@@ -33,6 +29,7 @@ const originalTempVariables = {
 };
 
 afterEach(async () => {
+    state.hideManifest = false;
     for (const name of tempVariables) {
         const original = originalTempVariables[name];
         if (original === undefined) delete process.env[name];
@@ -40,33 +37,42 @@ afterEach(async () => {
     }
     if (scratch) await fs.rm(scratch, { recursive: true, force: true });
     scratch = undefined;
-    fault.compile = true;
-    fault.copy = false;
 });
 
-async function isolatedTempRoot(): Promise<string> {
-    scratch = await fs.mkdtemp(path.join(os.tmpdir(), "explorer-assets-failure-"));
-    for (const name of tempVariables) process.env[name] = scratch;
-    expect(path.resolve(os.tmpdir())).toBe(path.resolve(scratch));
-    return scratch;
-}
+describe("buildAssets (pre-built asset reader)", () => {
+    it("reads pre-built Explorer static assets and template.html without creating temp files or shipping index.js.map", async () => {
+        scratch = await fs.mkdtemp(path.join(os.tmpdir(), "explorer-assets-reader-"));
+        for (const name of tempVariables) process.env[name] = scratch;
+        expect(path.resolve(os.tmpdir())).toBe(path.resolve(scratch));
 
-it("removes temporary assets when compilation fails before the consumer runs", async () => {
-    const tempRoot = await isolatedTempRoot();
-    let consumed = false;
+        let seenOutDir = "";
+        let seenTemplate = "";
+        await withExplorerAssets(async (assets) => {
+            seenOutDir = assets.outDir;
+            seenTemplate = assets.htmlTemplate;
+            const entries = await fs.readdir(assets.outDir);
+            expect(entries).toContain("index.js");
+            expect(entries).toContain("styles.css");
+            expect(entries).toContain("styles");
+            expect(entries).not.toContain("index.js.map");
+            const styleEntries = await fs.readdir(path.join(assets.outDir, "styles"));
+            expect(styleEntries).toContain("palette.css");
+            const css = await fs.readFile(path.join(assets.outDir, "styles.css"), "utf8");
+            expect(css.startsWith('@import url("./styles/palette.css");')).toBe(true);
+        });
 
-    await expect(withExplorerAssets(async () => { consumed = true; })).rejects.toThrow("asset compilation failed");
-    expect(consumed).toBe(false);
-    expect(await fs.readdir(tempRoot)).toEqual([]);
-});
+        expect(seenOutDir).toBe(path.join(resolveExplorerAssetsDir("pack"), "explorer", "static"));
+        expect(seenTemplate).toContain("<!DOCTYPE html>");
+        expect(await fs.readdir(scratch)).toEqual([]);
+    });
 
-it("removes temporary assets when a stylesheet copy fails", async () => {
-    const tempRoot = await isolatedTempRoot();
-    fault.compile = false;
-    fault.copy = true;
-    let consumed = false;
+    it("fails clearly when pre-built Explorer assets are missing before calling the consumer", async () => {
+        state.hideManifest = true;
+        let consumed = false;
 
-    await expect(withExplorerAssets(async () => { consumed = true; })).rejects.toThrow("stylesheet copy failed");
-    expect(consumed).toBe(false);
-    expect(await fs.readdir(tempRoot)).toEqual([]);
+        await expect(withExplorerAssets(async () => { consumed = true; })).rejects.toThrow(
+            /pre-built Explorer assets are missing.*npm run build/u
+        );
+        expect(consumed).toBe(false);
+    });
 });

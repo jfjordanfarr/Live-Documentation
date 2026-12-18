@@ -121,15 +121,16 @@ function usage(): string {
     `  --config <file>          The configuration (default: the workspace's .live-documentation.config.json when it\n` +
     `                           has one, else the shipped defaults).\n` +
     `  --root <path>            In place of the configuration's root.\n` +
+    `  --stack                  Print the full error stack trace on failure.\n` +
     `  -v, --version            Print the engine's version.\n` +
     `  -h, --help               Print this help.\n` +
     `\nExamples:\n` +
-    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766\n` +
-    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base file:///tmp/share.html\n` +
-    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --view-code\n` +
-    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --layout flow\n` +
-    `  npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared\n` +
-    `  npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json\n`;
+    `  ${cmd} --pin src/app.ts --base http://localhost:8766\n` +
+    `  ${cmd} --pin src/app.ts --base file:///path/to/share.html\n` +
+    `  ${cmd} --pin src/app.ts --view-code\n` +
+    `  ${cmd} --pin src/app.ts --3d --layout flow\n` +
+    `  ${cmd} --pin src/model.ts#Order --open src/shared\n` +
+    `  ${cmd} --pin src/cli.ts --to src/core.ts --json\n`;
 }
 
 if (isDirectEntry("link.ts")) {

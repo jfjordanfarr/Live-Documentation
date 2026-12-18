@@ -207,3 +207,10 @@ See also [Visual-Trajectory.md](Visual-Trajectory.md) (baseline `3×3` plates an
 | 20 | 2026-12-17 | `SHIPPED` | Paper 3D repository chamber, daylight bounce | [d05-repo-3d-paper.png](dec17/d05-repo-3d-paper.png) |
 | 21 | 2026-12-17 | `SHIPPED` | Paper 2D fit, refined search & help controls | [05-paper-fit.png](dec17/05-paper-fit.png) |
 | 22 | 2026-12-17 | `SHIPPED` | World Map Letter color print sheet, unified halos | [print-world-estate.png](dec17/print-world-estate.png) |
+
+## Errata (2026-12-18)
+
+Original table rows above are preserved untouched; two provenance/caption errata in the World Map table were verified during [the 2026-12-18 World Map critique](../../../2026-12-18/Research/world-map-critique/astra-040-100.md):
+
+- **Frame `#22` (row `#L84`, `1280-start.jpg`):** Tagged `SHIPPED`, but [its probe README](../../../2026-12-12/Probes/journeys/README.md#L3) identifies it as an offline experiment for 2026-12-12 Turns 31–40 (`PROBE`, not `SHIPPED`).
+- **Frame `#27` (row `#L89`, `06-repo-world.png`):** Captioned *"15 authored pieces at rest"*, but [board.md](../../../../../../../board.md#L19-L61) (unchanged since `7e54723ce` on 2026-12-16) declares **7 pieces across 2 regions** (1 scanned + 6 hollow, 6 connections).

@@ -121,7 +121,7 @@ function historyModules(): string[] {
 function actsForASummary(text: string): boolean {
   return (
     /["'](?:node:)?(?:child_process|worker_threads)["']/u.test(text) ||
-    /(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|fork|exec|execSync|historyGit|spawnHistoryGit|filesAgainstLastCommit)\s*\(/u.test(text) ||
+    /(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|fork|exec|execSync|runGit|runGitSync|spawnGit|historyGit|spawnHistoryGit|filesAgainstLastCommit)\s*\(/u.test(text) ||
     /\bimplements\s+VersionControl\b/u.test(text)
   );
 }
@@ -152,6 +152,7 @@ function membersOf(file: string, name: string): string[] {
 const HANDED_TO_REGENERATION: Record<string, string> = {
   // Since 2026-11-20, when the workers began to write their own trees, in place of the command's version control.
   store: "the git directory of the repository whose changes are summarized, each named by its id, which each worker hands every call of the keyed tree writer by GIT_DIR",
+  workspaceRoot: "the scanned folder handed to each worker solely to exclude it from PATH when resolving git (`excludeGitRoot`); workers never read files from it",
   configuration: "the lens's configuration, which is half of the key itself",
   lens: "the key itself, written into each summary",
   cacheFolder: "where summaries and texts are written, never what they say",
@@ -244,7 +245,8 @@ describe("the lens's key", () => {
     // summarizes in that tree (since 2026-11-20; `history-workers.test.ts` holds a worker's later changes to a fresh
     // process's summaries of them, which a stale index would change).
     const regenerate = readFileSync(path.join(repository, "packages/generator/src/history/regenerate.ts"), "utf8");
-    expect(regenerate).toMatch(/fork\(worker, \["--worker", context\.store, folder\], \{[^}]*env: summarizingEnvironment\(process\.env\),/u);
+    expect(regenerate).toMatch(/const mode = bundled \? "--internal-history-worker" : "--worker";/u);
+    expect(regenerate).toMatch(/fork\(worker, workerArgs, \{[^}]*env: summarizingEnvironment\(process\.env\),/u);
     expect(regenerate).not.toMatch(/env:\s*(?:\{\s*\.\.\.process\.env|process\.env)/u);
     const worker = readFileSync(path.join(repository, "packages/generator/src/history/summarizeChange.ts"), "utf8");
     expect(worker).toMatch(/const \{ environment \} = tree;\s*Object\.assign\(process\.env, environment\);\s*try \{[^]*?await summarizeChange\([^]*?\} finally \{\s*for \(const name of Object\.keys\(environment\)\) delete process\.env\[name\];/u);
@@ -263,8 +265,9 @@ describe("the lens's key", () => {
   it("starts the summarizing process with node flags of its own, never the command's", () => {
     // `fork` passes the command's `process.execArgv` unless told otherwise (the fourth review of 2026-11-19).
     const regenerate = readFileSync(path.join(repository, "packages/generator/src/history/regenerate.ts"), "utf8");
-    expect(regenerate).toMatch(/fork\(worker, \["--worker", context\.store, folder\], \{[^}]*execArgv: summarizingFlags\(worker\)/u);
+    expect(regenerate).toMatch(/fork\(worker, workerArgs, \{[^}]*execArgv: summarizingFlags\(worker\)/u);
     expect(summarizingFlags("/x/summarizeChange.js")).toEqual([]);
+    expect(summarizingFlags("/x/live-documentation.cjs")).toEqual([]);
     const flags = summarizingFlags("/x/summarizeChange.ts");
     expect(flags).toHaveLength(2);
     expect(flags[0]).toBe("--import");
@@ -439,7 +442,7 @@ describe("the lock's half of the lens's key", () => {
     expect(moved((packages) => void (packages["node_modules/web-tree-sitter"].version = "0.27.1"))).not.toBe(today);
     // The grammars this repository does not build itself come in one package of WebAssembly files.
     expect(moved((packages) => void (packages["node_modules/@vscode/tree-sitter-wasm"].version = "0.3.1"))).not.toBe(today);
-    expect(moved((packages) => void (packages["node_modules/glob"].integrity = "sha512-another"))).not.toBe(today);
+    expect(moved((packages) => void (packages["node_modules/minimatch"].integrity = "sha512-another"))).not.toBe(today);
     // The launcher, which no manifest of the two packages declares.
     expect(moved((packages) => void (packages["node_modules/tsx"].resolved = "https://registry.example/tsx.tgz"))).not.toBe(today);
   });
@@ -548,11 +551,17 @@ describe("the lock's half of the lens's key", () => {
     expect(installationDifference(lock, installed((packages) => void (packages["node_modules/playwright-core"].version = "1.0.0")))).toBeNull();
     // Where npm left no record, nothing is checked.
     expect(installationDifference(lock, null)).toBeNull();
-    // A nearer copy reached only through the installation, every place the lock names still installed and reached: the
-    // generator loads its own `glob` while the engine still loads the hoisted one, so nothing but the nearer copy differs
-    // (a review of 2026-11-20; in the compiler's case below the hoisted place also reads as not installed).
-    const nearerGlob = installed((packages) => void (packages["packages/generator/node_modules/glob"] = { version: "10.4.5", resolved: "https://registry.npmjs.org/glob/-/glob-10.4.5.tgz", integrity: "sha512-older" }));
-    expect(JSON.parse(installationDifference(lock, nearerGlob) ?? "[]")).toEqual([["packages/generator/node_modules/glob", { version: "10.4.5", resolved: "https://registry.npmjs.org/glob/-/glob-10.4.5.tgz", integrity: "sha512-older" }]]);
+    // A nearer copy reached only through the installation, every place the lock names still installed and reached:
+    // synthesize two workspace callers sharing `minimatch` so shadowing it under `packages/generator` leaves `packages/engine`
+    // loading the hoisted copy, and nothing but the nearer copy differs (a review of 2026-11-20; in the compiler's case
+    // below, only `packages/engine` declares `typescript`, so the hoisted place also reads as not installed).
+    const sharedLock = changedLock((packages) => {
+      packages["packages/generator"].dependencies = { ...(packages["packages/generator"].dependencies as Record<string, string>), minimatch: "^11.0.9" };
+    });
+    const sharedInstalled = JSON.parse(sharedLock) as { packages: LockPackages };
+    delete sharedInstalled.packages[""];
+    sharedInstalled.packages["packages/generator/node_modules/minimatch"] = { version: "10.0.0", resolved: "https://registry.npmjs.org/minimatch/-/minimatch-10.0.0.tgz", integrity: "sha512-older" };
+    expect(JSON.parse(installationDifference(sharedLock, JSON.stringify(sharedInstalled)) ?? "[]")).toEqual([["packages/generator/node_modules/minimatch", { version: "10.0.0", resolved: "https://registry.npmjs.org/minimatch/-/minimatch-10.0.0.tgz", integrity: "sha512-older" }]]);
     // A nearer copy the lock does not name: `npm install --no-save -w packages/engine typescript@4.9.5` leaves the lock and
     // the hoisted copy as they were, and the engine loads the older one (the reviewer's second look, 2026-11-20).
     const nested = installed((packages) => void (packages["packages/engine/node_modules/typescript"] = { version: "4.9.5", resolved: "https://registry.npmjs.org/typescript/-/typescript-4.9.5.tgz", integrity: "sha512-older" }));
