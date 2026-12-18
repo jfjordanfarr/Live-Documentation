@@ -143,4 +143,87 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
     expect(unknown.status).toBe(1);
     expect(unknown.stderr).toContain("live-documentation --help");
   });
+
+  it("dispatches bin.ts regardless of filename (renamed copy or symlink) and does not execute when required", async () => {
+    const aliasDir = await fs.mkdtemp(path.join(tempDir, "aliases-"));
+    const nodePath = [path.join(REPO_ROOT, "node_modules"), process.env.NODE_PATH].filter(Boolean).join(path.delimiter);
+    const cleanEnv = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith("npm_") && key !== "INIT_CWD")
+    );
+    const runAt = (entry: string, args: string[], extraEnv?: NodeJS.ProcessEnv) =>
+      spawnSync(process.execPath, [entry, ...args], {
+        cwd: aliasDir,
+        encoding: "utf8",
+        env: { ...cleanEnv, ...extraEnv }
+      });
+
+    for (const name of ["ld.cjs", "inspect.cjs"]) {
+      const copied = path.join(aliasDir, `copy-${name}`);
+      await fs.copyFile(CLI_BINARY, copied);
+      const help = runAt(copied, ["--help"], { NODE_PATH: nodePath });
+      expect(help.status, `${name} copy stderr: ${help.stderr}`).toBe(0);
+      expect(help.stdout).toContain("Usage: live-documentation <command> [options]");
+      expect(help.stdout).not.toContain("--direction <dir>");
+
+      const version = runAt(copied, ["--version"], { NODE_PATH: nodePath });
+      expect(version.status, `${name} version stderr: ${version.stderr}`).toBe(0);
+      expect(version.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/u);
+    }
+
+    // Exact subcommand-stem name `inspect.cjs` must still invoke the 5-verb router, not `inspect.ts`.
+    const renamedInspect = path.join(aliasDir, "inspect.cjs");
+    await fs.copyFile(CLI_BINARY, renamedInspect);
+    const renamedHelp = runAt(renamedInspect, ["--help"], { NODE_PATH: nodePath });
+    expect(renamedHelp.status, renamedHelp.stderr).toBe(0);
+    expect(renamedHelp.stdout).toContain("Usage: live-documentation <command> [options]");
+    expect(renamedHelp.stdout).not.toContain("--direction <dir>");
+
+    if (process.platform !== "win32") {
+      for (const name of ["sym-ld.cjs", "inspect"]) {
+        const linked = path.join(aliasDir, name);
+        await fs.symlink(CLI_BINARY, linked);
+        const symHelp = runAt(linked, ["--help"]);
+        expect(symHelp.status, `${name} symlink stderr: ${symHelp.stderr}`).toBe(0);
+        expect(symHelp.stdout).toContain("Usage: live-documentation <command> [options]");
+        expect(symHelp.stdout).not.toContain("--direction <dir>");
+      }
+    }
+
+    // Requiring the bundle must not auto-execute the CLI router.
+    const required = spawnSync(process.execPath, ["-e", "const m = require(process.argv[1]); if (typeof m.run !== 'function') process.exit(2);", CLI_BINARY], {
+      cwd: aliasDir,
+      encoding: "utf8",
+      env: cleanEnv
+    });
+    expect(required.status, required.stderr).toBe(0);
+    expect(required.stdout).toBe("");
+  });
+
+  it("prints invocation-aware help without stale pre-scan wording across subcommands", () => {
+    const cases: Array<[string[], string]> = [
+      [["scan", "--help"], "Usage: live-documentation scan [options]"],
+      [["scan", "history", "--help"], "Usage: live-documentation scan history [options]"],
+      [["scan", "leave-out", "--help"], "Usage: live-documentation scan leave-out [options]"],
+      [["scan", "board", "--help"], "Usage: live-documentation scan board [<board.md>] [options]"],
+      [["scan", "lint", "--help"], "Usage: live-documentation scan lint [options]"],
+      [["inspect", "--help"], "Usage: live-documentation inspect [options]"],
+      [["link", "--help"], "Usage: live-documentation link --pin <path>[#Symbol] [options]"],
+      [["pack", "--help"], "Usage: live-documentation pack [options]"],
+      [["pack", "--blank", "--help"], "Usage: live-documentation pack --blank [options]"],
+      [["export", "--help"], "Usage: live-documentation export [<file.fpk>] (--file <path> | --output <dir>) [options]"]
+    ];
+    for (const [args, expectedUsage] of cases) {
+      const res = runBin(args);
+      expect(res.status, `${args.join(" ")}: ${res.stderr}`).toBe(0);
+      expect(res.stdout).toContain(expectedUsage);
+      expect(res.stdout).toContain("--stack");
+      expect(res.stdout).not.toContain("npm run live-documentation:");
+      expect(res.stdout).not.toContain("tsx scripts/");
+      expect(res.stdout).not.toContain("Which files receive docs");
+      expect(res.stdout).not.toContain("Live Docs committed there");
+      expect(res.stdout).not.toContain("690f5d27");
+      expect(res.stdout).not.toContain("in this checkout");
+    }
+    expect(runBin(["scan", "leave-out", "--help"]).stdout).toContain("--use-found");
+  });
 });

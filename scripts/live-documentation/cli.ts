@@ -167,7 +167,7 @@ export function workspaceFolder(given: string | undefined): string {
  * folder, when it is not by git's own word: discovery then reads plain-text
  * `.gitignore` files across the folder hierarchy (`keptByGitAndConfiguration`
  * in the engine's discovery), so a file a repository tracks may be left out and
- * what `.git/info/exclude` or global excludes hide gets docs. Git is never
+ * what `.git/info/exclude` or global excludes hide is still scanned. Git is never
  * invoked inside a nested repository (since 2026-12-17): a nested repository's
  * files are judged by the same plain-text `.gitignore` hierarchy. A warning when
  * the folder lies in a repository git cannot be asked about (such as when git
@@ -184,13 +184,25 @@ export function gitIgnoresUnasked(workspaceRoot: string): { warning: string } | 
   if (gitIgnores(workspaceRoot, (why) => { unanswered = why; }) !== null) {
     return undefined;
   }
-  return { warning: `git could not be asked what it ignores in ${workspaceRoot}, though it lies in a repository (${unanswered?.reason ?? "git gave no reason"}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide gets docs; name it in the configuration's exclude, or mend git.` };
+  return { warning: `git could not be asked what it ignores in ${workspaceRoot}, though it lies in a repository (${unanswered?.reason ?? "git gave no reason"}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide is still scanned; name it in the configuration's exclude, or mend git.` };
+}
+
+declare const __LIVE_DOCS_CLI_BUNDLE__: boolean | undefined;
+declare const __LIVE_DOCS_PACKAGE_VERSIONS__: Readonly<Record<string, string>> | undefined;
+
+/**
+ * Whether this module is executing inside the esbuild-compiled CLI bundle (`scripts/build-cli.mjs`).
+ * Returns `false` when running unbundled source modules via `tsx` or Vitest.
+ */
+export function isBundledCli(): boolean {
+  return typeof __LIVE_DOCS_CLI_BUNDLE__ !== "undefined" && __LIVE_DOCS_CLI_BUNDLE__ === true;
 }
 
 /**
  * The version of one of this repository's packages, from its manifest: a command prints its package's version,
- * never a constant of its own. Resolves through Node's package loader first so both source `tsx` runs and the
- * compiled standalone binary find the manifest regardless of output directory depth.
+ * never a constant of its own. Resolves through Node's package loader first, then the checkout's `packages/`
+ * directory, and finally falls back to the manifest versions injected into the compiled CLI bundle so `--version`
+ * stays reliable regardless of install layout.
  */
 export async function packageVersion(packageName: "engine" | "generator" | "explorer" | "stored-form"): Promise<string> {
   try {
@@ -199,20 +211,30 @@ export async function packageVersion(packageName: "engine" | "generator" | "expl
     const { version } = JSON.parse(await fs.readFile(manifestPath, "utf8")) as { version: string };
     return version;
   } catch {
-    const manifest = path.resolve(__dirname, "..", "..", "packages", packageName, "package.json");
-    const { version } = JSON.parse(await fs.readFile(manifest, "utf8")) as { version: string };
-    return version;
+    try {
+      const manifest = path.resolve(__dirname, "..", "..", "packages", packageName, "package.json");
+      const { version } = JSON.parse(await fs.readFile(manifest, "utf8")) as { version: string };
+      return version;
+    } catch (error) {
+      const embedded = typeof __LIVE_DOCS_PACKAGE_VERSIONS__ === "object" && __LIVE_DOCS_PACKAGE_VERSIONS__ !== null
+        ? __LIVE_DOCS_PACKAGE_VERSIONS__[packageName]
+        : undefined;
+      if (embedded !== undefined) {
+        return embedded;
+      }
+      throw error;
+    }
   }
 }
 
 /**
  * Whether `scriptBasename` (for example `"lint.ts"`) is the directly executed CLI entry point.
- * Compares the normalized script stem against `process.argv[1]` so subcommand modules bundled into
- * `dist/cli/live-documentation.cjs` (where CJS `require.main === module` is true for every bundled file)
- * never auto-execute when imported by the standalone router or by unit tests.
+ * Always returns `false` inside the compiled CLI bundle (where `bin.ts` dispatches via `require.main === module`),
+ * so renaming the bundle (for example to `inspect.cjs`) can never fire a subcommand module instead of the router.
+ * Outside the bundle, compares the normalized script stem against `process.argv[1]`.
  */
 export function isDirectEntry(scriptBasename: string, argv1: string | undefined = process.argv[1]): boolean {
-  if (!argv1) return false;
+  if (isBundledCli() || !argv1) return false;
   const stem = scriptBasename.replace(/\.(?:[cm]?[jt]s)$/u, "").toLowerCase();
   const runningStem = path.basename(filePathOf(argv1)).replace(/\.(?:[cm]?[jt]s)$/u, "").toLowerCase();
   return runningStem === stem;

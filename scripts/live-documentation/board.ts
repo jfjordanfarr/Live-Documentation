@@ -31,7 +31,7 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { EstateScanFacts } from "@live-documentation/engine/live-docs/estateGraph";
 import { readBoardWithin, readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
-import { isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -81,10 +81,11 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:board --";
   return [
-    "Usage: npm run live-documentation:board -- [<board.md>] [options]",
+    `Usage: ${cmd} [<board.md>] [options]`,
     "",
-    "Reads a board, checks it, joins it to the docs of the scans its things name, and prints its",
+    "Reads a board, checks it, joins it to the scans its things name, and prints its",
     "things, doors and wires. Without <board.md>, the board the configuration names as \"board\".",
     "",
     "Options:",
@@ -95,6 +96,7 @@ function usage(): string {
     `  --files              Under each thing its files, and under each wire the file that uses and the file`,
     `                       it uses, at most ${LISTED} of each with the number left out said.`,
     "  --json               Include every file and reference, with symbol anchors where known. No list limit.",
+    "  --stack              Print the full error stack trace on failure.",
     "  -h, --help           Print this help."
   ].join("\n");
 }

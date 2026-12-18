@@ -1,6 +1,6 @@
 # Visualizing Your Codebase
 
-_Current as of 2026-12-15._
+_Current as of 2026-12-18._
 
 The Explorer is a self-contained static web page that renders your Live Doc graph. This guide covers its views, how to share an exploration, and how to publish or scan locally.
 
@@ -8,7 +8,7 @@ The Explorer is a self-contained static web page that renders your Live Doc grap
 
 ## Opening the Explorer
 
-- **Served static site:** run `npm run live-documentation:visualize`, serve `dist/explorer/` (`npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`), and open `http://127.0.0.1:8766/`. Multi-file bundles must be served over HTTP because browsers block `fetch()` from `file://`.
+- **Served static site:** run `npm run live-documentation:visualize`, serve `dist/explorer/` (`npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`, or any static file server), and open `http://127.0.0.1:8766/`. Multi-file bundles must be served over HTTP because browsers block `fetch()` from `file://`.
 - **Single-file local scanner:** open `live-documentation-scanner.html` directly from disk (`file://`) in Chrome or Edge to scan a local folder in-browser or open a saved `.fpk` / filled HTML copy without any server.
 
 ---
@@ -25,6 +25,35 @@ The outside of an estate: each system is a closed piece on an isometric orthogra
 - **Sky lighting:** light palettes illuminate the board with a sun; dark palettes use an analytical moon, and the sky state (`data-world-sky`) also styles doorway beams in the Local Map.
 - **Navigation:** drag to pan, right-drag or Shift-drag to orbit, scroll to zoom, and drag pieces to reposition them. Hover peeks; click retains the docked bottom-left evidence inspector. Zoom into a piece, double-click it, or follow its inspector link for **scale-consistent entry** into that system's **Local Map** in your remembered 2D or 3D representation.
 - **Save board** downloads updated board markdown with piece positions written in. See [World Map](../architecture/world-map.md) and [Boards](../architecture/boards.md).
+
+A minimal two-system `board.md` looks like this (doors and wires between `web` and `api` come from the scanned code; `Serves` declares an extra opening if one is not inferred):
+
+```markdown
+# Orders board
+
+## Metadata
+- Layer: 3
+
+## Authored
+### Purpose
+Storefront web app calling the orders service.
+
+## Declared
+
+### Things
+
+#### `web`
+- Kind: web
+- From: `apps/web`
+
+#### `api`
+- Kind: service
+- From: `services/api`
+- Serves: `GET /api/orders` (route)
+
+### Connections
+- `web` to `api` over `HTTPS`
+```
 
 ### Local Map
 
@@ -81,11 +110,22 @@ Choose what you want a colleague to receive.
 - **A smaller scan.** Start a new scan and use **Leave Out** before scanning. Check the resulting map and the text in the files you kept. A comment in a kept file can mention another system. Folding rows, hiding connections or switching off a Display filter affects only the picture.
 - **Graph data and exports:** `<root>/scan.fpk` holds the derived scan; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of exported Live Docs and related Markdown.
 
+### Share a map from CI
+
+To publish a lightweight, self-contained HTML artifact on every build from a built checkout (with no server required at view time — colleagues can open it from disk or directly inside Microsoft Teams file preview, fully offline):
+
+```bash
+node dist/cli/live-documentation.cjs scan --workspace "$TARGET_REPO" --stored-form out/scan.fpk
+node dist/cli/live-documentation.cjs pack --workspace "$TARGET_REPO" --from-stored-form out/scan.fpk --single-file out/map.html --read-only
+```
+
+Upload `out/map.html` as a pipeline artifact (add `--board board.md` to open on a World Map, or omit `--read-only` to include the in-browser scanner worker and grammars so recipients can re-scan locally).
+
 ---
 
 ## Publishing the Bundle
 
-`npm run live-documentation:visualize` writes a static site to `dist/explorer/`:
+`npm run live-documentation:visualize` (or `live-documentation pack`) writes a static site to `dist/explorer/` in the current directory:
 
 | Path | Contents |
 | --- | --- |

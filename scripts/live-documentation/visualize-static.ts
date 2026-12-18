@@ -5,7 +5,7 @@
  * ## Usage
  *
  * ```bash
- * # Basic usage - outputs to dist/explorer in this checkout
+ * # Basic usage - outputs to dist/explorer in the current directory
  * npm run live-documentation:visualize
  *
  * # Custom output directory, from the folder the command is run from
@@ -42,7 +42,7 @@ import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticB
 import { portablePath } from "@live-documentation/explorer/shared/staticExplorerData";
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 
-import { invocationFolder, isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, invocationFolder, isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
 
 interface CliOptions {
@@ -51,7 +51,7 @@ interface CliOptions {
     fromStoredForms: string[];
     singleFile?: string;
     readOnly: boolean;
-    /** Where to write the site, as the person typed it; this checkout's `dist/explorer` when they name none. */
+    /** Where to write the site, as the person typed it; `dist/explorer` in the invocation folder when omitted. */
     outputDir?: string;
     prettyPrint: boolean;
     configPath?: string;
@@ -118,8 +118,9 @@ function parseArgs(args: string[]): CliOptions {
 }
 
 function usage(): string {
+    const cmd = getCommandInvocation() ?? "npm run live-documentation:visualize --";
     return [
-        "Usage: npm run live-documentation:visualize -- [options]",
+        `Usage: ${cmd} [options]`,
         "",
         "Builds the Explorer, a static site, from the workspace's scan (<root>/scan.fpk) or an explicit stored-form scan.",
         "",
@@ -132,7 +133,7 @@ function usage(): string {
         "  --read-only                Omit the scan worker and grammars for a lightweight read-only share HTML (requires --single-file).",
         "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
         "                             when it has one, else the shipped defaults).",
-        "  -o, --output <dir>         Where to write the site (default: dist/explorer in this checkout).",
+        "  -o, --output <dir>         Where to write the site (default: dist/explorer in the current directory).",
         "  --board <file>             Open on this board, relative to the workspace. A site uses the configured",
         "                             board by default. A single file includes a board only with --board.",
         "                             With --from-stored-form, use --workspace or --config for sample folders.",
@@ -140,19 +141,21 @@ function usage(): string {
         "                             A site defaults to all available workspace history.",
         "  --no-scanner               Omit the blank single-file scanner HTML beside index.html.",
         "  -p, --pretty               Indent the JSON data, for reading it.",
+        "  --stack                    Print the full error stack trace on failure.",
         "  -h, --help                 Print this help.",
         "",
-        "Open a single file directly. To serve a multi-file site, run for example",
-        "  npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1"
+        "Open a single file directly. To serve a multi-file site, use any static file server, for example",
+        "  npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1"
     ].join("\n");
 }
 
 /**
- * Where the Explorer is written when no `--output` names a place: this
- * checkout's `dist/explorer`, whichever folder is mapped and wherever the
- * command is run from, as the README and the guides say.
+ * Default output directory when no `--output` is given: `dist/explorer` under the folder the command
+ * was invoked from (never relative to the compiled CLI's own install directory).
  */
-const DEFAULT_OUTPUT = path.resolve(__dirname, "..", "..", "dist", "explorer");
+export function defaultOutputDir(): string {
+    return typedPath(path.join("dist", "explorer"));
+}
 
 /** A folder as the person who ran the command would type it: relative when it lies beneath where they stand, quoted when it holds a space. */
 function typed(folder: string): string {
@@ -271,7 +274,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         return;
     }
 
-    const outputDir = options.outputDir === undefined ? DEFAULT_OUTPUT : typedPath(options.outputDir);
+    const outputDir = options.outputDir === undefined ? defaultOutputDir() : typedPath(options.outputDir);
 
     if (options.singleFile !== undefined && options.fromStoredForms.length === 0) {
         throw new UsageError("--single-file requires --from-stored-form <file>.");

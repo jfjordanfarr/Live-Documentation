@@ -13,7 +13,13 @@
   "type": "commonjs",
   "files": [
     "dist",
-    "grammars"
+    "!dist/**/*.test.*",
+    "!dist/**/*.tsbuildinfo",
+    "grammars",
+    "!grammars/build.sh",
+    "!grammars/*/test/**",
+    "!grammars/*/*.patch",
+    "!grammars/*/upstream.env"
   ],
   "exports": {
     "./*": {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Compiles the standalone 5-verb `live-documentation` CLI entrypoint (`scripts/live-documentation/bin.ts`)
- * into a self-contained Node CommonJS executable (`dist/cli/live-documentation.cjs`) requiring zero `tsx`
- * at runtime.
+ * Compiles the 5-verb `live-documentation` CLI entrypoint (`scripts/live-documentation/bin.ts`)
+ * into a Node CommonJS executable (`dist/cli/live-documentation.cjs`) that runs from a built checkout
+ * without `tsx` at runtime.
  *
  * Workspace packages (`@live-documentation/*`) and heavy runtime dependencies (`esbuild`, `lz-string`,
  * `web-tree-sitter`, `typescript`) remain external so `@live-documentation/explorer` preserves its exact
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 
-/** Entry point for the 5-verb standalone CLI binary (wired in Stage C). */
+/** Entry point for the 5-verb CLI binary. */
 export const CLI_ENTRY = path.join(repoRoot, "scripts", "live-documentation", "bin.ts");
 
 /** Compiled executable output path referenced by root `package.json` `"bin"`. */
@@ -39,10 +39,23 @@ export const CLI_EXTERNAL = [
   "typescript"
 ];
 
+async function readPackageVersions() {
+  const names = ["engine", "generator", "explorer", "stored-form"];
+  const entries = await Promise.all(
+    names.map(async (name) => {
+      const raw = await fs.readFile(path.join(repoRoot, "packages", name, "package.json"), "utf8");
+      const { version } = JSON.parse(raw);
+      return [name, version];
+    })
+  );
+  return Object.fromEntries(entries);
+}
+
 /** Compiles `entry` into `outfile` with executable permissions (`0o755`). */
 export async function buildCliBinary(options = {}) {
   const entry = options.entry ?? CLI_ENTRY;
   const outfile = options.outfile ?? CLI_OUTFILE;
+  const packageVersions = await readPackageVersions();
   await fs.mkdir(path.dirname(outfile), { recursive: true });
   await build({
     entryPoints: [entry],
@@ -50,8 +63,12 @@ export async function buildCliBinary(options = {}) {
     bundle: true,
     platform: "node",
     format: "cjs",
-    target: "node22",
+    target: "node26",
     sourcemap: true,
+    define: {
+      __LIVE_DOCS_CLI_BUNDLE__: "true",
+      __LIVE_DOCS_PACKAGE_VERSIONS__: JSON.stringify(packageVersions)
+    },
     tsconfig: path.join(repoRoot, "tsconfig.base.json"),
     external: CLI_EXTERNAL,
     logLevel: "warning"

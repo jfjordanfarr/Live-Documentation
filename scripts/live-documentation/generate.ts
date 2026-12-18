@@ -196,16 +196,17 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
+  const bare = getCommandInvocation() ?? "npm run live-documentation:generate";
   const cmd = getCommandInvocation() ?? "npm run live-documentation:generate --";
   return `Usage: ${cmd} [options] [glob ...]\n\n` +
     `Scans the workspace and writes the compact binary stored form (<root>/scan.fpk by default).\n\n` +
     `Options:\n` +
-    `  --workspace <path>        The folder to document (default: the nearest folder, from the current\n` +
+    `  --workspace <path>        The folder to scan (default: the nearest folder, from the current\n` +
     `                            directory up, that holds a ${LIVE_DOCUMENTATION_CONFIG_FILENAME}; else the current directory).\n` +
     `  --config <file>           The configuration (default: the workspace's ${LIVE_DOCUMENTATION_CONFIG_FILENAME}\n` +
     `                            when it has one, else the shipped defaults).\n` +
     `  --root <path>             In place of the configuration's root (controls <root>/scan.fpk and <root>/cache/).\n` +
-    `  --glob <pattern>          Which files receive docs, in place of the configuration's glob (can\n` +
+    `  --glob <pattern>          Which files to scan, in place of the configuration's glob (can\n` +
     `                            repeat); an argument that is not an option is taken as one too.\n` +
     `  --include <pattern>       Include only this file or glob, resolved against the whole workspace (can repeat).\n` +
     `  --leave-out <file>        Read a one-list leave-out file (.gitignore syntax), bypassing git ignore rules.\n` +
@@ -218,13 +219,14 @@ function usage(): string {
     `  --cache <file>            Read and write the per-file extraction cache at <file>.\n` +
     `  --no-cache                Ignore and do not write the per-file extraction cache.\n` +
     `  --verbose                 After each reason a reader gave for what it left undrawn, list the subjects.\n` +
+    `  --stack                   Print the full error stack trace on failure.\n` +
     `  -v, --version             Print the generator's version.\n` +
     `  -h, --help                Print this help.\n` +
     `\nExamples:\n` +
-    `  npm run live-documentation:generate\n` +
-    `  npm run live-documentation:generate -- --dry-run --changed\n` +
-    `  npm run live-documentation:generate -- --check\n` +
-    `  npm run live-documentation:generate -- --leave-out .live-documentation-leave-out --stored-form scan.fpk`;
+    `  ${bare}\n` +
+    `  ${cmd} --dry-run --changed\n` +
+    `  ${cmd} --check\n` +
+    `  ${cmd} --leave-out .live-documentation-leave-out --stored-form scan.fpk`;
 }
 
 /**

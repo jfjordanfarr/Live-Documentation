@@ -30,6 +30,14 @@
   "bin": {
     "live-documentation": "./dist/cli/live-documentation.cjs"
   },
+  "files": [
+    "dist/cli",
+    "dist/scanner",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "docs/guides"
+  ],
   "workspaces": [
     "packages/engine",
     "packages/generator",

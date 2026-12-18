@@ -12,7 +12,9 @@
   },
   "type": "commonjs",
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.tsbuildinfo"
   ],
   "exports": {
     "./*": {
