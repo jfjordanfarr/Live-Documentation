@@ -79,6 +79,19 @@ const DIR_PILL_COLLISION_PAD = 4;
 /** Horizontal screen-space margin (px) around cards and closed folders so pills clear protruding live sockets and hip pins. */
 export const DIR_PILL_SOCKET_MARGIN_X = 6;
 
+/** Padding (px) around a directory pill when counting sampled wire-point crossings. */
+const DIR_PILL_WIRE_PAD = 2;
+
+/** Gap bounds (px) for drawing a quiet hairline tether from an outside-band directory pill to its contour edge. */
+const DIR_PILL_TETHER_MIN_GAP = 1;
+const DIR_PILL_TETHER_MAX_GAP = 48;
+
+/** Map-unit arc-length step and total sample cap when caching visible wire/conduit paths in `syncFromDom()`. */
+const WIRE_SAMPLE_STEP_MAP = 120;
+const WIRE_SAMPLE_MAX_POINTS = 2400;
+const WIRE_SAMPLE_SELECTOR = "path.connection-path:not(.bundle-run):not(.self-loop):not(.returning), path.directory-conduit";
+const SVG_NS = "http://www.w3.org/2000/svg";
+
 /** Vertical clearance (px) placing a pin pill cleanly above its card's top border instead of overlapping its header row. */
 const PIN_PILL_OFFSET = 4;
 
@@ -126,6 +139,14 @@ export interface DirectoryHandleMetric {
   estimatedPillWidth?: number;
 }
 
+/** Short hairline attachment from an outside-band directory pill edge `(x1, y1)` to its owning contour edge `(x2, y2)`. */
+export interface DirectoryPillTether {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 /** Positioned screen-space pill for one zoomed-out directory membrane inside `#map-hud`. */
 export interface DirectoryPillPlacement {
   directory: string;
@@ -133,6 +154,7 @@ export interface DirectoryPillPlacement {
   left: number;
   top: number;
   width: number;
+  tether?: DirectoryPillTether;
 }
 
 /** Computed per-frame visual state for one directory handle. */
@@ -182,6 +204,30 @@ export interface ScreenBox {
   top: number;
   right: number;
   bottom: number;
+}
+
+/** Point in `#view-map` CSS pixels (used for sampled wire-bundle soft avoidance). */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
+const roundTenth = (value: number): number => Math.round(value * 10) / 10;
+
+function computeDirectoryPillTether(pill: ScreenBox, contour: ScreenBox): DirectoryPillTether | undefined {
+  const gapLeft = pill.right < contour.left ? contour.left - pill.right : 0;
+  const gapRight = pill.left > contour.right ? pill.left - contour.right : 0;
+  const gapTop = pill.bottom < contour.top ? contour.top - pill.bottom : 0;
+  const gapBottom = pill.top > contour.bottom ? pill.top - contour.bottom : 0;
+  const dx = gapLeft || gapRight;
+  const dy = gapTop || gapBottom;
+  const gap = Math.hypot(dx, dy);
+  if (gap <= DIR_PILL_TETHER_MIN_GAP || gap > DIR_PILL_TETHER_MAX_GAP) return undefined;
+  const x1 = gapLeft ? pill.right : gapRight ? pill.left : (Math.max(pill.left, contour.left) + Math.min(pill.right, contour.right)) / 2;
+  const x2 = gapLeft ? contour.left : gapRight ? contour.right : x1;
+  const y1 = gapTop ? pill.bottom : gapBottom ? pill.top : (Math.max(pill.top, contour.top) + Math.min(pill.bottom, contour.bottom)) / 2;
+  const y2 = gapTop ? contour.top : gapBottom ? contour.bottom : y1;
+  return { x1: roundTenth(x1), y1: roundTenth(y1), x2: roundTenth(x2), y2: roundTenth(y2) };
 }
 
 /** Project unscaled map-space bounds into `#view-map` screen-space avoidance coordinates with an optional horizontal socket margin. */
@@ -283,10 +329,12 @@ function parentDirectoryOf(directory: string): string {
  * and scores remaining probes lexicographically:
  * 1. Primary soft-avoid overlap (`softAvoid`: projected pinned cards).
  * 2. Secondary soft-avoid overlap (`secondarySoftAvoid`: projected unpinned schematic cards and collapsed folders).
- * 3. Foreign sibling-band overlap (for outside-band probes only, keeping names attached to their own contour).
+ * 3. Sampled wire-bundle hits (`wirePoints`: projected points along visible wires and conduits).
+ * 4. Foreign sibling-band overlap (for outside-band probes only, keeping names attached to their own contour).
  *
- * When every in-band probe touches a primary or secondary soft-avoid box, probes just outside the band's four edges
- * (nudging slightly outward for protruding socket margins, always within `safe`).
+ * When every in-band probe touches a primary/secondary soft-avoid box or a wire point, probes just outside the band's
+ * four edges (nudging slightly outward for protruding socket margins, always within `safe`) and emits a short `tether`
+ * back to the owning contour edge when placed outside-band.
  */
 export function computeDirectoryPillPositions(
   handles: readonly DirectoryHandleMetric[],
@@ -296,7 +344,8 @@ export function computeDirectoryPillPositions(
   obstacles: readonly ScreenBox[] = [],
   maxCount: number = DIR_PILL_MAX_COUNT,
   softAvoid: readonly ScreenBox[] = [],
-  secondarySoftAvoid: readonly ScreenBox[] = []
+  secondarySoftAvoid: readonly ScreenBox[] = [],
+  wirePoints: readonly ScreenPoint[] = []
 ): DirectoryPillPlacement[] {
   if (!handles.length || maxCount <= 0 || frame.width <= 0 || frame.height <= 0) return [];
   const k = Math.max(camera.k, 1e-4);
@@ -368,7 +417,7 @@ export function computeDirectoryPillPositions(
         : [];
   const allLists: ReadonlyArray<readonly ScreenBox[]> = [placed, ...avoidLists];
   const bandBoxes: Array<{ directory: string; box: ScreenBox }> = [];
-  if (avoidLists.length) {
+  if (avoidLists.length || wirePoints.length) {
     for (const h of handles) {
       const bw = (h.bandWidth ?? h.width) * k;
       const bh = (h.bandHeight ?? HANDLE_LINE * 4) * k;
@@ -415,6 +464,20 @@ export function computeDirectoryPillPositions(
     const steppedBandTop = isStepped ? clampY(bandTop) : topY;
     const bottomY = clampY(bandBottom - DIR_PILL_HEIGHT);
     const spanX = bxMax - bxMin;
+    let localWirePoints: readonly ScreenPoint[] = wirePoints;
+    if (wirePoints.length) {
+      const reachX = width + DIR_PILL_COLLISION_PAD + DIR_PILL_SOCKET_MARGIN_X + DIR_PILL_WIRE_PAD + 4;
+      const reachY = DIR_PILL_HEIGHT + DIR_PILL_COLLISION_PAD + DIR_PILL_WIRE_PAD + 4;
+      const wMinX = Math.min(bandLeft, bxMin) - reachX;
+      const wMaxX = Math.max(bandRight, bxMax + width) + reachX;
+      const wMinY = Math.min(bandTop, topY) - reachY;
+      const wMaxY = Math.max(bandBottom, bottomY + DIR_PILL_HEIGHT) + reachY;
+      const filtered: ScreenPoint[] = [];
+      for (const wp of wirePoints) {
+        if (wp.x >= wMinX && wp.x <= wMaxX && wp.y >= wMinY && wp.y <= wMaxY) filtered.push(wp);
+      }
+      localWirePoints = filtered;
+    }
 
     const pushNudgeRight = (
       lists: ReadonlyArray<readonly ScreenBox[]>,
@@ -448,7 +511,28 @@ export function computeDirectoryPillPositions(
       pushNudgeRight([placed], rowY, rowMinX, rowMaxX, target);
       if (softAvoid.length) pushNudgeRight([placed, softAvoid], rowY, rowMinX, rowMaxX, target);
       if (secondarySoftAvoid.length) pushNudgeRight(allLists, rowY, rowMinX, rowMaxX, target);
-      for (const fraction of [0.25, 0.5, 0.75, 1]) target.push([rowMinX + span * fraction, rowY]);
+      const fractions = localWirePoints.length ? [0.25, 0.5, 0.75, 1, 0.125, 0.375, 0.625, 0.875] : [0.25, 0.5, 0.75, 1];
+      for (const fraction of fractions) target.push([rowMinX + span * fraction, rowY]);
+      if (localWirePoints.length) {
+        // Step just past thin wire crossings or narrow bundles encountered at the start or midpoint of the row.
+        const wTop = rowY - DIR_PILL_WIRE_PAD;
+        const wBottom = rowY + DIR_PILL_HEIGHT + DIR_PILL_WIRE_PAD;
+        for (const seed of [rowMinX, rowMinX + span * 0.5]) {
+          let x = seed;
+          for (let step = 0; step < 3; step += 1) {
+            let maxWireX = -1;
+            for (const wp of localWirePoints) {
+              if (wp.y >= wTop && wp.y <= wBottom && wp.x >= x - DIR_PILL_WIRE_PAD && wp.x <= x + width + DIR_PILL_WIRE_PAD) {
+                if (wp.x > maxWireX) maxWireX = wp.x;
+              }
+            }
+            const next = maxWireX + DIR_PILL_WIRE_PAD + 0.5;
+            if (maxWireX < 0 || next <= x + 0.1 || next > rowMaxX) break;
+            target.push([next, rowY]);
+            x = next;
+          }
+        }
+      }
     };
 
     const probes: Array<[number, number]> = [];
@@ -467,6 +551,7 @@ export function computeDirectoryPillPositions(
       box: null as ScreenBox | null,
       primary: Number.POSITIVE_INFINITY,
       secondary: Number.POSITIVE_INFINITY,
+      wireHits: Number.POSITIVE_INFINITY,
       foreign: Number.POSITIVE_INFINITY
     };
     const evaluate = (px: number, py: number, foreignBands?: readonly ScreenBox[]): boolean => {
@@ -482,6 +567,16 @@ export function computeDirectoryPillPositions(
       for (const avoid of softAvoid) primary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
       let secondary = 0;
       for (const avoid of secondarySoftAvoid) secondary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
+      let wireHits = 0;
+      if (localWirePoints.length) {
+        const wLeft = box.left - DIR_PILL_WIRE_PAD;
+        const wRight = box.right + DIR_PILL_WIRE_PAD;
+        const wTop = box.top - DIR_PILL_WIRE_PAD;
+        const wBottom = box.bottom + DIR_PILL_WIRE_PAD;
+        for (const wp of localWirePoints) {
+          if (wp.x >= wLeft && wp.x <= wRight && wp.y >= wTop && wp.y <= wBottom) wireHits += 1;
+        }
+      }
       let foreign = 0;
       if (foreignBands) {
         for (const band of foreignBands) foreign += boxOverlapArea(band, box, 0);
@@ -489,23 +584,25 @@ export function computeDirectoryPillPositions(
       const better =
         primary < best.primary
         || (primary === best.primary && secondary < best.secondary)
-        || (primary === best.primary && secondary === best.secondary && foreign < best.foreign);
+        || (primary === best.primary && secondary === best.secondary && wireHits < best.wireHits)
+        || (primary === best.primary && secondary === best.secondary && wireHits === best.wireHits && foreign < best.foreign);
       if (better) {
         best.box = box;
         best.primary = primary;
         best.secondary = secondary;
+        best.wireHits = wireHits;
         best.foreign = foreign;
       }
-      return primary === 0 && secondary === 0 && foreign === 0;
+      return primary === 0 && secondary === 0 && wireHits === 0 && foreign === 0;
     };
 
     for (const [px, py] of probes) {
       if (evaluate(px, py)) break;
     }
-    // Before accepting a pill that penetrates a pinned card, unpinned schematic card, or collapsed folder, try just
-    // outside the band's four edges within safe viewport bounds (leaving zero-overlap in-band placements unchanged
-    // and preferring empty space outside sibling directory contours).
-    if (best.box && (best.primary > 0 || best.secondary > 0)) {
+    // Before accepting a pill that penetrates a pinned card, unpinned schematic card, collapsed folder, or dense wire
+    // bundle, try just outside the band's four edges within safe viewport bounds (leaving zero-overlap, wire-free
+    // in-band placements unchanged and preferring empty space outside sibling directory contours).
+    if (best.box && (best.primary > 0 || best.secondary > 0 || best.wireHits > 0)) {
       const outside: Array<[number, number]> = [];
       const outsideLeft = bandLeft - width - DIR_PILL_COLLISION_PAD;
       const outsideRight = bandRight + DIR_PILL_COLLISION_PAD;
@@ -582,6 +679,13 @@ export function computeDirectoryPillPositions(
         if (softAvoid.length) pushNudgeDown([placed, softAvoid]);
         pushNudgeDown(allLists);
         if (bandH >= DIR_PILL_HEIGHT + 8 && bottomY !== topY) pushSideAt(baseX, bottomY, edge);
+        if (localWirePoints.length && bottomY - topY > DIR_PILL_HEIGHT) {
+          pushSideAt(baseX, clampY((topY + bottomY) / 2), edge);
+          if (bottomY - topY > 120) {
+            pushSideAt(baseX, clampY(topY + (bottomY - topY) * 0.25), edge);
+            pushSideAt(baseX, clampY(topY + (bottomY - topY) * 0.75), edge);
+          }
+        }
         if (edge === "right" && steppedBandTop !== topY) pushSideAt(baseX, steppedBandTop, edge);
       };
 
@@ -614,12 +718,20 @@ export function computeDirectoryPillPositions(
     const chosen = best.box;
     if (!chosen) continue;
     placed.push(chosen);
+    const outLeft = roundTenth(chosen.left);
+    const outTop = roundTenth(chosen.top);
+    const pillBox: ScreenBox = { left: outLeft, top: outTop, right: outLeft + width, bottom: outTop + DIR_PILL_HEIGHT };
+    // On stepped contours where column 0 starts lower than `bandTop`, anchor left-half pills to column 0's `rawTop`
+    // rather than treating the empty cutout above column 0 as interior contour area.
+    const contourTop = isStepped && pillBox.right <= bandLeft + bandW * 0.5 + 1 ? rawTop : bandTop;
+    const tether = computeDirectoryPillTether(pillBox, { left: bandLeft, top: contourTop, right: bandRight, bottom: bandBottom });
     result.push({
       directory: metric.directory,
       label,
-      left: Math.round(chosen.left * 10) / 10,
-      top: Math.round(chosen.top * 10) / 10,
-      width
+      left: outLeft,
+      top: outTop,
+      width,
+      ...(tether ? { tether } : null)
     });
   }
   return result;
@@ -847,9 +959,12 @@ export class FarZoomOverlay {
   private handles: CachedHandleDom[] = [];
   private pinnedCards: PinnedCardMetric[] = [];
   private secondaryAvoidBounds: Bounds[] = [];
+  private wireSampleCoords: Float32Array = new Float32Array(0);
   private cardsById = new Map<string, CachedCardHoverMetric>();
   private pinPillElements = new Map<string, HTMLButtonElement>();
   private dirPillElements = new Map<string, HTMLButtonElement>();
+  private tetherSvg: SVGSVGElement | null = null;
+  private tetherPool: Array<{ line: SVGLineElement; dot: SVGCircleElement }> = [];
   private dirHudActive = false;
   private hoverPill: HTMLDivElement | null = null;
   private hoveredCardId: string | null = null;
@@ -893,6 +1008,7 @@ export class FarZoomOverlay {
     this.handles = [];
     this.pinnedCards = [];
     this.secondaryAvoidBounds = [];
+    this.wireSampleCoords = new Float32Array(0);
     this.cardsById.clear();
 
     const pinnedDirs = new Set<string>();
@@ -944,6 +1060,66 @@ export class FarZoomOverlay {
           width: rect.width,
           height: rect.height
         });
+      }
+
+      // Sample visible map-space points along connection wires & conduits once (zero per-frame DOM reads).
+      // Uses `getScreenCTM()` so SVG viewBox offsets and mirrored layouts (`scale: -1 1`) project accurately.
+      const overlay = this.container.parentElement?.querySelector<HTMLElement>("#map-connections, .connections-layer");
+      if (overlay && !overlay.hidden && overlay.style.display !== "none") {
+        const quietIsolate = overlay.classList.contains("quiet-isolate");
+        const activePaths: Array<{ path: SVGGeometryElement; length: number }> = [];
+        let totalLength = 0;
+        for (const el of overlay.querySelectorAll<SVGGeometryElement>(WIRE_SAMPLE_SELECTOR)) {
+          if (typeof el.getTotalLength !== "function" || typeof el.getPointAtLength !== "function") continue;
+          if (el.hasAttribute("hidden") || el.style.display === "none" || el.style.visibility === "hidden" || el.style.strokeOpacity === "0") continue;
+          const cls = el.classList;
+          if (cls.contains("back-route") && !cls.contains("connection-highlighted")) continue;
+          if (cls.contains("structure-hover-wire") && !cls.contains("structure-resting-wire")) continue;
+          if (quietIsolate) {
+            const lit = cls.contains("directory-conduit")
+              ? cls.contains("conduit-lit")
+              : el.dataset.pathWire === "true" || cls.contains("quiet-revealed") || cls.contains("hop-trail") || cls.contains("connection-highlighted");
+            if (!lit) continue;
+          }
+          const length = el.getTotalLength();
+          if (length > 0 && Number.isFinite(length)) {
+            activePaths.push({ path: el, length });
+            totalLength += length;
+          }
+        }
+        if (activePaths.length > 0) {
+          const step = Math.max(
+            WIRE_SAMPLE_STEP_MAP,
+            totalLength / Math.max(1, WIRE_SAMPLE_MAX_POINTS - activePaths.length)
+          );
+          const coords: number[] = [];
+          const ctmBySvg = new Map<SVGSVGElement, DOMMatrix | null>();
+          for (const { path, length } of activePaths) {
+            if (coords.length >= WIRE_SAMPLE_MAX_POINTS * 2) break;
+            const ownerSvg = path.ownerSVGElement;
+            let ctm: DOMMatrix | null = null;
+            if (ownerSvg) {
+              if (ctmBySvg.has(ownerSvg)) ctm = ctmBySvg.get(ownerSvg)!;
+              else {
+                ctm = typeof ownerSvg.getScreenCTM === "function" ? ownerSvg.getScreenCTM() : null;
+                ctmBySvg.set(ownerSvg, ctm);
+              }
+            } else if (typeof path.getScreenCTM === "function") {
+              ctm = path.getScreenCTM();
+            }
+            if (!ctm) continue;
+            const remaining = WIRE_SAMPLE_MAX_POINTS - coords.length / 2;
+            const count = Math.min(remaining, Math.max(2, Math.min(64, Math.ceil(length / step) + 1)));
+            const denom = Math.max(1, count - 1);
+            for (let i = 0; i < count; i += 1) {
+              const pt = path.getPointAtLength((length * i) / denom);
+              const mx = ctm.a * pt.x + ctm.c * pt.y + ctm.e - origin.left;
+              const my = ctm.b * pt.x + ctm.d * pt.y + ctm.f - origin.top;
+              if (Number.isFinite(mx) && Number.isFinite(my)) coords.push(mx, my);
+            }
+          }
+          this.wireSampleCoords = Float32Array.from(coords);
+        }
       }
 
       // Snapshot every opened directory handle once in unscaled map units.
@@ -1116,6 +1292,7 @@ export class FarZoomOverlay {
       if (nameSpan) nameSpan.textContent = labelText;
       button.hidden = true;
     }
+    this.renderDirectoryTethers([]);
   }
 
   /** Track hovered card ID for far-zoom unpinned hover pill (`k < 0.65`). */
@@ -1130,11 +1307,17 @@ export class FarZoomOverlay {
     this.handles = [];
     this.pinnedCards = [];
     this.secondaryAvoidBounds = [];
+    this.wireSampleCoords = new Float32Array(0);
     this.cardsById.clear();
     for (const button of this.pinPillElements.values()) button.remove();
     this.pinPillElements.clear();
     for (const button of this.dirPillElements.values()) button.remove();
     this.dirPillElements.clear();
+    if (this.tetherSvg) {
+      this.tetherSvg.remove();
+      this.tetherSvg = null;
+    }
+    this.tetherPool = [];
     this.dirHudActive = false;
     if (this.hoverPill) {
       this.hoverPill.remove();
@@ -1224,6 +1407,17 @@ export class FarZoomOverlay {
           const box = projectAvoidBox(bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
           if (inAvoidRange(box)) secondaryAvoidBoxes.push(box);
         }
+        const k = Math.max(camera.k, 1e-4);
+        const wirePoints: ScreenPoint[] = [];
+        const wireCoords = this.wireSampleCoords;
+        for (let i = 0; i < wireCoords.length; i += 2) {
+          const sx = camera.x + wireCoords[i] * k;
+          const sy = camera.y + wireCoords[i + 1] * k;
+          if (sx + DIR_PILL_WIRE_PAD > safe.left && sx - DIR_PILL_WIRE_PAD < cullRight
+            && sy + DIR_PILL_WIRE_PAD > safe.top && sy - DIR_PILL_WIRE_PAD < cullBottom) {
+            wirePoints.push({ x: sx, y: sy });
+          }
+        }
         const dirPositions = computeDirectoryPillPositions(
           metrics,
           camera,
@@ -1232,7 +1426,8 @@ export class FarZoomOverlay {
           pillObstacles,
           DIR_PILL_MAX_COUNT,
           pinnedCardBoxes,
-          secondaryAvoidBoxes
+          secondaryAvoidBoxes,
+          wirePoints
         );
         const shownDirs = new Set<string>();
         for (const pos of dirPositions) {
@@ -1245,15 +1440,68 @@ export class FarZoomOverlay {
         for (const [dir, button] of this.dirPillElements) {
           if (!shownDirs.has(dir) && !button.hidden) button.hidden = true;
         }
+        this.renderDirectoryTethers(dirPositions);
       } else {
         for (const button of this.dirPillElements.values()) {
           if (!button.hidden) button.hidden = true;
         }
+        this.renderDirectoryTethers([]);
       }
+    } else {
+      this.renderDirectoryTethers([]);
     }
 
     // 3. Update far-zoom unpinned hover pill if active.
     this.renderHoverPill();
+  }
+
+  /** Reconcile pooled hairline connectors inside `#map-hud` linking outside-band directory pills to their contours. */
+  private renderDirectoryTethers(positions: readonly DirectoryPillPlacement[]): void {
+    let count = 0;
+    for (const pos of positions) if (pos.tether) count += 1;
+    if (count === 0) {
+      if (this.tetherSvg && !this.tetherSvg.hasAttribute("hidden")) this.tetherSvg.setAttribute("hidden", "");
+      return;
+    }
+    if (!this.tetherSvg) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("class", "far-dir-tethers");
+      svg.setAttribute("aria-hidden", "true");
+      this.hud.prepend(svg);
+      this.tetherSvg = svg;
+    } else if (this.tetherSvg.hasAttribute("hidden")) {
+      this.tetherSvg.removeAttribute("hidden");
+    }
+    let index = 0;
+    for (const pos of positions) {
+      const tether = pos.tether;
+      if (!tether) continue;
+      let entry = this.tetherPool[index];
+      if (!entry) {
+        const line = document.createElementNS(SVG_NS, "line");
+        line.setAttribute("class", "far-dir-tethers__line");
+        const dot = document.createElementNS(SVG_NS, "circle");
+        dot.setAttribute("class", "far-dir-tethers__dot");
+        dot.setAttribute("r", "2");
+        this.tetherSvg.append(line, dot);
+        entry = { line, dot };
+        this.tetherPool.push(entry);
+      }
+      entry.line.setAttribute("x1", String(tether.x1));
+      entry.line.setAttribute("y1", String(tether.y1));
+      entry.line.setAttribute("x2", String(tether.x2));
+      entry.line.setAttribute("y2", String(tether.y2));
+      if (entry.line.hasAttribute("hidden")) entry.line.removeAttribute("hidden");
+      entry.dot.setAttribute("cx", String(tether.x2));
+      entry.dot.setAttribute("cy", String(tether.y2));
+      if (entry.dot.hasAttribute("hidden")) entry.dot.removeAttribute("hidden");
+      index += 1;
+    }
+    for (let i = index; i < this.tetherPool.length; i += 1) {
+      const entry = this.tetherPool[i];
+      if (!entry.line.hasAttribute("hidden")) entry.line.setAttribute("hidden", "");
+      if (!entry.dot.hasAttribute("hidden")) entry.dot.setAttribute("hidden", "");
+    }
   }
 
   private renderHoverPill(): void {

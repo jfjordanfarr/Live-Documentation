@@ -16,7 +16,8 @@ import {
   SCHEMATIC_LOD_EXIT_SCALE,
   type DirectoryHandleMetric,
   type PinnedCardMetric,
-  type ScreenBox
+  type ScreenBox,
+  type ScreenPoint
 } from "./far-zoom-overlay";
 
 const handle = (overrides: Partial<DirectoryHandleMetric> & { directory: string }): DirectoryHandleMetric => ({
@@ -708,5 +709,140 @@ describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
       expect(pill.left + pill.width).toBeLessThanOrEqual(edgeSafe.right - 8 + 0.1);
       expect(pill.top + 20).toBeLessThanOrEqual(edgeSafe.bottom - 8 + 0.1);
     }
+  });
+
+  it("avoids dense sampled wire bundles while strictly preferring pinned and unpinned card clearance over wireHits", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const band = handle({
+      directory: "packages",
+      left: 200 / 0.2,
+      top: 160 / 0.2,
+      bandLeft: 200 / 0.2,
+      bandTop: 160 / 0.2,
+      bandWidth: 600 / 0.2,
+      bandHeight: 200 / 0.2,
+      estimatedPillWidth: 80
+    });
+    // Dense horizontal wire bundle running across the left/middle of the top edge (y=164..176, x=200..420).
+    const wirePoints: ScreenPoint[] = [];
+    for (let x = 200; x <= 420; x += 12) {
+      for (const y of [164, 170, 176]) wirePoints.push({ x, y });
+    }
+    // Omitting wirePoints defaults to 0 hits and keeps the top-left anchor at (200, 160).
+    const [withoutWires] = computeDirectoryPillPositions([band], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], []);
+    expect(withoutWires.left).toBeCloseTo(200, 1);
+    expect(withoutWires.top).toBeCloseTo(160, 1);
+    expect(withoutWires.tether).toBeUndefined();
+
+    // With wirePoints supplied, the pill moves onto a card-free, wire-free slot (right of x=420 + 2 px pad or bottom).
+    const [withWires] = computeDirectoryPillPositions([band], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], [], wirePoints);
+    expect(withWires).toBeDefined();
+    const hits = wirePoints.filter(
+      wp => wp.x >= withWires.left - 2 && wp.x <= withWires.left + withWires.width + 2
+        && wp.y >= withWires.top - 2 && wp.y <= withWires.top + 22
+    );
+    expect(hits).toHaveLength(0);
+
+    // When a thin vertical wire crosses the initial anchor, it steps past it (and when all in-band edges are crossed
+    // by horizontal bundles, it steps outside-band to a wire-free spot).
+    const fullBundle: ScreenPoint[] = [];
+    for (let x = 200; x <= 800; x += 16) {
+      for (const y of [168, 348]) fullBundle.push({ x, y });
+    }
+    const [escapedBundle] = computeDirectoryPillPositions([band], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], [], fullBundle);
+    expect(escapedBundle).toBeDefined();
+    expect(escapedBundle.left + escapedBundle.width <= 200 || escapedBundle.top + 20 <= 160).toBe(true);
+    expect(escapedBundle.tether).toBeDefined();
+
+    // Strict priority: boxed inside `safe` (no outside-band escape), top-left has heavy wires (primary=0, secondary=0,
+    // wireHits>0) while every wire-free slot overlaps a pinned card or an unpinned card -> stays on the wires!
+    const boxedBand = handle({
+      directory: "packages/engine/src/live-docs",
+      left: 200 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 200 / 0.2,
+      bandTop: 200 / 0.2,
+      bandWidth: 180 / 0.2,
+      bandHeight: 24 / 0.2,
+      estimatedPillWidth: 80
+    });
+    const boxedSafe = { left: 192, top: 192, right: 388, bottom: 232 };
+    const leftWires: ScreenPoint[] = Array.from({ length: 12 }, (_, i) => ({ x: 205 + i * 6, y: 210 }));
+    const rightUnpinned: ScreenBox = { left: 288, top: 200, right: 380, bottom: 224 };
+    const [beatsUnpinned] = computeDirectoryPillPositions([boxedBand], camera, frame, boxedSafe, [], DIR_PILL_MAX_COUNT, [], [rightUnpinned], leftWires);
+    expect(beatsUnpinned.left + beatsUnpinned.width).toBeLessThanOrEqual(rightUnpinned.left - 4 + 0.1);
+
+    const [beatsPinned] = computeDirectoryPillPositions([boxedBand], camera, frame, boxedSafe, [], DIR_PILL_MAX_COUNT, [rightUnpinned], [], leftWires);
+    expect(beatsPinned.left + beatsPinned.width).toBeLessThanOrEqual(rightUnpinned.left - 4 + 0.1);
+  });
+
+  it("emits a short tether strictly from an outside-band pill edge to its owning contour, and omits it when in-band", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    // In-band placement -> no tether.
+    const band = handle({
+      directory: "packages/stored-form/src",
+      left: 565 / 0.2,
+      top: 376 / 0.2,
+      bandLeft: 565 / 0.2,
+      bandTop: 376 / 0.2,
+      bandWidth: 176 / 0.2,
+      bandHeight: 160 / 0.2,
+      estimatedPillWidth: 106
+    });
+    const [inBand] = computeDirectoryPillPositions([band], camera, frame, safe);
+    expect(inBand.tether).toBeUndefined();
+
+    // Outside-left placement -> horizontal tether from pill right edge to bandLeft (565), centered vertically on pill.
+    const pinnedRight: ScreenBox = { left: 660, top: 376, right: 741, bottom: 536 };
+    const [outsideLeft] = computeDirectoryPillPositions([band], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [pinnedRight]);
+    expect(outsideLeft.tether).toEqual({
+      x1: outsideLeft.left + outsideLeft.width,
+      y1: outsideLeft.top + 10,
+      x2: 565,
+      y2: outsideLeft.top + 10
+    });
+
+    // Outside-above placement on a narrow band -> vertical tether from pill bottom edge centered on the shared top edge.
+    const narrow = handle({
+      directory: "packages/generator/src/history",
+      left: 600 / 0.2,
+      top: 300 / 0.2,
+      bandLeft: 600 / 0.2,
+      bandTop: 300 / 0.2,
+      bandWidth: 40 / 0.2,
+      bandHeight: 100 / 0.2,
+      estimatedPillWidth: 80
+    });
+    const blockLeft: ScreenBox = { left: 500, top: 290, right: 595, bottom: 410 };
+    const fullInside: ScreenBox = { left: 600, top: 308, right: 640, bottom: 396 };
+    const [outsideAbove] = computeDirectoryPillPositions([narrow], camera, frame, safe, [blockLeft], DIR_PILL_MAX_COUNT, [], [fullInside]);
+    expect(outsideAbove.tether).toEqual({
+      x1: 620,
+      y1: outsideAbove.top + 20,
+      x2: 620,
+      y2: 300
+    });
+
+    // Stepped contour: left-half pill placed above column 0's `metric.top` (240) anchors to 240, not higher `bandTop` (140).
+    const stepped = handle({
+      directory: "packages/engine/src/live-docs",
+      left: 300 / 0.2,
+      top: 240 / 0.2,
+      bandLeft: 300 / 0.2,
+      bandTop: 140 / 0.2,
+      bandWidth: 400 / 0.2,
+      bandHeight: 200 / 0.2,
+      estimatedPillWidth: 80
+    });
+    const blockSteppedLeft: ScreenBox = { left: 200, top: 230, right: 295, bottom: 350 };
+    const fullStepped: ScreenBox = { left: 300, top: 240, right: 700, bottom: 340 };
+    const fullSteppedTop: ScreenBox = { left: 300, top: 140, right: 700, bottom: 165 };
+    const [steppedAbove] = computeDirectoryPillPositions([stepped], camera, frame, safe, [blockSteppedLeft], DIR_PILL_MAX_COUNT, [], [fullStepped, fullSteppedTop]);
+    expect(steppedAbove.tether).toEqual({
+      x1: steppedAbove.left + steppedAbove.width / 2,
+      y1: steppedAbove.top + 20,
+      x2: steppedAbove.left + steppedAbove.width / 2,
+      y2: 240
+    });
   });
 });

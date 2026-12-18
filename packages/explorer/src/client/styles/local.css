@@ -1823,6 +1823,35 @@ html[data-ground="light"] .local-dir-pill:hover {
     border-color: var(--state-selected);
     background: var(--ground-card);
 }
+.far-dir-tethers {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: visible;
+}
+.far-dir-tethers[hidden],
+.far-dir-tethers [hidden] { display: none; }
+.far-dir-tethers__line {
+    stroke: var(--text-panel-muted);
+    stroke-width: 1px;
+    stroke-opacity: 0.48;
+    vector-effect: non-scaling-stroke;
+}
+.far-dir-tethers__dot {
+    fill: var(--text-panel-muted);
+    fill-opacity: 0.54;
+}
+html[data-ground="light"] .far-dir-tethers__line {
+    stroke: var(--line-hover);
+    stroke-opacity: 0.52;
+}
+html[data-ground="light"] .far-dir-tethers__dot {
+    fill: var(--line-hover);
+    fill-opacity: 0.58;
+}
 .local-hover-pill {
     position: absolute;
     top: 0;
@@ -2199,7 +2228,7 @@ html[data-ground="light"] .local-dir-pill:hover {
     .row-comparison-lines path.active { transition-delay: 70ms; }
 }
 #map-viewport[data-comparing] #map-connections,
-#map-viewport[data-comparing] ~ #map-hud .local-pin-pill { visibility: hidden; }
+#map-viewport[data-comparing] ~ #map-hud :is(.local-pin-pill, .local-dir-pill, .far-dir-tethers) { visibility: hidden; }
 #map-viewport[data-comparing] #map-container .symbol-anchor[data-comparison-port] { visibility: visible; opacity: 1; }
 [data-comparison-active] .symbol-label-wrapper { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 
@@ -2501,6 +2530,7 @@ body.local-map-active .local-help.on {
 @media print {
     .empty-board-add-lot,
     .portal-crossing,
+    .far-dir-tethers,
     .local-help-btn,
     .local-help { display: none !important; }
 }
