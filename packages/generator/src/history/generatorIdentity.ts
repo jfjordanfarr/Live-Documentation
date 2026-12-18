@@ -63,6 +63,7 @@ import { filesAgainstLastCommit, gitBlobId } from "@live-documentation/engine/li
 import type { GeneratorIdentity } from "@live-documentation/engine/live-docs/history/format";
 import { HISTORY_GIT_ENVIRONMENT, historyGit } from "@live-documentation/engine/live-docs/history/git";
 import { bundledCliCodeHash, bundledCliFile, embeddedPackageVersion, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
+import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 
 // This module lies in `src/history` of the generator package, or in `dist/history` once built: the package is two folders up.
 const PACKAGE_ROOT = path.resolve(__dirname, "..", "..");
@@ -393,7 +394,8 @@ export async function checkoutOf(packageRoot: string, keyed: (file: string) => b
   let topLevel: string;
   try {
     topLevel = (await git(packageRoot, ["rev-parse", "--show-toplevel"])).trim();
-  } catch {
+  } catch (error) {
+    throwIfMachineFailure(error);
     return undefined;
   }
   // A checkout of this repository holds the generator at packages/generator; a copy installed into another repository does not.

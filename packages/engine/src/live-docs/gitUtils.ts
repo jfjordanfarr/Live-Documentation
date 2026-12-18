@@ -211,7 +211,8 @@ async function lastCommit(ask: (args: readonly string[]) => Promise<string>, wit
   const files = new Map<string, Committed>();
   try {
     await ask(["rev-parse", "--quiet", "--verify", "HEAD^{commit}"]);
-  } catch {
+  } catch (error) {
+    throwIfMachineFailure(error);
     // Inside a working tree and no commit to name: nothing is committed, and every file present is new.
     return files;
   }
@@ -257,6 +258,7 @@ async function attributesOf(workspaceRoot: string, paths: readonly string[], env
     try {
       child = spawnGit(["check-attr", "-z", "--stdin", ...ATTRIBUTES], { cwd: workspaceRoot, workspaceRoot, ...(env ? { env } : {}) });
     } catch (error) {
+      throwIfMachineFailure(error);
       reject(error instanceof Error ? error : new Error(String(error)));
       return;
     }

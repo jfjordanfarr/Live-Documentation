@@ -11,8 +11,10 @@
  * @module
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
+
+import { throwIfMachineFailure } from "./sourceText";
 
 declare const __LIVE_DOCS_CLI_BUNDLE__: boolean | undefined;
 declare const __LIVE_DOCS_PACKAGE_VERSIONS__: Readonly<Record<string, string>> | undefined;
@@ -57,7 +59,13 @@ export function bundledAssetsDir(commandLabel?: string): string {
   const cliFile = bundledCliFile();
   const assetsDir = path.join(path.dirname(cliFile), "assets");
   const manifestFile = path.join(assetsDir, "manifest.json");
-  if (!existsSync(manifestFile)) {
+  let manifestPresent = false;
+  try {
+    manifestPresent = statSync(manifestFile).isFile();
+  } catch (error) {
+    throwIfMachineFailure(error);
+  }
+  if (!manifestPresent) {
     const prefix = commandLabel ? `Cannot run ${commandLabel}: ` : "";
     throw new Error(
       `${prefix}missing required sibling "assets" directory at ${assetsDir} (expected beside ${cliFile}). Copy the entire dist/cli/ folder (both ${path.basename(cliFile)} and assets/) together.`

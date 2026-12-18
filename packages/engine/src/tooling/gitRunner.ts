@@ -41,6 +41,9 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { failedCall } from "../live-docs/processMark";
+import { throwIfMachineFailure } from "./sourceText";
+
 /** How a call is made: where, with which extra variables. */
 export interface GitCallOptions {
   cwd?: string;
@@ -357,14 +360,18 @@ export function resolveGitExecutable(options: {
       let stat;
       try {
         stat = statSync(candidate, { throwIfNoEntry: false });
-      } catch {
+      } catch (error) {
+        const code = failedCall(error);
+        if (code !== "EACCES" && code !== "EPERM") throwIfMachineFailure(error);
         continue;
       }
       if (!stat?.isFile()) continue;
       if (platform !== "win32" && process.platform !== "win32") {
         try {
           accessSync(candidate, fsConstants.X_OK);
-        } catch {
+        } catch (error) {
+          const code = failedCall(error);
+          if (code !== "EACCES" && code !== "EPERM") throwIfMachineFailure(error);
           continue;
         }
       }
@@ -394,7 +401,8 @@ function readSingleLinePointer(file: string): string | undefined {
     const stat = lstatSync(file, { throwIfNoEntry: false });
     if (!stat || !stat.isFile() || stat.size > MAX_GITFILE_BYTES) return undefined;
     raw = readFileSync(file, "utf8");
-  } catch {
+  } catch (error) {
+    throwIfMachineFailure(error);
     return undefined;
   }
   const line = raw.replace(/\r?\n$/u, "");
@@ -458,7 +466,8 @@ export function validateNearestGitEntry(
         let targetStat;
         try {
           targetStat = statSync(resolvedTarget, { throwIfNoEntry: false });
-        } catch {
+        } catch (error) {
+          throwIfMachineFailure(error);
           targetStat = undefined;
         }
         if (!targetStat?.isDirectory()) {
@@ -482,7 +491,8 @@ export function validateNearestGitEntry(
         let commonDirStat;
         try {
           commonDirStat = statSync(resolvedCommon, { throwIfNoEntry: false });
-        } catch {
+        } catch (error) {
+          throwIfMachineFailure(error);
           commonDirStat = undefined;
         }
         const realCommonDir = commonDirStat?.isDirectory() ? canonicalGitPath(resolvedCommon) : undefined;
