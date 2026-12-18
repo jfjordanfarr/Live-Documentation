@@ -22,7 +22,7 @@ import { DEFAULT_LIVE_DOCUMENTATION_CONFIG, normalizeLiveDocumentationConfig, st
 import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
 import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
 import { packInputOfSequence, SequenceBuilder } from "@live-documentation/engine/live-docs/history/sequence";
-import type { Shape } from "@live-documentation/engine/live-docs/history/shape";
+import { edgeKey, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 import { readScan, textOfScan } from "@live-documentation/stored-form";
 import { writeHistoryPack } from "@live-documentation/stored-form/history";
 
@@ -600,6 +600,100 @@ describe("4. a site exports no history that names what its scan leaves out", () 
     fs.rmSync(path.join(root, "private"), { recursive: true });
     const exported = await site(root, {}, { rule: "all" });
     expect(fs.existsSync(path.join(exported.output, "explorer-history.fpk"))).toBe(true);
+  });
+
+  it("allows an unlinked historical docLink target under config.exclude when non-ignored and not bundleExcluded, while still refusing earlier scanned files, ignored targets, bundleExcluded targets, and --leave-out targets", async () => {
+    const file = (symbols: number) => ({ archetype: "implementation", symbols, entry: false, fileBytes: 40 });
+    const writePack = async (root: string, first: Shape, last: Shape): Promise<void> => {
+      const head = {
+        lens: { key: "doclink-history-test", generator: { version: "1.0.0", code: "abc", commit: commit("0"), modified: null }, configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG },
+        source: { system: "git" as const, root: ".", branch: "main", head: commit("b"), shallow: false, knowledgeBegins: commit("a"), sampling: { rule: "every-commit" as const }, authors: true }
+      };
+      const builder = new SequenceBuilder(head, { id: commit("a"), parents: [], date: "2026-01-01T00:00:00Z", subject: "first", author: "Pat Example" }, first);
+      builder.add({ id: commit("b"), parents: [commit("a")], date: "2026-01-02T00:00:00Z", subject: "second", author: "Pat Example" }, last, { renamed: [], modified: [] });
+      const pack = await writeHistoryPack(packInputOfSequence(builder.finish()));
+      if (!pack.ok) throw new Error(pack.reason);
+      const target = path.join(root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, HISTORY_DIRECTORY, HISTORY_FILE);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, pack.value);
+    };
+    const refuseMessage = async (root: string, cfg: Parameters<typeof normalizeLiveDocumentationConfig>[0]): Promise<string | undefined> =>
+      site(root, cfg, { rule: "all" }).then(() => undefined, (error: unknown) => (error instanceof Error ? error.message : String(error)));
+
+    // 1. Historical docLink target (never in shape.files) under config.exclude, not ignored, not bundleExcluded -> ALLOWED.
+    const allowedRoot = path.join(folder(), "ws-doclink-ok");
+    const excludedCfg = { exclude: ["notes/**"] };
+    write(allowedRoot, {
+      "src/a.ts": "export const a = 1;\n",
+      "notes/old-guide.md": "# Old Guide\n\nStill on disk, no longer linked.\n"
+    });
+    await generateLiveDocs({ workspaceRoot: allowedRoot, config: normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, ...excludedCfg }) });
+    await writePack(
+      allowedRoot,
+      { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set([edgeKey("src/a.ts", "notes/old-guide.md")]) },
+      { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set() }
+    );
+    const ok = await site(allowedRoot, excludedCfg, { rule: "all" });
+    expect(fs.existsSync(path.join(ok.output, "explorer-history.fpk"))).toBe(true);
+
+    // 2. Same historical docLink target once matched by bundleExclude -> REFUSED.
+    expect(await refuseMessage(allowedRoot, { exclude: ["notes/**"], bundleExclude: ["notes/old-guide.md"] }))
+      .toContain("names 1 file that this scan leaves out");
+
+    // 3. Same historical docLink target once ignored by .gitignore -> REFUSED.
+    write(allowedRoot, { ".gitignore": "notes/old-guide.md\n" });
+    expect(await refuseMessage(allowedRoot, excludedCfg)).toContain("names 1 file that this scan leaves out");
+
+    // 4. Historical docLink target left out via --leave-out (not in config.exclude) -> REFUSED.
+    const leaveOutRoot = path.join(folder(), "ws-doclink-leaveout");
+    write(leaveOutRoot, {
+      "src/a.ts": "export const a = 1;\n",
+      "private/secret.md": "# Secret\n\nHIDDEN\n"
+    });
+    const listFile = path.join(folder(), "leave.txt");
+    fs.writeFileSync(listFile, "private/\n");
+    expect(generate(["--workspace", leaveOutRoot, "--leave-out", listFile]).status).toBe(0);
+    await writePack(
+      leaveOutRoot,
+      { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set([edgeKey("src/a.ts", "private/secret.md")]) },
+      { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set() }
+    );
+    expect(await refuseMessage(leaveOutRoot, {})).toContain("names 1 file that this scan leaves out");
+
+    // 5. Earlier scanned file node in shape.files, even when matched by config.exclude and also a docLink target -> REFUSED.
+    const scannedRoot = path.join(folder(), "ws-doclink-was-file");
+    write(scannedRoot, {
+      "src/a.ts": "export const a = 1;\n",
+      "notes/early.ts": "export const early = 1;\n"
+    });
+    await generateLiveDocs({ workspaceRoot: scannedRoot, config: normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, ...excludedCfg }) });
+    await writePack(
+      scannedRoot,
+      { files: new Map([["src/a.ts", file(1)], ["notes/early.ts", file(1)]]), edges: new Map(), docLinks: new Set([edgeKey("src/a.ts", "notes/early.ts")]) },
+      { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set() }
+    );
+    const scannedRefusal = await refuseMessage(scannedRoot, excludedCfg);
+    expect(scannedRefusal).toContain("names 1 file that this scan leaves out");
+    expect(scannedRefusal).not.toContain("early");
+
+    // 6. Historical docLink target that is a symlink pointing to an ignored file -> REFUSED via resolved real target.
+    if (posix) {
+      const symRoot = path.join(folder(), "ws-doclink-sym");
+      write(symRoot, {
+        ".gitignore": ".env\n",
+        ".env": "SECRET=1\n",
+        "src/a.ts": "export const a = 1;\n",
+        "notes/keep.md": "# Keep\n"
+      });
+      fs.symlinkSync(path.join("..", ".env"), path.join(symRoot, "notes", "alias-guide.md"));
+      await generateLiveDocs({ workspaceRoot: symRoot, config: normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, ...excludedCfg }) });
+      await writePack(
+        symRoot,
+        { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set([edgeKey("src/a.ts", "notes/alias-guide.md")]) },
+        { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set() }
+      );
+      expect(await refuseMessage(symRoot, excludedCfg)).toContain("names 1 file that this scan leaves out");
+    }
   });
 });
 

@@ -44,7 +44,7 @@ import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/re
 import { gitIgnoresCase, leftOutByIgnoreRules } from "@live-documentation/engine/tooling/gitIgnored";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 import type { NestedRepository } from "@live-documentation/stored-form";
-import { memoryByteRangeSource, openHistoryPack, windowHistoryPack, type HistoryPackHead, type HistoryPackReader } from "@live-documentation/stored-form/history";
+import { memoryByteRangeSource, openHistoryPack, packEdgeEnds, windowHistoryPack, type HistoryPackHead, type HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import { bundleRelatedDocs, type DocumentNotRead } from "./bundledMarkdownScanner";
 import { mergeNestedRepositories, portablePath, type BundledBoard, type BundledMarkdownTreeNode, type RelatedDocLink } from "./staticExplorerData";
@@ -331,16 +331,69 @@ async function gatherDocuments(workspaceRoot: string, graph: LiveDocGraph, confi
 }
 
 /**
- * How many files anywhere in the history pack's path table stand on disk and are neither held by the scan nor already
- * carried as non-ignored linked documents of the scan. Such a file was left out of the scan (even if it only appeared
- * in an earlier commit and was later untracked and ignored), and a history exported beside the scan would go on naming
- * it, with its symbols and commits.
+ * Returns the subset of `candidates` that appeared solely as `docLink` targets in `reader` and never as a scanned file
+ * node in `shape.files` at any step `1..stepCount`. Reads `SHAPE_CHUNK` keyframes and deltas directly without cloning
+ * full step maps, and stops as soon as no candidate remains eligible.
+ */
+async function historicalDocLinkTargetsOnly(
+    reader: Pick<HistoryPackReader, "index" | "shapeChunk">,
+    candidates: ReadonlySet<string>
+): Promise<Set<string>> {
+    const seenAsFile = new Set<string>();
+    const seenAsDocLink = new Set<string>();
+    const remaining = new Set<string>(candidates);
+    const markFile = (file: string): void => {
+        if (remaining.delete(file)) {
+            seenAsFile.add(file);
+        }
+    };
+    for (let idx = 0; idx < reader.index.shapeChunks.length && remaining.size > 0; idx += 1) {
+        const chunk = await reader.shapeChunk(idx);
+        for (const candidate of [...remaining]) {
+            if (chunk.keyframe.files.has(candidate)) markFile(candidate);
+        }
+        if (remaining.size === 0) break;
+        for (const key of chunk.keyframe.docLinks) {
+            const [, doc] = packEdgeEnds(key);
+            if (remaining.has(doc)) seenAsDocLink.add(doc);
+        }
+        for (const delta of chunk.deltas) {
+            for (const [born] of delta.born) markFile(born);
+            for (const [from, to] of delta.renamed) {
+                markFile(from);
+                markFile(to);
+            }
+            for (const dead of delta.dead) markFile(dead);
+            if (remaining.size === 0) break;
+            for (const [, doc] of delta.docLinksAdded) {
+                if (remaining.has(doc)) seenAsDocLink.add(doc);
+            }
+            for (const [, doc] of delta.docLinksRemoved) {
+                if (remaining.has(doc)) seenAsDocLink.add(doc);
+            }
+        }
+    }
+    const allowed = new Set<string>();
+    for (const doc of seenAsDocLink) {
+        if (!seenAsFile.has(doc)) allowed.add(doc);
+    }
+    return allowed;
+}
+
+/**
+ * How many files anywhere in the history pack's path table stand on disk and are left out of the scan. A standing path
+ * absent from `graph.files` is allowed only when it is not covered by today's ignore rules (`ignoredToday`, which also
+ * resolves symbolic links to their real targets inside the workspace) AND either:
+ *
+ * - it is already carried as a linked document of the current scan (`relatedDocsOf` / `citedBy`, minus `bundleExclude`), or
+ * - mirroring {@link gatherDocuments}, it is matched by `config.exclude`, not matched by `config.bundleExclude`, and
+ *   appeared in the history solely as a `docLink` target (never as a scanned file node in `shape.files` at any step).
  *
  * A file that is no longer on disk is not counted: it was deleted or renamed since, and nothing currently left out on
  * disk is named by it.
  */
 async function historyNamesWhatTheScanLeavesOut(
-    reader: Pick<HistoryPackReader, "paths">,
+    reader: Pick<HistoryPackReader, "paths" | "index" | "shapeChunk">,
     graph: LiveDocGraph,
     config: LiveDocumentationConfig,
     workspaceRoot: string,
@@ -361,17 +414,50 @@ async function historyNamesWhatTheScanLeavesOut(
         missing.push(file);
     }
     if (missing.length === 0) return 0;
-    const linkedCandidates = missing.filter(file => knownLinked.has(file));
-    const ignoredLinked = linkedCandidates.length > 0 ? ignoredToday(workspaceRoot, linkedCandidates, scans) : new Set<string>();
-    let count = 0;
+
+    const standing: string[] = [];
     for (const file of missing) {
-        if (knownLinked.has(file) && !ignoredLinked.has(file)) continue;
         // A failure of the machine's must not read as "the file is gone": only a path that leads nowhere does.
-        const standing = await fs.stat(path.join(workspaceRoot, file)).then(stat => stat.isFile(), (error: unknown) => {
+        const exists = await fs.stat(path.join(workspaceRoot, file)).then(stat => stat.isFile(), (error: unknown) => {
             throwIfMachineFailure(error);
             return false;
         });
-        if (standing) count += 1;
+        if (exists) standing.push(file);
+    }
+    if (standing.length === 0) return 0;
+
+    const linkedStanding: string[] = [];
+    const excludedDocCandidates: string[] = [];
+    let ignoreCase: boolean | undefined;
+    let count = 0;
+    for (const file of standing) {
+        if (knownLinked.has(file)) {
+            linkedStanding.push(file);
+            continue;
+        }
+        if (config.exclude.length > 0 && !excluded(file, config.bundleExclude)) {
+            ignoreCase ??= gitIgnoresCase(workspaceRoot);
+            if (config.exclude.some(pattern => matchesPathPattern(file, pattern, ignoreCase))) {
+                excludedDocCandidates.push(file);
+                continue;
+            }
+        }
+        count += 1;
+    }
+
+    const toCheckIgnore = [...linkedStanding, ...excludedDocCandidates];
+    const ignored = toCheckIgnore.length > 0 ? ignoredToday(workspaceRoot, toCheckIgnore, scans) : new Set<string>();
+    for (const file of linkedStanding) {
+        if (ignored.has(file)) count += 1;
+    }
+    const unignoredDocCandidates = new Set<string>();
+    for (const file of excludedDocCandidates) {
+        if (ignored.has(file)) count += 1;
+        else unignoredDocCandidates.add(file);
+    }
+    if (unignoredDocCandidates.size > 0) {
+        const allowedHistorical = await historicalDocLinkTargetsOnly(reader, unignoredDocCandidates);
+        count += unignoredDocCandidates.size - allowedHistorical.size;
     }
     return count;
 }
