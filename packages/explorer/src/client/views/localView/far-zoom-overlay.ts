@@ -20,7 +20,7 @@
  * @module far-zoom-overlay
  */
 
-import { chevronMarkup, HANDLE_BASE_FONT_PX, HANDLE_INDENT, HANDLE_LINE, handleParts } from "./directory-handle";
+import { chevronMarkup, HANDLE_BASE_FONT_PX, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, handleParts } from "./directory-handle";
 import { withTransformReset, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 
@@ -75,6 +75,9 @@ const DIR_PILL_MIN_BAND_PX = 20;
 
 /** Margin (px) kept between screen-space directory pills and existing HUD obstacles. */
 const DIR_PILL_COLLISION_PAD = 4;
+
+/** Horizontal screen-space margin (px) around cards and closed folders so pills clear protruding live sockets and hip pins. */
+export const DIR_PILL_SOCKET_MARGIN_X = 6;
 
 /** Vertical clearance (px) placing a pin pill cleanly above its card's top border instead of overlapping its header row. */
 const PIN_PILL_OFFSET = 4;
@@ -181,6 +184,17 @@ export interface ScreenBox {
   bottom: number;
 }
 
+/** Project unscaled map-space bounds into `#view-map` screen-space avoidance coordinates with an optional horizontal socket margin. */
+export function projectAvoidBox(bounds: Bounds, camera: MapTransform, marginX = 0): ScreenBox {
+  const k = Math.max(camera.k, 1e-4);
+  return {
+    left: camera.x + bounds.left * k - marginX,
+    top: camera.y + bounds.top * k,
+    right: camera.x + bounds.right * k + marginX,
+    bottom: camera.y + bounds.bottom * k
+  };
+}
+
 function boxesOverlap(a: ScreenBox, b: ScreenBox, pad: number): boolean {
   return a.left < b.right + pad && a.right + pad > b.left && a.top < b.bottom + pad && a.bottom + pad > b.top;
 }
@@ -265,8 +279,14 @@ function parentDirectoryOf(directory: string): string {
  * membranes. Suppresses redundant single-child ancestor handles, prioritizes the deepest distinguishable directory
  * enclosing each pin, fills remaining slots with substantial sibling bands by area (then broad multi-child ancestors),
  * anchors the primary probe to the handle's own top (`metric.top`, avoiding stepped-membrane cutouts above the first
- * column), and tries collision-free fallbacks along the top edge and bottom edge inside the band while softly
- * preferring positions with the smallest overlap against `softAvoid` (projected pinned cards).
+ * column), hard-rejects collisions with `obstacles` (pin pills and already-placed sibling pills) or outside `safe`,
+ * and scores remaining probes lexicographically:
+ * 1. Primary soft-avoid overlap (`softAvoid`: projected pinned cards).
+ * 2. Secondary soft-avoid overlap (`secondarySoftAvoid`: projected unpinned schematic cards and collapsed folders).
+ * 3. Foreign sibling-band overlap (for outside-band probes only, keeping names attached to their own contour).
+ *
+ * When every in-band probe touches a primary or secondary soft-avoid box, probes just outside the band's four edges
+ * (nudging slightly outward for protruding socket margins, always within `safe`).
  */
 export function computeDirectoryPillPositions(
   handles: readonly DirectoryHandleMetric[],
@@ -275,7 +295,8 @@ export function computeDirectoryPillPositions(
   safe: SafeRect,
   obstacles: readonly ScreenBox[] = [],
   maxCount: number = DIR_PILL_MAX_COUNT,
-  softAvoid: readonly ScreenBox[] = []
+  softAvoid: readonly ScreenBox[] = [],
+  secondarySoftAvoid: readonly ScreenBox[] = []
 ): DirectoryPillPlacement[] {
   if (!handles.length || maxCount <= 0 || frame.width <= 0 || frame.height <= 0) return [];
   const k = Math.max(camera.k, 1e-4);
@@ -338,6 +359,24 @@ export function computeDirectoryPillPositions(
   });
 
   const placed: ScreenBox[] = [...obstacles];
+  const avoidLists: ReadonlyArray<readonly ScreenBox[]> = softAvoid.length && secondarySoftAvoid.length
+    ? [softAvoid, secondarySoftAvoid]
+    : softAvoid.length
+      ? [softAvoid]
+      : secondarySoftAvoid.length
+        ? [secondarySoftAvoid]
+        : [];
+  const allLists: ReadonlyArray<readonly ScreenBox[]> = [placed, ...avoidLists];
+  const bandBoxes: Array<{ directory: string; box: ScreenBox }> = [];
+  if (avoidLists.length) {
+    for (const h of handles) {
+      const bw = (h.bandWidth ?? h.width) * k;
+      const bh = (h.bandHeight ?? HANDLE_LINE * 4) * k;
+      const bl = camera.x + (h.bandLeft ?? h.left) * k;
+      const bt = camera.y + (h.bandTop ?? h.top) * k;
+      if (bw > 0 && bh > 0) bandBoxes.push({ directory: h.directory, box: { left: bl, top: bt, right: bl + bw, bottom: bt + bh } });
+    }
+  }
   const result: DirectoryPillPlacement[] = [];
   const makeBox = (left: number, top: number, width: number): ScreenBox => ({
     left,
@@ -370,77 +409,206 @@ export function computeDirectoryPillPositions(
     const clampY = (y: number): number => Math.max(minTop, Math.min(y, maxBottom - DIR_PILL_HEIGHT));
     // Anchor on the label's own column top (`metric.top`) rather than `bandTop` (`min` across stepped columns), so
     // an L-shaped/stepped membrane never plants its pill in an empty cutout above its leftmost column.
-    const topY = clampY(camera.y + metric.top * k);
-    const steppedBandTop = metric.bandTop !== undefined && Math.abs(metric.bandTop - metric.top) > 1 ? clampY(bandTop) : topY;
+    const rawTop = camera.y + metric.top * k;
+    const topY = clampY(rawTop);
+    const isStepped = metric.bandTop !== undefined && metric.top - metric.bandTop > HANDLE_STRIP * 0.5;
+    const steppedBandTop = isStepped ? clampY(bandTop) : topY;
+    const bottomY = clampY(bandBottom - DIR_PILL_HEIGHT);
     const spanX = bxMax - bxMin;
 
-    const pushRowProbes = (rowY: number, includeFractions: boolean): void => {
-      probes.push([bxMin, rowY]);
-      if (spanX <= 2) return;
-      const startBox = makeBox(bxMin, rowY, width);
-      const hardBlocker = placed.find(existing => boxesOverlap(existing, startBox, DIR_PILL_COLLISION_PAD));
-      if (hardBlocker) {
-        const nudged = hardBlocker.right + DIR_PILL_COLLISION_PAD;
-        if (nudged >= bxMin && nudged <= bxMax) probes.push([nudged, rowY]);
-      }
-      if (softAvoid.length) {
-        const softBlocker = softAvoid.find(avoid => boxesOverlap(avoid, startBox, DIR_PILL_COLLISION_PAD));
-        if (softBlocker) {
-          const nudged = softBlocker.right + DIR_PILL_COLLISION_PAD;
-          if (nudged >= bxMin && nudged <= bxMax) probes.push([nudged, rowY]);
+    const pushNudgeRight = (
+      lists: ReadonlyArray<readonly ScreenBox[]>,
+      rowY: number,
+      startX: number,
+      maxX: number,
+      target: Array<[number, number]>
+    ): void => {
+      let x = startX;
+      for (let step = 0; step < 6; step += 1) {
+        const box = makeBox(x, rowY, width);
+        let next = -1;
+        for (const list of lists) {
+          for (const blocker of list) {
+            if (boxesOverlap(blocker, box, DIR_PILL_COLLISION_PAD)) {
+              const candidate = blocker.right + DIR_PILL_COLLISION_PAD;
+              if (candidate > next) next = candidate;
+            }
+          }
         }
-      }
-      if (includeFractions) {
-        for (const fraction of [0.25, 0.5, 0.75, 1]) probes.push([bxMin + spanX * fraction, rowY]);
-      } else {
-        probes.push([bxMax, rowY]);
+        if (next <= x + 0.1 || next > maxX) break;
+        target.push([next, rowY]);
+        x = next;
       }
     };
 
+    const pushRowProbes = (target: Array<[number, number]>, rowY: number, rowMinX: number, rowMaxX: number): void => {
+      target.push([rowMinX, rowY]);
+      const span = rowMaxX - rowMinX;
+      if (span <= 2) return;
+      pushNudgeRight([placed], rowY, rowMinX, rowMaxX, target);
+      if (softAvoid.length) pushNudgeRight([placed, softAvoid], rowY, rowMinX, rowMaxX, target);
+      if (secondarySoftAvoid.length) pushNudgeRight(allLists, rowY, rowMinX, rowMaxX, target);
+      for (const fraction of [0.25, 0.5, 0.75, 1]) target.push([rowMinX + span * fraction, rowY]);
+    };
+
     const probes: Array<[number, number]> = [];
-    pushRowProbes(topY, true);
+    pushRowProbes(probes, topY, bxMin, bxMax);
     if (steppedBandTop !== topY && spanX > 2) {
+      const rightStart = bxMin + spanX * 0.5;
       for (const fraction of [0.5, 0.75, 1]) probes.push([bxMin + spanX * fraction, steppedBandTop]);
+      if (avoidLists.length) pushNudgeRight(allLists, steppedBandTop, rightStart, bxMax, probes);
     }
-    if (bandH >= DIR_PILL_HEIGHT + 8) {
-      const bottomY = clampY(bandBottom - DIR_PILL_HEIGHT);
-      if (bottomY !== topY) pushRowProbes(bottomY, false);
+    if (bandH >= DIR_PILL_HEIGHT + 8 && bottomY !== topY) {
+      pushRowProbes(probes, bottomY, bxMin, bxMax);
     }
 
     const seen = new Set<string>();
-    const best: { box: ScreenBox | null; penalty: number } = { box: null, penalty: Number.POSITIVE_INFINITY };
-    const evaluate = (px: number, py: number): boolean => {
-      const key = `${Math.round(px)},${Math.round(py)}`;
+    const best = {
+      box: null as ScreenBox | null,
+      primary: Number.POSITIVE_INFINITY,
+      secondary: Number.POSITIVE_INFINITY,
+      foreign: Number.POSITIVE_INFINITY
+    };
+    const evaluate = (px: number, py: number, foreignBands?: readonly ScreenBox[]): boolean => {
+      if (px < minLeft - 1e-6 || px + width > maxRight + 1e-6 || py < minTop - 1e-6 || py + DIR_PILL_HEIGHT > maxBottom + 1e-6) {
+        return false;
+      }
+      const key = `${Math.round(px * 10)},${Math.round(py * 10)}`;
       if (seen.has(key)) return false;
       seen.add(key);
       const box = makeBox(px, py, width);
       if (placed.some(existing => boxesOverlap(existing, box, DIR_PILL_COLLISION_PAD))) return false;
-      let penalty = 0;
-      for (const avoid of softAvoid) penalty += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
-      if (penalty < best.penalty) {
-        best.box = box;
-        best.penalty = penalty;
+      let primary = 0;
+      for (const avoid of softAvoid) primary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
+      let secondary = 0;
+      for (const avoid of secondarySoftAvoid) secondary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
+      let foreign = 0;
+      if (foreignBands) {
+        for (const band of foreignBands) foreign += boxOverlapArea(band, box, 0);
       }
-      return penalty === 0;
+      const better =
+        primary < best.primary
+        || (primary === best.primary && secondary < best.secondary)
+        || (primary === best.primary && secondary === best.secondary && foreign < best.foreign);
+      if (better) {
+        best.box = box;
+        best.primary = primary;
+        best.secondary = secondary;
+        best.foreign = foreign;
+      }
+      return primary === 0 && secondary === 0 && foreign === 0;
     };
 
     for (const [px, py] of probes) {
       if (evaluate(px, py)) break;
     }
-    // Before accepting a pill that penetrates a pinned card, try outside-left and outside-above the band within
-    // safe viewport bounds (leaving zero-overlap in-band placements unchanged).
-    if (best.box && best.penalty > 0) {
-      const outsideLeft = bandLeft - width - DIR_PILL_COLLISION_PAD;
-      const outsideAbove = camera.y + metric.top * k - DIR_PILL_HEIGHT - DIR_PILL_COLLISION_PAD;
-      const bottomY = clampY(bandBottom - DIR_PILL_HEIGHT);
+    // Before accepting a pill that penetrates a pinned card, unpinned schematic card, or collapsed folder, try just
+    // outside the band's four edges within safe viewport bounds (leaving zero-overlap in-band placements unchanged
+    // and preferring empty space outside sibling directory contours).
+    if (best.box && (best.primary > 0 || best.secondary > 0)) {
       const outside: Array<[number, number]> = [];
-      if (outsideLeft >= minLeft) {
-        outside.push([outsideLeft, topY]);
-        if (bandH >= DIR_PILL_HEIGHT + 8 && bottomY !== topY) outside.push([outsideLeft, bottomY]);
+      const outsideLeft = bandLeft - width - DIR_PILL_COLLISION_PAD;
+      const outsideRight = bandRight + DIR_PILL_COLLISION_PAD;
+      const preferredAbove = (isStepped ? rawTop : Math.min(rawTop, bandTop)) - DIR_PILL_HEIGHT - DIR_PILL_COLLISION_PAD;
+      const fallbackAbove = rawTop - DIR_PILL_HEIGHT - DIR_PILL_COLLISION_PAD;
+      const aboveY = preferredAbove >= minTop ? preferredAbove : fallbackAbove >= minTop ? fallbackAbove : null;
+      const belowY = bandBottom + DIR_PILL_COLLISION_PAD;
+
+      const pushSideAt = (baseX: number, rowY: number, edge: "left" | "right"): void => {
+        outside.push([baseX, rowY]);
+        const probeBox = makeBox(baseX, rowY, width);
+        if (edge === "left") {
+          let minEdge = bandLeft;
+          for (const list of avoidLists) {
+            for (const blocker of list) {
+              if (blocker.left < minEdge && blocker.left >= bandLeft - DIR_PILL_SOCKET_MARGIN_X
+                && boxesOverlap(blocker, probeBox, DIR_PILL_COLLISION_PAD)) {
+                minEdge = blocker.left;
+              }
+            }
+          }
+          if (minEdge < bandLeft) {
+            const nudgedX = minEdge - width - DIR_PILL_COLLISION_PAD;
+            if (nudgedX >= minLeft) outside.push([nudgedX, rowY]);
+          }
+        } else {
+          let maxEdge = bandRight;
+          for (const list of avoidLists) {
+            for (const blocker of list) {
+              if (blocker.right > maxEdge && blocker.right <= bandRight + DIR_PILL_SOCKET_MARGIN_X
+                && boxesOverlap(blocker, probeBox, DIR_PILL_COLLISION_PAD)) {
+                maxEdge = blocker.right;
+              }
+            }
+          }
+          if (maxEdge > bandRight) {
+            const nudgedX = maxEdge + DIR_PILL_COLLISION_PAD;
+            if (nudgedX <= safeMaxLeft) outside.push([nudgedX, rowY]);
+          }
+        }
+      };
+
+      const pushHorizontalOutside = (rowY: number): void => {
+        pushRowProbes(outside, rowY, bxMin, bxMax);
+        if (!fitsBandWidth) {
+          const rightAligned = Math.max(minLeft, Math.min(bandRight - width, safeMaxLeft));
+          if (Math.abs(rightAligned - bxMin) > 0.5) outside.push([rightAligned, rowY]);
+        }
+      };
+
+      const pushLowerSide = (baseX: number, edge: "left" | "right"): void => {
+        const maxY = Math.min(maxBottom - DIR_PILL_HEIGHT, Math.max(topY, bandBottom - DIR_PILL_HEIGHT));
+        const checkX = edge === "left"
+          ? Math.max(minLeft, baseX - DIR_PILL_SOCKET_MARGIN_X)
+          : Math.min(safeMaxLeft, baseX + DIR_PILL_SOCKET_MARGIN_X);
+        const pushNudgeDown = (lists: ReadonlyArray<readonly ScreenBox[]>): void => {
+          let y = topY;
+          for (let step = 0; step < 6; step += 1) {
+            const box = makeBox(checkX, y, width);
+            let next = -1;
+            for (const list of lists) {
+              for (const blocker of list) {
+                if (boxesOverlap(blocker, box, DIR_PILL_COLLISION_PAD)) {
+                  const candidate = blocker.bottom + DIR_PILL_COLLISION_PAD;
+                  if (candidate > next) next = candidate;
+                }
+              }
+            }
+            if (next <= y + 0.1 || next > maxY) break;
+            pushSideAt(baseX, next, edge);
+            y = next;
+          }
+        };
+        if (softAvoid.length) pushNudgeDown([placed, softAvoid]);
+        pushNudgeDown(allLists);
+        if (bandH >= DIR_PILL_HEIGHT + 8 && bottomY !== topY) pushSideAt(baseX, bottomY, edge);
+        if (edge === "right" && steppedBandTop !== topY) pushSideAt(baseX, steppedBandTop, edge);
+      };
+
+      if (outsideLeft >= minLeft) pushSideAt(outsideLeft, topY, "left");
+      if (aboveY !== null) pushHorizontalOutside(aboveY);
+      if (outsideRight <= safeMaxLeft) pushSideAt(outsideRight, topY, "right");
+      if (belowY + DIR_PILL_HEIGHT <= maxBottom) pushHorizontalOutside(belowY);
+      if (outsideLeft >= minLeft) pushLowerSide(outsideLeft, "left");
+      if (outsideRight <= safeMaxLeft) pushLowerSide(outsideRight, "right");
+      if (isStepped && spanX > 2) {
+        const bandAboveY = bandTop - DIR_PILL_HEIGHT - DIR_PILL_COLLISION_PAD;
+        if (bandAboveY >= minTop && (aboveY === null || Math.abs(bandAboveY - aboveY) > 1)) {
+          pushRowProbes(outside, bandAboveY, bxMin + spanX * 0.5, bxMax);
+        }
       }
-      if (outsideAbove >= minTop) outside.push([bxMin, outsideAbove]);
-      for (const [px, py] of outside) {
-        if (evaluate(px, py)) break;
+
+      if (outside.length) {
+        const foreignBands = bandBoxes
+          .filter(entry =>
+            entry.directory !== metric.directory
+            && !isDescendantDirectory(metric.directory, entry.directory)
+            && !isDescendantDirectory(entry.directory, metric.directory)
+          )
+          .map(entry => entry.box);
+        for (const [px, py] of outside) {
+          if (evaluate(px, py, foreignBands)) break;
+        }
       }
     }
     const chosen = best.box;
@@ -678,6 +846,7 @@ export class FarZoomOverlay {
 
   private handles: CachedHandleDom[] = [];
   private pinnedCards: PinnedCardMetric[] = [];
+  private secondaryAvoidBounds: Bounds[] = [];
   private cardsById = new Map<string, CachedCardHoverMetric>();
   private pinPillElements = new Map<string, HTMLButtonElement>();
   private dirPillElements = new Map<string, HTMLButtonElement>();
@@ -717,12 +886,13 @@ export class FarZoomOverlay {
   }
 
   /**
-   * Snapshot unscaled map-space boxes for all directory handles and cards once after layout or DOM mutation.
-   * Must NOT be called on pan/zoom frames.
+   * Snapshot unscaled map-space boxes for all directory handles, cards, and collapsed folder tiles once after layout
+   * or DOM mutation. Must NOT be called on pan/zoom frames.
    */
   public syncFromDom(primaryId: string | null, pinnedIds: ReadonlySet<string>): void {
     this.handles = [];
     this.pinnedCards = [];
+    this.secondaryAvoidBounds = [];
     this.cardsById.clear();
 
     const pinnedDirs = new Set<string>();
@@ -755,7 +925,25 @@ export class FarZoomOverlay {
             isPrimary: id === primaryId,
             estimatedPillWidth
           });
+        } else {
+          this.secondaryAvoidBounds.push(bounds);
         }
+      }
+
+      // Snapshot visible collapsed folder tiles once in unscaled map units for secondary far-zoom pill avoidance.
+      for (const closed of this.container.querySelectorAll<HTMLElement>(".local-directory-closed")) {
+        const rect = closed.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        const left = rect.left - origin.left;
+        const top = rect.top - origin.top;
+        this.secondaryAvoidBounds.push({
+          left,
+          top,
+          right: left + rect.width,
+          bottom: top + rect.height,
+          width: rect.width,
+          height: rect.height
+        });
       }
 
       // Snapshot every opened directory handle once in unscaled map units.
@@ -941,6 +1129,7 @@ export class FarZoomOverlay {
   public clear(): void {
     this.handles = [];
     this.pinnedCards = [];
+    this.secondaryAvoidBounds = [];
     this.cardsById.clear();
     for (const button of this.pinPillElements.values()) button.remove();
     this.pinPillElements.clear();
@@ -1018,13 +1207,23 @@ export class FarZoomOverlay {
         }
       }
       if (this.dirHudActive) {
-        const k = Math.max(camera.k, 1e-4);
-        const pinnedCardBoxes: ScreenBox[] = this.pinnedCards.map(pin => ({
-          left: camera.x + pin.bounds.left * k,
-          top: camera.y + pin.bounds.top * k,
-          right: camera.x + pin.bounds.right * k,
-          bottom: camera.y + pin.bounds.bottom * k
-        }));
+        const cullRight = Math.max(safe.right, safe.left + PILL_SAFE_INSET + DIR_PILL_MIN_WIDTH);
+        const cullBottom = Math.max(safe.bottom, safe.top + PILL_SAFE_INSET + DIR_PILL_HEIGHT);
+        const inAvoidRange = (box: ScreenBox): boolean =>
+          box.right + DIR_PILL_COLLISION_PAD > safe.left
+          && box.left - DIR_PILL_COLLISION_PAD < cullRight
+          && box.bottom + DIR_PILL_COLLISION_PAD > safe.top
+          && box.top - DIR_PILL_COLLISION_PAD < cullBottom;
+        const pinnedCardBoxes: ScreenBox[] = [];
+        for (const pin of this.pinnedCards) {
+          const box = projectAvoidBox(pin.bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
+          if (inAvoidRange(box)) pinnedCardBoxes.push(box);
+        }
+        const secondaryAvoidBoxes: ScreenBox[] = [];
+        for (const bounds of this.secondaryAvoidBounds) {
+          const box = projectAvoidBox(bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
+          if (inAvoidRange(box)) secondaryAvoidBoxes.push(box);
+        }
         const dirPositions = computeDirectoryPillPositions(
           metrics,
           camera,
@@ -1032,7 +1231,8 @@ export class FarZoomOverlay {
           safe,
           pillObstacles,
           DIR_PILL_MAX_COUNT,
-          pinnedCardBoxes
+          pinnedCardBoxes,
+          secondaryAvoidBoxes
         );
         const shownDirs = new Set<string>();
         for (const pos of dirPositions) {

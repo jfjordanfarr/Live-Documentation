@@ -6,14 +6,17 @@ import {
   computePinPillPositions,
   DIR_HANDLE_CULL_FONT_PX,
   DIR_PILL_MAX_COUNT,
+  DIR_PILL_SOCKET_MARGIN_X,
   directoryPillLabels,
   nextDirectoryHudMode,
   nextSchematicLod,
   PIN_PILL_THRESHOLD,
+  projectAvoidBox,
   SCHEMATIC_LOD_ENTER_SCALE,
   SCHEMATIC_LOD_EXIT_SCALE,
   type DirectoryHandleMetric,
-  type PinnedCardMetric
+  type PinnedCardMetric,
+  type ScreenBox
 } from "./far-zoom-overlay";
 
 const handle = (overrides: Partial<DirectoryHandleMetric> & { directory: string }): DirectoryHandleMetric => ({
@@ -369,9 +372,17 @@ describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
       bandHeight: 400,
       estimatedPillWidth: 80
     });
-    // Screen band spans x=[140, 260], y=[160, 240]; bottom pill sits at y=[220, 240].
+    // Screen band spans x=[140, 260], y=[160, 240]; when wide safe bounds leave open space below the band,
+    // outside-below placement clears the pinned card completely.
     const fullTopAndLeft = { left: 130, top: 150, right: 270, bottom: 230 };
-    const [softFallback] = computeDirectoryPillPositions([narrow], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [fullTopAndLeft]);
+    const [belowEscape] = computeDirectoryPillPositions([narrow], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [fullTopAndLeft]);
+    expect(belowEscape).toBeDefined();
+    expect(belowEscape.top).toBeGreaterThanOrEqual(240 + 4 - 0.1);
+
+    // When tight safe bounds rule out all four outside-band edges so every valid probe touches the pinned card,
+    // the pill is NOT dropped (unlike a hard obstacle) and chooses the least-overlapping in-band probe (bottom y=220).
+    const tightSafe = { left: 132, top: 152, right: 268, bottom: 248 };
+    const [softFallback] = computeDirectoryPillPositions([narrow], camera, frame, tightSafe, [], DIR_PILL_MAX_COUNT, [fullTopAndLeft]);
     expect(softFallback).toBeDefined();
     expect(softFallback.top).toBeCloseTo(220, 1);
   });
@@ -396,5 +407,306 @@ describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
     expect(pill).toBeDefined();
     expect(pill.left + pill.width).toBeLessThanOrEqual(565 - 4 + 0.1);
     expect(pill.left).toBeGreaterThanOrEqual(safe.left);
+  });
+
+  it("dodges side-by-side unpinned schematic cards into clear in-band space with horizontal socket clearance", () => {
+    const camera = { x: 100, y: 120, k: 0.2 };
+    const toMapBounds = (left: number, top: number, right: number, bottom: number) => ({
+      left: (left - camera.x) / camera.k,
+      top: (top - camera.y) / camera.k,
+      right: (right - camera.x) / camera.k,
+      bottom: (bottom - camera.y) / camera.k,
+      width: (right - left) / camera.k,
+      height: (bottom - top) / camera.k
+    });
+    const band = handle({
+      directory: "packages/stored-form/src",
+      left: 0,
+      top: 200,
+      width: 400,
+      bandLeft: 0,
+      bandTop: 186,
+      bandWidth: 2000,
+      bandHeight: 800,
+      estimatedPillWidth: 80
+    });
+    // Two adjacent unpinned cards sit 8 px below topY=160 (simulating HANDLE_STRIP * k < DIR_PILL_HEIGHT).
+    const cardA = projectAvoidBox(toMapBounds(104, 168, 142, 260), camera, DIR_PILL_SOCKET_MARGIN_X);
+    const cardB = projectAvoidBox(toMapBounds(152, 168, 193, 260), camera, DIR_PILL_SOCKET_MARGIN_X);
+    expect(cardA.left).toBeCloseTo(104 - DIR_PILL_SOCKET_MARGIN_X, 4);
+    expect(cardA.right).toBeCloseTo(142 + DIR_PILL_SOCKET_MARGIN_X, 4);
+    expect(cardA.top).toBeCloseTo(168, 4);
+    expect(cardA.bottom).toBeCloseTo(260, 4);
+
+    const [pill] = computeDirectoryPillPositions([band], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], [cardA, cardB]);
+    expect(pill).toBeDefined();
+    expect(pill.top).toBeCloseTo(160, 1);
+    expect(pill.left).toBeGreaterThanOrEqual(193 + DIR_PILL_SOCKET_MARGIN_X + 4 - 0.1);
+    expect(pill.left + pill.width).toBeLessThanOrEqual(500 + 0.1);
+  });
+
+  it("nudges outside-band pills past protruding left/right socket margins of unpinned cards", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const band = handle({
+      directory: "packages/stored-form/src",
+      left: 565 / 0.2,
+      top: 376 / 0.2,
+      width: 300,
+      bandLeft: 565 / 0.2,
+      bandTop: 376 / 0.2,
+      bandWidth: 115 / 0.2,
+      bandHeight: 160 / 0.2,
+      estimatedPillWidth: 90
+    });
+    // Card sits 2.5 px inside bandLeft=565 so its socket margin (6 px) protrudes 3.5 px outside bandLeft.
+    const unpinnedCard = projectAvoidBox(
+      { left: 567.5 / 0.2, top: 384 / 0.2, right: 677.5 / 0.2, bottom: 530 / 0.2, width: 110 / 0.2, height: 146 / 0.2 },
+      camera,
+      DIR_PILL_SOCKET_MARGIN_X
+    );
+    const [pill] = computeDirectoryPillPositions([band], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], [unpinnedCard]);
+    expect(pill).toBeDefined();
+    expect(pill.top).toBeCloseTo(376, 1);
+    expect(pill.left + pill.width).toBeLessThanOrEqual(567.5 - DIR_PILL_SOCKET_MARGIN_X - 4 + 0.1);
+
+    // Block outside-left and outside-above with hard pin pills so it exits outside-right and clears the right socket too.
+    const blockLeftAndAbove: ScreenBox[] = [
+      { left: 450, top: 360, right: 560, bottom: 540 },
+      { left: 555, top: 340, right: 690, bottom: 372 }
+    ];
+    const [rightPill] = computeDirectoryPillPositions(
+      [band],
+      camera,
+      frame,
+      safe,
+      blockLeftAndAbove,
+      DIR_PILL_MAX_COUNT,
+      [],
+      [unpinnedCard]
+    );
+    expect(rightPill).toBeDefined();
+    expect(rightPill.left).toBeGreaterThanOrEqual(677.5 + DIR_PILL_SOCKET_MARGIN_X + 4 - 0.1);
+  });
+
+  it("prefers outside-band sides clear of sibling directory contours while allowing an enclosing ancestor's margin", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const parent = handle({
+      directory: "packages",
+      left: 120 / 0.2,
+      top: 140 / 0.2,
+      bandLeft: 120 / 0.2,
+      bandTop: 140 / 0.2,
+      bandWidth: 640 / 0.2,
+      bandHeight: 320 / 0.2,
+      estimatedPillWidth: 80
+    });
+    const liveDocs = handle({
+      directory: "packages/engine/src/live-docs",
+      left: 160 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 160 / 0.2,
+      bandTop: 186 / 0.2,
+      bandWidth: 300 / 0.2,
+      bandHeight: 200 / 0.2,
+      hasPinnedDescendant: true,
+      estimatedPillWidth: 80
+    });
+    // Non-stepped band with 14 map units (2.8 px) membrane inset above metric.top=200 -> bandTop=197.2.
+    const history = handle({
+      directory: "packages/generator/src/history",
+      left: 480 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 480 / 0.2,
+      bandTop: 200 / 0.2 - 14,
+      bandWidth: 180 / 0.2,
+      bandHeight: 200 / 0.2,
+      hasPinnedDescendant: true,
+      estimatedPillWidth: 70
+    });
+    // Pack `history` full of unpinned cards; `live-docs` is empty on its right edge so `outsideLeft` would clear cards
+    // yet land directly inside `live-docs`'s sibling contour.
+    const historyCard: ScreenBox = { left: 484, top: 208, right: 656, bottom: 394 };
+    const pills = computeDirectoryPillPositions(
+      [parent, liveDocs, history],
+      camera,
+      frame,
+      safe,
+      [],
+      DIR_PILL_MAX_COUNT,
+      [],
+      [historyCard]
+    );
+    const historyPill = pills.find(p => p.directory === "packages/generator/src/history")!;
+    expect(historyPill).toBeDefined();
+    // Should NOT sit inside sibling `live-docs` (x=[160, 460]); should sit cleanly above its own bandTop (197.2).
+    expect(historyPill.left).toBeGreaterThanOrEqual(480 - 0.1);
+    expect(historyPill.top + 20).toBeLessThanOrEqual(197.2 - 4 + 0.1);
+
+    // Block `history`'s outside-above with a pin pill -> should choose outside-right.
+    const blockAbove: ScreenBox = { left: 470, top: 165, right: 670, bottom: 195 };
+    const rightPills = computeDirectoryPillPositions(
+      [parent, liveDocs, history],
+      camera,
+      frame,
+      safe,
+      [blockAbove],
+      DIR_PILL_MAX_COUNT,
+      [],
+      [historyCard]
+    );
+    const historyRight = rightPills.find(p => p.directory === "packages/generator/src/history")!;
+    expect(historyRight.left).toBeGreaterThanOrEqual(660 + 4 - 0.1);
+
+    // Block `history`'s outside-above and outside-right -> should choose outside-below.
+    const blockRight: ScreenBox = { left: 660, top: 185, right: 750, bottom: 410 };
+    const belowPills = computeDirectoryPillPositions(
+      [parent, liveDocs, history],
+      camera,
+      frame,
+      safe,
+      [blockAbove, blockRight],
+      DIR_PILL_MAX_COUNT,
+      [],
+      [historyCard]
+    );
+    const historyBelow = belowPills.find(p => p.directory === "packages/generator/src/history")!;
+    expect(historyBelow.top).toBeGreaterThanOrEqual(197.2 + 200 + 4 - 0.1);
+  });
+
+  it("dodges collapsed folder tiles in 2D Structure, staying in an open bottom notch before stepping outside", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const overlaps = (pill: { left: number; top: number; width: number }, box: ScreenBox): boolean =>
+      pill.left < box.right + 4 && pill.left + pill.width + 4 > box.left && pill.top < box.bottom + 4 && pill.top + 24 > box.top;
+
+    // Band with a shorter right column leaving an open bottom-right notch inside the contour.
+    const notched = handle({
+      directory: "packages/engine/src/live-docs",
+      left: 200 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 200 / 0.2,
+      bandTop: 200 / 0.2,
+      bandWidth: 200 / 0.2,
+      bandHeight: 140 / 0.2,
+      estimatedPillWidth: 80
+    });
+    const notchedFolders: ScreenBox[] = [
+      { left: 204 - DIR_PILL_SOCKET_MARGIN_X, top: 208, right: 278 + DIR_PILL_SOCKET_MARGIN_X, bottom: 334 },
+      { left: 294 - DIR_PILL_SOCKET_MARGIN_X, top: 208, right: 392 + DIR_PILL_SOCKET_MARGIN_X, bottom: 290 }
+    ];
+    const [inNotch] = computeDirectoryPillPositions([notched], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], notchedFolders);
+    expect(inNotch).toBeDefined();
+    expect(inNotch.top).toBeCloseTo(320, 1);
+    expect(inNotch.left).toBeGreaterThanOrEqual(200);
+    expect(inNotch.left + inNotch.width).toBeLessThanOrEqual(400);
+    for (const folder of notchedFolders) expect(overlaps(inNotch, folder)).toBe(false);
+
+    // Fully packed Structure band (both top and bottom filled by collapsed folder tiles) steps outside cleanly.
+    const packed = handle({
+      directory: "packages/generator/src/history",
+      left: 240 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 240 / 0.2,
+      bandTop: 200 / 0.2,
+      bandWidth: 160 / 0.2,
+      bandHeight: 120 / 0.2,
+      estimatedPillWidth: 70
+    });
+    const packedFolders: ScreenBox[] = [
+      { left: 244 - DIR_PILL_SOCKET_MARGIN_X, top: 208, right: 314 + DIR_PILL_SOCKET_MARGIN_X, bottom: 314 },
+      { left: 324 - DIR_PILL_SOCKET_MARGIN_X, top: 208, right: 394 + DIR_PILL_SOCKET_MARGIN_X, bottom: 314 }
+    ];
+    const [outside] = computeDirectoryPillPositions([packed], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], packedFolders);
+    expect(outside).toBeDefined();
+    expect(outside.left + outside.width <= 240 || outside.top + 20 <= 200).toBe(true);
+    for (const folder of packedFolders) expect(overlaps(outside, folder)).toBe(false);
+  });
+
+  it("strictly preserves pinned-card, pin-pill, sibling-pill, and safe-chrome priority over secondary avoidance", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const band = handle({
+      directory: "packages/stored-form/src",
+      left: 200 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 200 / 0.2,
+      bandTop: 200 / 0.2,
+      bandWidth: 180 / 0.2,
+      bandHeight: 24 / 0.2,
+      estimatedPillWidth: 80
+    });
+    // Boxed tightly inside `safe` so no outside-band slot exists.
+    const boxedSafe = { left: 192, top: 192, right: 388, bottom: 232 };
+    // Left half completely buried in a huge unpinned card; right half has only a tiny 6 px pinned-card graze.
+    const pinnedRightGraze: ScreenBox = { left: 374, top: 200, right: 380, bottom: 224 };
+    const hugeUnpinnedLeft: ScreenBox = { left: 200, top: 200, right: 310, bottom: 224 };
+    const [prefersPinnedClear] = computeDirectoryPillPositions(
+      [band],
+      camera,
+      frame,
+      boxedSafe,
+      [],
+      DIR_PILL_MAX_COUNT,
+      [pinnedRightGraze],
+      [hugeUnpinnedLeft]
+    );
+    expect(prefersPinnedClear).toBeDefined();
+    expect(prefersPinnedClear.left + prefersPinnedClear.width).toBeLessThanOrEqual(pinnedRightGraze.left - 4 + 0.1);
+
+    // When the only card-free outside slot is blocked by a hard pin pill and all other edges hit chrome,
+    // keep the in-band unpinned-card slot instead of overlapping the pin pill or clipping outside safe bounds.
+    const leftRoomSafe = { left: 100, top: 192, right: 388, bottom: 232 };
+    const hardPinPill: ScreenBox = { left: 112, top: 198, right: 194, bottom: 222 };
+    const fullUnpinned: ScreenBox = { left: 200, top: 200, right: 380, bottom: 224 };
+    const [respectsHardAndChrome] = computeDirectoryPillPositions(
+      [band],
+      camera,
+      frame,
+      leftRoomSafe,
+      [hardPinPill],
+      DIR_PILL_MAX_COUNT,
+      [],
+      [fullUnpinned]
+    );
+    expect(respectsHardAndChrome).toBeDefined();
+    expect(respectsHardAndChrome.left).toBeGreaterThanOrEqual(hardPinPill.right + 4 - 0.1);
+    expect(respectsHardAndChrome.left).toBeGreaterThanOrEqual(leftRoomSafe.left + 8 - 0.1);
+    expect(respectsHardAndChrome.top).toBeGreaterThanOrEqual(leftRoomSafe.top + 8 - 0.1);
+    expect(respectsHardAndChrome.left + respectsHardAndChrome.width).toBeLessThanOrEqual(leftRoomSafe.right - 8 + 0.1);
+    expect(respectsHardAndChrome.top + 20).toBeLessThanOrEqual(leftRoomSafe.bottom - 8 + 0.1);
+
+    // Sibling directory pill already placed outside-above cannot be collided with by a second packed band near safe.left/top.
+    const edgeSafe = { left: 48, top: 96, right: 1420, bottom: 820 };
+    const first = handle({
+      directory: "packages/alpha",
+      left: 60 / 0.2,
+      top: 130 / 0.2,
+      bandLeft: 60 / 0.2,
+      bandTop: 130 / 0.2,
+      bandWidth: 90 / 0.2,
+      bandHeight: 80 / 0.2,
+      hasPinnedDescendant: true,
+      estimatedPillWidth: 90
+    });
+    const second = handle({
+      directory: "packages/beta",
+      left: 60 / 0.2,
+      top: 130 / 0.2,
+      bandLeft: 60 / 0.2,
+      bandTop: 130 / 0.2,
+      bandWidth: 90 / 0.2,
+      bandHeight: 80 / 0.2,
+      estimatedPillWidth: 90
+    });
+    const packedShared: ScreenBox = { left: 60, top: 136, right: 150, bottom: 208 };
+    const pair = computeDirectoryPillPositions([first, second], camera, frame, edgeSafe, [], DIR_PILL_MAX_COUNT, [], [packedShared]);
+    expect(pair).toHaveLength(2);
+    const [a, b] = pair;
+    const siblingOverlap = a.left < b.left + b.width + 4 && a.left + a.width + 4 > b.left && a.top < b.top + 24 && a.top + 24 > b.top;
+    expect(siblingOverlap).toBe(false);
+    for (const pill of pair) {
+      expect(pill.left).toBeGreaterThanOrEqual(edgeSafe.left + 8 - 0.1);
+      expect(pill.top).toBeGreaterThanOrEqual(edgeSafe.top + 8 - 0.1);
+      expect(pill.left + pill.width).toBeLessThanOrEqual(edgeSafe.right - 8 + 0.1);
+      expect(pill.top + 20).toBeLessThanOrEqual(edgeSafe.bottom - 8 + 0.1);
+    }
   });
 });
