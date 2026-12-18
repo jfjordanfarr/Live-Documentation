@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-18
 - **Record:** [2026-12-18.1.record.md](../2026-12-18.1.record.md)
-- **Note:** All PNGs below were copied verbatim via `cp` from `/tmp/ld-audit-out/` (`9` files, `1,195,593 B`) and `/tmp/ld-visual/` (`16` files, `4,957,163 B`) — **`25` files, `6,152,756 B` total (`5.87 MiB`)**. Dimensions were read from PNG IHDR headers (never opened inline). **None are owner-accepted yet.**
+- **Note:** All PNGs below were copied verbatim via `cp` from `/tmp/ld-audit-out/` (`9` files, `1,195,593 B`), `/tmp/ld-visual/` (`16` files, `4,957,163 B`), and exact-seek Turn-9 extraction (`1` file, `594,356 B`) — **`26` files, `6,747,112 B` total (`6.43 MiB`)**. Dimensions were read from PNG IHDR headers (never opened inline). **None are owner-accepted yet.**
 
 ## Visual transformation — before / after plates (`2884×900`)
 
@@ -65,3 +65,9 @@ Captured alongside the v1 2D check (`00:51:32–00:51:37Z` on `HEAD` `8dd0ca01f`
 | [world-baseline-28-estate-dark-rest.png](world-baseline-28-estate-dark-rest.png) | Estate World Map, dark theme at rest | `1280×800` | `115,394` | `49392a810` (captured on `8dd0ca01f`) | `baseline capture (not owner-accepted; not attached to Part B critique)` |
 
 Critique reference: Part B of [astra-2d-world-report.md](../Research/2d-pill-verification/astra-2d-world-report.md#L44) (inspected `25`, `25b`, `25c` as images 6–8) and [Research/world-map-critique/astra-040-100.md](../Research/world-map-critique/astra-040-100.md).
+
+## Turn 9 crossing scrutiny (`2560×800`)
+
+| File | Subject | Dimensions | Bytes | Source | Status |
+| --- | --- | ---: | ---: | --- | --- |
+| [dec17-crossing-1020-1100-exact.png](dec17-crossing-1020-1100-exact.png) | Exact-seek `4×2` strip of `Dec17-Repo-Hybrid-and-Themes.webm` (`10.20, 10.36, 10.44, 10.52, 10.60, 10.68, 10.76, 11.00 s`), showing the building wipe spawning `~101 px` above `live-documentation` | `2560×800` | `594,356` | `Dec17-Repo-Hybrid-and-Themes.webm` (`2026-12-17T14:51Z`) | `forensic capture` |
