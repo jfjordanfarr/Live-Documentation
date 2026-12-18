@@ -10,6 +10,7 @@ import {
   directoryPillLabels,
   nextDirectoryHudMode,
   nextSchematicLod,
+  parseContourPath,
   PIN_PILL_THRESHOLD,
   projectAvoidBox,
   SCHEMATIC_LOD_ENTER_SCALE,
@@ -843,6 +844,208 @@ describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
       y1: steppedAbove.top + 20,
       x2: steppedAbove.left + steppedAbove.width / 2,
       y2: 240
+    });
+  });
+
+  it("parses membranePath M/L/Q/Z outlines into closed polygon vertices with exact quadratic corner midpoints", () => {
+    expect(parseContourPath("")).toEqual([]);
+    expect(parseContourPath("M 0 0 L 100 0 L 100 50 L 0 50 Z")).toEqual([
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 50 },
+      { x: 0, y: 50 }
+    ]);
+    // Rounded corner from (88, 200) via control (100, 200) to (100, 212) -> midpoint (97, 203); closing repeat dropped.
+    const rounded = parseContourPath("M 88 200 Q 100 200 100 212 L 100 300 L 88 300 L 88 200 Z");
+    expect(rounded).toEqual([
+      { x: 88, y: 200 },
+      { x: 97, y: 203 },
+      { x: 100, y: 212 },
+      { x: 100, y: 300 },
+      { x: 88, y: 300 }
+    ]);
+  });
+
+  it("anchors tethers to the real concave contour polygon instead of empty AABB cutouts and rejects unreachable or blocked tethers", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const toMap = (pts: ReadonlyArray<[number, number]>): ScreenPoint[] => pts.map(([x, y]) => ({ x: x / 0.2, y: y / 0.2 }));
+    // Bottom-stepped L-shaped contour:
+    //   left column:  x=[300, 380], y=[200, 380]
+    //   right column: x=[380, 480], y=[200, 300]
+    // Empty bottom-right cutout spans x=[380, 480], y=[300, 380] (80 px tall, so AABB bottom y=380 is in empty space).
+    const lContour = toMap([
+      [300, 200],
+      [480, 200],
+      [480, 300],
+      [380, 300],
+      [380, 380],
+      [300, 380]
+    ]);
+    const band = handle({
+      directory: "packages/engine/src/live-docs",
+      left: 300 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 300 / 0.2,
+      bandTop: 200 / 0.2,
+      bandWidth: 180 / 0.2,
+      bandHeight: 180 / 0.2,
+      estimatedPillWidth: 80,
+      contourPoints: lContour
+    });
+
+    // Empty contour -> pill sits inside the real polygon with no tether.
+    const [inside] = computeDirectoryPillPositions([band], camera, frame, safe);
+    expect(inside).toBeDefined();
+    expect(inside.tether).toBeUndefined();
+
+    // Fill both columns with unpinned cards and block left, above, and right edges with hard obstacles so only the
+    // bottom-right notch and the area beneath bandBottom=380 remain open.
+    const colCards: ScreenBox[] = [
+      projectAvoidBox({ left: 304 / 0.2, top: 206 / 0.2, right: 376 / 0.2, bottom: 376 / 0.2, width: 72 / 0.2, height: 170 / 0.2 }, camera, DIR_PILL_SOCKET_MARGIN_X),
+      projectAvoidBox({ left: 384 / 0.2, top: 206 / 0.2, right: 476 / 0.2, bottom: 296 / 0.2, width: 92 / 0.2, height: 90 / 0.2 }, camera, DIR_PILL_SOCKET_MARGIN_X)
+    ];
+    const blockOuter: ScreenBox[] = [
+      { left: 200, top: 190, right: 296, bottom: 390 },
+      { left: 290, top: 165, right: 490, bottom: 196 },
+      { left: 484, top: 190, right: 580, bottom: 390 }
+    ];
+    const [stepped] = computeDirectoryPillPositions([band], camera, frame, safe, blockOuter, DIR_PILL_MAX_COUNT, [], colCards);
+    expect(stepped).toBeDefined();
+    expect(stepped.tether).toBeDefined();
+    // Must tuck snugly beneath the real stepped segment y=300 (never anchor to the empty cutout bottom y=380).
+    expect(stepped.top).toBeCloseTo(304, 1);
+    expect(stepped.tether!.y2).toBeCloseTo(300, 1);
+    expect(stepped.tether!.x2).toBeGreaterThanOrEqual(380 - 0.1);
+    expect(stepped.tether!.x2).toBeLessThanOrEqual(480 + 0.1);
+
+    // Also block the snug stepped notch AND everything under the left column (plus a 48 px margin around column 0's
+    // bottom-right corner at (380, 380)), leaving only the far-right AABB bottom x=[440, 520], y=[384, 404] open
+    // (> 80 px below y=300 and > 60 px from (380, 380)). The unreachable outside-band slot MUST be rejected rather than
+    // emitting an untethered floating pill or empty-space dot; the pill falls back cleanly inside its own band.
+    const blockNotchAndReachableBottom: ScreenBox[] = [
+      ...blockOuter,
+      { left: 382, top: 300, right: 500, bottom: 382 },
+      { left: 290, top: 382, right: 432, bottom: 420 }
+    ];
+    const [fallback] = computeDirectoryPillPositions(
+      [band],
+      camera,
+      frame,
+      safe,
+      blockNotchAndReachableBottom,
+      DIR_PILL_MAX_COUNT,
+      [],
+      colCards
+    );
+    expect(fallback).toBeDefined();
+    expect(fallback.tether).toBeUndefined();
+    expect(fallback.top).toBeLessThan(300);
+
+    // Reject an outside-band candidate whose tether slices through a foreign pill/card body, while still accepting it
+    // once the foreign blocker is removed (even though the owning column's socket margin protrudes past x=360 to 362).
+    const tallCutout = toMap([
+      [300, 200],
+      [360, 200],
+      [360, 260],
+      [392, 260],
+      [392, 340],
+      [300, 340]
+    ]);
+    const stepTop = handle({
+      directory: "packages/engine/src/live-docs",
+      left: 300 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 300 / 0.2,
+      bandTop: 200 / 0.2,
+      bandWidth: 92 / 0.2,
+      bandHeight: 140 / 0.2,
+      estimatedPillWidth: 60,
+      contourPoints: tallCutout
+    });
+    const packedTop: ScreenBox[] = [
+      // Starts at y=218 so in-band overlap (64 * 6 = 384) is smaller than overlapping `foreignInNotch` directly,
+      // ensuring only the card-free `(396, 200)` slot would beat it if `isTetherBlocked` did not reject it.
+      projectAvoidBox({ left: 304 / 0.2, top: 218 / 0.2, right: 356 / 0.2, bottom: 336 / 0.2, width: 52 / 0.2, height: 118 / 0.2 }, camera, DIR_PILL_SOCKET_MARGIN_X),
+      projectAvoidBox({ left: 364 / 0.2, top: 266 / 0.2, right: 388 / 0.2, bottom: 336 / 0.2, width: 24 / 0.2, height: 70 / 0.2 }, camera, DIR_PILL_SOCKET_MARGIN_X)
+    ];
+    // Leave only the single outside-right slot at (396, 200) open (36 px <= 48 px across the notch from x=360).
+    const blockExceptTopRight: ScreenBox[] = [
+      { left: 200, top: 190, right: 296, bottom: 350 },
+      { left: 290, top: 165, right: 410, bottom: 196 },
+      { left: 290, top: 344, right: 470, bottom: 380 },
+      { left: 392, top: 224, right: 470, bottom: 350 }
+    ];
+    const foreignInNotch: ScreenBox = projectAvoidBox(
+      { left: 368 / 0.2, top: 196 / 0.2, right: 384 / 0.2, bottom: 228 / 0.2, width: 16 / 0.2, height: 32 / 0.2 },
+      camera,
+      DIR_PILL_SOCKET_MARGIN_X
+    );
+    const [blockedByForeign] = computeDirectoryPillPositions(
+      [stepTop],
+      camera,
+      frame,
+      safe,
+      blockExceptTopRight,
+      DIR_PILL_MAX_COUNT,
+      [],
+      [...packedTop, foreignInNotch]
+    );
+    expect(blockedByForeign).toBeDefined();
+    expect(blockedByForeign.tether).toBeUndefined();
+    expect(blockedByForeign.left).toBeLessThan(360);
+
+    // Removing `foreignInNotch` lets the pill exit to the right of x=360 and anchor cleanly to x=360 even though the
+    // owning column's horizontal socket margin (`356 + 6 = 362`) protrudes 2 px past the contour stroke.
+    const [unblockedRight] = computeDirectoryPillPositions(
+      [stepTop],
+      camera,
+      frame,
+      safe,
+      blockExceptTopRight,
+      DIR_PILL_MAX_COUNT,
+      [],
+      packedTop
+    );
+    expect(unblockedRight).toBeDefined();
+    expect(unblockedRight.tether).toEqual({
+      x1: unblockedRight.left,
+      y1: unblockedRight.top + 10,
+      x2: 360,
+      y2: unblockedRight.top + 10
+    });
+  });
+
+  it("starts an outside-left tether flush at left + measured estimatedPillWidth instead of a wider character estimate", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const measuredWidth = 80; // Much narrower than default character estimate for "stored-form/src" (~122 px).
+    const band = handle({
+      directory: "packages/stored-form/src",
+      left: 565 / 0.2,
+      top: 376 / 0.2,
+      bandLeft: 565 / 0.2,
+      bandTop: 376 / 0.2,
+      bandWidth: 176 / 0.2,
+      bandHeight: 160 / 0.2,
+      estimatedPillWidth: measuredWidth,
+      // Include CW contour points so the test also proves a top-aligned outside-left pill centers on the vertical left
+      // edge (`top + 10`) rather than tying on the earlier horizontal top-edge endpoint (`top`).
+      contourPoints: [
+        { x: 565 / 0.2, y: 376 / 0.2 },
+        { x: 741 / 0.2, y: 376 / 0.2 },
+        { x: 741 / 0.2, y: 536 / 0.2 },
+        { x: 565 / 0.2, y: 536 / 0.2 }
+      ]
+    });
+    const packed: ScreenBox = { left: 569, top: 384, right: 737, bottom: 532 };
+    const [pill] = computeDirectoryPillPositions([band], camera, frame, safe, [], DIR_PILL_MAX_COUNT, [], [packed]);
+    expect(pill).toBeDefined();
+    expect(pill.width).toBe(measuredWidth);
+    expect(pill.left).toBeCloseTo(565 - measuredWidth - 4, 1);
+    expect(pill.tether).toEqual({
+      x1: pill.left + measuredWidth,
+      y1: pill.top + 10,
+      x2: 565,
+      y2: pill.top + 10
     });
   });
 });

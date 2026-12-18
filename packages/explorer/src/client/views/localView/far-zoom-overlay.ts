@@ -84,6 +84,7 @@ const DIR_PILL_WIRE_PAD = 2;
 
 /** Gap bounds (px) for drawing a quiet hairline tether from an outside-band directory pill to its contour edge. */
 const DIR_PILL_TETHER_MIN_GAP = 1;
+const DIR_PILL_TETHER_SNUG_GAP = 18;
 const DIR_PILL_TETHER_MAX_GAP = 48;
 
 /** Map-unit arc-length step and total sample cap when caching visible wire/conduit paths in `syncFromDom()`. */
@@ -137,6 +138,8 @@ export interface DirectoryHandleMetric {
   isDeepestPinned?: boolean;
   /** Pre-measured width (px) for this directory's quiet screen-space HUD pill. */
   estimatedPillWidth?: number;
+  /** Cached closed polygon vertices (unscaled map-space) of the rendered `.local-membrane-shape` contour. */
+  contourPoints?: readonly ScreenPoint[];
 }
 
 /** Short hairline attachment from an outside-band directory pill edge `(x1, y1)` to its owning contour edge `(x2, y2)`. */
@@ -214,20 +217,232 @@ export interface ScreenPoint {
 
 const roundTenth = (value: number): number => Math.round(value * 10) / 10;
 
-function computeDirectoryPillTether(pill: ScreenBox, contour: ScreenBox): DirectoryPillTether | undefined {
-  const gapLeft = pill.right < contour.left ? contour.left - pill.right : 0;
-  const gapRight = pill.left > contour.right ? pill.left - contour.right : 0;
-  const gapTop = pill.bottom < contour.top ? contour.top - pill.bottom : 0;
-  const gapBottom = pill.top > contour.bottom ? pill.top - contour.bottom : 0;
-  const dx = gapLeft || gapRight;
-  const dy = gapTop || gapBottom;
-  const gap = Math.hypot(dx, dy);
-  if (gap <= DIR_PILL_TETHER_MIN_GAP || gap > DIR_PILL_TETHER_MAX_GAP) return undefined;
-  const x1 = gapLeft ? pill.right : gapRight ? pill.left : (Math.max(pill.left, contour.left) + Math.min(pill.right, contour.right)) / 2;
-  const x2 = gapLeft ? contour.left : gapRight ? contour.right : x1;
-  const y1 = gapTop ? pill.bottom : gapBottom ? pill.top : (Math.max(pill.top, contour.top) + Math.min(pill.bottom, contour.bottom)) / 2;
-  const y2 = gapTop ? contour.top : gapBottom ? contour.bottom : y1;
-  return { x1: roundTenth(x1), y1: roundTenth(y1), x2: roundTenth(x2), y2: roundTenth(y2) };
+const CONTOUR_TOKEN_RE = /[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
+
+/**
+ * Parse a closed `membranePath()` SVG `d` string (absolute `M`, `L`, `Q`, `Z` commands) into ordered polygon
+ * vertices, inserting each quadratic corner's exact `t = 0.5` midpoint so rounded corners stay true to the stroke.
+ */
+export function parseContourPath(d: string): ScreenPoint[] {
+  const tokens = d.match(CONTOUR_TOKEN_RE);
+  if (!tokens?.length) return [];
+  const points: ScreenPoint[] = [];
+  const pushPoint = (x: number, y: number): void => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const last = points[points.length - 1];
+    if (last && Math.abs(last.x - x) <= 0.01 && Math.abs(last.y - y) <= 0.01) return;
+    points.push({ x, y });
+  };
+  const isCommand = (token: string): boolean => /^[A-Za-z]$/.test(token);
+  let i = 0;
+  let cmd = "";
+  while (i < tokens.length) {
+    const token = tokens[i];
+    if (isCommand(token)) {
+      cmd = token;
+      i += 1;
+      if (cmd === "Z" || cmd === "z") break;
+      continue;
+    }
+    if (cmd === "M" || cmd === "L") {
+      if (i + 1 >= tokens.length) break;
+      pushPoint(Number(tokens[i]), Number(tokens[i + 1]));
+      i += 2;
+      if (cmd === "M") cmd = "L";
+    } else if (cmd === "Q") {
+      if (i + 3 >= tokens.length) break;
+      const cx = Number(tokens[i]);
+      const cy = Number(tokens[i + 1]);
+      const ex = Number(tokens[i + 2]);
+      const ey = Number(tokens[i + 3]);
+      i += 4;
+      const prev = points[points.length - 1];
+      if (prev) pushPoint(0.25 * prev.x + 0.5 * cx + 0.25 * ex, 0.25 * prev.y + 0.5 * cy + 0.25 * ey);
+      pushPoint(ex, ey);
+    } else {
+      i += 1;
+    }
+  }
+  if (points.length > 1) {
+    const first = points[0];
+    const last = points[points.length - 1];
+    if (Math.abs(first.x - last.x) <= 0.01 && Math.abs(first.y - last.y) <= 0.01) points.pop();
+  }
+  return points;
+}
+
+function pointInPolygon(x: number, y: number, poly: readonly ScreenPoint[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
+    const xi = poly[i].x;
+    const yi = poly[i].y;
+    const xj = poly[j].x;
+    const yj = poly[j].y;
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function segmentIntersectsBox(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  box: ScreenBox,
+  tMinInit = 0.01,
+  tMaxInit = 0.99,
+  strict = true
+): boolean {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = tMinInit;
+  let t1 = tMaxInit;
+  const eps = strict ? 1e-4 : 0;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) return strict ? q > eps : q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  if (
+    clip(-dx, x1 - box.left)
+    && clip(dx, box.right - x1)
+    && clip(-dy, y1 - box.top)
+    && clip(dy, box.bottom - y1)
+  ) {
+    return strict ? t1 > t0 + 1e-6 : t1 >= t0;
+  }
+  return false;
+}
+
+interface SegmentLink {
+  dist: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  orthogonal: boolean;
+}
+
+function clampCoord(value: number, min: number, max: number): number {
+  return value < min ? min : value > max ? max : value;
+}
+
+function closestPillToSegment(pill: ScreenBox, a: ScreenPoint, b: ScreenPoint): SegmentLink {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-8) {
+    const x1 = clampCoord(a.x, pill.left, pill.right);
+    const y1 = clampCoord(a.y, pill.top, pill.bottom);
+    return { dist: Math.hypot(a.x - x1, a.y - y1), x1, y1, x2: a.x, y2: a.y, orthogonal: false };
+  }
+  if (Math.abs(dy) <= 0.05) {
+    const sy = (a.y + b.y) * 0.5;
+    const sMin = Math.min(a.x, b.x);
+    const sMax = Math.max(a.x, b.x);
+    const ovMin = Math.max(pill.left, sMin);
+    const ovMax = Math.min(pill.right, sMax);
+    const y1 = clampCoord(sy, pill.top, pill.bottom);
+    if (ovMin <= ovMax) {
+      const x = (ovMin + ovMax) * 0.5;
+      return { dist: Math.abs(sy - y1), x1: x, y1, x2: x, y2: sy, orthogonal: true };
+    }
+    const x2 = pill.right < sMin ? sMin : sMax;
+    const x1 = clampCoord(x2, pill.left, pill.right);
+    return { dist: Math.hypot(x2 - x1, sy - y1), x1, y1, x2, y2: sy, orthogonal: false };
+  }
+  if (Math.abs(dx) <= 0.05) {
+    const sx = (a.x + b.x) * 0.5;
+    const sMin = Math.min(a.y, b.y);
+    const sMax = Math.max(a.y, b.y);
+    const ovMin = Math.max(pill.top, sMin);
+    const ovMax = Math.min(pill.bottom, sMax);
+    const x1 = clampCoord(sx, pill.left, pill.right);
+    if (ovMin <= ovMax) {
+      const y = (ovMin + ovMax) * 0.5;
+      return { dist: Math.abs(sx - x1), x1, y1: y, x2: sx, y2: y, orthogonal: true };
+    }
+    const y2 = pill.bottom < sMin ? sMin : sMax;
+    const y1 = clampCoord(y2, pill.top, pill.bottom);
+    return { dist: Math.hypot(sx - x1, y2 - y1), x1, y1, x2: sx, y2, orthogonal: false };
+  }
+  if (segmentIntersectsBox(a.x, a.y, b.x, b.y, pill, 0, 1, false)) {
+    return { dist: 0, x1: a.x, y1: a.y, x2: a.x, y2: a.y, orthogonal: false };
+  }
+  let best: SegmentLink | null = null;
+  const consider = (x1: number, y1: number, x2: number, y2: number): void => {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    if (!best || dist < best.dist) best = { dist, x1, y1, x2, y2, orthogonal: false };
+  };
+  consider(clampCoord(a.x, pill.left, pill.right), clampCoord(a.y, pill.top, pill.bottom), a.x, a.y);
+  consider(clampCoord(b.x, pill.left, pill.right), clampCoord(b.y, pill.top, pill.bottom), b.x, b.y);
+  for (const cx of [pill.left, pill.right]) {
+    for (const cy of [pill.top, pill.bottom]) {
+      const t = clampCoord(((cx - a.x) * dx + (cy - a.y) * dy) / lenSq, 0, 1);
+      consider(cx, cy, a.x + dx * t, a.y + dy * t);
+    }
+  }
+  return best!;
+}
+
+type ResolvedTether =
+  | { status: "inside" }
+  | { status: "tethered"; gap: number; tether: DirectoryPillTether }
+  | { status: "unreachable" };
+
+function resolvePillTether(
+  pill: ScreenBox,
+  contourPoly: readonly ScreenPoint[] | null,
+  fallbackBox: ScreenBox
+): ResolvedTether {
+  if (contourPoly && contourPoly.length >= 3) {
+    let best: SegmentLink | null = null;
+    for (let i = 0; i < contourPoly.length; i += 1) {
+      const cand = closestPillToSegment(pill, contourPoly[i], contourPoly[(i + 1) % contourPoly.length]);
+      if (cand.dist <= DIR_PILL_TETHER_MIN_GAP) return { status: "inside" };
+      if (
+        !best
+        || cand.dist < best.dist - 0.05
+        || (Math.abs(cand.dist - best.dist) <= 0.05 && cand.orthogonal && !best.orthogonal)
+      ) {
+        best = cand;
+      }
+    }
+    const midX = (pill.left + pill.right) * 0.5;
+    const midY = (pill.top + pill.bottom) * 0.5;
+    if (pointInPolygon(midX, midY, contourPoly)) return { status: "inside" };
+    const v0 = contourPoly[0];
+    if (v0.x >= pill.left && v0.x <= pill.right && v0.y >= pill.top && v0.y <= pill.bottom) return { status: "inside" };
+    if (!best || best.dist > DIR_PILL_TETHER_MAX_GAP) return { status: "unreachable" };
+    return {
+      status: "tethered",
+      gap: best.dist,
+      tether: { x1: roundTenth(best.x1), y1: roundTenth(best.y1), x2: roundTenth(best.x2), y2: roundTenth(best.y2) }
+    };
+  }
+  const gapLeft = pill.right < fallbackBox.left ? fallbackBox.left - pill.right : 0;
+  const gapRight = pill.left > fallbackBox.right ? pill.left - fallbackBox.right : 0;
+  const gapTop = pill.bottom < fallbackBox.top ? fallbackBox.top - pill.bottom : 0;
+  const gapBottom = pill.top > fallbackBox.bottom ? pill.top - fallbackBox.bottom : 0;
+  const gap = Math.hypot(gapLeft || gapRight, gapTop || gapBottom);
+  if (gap <= DIR_PILL_TETHER_MIN_GAP) return { status: "inside" };
+  if (gap > DIR_PILL_TETHER_MAX_GAP) return { status: "unreachable" };
+  const x1 = gapLeft ? pill.right : gapRight ? pill.left : (Math.max(pill.left, fallbackBox.left) + Math.min(pill.right, fallbackBox.right)) / 2;
+  const x2 = gapLeft ? fallbackBox.left : gapRight ? fallbackBox.right : x1;
+  const y1 = gapTop ? pill.bottom : gapBottom ? pill.top : (Math.max(pill.top, fallbackBox.top) + Math.min(pill.bottom, fallbackBox.bottom)) / 2;
+  const y2 = gapTop ? fallbackBox.top : gapBottom ? fallbackBox.bottom : y1;
+  return {
+    status: "tethered",
+    gap,
+    tether: { x1: roundTenth(x1), y1: roundTenth(y1), x2: roundTenth(x2), y2: roundTenth(y2) }
+  };
 }
 
 /** Project unscaled map-space bounds into `#view-map` screen-space avoidance coordinates with an optional horizontal socket margin. */
@@ -417,7 +632,7 @@ export function computeDirectoryPillPositions(
         : [];
   const allLists: ReadonlyArray<readonly ScreenBox[]> = [placed, ...avoidLists];
   const bandBoxes: Array<{ directory: string; box: ScreenBox }> = [];
-  if (avoidLists.length || wirePoints.length) {
+  if (avoidLists.length || wirePoints.length || handles.some(h => (h.contourPoints?.length ?? 0) >= 3)) {
     for (const h of handles) {
       const bw = (h.bandWidth ?? h.width) * k;
       const bh = (h.bandHeight ?? HANDLE_LINE * 4) * k;
@@ -546,23 +761,95 @@ export function computeDirectoryPillPositions(
       pushRowProbes(probes, bottomY, bxMin, bxMax);
     }
 
+    const contourScreen: ScreenPoint[] | null = metric.contourPoints && metric.contourPoints.length >= 3
+      ? metric.contourPoints.map(pt => ({ x: camera.x + pt.x * k, y: camera.y + pt.y * k }))
+      : null;
+    // On stepped contours without cached polygon vertices, anchor left-half pills to column 0's `rawTop`
+    // rather than treating the empty cutout above column 0 as interior contour area.
+    const fallbackContourBox = (pillBox: ScreenBox): ScreenBox => ({
+      left: bandLeft,
+      top: isStepped && pillBox.right <= bandLeft + bandW * 0.5 + 1 ? rawTop : bandTop,
+      right: bandRight,
+      bottom: bandBottom
+    });
+    let cachedForeignBands: readonly ScreenBox[] | null = null;
+    const getForeignBands = (): readonly ScreenBox[] => {
+      if (!cachedForeignBands) {
+        cachedForeignBands = bandBoxes
+          .filter(entry =>
+            entry.directory !== metric.directory
+            && !isDescendantDirectory(metric.directory, entry.directory)
+            && !isDescendantDirectory(entry.directory, metric.directory)
+          )
+          .map(entry => entry.box);
+      }
+      return cachedForeignBands;
+    };
+    const isTetherBlocked = (tether: DirectoryPillTether): boolean => {
+      for (const blocker of placed) {
+        if (segmentIntersectsBox(tether.x1, tether.y1, tether.x2, tether.y2, blocker)) return true;
+      }
+      for (const list of avoidLists) {
+        for (const blocker of list) {
+          // Strip horizontal socket-margin inflation so a card's protruding socket margin does not block a tether
+          // ending cleanly on its own membrane stroke.
+          const shrink = Math.min(DIR_PILL_SOCKET_MARGIN_X, (blocker.right - blocker.left) * 0.4);
+          const body: ScreenBox = shrink > 0
+            ? { left: blocker.left + shrink, top: blocker.top, right: blocker.right - shrink, bottom: blocker.bottom }
+            : blocker;
+          if (segmentIntersectsBox(tether.x1, tether.y1, tether.x2, tether.y2, body)) return true;
+        }
+      }
+      return false;
+    };
+
     const seen = new Set<string>();
+    const deferredSeen = new Set<string>();
+    const deferredCutout: Array<[number, number]> = [];
+    let sawHardValidInBand = false;
     const best = {
       box: null as ScreenBox | null,
+      tether: undefined as DirectoryPillTether | undefined,
       primary: Number.POSITIVE_INFINITY,
       secondary: Number.POSITIVE_INFINITY,
       wireHits: Number.POSITIVE_INFINITY,
       foreign: Number.POSITIVE_INFINITY
     };
-    const evaluate = (px: number, py: number, foreignBands?: readonly ScreenBox[]): boolean => {
+    const evaluate = (
+      px: number,
+      py: number,
+      foreignBands?: readonly ScreenBox[],
+      options?: { fromInBand?: boolean; maxSnugGap?: number; deferTo?: Array<[number, number]> }
+    ): boolean => {
       if (px < minLeft - 1e-6 || px + width > maxRight + 1e-6 || py < minTop - 1e-6 || py + DIR_PILL_HEIGHT > maxBottom + 1e-6) {
         return false;
       }
       const key = `${Math.round(px * 10)},${Math.round(py * 10)}`;
       if (seen.has(key)) return false;
-      seen.add(key);
       const box = makeBox(px, py, width);
-      if (placed.some(existing => boxesOverlap(existing, box, DIR_PILL_COLLISION_PAD))) return false;
+      if (placed.some(existing => boxesOverlap(existing, box, DIR_PILL_COLLISION_PAD))) {
+        seen.add(key);
+        return false;
+      }
+      if (options?.fromInBand) sawHardValidInBand = true;
+      const roundedBox = makeBox(roundTenth(px), roundTenth(py), width);
+      const resolved = resolvePillTether(roundedBox, contourScreen, fallbackContourBox(roundedBox));
+      if (resolved.status === "unreachable" || (resolved.status === "tethered" && isTetherBlocked(resolved.tether))) {
+        seen.add(key);
+        return false;
+      }
+      if (
+        options?.deferTo
+        && resolved.status === "tethered"
+        && (options.fromInBand || (options.maxSnugGap !== undefined && resolved.gap > options.maxSnugGap))
+      ) {
+        if (!deferredSeen.has(key)) {
+          deferredSeen.add(key);
+          options.deferTo.push([px, py]);
+        }
+        return false;
+      }
+      seen.add(key);
       let primary = 0;
       for (const avoid of softAvoid) primary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
       let secondary = 0;
@@ -578,8 +865,9 @@ export function computeDirectoryPillPositions(
         }
       }
       let foreign = 0;
-      if (foreignBands) {
-        for (const band of foreignBands) foreign += boxOverlapArea(band, box, 0);
+      const effectiveForeign = foreignBands ?? (resolved.status === "tethered" ? getForeignBands() : undefined);
+      if (effectiveForeign) {
+        for (const band of effectiveForeign) foreign += boxOverlapArea(band, box, 0);
       }
       const better =
         primary < best.primary
@@ -588,6 +876,7 @@ export function computeDirectoryPillPositions(
         || (primary === best.primary && secondary === best.secondary && wireHits === best.wireHits && foreign < best.foreign);
       if (better) {
         best.box = box;
+        best.tether = resolved.status === "tethered" ? resolved.tether : undefined;
         best.primary = primary;
         best.secondary = secondary;
         best.wireHits = wireHits;
@@ -596,13 +885,14 @@ export function computeDirectoryPillPositions(
       return primary === 0 && secondary === 0 && wireHits === 0 && foreign === 0;
     };
 
+    const inBandOptions = contourScreen ? { fromInBand: true, deferTo: deferredCutout } : { fromInBand: true };
     for (const [px, py] of probes) {
-      if (evaluate(px, py)) break;
+      if (evaluate(px, py, undefined, inBandOptions)) break;
     }
     // Before accepting a pill that penetrates a pinned card, unpinned schematic card, collapsed folder, or dense wire
     // bundle, try just outside the band's four edges within safe viewport bounds (leaving zero-overlap, wire-free
     // in-band placements unchanged and preferring empty space outside sibling directory contours).
-    if (best.box && (best.primary > 0 || best.secondary > 0 || best.wireHits > 0)) {
+    if ((best.box && (best.primary > 0 || best.secondary > 0 || best.wireHits > 0)) || (!best.box && sawHardValidInBand)) {
       const outside: Array<[number, number]> = [];
       const outsideLeft = bandLeft - width - DIR_PILL_COLLISION_PAD;
       const outsideRight = bandRight + DIR_PILL_COLLISION_PAD;
@@ -611,34 +901,34 @@ export function computeDirectoryPillPositions(
       const aboveY = preferredAbove >= minTop ? preferredAbove : fallbackAbove >= minTop ? fallbackAbove : null;
       const belowY = bandBottom + DIR_PILL_COLLISION_PAD;
 
-      const pushSideAt = (baseX: number, rowY: number, edge: "left" | "right"): void => {
+      const pushSideAt = (baseX: number, rowY: number, edge: "left" | "right", anchorX = edge === "left" ? bandLeft : bandRight): void => {
         outside.push([baseX, rowY]);
         const probeBox = makeBox(baseX, rowY, width);
         if (edge === "left") {
-          let minEdge = bandLeft;
+          let minEdge = anchorX;
           for (const list of avoidLists) {
             for (const blocker of list) {
-              if (blocker.left < minEdge && blocker.left >= bandLeft - DIR_PILL_SOCKET_MARGIN_X
+              if (blocker.left < minEdge && blocker.left >= anchorX - DIR_PILL_SOCKET_MARGIN_X
                 && boxesOverlap(blocker, probeBox, DIR_PILL_COLLISION_PAD)) {
                 minEdge = blocker.left;
               }
             }
           }
-          if (minEdge < bandLeft) {
+          if (minEdge < anchorX) {
             const nudgedX = minEdge - width - DIR_PILL_COLLISION_PAD;
             if (nudgedX >= minLeft) outside.push([nudgedX, rowY]);
           }
         } else {
-          let maxEdge = bandRight;
+          let maxEdge = anchorX;
           for (const list of avoidLists) {
             for (const blocker of list) {
-              if (blocker.right > maxEdge && blocker.right <= bandRight + DIR_PILL_SOCKET_MARGIN_X
+              if (blocker.right > maxEdge && blocker.right <= anchorX + DIR_PILL_SOCKET_MARGIN_X
                 && boxesOverlap(blocker, probeBox, DIR_PILL_COLLISION_PAD)) {
                 maxEdge = blocker.right;
               }
             }
           }
-          if (maxEdge > bandRight) {
+          if (maxEdge > anchorX) {
             const nudgedX = maxEdge + DIR_PILL_COLLISION_PAD;
             if (nudgedX <= safeMaxLeft) outside.push([nudgedX, rowY]);
           }
@@ -692,6 +982,59 @@ export function computeDirectoryPillPositions(
       if (outsideLeft >= minLeft) pushSideAt(outsideLeft, topY, "left");
       if (aboveY !== null) pushHorizontalOutside(aboveY);
       if (outsideRight <= safeMaxLeft) pushSideAt(outsideRight, topY, "right");
+      if (contourScreen) {
+        // On stepped/concave contours (e.g. shorter right columns in 2D Structure), offer snug probes directly outside
+        // interior straight contour edges before falling down to the outer AABB's `belowY` across an empty cutout.
+        for (let i = 0; i < contourScreen.length; i += 1) {
+          const a = contourScreen[i];
+          const b = contourScreen[(i + 1) % contourScreen.length];
+          if (Math.abs(a.y - b.y) <= 0.05) {
+            const y = (a.y + b.y) * 0.5;
+            const xMin = Math.min(a.x, b.x);
+            const xMax = Math.max(a.x, b.x);
+            if (xMax - xMin < 16 || y <= bandTop + 4 || y >= bandBottom - 4) continue;
+            const midX = (xMin + xMax) * 0.5;
+            const outAbove = !pointInPolygon(midX, y - 2, contourScreen);
+            const outBelow = !pointInPolygon(midX, y + 2, contourScreen);
+            const rowY = outAbove && !outBelow
+              ? y - DIR_PILL_HEIGHT - DIR_PILL_COLLISION_PAD
+              : outBelow && !outAbove
+                ? y + DIR_PILL_COLLISION_PAD
+                : null;
+            if (rowY === null || rowY < minTop || rowY + DIR_PILL_HEIGHT > maxBottom) continue;
+            const segMinX = Math.max(minLeft, Math.min(xMin, safeMaxLeft));
+            const segMaxX = Math.max(segMinX, Math.min(safeMaxLeft, xMax - width));
+            pushRowProbes(outside, rowY, segMinX, segMaxX);
+            if (xMax - xMin < width) {
+              const rightAligned = Math.max(minLeft, Math.min(xMax - width, safeMaxLeft));
+              if (Math.abs(rightAligned - segMinX) > 0.5) outside.push([rightAligned, rowY]);
+            }
+          } else if (Math.abs(a.x - b.x) <= 0.05) {
+            const x = (a.x + b.x) * 0.5;
+            const yMin = Math.min(a.y, b.y);
+            const yMax = Math.max(a.y, b.y);
+            if (yMax - yMin < DIR_PILL_HEIGHT || x <= bandLeft + 4 || x >= bandRight - 4) continue;
+            const midY = (yMin + yMax) * 0.5;
+            const outLeft = !pointInPolygon(x - 2, midY, contourScreen);
+            const outRight = !pointInPolygon(x + 2, midY, contourScreen);
+            const startY = clampY(yMin);
+            const endY = clampY(yMax - DIR_PILL_HEIGHT);
+            if (outLeft && !outRight) {
+              const px = x - width - DIR_PILL_COLLISION_PAD;
+              if (px >= minLeft) {
+                pushSideAt(px, startY, "left", x);
+                if (endY > startY + 2) pushSideAt(px, endY, "left", x);
+              }
+            } else if (outRight && !outLeft) {
+              const px = x + DIR_PILL_COLLISION_PAD;
+              if (px <= safeMaxLeft) {
+                pushSideAt(px, startY, "right", x);
+                if (endY > startY + 2) pushSideAt(px, endY, "right", x);
+              }
+            }
+          }
+        }
+      }
       if (belowY + DIR_PILL_HEIGHT <= maxBottom) pushHorizontalOutside(belowY);
       if (outsideLeft >= minLeft) pushLowerSide(outsideLeft, "left");
       if (outsideRight <= safeMaxLeft) pushLowerSide(outsideRight, "right");
@@ -702,16 +1045,29 @@ export function computeDirectoryPillPositions(
         }
       }
 
-      if (outside.length) {
-        const foreignBands = bandBoxes
-          .filter(entry =>
-            entry.directory !== metric.directory
-            && !isDescendantDirectory(metric.directory, entry.directory)
-            && !isDescendantDirectory(entry.directory, metric.directory)
-          )
-          .map(entry => entry.box);
+      if (outside.length || deferredCutout.length) {
+        const foreignBands = getForeignBands();
+        const deferredLong: Array<[number, number]> = [];
+        const snugOptions = contourScreen ? { maxSnugGap: DIR_PILL_TETHER_SNUG_GAP, deferTo: deferredLong } : undefined;
+        let solved = false;
         for (const [px, py] of outside) {
-          if (evaluate(px, py, foreignBands)) break;
+          if (evaluate(px, py, foreignBands, snugOptions)) {
+            solved = true;
+            break;
+          }
+        }
+        if (!solved) {
+          for (const [px, py] of deferredLong) {
+            if (evaluate(px, py, foreignBands)) {
+              solved = true;
+              break;
+            }
+          }
+        }
+        if (!solved) {
+          for (const [px, py] of deferredCutout) {
+            if (evaluate(px, py, foreignBands)) break;
+          }
         }
       }
     }
@@ -720,18 +1076,13 @@ export function computeDirectoryPillPositions(
     placed.push(chosen);
     const outLeft = roundTenth(chosen.left);
     const outTop = roundTenth(chosen.top);
-    const pillBox: ScreenBox = { left: outLeft, top: outTop, right: outLeft + width, bottom: outTop + DIR_PILL_HEIGHT };
-    // On stepped contours where column 0 starts lower than `bandTop`, anchor left-half pills to column 0's `rawTop`
-    // rather than treating the empty cutout above column 0 as interior contour area.
-    const contourTop = isStepped && pillBox.right <= bandLeft + bandW * 0.5 + 1 ? rawTop : bandTop;
-    const tether = computeDirectoryPillTether(pillBox, { left: bandLeft, top: contourTop, right: bandRight, bottom: bandBottom });
     result.push({
       directory: metric.directory,
       label,
       left: outLeft,
       top: outTop,
       width,
-      ...(tether ? { tether } : null)
+      ...(best.tether ? { tether: best.tether } : null)
     });
   }
   return result;
@@ -1166,11 +1517,33 @@ export class FarZoomOverlay {
         const controlsNear = (hasAncestry ? 54 : 28) + cellsNear;
         const controlsFar = 28 + cellsFar;
         const joinedWidth = parseFloat(label.style.getPropertyValue("--dir-joined")) || 0;
-        const bandRect = label.closest<HTMLElement>(".local-directory-band")?.getBoundingClientRect();
+        const bandEl = label.closest<HTMLElement>(".local-directory-band");
+        const bandRect = bandEl?.getBoundingClientRect();
         const bandLeft = bandRect && bandRect.width > 0 ? bandRect.left - origin.left : left;
         const bandTop = bandRect && bandRect.height > 0 ? bandRect.top - origin.top : top;
         const bandWidth = bandRect && bandRect.width > 0 ? bandRect.width : width;
         const bandHeight = bandRect && bandRect.height > 0 ? bandRect.height : undefined;
+        let contourPoints: ScreenPoint[] | undefined;
+        const shape = bandEl?.querySelector<SVGPathElement>(":scope > svg.local-membrane > path.local-membrane-shape");
+        const shapeD = shape?.getAttribute("d") ?? "";
+        if (shape && shapeD) {
+          const parsed = parseContourPath(shapeD);
+          const ownerSvg = shape.ownerSVGElement;
+          const ctm = ownerSvg && typeof ownerSvg.getScreenCTM === "function"
+            ? ownerSvg.getScreenCTM()
+            : typeof shape.getScreenCTM === "function"
+              ? shape.getScreenCTM()
+              : null;
+          if (parsed.length >= 3 && ctm) {
+            const mapped: ScreenPoint[] = [];
+            for (const pt of parsed) {
+              const mx = ctm.a * pt.x + ctm.c * pt.y + ctm.e - origin.left;
+              const my = ctm.b * pt.x + ctm.d * pt.y + ctm.f - origin.top;
+              if (Number.isFinite(mx) && Number.isFinite(my)) mapped.push({ x: mx, y: my });
+            }
+            if (mapped.length >= 3) contourPoints = mapped;
+          }
+        }
 
         const depth = directory.split("/").filter(Boolean).length;
         const metric: DirectoryHandleMetric = {
@@ -1188,7 +1561,8 @@ export class FarZoomOverlay {
           bandLeft,
           bandTop,
           bandWidth,
-          ...(bandHeight !== undefined ? { bandHeight } : null)
+          ...(bandHeight !== undefined ? { bandHeight } : null),
+          ...(contourPoints ? { contourPoints } : null)
         };
         this.handles.push({
           metric,
@@ -1264,13 +1638,9 @@ export class FarZoomOverlay {
       }
     }
     const dirChevron = chevronMarkup(true, 10);
-    for (const entry of this.handles) {
+    const pillButtons = this.handles.map(entry => {
       const dir = entry.metric.directory;
       const labelText = dirLabels.get(dir) ?? dir;
-      entry.metric.estimatedPillWidth = Math.max(
-        DIR_PILL_MIN_WIDTH,
-        Math.min(DIR_PILL_MAX_WIDTH, Math.ceil(this.measureText(labelText, '600 10.5px "Segoe UI", system-ui, sans-serif')) + 26)
-      );
       let button = this.dirPillElements.get(dir);
       if (!button) {
         button = document.createElement("button");
@@ -1290,7 +1660,24 @@ export class FarZoomOverlay {
       button.innerHTML = `${dirChevron}<span class="local-dir-pill__name"></span>`;
       const nameSpan = button.querySelector<HTMLElement>(".local-dir-pill__name");
       if (nameSpan) nameSpan.textContent = labelText;
+      button.style.visibility = "hidden";
+      button.hidden = false;
+      return { entry, button, labelText };
+    });
+    // Single batched layout read of true rendered `.local-dir-pill` widths (zero per-frame DOM reads in `update()`),
+    // eliminating font-fallback drift between canvas `measureText` (`system-ui`) and DOM CSS (`sans-serif`).
+    for (const { entry, button, labelText } of pillButtons) {
+      const measured = button.getBoundingClientRect().width;
+      entry.metric.estimatedPillWidth = measured > 0
+        ? Math.min(DIR_PILL_MAX_WIDTH, roundTenth(measured))
+        : Math.max(
+            DIR_PILL_MIN_WIDTH,
+            Math.min(DIR_PILL_MAX_WIDTH, Math.ceil(this.measureText(labelText, '600 10.5px "Segoe UI", sans-serif')) + 28)
+          );
+    }
+    for (const { button } of pillButtons) {
       button.hidden = true;
+      button.style.visibility = "";
     }
     this.renderDirectoryTethers([]);
   }
@@ -1487,8 +1874,19 @@ export class FarZoomOverlay {
         entry = { line, dot };
         this.tetherPool.push(entry);
       }
-      entry.line.setAttribute("x1", String(tether.x1));
-      entry.line.setAttribute("y1", String(tether.y1));
+      const dx = tether.x2 - tether.x1;
+      const dy = tether.y2 - tether.y1;
+      const len = Math.hypot(dx, dy);
+      // Tuck the rendered start behind the opaque `z-index: 1` pill rim (4 px near its 4 px rounded corners, 1 px on
+      // straight edges) so sub-pixel rounding never leaves a hairline gap; `(x2, y2)` stays strictly on the contour.
+      const nearCorner =
+        Math.min(Math.abs(tether.x1 - pos.left), Math.abs(tether.x1 - (pos.left + pos.width))) < 4
+        && Math.min(Math.abs(tether.y1 - pos.top), Math.abs(tether.y1 - (pos.top + DIR_PILL_HEIGHT))) < 4;
+      const inset = nearCorner ? 4 : 1;
+      const startX = len > 1e-4 ? roundTenth(tether.x1 - (dx / len) * inset) : tether.x1;
+      const startY = len > 1e-4 ? roundTenth(tether.y1 - (dy / len) * inset) : tether.y1;
+      entry.line.setAttribute("x1", String(startX));
+      entry.line.setAttribute("y1", String(startY));
       entry.line.setAttribute("x2", String(tether.x2));
       entry.line.setAttribute("y2", String(tether.y2));
       if (entry.line.hasAttribute("hidden")) entry.line.removeAttribute("hidden");

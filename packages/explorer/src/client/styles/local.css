@@ -1784,7 +1784,7 @@ html[data-ground="light"] .directory-conduit {
     padding: 0 7px 0 5px;
     border: 1px solid var(--scene-chip-line);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--ground-surface) 92%, transparent);
+    background: var(--ground-surface);
     color: var(--text-panel-muted);
     font: inherit;
     font-size: 10.5px;
