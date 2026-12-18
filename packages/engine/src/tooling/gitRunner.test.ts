@@ -476,7 +476,40 @@ describe("git binary resolution and .git entry validation", () => {
       mkdirSync(sym);
       symlinkSync(path.join(victim, ".git"), path.join(sym, ".git"));
       expect(validateNearestGitEntry(sym, {}).kind).toBe("refused");
+
+      // A real `.git/` directory whose `objects`, `refs`, or `refs/heads/main` is a symlink into another repo is refused.
+      for (const [label, linkRel, targetRel] of [
+        ["objects-link", "objects", "objects"],
+        ["refs-link", "refs", "refs"],
+        ["ref-leaf-link", "refs/heads/main", "refs/heads"]
+      ] as const) {
+        const dir = path.join(base, label);
+        const dotGit = path.join(dir, ".git");
+        mkdirSync(path.join(dotGit, "refs", "heads"), { recursive: true });
+        mkdirSync(path.join(dotGit, "objects"), { recursive: true });
+        writeFileSync(path.join(dotGit, "HEAD"), "ref: refs/heads/main\n");
+        const linkPath = path.join(dotGit, ...linkRel.split("/"));
+        rmSync(linkPath, { recursive: true, force: true });
+        symlinkSync(path.join(victim, ".git", ...targetRel.split("/")), linkPath);
+        const checked = validateNearestGitEntry(dir, {});
+        expect(checked.kind, label).toBe("refused");
+        await expect(openGitRepository(dir), label).rejects.toThrow(/symbolic link/u);
+      }
     }
+
+    // `.git/objects/info/alternates` pointing outside the repo and non-empty `http-alternates` are refused.
+    const altDir = repository(base, "alt-repo");
+    const altInfo = path.join(altDir, ".git", "objects", "info");
+    mkdirSync(altInfo, { recursive: true });
+    writeFileSync(path.join(altInfo, "alternates"), `${path.join(victim, ".git", "objects")}\n`);
+    expect(validateNearestGitEntry(altDir, {}).kind).toBe("refused");
+    await expect(openGitRepository(altDir)).rejects.toThrow(/outside the repository/u);
+
+    rmSync(path.join(altInfo, "alternates"), { force: true });
+    writeFileSync(path.join(altInfo, "http-alternates"), "https://example.invalid/objects\n");
+    expect(validateNearestGitEntry(altDir, {}).kind).toBe("refused");
+    rmSync(path.join(altInfo, "http-alternates"), { force: true });
+    expect(validateNearestGitEntry(altDir, {}).kind).toBe("valid");
 
     // A real linked worktree pointing back to its `.git` file is accepted everywhere.
     const worktree = path.join(base, "wt");

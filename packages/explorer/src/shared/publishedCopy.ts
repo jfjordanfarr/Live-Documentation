@@ -42,6 +42,7 @@ import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/histor
 import { firstStepForWindow, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { gitIgnoresCase, leftOutByIgnoreRules } from "@live-documentation/engine/tooling/gitIgnored";
+import { leaveOut, type LeaveOut } from "@live-documentation/engine/tooling/leaveOut";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 import type { NestedRepository } from "@live-documentation/stored-form";
 import { memoryByteRangeSource, openHistoryPack, packEdgeEnds, windowHistoryPack, type HistoryPackHead, type HistoryPackReader } from "@live-documentation/stored-form/history";
@@ -71,6 +72,8 @@ export interface PublishedCopyRequest {
     history?: ExportedHistory;
     /** Whether the copy carries documents' whole text. A site does; a single-file copy carries none. */
     documents: boolean;
+    /** Optional explicit leave-out list (`--leave-out`) applied alongside today's ignore rules when reading documents and verifying history. */
+    leaveOut?: { list: string; ignoreCase: boolean };
 }
 
 /** The history a copy carries, already held to the scan. */
@@ -140,12 +143,18 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
     };
 
     let board: BundledBoard | undefined;
+    let parsedBoard: ReturnType<typeof parseBoard> | undefined;
     if (request.boardPath) {
         const root = request.boardRoot ?? workspaceRoot;
         if (!root && !path.isAbsolute(request.boardPath)) {
             throw new Error(`Cannot resolve relative board path "${request.boardPath}" without a workspaceRoot.`);
         }
         board = await readBoard(request.boardPath, root ?? path.dirname(request.boardPath));
+        try {
+            parsedBoard = parseBoard(board.text);
+        } catch (error) {
+            throw error instanceof LiveDocSyntaxError ? new Error(`${board.path}: ${error.message}`) : error;
+        }
         account.board = board.path;
     }
 
@@ -164,14 +173,8 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
             : (estateScans ? mergeNestedRepositories(estateScans) : undefined);
     } else if (workspaceRoot === undefined) {
         throw new Error("A published copy needs a workspace or a scan.");
-    } else if (board) {
-        let parsed;
-        try {
-            parsed = parseBoard(board.text);
-        } catch (error) {
-            throw error instanceof LiveDocSyntaxError ? new Error(`${board.path}: ${error.message}`) : error;
-        }
-        const reading = await readEstateGraph({ workspaceRoot, config, board: parsed, boardPath: board.path });
+    } else if (board && parsedBoard) {
+        const reading = await readEstateGraph({ workspaceRoot, config, board: parsedBoard, boardPath: board.path });
         // The tag is the copy's, said once beside the graph and not inside it.
         ({ scanHash, ...graph } = reading.graph);
         // The join's own account of the scans it was given, in the order of their folders.
@@ -183,14 +186,18 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
         account.scans = [{ folder: "", files: Object.keys(graph.files).length }];
     }
 
+    const leaveOutDecider = request.leaveOut
+        ? leaveOut({ list: request.leaveOut.list, ignoreCase: request.leaveOut.ignoreCase })
+        : undefined;
+
     let documents: Pick<PublishedCopy, "bundledMarkdown" | "bundledMarkdownTree" | "relatedDocLinks"> = { bundledMarkdown: {}, relatedDocLinks: [] };
     if (workspaceRoot !== undefined && request.documents) {
-        documents = await gatherDocuments(workspaceRoot, graph, config, account);
+        documents = await gatherDocuments(workspaceRoot, graph, config, account, leaveOutDecider);
     }
 
     let history: CarriedHistory | undefined;
     if (workspaceRoot !== undefined) {
-        history = await gatherHistory(workspaceRoot, config, request.history, graph, account);
+        history = await gatherHistory(workspaceRoot, config, request.history, graph, account, leaveOutDecider);
     } else if (request.history !== undefined && request.history.rule !== "none") {
         throw new Error("Cannot export history without a workspaceRoot.");
     }
@@ -275,7 +282,7 @@ function ignoredToday(workspaceRoot: string, files: readonly string[], scans: Re
  * document rule 3 allows, read by rules 1 and 2. A link to a document that is not carried is dropped with it, so that
  * the copy names only what it holds.
  */
-async function gatherDocuments(workspaceRoot: string, graph: LiveDocGraph, config: LiveDocumentationConfig, account: PublishedCopyAccount): Promise<Pick<PublishedCopy, "bundledMarkdown" | "bundledMarkdownTree" | "relatedDocLinks">> {
+async function gatherDocuments(workspaceRoot: string, graph: LiveDocGraph, config: LiveDocumentationConfig, account: PublishedCopyAccount, leaveOutDecider?: LeaveOut): Promise<Pick<PublishedCopy, "bundledMarkdown" | "bundledMarkdownTree" | "relatedDocLinks">> {
     const files = Object.values(graph.files);
     const documentPaths = files
         .filter(file => isDocumentArchetype(file) && !excluded(file.codePath, config.bundleExclude))
@@ -296,22 +303,23 @@ async function gatherDocuments(workspaceRoot: string, graph: LiveDocGraph, confi
     const ignoreCase = outside.length > 0 && config.exclude.length > 0 ? gitIgnoresCase(workspaceRoot) : false;
     const keptOutByConfiguration = outside.filter(target => config.exclude.some(pattern => matchesPathPattern(target, pattern, ignoreCase)));
     const candidates = [...new Set([...documentPaths, ...linked.filter(link => link.direction === "cited-by" || fileAt(graph.files, link.targetPath) !== undefined).map(link => link.targetPath), ...keptOutByConfiguration])];
+    const isLeftOutByList = (relative: string): boolean => leaveOutDecider !== undefined && !leaveOutDecider.file(relative).kept;
     const ignored = candidates.length > 0 ? ignoredToday(workspaceRoot, candidates, account.scans) : new Set<string>();
-    const allowed = new Set(keptOutByConfiguration.filter(target => !ignored.has(target)));
+    const allowed = new Set(keptOutByConfiguration.filter(target => !ignored.has(target) && !isLeftOutByList(target)));
     const carried = (link: { targetPath: string; direction: "cites" | "cited-by" }): boolean =>
         link.direction === "cited-by" || fileAt(graph.files, link.targetPath) !== undefined || allowed.has(link.targetPath);
     account.documents.outsideTheScan = new Set(linked.filter(link => !carried(link)).map(link => link.targetPath)).size;
 
     let realWorkspaceRoot: string | undefined;
     const read = async (documentPath: string): Promise<{ text: string } | { not: DocumentNotRead }> => {
-        if (ignored.has(documentPath)) return { not: "ignored" };
+        if (ignored.has(documentPath) || isLeftOutByList(documentPath)) return { not: "ignored" };
         try {
             const real = await realPathWithin(workspaceRoot, path.join(workspaceRoot, documentPath));
             if (real === undefined) return { not: "outside" };
             realWorkspaceRoot ??= await fs.realpath(workspaceRoot);
             const realRel = path.relative(realWorkspaceRoot, real).split(path.sep).join("/");
             if (realRel !== "" && realRel !== documentPath && !realRel.startsWith("..") && !path.isAbsolute(realRel)) {
-                if (ignored.has(realRel)) return { not: "ignored" };
+                if (ignored.has(realRel) || isLeftOutByList(realRel)) return { not: "ignored" };
                 if (scanFolderOf(realRel, account.scans) !== scanFolderOf(documentPath, account.scans) && ignoredToday(workspaceRoot, [realRel], account.scans).has(realRel)) {
                     return { not: "ignored" };
                 }
@@ -397,7 +405,8 @@ async function historyNamesWhatTheScanLeavesOut(
     graph: LiveDocGraph,
     config: LiveDocumentationConfig,
     workspaceRoot: string,
-    scans: ReadonlyArray<{ folder: string }>
+    scans: ReadonlyArray<{ folder: string }>,
+    leaveOutDecider?: LeaveOut
 ): Promise<number> {
     const knownLinked = new Set<string>();
     for (const entry of Object.values(graph.files)) {
@@ -447,12 +456,26 @@ async function historyNamesWhatTheScanLeavesOut(
 
     const toCheckIgnore = [...linkedStanding, ...excludedDocCandidates];
     const ignored = toCheckIgnore.length > 0 ? ignoredToday(workspaceRoot, toCheckIgnore, scans) : new Set<string>();
+    let realWorkspaceRoot: string | undefined;
+    const isExcludedNow = async (file: string): Promise<boolean> => {
+        if (ignored.has(file)) return true;
+        if (leaveOutDecider === undefined) return false;
+        if (!leaveOutDecider.file(file).kept) return true;
+        const real = await realPathWithin(workspaceRoot, path.join(workspaceRoot, file)).catch((error: unknown) => {
+            throwIfMachineFailure(error);
+            return undefined;
+        });
+        if (real === undefined) return true;
+        realWorkspaceRoot ??= await fs.realpath(workspaceRoot);
+        const realRel = path.relative(realWorkspaceRoot, real).split(path.sep).join("/");
+        return realRel !== "" && !realRel.startsWith("..") && !path.isAbsolute(realRel) && !leaveOutDecider.file(realRel).kept;
+    };
     for (const file of linkedStanding) {
-        if (ignored.has(file)) count += 1;
+        if (await isExcludedNow(file)) count += 1;
     }
     const unignoredDocCandidates = new Set<string>();
     for (const file of excludedDocCandidates) {
-        if (ignored.has(file)) count += 1;
+        if (await isExcludedNow(file)) count += 1;
         else unignoredDocCandidates.add(file);
     }
     if (unignoredDocCandidates.size > 0) {
@@ -467,7 +490,7 @@ async function historyNamesWhatTheScanLeavesOut(
  * none where none is asked for or none stands. Refuses a history that names files the scan leaves out
  * ({@link historyNamesWhatTheScanLeavesOut}), saying how many and never which.
  */
-async function gatherHistory(workspaceRoot: string, config: LiveDocumentationConfig, asked: ExportedHistory | undefined, graph: LiveDocGraph, account: PublishedCopyAccount): Promise<CarriedHistory | undefined> {
+async function gatherHistory(workspaceRoot: string, config: LiveDocumentationConfig, asked: ExportedHistory | undefined, graph: LiveDocGraph, account: PublishedCopyAccount, leaveOutDecider?: LeaveOut): Promise<CarriedHistory | undefined> {
     if (asked?.rule === "none") return undefined;
     const source = path.join(workspaceRoot, config.root, HISTORY_DIRECTORY, HISTORY_FILE);
     const where = path.relative(workspaceRoot, source).split(path.sep).join("/");
@@ -491,7 +514,7 @@ async function gatherHistory(workspaceRoot: string, config: LiveDocumentationCon
     const selection: HistorySelection = asked ?? { rule: "all" };
 
     return withNodeHistoryPack(source, async (reader) => {
-        const leftOut = await historyNamesWhatTheScanLeavesOut(reader, graph, config, workspaceRoot, account.scans);
+        const leftOut = await historyNamesWhatTheScanLeavesOut(reader, graph, config, workspaceRoot, account.scans, leaveOutDecider);
         if (leftOut > 0) {
             throw new Error(`the history at ${where} names ${leftOut} ${leftOut === 1 ? "file" : "files"} that this scan leaves out, so it is not exported beside the scan. Run \`npm run live-documentation:history\` again after the scan, or export with \`--history none\`.`);
         }

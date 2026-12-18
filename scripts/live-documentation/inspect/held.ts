@@ -10,7 +10,7 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { beyondByThing, heldAnswer, type HeldEnd, type HeldReference } from "@live-documentation/engine/live-docs/held";
 
 import { UsageError } from "../cli";
-import { namedStep, notReadLines, said, sanitizeTerminalText, type Named } from "./emit";
+import { namedStep, notReadLines, said, sanitizeSingleLineTerminalText, stringifyTerminalSafeJson, type Named } from "./emit";
 import { addressText, filesOf, readThing, type Thing } from "./resolve";
 
 /** How many references of each list the text prints before the rest are counted; `--json` carries them all. */
@@ -82,18 +82,18 @@ export function emitHeld(things: readonly Thing[], graph: LiveDocGraph, json: bo
   const listed = (files: Map<string, number>) => [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([file, references]) => ({ file, references }));
 
   if (json) {
-    console.log(JSON.stringify({
+    console.log(stringifyTerminalSafeJson({
       kind: "held" as const,
       held: held.map((named, index) => ({ ...named, ...(things[index].kind === "folder" ? { files: filesOf(things[index]).length } : {}), uses: listed(outside[index].uses), usedBy: listed(outside[index].usedBy) })),
       files: answer.files,
       among: answer.among.map(reference),
       beyond: answer.beyond.map((line) => ({ ...reference(line), held: line.held })),
       notRead: answer.notRead
-    }, null, 2));
+    }));
     return;
   }
 
-  const clean = sanitizeTerminalText;
+  const clean = sanitizeSingleLineTerminalText;
   const line = (each: HeldReference): string => {
     const from = namedEnd(graph, each.from);
     const to = namedEnd(graph, each.to);

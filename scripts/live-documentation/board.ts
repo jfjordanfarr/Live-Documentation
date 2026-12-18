@@ -31,7 +31,7 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { EstateScanFacts } from "@live-documentation/engine/live-docs/estateGraph";
 import { readBoardWithin, readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
-import { getCommandInvocation, isDirectEntry, optionValue, readConfiguration, runCommand, sanitizeTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, isDirectEntry, optionValue, readConfiguration, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, stringifyTerminalSafeJson, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -190,7 +190,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     board = parseBoard(text);
   } catch (error) {
     if (error instanceof LiveDocSyntaxError) {
-      console.error(`${boardPath}: ${error.message}`);
+      console.error(`${sanitizeSingleLineTerminalText(boardPath)}: ${sanitizeTerminalText(error.message)}`);
       process.exit(1);
     }
     throw error;
@@ -207,7 +207,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const derived = deriveBoardGraph(board, reading.graph, boardPath, config.sampleRoots);
   if (args.json) {
     const issues = [...reading.issues.map(message => ({ message })), ...derived.issues];
-    console.log(JSON.stringify({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }));
+    console.log(stringifyTerminalSafeJson({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }, undefined));
     return;
   }
   console.log(sanitizeTerminalText(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n")));

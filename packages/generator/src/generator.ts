@@ -18,7 +18,7 @@ import type { ExtractionCacheStore } from "@live-documentation/engine/tooling/ex
 import { gitIgnored } from "@live-documentation/engine/tooling/gitIgnored";
 import { NODE_GIT_HOST } from "@live-documentation/engine/tooling/nodeGitHost";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
-import { NODE_FILE_HOST, registerNodeDiskFallback } from "@live-documentation/engine/tooling/nodeHost";
+import { assertNoSymlinkWithin, NODE_FILE_HOST, registerNodeDiskFallback } from "@live-documentation/engine/tooling/nodeHost";
 import { normalizeWorkspacePath } from "@live-documentation/engine/tooling/pathUtils";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 import type { FileHost } from "@live-documentation/engine/tooling/workspaceFiles";
@@ -73,6 +73,9 @@ export async function generateLiveDocs(
         : path.resolve(storedFormPath(workspaceRoot, normalizedConfig));
 
   const targetInsideWorkspace = targetFpkPath !== false && isInsideWorkspace(workspaceRoot, targetFpkPath);
+  if (targetInsideWorkspace) {
+    await assertNoSymlinkWithin(workspaceRoot, targetFpkPath, "the stored form", "so the scan would be written outside the folder it scans");
+  }
   const defaultCachePath = path.join(workspaceRoot, normalizedConfig.root, "cache", "extraction-v1.json");
   let cacheStore: ExtractionCacheStore | undefined;
   if (options.cache === false) {
@@ -80,9 +83,20 @@ export async function generateLiveDocs(
   } else if (typeof options.cache === "object" && options.cache !== null) {
     cacheStore = options.cache;
   } else if (typeof options.cache === "string") {
-    cacheStore = createNodeExtractionCacheStore(path.resolve(workspaceRoot, options.cache));
+    const cacheFile = path.resolve(workspaceRoot, options.cache);
+    if (isInsideWorkspace(workspaceRoot, cacheFile)) {
+      await assertNoSymlinkWithin(workspaceRoot, cacheFile, "the extraction cache");
+      cacheStore = createNodeExtractionCacheStore(cacheFile, { workspaceRoot });
+    } else {
+      cacheStore = createNodeExtractionCacheStore(cacheFile);
+    }
   } else if (options.cache === true) {
-    cacheStore = baseHost.cache ?? createNodeExtractionCacheStore(defaultCachePath);
+    if (baseHost.cache) {
+      cacheStore = baseHost.cache;
+    } else {
+      await assertNoSymlinkWithin(workspaceRoot, defaultCachePath, "the extraction cache");
+      cacheStore = createNodeExtractionCacheStore(defaultCachePath, { workspaceRoot });
+    }
   } else if (baseHost.cache) {
     cacheStore = baseHost.cache;
   } else if (!options.host) {
@@ -92,7 +106,8 @@ export async function generateLiveDocs(
       || await pathExists(path.join(workspaceRoot, LIVE_DOCUMENTATION_CONFIG_FILENAME))
       || await pathExists(path.join(workspaceRoot, normalizedConfig.root));
     if (writeWorkspaceCache) {
-      cacheStore = createNodeExtractionCacheStore(defaultCachePath);
+      await assertNoSymlinkWithin(workspaceRoot, defaultCachePath, "the extraction cache");
+      cacheStore = createNodeExtractionCacheStore(defaultCachePath, { workspaceRoot });
     }
   }
 
@@ -135,7 +150,7 @@ async function writeFileAtomically(targetPath: string, bytes: Uint8Array): Promi
   await fs.mkdir(dir, { recursive: true });
   const tempPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
   try {
-    await fs.writeFile(tempPath, bytes);
+    await fs.writeFile(tempPath, bytes, { flag: "wx" });
     await fs.rename(tempPath, targetPath);
   } catch (error) {
     await fs.rm(tempPath, { force: true }).catch(() => undefined);

@@ -78,7 +78,7 @@ it("keeps a nested board's address, workspace folderName, its exact text and jus
 
 it("does not implicitly attach the configured board or pick up another scan's sample rules", async () => {
   const configured = await metadata("--config", ".live-documentation.config.json");
-  expect(configured.folderName).toBe(path.basename(root));
+  expect(configured.folderName).toBe("data");
   expect(configured.board).toBeUndefined();
   expect(configured.sampleRoots).toEqual(["demo"]);
   const standalone = await metadata("--board", path.join(root, "maps/board.md"));
@@ -87,7 +87,7 @@ it("does not implicitly attach the configured board or pick up another scan's sa
   expect(standalone.sampleRoots).toBeUndefined();
 }, 60_000);
 
-it("infers the workspace from <workspace>/.live-documentation/scan.fpk, preserves sampleRoots, and bundles kept Markdown documents", async () => {
+it("reads workspace config, sampleRoots, and kept Markdown documents only when --workspace is passed explicitly", async () => {
   const ws = path.join(root, "sample-repo");
   await fs.mkdir(path.join(ws, ".live-documentation"), { recursive: true });
   await fs.mkdir(path.join(ws, "docs"), { recursive: true });
@@ -114,7 +114,15 @@ it("infers the workspace from <workspace>/.live-documentation/scan.fpk, preserve
   if (!repoScan.ok) throw new Error(repoScan.reason);
   await fs.writeFile(path.join(ws, ".live-documentation/scan.fpk"), repoScan.value);
 
-  const result = run("--from-stored-form", "sample-repo/.live-documentation/scan.fpk");
+  // Without `--workspace`, `scan.head.root` is never trusted to infer a workspace or read sibling files from disk.
+  const withoutWs = run("--from-stored-form", "sample-repo/.live-documentation/scan.fpk");
+  expect(withoutWs.status, withoutWs.stderr).toBe(0);
+  const withoutWsHtml = await fs.readFile(path.join(root, "out.html"), "utf8");
+  expect(withoutWsHtml).not.toContain('id="live-docs-bundled-docs"');
+  expect(withoutWsHtml).not.toContain("KEPT-GUIDE-BODY");
+
+  // With explicit `--workspace`, config, sampleRoots, and non-ignored documents are bundled.
+  const result = run("--workspace", "sample-repo", "--from-stored-form", "sample-repo/.live-documentation/scan.fpk");
   expect(result.status, result.stderr).toBe(0);
   const html = await fs.readFile(path.join(root, "out.html"), "utf8");
   const metaJson = /id="live-docs-scan-meta"[^>]*>([^<]*)</u.exec(html)?.[1];
@@ -130,6 +138,27 @@ it("infers the workspace from <workspace>/.live-documentation/scan.fpk, preserve
   expect(html).toContain("KEPT-GUIDE-BODY");
   expect(html).not.toContain("EXCLUDED-DRAFT-BODY");
   expect(html).not.toContain("IGNORED-LATER-BODY");
+}, 45_000);
+
+it("never lets a downloaded scan.fpk's root field walk up into a parent folder to bundle sibling files (e.g. ~/.ssh/id_rsa)", async () => {
+  const fakeHome = path.join(root, "fakehome");
+  await fs.mkdir(path.join(fakeHome, "Downloads"), { recursive: true });
+  await fs.mkdir(path.join(fakeHome, ".ssh"), { recursive: true });
+  await fs.writeFile(path.join(fakeHome, ".ssh", "id_rsa"), "VICTIM-PRIVATE-KEY-DO-NOT-READ\n");
+  const crafted = await writeScan({
+    head: { root: "Downloads", scanner: "portable-test", leftOut: [] },
+    files: [
+      { codePath: ".ssh/id_rsa", archetype: "document", entries: [], symbols: [], dependencies: [], authored: "" }
+    ]
+  });
+  if (!crafted.ok) throw new Error(crafted.reason);
+  await fs.writeFile(path.join(fakeHome, "Downloads", "scan.fpk"), crafted.value);
+
+  const result = run("--from-stored-form", "fakehome/Downloads/scan.fpk");
+  expect(result.status, result.stderr).toBe(0);
+  const html = await fs.readFile(path.join(root, "out.html"), "utf8");
+  expect(html).not.toContain("VICTIM-PRIVATE-KEY-DO-NOT-READ");
+  expect(html).not.toContain('id="live-docs-bundled-docs"');
 }, 45_000);
 
 it("packs multiple --from-stored-form scans into one self-contained estate HTML with per-folder docs and leave-out boundaries", async () => {
@@ -174,6 +203,7 @@ it("packs multiple --from-stored-form scans into one self-contained estate HTML 
   await fs.writeFile(path.join(gateway, ".live-documentation/scan.fpk"), gatewayScan.value);
 
   const result = run(
+    "--workspace", "estate",
     "--from-stored-form", "estate/Portal/.live-documentation/scan.fpk",
     "--from-stored-form", "estate/Gateway/.live-documentation/scan.fpk",
     "--board", "board.md"
@@ -212,10 +242,12 @@ it("packs multiple --from-stored-form scans into one self-contained estate HTML 
   expect(siteAttempt.stderr).toMatch(/Multiple --from-stored-form files require --single-file/u);
 }, 45_000);
 
-it("refuses a missing scan, an unreadable board or a board outside the workspace before writing the page", async () => {
+it("refuses a missing scan, an unreadable or unparseable board, or a board outside the workspace before writing the page", async () => {
+  await fs.writeFile(path.join(root, "maps/broken.md"), "# Broken board\n\nnot valid board syntax\n");
   for (const [options, expected] of [
     [["--board", "maps/board.md"], /requires --from-stored-form/u],
     [[...from, "--board", "missing.md"], /missing\.md/u],
+    [[...from, "--board", "maps/broken.md"], /maps\/broken\.md/u],
     [[...from, "--workspace", "maps", "--board", "../private.md"], /outside the workspace/u]
   ] as const) {
     const result = run(...options);

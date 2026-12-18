@@ -33,7 +33,7 @@ import {
 } from "@live-documentation/generator/storedFormExport";
 import { comparePaths, type StoredFile } from "@live-documentation/stored-form";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, stringifyTerminalSafeJson, typedPath, UsageError, workspaceFolder } from "./cli";
 import { resolveArtifactIdentifier } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormFile, readStoredFormGraph } from "./storedFormCli";
 
@@ -169,7 +169,7 @@ function writeStdout(text: string): Promise<void> {
 
 function formatPathIssues(issues: readonly ExportPathIssue[]): string {
   const details = issues
-    .map((issue) => `  - ${issue.codePath} -> ${issue.docPath || "(none)"}: ${issue.reason}`)
+    .map((issue) => `  - ${sanitizeSingleLineTerminalText(issue.codePath)} -> ${sanitizeSingleLineTerminalText(issue.docPath || "(none)")}: ${sanitizeSingleLineTerminalText(issue.reason)}`)
     .join("\n");
   return `refused to export ${issues.length} unsafe document path(s) before writing any file:\n${details}`;
 }
@@ -248,18 +248,14 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 
     if (args.json) {
       console.log(
-        JSON.stringify(
-          {
-            kind: "export-markdown",
-            mode: "file",
-            codePath: resolvedCodePath,
-            docPath,
-            ...(outputFile !== undefined ? { outputFile } : {}),
-            markdown
-          },
-          null,
-          2
-        )
+        stringifyTerminalSafeJson({
+          kind: "export-markdown",
+          mode: "file",
+          codePath: resolvedCodePath,
+          docPath,
+          ...(outputFile !== undefined ? { outputFile } : {}),
+          markdown
+        })
       );
       return;
     }
@@ -331,18 +327,14 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 
   if (args.json) {
     console.log(
-      JSON.stringify(
-        {
-          kind: "export-markdown",
-          mode: "directory",
-          storedForm: resolvedScanPath,
-          outputDir,
-          filesWritten: rendered.length,
-          location: exportLocation
-        },
-        null,
-        2
-      )
+      stringifyTerminalSafeJson({
+        kind: "export-markdown",
+        mode: "directory",
+        storedForm: resolvedScanPath,
+        outputDir,
+        filesWritten: rendered.length,
+        location: exportLocation
+      })
     );
     return;
   }

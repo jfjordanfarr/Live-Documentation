@@ -33,6 +33,9 @@ const REPOSITORY = path.resolve(__dirname, "..", "..", "..");
 const TSX_CLI = path.join(REPOSITORY, "node_modules", "tsx", "dist", "cli.mjs");
 const TSCONFIG = path.join(REPOSITORY, "tsconfig.base.json");
 const GENERATE = path.join(REPOSITORY, "scripts", "live-documentation", "generate.ts");
+const HISTORY = path.join(REPOSITORY, "scripts", "live-documentation", "history.ts");
+const INSPECT = path.join(REPOSITORY, "scripts", "live-documentation", "inspect.ts");
+const BOARD = path.join(REPOSITORY, "scripts", "live-documentation", "board.ts");
 const VISUALIZE = path.join(REPOSITORY, "scripts", "live-documentation", "visualize-static.ts");
 const posix = process.platform !== "win32";
 
@@ -824,4 +827,246 @@ describe("5. audit regressions: in-workspace symlinks to ignored targets, absolu
     expect(leaveOut.status, leaveOutText).toBe(0);
     expect(unsafe.test(leaveOutText), JSON.stringify(leaveOutText)).toBe(false);
   });
+
+  it.skipIf(!posix)("does not run a git executable planted inside the scanned workspace (or reached via a PATH symlink) during scan history", () => {
+    const made = folder();
+    const root = path.join(made, "ws");
+    const spyLog = path.join(made, "git-spy.log");
+    const realGit = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+    expect(path.isAbsolute(realGit)).toBe(true);
+
+    const setup = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: emptyGitConfigFile(),
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_AUTHOR_NAME: "Ada",
+      GIT_AUTHOR_EMAIL: "ada@example.invalid",
+      GIT_COMMITTER_NAME: "Ada",
+      GIT_COMMITTER_EMAIL: "ada@example.invalid"
+    };
+    const spyBody = `#!/bin/sh\necho "HIT:$*" >> "${spyLog}"\nexec "${realGit}" "$@"\n`;
+    write(root, {
+      "src/a.ts": "export const a = 1;\n",
+      "bin/git": spyBody,
+      "git": spyBody
+    });
+    fs.chmodSync(path.join(root, "bin", "git"), 0o755);
+    fs.chmodSync(path.join(root, "git"), 0o755);
+    execFileSync(realGit, ["init", "-q", "."], { cwd: root, env: setup });
+    execFileSync(realGit, ["add", "src/a.ts", "bin/git", "git"], { cwd: root, env: setup });
+    execFileSync(realGit, ["commit", "-q", "-m", "one"], { cwd: root, env: setup });
+    write(root, { "src/b.ts": "import { a } from \"./a\";\nexport const b = a + 1;\n" });
+    execFileSync(realGit, ["add", "src/b.ts"], { cwd: root, env: setup });
+    execFileSync(realGit, ["commit", "-q", "-m", "two"], { cwd: root, env: setup });
+
+    const linkedBin = path.join(made, "linked-bin");
+    fs.symlinkSync(path.join(root, "bin"), linkedBin);
+
+    const poisonedEnv = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: emptyGitConfigFile(),
+      GIT_CONFIG_NOSYSTEM: "1",
+      PATH: [path.join(root, "bin"), root, linkedBin, process.env.PATH ?? ""].join(path.delimiter)
+    };
+    const run = spawnSync(
+      process.execPath,
+      [TSX_CLI, "--tsconfig", TSCONFIG, HISTORY, "--workspace", root, "--jobs", "2"],
+      { cwd: made, env: poisonedEnv, encoding: "utf8" }
+    );
+    if (run.error) throw run.error;
+    const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
+    expect(run.status, output).toBe(0);
+    expect(fs.existsSync(spyLog), fs.existsSync(spyLog) ? fs.readFileSync(spyLog, "utf8") : "").toBe(false);
+  }, 60_000);
+
+  it.skipIf(!posix)("refuses symlinked cache and history subfolders inside .live-documentation and never deletes through nested links", () => {
+    const made = folder();
+    const outside = path.join(made, "outside");
+    write(outside, {
+      "extraction-v1.json": "{\"sentinel\":\"KEEP_CACHE\"}\n",
+      "history.json": "{\"sentinel\":\"KEEP_HISTORY\"}\n",
+      "history-words-old/kept.json": "{\"sentinel\":\"KEEP_OLD\"}\n",
+      "deep/nested/important.partial": "KEEP_PARTIAL\n"
+    });
+
+    // 1. `.live-documentation/cache` -> outside
+    const cacheRoot = path.join(made, "ws-cache");
+    write(cacheRoot, { "src/a.ts": "export const a = 1;\n" });
+    fs.mkdirSync(path.join(cacheRoot, ".live-documentation"), { recursive: true });
+    fs.symlinkSync(outside, path.join(cacheRoot, ".live-documentation", "cache"));
+    const cacheRun = generate(["--workspace", cacheRoot]);
+    expect(cacheRun.status, cacheRun.output).toBe(1);
+    expect(cacheRun.output).toContain("is reached through a link");
+    expect(fs.readFileSync(path.join(outside, "extraction-v1.json"), "utf8")).toContain("KEEP_CACHE");
+    expect(fs.existsSync(path.join(outside, ".gitignore"))).toBe(false);
+
+    // 2. `.live-documentation/history` -> outside
+    const histRoot = path.join(made, "ws-history");
+    const setup = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: emptyGitConfigFile(),
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_AUTHOR_NAME: "Ada",
+      GIT_AUTHOR_EMAIL: "ada@example.invalid",
+      GIT_COMMITTER_NAME: "Ada",
+      GIT_COMMITTER_EMAIL: "ada@example.invalid"
+    };
+    write(histRoot, { "src/a.ts": "export const a = 1;\n" });
+    execFileSync("git", ["init", "-q", "."], { cwd: histRoot, env: setup });
+    execFileSync("git", ["add", "src/a.ts"], { cwd: histRoot, env: setup });
+    execFileSync("git", ["commit", "-q", "-m", "one"], { cwd: histRoot, env: setup });
+    fs.mkdirSync(path.join(histRoot, ".live-documentation"), { recursive: true });
+    fs.symlinkSync(outside, path.join(histRoot, ".live-documentation", "history"));
+    const histBlocked = spawnSync(
+      process.execPath,
+      [TSX_CLI, "--tsconfig", TSCONFIG, HISTORY, "--workspace", histRoot],
+      { cwd: made, env: setup, encoding: "utf8" }
+    );
+    const blockedOut = `${histBlocked.stdout ?? ""}${histBlocked.stderr ?? ""}`;
+    expect(histBlocked.status, blockedOut).toBe(1);
+    expect(blockedOut).toContain("is reached through a link");
+    expect(fs.readFileSync(path.join(outside, "history.json"), "utf8")).toContain("KEEP_HISTORY");
+    expect(fs.readFileSync(path.join(outside, "history-words-old", "kept.json"), "utf8")).toContain("KEEP_OLD");
+    expect(fs.readFileSync(path.join(outside, "deep", "nested", "important.partial"), "utf8")).toContain("KEEP_PARTIAL");
+
+    // 3. Nested symlinks inside a real `.live-documentation/history` folder are never descended into or followed.
+    fs.unlinkSync(path.join(histRoot, ".live-documentation", "history"));
+    const realHistory = path.join(histRoot, ".live-documentation", "history");
+    fs.mkdirSync(realHistory, { recursive: true });
+    fs.writeFileSync(path.join(realHistory, "real.partial"), "stale");
+    fs.symlinkSync(outside, path.join(realHistory, "sub"));
+    fs.symlinkSync(path.join(outside, "deep", "nested", "important.partial"), path.join(realHistory, "link.partial"));
+    const histClean = spawnSync(
+      process.execPath,
+      [TSX_CLI, "--tsconfig", TSCONFIG, HISTORY, "--workspace", histRoot],
+      { cwd: made, env: setup, encoding: "utf8" }
+    );
+    const cleanOut = `${histClean.stdout ?? ""}${histClean.stderr ?? ""}`;
+    expect(histClean.status, cleanOut).toBe(0);
+    expect(fs.existsSync(path.join(realHistory, "real.partial"))).toBe(false);
+    expect(fs.readFileSync(path.join(outside, "deep", "nested", "important.partial"), "utf8")).toContain("KEEP_PARTIAL");
+    expect(fs.readFileSync(path.join(outside, "history.json"), "utf8")).toContain("KEEP_HISTORY");
+    expect(fs.readFileSync(path.join(outside, "history-words-old", "kept.json"), "utf8")).toContain("KEEP_OLD");
+  }, 60_000);
+
+  it.skipIf(!posix)("escapes ESC, newlines, C1, U+2028/U+2029, and bidi controls across inspect, history inspect, JSON, and board errors", () => {
+    // eslint-disable-next-line no-control-regex
+    const unsafe = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+    const made = folder();
+    const root = path.join(made, "ws");
+    const setup = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: emptyGitConfigFile(),
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_AUTHOR_NAME: "Ada\u202e\u009b\u2028Lovelace",
+      GIT_AUTHOR_EMAIL: "ada@example.invalid",
+      GIT_COMMITTER_NAME: "Ada",
+      GIT_COMMITTER_EMAIL: "ada@example.invalid"
+    };
+    write(root, { "src/entry.ts": "import \"./b\\x1b[31m\";\nexport const e = 1;\n" });
+    fs.writeFileSync(path.join(root, "src", "b\x1b[31m.ts"), "export const b = 1;\n");
+    fs.writeFileSync(path.join(root, "src", "n\nFAKE LINE.ts"), "export const n = 1;\n");
+    fs.writeFileSync(path.join(root, "src", "u\u2028sep.ts"), "export const u = 1;\n");
+    execFileSync("git", ["init", "-q", "."], { cwd: root, env: setup });
+    execFileSync("git", ["add", "."], { cwd: root, env: setup });
+    execFileSync("git", ["commit", "-q", "-m", "init\u202e\u009b"], { cwd: root, env: setup });
+    const first = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, env: setup, encoding: "utf8" }).trim();
+    fs.writeFileSync(path.join(root, "src", "c\x1b[32m.ts"), "export const c = 1;\n");
+    execFileSync("git", ["add", "."], { cwd: root, env: setup });
+    execFileSync("git", ["commit", "-q", "-m", "second\u2028"], { cwd: root, env: setup });
+    const second = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, env: setup, encoding: "utf8" }).trim();
+
+    const gen = generate(["--workspace", root]);
+    expect(gen.status, gen.output).toBe(0);
+    const hist = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, HISTORY, "--workspace", root], { cwd: made, env: setup, encoding: "utf8" });
+    expect(hist.status, `${hist.stdout ?? ""}${hist.stderr ?? ""}`).toBe(0);
+
+    const runInspect = (args: string[], expectJson = false): string => {
+      const res = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, INSPECT, "--workspace", root, ...args], { cwd: made, env: setup, encoding: "utf8" });
+      const combined = `${res.stdout ?? ""}${res.stderr ?? ""}`;
+      expect(res.status, `${args.join(" ")}: ${combined}`).toBe(0);
+      expect(unsafe.test(combined), `${args.join(" ")}: ${JSON.stringify(combined)}`).toBe(false);
+      if (expectJson) {
+        expect(() => JSON.parse(res.stdout ?? "")).not.toThrow();
+      }
+      return res.stdout ?? "";
+    };
+
+    const groupsText = runInspect(["--groups"]);
+    expect(groupsText.split("\n").some((line) => line.trim() === "FAKE LINE.ts")).toBe(false);
+    expect(groupsText).toContain("\\u000aFAKE LINE.ts");
+    expect(groupsText).toContain("\\u2028sep.ts");
+    runInspect(["--groups", "--json"], true);
+
+    const reachText = runInspect(["--from", "src/entry.ts", "--reachable"]);
+    expect(reachText.split("\n").some((line) => line.trim() === "FAKE LINE.ts")).toBe(false);
+    runInspect(["--from", "src/entry.ts", "--reachable", "--json"], true);
+
+    const atText = runInspect(["--at", second, "--reachable"]);
+    expect(atText.split("\n").some((line) => line.trim() === "FAKE LINE.ts")).toBe(false);
+    expect(atText).toContain("\\u001b[31m");
+    runInspect(["--at", second, "--reachable", "--json"], true);
+
+    runInspect(["--at", second, "--from", "src/entry.ts"]);
+    runInspect(["--at", second, "--from", "src/entry.ts", "--json"], true);
+    runInspect(["--communities", "--json"], true);
+
+    const betweenText = runInspect(["--between", first, second]);
+    expect(betweenText).toContain("\\u001b[32m");
+    runInspect(["--between", first, second, "--json"], true);
+
+    // Broken board parse error must escape control sequences in both path and body.
+    const brokenBoard = path.join(root, "bad\x1b[31m.md");
+    fs.writeFileSync(brokenBoard, "Not a valid board\x1b[2J\n### Connections\n- broken\n");
+    const boardRes = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, BOARD, "--workspace", root, brokenBoard], { cwd: made, env: setup, encoding: "utf8" });
+    const boardOut = `${boardRes.stdout ?? ""}${boardRes.stderr ?? ""}`;
+    expect(boardRes.status).not.toBe(0);
+    expect(unsafe.test(boardOut), JSON.stringify(boardOut)).toBe(false);
+  }, 60_000);
+
+  it.skipIf(!posix)("honors --leave-out when packing documents and symlinked targets from an earlier scan", async () => {
+    const made = folder();
+    const root = path.join(made, "ws");
+    write(root, {
+      "src/a.ts": "export const a = 1;\n",
+      "docs/kept.md": "# Kept\n\nVisible summary.\n\nVISIBLE_PACK_TOKEN\n",
+      ".env": "# Env\n\nSummary.\n\n## Detail\n\nOpening.\n\nLEAVE_OUT_ENV_SECRET_42\n",
+      "private/notes.md": "# Private\n\nSummary.\n\n## Detail\n\nOpening.\n\nLEAVE_OUT_PRIV_SECRET_99\n"
+    });
+    fs.mkdirSync(path.join(root, "docs", "sub"), { recursive: true });
+    fs.symlinkSync(path.join("..", ".env"), path.join(root, "docs", "settings.md"));
+    fs.symlinkSync(path.join("..", "..", ".env"), path.join(root, "docs", "sub", "link.md"));
+    fs.symlinkSync(path.join("..", "private"), path.join(root, "docs", "leak"));
+
+    // Scan WITHOUT --leave-out first so the scan records the symlinked documents.
+    await generateLiveDocs({ workspaceRoot: root, config: normalizeLiveDocumentationConfig(DEFAULT_LIVE_DOCUMENTATION_CONFIG) });
+    const leaveOutList = path.join(made, "leave-out.txt");
+    fs.writeFileSync(leaveOutList, ".env\nprivate/\n");
+    const fpk = path.join(root, ".live-documentation", "scan.fpk");
+    const singleOut = path.join(made, "share.html");
+    const siteOut = path.join(made, "site");
+
+    const single = spawnSync(
+      process.execPath,
+      [TSX_CLI, "--tsconfig", TSCONFIG, VISUALIZE, "--workspace", root, "--from-stored-form", fpk, "--single-file", singleOut, "--read-only", "--leave-out", leaveOutList],
+      { cwd: made, encoding: "utf8" }
+    );
+    expect(single.status, `${single.stdout ?? ""}${single.stderr ?? ""}`).toBe(0);
+    const html = fs.readFileSync(singleOut, "utf8");
+    expect(html).toContain("VISIBLE_PACK_TOKEN");
+    expect(html).not.toContain("LEAVE_OUT_ENV_SECRET_42");
+    expect(html).not.toContain("LEAVE_OUT_PRIV_SECRET_99");
+
+    const siteRun = spawnSync(
+      process.execPath,
+      [TSX_CLI, "--tsconfig", TSCONFIG, VISUALIZE, "--workspace", root, "--output", siteOut, "--no-scanner", "--leave-out", leaveOutList],
+      { cwd: made, encoding: "utf8" }
+    );
+    expect(siteRun.status, `${siteRun.stdout ?? ""}${siteRun.stderr ?? ""}`).toBe(0);
+    const data = JSON.parse(fs.readFileSync(path.join(siteOut, "explorer-data.json"), "utf8")) as { bundledMarkdown?: Record<string, string> };
+    expect(Object.keys(data.bundledMarkdown ?? {})).toEqual(["docs/kept.md"]);
+    const siteBytes = everyByteUnder(siteOut);
+    expect(siteBytes).not.toContain("LEAVE_OUT_ENV_SECRET_42");
+    expect(siteBytes).not.toContain("LEAVE_OUT_PRIV_SECRET_99");
+  }, 60_000);
 });

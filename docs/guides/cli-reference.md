@@ -333,23 +333,24 @@ npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1  # or any s
 | Flag | Description |
 | --- | --- |
 | `--workspace <path>` | Folder whose `<root>/scan.fpk` to read |
-| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (repeat with `--single-file` to pack multiple `.fpk` scans into one estate HTML) |
-| `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; supports `--history` to embed a lazy base64 `history.fpk`; cannot be combined with `--no-scanner`) |
+| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (does not infer a workspace or read documents/history from disk unless `--workspace` is also given; repeat with `--single-file` to pack multiple `.fpk` scans into one estate HTML) |
+| `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; supports `--history` with `--workspace` to embed a lazy base64 `history.fpk`; cannot be combined with `--no-scanner`) |
 | `--read-only` | With `--single-file`, omit the scanner worker and grammars |
 | `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/` in the current directory) |
 | `--config <file>` | Configuration override |
-| `--board <file>` | Include this board and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
+| `--leave-out <file>` | Apply a leave-out list alongside today's ignore rules when bundling workspace documents and verifying history |
+| `--board <file>` | Include this board (parsed and syntax-checked) and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
 | `--history <none\|all\|since <date>\|last <n>>` | History to include. A site includes all available history by default. A single file includes none by default |
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
 | `-p, --pretty` | Pretty-print exported JSON data |
 
-With `--from-stored-form`, give `--workspace` or `--config` to identify configured sample folders. The scan alone has no list of those folders. A single file includes the requested board text, including its notes. Check what you are sharing. It does not gather the contents of linked documents from disk.
+With `--from-stored-form`, the command never infers a workspace folder from the scan's embedded `root`. Without `--workspace`, only the `.fpk` (plus any explicit `--board` or `--config`) is read, and no sibling documents or history are gathered from disk. Pass `--workspace <dir>` to bundle documents or history, and `--workspace` or `--config` to identify configured sample folders. A single file includes the requested board text, including its notes. Check what you are sharing.
 
 **What a site build reads beside the scan:**
 
 - **Scans, links, and account.** A build lists every scan it carries with its number of files, and reads nothing (scan, board, document, or history) through a link that leads out of the workspace.
-- **Linked documents.** A site carries the whole text of each Markdown document in the scan, and of a document a kept file links to when the configuration's `exclude` is what kept that document out of the scan (trim those with `bundleExclude`). It reads a document only where today's ignore rules keep it (never one an ignore file or Git's own rules leave out, nor one reached through a link out of the workspace). The build says how many linked documents it left out, without naming them. A leave-out list given to `generate --leave-out` is not known to this command: if a folder is covered by both `exclude` and your list, add it to `bundleExclude` as well.
-- **History.** A site build refuses to export a history whose last step names files that are on disk and that the scan leaves out. That happens when something was left out of the scan after the history was built. The refusal gives the count, never the names. Run `live-documentation:history` again after the scan, or pass `--history none`.
+- **Linked documents.** When reading from a workspace, a build carries the whole text of each Markdown document in the scan, and of a document a kept file links to when the configuration's `exclude` is what kept that document out of the scan (trim those with `bundleExclude`). It reads a document only where today's ignore rules (and any `--leave-out` list passed to `pack`) keep both its path and any symlink target inside the workspace. The build says how many linked documents it left out, without naming them. A leave-out list passed to `generate --leave-out` is not saved inside `scan.fpk`: pass `--leave-out <file>` to `pack` / `visualize` as well (or add the paths to `.gitignore` / `bundleExclude`, or re-scan).
+- **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. Run `live-documentation:history` again after the scan, or pass `--history none`.
 
 ### `live-documentation:link`
 

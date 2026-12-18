@@ -380,9 +380,11 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       expect(lonePack.status).not.toBe(0);
       expect(lonePack.stderr).toMatch(/missing required sibling "assets" directory/u);
 
-      const loneScan = runCopied(loneBin, ["scan", "--workspace", repoDir, "--no-cache", "--stored-form", path.join(outDir, "nope.fpk")]);
+      const nopeFpk = path.join(outDir, "nope.fpk");
+      const loneScan = runCopied(loneBin, ["scan", "--workspace", repoDir, "--no-cache", "--stored-form", nopeFpk]);
       expect(loneScan.status).not.toBe(0);
       expect(loneScan.stderr).toMatch(/missing required sibling "assets" directory/u);
+      await expect(fs.stat(nopeFpk)).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
       await fs.rm(sandbox, { recursive: true, force: true });
     }

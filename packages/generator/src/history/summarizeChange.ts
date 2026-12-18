@@ -50,7 +50,7 @@ import type { WorkingTree, WorkingTreeOptions } from "@live-documentation/engine
 import { machineFailure, processMarks, type ProcessMark } from "@live-documentation/engine/live-docs/processMark";
 import { relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
-import { runGit } from "@live-documentation/engine/tooling/gitRunner";
+import { excludeGitRoot, runGit } from "@live-documentation/engine/tooling/gitRunner";
 import { graphOf, readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs } from "../generator";
@@ -182,8 +182,13 @@ export function treeOptions(configuration: LiveDocumentationConfig, tree: string
  * That holds of this question only: the generator's own resolution of an import still asks the disk. Until 2026-11-19
  * the disk was asked here (`stat`, then `isFile`).
  */
-export async function standingFiles(tree: string, unwritten: ReadonlyArray<{ path: string }>): Promise<Set<string>> {
-  const { stdout } = await runGit(["ls-files", "--stage", "-z"], { cwd: tree, workspaceRoot: tree, maxBuffer: 1 << 30 });
+export async function standingFiles(tree: string, unwritten: ReadonlyArray<{ path: string }>, workspaceRoot?: string): Promise<Set<string>> {
+  const { stdout } = await runGit(["ls-files", "--stage", "-z"], {
+    cwd: tree,
+    workspaceRoot: tree,
+    ...(workspaceRoot !== undefined ? { excludeRoots: [workspaceRoot] } : {}),
+    maxBuffer: 1 << 30
+  });
   const notWritten = new Set(unwritten.map((entry) => entry.path));
   const standing = new Set<string>();
   for (const entry of stdout.split("\0")) {
@@ -210,9 +215,18 @@ function standingRelatedDocs(graph: LiveDocGraph, standing: ReadonlySet<string>,
 }
 
 async function writeInPlace(target: string, content: string | Uint8Array): Promise<void> {
+  const dir = path.dirname(target);
+  try {
+    const stat = await fs.lstat(dir);
+    if (stat.isSymbolicLink()) {
+      throw new Error(`the history cache directory ${dir} is reached through a link and will not be written.`);
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
   const temporary = `${target}.${process.pid}.partial`;
-  await fs.mkdir(path.dirname(target), { recursive: true });
-  await fs.writeFile(temporary, content);
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(temporary, content, { flag: "wx" });
   await fs.rename(temporary, target);
 }
 
@@ -291,8 +305,9 @@ export interface WorkerReport {
  * The working folder is the command's and never a tree, so nothing of the worker's holds a tree's folder open between
  * tasks.
  */
-function work(store: string, folder: string): void {
-  const trees = openGitStore(store);
+function work(store: string, folder: string, workspaceRoot?: string): void {
+  const releaseGitRoot = workspaceRoot !== undefined ? excludeGitRoot(workspaceRoot) : undefined;
+  const trees = openGitStore(store, workspaceRoot);
   let tree: WorkingTree | undefined;
   const summarize = async (task: WorkerTask): Promise<WorkerReport> => {
     const first = tree === undefined;
@@ -328,7 +343,10 @@ function work(store: string, folder: string): void {
     );
   });
   // The command ends a worker by closing the channel between them.
-  process.on("disconnect", () => process.exit(0));
+  process.on("disconnect", () => {
+    releaseGitRoot?.();
+    process.exit(0);
+  });
 }
 
 /** What the worker holds now: its resident memory, and the share of its heap's limit its heap holds. */
@@ -338,15 +356,15 @@ function heldMemory(): Pick<WorkerReport, "heldMemory" | "heapShare"> {
 }
 
 /** Runs the history worker IPC loop against `store` (git directory) using `folder` for scratch trees. */
-export function runHistoryWorker(store: string, folder: string): void {
-  work(store, folder);
+export function runHistoryWorker(store: string, folder: string, workspaceRoot?: string): void {
+  work(store, folder, workspaceRoot);
 }
 
 if (!isBundledCli() && require.main === module) {
-  const [mode, store, folder] = process.argv.slice(2);
+  const [mode, store, folder, workspaceRoot] = process.argv.slice(2);
   if (mode !== "--worker" || store === undefined || folder === undefined) {
-    process.stderr.write("usage: summarizeChange --worker <git directory> <folder>\n");
+    process.stderr.write("usage: summarizeChange --worker <git directory> <folder> [workspaceRoot]\n");
     process.exit(2);
   }
-  work(store, folder);
+  work(store, folder, workspaceRoot);
 }

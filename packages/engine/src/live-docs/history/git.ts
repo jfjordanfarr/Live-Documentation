@@ -101,7 +101,7 @@ export async function openGitRepository(workspaceRoot: string): Promise<VersionC
   }
   let topLevel: string;
   try {
-    topLevel = (await historyGit(["-C", root, "rev-parse", "--show-toplevel"], { cwd: root })).trim();
+    topLevel = (await historyGit(["-C", root, "rev-parse", "--show-toplevel"], { cwd: root, workspaceRoot: root })).trim();
   } catch (error) {
     throw new Error(`${root} is not in a git repository: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
@@ -111,7 +111,7 @@ export async function openGitRepository(workspaceRoot: string): Promise<VersionC
   }
   // Found once, here, where git looks for the repository in the person's own environment and so sees their
   // `safe.directory`; every process that writes a tree is handed it and never looks for the repository itself.
-  const store = (await historyGit(["-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: root })).trim();
+  const store = (await historyGit(["-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: root, workspaceRoot: root })).trim();
   if (nearest.kind === "valid") {
     const canonicalStore = canonicalGitPath(store);
     const canonicalTop = canonicalGitPath(realTop);
@@ -120,7 +120,7 @@ export async function openGitRepository(workspaceRoot: string): Promise<VersionC
       throw new Error(`${root} resolved to git directory ${store}, which does not match its validated .git entry at ${nearest.topLevel}`);
     }
   }
-  return new GitRepository(root, new GitTrees(store));
+  return new GitRepository(root, new GitTrees(store, root));
 }
 
 /**
@@ -129,8 +129,8 @@ export async function openGitRepository(workspaceRoot: string): Promise<VersionC
  * and the process needs none of the person's configuration, whose `safe.directory` a bare environment cannot see. Until
  * 2026-11-20 these calls were `git -C <top level>`, and a worker could not open a repository that needed one.
  */
-export function openGitStore(store: string): Pick<VersionControl, "store" | "workingTree"> {
-  return new GitTrees(store);
+export function openGitStore(store: string, workspaceRoot?: string): Pick<VersionControl, "store" | "workingTree"> {
+  return new GitTrees(store, workspaceRoot);
 }
 
 class GitRepository implements VersionControl {
@@ -150,7 +150,7 @@ class GitRepository implements VersionControl {
   }
 
   ignoresCase(): Promise<boolean> {
-    return readIgnoresCase(this.trees.store);
+    return readIgnoresCase(this.trees.store, this.root);
   }
 
   async mainlineEnd(): Promise<MainlineEnd> {
@@ -181,13 +181,13 @@ class GitRepository implements VersionControl {
   }
 
   private git(args: readonly string[]): Promise<string> {
-    return historyGit(["-C", this.root, ...args], { cwd: this.root });
+    return historyGit(["-C", this.root, ...args], { cwd: this.root, workspaceRoot: this.root });
   }
 }
 
 /** The tree writer's side of the repository: {@link openGitStore}. */
 class GitTrees {
-  constructor(readonly store: string) {}
+  constructor(readonly store: string, private readonly workspaceRoot?: string) {}
 
   /**
    * The change's tracked files written into `directory` as the repository stores them (see the module's remarks), and
@@ -200,7 +200,7 @@ class GitTrees {
    */
   async workingTree(change: string, directory: string, options?: WorkingTreeOptions): Promise<WorkingTree> {
     await fs.mkdir(directory);
-    return this.treeAt(change, directory, options, async () => ({ ...(await writeTreeAnew(this.store, change, directory, options)), writtenAnew: NO_EARLIER_TREE }));
+    return this.treeAt(change, directory, options, async () => ({ ...(await writeTreeAnew(this.store, change, directory, { ...options, ...(this.workspaceRoot !== undefined ? { workspaceRoot: this.workspaceRoot } : {}) })), writtenAnew: NO_EARLIER_TREE }));
   }
 
   /**
@@ -223,7 +223,7 @@ class GitTrees {
     const remove = (): Promise<void> => (removal ??= Promise.all([fs.rm(directory, { recursive: true, force: true }), fs.rm(index, { force: true })]).then(() => undefined));
     let tree: WrittenTree & { writtenAnew?: string };
     try {
-      await atStore(this.store, ["read-tree", change], { GIT_INDEX_FILE: index });
+      await atStore(this.store, ["read-tree", change], { GIT_INDEX_FILE: index }, this.workspaceRoot);
       tree = await write();
     } catch (error) {
       await remove();
@@ -246,10 +246,10 @@ class GitTrees {
       remove,
       bringTo: async (next, options) => {
         await fs.rm(index, { force: true });
-        const brought = await bringTreeForward(this.store, next, directory, tree.written, options);
+        const brought = await bringTreeForward(this.store, next, directory, tree.written, { ...options, ...(this.workspaceRoot !== undefined ? { workspaceRoot: this.workspaceRoot } : {}) });
         if (!("writtenAnew" in brought)) return this.treeAt(next, directory, options, () => Promise.resolve(brought));
         const fresh = await freshFolderBeside(directory);
-        const anew = await this.treeAt(next, fresh, options, async () => ({ ...(await writeTreeAnew(this.store, next, fresh, options)), writtenAnew: brought.writtenAnew }));
+        const anew = await this.treeAt(next, fresh, options, async () => ({ ...(await writeTreeAnew(this.store, next, fresh, { ...options, ...(this.workspaceRoot !== undefined ? { workspaceRoot: this.workspaceRoot } : {}) })), writtenAnew: brought.writtenAnew }));
         // The old tree goes at once where nothing holds it; one the disk will not let go waits for the removal of the folder
         // above it, and nothing reads it meanwhile.
         await fs.rm(directory, { recursive: true, force: true }).catch(() => undefined);
@@ -266,9 +266,14 @@ async function freshFolderBeside(directory: string): Promise<string> {
   return fs.mkdtemp(`${path.dirname(directory)}${path.sep}${name.slice(0, Math.max(0, name.length - 6))}`);
 }
 
+function shieldedRootFor(store: string, workspaceRoot?: string): string | undefined {
+  if (workspaceRoot !== undefined) return workspaceRoot;
+  return path.basename(store) === ".git" ? path.dirname(store) : undefined;
+}
+
 /** Runs git on the repository whose git directory is `store`, named by `GIT_DIR` ({@link openGitStore}), and returns what it writes. */
-async function atStore(store: string, args: readonly string[], env?: Record<string, string>): Promise<string> {
-  return historyGit(args, { cwd: store, env: { ...env, ...storeEnvironment(store) } });
+async function atStore(store: string, args: readonly string[], env?: Record<string, string>, workspaceRoot?: string): Promise<string> {
+  return historyGit(args, { cwd: store, workspaceRoot: shieldedRootFor(store, workspaceRoot), env: { ...env, ...storeEnvironment(store) } });
 }
 
 /**
@@ -341,8 +346,8 @@ function treeSettings(ignoresCase?: boolean): Record<string, string> {
  * (`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`) is read too. That environment is not set aside, since the key and every
  * summary agree on whatever value was read: the tree pins that value, and a person who gives another gets another key.
  */
-async function readIgnoresCase(store: string): Promise<boolean> {
-  const answer = await historyGit(["config", "--type=bool", "--default=false", "--get", "core.ignorecase"], { cwd: store, env: { GIT_DIR: store, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile() } });
+async function readIgnoresCase(store: string, workspaceRoot?: string): Promise<boolean> {
+  const answer = await historyGit(["config", "--type=bool", "--default=false", "--get", "core.ignorecase"], { cwd: store, workspaceRoot: shieldedRootFor(store, workspaceRoot), env: { GIT_DIR: store, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile() } });
   return answer.trim() === "true";
 }
 
@@ -367,13 +372,13 @@ export const HISTORY_GIT_ENVIRONMENT: Readonly<Record<string, string>> = { GIT_N
  * would have git read a file of the folder. The history command asks none: whether the folder stands as committed is
  * worked out by reading its files (`gitUtils.ts`, `filesAgainstLastCommit`), with these same variables.
  */
-export async function historyGit(args: readonly string[], options: { cwd: string; env?: Record<string, string> }): Promise<string> {
-  return (await runGit(args, { cwd: options.cwd, maxBuffer: LARGEST_OUTPUT, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT } })).stdout;
+export async function historyGit(args: readonly string[], options: { cwd: string; workspaceRoot?: string; env?: Record<string, string> }): Promise<string> {
+  return (await runGit(args, { cwd: options.cwd, ...(options.workspaceRoot !== undefined ? { workspaceRoot: options.workspaceRoot } : {}), maxBuffer: LARGEST_OUTPUT, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT } })).stdout;
 }
 
 /** Starts `git` with `args` as {@link historyGit} runs it, its three streams piped, for a reader fed through its input. */
-export function spawnHistoryGit(args: readonly string[], options: { cwd: string; env?: Record<string, string> }): ChildProcessWithoutNullStreams {
-  return spawnGit(args, { cwd: options.cwd, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT } });
+export function spawnHistoryGit(args: readonly string[], options: { cwd: string; workspaceRoot?: string; env?: Record<string, string> }): ChildProcessWithoutNullStreams {
+  return spawnGit(args, { cwd: options.cwd, ...(options.workspaceRoot !== undefined ? { workspaceRoot: options.workspaceRoot } : {}), env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT } });
 }
 
 /** The modes of a tree's entries: a file, an executable file, a symbolic link, and another repository's commit. */
@@ -669,10 +674,10 @@ function foldersOf(listing: ReadonlyMap<string, unknown>): Set<string> {
 }
 
 /** The blobs of the given ids, whole, by id: for the targets of symbolic links, which are short. */
-async function readSmallBlobs(store: string, ids: readonly string[]): Promise<Map<string, Buffer>> {
+async function readSmallBlobs(store: string, ids: readonly string[], workspaceRoot?: string): Promise<Map<string, Buffer>> {
   const found = new Map<string, Buffer>();
   if (ids.length === 0) return found;
-  const reader = spawnHistoryGit(["cat-file", "--batch"], { cwd: store, env: storeEnvironment(store) });
+  const reader = spawnHistoryGit(["cat-file", "--batch"], { cwd: store, workspaceRoot: shieldedRootFor(store, workspaceRoot), env: storeEnvironment(store) });
   const chunks: Buffer[] = [];
   let errors = "";
   reader.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -724,7 +729,7 @@ export async function writeStoredTree(
   store: string,
   change: string,
   directory: string,
-  options?: WorkingTreeOptions & { platform?: NodeJS.Platform; disk?: TreeDisk }
+  options?: WorkingTreeOptions & { platform?: NodeJS.Platform; disk?: TreeDisk; workspaceRoot?: string }
 ): Promise<UnwrittenEntry[]> {
   return (await writeTreeAnew(store, change, directory, options)).unwritten;
 }
@@ -743,10 +748,10 @@ export async function writeTreeAnew(
   store: string,
   change: string,
   directory: string,
-  options?: WorkingTreeOptions & { platform?: NodeJS.Platform; disk?: TreeDisk }
+  options?: WorkingTreeOptions & { platform?: NodeJS.Platform; disk?: TreeDisk; workspaceRoot?: string }
 ): Promise<WrittenTree> {
   const platform = options?.platform ?? process.platform;
-  const { unwritten, written } = await writePlan(store, change, directory, await planTree(store, change, options), options?.disk ?? realDisk(directory), new Set(), platform);
+  const { unwritten, written } = await writePlan(store, change, directory, await planTree(store, change, options), options?.disk ?? realDisk(directory), new Set(), platform, options?.workspaceRoot);
   return { unwritten, written: stamped(directory, written) };
 }
 
@@ -762,11 +767,11 @@ interface TreePlan {
  * The entries of a change's tree the writer writes, and those it refuses by the listing alone: every rule of {@link
  * writeStoredTree} that does not ask the disk.
  */
-async function planTree(store: string, change: string, options?: WorkingTreeOptions & { platform?: NodeJS.Platform }): Promise<TreePlan> {
+async function planTree(store: string, change: string, options?: WorkingTreeOptions & { platform?: NodeJS.Platform; workspaceRoot?: string }): Promise<TreePlan> {
   const platform = options?.platform ?? process.platform;
   const contentless = options?.contentless ?? ((): boolean => false);
   const docsRoot = options?.docsRoot;
-  const listing = await atStore(store, ["ls-tree", "-r", "-z", "--full-tree", change]);
+  const listing = await atStore(store, ["ls-tree", "-r", "-z", "--full-tree", change], undefined, options?.workspaceRoot);
   const refused: UnwrittenEntry[] = [];
   const entries: TreeEntry[] = [];
   const named = new Set<string>();
@@ -782,7 +787,7 @@ async function planTree(store: string, change: string, options?: WorkingTreeOpti
   // The commit's own listing, which a link is followed through, never the disk.
   const byPath = new Map(listed.map(({ mode, id, relative }) => [relative, { mode, id }]));
   const links = listed.filter((entry) => entry.mode === LINK_MODE);
-  const linkBlobs = await readSmallBlobs(store, [...new Set(links.map((entry) => entry.id))]);
+  const linkBlobs = await readSmallBlobs(store, [...new Set(links.map((entry) => entry.id))], options?.workspaceRoot);
   const targets = new Map(links.map((entry) => [entry.relative, linkBlobs.get(entry.id)?.toString("utf8") ?? ""]));
   // A copy at the docs root or above it would stand where the generator needs a folder; beneath it a copy is a plain file.
   const atOrAboveDocsRoot = (relative: string): boolean => docsRoot !== undefined && (relative === docsRoot || docsRoot.startsWith(`${relative}/`));
@@ -833,7 +838,8 @@ async function writePlan(
   plan: TreePlan,
   disk: TreeDisk,
   folders: Set<string>,
-  platform: NodeJS.Platform
+  platform: NodeJS.Platform,
+  workspaceRoot?: string
 ): Promise<{ unwritten: UnwrittenEntry[]; written: Map<string, TreeEntry> }> {
   const unwritten: UnwrittenEntry[] = [...plan.refused];
   const left = new Set<string>();
@@ -862,7 +868,7 @@ async function writePlan(
     }
     return true;
   };
-  await writeBlobs(store, change, directory, plan.entries, place, (entry, code) => leaveOut(entry, `this disk cannot hold its name (${code})`), platform);
+  await writeBlobs(store, change, directory, plan.entries, place, (entry, code) => leaveOut(entry, `this disk cannot hold its name (${code})`), platform, workspaceRoot);
   const written = new Map(plan.entries.filter((entry) => !left.has(entry.relative)).map((entry) => [entry.relative, entry]));
   // In the tree's order, whether an entry was refused by its name or by the disk.
   return { unwritten: unwritten.sort((a, b) => (plan.position.get(a.path) ?? 0) - (plan.position.get(b.path) ?? 0)), written };
@@ -906,7 +912,7 @@ export async function bringTreeForward(
   change: string,
   directory: string,
   previous: WrittenEntries,
-  options?: WorkingTreeOptions & { platform?: NodeJS.Platform; disk?: TreeDisk }
+  options?: WorkingTreeOptions & { platform?: NodeJS.Platform; disk?: TreeDisk; workspaceRoot?: string }
 ): Promise<WrittenTree | { writtenAnew: string }> {
   const docsRoot = options?.docsRoot;
   // Without a docs root inside the tree, nothing says where the generator wrote.
@@ -954,7 +960,7 @@ export async function bringTreeForward(
   const platform = options?.platform ?? process.platform;
   let tree: Awaited<ReturnType<typeof writePlan>>;
   try {
-    tree = await writePlan(store, change, directory, { entries: toWrite, refused: plan.refused, position: plan.position }, disk, folders, platform);
+    tree = await writePlan(store, change, directory, { entries: toWrite, refused: plan.refused, position: plan.position }, disk, folders, platform, options?.workspaceRoot);
   } catch (error) {
     // A folder taken as standing that is not (a disk that took the docs root and a kept folder for one name removed
     // both), or a file Windows will not yet let be made again: the tree is written anew.
@@ -1050,7 +1056,8 @@ async function writeBlobs(
   entries: readonly TreeEntry[],
   place: (entry: TreeEntry) => Promise<boolean>,
   cannotHold: (entry: TreeEntry, code: string) => void,
-  platform: NodeJS.Platform
+  platform: NodeJS.Platform,
+  workspaceRoot?: string
 ): Promise<void> {
   const blobs = entries.filter((entry) => entry.mode !== SUBMODULE_MODE && entry.empty !== true);
   const open = async (entry: TreeEntry): Promise<fs.FileHandle | undefined> => {
@@ -1082,7 +1089,7 @@ async function writeBlobs(
     await placeUpTo(undefined);
     return;
   }
-  const reader = spawnHistoryGit(["cat-file", "--batch"], { cwd: store, env: storeEnvironment(store) });
+  const reader = spawnHistoryGit(["cat-file", "--batch"], { cwd: store, workspaceRoot: shieldedRootFor(store, workspaceRoot), env: storeEnvironment(store) });
   let errors = "";
   let pipeFailure: Error | undefined;
   reader.stderr.setEncoding("utf8");

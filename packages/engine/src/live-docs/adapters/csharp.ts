@@ -928,11 +928,18 @@ const TYPE_MEMBERS: ReadonlySet<string> = new Set(["method_declaration", "constr
 /** A string literal's value, whole: regular, verbatim or raw; undefined for anything else, an interpolation among them. */
 function wholeLiteral(node: SyntaxNode | null | undefined): string | undefined {
   if (node?.type !== "raw_string_literal") return stringLiteralValue(node);
-  const match = /^("{3,})([\s\S]*?)\1$/u.exec(node.text);
-  if (!match) return undefined;
-  if (!match[2].includes("\n")) return match[2];
+  const text = node.text;
+  let leading = 0;
+  while (leading < text.length && text.charCodeAt(leading) === 0x22) leading += 1;
+  if (leading < 3) return undefined;
+  let trailing = 0;
+  while (trailing < text.length && text.charCodeAt(text.length - 1 - trailing) === 0x22) trailing += 1;
+  const delim = Math.min(leading, trailing, Math.floor(text.length / 2));
+  if (delim < 3) return undefined;
+  const inner = text.slice(delim, text.length - delim);
+  if (!inner.includes("\n")) return inner;
   // A raw string over several lines drops its first and last line breaks and the closing line's indentation from each line.
-  const lines  = match[2].split(/\r?\n/u);
+  const lines  = inner.split(/\r?\n/u);
   const indent = lines[lines.length - 1];
   return lines.slice(1, -1).map((line) => (line.startsWith(indent) ? line.slice(indent.length) : line)).join("\n");
 }

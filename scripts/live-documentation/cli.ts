@@ -19,9 +19,9 @@ import { embeddedPackageVersion, isBundledCli } from "@live-documentation/engine
 import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-documentation/engine/tooling/gitIgnored";
 
 const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/u;
-// Control bytes < 0x20 except newline (\n), DEL/C1 controls (0x7f-0x9f), and Unicode bidi overrides/isolates/marks.
+// Control bytes < 0x20 except newline (\n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi overrides/isolates/marks.
 // eslint-disable-next-line no-control-regex
-const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
 // All ASCII controls (< 0x20 including \r and \n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi marks.
 // eslint-disable-next-line no-control-regex
 const UNSAFE_SINGLE_LINE_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
@@ -50,11 +50,24 @@ export function sanitizeSingleLineTerminalText(text: string): string {
  * separators, and bidi marks so raw terminal output never carries unsafe control or bidi bytes while
  * `JSON.parse` recovers the exact original strings losslessly.
  */
-export function stringifyTerminalSafeJson(value: unknown): string {
-  return JSON.stringify(value, null, 2).replace(
+export function stringifyTerminalSafeJson(value: unknown, space: number | undefined = 2): string {
+  return JSON.stringify(value, null, space).replace(
     UNSAFE_JSON_TEXT_CHARS,
     (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`
   );
+}
+
+/** Reads an explicit `--leave-out <file>` list specified on the command line (resolved from {@link invocationFolder}). */
+export async function readLeaveOutFile(leaveOutFile: string): Promise<string> {
+  const leaveOutPath = typedPath(leaveOutFile);
+  try {
+    return await fs.readFile(leaveOutPath, "utf8");
+  } catch (error) {
+    throw new Error(
+      `cannot read leave-out list at ${leaveOutPath}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
+    );
+  }
 }
 
 function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {

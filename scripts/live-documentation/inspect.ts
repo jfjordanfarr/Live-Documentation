@@ -41,7 +41,7 @@ import {
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { stopsOf } from "@live-documentation/engine/live-docs/stops";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeTerminalText, UsageError, workspaceFolder } from "./cli";
 import {
   emitCommunities,
   emitDualDirectionResult,
@@ -258,7 +258,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         if (!(error instanceof HistoryRefusal)) {
           throw error;
         }
-        console.error(error.message);
+        console.error(sanitizeTerminalText(error.message));
         process.exit(1);
       }
       return;

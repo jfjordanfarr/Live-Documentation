@@ -151,12 +151,12 @@ const isMain = isBundledCli()
   : isDirectEntry("bin.ts");
 if (isMain) {
   if (isBundledCli() && process.argv[2] === "--internal-history-worker" && typeof process.send === "function") {
-    const [, , , store, folder] = process.argv;
+    const [, , , store, folder, workspaceRoot] = process.argv;
     if (store === undefined || folder === undefined) {
-      process.stderr.write("usage: live-documentation --internal-history-worker <git directory> <folder>\n");
+      process.stderr.write("usage: live-documentation --internal-history-worker <git directory> <folder> [workspaceRoot]\n");
       process.exit(2);
     }
-    runHistoryWorker(store, folder);
+    runHistoryWorker(store, folder, workspaceRoot);
   } else {
     runCommand("live-documentation", () => run());
   }

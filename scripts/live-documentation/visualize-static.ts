@@ -42,7 +42,7 @@ import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticB
 import { portablePath } from "@live-documentation/explorer/shared/staticExplorerData";
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 
-import { getCommandInvocation, invocationFolder, isDirectEntry, optionValue, readConfiguration, runCommand, sanitizeSingleLineTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, invocationFolder, isDirectEntry, optionValue, readConfiguration, readLeaveOutFile, runCommand, sanitizeSingleLineTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
 import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
 
 interface CliOptions {
@@ -56,6 +56,7 @@ interface CliOptions {
     prettyPrint: boolean;
     configPath?: string;
     boardPath?: string;
+    leaveOutFile?: string;
     history?: ExportedHistory;
     noScanner: boolean;
 }
@@ -98,6 +99,8 @@ function parseArgs(args: string[]): CliOptions {
             options.configPath = optionValue(args, ++i, arg);
         } else if (arg === "--board") {
             options.boardPath = optionValue(args, ++i, arg);
+        } else if (arg === "--leave-out") {
+            options.leaveOutFile = optionValue(args, ++i, arg);
         } else if (arg === "--history") {
             const rule = args[++i];
             if (rule === "none" || rule === "all") {
@@ -128,11 +131,14 @@ function usage(): string {
         "  --workspace <path>         The folder whose scan to read (default: the nearest folder, from the current",
         "                             directory up, that holds a .live-documentation.config.json; else the current directory).",
         "  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.",
+        "                             Does not infer a workspace or read documents/history unless --workspace is also given.",
         "                             Repeat with --single-file to pack multiple .fpk scans into one estate HTML.",
         "  --single-file <file.html>  Write a self-contained single-file HTML Explorer (requires --from-stored-form).",
         "  --read-only                Omit the scan worker and grammars for a lightweight read-only share HTML (requires --single-file).",
         "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
         "                             when it has one, else the shipped defaults).",
+        "  --leave-out <file>         Apply a leave-out list alongside today's ignore rules when bundling documents",
+        "                             and verifying history (since a list given to scan is not saved inside scan.fpk).",
         "  -o, --output <dir>         Where to write the site (default: dist/explorer in the current directory).",
         "  --board <file>             Open on this board, relative to the workspace. A site uses the configured",
         "                             board by default. A single file includes a board only with --board.",
@@ -225,26 +231,18 @@ function disambiguateFolderLabel(base: string, usedLower: Set<string>): string {
     return candidate;
 }
 
-/**
- * Infers the workspace root of a stored-form file when it lives inside `<workspace>/<scanRoot>/...`
- * (for example `.live-documentation/scan.fpk`), returning `undefined` for a standalone `.fpk` outside any scan root.
- */
-function inferWorkspaceFromStoredForm(storedFormPath: string, scanRoot: string): string | undefined {
-    const rootSegments = scanRoot.replace(/\\/gu, "/").split("/").filter((segment) => segment !== "" && segment !== ".");
-    if (rootSegments.length === 0 || rootSegments.some((segment) => segment === "..")) return undefined;
-    let current = path.dirname(path.resolve(storedFormPath));
-    for (let i = rootSegments.length - 1; i >= 0; i -= 1) {
-        const expected = rootSegments[i];
-        const actual = path.basename(current);
-        const matches = process.platform === "win32"
-            ? actual.toLowerCase() === expected.toLowerCase()
-            : actual === expected;
-        if (!matches) return undefined;
-        const parent = path.dirname(current);
-        if (parent === current) return undefined;
-        current = parent;
+/** Resolves a safe display label for one entry of a multi-scan `--from-stored-form` invocation without trusting `scan.head.root`. */
+function labelForMultiScan(storedFormPath: string, explicitWorkspace: string | undefined): string {
+    if (explicitWorkspace !== undefined) {
+        const rel = path.relative(explicitWorkspace, storedFormPath);
+        if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) {
+            const firstSegment = rel.split(path.sep)[0];
+            if (firstSegment && !GENERIC_SCAN_PARENTS.has(firstSegment.toLowerCase()) && rel.includes(path.sep)) {
+                return firstSegment;
+            }
+        }
     }
-    return current;
+    return path.basename(storedFormPath, path.extname(storedFormPath));
 }
 
 /** Resolves configured sample roots cleanly relative to the workspace and keeps only roots present in `paths`. */
@@ -289,45 +287,31 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         throw new UsageError("--read-only requires --single-file <file.html>.");
     }
 
+    const leaveOut = options.leaveOutFile !== undefined
+        ? { list: await readLeaveOutFile(options.leaveOutFile), ignoreCase: process.platform === "win32" }
+        : undefined;
+
     if (options.fromStoredForms.length > 0) {
         const loaded = await Promise.all(options.fromStoredForms.map((file) => readStoredFormFile(file)));
         const first = loaded[0];
         const several = loaded.length > 1;
-        const entryWorkspaces = loaded.map((entry) => inferWorkspaceFromStoredForm(entry.storedFormPath, entry.scan.head.root));
+        // Never infer a workspace from an untrusted `.fpk`'s `scan.head.root`: only read sibling documents, config,
+        // or history from disk when the caller explicitly passes `--workspace`.
+        const hasWorkspace = options.workspace !== undefined;
+        const hasConfig = options.configPath !== undefined;
+        const { workspaceRoot: resolvedWorkspaceRoot, config } = await configForStoredForm(first.scan.head, options);
+        const explicitWorkspace = hasWorkspace ? resolvedWorkspaceRoot : undefined;
         const usedLabels = new Set<string>();
         const multiNamedScans = several
-            ? loaded.map((entry, index) => {
-                const entryWorkspace = entryWorkspaces[index];
-                const rawLabel = entryWorkspace
-                    ? path.basename(entryWorkspace)
-                    : path.basename(entry.storedFormPath, path.extname(entry.storedFormPath));
+            ? loaded.map((entry) => {
+                const rawLabel = labelForMultiScan(entry.storedFormPath, explicitWorkspace);
                 return {
                     folderName: disambiguateFolderLabel(sanitizeFolderLabel(rawLabel), usedLabels),
                     bytes: entry.rawBytes,
-                    scan: entry.scan,
-                    entryWorkspace
+                    scan: entry.scan
                 };
             })
             : undefined;
-
-        let inferredWorkspace: string | undefined;
-        if (options.workspace === undefined && options.configPath === undefined) {
-            if (!several) {
-                inferredWorkspace = entryWorkspaces[0];
-            } else if (multiNamedScans && multiNamedScans.every((entry) => entry.entryWorkspace !== undefined)) {
-                const parent = path.dirname(multiNamedScans[0].entryWorkspace!);
-                const allSiblings = multiNamedScans.every(
-                    (entry) => path.resolve(parent, entry.folderName) === entry.entryWorkspace
-                );
-                if (allSiblings) inferredWorkspace = parent;
-            }
-        }
-
-        const hasWorkspace = options.workspace !== undefined || options.configPath !== undefined || inferredWorkspace !== undefined;
-        const { workspaceRoot: resolvedWorkspaceRoot, config } = await configForStoredForm(
-            first.scan.head,
-            inferredWorkspace !== undefined ? { workspace: inferredWorkspace } : options
-        );
         if (options.singleFile !== undefined) {
             const outputFile = typedPath(options.singleFile);
             const singleFolderName = resolveSingleFileFolderName(first.storedFormPath, hasWorkspace, resolvedWorkspaceRoot);
@@ -357,18 +341,19 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
             // The board, documents, and history a single file carries are gathered through the single published-copy
             // gate so every leave-out, .gitignore, bundleExclude, and workspace-boundary rule holds identically.
             const copy = await gatherPublishedCopy({
-                workspaceRoot: hasWorkspace ? resolvedWorkspaceRoot : undefined,
-                boardRoot: resolvedWorkspaceRoot,
+                workspaceRoot: explicitWorkspace,
+                boardRoot: explicitWorkspace ?? invocationFolder(),
                 config,
                 graph,
                 scanHash,
                 boardPath: options.boardPath,
                 history: options.history ?? { rule: "none" },
-                documents: hasWorkspace
+                documents: hasWorkspace,
+                ...(leaveOut ? { leaveOut } : {})
             });
             const board = copy.board;
             const scanPaths = several ? Object.keys(graph.files) : graphViewOf(first.scan).paths;
-            const sampleRoots = hasWorkspace
+            const sampleRoots = hasWorkspace || hasConfig
                 ? activeSampleRoots(config.sampleRoots, resolvedWorkspaceRoot, scanPaths)
                 : [];
             const embedHistory = copy.history ? { bytes: await copy.history.read(), head: copy.history.head } : undefined;
@@ -405,6 +390,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 ...(embedHistory ? { embedHistory } : {})
             });
             console.log(`Wrote self-contained Explorer HTML: ${sanitizeSingleLineTerminalText(built.outputFile)} (${formatBytes(built.sizeBytes)}${several ? `, ${namedScans.length} scans` : ""}${embedHistory ? `, ${embedHistory.head.commits} history commits` : ""})`);
+            if (!hasWorkspace) {
+                console.log("  Workspace: none (pass --workspace <dir> to bundle documents or history from disk)");
+            }
             for (const line of accountLines(copy.account, hasWorkspace).filter(each => !each.startsWith("Scans: "))) {
                 console.log(`  ${sanitizeSingleLineTerminalText(line)}`);
             }
@@ -412,14 +400,16 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         }
         const { storedFormPath, scan } = first;
         const graph = graphOf(scan);
-        const workspaceRoot = options.workspace !== undefined || inferredWorkspace !== undefined ? resolvedWorkspaceRoot : undefined;
+        const workspaceRoot = explicitWorkspace;
 
         console.log("Building static explorer bundle...");
-        console.log(`  Stored form: ${storedFormPath}`);
+        console.log(`  Stored form: ${sanitizeSingleLineTerminalText(storedFormPath)}`);
         if (workspaceRoot !== undefined) {
-            console.log(`  Workspace: ${workspaceRoot}`);
+            console.log(`  Workspace: ${sanitizeSingleLineTerminalText(workspaceRoot)}`);
+        } else {
+            console.log("  Workspace: none (pass --workspace <dir> to bundle documents or history from disk)");
         }
-        console.log(`  Output: ${outputDir}`);
+        console.log(`  Output: ${sanitizeSingleLineTerminalText(outputDir)}`);
 
         const includeScanner = !options.noScanner;
         const [result, scannerResult] = await Promise.all([
@@ -432,9 +422,10 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 config,
                 prettyPrint: options.prettyPrint,
                 boardPath: options.boardPath,
-                boardRoot: resolvedWorkspaceRoot,
+                boardRoot: explicitWorkspace ?? invocationFolder(),
                 history: options.history,
-                blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined
+                blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined,
+                ...(leaveOut ? { leaveOut } : {})
             }),
             emitBlankScanner(outputDir, includeScanner)
         ]);
@@ -461,8 +452,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     });
 
     console.log("Building static explorer bundle...");
-    console.log(`  Workspace: ${workspaceRoot}`);
-    console.log(`  Output: ${outputDir}`);
+    console.log(`  Workspace: ${sanitizeSingleLineTerminalText(workspaceRoot)}`);
+    console.log(`  Output: ${sanitizeSingleLineTerminalText(outputDir)}`);
 
     const includeScanner = !options.noScanner;
     const [result, scannerResult] = await Promise.all([
@@ -473,7 +464,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
             prettyPrint: options.prettyPrint,
             boardPath: options.boardPath,
             history: options.history,
-            blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined
+            blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined,
+            ...(leaveOut ? { leaveOut } : {})
         }),
         emitBlankScanner(outputDir, includeScanner)
     ]);

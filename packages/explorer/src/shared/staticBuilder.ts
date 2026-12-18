@@ -90,6 +90,9 @@ export interface BuildStaticExplorerOptions {
      */
     prebuiltAssets?: ExplorerAssets;
 
+    /** Optional explicit leave-out list (`--leave-out`) applied alongside today's ignore rules when reading documents and verifying history. */
+    leaveOut?: { list: string; ignoreCase: boolean };
+
     /** Logger for progress output. */
     logger?: Pick<Console, "log" | "error">;
 }
@@ -147,7 +150,7 @@ export async function buildStaticExplorer(
     // standing in the output folder beside whatever else is there.
     let copy: PublishedCopy;
     try {
-        copy = await gatherPublishedCopy({ workspaceRoot, config, graph: providedGraph, scanHash: options.scanHash, nestedRepositories: options.nestedRepositories, boardPath, boardRoot: options.boardRoot, history, documents: true });
+        copy = await gatherPublishedCopy({ workspaceRoot, config, graph: providedGraph, scanHash: options.scanHash, nestedRepositories: options.nestedRepositories, boardPath, boardRoot: options.boardRoot, history, documents: true, ...(options.leaveOut ? { leaveOut: options.leaveOut } : {}) });
     } catch (error) {
         await pruneLegacyBundledHistory(outputDir);
         await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });

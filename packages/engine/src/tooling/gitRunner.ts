@@ -36,7 +36,7 @@
  * @module
  */
 import { execFile, spawn, spawnSync, type ChildProcessWithoutNullStreams, type SpawnSyncReturns } from "node:child_process";
-import { accessSync, constants as fsConstants, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { accessSync, constants as fsConstants, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -49,6 +49,8 @@ export interface GitCallOptions {
   cwd?: string;
   /** The scanned workspace folder, whose path (and descendants) are never used when resolving `git` on `PATH`. */
   workspaceRoot?: string;
+  /** Additional folders (and descendants) excluded when resolving `git` on `PATH`. */
+  excludeRoots?: readonly string[];
   /** Variables set over the process's own for this call; the runner's own are set over both. */
   env?: Readonly<Record<string, string | undefined>>;
   /** The largest output accepted (Node's default is 1 MiB, which a listing of a large repository exceeds). */
@@ -195,9 +197,31 @@ function withSettings(env: NodeJS.ProcessEnv, settings: ReadonlyArray<readonly [
 }
 
 const MAX_GITFILE_BYTES = 8192;
+const MAX_GIT_REF_ENTRIES = 50_000;
 const WINDOWS_ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/u;
 // On Windows, Node refuses `.cmd`/`.bat` without `shell: true` (CVE-2024-27980), and we never enable a shell.
 const WINDOWS_DIRECT_GIT_EXTENSIONS = new Set([".exe", ".com"]);
+// Reference-counted workspace roots registered by long-lived operations (such as history runs and their worker
+// processes, whose nested calls run inside a scratch tree or `.git` directory rather than the original workspace).
+const activeExcludedGitRoots = new Map<string, number>();
+
+/**
+ * Excludes `root` (and all of its descendants) from `resolveGitExecutable` lookups in this process until the returned
+ * release callback is called. Used so nested git calls inside `.git` directories or scratch history trees cannot pick
+ * up a `git` executable placed inside the original scanned workspace (for example via `PATH=<ws>/bin:...`).
+ */
+export function excludeGitRoot(root: string): () => void {
+  const resolved = path.resolve(root);
+  activeExcludedGitRoots.set(resolved, (activeExcludedGitRoots.get(resolved) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const count = (activeExcludedGitRoots.get(resolved) ?? 0) - 1;
+    if (count <= 0) activeExcludedGitRoots.delete(resolved);
+    else activeExcludedGitRoots.set(resolved, count);
+  };
+}
 
 function stripWindowsExtendedPrefix(file: string): string {
   if (file.startsWith("\\\\?\\UNC\\") || file.startsWith("\\\\?\\unc\\")) {
@@ -306,6 +330,7 @@ function windowsGitNames(pathExtRaw: string | undefined): string[] {
 export function resolveGitExecutable(options: {
   cwd?: string;
   workspaceRoot?: string;
+  excludeRoots?: readonly string[];
   args?: readonly string[];
   env?: Readonly<Record<string, string | undefined>>;
   baseEnv?: NodeJS.ProcessEnv;
@@ -323,6 +348,14 @@ export function resolveGitExecutable(options: {
   }
   if (options.workspaceRoot !== undefined) {
     excludedSubtrees.push(canonicalOrResolved(options.workspaceRoot, platform));
+  }
+  if (options.excludeRoots !== undefined) {
+    for (const root of options.excludeRoots) {
+      excludedSubtrees.push(canonicalOrResolved(root, platform));
+    }
+  }
+  for (const root of activeExcludedGitRoots.keys()) {
+    excludedSubtrees.push(canonicalOrResolved(root, platform));
   }
   for (const dir of leadingGitDirs(options.args, options.cwd ?? process.cwd())) {
     excludedSubtrees.push(canonicalOrResolved(dir, platform));
@@ -410,6 +443,141 @@ function readSingleLinePointer(file: string): string | undefined {
   return line;
 }
 
+const GIT_STORE_NO_SYMLINK_PATHS = [
+  "HEAD",
+  "config",
+  "index",
+  "packed-refs",
+  "commondir",
+  "hooks",
+  "info",
+  "info/exclude",
+  "objects",
+  "objects/pack",
+  "objects/info",
+  "objects/info/alternates",
+  "objects/info/http-alternates",
+  "refs",
+  "refs/heads",
+  "refs/tags",
+  "refs/remotes"
+] as const;
+
+function safeLstat(target: string): ReturnType<typeof lstatSync> | undefined {
+  try {
+    return lstatSync(target, { throwIfNoEntry: false });
+  } catch (error) {
+    throwIfMachineFailure(error);
+    return undefined;
+  }
+}
+
+function findSymlinkInDirectory(dir: string, recursive: boolean, maxEntries: number): string | undefined {
+  const rootStat = safeLstat(dir);
+  if (!rootStat) return undefined;
+  if (rootStat.isSymbolicLink()) return `${dir} is a symbolic link and will not be followed`;
+  if (!rootStat.isDirectory()) return undefined;
+
+  const stack = [dir];
+  let visited = 0;
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    let entries;
+    try {
+      entries = readdirSync(current, { withFileTypes: true });
+    } catch (error) {
+      throwIfMachineFailure(error);
+      return `could not inspect ${current}`;
+    }
+    for (const entry of entries) {
+      visited += 1;
+      if (visited > maxEntries) {
+        return `${dir} exceeds the maximum inspected entry count (${maxEntries})`;
+      }
+      const full = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) {
+        return `${full} is a symbolic link and will not be followed`;
+      }
+      if (recursive && entry.isDirectory()) {
+        stack.push(full);
+      }
+    }
+  }
+  return undefined;
+}
+
+function validateAlternatesFile(dir: string, fileName: "alternates" | "http-alternates", realCommonObjects: string | undefined): string | undefined {
+  const file = path.join(dir, "objects", "info", fileName);
+  const stat = safeLstat(file);
+  if (!stat) return undefined;
+  if (stat.isSymbolicLink()) return `${file} is a symbolic link and will not be followed`;
+  if (!stat.isFile()) return `${file} is not a regular file`;
+  if (stat.size > MAX_GITFILE_BYTES) return `${file} exceeds the maximum allowed size`;
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch (error) {
+    throwIfMachineFailure(error);
+    return `${file} could not be read`;
+  }
+  const ownObjects = path.join(dir, "objects");
+  const realOwnObjects = canonicalGitPath(ownObjects);
+  for (const rawLine of raw.split(/\r?\n/u)) {
+    const trimmed = rawLine.trim();
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    if (fileName === "http-alternates") {
+      return `${file} declares an external HTTP object alternate`;
+    }
+    let entry = trimmed;
+    if (entry.startsWith("\"")) {
+      if (!entry.endsWith("\"") || entry.length < 2 || entry.includes("\\")) {
+        return `${file} declares an unsupported quoted object alternate`;
+      }
+      entry = entry.slice(1, -1);
+      if (entry === "") continue;
+    }
+    const resolved = canonicalGitPath(path.resolve(ownObjects, entry));
+    const withinOwn = resolved !== undefined && realOwnObjects !== undefined && isSameOrWithin(resolved, realOwnObjects, process.platform);
+    const withinCommon = resolved !== undefined && realCommonObjects !== undefined && isSameOrWithin(resolved, realCommonObjects, process.platform);
+    if (!withinOwn && !withinCommon) {
+      return `${file} points to an object directory outside the repository`;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Verifies that a `.git` store (and its common directory for a linked worktree) does not redirect Git into another
+ * repository through internal symbolic links (`objects`, `refs`, `HEAD`, `config`, `packed-refs`, `info`, etc.) or
+ * `objects/info/{alternates,http-alternates}` files.
+ */
+function validateGitStoreContents(storeDir: string, commonDir: string): string | undefined {
+  const dirs = storeDir === commonDir ? [storeDir] : [storeDir, commonDir];
+  const realCommonObjects = canonicalGitPath(path.join(commonDir, "objects"));
+  for (const dir of dirs) {
+    for (const rel of GIT_STORE_NO_SYMLINK_PATHS) {
+      const target = path.join(dir, ...rel.split("/"));
+      const stat = safeLstat(target);
+      if (stat?.isSymbolicLink()) {
+        return `${rel} inside ${dir} is a symbolic link and will not be followed`;
+      }
+    }
+    const refsIssue = findSymlinkInDirectory(path.join(dir, "refs"), true, MAX_GIT_REF_ENTRIES);
+    if (refsIssue !== undefined) return refsIssue;
+    const objectsIssue = findSymlinkInDirectory(path.join(dir, "objects"), false, MAX_GIT_REF_ENTRIES);
+    if (objectsIssue !== undefined) return objectsIssue;
+    const packIssue = findSymlinkInDirectory(path.join(dir, "objects", "pack"), false, MAX_GIT_REF_ENTRIES);
+    if (packIssue !== undefined) return packIssue;
+    const infoIssue = findSymlinkInDirectory(path.join(dir, "objects", "info"), false, MAX_GIT_REF_ENTRIES);
+    if (infoIssue !== undefined) return infoIssue;
+    const altIssue = validateAlternatesFile(dir, "alternates", realCommonObjects);
+    if (altIssue !== undefined) return altIssue;
+    const httpAltIssue = validateAlternatesFile(dir, "http-alternates", realCommonObjects);
+    if (httpAltIssue !== undefined) return httpAltIssue;
+  }
+  return undefined;
+}
+
 /** Result of inspecting the nearest `.git` entry at or above a folder before invoking `git`. */
 export type NearestGitEntry =
   | { kind: "none" }
@@ -453,6 +621,10 @@ export function validateNearestGitEntry(
             return { kind: "refused", dotGit, reason: `${dotGit} contains a commondir pointing outside itself` };
           }
         }
+        const contentsIssue = validateGitStoreContents(dotGit, dotGit);
+        if (contentsIssue !== undefined) {
+          return { kind: "refused", dotGit, reason: contentsIssue };
+        }
         return { kind: "valid", topLevel: at, gitDir: realDotGit, commonDir: realDotGit };
       }
       if (stat.isFile()) {
@@ -463,6 +635,10 @@ export function validateNearestGitEntry(
           return { kind: "refused", dotGit, reason: `gitfile ${dotGit} does not contain a valid gitdir pointer` };
         }
         const resolvedTarget = path.resolve(at, rawTarget);
+        const targetLinkStat = safeLstat(resolvedTarget);
+        if (targetLinkStat?.isSymbolicLink()) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} points to a symbolic link and will not be followed` };
+        }
         let targetStat;
         try {
           targetStat = statSync(resolvedTarget, { throwIfNoEntry: false });
@@ -495,10 +671,18 @@ export function validateNearestGitEntry(
           throwIfMachineFailure(error);
           commonDirStat = undefined;
         }
+        const worktreesDir = path.join(resolvedCommon, "worktrees");
+        if (safeLstat(worktreesDir)?.isSymbolicLink() || safeLstat(resolvedCommon)?.isSymbolicLink()) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} points through a symbolic link in its common git directory` };
+        }
         const realCommonDir = commonDirStat?.isDirectory() ? canonicalGitPath(resolvedCommon) : undefined;
-        const expectedWorktrees = realCommonDir === undefined ? undefined : canonicalGitPath(path.join(resolvedCommon, "worktrees"));
+        const expectedWorktrees = realCommonDir === undefined ? undefined : canonicalGitPath(worktreesDir);
         if (realCommonDir === undefined || expectedWorktrees === undefined || canonicalOrResolved(path.dirname(realGitDir), process.platform) !== expectedWorktrees) {
           return { kind: "refused", dotGit, reason: `gitfile ${dotGit} points outside the worktrees folder of its common git directory` };
+        }
+        const contentsIssue = validateGitStoreContents(resolvedTarget, resolvedCommon);
+        if (contentsIssue !== undefined) {
+          return { kind: "refused", dotGit, reason: contentsIssue };
         }
         return { kind: "valid", topLevel: at, gitDir: realGitDir, commonDir: realCommonDir };
       }
@@ -520,7 +704,7 @@ export function gitEnvironment(extra?: Readonly<Record<string, string | undefine
 /** Runs git and waits, returning what it wrote and how it ended, as `spawnSync` does. Throws for a question the product does not ask. */
 export function runGitSync(args: readonly string[], options: GitCallOptions = {}): SpawnSyncReturns<string> {
   refuseUnlessAsked(args);
-  const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, args, env: options.env });
+  const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, excludeRoots: options.excludeRoots, args, env: options.env });
   if (gitBinary === undefined) {
     return { pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: null, signal: null, error: missingGitError() };
   }
@@ -531,7 +715,7 @@ export function runGitSync(args: readonly string[], options: GitCallOptions = {}
 export function runGit(args: readonly string[], options: GitCallOptions = {}): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     refuseUnlessAsked(args);
-    const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, args, env: options.env });
+    const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, excludeRoots: options.excludeRoots, args, env: options.env });
     if (gitBinary === undefined) {
       reject(missingGitError());
       return;
@@ -549,7 +733,7 @@ export function runGit(args: readonly string[], options: GitCallOptions = {}): P
 /** Starts git with its three streams piped, for a reader fed through its input. Throws for a question the product does not ask. */
 export function spawnGit(args: readonly string[], options: GitCallOptions = {}): ChildProcessWithoutNullStreams {
   refuseUnlessAsked(args);
-  const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, args, env: options.env });
+  const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, excludeRoots: options.excludeRoots, args, env: options.env });
   if (gitBinary === undefined) {
     throw missingGitError();
   }

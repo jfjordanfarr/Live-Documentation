@@ -29,6 +29,10 @@ import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-doc
 import { reachability } from "@live-documentation/engine/live-docs/pathfind";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
+import { sanitizeSingleLineTerminalText, stringifyTerminalSafeJson } from "../cli";
+
+const clean = sanitizeSingleLineTerminalText;
+
 const SHAPE_ALONE = "from the shape alone: files, their wires, entry marks and linked documents";
 const ROWS = "from the rows that day's docs listed: symbols, their type references, dependency lines and the links they make; the docs' words are not printed";
 
@@ -112,62 +116,62 @@ export async function emitFileAt(reader: HistoryPackReader, step: number, named:
       ...(link.fromSymbol !== undefined ? { fromAddress: naming.end(link.from, link.fromSymbol) } : {}),
       ...(link.toSymbol !== undefined ? { toAddress: naming.end(link.to, link.toSymbol) } : {})
     }));
-    console.log(JSON.stringify({ kind: "at", answeredFrom: fromRows ? "rows" : "shape", step, commit, file, ...(addressed ? { rows: addressed, links: { outbound: linked(rows.outbound), inbound: linked(rows.inbound) } } : {}) }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "at", answeredFrom: fromRows ? "rows" : "shape", step, commit, file, ...(addressed ? { rows: addressed, links: { outbound: linked(rows.outbound), inbound: linked(rows.inbound) } } : {}) }));
     return;
   }
-  console.log(`At ${where(reader, step, commit)}, ${fromRows ? ROWS : SHAPE_ALONE}.`);
+  console.log(`At ${clean(where(reader, step, commit))}, ${fromRows ? ROWS : SHAPE_ALONE}.`);
   if (!file.exists) {
-    console.log(`${codePath} does not exist at ${commit.id.slice(0, 8)}.`);
+    console.log(`${clean(codePath)} does not exist at ${clean(commit.id.slice(0, 8))}.`);
     return;
   }
-  console.log(`${codePath}: ${file.archetype}, ${count(file.symbols ?? 0, "symbol")}${file.entry ? ", an entry" : ""}`);
+  console.log(`${clean(codePath)}: ${clean(file.archetype ?? "")}, ${count(file.symbols ?? 0, "symbol")}${file.entry ? ", an entry" : ""}`);
   if (rows.rows) {
     const own = rows.rows;
     for (const entry of own.entries) {
-      console.log(`Entry: ${entry.reason}${entry.command ? ` ${entry.command}` : ""}${entry.symbol ? ` ${entry.symbol}` : ""}${entry.declarer ? `, named in ${entry.declarer}` : ""}`);
+      console.log(`Entry: ${clean(entry.reason)}${entry.command ? ` ${clean(entry.command)}` : ""}${entry.symbol ? ` ${clean(entry.symbol)}` : ""}${entry.declarer ? `, named in ${clean(entry.declarer)}` : ""}`);
     }
     console.log(`Symbols: ${count(own.symbols.length, "symbol")}, in the doc's order`);
     for (const symbol of own.symbols) {
-      const flags = symbol.flags.length > 0 ? ` (${symbol.flags.join(", ")})` : "";
+      const flags = symbol.flags.length > 0 ? ` (${symbol.flags.map(clean).join(", ")})` : "";
       // By the row part of its address at this commit: `Get(int)`, never its place among the symbols of its name.
-      console.log(`  ${naming.row(codePath, symbol)}  ${symbol.kind}${flags}`);
+      console.log(`  ${clean(naming.row(codePath, symbol))}  ${clean(symbol.kind)}${flags}`);
       for (const reference of symbol.references) {
         const type = `${reference.type}${reference.array ? "[]" : ""}${reference.promise ? " (promise)" : ""}`;
-        console.log(`    ${reference.role}${reference.parameter ? ` ${reference.parameter}` : ""}: ${type}${reference.to ? ` -> ${naming.end(reference.to, reference.toSymbol)}` : ""}`);
+        console.log(`    ${clean(reference.role)}${reference.parameter ? ` ${clean(reference.parameter)}` : ""}: ${clean(type)}${reference.to ? ` -> ${clean(naming.end(reference.to, reference.toSymbol))}` : ""}`);
       }
     }
     console.log(`Dependencies: ${count(own.dependencies.length, "line")}`);
     for (const line of own.dependencies) {
       const marks = [line.kind === "re-export" ? "re-export" : "", line.typeOnly ? "type-only" : "", line.basis ?? ""].filter(Boolean);
       const user = line.from === undefined ? undefined : own.symbols.find((symbol) => symbol.slug === line.from);
-      const source = line.from === undefined ? "" : `#${user ? naming.row(codePath, user) : line.from} `;
-      console.log(`  ${source}${line.label}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}${line.to ? ` -> ${naming.end(line.to, line.toSymbol)}` : ""}${line.symbols ? `: ${line.symbols.join(", ")}` : ""}`);
+      const source = line.from === undefined ? "" : `#${clean(user ? naming.row(codePath, user) : line.from)} `;
+      console.log(`  ${source}${clean(line.label)}${marks.length > 0 ? ` (${marks.map(clean).join(", ")})` : ""}${line.to ? ` -> ${clean(naming.end(line.to, line.toSymbol))}` : ""}${line.symbols ? `: ${line.symbols.map(clean).join(", ")}` : ""}`);
     }
     if (own.reExports.length > 0) {
       console.log(`Re-exports: ${count(own.reExports.length, "anchor")}`);
-      for (const entry of own.reExports) console.log(`  ${entry.name}${entry.from ? ` from ${entry.from}` : entry.fromLabel ? ` from ${entry.fromLabel}` : ""}`);
+      for (const entry of own.reExports) console.log(`  ${clean(entry.name)}${entry.from ? ` from ${clean(entry.from)}` : entry.fromLabel ? ` from ${clean(entry.fromLabel)}` : ""}`);
     }
     for (const [heading, links] of [["Links out", rows.outbound ?? []], ["Links in", rows.inbound ?? []]] as const) {
       console.log(`${heading}: ${count(links.length, "link")}`);
-      for (const link of links) console.log(`  ${linkWords(link, naming)}`);
+      for (const link of links) console.log(`  ${clean(linkWords(link, naming))}`);
     }
   } else {
     for (const [heading, neighbours] of [["Outbound", file.outbound ?? []], ["Inbound", file.inbound ?? []]] as const) {
       console.log(`${heading}: ${count(neighbours.length, "file")}`);
       for (const neighbour of neighbours) {
-        console.log(`  ${neighbour.codePath}  ${count(neighbour.count, "reference")}`);
+        console.log(`  ${clean(neighbour.codePath)}  ${count(neighbour.count, "reference")}`);
       }
     }
   }
   const documents = file.documents ?? [];
   console.log(`Linked documents: ${count(documents.length, "document")}`);
   for (const document of documents) {
-    console.log(`  ${document}`);
+    console.log(`  ${clean(document)}`);
   }
   const cited = rows.rows?.citedBy ?? [];
   if (cited.length > 0) {
     console.log(`Cited by: ${count(cited.length, "document")}`);
-    for (const document of cited) console.log(`  ${document}`);
+    for (const document of cited) console.log(`  ${clean(document)}`);
   }
 }
 
@@ -216,12 +220,12 @@ export async function emitLinksAt(
   }
   const links = linksBetween(moment.rows, ends[0], ends[1]);
   if (json) {
-    console.log(JSON.stringify({ kind: "at-links", answeredFrom: "rows", step, commit, from: ends[0], to: ends[1], links }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "at-links", answeredFrom: "rows", step, commit, from: ends[0], to: ends[1], links }));
     return;
   }
-  console.log(`At ${where(reader, step, commit)}, ${ROWS}.`);
-  console.log(`Links between ${ends[0].address} and ${ends[1].address}: ${count(links.length, "link")}`);
-  for (const link of links) console.log(`  ${linkWords(link, naming)}`);
+  console.log(`At ${clean(where(reader, step, commit))}, ${ROWS}.`);
+  console.log(`Links between ${clean(ends[0].address)} and ${clean(ends[1].address)}: ${count(links.length, "link")}`);
+  for (const link of links) console.log(`  ${clean(linkWords(link, naming))}`);
 }
 
 /** How an answer names things at a commit. */
@@ -286,24 +290,24 @@ export async function emitWordsAt(reader: HistoryPackReader, step: number, named
   const authored = typeof words.authored === "number" ? { state: "read" as const, text: text(words.authored) } : { state: words.authored === "unread" ? ("unread" as const) : ("none" as const) };
   const descriptions = (words.descriptions ?? []).map((description) => ({ slug: description.slug, name: description.name, sections: sectionsOfDescription(text(description.text)) }));
   if (json) {
-    console.log(JSON.stringify({ kind: "at-words", answeredFrom: "words", step, commit, codePath, authored, descriptions }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "at-words", answeredFrom: "words", step, commit, codePath, authored, descriptions }));
     return;
   }
-  console.log(`At ${where(reader, step, commit)}, the words of ${codePath} as that day's docs held them.`);
+  console.log(`At ${clean(where(reader, step, commit))}, the words of ${clean(codePath)} as that day's docs held them.`);
   console.log("Authored:");
   if (authored.state === "read") {
-    for (const line of authored.text.split("\n")) console.log(`  ${line}`);
+    for (const line of authored.text.split("\n")) console.log(`  ${clean(line)}`);
   } else if (authored.state === "unread") {
-    console.log(`  Not readable: the doc that stood at ${commit.id.slice(0, 8)} is in a form today's reader finds no authored block in.`);
+    console.log(`  Not readable: the doc that stood at ${clean(commit.id.slice(0, 8))} is in a form today's reader finds no authored block in.`);
   } else {
-    console.log(`  None: no doc of ${codePath} stood at ${commit.id.slice(0, 8)} where the lens reads the docs.`);
+    console.log(`  None: no doc of ${clean(codePath)} stood at ${clean(commit.id.slice(0, 8))} where the lens reads the docs.`);
   }
   console.log(`Descriptions: ${count(descriptions.length, "symbol")}`);
   for (const description of descriptions) {
-    console.log(`  ${description.name}`);
+    console.log(`  ${clean(description.name)}`);
     for (const section of description.sections) {
-      console.log(`    ${section.title}:`);
-      for (const line of section.body) console.log(`      ${line}`);
+      console.log(`    ${clean(section.title)}:`);
+      for (const line of section.body) console.log(`      ${clean(line)}`);
     }
   }
 }
@@ -319,30 +323,30 @@ export async function emitReachableAt(reader: HistoryPackReader, step: number, c
   const commit = reader.commits[step];
   const starts = result.starts.map((start) => ({ codePath: start.codePath, entry: shape.files.get(start.codePath)?.entry === true, test: start.test }));
   if (json) {
-    console.log(JSON.stringify({ kind: "at-reachable", answeredFrom: "shape", step, commit, maxDepth, from: result.from, starts, reached: result.reached, unreachable: result.unreachable, unsupported: result.unsupported, testsOnly: result.testsOnly }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "at-reachable", answeredFrom: "shape", step, commit, maxDepth, from: result.from, starts, reached: result.reached, unreachable: result.unreachable, unsupported: result.unsupported, testsOnly: result.testsOnly }));
     return;
   }
-  console.log(`At ${where(reader, step, commit)}, ${SHAPE_ALONE}.`);
+  console.log(`At ${clean(where(reader, step, commit))}, ${SHAPE_ALONE}.`);
   console.log(`Files a path reaches from the entry points (max depth ${maxDepth}), nearest first.`);
   console.log(`Entry points: ${count(starts.length, "file")}`);
   for (const start of starts) {
-    console.log(`  ${start.codePath}  ${[start.entry ? "entry" : "", start.test ? "test" : ""].filter(Boolean).join("; ")}`);
+    console.log(`  ${clean(start.codePath)}  ${[start.entry ? "entry" : "", start.test ? "test" : ""].filter(Boolean).join("; ")}`);
   }
   console.log(`Reached: ${count(result.reached.length, "file")}`);
   for (const file of result.reached) {
-    console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${file.codePath}`);
+    console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${clean(file.codePath)}`);
   }
   console.log(`Unreachable from any entry: ${count(result.unreachable.length, "file")}`);
   for (const codePath of result.unreachable) {
-    console.log(`  ${codePath}  ${shape.files.get(codePath)?.archetype ?? ""}`);
+    console.log(`  ${clean(codePath)}  ${clean(shape.files.get(codePath)?.archetype ?? "")}`);
   }
   console.log(`Unsupported, so neither reached nor unreachable (no reader read them): ${count(result.unsupported.length, "file")}`);
   for (const codePath of result.unsupported) {
-    console.log(`  ${codePath}`);
+    console.log(`  ${clean(codePath)}`);
   }
   console.log(`Reached only from tests: ${count(result.testsOnly.length, "file")}`);
   for (const codePath of result.testsOnly) {
-    console.log(`  ${codePath}`);
+    console.log(`  ${clean(codePath)}`);
   }
 }
 
@@ -356,14 +360,14 @@ export async function emitBetween(reader: HistoryPackReader, from: number, to: n
   await Promise.all(Array.from({ length: lastChunk - firstChunk + 1 }, (_, offset) => reader.shapeChunk(firstChunk + offset)));
   const changes = changesBetween(timelineOfReader(reader), from, to);
   if (json) {
-    console.log(JSON.stringify({ kind: "between", answeredFrom: "shape", fromStep: from, toStep: to, ...changes }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "between", answeredFrom: "shape", fromStep: from, toStep: to, ...changes }));
     return;
   }
-  console.log(`From ${where(reader, from, changes.from)} to ${where(reader, to, changes.to)}, ${SHAPE_ALONE}.`);
+  console.log(`From ${clean(where(reader, from, changes.from))} to ${clean(where(reader, to, changes.to))}, ${SHAPE_ALONE}.`);
   const list = (heading: string, lines: string[], noun: string, plural?: string): void => {
     console.log(`${heading}: ${count(lines.length, noun, plural)}`);
     for (const line of lines) {
-      console.log(`  ${line}`);
+      console.log(`  ${clean(line)}`);
     }
   };
   list("Created", changes.born, "file");

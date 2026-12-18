@@ -21,6 +21,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { assertNoSymlinkWithin } from "../../tooling/nodeHost";
 import { textHash } from "./summary";
 
 /** The folder under a lens's cache folder that holds its texts. */
@@ -62,6 +63,15 @@ export function textPath(store: string, hash: string): string {
 export async function putTexts(store: string, texts: ReadonlyMap<string, string>): Promise<number> {
   let written = 0;
   const folders = new Set<string>();
+  const resolvedStore = path.resolve(store);
+  try {
+    const storeStat = await fs.lstat(resolvedStore);
+    if (storeStat.isSymbolicLink()) {
+      throw new Error(`the history text store ${resolvedStore} is reached through a link and will not be written.`);
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
   for (const [hash, text] of texts) {
     if (textHash(text) !== hash) {
       throw new Error(`the text given as ${hash} is not the text of that hash`);
@@ -75,12 +85,13 @@ export async function putTexts(store: string, texts: ReadonlyMap<string, string>
     }
     const folder = path.dirname(file);
     if (!folders.has(folder)) {
+      await assertNoSymlinkWithin(resolvedStore, folder, "the history text store");
       await fs.mkdir(folder, { recursive: true });
       folders.add(folder);
     }
     temporarySequence += 1;
     const temporary = `${file}.${process.pid}.${temporarySequence}.partial`;
-    await fs.writeFile(temporary, text, "utf8");
+    await fs.writeFile(temporary, text, { encoding: "utf8", flag: "wx" });
     let published = false;
     try {
       for (let attempt = 0; ; attempt += 1) {

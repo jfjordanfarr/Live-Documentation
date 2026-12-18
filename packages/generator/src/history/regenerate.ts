@@ -127,6 +127,8 @@ export interface RegenerationContext {
    * command in the person's environment, which each worker is handed so that it never looks for the repository itself.
    */
   store: string;
+  /** Original scanned workspace root, excluded from `git` `PATH` lookups inside forked workers. */
+  workspaceRoot?: string;
   configuration: LiveDocumentationConfig;
   lens: HistoryLens;
   cacheFolder: string;
@@ -321,7 +323,10 @@ async function startWorker(context: RegenerationContext): Promise<Worker> {
   const worker = bundled ? bundledCliFile() : path.join(__dirname, `summarizeChange${path.extname(__filename)}`);
   const mode = bundled ? "--internal-history-worker" : "--worker";
   const folder = await context.scratch.folder("live-docs-history-");
-  const child = fork(worker, [mode, context.store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment(process.env), execArgv: summarizingFlags(worker) });
+  const workerArgs = context.workspaceRoot !== undefined
+    ? [mode, context.store, folder, context.workspaceRoot]
+    : [mode, context.store, folder];
+  const child = fork(worker, workerArgs, { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment(process.env), execArgv: summarizingFlags(worker) });
   context.scratch.started(child);
   let errors = "";
   child.stderr?.setEncoding("utf8");

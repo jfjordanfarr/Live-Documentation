@@ -15,7 +15,7 @@ import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/histor
 import { computeHistory, formatBytes, HistoryStopped } from "@live-documentation/generator/history/computeHistory";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, runCommand, stringifyTerminalSafeJson, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -117,13 +117,13 @@ function samplingOf(args: ParsedArgs): Sampling {
 
 /** The pack's head as one line of JSON, then one line per change with its paths written out. */
 async function printJson(reader: HistoryPackReader): Promise<void> {
-  console.log(JSON.stringify({ kind: "head", ...reader.head }));
+  console.log(stringifyTerminalSafeJson({ kind: "head", ...reader.head }, undefined));
   const baseShape = await reader.shapeAt(0);
   for (let step = 0; step <= reader.stepCount; step += 1) {
     const commit = reader.commits[step];
     const change = await reader.changeAt(step);
     const files = step === 0 ? { files: baseShape.files.size, edges: baseShape.edges.size } : {};
-    console.log(JSON.stringify({ kind: "step", step, commit, ...files, ...nonEmpty(change) }));
+    console.log(stringifyTerminalSafeJson({ kind: "step", step, commit, ...files, ...nonEmpty(change) }, undefined));
   }
 }
 

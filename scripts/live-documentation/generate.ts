@@ -35,13 +35,14 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { lineSpansWords, NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
+import { bundledAssetsDir, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import { compareText } from "@live-documentation/engine/tooling/compareText";
 import { createFileHostLeaveOutSource, createLeaveOutSession, leftOutRecord } from "@live-documentation/engine/tooling/leaveOutModel";
-import { linksNotFollowed, NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
+import { assertNoSymlinkWithin, linksNotFollowed, NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
 import { generateLiveDocs, type LiveDocGeneratorResult } from "@live-documentation/generator/generator";
 import { readScan, type LeftOut } from "@live-documentation/stored-form";
 
-import { getCommandInvocation, gitIgnoresUnasked, invocationFolder, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, gitIgnoresUnasked, invocationFolder, isDirectEntry, optionValue, packageVersion, readConfiguration, readLeaveOutFile, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -279,20 +280,12 @@ function formatBytes(bytes: number): string {
  */
 async function refuseOutputThroughALink(workspaceRoot: string, root: string): Promise<void> {
   const relative = normalizeConfigRoot(root);
-  let at = workspaceRoot;
-  for (const segment of relative.split("/")) {
-    at = path.join(at, segment);
-    let isLink: boolean;
-    try {
-      isLink = (await fs.lstat(at)).isSymbolicLink();
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-      throw error;
-    }
-    if (isLink) {
-      throw new Error(`the output folder ${relative} is reached through a link (${path.relative(workspaceRoot, at).split(path.sep).join("/")}), so the scan would be written outside the folder it scans. Remove the link, or name another folder with --root.`);
-    }
-  }
+  await assertNoSymlinkWithin(
+    workspaceRoot,
+    path.join(workspaceRoot, relative),
+    "the output folder",
+    "so the scan would be written outside the folder it scans"
+  );
 }
 
 /** Runs the `generate` / `scan` CLI with explicit argument tokens (used by both `bin.ts` and direct script execution). */
@@ -307,6 +300,11 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   if (args.version) {
     console.log(await packageVersion("generator"));
     return;
+  }
+
+  // Fail before scanning or writing anything when the compiled CLI was copied without its sibling `assets/` folder.
+  if (isBundledCli()) {
+    bundledAssetsDir("scan");
   }
 
   const workspaceRoot = workspaceFolder(args.workspace);
@@ -343,16 +341,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 
   let leaveOutOption: { list: string; ignoreCase: boolean; ownOutput: string[] } | undefined;
   if (args.leaveOutFile !== undefined) {
-    const leaveOutPath = typedPath(args.leaveOutFile);
-    let list: string;
-    try {
-      list = await fs.readFile(leaveOutPath, "utf8");
-    } catch (error) {
-      throw new Error(
-        `cannot read leave-out list at ${leaveOutPath}: ${error instanceof Error ? error.message : String(error)}`,
-        { cause: error }
-      );
-    }
+    const list = await readLeaveOutFile(args.leaveOutFile);
     const ownOutputFolder = normalizeConfigRoot(normalizedConfig.root);
     leaveOutOption = {
       list,

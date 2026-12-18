@@ -41,7 +41,7 @@ export const EXIT_NO_PATH = 4;
 /** Exit code when `inspect --view` decoded a valid link whose names are partly missing or ambiguous in this scan. */
 export const EXIT_VIEW_INCOMPLETE = 5;
 
-const clean = sanitizeTerminalText;
+const clean = sanitizeSingleLineTerminalText;
 
 /** Descriptor for a node in path output. */
 export interface NodeDescriptor {
@@ -188,7 +188,7 @@ export function emitPathResult(
       ...(asked ? { asked: askedOf(asked) } : {}),
       ...filePath(graph, pathNodes, direction, verbose)
     };
-    console.log(JSON.stringify(payload, null, 2));
+    console.log(stringifyTerminalSafeJson(payload));
     return;
   }
   const each = direction === "inbound" ? "is used by" : "uses";
@@ -248,7 +248,7 @@ export function emitNotFound(
   };
 
   if (json) {
-    console.log(JSON.stringify(payload, null, 2));
+    console.log(stringifyTerminalSafeJson(payload));
     return;
   }
 
@@ -391,7 +391,7 @@ export function emitNeighbourResult(
   // What its doc says it left unlinked, and why, apart from the neighbours: never a line, so never walked (2026-12-04).
   const leftUnlinked = file?.leftUnlinked ?? [];
   if (json) {
-    console.log(JSON.stringify({ kind: "neighbours" as const, from: describeNode(graph, from, verbose), ...(documents ? { documents } : {}), neighbours: listed, documentation: word, ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}) }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "neighbours" as const, from: describeNode(graph, from, verbose), ...(documents ? { documents } : {}), neighbours: listed, documentation: word, ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}) }));
     return;
   }
   for (const way of listed) {
@@ -439,7 +439,7 @@ export function emitNeighbourResult(
     console.log(`Cited by: ${documents.citedBy.map(clean).join(", ")}`);
   }
   if (verbose && file?.description) {
-    console.log(`Description:\n${clean(file.description).split("\n").map((line) => `  ${line}`).join("\n")}`);
+    console.log(`Description:\n${sanitizeTerminalText(file.description).split("\n").map((line) => `  ${line}`).join("\n")}`);
   }
 }
 
@@ -489,7 +489,7 @@ export function emitReachableResult(
   };
 
   if (json) {
-    console.log(JSON.stringify(payload, null, 2));
+    console.log(stringifyTerminalSafeJson(payload));
     return;
   }
 
@@ -520,7 +520,7 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
   // name left unlinked is no line (2026-12-04). Knowledge Sources counts the same, by the same function.
   const leftUnlinked = leftUnlinkedByReason(Object.values(graph.files));
   if (json) {
-    console.log(JSON.stringify({ kind: "reachable" as const, maxDepth, ...result, leftUnlinked }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "reachable" as const, maxDepth, ...result, leftUnlinked }));
     return;
   }
 
@@ -580,7 +580,7 @@ export function emitGroups(result: FileGroups, graph: LiveDocGraph, json: boolea
   const files = Object.keys(graph.files).length;
 
   if (json) {
-    console.log(JSON.stringify({ kind: "groups" as const, files, ...result }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "groups" as const, files, ...result }));
     return;
   }
 
@@ -604,7 +604,7 @@ export function emitGroups(result: FileGroups, graph: LiveDocGraph, json: boolea
  */
 export function emitStops(report: StopsReport, json: boolean): void {
   if (json) {
-    console.log(JSON.stringify({ kind: "stops" as const, ...report }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "stops" as const, ...report }));
     return;
   }
   const files = `${report.examined} file${report.examined === 1 ? "" : "s"}`;
@@ -614,7 +614,7 @@ export function emitStops(report: StopsReport, json: boolean): void {
   }
   console.log(`Where reading stopped across ${files}: ${report.total} stop${report.total === 1 ? "" : "s"}.`);
   for (const group of report.groups) {
-    console.log(`  ${group.label} (${group.count}): ${group.detail}`);
+    console.log(`  ${clean(group.label)} (${group.count}): ${clean(group.detail)}`);
     for (const item of group.items.slice(0, NOT_READ_LISTED)) {
       if (group.reason === "left-out") {
         const n = item.count ?? 0;
@@ -642,7 +642,7 @@ export function emitCommunities(
   verbose: boolean = false
 ): void {
   if (json) {
-    console.log(JSON.stringify({ kind: "communities" as const, ...result }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "communities" as const, ...result }));
     return;
   }
 
@@ -652,7 +652,7 @@ export function emitCommunities(
 
   if (!mainComponent.partitioned) {
     console.log(
-      `Main component (${count(mainComponent.memberCount, "file")}) kept unsplit (modularity Q = ${qText}, reason: ${mainComponent.reason ?? "unsplit"}); ` +
+      `Main component (${count(mainComponent.memberCount, "file")}) kept unsplit (modularity Q = ${qText}, reason: ${clean(mainComponent.reason ?? "unsplit")}); ` +
       `${count(otherGroups.length, "other group")}, ${count(alone.length, "file")} alone.`
     );
     return;
@@ -720,7 +720,7 @@ export function emitDualDirectionResult(
     ? { found: true, verdict: "found-files" as const, ...filePath(graph, result.path, direction, verbose) }
     : { found: false, verdict: "no-path" as const, direction, maxDepth, ...(unread ? { notRead: unread } : {}) };
   if (json) {
-    console.log(JSON.stringify({ kind: "dual-direction" as const, verdict, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward), reverse: way(inboundResult, "inbound", notRead.reverse) }, null, 2));
+    console.log(stringifyTerminalSafeJson({ kind: "dual-direction" as const, verdict, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward), reverse: way(inboundResult, "inbound", notRead.reverse) }));
     return;
   }
 
@@ -868,8 +868,8 @@ export function emitSymbolRoutes(
       ? "found-files"
       : "no-path";
   if (json) {
-    console.log(JSON.stringify(dual
+    console.log(stringifyTerminalSafeJson(dual
       ? { kind: "dual-direction-symbol", verdict: topVerdict, from: asked.from, to: asked.to, forward, reverse: backward }
-      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from: asked.from, to: asked.to, ...forward, reverse: back }, null, 2));
+      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from: asked.from, to: asked.to, ...forward, reverse: back }));
   }
 }

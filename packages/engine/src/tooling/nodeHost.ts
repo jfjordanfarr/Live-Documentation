@@ -77,6 +77,60 @@ export async function realPathWithin(within: string, target: string): Promise<st
   return liesWithin(inner, outer) ? inner : undefined;
 }
 
+/**
+ * Verifies that `target` lies lexically inside `workspaceRoot`, that no existing path segment below `workspaceRoot`
+ * down through `target` is a symbolic link, and that the deepest existing segment resolves inside `workspaceRoot`.
+ * Missing trailing segments (`ENOENT`) are allowed so callers may create them afterwards; machine failures propagate.
+ */
+export async function assertNoSymlinkWithin(
+  workspaceRoot: string,
+  target: string,
+  label: string,
+  consequence = "so nothing is written outside the folder being scanned"
+): Promise<void> {
+  const resolvedRoot = path.resolve(workspaceRoot);
+  const resolvedTarget = path.resolve(resolvedRoot, target);
+  const relative = path.relative(resolvedRoot, resolvedTarget);
+  if (relative === "") return;
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(`${label} ${target} lies outside ${resolvedRoot}.`);
+  }
+  const displayTarget = relative.split(path.sep).join("/");
+  let current = resolvedRoot;
+  let deepestExisting = resolvedRoot;
+  const segments = relative.split(path.sep).filter(Boolean);
+  for (let i = 0; i < segments.length; i += 1) {
+    current = path.join(current, segments[i]);
+    let stat;
+    try {
+      stat = await fs.lstat(current);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") break;
+      throw error;
+    }
+    if (stat.isSymbolicLink()) {
+      const displayAt = path.relative(resolvedRoot, current).split(path.sep).join("/");
+      throw new Error(
+        `${label} ${displayTarget} is reached through a link (${displayAt}), ${consequence}. Remove the link, or name another folder with --root.`
+      );
+    }
+    if (i < segments.length - 1 && !stat.isDirectory()) {
+      const displayAt = path.relative(resolvedRoot, current).split(path.sep).join("/");
+      throw new Error(`${label} ${displayTarget} cannot be used because ${displayAt} is not a folder.`);
+    }
+    deepestExisting = current;
+  }
+  if (deepestExisting !== resolvedRoot) {
+    const real = await realPathWithin(resolvedRoot, deepestExisting);
+    if (real === undefined) {
+      const displayAt = path.relative(resolvedRoot, deepestExisting).split(path.sep).join("/");
+      throw new Error(
+        `${label} ${displayTarget} resolves outside the workspace at ${displayAt}, ${consequence}. Remove the link, or name another folder with --root.`
+      );
+    }
+  }
+}
+
 /** The folder being scanned, for a folder a walk lists: the outermost walk start that holds it, or the folder itself as a new one. */
 async function scannedFolderOf(absoluteFolder: string): Promise<string> {
   const real = await fs.realpath(absoluteFolder);
