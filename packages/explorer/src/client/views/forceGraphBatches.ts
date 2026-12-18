@@ -2333,13 +2333,13 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: Spa
         float sideFactor = gl_FrontFacing ? 1.0 : mix(0.36, 0.20, uGroundLight);
 
         vec3 color = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + fresnel * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
-        color += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight) * (1.0 - 0.65 * vDissolve);
+        color += uSpecColor * sheen * mix(0.12, 0.026, uGroundLight) * (1.0 - 0.65 * vDissolve);
 
         float faceFrost = mix(0.085, 0.045, uGroundLight) * frostAmt * (1.0 - 0.60 * vDissolve);
-        float darkFace = (0.032 + 0.056 * glaze) * (1.0 - 0.78 * vDissolve) + 0.12 * sheen * (1.0 - 0.65 * vDissolve) + faceFrost;
-        float paperFace = (0.010 + 0.016 * glaze) * (1.0 - 0.78 * vDissolve) + faceFrost;
-        float darkAlpha = darkFace + 0.56 * fresnel;
-        float paperAlpha = paperFace + 0.40 * fresnel;
+        float darkFace = (0.024 + 0.040 * glaze) * (1.0 - 0.78 * vDissolve) + 0.08 * sheen * (1.0 - 0.65 * vDissolve) + faceFrost;
+        float paperFace = (0.008 + 0.013 * glaze) * (1.0 - 0.78 * vDissolve) + faceFrost;
+        float darkAlpha = darkFace + 0.38 * fresnel;
+        float paperAlpha = paperFace + 0.28 * fresnel;
         float alpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * sideFactor, 0.0, mix(0.68, 0.50, uGroundLight));
 
         // Internal fluorescent doorway bounce softly illuminates clear glass rims from within.
@@ -2521,17 +2521,17 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number, lighting: 
           float paperAlpha = clamp(mix(0.32, 0.56, frost) + mix(0.26, 0.32, frost) * fresnel, 0.0, 0.84);
           alpha = mix(darkAlpha, paperAlpha, uGroundLight);
         } else {
-          // Unveiled inner concave chambers stay ultra-clear (~0.015 interior wash) so nested embryos remain legible.
-          float fresnel = pow(rim, mix(mix(2.7, 2.9, uGroundLight), mix(2.2, 2.4, uGroundLight), frostAmt));
+          // Unveiled inner concave chambers stay ultra-clear (~0.012 interior wash) with tighter rims and stronger depth attenuation than outer skins.
+          float fresnel = pow(rim, mix(mix(3.15, 3.35, uGroundLight), mix(2.55, 2.75, uGroundLight), frostAmt));
           activeFresnel = fresnel;
           float sheen = pow(max(0.0, dot(n, keyView)), 8.0);
-          float sideFactor = gl_FrontFacing ? 1.0 : mix(0.28, 0.18, uGroundLight);
-          float depthStep = 1.0 / (1.0 + 0.14 * vDepthFactor);
-          color = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.28, 0.18, uGroundLight) + fresnel * mix(0.72, 0.82, uGroundLight), 0.0, 1.0));
-          color += uSpecColor * sheen * mix(0.14, 0.03, uGroundLight);
-          float darkInner = (0.015 + 0.022 * glaze + 0.07 * sheen + 0.36 * fresnel + 0.045 * frostAmt) * depthStep;
-          float paperInner = (0.006 + 0.010 * glaze + 0.28 * fresnel + 0.022 * frostAmt) * depthStep;
-          alpha = clamp(mix(darkInner, paperInner, uGroundLight) * sideFactor, 0.0, mix(0.48, 0.38, uGroundLight));
+          float sideFactor = gl_FrontFacing ? 1.0 : mix(0.20, 0.12, uGroundLight);
+          float depthStep = 1.0 / (1.0 + 0.24 * vDepthFactor);
+          color = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.22, 0.15, uGroundLight) + fresnel * mix(0.72, 0.82, uGroundLight), 0.0, 1.0));
+          color += uSpecColor * sheen * mix(0.08, 0.02, uGroundLight);
+          float darkInner = (0.012 + 0.016 * glaze + 0.04 * sheen + 0.22 * fresnel + 0.035 * frostAmt) * depthStep;
+          float paperInner = (0.004 + 0.008 * glaze + 0.17 * fresnel + 0.018 * frostAmt) * depthStep;
+          alpha = clamp(mix(darkInner, paperInner, uGroundLight) * sideFactor, 0.0, mix(0.36, 0.28, uGroundLight));
         }
 
         // Local fluorescent doorway bounce: warms unveiled glass rims and diffuses softly through uFrost veiled shells.

@@ -1760,7 +1760,7 @@ html[data-ground="light"] .directory-conduit {
     height: 24px;
     max-width: 240px;
     box-sizing: border-box;
-    padding: 0 9px 0 7px;
+    padding: 0 7px 0 6px;
     border: 1.5px solid var(--state-selected);
     border-radius: 999px;
     background: var(--ground-surface);
@@ -1792,6 +1792,13 @@ html[data-ground="light"] .directory-conduit {
     border-color: var(--state-selected);
 }
 .local-pin-pill--primary svg { color: var(--state-selected); }
+.local-pin-pill--subject {
+    padding: 0 8px;
+    border-width: 1px;
+    border-radius: 5px;
+    background: var(--ground-card);
+    box-shadow: none;
+}
 .local-pin-pill--primary:hover {
     background: var(--selected-subtle);
     border-color: var(--state-selected-hover);
@@ -1937,6 +1944,9 @@ html[data-ground="light"] .far-dir-tethers__dot {
 }
 #map-viewport[data-card-lod="schematic"] .node-card.local-file-unsupported:not(.file-pinned):not(.local-focus):not(.local-step-mark) {
     outline-color: color-mix(in srgb, var(--line-border) 58%, transparent);
+}
+#map-viewport[data-card-lod="schematic"] .node-card.test-backed::before {
+    box-shadow: none;
 }
 #map-viewport[data-card-lod="schematic"] .node-card.local-focus:not(.file-pinned):not(.local-step-mark) {
     outline: clamp(2px, calc(var(--wire-band, 12px) / 6.5), 12px) solid var(--state-selected);

@@ -3248,11 +3248,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // At the root in 3D Flow (when not explicitly pressing Fit), frame the main connected mass with breathing room
       // for perimeter labels and the surrounding Kuiper belt, without letting distant outer specks shrink the main codebase.
       let spheres = rawSpheres;
-      let frameMargin = 50;
+      let frameMargin = 36;
       if (!fittingScope && scanRootFlowActive && !focusedId && focusedDirectory === null && !pathScope.length) {
         const connected = rawSpheres.filter(s => !flowRootIsolateIds.has(s.id));
         if (connected.length) spheres = connected;
-        frameMargin = 74;
+        frameMargin = 44;
         const mainSpheres = rawSpheres.filter(s => flowRootMainIds.has(s.id));
         if (mainSpheres.length > 0) {
           let cx = 0, cy = 0, cz = 0;
@@ -3262,7 +3262,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           for (const s of mainSpheres) {
             mainReach = Math.max(mainReach, Math.hypot(s.center.x - cx, s.center.y - cy, s.center.z - cz) + s.radius);
           }
-          const haloLimit = Math.max(mainReach * 1.24, mainReach + 60);
+          const haloLimit = Math.max(mainReach * 1.18, mainReach + 40);
           const core = spheres.filter(s =>
             flowRootMainIds.has(s.id)
             || secondaryLandmarkIds.has(s.id)
@@ -7109,9 +7109,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     leaders.setAttribute("class", "force-graph-leaders");
     leaders.setAttribute("aria-hidden", "true");
     leaders.setAttribute("stroke", "var(--text-secondary, currentColor)");
-    leaders.setAttribute("stroke-dasharray", "2 3");
-    leaders.setAttribute("stroke-width", "1.2");
-    leaders.setAttribute("stroke-opacity", "0.58");
+    leaders.setAttribute("stroke-width", "1");
+    leaders.setAttribute("stroke-opacity", "0.42");
     leaders.setAttribute("stroke-linecap", "round");
     Object.assign(leaders.style, { position: "absolute", inset: "0", width: "100%", height: "100%", zIndex: "1", pointerEvents: "none", overflow: "visible" });
     container.append(leaders, focusLabel);

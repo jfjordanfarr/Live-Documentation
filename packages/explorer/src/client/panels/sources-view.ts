@@ -935,8 +935,8 @@ export function renderSourcesView(config: SourcesViewConfig): void {
     </div>
     <div class="sources-body">
       ${renderReadingStops(facts.stops, selectedStop, stopShownLimit)}
-      ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
       ${renderWalkthroughsSection(walkthroughs)}
+      ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
       ${renderShape(config, rootName)}
       ${renderNestedRepositories(config, rootName)}
       ${renderUse(facts)}

@@ -238,6 +238,57 @@ describe("computePinPillPositions", () => {
     expect(hitsPinned).toBe(false);
     expect(hitsWire).toBe(false);
   });
+
+  it("places an active schematic subject pill inside its vacant schematic header and stays active across the 0.65..0.67 exit band", () => {
+    const subject: PinnedCardMetric = {
+      id: "packages/generator/src/generator.ts",
+      label: "generator.ts",
+      bounds: { left: 1000, top: 400, right: 1520, bottom: 720, width: 520, height: 320 },
+      isPrimary: true,
+      isSubjectOnly: true,
+      estimatedPillWidth: 88
+    };
+    const [arrival] = computePinPillPositions([subject], { x: 0, y: 0, k: 0.48 }, frame, safe, [], [], [], true);
+    expect(arrival.left).toBeGreaterThanOrEqual(480);
+    expect(arrival.left + arrival.width).toBeLessThanOrEqual(730);
+    expect(arrival.top).toBeGreaterThanOrEqual(192);
+    expect(arrival.top + 24).toBeLessThanOrEqual(230);
+    expect(arrival.tether).toBeUndefined();
+    // Inside the 0.65..0.67 schematic hysteresis exit band, schematicActive keeps the pill mounted (zero dead zone).
+    const exitBand = computePinPillPositions([subject], { x: 0, y: 0, k: 0.66 }, frame, safe, [], [], [], true);
+    expect(exitBand).toHaveLength(1);
+    expect(computePinPillPositions([subject], { x: 0, y: 0, k: 0.66 }, frame, safe, [], [], [], false)).toEqual([]);
+  });
+
+  it("prefers the card's own vacant schematic header when every external slot hits a wire bundle or needs a folder-crossing tether", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const card: PinnedCardMetric = {
+      id: "packages/engine/src/live-docs/export.ts",
+      label: "export.ts",
+      bounds: { left: 2720, top: 1830, right: 3120, bottom: 2500, width: 400, height: 670 }, // screen x544..624, y366..500 (80x134)
+      isPrimary: true,
+      estimatedPillWidth: 78
+    };
+    const ownAvoid = projectAvoidBox(card.bounds, camera, DIR_PILL_SOCKET_MARGIN_X);
+    const secondary: ScreenBox[] = [
+      { left: 538, top: 340, right: 630, bottom: 363 }, // card directly above
+      { left: 538, top: 504, right: 630, bottom: 536 }, // collapsed folder directly below
+      { left: 430, top: 340, right: 532, bottom: 520 }, // card on left
+      { left: 646, top: 340, right: 740, bottom: 472 }  // card on upper right
+    ];
+    // Dense wire bundle running right through the only open lower-right slot (y474..510).
+    const wires: ScreenSegment[] = [
+      { x1: 626, y1: 482, x2: 760, y2: 482 },
+      { x1: 626, y1: 488, x2: 760, y2: 488 },
+      { x1: 626, y1: 494, x2: 760, y2: 494 }
+    ];
+    const [placed] = computePinPillPositions([card], camera, frame, safe, [ownAvoid], secondary, wires, true);
+    expect(placed.left).toBeGreaterThanOrEqual(540);
+    expect(placed.left + placed.width).toBeLessThanOrEqual(628);
+    expect(placed.top).toBeGreaterThanOrEqual(366);
+    expect(placed.top + 24).toBeLessThanOrEqual(410);
+    expect(placed.tether).toBeUndefined();
+  });
 });
 
 describe("nextSchematicLod", () => {

@@ -276,10 +276,10 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         float nearFade = smoothstep(28.0, 112.0, vViewDist);
 
         vec3 col = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + edge * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
-        col += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight);
+        col += uSpecColor * sheen * mix(0.12, 0.026, uGroundLight);
 
-        float darkAlpha = (0.020 + 0.038 * glaze + 0.09 * sheen + 0.045 * frostAmt) * vFillScale + 0.50 * edge;
-        float paperAlpha = (0.006 + 0.010 * glaze + 0.018 * frostAmt) * vFillScale + 0.50 * edge;
+        float darkAlpha = (0.015 + 0.028 * glaze + 0.06 * sheen + 0.045 * frostAmt) * vFillScale + 0.34 * edge;
+        float paperAlpha = (0.005 + 0.008 * glaze + 0.018 * frostAmt) * vFillScale + 0.34 * edge;
         float baseAlpha = mix(darkAlpha, paperAlpha, uGroundLight);
         // Fine secondary Fresnel contour on Structure-mode nested-repository membranes (zero cost when 0 or in Flow).
         if (vDoubleRule > 0.5 && gl_FrontFacing) {
