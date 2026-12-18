@@ -29,6 +29,7 @@ import {
   type LiveDocumentationConfig,
   type LiveDocumentationConfigInput,
   isUnsupported,
+  normalizeConfigRoot,
   normalizeLiveDocumentationConfig,
   storedFormPath
 } from "@live-documentation/engine/config/liveDocumentationConfig";
@@ -40,7 +41,7 @@ import { linksNotFollowed, NODE_FILE_HOST } from "@live-documentation/engine/too
 import { generateLiveDocs, type LiveDocGeneratorResult } from "@live-documentation/generator/generator";
 import { readScan, type LeftOut } from "@live-documentation/stored-form";
 
-import { getCommandInvocation, gitIgnoresUnasked, invocationFolder, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, gitIgnoresUnasked, invocationFolder, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -258,9 +259,9 @@ function files(count: number): string {
   return `${count} file${count === 1 ? "" : "s"}`;
 }
 
-/** Up to ten paths, then how many more. */
+/** Up to ten paths, escaped for single-line terminal output, then how many more. */
 function listed(paths: readonly string[]): string {
-  const shown = paths.slice(0, 10).join(", ");
+  const shown = paths.slice(0, 10).map(sanitizeSingleLineTerminalText).join(", ");
   return paths.length > 10 ? `${shown}, +${paths.length - 10} more` : shown;
 }
 
@@ -270,19 +271,14 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function normalizeRelativeFolder(folder: string): string {
-  return folder.replace(/\\/gu, "/").replace(/^(?:\.\/|\/)+/u, "").replace(/\/+$/u, "");
-}
-
 /**
  * Refuses an output folder that is a symbolic link, or lies beyond one: the scan and its cache would be written
  * wherever the link leads, outside the folder being scanned, and a scanned folder can carry such a link with it. A
- * root that is absolute or climbs out is refused by the stored form itself; one that does not exist yet is made as an
- * ordinary folder.
+ * root that is absolute or climbs out is refused by {@link normalizeConfigRoot}; one that does not exist yet is made as
+ * an ordinary folder.
  */
 async function refuseOutputThroughALink(workspaceRoot: string, root: string): Promise<void> {
-  const relative = normalizeRelativeFolder(root);
-  if (relative === "" || path.isAbsolute(root) || relative.split("/").includes("..")) return;
+  const relative = normalizeConfigRoot(root);
   let at = workspaceRoot;
   for (const segment of relative.split("/")) {
     at = path.join(at, segment);
@@ -316,7 +312,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const workspaceRoot = workspaceFolder(args.workspace);
   // Said when the workspace is not where the command was run, since the scan is written there.
   if (args.workspace === undefined && workspaceRoot !== invocationFolder()) {
-    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Mapping ${workspaceRoot}, the nearest folder above ${invocationFolder()} that holds a ${LIVE_DOCUMENTATION_CONFIG_FILENAME}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Mapping ${sanitizeSingleLineTerminalText(workspaceRoot)}, the nearest folder above ${sanitizeSingleLineTerminalText(invocationFolder())} that holds a ${LIVE_DOCUMENTATION_CONFIG_FILENAME}.`);
   }
   if (args.leaveOutFile === undefined) {
     const ignores = gitIgnoresUnasked(workspaceRoot);
@@ -357,7 +353,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         { cause: error }
       );
     }
-    const ownOutputFolder = normalizeRelativeFolder(normalizedConfig.root);
+    const ownOutputFolder = normalizeConfigRoot(normalizedConfig.root);
     leaveOutOption = {
       list,
       // As `leave-out` reads the same list, so that what a person previews there is what the scan applies: names
@@ -415,6 +411,11 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     changedOnly: args.changedOnly,
     include: includePatterns,
     storedForm: { scanner, ...(leftOut !== undefined ? { leftOut } : {}) },
+    logger: {
+      info: (message) => console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${sanitizeSingleLineTerminalText(message)}`),
+      warn: (message) => console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${sanitizeSingleLineTerminalText(message)}`),
+      error: (message) => console.error(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${sanitizeSingleLineTerminalText(message)}`)
+    },
     ...(leaveOutOption !== undefined ? { leaveOut: leaveOutOption } : {}),
     ...(args.noCache ? { cache: false } : args.cacheFile !== undefined ? { cache: typedPath(args.cacheFile) } : {})
   });
@@ -434,19 +435,20 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         throw error;
       }
     }
+    const safeTarget = sanitizeSingleLineTerminalText(targetStoredFormPath);
     if (existingBytes === undefined) {
-      console.error(`Stored form is missing at ${targetStoredFormPath}. Run live-documentation:generate to create it.`);
+      console.error(`Stored form is missing at ${safeTarget}. Run live-documentation:generate to create it.`);
       process.exitCode = 1;
     } else {
       const existing = await readScan(existingBytes);
       if (!existing.ok) {
-        console.error(`Stored form at ${targetStoredFormPath} is invalid (${existing.reason}). Run live-documentation:generate to regenerate it.`);
+        console.error(`Stored form at ${safeTarget} is invalid (${sanitizeSingleLineTerminalText(existing.reason)}). Run live-documentation:generate to regenerate it.`);
         process.exitCode = 1;
       } else if (existing.value.name !== fresh.value.name) {
-        console.error(`Stored form at ${targetStoredFormPath} differs from source. Run live-documentation:generate to update it.`);
+        console.error(`Stored form at ${safeTarget} differs from source. Run live-documentation:generate to update it.`);
         process.exitCode = 1;
       } else {
-        console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Stored form at ${targetStoredFormPath} is up to date (${sizeText}).`);
+        console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Stored form at ${safeTarget} is up to date (${sizeText}).`);
       }
     }
   } else if (args.dryRun) {
@@ -454,9 +456,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     if (!verified.ok) {
       throw new Error(`Live Documentation wrote a stored form that its own reader refuses: ${verified.reason}`);
     }
-    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Would write stored form to ${targetStoredFormPath} (${sizeText}).`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Would write stored form to ${sanitizeSingleLineTerminalText(targetStoredFormPath)} (${sizeText}).`);
   } else {
-    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Wrote stored form to ${result.storedFormPath ?? targetStoredFormPath} (${sizeText}).`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Wrote stored form to ${sanitizeSingleLineTerminalText(result.storedFormPath ?? targetStoredFormPath)} (${sizeText}).`);
   }
 
   const dryRunSuffix = args.check ? " (check)" : args.dryRun ? " (dry-run)" : "";
@@ -476,7 +478,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     unreadPaths
   );
   if (unsupported.length > 0) {
-    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Unsupported, so their docs hold no symbols or links: ${unsupported.map(({ kind, count }) => `${count} ${kind}`).join(", ")}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Unsupported, so their docs hold no symbols or links: ${unsupported.map(({ kind, count }) => `${count} ${sanitizeSingleLineTerminalText(kind)}`).join(", ")}.`);
   }
 
   // Which rule read the files' text, when not UTF-8, so that a person learns their files were read by a rule and not by luck.
@@ -488,21 +490,21 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${files(readings.windows1252.length)} read as Windows-1252, since ${readings.windows1252.length === 1 ? "it is" : "they are"} not UTF-8: ${listed(readings.windows1252)}.`);
   }
   if (readings.unread.length > 0) {
-    console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${files(readings.unread.length)} not read, since ${readings.unread.length === 1 ? "its bytes are" : "their bytes are"} not text in UTF-8, UTF-16 or Windows-1252: ${readings.unread.map(({ sourcePath, reason }) => `${sourcePath} (${reason})`).join("; ")}.`);
+    console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${files(readings.unread.length)} not read, since ${readings.unread.length === 1 ? "its bytes are" : "their bytes are"} not text in UTF-8, UTF-16 or Windows-1252: ${readings.unread.map(({ sourcePath, reason }) => `${sanitizeSingleLineTerminalText(sourcePath)} (${sanitizeSingleLineTerminalText(reason)})`).join("; ")}.`);
   }
 
   const partly = result.unreadLines.filter(({ whole }) => !whole);
   const notRead = result.unreadLines.filter(({ whole }) => whole);
   if (partly.length > 0) {
-    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${PARTLY_READ}, so their docs name the lines their reader could not read: ${partly.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${PARTLY_READ}, so their docs name the lines their reader could not read: ${partly.map(({ sourcePath, lines }) => `${sanitizeSingleLineTerminalText(sourcePath)} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
   if (notRead.length > 0) {
-    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${NOT_READ}, so their docs say their reader read none of their lines: ${notRead.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${NOT_READ}, so their docs say their reader read none of their lines: ${notRead.map(({ sourcePath, lines }) => `${sanitizeSingleLineTerminalText(sourcePath)} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
 
   // What the readers said they left undrawn, a line a reason with its count; its subjects with --verbose.
   for (const { reason, subjects } of result.notices) {
-    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${reason}: ${subjects.length}${args.verbose ? `: ${subjects.join("; ")}` : ""}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${sanitizeSingleLineTerminalText(reason)}: ${subjects.length}${args.verbose ? `: ${subjects.map(sanitizeSingleLineTerminalText).join("; ")}` : ""}.`);
   }
 
   // The files the run could not map, each by its source path and the reason; the rest of the map was written.
@@ -510,8 +512,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const unmapped = result.failed.filter(({ error }) => !machineFailure(error));
   const named = (failures: typeof result.failed): void => {
     for (const { sourcePath, reason, error } of failures) {
-      console.error(`  ${sourcePath}: ${reason}`);
-      if (stackWanted()) console.error(stackOf(error).replace(/^/gmu, "    "));
+      console.error(`  ${sanitizeSingleLineTerminalText(sourcePath)}: ${sanitizeSingleLineTerminalText(reason)}`);
+      if (stackWanted()) console.error(sanitizeTerminalText(stackOf(error)).replace(/^/gmu, "    "));
     }
   };
   if (unreadable.length > 0) {

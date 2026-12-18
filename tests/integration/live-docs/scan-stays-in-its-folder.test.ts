@@ -568,4 +568,166 @@ describe("4. a site exports no history that names what its scan leaves out", () 
     const exported = await site(root, {}, { rule: "all" });
     expect(fs.existsSync(path.join(exported.output, "explorer-history.fpk"))).toBe(true);
   });
+
+  it("refuses a history whose earlier step (not the last step) names a file still on disk and left out of the scan", async () => {
+    const root = path.join(folder(), "ws");
+    write(root, {
+      ".gitignore": "private/\n",
+      "private/early.ts": "/** Untracked later, still on disk. */\nexport const EARLY_SECRET = 1;\n",
+      "src/a.ts": "/** One. */\nexport const one = 1;\n"
+    });
+    await generateLiveDocs({ workspaceRoot: root, config: normalizeLiveDocumentationConfig(DEFAULT_LIVE_DOCUMENTATION_CONFIG) });
+
+    const file = (symbols: number) => ({ archetype: "implementation", symbols, entry: false, fileBytes: 40 });
+    const first: Shape = { files: new Map([["src/a.ts", file(1)], ["private/early.ts", file(1)]]), edges: new Map(), docLinks: new Set() };
+    const last: Shape = { files: new Map([["src/a.ts", file(1)]]), edges: new Map(), docLinks: new Set() };
+    const head = {
+      lens: { key: "early-history-test", generator: { version: "1.0.0", code: "abc", commit: commit("0"), modified: null }, configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG },
+      source: { system: "git" as const, root: ".", branch: "main", head: commit("b"), shallow: false, knowledgeBegins: commit("a"), sampling: { rule: "every-commit" as const }, authors: true }
+    };
+    const builder = new SequenceBuilder(head, { id: commit("a"), parents: [], date: "2026-01-01T00:00:00Z", subject: "first", author: "Pat Example" }, first);
+    builder.add({ id: commit("b"), parents: [commit("a")], date: "2026-01-02T00:00:00Z", subject: "remove early", author: "Pat Example" }, last, { renamed: [], modified: [] });
+    const pack = await writeHistoryPack(packInputOfSequence(builder.finish()));
+    if (!pack.ok) throw new Error(pack.reason);
+    const target = path.join(root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, HISTORY_DIRECTORY, HISTORY_FILE);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, pack.value);
+
+    const refused = await site(root, {}, { rule: "all" }).then(() => undefined, (error: unknown) => (error instanceof Error ? error.message : String(error)));
+    expect(refused).toContain("names 1 file that this scan leaves out, so it is not exported beside the scan");
+    expect(refused).not.toContain("early");
+
+    fs.rmSync(path.join(root, "private"), { recursive: true });
+    const exported = await site(root, {}, { rule: "all" });
+    expect(fs.existsSync(path.join(exported.output, "explorer-history.fpk"))).toBe(true);
+  });
+});
+
+describe("5. audit regressions: in-workspace symlinks to ignored targets, absolute config root, and terminal control bytes", () => {
+  it.skipIf(!posix)("excludes in-workspace symlinks pointing to ignored or left-out files and folders across gitless, --leave-out, git-backed scans, cache, and site bundling", async () => {
+    const setupEnv = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+    const secrets = ["API_KEY=sk-zz91-leak", "HIDDEN_FN_ZZ91", "DIR_LEAK_ZZ91", "INFO_EXCL_ZZ91"];
+
+    for (const mode of ["gitless", "leave-out", "git"] as const) {
+      const made = folder();
+      const root = path.join(made, "ws");
+      write(root, {
+        ".env": "# Env\n\nAPI_KEY=sk-zz91-leak\n",
+        "private/secret.ts": "export function HIDDEN_FN_ZZ91(): number { return 1; }\n",
+        "private/a.ts": "export const DIR_LEAK_ZZ91 = 1;\n",
+        "local-secret.md": "# Local\n\nINFO_EXCL_ZZ91\n",
+        "docs/kept.md": "# Kept\n\nVISIBLE_DOC_MARKER\n",
+        "src/app.ts": "export const ok = 1;\n",
+        ".live-documentation.config.json": `${JSON.stringify({ glob: ["**/*", "docs/leak/**"] })}\n`
+      });
+      fs.symlinkSync(path.join("..", ".env"), path.join(root, "docs", "settings.md"));
+      fs.symlinkSync(path.join("..", "private", "secret.ts"), path.join(root, "docs", "alias.ts"));
+      fs.symlinkSync(path.join("..", "private"), path.join(root, "docs", "leak"));
+      fs.symlinkSync(path.join("..", "local-secret.md"), path.join(root, "docs", "local-alias.md"));
+
+      const cliArgs = ["--workspace", root];
+      if (mode === "leave-out") {
+        const listFile = path.join(made, "leave-out.txt");
+        fs.writeFileSync(listFile, ".env\nprivate/\nlocal-secret.md\n");
+        cliArgs.push("--leave-out", listFile);
+      } else {
+        write(root, { ".gitignore": mode === "git" ? ".env\nprivate/\n" : ".env\nprivate/\nlocal-secret.md\n" });
+        if (mode === "git") {
+          execFileSync("git", ["init", "-q", "."], { cwd: root, env: setupEnv });
+          fs.writeFileSync(path.join(root, ".git", "info", "exclude"), "local-secret.md\n");
+        }
+      }
+
+      const scanRun = generate(cliArgs);
+      expect(scanRun.status, `${mode}: ${scanRun.output}`).toBe(0);
+      const fpkBytes = fs.readFileSync(storedFormPath(root, DEFAULT_LIVE_DOCUMENTATION_CONFIG));
+      const decodedText = await scanText(new Uint8Array(fpkBytes.buffer, fpkBytes.byteOffset, fpkBytes.byteLength));
+      const cacheAndFpk = everyByteUnder(path.join(root, ".live-documentation"));
+      const built = await site(root, mode === "leave-out" ? { exclude: [".env", "private/**"] } : {});
+      const data = JSON.parse(fs.readFileSync(path.join(built.output, "explorer-data.json"), "utf8")) as { bundledMarkdown?: Record<string, string> };
+      expect(Object.keys(data.bundledMarkdown ?? {}), mode).toEqual(["docs/kept.md"]);
+      const bundle = `${scanRun.output}\n${decodedText}\n${cacheAndFpk}\n${everyByteUnder(built.output)}`;
+      for (const secret of secrets) {
+        expect(bundle, `${mode} leaked ${secret}`).not.toContain(secret);
+      }
+      expect(decodedText, mode).not.toContain("docs/settings.md");
+      expect(decodedText, mode).not.toContain("docs/alias.ts");
+      expect(decodedText, mode).not.toContain("docs/leak/a.ts");
+      expect(decodedText, mode).not.toContain("docs/local-alias.md");
+      expect(decodedText, mode).toContain("VISIBLE_DOC_MARKER");
+    }
+
+    // Also when a symlink target is added to `.gitignore` AFTER a scan was already saved, `gatherDocuments` skips it.
+    const root = path.join(folder(), "ws-later");
+    write(root, { ".env": "# Settings\n\nOpening line.\n\n## Detail\n\nFirst detail paragraph.\n\nLATER_ENV_SECRET_ZZ91\n", "docs/kept.md": "# Kept\n\nOK\n" });
+    fs.symlinkSync(path.join("..", ".env"), path.join(root, "docs", "settings.md"));
+    await generateLiveDocs({ workspaceRoot: root, config: normalizeLiveDocumentationConfig(DEFAULT_LIVE_DOCUMENTATION_CONFIG) });
+    write(root, { ".gitignore": ".env\n" });
+    const built = await site(root, {});
+    const data = JSON.parse(fs.readFileSync(path.join(built.output, "explorer-data.json"), "utf8")) as { bundledMarkdown?: Record<string, string> };
+    expect(Object.keys(data.bundledMarkdown ?? {})).toEqual(["docs/kept.md"]);
+    expect(everyByteUnder(built.output)).not.toContain("LATER_ENV_SECRET_ZZ91");
+  }, 60_000);
+
+  it("refuses an absolute config root and non-string config fields without creating directories outside the workspace", () => {
+    const made = folder();
+    const root = path.join(made, "ws");
+    const escaped = path.join(made, "escaped-out");
+    write(root, {
+      "src/a.ts": "export const a = 1;\n",
+      ".live-documentation.config.json": `${JSON.stringify({ root: escaped })}\n`
+    });
+    const absRun = generate(["--workspace", root]);
+    expect(absRun.status).toBe(1);
+    expect(absRun.output).toContain("must be a relative folder inside the workspace");
+    expect(fs.existsSync(escaped)).toBe(false);
+
+    write(root, { ".live-documentation.config.json": "{\"root\": 123}\n" });
+    const badRootRun = generate(["--workspace", root]);
+    expect(badRootRun.status).toBe(1);
+    expect(badRootRun.output).toContain("\"root\": expected a string");
+    expect(badRootRun.output).not.toContain("trim is not a function");
+
+    write(root, { ".live-documentation.config.json": "{\"glob\": [123]}\n" });
+    const badGlobRun = generate(["--workspace", root]);
+    expect(badGlobRun.status).toBe(1);
+    expect(badGlobRun.output).toContain("\"glob\": expected an array of strings");
+    expect(badGlobRun.output).not.toContain("trim is not a function");
+  });
+
+  it.skipIf(!posix)("escapes terminal escape sequences and Unicode bidi controls in CLI text output", () => {
+    // eslint-disable-next-line no-control-regex
+    const unsafe = /[\u001b\u0007\u0008\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+
+    const made = folder();
+    const escRoot = path.join(made, "ws-esc");
+    write(made, { "outside.ts": "export const o = 1;\n" });
+    write(escRoot, { "src/a.ts": "export const a = 1;\n" });
+    fs.writeFileSync(path.join(escRoot, "note.\x1b[2J\x1b[1;31mFAKE"), "x\n");
+    fs.symlinkSync(path.join("..", "outside.ts"), path.join(escRoot, "out\x1b[5mBLINK.ts"));
+
+    const escGen = generate(["--workspace", escRoot]);
+    expect(escGen.status, escGen.output).toBe(0);
+    expect(unsafe.test(escGen.output), JSON.stringify(escGen.output)).toBe(false);
+    expect(escGen.output).toContain("\\u001b[2J");
+    expect(escGen.output).toContain("\\u001b[5m");
+
+    const bidiRoot = path.join(made, "ws-bidi");
+    write(bidiRoot, { "src/a.ts": "export const a = 1;\n" });
+    fs.writeFileSync(path.join(bidiRoot, "bidi\u202e.zz"), "x\n");
+    // Stored-form refuses bidi filenames; the CLI error line still must escape the raw bidi byte.
+    const bidiGen = generate(["--workspace", bidiRoot]);
+    expect(bidiGen.status).toBe(1);
+    expect(unsafe.test(bidiGen.output), JSON.stringify(bidiGen.output)).toBe(false);
+    expect(bidiGen.output).toContain("\\u202e");
+
+    const leaveOut = spawnSync(
+      process.execPath,
+      [TSX_CLI, "--tsconfig", TSCONFIG, path.join(REPOSITORY, "scripts", "live-documentation", "leave-out.ts"), "--workspace", bidiRoot, "--explain", "bidi\u202e.zz"],
+      { cwd: scratch, encoding: "utf8" }
+    );
+    const leaveOutText = `${leaveOut.stdout ?? ""}${leaveOut.stderr ?? ""}`;
+    expect(leaveOut.status, leaveOutText).toBe(0);
+    expect(unsafe.test(leaveOutText), JSON.stringify(leaveOutText)).toBe(false);
+  });
 });

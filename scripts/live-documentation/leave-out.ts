@@ -35,6 +35,8 @@ import {
   optionValue,
   readConfiguration,
   runCommand,
+  sanitizeSingleLineTerminalText,
+  sanitizeTerminalText,
   typedPath,
   UsageError,
   workspaceFolder
@@ -295,17 +297,17 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       return;
     }
 
-    console.log(formatLeaveOutSummary(result, { usedFound }));
+    console.log(sanitizeTerminalText(formatLeaveOutSummary(result, { usedFound })));
     if (explanation !== undefined) {
       console.log("");
-      console.log(`${explanation.path}: ${explanation.summary}`);
+      console.log(`${sanitizeSingleLineTerminalText(explanation.path)}: ${sanitizeSingleLineTerminalText(explanation.summary)}`);
       for (const note of explanation.notes) {
-        console.log(`  Note: ${note}`);
+        console.log(`  Note: ${sanitizeSingleLineTerminalText(note)}`);
       }
     }
     if (args.writeFile !== undefined) {
       console.log("");
-      console.log(`Wrote leave-out list to ${typedPath(args.writeFile)}.`);
+      console.log(`Wrote leave-out list to ${sanitizeSingleLineTerminalText(typedPath(args.writeFile))}.`);
     }
   } finally {
     session.dispose();

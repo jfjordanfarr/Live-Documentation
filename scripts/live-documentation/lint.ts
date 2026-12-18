@@ -24,7 +24,7 @@ import { fileGroups } from "@live-documentation/engine/live-docs/pathfind";
 import { graphOf, type StoredFile } from "@live-documentation/stored-form";
 
 import { absoluteLinks } from "./absoluteLinks";
-import { getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, UsageError, workspaceFolder } from "./cli";
 import { readStoredFormFile } from "./storedFormCli";
 
 /** Maximum number of islands to display before truncating */
@@ -185,14 +185,14 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   if (warnings.length > 0) {
     console.warn("\nLive Doc lint warnings:");
     for (const warning of warnings) {
-      console.warn(`- ${warning.file}: ${warning.message}`);
+      console.warn(`- ${sanitizeSingleLineTerminalText(warning.file)}: ${sanitizeTerminalText(warning.message)}`);
     }
   }
 
   if (issues.length > 0) {
     console.error("\nLive Doc lint failures:");
     for (const issue of issues) {
-      console.error(`- ${issue.file}: ${issue.message}`);
+      console.error(`- ${sanitizeSingleLineTerminalText(issue.file)}: ${sanitizeSingleLineTerminalText(issue.message)}`);
     }
     process.exitCode = 1;
     return;
@@ -224,7 +224,7 @@ function countAddresses(graph: LiveDocGraph, warnings: LintWarning[]): { all: nu
     }
     for (const [name, count] of [...byName].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
       withoutAddress += count;
-      shared.push(`${codePath}#${name} (${count} rows)`);
+      shared.push(`${sanitizeSingleLineTerminalText(codePath)}#${sanitizeSingleLineTerminalText(name)} (${count} rows)`);
     }
   }
   if (withoutAddress > 0) {
@@ -272,7 +272,7 @@ function validateConnectivity(graph: LiveDocGraph, warnings: LintWarning[]): voi
       if (displayedCount >= MAX_ISLAND_DISPLAY) {
         break;
       }
-      groupedIslands.push(`${dir}/${file}`);
+      groupedIslands.push(`${sanitizeSingleLineTerminalText(dir)}/${sanitizeSingleLineTerminalText(file)}`);
       displayedCount++;
     }
     if (displayedCount >= MAX_ISLAND_DISPLAY) {

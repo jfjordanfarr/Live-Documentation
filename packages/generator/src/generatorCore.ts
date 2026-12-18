@@ -16,6 +16,7 @@ import {
   LIVE_DOCUMENTATION_LOG_PREFIX,
   type LiveDocumentationConfig,
   noReaderHandles,
+  normalizeConfigRoot,
   normalizeLiveDocumentationConfig,
   STORED_FORM_FILENAME,
   UNSUPPORTED_ARCHETYPE
@@ -400,7 +401,7 @@ export async function runLiveDocs(
   // The stored form is told every path this run will hand it, so that it writes each file's facts as soon as the files
   // before it in its order have come, rather than holding every file's facts to the end (2026-12-04, `storedFormSink.ts`).
   const collector = createStoredFormCollector({
-    root: normalizeStoredFolder(normalizedConfig.root),
+    root: normalizeConfigRoot(normalizedConfig.root),
     scanner: options.storedForm?.scanner ?? DEFAULT_SCANNER,
     // What was left out, counted: the record whoever asked for the scan gives (a leave-out list's, counted with the
     // list), and otherwise what this scan's own walk left out by git's ignore rules and the configuration's `exclude`.
@@ -587,15 +588,6 @@ export async function runLiveDocs(
     storedFormBytes,
     ...(cacheStats !== undefined ? { cacheStats } : {})
   };
-}
-
-/** Normalizes a config `root` folder path to the plain relative folder shape required by `stored-form`. */
-function normalizeStoredFolder(folder: string): string {
-  return folder
-    .replace(/\\/gu, "/")
-    .split("/")
-    .filter((segment) => segment !== "" && segment !== ".")
-    .join("/");
 }
 
 /** Counts which rule read a file's text: the files read as UTF-16 or as Windows-1252, and those not read as text at all. */

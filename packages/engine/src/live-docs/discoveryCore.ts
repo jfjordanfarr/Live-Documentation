@@ -189,6 +189,8 @@ export function matchesChangedPath(relative: string, changedPaths: ReadonlySet<s
 interface PlainGitignoreRules {
   /** Ensures every `.gitignore` listed in `known` from `""` down through `folder` is loaded. */
   loadAncestors(folder: string, known: ReadonlySet<string>): Promise<void>;
+  /** Probes and loads any `.gitignore` from `""` down through `folder` directly via `host` (for symlink targets outside walked globs). */
+  loadAncestorsDirect(folder: string): Promise<void>;
   /** Ensures the root `.gitignore` is loaded when not ruled absent by `rootFiles`. */
   loadRoot(rootFiles: ReadonlySet<string> | undefined): Promise<void>;
   /** Compiled decider over all loaded `.gitignore` files, or `null` when none exist. */
@@ -248,6 +250,15 @@ function createPlainGitignoreRules(
         const prefix = slash === -1 ? folder : folder.slice(0, slash);
         const ignorePath = `${prefix}/.gitignore`;
         if (known.has(ignorePath)) await loadFile(ignorePath);
+        if (slash === -1) break;
+      }
+    },
+    loadAncestorsDirect: async (folder) => {
+      await loadFile(".gitignore");
+      if (folder === "") return;
+      for (let slash = folder.indexOf("/"); ; slash = folder.indexOf("/", slash + 1)) {
+        const prefix = slash === -1 ? folder : folder.slice(0, slash);
+        await loadFile(`${prefix}/.gitignore`);
         if (slash === -1) break;
       }
     },
@@ -539,7 +550,13 @@ export async function discoverDocumentsWithHost(
       const segments = entry.relative.split("/");
       return !segments.includes(".git") && !segments.includes("node_modules") && isDocument(segments[segments.length - 1]);
     },
-    neverDocumented: () => false,
+    neverDocumented: (relative) => {
+      const segments = relative.split("/");
+      return segments.includes(".git")
+        || segments.includes("node_modules")
+        || outputs.folders.some((folder) => withinFolder(relative, folder))
+        || outputs.files.includes(relative);
+    },
     config: options.config,
     host: options.host,
     reads: options.reads,
@@ -552,6 +569,38 @@ export async function discoverDocumentsWithHost(
 /** True when `relative` is `folder` itself or lies beneath `folder/`. */
 function withinFolder(relative: string, folder: string | undefined): boolean {
   return folder !== undefined && (relative === folder || relative.startsWith(`${folder}/`));
+}
+
+/** True when `relative` itself or any ancestor folder prefix matches `predicate` (checking `""` first when `includeRoot` is set). */
+function anyFolderPrefix(relative: string, predicate: (prefix: string) => boolean, includeRoot = false): boolean {
+  if (includeRoot && predicate("")) return true;
+  if (relative === "") return false;
+  for (let slash = relative.indexOf("/"); ; slash = relative.indexOf("/", slash + 1)) {
+    const prefix = slash === -1 ? relative : relative.slice(0, slash);
+    if (predicate(prefix)) return true;
+    if (slash === -1) break;
+  }
+  return false;
+}
+
+function isNeverWalkedFolder(relative: string, neverWalkedFolders: readonly string[]): boolean {
+  return anyFolderPrefix(
+    relative,
+    (prefix) => {
+      const name = prefix.slice(prefix.lastIndexOf("/") + 1);
+      return name === ".git" || name === "node_modules" || neverWalkedFolders.some((folder) => withinFolder(prefix, folder));
+    }
+  );
+}
+
+function buildRealTargetMap(files: readonly WalkedFile[], ignoreCase: boolean): Map<string, string> {
+  const targets = new Map<string, string>();
+  for (const entry of files) {
+    if (entry.realRelative !== undefined) {
+      targets.set(ignoreCase ? entry.relative.toLowerCase() : entry.relative, entry.realRelative);
+    }
+  }
+  return targets;
 }
 
 /**
@@ -605,13 +654,15 @@ async function walkedAndKept(args: {
       workspaceRoot,
       host: hostWithListingProgress(),
       patterns,
-      shouldEnter: (relative) => {
+      shouldEnter: (relative, realRelative) => {
         if (relative === "") return true;
-        const name = relative.slice(relative.lastIndexOf("/") + 1);
-        if (name === ".git" || name === "node_modules") return false;
-        if (neverWalkedFolders.some((folder) => withinFolder(relative, folder))) return false;
+        if (isNeverWalkedFolder(relative, neverWalkedFolders)) return false;
         if (decider.folder(relative).prunable) return false;
         if (excludedWhole(relative)) return false;
+        if (realRelative !== undefined) {
+          if (isNeverWalkedFolder(realRelative, neverWalkedFolders)) return false;
+          if (anyFolderPrefix(realRelative, (prefix) => decider.folder(prefix).prunable || excludedWhole(prefix))) return false;
+        }
         return true;
       },
       onFolder: collectNestedRepositories
@@ -621,13 +672,28 @@ async function walkedAndKept(args: {
           }
         : undefined
     });
-    const blocked = found.unreadable.find(({ relative }) => decider.folder(relative).kept && !excludedWhole(relative));
+    const blocked = found.unreadable.find(({ relative, realRelative }) => {
+      const ownBlocked = decider.folder(relative).kept && !excludedWhole(relative);
+      if (!ownBlocked) return false;
+      if (realRelative === undefined) return true;
+      return !anyFolderPrefix(realRelative, (prefix) => !decider.folder(prefix).kept || excludedWhole(prefix));
+    });
     if (blocked) {
       throw new Error(`cannot read the folder ${blocked.absolute} (${blocked.error.message}), and the scan cannot tell that everything in it would be left out: make it readable, add ${blocked.relative}/ to the leave-out list, or name ${blocked.relative}/** in the configuration's exclude.`, { cause: blocked.error });
     }
-    const kept = found.files.filter(considers).filter(({ relative }) => decider.file(relative).kept && !excluded(relative));
-    const isLeftOut = (relative: string): boolean =>
+    const realTargets = buildRealTargetMap(found.files, ignoreCase);
+    const isSingleLeftOut = (relative: string): boolean =>
       neverDocumented(relative) || excluded(relative) || !decider.file(relative).kept;
+    const isLeftOut = (relative: string): boolean => {
+      if (isSingleLeftOut(relative)) return true;
+      const target = realTargets.get(ignoreCase ? relative.toLowerCase() : relative);
+      return target !== undefined && isSingleLeftOut(target);
+    };
+    const kept = found.files.filter(considers).filter(({ relative, realRelative }) =>
+      decider.file(relative).kept
+      && !excluded(relative)
+      && (realRelative === undefined || !isSingleLeftOut(realRelative))
+    );
     let nestedRepositories: NestedRepository[] | undefined;
     if (collectNestedRepositories) {
       const gitmodulesPaths = await readGitmodulesPaths(workspaceRoot, hasRootGitmodules, host, reads);
@@ -686,15 +752,13 @@ async function walkedAndKept(args: {
       workspaceRoot,
       host: hostWithListingProgress(),
       patterns,
-      shouldEnter: (relative) => {
+      shouldEnter: (relative, realRelative) => {
         if (unread?.has(relative)) {
           if (!ownOutput(relative)) whole.ignored += 1;
           return false;
         }
         if (relative === "") return true;
-        const name = relative.slice(relative.lastIndexOf("/") + 1);
-        if (name === ".git" || name === "node_modules") return false;
-        if (neverWalkedFolders.some((folder) => withinFolder(relative, folder))) return false;
+        if (isNeverWalkedFolder(relative, neverWalkedFolders)) return false;
         if (excludedWhole(relative)) {
           if (!ownOutput(relative)) whole.excluded += 1;
           return false;
@@ -704,6 +768,15 @@ async function walkedAndKept(args: {
           if (decider && decider.folder(relative).prunable) {
             if (!ownOutput(relative)) whole.ignored += 1;
             return false;
+          }
+        }
+        if (realRelative !== undefined) {
+          if (unread && anyFolderPrefix(realRelative, (prefix) => unread.has(prefix), true)) return false;
+          if (isNeverWalkedFolder(realRelative, neverWalkedFolders)) return false;
+          if (anyFolderPrefix(realRelative, excludedWhole)) return false;
+          if (pruningHere === null || isInsideNested(realRelative) || isOutsideOuter(pruningHere, realRelative)) {
+            const decider = plainRules.decider();
+            if (decider && anyFolderPrefix(realRelative, (prefix) => decider.folder(prefix).prunable)) return false;
           }
         }
         return true;
@@ -739,14 +812,16 @@ async function walkedAndKept(args: {
   }
   const { found, whole, gitignorePaths, observed, hasRootGitmodules } = walk;
   if (!judging && unanswered) {
-    warn?.(`git could not be asked what it ignores in ${workspaceRoot}${pruning ? " after the walk" : ""} (${unanswered.reason}): plain-text .gitignore files are read instead, by which a file the repository tracks may be left out, and what .git/info/exclude or the global excludes hide gets docs; mend git, or name it in the configuration's exclude.`);
+    warn?.(`git could not be asked what it ignores in ${workspaceRoot}${pruning ? " after the walk" : ""} (${unanswered.reason}): plain-text .gitignore files are read instead, by which a file the repository tracks may be left out, and what .git/info/exclude or global excludes hide is still scanned; mend git, or name it in the configuration's exclude.`);
   }
+  const realTargets = buildRealTargetMap(found.files, ignoreCase);
   const { kept, isLeftOut, isFolderIgnored, dropped } = await keptByGitAndConfiguration({
-    considered: found.files.filter(considers),
+    considered: found.files.filter((entry) => considers(entry) && (entry.realRelative === undefined || !neverDocumented(entry.realRelative))),
     unreadable: found.unreadable,
     rootFiles: found.rootFiles,
     gitignorePaths,
     plainRules,
+    realTargets,
     ignoreCase,
     excluded,
     excludedWhole,
@@ -800,6 +875,7 @@ async function keptByGitAndConfiguration(args: {
   rootFiles: ReadonlySet<string> | undefined;
   gitignorePaths: ReadonlySet<string>;
   plainRules: PlainGitignoreRules;
+  realTargets: ReadonlyMap<string, string>;
   ignoreCase: boolean;
   excluded: (relative: string) => boolean;
   excludedWhole: (folder: string) => boolean;
@@ -809,9 +885,17 @@ async function keptByGitAndConfiguration(args: {
   needRootRulesForLeftOut: boolean;
   warn?: (message: string) => void;
 }): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean; isFolderIgnored: (relativeFolder: string) => boolean; dropped: { ignored: number; excluded: number; ignoredFolders: number; excludedFolders: number } }> {
-  const { considered, unreadable, rootFiles, gitignorePaths, plainRules, ignoreCase, excluded, excludedWhole, ownOutput, neverDocumented, gitIgnoresHere, needRootRulesForLeftOut, warn } = args;
-  const git = gitIgnoresHere?.answer(considered.map((entry) => entry.relative)) ?? null;
-  const folders = gitIgnoresHere?.answer(unreadable.map((entry) => entry.relative)) ?? null;
+  const { considered, unreadable, rootFiles, gitignorePaths, plainRules, realTargets, ignoreCase, excluded, excludedWhole, ownOutput, neverDocumented, gitIgnoresHere, needRootRulesForLeftOut, warn } = args;
+  const withTargets = (entries: readonly WalkedFile[]): string[] => {
+    const names = new Set<string>();
+    for (const entry of entries) {
+      names.add(entry.relative);
+      if (entry.realRelative !== undefined) names.add(entry.realRelative);
+    }
+    return [...names];
+  };
+  const git = gitIgnoresHere?.answer(withTargets(considered)) ?? null;
+  const folders = gitIgnoresHere?.answer(withTargets(unreadable)) ?? null;
   const needsPlain = (answer: GitIgnoreAnswer | null): boolean => answer === null || answer.unjudged.size > 0 || answer.outside.size > 0;
   const parentFolderOf = (relative: string): string => {
     const slash = relative.lastIndexOf("/");
@@ -832,33 +916,57 @@ async function keptByGitAndConfiguration(args: {
       await plainRules.loadAncestors(relative, gitignorePaths);
     }
   }
-  if (git !== null && git.unjudged.size > 0) {
-    const [first] = git.unjudged;
-    warn?.(`git cannot say what it ignores of ${git.unjudged.size} file(s), such as ${first}, reached through a link or in a nested repository: for them plain-text .gitignore files are read instead, so a file a nested repository ignores via .git/info/exclude may get a doc, and a file it tracks may be left out; name it in the configuration's exclude.`);
+  // A symlink can lead into a folder outside the walked globs, so probe its target's ancestor `.gitignore` files directly
+  // whenever plain-text rules may judge it (gitless, git fallback, or target unjudged/outside outer git).
+  for (const entry of considered) {
+    if (entry.realRelative !== undefined && (git === null || git.unjudged.has(entry.realRelative) || git.outside.has(entry.realRelative))) {
+      await plainRules.loadAncestorsDirect(parentFolderOf(entry.realRelative));
+    }
+  }
+  for (const entry of unreadable) {
+    if (entry.realRelative !== undefined && (folders === null || folders.unjudged.has(entry.realRelative) || folders.outside.has(entry.realRelative))) {
+      await plainRules.loadAncestorsDirect(entry.realRelative);
+    }
   }
   const plainDecider = plainRules.decider();
   const ignored = (answer: GitIgnoreAnswer | null, relative: string, folder: boolean): boolean =>
     answer !== null && !answer.unjudged.has(relative) && !answer.outside.has(relative)
       ? answer.ignored.has(relative)
       : plainDecider !== null && !(folder ? plainDecider.folder(relative).kept : plainDecider.file(relative).kept);
-  const blocked = unreadable.find(({ relative }) => !ignored(folders, relative, true) && !excludedWhole(relative));
+  const entryIgnored = (answer: GitIgnoreAnswer | null, entry: WalkedFile, folder: boolean): boolean =>
+    ignored(answer, entry.relative, folder)
+    || (entry.realRelative !== undefined && ignored(answer, entry.realRelative, folder));
+  if (git !== null && git.unjudged.size > 0) {
+    const stillUnjudged = considered
+      .filter((entry) => git.unjudged.has(entry.relative) && (entry.realRelative === undefined || !ignored(git, entry.realRelative, false)))
+      .map((entry) => entry.relative);
+    if (stillUnjudged.length > 0) {
+      const [first] = stillUnjudged;
+      warn?.(`git cannot say what it ignores of ${stillUnjudged.length} file(s), such as ${first}, reached through a link or in a nested repository: for them plain-text .gitignore files are read instead, so a file a nested repository ignores via .git/info/exclude may still be scanned, and a file it tracks may be left out; name it in the configuration's exclude.`);
+    }
+  }
+  const blocked = unreadable.find((entry) =>
+    !entryIgnored(folders, entry, true)
+    && !excludedWhole(entry.relative)
+    && (entry.realRelative === undefined || !anyFolderPrefix(entry.realRelative, excludedWhole))
+  );
   if (blocked) {
     throw new Error(`cannot read the folder ${blocked.absolute} (${blocked.error.message}), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (${blocked.relative}/), or name ${blocked.relative}/** in the configuration's exclude.`, { cause: blocked.error });
   }
   // The files listed and then dropped, and any unreadable folders passed over because an ignore rule or `exclude`
   // leaves everything in them out, counted by the rule that dropped each: an ignore rule first, as it is asked first.
   const dropped = { ignored: 0, excluded: 0, ignoredFolders: 0, excludedFolders: 0 };
-  for (const { relative } of unreadable) {
-    if (ownOutput(relative)) continue;
-    if (ignored(folders, relative, true)) dropped.ignoredFolders += 1;
-    else if (excludedWhole(relative)) dropped.excludedFolders += 1;
+  for (const entry of unreadable) {
+    if (ownOutput(entry.relative)) continue;
+    if (entryIgnored(folders, entry, true)) dropped.ignoredFolders += 1;
+    else if (excludedWhole(entry.relative) || (entry.realRelative !== undefined && anyFolderPrefix(entry.realRelative, excludedWhole))) dropped.excludedFolders += 1;
   }
-  const kept = considered.filter(({ relative }) => {
-    if (ignored(git, relative, false)) {
+  const kept = considered.filter((entry) => {
+    if (entryIgnored(git, entry, false)) {
       dropped.ignored += 1;
       return false;
     }
-    if (excluded(relative)) {
+    if (excluded(entry.relative) || (entry.realRelative !== undefined && excluded(entry.realRelative))) {
       dropped.excluded += 1;
       return false;
     }
@@ -876,7 +984,7 @@ async function keptByGitAndConfiguration(args: {
   // namespace turned into `Site/zzleftout/index` or a missing import matching `.gitignore`), also consult the loaded
   // plain-text `.gitignore` hierarchy so git-backed scans fail safe just like `--leave-out`.
   const keptPaths = new Set(kept.map((entry) => (ignoreCase ? entry.relative.toLowerCase() : entry.relative)));
-  const isLeftOut = (relative: string): boolean => {
+  const isSingleLeftOut = (relative: string): boolean => {
     if (neverDocumented(relative) || excluded(relative)) return true;
     if (gitIgnoresHere !== null) {
       const verdict = gitIgnoresHere.answer([relative], ignoreCase);
@@ -884,6 +992,11 @@ async function keptByGitAndConfiguration(args: {
     }
     if (keptPaths.has(ignoreCase ? relative.toLowerCase() : relative)) return false;
     return plainDecider !== null && !plainDecider.file(relative).kept;
+  };
+  const isLeftOut = (relative: string): boolean => {
+    if (isSingleLeftOut(relative)) return true;
+    const target = realTargets.get(ignoreCase ? relative.toLowerCase() : relative);
+    return target !== undefined && isSingleLeftOut(target);
   };
   return { kept, isLeftOut, isFolderIgnored, dropped };
 }

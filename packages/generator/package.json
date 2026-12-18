@@ -47,7 +47,6 @@
   },
   "dependencies": {
     "@live-documentation/engine": "file:../engine",
-    "@live-documentation/stored-form": "file:../stored-form",
-    "glob": "^14.0.6"
+    "@live-documentation/stored-form": "file:../stored-form"
   }
 }

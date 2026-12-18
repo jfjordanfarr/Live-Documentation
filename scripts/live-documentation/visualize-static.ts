@@ -42,7 +42,7 @@ import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticB
 import { portablePath } from "@live-documentation/explorer/shared/staticExplorerData";
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 
-import { getCommandInvocation, invocationFolder, isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, invocationFolder, isDirectEntry, optionValue, readConfiguration, runCommand, sanitizeSingleLineTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
 import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
 
 interface CliOptions {
@@ -404,9 +404,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 ...(embedBundledDocs ? { embedBundledDocs } : {}),
                 ...(embedHistory ? { embedHistory } : {})
             });
-            console.log(`Wrote self-contained Explorer HTML: ${built.outputFile} (${formatBytes(built.sizeBytes)}${several ? `, ${namedScans.length} scans` : ""}${embedHistory ? `, ${embedHistory.head.commits} history commits` : ""})`);
+            console.log(`Wrote self-contained Explorer HTML: ${sanitizeSingleLineTerminalText(built.outputFile)} (${formatBytes(built.sizeBytes)}${several ? `, ${namedScans.length} scans` : ""}${embedHistory ? `, ${embedHistory.head.commits} history commits` : ""})`);
             for (const line of accountLines(copy.account, hasWorkspace).filter(each => !each.startsWith("Scans: "))) {
-                console.log(`  ${line}`);
+                console.log(`  ${sanitizeSingleLineTerminalText(line)}`);
             }
             return;
         }

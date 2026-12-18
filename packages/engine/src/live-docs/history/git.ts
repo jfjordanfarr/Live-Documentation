@@ -49,7 +49,7 @@ import { lstatSync, promises as fs, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { runGit, spawnGit } from "../../tooling/gitRunner";
+import { canonicalGitPath, runGit, spawnGit, validateNearestGitEntry } from "../../tooling/gitRunner";
 import { NAME_FAILURES } from "../../tooling/pathUtils";
 import type { MainlineChange, MainlineEnd, VersionChanges, VersionControl, WorkingTree, WorkingTreeOptions } from "./versionControl";
 
@@ -95,6 +95,10 @@ export function emptyGitConfigFile(): string {
  */
 export async function openGitRepository(workspaceRoot: string): Promise<VersionControl> {
   const root = path.resolve(workspaceRoot);
+  const nearest = validateNearestGitEntry(root);
+  if (nearest.kind === "refused") {
+    throw new Error(`${root} has an untrusted .git entry: ${nearest.reason}`);
+  }
   let topLevel: string;
   try {
     topLevel = (await historyGit(["-C", root, "rev-parse", "--show-toplevel"], { cwd: root })).trim();
@@ -108,6 +112,14 @@ export async function openGitRepository(workspaceRoot: string): Promise<VersionC
   // Found once, here, where git looks for the repository in the person's own environment and so sees their
   // `safe.directory`; every process that writes a tree is handed it and never looks for the repository itself.
   const store = (await historyGit(["-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: root })).trim();
+  if (nearest.kind === "valid") {
+    const canonicalStore = canonicalGitPath(store);
+    const canonicalTop = canonicalGitPath(realTop);
+    const expectedTop = canonicalGitPath(nearest.topLevel);
+    if (canonicalTop !== expectedTop || canonicalStore !== nearest.commonDir) {
+      throw new Error(`${root} resolved to git directory ${store}, which does not match its validated .git entry at ${nearest.topLevel}`);
+    }
+  }
   return new GitRepository(root, new GitTrees(store));
 }
 

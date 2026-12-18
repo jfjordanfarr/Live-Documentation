@@ -18,6 +18,43 @@ import { LIVE_DOCUMENTATION_CONFIG_FILENAME, type LiveDocumentationConfigInput, 
 import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-documentation/engine/tooling/gitIgnored";
 
 const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/u;
+// Control bytes < 0x20 except newline (\n), DEL/C1 controls (0x7f-0x9f), and Unicode bidi overrides/isolates/marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+// All ASCII controls (< 0x20 including \r and \n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_SINGLE_LINE_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+// C1/DEL controls, line/paragraph separators, and bidi marks left unescaped by JSON.stringify.
+const UNSAFE_JSON_TEXT_CHARS = /[\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+
+/**
+ * Escapes terminal control bytes (`< 0x20` except `\n`, DEL/C1) and Unicode bidi overrides before printing any
+ * repository-derived path, symbol, label, or error to a terminal. Preserves valid UTF-8 and ordinary punctuation.
+ */
+export function sanitizeTerminalText(text: string): string {
+  return text.replace(UNSAFE_TERMINAL_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Escapes every control byte (`< 0x20` including `\r` and `\n`, DEL/C1 `0x7f-0x9f`), Unicode line/paragraph
+ * separator (`U+2028`, `U+2029`), and bidi override/isolate/mark so a single-line path, extension, or link label
+ * never injects newlines, fake lines, or terminal escape sequences.
+ */
+export function sanitizeSingleLineTerminalText(text: string): string {
+  return text.replace(UNSAFE_SINGLE_LINE_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Serializes JSON with standard `\uXXXX` escapes for DEL/C1 controls (`0x7f-0x9f`), Unicode line/paragraph
+ * separators, and bidi marks so raw terminal output never carries unsafe control or bidi bytes while
+ * `JSON.parse` recovers the exact original strings losslessly.
+ */
+export function stringifyTerminalSafeJson(value: unknown): string {
+  return JSON.stringify(value, null, 2).replace(
+    UNSAFE_JSON_TEXT_CHARS,
+    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
+}
 
 function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
   if (env[name] !== undefined) {
@@ -184,7 +221,9 @@ export function gitIgnoresUnasked(workspaceRoot: string): { warning: string } | 
   if (gitIgnores(workspaceRoot, (why) => { unanswered = why; }) !== null) {
     return undefined;
   }
-  return { warning: `git could not be asked what it ignores in ${workspaceRoot}, though it lies in a repository (${unanswered?.reason ?? "git gave no reason"}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide is still scanned; name it in the configuration's exclude, or mend git.` };
+  const safeRoot = sanitizeSingleLineTerminalText(workspaceRoot);
+  const safeReason = sanitizeSingleLineTerminalText(unanswered?.reason ?? "git gave no reason");
+  return { warning: `git could not be asked what it ignores in ${safeRoot}, though it lies in a repository (${safeReason}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. Plain-text .gitignore files across the folder hierarchy are read instead (without invoking git inside nested repositories), by which a file a repository tracks may be left out, and what .git/info/exclude or global excludes hide is still scanned; name it in the configuration's exclude, or mend git.` };
 }
 
 declare const __LIVE_DOCS_CLI_BUNDLE__: boolean | undefined;
@@ -300,11 +339,11 @@ export function runCommand(name: string, main: () => Promise<void>): void {
   main().catch((error: unknown) => {
     const label = activeInvocation ?? name;
     if (error instanceof UsageError) {
-      console.error(`${label}: ${error.message} Run "${formatHelpCommand(name)}" to list the options.`);
+      console.error(`${label}: ${sanitizeTerminalText(error.message)} Run "${formatHelpCommand(name)}" to list the options.`);
     } else if (withStack) {
-      console.error(`${label} failed: ${stackOf(error)}`);
+      console.error(`${label} failed: ${sanitizeTerminalText(stackOf(error))}`);
     } else {
-      console.error(`${label} failed: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`${label} failed: ${sanitizeTerminalText(error instanceof Error ? error.message : String(error))}`);
       console.error(`To see where it failed, run the command again with ${STACK_OPTION}.`);
     }
     process.exitCode = 1;

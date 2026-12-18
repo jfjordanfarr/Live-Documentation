@@ -36,12 +36,16 @@
  * @module
  */
 import { execFile, spawn, spawnSync, type ChildProcessWithoutNullStreams, type SpawnSyncReturns } from "node:child_process";
+import { accessSync, constants as fsConstants, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import os from "node:os";
+import path from "node:path";
 import process from "node:process";
 
 /** How a call is made: where, with which extra variables. */
 export interface GitCallOptions {
   cwd?: string;
+  /** The scanned workspace folder, whose path (and descendants) are never used when resolving `git` on `PATH`. */
+  workspaceRoot?: string;
   /** Variables set over the process's own for this call; the runner's own are set over both. */
   env?: Readonly<Record<string, string | undefined>>;
   /** The largest output accepted (Node's default is 1 MiB, which a listing of a large repository exceeds). */
@@ -187,6 +191,313 @@ function withSettings(env: NodeJS.ProcessEnv, settings: ReadonlyArray<readonly [
   return out;
 }
 
+const MAX_GITFILE_BYTES = 8192;
+const WINDOWS_ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/u;
+// On Windows, Node refuses `.cmd`/`.bat` without `shell: true` (CVE-2024-27980), and we never enable a shell.
+const WINDOWS_DIRECT_GIT_EXTENSIONS = new Set([".exe", ".com"]);
+
+function stripWindowsExtendedPrefix(file: string): string {
+  if (file.startsWith("\\\\?\\UNC\\") || file.startsWith("\\\\?\\unc\\")) {
+    return `\\\\${file.slice(8)}`;
+  }
+  if (file.startsWith("\\\\?\\")) {
+    return file.slice(4);
+  }
+  return file;
+}
+
+function normalizePathForCompare(file: string, platform: NodeJS.Platform): string {
+  const cleaned = platform === "win32" ? stripWindowsExtendedPrefix(file) : file;
+  return platform === "win32" ? cleaned.replace(/\//gu, "\\").toLowerCase() : cleaned;
+}
+
+/**
+ * Canonical absolute path for an existing filesystem entry (resolving symlinks and Windows 8.3/extended prefixes),
+ * or `undefined` when it cannot be resolved. Used to compare `.git` stores, worktree pointers, and `PATH` directories.
+ */
+export function canonicalGitPath(target: string, platform: NodeJS.Platform = process.platform): string | undefined {
+  try {
+    const resolved = platform === process.platform
+      ? realpathSync.native(path.resolve(target))
+      : (platform === "win32" ? path.win32 : path.posix).resolve(target);
+    return normalizePathForCompare(resolved, platform);
+  } catch {
+    return undefined;
+  }
+}
+
+function canonicalOrResolved(target: string, platform: NodeJS.Platform): string {
+  const existing = canonicalGitPath(target, platform);
+  if (existing !== undefined) return existing;
+  const resolved = (platform === "win32" ? path.win32 : path.posix).resolve(target);
+  return normalizePathForCompare(resolved, platform);
+}
+
+function isSameOrWithin(candidate: string, parent: string, platform: NodeJS.Platform): boolean {
+  const sep = platform === "win32" ? "\\" : "/";
+  return candidate === parent || candidate.startsWith(parent.endsWith(sep) ? parent : `${parent}${sep}`);
+}
+
+function lookupEnv(
+  env: Readonly<Record<string, string | undefined>> | undefined,
+  name: string,
+  caseInsensitive: boolean
+): { found: boolean; value: string | undefined } {
+  if (!env) return { found: false, value: undefined };
+  if (Object.hasOwn(env, name)) return { found: true, value: env[name] };
+  if (caseInsensitive) {
+    const lower = name.toLowerCase();
+    for (const key of Object.keys(env)) {
+      if (key.toLowerCase() === lower) return { found: true, value: env[key] };
+    }
+  }
+  return { found: false, value: undefined };
+}
+
+function effectiveEnvValue(
+  extra: Readonly<Record<string, string | undefined>> | undefined,
+  base: NodeJS.ProcessEnv,
+  name: string,
+  platform: NodeJS.Platform
+): string | undefined {
+  const caseInsensitive = platform === "win32";
+  const overridden = lookupEnv(extra, name, caseInsensitive);
+  if (overridden.found) return overridden.value;
+  return lookupEnv(base, name, caseInsensitive).value;
+}
+
+function leadingGitDirs(args: readonly string[] | undefined, startCwd: string): string[] {
+  if (!args) return [];
+  const dirs: string[] = [];
+  let current = startCwd;
+  for (let i = 0; i < args.length && args[i].startsWith("-"); i += 1) {
+    if (args[i] === "-C" && i + 1 < args.length) {
+      current = path.resolve(current, args[i + 1]);
+      dirs.push(current);
+      i += 1;
+    }
+  }
+  return dirs;
+}
+
+function windowsGitNames(pathExtRaw: string | undefined): string[] {
+  const extensions: string[] = [];
+  if (pathExtRaw) {
+    for (const part of pathExtRaw.split(";")) {
+      const ext = part.trim().toLowerCase();
+      if (WINDOWS_DIRECT_GIT_EXTENSIONS.has(ext) && !extensions.includes(ext)) {
+        extensions.push(ext);
+      }
+    }
+  }
+  if (extensions.length === 0) extensions.push(".exe", ".com");
+  return extensions.map((ext) => `git${ext}`);
+}
+
+/**
+ * Resolves `git` to an absolute executable path from `PATH` entries only, never relying on bare-name lookup (which on
+ * Windows searches `cwd` before `PATH`). Skips empty entries, relative/drive-relative entries, and any directory (or
+ * symlink target) inside `cwd`, `workspaceRoot`, or leading `-C` directories so a scanned folder can never supply its
+ * own `git` binary. Returns `undefined` when no qualifying executable exists.
+ */
+export function resolveGitExecutable(options: {
+  cwd?: string;
+  workspaceRoot?: string;
+  args?: readonly string[];
+  env?: Readonly<Record<string, string | undefined>>;
+  baseEnv?: NodeJS.ProcessEnv;
+  platform?: NodeJS.Platform;
+} = {}): string | undefined {
+  const platform = options.platform ?? process.platform;
+  const baseEnv = options.baseEnv ?? process.env;
+  const rawPath = effectiveEnvValue(options.env, baseEnv, "PATH", platform);
+  if (!rawPath) return undefined;
+
+  const excludedSubtrees: string[] = [];
+  const excludedExact: string[] = [];
+  if (options.cwd !== undefined) {
+    excludedSubtrees.push(canonicalOrResolved(options.cwd, platform));
+  }
+  if (options.workspaceRoot !== undefined) {
+    excludedSubtrees.push(canonicalOrResolved(options.workspaceRoot, platform));
+  }
+  for (const dir of leadingGitDirs(options.args, options.cwd ?? process.cwd())) {
+    excludedSubtrees.push(canonicalOrResolved(dir, platform));
+  }
+  if (options.cwd === undefined) {
+    const callerCwd = canonicalOrResolved(process.cwd(), platform);
+    if (excludedSubtrees.length === 0) excludedSubtrees.push(callerCwd);
+    else excludedExact.push(callerCwd);
+  }
+
+  const pathOps = platform === "win32" ? path.win32 : path.posix;
+  const isExcludedEntry = (entryCanonical: string): boolean =>
+    excludedSubtrees.some((root) => isSameOrWithin(entryCanonical, root, platform))
+    || excludedExact.includes(entryCanonical);
+  const isExcludedBinary = (binaryCanonical: string): boolean =>
+    excludedSubtrees.some((root) => isSameOrWithin(binaryCanonical, root, platform))
+    || excludedExact.includes(normalizePathForCompare(pathOps.dirname(binaryCanonical), platform));
+  const delimiter = platform === "win32" ? ";" : ":";
+  const names = platform === "win32"
+    ? windowsGitNames(effectiveEnvValue(options.env, baseEnv, "PATHEXT", platform))
+    : ["git"];
+
+  for (const rawEntry of rawPath.split(delimiter)) {
+    const entry = platform === "win32" && rawEntry.length >= 2 && rawEntry.startsWith("\"") && rawEntry.endsWith("\"")
+      ? rawEntry.slice(1, -1)
+      : rawEntry;
+    if (entry === "") continue;
+    const isAbsolute = platform === "win32" ? WINDOWS_ABSOLUTE_PATH.test(entry) : entry.startsWith("/");
+    if (!isAbsolute) continue;
+    const entryLexical = normalizePathForCompare(pathOps.resolve(entry), platform);
+    if (isExcludedEntry(entryLexical)) continue;
+    let entryCanonical: string | undefined;
+    for (const name of names) {
+      const candidate = pathOps.join(entry, name);
+      let stat;
+      try {
+        stat = statSync(candidate, { throwIfNoEntry: false });
+      } catch {
+        continue;
+      }
+      if (!stat?.isFile()) continue;
+      if (platform !== "win32" && process.platform !== "win32") {
+        try {
+          accessSync(candidate, fsConstants.X_OK);
+        } catch {
+          continue;
+        }
+      }
+      // Resolve symlinks only once a matching executable file is found, avoiding needless `realpath` on unrelated PATH
+      // folders (such as `node_modules/.bin` injected by npm/npx) while still catching symlinked-into-workspace entries.
+      entryCanonical ??= canonicalOrResolved(entry, platform);
+      if (isExcludedEntry(entryCanonical)) break;
+      const realCandidate = canonicalGitPath(candidate, platform);
+      if (realCandidate === undefined || isExcludedBinary(realCandidate)) continue;
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+function missingGitError(): NodeJS.ErrnoException {
+  const error = new Error("spawn git ENOENT: no git executable found on PATH outside the scanned folder") as NodeJS.ErrnoException;
+  error.code = "ENOENT";
+  error.syscall = "spawn git";
+  error.path = "git";
+  return error;
+}
+
+function readSingleLinePointer(file: string): string | undefined {
+  let raw: string;
+  try {
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+    if (!stat || !stat.isFile() || stat.size > MAX_GITFILE_BYTES) return undefined;
+    raw = readFileSync(file, "utf8");
+  } catch {
+    return undefined;
+  }
+  const line = raw.replace(/\r?\n$/u, "");
+  if (line === "" || /[\r\n\0]/u.test(line)) return undefined;
+  return line;
+}
+
+/** Result of inspecting the nearest `.git` entry at or above a folder before invoking `git`. */
+export type NearestGitEntry =
+  | { kind: "none" }
+  | { kind: "env" }
+  | { kind: "valid"; topLevel: string; gitDir: string; commonDir: string }
+  | { kind: "refused"; dotGit: string; reason: string };
+
+/**
+ * Validates the nearest `.git` entry at or above `folder` before invoking `git`. Accepts an ordinary `.git` directory
+ * (without a redirecting `commondir` file) or a linked-worktree `.git` file whose target store lies under
+ * `<commonDir>/worktrees/` and whose own `gitdir` back-pointer resolves back to that exact `.git` file. Refuses
+ * symlinked `.git` entries and planted `gitdir:` pointers so a hostile folder cannot direct `git` at another
+ * repository on the machine.
+ */
+export function validateNearestGitEntry(
+  folder: string,
+  env: Readonly<Record<string, string | undefined>> = process.env
+): NearestGitEntry {
+  const gitDirEnv = lookupEnv(env, "GIT_DIR", process.platform === "win32").value;
+  if (gitDirEnv !== undefined && gitDirEnv !== "") {
+    return { kind: "env" };
+  }
+  for (let at = path.resolve(folder); ; at = path.dirname(at)) {
+    const dotGit = path.join(at, ".git");
+    const stat = lstatSync(dotGit, { throwIfNoEntry: false });
+    if (stat !== undefined) {
+      if (stat.isSymbolicLink()) {
+        return { kind: "refused", dotGit, reason: `${dotGit} is a symbolic link and will not be followed` };
+      }
+      if (stat.isDirectory()) {
+        const realDotGit = canonicalGitPath(dotGit);
+        if (realDotGit === undefined) {
+          return { kind: "refused", dotGit, reason: `${dotGit} could not be resolved` };
+        }
+        const commonFile = path.join(dotGit, "commondir");
+        const commonStat = lstatSync(commonFile, { throwIfNoEntry: false });
+        if (commonStat !== undefined) {
+          const commonLine = readSingleLinePointer(commonFile);
+          const resolvedCommon = commonLine === undefined ? undefined : canonicalGitPath(path.resolve(dotGit, commonLine));
+          if (resolvedCommon !== realDotGit) {
+            return { kind: "refused", dotGit, reason: `${dotGit} contains a commondir pointing outside itself` };
+          }
+        }
+        return { kind: "valid", topLevel: at, gitDir: realDotGit, commonDir: realDotGit };
+      }
+      if (stat.isFile()) {
+        const line = readSingleLinePointer(dotGit);
+        const match = line === undefined ? null : /^gitdir:\s*(.+)$/u.exec(line);
+        const rawTarget = match?.[1].trim();
+        if (!rawTarget) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} does not contain a valid gitdir pointer` };
+        }
+        const resolvedTarget = path.resolve(at, rawTarget);
+        let targetStat;
+        try {
+          targetStat = statSync(resolvedTarget, { throwIfNoEntry: false });
+        } catch {
+          targetStat = undefined;
+        }
+        if (!targetStat?.isDirectory()) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} does not point to a git directory` };
+        }
+        const realGitDir = canonicalGitPath(resolvedTarget);
+        const realDotGit = canonicalGitPath(dotGit);
+        if (realGitDir === undefined || realDotGit === undefined) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} could not be resolved` };
+        }
+        const backLine = readSingleLinePointer(path.join(resolvedTarget, "gitdir"));
+        const realBack = backLine === undefined ? undefined : canonicalGitPath(path.resolve(resolvedTarget, backLine));
+        if (realBack !== realDotGit) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} does not belong to a linked worktree of ${at}` };
+        }
+        const commonLine = readSingleLinePointer(path.join(resolvedTarget, "commondir"));
+        if (commonLine === undefined) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} points to a directory without a valid worktree commondir` };
+        }
+        const resolvedCommon = path.resolve(resolvedTarget, commonLine);
+        let commonDirStat;
+        try {
+          commonDirStat = statSync(resolvedCommon, { throwIfNoEntry: false });
+        } catch {
+          commonDirStat = undefined;
+        }
+        const realCommonDir = commonDirStat?.isDirectory() ? canonicalGitPath(resolvedCommon) : undefined;
+        const expectedWorktrees = realCommonDir === undefined ? undefined : canonicalGitPath(path.join(resolvedCommon, "worktrees"));
+        if (realCommonDir === undefined || expectedWorktrees === undefined || canonicalOrResolved(path.dirname(realGitDir), process.platform) !== expectedWorktrees) {
+          return { kind: "refused", dotGit, reason: `gitfile ${dotGit} points outside the worktrees folder of its common git directory` };
+        }
+        return { kind: "valid", topLevel: at, gitDir: realGitDir, commonDir: realCommonDir };
+      }
+      return { kind: "refused", dotGit, reason: `${dotGit} is neither a directory nor a regular file` };
+    }
+    if (path.dirname(at) === at) return { kind: "none" };
+  }
+}
+
 /**
  * The environment of a call: the process's own, the caller's variables over it, and over both what every call sets
  * ({@link GIT_ENVIRONMENT}, {@link settingsSetAside}). The settings are added after any the environment already
@@ -199,14 +510,23 @@ export function gitEnvironment(extra?: Readonly<Record<string, string | undefine
 /** Runs git and waits, returning what it wrote and how it ended, as `spawnSync` does. Throws for a question the product does not ask. */
 export function runGitSync(args: readonly string[], options: GitCallOptions = {}): SpawnSyncReturns<string> {
   refuseUnlessAsked(args);
-  return spawnSync("git", [...args], { cwd: options.cwd, env: gitEnvironment(options.env), encoding: "utf8", ...(options.maxBuffer !== undefined ? { maxBuffer: options.maxBuffer } : {}) });
+  const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, args, env: options.env });
+  if (gitBinary === undefined) {
+    return { pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: null, signal: null, error: missingGitError() };
+  }
+  return spawnSync(gitBinary, [...args], { cwd: options.cwd, env: gitEnvironment(options.env), encoding: "utf8", ...(options.maxBuffer !== undefined ? { maxBuffer: options.maxBuffer } : {}) });
 }
 
 /** Runs git and resolves with what it wrote; rejects with git's own message when it fails, and for a question the product does not ask. */
 export function runGit(args: readonly string[], options: GitCallOptions = {}): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     refuseUnlessAsked(args);
-    execFile("git", [...args], { cwd: options.cwd, env: gitEnvironment(options.env), maxBuffer: options.maxBuffer }, (error, stdout, stderr) => {
+    const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, args, env: options.env });
+    if (gitBinary === undefined) {
+      reject(missingGitError());
+      return;
+    }
+    execFile(gitBinary, [...args], { cwd: options.cwd, env: gitEnvironment(options.env), maxBuffer: options.maxBuffer }, (error, stdout, stderr) => {
       if (error) {
         reject(new Error(error.message));
         return;
@@ -219,5 +539,9 @@ export function runGit(args: readonly string[], options: GitCallOptions = {}): P
 /** Starts git with its three streams piped, for a reader fed through its input. Throws for a question the product does not ask. */
 export function spawnGit(args: readonly string[], options: GitCallOptions = {}): ChildProcessWithoutNullStreams {
   refuseUnlessAsked(args);
-  return spawn("git", [...args], { cwd: options.cwd, stdio: ["pipe", "pipe", "pipe"], env: gitEnvironment(options.env) });
+  const gitBinary = resolveGitExecutable({ cwd: options.cwd, workspaceRoot: options.workspaceRoot, args, env: options.env });
+  if (gitBinary === undefined) {
+    throw missingGitError();
+  }
+  return spawn(gitBinary, [...args], { cwd: options.cwd, stdio: ["pipe", "pipe", "pipe"], env: gitEnvironment(options.env) });
 }

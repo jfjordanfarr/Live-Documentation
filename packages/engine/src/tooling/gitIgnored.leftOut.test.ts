@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -57,5 +57,28 @@ describe("the paths a workspace's ignore rules leave out", () => {
     // Outer git root (never calling git inside `libs/auth`).
     execFileSync("git", ["init", "-q", "."], { cwd: root, env });
     expect(leftOutByIgnoreRules(root, paths)).toEqual(new Set(["libs/auth/secret.md", "libs/auth/dist/gen.md", "libs/auth/note.tmp"]));
+  });
+
+  it.skipIf(process.platform === "win32")("judges symlinked files and directories by both the link path and the resolved target path", () => {
+    const root = workspace("symlinks", ".env\nprivate/\n");
+    writeFileSync(path.join(root, ".env"), "SECRET=1\n");
+    writeFileSync(path.join(root, "private", "secret.ts"), "export const s = 1;\n");
+    symlinkSync(path.join("..", ".env"), path.join(root, "docs", "settings.md"));
+    symlinkSync(path.join("..", "private", "secret.ts"), path.join(root, "docs", "alias.ts"));
+    symlinkSync(path.join("..", "private"), path.join(root, "docs", "leak"));
+    symlinkSync("kept.md", path.join(root, "docs", "ok-link.md"));
+
+    const paths = ["docs/settings.md", "docs/alias.ts", "docs/leak/notes.md", "docs/ok-link.md"];
+    // Gitless workspace.
+    expect(leftOutByIgnoreRules(root, paths)).toEqual(new Set(["docs/settings.md", "docs/alias.ts", "docs/leak/notes.md"]));
+    // Git-backed workspace, including `.git/info/exclude`.
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1" };
+    execFileSync("git", ["init", "-q", "."], { cwd: root, env });
+    writeFileSync(path.join(root, ".git", "info", "exclude"), "docs/local-only.md\n");
+    writeFileSync(path.join(root, "docs", "local-only.md"), "LOCAL\n");
+    symlinkSync("local-only.md", path.join(root, "docs", "local-alias.md"));
+    expect(leftOutByIgnoreRules(root, [...paths, "docs/local-alias.md"])).toEqual(
+      new Set(["docs/settings.md", "docs/alias.ts", "docs/leak/notes.md", "docs/local-alias.md"])
+    );
   });
 });

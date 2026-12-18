@@ -302,11 +302,21 @@ async function gatherDocuments(workspaceRoot: string, graph: LiveDocGraph, confi
         link.direction === "cited-by" || fileAt(graph.files, link.targetPath) !== undefined || allowed.has(link.targetPath);
     account.documents.outsideTheScan = new Set(linked.filter(link => !carried(link)).map(link => link.targetPath)).size;
 
+    let realWorkspaceRoot: string | undefined;
     const read = async (documentPath: string): Promise<{ text: string } | { not: DocumentNotRead }> => {
         if (ignored.has(documentPath)) return { not: "ignored" };
         try {
             const real = await realPathWithin(workspaceRoot, path.join(workspaceRoot, documentPath));
-            return real === undefined ? { not: "outside" } : { text: await fs.readFile(real, "utf-8") };
+            if (real === undefined) return { not: "outside" };
+            realWorkspaceRoot ??= await fs.realpath(workspaceRoot);
+            const realRel = path.relative(realWorkspaceRoot, real).split(path.sep).join("/");
+            if (realRel !== "" && realRel !== documentPath && !realRel.startsWith("..") && !path.isAbsolute(realRel)) {
+                if (ignored.has(realRel)) return { not: "ignored" };
+                if (scanFolderOf(realRel, account.scans) !== scanFolderOf(documentPath, account.scans) && ignoredToday(workspaceRoot, [realRel], account.scans).has(realRel)) {
+                    return { not: "ignored" };
+                }
+            }
+            return { text: await fs.readFile(real, "utf-8") };
         } catch (error) {
             throwIfMachineFailure(error);
             return { not: "unreadable" };
@@ -321,18 +331,41 @@ async function gatherDocuments(workspaceRoot: string, graph: LiveDocGraph, confi
 }
 
 /**
- * How many files the history's last step names that stand on the disk and that the scan does not hold. Such a file was
- * left out of the scan after the history was built (by a leave-out list, an ignore rule or the configuration), and a
- * history that went out beside the scan would go on naming it, with its symbols and its commits.
+ * How many files anywhere in the history pack's path table stand on disk and are neither held by the scan nor already
+ * carried as non-ignored linked documents of the scan. Such a file was left out of the scan (even if it only appeared
+ * in an earlier commit and was later untracked and ignored), and a history exported beside the scan would go on naming
+ * it, with its symbols and commits.
  *
- * A file of the last step that is no longer on the disk is not counted: it was deleted or renamed since, the history
- * is merely older than the scan, and nothing the scan leaves out is named by it.
+ * A file that is no longer on disk is not counted: it was deleted or renamed since, and nothing currently left out on
+ * disk is named by it.
  */
-async function historyNamesWhatTheScanLeavesOut(reader: Pick<HistoryPackReader, "shapeAt" | "stepCount">, graph: LiveDocGraph, workspaceRoot: string): Promise<number> {
-    const last = await reader.shapeAt(reader.stepCount);
-    let count = 0;
-    for (const file of last.files.keys()) {
+async function historyNamesWhatTheScanLeavesOut(
+    reader: Pick<HistoryPackReader, "paths">,
+    graph: LiveDocGraph,
+    config: LiveDocumentationConfig,
+    workspaceRoot: string,
+    scans: ReadonlyArray<{ folder: string }>
+): Promise<number> {
+    const knownLinked = new Set<string>();
+    for (const entry of Object.values(graph.files)) {
+        if (!isDocumentArchetype(entry)) {
+            for (const target of relatedDocsOf(entry, config.bundleExclude)) knownLinked.add(target);
+        }
+        for (const citing of entry.citedBy ?? []) {
+            if (!excluded(citing, config.bundleExclude)) knownLinked.add(citing);
+        }
+    }
+    const missing: string[] = [];
+    for (const file of new Set(reader.paths)) {
         if (fileAt(graph.files, file) !== undefined) continue;
+        missing.push(file);
+    }
+    if (missing.length === 0) return 0;
+    const linkedCandidates = missing.filter(file => knownLinked.has(file));
+    const ignoredLinked = linkedCandidates.length > 0 ? ignoredToday(workspaceRoot, linkedCandidates, scans) : new Set<string>();
+    let count = 0;
+    for (const file of missing) {
+        if (knownLinked.has(file) && !ignoredLinked.has(file)) continue;
         // A failure of the machine's must not read as "the file is gone": only a path that leads nowhere does.
         const standing = await fs.stat(path.join(workspaceRoot, file)).then(stat => stat.isFile(), (error: unknown) => {
             throwIfMachineFailure(error);
@@ -372,7 +405,7 @@ async function gatherHistory(workspaceRoot: string, config: LiveDocumentationCon
     const selection: HistorySelection = asked ?? { rule: "all" };
 
     return withNodeHistoryPack(source, async (reader) => {
-        const leftOut = await historyNamesWhatTheScanLeavesOut(reader, graph, workspaceRoot);
+        const leftOut = await historyNamesWhatTheScanLeavesOut(reader, graph, config, workspaceRoot, account.scans);
         if (leftOut > 0) {
             throw new Error(`the history at ${where} names ${leftOut} ${leftOut === 1 ? "file" : "files"} that this scan leaves out, so it is not exported beside the scan. Run \`npm run live-documentation:history\` again after the scan, or export with \`--history none\`.`);
         }

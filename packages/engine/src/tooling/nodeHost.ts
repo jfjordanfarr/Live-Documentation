@@ -114,6 +114,7 @@ export async function listFolderEntries(absoluteFolder: string): Promise<FolderE
   const files: string[] = [];
   const folders: string[] = [];
   const linkedFolders: string[] = [];
+  let linkTargets: Record<string, string> | undefined;
   // Every folder a walk lists counts towards where the walk began, whether or not it holds a link.
   const scanned = await scannedFolderOf(absoluteFolder);
   for (const entry of dirents) {
@@ -128,10 +129,13 @@ export async function listFolderEntries(absoluteFolder: string): Promise<FolderE
       try {
         const stats = await fs.stat(link);
         if (!stats.isFile() && !stats.isDirectory()) continue;
-        if (!liesWithin(await fs.realpath(link), scanned)) {
+        const real = await fs.realpath(link);
+        if (!liesWithin(real, scanned)) {
           if (!notFollowed.includes(link)) notFollowed.push(link);
           continue;
         }
+        linkTargets ??= Object.create(null) as Record<string, string>;
+        linkTargets[entry.name] = real;
         if (stats.isFile()) files.push(entry.name);
         else linkedFolders.push(entry.name);
       } catch (error) {
@@ -141,9 +145,15 @@ export async function listFolderEntries(absoluteFolder: string): Promise<FolderE
   }
   files.sort(byCodeUnit);
   folders.sort(byCodeUnit);
-  if (linkedFolders.length === 0) return { files, folders };
-  linkedFolders.sort(byCodeUnit);
-  return { files, folders, linkedFolders };
+  const result: FolderEntries = { files, folders };
+  if (linkedFolders.length > 0) {
+    linkedFolders.sort(byCodeUnit);
+    result.linkedFolders = linkedFolders;
+  }
+  if (linkTargets !== undefined) {
+    result.linkTargets = linkTargets;
+  }
+  return result;
 }
 
 /**
@@ -208,8 +218,13 @@ export function childrenOnDisk(absoluteFolder: string): FolderChildren | undefin
   return { files, folders };
 }
 
+/** The canonical absolute path of `absolutePath` with symbolic links resolved. */
+export async function realPathOf(absolutePath: string): Promise<string> {
+  return fs.realpath(absolutePath);
+}
+
 /** The disk, as Node reads it. */
-export const NODE_FILE_HOST: FileHost = { read: readFileBytes, head: readFileHead, size: readFileSize, stat: readFileStat, entries: listFolderEntries };
+export const NODE_FILE_HOST: FileHost = { read: readFileBytes, head: readFileHead, size: readFileSize, stat: readFileStat, entries: listFolderEntries, realPath: realPathOf };
 
 /** Node's standalone disk fallback for readers called outside a run (Step 9 of `docs/architecture/engine-and-hosts.md`). */
 export const NODE_DISK_FALLBACK: DiskFallback = {

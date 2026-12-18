@@ -42,7 +42,6 @@ import { gzipSync } from "node:zlib";
 import { isMediaAsset, type LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { matchesPathPattern } from "@live-documentation/engine/live-docs/archetype";
 import { docsRootWithin } from "@live-documentation/engine/live-docs/discovery";
-import { execFileAsync } from "@live-documentation/engine/live-docs/gitUtils";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { openGitStore } from "@live-documentation/engine/live-docs/history/git";
 import { summarizeGraph } from "@live-documentation/engine/live-docs/history/summary";
@@ -50,6 +49,7 @@ import { putTexts } from "@live-documentation/engine/live-docs/history/textStore
 import type { WorkingTree, WorkingTreeOptions } from "@live-documentation/engine/live-docs/history/versionControl";
 import { machineFailure, processMarks, type ProcessMark } from "@live-documentation/engine/live-docs/processMark";
 import { relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { runGit } from "@live-documentation/engine/tooling/gitRunner";
 import { graphOf, readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs } from "../generator";
@@ -182,7 +182,7 @@ export function treeOptions(configuration: LiveDocumentationConfig, tree: string
  * the disk was asked here (`stat`, then `isFile`).
  */
 export async function standingFiles(tree: string, unwritten: ReadonlyArray<{ path: string }>): Promise<Set<string>> {
-  const { stdout } = await execFileAsync("git", ["ls-files", "--stage", "-z"], { cwd: tree, maxBuffer: 1 << 30 });
+  const { stdout } = await runGit(["ls-files", "--stage", "-z"], { cwd: tree, workspaceRoot: tree, maxBuffer: 1 << 30 });
   const notWritten = new Set(unwritten.map((entry) => entry.path));
   const standing = new Set<string>();
   for (const entry of stdout.split("\0")) {

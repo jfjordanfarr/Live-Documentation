@@ -121,7 +121,7 @@ function historyModules(): string[] {
 function actsForASummary(text: string): boolean {
   return (
     /["'](?:node:)?(?:child_process|worker_threads)["']/u.test(text) ||
-    /(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|fork|exec|execSync|historyGit|spawnHistoryGit|filesAgainstLastCommit)\s*\(/u.test(text) ||
+    /(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|fork|exec|execSync|runGit|runGitSync|spawnGit|historyGit|spawnHistoryGit|filesAgainstLastCommit)\s*\(/u.test(text) ||
     /\bimplements\s+VersionControl\b/u.test(text)
   );
 }
@@ -439,7 +439,7 @@ describe("the lock's half of the lens's key", () => {
     expect(moved((packages) => void (packages["node_modules/web-tree-sitter"].version = "0.27.1"))).not.toBe(today);
     // The grammars this repository does not build itself come in one package of WebAssembly files.
     expect(moved((packages) => void (packages["node_modules/@vscode/tree-sitter-wasm"].version = "0.3.1"))).not.toBe(today);
-    expect(moved((packages) => void (packages["node_modules/glob"].integrity = "sha512-another"))).not.toBe(today);
+    expect(moved((packages) => void (packages["node_modules/minimatch"].integrity = "sha512-another"))).not.toBe(today);
     // The launcher, which no manifest of the two packages declares.
     expect(moved((packages) => void (packages["node_modules/tsx"].resolved = "https://registry.example/tsx.tgz"))).not.toBe(today);
   });
@@ -548,11 +548,17 @@ describe("the lock's half of the lens's key", () => {
     expect(installationDifference(lock, installed((packages) => void (packages["node_modules/playwright-core"].version = "1.0.0")))).toBeNull();
     // Where npm left no record, nothing is checked.
     expect(installationDifference(lock, null)).toBeNull();
-    // A nearer copy reached only through the installation, every place the lock names still installed and reached: the
-    // generator loads its own `glob` while the engine still loads the hoisted one, so nothing but the nearer copy differs
-    // (a review of 2026-11-20; in the compiler's case below the hoisted place also reads as not installed).
-    const nearerGlob = installed((packages) => void (packages["packages/generator/node_modules/glob"] = { version: "10.4.5", resolved: "https://registry.npmjs.org/glob/-/glob-10.4.5.tgz", integrity: "sha512-older" }));
-    expect(JSON.parse(installationDifference(lock, nearerGlob) ?? "[]")).toEqual([["packages/generator/node_modules/glob", { version: "10.4.5", resolved: "https://registry.npmjs.org/glob/-/glob-10.4.5.tgz", integrity: "sha512-older" }]]);
+    // A nearer copy reached only through the installation, every place the lock names still installed and reached:
+    // synthesize two workspace callers sharing `minimatch` so shadowing it under `packages/generator` leaves `packages/engine`
+    // loading the hoisted copy, and nothing but the nearer copy differs (a review of 2026-11-20; in the compiler's case
+    // below, only `packages/engine` declares `typescript`, so the hoisted place also reads as not installed).
+    const sharedLock = changedLock((packages) => {
+      packages["packages/generator"].dependencies = { ...(packages["packages/generator"].dependencies as Record<string, string>), minimatch: "^11.0.9" };
+    });
+    const sharedInstalled = JSON.parse(sharedLock) as { packages: LockPackages };
+    delete sharedInstalled.packages[""];
+    sharedInstalled.packages["packages/generator/node_modules/minimatch"] = { version: "10.0.0", resolved: "https://registry.npmjs.org/minimatch/-/minimatch-10.0.0.tgz", integrity: "sha512-older" };
+    expect(JSON.parse(installationDifference(sharedLock, JSON.stringify(sharedInstalled)) ?? "[]")).toEqual([["packages/generator/node_modules/minimatch", { version: "10.0.0", resolved: "https://registry.npmjs.org/minimatch/-/minimatch-10.0.0.tgz", integrity: "sha512-older" }]]);
     // A nearer copy the lock does not name: `npm install --no-save -w packages/engine typescript@4.9.5` leaves the lock and
     // the hoisted copy as they were, and the engine loads the older one (the reviewer's second look, 2026-11-20).
     const nested = installed((packages) => void (packages["packages/engine/node_modules/typescript"] = { version: "4.9.5", resolved: "https://registry.npmjs.org/typescript/-/typescript-4.9.5.tgz", integrity: "sha512-older" }));

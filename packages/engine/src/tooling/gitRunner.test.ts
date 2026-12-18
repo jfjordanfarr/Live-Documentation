@@ -1,13 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { detectChangedFiles, execFileAsync, filesAgainstLastCommit } from "../live-docs/gitUtils";
-import { emptyGitConfigFile, historyGit } from "../live-docs/history/git";
+import { detectChangedFiles, filesAgainstLastCommit } from "../live-docs/gitUtils";
+import { emptyGitConfigFile, historyGit, openGitRepository } from "../live-docs/history/git";
 import { gitIgnores, gitIgnoresCase } from "./gitIgnored";
-import { GIT_ENVIRONMENT, gitEnvironment, refusalOf, runGit, runGitSync, spawnGit } from "./gitRunner";
+import { GIT_ENVIRONMENT, gitEnvironment, refusalOf, resolveGitExecutable, runGit, runGitSync, spawnGit, validateNearestGitEntry } from "./gitRunner";
 
 /**
  * The scanned folder is read, never run: each way a repository's own files can make git start a program from a
@@ -78,25 +78,33 @@ describe("every start of git", () => {
     return found.sort();
   }
 
-  it("is made by the runner and by no other module of the product, so that a start added elsewhere fails here", () => {
-    const starts: Record<string, number> = {};
+  it("never passes bare \"git\" or shell: true in any product module, and resolves git through the runner's three calls", () => {
+    const bareGit: Record<string, number> = {};
+    const shellTrue: string[] = [];
     for (const module of productModules()) {
       const text = readFileSync(path.join(repositoryRoot, module), "utf8");
       const count = text.match(/(?<![.\w$])(?:execFile|execFileSync|spawn|spawnSync|exec|execSync|fork)\s*\(\s*["'`]git["'`]/gu)?.length ?? 0;
-      if (count > 0) starts[module] = count;
+      if (count > 0) bareGit[module] = count;
+      const withoutComments = text.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/^\s*\/\/.*$/gmu, "");
+      if (/\bshell\s*:\s*true\b/u.test(withoutComments)) shellTrue.push(module);
     }
-    // The three ways a call is made.
-    expect(starts).toEqual({ "packages/engine/src/tooling/gitRunner.ts": 3 });
+    expect(bareGit).toEqual({});
+    expect(shellTrue).toEqual([]);
+    const runnerText = readFileSync(path.join(repositoryRoot, "packages/engine/src/tooling/gitRunner.ts"), "utf8");
+    const runnerCalls = runnerText.match(/(?<![.\w$])(?:execFile|spawn|spawnSync)\s*\(/gu) ?? [];
+    expect(runnerCalls.length).toBe(3);
   });
 
-  it("can start a process at all from a short list of modules, each for its reason", () => {
-    const importers = productModules().filter((module) => /^import\s[^;]*\bfrom\s+["'](?:node:)?child_process["']/mu.test(readFileSync(path.join(repositoryRoot, module), "utf8")));
-    expect(importers).toEqual([
-      // A wrapper for any command; git goes to the runner (held below).
-      "packages/engine/src/live-docs/gitUtils.ts",
+  it("can import or reference node:child_process at all only from a short reviewed list of modules", () => {
+    // Matches static imports, import type, require(), and dynamic import() of `child_process` / `node:child_process`.
+    const referencers = productModules().filter((module) =>
+      /["'](?:node:)?child_process["']/u.test(readFileSync(path.join(repositoryRoot, module), "utf8"))
+    );
+    expect(referencers).toEqual([
       // Types only.
       "packages/engine/src/live-docs/history/git.ts",
       "packages/engine/src/tooling/gitIgnored.ts",
+      // The one git runner.
       "packages/engine/src/tooling/gitRunner.ts",
       // The history's own workers, which run this tool's code.
       "packages/generator/src/history/regenerate.ts",
@@ -104,7 +112,10 @@ describe("every start of git", () => {
       "scripts/live-documentation/run-all.ts"
     ]);
     for (const typesOnly of ["packages/engine/src/live-docs/history/git.ts", "packages/engine/src/tooling/gitIgnored.ts"]) {
-      expect(readFileSync(path.join(repositoryRoot, typesOnly), "utf8")).toMatch(/^import type \{[^}]*\} from "node:child_process";$/mu);
+      const text = readFileSync(path.join(repositoryRoot, typesOnly), "utf8");
+      const matches = text.match(/["'](?:node:)?child_process["']/gu) ?? [];
+      expect(matches.length, typesOnly).toBe(1);
+      expect(text).toMatch(/^import type \{[^}]*\} from "node:child_process";$/mu);
     }
   });
 
@@ -118,7 +129,6 @@ describe("every start of git", () => {
     const asked = ["config", "--get", "core.fsmonitor"];
     expect(runGitSync(asked, { cwd: root, env: given }).stdout.trim()).toBe("false");
     expect((await runGit(asked, { cwd: root, env: given })).stdout.trim()).toBe("false");
-    expect((await execFileAsync("git", asked, { cwd: root, env: given })).stdout.trim()).toBe("false");
     expect((await historyGit(asked, { cwd: root, env: given })).trim()).toBe("false");
     expect(runGitSync(["config", "--get", "core.ignorecase"], { cwd: root, env: given }).stdout.trim()).toBe("true");
   });
@@ -208,7 +218,6 @@ describe("every start of git", () => {
     expect(() => runGitSync(status, { cwd: root })).toThrow(/does not ask git this: git status --porcelain=v1 \(the command status\)/u);
     expect(() => spawnGit(status, { cwd: root })).toThrow(/does not ask git this/u);
     await expect(runGit(status, { cwd: root })).rejects.toThrow(/does not ask git this/u);
-    await expect(execFileAsync("git", status, { cwd: root })).rejects.toThrow(/does not ask git this/u);
     await expect(historyGit(["-C", root, ...status], { cwd: root })).rejects.toThrow(/does not ask git this/u);
   });
 
@@ -383,5 +392,104 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
       else process.env.GIT_CONFIG_GLOBAL = before;
     }
     expect(ran()).toBe(false);
+  });
+});
+
+describe("git binary resolution and .git entry validation", () => {
+  it("skips empty, relative, in-workspace, and symlinked-into-workspace PATH entries when resolving git", async () => {
+    const base = path.join(scratch, `resolve-git-${counter++}`);
+    const ws = path.join(base, "ws");
+    const wsBin = path.join(ws, "bin");
+    const outsideBin = path.join(base, "outside-bin");
+    const linkBin = path.join(base, "link-bin");
+    mkdirSync(wsBin, { recursive: true });
+    mkdirSync(outsideBin, { recursive: true });
+    mkdirSync(linkBin, { recursive: true });
+    const binName = process.platform === "win32" ? "git.exe" : "git";
+    const plantFake = (file: string): void => {
+      writeFileSync(file, "#!/bin/sh\necho fake\n");
+      if (posix) chmodSync(file, 0o755);
+    };
+    const wsGit = path.join(ws, binName);
+    const wsSubGit = path.join(wsBin, binName);
+    const outsideGit = path.join(outsideBin, binName);
+    plantFake(wsGit);
+    plantFake(wsSubGit);
+    plantFake(outsideGit);
+    if (posix) symlinkSync(wsGit, path.join(linkBin, binName));
+
+    const blockedOnly = ["", ".", "./bin", "..", ws, wsBin, ...(posix ? [linkBin] : [])].join(path.delimiter);
+    expect(resolveGitExecutable({ cwd: ws, env: { PATH: blockedOnly } })).toBeUndefined();
+    expect(resolveGitExecutable({ workspaceRoot: ws, env: { PATH: blockedOnly } })).toBeUndefined();
+    expect(resolveGitExecutable({ args: ["-C", ws, "--version"], env: { PATH: blockedOnly } })).toBeUndefined();
+
+    // When no qualifying git exists, runGitSync returns ENOENT without throwing, runGit rejects, and spawnGit throws.
+    const syncRes = runGitSync(["--version"], { cwd: ws, env: { PATH: blockedOnly } });
+    expect((syncRes.error as NodeJS.ErrnoException | undefined)?.code).toBe("ENOENT");
+    await expect(runGit(["--version"], { cwd: ws, env: { PATH: blockedOnly } })).rejects.toThrow(/ENOENT/u);
+    expect(() => spawnGit(["--version"], { cwd: ws, env: { PATH: blockedOnly } })).toThrow(/ENOENT/u);
+
+    // Once a valid outside entry follows the blocked entries, that exact absolute path is chosen.
+    const withOutside = `${blockedOnly}${path.delimiter}${outsideBin}`;
+    expect(resolveGitExecutable({ cwd: ws, env: { PATH: withOutside } })).toBe(outsideGit);
+    expect(resolveGitExecutable({ args: ["-C", ws, "--version"], env: { PATH: withOutside } })).toBe(outsideGit);
+  });
+
+  it.skipIf(process.platform !== "win32")("never executes a planted git.exe sitting inside the scanned folder on Windows", () => {
+    const base = path.join(scratch, `win-git-${counter++}`);
+    mkdirSync(base, { recursive: true });
+    copyFileSync(process.execPath, path.join(base, "git.exe"));
+    mkdirSync(path.join(base, ".git"));
+    const withEmptyPath = runGitSync(["rev-parse", "--is-inside-work-tree"], { cwd: base, workspaceRoot: base, env: { PATH: "" } });
+    expect((withEmptyPath.error as NodeJS.ErrnoException | undefined)?.code).toBe("ENOENT");
+    expect(`${withEmptyPath.stdout}${withEmptyPath.stderr}`).not.toContain("Cannot find module");
+    const withSystemPath = runGitSync(["rev-parse", "--is-inside-work-tree"], { cwd: base, workspaceRoot: base });
+    expect(`${withSystemPath.stdout}${withSystemPath.stderr}`).not.toContain("Cannot find module");
+  });
+
+  it("refuses a planted .git file pointing at another repository while accepting a real git worktree", async () => {
+    const base = path.join(scratch, `gitdir-${counter++}`);
+    mkdirSync(base);
+    const victim = repository(base, "victim");
+    const hostile = path.join(base, "hostile");
+    mkdirSync(hostile);
+    writeFileSync(path.join(hostile, ".git"), `gitdir: ${path.join(victim, ".git")}\n`);
+    writeFileSync(path.join(hostile, "x.ts"), "export const x = 1;\n");
+
+    expect(validateNearestGitEntry(hostile, {}).kind).toBe("refused");
+    expect(validateNearestGitEntry(path.join(hostile, "nested"), {}).kind).toBe("refused");
+    let why: string | undefined;
+    expect(gitIgnores(hostile, (info) => { why = info.reason; })).toBeNull();
+    expect(why).toContain("linked worktree");
+    expect(gitIgnoresCase(hostile)).toBe(false);
+    await expect(detectChangedFiles(hostile)).rejects.toThrow(/linked worktree/u);
+    await expect(openGitRepository(hostile)).rejects.toThrow(/untrusted \.git entry/u);
+
+    // A `.git` directory whose `commondir` redirects to another repository is refused too.
+    const spoofed = path.join(base, "spoofed");
+    mkdirSync(path.join(spoofed, ".git"), { recursive: true });
+    writeFileSync(path.join(spoofed, ".git", "commondir"), `${path.join(victim, ".git")}\n`);
+    expect(validateNearestGitEntry(spoofed, {}).kind).toBe("refused");
+
+    if (posix) {
+      const sym = path.join(base, "sym");
+      mkdirSync(sym);
+      symlinkSync(path.join(victim, ".git"), path.join(sym, ".git"));
+      expect(validateNearestGitEntry(sym, {}).kind).toBe("refused");
+    }
+
+    // A real linked worktree pointing back to its `.git` file is accepted everywhere.
+    const worktree = path.join(base, "wt");
+    git(victim, "worktree", "add", "-q", "-b", "wt-branch", worktree);
+    try {
+      const checked = validateNearestGitEntry(worktree, {});
+      expect(checked.kind).toBe("valid");
+      expect(gitIgnores(worktree)).not.toBeNull();
+      expect(await detectChangedFiles(worktree)).toEqual(new Set());
+      const opened = await openGitRepository(worktree);
+      expect((await opened.mainline()).length).toBe(1);
+    } finally {
+      git(victim, "worktree", "remove", "--force", worktree);
+    }
   });
 });

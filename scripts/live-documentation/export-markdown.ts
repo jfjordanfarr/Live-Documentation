@@ -33,7 +33,7 @@ import {
 } from "@live-documentation/generator/storedFormExport";
 import { comparePaths, type StoredFile } from "@live-documentation/stored-form";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
 import { resolveArtifactIdentifier } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormFile, readStoredFormGraph } from "./storedFormCli";
 
@@ -265,7 +265,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     }
 
     if (outputFile !== undefined) {
-      console.log(`Exported ${resolvedCodePath} to ${outputFile}`);
+      console.log(`Exported ${sanitizeSingleLineTerminalText(resolvedCodePath)} to ${sanitizeSingleLineTerminalText(outputFile)}`);
       return;
     }
 
@@ -347,7 +347,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
-  console.log(`Exported ${rendered.length} Live Doc(s) from ${resolvedScanPath} into ${outputDir}`);
+  console.log(`Exported ${rendered.length} Live Doc(s) from ${sanitizeSingleLineTerminalText(resolvedScanPath)} into ${sanitizeSingleLineTerminalText(outputDir)}`);
 }
 
 if (isDirectEntry("export-markdown.ts")) {

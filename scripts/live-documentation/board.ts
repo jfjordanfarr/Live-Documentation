@@ -31,7 +31,7 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { EstateScanFacts } from "@live-documentation/engine/live-docs/estateGraph";
 import { readBoardWithin, readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
-import { getCommandInvocation, isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, isDirectEntry, optionValue, readConfiguration, runCommand, sanitizeTerminalText, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -197,7 +197,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   }
   const faults = lintBoard(board);
   for (const fault of faults) {
-    console.error(`${boardPath}: ${fault.message}`);
+    console.error(sanitizeTerminalText(`${boardPath}: ${fault.message}`));
   }
   if (faults.length) {
     process.exit(1);
@@ -210,7 +210,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     console.log(JSON.stringify({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }));
     return;
   }
-  console.log(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n"));
+  console.log(sanitizeTerminalText(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n")));
 }
 
 if (isDirectEntry("board.ts")) {
