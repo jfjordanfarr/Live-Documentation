@@ -50,7 +50,8 @@ export function sanitizeSingleLineTerminalText(text: string): string {
  * separators, and bidi marks so raw terminal output never carries unsafe control or bidi bytes while
  * `JSON.parse` recovers the exact original strings losslessly.
  */
-export function stringifyTerminalSafeJson(value: unknown, space: number | undefined = 2): string {
+/** Pass `space = 0` for compact single-line output (for example JSONL). */
+export function stringifyTerminalSafeJson(value: unknown, space = 2): string {
   return JSON.stringify(value, null, space).replace(
     UNSAFE_JSON_TEXT_CHARS,
     (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`

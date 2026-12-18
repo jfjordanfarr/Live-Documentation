@@ -117,13 +117,13 @@ function samplingOf(args: ParsedArgs): Sampling {
 
 /** The pack's head as one line of JSON, then one line per change with its paths written out. */
 async function printJson(reader: HistoryPackReader): Promise<void> {
-  console.log(stringifyTerminalSafeJson({ kind: "head", ...reader.head }, undefined));
+  console.log(stringifyTerminalSafeJson({ kind: "head", ...reader.head }, 0));
   const baseShape = await reader.shapeAt(0);
   for (let step = 0; step <= reader.stepCount; step += 1) {
     const commit = reader.commits[step];
     const change = await reader.changeAt(step);
     const files = step === 0 ? { files: baseShape.files.size, edges: baseShape.edges.size } : {};
-    console.log(stringifyTerminalSafeJson({ kind: "step", step, commit, ...files, ...nonEmpty(change) }, undefined));
+    console.log(stringifyTerminalSafeJson({ kind: "step", step, commit, ...files, ...nonEmpty(change) }, 0));
   }
 }
 

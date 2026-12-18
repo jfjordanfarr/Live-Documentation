@@ -207,7 +207,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const derived = deriveBoardGraph(board, reading.graph, boardPath, config.sampleRoots);
   if (args.json) {
     const issues = [...reading.issues.map(message => ({ message })), ...derived.issues];
-    console.log(stringifyTerminalSafeJson({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }, undefined));
+    console.log(stringifyTerminalSafeJson({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }, 0));
     return;
   }
   console.log(sanitizeTerminalText(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n")));
