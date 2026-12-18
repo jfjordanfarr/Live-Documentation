@@ -712,7 +712,11 @@ export function dockScale(pieces: ScreenBox[], dock: ScreenBox, room: ScreenBox,
 export interface FramePinOptions {
   /** Minimum relative zoom-out factor allowed when framing 1-hop neighbours (`0.45` on desktop, `0.80` on phones). */
   minScale?: number;
-  /** Inset padding in pixels inside `room` / around `dock` when reframing off-screen neighbours. */
+  /** Maximum relative zoom-in factor allowed when enlarging a small pinned neighbourhood (`1` disables enlargement). */
+  maxScale?: number;
+  /** Minimum enlargement ratio required before zooming in on an already-visible neighbourhood (avoids hop jitter). */
+  enlargeDeadzone?: number;
+  /** Inset padding in pixels inside `room` / around `dock` when reframing neighbours. */
   pad?: number;
 }
 
@@ -749,10 +753,10 @@ export function shouldPanOnlyOnCanvasPin(
 /**
  * Frames a pinned World Map subject and its 1-hop neighbours (plus touching roads) at the current bearing without
  * covering them with the lower-left pinned inspector dock:
- * - Already inside `room` and clear of `dock`: no camera move (`scale = 1, dx = 0, dy = 0`).
- * - Inside `room` but overlapped by `dock`: prefers minimal {@link clearDock} + {@link dockScale} pan.
- * - Any 1-hop neighbour clipped outside `room` (or uncleared from `dock`): gently pans and zooms out (bounded by
- *   `minScale`, never zooming in past `1`) into the largest dock-free region of `room`.
+ * - Already inside `room`, clear of `dock`, and close to target fill (or `maxScale <= 1`): no camera move (`null`).
+ * - Inside `room` and overlapped by `dock` without needing enlargement: prefers minimal {@link clearDock} + {@link dockScale}.
+ * - Otherwise smoothly pans and zooms (within `[minScale, maxScale]`) so the union of 1-hop subjects fits cleanly in
+ *   the largest dock-free region of `room`, centering when enlarging a small neighbourhood.
  */
 export function framePinSubjects(
   subjects: ScreenBox[],
@@ -763,25 +767,14 @@ export function framePinSubjects(
 ): PinFrameAdjustment | null {
   if (!subjects.length) return null;
   const minScale = clamp(options.minScale ?? 0.45, 0.25, 1);
+  const maxScale = Math.max(1, options.maxScale ?? 1);
+  const deadzone = Math.max(1, options.enlargeDeadzone ?? 1.15);
   const pad = Math.max(0, options.pad ?? 20);
   const insideRoom = (box: ScreenBox): boolean =>
     box.left >= room.left && box.right <= room.right && box.top >= room.top && box.bottom <= room.bottom;
   const allInsideRoom = subjects.every(insideRoom);
   const anyCoveredByDock = subjects.some((box) => overlap(box, dock) > 0);
-  if (allInsideRoom && !anyCoveredByDock) {
-    return null;
-  }
 
-  // When every 1-hop subject already fits in the viewport and only clears the bottom-left dock, keep the minimal pan.
-  if (allInsideRoom && anyCoveredByDock) {
-    const [cdx, cdy] = clearDock(subjects, dock, room);
-    if (cdx !== 0 || cdy !== 0) {
-      const scale = clamp(dockScale(allPieces, dock, room, [cdx, cdy]), minScale, 1);
-      return { scale, dx: cdx * scale, dy: cdy * scale, anchor: [dock.right, dock.top] };
-    }
-  }
-
-  // Otherwise gently pan + zoom out (bounded by minScale) so the union of 1-hop subjects fits in a dock-free region.
   const union: ScreenBox = {
     left: Math.min(...subjects.map((box) => box.left)),
     top: Math.min(...subjects.map((box) => box.top)),
@@ -793,8 +786,8 @@ export function framePinSubjects(
   const anchor: Point2 = [(union.left + union.right) / 2, (union.top + union.bottom) / 2];
 
   const candidates: ScreenBox[] = [
-    { left: room.left + pad, top: room.top + pad, right: room.right - pad, bottom: Math.min(room.bottom - pad, dock.top - pad) },
-    { left: Math.max(room.left + pad, dock.right + pad), top: room.top + pad, right: room.right - pad, bottom: room.bottom - pad }
+    { left: Math.max(room.left + pad, dock.right + pad), top: room.top + pad, right: room.right - pad, bottom: room.bottom - pad },
+    { left: room.left + pad, top: room.top + pad, right: room.right - pad, bottom: Math.min(room.bottom - pad, dock.top - pad) }
   ].filter((rect) => rect.right - rect.left >= 120 && rect.bottom - rect.top >= 120);
 
   const fallback: ScreenBox = {
@@ -810,22 +803,37 @@ export function framePinSubjects(
   for (const target of pool) {
     const tw = Math.max(1, target.right - target.left);
     const th = Math.max(1, target.bottom - target.top);
-    const rawScale = Math.min(1, tw / uw, th / uh);
-    if (rawScale > bestRawScale) {
+    const rawScale = Math.min(maxScale, tw / uw, th / uh);
+    if (rawScale > bestRawScale + 1e-4) {
       bestRawScale = rawScale;
       chosen = target;
     }
   }
 
-  const scale = clamp(bestRawScale, minScale, 1);
+  const wantsEnlarge = maxScale > 1 && bestRawScale > deadzone;
+  if (allInsideRoom && !anyCoveredByDock && !wantsEnlarge) {
+    return null;
+  }
+
+  // When every 1-hop subject already fits comfortably and only needs to clear the bottom-left dock, keep the minimal pan.
+  if (allInsideRoom && anyCoveredByDock && !wantsEnlarge) {
+    const [cdx, cdy] = clearDock(subjects, dock, room);
+    if (cdx !== 0 || cdy !== 0) {
+      const scale = clamp(dockScale(allPieces, dock, room, [cdx, cdy]), minScale, 1);
+      return { scale, dx: cdx * scale, dy: cdy * scale, anchor: [dock.right, dock.top] };
+    }
+  }
+
+  const scale = clamp(bestRawScale, minScale, maxScale);
   const hw = (uw * scale) / 2;
   const hh = (uh * scale) / 2;
   const tw = chosen.right - chosen.left;
   const th = chosen.bottom - chosen.top;
-  const targetCx = 2 * hw <= tw
+  const centreInChosen = scale > 1.05;
+  const targetCx = !centreInChosen && 2 * hw <= tw
     ? clamp(anchor[0], chosen.left + hw, chosen.right - hw)
     : (chosen.left + chosen.right) / 2;
-  const targetCy = 2 * hh <= th
+  const targetCy = !centreInChosen && 2 * hh <= th
     ? clamp(anchor[1], chosen.top + hh, chosen.bottom - hh)
     : (chosen.top + chosen.bottom) / 2;
   const dx = targetCx - anchor[0];

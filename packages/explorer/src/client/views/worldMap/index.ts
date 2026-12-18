@@ -84,7 +84,7 @@ export interface WorldMapView {
   markReference: (line: WireLine) => void;
   /** Ensures the board is rendered, fits cleanly, and pins the matching door (falling back to its piece). */
   focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
-  /** Whether resting connections are drawn on the board (`true` by default). */
+  /** Whether resting connections are drawn on the board (`false` by default, matching `defaultShowConnections("world")`). */
   connections: () => boolean;
   /** Current shareable World Map state (`pinned`, `pins`, `under`, `connections`) for `?s=` links; undefined when no board exists. */
   urlState: () => WorldMapUrlState | undefined;
@@ -191,7 +191,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       render();
       controller?.focusExternal(target);
     },
-    connections: () => controller?.showsConnections() ?? pendingState?.connections ?? true,
+    connections: () => controller?.showsConnections() ?? pendingState?.connections ?? false,
     urlState: () => controller?.urlState() ?? pendingState,
     applyUrlState: (next) => {
       pendingState = next;
@@ -223,7 +223,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => false, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

@@ -338,7 +338,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("hasZoneOverlap(");
     expect(source).toContain("clipsViewport(");
     expect(source).toContain("w-nowrap");
-    expect(source).toContain("syncEvidenceScrollFade()");
+    expect(source).not.toContain("syncEvidenceScrollFade()");
     expect(source).toContain("visW < 18 || visW < resting.width * 0.25");
     expect(source).not.toContain('<span aria-hidden="true">· </span>${bundle.count}');
     expect(source).toContain("w-nested-glyph");
@@ -353,7 +353,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("this.externalChromeNodes");
     expect(source).toContain('document.querySelector<HTMLElement>(".pin-tray-toggle")');
     expect(source).toContain("this.fixedNodesSkippedOffscreen = skippedAny;");
-    expect(source).toContain("text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; paint-order: normal; stroke: none; }");
+    expect(source).toContain("text.w-sub { font-weight: 400; font-size: 12px; fill: ${muted}; paint-order: normal; stroke: none; }");
     const methodBody = (startSig: string, nextSig: string): string =>
       source.slice(source.indexOf(startSig), source.indexOf(nextSig));
     expect(methodBody("private placeCamera(", "private updateGhostArms(")).not.toContain("querySelectorAll");
@@ -382,7 +382,7 @@ describe("World Map door-portal screen frame projection", () => {
     expect(worldCss).toContain('.world[data-lod="L1"][data-dense="true"] .w-door-group:not(.is-focused)');
     expect(worldCss).toContain('.world[data-lod="L2"][data-dense="true"] .w-door-group.dim-soft');
     expect(worldCss).toContain('.world text.w-name[data-lod-culled="true"]');
-    expect(worldCss).toContain('.world[data-dense="true"] .w-label.dim-soft text.w-sub');
+    expect(worldCss).toContain(".world .w-label.dim-soft text.w-sub");
     expect(worldCss).toContain('.world text.w-zone.dim-soft');
     expect(worldCss).toContain('.world[data-dense="true"] .w-road-group.is-focused .w-road.declared');
     expect(worldCss).toContain(".world .w-road-front");
@@ -393,8 +393,8 @@ describe("World Map door-portal screen frame projection", () => {
     expect(worldCss).toContain(".w-wall-capsule-active");
     expect(worldCss).toContain(".world[data-dense=\"true\"] .w-door-group.w-port-collapsed {");
     expect(worldCss).toContain(".world-evidence .w-nowrap");
-    expect(worldCss).toContain(".world-evidence.pinned[data-can-scroll-down]::after");
-    expect(worldCss).toContain("margin: -28px 0 0;");
+    expect(worldCss).not.toContain(".world-evidence.pinned[data-can-scroll-down]::after");
+    expect(worldCss).not.toContain("filter: brightness(1.38)");
     expect(worldCss).toContain(".world-evidence .relations .wire-link");
     expect(worldCss).toContain(".world-evidence .list .f.world-nested-row");
     expect(worldCss).toContain(".world-evidence button.file.world-nested-btn");

@@ -417,9 +417,9 @@ export type DirectoryLayout = "structure" | "flow";
 export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["structure", "flow"];
 
 /**
- * The five independent view × arrangement surfaces for resting connection visibility (`Show Connections`, 2026-12-15):
- * World Map and 2D Flow (Isolate) default `true` (on) because neither carries 3D membranes without wires;
- * 3D Flow (`C`), 3D Structure, and 2D Structure default `false` (quiet rest with interactive reveal & honest hidden count).
+ * The five independent view × arrangement surfaces for resting connection visibility (`Show Connections`, updated 2026-12-18):
+ * 2D Flow (Isolate) defaults `true` (on); World Map, 3D Flow (`C`), 3D Structure, and 2D Structure default `false`
+ * (quiet rest with hop-by-hop hover/pin reveal and honest hidden count).
  */
 export type ConnectionSurface = "world" | "3d-flow" | "3d-structure" | "2d-flow" | "2d-structure";
 
@@ -431,7 +431,7 @@ export type ShowConnectionsMap = Partial<Record<ConnectionSurface, boolean>>;
 
 /** Canonical resting default for `Show Connections` on each view × arrangement surface (zero hidden thresholds). */
 export function defaultShowConnections(surface: ConnectionSurface): boolean {
-  return surface === "world" || surface === "2d-flow";
+  return surface === "2d-flow";
 }
 
 /** Resolve whether resting connections are enabled on `surface`, falling back to {@link defaultShowConnections}. */

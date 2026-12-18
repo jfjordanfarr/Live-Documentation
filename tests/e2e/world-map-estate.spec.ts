@@ -51,7 +51,10 @@ test.describe("The estate on the World Map", () => {
     const pieces = await page.evaluate(() => window.__worldMap!.pieces());
     expect(pieces.sort()).toEqual(["contracts", "gateway", "hub", "oracle", "payments", "portal", "sqlserver"]);
     expect(await page.locator("#view-world .w-region").count()).toBe(2);
-    await expect(page.locator("#view-world text.w-tag").first()).toContainText("IPsec tunnel");
+    // Resting connections and their crossing tags start hidden until toggled On or inspected.
+    await expect(page.locator("#view-world text.w-tag:visible")).toHaveCount(0);
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true }).click();
+    await expect(page.locator("#view-world text.w-tag:visible").first()).toContainText("IPsec tunnel");
     const roads = await page.evaluate(() => window.__worldMap!.roads());
     expect(roads).toContain("hub>contracts::source");
     expect(roads.some((id) => id.startsWith("gateway>hub:") && !id.endsWith(":source"))).toBe(true);
@@ -71,10 +74,18 @@ test.describe("The estate on the World Map", () => {
     await expect(evidence).toContainText("nothing on this board provides it");
     await expect(evidence).toContainText("Hub/App.config");
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
-    await expect(evidence).toContainText("unmatched");
-    await expect(evidence).toContainText("payments-staging");
-    // With the hub pinned its door labels show, the ghost's among them, and they stay off each other and off the names.
-    await expect(page.locator("#view-world text.w-doorlabel:visible")).toHaveCount(3);
+    const stagingUri = "net.tcp://payments-staging.onprem.example:8732/PaymentService";
+    await expect(evidence).toContainText("Unmatched");
+    await expect(evidence).toContainText(stagingUri);
+    // Editorial hierarchy places Used by, Uses, and Unmatched above routine Offers and Files inventories.
+    const panelText = (await evidence.innerText()).replace(/\s+/gu, " ");
+    const order = ["Used by", "Uses", "Unmatched", "Offers", "Files"].map((heading) => panelText.indexOf(heading));
+    expect(order.every((at) => at >= 0), `hub panel text: ${panelText}`).toBe(true);
+    expect(order, "Used by, Uses, Unmatched before Offers and Files").toEqual([...order].sort((a, b) => a - b));
+    // Raw scheme-prefixed URIs never float inside the board SVG text, and redundant "to payments" stays suppressed on piece-pin.
+    const svgTexts = await page.locator("#view-world svg text").allTextContents();
+    expect(svgTexts.filter((text) => text.includes("://"))).toEqual([]);
+    await expect(page.locator("#view-world text.w-doorlabel:visible")).toHaveCount(0);
     const boxes = await textBoxes(page, BOARD_TEXT);
     const overlaps = overlapsAmong(boxes);
     expect(overlaps, describeFaults(overlaps)).toEqual([]);
@@ -189,7 +200,12 @@ test.describe("The estate on the World Map", () => {
   test("a second wire within the same press is available for that selection only", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
-    await page.evaluate(() => window.__worldMap!.pin("piece", "payments"));
+    await page.evaluate(() => {
+      window.__worldMap!.pin("piece", "payments");
+      // Zoom out to the overview scale where the two staggered wires sit within the 3 px pick-tie threshold (at enlarged
+      // pin framing they separate far enough to click individually).
+      window.__worldMap!.zoom(0.66);
+    });
     const table = "payments>sqlserver:dbo.Payment:contract";
     const procedure = "payments>sqlserver:dbo.usp_PostPayment:contract";
     await clickWire(page, table);
@@ -211,9 +227,9 @@ test.describe("The estate on the World Map", () => {
     await expect(toHub).toBeInViewport({ ratio: 1 });
     await toHub.click();
     expect(await overflow()).toBeLessThanOrEqual(1);
-    const address = page.locator('.w-doorlabel[data-door-label^="offers:hub:net.tcp:"]');
-    await expect(address).toBeVisible();
-    await expect(address).toBeInViewport({ ratio: 1 });
+    // Raw WCF address stays out of the board SVG and renders verbatim inside the pinned evidence panel without clipping.
+    await expect(page.locator('.w-doorlabel[data-door-label^="offers:hub:net.tcp:"]')).toHaveCount(0);
+    await expect(panel).toContainText("net.tcp://hub.onprem.example:8731/PaymentHub");
     await expect(panel.locator(".reference a[data-file]")).toHaveCount(2);
     await expect(panel.getByRole("button", { name: /Web\.config .*App\.config/u })).toBeInViewport({ ratio: 1 });
   });
@@ -252,7 +268,7 @@ test.describe("The estate on the World Map", () => {
   test("Show connections toggles resting wires without moving pieces, supports multi-pin hop trail dimming, active-click unpin, and clean hover peek", async ({ page }) => {
     await openEstate(page);
     const toggle = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
-    await expect(toggle, "Show connections defaults On on World Map").toHaveAttribute("aria-pressed", "true");
+    await expect(toggle, "Show connections defaults Off on World Map").toHaveAttribute("aria-pressed", "false");
     await expect(page.locator('#view-world .world-tools button[data-act="structure"]')).toHaveCount(0);
     await expect(page.locator('#view-world .world-tools button[data-act="flow"]')).toHaveCount(0);
 
@@ -261,28 +277,35 @@ test.describe("The estate on the World Map", () => {
       .filter((group) => getComputedStyle(group).visibility !== "hidden")
       .map((group) => (group as SVGElement).dataset.road ?? (group as SVGElement).dataset.crossing ?? ""));
     const tags = page.locator("#view-world text.w-tag:visible");
-    const all = await drawn();
-    expect(all.length).toBeGreaterThan(3);
-    await expect(tags).not.toHaveCount(0);
     const picture = (): Promise<{ positions: Record<string, [number, number]>; faces: string[] }> => page.evaluate(() => ({
       positions: window.__worldMap!.state().positions,
       faces: [...document.querySelectorAll("#view-world .w-face")].map((face) => face.getAttribute("points") ?? "")
     }));
     const before = await picture();
+    const restCamera = await page.evaluate(() => {
+      const s = window.__worldMap!.state();
+      return { theta: s.theta, phi: s.phi, k: s.k };
+    });
 
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await expect(toggle, "honest sign of hidden connections").toHaveClass(/has-unshown-connections/);
-    await expect(toggle).toHaveAttribute("aria-description", new RegExp(`^${all.length} connections hidden on this board\\.`));
+    await expect(toggle, "honest sign of hidden connections at rest").toHaveClass(/has-unshown-connections/);
     await expect.poll(drawn).toEqual([]);
     await expect(tags).toHaveCount(0);
-    expect(await picture(), "nothing on the board moves").toEqual(before);
     // The doors stay on their things: what a thing offers and uses is the thing's, not a connection.
     expect(await page.locator("#view-world .w-door").count()).toBeGreaterThan(0);
-    // Labels stay off each other and off pieces with Show connections Off.
+    // Labels stay off each other and off pieces at quiet rest.
     const quietBoxes = await textBoxes(page, BOARD_TEXT);
     const quietOverlaps = overlapsAmong(quietBoxes);
     expect(quietOverlaps, describeFaults(quietOverlaps)).toEqual([]);
+
+    // Hovering at rest reveals direct connections without moving the camera.
+    await page.evaluate(() => window.__worldMap!.hover("piece", "hub"));
+    await expect.poll(async () => (await drawn()).length).toBeGreaterThan(0);
+    expect(await page.evaluate(() => {
+      const s = window.__worldMap!.state();
+      return { theta: s.theta, phi: s.phi, k: s.k };
+    })).toEqual(restCamera);
+    await page.evaluate(() => window.__worldMap!.hover(null));
+    await expect.poll(drawn).toEqual([]);
 
     // Multi-pin hopping (hub → portal): active hop's roads stay bright, earlier hop's non-direct roads stay dimmed (.dim-trail), and plain Clear 2 pins appears.
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
@@ -308,7 +331,7 @@ test.describe("The estate on the World Map", () => {
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
     await expect(clearPinsBtn).toHaveCount(0);
 
-    // Clicking empty board canvas leaves held pins intact (clearing transient focus only); Escape clears explicitly.
+    // Clicking empty board canvas leaves held pins intact (clearing transient focus only); Escape clears explicitly and restores pre-pin camera.
     const worldSvgBox = await page.locator("#view-world svg.world-svg").boundingBox();
     expect(worldSvgBox).not.toBeNull();
     await page.mouse.click(worldSvgBox!.x + worldSvgBox!.width - 36, worldSvgBox!.y + 120);
@@ -316,6 +339,13 @@ test.describe("The estate on the World Map", () => {
     await page.keyboard.press("Escape");
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
     await expect.poll(drawn).toEqual([]);
+    const restoredCamera = await page.evaluate(() => {
+      const s = window.__worldMap!.state();
+      return { theta: s.theta, phi: s.phi, k: s.k };
+    });
+    expect(restoredCamera.theta).toBeCloseTo(restCamera.theta, 6);
+    expect(restoredCamera.phi).toBeCloseTo(restCamera.phi, 6);
+    expect(restoredCamera.k).toBeCloseTo(restCamera.k, 5);
 
     // Built on asks for what things are built on: its stand lines come back with its tokens, and no call does.
     await page.evaluate(() => window.__worldMap!.under(true));
@@ -327,33 +357,42 @@ test.describe("The estate on the World Map", () => {
     expect(stands.every(Boolean), "only stand lines").toBe(true);
     await page.evaluate(() => window.__worldMap!.under(false));
 
-    // Remembered for this board.
-    await page.reload();
-    await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await expect.poll(drawn).toEqual([]);
-
+    // Toggling Show connections On draws all roads without moving pieces or camera, and is remembered across reload.
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await expect(toggle).not.toHaveClass(/has-unshown-connections/);
+    await expect.poll(async () => (await drawn()).length).toBeGreaterThan(3);
+    const all = await drawn();
+    await expect(tags).not.toHaveCount(0);
+    expect(await picture(), "nothing on the board moves").toEqual(before);
+
+    await page.reload();
+    await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => (await drawn()).sort()).toEqual([...all].sort());
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveClass(/has-unshown-connections/);
+    await expect(toggle).toHaveAttribute("aria-description", new RegExp(`^${all.length} connections hidden on this board\\.`));
+    await expect.poll(drawn).toEqual([]);
   });
 
-  // The owner (2026-12-05): "Totally fine if you want a cute literal moon in the deep sky of dark mode in the world map".
-  test("the dark board has a quiet moon in its sky, lit in the form's own text colour, and the light board has none", async ({ page }) => {
+  test("the board omits decorative sky glyphs, uses direct dark region tints without brightness filter, and draws scanned cylinders solid", async ({ page }) => {
     await openEstate(page);
-    const sky = page.locator("#view-world .world-sky");
-    await page.evaluate(() => window.__worldMap!.theme("light"));
-    await expect(sky).toBeHidden();
-    await page.evaluate(() => window.__worldMap!.theme("dark"));
-    await expect(sky).toBeVisible();
-    const light = await page.evaluate(() => ({
-      moon: getComputedStyle(document.querySelector("#view-world .w-moon")!).fill,
-      text: getComputedStyle(document.querySelector("#view-world .world")!).color,
-      pointer: getComputedStyle(document.querySelector("#view-world .world-sky")!).pointerEvents
-    }));
-    expect(light.moon, "no hue of its own").toBe(light.text);
-    expect(light.pointer).toBe("none");
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((next) => window.__worldMap!.theme(next), theme);
+      await expect(page.locator("#view-world .world-sky")).toHaveCount(0);
+      await expect(page.locator("#view-world .w-moon")).toHaveCount(0);
+      await expect(page.locator("#view-world .w-star")).toHaveCount(0);
+    }
+    const regionFilter = await page.locator("#view-world .w-region").first().evaluate((el) => getComputedStyle(el).filter);
+    expect(regionFilter).toBe("none");
+    const sqlFaces = page.locator('#view-world .w-piece[data-piece="sqlserver"] .w-face');
+    await expect(sqlFaces).toHaveCount(2);
+    for (const face of await sqlFaces.all()) {
+      await expect(face).not.toHaveAttribute("stroke-dasharray", /.+/u);
+    }
   });
 
   // The owner (2026-12-05): "We definitely want to keep the style separate for libraries that many other things import."
@@ -440,6 +479,7 @@ test.describe("The estate on the World Map", () => {
     await page.goBack();
     await expect(page.locator("#view-world.active")).toBeVisible();
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
+    await evidence.locator("details.offers summary").click();
     const wcfLink = evidence.locator('a[data-open-served-symbol="PaymentHub"]');
     await expect(wcfLink).toHaveCount(1);
     await wcfLink.click();
@@ -456,7 +496,6 @@ test.describe("The estate on the World Map", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
     const toggle = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
-    await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
 
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
@@ -549,6 +588,10 @@ test.describe("The estate on the World Map", () => {
     ]) {
       await page.evaluate(({ kind, id }) => window.__worldMap!.pin(kind, id), target);
       await expect(evidence).toHaveClass(/pinned/);
+      const offersSummary = evidence.locator("details.offers summary");
+      if (await offersSummary.count()) {
+        await offersSummary.click();
+      }
       const fit = await evidence.evaluate((panel) => {
         const panelBox = panel.getBoundingClientRect();
         const linksRight = [...panel.querySelectorAll("a, .h")].reduce((max, el) => Math.max(max, el.getBoundingClientRect().right), 0);
@@ -571,6 +614,7 @@ test.describe("The estate on the World Map", () => {
     await expect(evidence).toHaveClass(/pinned/);
 
     // Clicking the symbol link "Post" inside portal's pinned panel opens Portal/Controllers/PaymentsController.cs with 1 pin in 2D Flow.
+    await evidence.locator("details.offers summary").click();
     const postLink = evidence.locator('a.door-symbol[data-open-served-symbol-name="Post"]');
     await expect(postLink).toHaveText("Post");
     await postLink.click();
@@ -589,6 +633,7 @@ test.describe("The estate on the World Map", () => {
     await page.goBack();
     await expect(page.locator("#view-world.active")).toBeVisible();
     await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
+    await evidence.locator("details.offers summary").click();
     const getLink = evidence.locator('a.door-symbol[data-open-served-symbol-name="Get"]');
     await expect(getLink).toHaveText("Get");
     await getLink.click();
@@ -620,6 +665,7 @@ test.describe("The estate on the World Map", () => {
     // 3. Enter Portal's POST api/payments symbol link -> retains both Gateway and Portal Post pins (2 pins).
     await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
     await expect(evidence).toHaveClass(/pinned/);
+    await evidence.locator("details.offers summary").click();
     await evidence.locator('a.door-symbol[data-open-served-symbol-name="Post"]').click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
@@ -692,37 +738,37 @@ test.describe("The estate on the World Map", () => {
     await expect.poll(() => linkOf(page).board).toEqual({
       pinned: boardAddress("piece", "payments"),
       builtOn: true,
-      connections: false
+      connections: true
     });
     const sharedUrl = page.url();
 
-    // Reloading restores the exact pinned piece, built-on layer, and Show connections Off.
+    // Reloading restores the exact pinned piece, built-on layer, and Show connections On.
     await page.reload();
     await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
     const reloaded = await page.evaluate(() => window.__worldMap!.state());
     expect(reloaded.pinned).toEqual({ kind: "piece", id: "payments" });
     expect(reloaded.under).toBe(true);
-    expect(reloaded.connections).toBe(false);
+    expect(reloaded.connections).toBe(true);
     await expect(page.locator("#view-world .world-evidence")).toHaveClass(/pinned/);
     await expect(page.locator("#view-world .world-evidence")).toContainText("payments");
 
-    // Opening the shared URL in a fresh context with Show connections On saved locally honors the link without overwriting recipient localStorage.
+    // Opening the shared URL in a fresh context with Show connections Off saved locally honors the link without overwriting recipient localStorage.
     const recipient = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     try {
       const rPage = await recipient.newPage();
       await rPage.goto(ESTATE);
       await rPage.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
-      await rPage.evaluate(() => window.__worldMap!.connections(true));
+      await rPage.evaluate(() => window.__worldMap!.connections(false));
       const connKey = await rPage.evaluate(() => Object.keys(localStorage).find((k) => k.endsWith(".connections"))!);
-      expect(await rPage.evaluate((key) => localStorage.getItem(key), connKey)).toBe("on");
+      expect(await rPage.evaluate((key) => localStorage.getItem(key), connKey)).toBe("off");
 
       await rPage.goto(sharedUrl);
       await rPage.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
       const rState = await rPage.evaluate(() => window.__worldMap!.state());
       expect(rState.pinned).toEqual({ kind: "piece", id: "payments" });
       expect(rState.under).toBe(true);
-      expect(rState.connections).toBe(false);
-      expect(await rPage.evaluate((key) => localStorage.getItem(key), connKey), "shared link does not overwrite recipient localStorage").toBe("on");
+      expect(rState.connections).toBe(true);
+      expect(await rPage.evaluate((key) => localStorage.getItem(key), connKey), "shared link does not overwrite recipient localStorage").toBe("off");
     } finally {
       await recipient.close();
     }

@@ -138,13 +138,14 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
     await expect(page.locator("#view-world")).toHaveClass(/active/u);
     await expect(page.locator('#world-root .w-piece[data-piece="gateway"]')).toBeVisible({ timeout: 15_000 });
 
-    // Pin a piece, turn World Map Show connections OFF, and turn Built on ON.
+    // Pin a piece, turn World Map Show connections ON (non-default), and turn Built on ON.
     await page.locator('#world-root .w-piece[data-piece="gateway"]').click();
     await expect(page.locator("#view-world .world-evidence")).toHaveClass(/pinned/u);
     await expect(page.locator("#view-world .world-evidence")).toContainText("gateway");
+    await expect(page.locator('#world-root .world-tools button[data-act="connections"]')).toHaveAttribute("aria-pressed", "false");
     await page.locator('#world-root .world-tools button[data-act="connections"]').click();
     await page.locator('#world-root .world-tools button[data-act="under"]').click();
-    await expect(page.locator('#world-root .world-tools button[data-act="connections"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator('#world-root .world-tools button[data-act="connections"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator('#world-root .world-tools button[data-act="under"]')).toHaveAttribute("aria-pressed", "true");
 
     // Open Share popover on hosted HTTP origin: both Share link and View code must be present.
@@ -187,7 +188,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
     await expect(page2.locator("#view-world")).toHaveClass(/active/u);
     await expect(page2.locator("#view-world .world-evidence")).toHaveClass(/pinned/u);
     await expect(page2.locator("#view-world .world-evidence")).toContainText("gateway");
-    await expect(page2.locator('#world-root .world-tools button[data-act="connections"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(page2.locator('#world-root .world-tools button[data-act="connections"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page2.locator('#world-root .world-tools button[data-act="under"]')).toHaveAttribute("aria-pressed", "true");
 
     // Capture a 2D Local Map state with Descriptions OFF, then paste its `ld:` code into the top Search bar (`#search-subject`).
