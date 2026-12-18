@@ -4,7 +4,7 @@ Live Documentation is built for environments that need offline, auditable toolin
 
 ## No network access
 
-The generator, the CLI and the static-site builder open no sockets. They read source files, write markdown, and write a folder of static files. The Explorer page, once served, reads only the site it was loaded from: its own script and styles, its bundled data and its history. Its Content-Security-Policy refuses every other request, whatever a doc, an address or the page's own code asks for. A doc's raw HTML is shown as text, never run. An image written in a doc is shown as a link to the image and is never fetched. The `?data=` parameter must name a path on the page's own site. Every library the page uses, the force graph's included, is bundled into it at build time. A link to a web page written in a doc opens only when someone clicks it. Only `http`, `https` and `mailto` addresses become links. Anything else a doc writes as an address, one beginning `//` included, is shown as text.
+The generator, the CLI and the static-site builder open no sockets. They read source files, write the compact binary scan (`scan.fpk`, exporting Markdown on demand), and write a folder of static files. The Explorer page, once served, reads only the site it was loaded from: its own script and styles, its bundled data and its history. Its Content-Security-Policy refuses every other request, whatever a doc, an address or the page's own code asks for. A doc's raw HTML is shown as text, never run. An image written in a doc is shown as a link to the image and is never fetched. The `?data=` parameter must name a path on the page's own site. Every library the page uses, the force graph's included, is bundled into it at build time. A link to a web page written in a doc opens only when someone clicks it. Only `http`, `https` and `mailto` addresses become links. Anything else a doc writes as an address, one beginning `//` included, is shown as text.
 
 There is no LLM integration, no telemetry, and no update check.
 
@@ -21,7 +21,7 @@ A scan reads files as text. It never builds, imports or executes what it maps, a
 | What a repository can set | What it would do | What the runner does |
 | --- | --- | --- |
 | `core.fsmonitor` in `.git/config` | Runs a named program whenever Git reads its index | Set to `false` for every call |
-| `.git/hooks/post-index-change` | Runs when Git writes an index, as the history command writes one of its own | Every call is pointed at an empty hooks folder |
+| `.git/hooks/post-index-change` | Runs when Git writes an index, as the history command writes one of its own | Every call sets `core.hooksPath` to the platform null device (`os.devNull`), which holds no hooks |
 | A partial clone, or a remote that names a transport | Fetches, which can start the named transport | No call fetches, no transport is allowed, and nothing asks for credentials |
 | An option `-c` on the command | Would override the three rows above | No question may carry one. A commit is named by its whole id, so no value can be read as an option |
 
@@ -53,7 +53,7 @@ A view code or link is unpacked only after the length it would unpack to has bee
 
 A link can carry an 8-character `scan` tag naming the scan or scans it was made on, so a page opened on a different scan can note it calmly. Nothing is decided by the tag: reading a link gives the same result whether the tag matches, differs or is absent. Because the tag is 32 bits of a hash of the whole scan (or, for an estate, of each scan's folder name and full content hash), someone who already holds everything else in a scan could test a guess about the rest at the cost of a scan per guess. Three limits keep that narrow: the tag is always 8 lower-case hexadecimal characters and never more; there is one tag for the whole copy and never one per file or per folder; and a scan's full 64-character content hash never leaves its `.fpk`.
 
-**Local extraction cache.** Command-line scans keep a local per-file cache at `<root>/cache/extraction-v1.json` (the scanning page keeps none). It ignores itself for Git and no command copies it into a scan, a published site or a single-file share. It stores what each language reader extracted from a kept file before resolution: files whose readings named a left-out path written as a path are dropped from the cache, while names that kept code writes with dots or colons (such as a namespace or module prefix spelling a left-out folder) remain in the cache as written. Pass `--no-cache` to read and write no cache.
+**Local extraction cache.** Command-line scans keep a local per-file cache at `<root>/cache/extraction-v1.json` (the scanning page keeps none). It ignores itself for Git and no command copies it into a scan, a published site or a single-file share. It stores what each language reader extracted from a kept file before resolution; before saving, the generator drops any file whose reading changed under leave-out withholding or whose raw pre-resolution facts might name a left-out path—including path-shaped specifiers and qualified dotted or colon-separated module and namespace references (such as `Site.leftout.Type` or `crate::leftout::x`). Plain declared identifier names remain where kept code writes them (the promise covers paths, not declared symbols). Pass `--no-cache` to read and write no cache.
 
 ### How to verify
 
@@ -73,7 +73,7 @@ Run the test suites with no network stack at all. If this passes, nothing the te
 
 ```bash
 docker build -t ld-network-test -f - . <<EOF
-FROM node:22-slim
+FROM node:26-slim
 WORKDIR /app
 COPY . .
 RUN npm ci --ignore-scripts
@@ -93,11 +93,12 @@ Production dependencies are kept to a minimum. Everything else is a development 
 | --------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------- |
 | `typescript`                                  | engine                               | TypeScript and JavaScript analysis via the compiler API                     |
 | `web-tree-sitter`, `@vscode/tree-sitter-wasm` | engine                               | The tree-sitter runtime and its grammars for other languages                |
-| `glob`, `minimatch`, `ignore`                 | engine                               | File discovery and path matching                                            |
+| `glob`                                        | engine, generator                    | File discovery                                                              |
+| `minimatch`, `ignore`                         | engine                               | Path and ignore-pattern matching                                            |
 | `smol-toml`                                   | engine                               | Reading the TOML manifests of Rust and Python projects                      |
 | `esbuild`                                     | explorer                             | Bundles the Explorer client into the static site                            |
 | `lz-string`, `jszip`                          | explorer                             | Compressed URL state and downloadable exports in the Explorer               |
-| `3d-force-graph`, `three`, `d3-force-3d`      | explorer                             | The 3D Local Map, all bundled into the page                                 |
+| `three`, `d3-force-3d`                        | explorer                             | The 3D Local Map, both bundled into the page                                |
 
 One production dependency runs an install script: `esbuild`'s `postinstall` (`node install.js`) checks that the binary for your platform, which arrives as an optional dependency, is present and runs; if it is missing, it installs it with npm or downloads it from `registry.npmjs.org` and checks its SHA-256. `npm ci --ignore-scripts` skips it. List every install script among the production dependencies, and check for known vulnerabilities, with:
 
@@ -120,4 +121,4 @@ Include a description, reproduction steps, and the impact you expect. Critical i
 
 ---
 
-_Last updated 2026-12-16._
+_Last updated 2026-12-18._

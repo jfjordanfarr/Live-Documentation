@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { detectChangedFiles, execFileAsync, filesAgainstLastCommit } from "../live-docs/gitUtils";
-import { historyGit } from "../live-docs/history/git";
+import { emptyGitConfigFile, historyGit } from "../live-docs/history/git";
 import { gitIgnores, gitIgnoresCase } from "./gitIgnored";
 import { GIT_ENVIRONMENT, gitEnvironment, refusalOf, runGit, runGitSync, spawnGit } from "./gitRunner";
 
@@ -25,7 +25,7 @@ afterAll(() => {
 });
 
 /** Git as a test sets a repository up: none of the person's configuration, a fixed author. */
-const setupEnvironment: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+const setupEnvironment: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
 const git = (cwd: string, ...args: string[]): string => execFileSync("git", args, { cwd, env: setupEnvironment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
 let counter = 0;

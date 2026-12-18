@@ -21,6 +21,7 @@ import { normalizeLiveDocumentationConfig, storedFormPath } from "@live-document
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { scanTagOf, type EstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
 import { readEstateGraph, readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
+import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 import { readScan, textOfScan } from "@live-documentation/stored-form";
@@ -42,7 +43,7 @@ const quiet = { info: () => undefined, warn: () => undefined, error: (message: s
 /** A command line script's exit and what it printed, its standard output and its error apart. */
 function run(script: string, args: string[], cwd: string): { status: number; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, script, ...args], {
-    cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" }
+    cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile() }
   });
   if (result.error) throw result.error;
   return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };

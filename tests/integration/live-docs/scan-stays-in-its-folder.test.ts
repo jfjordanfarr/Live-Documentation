@@ -20,6 +20,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG, normalizeLiveDocumentationConfig, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
+import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
 import { packInputOfSequence, SequenceBuilder } from "@live-documentation/engine/live-docs/history/sequence";
 import type { Shape } from "@live-documentation/engine/live-docs/history/shape";
 import { readScan, textOfScan } from "@live-documentation/stored-form";
@@ -101,7 +102,7 @@ describe.skipIf(!posix)("1. a scan starts no program the scanned folder names", 
     fs.writeFileSync(program, `#!/bin/sh\necho ran >> "${marker}"\nexit 1\n`);
     fs.chmodSync(program, 0o755);
     const root = path.join(made, "repo");
-    const setup = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+    const setup = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
     for (const repository of [root, path.join(root, "vendor", "nested")]) {
       write(repository, { "a.ts": "export const a = 1;\n" });
       execFileSync("git", ["init", "-q", "."], { cwd: repository, env: setup });
@@ -132,7 +133,7 @@ describe.skipIf(!posix)("1. a scan starts no program the scanned folder names", 
     fs.chmodSync(program, 0o755);
     const root = path.join(made, "repo");
     const nested = path.join(root, "vendor", "nested");
-    const setup = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+    const setup = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
     const git = (cwd: string, ...args: string[]): void => {
       execFileSync("git", args, { cwd, env: setup, stdio: "ignore" });
     };
@@ -187,7 +188,7 @@ describe.skipIf(!posix)("1. a scan starts no program the scanned folder names", 
     const symgit = path.join(root, "vendor", "symgit");
     const hidden = path.join(root, "zzhidden-sub");
     fs.mkdirSync(outside, { recursive: true });
-    const setup = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+    const setup = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
     const git = (cwd: string, ...args: string[]): string =>
       execFileSync("git", args, { cwd, env: setup, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
@@ -313,7 +314,7 @@ describe.skipIf(!posix)("1b. the history command starts no program the repositor
     fs.chmodSync(program, 0o755);
     const root = path.join(made, "repo");
     const nested = path.join(root, "vendor", "nested");
-    const setup = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+    const setup = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
     const git = (cwd: string, ...args: string[]): void => {
       execFileSync("git", args, { cwd, env: setup, stdio: "ignore" });
     };

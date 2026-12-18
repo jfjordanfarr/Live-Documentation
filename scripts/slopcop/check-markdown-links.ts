@@ -78,7 +78,8 @@ const DEFAULT_PATTERNS = ["**/*.md", "**/README", "**/README.md"];
     const issues = files.flatMap(file =>
       findBrokenMarkdownLinks(file, {
         workspaceRoot,
-        ignoreTargetPatterns
+        ignoreTargetPatterns,
+        checkExplorerLinks: isProductMarkdown(toRelative(file, workspaceRoot))
       })
     );
 
@@ -149,6 +150,10 @@ function parseArgs(argv: string[]): ParsedArgs {
   return parsed;
 }
 
+function isProductMarkdown(relativePath: string): boolean {
+  return relativePath === "README.md" || relativePath === "SECURITY.md" || relativePath.startsWith("docs/");
+}
+
 function toRelative(filePath: string, workspaceRoot: string): string {
   return path.relative(workspaceRoot, filePath).replace(/\\/g, "/");
 }
@@ -169,8 +174,9 @@ function renderHumanReadable(result: { scannedFiles: number; issues: MarkdownLin
     console.log(`  ${bucket.group} (${bucket.entries.length})`);
     for (const entry of bucket.entries) {
       const relativeFile = entry.file;
+      const suffix = entry.reason ? ` (${entry.reason})` : "";
       console.log(
-        `    - ${relativeFile}:${entry.line}:${entry.column} -> ${entry.target}`
+        `    - ${relativeFile}:${entry.line}:${entry.column} -> ${entry.target}${suffix}`
       );
     }
   }

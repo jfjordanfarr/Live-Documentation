@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { emptyGitConfigFile } from "../live-docs/history/git";
 import { leftOutByIgnoreRules } from "./gitIgnored";
 
 /**
@@ -33,7 +34,7 @@ describe("the paths a workspace's ignore rules leave out", () => {
 
   it("are judged by git where it lies in one, the repository's own exclude file among its rules", () => {
     const root = workspace("repository", "docs/absent.md\n");
-    const env = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1" };
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1" };
     execFileSync("git", ["init", "-q", "."], { cwd: root, env });
     writeFileSync(path.join(root, ".git", "info", "exclude"), "private/\n");
     // Git's listing is of files that are there: a path a rule names and the disk does not hold is nothing to read.
@@ -48,7 +49,7 @@ describe("the paths a workspace's ignore rules leave out", () => {
     writeFileSync(path.join(root, "libs", "auth", "dist", "gen.md"), "");
     writeFileSync(path.join(root, "libs", "auth", "public.md"), "");
     writeFileSync(path.join(root, "libs", "auth", "note.tmp"), "");
-    const env = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1" };
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1" };
     execFileSync("git", ["init", "-q", "."], { cwd: path.join(root, "libs", "auth"), env });
     // Gitless outer root.
     const paths = ["libs/auth/secret.md", "libs/auth/dist/gen.md", "libs/auth/public.md", "libs/auth/note.tmp"];

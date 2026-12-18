@@ -1,6 +1,6 @@
 # Explorer Shell, State, Search, and Bundle
 
-_Current as of 2026-12-16. This specification covers the Explorer's single-frame application shell, bootstrap, URL and View Code sharing, printing, browser state, Knowledge Center overlay, Search and Path bar, Evidence reader, segmented Key (Appearance, Show, Legend), surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
+_Current as of 2026-12-18. This specification covers the Explorer's single-frame application shell, bootstrap, URL and View Code sharing, printing, browser state, Knowledge Center overlay, Search and Path bar, Evidence reader, segmented Key (Appearance, Show, Legend), surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
 
 ## 1. Views, Navigation, and Bootstrap
 
@@ -33,42 +33,48 @@ Stored inside guarded `try/catch` blocks so blocked storage degrades cleanly to 
 
 **Standalone copies** (`persistence/storage-scope.ts`) use a digest of the page address without query or fragment, the saved root names in order and any authored board's path and text. Changing source files under those roots preserves the layout. Changing the path, root names, root order or authored board starts fresh. Order matters when two names simplify alike and the second piece gets a suffix. Replacing a page in place with those same identifiers is indistinguishable from an update. Add Folder and New Scan remember the exclusion list and case setting together under the opening document's key (`.leave-out`). Viewer preferences including the sky remain shared wherever the browser shares storage.
 
-### Compressed URL state (`persistence/compressed-url-state.ts`, schema `v: 3`)
-On a published map the `lz-string` compressed `?s=` query parameter describes an exploration against that map (`SNAPSHOT_VERSION = 3`). View codes use the same payload. The reader accepts only the current format. Pasting an unsupported version fails validation. Missing files in a current view are handled separately so that surviving pins and folders can still open.
+### Compressed URL state (`persistence/link-format.ts`, `persistence/link-resolve.ts`, schema `v: 4`)
+On a published map the `lz-string` compressed `?s=` query parameter carries a Format 4 payload (`LINK_FORMAT = 4`). View codes use the same packed text after `ld:`. The reader (`readLinkText`) checks the URI-safe alphabet, bounds unpacked length with `unpacksWithin` (`MAX_VIEW_STATE_CHARACTERS`) before decompressing, accepts only `v: 4` (with up to `MAX_LINK_NAMES = 2000` names and `MAX_LINK_SETTINGS = 256` layout settings), and rejects any unknown key, wrong address kind, or invalid value in one line repeating nothing of the link. Only unknown or out-of-kind layout settings in `look.settings` are dropped and reported in `droppedSettings`, so retiring a Tuning lever does not break existing links. Every name is then resolved against the recipient's scan through one gate (`resolveLink`) using exact, case-sensitive `"link"` addressing; absent or ambiguous names stay in `notFound` and `ambiguous` so surviving held items can still open.
 
 | Key | Meaning |
 | --- | --- |
-| `v` | Schema version (`3`) |
-| `w` | View name (`"sources"`, `"world"`, `"map"`) |
-| `q` | Local Map perspective (`"2d"` or `"3d"`) |
-| `n` | Selected subject node ID |
-| `i` | Open evidence reader target (`{ n, s? }`, `{ m, a? }`, or `{ d }`, plus `{ r?: true }` for reading dialog) |
-| `g` | Last discovered file or directory (independent of reader open state) |
-| `p` | Pin entries (`{ n, s }[]`: file and symbol) |
-| `d` | Opened directories in the Local Map. An explicit empty path selects Whole. Entering the scan root from the board leaves Whole off. |
-| `cg` | Connected group in 3D Flow. Expand indirect neighbours of a chosen file or folder. Incompatible with Whole or a path. |
-| `o` | Oldest-first interleaved retention order across pins and opened directories |
-| `y` | 3D layout. Structure writes `"structure"`. Flow omits the field. |
-| `z` | 2D active layout (`"structure"` or `"flow"`). A 3D view can omit this. On entering 2D the sender’s layout settings then take precedence over the recipient’s preference, followed by the usual opening rules. |
-| `f` | 5-bit Display filter tuple `[showCode, showTests, showAssets, showDocs, showUnsupported]` (omitted when all five are `1` / `true`) |
-| `k` | Popped 3D Flow directory/community shells (settable via `live-documentation:link --pop`) |
-| `m` | 2D closed folders explicitly unfolded via hub-folding pills |
-| `x` | Path destination (`{ n, s? }` or `{ d }`, starting from the newest pin) |
-| `ref` | A chosen reference between two files, checked against the recipient's scan, including parameter, kind and any known symbol rows. A board is optional. |
-| `j` | A chosen step in the order asked, by zero-based position `i`, file `n` and optional row `s`. The counter and `link --step` count from 1. |
-| `r` | Rows the sender opened on 2D cards, in sorted `[file, "connected" or "all"]` pairs. Retain these choices through 3D. A choice alone never pins a file. |
-| `a` | Knowledge Center `"Reachable from"` target |
-| `h`, `b` | Historical commit SHA (`h`) and author-display toggle (`b`) |
-| `u` | Deliberate card reading-disclosure overrides (open/folded descriptions) |
-| `D` | Scene-wide inline descriptions toggle (`false` when folded globally; omitted when shown by default) |
-| `sc` | Local Map `Show connections` override (`boolean`, omitted when matching the active surface default: `3d-flow: false`, `3d-structure: false`, `2d-structure: false`, `2d-flow: true`) |
-| `wm` | World Map state: active pinned target (`p`), ordered multi-pin trail (`ps`), `Built on` layer (`u`), and `Show connections` toggle (`c`, omitted when `true` default). Retained when following a reference into either Local Map perspective. |
-| `l` | Layout settings from Tuning. When omitted, use the recipient’s own settings. |
+| `v` | Schema version (`4`) |
+| `scan` | Optional 8 lower-case hexadecimal character tag naming the scan or estate the link was made on. Informs `scanMismatch` only; decides nothing about resolution. |
+| `ask` | Required group describing what is held and asked (canonical addresses unless noted): |
+| `ask.subject` | Selected subject `file` address (need not be held). |
+| `ask.held` | Held items, oldest first: canonical addresses (`file`, `folder`, `row`, `internals`, or board kinds) or board-road references (`a -> b -> kind label`). |
+| `ask.to` | Path destination (`file`, `row`, or `folder`), starting from the newest held file, row, or folder (requires a valid path start in `ask.held`). |
+| `ask.via` | Chosen reference (`a -> b -> kind label`) among several joining the same two endpoints (only with `ask.to`). |
+| `ask.at` | Chosen step stood on: `{ step, address }` with zero-based `step` (`0..100000`) and `file` or `row` address (the UI counter and `link --step` count from 1; only with `ask.to`). |
+| `ask.compare` | Stationary row comparison: `{ rows: [rowA, rowB], with, front: 0 \| 1 }` where both distinct `row` addresses and `with` (`file`, `row`, or `folder`) are in `ask.held`. |
+| `ask.read` | Open evidence reader target: `{ of, as?: "document", section?: string }` (`file`, `row`, `internals`, or `folder`; `as: "document"` requires a `file` and may carry a `section` anchor without control characters). |
+| `ask.found` | Last discovered `file` or `folder` (independent of reader open state). |
+| `ask.reachFrom` | Knowledge Center `"Reachable from"` walk start (`file`, `row`, or `folder`). |
+| `ask.group` | `true` to expand indirect neighbours of what is held in 3D Flow (omitted when off). |
+| `ask.when` | Historical commit SHA (`7` to `64` lower-case hexadecimal characters). |
+| `ask.hidden` | Hidden file kinds, strictly in canonical order `["code", "tests", "assets", "docs", "unsupported"]` without duplicates (omitted when all five are shown). |
+| `ask.builtOn` | `true` when the World Map `Built on` layer is active. |
+| `ask.slice` | Derived World Map subset: `{ of, show }` where `of` lists distinct `system:` or `region:` seed addresses and `show` is `"only"`, `"uses"`, `"usedBy"`, or `"both"`. |
+| `start` | Required group describing where the link opens: |
+| `start.picture` | `"world"` (World Map), `"room"` (3D Local Map), `"cards"` (2D Local Map), or `"center"` (Knowledge Center). |
+| `start.arranged` | Optional `"structure"` or `"flow"` (allowed only when `start.picture` is `"room"` or `"cards"`; omitted leaves the viewer's own arrangement). |
+| `look` | Optional group describing how the sender was looking (omitted when empty): |
+| `look.room`, `look.cards` | Arrangement (`"structure"` or `"flow"`) for the *other* Local Map perspective (forbidden when `start.picture` already opens that perspective). |
+| `look.picture` | Local Map perspective (`"room"` or `"cards"`) kept behind `"world"` or `"center"` (only when `start.picture` is `"world"` or `"center"`). |
+| `look.dialog` | `true` when the open reader stands as a reading dialog over 2D cards. |
+| `look.rows` | Cards with revealed rows: `{ of, show: "connected" \| "all" }[]` (`file` address). Retained through 3D; does not pin a file. |
+| `look.unfolded` | Closed `folder` addresses explicitly unfolded in 2D via hub-folding pills (`link --open-connected`). |
+| `look.popped` | `folder` addresses whose 3D Flow `Directory Skin`s stand popped open (`link --pop`). Emergent community shells in unscoped 3D Flow are excluded from `look.popped` and persisted only in `window.history.state` because they are not directory addresses. |
+| `look.descriptions` | `false` when inline descriptions are folded globally (omitted when shown). |
+| `look.described` | Per-item reading-disclosure overrides: `{ of, open: boolean }[]` (`file`, `row`, or `internals`). |
+| `look.connections` | `{ world?: boolean, map?: boolean }` overriding resting `Show connections` where it differs from the active surface default (`world: true`, `3d-flow: false`, `3d-structure: false`, `2d-structure: false`, `2d-flow: true`). |
+| `look.authors` | `true` when the history step panel displays commit authors. |
+| `look.settings` | Layout settings from Tuning (`LayoutSettings`). Omitted with `link --without-tuning` or when the sender unchecks **Include layout settings** (leaving the viewer's own settings). |
 
 **Context-aware Share popover, portable View Code (`ld:<compressed>`), and host-safe URLs (`persistence/view-code.ts`, `panels/share-popover.ts`, added 2026-12-10):**
 - One quiet **Share view** icon button (`#share-view-btn`) at the right end of `#search-bar` opens the Share popover across World Map, Local Map, and Knowledge Center.
 - On a map the HTTP(S) host can reopen (`isShareableWebSurface` and no local scan or history attached), the popover offers **Share link** (full `?s=` URL), **View code** (`ld:<compressed>`, reusing the exact `?s=` payload), and **Open shared view** (paste either a `ld:...` code or a `?s=`/`#s=` URL).
-- **Include layout settings** starts checked each time Share opens, even at defaults. Unchecking it omits only `l` from the link and code. Structure or Flow, pins, opened folders, filters and path stay in both. The address bar, browser history and paste field stay as they were. The command line sends a fresh page’s settings unless given `--without-tuning`.
+- **Include layout settings** starts checked each time Share opens, even at defaults. Unchecking it omits only `look.settings` from the link and code. Structure or Flow, pins, opened folders, filters and path stay in both. The address bar, browser history and paste field stay as they were. The command line sends a fresh page’s settings unless given `--without-tuning`.
 - Standalone read-only HTML exports (`data-read-only-share="true"`), `file://` opens, `blob:` URLs, SharePoint `/_layouts/` viewers, in-page scans and locally attached histories offer **Copy view code** and **Open shared view**. These views omit **Share link**. A recipient needs the corresponding data to follow a code.
 - URL readers (`readUrlState`, `parseNavigation`) fall back passively to `#s=` when `?s=` is absent, and `writeUrlState` preserves every foreign query parameter (`?data=`, `?csf=1&web=1&e=...`) while updating only Explorer-owned keys. Pasting a `ld:...` code or `?s=`/`#s=` URL into the top search bar (`Ctrl+K` / `/`) also surfaces a direct `"Open shared view"` action row.
 

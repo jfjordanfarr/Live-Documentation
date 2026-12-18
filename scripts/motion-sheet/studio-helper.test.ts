@@ -87,19 +87,19 @@ describe("serveStatic", () => {
 });
 
 describe("inspectWebmCodec and assertVp8AndDecodable", () => {
+  const write = (dir: string, name: string, payload: Buffer): string => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, payload);
+    return file;
+  };
+
   it("detects V_VP8, V_VP9, V_AV1, and unknown within the first 8 KB and prefers the EBML CodecID tag", () => {
     const dir = makeTempDir();
-    const write = (name: string, payload: Buffer): string => {
-      const file = path.join(dir, name);
-      fs.writeFileSync(file, payload);
-      return file;
-    };
-
-    const vp8 = write("vp8.webm", Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from("header V_VP9 note"), Buffer.from([0x86, 0x85]), Buffer.from("V_VP8")]));
-    const vp9 = write("vp9.webm", Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x86, 0x85]), Buffer.from("V_VP9")]));
-    const av1 = write("av1.webm", Buffer.from("...V_AV1..."));
-    const unknown = write("other.webm", Buffer.from("not a webm track"));
-    const tooLate = write("late.webm", Buffer.concat([Buffer.alloc(9000, 0x20), Buffer.from("V_VP8")]));
+    const vp8 = write(dir, "vp8.webm", Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from("header V_VP9 note"), Buffer.from([0x86, 0x85]), Buffer.from("V_VP8")]));
+    const vp9 = write(dir, "vp9.webm", Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x86, 0x85]), Buffer.from("V_VP9")]));
+    const av1 = write(dir, "av1.webm", Buffer.from("...V_AV1..."));
+    const unknown = write(dir, "other.webm", Buffer.from("not a webm track"));
+    const tooLate = write(dir, "late.webm", Buffer.concat([Buffer.alloc(9000, 0x20), Buffer.from("V_VP8")]));
 
     expect(inspectWebmCodec(vp8)).toBe("V_VP8");
     expect(inspectWebmCodec(vp9)).toBe("V_VP9");
@@ -110,16 +110,25 @@ describe("inspectWebmCodec and assertVp8AndDecodable", () => {
     expect(() => assertVp8AndDecodable(vp8)).not.toThrow();
     expect(() => assertVp8AndDecodable(vp9)).toThrow(/Expected V_VP8.*V_VP9/u);
     expect(() => assertVp8AndDecodable(unknown)).toThrow(/Expected V_VP8.*unknown/u);
+  });
 
-    const passFfmpeg = path.join(dir, "ffmpeg-ok.sh");
-    fs.writeFileSync(passFfmpeg, "#!/bin/sh\nexit 0\n");
-    fs.chmodSync(passFfmpeg, 0o755);
+  it("runs the optional ffmpeg decode check without a shell and reports spawn, exit, and stderr failures", () => {
+    const dir = makeTempDir();
+    const vp8 = write(dir, "vp8.webm", Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x86, 0x85]), Buffer.from("V_VP8")]));
+    const nodeStub = (script: string): readonly [string, ...string[]] => [process.execPath, "-e", script, "--"];
+
+    const argsFile = path.join(dir, "args.json");
+    const passFfmpeg = nodeStub(`require("node:fs").writeFileSync(${JSON.stringify(argsFile)}, JSON.stringify(process.argv.slice(1)));`);
     expect(() => assertVp8AndDecodable(vp8, passFfmpeg)).not.toThrow();
+    expect(JSON.parse(fs.readFileSync(argsFile, "utf8"))).toEqual(["-v", "error", "-i", vp8, "-f", "null", "-"]);
 
-    const failFfmpeg = path.join(dir, "ffmpeg-bad.sh");
-    fs.writeFileSync(failFfmpeg, "#!/bin/sh\necho 'corrupt frame' >&2\nexit 1\n");
-    fs.chmodSync(failFfmpeg, 0o755);
+    const failFfmpeg = nodeStub('process.stderr.write("corrupt frame\\n"); process.exit(1);');
     expect(() => assertVp8AndDecodable(vp8, failFfmpeg)).toThrow(/corrupt frame/u);
+
+    const noisyFfmpeg = nodeStub('process.stderr.write("decoder warning\\n"); process.exit(0);');
+    expect(() => assertVp8AndDecodable(vp8, noisyFfmpeg)).toThrow(/decoder warning/u);
+
+    expect(() => assertVp8AndDecodable(vp8, path.join(dir, "no-such-ffmpeg"))).toThrow(/Failed to execute ffmpeg/u);
   });
 });
 
