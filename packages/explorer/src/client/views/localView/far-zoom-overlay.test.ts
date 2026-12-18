@@ -11,6 +11,7 @@ import {
   nextDirectoryHudMode,
   nextSchematicLod,
   parseContourPath,
+  parseWireSegments,
   PIN_PILL_THRESHOLD,
   projectAvoidBox,
   SCHEMATIC_LOD_ENTER_SCALE,
@@ -18,7 +19,8 @@ import {
   type DirectoryHandleMetric,
   type PinnedCardMetric,
   type ScreenBox,
-  type ScreenPoint
+  type ScreenPoint,
+  type ScreenSegment
 } from "./far-zoom-overlay";
 
 const handle = (overrides: Partial<DirectoryHandleMetric> & { directory: string }): DirectoryHandleMetric => ({
@@ -1047,5 +1049,72 @@ describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
       x2: 565,
       y2: pill.top + 10
     });
+  });
+
+  it("flattens SVG wire paths into exact polyline segments and avoids long wires whose endpoints straddle a pill", () => {
+    // Two disjoint M subpaths must never be bridged, H/V/L emit single exact segments, and unsupported `A` returns null.
+    expect(parseWireSegments("M 0 0 L 100 0 V 50 H 20 M 200 10 L 200 90")).toEqual([
+      { x1: 0, y1: 0, x2: 100, y2: 0 },
+      { x1: 100, y1: 0, x2: 100, y2: 50 },
+      { x1: 100, y1: 50, x2: 20, y2: 50 },
+      { x1: 200, y1: 10, x2: 200, y2: 90 }
+    ]);
+    expect(parseWireSegments("M 0 0 A 10 10 0 0 1 20 0")).toBeNull();
+    // Cubic S-curve elbow keeps the horizontal run intact and never chord-shortcuts left of x=4186.5.
+    const elbow = parseWireSegments("M 2972 -7 L 4186.5 -7 C 4208.5 -7 4186.5 539 4208.5 539")!;
+    expect(elbow[0]).toEqual({ x1: 2972, y1: -7, x2: 4186.5, y2: -7 });
+    for (const seg of elbow.slice(1)) {
+      expect(Math.min(seg.x1, seg.x2)).toBeGreaterThanOrEqual(4186.5);
+    }
+
+    // Long near-vertical wire running from y=140 to y=300 at x=516 (endpoints far outside the 20 px pill at y=200..220).
+    // Mirrors `headCheck.ts -> docs` in 02-fit where sparse arc-length points straddled the `history` pill.
+    const camera = { x: 0, y: 0, k: 0.2 };
+    const band = handle({
+      directory: "packages/generator/src/history",
+      left: 340 / 0.2,
+      top: 200 / 0.2,
+      bandLeft: 340 / 0.2,
+      bandTop: 200 / 0.2,
+      bandWidth: 164 / 0.2,
+      bandHeight: 100 / 0.2,
+      estimatedPillWidth: 63
+    });
+    const packed: ScreenBox = { left: 344, top: 206, right: 500, bottom: 296 };
+    const blockLeftAndAbove: ScreenBox[] = [
+      { left: 240, top: 190, right: 336, bottom: 310 },
+      { left: 330, top: 165, right: 510, bottom: 196 }
+    ];
+    const straddlingPoints: ScreenPoint[] = [{ x: 516, y: 140 }, { x: 516, y: 300 }];
+    const [missedByPoints] = computeDirectoryPillPositions(
+      [band],
+      camera,
+      frame,
+      safe,
+      blockLeftAndAbove,
+      DIR_PILL_MAX_COUNT,
+      [],
+      [packed],
+      straddlingPoints
+    );
+    expect(missedByPoints.left).toBeCloseTo(508, 1);
+    expect(missedByPoints.top).toBeCloseTo(200, 1);
+
+    const continuousSegment: ScreenSegment[] = [{ x1: 516, y1: 140, x2: 516, y2: 300 }];
+    const [dodgedBySegment] = computeDirectoryPillPositions(
+      [band],
+      camera,
+      frame,
+      safe,
+      blockLeftAndAbove,
+      DIR_PILL_MAX_COUNT,
+      [],
+      [packed],
+      [],
+      continuousSegment
+    );
+    expect(dodgedBySegment).toBeDefined();
+    expect(dodgedBySegment.top).toBeGreaterThanOrEqual(304 - 0.1);
+    expect(dodgedBySegment.tether).toBeDefined();
   });
 });

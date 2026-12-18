@@ -87,9 +87,9 @@ const DIR_PILL_TETHER_MIN_GAP = 1;
 const DIR_PILL_TETHER_SNUG_GAP = 18;
 const DIR_PILL_TETHER_MAX_GAP = 48;
 
-/** Map-unit arc-length step and total sample cap when caching visible wire/conduit paths in `syncFromDom()`. */
+/** Map-unit fallback arc-length step and total cached segment cap for visible wire/conduit paths in `syncFromDom()`. */
 const WIRE_SAMPLE_STEP_MAP = 120;
-const WIRE_SAMPLE_MAX_POINTS = 2400;
+const WIRE_SAMPLE_MAX_SEGMENTS = 8000;
 const WIRE_SAMPLE_SELECTOR = "path.connection-path:not(.bundle-run):not(.self-loop):not(.returning), path.directory-conduit";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -215,9 +215,137 @@ export interface ScreenPoint {
   y: number;
 }
 
+/** Line segment in `#view-map` CSS pixels (used for continuous wire-crossing soft avoidance). */
+export interface ScreenSegment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 const roundTenth = (value: number): number => Math.round(value * 10) / 10;
 
 const CONTOUR_TOKEN_RE = /[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
+
+const isSvgCommand = (token: string): boolean => /^[A-Za-z]$/.test(token);
+
+/**
+ * Flatten an SVG wire path `d` string (absolute `M`, `L`, `H`, `V`, `Q`, `C`, `Z` commands) into consecutive
+ * polyline segments without arc-length chord shortcutting across sharp bends or tunneling past narrow pills.
+ * Returns `null` if an unsupported SVG command appears so callers can fall back to `getPointAtLength()`.
+ */
+export function parseWireSegments(d: string): ScreenSegment[] | null {
+  const tokens = d.match(CONTOUR_TOKEN_RE);
+  if (!tokens?.length) return [];
+  const segments: ScreenSegment[] = [];
+  const pushSeg = (x1: number, y1: number, x2: number, y2: number): void => {
+    if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) return;
+    if (Math.abs(x2 - x1) <= 0.01 && Math.abs(y2 - y1) <= 0.01) return;
+    segments.push({ x1, y1, x2, y2 });
+  };
+  let i = 0;
+  let cmd = "";
+  let hasCur = false;
+  let curX = 0;
+  let curY = 0;
+  let startX = 0;
+  let startY = 0;
+  while (i < tokens.length) {
+    const token = tokens[i];
+    if (isSvgCommand(token)) {
+      cmd = token;
+      i += 1;
+      if (cmd === "Z" || cmd === "z") {
+        if (hasCur) {
+          pushSeg(curX, curY, startX, startY);
+          curX = startX;
+          curY = startY;
+        }
+        cmd = "";
+        continue;
+      }
+      if (cmd !== "M" && cmd !== "L" && cmd !== "H" && cmd !== "V" && cmd !== "Q" && cmd !== "C") return null;
+      continue;
+    }
+    if (cmd === "M") {
+      if (i + 1 >= tokens.length) break;
+      curX = Number(tokens[i]);
+      curY = Number(tokens[i + 1]);
+      startX = curX;
+      startY = curY;
+      hasCur = Number.isFinite(curX) && Number.isFinite(curY);
+      i += 2;
+      cmd = "L";
+    } else if (cmd === "L") {
+      if (i + 1 >= tokens.length || !hasCur) break;
+      const nx = Number(tokens[i]);
+      const ny = Number(tokens[i + 1]);
+      i += 2;
+      pushSeg(curX, curY, nx, ny);
+      curX = nx;
+      curY = ny;
+    } else if (cmd === "H") {
+      if (!hasCur) break;
+      const nx = Number(tokens[i]);
+      i += 1;
+      pushSeg(curX, curY, nx, curY);
+      curX = nx;
+    } else if (cmd === "V") {
+      if (!hasCur) break;
+      const ny = Number(tokens[i]);
+      i += 1;
+      pushSeg(curX, curY, curX, ny);
+      curY = ny;
+    } else if (cmd === "Q") {
+      if (i + 3 >= tokens.length || !hasCur) break;
+      const cx = Number(tokens[i]);
+      const cy = Number(tokens[i + 1]);
+      const ex = Number(tokens[i + 2]);
+      const ey = Number(tokens[i + 3]);
+      i += 4;
+      let px = curX;
+      let py = curY;
+      const steps = Math.abs(ex - curX) + Math.abs(ey - curY) > 600 ? 4 : 2;
+      for (let s = 1; s <= steps; s += 1) {
+        const t = s / steps;
+        const mt = 1 - t;
+        const nx = mt * mt * curX + 2 * mt * t * cx + t * t * ex;
+        const ny = mt * mt * curY + 2 * mt * t * cy + t * t * ey;
+        pushSeg(px, py, nx, ny);
+        px = nx;
+        py = ny;
+      }
+      curX = ex;
+      curY = ey;
+    } else if (cmd === "C") {
+      if (i + 5 >= tokens.length || !hasCur) break;
+      const c1x = Number(tokens[i]);
+      const c1y = Number(tokens[i + 1]);
+      const c2x = Number(tokens[i + 2]);
+      const c2y = Number(tokens[i + 3]);
+      const ex = Number(tokens[i + 4]);
+      const ey = Number(tokens[i + 5]);
+      i += 6;
+      let px = curX;
+      let py = curY;
+      const steps = Math.abs(ex - curX) + Math.abs(ey - curY) > 600 ? 6 : 4;
+      for (let s = 1; s <= steps; s += 1) {
+        const t = s / steps;
+        const mt = 1 - t;
+        const nx = mt * mt * mt * curX + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * ex;
+        const ny = mt * mt * mt * curY + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * ey;
+        pushSeg(px, py, nx, ny);
+        px = nx;
+        py = ny;
+      }
+      curX = ex;
+      curY = ey;
+    } else {
+      return null;
+    }
+  }
+  return segments;
+}
 
 /**
  * Parse a closed `membranePath()` SVG `d` string (absolute `M`, `L`, `Q`, `Z` commands) into ordered polygon
@@ -233,7 +361,7 @@ export function parseContourPath(d: string): ScreenPoint[] {
     if (last && Math.abs(last.x - x) <= 0.01 && Math.abs(last.y - y) <= 0.01) return;
     points.push({ x, y });
   };
-  const isCommand = (token: string): boolean => /^[A-Za-z]$/.test(token);
+  const isCommand = isSvgCommand;
   let i = 0;
   let cmd = "";
   while (i < tokens.length) {
@@ -283,7 +411,11 @@ function pointInPolygon(x: number, y: number, poly: readonly ScreenPoint[]): boo
   return inside;
 }
 
-function segmentIntersectsBox(
+/**
+ * Liang-Barsky clip returning the maximum x coordinate of the portion of `(x1, y1) -> (x2, y2)` inside `box`,
+ * or `Number.NaN` when disjoint.
+ */
+function clipSegmentMaxX(
   x1: number,
   y1: number,
   x2: number,
@@ -292,7 +424,7 @@ function segmentIntersectsBox(
   tMinInit = 0.01,
   tMaxInit = 0.99,
   strict = true
-): boolean {
+): number {
   const dx = x2 - x1;
   const dy = y2 - y1;
   let t0 = tMinInit;
@@ -315,10 +447,24 @@ function segmentIntersectsBox(
     && clip(dx, box.right - x1)
     && clip(-dy, y1 - box.top)
     && clip(dy, box.bottom - y1)
+    && (strict ? t1 > t0 + 1e-6 : t1 >= t0)
   ) {
-    return strict ? t1 > t0 + 1e-6 : t1 >= t0;
+    return Math.max(x1 + dx * t0, x1 + dx * t1);
   }
-  return false;
+  return Number.NaN;
+}
+
+function segmentIntersectsBox(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  box: ScreenBox,
+  tMinInit = 0.01,
+  tMaxInit = 0.99,
+  strict = true
+): boolean {
+  return !Number.isNaN(clipSegmentMaxX(x1, y1, x2, y2, box, tMinInit, tMaxInit, strict));
 }
 
 interface SegmentLink {
@@ -544,10 +690,10 @@ function parentDirectoryOf(directory: string): string {
  * and scores remaining probes lexicographically:
  * 1. Primary soft-avoid overlap (`softAvoid`: projected pinned cards).
  * 2. Secondary soft-avoid overlap (`secondarySoftAvoid`: projected unpinned schematic cards and collapsed folders).
- * 3. Sampled wire-bundle hits (`wirePoints`: projected points along visible wires and conduits).
+ * 3. Sampled wire-bundle hits (`wirePoints` / continuous `wireSegments` along visible wires and conduits).
  * 4. Foreign sibling-band overlap (for outside-band probes only, keeping names attached to their own contour).
  *
- * When every in-band probe touches a primary/secondary soft-avoid box or a wire point, probes just outside the band's
+ * When every in-band probe touches a primary/secondary soft-avoid box or a wire, probes just outside the band's
  * four edges (nudging slightly outward for protruding socket margins, always within `safe`) and emits a short `tether`
  * back to the owning contour edge when placed outside-band.
  */
@@ -560,7 +706,8 @@ export function computeDirectoryPillPositions(
   maxCount: number = DIR_PILL_MAX_COUNT,
   softAvoid: readonly ScreenBox[] = [],
   secondarySoftAvoid: readonly ScreenBox[] = [],
-  wirePoints: readonly ScreenPoint[] = []
+  wirePoints: readonly ScreenPoint[] = [],
+  wireSegments: readonly ScreenSegment[] = []
 ): DirectoryPillPlacement[] {
   if (!handles.length || maxCount <= 0 || frame.width <= 0 || frame.height <= 0) return [];
   const k = Math.max(camera.k, 1e-4);
@@ -632,7 +779,7 @@ export function computeDirectoryPillPositions(
         : [];
   const allLists: ReadonlyArray<readonly ScreenBox[]> = [placed, ...avoidLists];
   const bandBoxes: Array<{ directory: string; box: ScreenBox }> = [];
-  if (avoidLists.length || wirePoints.length || handles.some(h => (h.contourPoints?.length ?? 0) >= 3)) {
+  if (avoidLists.length || wirePoints.length || wireSegments.length || handles.some(h => (h.contourPoints?.length ?? 0) >= 3)) {
     for (const h of handles) {
       const bw = (h.bandWidth ?? h.width) * k;
       const bh = (h.bandHeight ?? HANDLE_LINE * 4) * k;
@@ -680,19 +827,33 @@ export function computeDirectoryPillPositions(
     const bottomY = clampY(bandBottom - DIR_PILL_HEIGHT);
     const spanX = bxMax - bxMin;
     let localWirePoints: readonly ScreenPoint[] = wirePoints;
-    if (wirePoints.length) {
+    let localWireSegments: readonly ScreenSegment[] = wireSegments;
+    if (wirePoints.length || wireSegments.length) {
       const reachX = width + DIR_PILL_COLLISION_PAD + DIR_PILL_SOCKET_MARGIN_X + DIR_PILL_WIRE_PAD + 4;
       const reachY = DIR_PILL_HEIGHT + DIR_PILL_COLLISION_PAD + DIR_PILL_WIRE_PAD + 4;
       const wMinX = Math.min(bandLeft, bxMin) - reachX;
       const wMaxX = Math.max(bandRight, bxMax + width) + reachX;
       const wMinY = Math.min(bandTop, topY) - reachY;
       const wMaxY = Math.max(bandBottom, bottomY + DIR_PILL_HEIGHT) + reachY;
-      const filtered: ScreenPoint[] = [];
-      for (const wp of wirePoints) {
-        if (wp.x >= wMinX && wp.x <= wMaxX && wp.y >= wMinY && wp.y <= wMaxY) filtered.push(wp);
+      if (wirePoints.length) {
+        const filtered: ScreenPoint[] = [];
+        for (const wp of wirePoints) {
+          if (wp.x >= wMinX && wp.x <= wMaxX && wp.y >= wMinY && wp.y <= wMaxY) filtered.push(wp);
+        }
+        localWirePoints = filtered;
       }
-      localWirePoints = filtered;
+      if (wireSegments.length) {
+        const filtered: ScreenSegment[] = [];
+        for (const seg of wireSegments) {
+          if (Math.max(seg.x1, seg.x2) >= wMinX && Math.min(seg.x1, seg.x2) <= wMaxX
+            && Math.max(seg.y1, seg.y2) >= wMinY && Math.min(seg.y1, seg.y2) <= wMaxY) {
+            filtered.push(seg);
+          }
+        }
+        localWireSegments = filtered;
+      }
     }
+    const hasLocalWires = localWirePoints.length > 0 || localWireSegments.length > 0;
 
     const pushNudgeRight = (
       lists: ReadonlyArray<readonly ScreenBox[]>,
@@ -726,9 +887,9 @@ export function computeDirectoryPillPositions(
       pushNudgeRight([placed], rowY, rowMinX, rowMaxX, target);
       if (softAvoid.length) pushNudgeRight([placed, softAvoid], rowY, rowMinX, rowMaxX, target);
       if (secondarySoftAvoid.length) pushNudgeRight(allLists, rowY, rowMinX, rowMaxX, target);
-      const fractions = localWirePoints.length ? [0.25, 0.5, 0.75, 1, 0.125, 0.375, 0.625, 0.875] : [0.25, 0.5, 0.75, 1];
+      const fractions = hasLocalWires ? [0.25, 0.5, 0.75, 1, 0.125, 0.375, 0.625, 0.875] : [0.25, 0.5, 0.75, 1];
       for (const fraction of fractions) target.push([rowMinX + span * fraction, rowY]);
-      if (localWirePoints.length) {
+      if (hasLocalWires) {
         // Step just past thin wire crossings or narrow bundles encountered at the start or midpoint of the row.
         const wTop = rowY - DIR_PILL_WIRE_PAD;
         const wBottom = rowY + DIR_PILL_HEIGHT + DIR_PILL_WIRE_PAD;
@@ -736,9 +897,18 @@ export function computeDirectoryPillPositions(
           let x = seed;
           for (let step = 0; step < 3; step += 1) {
             let maxWireX = -1;
+            const wLeft = x - DIR_PILL_WIRE_PAD;
+            const wRight = x + width + DIR_PILL_WIRE_PAD;
             for (const wp of localWirePoints) {
-              if (wp.y >= wTop && wp.y <= wBottom && wp.x >= x - DIR_PILL_WIRE_PAD && wp.x <= x + width + DIR_PILL_WIRE_PAD) {
-                if (wp.x > maxWireX) maxWireX = wp.x;
+              if (wp.y >= wTop && wp.y <= wBottom && wp.x >= wLeft && wp.x <= wRight && wp.x > maxWireX) {
+                maxWireX = wp.x;
+              }
+            }
+            if (localWireSegments.length) {
+              const probePad: ScreenBox = { left: wLeft, top: wTop, right: wRight, bottom: wBottom };
+              for (const seg of localWireSegments) {
+                const hitX = clipSegmentMaxX(seg.x1, seg.y1, seg.x2, seg.y2, probePad, 0, 1, false);
+                if (!Number.isNaN(hitX) && hitX > maxWireX) maxWireX = hitX;
               }
             }
             const next = maxWireX + DIR_PILL_WIRE_PAD + 0.5;
@@ -855,13 +1025,19 @@ export function computeDirectoryPillPositions(
       let secondary = 0;
       for (const avoid of secondarySoftAvoid) secondary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
       let wireHits = 0;
-      if (localWirePoints.length) {
+      if (hasLocalWires) {
         const wLeft = box.left - DIR_PILL_WIRE_PAD;
         const wRight = box.right + DIR_PILL_WIRE_PAD;
         const wTop = box.top - DIR_PILL_WIRE_PAD;
         const wBottom = box.bottom + DIR_PILL_WIRE_PAD;
         for (const wp of localWirePoints) {
           if (wp.x >= wLeft && wp.x <= wRight && wp.y >= wTop && wp.y <= wBottom) wireHits += 1;
+        }
+        if (localWireSegments.length) {
+          const paddedWireBox: ScreenBox = { left: wLeft, top: wTop, right: wRight, bottom: wBottom };
+          for (const seg of localWireSegments) {
+            if (segmentIntersectsBox(seg.x1, seg.y1, seg.x2, seg.y2, paddedWireBox, 0, 1, false)) wireHits += 1;
+          }
         }
       }
       let foreign = 0;
@@ -969,7 +1145,7 @@ export function computeDirectoryPillPositions(
         if (softAvoid.length) pushNudgeDown([placed, softAvoid]);
         pushNudgeDown(allLists);
         if (bandH >= DIR_PILL_HEIGHT + 8 && bottomY !== topY) pushSideAt(baseX, bottomY, edge);
-        if (localWirePoints.length && bottomY - topY > DIR_PILL_HEIGHT) {
+        if (hasLocalWires && bottomY - topY > DIR_PILL_HEIGHT) {
           pushSideAt(baseX, clampY((topY + bottomY) / 2), edge);
           if (bottomY - topY > 120) {
             pushSideAt(baseX, clampY(topY + (bottomY - topY) * 0.25), edge);
@@ -1310,7 +1486,7 @@ export class FarZoomOverlay {
   private handles: CachedHandleDom[] = [];
   private pinnedCards: PinnedCardMetric[] = [];
   private secondaryAvoidBounds: Bounds[] = [];
-  private wireSampleCoords: Float32Array = new Float32Array(0);
+  private wireSegmentCoords: Float32Array = new Float32Array(0);
   private cardsById = new Map<string, CachedCardHoverMetric>();
   private pinPillElements = new Map<string, HTMLButtonElement>();
   private dirPillElements = new Map<string, HTMLButtonElement>();
@@ -1359,7 +1535,7 @@ export class FarZoomOverlay {
     this.handles = [];
     this.pinnedCards = [];
     this.secondaryAvoidBounds = [];
-    this.wireSampleCoords = new Float32Array(0);
+    this.wireSegmentCoords = new Float32Array(0);
     this.cardsById.clear();
 
     const pinnedDirs = new Set<string>();
@@ -1413,15 +1589,30 @@ export class FarZoomOverlay {
         });
       }
 
-      // Sample visible map-space points along connection wires & conduits once (zero per-frame DOM reads).
-      // Uses `getScreenCTM()` so SVG viewBox offsets and mirrored layouts (`scale: -1 1`) project accurately.
+      // Cache continuous map-space polyline segments along visible connection wires & conduits once (zero per-frame
+      // DOM reads). Flattens `d` (`M/L/H/V/Q/C/Z`) directly so straight spans never tunnel past a 20 px pill between
+      // sparse arc-length samples and sharp elbows never chord-shortcut; falls back to `getPointAtLength()` only for
+      // unsupported commands. Uses `getScreenCTM()` so viewBox offsets and mirrored layouts (`scale: -1 1`) match.
       const overlay = this.container.parentElement?.querySelector<HTMLElement>("#map-connections, .connections-layer");
       if (overlay && !overlay.hidden && overlay.style.display !== "none") {
         const quietIsolate = overlay.classList.contains("quiet-isolate");
-        const activePaths: Array<{ path: SVGGeometryElement; length: number }> = [];
-        let totalLength = 0;
+        const coords: number[] = [];
+        const ctmBySvg = new Map<SVGSVGElement, DOMMatrix | null>();
+        const resolveCtm = (el: SVGGeometryElement): DOMMatrix | null => {
+          const ownerSvg = el.ownerSVGElement;
+          if (ownerSvg) {
+            if (ctmBySvg.has(ownerSvg)) return ctmBySvg.get(ownerSvg)!;
+            const ctm = typeof ownerSvg.getScreenCTM === "function" ? ownerSvg.getScreenCTM() : null;
+            ctmBySvg.set(ownerSvg, ctm);
+            return ctm;
+          }
+          return typeof el.getScreenCTM === "function" ? el.getScreenCTM() : null;
+        };
+        const maxFloats = WIRE_SAMPLE_MAX_SEGMENTS * 4;
+        const fallbackPaths: Array<{ path: SVGGeometryElement; length: number }> = [];
+        let fallbackLength = 0;
         for (const el of overlay.querySelectorAll<SVGGeometryElement>(WIRE_SAMPLE_SELECTOR)) {
-          if (typeof el.getTotalLength !== "function" || typeof el.getPointAtLength !== "function") continue;
+          if (coords.length >= maxFloats) break;
           if (el.hasAttribute("hidden") || el.style.display === "none" || el.style.visibility === "hidden" || el.style.strokeOpacity === "0") continue;
           const cls = el.classList;
           if (cls.contains("back-route") && !cls.contains("connection-highlighted")) continue;
@@ -1432,45 +1623,54 @@ export class FarZoomOverlay {
               : el.dataset.pathWire === "true" || cls.contains("quiet-revealed") || cls.contains("hop-trail") || cls.contains("connection-highlighted");
             if (!lit) continue;
           }
-          const length = el.getTotalLength();
-          if (length > 0 && Number.isFinite(length)) {
-            activePaths.push({ path: el, length });
-            totalLength += length;
+          const d = el.getAttribute("d") ?? "";
+          const parsed = d ? parseWireSegments(d) : null;
+          if (parsed !== null) {
+            if (!parsed.length) continue;
+            const ctm = resolveCtm(el);
+            if (!ctm) continue;
+            for (const seg of parsed) {
+              if (coords.length >= maxFloats) break;
+              const mx1 = ctm.a * seg.x1 + ctm.c * seg.y1 + ctm.e - origin.left;
+              const my1 = ctm.b * seg.x1 + ctm.d * seg.y1 + ctm.f - origin.top;
+              const mx2 = ctm.a * seg.x2 + ctm.c * seg.y2 + ctm.e - origin.left;
+              const my2 = ctm.b * seg.x2 + ctm.d * seg.y2 + ctm.f - origin.top;
+              if (Number.isFinite(mx1) && Number.isFinite(my1) && Number.isFinite(mx2) && Number.isFinite(my2)) {
+                coords.push(mx1, my1, mx2, my2);
+              }
+            }
+          } else if (typeof el.getTotalLength === "function" && typeof el.getPointAtLength === "function") {
+            const length = el.getTotalLength();
+            if (length > 0 && Number.isFinite(length)) {
+              fallbackPaths.push({ path: el, length });
+              fallbackLength += length;
+            }
           }
         }
-        if (activePaths.length > 0) {
-          const step = Math.max(
-            WIRE_SAMPLE_STEP_MAP,
-            totalLength / Math.max(1, WIRE_SAMPLE_MAX_POINTS - activePaths.length)
-          );
-          const coords: number[] = [];
-          const ctmBySvg = new Map<SVGSVGElement, DOMMatrix | null>();
-          for (const { path, length } of activePaths) {
-            if (coords.length >= WIRE_SAMPLE_MAX_POINTS * 2) break;
-            const ownerSvg = path.ownerSVGElement;
-            let ctm: DOMMatrix | null = null;
-            if (ownerSvg) {
-              if (ctmBySvg.has(ownerSvg)) ctm = ctmBySvg.get(ownerSvg)!;
-              else {
-                ctm = typeof ownerSvg.getScreenCTM === "function" ? ownerSvg.getScreenCTM() : null;
-                ctmBySvg.set(ownerSvg, ctm);
-              }
-            } else if (typeof path.getScreenCTM === "function") {
-              ctm = path.getScreenCTM();
-            }
+        if (fallbackPaths.length > 0 && coords.length < maxFloats) {
+          const remainingSegs = (maxFloats - coords.length) / 4;
+          const step = Math.max(WIRE_SAMPLE_STEP_MAP, fallbackLength / Math.max(1, remainingSegs - fallbackPaths.length));
+          for (const { path, length } of fallbackPaths) {
+            if (coords.length >= maxFloats) break;
+            const ctm = resolveCtm(path);
             if (!ctm) continue;
-            const remaining = WIRE_SAMPLE_MAX_POINTS - coords.length / 2;
-            const count = Math.min(remaining, Math.max(2, Math.min(64, Math.ceil(length / step) + 1)));
-            const denom = Math.max(1, count - 1);
-            for (let i = 0; i < count; i += 1) {
-              const pt = path.getPointAtLength((length * i) / denom);
+            const leftSegs = (maxFloats - coords.length) / 4;
+            const segCount = Math.min(leftSegs, Math.max(1, Math.min(64, Math.ceil(length / step))));
+            let prevX = Number.NaN;
+            let prevY = Number.NaN;
+            for (let i = 0; i <= segCount; i += 1) {
+              const pt = path.getPointAtLength((length * i) / segCount);
               const mx = ctm.a * pt.x + ctm.c * pt.y + ctm.e - origin.left;
               const my = ctm.b * pt.x + ctm.d * pt.y + ctm.f - origin.top;
-              if (Number.isFinite(mx) && Number.isFinite(my)) coords.push(mx, my);
+              if (Number.isFinite(mx) && Number.isFinite(my)) {
+                if (Number.isFinite(prevX) && Number.isFinite(prevY)) coords.push(prevX, prevY, mx, my);
+                prevX = mx;
+                prevY = my;
+              }
             }
           }
-          this.wireSampleCoords = Float32Array.from(coords);
         }
+        if (coords.length > 0) this.wireSegmentCoords = Float32Array.from(coords);
       }
 
       // Snapshot every opened directory handle once in unscaled map units.
@@ -1694,7 +1894,7 @@ export class FarZoomOverlay {
     this.handles = [];
     this.pinnedCards = [];
     this.secondaryAvoidBounds = [];
-    this.wireSampleCoords = new Float32Array(0);
+    this.wireSegmentCoords = new Float32Array(0);
     this.cardsById.clear();
     for (const button of this.pinPillElements.values()) button.remove();
     this.pinPillElements.clear();
@@ -1795,14 +1995,18 @@ export class FarZoomOverlay {
           if (inAvoidRange(box)) secondaryAvoidBoxes.push(box);
         }
         const k = Math.max(camera.k, 1e-4);
-        const wirePoints: ScreenPoint[] = [];
-        const wireCoords = this.wireSampleCoords;
-        for (let i = 0; i < wireCoords.length; i += 2) {
-          const sx = camera.x + wireCoords[i] * k;
-          const sy = camera.y + wireCoords[i + 1] * k;
-          if (sx + DIR_PILL_WIRE_PAD > safe.left && sx - DIR_PILL_WIRE_PAD < cullRight
-            && sy + DIR_PILL_WIRE_PAD > safe.top && sy - DIR_PILL_WIRE_PAD < cullBottom) {
-            wirePoints.push({ x: sx, y: sy });
+        const wireSegments: ScreenSegment[] = [];
+        const wireCoords = this.wireSegmentCoords;
+        for (let i = 0; i < wireCoords.length; i += 4) {
+          const sx1 = camera.x + wireCoords[i] * k;
+          const sy1 = camera.y + wireCoords[i + 1] * k;
+          const sx2 = camera.x + wireCoords[i + 2] * k;
+          const sy2 = camera.y + wireCoords[i + 3] * k;
+          if (Math.max(sx1, sx2) + DIR_PILL_WIRE_PAD > safe.left
+            && Math.min(sx1, sx2) - DIR_PILL_WIRE_PAD < cullRight
+            && Math.max(sy1, sy2) + DIR_PILL_WIRE_PAD > safe.top
+            && Math.min(sy1, sy2) - DIR_PILL_WIRE_PAD < cullBottom) {
+            wireSegments.push({ x1: sx1, y1: sy1, x2: sx2, y2: sy2 });
           }
         }
         const dirPositions = computeDirectoryPillPositions(
@@ -1814,7 +2018,8 @@ export class FarZoomOverlay {
           DIR_PILL_MAX_COUNT,
           pinnedCardBoxes,
           secondaryAvoidBoxes,
-          wirePoints
+          [],
+          wireSegments
         );
         const shownDirs = new Set<string>();
         for (const pos of dirPositions) {
