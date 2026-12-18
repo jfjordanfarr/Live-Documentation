@@ -106,16 +106,52 @@ test("the simplicity slider restarts competition and removes unnecessary generat
   // it, as it also did on the picture before that night's card change. So the
   // previous picture re-priced is not a bound the competition promises; what
   // it promises is kept here: the facts are the same, the alignment trials
-  // still join, and the engine band's top is joined.
+  // still join, and a previously stepped adjacent edge is joined across the
+  // same two columns. Until 2026-12-18 this case pinned `packages/engine/src`'s
+  // top across columns 0 and 1; security/CLI edits that day (`nodeHost.ts`,
+  // `cliBundle.ts`, `nodeExtractionCache.ts`, `generator.ts`) shifted the
+  // 76-card neighbourhood so inner `packages/engine/src/tooling` is already
+  // flat across columns 0 and 1 (3639), leaving outer `packages/engine/src`
+  // 60 px higher on column 0 for its own label strip (3566 vs 3626) directly
+  // beneath `packages/stored-form/src` — joining that step costs +2,772 px of
+  // vertical wire stretch (net gain -1,380.5 on the initial layout), so the
+  // competition keeps it while dropping non-root steps from 18 to 14. As in the
+  // animation case below, check whichever multi-segment non-root band actually
+  // joins a stepped adjacent edge.
   await slider.evaluate(input => { (input as HTMLInputElement).value = "100"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   await localMapSettled(page);
   const geometric = await picture(page);
   expect(geometric.identity).toEqual(before.identity);
   expect(geometric.alignmentAdopted).toBeGreaterThan(0);
   expect(geometric.steps, "an unnecessary step is removed").toBeLessThan(before.steps);
-  const engine = geometric.membranes.find(band => band.directory === "packages/engine/src")!;
-  expect(engine.segments.length).toBeGreaterThan(1);
-  expect(engine.segments[0].top).toBe(engine.segments[1].top);
+  const edgePairAt = (
+    membranes: typeof before.membranes,
+    directory: string,
+    colA: number,
+    colB: number,
+    edge: "top" | "bottom"
+  ): [number, number] | null => {
+    const band = membranes.find(entry => entry.directory === directory);
+    if (!band || band.segments.length < 2) return null;
+    const first = band.segments.find(segment => segment.column === colA);
+    const second = band.segments.find(segment => segment.column === colB);
+    return first && second ? [first[edge], second[edge]] : null;
+  };
+  const joinedEdges: string[] = [];
+  for (const band of before.membranes) {
+    for (let i = 1; i < band.segments.length; i += 1) {
+      const prev = band.segments[i - 1], next = band.segments[i];
+      if (next.column !== prev.column + 1) continue;
+      for (const edge of ["top", "bottom"] as const) {
+        if (prev[edge] === next[edge]) continue;
+        const afterPair = edgePairAt(geometric.membranes, band.directory, prev.column, next.column, edge);
+        if (afterPair && afterPair[0] === afterPair[1]) {
+          joinedEdges.push(`${band.directory}[${prev.column}-${next.column}].${edge}`);
+        }
+      }
+    }
+  }
+  expect(joinedEdges, "at least one stepped adjacent edge is joined across the same two columns").not.toEqual([]);
   expect(errors).toEqual([]);
 });
 
