@@ -333,13 +333,18 @@ test.describe("The estate on the World Map", () => {
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
     await expect(clearPinsBtn).toHaveCount(0);
 
-    // Clicking empty board canvas leaves held pins intact (clearing transient focus only); Escape clears explicitly and restores pre-pin camera.
+    // Clicking empty board canvas dismisses only the panel while keeping held pins and their roads undimmed; Escape clears explicitly and restores pre-pin camera.
     const worldSvgBox = await page.locator("#view-world svg.world-svg").boundingBox();
     expect(worldSvgBox).not.toBeNull();
     await page.mouse.click(worldSvgBox!.x + worldSvgBox!.width - 36, worldSvgBox!.y + 120);
-    await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
+    await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
+    expect(await page.evaluate(() => window.__worldMap!.state().pins)).toEqual([{ kind: "piece", id: "hub" }]);
+    await expect(page.locator("#view-world .world-evidence")).toBeHidden();
+    await expect.poll(() => page.locator("#view-world .w-road-group.dim-trail").count()).toBe(0);
+    await expect.poll(async () => (await drawn()).sort()).toEqual([...hubOwn].sort());
     await page.keyboard.press("Escape");
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
+    expect(await page.evaluate(() => window.__worldMap!.state().pins)).toEqual([]);
     await expect.poll(drawn).toEqual([]);
     const restoredCamera = await page.evaluate(() => {
       const s = window.__worldMap!.state();

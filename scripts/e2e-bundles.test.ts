@@ -68,4 +68,26 @@ describe("the check of the suite's bundles", () => {
     expect(faults[0]).toMatch(/^dist\/explorer\/static\/index\.js \(built .*\) is older than client\/index\.ts/);
     expect(faults[1]).toBe("dist/explorer/samples/a is missing");
   });
+
+  it("flags explorer-data.json when the default sibling scan.fpk is newer or explorer-data.json is missing", () => {
+    const scanFile = path.join(root, ".live-documentation", "scan.fpk");
+    const dataFile = path.join(site, "explorer-data.json");
+    write(scanFile, "scan", 4_000);
+
+    const missing = staleBundles(site, [client], bundles);
+    expect(missing).toHaveLength(1);
+    expect(missing[0]).toMatch(/^dist\/explorer\/explorer-data\.json is missing \(expected data built from \.live-documentation\/scan\.fpk, updated .*\)$/u);
+
+    write(dataFile, "{}", 2_000);
+    const older = staleBundles(site, [client], bundles);
+    expect(older).toHaveLength(1);
+    expect(older[0]).toMatch(/^dist\/explorer\/explorer-data\.json \(built .*\) is older than \.live-documentation\/scan\.fpk \(updated .*\)$/u);
+
+    // Explicitly passing null skips the scan staleness check.
+    expect(staleBundles(site, [client], bundles, null)).toEqual([]);
+
+    // Once rebuilt at or after scan.fpk, the check passes.
+    write(dataFile, "{}", 4_000);
+    expect(staleBundles(site, [client], bundles)).toEqual([]);
+  });
 });

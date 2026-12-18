@@ -342,20 +342,224 @@ function closestBoxToPolygon(box: ScreenBox, poly: readonly Point2[]): { a: Poin
   return { a: bestA, b: bestB, dist: bestDist };
 }
 
-/** What a left-click on the World Map canvas does: background clicks clear only transient hover and never wipe held pins. */
-export type BoardClickAction = "clear-hover" | "unpin-active" | "pin";
+/** What a left-click on the World Map canvas does: background clicks dismiss an open pinned panel (keeping held pins) or clear transient hover. */
+export type BoardClickAction = "clear-hover" | "dismiss-panel" | "unpin-active" | "pin";
 
 /**
- * Pure click rule matching the unified hand grammar across 2D, 3D, and World Map:
- * - clicking empty board background clears only transient hover/peek (never wipes held pins);
+ * Pure click rule matching the emergent World Map pin/panel grammar:
+ * - clicking empty board background dismisses the open pinned panel (keeping held pins on the board) or clears transient hover;
  * - clicking the currently active pinned target unpins it;
- * - clicking any other target pins/promotes it.
+ * - clicking any other target (including a held pin while the panel is closed) pins/promotes it.
  */
 export function resolveBoardClick(hit: WorldFocus | null, activePin: WorldFocus | null): BoardClickAction {
   if (!hit) {
-    return "clear-hover";
+    return activePin ? "dismiss-panel" : "clear-hover";
   }
   return focusEquals(activePin, hit) ? "unpin-active" : "pin";
+}
+
+/** Emergent 4-state World Map visual focus classification (`hover > activePin > cumulative pins > rest`). */
+export interface WorldDimmingPlan {
+  /** Whether any dimming is active (false only at rest: no hover, no active pin, no held pins). */
+  hasFocus: boolean;
+  /** Single visual focus when hovering or inspecting an open pinned panel; `null` at rest or in cumulative panel-closed state. */
+  visual: WorldFocus | null;
+  /** The one focus driving `visual`, or every held pin when the panel is closed with pins. */
+  focuses: readonly WorldFocus[];
+  /** True only when inspecting an active pin with no hover over a multi-pin trail (prior pins render as `.dim-trail`). */
+  includeTrail: boolean;
+  /** Whether non-bright roads and crossings should receive `.dim`. */
+  dimsRoads: boolean;
+  /** Whether non-bright tags should receive `.dim`. */
+  dimsTags: boolean;
+  /** Whether non-bright piece nodes should receive `.dim-soft`. */
+  dimsPieces: boolean;
+  /** Whether non-bright token nodes should receive `.dim`. */
+  dimsTokens: boolean;
+  brightRoads: Set<string>;
+  brightCrossings: Set<string>;
+  brightPieces: Set<string>;
+  /** Pieces whose wall doors all stay undimmed (from piece, region, token, or crossing focus). */
+  wholeDoorPieces: Set<string>;
+  /** Specific door keys kept undimmed when a focus narrows to a road or door. */
+  brightDoorKeys: Set<string>;
+  brightTokens: Set<string>;
+  /** Regions explicitly targeted by `focuses` (plus crossings' two regions). */
+  activeRegions: Set<string>;
+}
+
+/**
+ * Pure computation of the World Map's emergent 4-state dimming sets:
+ * A. Rest (`hover = null, activePin = null, pins = []`): nothing dimmed.
+ * B. Hovering (`hover !== null`): `hover` and its 1-hop interactors/wires stay bright; everything else dims (no `.dim-trail`).
+ * C. Panel open (`activePin !== null, hover = null`): `activePin` and its 1-hop stay bright; earlier pins dim to `.dim-trail`.
+ * D. Panel closed with pins (`activePin === null, hover === null, pins.length > 0`): all `pins` and their 1-hop stay bright with zero `.dim-trail`; everything else dims.
+ */
+export function computeWorldDimming(
+  model: Pick<WorldModel, "pieces" | "regions" | "roads" | "crossings">,
+  doors: readonly Pick<Door, "key" | "piece" | "roads">[],
+  tokens: readonly { key: string; users: readonly string[] }[],
+  pieceRegionNames: ReadonlyMap<string, readonly string[]>,
+  hover: WorldFocus | null,
+  activePin: WorldFocus | null,
+  pins: readonly WorldFocus[]
+): WorldDimmingPlan {
+  const visual = hover ?? activePin;
+  const focuses: readonly WorldFocus[] = visual ? [visual] : pins;
+  const brightRoads = new Set<string>();
+  const brightCrossings = new Set<string>();
+  const brightPieces = new Set<string>();
+  const wholeDoorPieces = new Set<string>();
+  const brightDoorKeys = new Set<string>();
+  const brightTokens = new Set<string>();
+  const activeRegions = new Set<string>();
+  if (focuses.length === 0) {
+    return {
+      hasFocus: false,
+      visual: null,
+      focuses,
+      includeTrail: false,
+      dimsRoads: false,
+      dimsTags: false,
+      dimsPieces: false,
+      dimsTokens: false,
+      brightRoads,
+      brightCrossings,
+      brightPieces,
+      wholeDoorPieces,
+      brightDoorKeys,
+      brightTokens,
+      activeRegions
+    };
+  }
+  let dimsRoads = false;
+  let dimsTags = false;
+  let dimsPieces = false;
+  let allDimTokens = true;
+  let anyDimsTokens = false;
+  const addPieceWithDoors = (name: string): void => {
+    brightPieces.add(name);
+    wholeDoorPieces.add(name);
+  };
+  for (const focus of focuses) {
+    if (focus.kind === "road") {
+      dimsRoads = true;
+      dimsTags = true;
+      allDimTokens = false;
+      brightRoads.add(focus.id);
+      const road = model.roads.find((candidate) => candidate.id === focus.id);
+      for (const door of doors) {
+        if (door.roads.includes(focus.id)) brightDoorKeys.add(door.key);
+      }
+      if (road) {
+        dimsPieces = true;
+        brightPieces.add(road.from);
+        brightPieces.add(road.to);
+      }
+    } else if (focus.kind === "piece") {
+      dimsRoads = true;
+      dimsTags = true;
+      dimsPieces = true;
+      anyDimsTokens = true;
+      addPieceWithDoors(focus.id);
+      for (const road of model.roads) {
+        if (road.from === focus.id || road.to === focus.id) {
+          brightRoads.add(road.id);
+          addPieceWithDoors(road.from);
+          addPieceWithDoors(road.to);
+        }
+      }
+      for (const token of tokens) {
+        if (token.users.includes(focus.id)) brightTokens.add(token.key);
+      }
+    } else if (focus.kind === "token") {
+      dimsRoads = true;
+      dimsTags = true;
+      anyDimsTokens = true;
+      brightTokens.add(focus.id);
+      const token = tokens.find((candidate) => candidate.key === focus.id);
+      if (token) {
+        dimsPieces = true;
+        for (const user of token.users) addPieceWithDoors(user);
+      }
+    } else if (focus.kind === "door") {
+      allDimTokens = false;
+      const door = doors.find((candidate) => candidate.key === focus.id);
+      if (door) {
+        dimsRoads = true;
+        dimsTags = true;
+        dimsPieces = true;
+        brightDoorKeys.add(door.key);
+        brightPieces.add(door.piece);
+        for (const roadId of door.roads) brightRoads.add(roadId);
+        for (const road of model.roads) {
+          if (door.roads.includes(road.id)) {
+            brightPieces.add(road.from);
+            brightPieces.add(road.to);
+          }
+        }
+      }
+    } else if (focus.kind === "region") {
+      allDimTokens = false;
+      activeRegions.add(focus.id);
+      const region = model.regions.find((candidate) => candidate.name === focus.id);
+      if (region) {
+        dimsRoads = true;
+        dimsTags = true;
+        dimsPieces = true;
+        const regionPieces = new Set(region.pieces);
+        for (const name of regionPieces) addPieceWithDoors(name);
+        for (const road of model.roads) {
+          if (regionPieces.has(road.from) || regionPieces.has(road.to)) {
+            brightRoads.add(road.id);
+            addPieceWithDoors(road.from);
+            addPieceWithDoors(road.to);
+          }
+        }
+        for (const crossing of model.crossings) {
+          if (crossing.from === focus.id || crossing.to === focus.id) {
+            brightCrossings.add(crossing.id);
+          }
+        }
+      }
+    } else if (focus.kind === "crossing") {
+      allDimTokens = false;
+      dimsRoads = true;
+      dimsTags = true;
+      brightCrossings.add(focus.id);
+      const crossing = model.crossings.find((candidate) => candidate.id === focus.id);
+      if (crossing) {
+        dimsPieces = true;
+        activeRegions.add(crossing.from);
+        activeRegions.add(crossing.to);
+        for (const road of model.roads) {
+          if (roadCrosses(model, road, crossing)) brightRoads.add(road.id);
+        }
+        for (const [pieceName, regs] of pieceRegionNames) {
+          if (regs.includes(crossing.from) || regs.includes(crossing.to)) {
+            addPieceWithDoors(pieceName);
+          }
+        }
+      }
+    }
+  }
+  return {
+    hasFocus: true,
+    visual,
+    focuses,
+    includeTrail: hover === null && activePin !== null && pins.length > 1,
+    dimsRoads,
+    dimsTags,
+    dimsPieces,
+    dimsTokens: anyDimsTokens && allDimTokens,
+    brightRoads,
+    brightCrossings,
+    brightPieces,
+    wholeDoorPieces,
+    brightDoorKeys,
+    brightTokens,
+    activeRegions
+  };
 }
 
 /** Screen-space and board-space geometry of a World Map door opening, for seamless portal projection into an interior view. */
@@ -975,6 +1179,8 @@ export class WorldMapController {
   private readonly focusTargets = new Map<string, SVGGElement>();
   /** The piece the keyboard is on, whose peek stands beside it as a pinned panel does. */
   private focused: string | null = null;
+  /** Suppresses synthetic hover-peek when returning focus programmatically from a dismissed or cleared panel. */
+  private suppressFocusPeek = false;
   private readonly evidence: HTMLElement;
   private readonly helpButton: HTMLButtonElement;
   private readonly help: HTMLElement;
@@ -1427,7 +1633,7 @@ export class WorldMapController {
     this.rebuildDrawCache(placedByPiece, silhouettes);
     // Mark quiet roads before placeCamera reads viewport width so newly drawn hidden roads start hidden immediately
     // instead of flashing through their 250 ms CSS fade-out transition on redraw.
-    this.quietRoads(this.pinned ?? this.hover);
+    this.quietRoads(this.hover ?? this.pinned);
     // The hover settles the labels, once; settling them before it as well was work thrown away (2026-11-13).
     this.lastFixedK = Number.NaN;
     this.placeCamera(true);
@@ -2833,21 +3039,24 @@ export class WorldMapController {
       const y = ay * k + sy;
       return x >= -LABEL_VIEWPORT_MARGIN && x <= cullWidth + LABEL_VIEWPORT_MARGIN && y >= -LABEL_VIEWPORT_MARGIN && y <= cullHeight + LABEL_VIEWPORT_MARGIN;
     };
-    const focus = this.pinned ?? this.hover;
+    const focus = this.hover ?? this.pinned;
     const primaryPieces = new Set<string>();
     if (this.focused) {
       primaryPieces.add(this.focused);
     }
-    if (focus?.kind === "piece") {
-      primaryPieces.add(focus.id);
-    } else if (focus?.kind === "door") {
-      const owner = this.doorMetaByKey.get(focus.id)?.door.piece;
-      if (owner) primaryPieces.add(owner);
-    } else if (focus?.kind === "road") {
-      const road = this.model.roads.find((candidate) => candidate.id === focus.id);
-      if (road) {
-        primaryPieces.add(road.from);
-        primaryPieces.add(road.to);
+    const primaryFocuses: readonly Hover[] = focus ? [focus] : this.pins;
+    for (const item of primaryFocuses) {
+      if (item.kind === "piece") {
+        primaryPieces.add(item.id);
+      } else if (item.kind === "door") {
+        const owner = this.doorMetaByKey.get(item.id)?.door.piece;
+        if (owner) primaryPieces.add(owner);
+      } else if (item.kind === "road") {
+        const road = this.model.roads.find((candidate) => candidate.id === item.id);
+        if (road) {
+          primaryPieces.add(road.from);
+          primaryPieces.add(road.to);
+        }
       }
     }
     // Restore any names culled on a prior frame so zoom-in, pan, hover, and focus recover immediately.
@@ -3826,7 +4035,9 @@ export class WorldMapController {
   // ==========================================================================
 
   private applyHover(): void {
-    const h = this.pinned ?? this.hover;
+    const plan = computeWorldDimming(this.model, this.doors, this.tokens, this.pieceRegionNames, this.hover, this.activePin, this.pins);
+    const visual = plan.visual;
+    const hasFocus = plan.hasFocus;
     const roads = this.roadGroups;
     const pieces = this.pinBadgeNodes.length > 0
       ? [...this.pieceNodes, ...this.pinBadgeNodes.map((entry) => entry.node)]
@@ -3850,145 +4061,78 @@ export class WorldMapController {
     for (const node of doorLabels) {
       node.style.display = "none";
     }
-    if (h?.kind === "road") {
-      const road = this.model.roads.find((candidate) => candidate.id === h.id);
-      for (const node of roads) {
-        if (node.dataset.road !== h.id) {
-          node.classList.add("dim");
+    if (hasFocus) {
+      if (plan.dimsRoads) {
+        for (const node of roads) {
+          const roadId = node.dataset.road;
+          const crossingId = node.dataset.crossing;
+          const bright = (roadId ? plan.brightRoads.has(roadId) : false)
+            || (crossingId ? plan.brightCrossings.has(crossingId) : false);
+          if (!bright) {
+            node.classList.add("dim");
+          }
         }
       }
-      for (const node of tags) {
-        if (node.dataset.tagRoad !== h.id) {
-          node.classList.add("dim");
+      if (plan.dimsTags) {
+        for (const node of tags) {
+          const tagRoad = node.dataset.tagRoad;
+          const tagCrossing = node.dataset.tagCrossing;
+          const bright = (tagRoad ? plan.brightRoads.has(tagRoad) : false)
+            || (tagCrossing ? plan.brightCrossings.has(tagCrossing) : false);
+          if (!bright) {
+            node.classList.add("dim");
+          }
         }
       }
-      const ends = new Set(this.doors.filter((door) => door.roads.includes(h.id)).map((door) => door.key));
-      for (const node of pieces) {
-        if ((node.dataset.door && !ends.has(node.dataset.door)) || (road && node.dataset.piece !== road.from && node.dataset.piece !== road.to)) {
-          node.classList.add("dim-soft");
+      if (plan.dimsPieces) {
+        for (const node of pieces) {
+          const pieceName = node.dataset.piece ?? "";
+          const doorKey = node.dataset.door;
+          const doorAllowed = !doorKey || plan.wholeDoorPieces.has(pieceName) || plan.brightDoorKeys.has(doorKey);
+          if (!plan.brightPieces.has(pieceName) || !doorAllowed) {
+            node.classList.add("dim-soft");
+          }
         }
-      }
-      for (const node of doorLabels) {
-        if (ends.has(node.dataset.doorLabel ?? "") && !node.classList.contains("captioned")) {
-          node.style.display = "inline";
-        }
-      }
-    } else if (h?.kind === "piece") {
-      const touching = new Set(this.model.roads.filter((road) => road.from === h.id || road.to === h.id).map((road) => road.id));
-      const near = new Set([h.id, ...this.model.roads.filter((road) => touching.has(road.id)).flatMap((road) => [road.from, road.to])]);
-      for (const node of roads) {
-        if (node.dataset.road && !touching.has(node.dataset.road)) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of tags) {
-        if (node.dataset.tagRoad ? !touching.has(node.dataset.tagRoad) : true) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of pieces) {
-        if (!near.has(node.dataset.piece ?? "")) {
-          node.classList.add("dim-soft");
-        }
-      }
-      for (const node of doorLabels) {
-        const usesTarget = node.dataset.usesTarget;
-        if (usesTarget && this.pieceLabels.has(usesTarget)) {
-          continue;
-        }
-        if (node.dataset.piece === h.id && !node.classList.contains("captioned")) {
-          node.style.display = "inline";
-        }
-      }
-      for (const node of tokens) {
-        if (!(node.dataset.users ?? "").split(" ").includes(h.id)) {
-          node.classList.add("dim");
-        }
-      }
-    } else if (h?.kind === "token") {
-      const token = this.tokens.find((candidate) => candidate.key === h.id);
-      for (const node of tokens) {
-        if (node.dataset.token !== h.id) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of pieces) {
-        if (token && !token.users.includes(node.dataset.piece ?? "")) {
-          node.classList.add("dim-soft");
-        }
-      }
-      for (const node of roads) {
-        node.classList.add("dim");
-      }
-      for (const node of tags) {
-        node.classList.add("dim");
-      }
-    } else if (h?.kind === "door") {
-      const door = this.doors.find((candidate) => candidate.key === h.id);
-      const near = new Set(door ? [door.piece, ...this.model.roads.filter((road) => door.roads.includes(road.id)).flatMap((road) => [road.from, road.to])] : []);
-      for (const node of doorLabels) {
-        // Grouped unmatched capsules already render their counted pill directly, so omit the redundant text label.
-        if (node.dataset.doorLabel === h.id && !node.classList.contains("grouped-unmatched")) node.style.display = "inline";
-      }
-      for (const node of roads) {
-        if (door && node.dataset.road && !door.roads.includes(node.dataset.road)) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of tags) {
-        if (door && (!node.dataset.tagRoad || !door.roads.includes(node.dataset.tagRoad))) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of pieces) {
-        if ((node.dataset.door && node.dataset.door !== h.id) || (door && !near.has(node.dataset.piece ?? ""))) {
-          node.classList.add("dim-soft");
-        }
-      }
-    } else if (h?.kind === "region") {
-      const region = this.model.regions.find((candidate) => candidate.name === h.id);
-      const regionPieces = new Set(region?.pieces ?? []);
-      const touching = new Set(this.model.roads.filter((road) => regionPieces.has(road.from) || regionPieces.has(road.to)).map((road) => road.id));
-      for (const node of pieces) {
-        if (region && !regionPieces.has(node.dataset.piece ?? "")) {
-          node.classList.add("dim-soft");
-        }
-      }
-      for (const node of roads) {
-        if (region && node.dataset.road && !touching.has(node.dataset.road)) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of tags) {
-        if (region && node.dataset.tagRoad && !touching.has(node.dataset.tagRoad)) {
-          node.classList.add("dim");
-        }
-      }
-    } else if (h?.kind === "crossing") {
-      const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
-      const crossingRoads = new Set(crossing ? this.model.roads.filter((road) => this.crosses(road, crossing)).map((road) => road.id) : []);
-      for (const node of roads) {
-        if (node.dataset.crossing !== h.id && !(node.dataset.road && crossingRoads.has(node.dataset.road))) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of tags) {
-        if (node.dataset.tagCrossing !== h.id && !(node.dataset.tagRoad && crossingRoads.has(node.dataset.tagRoad))) {
-          node.classList.add("dim");
-        }
-      }
-      for (const node of pieces) {
-        if (crossing) {
-          const regs = this.pieceRegionNames.get(node.dataset.piece ?? "") ?? [];
-          if (!regs.includes(crossing.from) && !regs.includes(crossing.to)) {
+      } else if (visual?.kind === "road") {
+        for (const node of pieces) {
+          if (node.dataset.door && !plan.brightDoorKeys.has(node.dataset.door)) {
             node.classList.add("dim-soft");
           }
         }
       }
+      if (plan.dimsTokens) {
+        for (const node of tokens) {
+          if (!plan.brightTokens.has(node.dataset.token ?? "")) {
+            node.classList.add("dim");
+          }
+        }
+      }
+      if (visual?.kind === "road") {
+        for (const node of doorLabels) {
+          if (plan.brightDoorKeys.has(node.dataset.doorLabel ?? "") && !node.classList.contains("captioned")) {
+            node.style.display = "inline";
+          }
+        }
+      } else if (visual?.kind === "piece") {
+        for (const node of doorLabels) {
+          const usesTarget = node.dataset.usesTarget;
+          if (usesTarget && this.pieceLabels.has(usesTarget)) {
+            continue;
+          }
+          if (node.dataset.piece === visual.id && !node.classList.contains("captioned")) {
+            node.style.display = "inline";
+          }
+        }
+      } else if (visual?.kind === "door") {
+        for (const node of doorLabels) {
+          // Grouped unmatched capsules already render their counted pill directly, so omit the redundant text label.
+          if (node.dataset.doorLabel === visual.id && !node.classList.contains("grouped-unmatched")) node.style.display = "inline";
+        }
+      }
     }
 
-    // Earlier hops in a multi-pin trail stay gently visible beneath the active hop rather than snapping off.
-    if (this.pins.length > 1 && this.activePin) {
+    // Earlier hops in a multi-pin trail stay gently visible beneath the active hop rather than snapping off (skipped during hover or panel-closed cumulative state).
+    if (plan.includeTrail && this.activePin) {
       const doorRoads = new Map<string, readonly string[]>(this.doors.map((door) => [door.key, door.roads]));
       const trailRoads = new Set<string>();
       const trailPieces = new Set<string>();
@@ -4036,19 +4180,10 @@ export class WorldMapController {
       }
     }
 
-    // Mark actively hovered or pinned pieces, labels, doors, and roads so macro/neighborhood LOD keeps them legible and lively.
-    if (h) {
-      const activeRegions = new Set<string>();
-      if (h.kind === "region") {
-        activeRegions.add(h.id);
-      } else if (h.kind === "crossing") {
-        const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
-        if (crossing) {
-          activeRegions.add(crossing.from);
-          activeRegions.add(crossing.to);
-        }
-      }
-      if (this.pins.length > 1 && this.activePin) {
+    // Mark actively hovered, pinned, or cumulatively held pieces, labels, doors, and roads so macro/neighborhood LOD keeps them legible and lively.
+    if (hasFocus) {
+      const activeRegions = new Set<string>(plan.activeRegions);
+      if (plan.includeTrail && this.activePin) {
         for (const prior of this.pins) {
           if (prior.kind === "region") {
             activeRegions.add(prior.id);
@@ -4080,8 +4215,8 @@ export class WorldMapController {
       }
     }
 
-    const activeBundleId = !h ? (this.pinnedBundleId ?? this.hoveredBundleId) : null;
-    this.layers.bundles.classList.toggle("has-focus", Boolean(h || (activeBundleId && this.bundlesActive)));
+    const activeBundleId = !hasFocus ? (this.pinnedBundleId ?? this.hoveredBundleId) : null;
+    this.layers.bundles.classList.toggle("has-focus", Boolean(hasFocus || (activeBundleId && this.bundlesActive)));
     if (activeBundleId && this.bundlesActive) {
       const selected = this.bundleGroups.find((bg) => bg.bundle.id === activeBundleId);
       if (selected) {
@@ -4116,7 +4251,7 @@ export class WorldMapController {
         }
       }
     } else if (this.bundleGroups.length > 0) {
-      if (h) {
+      if (hasFocus) {
         const brightRoads = new Set<string>();
         for (const node of roads) {
           if (node.dataset.road && !node.classList.contains("dim")) {
@@ -4149,13 +4284,13 @@ export class WorldMapController {
       front.classList.toggle("is-focused", node.classList.contains("is-focused"));
     }
 
-    // A pin fixes the dock before placing door names. A peek fits around the names after they settle.
-    this.quietRoads(h);
-    if (this.pinned) this.showEvidence(h);
+    // A pin fixes the dock before placing door names (and stays undisturbed while hovering another item). A peek fits around the names after they settle.
+    this.quietRoads(visual);
+    if (this.activePin) this.showEvidence(this.activePin);
     else if (this.pinnedBundleId && this.bundlesActive) this.showBundleEvidenceById(this.pinnedBundleId, true);
     this.settleLabels();
-    if (!this.pinned && !this.pinnedBundleId && !this.drag?.moved) {
-      if (h) this.showEvidence(h);
+    if (!this.activePin && !this.pinnedBundleId && !this.drag?.moved) {
+      if (visual) this.showEvidence(visual);
       else if (this.hoveredBundleId && this.bundlesActive) this.showBundleEvidenceById(this.hoveredBundleId, false);
       else this.showEvidence(null);
     }
@@ -4163,12 +4298,13 @@ export class WorldMapController {
 
   /**
    * Quiet board when Show Connections is Off: every resting wire, dotted stand line and crossing goes undrawn while
-   * things stay where they stand. Any hovered, focused or pinned item (including earlier hops in a multi-pin trail)
-   * reveals its own connections, and Built on still shows stand lines with its tokens.
+   * things stay where they stand. Any hovered, focused or pinned item (including earlier hops in a multi-pin trail and
+   * held pins while hovering another item so unrelated pinned roads stay rendered-dimmed) reveals its own connections,
+   * and Built on still shows stand lines with its tokens.
    */
   private quietRoads(h: Hover | null): void {
     const doorRoads = new Map<string, readonly string[]>(this.doors.map((door) => [door.key, door.roads]));
-    const focuses: readonly Hover[] = this.pins.length > 0 ? this.pins : (h ? [h] : []);
+    const focuses: readonly Hover[] = [...this.pins, ...(this.hover ? [this.hover] : [])];
     this.quiet = quietConnections(this.model, this.showConnections, this.under, focuses, doorRoads);
     for (const node of this.roadGroups) {
       const id = node.dataset.road ?? node.dataset.crossing ?? "";
@@ -4284,7 +4420,7 @@ export class WorldMapController {
   }
 
   private scheduleBundleHover(bundleId: string | null): void {
-    if (this.pinned || this.pinnedBundleId || this.drag) {
+    if (this.pinned || this.pins.length > 0 || this.pinnedBundleId || this.drag) {
       return;
     }
     if (bundleId === this.pendingBundleId) {
@@ -4300,7 +4436,7 @@ export class WorldMapController {
       return;
     }
     this.bundleRestTimer = window.setTimeout(() => {
-      if (this.pendingBundleId === bundleId && !this.pinned && !this.pinnedBundleId && !this.drag && this.bundlesActive) {
+      if (this.pendingBundleId === bundleId && !this.pinned && this.pins.length === 0 && !this.pinnedBundleId && !this.drag && this.bundlesActive) {
         this.hoveredBundleId = bundleId;
         this.applyHover();
       }
@@ -4354,14 +4490,13 @@ export class WorldMapController {
         const clear = element("button", "world-clear-pins", undefined, `Clear ${this.pins.length} pins`);
         clear.type = "button";
         clear.title = "Clear all pinned items (Esc)";
-        clear.addEventListener("click", () => this.unpin());
+        clear.addEventListener("click", (event) => this.unpin(true, false, event.detail === 0));
         headEl?.append(clear);
       }
       const close = iconButton("Close", CLOSE_ICON);
       close.className = "close";
-      close.title = "Close (Esc)";
-      close.setAttribute("aria-keyshortcuts", "Escape");
-      close.addEventListener("click", () => this.unpin());
+      close.title = this.pins.length > 0 ? "Close panel (keeps pins on board)" : "Close";
+      close.addEventListener("click", (event) => this.dismissPanel(event.detail === 0, event.detail > 0));
       headEl?.append(close);
       box.setAttribute("role", "region");
       box.setAttribute("aria-labelledby", "world-evidence-title");
@@ -5164,6 +5299,9 @@ export class WorldMapController {
    */
   pin(h: Hover, alternatives: string[] = [], fromCanvas = false): void {
     this.clearBundleSelection();
+    window.clearTimeout(this.restTimer);
+    this.rest = NO_REST;
+    this.hover = null;
     if (!this.tour.on && this.pins.length === 0 && this.activePin === null && !this.beforePinView) {
       this.beforePinView = { camera: { ...this.camera }, screen: { ...this.screen } };
     }
@@ -5201,6 +5339,11 @@ export class WorldMapController {
     if (remaining.length === 0) {
       this.unpin();
       return;
+    }
+    if (focusEquals(this.hover, h)) {
+      window.clearTimeout(this.restTimer);
+      this.rest = NO_REST;
+      this.hover = null;
     }
     this.pins = remaining;
     this.activePin = remaining[remaining.length - 1];
@@ -5385,9 +5528,9 @@ export class WorldMapController {
     this.syncSliceChip();
     this.draw();
     const validPins = this.pins.filter((item) => this.isValidFocus(item));
-    const validActive = this.activePin && this.isValidFocus(this.activePin)
-      ? this.activePin
-      : (validPins.length > 0 ? validPins[validPins.length - 1] : null);
+    const validActive = this.activePin
+      ? (this.isValidFocus(this.activePin) ? this.activePin : (validPins.length > 0 ? validPins[validPins.length - 1] : null))
+      : null;
     this.pins = validPins;
     this.activePin = validActive;
     if (this.hover && !this.isValidFocus(this.hover)) {
@@ -5813,7 +5956,7 @@ export class WorldMapController {
   }
 
   /** Clears transient hover/peek and keyboard focus without disturbing held pins. */
-  private clearTransientHover(): void {
+  private clearTransientHover(apply = true): void {
     window.clearTimeout(this.restTimer);
     window.clearTimeout(this.bundleRestTimer);
     this.pendingBundleId = null;
@@ -5824,7 +5967,7 @@ export class WorldMapController {
     this.hover = null;
     this.hoveredBundleId = null;
     this.pinnedBundleId = null;
-    if (!this.pinned && hadHover) {
+    if (apply && hadHover) {
       this.applyHover();
     }
   }
@@ -5851,11 +5994,50 @@ export class WorldMapController {
     );
   }
 
+  /** Returns keyboard focus from a closed pinned panel to its piece (a wire's source) or the board surface without re-opening a peek. */
+  private returnFocusFromPanel(from: Hover): void {
+    const piece = from.kind === "piece" ? from.id
+      : from.kind === "road" ? this.model.roads.find((road) => road.id === from.id)?.from
+      : from.kind === "door" ? this.doors.find((door) => door.key === from.id)?.piece
+      : undefined;
+    const target = piece ? this.focusTargets.get(piece) : this.world;
+    this.suppressFocusPeek = true;
+    try {
+      target?.focus({ preventScroll: true });
+    } finally {
+      this.suppressFocusPeek = false;
+    }
+  }
+
+  /**
+   * Closes the active pinned panel while keeping held pins and the saved pre-pin camera intact (leaving all held pins
+   * and their 1-hop interactors and roads undimmed while unrelated items dim).
+   */
+  dismissPanel(returnFocus = true, focusBoard = false): void {
+    const from = this.activePin;
+    if (!from) {
+      return;
+    }
+    const keyboardWasHere = this.evidence.contains(document.activeElement);
+    this.activePin = null;
+    this.evidence.dataset.pin = "";
+    this.applyHover();
+    this.sayPinnedThing();
+    this.emitStateChange();
+    if (keyboardWasHere) {
+      if (returnFocus) {
+        this.returnFocusFromPanel(from);
+      } else if (focusBoard) {
+        this.world.focus({ preventScroll: true });
+      }
+    }
+  }
+
   /**
    * Lets go of every pinned item. The keyboard returns from a panel to its piece (a wire's source), unless the caller
    * is leaving the board.
    */
-  unpin(returnFocus = true, keepPrePin = false): void {
+  unpin(returnFocus = true, keepPrePin = false, focusPiece = true): void {
     const from = this.activePin;
     const hadPins = this.pins.length > 0 || from !== null;
     const restore = returnFocus && hadPins && !this.tour.on ? this.beforePinView : null;
@@ -5864,6 +6046,9 @@ export class WorldMapController {
     }
     const keyboardWasHere = this.evidence.contains(document.activeElement);
     this.clearBundleSelection();
+    window.clearTimeout(this.restTimer);
+    this.rest = NO_REST;
+    this.hover = null;
     this.pins = [];
     this.activePin = null;
     this.evidence.dataset.pin = "";
@@ -5876,11 +6061,8 @@ export class WorldMapController {
       this.restorePrePinView(restore);
     }
     if (returnFocus && keyboardWasHere && from) {
-      const piece = from.kind === "piece" ? from.id
-        : from.kind === "road" ? this.model.roads.find((road) => road.id === from.id)?.from
-        : from.kind === "door" ? this.doors.find((door) => door.key === from.id)?.piece
-        : undefined;
-      (piece ? this.focusTargets.get(piece) : this.world)?.focus({ preventScroll: true });
+      if (focusPiece) this.returnFocusFromPanel(from);
+      else this.world.focus({ preventScroll: true });
     }
   }
 
@@ -6157,7 +6339,11 @@ export class WorldMapController {
           return;
         }
         const action = resolveBoardClick(h, this.activePin);
-        if (action === "clear-hover") {
+        if (action === "dismiss-panel") {
+          this.lastClickTarget = null;
+          this.clearTransientHover(false);
+          this.dismissPanel();
+        } else if (action === "clear-hover") {
           this.lastClickTarget = null;
           this.clearTransientHover();
         } else if (h) {
@@ -6175,9 +6361,10 @@ export class WorldMapController {
       this.touched = null;
       svg.classList.remove("hover-piece");
       if (!this.drag) {
+        const hadHover = this.hover !== null || (this.hoveredBundleId !== null && !this.pinned && !this.pinnedBundleId);
         this.hover = null;
         this.hoveredBundleId = null;
-        if (!this.pinned && !this.pinnedBundleId) {
+        if (hadHover) {
           this.applyHover();
         }
       }
@@ -6247,7 +6434,7 @@ export class WorldMapController {
         this.toggleHelp(false);
       } else if (!this.tooltip.hidden) {
         this.hideTooltip();
-      } else if (this.pinned) {
+      } else if (this.pinned || this.pins.length > 0) {
         this.unpin();
       } else if (this.pinnedBundleId || this.hoveredBundleId) {
         this.clearBundleSelection();
@@ -6525,14 +6712,14 @@ export class WorldMapController {
       const name = focusedPiece(event);
       if (name) {
         this.focused = name;
-        if (!this.pinned) {
+        if (!this.pinned && !this.suppressFocusPeek) {
           this.hover = { kind: "piece", id: name };
           this.applyHover();
         }
         return;
       }
       const doorKey = focusedDoor(event);
-      if (doorKey && !this.pinned) {
+      if (doorKey && !this.pinned && !this.suppressFocusPeek) {
         this.hover = { kind: "door", id: doorKey };
         this.applyHover();
       }
@@ -6595,10 +6782,11 @@ export class WorldMapController {
   }
 
   /**
-   * "A hover peeks; a click pins": the peek is words, so it waits until the pointer has rested on a thing
-   * (`pointerRest.ts`, 2026-11-19), and goes as soon as the pointer is on something else. A moving pointer shows at once
-   * only that a thing can be pressed, by the cursor. Under a pin the peek stays away, but the rest is kept for the
-   * moment the pin is let go. Keyboard focus peeks at once (`attachInput`); a click pins at once.
+   * "A hover peeks; a click pins": the peek waits until the pointer has rested on a thing (`pointerRest.ts`,
+   * 2026-11-19), and goes as soon as the pointer is on something else. A moving pointer shows at once only that a
+   * thing can be pressed, by the cursor and silhouette highlight. Under an active pin, the pinned panel stays open and
+   * undisturbed while a rested pointer still previews the hovered item's 1-hop graph and dims unrelated pinned items.
+   * Keyboard focus peeks at once (`attachInput`); a click pins at once.
    */
   private lookAtRest(h: Hover | null): void {
     // A drag is no rest, and a peek that came in its middle would lay the page out again on every frame of it.
@@ -6615,9 +6803,7 @@ export class WorldMapController {
     if (!rested && due !== null) {
       this.restTimer = window.setTimeout(() => this.lookAtRest(this.touched), Math.max(0, due - now) + 1);
     }
-    if (this.pinned) {
-      this.hover = rested;
-    } else if (JSON.stringify(rested) !== JSON.stringify(this.hover)) {
+    if (!focusEquals(rested, this.hover)) {
       this.hover = rested;
       this.applyHover();
     }
@@ -7214,7 +7400,12 @@ export class WorldMapController {
         return screenPointOf3D(this.camera, this.pivot, this.screen, door.anchor.p, [this.svgLeft(), this.svgTop()]);
       },
       getDoorPortalFrame: (focus) => this.getDoorPortalFrame(focus),
-      lidCorners: (name) => this.lidCorners(name),
+      lidCorners: (name) => {
+        this.flush();
+        const left = this.svgLeft();
+        const top = this.svgTop();
+        return this.lidCorners(name).map(([x, y]) => [x + left, y + top]);
+      },
       pointInLid: (name, sx, sy) => pointInPolygon(this.lidCorners(name), [sx, sy]),
       enter: (name) => this.enter(name),
       enterDoor: (key) => this.enterDoor(key)
@@ -7268,7 +7459,9 @@ export interface WorldMapApi {
   doorPointOf: (key: string) => Point2 | null;
   /** Exact screen-space corners, wall normal, camera bearing, and far endpoint anchor for a door or call road. */
   getDoorPortalFrame: (focus?: WorldFocus | null) => DoorPortalFrame | null;
+  /** Exact viewport/client CSS-pixel corners of a piece's top lid (matching `screenPointOf` and `getDoorPortalFrame`). */
   lidCorners: (name: string) => Point2[];
+  /** Whether an SVG-local point `(sx, sy)` lies inside a piece's top lid polygon. */
   pointInLid: (name: string, sx: number, sy: number) => boolean;
   enter: (name: string) => void;
   /** Enters a door by its key into the 2D Local Map in Flow layout, pinned to its symbol. */

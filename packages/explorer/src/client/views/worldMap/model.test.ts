@@ -8,6 +8,7 @@ import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import {
   buildWorldModel,
+  focusConnectionIds,
   focusHeld,
   ghostDoorId,
   ghostGroupDoorId,
@@ -232,7 +233,7 @@ describe("quietConnections", () => {
     );
   });
 
-  it("reveals a focused door's, road's or crossing's own roads, and keeps regions/tokens calm", () => {
+  it("reveals a focused door's, road's or crossing's own roads, and keeps tokens calm", () => {
     expect([...quietConnections(model, false, false, { kind: "door", id: "offers:gateway:POST api/pay" }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callAcross.id].sort()
     );
@@ -242,9 +243,40 @@ describe("quietConnections", () => {
     expect([...quietConnections(model, false, false, { kind: "crossing", id: model.crossings[0].id }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callInside.id].sort()
     );
-    expect([...quietConnections(model, false, false, { kind: "region", id: "CLOUD" }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, { kind: "token", id: "pkg:Newtonsoft.Json" }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callAcross.id, callInside.id].sort()
     );
+  });
+
+  it("reveals every road touching a focused region's pieces and its region crossings (including standalone crossings)", () => {
+    expect([...focusConnectionIds(model, { kind: "region", id: "CLOUD" }, doorRoads)].sort()).toEqual(
+      [model.crossings[0].id, standsRoad.id, callAcross.id, callInside.id].sort()
+    );
+    expect([...quietConnections(model, false, false, { kind: "region", id: "CLOUD" }, doorRoads)]).toEqual([]);
+
+    expect([...focusConnectionIds(model, { kind: "region", id: "INNER" }, doorRoads)].sort()).toEqual([standsRoad.id]);
+    expect([...quietConnections(model, false, false, { kind: "region", id: "INNER" }, doorRoads)].sort()).toEqual(
+      [callAcross.id, callInside.id].sort()
+    );
+
+    expect([...focusConnectionIds(model, { kind: "region", id: "ON-PREM" }, doorRoads)].sort()).toEqual(
+      [model.crossings[0].id, callAcross.id].sort()
+    );
+    expect([...quietConnections(model, false, false, { kind: "region", id: "ON-PREM" }, doorRoads)].sort()).toEqual(
+      [standsRoad.id, callInside.id].sort()
+    );
+
+    // Standalone declared crossing (no carrying call road) is revealed when focusing either endpoint region, and stays quiet otherwise.
+    const standalone = { ...model, roads: [standsRoad, callInside] };
+    expect([...quietConnections(standalone, false, false, { kind: "region", id: "CLOUD" })]).toEqual([]);
+    expect([...quietConnections(standalone, false, false, { kind: "region", id: "ON-PREM" })].sort()).toEqual(
+      [standsRoad.id, callInside.id].sort()
+    );
+    expect([...quietConnections(standalone, false, false, { kind: "region", id: "INNER" })].sort()).toEqual(
+      [model.crossings[0].id, callInside.id].sort()
+    );
+
+    expect([...focusConnectionIds(model, { kind: "region", id: "NO-SUCH-REGION" })]).toEqual([]);
   });
 
   it("keeps stand lines visible when Show Connections is Off while Built on is pressed", () => {

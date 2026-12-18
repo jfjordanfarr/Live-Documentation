@@ -779,7 +779,7 @@ export function roadCrosses(model: Pick<WorldModel, "pieces" | "regions">, road:
   return (from.includes(crossing.from) && to.includes(crossing.to)) || (from.includes(crossing.to) && to.includes(crossing.from));
 }
 
-/** The road and crossing ids directly revealed by one focused piece, door, road or crossing. */
+/** The road and crossing ids directly revealed by one focused piece, door, road, region or crossing. */
 export function focusConnectionIds(
   model: Pick<WorldModel, "pieces" | "regions" | "roads" | "crossings">,
   focus: WorldFocus,
@@ -798,6 +798,19 @@ export function focusConnectionIds(
     }
   } else if (focus.kind === "road") {
     shown.add(focus.id);
+  } else if (focus.kind === "region") {
+    const region = model.regions.find((candidate) => candidate.name === focus.id);
+    const regionPieces = new Set(region?.pieces ?? []);
+    for (const road of model.roads) {
+      if (regionPieces.has(road.from) || regionPieces.has(road.to)) {
+        shown.add(road.id);
+      }
+    }
+    for (const crossing of model.crossings) {
+      if (crossing.from === focus.id || crossing.to === focus.id) {
+        shown.add(crossing.id);
+      }
+    }
   } else if (focus.kind === "crossing") {
     const crossing = model.crossings.find((candidate) => candidate.id === focus.id);
     shown.add(focus.id);
