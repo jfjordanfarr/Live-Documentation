@@ -426,9 +426,9 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
     const text = (await evidence.innerText()).replace(/\s+/gu, " ");
-    const order = ["packages/explorer", "Used by", "Uses", "Declared", "Open explorer", "Files"].map((words) => text.indexOf(words));
+    const order = ["packages/explorer", "Used by", "Uses", "Declared", "Files", "Open explorer"].map((words) => text.indexOf(words));
     expect(order.every((at) => at >= 0), `the panel reads: ${text.slice(0, 300)}`).toBe(true);
-    expect(order, "what it is, who it talks to, the way inside, then the files").toEqual([...order].sort((a, b) => a - b));
+    expect(order, "what it is, who it talks to, collapsed inventory, then the stationary footer action").toEqual([...order].sort((a, b) => a - b));
     await expect(evidence.locator("details.files")).not.toHaveAttribute("open", "");
     await expect(evidence.locator("details.files a[data-file]").first()).toBeHidden();
     // The way inside is in sight without scrolling.
@@ -443,8 +443,9 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await evidence.locator("details.files summary").click({ timeout: 5_000 });
     const scrolled = await evidence.evaluate((panel) => {
-      panel.scrollTop = panel.scrollHeight;
-      return panel.scrollTop;
+      const scroller = panel.querySelector<HTMLElement>(".ev-body") ?? panel;
+      scroller.scrollTop = scroller.scrollHeight;
+      return scroller.scrollTop;
     });
     expect(scrolled, "the root's files are longer than the panel").toBeGreaterThan(100);
     const close = evidence.getByRole("button", { name: "Close", exact: true });
@@ -506,10 +507,14 @@ test.describe("World Map", () => {
     await expect(down).toHaveAttribute("aria-pressed", "false");
     await down.click();
     await expect(down).toHaveAttribute("aria-pressed", "true");
-    // Secondary board options (Snap to grid, Dark board, Reset layout, Save board) live in the upward More menu; D/G/R shortcuts stay direct.
+    // Dark board lives inside Appearance (#frame-key-appearance); D/G/R shortcuts stay direct, and More holds Snap, Reset layout, and Save board.
     await page.keyboard.press("d");
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Appearance", exact: true }).click();
+    await expect(page.getByRole("switch", { name: "Dark board", exact: true })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "More board options", exact: true }).click();
-    await expect(page.getByRole("menuitemcheckbox", { name: "Dark board" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("#world-more-menu [role^='menuitem']")).toHaveCount(3);
+    await expect(page.locator("#world-more-menu").getByText("Dark board")).toHaveCount(0);
     await page.keyboard.press("Escape");
   });
 

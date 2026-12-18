@@ -17,6 +17,7 @@ import {
   distinctUnmatchedReferences,
   escapeBreakableText,
   formatPieceCounts,
+  hoverAddressLabel,
   resolveBoardClick,
   rewriteSvgIds,
   scopeWorldPrintCss,
@@ -302,7 +303,9 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain('backing.setAttribute("rx", "3.5");');
     expect(source).toContain(".w-pin-badge-bg { fill: ${ink}; stroke: ${boardFill}; stroke-width: 1.5; }");
     expect(source).toContain('class: "w-ghost-arm", "data-fixed"');
-    expect(source).toContain("Math.abs(move.shift) * 0.5");
+    expect(source).toContain("Math.abs(move.shift) * 1.5");
+    expect(source).toContain("wires > 0 ? 48 + wires * 18 : 0");
+    expect(source).toContain("const foreignPad = ownPiece ? 4 : 0;");
     expect(source).toContain("event.target === document.body || event.target === document.documentElement");
     expect(source).not.toContain("maybeEnter");
     expect(source).not.toContain("advanceZoomEntry");
@@ -315,7 +318,8 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("foreignOverlap * 2");
     expect(source).toContain("#world-add-folder-lot");
     expect(source).toContain("data-overlaps-add-lot");
-    expect(source).toContain('"Light board (D)"');
+    expect(source).toContain("this.onThemeChange?.(this.theme);");
+    expect(source).toContain('box.style.display = pinned ? "flex" : "block";');
     expect(source).toContain("const benchTop = Math.min");
     expect(source).toContain("this.rebuildDrawCache(placedByPiece, silhouettes);");
     expect(source).toContain("updateFixedList(this.fixedNodes);");
@@ -474,5 +478,13 @@ describe("World Map door-portal screen frame projection", () => {
       { x: -24, y: -32, width: 48, height: 14 },
       { x: -42, y: -16, width: 84, height: 11 }
     ])).toEqual({ x: -42, y: -32, width: 84, height: 27 });
+  });
+
+  it("compacts scheme-prefixed URIs inside transient hover peeks while leaving plain text intact", () => {
+    expect(hoverAddressLabel("net.tcp://payments-staging.onprem.example:8732/PaymentService")).toBe("PaymentService");
+    expect(hoverAddressLabel("https://jfjordanfarr.github.io/Live-Documentation/")).toBe("Live-Documentation");
+    expect(hoverAddressLabel("https://nowhere.example/")).toBe("nowhere.example");
+    expect(hoverAddressLabel("over net.tcp://hub.onprem.example:8731/PaymentHub")).toBe("over PaymentHub");
+    expect(hoverAddressLabel("POST api/payments")).toBe("POST api/payments");
   });
 });

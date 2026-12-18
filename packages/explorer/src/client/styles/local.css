@@ -472,12 +472,9 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .branch-mode .local-column-label:empty { min-height: 13px; }
 .local-file-name:focus-visible, .local-column .symbol-label:focus-visible, .local-column .type-badge:focus-visible, .local-card-actions button:focus-visible, .local-symbol-pin:focus-visible, .local-symbol-more:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; border-radius: 3px; }
 
-/* Unified 48 px bottom-centre floating dock matching World Map's .world-tools grammar while keeping 2D | 3D stationary. */
+/* Unified 48 px bottom-centre floating dock matching World Map's .world-tools grammar, centred strictly on the viewport. */
 #main { --history-room: 0px; }
-.perspective-controls { position: absolute; bottom: calc(16px + var(--history-room)); left: 50%; transform: translateX(calc(-1 * var(--perspective-mode-center, 50%))); z-index: 105; display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 5px 6px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); border: 1px solid var(--line-border); border-radius: 10px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.24); }
-@supports (transform: translateX(round(nearest, 50%, 1px))) {
-    .perspective-controls { left: round(nearest, 50%, 1px); transform: translateX(calc(-1 * round(nearest, var(--perspective-mode-center, 50%), 1px))); }
-}
+.perspective-controls { position: absolute; bottom: calc(16px + var(--history-room)); left: 50%; transform: translateX(-50%); z-index: 105; display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 5px 6px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); border: 1px solid var(--line-border); border-radius: 10px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.24); }
 .perspective-controls[hidden], .perspective-controls :is(button, select)[hidden] { display: none; }
 .perspective-controls select { font: inherit; font-size: 13px; color: var(--text-normal); background: var(--ground-deep); border: 1px solid var(--line-border); border-radius: 6px; padding: 5px; }
 .perspective-controls button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 36px; height: 36px; min-height: 36px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-normal); cursor: pointer; font: inherit; font-size: 13px; transition: background 0.14s ease, color 0.14s ease; }
@@ -2348,11 +2345,11 @@ html[data-ground="light"] .far-dir-tethers__dot {
     }
     #main:has(#view-world.active) .pin-tray {
         right: 8px;
-        bottom: 8px;
+        bottom: 78px;
     }
     #main:has(#view-world.active .world-evidence.pinned) .pin-tray {
         right: 8px;
-        bottom: calc(33% + 16px);
+        bottom: calc(33% + 86px);
     }
 }
 .local-help-btn {
@@ -2463,13 +2460,16 @@ body.local-map-active .local-help.on {
         right: 10px;
         bottom: calc(14px + var(--history-room));
     }
+    #main:has(#view-world.active) .pin-tray {
+        bottom: 78px;
+    }
     #main .pin-tray .pin-tray-toggle {
         min-height: 44px;
         padding: 8px 12px;
         box-sizing: border-box;
     }
     #main:not([data-detail-drawer="open"]) .perspective-controls {
-        bottom: calc(68px + var(--history-room));
+        bottom: calc(78px + var(--history-room));
     }
     #main .perspective-controls {
         flex-wrap: nowrap;

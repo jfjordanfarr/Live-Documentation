@@ -204,7 +204,15 @@ function installFakeDom() {
   keyAppearance.id = "frame-key-appearance";
   const paletteSelect = new FakeNode("select");
   paletteSelect.id = "tuning-palette";
-  keyAppearance.append(paletteSelect);
+  const worldThemeRow = new FakeNode("div");
+  worldThemeRow.id = "frame-world-theme-row";
+  worldThemeRow.hidden = true;
+  const worldThemeToggle = new FakeNode("button");
+  worldThemeToggle.id = "frame-world-theme-toggle";
+  worldThemeToggle.setAttribute("role", "switch");
+  worldThemeToggle.setAttribute("aria-checked", "false");
+  worldThemeRow.append(worldThemeToggle);
+  keyAppearance.append(paletteSelect, worldThemeRow);
   const keyDisplay = new FakeNode("fieldset");
   keyDisplay.id = "frame-key-display";
   const keyLegend = new FakeNode("section");
@@ -247,7 +255,7 @@ function installFakeDom() {
   Object.defineProperty(globalThis, "document", { value: fakeDoc, configurable: true, writable: true });
   Object.defineProperty(globalThis, "window", { value: fakeWin, configurable: true, writable: true });
 
-  return { root, header, crumbList, boardSlot, outBtn, kcBtn, appearanceBtn, moreBtn, moreMenu, keyButton, tuningButton, worldAppearanceBtn, key, keyAppearance, keyDisplay, keyLegend, sheet, fakeDoc };
+  return { root, header, crumbList, boardSlot, outBtn, kcBtn, appearanceBtn, moreBtn, moreMenu, keyButton, tuningButton, worldAppearanceBtn, worldThemeRow, worldThemeToggle, key, keyAppearance, keyDisplay, keyLegend, sheet, fakeDoc };
 }
 
 afterEach(() => {
@@ -490,5 +498,46 @@ describe("single-frame shell controller", () => {
     expect(mapCurrent.getAttribute("data-focus-programmatic")).toBe("true");
     mapCurrent.dispatch("blur");
     expect(mapCurrent.getAttribute("data-focus-programmatic")).toBeNull();
+  });
+
+  it("shows the Dark board switch inside Appearance only on a boarded World Map and keeps aria-checked synced", () => {
+    const dom = installFakeDom();
+    let currentView: ViewName = "map";
+    let dark = false;
+    const frame = createFrame({
+      hasBoard: true,
+      rootName: () => "Estate",
+      view: () => currentView,
+      subject: () => null,
+      counts: () => "5 files",
+      worldTheme: { isDark: () => dark, toggle: () => { dark = !dark; } },
+      onWorld: () => undefined,
+      onDirectory: () => undefined,
+      onFile: () => undefined,
+      onKnowledgeCenter: () => undefined,
+      keyButton: dom.keyButton as unknown as HTMLButtonElement,
+      tuningButton: dom.tuningButton as unknown as HTMLButtonElement
+    });
+
+    expect(dom.worldThemeRow.hidden).toBe(true);
+
+    currentView = "world";
+    frame.sync();
+    expect(dom.worldThemeRow.hidden).toBe(false);
+    expect(dom.worldThemeToggle.getAttribute("aria-checked")).toBe("false");
+
+    dom.worldThemeToggle.dispatch("click");
+    expect(dark).toBe(true);
+    expect(dom.worldThemeToggle.getAttribute("aria-checked")).toBe("true");
+    expect(dom.worldThemeToggle.title).toBe("Light board (D)");
+
+    // External shortcut toggle refreshes when sync() or toggleKey() runs.
+    dark = false;
+    frame.toggleKey(dom.worldAppearanceBtn as unknown as HTMLButtonElement);
+    expect(dom.worldThemeToggle.getAttribute("aria-checked")).toBe("false");
+
+    currentView = "sources";
+    frame.sync();
+    expect(dom.worldThemeRow.hidden).toBe(true);
   });
 });

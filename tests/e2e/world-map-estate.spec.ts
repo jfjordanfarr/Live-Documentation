@@ -105,11 +105,13 @@ test.describe("The estate on the World Map", () => {
     const measured = await evidence.evaluate(panel => {
       const box = panel.getBoundingClientRect();
       const view = document.querySelector("#view-world")!.getBoundingClientRect();
-      const style = getComputedStyle(panel);
+      const scroller = panel.querySelector<HTMLElement>(".ev-body") ?? panel;
+      const style = getComputedStyle(scroller);
+      const panelStyle = getComputedStyle(panel);
       const names = [...panel.querySelectorAll(".f")].map(name => ({
         size: parseFloat(getComputedStyle(name).fontSize), family: getComputedStyle(name).fontFamily, linked: !!name.querySelector("a")
       }));
-      return { height: box.height, width: box.width, viewWidth: view.width, scrolls: panel.scrollHeight > panel.clientHeight, overflow: style.overflowY, family: style.fontFamily, names };
+      return { height: box.height, width: box.width, viewWidth: view.width, scrolls: scroller.scrollHeight > scroller.clientHeight, overflow: style.overflowY, family: panelStyle.fontFamily, names };
     });
     expect(measured.height, "at most half the viewport's height").toBeLessThanOrEqual(800 / 2);
     expect(measured.scrolls, "portal's evidence is longer than the cap, so the cap is what is measured").toBe(true);
@@ -574,7 +576,7 @@ test.describe("The estate on the World Map", () => {
     await page.mouse.wheel(0, 200);
     await page.waitForTimeout(100);
     expect(await page.evaluate(() => window.__worldMap!.state().k), "canvas zoom unchanged after wheeling pinned panel").toBeCloseTo(kBeforePanel, 6);
-    expect(await evidence.evaluate((panel) => panel.scrollTop), "pinned panel scrolled on wheel").toBeGreaterThan(0);
+    expect(await evidence.evaluate((panel) => (panel.querySelector<HTMLElement>(".ev-body") ?? panel).scrollTop), "pinned panel scrolled on wheel").toBeGreaterThan(0);
   });
 
   test("pinned panels wrap long WCF addresses and contract URIs cleanly without horizontal clipping", async ({ page }) => {
@@ -593,15 +595,18 @@ test.describe("The estate on the World Map", () => {
         await offersSummary.click();
       }
       const fit = await evidence.evaluate((panel) => {
+        const scroller = panel.querySelector<HTMLElement>(".ev-body") ?? panel;
         const panelBox = panel.getBoundingClientRect();
         const linksRight = [...panel.querySelectorAll("a, .h")].reduce((max, el) => Math.max(max, el.getBoundingClientRect().right), 0);
         return {
-          scrollWidth: panel.scrollWidth,
-          clientWidth: panel.clientWidth,
+          scrollWidth: scroller.scrollWidth,
+          clientWidth: scroller.clientWidth,
+          panelOverflow: panel.scrollWidth - panel.clientWidth,
           linksOverflow: linksRight - panelBox.right
         };
       });
       expect(fit.scrollWidth, `${target.id} scrollWidth <= clientWidth`).toBeLessThanOrEqual(fit.clientWidth + 1);
+      expect(fit.panelOverflow, `${target.id} panel scrollWidth <= clientWidth`).toBeLessThanOrEqual(1);
       expect(fit.linksOverflow, `${target.id} child links stay inside right edge`).toBeLessThanOrEqual(1);
     }
   });

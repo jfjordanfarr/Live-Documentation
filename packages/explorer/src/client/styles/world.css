@@ -1194,7 +1194,7 @@
   pointer-events: none;
 }
 
-/* Upward-opening board overflow menu (Snap to grid, Dark board, Reset layout, Save board). */
+/* Upward-opening board overflow menu (Snap to grid, Reset layout, Save board). */
 .world-more-menu {
   position: absolute;
   z-index: 6;
@@ -1464,25 +1464,47 @@
   position: absolute;
   display: none;
   box-sizing: border-box;
-  max-width: min(384px, calc(50% - 24px));
-  padding: 10px 12px;
+  max-width: min(320px, calc(50% - 24px));
+  padding: 12px 14px;
   background: var(--w-panel);
-  box-shadow: 0 8px 30px rgba(var(--w-shade-rgb), 0.18);
+  box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.14);
   border: 1px solid var(--w-line);
-  border-radius: 6px;
+  border-radius: 10px;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.42;
   overflow-wrap: anywhere;
   pointer-events: none;
   z-index: 5;
   color: var(--w-text);
 }
 
-/* Pinned, the panel anchors stably in the bottom-left dock as a calm editorial reading surface with a sticky header
-   and stationary close control while its body scrolls cleanly with no bottom fade mask. */
+.world-evidence:not(.pinned) .head {
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--w-line) 65%, transparent);
+}
+
+.world-evidence:not(.pinned) .head .h {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.world-evidence:not(.pinned) .head .tier {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--w-muted);
+}
+
+/* Pinned, the panel anchors stably in the bottom-left dock as a calm editorial flex column with a stationary header,
+   scrollable middle body (no bottom fade mask), and stationary primary-action footer. */
 .world-evidence.pinned {
   --w-ev-pad-x: 20px;
-  --w-ev-pad-b: 20px;
+  --w-ev-pad-b: 14px;
+  flex-direction: column;
   left: 16px;
   bottom: 16px;
   top: auto;
@@ -1493,18 +1515,32 @@
   border-radius: 10px;
   box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.14);
   max-height: min(420px, 50vh, calc(100% - 80px));
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
+  overflow: hidden;
   background: var(--w-panel);
-  padding: 0 var(--w-ev-pad-x) 0;
-  scroll-padding-bottom: var(--w-ev-pad-b);
+  padding: 0;
   font-size: 13px;
   line-height: 1.42;
 }
 
-.world-evidence.pinned > :last-child {
-  margin-bottom: var(--w-ev-pad-b);
+.world-evidence.pinned .ev-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 10px var(--w-ev-pad-x) var(--w-ev-pad-b);
+  scroll-padding-bottom: var(--w-ev-pad-b);
+}
+
+.world-evidence.pinned .ev-footer {
+  flex: none;
+  padding: 10px var(--w-ev-pad-x) 14px;
+  border-top: 1px solid var(--w-line);
+  background: var(--w-panel);
+}
+
+.world-evidence.pinned .ev-footer .world-panel-actions {
+  margin-top: 0;
 }
 
 @media (max-width: 1360px) {
@@ -1521,22 +1557,22 @@
   }
 }
 
-.world-evidence.pinned::-webkit-scrollbar {
+.world-evidence.pinned .ev-body::-webkit-scrollbar {
   width: 7px;
 }
 
-.world-evidence.pinned::-webkit-scrollbar-track {
+.world-evidence.pinned .ev-body::-webkit-scrollbar-track {
   background: color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
 }
 
-.world-evidence.pinned::-webkit-scrollbar-thumb {
+.world-evidence.pinned .ev-body::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--w-text) 48%, var(--w-panel));
   border-radius: 4px;
   border: 1px solid var(--w-panel);
 }
 
 @supports (-moz-orient: inline) {
-  .world-evidence.pinned {
+  .world-evidence.pinned .ev-body {
     scrollbar-width: thin;
     scrollbar-color: var(--w-muted) color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
   }
@@ -1561,11 +1597,9 @@
 }
 
 .world-evidence.pinned .head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 20px 0 12px;
-  margin-bottom: 10px;
+  flex: none;
+  padding: 18px var(--w-ev-pad-x) 12px;
+  margin-bottom: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--w-line) 75%, transparent);
   background: var(--w-panel);
 }
@@ -1822,15 +1856,15 @@
 
   .world-help-btn {
     right: 10px;
-    bottom: 78px;
+    bottom: 132px;
     width: 44px;
     height: 44px;
   }
 
   .world-help {
     right: 10px;
-    bottom: 130px;
-    max-height: calc(100% - 146px);
+    bottom: 184px;
+    max-height: calc(100% - 200px);
   }
 
   .world-evidence.pinned {
@@ -1870,11 +1904,11 @@
 
   .world-help-btn {
     right: 8px;
-    bottom: 76px;
+    bottom: 132px;
   }
 
   .world:has(.world-evidence.pinned) .world-help-btn {
-    bottom: calc(33% + 84px);
+    bottom: calc(33% + 140px);
   }
 
   .world .w-label text.w-name {
@@ -1887,21 +1921,29 @@
 
   .world-evidence.pinned {
     --w-ev-pad-x: 9px;
-    --w-ev-pad-b: 5px;
+    --w-ev-pad-b: 6px;
     left: 8px;
     bottom: 76px;
     max-height: 33%;
     width: calc(100% - 54px);
     max-width: calc(100% - 54px);
-    padding: 0 var(--w-ev-pad-x) 0;
+    padding: 0;
     font-size: 11px;
     line-height: 1.22;
     border-radius: 8px;
   }
 
   .world-evidence.pinned .head {
-    padding: 5px 0 3px;
-    margin-bottom: 3px;
+    padding: 6px var(--w-ev-pad-x) 4px;
+    margin-bottom: 0;
+  }
+
+  .world-evidence.pinned .ev-body {
+    padding: 4px var(--w-ev-pad-x) var(--w-ev-pad-b);
+  }
+
+  .world-evidence.pinned .ev-footer {
+    padding: 5px var(--w-ev-pad-x) 6px;
   }
 
   .world-evidence.pinned .head .h {

@@ -50,6 +50,7 @@
     border-radius: 6px;
     color: var(--text-strong);
     outline: none;
+    text-overflow: ellipsis;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 

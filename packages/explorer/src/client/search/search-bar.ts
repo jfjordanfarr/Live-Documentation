@@ -151,6 +151,22 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   const strip = requireElement("pathfind-path");
   const localMap = requireElement("view-map");
   const askWords = destinationInput.placeholder;
+  const fullSubjectPlaceholder = subjectInput.placeholder || "Search files, symbols and directories";
+  const syncSubjectPlaceholder = (width?: number): void => {
+    const measured = width ?? subjectInput.getBoundingClientRect().width;
+    const next = measured <= 0 || measured >= 290
+      ? fullSubjectPlaceholder
+      : measured >= 210
+        ? "Search files & symbols…"
+        : "Search…";
+    if (subjectInput.placeholder !== next) subjectInput.placeholder = next;
+  };
+  syncSubjectPlaceholder();
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(entries => {
+      syncSubjectPlaceholder(entries[0]?.contentRect.width);
+    }).observe(subjectInput);
+  }
 
   // Compact `‹ 1 / N ›` stepper pinned cleanly at the left of `#pathfind-path` so long scrollable paths never hide it.
   const stripRow = document.createElement("div");

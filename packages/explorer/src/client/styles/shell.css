@@ -382,7 +382,7 @@
     right: calc(var(--detail-panel-width) + 18px);
 }
 #main[data-detail-drawer="open"] .perspective-controls {
-    /* Keep the 2D | 3D switcher anchored at 50% while #main has room between center and the 360 px drawer so opening the reader never shifts it under the pointer. */
+    /* Keep the dock centred at 50% while #main has room between center and the 360 px drawer so opening the reader never shifts it under the pointer. */
     max-width: calc(100% - var(--detail-panel-width) - 24px);
 }
 /* The history's scrubber ends at the reader's edge, its ticks and readout in the visible room (2026-10-20). */
@@ -2192,6 +2192,66 @@ html[data-world-sky="light"] body.world-active #view-sources.sources-overlay.is-
     margin-bottom: 8px;
 }
 .frame-popover .tuning-slider { font-size: 12px; }
+.frame-key-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--line-border) 70%, transparent);
+    font-size: 12px;
+    color: var(--text-normal);
+}
+.frame-key-toggle-row[hidden] { display: none; }
+.frame-key-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.frame-key-kbd {
+    font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--text-muted);
+    background: var(--ground-surface);
+    border: 1px solid var(--line-border);
+    border-radius: 3px;
+    padding: 1px 4px;
+}
+.frame-switch {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--line-border);
+    border-radius: 999px;
+    background: var(--ground-surface);
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+.frame-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: transform 0.14s ease, background 0.14s ease;
+}
+.frame-switch[aria-checked="true"] {
+    background: var(--state-selected);
+    border-color: var(--state-selected);
+}
+.frame-switch[aria-checked="true"]::after {
+    transform: translateX(14px);
+    background: var(--ground-deep);
+}
+.frame-switch:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
 .frame-sheet .tuning-content { padding: 12px 16px; font-size: 12px; }
 .frame-sheet .tuning-head { align-items: center; gap: 8px; }
 .frame-sheet .tuning-changed { margin-left: 0; }

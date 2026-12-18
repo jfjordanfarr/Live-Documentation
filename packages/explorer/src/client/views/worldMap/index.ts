@@ -34,6 +34,8 @@ export interface WorldMapViewOptions {
   onBoardBook?: (button: HTMLButtonElement | null) => void;
   /** Opens or closes the shared Appearance popover above the World Map bottom dock. */
   onToggleAppearance?: (trigger: HTMLButtonElement) => void;
+  /** Notified whenever the board sky switches between light and dark (including initial restore). */
+  onThemeChange?: (theme: "light" | "dark") => void;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
   /** Opens a workspace-relative directory in the Local Map (e.g. from a nested repository row). */
@@ -90,6 +92,10 @@ export interface WorldMapView {
   focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
   /** Whether resting connections are drawn on the board (`false` by default, matching `defaultShowConnections("world")`). */
   connections: () => boolean;
+  /** Active World Map board sky theme (`"light"` or `"dark"`). */
+  theme: () => "light" | "dark";
+  /** Switches the World Map board sky between light and dark. */
+  toggleTheme: () => void;
   /** Current shareable World Map state (`pinned`, `pins`, `under`, `connections`) for `?s=` links; undefined when no board exists. */
   urlState: () => WorldMapUrlState | undefined;
   /** Restores World Map state from a shared `?s=` link or Back/Forward entry without overwriting viewer localStorage. */
@@ -112,7 +118,7 @@ export interface WorldMapView {
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, rootName, nestedRepositories, onReadBoard, onBoardBook, onToggleAppearance, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
+  const { root, graph, board, rootName, nestedRepositories, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
   if (!board) {
     return noBoard(
       root,
@@ -166,7 +172,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);
@@ -196,6 +202,12 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       controller?.focusExternal(target);
     },
     connections: () => controller?.showsConnections() ?? pendingState?.connections ?? false,
+    theme: () => controller?.getTheme() ?? (document.documentElement.dataset.worldSky === "dark" ? "dark" : "light"),
+    toggleTheme: () => {
+      if (controller) {
+        controller.setTheme(controller.getTheme() === "dark" ? "light" : "dark");
+      }
+    },
     urlState: () => controller?.urlState() ?? pendingState,
     applyUrlState: (next) => {
       pendingState = next;
@@ -227,7 +239,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => false, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => false, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

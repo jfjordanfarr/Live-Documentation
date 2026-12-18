@@ -84,7 +84,10 @@ test.describe("World Map design audit", () => {
     await page.locator('.w-label[data-piece="browser"] .w-name').click();
     const panel = page.locator(".world-evidence.pinned");
     await expect(panel.locator(".h")).toHaveText(/^browser/u);
-    expect(await panel.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+    expect(await panel.evaluate(el => {
+      const scroller = el.querySelector<HTMLElement>(".ev-body") ?? el;
+      return scroller.scrollHeight - scroller.clientHeight;
+    })).toBe(0);
     const floor = (await panel.boundingBox())!.y;
     for (const name of await names.all()) {
       const box = (await name.boundingBox())!;

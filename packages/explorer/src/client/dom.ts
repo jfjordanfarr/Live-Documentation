@@ -12,11 +12,6 @@ import { chooseMarbles, choosePalette, customProperties, groundKey, paletteNamed
 import type { LocalMapPerspective, MarbleChoice, ViewName } from "./types";
 import { seamsOf } from "./views/localView/word-seams";
 
-/** Horizontal center of the `2D | 3D` toggle pair relative to `.perspective-controls`'s left edge. */
-export function perspectiveModeCenterPx(barLeft: number, firstLeft: number, lastRight: number): number {
-  return (firstLeft + lastRight) / 2 - barLeft;
-}
-
 /** Looks up an element by `id` and throws if not found. */
 export function requireElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
