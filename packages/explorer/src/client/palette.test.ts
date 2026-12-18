@@ -217,6 +217,13 @@ function shortfalls(palette: Palette): string[] {
     const a = channels(base), b = channels(over);
     return `#${a.map((v, i) => Math.round(v * (1 - alpha) + b[i] * alpha).toString(16).padStart(2, "0")).join("")}`;
   };
+  // 2D Local Map luminance hierarchy: cards must stand >= 1.18:1 apart from the worst-case capped directory fill
+  // (dark palettes cap accumulated sheen at <= 0.03 over ground.page; light palettes step down by >= 0.035 at depth 0).
+  const worstDirFill = blend(ground.page, ground.sheen, groundKey(palette) === "light" ? 0.035 : 0.03);
+  const cardDirContrast = contrast(ground.card, worstDirFill);
+  if (cardDirContrast < 1.18) {
+    found.push(`2D card stands at ${cardDirContrast.toFixed(2)}:1 against capped directory fill ${worstDirFill} (need >= 1.18:1)`);
+  }
   for (const sky of ["sun", "moon"] as const) {
     const light = doorway[sky];
     const doorwaySurface = blend(ground.card, light.wash, groundKey(palette) === "light" ? 0.36 : 0.22);

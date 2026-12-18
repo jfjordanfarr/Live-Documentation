@@ -59,7 +59,7 @@ for (const width of [952, 1280]) {
 }
 
 test("same-name declarations remain distinct through search, inspection and reload", async ({ page }) => {
-  // Row/card More menus are reading-scale controls hidden in schematic mode (k < 0.38).
+  // Row/card More menus are reading-scale controls hidden in schematic mode (k < 0.62).
   await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.goto(`/?view=local&mode=2d&node=${file}`);
@@ -88,7 +88,7 @@ test("same-name declarations remain distinct through search, inspection and relo
 });
 
 test("a reader link's explicit anchor wins over a different declaration with that heading", async ({ page }) => {
-  // Card More menus are reading-scale controls hidden in schematic mode (k < 0.38).
+  // Card More menus are reading-scale controls hidden in schematic mode (k < 0.62).
   await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.route("**/explorer-data.json", async route => {

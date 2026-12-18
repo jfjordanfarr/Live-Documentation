@@ -74,10 +74,10 @@
     background: var(--ground-card);
     border: 1px solid var(--line-interactive);
     border-radius: 6px;
-    padding: 12px;
+    padding: 14px;
     position: relative;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(var(--ground-shade-rgb), 0.28);
+    box-shadow: 0 2px 6px rgba(var(--ground-shade-rgb), 0.22);
     flex-shrink: 0;
 }
 
@@ -88,12 +88,13 @@
 
 .node-card.selected {
     border-color: var(--state-selected);
-    box-shadow: 0 0 0 2px rgba(var(--second-values-selected-ring-rgb), 0.3);
+    box-shadow: 0 0 0 1px var(--state-selected);
 }
 
 .node-card.local-focus {
     border-width: 2px;
-    box-shadow: 0 0 0 2px rgba(var(--second-values-selected-ring-rgb), 0.4), 0 12px 30px rgba(var(--state-selected-rgb), 0.22);
+    border-color: var(--state-selected);
+    box-shadow: none;
 }
 
 /* A card's backing marks: one mark for each fact, each of its own kind, so either reads cleanly without the other.
@@ -132,16 +133,18 @@
 }
 
 .node-title {
-    font-weight: bold;
-    font-size: 13px;
+    font-weight: 650;
+    font-size: 15px;
+    line-height: 20px;
     color: var(--text-card-file-name);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     white-space: normal;
     overflow-wrap: break-word;
 }
 
 .node-path {
-    font-size: 10px;
+    font-size: 12px;
+    line-height: 16px;
     color: var(--text-muted);
     white-space: normal;
     overflow-wrap: break-word;
@@ -160,7 +163,9 @@
 }
 
 .symbol-label {
-    font-size: 11px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
     color: var(--text-card-symbol-name);
     font-family: "Segoe UI", sans-serif;
     white-space: normal;
@@ -168,14 +173,20 @@
 }
 
 .symbol-anchor {
+    box-sizing: border-box;
     width: 12px;
     height: 12px;
     background: rgba(var(--second-values-offers-pin-rgb), 0.35);
     position: relative;
     z-index: 30;
-    box-shadow: 0 0 6px var(--offers-pin-glow);
+    box-shadow: none;
     /* Anchors are visual-only; let clicks pass through to the parent row */
     pointer-events: none;
+}
+.symbol-anchor::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
 }
 
 .symbol-anchor.dot {
@@ -196,10 +207,10 @@
 .symbol-anchor.hub {
     position: absolute;
     top: calc(var(--hub-y, 24) * 1px - 6px);
-    width: 10px;
-    height: 10px;
-    opacity: 0.55;
-    border: 1px solid rgba(var(--second-values-offers-pin-rgb), 0.35);
+    width: 12px;
+    height: 12px;
+    opacity: 0.65;
+    border: 1px solid rgba(var(--second-values-offers-pin-rgb), 0.45);
     z-index: 28;
 }
 
@@ -215,17 +226,17 @@
 .symbol-anchor.inbound,
 .legend-symbol--inbound {
     border-radius: 50%;
-    background: rgba(var(--second-values-uses-pin-rgb), 0.4);
-    border: 1px solid rgba(var(--second-values-uses-pin-rgb), 0.55);
-    box-shadow: 0 0 6px var(--uses-pin-glow);
+    background: rgba(var(--second-values-uses-pin-rgb), 0.45);
+    border: 1px solid rgba(var(--second-values-uses-pin-rgb), 0.65);
+    box-shadow: none;
 }
 
 .symbol-anchor.outbound,
 .legend-symbol--outbound {
     border-radius: 0;
-    background: rgba(var(--second-values-offers-pin-rgb), 0.4);
-    border: 1px solid rgba(var(--second-values-offers-pin-rgb), 0.6);
-    box-shadow: 0 0 6px var(--offers-pin-glow);
+    background: rgba(var(--second-values-offers-pin-rgb), 0.45);
+    border: 1px solid rgba(var(--second-values-offers-pin-rgb), 0.68);
+    box-shadow: none;
 }
 
 /* On a light ground (Paper, 2026-12-02; the page's root says which, dom.ts) a dot is printed, not lit: its own colour,
@@ -246,7 +257,8 @@ html[data-ground="light"] :is(.symbol-anchor.outbound, .legend-symbol--outbound)
 
 .node-meta {
     margin-top: 8px;
-    font-size: 10px;
+    font-size: 11px;
+    line-height: 15px;
     color: var(--text-muted);
     display: flex;
     gap: 6px;
@@ -564,7 +576,7 @@ button.action-btn.ghost:hover {
 .connection-path {
     fill: none;
     /* stroke is set inline via gradient url() */
-    stroke-width: 2.2px;
+    stroke-width: 2px;
     stroke-linecap: round;
     stroke-linejoin: round;
     opacity: var(--wire-opacity);
@@ -577,7 +589,7 @@ button.action-btn.ghost:hover {
 /* Self-loop paths use their own gradient colors (the pins' two role colours) */
 .connection-path.self-loop {
     /* Override any kind-based stroke colors - use the inline gradient */
-    stroke-width: 2.2px;
+    stroke-width: 2px;
 }
 
 /* Self-loop polygons use inline style.fill for gradient - ensure no CSS interference */

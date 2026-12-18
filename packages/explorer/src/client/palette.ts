@@ -293,14 +293,14 @@ const PLAIN_TYPE_REF: Palette["typeRef"] = {
  */
 export const TODAY: Palette = {
   ground: {
-    page: "#18181a", deep: "#111111", surface: "#1e1e1e", raised: "#1f1f22", card: "#232326", cardHover: "#2f2f33",
+    page: "#0f0f12", deep: "#111111", surface: "#1e1e1e", raised: "#1f1f22", card: "#26262a", cardHover: "#2f2f35",
     control: "#333333", glass: "#222225", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#2f2f34", interactive: "#3f3f46", hover: "#777777", membrane: "#3d3d45", flow: "#ffffff" },
+  line: { border: "#34343a", interactive: "#45454e", hover: "#7c7c85", membrane: "#36363f", flow: "#ffffff" },
   text: {
-    strong: "#ffffff", normal: "#e4e4e4", secondary: "#cccccc", muted: "#939393", subtle: "#8a8a8a", disabled: "#666666",
-    panelMuted: "#9ca3bc", panelSubtle: "#828a9a", cardFileName: "#f2f2f2", cardSymbolName: "#ededed", cardProse: "#b0b0b0",
-    cardUnconnected: "#97979e", onSelected: "#08101a"
+    strong: "#ffffff", normal: "#e4e4e4", secondary: "#cccccc", muted: "#939393", subtle: "#8e8e94", disabled: "#666666",
+    panelMuted: "#9ca3bc", panelSubtle: "#868e9e", cardFileName: "#f2f2f2", cardSymbolName: "#ededed", cardProse: "#b0b0b0",
+    cardUnconnected: "#9898a0", onSelected: "#08101a"
   },
   state: { selected: "#1e9bff", selectedHover: "#4bb0ff" },
   role: { offers: "#5ad8ff", uses: "#4cf5a8" },
@@ -355,7 +355,9 @@ export const TODAY: Palette = {
  */
 export const GRAPHITE_VIVID: Palette = {
   ...TODAY,
-  text: { ...TODAY.text, onSelected: "#111318" },
+  ground: { ...TODAY.ground, page: "#0f1013", card: "#26282d", cardHover: "#2f3138" },
+  line: { ...TODAY.line, border: "#353840", interactive: "#474b56", membrane: "#363a44" },
+  text: { ...TODAY.text, subtle: "#8e9096", panelSubtle: "#8890a0", cardUnconnected: "#9a9ca4", onSelected: "#111318" },
   state: { selected: "#c9ced8", selectedHover: "#aab1bd" },
   role: { offers: "#5ed6f7", uses: "#50f2a8" },
   kind: { ...TODAY.kind, implementation: "#008dfe", test: "#80b83a", asset: "#fe4986", document: "#a95ec9", directory: "#c66a08" },
@@ -398,11 +400,11 @@ export const GRAPHITE_VIVID: Palette = {
 export const MOONLIT_INK: Palette = {
   ...TODAY,
   ground: {
-    page: "#13151b", deep: "#0c0e13", surface: "#171a21", raised: "#1a1d24", card: "#1d2028", cardHover: "#282c36",
+    page: "#0b0d12", deep: "#0c0e13", surface: "#171a21", raised: "#1a1d24", card: "#222630", cardHover: "#2b303c",
     control: "#2c303a", glass: "#1c1f27", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#2a2e38", interactive: "#3a3f4c", hover: "#737b8a", membrane: "#383d4a", flow: "#ffffff" },
-  text: { ...TODAY.text, cardUnconnected: "#8e94a3", onSelected: "#10131a" },
+  line: { border: "#2e3340", interactive: "#404656", hover: "#788191", membrane: "#323846", flow: "#ffffff" },
+  text: { ...TODAY.text, subtle: "#8e929e", panelSubtle: "#868fa2", cardUnconnected: "#949aa8", onSelected: "#10131a" },
   state: { selected: "#dfe5ef", selectedHover: "#bcc5d3" },
   role: { offers: "#01aafd", uses: "#64e9a4" },
   kind: { ...TODAY.kind, implementation: "#a8d2ff", test: "#b686c9", asset: "#de4282", document: "#fef4e1", directory: "#c66905" },
@@ -492,7 +494,7 @@ export const SLATE_STRUCTURE: Palette = {
  */
 export const AURORA_NIGHT: Palette = {
   ground: {
-    page: "#16141f", deep: "#0f0d17", surface: "#1a1826", raised: "#1d1b28", card: "#221f30", cardHover: "#2e2b3c",
+    page: "#0d0b15", deep: "#0f0d17", surface: "#1a1826", raised: "#1d1b28", card: "#252234", cardHover: "#2f2c40",
     control: "#322f40", glass: "#211f2c", shade: "#000000", sheen: "#ffffff"
   },
   line: { border: "#2f2c3f", interactive: "#403d51", hover: "#7a778c", membrane: "#3e3b4f", flow: "#ffffff" },
@@ -553,7 +555,7 @@ export const AURORA_NIGHT: Palette = {
  */
 export const ROSEWOOD_JADE: Palette = {
   ground: {
-    page: "#1b1715", deep: "#120f0d", surface: "#211c19", raised: "#251e1b", card: "#28221f", cardHover: "#342c28",
+    page: "#100d0b", deep: "#120f0d", surface: "#211c19", raised: "#251e1b", card: "#2a2420", cardHover: "#342d28",
     control: "#38302c", glass: "#261f1c", shade: "#000000", sheen: "#ffffff"
   },
   line: { border: "#362d29", interactive: "#483d39", hover: "#837873", membrane: "#463b37", flow: "#ffffff" },

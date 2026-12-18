@@ -925,6 +925,7 @@ export class WorldMapController {
   private lastFixedK = Number.NaN;
   private pendingInitialPin: Hover | null = null;
   private pendingInitialPins: Hover[] = [];
+  private lastSnappedEvidenceKey = "";
 
   private readonly world: HTMLElement;
   private readonly svg: SVGSVGElement;
@@ -3424,10 +3425,25 @@ export class WorldMapController {
         best = nonForeign.reduce((a, b) => b.cover < a.cover ? b : a);
       }
       const { move, nameAt, subAt } = best;
-      // Suppress dimmed peripheral piece names that cross a viewport edge during a zoomed-in pin so half-cut names never peek from the frame rim.
-      if (group.classList.contains("dim-soft") && (nameAt.left < left || nameAt.right > right || nameAt.top < top || nameAt.bottom > bottom)) {
-        cullLabel();
-        continue;
+      // Suppress dimmed peripheral piece names that cross a viewport edge or float detached from a mostly-offscreen piece (> 75% outside viewport).
+      if (group.classList.contains("dim-soft")) {
+        const clipsEdge = nameAt.left < left || nameAt.right > right || nameAt.top < top || nameAt.bottom > bottom;
+        let detached = false;
+        if (hasOwn && ownEntry) {
+          const ob = ownEntry.box;
+          const area = Math.max(0, ob.right - ob.left) * Math.max(0, ob.bottom - ob.top);
+          if (area <= 0) {
+            detached = true;
+          } else {
+            const visW = Math.max(0, Math.min(ob.right, right) - Math.max(ob.left, left));
+            const visH = Math.max(0, Math.min(ob.bottom, bottom) - Math.max(ob.top, top));
+            detached = (visW * visH) / area < 0.25;
+          }
+        }
+        if (clipsEdge || detached) {
+          cullLabel();
+          continue;
+        }
       }
       if (isCacheableLabelMove(move)) {
         this.lastSlots.set(id, move);
@@ -4186,6 +4202,7 @@ export class WorldMapController {
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
+      this.snapPinnedEvidenceHeight(true);
       return;
     }
     box.removeAttribute("role");
@@ -4256,6 +4273,9 @@ export class WorldMapController {
     for (const details of box.querySelectorAll<HTMLDetailsElement>("details[data-list]")) {
       const content = lists[Number(details.dataset.list)];
       details.addEventListener("toggle", () => details.insertAdjacentHTML("beforeend", content()), { once: true });
+      if (pinned) {
+        details.addEventListener("toggle", () => this.snapPinnedEvidenceHeight(true));
+      }
     }
     box.style.display = pinned ? "flex" : "block";
     box.classList.toggle("pinned", pinned);
@@ -4298,6 +4318,131 @@ export class WorldMapController {
    * bottom-left corner when clear of the subject, its connected neighbours, and visible board labels, or step to the
    * least-occluding slot beside the subject so hovering never buries the graph under the pointer (2026-12-01).
    */
+  private snapPinnedEvidenceHeight(force = false): void {
+    const box = this.evidence;
+    if (!box.classList.contains("pinned") || box.style.display === "none") {
+      if (box.style.height) box.style.height = "";
+      this.lastSnappedEvidenceKey = "";
+      return;
+    }
+    const body = box.querySelector<HTMLElement>(".ev-body");
+    if (!body || body.scrollTop > 0) return;
+    const key = `${box.dataset.pin ?? ""}|${window.innerWidth}x${window.innerHeight}|${body.scrollHeight}`;
+    if (!force && key === this.lastSnappedEvidenceKey) return;
+    box.style.height = "";
+    if (body.scrollHeight <= body.clientHeight + 0.5) {
+      this.lastSnappedEvidenceKey = `${box.dataset.pin ?? ""}|${window.innerWidth}x${window.innerHeight}|${body.scrollHeight}`;
+      return;
+    }
+    const panelRect = box.getBoundingClientRect();
+    const bodyRect = body.getBoundingClientRect();
+    if (panelRect.height <= 0 || bodyRect.height <= 0) return;
+    const units: Array<{ top: number; bottom: number }> = [];
+    const rectOf = (el: Element | null | undefined): DOMRect | null => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return r.height > 0.5 ? r : null;
+    };
+    const pushListAfter = (headRect: DOMRect | null, list: Element | null, outerTop?: number): void => {
+      const items = list ? [...list.children] : [];
+      const firstRect = items.length ? rectOf(items[0]) : null;
+      const top = headRect ? Math.min(headRect.top, outerTop ?? headRect.top) : (outerTop ?? firstRect?.top ?? 0);
+      if (headRect && firstRect) {
+        units.push({ top, bottom: firstRect.bottom });
+        for (let i = 1; i < items.length; i += 1) {
+          const r = rectOf(items[i]);
+          if (r) units.push({ top: r.top, bottom: r.bottom });
+        }
+        return;
+      }
+      if (headRect) units.push({ top, bottom: headRect.bottom });
+      for (const item of items) {
+        const r = rectOf(item);
+        if (r) units.push({ top: r.top, bottom: r.bottom });
+      }
+    };
+    const pushDetails = (details: HTMLDetailsElement, outerTop?: number): void => {
+      const detailsRect = rectOf(details);
+      const sumRect = rectOf(details.querySelector(":scope > summary"));
+      if (!details.open) {
+        const r = detailsRect ?? sumRect;
+        if (r) units.push({ top: Math.min(r.top, outerTop ?? r.top), bottom: r.bottom });
+        return;
+      }
+      pushListAfter(sumRect, details.querySelector(":scope > .list"), Math.min(detailsRect?.top ?? Infinity, outerTop ?? Infinity));
+    };
+    for (const child of [...body.children]) {
+      const childRect = rectOf(child);
+      if (!childRect) continue;
+      if (child.classList.contains("relations")) {
+        for (const grp of [...child.children]) {
+          const grpRect = rectOf(grp);
+          const heading = rectOf(grp.querySelector(":scope > .ev-heading"));
+          const rels = [...grp.querySelectorAll(":scope > .relation")];
+          const firstRel = rels.length ? rectOf(rels[0]) : null;
+          if (heading && firstRel) {
+            units.push({ top: Math.min(heading.top, grpRect?.top ?? heading.top), bottom: firstRel.bottom });
+            for (let i = 1; i < rels.length; i += 1) {
+              const r = rectOf(rels[i]);
+              if (r) units.push({ top: r.top, bottom: r.bottom });
+            }
+          } else if (grpRect) {
+            units.push({ top: grpRect.top, bottom: grpRect.bottom });
+          }
+        }
+      } else if (child.classList.contains("ev-inventory")) {
+        for (const item of [...child.children]) {
+          if (item instanceof HTMLDetailsElement) pushDetails(item, item === child.firstElementChild ? childRect.top : undefined);
+          else {
+            const r = rectOf(item);
+            if (r) units.push({ top: r.top, bottom: r.bottom });
+          }
+        }
+      } else if (child instanceof HTMLDetailsElement) {
+        pushDetails(child);
+      } else if (child.classList.contains("ev-section") || child.classList.contains("world-nested-block")) {
+        const nestedInv = child.querySelector(":scope > .ev-inventory");
+        if (nestedInv) {
+          for (const item of [...nestedInv.children]) {
+            if (item instanceof HTMLDetailsElement) pushDetails(item, childRect.top);
+          }
+        } else {
+          const headEl = child.querySelector(":scope > .ev-heading, :scope > .k");
+          const listEl = child.querySelector(":scope > .list");
+          if (listEl) pushListAfter(rectOf(headEl), listEl, childRect.top);
+          else units.push({ top: childRect.top, bottom: childRect.bottom });
+        }
+      } else if (child.classList.contains("list")) {
+        pushListAfter(null, child);
+      } else {
+        units.push({ top: childRect.top, bottom: childRect.bottom });
+      }
+    }
+    if (units.length) {
+      units.sort((a, b) => a.top - b.top);
+      let lastFitBottom = bodyRect.top;
+      let nextTop: number | null = null;
+      for (const unit of units) {
+        if (unit.bottom <= bodyRect.bottom - 1) {
+          if (unit.bottom > lastFitBottom) lastFitBottom = unit.bottom;
+        } else {
+          nextTop = unit.top;
+          break;
+        }
+      }
+      if (nextTop !== null && lastFitBottom > bodyRect.top) {
+        const padBottom = parseFloat(getComputedStyle(body).paddingBottom) || 0;
+        let desiredBodyH = Math.ceil((lastFitBottom - bodyRect.top) + Math.min(padBottom, 10));
+        desiredBodyH = Math.min(desiredBodyH, Math.floor(nextTop - bodyRect.top - 1));
+        const delta = bodyRect.height - desiredBodyH;
+        if (delta > 0.5 && desiredBodyH >= 48) {
+          box.style.height = `${Math.floor(panelRect.height - delta)}px`;
+        }
+      }
+    }
+    this.lastSnappedEvidenceKey = `${box.dataset.pin ?? ""}|${window.innerWidth}x${window.innerHeight}|${body.scrollHeight}`;
+  }
+
   private placeEvidence(h: Hover, pinned: boolean): void {
     const box = this.evidence;
     if (pinned) {
@@ -4305,8 +4450,11 @@ export class WorldMapController {
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
+      this.snapPinnedEvidenceHeight(true);
       return;
     }
+    box.style.height = "";
+    this.lastSnappedEvidenceKey = "";
     // Clear prior relocation before measuring so `#world-add-folder-lot` is read at its resting bottom-left slot.
     box.removeAttribute("data-overlaps-add-lot");
     // Measured at the left edge, where nothing narrows it, so that its size is its own wherever it then stands.
@@ -6299,8 +6447,8 @@ export class WorldMapController {
     // grown where it stood. The `toggle` event it replaces comes in a task of its own, which may follow a painted frame
     // with the unfolded panel's foot below the view (2026-11-19).
     const resized = new ResizeObserver(() => {
-      if (this.pinned && this.evidence.style.display !== "none") {
-        this.placeEvidence(this.pinned, true);
+      if ((this.pinned || this.pinnedBundleId) && this.evidence.style.display !== "none") {
+        this.snapPinnedEvidenceHeight(false);
       }
     });
     resized.observe(this.evidence);
@@ -6366,8 +6514,12 @@ export class WorldMapController {
         void this.tourStep(this.tour.at + (button.dataset.tour === "next" ? 1 : -1));
       }
     });
-    window.addEventListener("resize", this.resizeHandler);
-    this.disposers.push(() => window.removeEventListener("resize", this.resizeHandler));
+    const onWindowResize = (): void => {
+      this.resizeHandler();
+      this.snapPinnedEvidenceHeight(true);
+    };
+    window.addEventListener("resize", onWindowResize);
+    this.disposers.push(() => window.removeEventListener("resize", onWindowResize));
   }
 
   private svgLeft(): number {

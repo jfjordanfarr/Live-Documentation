@@ -726,7 +726,7 @@ function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: 
       });
       const d = wire.getAttribute("d") ?? "";
       if (band.getAttribute("d") !== d) band.setAttribute("d", d);
-      band.style.setProperty("--wire-width", wire.style.getPropertyValue("--wire-width").trim() || wire.style.strokeWidth || "2.2px");
+      band.style.setProperty("--wire-width", wire.style.getPropertyValue("--wire-width").trim() || wire.style.strokeWidth || "2px");
       band.dataset.targetId = ends.providerId;
       if (ends.consumerId) band.dataset.sourceId = ends.consumerId;
       band.dataset.fromY = String(Math.round(ends.from.y));
@@ -740,7 +740,7 @@ function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: 
 /** Writes a wire's chevrons into its path, where `markStations` stands them, pointing along it or against it. */
 function markWire(path: SVGPathElement, marks: Exclude<DirectionMarks, "none">): void {
   const d = path.getAttribute("d") ?? "";
-  const strokes = markStrokes(d, parseFloat(path.style.getPropertyValue("--wire-width") || path.style.strokeWidth) || 2.2, marks === "against");
+  const strokes = markStrokes(d, parseFloat(path.style.getPropertyValue("--wire-width") || path.style.strokeWidth) || 2, marks === "against");
   if (strokes) path.setAttribute("d", `${d} ${strokes}`);
 }
 

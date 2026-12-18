@@ -155,8 +155,8 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    width: 240px;
-    max-width: 240px;
+    width: 256px;
+    max-width: 256px;
 }
 
 .local-column[data-position="left"] .local-stack-group__content {
@@ -243,7 +243,7 @@
 .symbol-row .symbol-label-wrapper:hover {
     background: var(--selected-muted);
 }
-.local-column .symbol-label { position: relative; display: block; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 11px; color: var(--text-card-symbol-name); text-align: left; cursor: pointer; }
+.local-column .symbol-label { position: relative; display: block; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-card-symbol-name); text-align: left; cursor: pointer; }
 /* The name's larger hit area lies under its text, in the name's own stacking context: laid over the text (as it was
    from 2026-12-01 to 2026-12-02) a drag begun on a letter began on this empty box, and selected nothing. */
 .local-column .symbol-label { isolation: isolate; }
@@ -319,15 +319,15 @@
     background: var(--selected-subtle);
     border-color: var(--state-selected-hover);
 }
-/* Pinned file card presence across all zoom scales and themes: high-contrast selection ring distinct from outer green
-   test-backed halos (`::before`) and inset purple doc-backed edges (`::after`). */
+/* Pinned file card presence across all zoom scales and themes: precise 2 px selection rule distinct from outer
+   test-backed rings (`::before`) and inset doc-backed edges (`::after`), with no broad hazy glow. */
 .node-card.file-pinned {
     border-color: var(--state-selected);
-    box-shadow: 0 0 0 2px var(--state-selected), 0 0 14px rgba(var(--state-selected-rgb), 0.28);
+    box-shadow: 0 0 0 2px var(--state-selected);
 }
 .node-card.file-pinned.local-focus {
     border-color: var(--state-selected);
-    box-shadow: 0 0 0 2px var(--state-selected), 0 12px 30px rgba(var(--state-selected-rgb), 0.26);
+    box-shadow: 0 0 0 2px var(--state-selected);
 }
 .node-card.file-pinned.doc-backed::after {
     inset: 1px;
@@ -338,7 +338,7 @@
 /* Target the label wrapper since .symbol-row has display:contents and can't be styled directly */
 .symbol-row.symbol-pinned .symbol-label-wrapper {
     background: var(--selected-subtle);
-    box-shadow: 0 0 0 1px var(--state-selected), 0 0 8px var(--offers-pin-glow);
+    box-shadow: 0 0 0 1.5px var(--state-selected);
 }
 
 /* The node's controls follow the file's name in its header (the header round of 2026-11-08, the November 7 record's
@@ -359,10 +359,14 @@
     padding: 2px;
     line-height: 0;
     color: var(--text-panel-muted);
-    background: var(--ground-surface);
+    background: transparent;
     border: 1px solid transparent;
     border-radius: 4px;
     cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.node-card:is(:hover, :focus-within, .file-pinned) .local-card-actions button:not([aria-pressed="true"]) {
+    background: var(--ground-surface);
 }
 .local-card-actions button:hover { color: var(--state-selected); border-color: var(--state-selected); }
 .local-column .node-title { position: relative; --action-size: 20px; --actions-count: 1; }
@@ -379,16 +383,21 @@
 /* A file's and a symbol's names are buttons that are also text, selected by a drag from their first letter as a page's
    words are, which a button by itself never begins (measured 2026-11-30; the owner copies names to spare typos). */
 .node-card :is(.local-file-name, .symbol-label) { user-select: text; }
-.local-disclosure { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--text-panel-subtle); cursor: pointer; text-align: left; font: inherit; font-size: 11px; }
-.local-symbol-disclosures { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; }
+.node-symbols:has(~ :is(.local-disclosure, .local-symbol-disclosures)) {
+    padding-bottom: 8px;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--line-border) 55%, transparent);
+}
+.local-disclosure { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--text-panel-subtle); cursor: pointer; text-align: left; font: inherit; font-size: 12px; line-height: 16px; }
+.local-symbol-disclosures { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
 .local-symbol-disclosures > .local-disclosure { margin-top: 0; }
 .local-slot-card > .local-symbol-disclosures.local-refold-symbols { margin-top: 8px; }
-button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 5px; color: var(--text-panel-muted); white-space: nowrap; }
-button.local-disclosure:not(.local-reveal-connections)::before { content: ""; position: absolute; inset: -2px 0; border: 1px solid rgba(var(--ground-sheen-rgb), 0.14); border-radius: 4px; background: rgba(var(--ground-sheen-rgb), 0.03); pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
+button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 0; color: var(--text-panel-muted); white-space: nowrap; }
+button.local-disclosure:not(.local-reveal-connections)::before { content: ""; position: absolute; inset: -2px -5px; border: 1px solid transparent; border-radius: 4px; background: transparent; pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
+:where(.node-card:is(:hover, :focus-within, .file-pinned)) button.local-disclosure:not(.local-reveal-connections)::before { border-color: rgba(var(--ground-sheen-rgb), 0.14); background: rgba(var(--ground-sheen-rgb), 0.03); }
 button.local-disclosure:not(.local-reveal-connections):hover { color: var(--state-selected); }
 button.local-disclosure:not(.local-reveal-connections):hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
 button.local-disclosure:not(.local-reveal-connections):focus-visible { outline: none; }
-button.local-disclosure:not(.local-reveal-connections):focus-visible::before { inset: -3px -1px; border: 2px solid var(--state-selected); border-radius: 5px; }
+button.local-disclosure:not(.local-reveal-connections):focus-visible::before { inset: -3px -6px; border: 2px solid var(--state-selected); border-radius: 5px; transition: none; }
 span.local-disclosure { cursor: default; }
 /* A file no reader read (2026-12-03): its card says "Not supported yet" where a read file's that offers nothing says "No public
    symbols" (card-factory.ts's notSupported), and the card stands back whole from the read cards beside it (the owner,
@@ -407,7 +416,7 @@ span.local-disclosure { cursor: default; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::after { opacity: 0.33; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within):not(.selected) { border-color: color-mix(in srgb, var(--line-border) 45%, transparent); background: color-mix(in srgb, var(--ground-card) 45%, transparent); }
 /* Compact height for symbol-less unsupported cards (no empty reserved Internals box or dead vertical padding while keeping >= 24 px controls). */
-.node-card.local-file-unsupported--compact { --card-pad-top: 8; padding: 8px 12px; }
+.node-card.local-file-unsupported--compact { --card-pad-top: 10; padding: 10px 14px; }
 .node-card.local-file-unsupported--compact > .node-title { margin-bottom: 2px; }
 .node-card.local-file-unsupported--compact > .node-symbols { margin-top: 4px; }
 .node-card.local-file-unsupported--compact > .node-symbols > .node-meta { margin: 0; }
@@ -448,7 +457,7 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 }
 .node-card.local-file-document.file-pinned {
     border-color: var(--state-selected);
-    box-shadow: inset 3px 0 0 var(--kind-document), 0 0 0 2px var(--state-selected), 0 0 14px rgba(var(--state-selected-rgb), 0.28);
+    box-shadow: inset 3px 0 0 var(--kind-document), 0 0 0 2px var(--state-selected);
 }
 .node-card.local-file-document.local-focus:not(.file-pinned) {
     box-shadow: inset 3px 0 0 var(--kind-document);
@@ -461,13 +470,14 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
    press area is its box: it is a wide target, and the counts' line above it stands 8 px off, so a 24 px circle about
    either meets nothing else, where a larger area each (2026-12-01 to 2026-12-03) brought the two within reach of each
    other (tests/e2e/map-targets.spec.ts). */
-.local-disclosure.local-reveal-connections { position: relative; display: flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding-inline: 6px; color: var(--text-panel-muted); }
+.local-disclosure.local-reveal-connections { position: relative; display: flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding-inline: 0; color: var(--text-panel-muted); }
 .local-reveal-connections > svg { flex: 0 0 auto; }
-.local-reveal-connections::before { content: ""; position: absolute; inset: -3px 0; border: 1px solid var(--line-border); border-radius: 4px; pointer-events: none; }
+.local-reveal-connections::before { content: ""; position: absolute; inset: -3px -5px; border: 1px solid transparent; border-radius: 4px; background: transparent; pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
+:where(.node-card:is(:hover, :focus-within, .file-pinned)) .local-reveal-connections::before { border-color: var(--line-interactive); background: rgba(var(--ground-sheen-rgb), 0.03); }
 .local-disclosure.local-reveal-connections:hover { color: var(--state-selected); }
-.local-reveal-connections:hover::before { border-color: var(--state-selected); }
+.local-reveal-connections:hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
 .local-reveal-connections:focus-visible { outline: none; }
-.local-reveal-connections:focus-visible::before { inset: -4px -1px; border: 2px solid var(--state-selected); border-radius: 5px; }
+.local-reveal-connections:focus-visible::before { inset: -4px -6px; border: 2px solid var(--state-selected); border-radius: 5px; transition: none; }
 .branch-symbol-hidden > * { display: none; }
 .branch-mode .local-column-label:empty { min-height: 13px; }
 .local-file-name:focus-visible, .local-column .symbol-label:focus-visible, .local-column .type-badge:focus-visible, .local-card-actions button:focus-visible, .local-symbol-pin:focus-visible, .local-symbol-more:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; border-radius: 3px; }
@@ -644,6 +654,10 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 /* The bounds reach beyond the shape, over a sibling's cards where the membranes step past one another, so the element lets the pointer through and its cards and the parts of its label's line take it back (the label's own box is the strip across the membrane, which stays the map's). */
 .local-directory-band > .local-column { pointer-events: auto; }
 .local-membrane { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* 2D Local Map ground uses `--ground-page` so cards (`--ground-card`) keep a crisp 1.18–1.30:1 luminance hierarchy
+   over `#main`'s `--ground-surface`. Accumulated dark directory sheen is capped at <= 0.03 across arbitrary nesting
+   depths (`1 - 0.988 * 0.990 * 0.992 = 0.0297`) so deeper nested folders can never overtake their cards. */
+#view-map { background: var(--ground-page); }
 .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; }
 .local-membrane-inner { fill: none; stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; stroke-opacity: 0.85; pointer-events: none; }
 .local-directory-band[data-nested-repo="empty"] > .local-membrane > .local-membrane-shape,
@@ -656,10 +670,17 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 /* Nested folder depth tonal stepping (2026-11-25): subtle alpha lift per nesting level while keeping every
    membrane's fill strictly a trace (< 0.05 alpha) and preserving var(--line-membrane) stroke contrast. */
 .local-directory-band[data-depth="0"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); }
-.local-directory-band[data-depth="1"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.022); }
-.local-directory-band[data-depth="2"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.032); }
+.local-directory-band[data-depth="1"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.010); }
+.local-directory-band[data-depth="2"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.008); }
 .local-directory-band[data-depth="3"] > .local-membrane > .local-membrane-shape,
-.local-directory-band[data-depth="4"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.042); }
+.local-directory-band[data-depth="4"] > .local-membrane > .local-membrane-shape,
+.local-directory-band[data-depth="2"] .local-directory-band > .local-membrane > .local-membrane-shape { fill: transparent; }
+/* Light ground (Paper): dark-ink sheen steps gently downward away from the bright card surface (>= 1.19:1 at depth 0). */
+html[data-ground="light"] .local-directory-band[data-depth="0"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.035); }
+html[data-ground="light"] .local-directory-band[data-depth="1"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.020); }
+html[data-ground="light"] .local-directory-band[data-depth="2"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.015); }
+html[data-ground="light"] .local-directory-band[data-depth="3"] > .local-membrane > .local-membrane-shape,
+html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); }
 /* Crisp top-left corner bracket drawn on nested directory membranes (depth >= 1) as a quiet structural depth cue. */
 .local-membrane-corner { fill: none; stroke: var(--line-membrane); stroke-opacity: 0.72; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 /* A step's newcomer (2026-11-19, camera-intent.ts): what a press inside the map brought, a file's card or an opened
@@ -683,12 +704,12 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    files' trigger, More and the ancestry control, are pressed over --dir-hit-h about the line: 24 px tall where the strip
    holds that, less where it does not, laid out of flow so that no box of the line follows it (from 2026-12-01 to
    2026-12-03 the handle's and the controls' own boxes took this height, and with it the label's held scale). */
-.local-directory-label { position: absolute; box-sizing: border-box; font-size: 13px; color: var(--text-panel-muted); pointer-events: none; contain: layout style; --dir-scale: 1; --dir-hit-h: min(24px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 15) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 15) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale))); }
+.local-directory-label { position: absolute; box-sizing: border-box; font-size: 15px; color: var(--text-panel-muted); pointer-events: none; contain: layout style; --dir-scale: 1; --dir-hit-h: min(24px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 20) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 20) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale))); }
 .local-directory-label[data-handle-culled="true"] { opacity: 0; pointer-events: none; }
 /* Hide only focusable descendants so hidden-file `.local-cell` marks remain visible to the kind legend while culled controls leave tab order. */
 .local-directory-label[data-handle-culled="true"]:not(:focus-within) :is(button, a, [tabindex]) { visibility: hidden; }
 .local-directory-label[data-handle-culled="true"]:focus-within { opacity: 1; }
-.local-directory-row { position: relative; display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: calc(100% / var(--dir-scale)); height: calc(var(--dir-line, 15) * 1px); line-height: calc(var(--dir-line, 15) * 1px); white-space: nowrap; transform: scale(var(--dir-scale)); transform-origin: left top; }
+.local-directory-row { position: relative; display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: calc(100% / var(--dir-scale)); height: calc(var(--dir-line, 20) * 1px); line-height: calc(var(--dir-line, 20) * 1px); white-space: nowrap; transform: scale(var(--dir-scale)); transform-origin: left top; }
 .local-directory-row > * { pointer-events: auto; }
 .local-directory-handle { display: inline-flex; flex: none; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .local-directory-row > .local-directory-handle { position: relative; isolation: isolate; flex: 0 1 auto; min-width: 0; height: 100%; justify-content: flex-start; text-align: left; line-height: inherit; }
@@ -733,11 +754,11 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
     }
 }
 .local-directory-label { --dir-clip: 2px; }
-.local-directory-caption { display: flex; flex-wrap: nowrap; align-items: center; align-content: flex-start; flex: 0 1 auto; min-width: 0; height: calc(var(--dir-line, 15) * 1px); padding-block: var(--dir-clip); margin-block: calc(-1 * var(--dir-clip)); overflow: clip; }
-.local-directory-caption > .local-directory-chevron { height: calc(var(--dir-line, 15) * 1px); margin-right: 4px; }
+.local-directory-caption { display: flex; flex-wrap: nowrap; align-items: center; align-content: flex-start; flex: 0 1 auto; min-width: 0; height: calc(var(--dir-line, 20) * 1px); padding-block: var(--dir-clip); margin-block: calc(-1 * var(--dir-clip)); overflow: clip; }
+.local-directory-caption > .local-directory-chevron { height: calc(var(--dir-line, 20) * 1px); margin-right: 4px; }
 /* Whole-segment parent prefixes are pre-selected by FarZoomOverlay so prefixes never slice mid-word (e.g. `pacsrc`). */
-.local-directory-parent { flex: 0 0 auto; white-space: nowrap; text-align: left; }
-.local-directory-leaf { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 16px); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; color: var(--text-card-file-name); font-weight: 600; }
+.local-directory-parent { flex: 0 0 auto; white-space: nowrap; text-align: left; font-weight: 400; color: var(--text-panel-muted); }
+.local-directory-leaf { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 16px); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; color: var(--text-card-file-name); font-weight: 650; }
 .local-directory-label { --dir-controls: 54; }
 .local-directory-label[data-far-handles="true"] { --dir-controls: 28; }
 /* Hub folding's Show/Fold connected pill control on an expanded/encasing folder header:
@@ -747,7 +768,7 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 .local-directory-row > .local-directory-joined--handle {
     position: absolute;
     left: 0;
-    top: 20px;
+    top: 24px;
     z-index: 2;
     min-width: 0;
     max-width: 100%;
@@ -786,9 +807,9 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 }
 .local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle > .local-disclosure {
     min-height: 0;
-    height: calc(var(--dir-line, 15) * 1px);
-    font-size: 13px;
-    line-height: calc(var(--dir-line, 15) * 1px);
+    height: calc(var(--dir-line, 20) * 1px);
+    font-size: 15px;
+    line-height: calc(var(--dir-line, 20) * 1px);
     padding-inline: 5px;
     gap: 3px;
     opacity: inherit;
@@ -822,7 +843,7 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    handle's own press area under it, as before. The field stands 3 units under the line's foot, so that its first row
    clears the name's descenders (root's look at the first build, where a cell touched a "g"); its height is unchanged,
    so 3 of the 6 units of air above the first card remain where every row of the field is in use. */
-.local-directory-field { position: absolute; left: 0; right: 0; top: calc((var(--dir-line, 15) + 3) * 1px); height: calc((var(--dir-strip, 60) - var(--dir-line, 15) - var(--dir-air, 6)) * 1px); pointer-events: none; --cells-quiet: .5; }
+.local-directory-field { position: absolute; left: 0; right: 0; top: calc((var(--dir-line, 20) + 3) * 1px); height: calc((var(--dir-strip, 60) - var(--dir-line, 20) - var(--dir-air, 6)) * 1px); pointer-events: none; --cells-quiet: .5; }
 .local-directory-label[data-hidden-look="under"] .local-directory-row > .local-directory-cells { display: none; }
 .local-directory-label[data-far-handles="true"][data-hidden-look="under"] .local-directory-row > .local-directory-cells { display: block; }
 .local-directory-label[data-far-handles="true"] > .local-directory-field { display: none; }
@@ -885,6 +906,7 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
     inset: 0;
     border-color: var(--line-interactive);
     border-radius: 5px;
+    background: transparent;
 }
 .local-directory-joined .local-disclosure.local-directory-joined__toggle:hover {
     background: var(--selected-subtle);
@@ -1040,15 +1062,13 @@ html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway::after {
 .local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
     box-shadow:
         inset 3.5px 0 0 var(--doorway-beam),
-        0 0 0 1px var(--state-selected),
-        0 0 8px var(--offers-pin-glow);
+        0 0 0 1.5px var(--state-selected);
 }
 html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
 html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
     box-shadow:
         inset 3.5px 0 0 var(--doorway-beam),
-        0 0 0 1px var(--state-selected),
-        0 0 6px var(--offers-pin-glow);
+        0 0 0 1.5px var(--state-selected);
 }
 html .symbol-hover-active .local-slot-card .symbol-row.symbol-doorway:not(.symbol-highlighted)::after {
     box-shadow: inset 3px 0 0 rgba(var(--doorway-beam-rgb), 0.35);
@@ -1153,7 +1173,7 @@ html[data-ground="light"] .node-card.card-doorway {
 }
 .node-card.card-doorway.file-pinned {
     border-color: var(--state-selected);
-    box-shadow: inset 0 3.5px 0 var(--doorway-beam), 0 0 0 2px var(--state-selected), 0 0 14px rgba(var(--state-selected-rgb), 0.28);
+    box-shadow: inset 0 3.5px 0 var(--doorway-beam), 0 0 0 2px var(--state-selected);
 }
 .node-card.card-doorway.local-focus:not(.file-pinned) {
     box-shadow: inset 0 3.5px 0 var(--doorway-beam);
@@ -1163,7 +1183,7 @@ html[data-ground="light"] .node-card.card-doorway {
 }
 .node-card.local-file-document.card-doorway.file-pinned {
     border-color: var(--state-selected);
-    box-shadow: inset 3px 0 0 var(--kind-document), inset 0 3.5px 0 var(--doorway-beam), 0 0 0 2px var(--state-selected), 0 0 14px rgba(var(--state-selected-rgb), 0.28);
+    box-shadow: inset 3px 0 0 var(--kind-document), inset 0 3.5px 0 var(--doorway-beam), 0 0 0 2px var(--state-selected);
 }
 .card-doorway-badge {
     contain: inline-size;
@@ -1230,7 +1250,7 @@ html[data-ground="light"] .card-doorway-badge__more {
    across (2026-11 to 2026-12-01) the two stood at a pitch of 19, where a 24 px circle about either met the other; from
    2026-12-01 to 2026-12-03 their box was 24 across and --dir-hit-h down, a height that followed the label's held scale,
    so the boxes changed with the zoom (24 to 18 px at the overview, tests/e2e/directory-boxes.spec.ts). */
-.local-directory-controls > button { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 15px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
+.local-directory-controls > button { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 20px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
 .local-directory-controls > button svg { width: 13px; height: 13px; }
 .local-directory-controls > button { position: relative; }
 .local-directory-controls > button::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - var(--dir-hit-h) / 2); height: var(--dir-hit-h); }
@@ -1280,7 +1300,7 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    directly on each contained `.local-directory-label`, hiding the ancestry trigger so the handle keeps room and
    expanding `--dir-hit-h` up to 34 handle-px (still strictly inside the strip) so screen hit targets stay >= 20 px. */
 .local-directory-label[data-far-handles="true"] {
-    --dir-hit-h: min(34px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 15) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 15) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale)));
+    --dir-hit-h: min(34px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 20) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 20) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale)));
 }
 .local-directory-label[data-far-handles="true"] .local-directory-ancestors { display: none; }
 /* A closed directory's whole box opens it; its name, after a disclosure chevron pointing right, is the handle that says so. */
@@ -1290,7 +1310,7 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 /* A counted closed box reserves its bottom band for Show ● N so `.local-closed-cells` stay cleanly above it across all zoom scales. */
 .local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: 84px; padding-bottom: 36px; }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }
-.local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 24px; font-size: 13px; font-weight: 600; text-align: left; color: var(--text-card-file-name); }
+.local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 24px; font-size: 15px; line-height: 20px; font-weight: 650; text-align: left; color: var(--text-card-file-name); }
 .local-directory-closed__name > .local-directory-chevron { margin-top: 1.5px; color: var(--text-panel-muted); }
 .local-directory-closed:hover .local-directory-closed__name > .local-directory-chevron { color: var(--state-selected); }
 .local-directory-closed__text { min-width: 0; overflow-wrap: break-word; }
@@ -1386,7 +1406,7 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit):not(.hop-trail) { opacity: var(--hover-dim-connections, 0.1); }
 .flow-hover:not(.symbol-hover-active) .connection-path.hop-trail { opacity: 0.28; }
 .structure-hover-wire { fill: none; opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.structure-hover-wire.structure-resting-wire { opacity: 0.56; }
+.structure-hover-wire.structure-resting-wire { opacity: 0.56; stroke-width: 1.5px; }
 /* Quiet Isolate (2D Flow with Show Connections Off): suppress resting non-path wires while keeping columns/cards intact;
    explicit From -> To paths, hovered symbols, hovered/clicked card wires, and earlier-pin hop trails reveal cleanly. */
 .connections-layer.quiet-isolate .connection-path:not([data-path-wire="true"]):not(.quiet-revealed):not(.hop-trail):not(.connection-highlighted),
@@ -1421,9 +1441,14 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)).doc-backed::after { opacity: 0; }
 /* The room between two cards through which threaded wires pass; the router reads its place from the page. */
 .local-pass-through { flex: none; width: 100%; pointer-events: none; }
-/* Base stroke width reads --wire-width so gathered wires scale cleanly while zoomed-out focused routes clamp above a hairline. */
+/* Base stroke width reads --wire-width (active 2 px, gathered scales up, secondary runs step to 1.5 px). */
 .connections-layer .connection-path:not(.bundle-run):not(.self-loop):not(.returning) {
-    stroke-width: var(--wire-width, 2.2px);
+    stroke-width: var(--wire-width, 2px);
+}
+.flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit):not(.bundle-run):not(.self-loop):not(.returning),
+.symbol-hover-active .connection-path:not(.connection-highlighted):not(.bundle-run):not(.self-loop):not(.returning),
+.connections-layer.quiet-isolate .connection-path.hop-trail:not(.quiet-revealed):not(.connection-highlighted) {
+    stroke-width: var(--wire-width, 1.5px);
 }
 /* A reference that reads against the columns shows as laces at its pins; its route appears while a hover keeps it. */
 .connection-path.back-route:not(.connection-highlighted) { display: none; }
@@ -1436,13 +1461,13 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    stroke via the existing --wire-band (12 / k) token, keeping opacity at --wire-opacity (fade the irrelevant rather
    than boosting the relevant) and leaving resting bundles and hover dimming intact. */
 .connections-layer .connection-path.back-route.connection-highlighted {
-    stroke-width: max(var(--wire-width, 2.2px), calc(var(--wire-band, 12px) / 6));
+    stroke-width: max(var(--wire-width, 2px), calc(var(--wire-band, 12px) / 6));
 }
 [data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover) :is(.connection-path[data-path-wire="true"], .connection-path.quiet-revealed, .connection-path.structure-hover-wire:not(.structure-resting-wire)):not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover):not(.quiet-isolate) .connection-path.doubling:not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer.symbol-hover-active .connection-path.connection-highlighted:not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer.flow-hover:not(.symbol-hover-active) .connection-path.flow-lit:not(.bundle-run):not(.returning) {
-    stroke-width: max(var(--wire-width, 2.2px), calc(var(--wire-band, 12px) / 7.5));
+    stroke-width: max(var(--wire-width, 2px), calc(var(--wire-band, 12px) / 7.5));
 }
 /* A returning connection's lace takes the pointer and the keyboard's focus, which keep its whole connection (its two
    laces, its route and both cards) and fade the rest, as a row's hover does. The lace is a few pixels across, so the
@@ -1461,7 +1486,7 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 #map-connections .wire-band {
     fill: none;
     stroke: transparent;
-    stroke-width: max(var(--wire-band, 12px), calc(var(--wire-width, 2.2px) + 6px));
+    stroke-width: max(var(--wire-band, 12px), calc(var(--wire-width, 2px) + 6px));
     stroke-linecap: butt;
     pointer-events: none;
 }
@@ -1884,7 +1909,7 @@ html[data-ground="light"] .far-dir-tethers__dot {
 }
 .local-hover-pill[hidden] { display: none; }
 
-/* Paint-only quiet schematic card mode (`k < 0.38` enter, `k > 0.42` exit, zero layout reflow): preserves exact card,
+/* Paint-only quiet schematic card mode (`k < 0.62` enter, `k > 0.67` exit, zero layout reflow): preserves exact card,
    title, row, and wire-socket geometry while silencing unreadable micro-text (no per-symbol barcode stripes), holding
    a minimum screen-space stroke via `--wire-band` (`12 / k`, updated at camera rest), keeping active/pinned rows and
    connected sockets readable, and removing hidden micro-controls from tab order via `visibility: hidden`. */
@@ -1918,10 +1943,10 @@ html[data-ground="light"] .far-dir-tethers__dot {
 }
 #map-viewport[data-card-lod="schematic"] .node-card.file-pinned:not(.local-step-mark) {
     outline: clamp(2px, calc(var(--wire-band, 12px) / 5.5), 14px) solid var(--state-selected);
-    box-shadow: 0 0 0 clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) rgba(var(--state-selected-rgb), 0.28);
+    box-shadow: none;
 }
 #map-viewport[data-card-lod="schematic"] .node-card.local-file-document.file-pinned:not(.local-step-mark) {
-    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document), 0 0 0 clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) rgba(var(--state-selected-rgb), 0.28);
+    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document);
 }
 #map-viewport[data-card-lod="schematic"] #map-container.history-dims .node-card.is-history-changed:not(.local-step-mark) {
     box-shadow: 0 0 0 clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) var(--history-changed);
@@ -1951,6 +1976,9 @@ html[data-ground="light"] .far-dir-tethers__dot {
     color: transparent;
     background: transparent;
     border-color: transparent;
+    box-shadow: none;
+}
+#map-viewport[data-card-lod="schematic"] .node-symbols {
     box-shadow: none;
 }
 #map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible),
@@ -2189,7 +2217,7 @@ html[data-ground="light"] .far-dir-tethers__dot {
     pointer-events: none;
     stroke-linejoin: round;
     stroke-linecap: round;
-    stroke-width: 2.2px;
+    stroke-width: 2px;
 }
 
 .row-comparison {
@@ -2255,7 +2283,9 @@ html[data-ground="light"] .far-dir-tethers__dot {
     transition: none;
     z-index: 103;
 }
-#view-map.portal-dest,
+#view-map.portal-dest {
+    background: var(--ground-page);
+}
 #view-graph.portal-dest {
     background: var(--ground-surface);
 }

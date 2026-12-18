@@ -1528,13 +1528,13 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 10px var(--w-ev-pad-x) var(--w-ev-pad-b);
-  scroll-padding-bottom: var(--w-ev-pad-b);
+  padding: 8px var(--w-ev-pad-x) 12px;
+  scroll-padding-bottom: 12px;
 }
 
 .world-evidence.pinned .ev-footer {
   flex: none;
-  padding: 10px var(--w-ev-pad-x) 14px;
+  padding: 9px var(--w-ev-pad-x) 12px;
   border-top: 1px solid var(--w-line);
   background: var(--w-panel);
 }
@@ -1598,7 +1598,7 @@
 
 .world-evidence.pinned .head {
   flex: none;
-  padding: 18px var(--w-ev-pad-x) 12px;
+  padding: 16px var(--w-ev-pad-x) 10px;
   margin-bottom: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--w-line) 75%, transparent);
   background: var(--w-panel);
@@ -1622,7 +1622,7 @@
 }
 
 .world-evidence .ev-section {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .world-evidence .ev-heading {
@@ -1646,7 +1646,7 @@
 }
 
 .world-evidence .ev-unmatched {
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--w-line) 65%, transparent);
 }
 
@@ -1667,7 +1667,7 @@
 }
 
 .world-evidence .ev-inventory {
-  margin-top: 12px;
+  margin-top: 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--w-line) 65%, transparent);
 }
 

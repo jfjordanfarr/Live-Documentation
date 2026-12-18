@@ -19,6 +19,6 @@ it("refuses a short or obstructed gutter and leaves exactly one line when two sp
   expect(splitLane("M 1 2 L 4 2", [], 10)).toBeUndefined();
   expect(splitLane("M 0 0 C 30 5 70 5 100 0", [{ left: 40, right: 60, top: -20, bottom: 20 }], 10)).toBeUndefined();
   expect(remainderWidth(198)).toBe(gatheredWidth(198) + "px");
-  expect(remainderWidth(1)).toBe("2.2px");
+  expect(remainderWidth(1)).toBe("2px");
   expect(remainderWidth(0)).toBe("0px");
 });
