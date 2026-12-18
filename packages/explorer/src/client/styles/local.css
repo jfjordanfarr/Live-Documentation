@@ -415,11 +415,12 @@ span.local-disclosure { cursor: default; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::before,
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::after { opacity: 0.33; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within):not(.selected) { border-color: color-mix(in srgb, var(--line-border) 45%, transparent); background: color-mix(in srgb, var(--ground-card) 45%, transparent); }
-/* Compact height for symbol-less unsupported cards (no empty reserved Internals box or dead vertical padding while keeping >= 24 px controls). */
-.node-card.local-file-unsupported--compact { --card-pad-top: 10; padding: 10px 14px; }
-.node-card.local-file-unsupported--compact > .node-title { margin-bottom: 2px; }
-.node-card.local-file-unsupported--compact > .node-symbols { margin-top: 4px; }
+/* Compact height for symbol-less unsupported cards (no empty reserved Internals box, dead divider padding, or excess vertical padding while keeping >= 24 px controls). */
+.node-card.local-file-unsupported--compact { --card-pad-top: 8; padding: 8px 14px; }
+.node-card.local-file-unsupported--compact > .node-title { margin-bottom: 0; }
+.node-card.local-file-unsupported--compact > .node-symbols { margin-top: 2px; padding-bottom: 0; box-shadow: none; }
 .node-card.local-file-unsupported--compact > .node-symbols > .node-meta { margin: 0; }
+.node-card.local-file-unsupported--compact > .local-disclosure { margin-top: 4px; }
 /* Disambiguated test-backing badges (e.g. tests/tsconfig.json) wrap cleanly inside narrow cards without horizontal clipping. */
 .local-slot-card .node-tests__item { max-width: 100%; overflow-wrap: anywhere; }
 /* Partly-read and whole-file parse-error note on a 2D card (2026-12-08): carries `.local-unsupported` so it stays at
@@ -1318,7 +1319,7 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 /* More stands on the name's line at the box's right, as on a file card (the owner's rule of 2026-11-07: a row is never
    given to a lone control); the name leaves it its room. The row it had under the count keeps its height, so the box
    keeps its size: it holds nothing in the Box and Stack looks, and the skin's cells in the Cells look. */
-.local-directory-closed .local-directory-actions { position: absolute; top: 7px; right: 9px; z-index: 1; margin: 0; }
+.local-directory-closed .local-directory-actions { position: absolute; top: 10px; right: 9px; z-index: 1; margin: 0; }
 /* More is pressed over 24 px about its 20 px box, out of flow; it lies on the box, itself pressed anywhere, and 7 px
    clear of the name's words. */
 .local-directory-closed .local-directory-actions::after { content: ""; position: absolute; inset: -3px; }

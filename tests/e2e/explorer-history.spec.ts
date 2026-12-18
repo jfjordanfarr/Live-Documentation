@@ -49,6 +49,10 @@ test.describe("Back and Forward", () => {
     await panIntoView(page, open);
     await open.click();
     await localMapSettled(page);
+    // Opening the full subdir auto-fits to k ≈ 0.44, inside the 0.62 schematic LOD that hides inline card More buttons;
+    // zoom back to reading size (replaceState, no new history entry) to open the card's menu.
+    await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
+    await localMapSettled(page);
     const folderUrl = page.url();
 
     const card = page.locator(`.node-card[data-id="${FIXTURE_FILE}"]`);

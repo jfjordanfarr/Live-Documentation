@@ -47,8 +47,9 @@ test("header growth does not pull a deliberately offscreen title back into view"
   await dragBy(page, LOCAL_MAP, 0, frame.y - start.y - 12);
   const before = (await title.boundingBox())!;
   expect(before.y).toBeLessThan(frame.y);
-  // Resize the actual header without a navigation action that would choose another held identity.
-  await page.locator(".search-bar").evaluate(element => { (element as HTMLElement).style.paddingBottom = "48px"; });
+  // Resize the actual header without a navigation action that would choose another held identity (since 2026-12-18
+  // `#frame-header` holds the fixed 48 px desktop height, so padding `.search-bar` no longer grows it).
+  await page.locator("#frame-header").evaluate(element => { (element as HTMLElement).style.height = "96px"; });
   await expect.poll(async () => (await page.locator("#view-map").boundingBox())!.y).toBeGreaterThan(frame.y);
   await expect.poll(async () => Math.abs((await title.boundingBox())!.y - before.y)).toBeLessThan(1);
 });

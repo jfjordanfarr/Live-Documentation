@@ -402,8 +402,8 @@
         bottom: calc(164px + var(--history-room));
     }
 }
-/* Below 1240 px the right flank cannot clear the 360 px drawer from 50%; center the strip inside the uncovered space instead. */
-@container main (max-width: 1240px) {
+/* Below 1520 px the 48 px centred dock cannot keep >= 8 px clear of the pin tray beside the 360 px drawer from 50%; center the strip inside the uncovered space instead. */
+@container main (max-width: 1520px) {
     #main[data-detail-drawer="open"] .perspective-controls {
         left: calc((100% - var(--detail-panel-width)) / 2);
         transform: translateX(-50%);
