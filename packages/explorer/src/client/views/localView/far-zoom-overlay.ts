@@ -180,6 +180,10 @@ export interface PinnedCardMetric {
   /** True when this entry represents an unpinned active subject surfaced only while schematic LOD hides card titles. */
   isSubjectOnly?: boolean;
   estimatedPillWidth: number;
+  /** Measured or estimated width of the compact icon-free internal schematic variant (`data-internal="true"`). */
+  estimatedInternalPillWidth?: number;
+  /** Cached unscaled map-space bounds of visible `.symbol-anchor` sockets on this card (guarded during internal placement). */
+  socketBounds?: readonly Bounds[];
 }
 
 /** Screen-space viewport safe-area rectangle inside `#view-map` (coordinates relative to `#view-map`). */
@@ -201,6 +205,8 @@ export interface PinPillPlacement {
   top: number;
   /** Estimated or measured width in CSS pixels (used for obstacle avoidance by directory handles). */
   width: number;
+  /** True when placed inside its own schematic card using the compact internal pill variant (`data-internal="true"`). */
+  internal?: boolean;
   /** Optional short hairline attachment emitted when displaced far from its pinned card (`> 10 px`). */
   tether?: DirectoryPillTether;
 }
@@ -1395,6 +1401,7 @@ export function computePinPillPositions(
   interface Candidate {
     pin: PinnedCardMetric;
     width: number;
+    internalWidth: number;
     left: number;
     top: number;
     cardLeft: number;
@@ -1413,13 +1420,14 @@ export function computePinPillPositions(
     // Skip cards completely outside the viewport frame.
     if (cardRight < 0 || cardLeft > frame.width || cardBottom < 0 || cardTop > frame.height) continue;
     const width = Math.min(pin.estimatedPillWidth, maxRight - minLeft);
+    const internalWidth = Math.min(pin.estimatedInternalPillWidth ?? width, maxRight - minLeft);
     const centerX = (cardLeft + cardRight) / 2;
     const rawLeft = centerX - width / 2;
     const left = Math.max(minLeft, Math.min(rawLeft, maxRight - width));
     // Sit cleanly above the card's top rim so the pill never overlaps its own card header row.
     const rawTop = cardTop - PIN_PILL_HEIGHT - PIN_PILL_OFFSET;
     const top = Math.max(minTop, Math.min(rawTop, maxBottom - PIN_PILL_HEIGHT));
-    candidates.push({ pin, width, left, top, cardLeft, cardRight, cardTop, cardBottom, centerX });
+    candidates.push({ pin, width, internalWidth, left, top, cardLeft, cardRight, cardTop, cardBottom, centerX });
   }
 
   // Primary subject first, then top-to-bottom, left-to-right for deterministic de-overlapping.
@@ -1439,9 +1447,11 @@ export function computePinPillPositions(
   };
 
   for (const item of candidates) {
-    const makeBox = (l: number, t: number): ScreenBox => ({ left: l, top: t, right: l + item.width, bottom: t + PIN_PILL_HEIGHT });
+    const makeBox = (l: number, t: number, w = item.width): ScreenBox => ({ left: l, top: t, right: l + w, bottom: t + PIN_PILL_HEIGHT });
     let chosenLeft = item.left;
     let chosenTop: number;
+    let chosenWidth = item.width;
+    let chosenInternal = false;
     let chosenTether: DirectoryPillTether | undefined;
 
     if (useAvoidance) {
@@ -1534,27 +1544,105 @@ export function computePinPillPositions(
 
       const seen = new Set<string>();
       const tetherThreshold = PIN_PILL_OFFSET + DIR_PILL_SOCKET_MARGIN_X + 0.5;
+      const INTERNAL_SOCKET_PAD = 2;
+      const leftSockets: ScreenBox[] = [];
+      const rightSockets: ScreenBox[] = [];
+      const socketIntervals: Array<[number, number]> = [];
+      if (schematicActive && item.pin.socketBounds?.length) {
+        for (const sb of item.pin.socketBounds) {
+          const sBox: ScreenBox = {
+            left: camera.x + sb.left * k,
+            top: camera.y + sb.top * k,
+            right: camera.x + sb.right * k,
+            bottom: camera.y + sb.bottom * k
+          };
+          if ((sBox.left + sBox.right) / 2 < item.centerX) leftSockets.push(sBox);
+          else rightSockets.push(sBox);
+          socketIntervals.push([sBox.top, sBox.bottom]);
+        }
+        socketIntervals.sort((a, b) => a[0] - b[0]);
+      }
+      const hitsSocketRail = (box: ScreenBox): boolean => {
+        for (const s of leftSockets) {
+          if (box.bottom > s.top - INTERNAL_SOCKET_PAD && box.top < s.bottom + INTERNAL_SOCKET_PAD && box.left < s.right + INTERNAL_SOCKET_PAD) {
+            return true;
+          }
+        }
+        for (const s of rightSockets) {
+          if (box.bottom > s.top - INTERNAL_SOCKET_PAD && box.top < s.bottom + INTERNAL_SOCKET_PAD && box.right > s.left - INTERNAL_SOCKET_PAD) {
+            return true;
+          }
+        }
+        return false;
+      };
       const probeList: Array<{ x: number; y: number; internal: boolean }> = [];
-      if (schematicActive && cardH >= PIN_PILL_HEIGHT + 4 && cardW >= item.width - 10) {
-        const innerY = clampY(item.cardTop + Math.min(6, Math.max(2, (cardH - PIN_PILL_HEIGHT) / 2)));
-        const innerX = cardW >= item.width + 12 ? clampX(item.cardLeft + 6) : clampX(item.centerX - item.width / 2);
-        probeList.push({ x: innerX, y: innerY, internal: true });
-        if (cardW >= item.width + 12) {
-          probeList.push({ x: clampX(item.centerX - item.width / 2), y: innerY, internal: true });
+      const innerW = item.internalWidth;
+      if (schematicActive && cardH >= PIN_PILL_HEIGHT + 4 && cardW >= innerW - 0.1) {
+        const safeMaxInnerLeft = Math.max(minLeft, maxRight - innerW);
+        const clampInnerX = (x: number): number => Math.max(minLeft, Math.min(x, safeMaxInnerLeft));
+        const maxLeftRail = leftSockets.reduce((m, s) => Math.max(m, s.right + INTERNAL_SOCKET_PAD), item.cardLeft);
+        const minRightRail = rightSockets.reduce((m, s) => Math.min(m, s.left - INTERNAL_SOCKET_PAD), item.cardRight);
+        const centerInnerX = clampInnerX(item.centerX - innerW / 2);
+        const innerXs: number[] = [];
+        if (cardW >= innerW + 12) innerXs.push(clampInnerX(item.cardLeft + 6));
+        innerXs.push(centerInnerX);
+        if (minRightRail - maxLeftRail >= innerW) {
+          innerXs.push(clampInnerX((maxLeftRail + minRightRail - innerW) / 2));
+        }
+        const innerYs: number[] = [
+          clampY(item.cardTop + Math.min(6, Math.max(2, (cardH - PIN_PILL_HEIGHT) / 2))),
+          clampY(item.cardTop + 2)
+        ];
+        if (socketIntervals.length > 0) {
+          const merged: Array<[number, number]> = [];
+          for (const [st, sb] of socketIntervals) {
+            const prev = merged[merged.length - 1];
+            if (prev && st <= prev[1] + INTERNAL_SOCKET_PAD * 2) prev[1] = Math.max(prev[1], sb);
+            else merged.push([st, sb]);
+          }
+          const aboveFirst = merged[0][0] - PIN_PILL_HEIGHT - INTERNAL_SOCKET_PAD;
+          if (aboveFirst >= item.cardTop + 1) innerYs.push(clampY(aboveFirst));
+          for (let i = 0; i + 1 < merged.length; i += 1) {
+            const gapTop = merged[i][1] + INTERNAL_SOCKET_PAD;
+            const gapBottom = merged[i + 1][0] - INTERNAL_SOCKET_PAD;
+            if (gapBottom - gapTop >= PIN_PILL_HEIGHT) {
+              innerYs.push(clampY(gapTop + (gapBottom - gapTop - PIN_PILL_HEIGHT) / 2));
+            }
+          }
+          const belowLast = merged[merged.length - 1][1] + INTERNAL_SOCKET_PAD;
+          if (belowLast + PIN_PILL_HEIGHT <= item.cardBottom - 1) innerYs.push(clampY(belowLast));
         }
         if (cardH >= PIN_PILL_HEIGHT + 28) {
-          probeList.push({ x: innerX, y: clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.5), internal: true });
+          innerYs.push(
+            clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.25),
+            clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.5),
+            clampY(item.cardTop + (cardH - PIN_PILL_HEIGHT) * 0.75),
+            clampY(item.cardBottom - PIN_PILL_HEIGHT - 4)
+          );
+          if (minRightRail - maxLeftRail >= innerW && localWires.length > 0) {
+            for (let y = item.cardTop + 6; y <= item.cardBottom - PIN_PILL_HEIGHT - 4; y += 16) {
+              innerYs.push(clampY(y));
+            }
+          }
+        }
+        for (const iy of innerYs) {
+          for (const ix of innerXs) probeList.push({ x: ix, y: iy, internal: true });
         }
       }
       for (const [px, py] of probes) probeList.push({ x: px, y: py, internal: false });
 
-      let best: { left: number; top: number; gap: number; primary: number; secondary: number; wires: number; tetherHits: number; penalty: number } | null = null;
+      let best: { left: number; top: number; width: number; internal: boolean; gap: number; primary: number; secondary: number; wires: number; tetherHits: number; penalty: number } | null = null;
       for (const { x: px, y: py, internal } of probeList) {
         const key = `${internal ? "i" : "e"}:${Math.round(px * 10)},${Math.round(py * 10)}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const box = makeBox(px, py);
+        const w = internal ? item.internalWidth : item.width;
+        const box = makeBox(px, py, w);
         if (box.left < minLeft - 1e-6 || box.right > maxRight + 1e-6 || box.top < minTop - 1e-6 || box.bottom > maxBottom + 1e-6) continue;
+        if (internal) {
+          if (box.left < item.cardLeft - 0.1 || box.right > item.cardRight + 0.1 || box.top < item.cardTop - 0.1 || box.bottom > item.cardBottom + 0.1) continue;
+          if (hitsSocketRail(box)) continue;
+        }
         if (placed.some(other => boxesOverlap(other, box, PIN_PILL_GAP))) continue;
         const gap = internal ? 0 : boxGap(box, ownBox);
         if (gap > DIR_PILL_TETHER_MAX_GAP) continue;
@@ -1588,7 +1676,7 @@ export function computePinPillPositions(
         const isBelow = !internal && box.top >= ownBox.bottom - 1;
         const isSide = !internal && (box.right <= ownBox.left + 1 || box.left >= ownBox.right - 1);
         const penalty = internal
-          ? ((item.pin.isSubjectOnly || cardW >= item.width + 20) ? 2 : 18) + (py > item.cardTop + 10 ? 3 : 0)
+          ? ((item.pin.isSubjectOnly || cardW >= item.width + 20) ? 2 : 18) + (py > item.cardTop + 10 ? 3 + (py - item.cardTop) * 0.01 : 0)
           : gap * 2 + (isBelow ? 4 : isSide ? 8 : 0) + Math.abs((box.left + box.right) / 2 - item.centerX) * 0.08;
         if (
           !best
@@ -1598,7 +1686,7 @@ export function computePinPillPositions(
           || (primary === best.primary && secondary === best.secondary && wires === best.wires && tetherHits < best.tetherHits)
           || (primary === best.primary && secondary === best.secondary && wires === best.wires && tetherHits === best.tetherHits && penalty < best.penalty)
         ) {
-          best = { left: px, top: py, gap, primary, secondary, wires, tetherHits, penalty };
+          best = { left: px, top: py, width: w, internal, gap, primary, secondary, wires, tetherHits, penalty };
         }
         if (primary === 0 && secondary === 0 && wires === 0 && tetherHits === 0 && penalty <= 2.5) {
           break;
@@ -1607,8 +1695,10 @@ export function computePinPillPositions(
       if (best) {
         chosenLeft = best.left;
         chosenTop = best.top;
+        chosenWidth = best.width;
+        chosenInternal = best.internal;
         if (best.gap > tetherThreshold) {
-          const resolved = resolvePillTether(makeBox(roundTenth(chosenLeft), roundTenth(chosenTop)), null, ownBox);
+          const resolved = resolvePillTether(makeBox(roundTenth(chosenLeft), roundTenth(chosenTop), chosenWidth), null, ownBox);
           if (resolved.status === "tethered") chosenTether = resolved.tether;
         }
       } else {
@@ -1651,14 +1741,15 @@ export function computePinPillPositions(
 
     const finalLeft = roundTenth(chosenLeft);
     const finalTop = roundTenth(chosenTop);
-    placed.push(makeBox(finalLeft, finalTop));
+    placed.push(makeBox(finalLeft, finalTop, chosenWidth));
     result.push({
       id: item.pin.id,
       label: item.pin.label,
       isPrimary: item.pin.isPrimary,
       left: finalLeft,
       top: finalTop,
-      width: item.width,
+      width: chosenWidth,
+      ...(chosenInternal ? { internal: true } : null),
       ...(chosenTether ? { tether: chosenTether } : null)
     });
   }
@@ -1776,15 +1867,28 @@ export class FarZoomOverlay {
             const next = dir.lastIndexOf("/");
             dir = next > 0 ? dir.slice(0, next) : "";
           }
+          const textWidth = Math.ceil(this.measureText(label, '600 11px "Segoe UI", system-ui, sans-serif'));
           const iconPad = isSubjectOnly ? 16 : 26;
-          const estimatedPillWidth = Math.max(48, Math.min(220, Math.ceil(this.measureText(label, '600 11px "Segoe UI", system-ui, sans-serif')) + iconPad));
+          const estimatedPillWidth = Math.max(48, Math.min(220, textWidth + iconPad));
+          const estimatedInternalPillWidth = isSubjectOnly ? estimatedPillWidth : Math.max(32, Math.min(220, textWidth + 10));
+          const socketBounds: Bounds[] = [];
+          for (const anchor of card.querySelectorAll<HTMLElement>(".symbol-anchor.dot, .symbol-anchor.hub.hub-ends-wire, .symbol-anchor.hub.conduit-ends-pin")) {
+            if (anchor.hidden || anchor.style.visibility === "hidden" || anchor.style.display === "none") continue;
+            const ar = anchor.getBoundingClientRect();
+            if (ar.width <= 0 || ar.height <= 0) continue;
+            const al = ar.left - origin.left;
+            const at = ar.top - origin.top;
+            socketBounds.push({ left: al, top: at, right: al + ar.width, bottom: at + ar.height, width: ar.width, height: ar.height });
+          }
           this.pinnedCards.push({
             id,
             label,
             bounds,
             isPrimary: id === primaryId,
             ...(isSubjectOnly ? { isSubjectOnly: true } : null),
-            estimatedPillWidth
+            estimatedPillWidth,
+            estimatedInternalPillWidth,
+            ...(socketBounds.length > 0 ? { socketBounds } : null)
           });
         } else {
           this.secondaryAvoidBounds.push(bounds);
@@ -2048,6 +2152,7 @@ export class FarZoomOverlay {
         : `${PIN_ICON_SVG}<span class="local-pin-pill__name"></span>`;
       const nameSpan = button.querySelector<HTMLElement>(".local-pin-pill__name");
       if (nameSpan) nameSpan.textContent = pin.label;
+      delete button.dataset.internal;
       button.style.visibility = "hidden";
       button.hidden = false;
       return { pin, button };
@@ -2094,6 +2199,16 @@ export class FarZoomOverlay {
     for (const { pin, button } of pinButtons) {
       const measured = button.getBoundingClientRect().width;
       if (measured > 0) pin.estimatedPillWidth = Math.min(240, roundTenth(measured));
+    }
+    const compactPinButtons = pinButtons.filter(({ pin }) => !pin.isSubjectOnly);
+    for (const { button } of compactPinButtons) button.dataset.internal = "true";
+    for (const { pin, button } of compactPinButtons) {
+      const measured = button.getBoundingClientRect().width;
+      if (measured > 0) pin.estimatedInternalPillWidth = Math.min(240, roundTenth(measured));
+    }
+    for (const { button } of compactPinButtons) delete button.dataset.internal;
+    for (const { pin } of pinButtons) {
+      if (pin.isSubjectOnly) pin.estimatedInternalPillWidth = pin.estimatedPillWidth;
     }
     for (const { entry, button, labelText } of pillButtons) {
       const measured = button.getBoundingClientRect().width;
@@ -2205,6 +2320,11 @@ export class FarZoomOverlay {
       if (!button) continue;
       shownIds.add(pos.id);
       if (button.hidden) button.hidden = false;
+      const isInternal = Boolean(pos.internal);
+      if ((button.dataset.internal === "true") !== isInternal) {
+        if (isInternal) button.dataset.internal = "true";
+        else delete button.dataset.internal;
+      }
       button.style.transform = `translate3d(${pos.left}px, ${pos.top}px, 0)`;
       pillObstacles.push({
         left: pos.left,

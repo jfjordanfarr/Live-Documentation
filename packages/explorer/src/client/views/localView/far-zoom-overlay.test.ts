@@ -288,6 +288,64 @@ describe("computePinPillPositions", () => {
     expect(placed.top).toBeGreaterThanOrEqual(366);
     expect(placed.top + 24).toBeLessThanOrEqual(410);
     expect(placed.tether).toBeUndefined();
+    expect(placed.internal).toBe(true);
+  });
+
+  it("rejects internal pin-pill placements that touch left/right socket rails and uses the compact internal width to stay clear", () => {
+    const camera = { x: 0, y: 0, k: 0.2 };
+    // Card at screen x544..623, y318..452 (79x134) matching export.ts in 02-fit.
+    const toMap = (left: number, top: number, right: number, bottom: number) => ({
+      left: left / 0.2,
+      top: top / 0.2,
+      right: right / 0.2,
+      bottom: bottom / 0.2,
+      width: (right - left) / 0.2,
+      height: (bottom - top) / 0.2
+    });
+    const socketRows = [338, 349, 360, 368, 379, 390, 401, 412, 423, 434];
+    const sockets = [
+      toMap(621.8, 321, 623.8, 323), // outbound hub near top-right corner
+      ...socketRows.flatMap(y => [toMap(546.8, y, 548.8, y + 2), toMap(618.2, y, 620.2, y + 2)])
+    ];
+    const surround: ScreenBox[] = [
+      { left: 538, top: 290, right: 630, bottom: 315 },
+      { left: 538, top: 456, right: 630, bottom: 490 },
+      { left: 440, top: 290, right: 534, bottom: 490 },
+      { left: 644, top: 290, right: 740, bottom: 490 }
+    ];
+    const compactCard: PinnedCardMetric = {
+      id: "packages/engine/src/live-docs/export.ts",
+      label: "export.ts",
+      bounds: toMap(544, 318, 623, 452),
+      isPrimary: false,
+      estimatedPillWidth: 77.5,
+      estimatedInternalPillWidth: 56.5,
+      socketBounds: sockets
+    };
+    const [compact] = computePinPillPositions([compactCard], camera, frame, safe, [projectAvoidBox(compactCard.bounds, camera, DIR_PILL_SOCKET_MARGIN_X)], surround, [], true);
+    expect(compact.internal).toBe(true);
+    expect(compact.width).toBe(56.5);
+    expect(compact.left).toBeGreaterThanOrEqual(548.8 + 2 - 0.1);
+    expect(compact.left + compact.width).toBeLessThanOrEqual(618.2 - 2 + 0.1);
+    expect(compact.tether).toBeUndefined();
+
+    // When a pill is wider than the corridor between socket rails, it must NOT sit across a socket row; instead it picks
+    // a socket-free vertical gap inside the card (here y356..396 is open between socket bands y338..340 and y404..406).
+    const gappedSockets = [
+      toMap(546.8, 338, 548.8, 340),
+      toMap(618.2, 338, 620.2, 340),
+      toMap(546.8, 404, 548.8, 406),
+      toMap(618.2, 404, 620.2, 406)
+    ];
+    const wideCard: PinnedCardMetric = {
+      ...compactCard,
+      estimatedInternalPillWidth: 74,
+      socketBounds: gappedSockets
+    };
+    const [gapped] = computePinPillPositions([wideCard], camera, frame, safe, [projectAvoidBox(wideCard.bounds, camera, DIR_PILL_SOCKET_MARGIN_X)], surround, [], true);
+    expect(gapped.internal).toBe(true);
+    expect(gapped.top).toBeGreaterThanOrEqual(340 + 2 - 0.1);
+    expect(gapped.top + 24).toBeLessThanOrEqual(404 - 2 + 0.1);
   });
 });
 

@@ -76,6 +76,7 @@ import { overviewRadius, SPATIAL_RING_OUTER_RADIUS, type FocusedWireEndpoint, ty
 import { buildingPhase, isInterveningPinChange, matchesRapidInspect, nextBuilding, nodePointer, NOT_BUILDING, shouldClearLastPinnedOnPointerEnd, type Building, type LastPinnedFile } from "./forceGraphBuilding";
 import {
   applyOrbitPreservingDrift,
+  clearLandingSightlines,
   cornerPanelInsets,
   cursorWheelZoomCamera,
   cursorZoomPoint,
@@ -85,10 +86,14 @@ import {
   orbitCameraBy,
   panCameraBy,
   screenAnchorTranslation,
+  SIGHTLINE_MAX_BODIES,
+  SIGHTLINE_MAX_EDGES,
   subjectCentroid,
   wheelZoomCamera,
   type CameraPoint,
-  type CameraSphere
+  type CameraSphere,
+  type SightlineBody,
+  type SightlineEdge
 } from "./forceGraphCamera";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
@@ -1537,6 +1542,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let focusMotion: { started: number; camera: CameraPoint; target: CameraPoint; anchor?: CameraPoint } | null = null;
   let following = false;
   let userNavigatedCamera = false;
+  let landingSightlineApplied = false;
+  let landingBearingDir: CameraPoint | null = null;
   let suppressNextCanvasPressUntil = 0;
   /** Orbit-preserving damped tracking of the active subject or pinned/path centroid while physics evolves. */
   let trackingLocked = false;
@@ -2119,11 +2126,28 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * asked, which begins a building even when its picture is in at once. As building begins, a hover the pointer held
    * ends at once and the pointer counts as still; the wires' hover tooltip is a hover too.
    */
+  const isPendingLandingSightline = (): boolean => {
+    const nodeCount = forceGraphInstance?.graphData().nodes.length ?? 0;
+    return active
+      && following
+      && !landingSightlineApplied
+      && !userNavigatedCamera
+      && !fittingScope
+      && state.spatialLayout === "flow"
+      && !focusedId
+      && focusedDirectory === null
+      && !pathScope.length
+      && !retainedScope.size
+      && (state.pins ?? EMPTY_PIN_SET).entries.length === 0
+      && nodeCount >= 3
+      && nodeCount <= SIGHTLINE_MAX_BODIES;
+  };
+
   function updateBuilding(beginning = false): void {
     const now = performance.now(), reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // While a scan fills the picture (the trial of 2026-11-22) the map does not build: every arrival is a change of what
     // is shown, and a rule that refuses the pointer for the length of a scan would refuse the exploring it was asked for.
-    const work = !arriving && (beginning || transitioning || packing.size > 0 || reveal.shown < reveal.order.length || Boolean(motion?.gliding));
+    const work = !arriving && (beginning || transitioning || packing.size > 0 || reveal.shown < reveal.order.length || Boolean(motion?.gliding) || isPendingLandingSightline());
     // The flight is the 650 ms from its start; a camera that follows without one, as when the picture has no room to be
     // framed in, is no flight (a history step built for ever so, measured on the scripted sample).
     const flight = !arriving && following && !!focusMotion && !reduced && now - focusMotion.started < 650;
@@ -2844,6 +2868,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       trackingLocked = false;
       trackingAnchor = null;
       userNavigatedCamera = true;
+      landingSightlineApplied = true;
+      landingBearingDir = null;
       pictureChanged();
       return;
     }
@@ -2865,6 +2891,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     explicitNodeFocus = false;
     wheelTracksFocus = focusedId !== null;
     following = true;
+    landingSightlineApplied = false;
+    landingBearingDir = null;
     trackingLocked = true;
     trackingAnchor = null;
   }
@@ -3184,7 +3212,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const framingKey = following ? JSON.stringify([pictureRevision, focusedId, focusedDirectory, fittingScope, insets,
       pathScope, [...retainedScope], state.tuning.forceGraph.nodeZoomResistance, wrapping(), forceGraphInstance.membraneMembershipSig(), forceGraphInstance.width(), forceGraphInstance.height(),
       forceGraphInstance.camera().matrixWorld.elements.map(Math.fround)]) : "";
-    if (following && advanceCamera && (framingKey !== framedPicture || !focusMotion || now - focusMotion.started < 650)) {
+    const needLandingSightline = isPendingLandingSightline()
+      && !simulationRunning
+      && !packing.size
+      && reveal.shown >= reveal.order.length;
+    if (following && advanceCamera && (framingKey !== framedPicture || !focusMotion || now - focusMotion.started < 650 || needLandingSightline)) {
       framedPicture = framingKey;
       const instance = forceGraphInstance;
       const camera = instance.camera();
@@ -3280,7 +3312,74 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       let framing: { camera: CameraPoint; target: CameraPoint } | null = null;
       if (camera instanceof PerspectiveCamera) {
         const viewport = { width: instance.width(), height: instance.height(), insets };
-        framing = frameCameraSpheres(camera, spheres, viewport, frameMargin, centered);
+        const frameAlongBearing = (dir: CameraPoint): { camera: CameraPoint; target: CameraPoint } | null => {
+          const bearingCam = new PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
+          bearingCam.zoom = camera.zoom;
+          bearingCam.updateProjectionMatrix();
+          bearingCam.position.set(controls.target.x + dir.x * 1000, controls.target.y + dir.y * 1000, controls.target.z + dir.z * 1000);
+          bearingCam.lookAt(controls.target.x, controls.target.y, controls.target.z);
+          bearingCam.updateMatrixWorld();
+          return frameCameraSpheres(bearingCam, spheres, viewport, frameMargin, centered);
+        };
+        const useSavedBearing = landingBearingDir !== null
+          && !userNavigatedCamera
+          && !fittingScope
+          && state.spatialLayout === "flow"
+          && !focusedId
+          && focusedDirectory === null
+          && !pathScope.length;
+        if (!useSavedBearing) landingBearingDir = null;
+        framing = useSavedBearing && landingBearingDir
+          ? frameAlongBearing(landingBearingDir)
+          : frameCameraSpheres(camera, spheres, viewport, frameMargin, centered);
+        if (framing && needLandingSightline) {
+          landingSightlineApplied = true;
+          if (drawnNodes.length <= SIGHTLINE_MAX_BODIES) {
+            const visibleEdges: SightlineEdge[] = [];
+            for (const link of instance.graphData().links) {
+              if (link.kind === "contains" || !linkVisibleFn(link)) continue;
+              visibleEdges.push({ source: resolveLinkEndpoint(link.source), target: resolveLinkEndpoint(link.target) });
+              if (visibleEdges.length > SIGHTLINE_MAX_EDGES) break;
+            }
+            if (visibleEdges.length > 0 && visibleEdges.length <= SIGHTLINE_MAX_EDGES) {
+              const bodiesForSightline: SightlineBody[] = drawnNodes.map(node => {
+                const base = spatialNodeRadius(node, state.tuning.forceGraph);
+                const drawn = node.shellFiles !== undefined ? base : base * sphereScale;
+                const wrappedRadius = isWrapped(node.id)
+                  ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? 0) * fitOf(node.id)
+                  : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
+                return { id: node.id, center: { x: node.x!, y: node.y!, z: node.z! }, radius: Math.max(drawn, wrappedRadius) };
+              });
+              const cleared = clearLandingSightlines(
+                camera,
+                framing.camera,
+                framing.target,
+                { width: viewport.width, height: viewport.height },
+                bodiesForSightline,
+                visibleEdges,
+                4
+              );
+              if (cleared.deltaAzimuthDeg !== 0 || cleared.deltaElevationDeg !== 0) {
+                const dx = cleared.camera.x - cleared.target.x;
+                const dy = cleared.camera.y - cleared.target.y;
+                const dz = cleared.camera.z - cleared.target.z;
+                const len = Math.hypot(dx, dy, dz);
+                if (len > 1e-4) {
+                  landingBearingDir = { x: dx / len, y: dy / len, z: dz / len };
+                  framing = frameAlongBearing(landingBearingDir) ?? framing;
+                  if (focusMotion && now - focusMotion.started >= 650 && !reducedMotion) {
+                    focusMotion = {
+                      started: now,
+                      camera: { ...instance.cameraPosition() },
+                      target: { x: controls.target.x, y: controls.target.y, z: controls.target.z }
+                    };
+                    updateBuilding(true);
+                  }
+                }
+              }
+            }
+          }
+        }
       }
       if (framing) {
         peekArrivalDistance = Math.hypot(
@@ -3316,7 +3415,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const alpha = settleStill || deterministicGlide ? 1 : dampedFollowAlpha(dtMs, 140, reducedMotion);
           const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha, z: a.z + (b.z - a.z) * alpha });
           instance.cameraPosition(mix(curCam, framing.camera), mix(curTgt, framing.target));
-          if (settleStill) following = false;
+          if (settleStill) {
+            following = false;
+            landingBearingDir = null;
+          }
         }
         const liveTracked = trackedSubjectPoint();
         if (liveTracked) trackingAnchor = liveTracked;
@@ -4977,6 +5079,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     explicitNodeFocus = false;
     wheelTracksFocus = false;
     following = true;
+    landingBearingDir = null;
     trackingLocked = true;
     trackingAnchor = null;
     focusMotion = null;
@@ -6038,6 +6141,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
               simulationRunning = false;
               poseSettled = true;
               if (pendingRestoredLabelSides) placedNames = "";
+              if (following && !landingSightlineApplied) pictureChanged();
               captureFilterPose();
             }
           },
@@ -6893,6 +6997,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       updateAttention();
       refreshActionStrip();
       const coldLayoutGlide = Boolean(layoutSwitch && !layoutCachedPose && !pureFilterToggle);
+      if (nextScopeKey !== lastScopeKey || coldLayoutGlide) {
+        landingSightlineApplied = false;
+        landingBearingDir = null;
+      }
       updateForces(!membershipChanged && !layoutCachedPose && !coldLayoutGlide);
       lastScopeKey = nextScopeKey;
       lastFilterKey = nextFilterKey;
@@ -6937,6 +7045,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       shellPicker?.close();
       following = false;
       userNavigatedCamera = true;
+      landingSightlineApplied = true;
+      landingBearingDir = null;
       historyCameraIntent = null;
       focusMotion = null;
       subjectAnchor = null;

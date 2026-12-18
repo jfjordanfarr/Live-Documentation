@@ -1799,6 +1799,19 @@ html[data-ground="light"] .directory-conduit {
     background: var(--ground-card);
     box-shadow: none;
 }
+/* Compact inside-card variant while schematic LOD hides card titles: drops the redundant pin icon (the card's own
+   2 px pinned outline already marks it pinned; `aria-label` stays intact) and keeps the 11 px font size unchanged. */
+.local-pin-pill[data-internal="true"]:not(.local-pin-pill--subject) {
+    padding: 0 4px;
+    gap: 0;
+    border-width: 1px;
+    border-radius: 4px;
+    background: var(--ground-card);
+    box-shadow: none;
+}
+.local-pin-pill[data-internal="true"] .local-pin-pill__icon {
+    display: none;
+}
 .local-pin-pill--primary:hover {
     background: var(--selected-subtle);
     border-color: var(--state-selected-hover);

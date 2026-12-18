@@ -7,7 +7,7 @@
  * the bound.
  */
 
-import { Vector3, type Camera, type PerspectiveCamera } from "three";
+import { PerspectiveCamera, Vector3, type Camera } from "three";
 
 import { SPATIAL_REST_AZIMUTH } from "./forceGraphLayoutVariants";
 import { REST_ELEVATION } from "./worldMap/projection";
@@ -89,6 +89,208 @@ export function frameCameraSpheres(
   // the uncovered rectangle. The asymmetric frustum bounds above account for every sphere's depth and radius.
   target.addScaledVector(right, -centerX * distance * horizontal).addScaledVector(up, -centerY * distance * tangent);
   return { camera: target.clone().addScaledVector(back, distance), target };
+}
+
+/** Maximum visible straight edges evaluated by {@link clearLandingSightlines} so dense scenes stay untouched. */
+export const SIGHTLINE_MAX_EDGES = 250;
+/** Maximum visible bodies evaluated by {@link clearLandingSightlines} so dense scenes stay untouched. */
+export const SIGHTLINE_MAX_BODIES = 200;
+
+/** A visible 3D body whose projected disk should not be falsely crossed by an unrelated straight edge at landing. */
+export interface SightlineBody {
+  id: string;
+  center: CameraPoint;
+  radius: number;
+}
+
+/** A visible straight 3D edge connecting two body IDs. */
+export interface SightlineEdge {
+  source: string;
+  target: string;
+}
+
+/** Result of evaluating a landing camera bearing for false wire-to-sphere T-junctions. */
+export interface SightlineClearanceResult {
+  camera: CameraPoint;
+  target: CameraPoint;
+  /** Applied azimuth delta in degrees (`0` when the default landing angle is already clear). */
+  deltaAzimuthDeg: number;
+  /** Applied elevation delta in degrees (`0` when the default landing angle is already clear). */
+  deltaElevationDeg: number;
+  /** Remaining pairs where a straight edge passes within `screenRadius + padPx` of a non-endpoint body. */
+  collisions: number;
+  /** Minimum projected `(distanceToSegment - screenRadius)` in pixels (`Infinity` when no non-endpoint pair exists). */
+  minClearancePx: number;
+}
+
+const DEG_TO_RAD = Math.PI / 180;
+const SIGHTLINE_MIN_POLAR = SPATIAL_MIN_POLAR_ANGLE + 8 * DEG_TO_RAD;
+const SIGHTLINE_MAX_POLAR = Math.PI / 2 - 10 * DEG_TO_RAD;
+const SIGHTLINE_STEP_DEGREES = [-16, -12, -8, -4, 0, 4, 8, 12, 16] as const;
+
+const SIGHTLINE_NUDGES: ReadonlyArray<readonly [number, number]> = (() => {
+  const pairs: Array<readonly [number, number]> = [];
+  for (const dAz of SIGHTLINE_STEP_DEGREES) {
+    for (const dEl of SIGHTLINE_STEP_DEGREES) pairs.push([dAz, dEl]);
+  }
+  pairs.sort((a, b) => {
+    const mag = (a[0] * a[0] + a[1] * a[1]) - (b[0] * b[0] + b[1] * b[1]);
+    if (mag !== 0) return mag;
+    if (a[1] !== b[1]) return b[1] - a[1];
+    const absAz = Math.abs(a[0]) - Math.abs(b[0]);
+    if (absAz !== 0) return absAz;
+    return a[0] - b[0];
+  });
+  return pairs;
+})();
+
+function pointToSegmentDistance2D(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-8) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+/**
+ * Evaluate the initial Flow landing camera for false projected T-junctions where a straight edge passes within
+ * `screenRadius + padPx` of a non-endpoint visible body (sphere or wrapped community shell).
+ *
+ * Returns the original `(baseCamera, baseTarget)` unchanged whenever `(0°, 0°)` is already clear or when the scene
+ * exceeds the compact `(SIGHTLINE_MAX_EDGES, SIGHTLINE_MAX_BODIES)` budget. Otherwise picks the smallest-angle
+ * `(Δazimuth, Δelevation)` nudge in `±{4,8,12,16}°` (staying cleanly above the floor) achieving `0` collisions, or
+ * the minimum collision count / maximum clearance if none reaches `0`.
+ */
+export function clearLandingSightlines(
+  camera: PerspectiveCamera,
+  baseCamera: CameraPoint,
+  baseTarget: CameraPoint,
+  viewport: { width: number; height: number },
+  bodies: readonly SightlineBody[],
+  edges: readonly SightlineEdge[],
+  padPx = 4
+): SightlineClearanceResult {
+  const unchanged = (collisions: number, minClearancePx: number): SightlineClearanceResult => ({
+    camera: { ...baseCamera },
+    target: { ...baseTarget },
+    deltaAzimuthDeg: 0,
+    deltaElevationDeg: 0,
+    collisions,
+    minClearancePx
+  });
+  if (
+    !edges.length
+    || !bodies.length
+    || edges.length > SIGHTLINE_MAX_EDGES
+    || bodies.length > SIGHTLINE_MAX_BODIES
+    || !(viewport.width > 0)
+    || !(viewport.height > 0)
+  ) {
+    return unchanged(0, Infinity);
+  }
+  const ox = baseCamera.x - baseTarget.x;
+  const oy = baseCamera.y - baseTarget.y;
+  const oz = baseCamera.z - baseTarget.z;
+  const baseRadius = Math.hypot(ox, oy, oz);
+  if (!(baseRadius > 1e-4) || !Number.isFinite(baseRadius)) return unchanged(0, Infinity);
+  const basePolar = Math.acos(Math.max(-1, Math.min(1, oy / baseRadius)));
+
+  const idToIndex = new Map<string, number>();
+  for (let i = 0; i < bodies.length; i += 1) idToIndex.set(bodies[i].id, i);
+  const resolvedEdges: Array<readonly [number, number]> = [];
+  for (const edge of edges) {
+    const si = idToIndex.get(edge.source);
+    const ti = idToIndex.get(edge.target);
+    if (si !== undefined && ti !== undefined && si !== ti) resolvedEdges.push([si, ti]);
+  }
+  if (!resolvedEdges.length) return unchanged(0, Infinity);
+
+  const scratch = new PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
+  scratch.zoom = camera.zoom;
+  scratch.updateProjectionMatrix();
+  const focalPx = (viewport.height / 2) / Math.tan((scratch.getEffectiveFOV() * Math.PI) / 360);
+  const tmp = new Vector3();
+  const halfW = viewport.width / 2;
+  const halfH = viewport.height / 2;
+  const projX = new Float64Array(bodies.length);
+  const projY = new Float64Array(bodies.length);
+  const projR = new Float64Array(bodies.length);
+  const projOk = new Uint8Array(bodies.length);
+
+  let best: SightlineClearanceResult | null = null;
+  for (const [dAz, dEl] of SIGHTLINE_NUDGES) {
+    if (dAz !== 0 || dEl !== 0) {
+      const nextPolar = basePolar - dEl * DEG_TO_RAD;
+      if (nextPolar < SIGHTLINE_MIN_POLAR || nextPolar > SIGHTLINE_MAX_POLAR) continue;
+    }
+    const pos = dAz === 0 && dEl === 0
+      ? baseCamera
+      : orbitCameraBy(baseCamera, baseTarget, dAz * DEG_TO_RAD, -dEl * DEG_TO_RAD);
+    scratch.position.set(pos.x, pos.y, pos.z);
+    scratch.lookAt(baseTarget.x, baseTarget.y, baseTarget.z);
+    scratch.updateMatrixWorld();
+
+    for (let i = 0; i < bodies.length; i += 1) {
+      const body = bodies[i];
+      tmp.set(body.center.x, body.center.y, body.center.z);
+      const distSq = tmp.distanceToSquared(scratch.position);
+      const rSq = body.radius * body.radius;
+      if (distSq <= rSq + 1e-4) {
+        projOk[i] = 0;
+        continue;
+      }
+      tmp.project(scratch);
+      if (tmp.z < -1 || tmp.z > 1) {
+        projOk[i] = 0;
+        continue;
+      }
+      projX[i] = (tmp.x + 1) * halfW;
+      projY[i] = (1 - tmp.y) * halfH;
+      projR[i] = body.radius > 0 ? (body.radius * focalPx) / Math.sqrt(distSq - rSq) : 0;
+      projOk[i] = 1;
+    }
+
+    let collisions = 0;
+    let minClearancePx = Infinity;
+    for (let e = 0; e < resolvedEdges.length; e += 1) {
+      const [si, ti] = resolvedEdges[e];
+      if (!projOk[si] || !projOk[ti]) continue;
+      const x1 = projX[si], y1 = projY[si], x2 = projX[ti], y2 = projY[ti];
+      for (let i = 0; i < bodies.length; i += 1) {
+        if (i === si || i === ti || !projOk[i]) continue;
+        const clearance = pointToSegmentDistance2D(projX[i], projY[i], x1, y1, x2, y2) - projR[i];
+        if (clearance < padPx) collisions += 1;
+        if (clearance < minClearancePx) minClearancePx = clearance;
+      }
+    }
+
+    if (collisions === 0) {
+      return {
+        camera: { ...pos },
+        target: { ...baseTarget },
+        deltaAzimuthDeg: dAz,
+        deltaElevationDeg: dEl,
+        collisions: 0,
+        minClearancePx
+      };
+    }
+    if (
+      !best
+      || collisions < best.collisions
+      || (collisions === best.collisions && minClearancePx > best.minClearancePx)
+    ) {
+      best = {
+        camera: { ...pos },
+        target: { ...baseTarget },
+        deltaAzimuthDeg: dAz,
+        deltaElevationDeg: dEl,
+        collisions,
+        minClearancePx
+      };
+    }
+  }
+  return best ?? unchanged(0, Infinity);
 }
 
 export { cornerPanelInsets } from "./corner-insets";

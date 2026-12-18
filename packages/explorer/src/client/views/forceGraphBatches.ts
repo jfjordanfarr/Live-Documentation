@@ -2332,15 +2332,17 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: Spa
         float glaze = 0.5 + 0.5 * dot(n, normalize(vec3(-0.55, 0.82, 0.35)));
         float sideFactor = gl_FrontFacing ? 1.0 : mix(0.36, 0.20, uGroundLight);
 
-        vec3 color = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + fresnel * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
+        float rimTint = mix(clamp(glaze * 0.32 + fresnel * 0.68, 0.0, 1.0), smoothstep(0.32, 0.78, rim), uGroundLight);
+        vec3 color = mix(uBodyColor, uRimColor, rimTint);
         color += uSpecColor * sheen * mix(0.12, 0.026, uGroundLight) * (1.0 - 0.65 * vDissolve);
 
         float faceFrost = mix(0.085, 0.045, uGroundLight) * frostAmt * (1.0 - 0.60 * vDissolve);
         float darkFace = (0.024 + 0.040 * glaze) * (1.0 - 0.78 * vDissolve) + 0.08 * sheen * (1.0 - 0.65 * vDissolve) + faceFrost;
         float paperFace = (0.008 + 0.013 * glaze) * (1.0 - 0.78 * vDissolve) + faceFrost;
+        float paperEdge = 1.0 - smoothstep(0.0, 2.2 * max(fwidth(facing), 0.001), facing);
         float darkAlpha = darkFace + 0.38 * fresnel;
-        float paperAlpha = paperFace + 0.28 * fresnel;
-        float alpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * sideFactor, 0.0, mix(0.68, 0.50, uGroundLight));
+        float paperAlpha = paperFace + 0.60 * fresnel + 0.22 * paperEdge;
+        float alpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * sideFactor, 0.0, mix(0.68, 0.72, uGroundLight));
 
         // Internal fluorescent doorway bounce softly illuminates clear glass rims from within.
         if (!isOriginal && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
