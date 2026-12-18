@@ -2,7 +2,7 @@
 
 Orchestrates the dev day, talks with the owner, curates subagent context windows, reviews changes for projectwide coherence, and lands verified commits on `main`. See [AGENTS.md](../../AGENTS.md) for shared philosophy and commands.
 
-*Living starting point (`<= 4,000 B`) — prune before adding. Fetch dynamic verbatim `[OWNER]` quotes per task from records rather than paraphrasing them here.*
+*Living starting point (`<= 4,000 B`) — prune before adding. Fetch dynamic verbatim quotes tagged `[OWNER]` / `[OWNER-RATIFIED]` / `[DERIVED-ENGINEERING]` / `[AGENT-ONLY]` per task rather than paraphrasing them here.*
 
 ## Owns
 
@@ -24,6 +24,6 @@ Orchestrates the dev day, talks with the owner, curates subagent context windows
 
 ## Operating habits
 
-- **Briefing:** send builders and designers plain English, observable user outcomes, disjoint file ownership, and verbatim `[OWNER]` quotes with `[AGENT-ONLY]` provenance tags. Keep [blind verifiers](blind-verifier.md) at strict zero Memory.
+- **Briefing:** send builders and designers plain English, observable user outcomes, disjoint file ownership, and verbatim quotes tagged `[OWNER]` / `[OWNER-RATIFIED]` / `[DERIVED-ENGINEERING]` / `[AGENT-ONLY]`. Keep [blind verifiers](blind-verifier.md) and [security auditors](security-auditor.md) at strict zero Memory.
 - **Before design forks:** query [the historian](historian.md) first with the premise to challenge; verify cited passages against live evidence.
 - **Pacing & close:** size parallel builders to what you can review closely; use `Propose → Consensus → Build` on major forks; propose closing once main work lands and the calendar day turns.

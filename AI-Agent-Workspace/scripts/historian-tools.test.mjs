@@ -277,6 +277,8 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     ]);
     assert.equal(ownOnly.status, 0);
     assert.match(ownOnly.stdout, /\(0 shown \/ 3 total; 1 \[QUOTED\]-only skipped by --own-only\)/);
+    assert.match(ownOnly.stdout, /# Note: --own-only with --grep filters matches on quote-stripped text; full-turn output stays unstripped/);
+    assert.doesNotMatch(res.stdout, /# Note: --own-only with --grep/);
   });
 
   await t.test('escaped annotation marker is [QUOTED:blockquote] while JSON comment field remains [OWN]', () => {
@@ -346,6 +348,7 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     assert.equal(res.stderr, '');
     assert.equal(res.status, 0);
     assert.match(res.stdout, /\(2 shown \/ 3 total; --own-only \(quoted segments stripped; 1 \[QUOTED\]-only skipped\)\)/);
+    assert.doesNotMatch(res.stdout, /# Note: --own-only with --grep/);
     assert.match(res.stdout, /## Turn 1 \[OWN\]/);
     assert.match(res.stdout, /Pure own words here\./);
     assert.match(res.stdout, /## Turn 2 \[OWN\+QUOTED:antigravity-quote\+blockquote\+fenced-paste\]/);
@@ -481,6 +484,8 @@ test('backlinks and budget subcommands work cleanly on a minimal workspace', () 
   const cwd = mkdtempSync(join(tmpdir(), 'historian-meta-'));
   try {
     writeText(cwd, 'AGENTS.md', ['# Guide', 'See [vision](docs/vision.md#core).']);
+    writeText(cwd, 'AI-Agent-Workspace/Roles/ok-role.md', ['# Ok Role', 'Short role file.']);
+    writeText(cwd, 'AI-Agent-Workspace/Roles/over-role.md', ['# Over Role', 'x'.repeat(4010)]);
     writeText(cwd, 'docs/vision.md', ['# Vision', '## Core', 'Simple map.']);
     writeText(cwd, 'AI-Agent-Workspace/Memory/owner.md', ['# Owner', 'Points at [vision](../../docs/vision.md#core).']);
     writeText(cwd, 'AI-Agent-Workspace/Memory/oversized.md', Array.from({ length: 755 }, (_, i) => `line ${i + 1}`));
@@ -509,6 +514,9 @@ test('backlinks and budget subcommands work cleanly on a minimal workspace', () 
     assert.equal(bud.stderr, '');
     assert.equal(bud.status, 0);
     assert.match(bud.stdout, /\[OK {2}\].*AGENTS\.md/);
+    assert.match(bud.stdout, /## Role Contracts \(4,000 B cap\)/);
+    assert.match(bud.stdout, /\[OK {2}\].*\/4000 B.*AI-Agent-Workspace\/Roles\/ok-role\.md/);
+    assert.match(bud.stdout, /\[OVER\].*\/4000 B.*AI-Agent-Workspace\/Roles\/over-role\.md/);
     assert.match(bud.stdout, /\[OVER\].*755\/750 L.*AI-Agent-Workspace\/Memory\/oversized\.md/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });

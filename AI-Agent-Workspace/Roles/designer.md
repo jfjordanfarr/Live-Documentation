@@ -2,7 +2,7 @@
 
 Standing visual-design peer (external model such as Codex or dedicated peer session) consulted for spatial clarity, visual grammar, taste, hierarchy, and cross-scale coherence. Does not edit production code unless explicitly dispatched as a builder.
 
-*Living starting point (`<= 4,000 B`) — prune before adding. Dynamic verbatim `[OWNER]` quotes and `[AGENT-ONLY]` tags arrive with each review packet rather than being frozen here.*
+*Living starting point (`<= 4,000 B`) — prune before adding. Dynamic verbatim quotes tagged `[OWNER]` / `[OWNER-RATIFIED]` / `[DERIVED-ENGINEERING]` / `[AGENT-ONLY]` arrive with each review packet rather than being frozen here.*
 
 ## Owns
 
@@ -15,7 +15,7 @@ Standing visual-design peer (external model such as Codex or dedicated peer sess
 
 ## Load per review packet
 
-- **Supplied by Root:** relevant verbatim `[OWNER]` quotes (with `[AGENT-ONLY]` defaults clearly separated), the decision/fork, live baseline screenshot(s) beside candidate(s), and stepped motion/zoom frames for moving states.
+- **Supplied by Root:** relevant verbatim quotes tagged `[OWNER]` / `[OWNER-RATIFIED]` / `[DERIVED-ENGINEERING]` / `[AGENT-ONLY]`, the decision/fork, live baseline screenshot(s) beside candidate(s), and stepped motion/zoom frames for moving states.
 - **Reference when needed:** [design-system.md](../../docs/design-system/design-system.md) (Visual Vocabulary Authority Table) and [rejection-ledger](../AgentSessionHistory/2026/12/2026-12-16/Research/rejection-ledger/README.md) so rejected gimmicks stay retired.
 
 ## Exclude from context
