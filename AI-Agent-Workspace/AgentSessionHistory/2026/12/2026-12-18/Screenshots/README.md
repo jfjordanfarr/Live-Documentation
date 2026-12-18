@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-18
 - **Record:** [2026-12-18.1.record.md](../2026-12-18.1.record.md)
-- **Note:** All PNGs below were copied verbatim via `cp` from `/tmp/ld-audit-out/` (`9` files, `1,195,593 B`), `/tmp/ld-visual/` (`16` files, `4,957,163 B`), and exact-seek Turn-9 extraction (`1` file, `594,356 B`) — **`26` files, `6,747,112 B` total (`6.43 MiB`)**. Dimensions were read from PNG IHDR headers (never opened inline). **None are owner-accepted yet.**
+- **Note:** All PNGs below were copied verbatim via `cp` from `/tmp/ld-audit-out/` (`9` files, `1,195,593 B`), `/tmp/ld-visual/` (`16` files, `4,957,163 B`), exact-seek Turn-9 extraction (`1` file, `594,356 B`), and `/tmp/ld-turn10/visual/` (`4` files, `167,626 B`) — **`30` files, `6,914,738 B` total (`6.59 MiB`)**. Dimensions were read from PNG IHDR headers (never opened inline by Root). **None are owner-accepted yet.**
 
 ## Visual transformation — before / after plates (`2884×900`)
 
@@ -71,3 +71,12 @@ Critique reference: Part B of [astra-2d-world-report.md](../Research/2d-pill-ver
 | File | Subject | Dimensions | Bytes | Source | Status |
 | --- | --- | ---: | ---: | --- | --- |
 | [dec17-crossing-1020-1100-exact.png](dec17-crossing-1020-1100-exact.png) | Exact-seek `4×2` strip of `Dec17-Repo-Hybrid-and-Themes.webm` (`10.20, 10.36, 10.44, 10.52, 10.60, 10.68, 10.76, 11.00 s`), showing the building wipe spawning `~101 px` above `live-documentation` | `2560×800` | `594,356` | `Dec17-Repo-Hybrid-and-Themes.webm` (`2026-12-17T14:51Z`) | `forensic capture` |
+
+## Turn 10 verification keepers (`289910c37`)
+
+| File | Subject | Dimensions | Bytes | Commit | Status |
+| --- | --- | ---: | ---: | --- | --- |
+| [turn10-estate-state-d-fit.png](turn10-estate-state-d-fit.png) | Estate World Map in State D (`hub` + `portal` pinned, panel dismissed via `×`, `fit()`): all `5` union wires bright (`0` `.dim-trail`), `portal`/`gateway`/`contracts`/`hub`/`payments` undimmed, `sqlserver`/`oracle` dimmed, `2 pins` tray visible | `1280×800` | `104,466` | `289910c37` | `verifier-inspected SHIP (72f443bc; not owner-accepted)` |
+| [turn10-hdr-light-1280.png](turn10-hdr-light-1280.png) | Light World Map `1280×64` top bar with restored bordered `Knowledge Center` button + `2,101 files` count chip (`3.62:1` border vs header) | `1280×64` | `10,899` | `289910c37` | `verifier-inspected SHIP (72f443bc; not owner-accepted)` |
+| [turn10-hdr-dark-1280.png](turn10-hdr-dark-1280.png) | Dark World Map `1280×64` top bar with restored bordered `Knowledge Center` button + recessed `2,101 files` chip (`3.54:1` border vs header) | `1280×64` | `9,442` | `289910c37` | `verifier-inspected SHIP (72f443bc; not owner-accepted)` |
+| [turn10-hdr-dark-1280-kc.png](turn10-hdr-dark-1280-kc.png) | Dark World Map `1280×260` with `Knowledge Center` drawer open (distinct tinted active button vs closed focus ring) | `1280×260` | `42,819` | `289910c37` | `verifier-inspected SHIP (72f443bc; not owner-accepted)` |
