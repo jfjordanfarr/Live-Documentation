@@ -2194,6 +2194,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   // The authored board can differ from a Markdown file at the same path, e.g. with a separately supplied scan.
   const boardPath = bundle.board?.path;
+  let pendingBoardBook: HTMLButtonElement | null = null;
+  let sharePopoverHandle: { close(returnFocus?: boolean): void } | null = null;
   const worldMapView = createWorldMapView({
     root: requireElement("world-root"),
     graph: bundle.graph,
@@ -2206,6 +2208,15 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onReadBoard: boardPath && bundledMarkdown?.[boardPath] === bundle.board?.text
       ? () => openInspection({ kind: "bundled-doc", path: boardPath })
       : undefined,
+    onBoardBook: button => {
+      pendingBoardBook = button;
+      frame?.setBoardBook(button);
+    },
+    onToggleAppearance: trigger => {
+      itemMenu.close();
+      sharePopoverHandle?.close(false);
+      frame?.toggleKey(trigger);
+    },
     initialState: worldUrlStateOf(state.held, state.builtOn, initialWorldConnections, worldSlice),
     initialSlice: worldSlice,
     onSliceChange: next => {
@@ -2729,6 +2740,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     keyButton,
     tuningButton
   });
+  if (pendingBoardBook) frame.setBoardBook(pendingBoardBook);
   const releaseHeldItem = (item: Held): void => {
     const next = release(state.held, item);
     if (isBoardHeld(item)) {
@@ -2837,16 +2849,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     getShareValues: request => shareValues(request),
     onApplyCode: applySharedCode
   });
+  sharePopoverHandle = sharePopover;
   shareButton.addEventListener("click", () => {
     itemMenu.close();
+    frame?.closePopovers(false);
     sharePopover.toggle();
   });
   const appearanceTrigger = document.getElementById("frame-appearance-btn");
-  const searchBarEl = requireElement("search-bar");
-  if (appearanceTrigger && appearanceTrigger.parentElement === searchBarEl) {
-    searchBarEl.insertBefore(shareButton, appearanceTrigger);
+  const actionsUtilsEl = document.getElementById("frame-actions-utils") ?? requireElement("search-bar");
+  const frameHeaderEl = document.getElementById("frame-header") ?? requireElement("search-bar");
+  if (appearanceTrigger && appearanceTrigger.parentElement === actionsUtilsEl) {
+    actionsUtilsEl.insertBefore(shareButton, appearanceTrigger);
   } else {
-    searchBarEl.append(shareButton);
+    actionsUtilsEl.append(shareButton);
   }
   installMapPrinting(shareButton, lifecycle.signal, {
     getWorldPrintSource: () => {
@@ -2873,7 +2888,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
   });
   const arrivalBar = createArrivalBar({
-    after: searchBarEl,
+    after: frameHeaderEl,
     onChooseMatch: (id, candidateValue) => chooseArrivalMatch(id, candidateValue),
     onDismiss: () => {
       if (state.arrival) state.arrival = { ...state.arrival, dismissed: true };

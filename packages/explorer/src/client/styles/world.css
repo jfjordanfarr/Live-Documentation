@@ -923,26 +923,30 @@
   stroke-width: 2.2;
 }
 
-.world-hud {
-  position: absolute;
-  top: 14px;
-  left: 16px;
-  right: 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  pointer-events: none;
-  z-index: 3;
-}
-
+/* Floating top-left container shown only while a board issue badge or active slice chip is present (0x0 at rest). */
 .world-crumbs {
-  pointer-events: auto;
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 3;
+  pointer-events: none;
   font-size: 13px;
   color: var(--w-muted);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  max-width: calc(100% - 32px);
+}
+
+.world-crumbs > * {
+  pointer-events: auto;
+}
+
+.world-crumbs:not(:has(> :not([hidden]))) {
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 .world-crumbs b {
@@ -951,9 +955,18 @@
 }
 
 .world-crumbs .w-wanting {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--w-panel);
+  border: 1px solid var(--w-warm);
   color: var(--w-warm);
   text-decoration: none;
+  font-size: 12px;
   font-weight: 600;
+  box-shadow: 0 4px 12px rgba(var(--w-shade-rgb), 0.12);
 }
 
 /* Honest top indicator when the World Map is sliced to a derived subset (`Showing M of N · Show all`). */
@@ -1044,29 +1057,59 @@
   padding: 0;
 }
 
-/* The board's tools: icons in four groups parted by rules, as in the Local Map's toolbar; a pressed toggle is filled. */
+/* Unified 48 px bottom-centre floating dock matching Local Map's .perspective-controls grammar:
+   single outer boundary, sparse dividers, 36 px targets, 18 px icons, filled pressed state, no resting icon borders. */
 .world-tools {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 4;
   pointer-events: auto;
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  min-height: 48px;
+  padding: 5px 6px;
+  max-width: calc(100% - 32px);
+  background: var(--w-panel);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(var(--w-shade-rgb), 0.14);
+}
+
+.world[data-theme="dark"] .world-tools {
+  box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.34);
 }
 
 .world-tool-group {
   display: inline-flex;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
+  flex: none;
 }
 
 .world-tool-group + .world-tool-group {
+  position: relative;
   margin-left: 4px;
-  padding-left: 8px;
-  border-left: 1px solid var(--w-line);
+  padding-left: 6px;
 }
 
-.world-crumbs button,
-.world-tools button {
+.world-tool-group + .world-tool-group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 20px;
+  background: var(--w-line);
+  pointer-events: none;
+}
+
+.world-crumbs button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1082,6 +1125,29 @@
   cursor: pointer;
 }
 
+.world-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  background: transparent;
+  color: var(--w-text);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.world-tools button svg {
+  width: 18px;
+  height: 18px;
+}
+
 .world-help button,
 .world-tour button {
   min-height: 28px;
@@ -1094,18 +1160,24 @@
   cursor: pointer;
 }
 
-.world-crumbs button:hover,
-.world-tools button:hover {
+.world-crumbs button:hover {
   border-color: var(--w-muted);
 }
 
-.world-tools button[aria-pressed="true"] {
-  border-color: var(--w-offers);
+.world-tools button:hover {
+  background: color-mix(in srgb, var(--w-text) 7%, transparent);
+  color: var(--w-text);
+  border-color: transparent;
+}
+
+.world-tools button[aria-pressed="true"],
+.world-tools button[aria-expanded="true"] {
+  border-color: transparent;
   color: var(--w-offers);
   background: var(--w-pressed);
 }
 
-/* Quiet neutral dot on Flow while Structure leaves connections undrawn, matching local.css. */
+/* Quiet neutral dot on Show connections while connections remain undrawn, matching local.css. */
 .world-tools button.has-unshown-connections {
   position: relative;
 }
@@ -1113,13 +1185,105 @@
 .world-tools button.has-unshown-connections::after {
   content: "";
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  right: 6px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--w-muted);
   pointer-events: none;
+}
+
+/* Upward-opening board overflow menu (Snap to grid, Dark board, Reset layout, Save board). */
+.world-more-menu {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  min-width: 210px;
+  max-width: calc(100% - 24px);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--w-panel);
+  color: var(--w-text);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.18);
+  font: 500 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.world[data-theme="dark"] .world-more-menu {
+  box-shadow: 0 12px 32px rgba(var(--w-shade-rgb), 0.38);
+}
+
+.world-more-menu[hidden] {
+  display: none;
+}
+
+.world-more-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--w-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.world-more-item:hover {
+  background: color-mix(in srgb, var(--w-text) 7%, transparent);
+}
+
+.world-more-item[aria-checked="true"] {
+  background: var(--w-pressed);
+  color: var(--w-offers);
+}
+
+.world-more-item:focus-visible {
+  outline: 2px solid var(--w-offers);
+  outline-offset: -2px;
+}
+
+.world-more-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.world-more-label {
+  flex: 1 1 auto;
+}
+
+.world-more-key {
+  flex: none;
+  font: 11px ui-monospace, Consolas, monospace;
+  color: var(--w-muted);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--w-text) 6%, transparent);
+}
+
+.world-more-check {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--w-offers);
+}
+
+.world-more-item[aria-checked="true"] .world-more-check::after {
+  content: "\2713";
 }
 
 .world-crumbs button:focus-visible,
@@ -1182,7 +1346,7 @@
   box-sizing: border-box;
   width: 390px;
   max-width: calc(100% - 32px);
-  max-height: calc(100% - 172px);
+  max-height: calc(100% - 124px);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -1257,7 +1421,7 @@
 .world-tour {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: 76px;
   transform: translateX(-50%);
   width: 540px;
   max-width: calc(100% - 40px);
@@ -1349,6 +1513,14 @@
   }
 }
 
+/* Stack the pinned evidence panel cleanly above the bottom-centre dock before they crowd horizontally. */
+@media (max-width: 1160px) {
+  .world-evidence.pinned {
+    bottom: 76px;
+    max-height: min(400px, 50vh, calc(100% - 100px));
+  }
+}
+
 .world-evidence.pinned::-webkit-scrollbar {
   width: 7px;
 }
@@ -1371,7 +1543,7 @@
 }
 
 .world:has(.world-tour.on) .world-evidence.pinned {
-  bottom: 120px;
+  bottom: 168px;
 }
 
 /* The line that names what the panel is about, with the close control: pinned, it stays at the top while the rest
@@ -1594,16 +1766,12 @@
   }
 }
 
-/* Mobile/tablet (<= 760px): keep canvas tools on one horizontally scrollable top-right strip with 44 px touch targets. */
+/* Mobile/tablet (<= 760px): keep the bottom-centre dock scrollable if narrower than all 44 px touch targets. */
 @media (max-width: 760px) {
-  .world-hud {
+  .world-crumbs {
+    top: 8px;
     left: 8px;
-    right: 8px;
-    align-items: center;
-  }
-
-  .world-hud:has(.world-slice-chip:not([hidden])) {
-    align-items: flex-start;
+    max-width: calc(100% - 16px);
   }
 
   .world-crumbs > button:not(.world-slice-dir):not(.world-slice-reset) {
@@ -1614,24 +1782,15 @@
   }
 
   .world-tools {
-    box-sizing: border-box;
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 18px 2px 2px;
-    max-width: calc(100vw - 68px);
-    margin-left: auto;
-    border: 1px solid var(--w-line);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--w-panel) 88%, transparent);
+    bottom: 12px;
+    padding: 4px;
+    gap: 1px;
+    min-height: 54px;
+    max-width: calc(100% - 16px);
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    -webkit-mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
-    mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
   }
 
   .world-tools::-webkit-scrollbar {
@@ -1641,22 +1800,12 @@
   .world-tool-group {
     flex: 0 0 auto;
     align-items: center;
+    gap: 1px;
   }
 
   .world-tool-group + .world-tool-group {
     margin-left: 2px;
-    padding-left: 4px;
-    border-left: 0;
-  }
-
-  .world-tool-group + .world-tool-group::before {
-    content: "";
-    flex: none;
-    width: 1px;
-    height: 20px;
-    align-self: center;
-    margin-right: 4px;
-    background: var(--w-line);
+    padding-left: 5px;
   }
 
   .world-tools button {
@@ -1667,43 +1816,33 @@
     min-height: 44px;
   }
 
+  .world-more-item {
+    min-height: 44px;
+  }
+
   .world-help-btn {
     right: 10px;
-    bottom: 66px;
+    bottom: 78px;
     width: 44px;
     height: 44px;
   }
 
   .world-help {
     right: 10px;
-    bottom: 118px;
-    max-height: calc(100% - 190px);
+    bottom: 130px;
+    max-height: calc(100% - 146px);
+  }
+
+  .world-evidence.pinned {
+    bottom: 78px;
+  }
+
+  .world-tour {
+    bottom: 78px;
   }
 }
 
 @media (max-width: 550px) {
-  .world-hud {
-    left: 8px;
-    right: 8px;
-    top: 12px;
-    flex-wrap: wrap;
-    gap: 6px 4px;
-  }
-
-  .world-crumbs {
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  /* Keep the active filter bar on its own full-width row so all 10 toolbar controls stay 100% onscreen below it. */
-  .world-hud:has(.world-slice-chip:not([hidden])) .world-crumbs {
-    flex: 1 0 100%;
-  }
-
-  .world-hud:has(.world-slice-chip:not([hidden])) .world-tools {
-    margin-left: auto;
-  }
-
   .world-crumbs .world-slice-chip {
     box-sizing: border-box;
     flex-shrink: 1;
@@ -1731,11 +1870,11 @@
 
   .world-help-btn {
     right: 8px;
-    bottom: 60px;
+    bottom: 76px;
   }
 
   .world:has(.world-evidence.pinned) .world-help-btn {
-    bottom: calc(33% + 68px);
+    bottom: calc(33% + 84px);
   }
 
   .world .w-label text.w-name {
@@ -1750,7 +1889,7 @@
     --w-ev-pad-x: 9px;
     --w-ev-pad-b: 5px;
     left: 8px;
-    bottom: 8px;
+    bottom: 76px;
     max-height: 33%;
     width: calc(100% - 54px);
     max-width: calc(100% - 54px);

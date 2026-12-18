@@ -63,7 +63,7 @@ test("the board, its book, sample attribution and history stay with the opening 
     await expect(tab.getByRole("button", { name: "History", exact: true })).toBeVisible();
   };
   const share = async (name: string): Promise<string> => {
-    await page.locator("#scanner-save-copy-btn").click();
+    await (await scanAction(page, "#scanner-save-copy-btn")).click();
     const choice = page.locator("#scanner-save-share-html");
     const estimate = /~([\d.]+) MB/u.exec(await choice.innerText());
     const download = page.waitForEvent("download");

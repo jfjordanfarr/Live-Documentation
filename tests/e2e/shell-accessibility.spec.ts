@@ -98,7 +98,8 @@ test("the page has its landmarks, and a skip link that appears on focus and take
   await started(page);
   await expect(page.getByRole("main")).toHaveCount(1);
   const places = page.getByRole("navigation", { name: "Places", exact: true });
-  await expect(places.locator("#knowledge-center-btn")).toBeVisible();
+  await expect(places).toBeVisible();
+  await expect(page.locator("#frame-header #knowledge-center-btn")).toBeVisible();
   const skip = page.getByRole("link", { name: "Skip to the map", exact: true });
   await expect(skip).not.toBeInViewport();
   await page.keyboard.press("Tab");

@@ -156,7 +156,8 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
   // 3. Switch to World Map view, toggle World Map Dark board (`D` / theme toggle), and return to Local Map:
   //    html[data-world-sky] flips to "dark" and Paper doorways switch live to cool moonlight!
   await goToWorldMap(page);
-  await page.getByRole("button", { name: "Dark board" }).click();
+  await page.getByRole("button", { name: "More board options", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Dark board" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-world-sky", "dark");
   await page.locator("#history-back").click();
   await localMapSettled(page);

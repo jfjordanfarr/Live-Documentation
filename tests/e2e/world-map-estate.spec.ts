@@ -541,15 +541,15 @@ test.describe("The estate on the World Map", () => {
         viewTop: view.top,
         viewBottom: view.bottom,
         viewRight: view.right,
-        toolsBottom: tools.bottom,
+        toolsTop: tools.top,
         overflowY: getComputedStyle(panel).overflowY,
         scrollHeight: panel.scrollHeight,
         clientHeight: panel.clientHeight
       };
     });
     expect(helpMetrics.overflowY).toBe("auto");
-    expect(helpMetrics.top, "clears top toolbar").toBeGreaterThanOrEqual(helpMetrics.toolsBottom);
-    expect(helpMetrics.bottom, "stays inside bottom viewport").toBeLessThanOrEqual(helpMetrics.viewBottom);
+    expect(helpMetrics.top, "stays inside top viewport").toBeGreaterThanOrEqual(helpMetrics.viewTop);
+    expect(helpMetrics.bottom, "clears bottom-centre dock").toBeLessThanOrEqual(helpMetrics.toolsTop);
     expect(helpMetrics.right, "stays inside right viewport").toBeLessThanOrEqual(helpMetrics.viewRight);
 
     // Wheeling over the help popover never zooms the World Map canvas behind it.
@@ -701,23 +701,23 @@ test.describe("The estate on the World Map", () => {
       const tools = document.querySelector("#view-world .world-tools")!.getBoundingClientRect();
       const world = document.querySelector("#view-world .world")!.getBoundingClientRect();
       return {
-        tipTop: tip.top,
+        tipBottom: tip.bottom,
         tipLeft: tip.left,
         tipRight: tip.right,
-        toolsBottom: tools.bottom,
+        toolsTop: tools.top,
         worldLeft: world.left,
         worldRight: world.right
       };
     });
-    expect(tipMetrics.tipTop, "tooltip sits below toolbar without overlapping buttons").toBeGreaterThanOrEqual(tipMetrics.toolsBottom);
+    expect(tipMetrics.tipBottom, "tooltip sits above bottom dock without overlapping buttons").toBeLessThanOrEqual(tipMetrics.toolsTop);
     expect(tipMetrics.tipLeft).toBeGreaterThanOrEqual(tipMetrics.worldLeft);
     expect(tipMetrics.tipRight).toBeLessThanOrEqual(tipMetrics.worldRight);
 
-    // Focusing rightmost button ("Save board") keeps tooltip cleanly inside viewport and Escape dismisses it.
-    const saveBtn = page.locator("#view-world .world-tools").getByRole("button", { name: "Save board", exact: true });
-    await saveBtn.focus();
+    // Focusing rightmost button ("More board options") keeps tooltip cleanly inside viewport and Escape dismisses it.
+    const moreBtn = page.locator("#view-world .world-tools").getByRole("button", { name: "More board options", exact: true });
+    await moreBtn.focus();
     await expect(tooltip).toBeVisible();
-    await expect(tooltip).toHaveText("Save board");
+    await expect(tooltip).toHaveText("More board options");
     const rightTip = await page.evaluate(() => ({
       tipRight: document.querySelector("#view-world .world-tooltip")!.getBoundingClientRect().right,
       worldRight: document.querySelector("#view-world .world")!.getBoundingClientRect().right

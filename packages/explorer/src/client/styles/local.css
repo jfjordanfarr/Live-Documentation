@@ -472,31 +472,38 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .branch-mode .local-column-label:empty { min-height: 13px; }
 .local-file-name:focus-visible, .local-column .symbol-label:focus-visible, .local-column .type-badge:focus-visible, .local-card-actions button:focus-visible, .local-symbol-pin:focus-visible, .local-symbol-more:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; border-radius: 3px; }
 
-/* The open history scrubber takes the bottom of the map; the controls and the tray stand above it by the room it asks for. */
+/* Unified 48 px bottom-centre floating dock matching World Map's .world-tools grammar while keeping 2D | 3D stationary. */
 #main { --history-room: 0px; }
-.perspective-controls { position: absolute; bottom: calc(18px + var(--history-room)); left: 50%; transform: translateX(calc(-1 * var(--perspective-mode-center, 50%))); z-index: 105; display: flex; gap: 4px; padding: 5px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); border: 1px solid var(--line-border); border-radius: 6px; background: var(--ground-deep); }
+.perspective-controls { position: absolute; bottom: calc(16px + var(--history-room)); left: 50%; transform: translateX(calc(-1 * var(--perspective-mode-center, 50%))); z-index: 105; display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 5px 6px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); border: 1px solid var(--line-border); border-radius: 10px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.24); }
 @supports (transform: translateX(round(nearest, 50%, 1px))) {
     .perspective-controls { left: round(nearest, 50%, 1px); transform: translateX(calc(-1 * round(nearest, var(--perspective-mode-center, 50%), 1px))); }
 }
 .perspective-controls[hidden], .perspective-controls :is(button, select)[hidden] { display: none; }
-.perspective-controls select { font: inherit; font-size: 13px; color: var(--text-normal); background: var(--ground-deep); border: 1px solid var(--line-border); border-radius: 4px; padding: 5px; }
-.perspective-controls button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 7px 8px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-normal); cursor: pointer; font: inherit; font-size: 13px; }
-.perspective-controls button[aria-pressed="true"] { border-color: var(--state-selected); color: var(--state-selected); background: var(--selected-subtle); }
+.perspective-controls select { font: inherit; font-size: 13px; color: var(--text-normal); background: var(--ground-deep); border: 1px solid var(--line-border); border-radius: 6px; padding: 5px; }
+.perspective-controls button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 36px; height: 36px; min-height: 36px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-normal); cursor: pointer; font: inherit; font-size: 13px; transition: background 0.14s ease, color 0.14s ease; }
+.perspective-controls button:has(> svg:only-child) { width: 36px; padding: 0; }
+.perspective-controls button svg { width: 18px; height: 18px; }
+.perspective-controls button:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--text-normal) 8%, transparent); color: var(--text-strong); }
+.perspective-controls button[aria-pressed="true"] { border-color: transparent; color: var(--state-selected); background: var(--selected-subtle); font-weight: 600; }
 /* The buttons stand in groups, one choice each, parted by a rule, so that which of a pair is on can be read (2026-10-30). */
-.perspective-group { display: inline-flex; gap: 4px; }
+.perspective-group { display: inline-flex; align-items: center; gap: 2px; }
 /* A rule before a group only when a shown group stands before it: a group with nothing shown goes, and no rule stands alone. */
-.perspective-group:has(button:not([hidden])) ~ .perspective-group { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line-border); }
+.perspective-group:has(button:not([hidden])) ~ .perspective-group { margin-left: 4px; padding-left: 6px; border-left: 1px solid var(--line-border); }
 .perspective-group:not(:has(button:not([hidden]))) { display: none; }
 .perspective-controls :is(button, select):focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); }
 .perspective-controls :is(button, select)[data-focus-programmatic="true"]:focus-visible { outline: none; }
 html[data-ground="light"] .perspective-controls,
+html[data-ground="light"] #controls,
 html[data-ground="light"] .pin-tray .pin-tray-toggle,
 html[data-ground="light"] .pin-tray-panel {
     border-color: var(--text-secondary);
 }
-/* Match Paper's circular ? help button ring to the zoom controls at a calmer >= 3:1 UI border (3.99:1 vs page). */
-html[data-ground="light"] .local-help-btn:not(:hover):not(.on),
-html[data-ground="light"] #controls .control-btn:not(:hover) {
+html[data-ground="light"] .perspective-controls,
+html[data-ground="light"] #controls {
+    box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.14);
+}
+/* Match Paper's circular ? help button ring at a calmer >= 3:1 UI border (3.99:1 vs page). */
+html[data-ground="light"] .local-help-btn:not(:hover):not(.on) {
     border-color: var(--line-hover);
     background: var(--ground-raised);
 }
@@ -520,8 +527,8 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 .perspective-controls button.has-unshown-connections::after {
     content: "";
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 6px;
+    right: 6px;
     width: 5px;
     height: 5px;
     border-radius: 50%;
@@ -571,7 +578,7 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    control's outline. The button's face and border are transparent, so the two draw the label alike. */
 .perspective-controls button[aria-disabled="true"] { cursor: default; color: color-mix(in srgb, var(--text-normal) 55%, transparent); }
 
-.pin-tray { position: absolute; right: 18px; bottom: calc(18px + var(--history-room)); z-index: 106; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 13px; pointer-events: none; }
+.pin-tray { position: absolute; right: 16px; bottom: calc(16px + var(--history-room)); z-index: 106; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 13px; pointer-events: none; }
 /* Only the panel and toggle are surfaces; the empty space beside the narrower toggle must not swallow map controls. */
 .pin-tray > * { pointer-events: auto; }
 .pin-tray[hidden], .pin-tray [hidden] { display: none; }
@@ -579,7 +586,7 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 .pin-tray button:hover { background: var(--selected-subtle); }
 .pin-tray button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
 .pin-tray button:disabled { cursor: default; opacity: .45; }
-.pin-tray .pin-tray-toggle { display: flex; gap: 7px; align-items: center; padding: 10px; border-color: var(--line-border); background: var(--ground-deep); color: var(--text-normal); }
+.pin-tray .pin-tray-toggle { display: flex; gap: 7px; align-items: center; min-height: 48px; padding: 0 12px; border-color: var(--line-border); border-radius: 10px; background: var(--ground-deep); color: var(--text-normal); box-sizing: border-box; box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.24); }
 .pin-tray .pin-tray-toggle:hover,
 .pin-tray .pin-tray-toggle:focus-visible { background: var(--ground-raised); color: var(--text-strong); border-color: var(--role-offers); }
 .pin-tray-panel { width: min(390px, calc(100cqw - 36px)); max-height: min(60vh, 560px); overflow: auto; border: 1px solid var(--line-border); border-radius: 8px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.4); }
@@ -619,10 +626,11 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    padding and inter-group gaps so all buttons stay on one row inside the frame without clipping or wrapping into
    #view-map while keeping >= 26×28 px targets above WCAG's 24 px floor (2026-11-24, tightened 2026-12-10 for Descriptions). */
 @container main (max-width: 480px) {
-  .perspective-controls { padding: 3px; gap: 1px; max-width: calc(100% - 8px); flex-wrap: wrap; justify-content: center; }
+  .perspective-controls { min-height: 0; padding: 3px; gap: 1px; max-width: calc(100% - 8px); flex-wrap: wrap; justify-content: center; }
   .perspective-group { gap: 1px; }
   .perspective-group:has(button:not([hidden])) ~ .perspective-group { margin-left: 0; padding-left: 3px; }
-  .perspective-controls button { min-width: 26px; padding: 6px 3px; font-size: 12px; }
+  .perspective-controls button,
+  .perspective-controls button:has(> svg:only-child) { width: auto; height: auto; min-width: 26px; min-height: 28px; padding: 6px 3px; font-size: 12px; }
 }
 /* Below 320 px container width, drop vertical divider pipes in favor of subtle group pills so wrapped rows never carry an orphaned leading pipe. */
 @container main (max-width: 320px) {

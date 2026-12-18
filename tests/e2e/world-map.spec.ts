@@ -491,14 +491,14 @@ test.describe("World Map", () => {
       text: (button.textContent ?? "").trim(), name: button.getAttribute("aria-label"), title: button.getAttribute("title"),
       pressed: button.getAttribute("aria-pressed"), drawn: !!button.querySelector("svg")
     })));
-    expect(tools).toHaveLength(10);
+    expect(tools).toHaveLength(8);
     for (const tool of tools) {
       expect(tool.text, `${tool.name} shows no words of ours`).toBe("");
       expect(tool.drawn).toBe(true);
       expect(tool.name).toBeTruthy();
     }
     expect(tools.filter((tool) => /\([A-Z]\)$/u.test(tool.title ?? "")).map((tool) => tool.title)).toEqual(
-      ["Turn left (Q)", "Turn right (E)", "Look straight down (T)", "Built on (U)", "Snap to grid (G)", "Dark board (D)", "Fit (F)", "Reset layout (R)"]);
+      ["Fit (F)", "Turn left (Q)", "Turn right (E)", "Look straight down (T)", "Built on (U)"]);
     // Show connections (updated 2026-12-18): one dedicated icon toggle shared across World Map, 3D, and 2D (Off by default on World Map).
     expect(tools.filter((tool) => tool.name === "Show connections").map((tool) => [tool.name, tool.pressed, /hidden on this board/u.test(tool.title ?? "") || /^Show connections: /u.test(tool.title ?? "")]))
       .toEqual([["Show connections", "false", true]]);
@@ -506,8 +506,11 @@ test.describe("World Map", () => {
     await expect(down).toHaveAttribute("aria-pressed", "false");
     await down.click();
     await expect(down).toHaveAttribute("aria-pressed", "true");
+    // Secondary board options (Snap to grid, Dark board, Reset layout, Save board) live in the upward More menu; D/G/R shortcuts stay direct.
     await page.keyboard.press("d");
-    await expect(page.getByRole("button", { name: "Dark board" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "More board options", exact: true }).click();
+    await expect(page.getByRole("menuitemcheckbox", { name: "Dark board" })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
   });
 
   // The owner (2026-11-19): not "an application which is shooting random text at me every which way as I scroll my
@@ -640,19 +643,30 @@ test.describe("World Map", () => {
   // by repeating it, as a second click releases a pin.
   test("a reset keeps what it discarded until a piece is next moved, and the same control and key put it back", async ({ page }) => {
     await openWorldMap(page);
-    const reset = page.getByRole("button", { name: "Reset layout", exact: true });
+    const more = page.getByRole("button", { name: "More board options", exact: true });
+    const reset = page.getByRole("menuitemcheckbox", { name: "Reset layout", exact: true });
+    const openMore = async (): Promise<void> => {
+      if (await more.getAttribute("aria-expanded") !== "true") await more.click();
+      await expect(reset).toBeVisible();
+    };
     const at = (name: string): Promise<[number, number]> => page.evaluate((piece) => window.__worldMap!.state().positions[piece], name);
     const rest = await at("live-documentation");
-    await expect(reset, "nothing moved, nothing to put back").toHaveAttribute("aria-pressed", "false");
+    await openMore();
+    await expect(reset, "nothing moved, nothing to put back").toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("Escape");
     await page.evaluate(() => window.__worldMap!.move("live-documentation", 12.5, 9));
+    await openMore();
     await reset.click();
     expect(await at("live-documentation"), "reset").toEqual(rest);
-    await expect(reset).toHaveAttribute("aria-pressed", "true");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "true");
     await expect(reset).toHaveAttribute("title", "Put things back where you had them (R)");
     await reset.click();
     expect(await at("live-documentation"), "put back").toEqual([12.5, 9]);
-    await expect(reset).toHaveAttribute("aria-pressed", "false");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "false");
     await expect(reset).toHaveAttribute("title", "Reset layout (R)");
+    await page.keyboard.press("Escape");
     // The key does the same, from the board.
     await page.keyboard.press("r");
     expect(await at("live-documentation")).toEqual(rest);
@@ -664,14 +678,18 @@ test.describe("World Map", () => {
     expect(await at("live-documentation")).toEqual([12.5, 9]);
     // Once a piece is moved after a reset, what the reset discarded is gone, and the control resets again.
     await page.evaluate(() => window.__worldMap!.instant(true));
+    await openMore();
     await reset.click();
-    await expect(reset).toHaveAttribute("aria-pressed", "true");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
     const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("browser"));
     await page.mouse.move(sx, sy);
     await page.mouse.down();
     await page.mouse.move(sx + 60, sy + 30, { steps: 6 });
     await page.mouse.up();
-    await expect(reset).toHaveAttribute("aria-pressed", "false");
+    await openMore();
+    await expect(reset).toHaveAttribute("aria-checked", "false");
     await reset.click();
     expect(await at("live-documentation"), "the second reset resets; the first one's positions are gone").toEqual(rest);
   });
@@ -735,7 +753,7 @@ test.describe("World Map", () => {
   test("the toolbar is one Tab stop, and the arrows, Home and End move between its tools", async ({ page }) => {
     await openWorldMap(page);
     const names = await page.locator("#view-world .world-tools button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-    expect(names).toHaveLength(10);
+    expect(names).toHaveLength(8);
     const focused = (): Promise<string | null> => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null);
     const stops = await page.locator("#view-world .world-tools button[tabindex='0']").count();
     expect(stops, "one tool is the toolbar's stop").toBe(1);
@@ -747,11 +765,11 @@ test.describe("World Map", () => {
     await page.keyboard.press("ArrowRight");
     expect(await focused()).toBe(names[1]);
     await page.keyboard.press("End");
-    expect(await focused()).toBe(names[9]);
+    expect(await focused()).toBe(names[7]);
     await page.keyboard.press("ArrowRight");
     expect(await focused(), "wraps").toBe(names[0]);
     await page.keyboard.press("ArrowLeft");
-    expect(await focused()).toBe(names[9]);
+    expect(await focused()).toBe(names[7]);
     await page.keyboard.press("Home");
     expect(await focused()).toBe(names[0]);
     await page.keyboard.press("ArrowRight");

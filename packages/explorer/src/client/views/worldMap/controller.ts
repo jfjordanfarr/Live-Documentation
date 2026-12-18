@@ -15,7 +15,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { formatNestedRepoStatus, NESTED_REPO_GLYPH_PATHS, nestedRepoGlyphMarkup, type NestedRepository } from "../../nested-repos";
 import { activePalette, mix, rgba, whenPaletteChanges, type WorldForm } from "../../palette";
-import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
+import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, iconButton, MORE_ICON } from "../../panels/icon-button";
 import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
@@ -592,11 +592,24 @@ const CONNECTIONS_ON_WORDS = "Show connections: hide resting connections on this
 const CONNECTIONS_OFF_WORDS = "Show connections: draw resting connections on this board";
 
 /**
- * The board's tools, four groups parted by rules: turning the camera, Show connections, what else the board shows, and
- * the layout. Each is an icon with its name, and its key where it has one, in its tooltip (the owner, 2026-10-30:
+ * The board's bottom-dock tools, four groups parted by rules: fit, turning the camera, Show connections & Built on,
+ * and Appearance & More (which holds Snap to grid, Dark board, Reset layout, and Save board in an upward menu).
+ * Each is an icon with its name, and its key where it has one, in its tooltip (the owner, 2026-10-30:
  * "everything is an icon and text only appears when it is user-authored"). The drawings are the application's own.
  */
-const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: boolean; words?: string; drawing: string }>> = [
+interface BoardToolSpec {
+  act: string;
+  label: string;
+  key?: string;
+  toggle?: boolean;
+  words?: string;
+  drawing: string;
+}
+
+const TOOLS: BoardToolSpec[][] = [
+  [
+    { act: "fit", label: "Fit", key: "F", drawing: '<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>' }
+  ],
   [
     // Open circular arrows, the usual sign for turning; a cube with its top face filled, the usual sign for a view from
     // above; layers, for what lies under the things. First drawn as arcs round a diamond, an arrow onto a box and a
@@ -608,19 +621,21 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
   // One unified Show Connections toggle across World Map, 3D, and 2D (2026-12-15): nothing on the board moves when
   // resting connections are hidden or drawn; hovering, focusing, or pinning reveals direct connections interactively.
   [
-    { act: "connections", label: "Show connections", toggle: true, words: CONNECTIONS_ON_WORDS, drawing: CONNECTIONS_ICON }
+    { act: "connections", label: "Show connections", toggle: true, words: CONNECTIONS_ON_WORDS, drawing: CONNECTIONS_ICON },
+    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' }
   ],
   [
-    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' },
-    { act: "snap", label: "Snap to grid", key: "G", toggle: true, drawing: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/>' },
-    { act: "theme", label: "Dark board", key: "D", toggle: true, drawing: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>' }
-  ],
-  [
-    { act: "fit", label: "Fit", key: "F", drawing: '<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>' },
-    // Pressed while a reset stands that a second press takes back (see `resetLayout`).
-    { act: "reset", label: "Reset layout", key: "R", toggle: true, drawing: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>' },
-    { act: "save", label: "Save board", drawing: '<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 15v4.5h16V15"/>' }
+    { act: "appearance", label: "Appearance", drawing: APPEARANCE_ICON },
+    { act: "more", label: "More board options", drawing: MORE_ICON }
   ]
+];
+
+const MORE_TOOLS: BoardToolSpec[] = [
+  { act: "snap", label: "Snap to grid", key: "G", toggle: true, drawing: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/>' },
+  { act: "theme", label: "Dark board", key: "D", toggle: true, drawing: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>' },
+  // Checked while a reset stands that a second press takes back (see `resetLayout`).
+  { act: "reset", label: "Reset layout", key: "R", toggle: true, drawing: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>' },
+  { act: "save", label: "Save board", drawing: '<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 15v4.5h16V15"/>' }
 ];
 
 /** What the pointer is on. */
@@ -632,7 +647,7 @@ export interface WorldMapUrlState {
   /** Earlier retained pins in the hop-by-hop trail (oldest first, excluding active `pinned`). */
   pins?: readonly WorldFocus[];
   under?: boolean;
-  /** Whether resting board connections are shown (`true` default); omitted when matching default. */
+  /** Whether resting board connections are shown (`false` default); omitted when matching default. */
   connections?: boolean;
   /** Optional derived board slice restored from `ask.slice`. */
   slice?: WorldSlice | null;
@@ -657,6 +672,10 @@ export interface WorldMapOptions {
   graph: LiveDocGraph;
   /** Opens the board author’s description and declarations in the reader. */
   onReadBoard?: () => void;
+  /** Mounts (or clears) the board-reader book button beside the World Map header crumb. */
+  onBoardBook?: (button: HTMLButtonElement | null) => void;
+  /** Opens or closes the shared Appearance popover anchored above the World Map bottom dock. */
+  onToggleAppearance?: (trigger: HTMLButtonElement) => void;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
   /** Opens a workspace-relative directory in the Local Map (e.g. an initialized nested repository). */
@@ -883,6 +902,9 @@ export class WorldMapController {
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
   private readonly onStateChange?: WorldMapOptions["onStateChange"];
   private readonly onSliceChange?: WorldMapOptions["onSliceChange"];
+  private readonly onBoardBook?: (button: HTMLButtonElement | null) => void;
+  private readonly onToggleAppearance?: (trigger: HTMLButtonElement) => void;
+  private bookButton: HTMLButtonElement | null = null;
   private sliceChip: HTMLElement | null = null;
   private lodBand: WorldZoomLodBand = "L2";
   private lastFixedK = Number.NaN;
@@ -894,9 +916,9 @@ export class WorldMapController {
   private readonly defs: SVGElement;
   private readonly camGroup: SVGGElement;
   private readonly layers: Record<string, SVGGElement> = {};
-  private readonly hud: HTMLElement;
   private readonly crumbs: HTMLElement;
   private readonly tools: HTMLElement;
+  private readonly moreMenu: HTMLElement;
   /** Accessible visible tooltip for toolbar and help icon controls on hover or keyboard focus. */
   private readonly tooltip: HTMLElement;
   private tooltipTarget: HTMLButtonElement | null = null;
@@ -1004,6 +1026,7 @@ export class WorldMapController {
   private readonly disposers: Array<() => void> = [];
   private readonly resizeHandler = (): void => {
     this.lookedDown = null;
+    this.toggleMoreMenu(false);
     this.applyCamera();
   };
 
@@ -1026,6 +1049,8 @@ export class WorldMapController {
     this.onPinnedThing = options.onPinnedThing;
     this.onStateChange = options.onStateChange;
     this.onSliceChange = options.onSliceChange;
+    this.onBoardBook = options.onBoardBook;
+    this.onToggleAppearance = options.onToggleAppearance;
     this.pendingInitialPin = options.initialState?.pinned ?? null;
     this.pendingInitialPins = options.initialState?.pins ? [...options.initialState.pins] : [];
     if (options.initialSlice) {
@@ -1054,14 +1079,14 @@ export class WorldMapController {
       if (name === "leaders") attrs["aria-hidden"] = "true";
       this.layers[name] = svgElement("g", attrs, this.camGroup) as SVGGElement;
     }
-    this.hud = element("div", "world-hud", this.world);
-    this.crumbs = element("div", "world-crumbs", this.hud);
-    this.tools = element("div", "world-tools", this.hud);
+    this.crumbs = element("div", "world-crumbs", this.world);
+    this.tools = element("div", "world-tools", this.world);
     this.tools.setAttribute("role", "toolbar");
     this.tools.setAttribute("aria-label", "Board");
     const readOnlyShare = typeof document !== "undefined" && document.body?.dataset.readOnlyShare === "true";
     for (const group of TOOLS) {
-      const visibleTools = group.filter((tool) => shouldIncludeBoardTool(tool.act, readOnlyShare));
+      const visibleTools = group.filter((tool) => shouldIncludeBoardTool(tool.act, readOnlyShare)
+        && (tool.act !== "appearance" || Boolean(this.onToggleAppearance)));
       if (visibleTools.length === 0) continue;
       const span = element("span", "world-tool-group", this.tools);
       for (const tool of visibleTools) {
@@ -1076,7 +1101,48 @@ export class WorldMapController {
         if (tool.toggle) {
           button.setAttribute("aria-pressed", "false");
         }
+        if (tool.act === "appearance") {
+          button.setAttribute("aria-haspopup", "dialog");
+          button.setAttribute("aria-expanded", "false");
+          button.setAttribute("aria-controls", "frame-key");
+        } else if (tool.act === "more") {
+          button.setAttribute("aria-haspopup", "menu");
+          button.setAttribute("aria-expanded", "false");
+          button.setAttribute("aria-controls", "world-more-menu");
+        }
         span.append(button);
+      }
+    }
+    this.moreMenu = element("div", "world-more-menu", this.world);
+    this.moreMenu.id = "world-more-menu";
+    this.moreMenu.setAttribute("role", "menu");
+    this.moreMenu.setAttribute("aria-label", "More board options");
+    this.moreMenu.hidden = true;
+    for (const tool of MORE_TOOLS) {
+      if (!shouldIncludeBoardTool(tool.act, readOnlyShare)) continue;
+      const item = element("button", "world-more-item", this.moreMenu);
+      item.type = "button";
+      item.dataset.act = tool.act;
+      item.setAttribute("role", tool.toggle ? "menuitemcheckbox" : "menuitem");
+      item.setAttribute("aria-label", tool.label);
+      item.tabIndex = -1;
+      if (tool.key) {
+        item.title = `${tool.label} (${tool.key})`;
+        item.setAttribute("aria-keyshortcuts", tool.key);
+      } else {
+        item.title = tool.label;
+      }
+      if (tool.toggle) {
+        item.setAttribute("aria-checked", "false");
+      }
+      item.innerHTML = `<svg class="world-more-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${tool.drawing}</svg>`;
+      element("span", "world-more-label", item, tool.label);
+      if (tool.key) {
+        element("kbd", "world-more-key", item, tool.key);
+      }
+      if (tool.toggle) {
+        const check = element("span", "world-more-check", item);
+        check.setAttribute("aria-hidden", "true");
       }
     }
     // One Tab stop for the toolbar, its first tool until another is chosen; the arrows move inside it (`attachInput`).
@@ -1156,6 +1222,8 @@ export class WorldMapController {
     this.frameToken++;
     this.beforePinView = null;
     this.pending = null;
+    this.onBoardBook?.(null);
+    this.bookButton = null;
     for (const dispose of this.disposers) {
       dispose();
     }
@@ -4379,16 +4447,15 @@ export class WorldMapController {
     return { left: cx - 12, top: cy - 12, right: cx + 12, bottom: cy + 12 };
   }
 
-  /** The room a panel has, in the view's pixels: inside the view, clear of the live HUD bar (top or bottom dock). */
+  /** The room a panel or fit has, in the view's pixels: inside the view, clear of any active top chip and the bottom dock. */
   private panelRoom(): ScreenBox {
     const { width, height } = this.viewport();
-    const hudRect = this.hud.getBoundingClientRect();
     const svgTop = this.svgTop();
-    const hudTop = hudRect.top - svgTop;
-    const hudBottom = hudRect.bottom - svgTop;
-    const hudIsBottom = hudRect.height > 0 && hudTop > height * 0.5;
-    const top = hudIsBottom ? 16 : Math.max(16, hudBottom + 8);
-    const bottom = hudIsBottom ? Math.min(height - 16, hudTop - 8) : height - 16;
+    const crumbsRect = this.crumbs.getBoundingClientRect();
+    const toolsRect = this.tools.getBoundingClientRect();
+    const top = crumbsRect.height > 0 ? Math.max(16, crumbsRect.bottom - svgTop + 8) : 16;
+    const toolsIsBottom = toolsRect.height > 0 && toolsRect.top - svgTop > height * 0.5;
+    const bottom = toolsIsBottom ? Math.min(height - 16, toolsRect.top - svgTop - 12) : height - 16;
     return { left: 16, top, right: width - 16, bottom };
   }
 
@@ -5880,7 +5947,10 @@ export class WorldMapController {
       if (event.key !== "Escape" || !isMine(event)) {
         return;
       }
-      if (this.tour.on) {
+      if (!this.moreMenu.hidden) {
+        this.hideTooltip();
+        this.toggleMoreMenu(false, true);
+      } else if (this.tour.on) {
         this.hideTooltip();
         this.endTour();
       } else if (this.help.classList.contains("on")) {
@@ -5944,11 +6014,7 @@ export class WorldMapController {
       }
     });
 
-    on(this.tools, "click", (event: MouseEvent) => {
-      const button = (event.target as Element).closest("button");
-      if (!button) {
-        return;
-      }
+    const runToolAction = (act: string, button: HTMLButtonElement): void => {
       const actions: Record<string, () => void> = {
         rotl: () => { this.frameToken++; this.beforePinView = null; void this.rotateBy(-Math.PI / 2); },
         rotr: () => { this.frameToken++; this.beforePinView = null; void this.rotateBy(Math.PI / 2); },
@@ -5959,10 +6025,66 @@ export class WorldMapController {
         theme: () => this.setTheme(this.theme === "dark" ? "light" : "dark"),
         fit: () => { this.frameToken++; this.beforePinView = null; this.fit(); },
         reset: () => { this.frameToken++; this.beforePinView = null; this.resetLayout(); },
-        save: () => this.saveBoard()
+        save: () => this.saveBoard(),
+        appearance: () => {
+          this.hideTooltip();
+          this.toggleMoreMenu(false);
+          this.onToggleAppearance?.(button);
+        },
+        more: () => {
+          this.hideTooltip();
+          this.toggleMoreMenu();
+        }
       };
-      actions[button.dataset.act ?? ""]?.();
+      actions[act]?.();
+    };
+    on(this.tools, "click", (event: MouseEvent) => {
+      const button = (event.target as Element).closest("button");
+      if (!button) {
+        return;
+      }
+      runToolAction(button.dataset.act ?? "", button);
     });
+    on(this.moreMenu, "click", (event: MouseEvent) => {
+      const button = (event.target as Element).closest("button");
+      if (!button) {
+        return;
+      }
+      runToolAction(button.dataset.act ?? "", button);
+      this.toggleMoreMenu(false, event.detail === 0);
+    });
+    on(this.moreMenu, "keydown", (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        this.toggleMoreMenu(false);
+        return;
+      }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        return;
+      }
+      const items = [...this.moreMenu.querySelectorAll<HTMLButtonElement>("button")];
+      if (!items.length) {
+        return;
+      }
+      event.preventDefault();
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.key === "Home" ? 0
+        : event.key === "End" ? items.length - 1
+          : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus();
+    });
+    const onDocPointerDown = (event: PointerEvent): void => {
+      if (this.moreMenu.hidden) {
+        return;
+      }
+      const target = event.target instanceof Node ? event.target : null;
+      const moreBtn = this.button("more");
+      if (!target || this.moreMenu.contains(target) || moreBtn?.contains(target)) {
+        return;
+      }
+      this.toggleMoreMenu(false);
+    };
+    document.addEventListener("pointerdown", onDocPointerDown);
+    this.disposers.push(() => document.removeEventListener("pointerdown", onDocPointerDown));
 
     // The toolbar is one Tab stop, and the arrows, Home and End move between its tools, as the WAI-ARIA Authoring
     // Practices' toolbar does: nine stops before the board's things were nine presses of Tab for nothing. The tool last
@@ -5996,7 +6118,11 @@ export class WorldMapController {
         this.hideTooltip();
       }
     });
-    for (const button of [this.helpButton, ...this.crumbs.querySelectorAll("button")]) {
+    const tipButtons = new Set<HTMLButtonElement>([this.helpButton, ...this.crumbs.querySelectorAll("button")]);
+    if (this.bookButton) {
+      tipButtons.add(this.bookButton);
+    }
+    for (const button of tipButtons) {
       const hide = (): void => {
         if (this.tooltipTarget === button) this.hideTooltip();
       };
@@ -6284,10 +6410,12 @@ export class WorldMapController {
     const pad = 12;
     const centeredLeft = btnRect.left - worldRect.left + (btnRect.width - tipRect.width) / 2;
     const left = clamp(centeredLeft, pad, Math.max(pad, worldRect.width - tipRect.width - pad));
-    const placeAbove = button === this.helpButton || (btnRect.bottom + 6 + tipRect.height > worldRect.bottom - pad);
+    const inDock = this.tools.contains(button);
+    const placeAbove = inDock || button === this.helpButton || (btnRect.bottom + 6 + tipRect.height > worldRect.bottom - pad);
+    const anchorTop = inDock ? Math.min(btnRect.top, this.tools.getBoundingClientRect().top) : btnRect.top;
     const top = placeAbove
-      ? Math.max(pad, btnRect.top - worldRect.top - tipRect.height - 6)
-      : btnRect.bottom - worldRect.top + 6;
+      ? Math.max(pad, anchorTop - worldRect.top - tipRect.height - 8)
+      : Math.max(8, btnRect.bottom - worldRect.top + 6);
     this.tooltip.style.left = `${Math.round(left)}px`;
     this.tooltip.style.top = `${Math.round(top)}px`;
   }
@@ -6311,18 +6439,55 @@ export class WorldMapController {
   // ==========================================================================
 
   private button(act: string): HTMLButtonElement | null {
-    return this.tools.querySelector<HTMLButtonElement>(`[data-act="${act}"]`);
+    return this.tools.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)
+      ?? this.moreMenu.querySelector<HTMLButtonElement>(`[data-act="${act}"]`);
+  }
+
+  private toggleMoreMenu(value?: boolean, restoreFocus = false): void {
+    const moreBtn = this.button("more");
+    if (!moreBtn || this.moreMenu.children.length === 0) {
+      return;
+    }
+    const open = value === undefined ? this.moreMenu.hidden : value;
+    if (!open && this.moreMenu.hidden) {
+      return;
+    }
+    if (open) {
+      this.toggleHelp(false);
+      this.hideTooltip();
+    }
+    this.moreMenu.hidden = !open;
+    moreBtn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const worldRect = this.world.getBoundingClientRect();
+      const toolsRect = this.tools.getBoundingClientRect();
+      const btnRect = moreBtn.getBoundingClientRect();
+      const menuRect = this.moreMenu.getBoundingClientRect();
+      const pad = 12;
+      const width = Math.min(Math.max(menuRect.width, 210), Math.max(160, worldRect.width - pad * 2));
+      const left = clamp(btnRect.right - worldRect.left - width, pad, Math.max(pad, worldRect.width - width - pad));
+      const bottom = Math.max(pad, Math.round(worldRect.bottom - toolsRect.top + 8));
+      this.moreMenu.style.minWidth = `${Math.round(width)}px`;
+      this.moreMenu.style.left = `${Math.round(left)}px`;
+      this.moreMenu.style.bottom = `${bottom}px`;
+      this.moreMenu.querySelector<HTMLButtonElement>("button")?.focus();
+    } else if (restoreFocus) {
+      moreBtn.focus();
+    }
   }
 
   /**
-   * Each toggle says whether it is on, for the eye by its fill and for a screen reader by its pressed state. Reset is
-   * pressed while a reset stands that it can take back, and its tooltip says which of the two it will do; its name
-   * stays, as a toggle's does.
+   * Each toggle says whether it is on, for the eye by its fill and for a screen reader by its pressed or checked state.
+   * Reset is active while a reset stands that it can take back, and its tooltip says which of the two it will do; its
+   * name stays, as a toggle's does.
    */
   private syncButtons(): void {
     const resetStands = this.beforeReset !== null;
-    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under], ["snap", this.snap], ["theme", this.theme === "dark"], ["reset", resetStands]] as Array<[string, boolean]>) {
+    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under]] as Array<[string, boolean]>) {
       this.button(act)?.setAttribute("aria-pressed", String(on));
+    }
+    for (const [act, on] of [["snap", this.snap], ["theme", this.theme === "dark"], ["reset", resetStands]] as Array<[string, boolean]>) {
+      this.button(act)?.setAttribute("aria-checked", String(on));
     }
     const reset = this.button("reset");
     if (reset) {
@@ -6520,12 +6685,18 @@ export class WorldMapController {
       const book = iconButton(`Read ${this.fullModel.title}`, '<path d="M12 6C9 4 6 4 2 4v15q5 0 10 2q5-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>');
       book.title = `Read ${this.fullModel.title} · ${parts.join(", ")}`;
       book.dataset.docPath = this.boardPath;
+      book.className = "frame-board-book";
       book.addEventListener("click", () => {
         this.hideTooltip();
         onReadBoard();
       });
-      this.crumbs.append(book);
-    } else {
+      this.bookButton = book;
+      if (this.onBoardBook) {
+        this.onBoardBook(book);
+      } else {
+        this.crumbs.append(book);
+      }
+    } else if (!this.onBoardBook) {
       element("b", "", this.crumbs, this.fullModel.title);
     }
     if (this.fullModel.issues.length) {
@@ -6597,6 +6768,7 @@ export class WorldMapController {
     this.helpButton.classList.toggle("on", on);
     this.helpButton.setAttribute("aria-expanded", String(on));
     if (on) {
+      this.toggleMoreMenu(false);
       this.hideTooltip();
     }
   }

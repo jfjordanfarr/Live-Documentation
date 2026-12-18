@@ -57,3 +57,6 @@ export const MORE_ICON = '<g fill="currentColor" stroke="none"><circle cx="5" cy
 
 /** Share or open the current view (hosted link and/or portable view code). */
 export const SHARE_ICON = '<path d="M4 13v6h16v-6M12 3v12M8 7l4-4 4 4"/>';
+
+/** Palette and visual appearance switcher shared by the header trigger and World Map dock. */
+export const APPEARANCE_ICON = '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>';

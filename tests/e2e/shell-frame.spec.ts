@@ -30,15 +30,21 @@ test("the frame is one top bar, and nothing of the sidebar is left in the page",
   for (const retired of ["#sidebar", "#sidebar-toggle", ".nav-item", "#frame-views", "#tuning-frame", "#context-bar", "#context-name"]) {
     await expect(page.locator(retired), `${retired} is retired`).toHaveCount(0);
   }
+  const header = page.locator("#frame-header");
+  await expect(header).toBeVisible();
+  const headerBox = (await header.boundingBox())!;
+  expect(headerBox.height, "single-row 48 px desktop header").toBe(48);
   const places = page.getByRole("navigation", { name: "Places", exact: true });
   await expect(places).toBeVisible();
-  // Back and Forward stand first, then the crumbs, then the Knowledge Center's button with the counts.
-  const order = await places.evaluate(bar => [...bar.querySelectorAll("#history-back, #history-forward, #frame-crumb-list, #knowledge-center-btn")].map(part => part.id));
-  expect(order).toEqual(["history-back", "history-forward", "frame-crumb-list", "knowledge-center-btn"]);
+  // Back and Forward stand first, then the crumbs inside Places.
+  const order = await places.evaluate(bar => [...bar.querySelectorAll("#history-back, #history-forward, #frame-crumb-list")].map(part => part.id));
+  expect(order).toEqual(["history-back", "history-forward", "frame-crumb-list"]);
+  // Three zones on one row: Places (left), Search (centre), Actions (right).
+  const actions = page.locator("#frame-actions");
+  await expect(actions.locator("#knowledge-center-btn")).toBeVisible();
+  await expect(actions.locator(scanActions(page))).toHaveCount(1);
   // The keyboard's first stop goes past the bar to the map.
   await expect(page.locator("a.skip-link")).toHaveAttribute("href", "#views");
-  // The scan's own actions have their place at the top right, in the bar that holds the search.
-  await expect(page.locator("#search-bar").locator(scanActions(page))).toHaveCount(1);
 });
 
 test("the crumbs run from the World Map through the scanned folder and each folder down to the file, and a crumb goes out to its place", async ({ page }) => {
@@ -132,20 +138,26 @@ test("the key holds appearance, the kinds shown and the legend, each under its h
   await expect(button).toBeFocused();
 });
 
-test("off the Local Map the key opens from the top bar and holds appearance alone", async ({ page }) => {
+test("off the Local Map the key holds appearance alone: upward from the World dock, downward from the header in Knowledge Center", async ({ page }) => {
   await started(page);
   // On the Local Map the strip's Key button is the way in, and the top bar offers no second one.
   const fromBar = page.locator("#frame-appearance-btn");
   await expect(fromBar).toBeHidden();
   await goToWorldMap(page);
-  await expect(fromBar).toBeVisible();
-  await expect(fromBar).toHaveAccessibleName("Appearance");
-  await expect(fromBar).toHaveAttribute("aria-controls", "frame-key");
+  // On a boarded World Map, Appearance lives in the bottom-centre dock, not duplicated in the header.
+  await expect(fromBar).toBeHidden();
+  const fromWorldDock = page.locator('#view-world .world-tools button[data-act="appearance"]');
+  await expect(fromWorldDock).toBeVisible();
+  await expect(fromWorldDock).toHaveAccessibleName("Appearance");
+  await expect(fromWorldDock).toHaveAttribute("aria-controls", "frame-key");
   await expect(page.getByRole("button", { name: "Key", exact: true })).toBeHidden();
 
-  await fromBar.click();
-  await expect(fromBar).toHaveAttribute("aria-expanded", "true");
+  await fromWorldDock.click();
+  await expect(fromWorldDock).toHaveAttribute("aria-expanded", "true");
   await expect(keyPanel(page)).toBeVisible();
+  const keyBox = (await keyPanel(page).boundingBox())!;
+  const dockBox = (await page.locator("#view-world .world-tools").boundingBox())!;
+  expect(keyBox.y + keyBox.height, "Appearance opens upward above the World dock").toBeLessThanOrEqual(dockBox.y);
   await expect(keyPanel(page).locator("#frame-key-appearance")).toBeVisible();
   await expect(keyPanel(page).locator("#frame-key-display")).toBeHidden();
   await expect(keyPanel(page).locator("#frame-key-legend")).toBeHidden();
@@ -156,8 +168,9 @@ test("off the Local Map the key opens from the top bar and holds appearance alon
 
   await page.keyboard.press("Escape");
   await expect(keyPanel(page)).toBeHidden();
-  await expect(fromBar).toHaveAttribute("aria-expanded", "false");
-  await expect(fromBar).toBeFocused();
+  await expect(fromWorldDock).toHaveAttribute("aria-expanded", "false");
+  await expect(fromWorldDock).toBeFocused();
+
   // Back on the Local Map the same key, opened from the strip, has all three parts again, with the palette as chosen.
   await page.locator("#history-back").click();
   await expectPlace(page, "map");
@@ -165,6 +178,21 @@ test("off the Local Map the key opens from the top bar and holds appearance alon
   const key = await openKey(page);
   await expect(key.locator("#frame-key-display")).toBeVisible();
   await expect(key.locator("#frame-key-legend")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(keyPanel(page)).toBeHidden();
+
+  // In Knowledge Center (off-map), the header Appearance button opens the same Appearance-only popover downward.
+  await openKnowledgeCenter(page);
+  await expect(fromBar).toBeVisible();
+  await fromBar.click();
+  await expect(keyPanel(page)).toBeVisible();
+  const headerBox = (await page.locator("#frame-header").boundingBox())!;
+  const kcKeyBox = (await keyPanel(page).boundingBox())!;
+  expect(kcKeyBox.y, "Appearance opens downward below the header in Knowledge Center").toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+  await expect(keyPanel(page).locator("#frame-key-display")).toBeHidden();
+  await expect(keyPanel(page).locator("#frame-key-legend")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(keyPanel(page)).toBeHidden();
 });
 
 test("Tuning is a sheet from the strip with its count before Reset, and it and the key take each other's place", async ({ page }) => {
@@ -233,11 +261,11 @@ test.describe("on a narrow window", () => {
       const drawn = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)].filter(control => control.checkVisibility({ visibilityProperty: true }));
       return {
         sideways: document.documentElement.scrollWidth - width,
-        outside: drawn("#frame-crumbs button, #search-bar button, #search-bar input").filter(control => {
+        outside: drawn("#frame-header button, #frame-header a[href], #frame-header input").filter(control => {
           const box = control.getBoundingClientRect();
           return box.left < -0.5 || box.right > width + 0.5;
         }).map(nameOf),
-        small: drawn("#frame-crumbs button").filter(control => {
+        small: drawn("#frame-crumbs button, #frame-actions > button, #frame-actions-utils > button, #frame-actions-utils a[href]").filter(control => {
           const box = control.getBoundingClientRect();
           return box.width < 44 || box.height < 44;
         }).map(nameOf)

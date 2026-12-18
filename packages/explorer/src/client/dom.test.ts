@@ -53,7 +53,8 @@ describe("perspectiveModeCenterPx", () => {
     const shellCss = fs.readFileSync(path.join(__dirname, "styles/shell.css"), "utf8");
     expect(localCss).toContain("transform: translateX(calc(-1 * var(--perspective-mode-center, 50%)))");
     expect(shellCss).not.toContain("calc((100% - var(--detail-panel-width) + 56px) / 2)");
-    expect(shellCss).toMatch(/@media \(min-width: 1024px\)\s*\{[\s\S]*?\.knowledge-center-btn\s*\{[\s\S]*?max-width:\s*min\(860px,\s*100%\);/u);
+    expect(shellCss).toMatch(/\.frame-header\s*\{[\s\S]*?height:\s*48px;/u);
+    expect(shellCss).toMatch(/#stats-line\s+\.stats-detail\s*\{\s*display:\s*none;\s*\}/u);
     expect(shellCss).toMatch(/\.reader-jumps\s*\{[\s\S]*?position:\s*sticky;/u);
     expect(shellCss).toContain('.frame-crumbs button[data-focus-programmatic="true"]:focus-visible { outline: none; }');
   });

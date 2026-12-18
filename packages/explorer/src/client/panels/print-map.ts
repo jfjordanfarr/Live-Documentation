@@ -230,9 +230,6 @@ export function renderWorldPrintSheets(
       const root = parsed.documentElement;
       if (root && root.localName === "svg") {
         clone = (typeof document.importNode === "function" ? document.importNode(root, true) : root.cloneNode(true)) as SVGSVGElement;
-        for (const sky of clone.querySelectorAll(".world-sky, .w-moon, .w-star")) {
-          sky.setAttribute("display", "none");
-        }
         if (!clone.getAttribute("viewBox") && source.width && source.height) {
           clone.setAttribute("viewBox", `0 0 ${Math.round(source.width)} ${Math.round(source.height)}`);
         }
@@ -250,10 +247,6 @@ export function renderWorldPrintSheets(
       for (let i = 0; i < origEls.length && i < cloneEls.length; i++) {
         const origEl = origEls[i];
         const cloneEl = cloneEls[i] as SVGElement;
-        if (origEl.classList.contains("world-sky") || origEl.classList.contains("w-moon") || origEl.classList.contains("w-star")) {
-          cloneEl.setAttribute("display", "none");
-          continue;
-        }
         const computed = window.getComputedStyle(origEl);
         const isText = cloneEl.localName === "text" || cloneEl.localName === "tspan";
         for (const prop of WORLD_PRINT_PROPS) {

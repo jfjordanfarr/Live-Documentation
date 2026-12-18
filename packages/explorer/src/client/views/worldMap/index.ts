@@ -30,6 +30,10 @@ export interface WorldMapViewOptions {
   sampleRoots?: readonly string[];
   /** Opens the board author’s description and declarations in the reader. */
   onReadBoard?: () => void;
+  /** Mounts (or clears) the board-reader book button beside the World Map header crumb. */
+  onBoardBook?: (button: HTMLButtonElement | null) => void;
+  /** Opens or closes the shared Appearance popover above the World Map bottom dock. */
+  onToggleAppearance?: (trigger: HTMLButtonElement) => void;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
   /** Opens a workspace-relative directory in the Local Map (e.g. from a nested repository row). */
@@ -108,7 +112,7 @@ export interface WorldMapView {
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, rootName, nestedRepositories, onReadBoard, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
+  const { root, graph, board, rootName, nestedRepositories, onReadBoard, onBoardBook, onToggleAppearance, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
   if (!board) {
     return noBoard(
       root,
@@ -162,7 +166,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);

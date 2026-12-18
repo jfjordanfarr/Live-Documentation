@@ -272,11 +272,14 @@ function createActionIcon(paths: readonly string[]): SVGSVGElement {
 }
 
 /**
- * Mounts (or removes) the compact Blank Copy action strip in the top-right `#scan-actions-slot`
- * on hosted HTTP(S) Explorers. Never mounts when `blankScannerHref` is absent or unsafe.
+ * Mounts (or removes) the compact hosted scanner link (`Scan`) in `#scan-actions-slot` and places
+ * the `Blank copy` download inside `#frame-more-menu` on hosted HTTP(S) Explorers (keeping the
+ * desktop header calm while keeping blank-copy download one press away). Never mounts when
+ * `blankScannerHref` is absent or unsafe.
  */
 export function mountHostedBlankCopyBar(slot: HTMLElement | null, blankScannerHref: string | undefined): void {
   document.getElementById("hosted-blank-copy-bar")?.remove();
+  document.getElementById("sidebar-download-blank-copy")?.remove();
   if (!slot || !blankScannerHref || !isSafeBlankScannerHref(blankScannerHref)) return;
 
   const href = blankScannerHref.trim();
@@ -285,18 +288,6 @@ export function mountHostedBlankCopyBar(slot: HTMLElement | null, blankScannerHr
   bar.className = "hosted-blank-copy-bar";
   bar.setAttribute("role", "group");
   bar.setAttribute("aria-label", "Blank copy");
-
-  const downloadLink = document.createElement("a");
-  downloadLink.id = "sidebar-download-blank-copy";
-  downloadLink.className = "hosted-scanner-btn hosted-scanner-btn--primary";
-  downloadLink.href = href;
-  downloadLink.download = BLANK_SCANNER_FILENAME;
-  downloadLink.title = "Download a fresh blank single-file HTML copy ready to scan any folder locally";
-  downloadLink.setAttribute("aria-label", "Download blank copy (.html)");
-  const downloadText = document.createElement("span");
-  downloadText.className = "hosted-scanner-btn-label";
-  downloadText.textContent = "Blank copy";
-  downloadLink.append(createActionIcon(["M12 3v12", "m7 10 5 5 5-5", "M5 20h14"]), downloadText);
 
   const openLink = document.createElement("a");
   openLink.id = "sidebar-open-scanner";
@@ -308,9 +299,29 @@ export function mountHostedBlankCopyBar(slot: HTMLElement | null, blankScannerHr
   openText.className = "hosted-scanner-btn-label";
   openText.textContent = "Scan";
   openLink.append(createActionIcon(["M3 6h6l2 2h10v10H3z"]), openText);
-
-  bar.append(downloadLink, openLink);
+  bar.append(openLink);
   slot.append(bar);
+
+  const downloadLink = document.createElement("a");
+  downloadLink.id = "sidebar-download-blank-copy";
+  downloadLink.href = href;
+  downloadLink.download = BLANK_SCANNER_FILENAME;
+  downloadLink.title = "Download a fresh blank single-file HTML copy ready to scan any folder locally";
+  downloadLink.setAttribute("aria-label", "Download blank copy (.html)");
+  const downloadText = document.createElement("span");
+  downloadText.className = "hosted-scanner-btn-label";
+  downloadText.textContent = "Blank copy";
+  downloadLink.append(createActionIcon(["M12 3v12", "m7 10 5 5 5-5", "M5 20h14"]), downloadText);
+
+  const moreMenu = document.getElementById("frame-more-menu");
+  if (moreMenu) {
+    downloadLink.className = "frame-more-item";
+    downloadLink.setAttribute("role", "menuitem");
+    moreMenu.prepend(downloadLink);
+  } else {
+    downloadLink.className = "hosted-scanner-btn hosted-scanner-btn--primary";
+    bar.prepend(downloadLink);
+  }
 }
 
 const dateOf = (iso: string): string => iso.slice(0, 10);

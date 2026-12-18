@@ -113,7 +113,7 @@ test.describe("self-contained scanning page on file://", () => {
       // Add Folder explains where files are read. Save Copy names what the whole scan can disclose.
       await expect(await scanAction(page, "#scanner-add-folder-btn")).toBeVisible();
       await expect(page.locator("#scanner-add-folder-btn")).toHaveAttribute("title", /nothing leaves your machine/u);
-      await page.locator("#scanner-save-copy-btn").click();
+      await (await scanAction(page, "#scanner-save-copy-btn")).click();
       await expect(page.locator("#scanner-save-dialog")).toBeVisible();
       await expect(page.locator("#scanner-save-trust")).toHaveText(
         "Saved scans include paths, symbols, comments, links and service addresses, even outside this view. Source code bodies stay out. HTML copies keep any board and history bundled with this scan."
@@ -249,7 +249,7 @@ test.describe("self-contained scanning page on file://", () => {
       expect(roadCount, "cross-folder World Map roads connecting Portal and Gateway").toBeGreaterThan(0);
 
       // 4. Verify Dual Save Copy popover keyboard menu & sizes (Lightweight Share vs Portable Workbench).
-      await page.locator("#scanner-save-copy-btn").click();
+      await (await scanAction(page, "#scanner-save-copy-btn")).click();
       await expect(page.locator("#scanner-save-dialog")).toBeVisible();
       await expect(page.locator("#scanner-save-share-html")).toBeFocused();
       await page.keyboard.press("ArrowDown");

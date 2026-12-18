@@ -157,7 +157,7 @@ test("Share and Print stay beside the destination on a narrow pinned map", async
     const box = (selector: string) => page.locator(selector).boundingBox();
     const destination = (await box("#search-destination"))!;
     const subject = (await box("#search-subject"))!;
-    if (width >= 900) expect(destination.y).toBeCloseTo(subject.y, 0);
+    if (width >= 820) expect(destination.y).toBeCloseTo(subject.y, 0);
     else expect(destination.y).toBeGreaterThanOrEqual(subject.y + subject.height);
     const share = (await box("#share-view-btn"))!;
     const print = (await printer(page).boundingBox())!;

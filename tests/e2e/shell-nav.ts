@@ -132,7 +132,7 @@ export async function parkPointer(page: Page, steps = 1): Promise<void> {
  * on how the page is served (a hosted page offers its blank copy there).
  */
 export async function focusEndOfTopBar(page: Page): Promise<Locator> {
-  const last = page.locator("#search-bar :is(a[href], button:not([disabled]), input:not([disabled])):visible").last();
+  const last = page.locator("#frame-header :is(a[href], button:not([disabled]), input:not([disabled])):visible").last();
   await last.focus();
   await expect(last).toBeFocused();
   return last;
@@ -149,8 +149,14 @@ export const tuningSheet = (page: Page): Locator => page.locator("#frame-sheet")
 async function setOpen(page: Page, panel: Locator, open: boolean): Promise<Locator> {
   if (await panel.isVisible() !== open) {
     const id = await panel.getAttribute("id");
-    // Whichever button of this panel the place shows: the strip's on the Local Map, the top bar's elsewhere.
-    await page.locator(`button[aria-controls="${id}"]:visible`).first().click();
+    // Target the active view's own trigger so a departing World Map dock mid-transition never steals the click.
+    const place = id === "frame-key" ? await activePlace(page) : null;
+    const trigger = place === "map"
+      ? page.locator('.perspective-controls button[aria-controls="frame-key"]')
+      : place === "world"
+        ? page.locator('#view-world.active .world-tools button[aria-controls="frame-key"], #frame-appearance-btn').locator("visible=true").first()
+        : page.locator(`button[aria-controls="${id}"]:visible`).first();
+    await trigger.click();
   }
   if (open) await expect(panel).toBeVisible();
   else await expect(panel).toBeHidden();
@@ -246,13 +252,20 @@ export async function tuningControl(page: Page, selector: string): Promise<Locat
 export const scanActions = (page: Page): Locator => page.locator("#scan-actions-slot");
 
 /**
- * One of the scan's actions by its id, made ready for a press. Save Copy stands in the slot itself; where the slot
- * folds its other actions (Add Folder, New Scan, the blank copy's two links) into one menu, that menu is opened first.
+ * One of the scan's actions by its id, made ready for a press. Looks across `#frame-actions` (both `#scan-actions-slot`
+ * and the header `More` overflow menu `#frame-more-menu`), opening the enclosing menu when folded.
  */
 export async function scanAction(page: Page, selector: string): Promise<Locator> {
-  const action = scanActions(page).locator(selector);
+  const actions = page.locator("#frame-actions");
+  const action = actions.locator(selector);
   if (await action.count() > 0 && !(await action.isVisible())) {
-    await scanActions(page).locator("button[aria-expanded]:not(#scanner-save-copy-btn)").first().click();
+    const inMore = await page.locator(`#frame-more-menu ${selector}`).count() > 0;
+    if (inMore) {
+      const moreBtn = page.locator("#frame-more-btn");
+      if (await moreBtn.getAttribute("aria-expanded") !== "true") await moreBtn.click();
+    } else {
+      await scanActions(page).locator("button[aria-expanded]:not(#scanner-save-copy-btn)").first().click();
+    }
   }
   return action;
 }

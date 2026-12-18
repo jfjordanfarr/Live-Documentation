@@ -152,27 +152,50 @@ function installFakeDom() {
   const main = new FakeNode("main");
   main.id = "main";
 
+  const header = new FakeNode("div");
+  header.id = "frame-header";
+  header.className = "frame-header";
+
   const nav = new FakeNode("nav");
   nav.id = "frame-crumbs";
   const outBtn = new FakeNode("button");
   outBtn.id = "frame-out";
   const crumbList = new FakeNode("ol");
   crumbList.id = "frame-crumb-list";
-  const kcBtn = new FakeNode("button");
-  kcBtn.id = "knowledge-center-btn";
-  nav.append(outBtn, crumbList, kcBtn);
+  const boardSlot = new FakeNode("span");
+  boardSlot.id = "frame-board-slot";
+  boardSlot.hidden = true;
+  nav.append(outBtn, crumbList, boardSlot);
 
   const searchBar = new FakeNode("div");
   searchBar.id = "search-bar";
+
+  const actions = new FakeNode("div");
+  actions.id = "frame-actions";
+  const kcBtn = new FakeNode("button");
+  kcBtn.id = "knowledge-center-btn";
   const appearanceBtn = new FakeNode("button");
   appearanceBtn.id = "frame-appearance-btn";
-  searchBar.append(appearanceBtn);
+  const moreBtn = new FakeNode("button");
+  moreBtn.id = "frame-more-btn";
+  moreBtn.hidden = true;
+  const moreMenu = new FakeNode("div");
+  moreMenu.id = "frame-more-menu";
+  moreMenu.hidden = true;
+  actions.append(kcBtn, appearanceBtn, moreBtn, moreMenu);
+
+  header.append(nav, searchBar, actions);
 
   const strip = new FakeNode("div");
   strip.className = "perspective-controls";
   const keyButton = new FakeNode("button");
   const tuningButton = new FakeNode("button");
   strip.append(keyButton, tuningButton);
+
+  const worldTools = new FakeNode("div");
+  worldTools.className = "world-tools";
+  const worldAppearanceBtn = new FakeNode("button");
+  worldTools.append(worldAppearanceBtn);
 
   const key = new FakeNode("div");
   key.id = "frame-key";
@@ -195,7 +218,7 @@ function installFakeDom() {
   resetBtn.id = "tuning-reset";
   sheet.append(resetBtn);
 
-  main.append(nav, searchBar, strip, key, sheet);
+  main.append(header, strip, worldTools, key, sheet);
   root.append(main);
 
   const docListeners = new Map<string, Array<(event: unknown) => void>>();
@@ -220,11 +243,11 @@ function installFakeDom() {
       for (const handler of docListeners.get(type) ?? []) handler(event);
     }
   };
-  const fakeWin = { addEventListener: (): void => undefined };
+  const fakeWin = { innerWidth: 1440, innerHeight: 900, addEventListener: (): void => undefined };
   Object.defineProperty(globalThis, "document", { value: fakeDoc, configurable: true, writable: true });
   Object.defineProperty(globalThis, "window", { value: fakeWin, configurable: true, writable: true });
 
-  return { root, crumbList, outBtn, kcBtn, appearanceBtn, keyButton, tuningButton, key, keyAppearance, keyDisplay, keyLegend, sheet, fakeDoc };
+  return { root, header, crumbList, boardSlot, outBtn, kcBtn, appearanceBtn, moreBtn, moreMenu, keyButton, tuningButton, worldAppearanceBtn, key, keyAppearance, keyDisplay, keyLegend, sheet, fakeDoc };
 }
 
 afterEach(() => {
@@ -266,11 +289,11 @@ describe("single-frame shell controller", () => {
     dom.kcBtn.dispatch("click");
     expect(calls).toEqual(["world", "dir:", "kc"]);
 
-    // Switching off Local Map shows the top Appearance button, hides Show + Legend inside #frame-key,
-    // and displays the active board/workspace title beside the ◇ World Map icon.
+    // Switching to a boarded World Map hides the header Appearance button (owned by the World bottom dock),
+    // hides Show + Legend inside #frame-key, and displays the active board/workspace title beside the ◇ World Map icon.
     currentView = "world";
     frame.sync();
-    expect(dom.appearanceBtn.hidden).toBe(false);
+    expect(dom.appearanceBtn.hidden).toBe(true);
     expect(dom.keyDisplay.hidden).toBe(true);
     expect(dom.keyLegend.hidden).toBe(true);
     const worldButtons = dom.crumbList.querySelectorAll(".frame-crumb");
@@ -318,23 +341,40 @@ describe("single-frame shell controller", () => {
       tuningButton: dom.tuningButton as unknown as HTMLButtonElement
     });
 
-    // On World Map: Appearance trigger opens #frame-key downward with Display & Legend hidden.
-    dom.appearanceBtn.dispatch("click");
+    // On a boarded World Map: header Appearance stays hidden; World dock Appearance opens #frame-key upward with Display & Legend hidden.
+    expect(dom.appearanceBtn.hidden).toBe(true);
+    frame.toggleKey(dom.worldAppearanceBtn as unknown as HTMLButtonElement);
     expect(dom.key.hidden).toBe(false);
-    expect(dom.key.classList.contains("frame-popover--down")).toBe(true);
+    expect(dom.key.classList.contains("frame-popover--down")).toBe(false);
     expect(dom.keyAppearance.hidden).toBe(false);
     expect(dom.keyDisplay.hidden).toBe(true);
     expect(dom.keyLegend.hidden).toBe(true);
 
-    // Escape closes #frame-key and returns focus to #frame-appearance-btn.
+    // Escape closes #frame-key and returns focus to the World dock Appearance trigger.
     dom.fakeDoc.dispatch("keydown", { key: "Escape", stopPropagation: () => undefined });
     expect(dom.key.hidden).toBe(true);
-    expect(dom.appearanceBtn.focused).toBe(true);
+    expect(dom.worldAppearanceBtn.focused).toBe(true);
 
-    // On Local Map: Key button shows Appearance, Show, and Legend; Tuning closes Key.
+    // Board book slot shows only while on World Map, and More button hides until #frame-more-menu contains a visible item.
+    const book = new FakeNode("button");
+    frame.setBoardBook(book as unknown as HTMLButtonElement);
+    expect(dom.boardSlot.hidden).toBe(false);
+    expect(dom.moreBtn.hidden).toBe(true);
+    const blankCopy = new FakeNode("a");
+    dom.moreMenu.append(blankCopy);
+    frame.syncMoreMenu();
+    expect(dom.moreBtn.hidden).toBe(false);
+    dom.moreBtn.dispatch("click");
+    expect(dom.moreMenu.hidden).toBe(false);
+    dom.fakeDoc.dispatch("keydown", { key: "Escape", stopPropagation: () => undefined });
+    expect(dom.moreMenu.hidden).toBe(true);
+    expect(dom.moreBtn.focused).toBe(true);
+
+    // On Local Map: Key button shows Appearance, Show, and Legend; board book hides; Tuning closes Key.
     currentView = "map";
     frame.sync();
     expect(dom.appearanceBtn.hidden).toBe(true);
+    expect(dom.boardSlot.hidden).toBe(true);
     frame.toggleKey();
     expect(dom.key.hidden).toBe(false);
     expect(dom.keyDisplay.hidden).toBe(false);
