@@ -12,8 +12,10 @@ import {
   DOOR_PORT_RADIUS,
   GROUPED_UNMATCHED_MIN,
   MAX_VISIBLE_STRANDS,
+  WorldMapController,
   comparePieceLabelPriority,
   computeDoorPortalFrame,
+  computeWorldDimming,
   countPinsByPiece,
   distinctUnmatchedReferences,
   escapeBreakableText,
@@ -25,10 +27,11 @@ import {
   scopeWorldPrintCss,
   shouldIncludeBoardTool,
   unionPrintBoxes,
-  type DoorPortalSource
+  type DoorPortalSource,
+  type WorldMapApi
 } from "./controller";
 import { isCacheableLabelMove, placePiece, shouldResetLabelSlots, wallOf, wallPoint, type LabelMove } from "./layout";
-import { offersDoorId, usesDoorId, type WorldFocus, type WorldRoad } from "./model";
+import { offersDoorId, usesDoorId, type WorldFocus, type WorldModel, type WorldRoad } from "./model";
 import { REST_ELEVATION, WORLD_LOD_BASE_PIECE_PX, screenPointOf3D, worldZoomLodBand, type Camera, type Pivot, type Screen, type WorldZoomLodBand } from "./projection";
 
 describe("World Map safe background click and active-pin toggle", () => {
@@ -36,10 +39,10 @@ describe("World Map safe background click and active-pin toggle", () => {
   const portal: WorldFocus = { kind: "piece", id: "portal" };
   const door: WorldFocus = { kind: "door", id: "offers:gateway:POST api/payments" };
 
-  it("clears only transient hover on empty background click and never wipes held pins", () => {
+  it("dismisses an open pinned panel on empty background click (keeping held pins) and otherwise clears only transient hover", () => {
     expect(resolveBoardClick(null, null)).toBe("clear-hover");
-    expect(resolveBoardClick(null, hub)).toBe("clear-hover");
-    expect(resolveBoardClick(null, door)).toBe("clear-hover");
+    expect(resolveBoardClick(null, hub)).toBe("dismiss-panel");
+    expect(resolveBoardClick(null, door)).toBe("dismiss-panel");
   });
 
   it("unpins only when clicking the currently active pinned target", () => {
@@ -500,5 +503,310 @@ describe("World Map door-portal screen frame projection", () => {
     const l3Clamped = resolvedDoorPortHalfPx("L3", false, 8, 3, { wallHeightBoard: 6, wallSpanBoard: 40, wallCount: 2 });
     expect(l3Clamped).toBeLessThanOrEqual(12);
     expect(l3Clamped).toBeGreaterThan(0);
+  });
+
+  it("flushes and adds non-zero SVG client offsets in api.lidCorners while keeping api.pointInLid SVG-local", () => {
+    let flushed = 0;
+    const localCorners: Array<[number, number]> = [[100, 50], [180, 50], [180, 110], [100, 110]];
+    const stub = {
+      flush: () => { flushed += 1; },
+      svgLeft: () => 24,
+      svgTop: () => 48,
+      lidCorners: () => localCorners
+    };
+    const apiGetter = Object.getOwnPropertyDescriptor(WorldMapController.prototype, "api")!.get!;
+    const api = apiGetter.call(stub) as Pick<WorldMapApi, "lidCorners" | "pointInLid">;
+    expect(api.lidCorners("gateway")).toEqual([[124, 98], [204, 98], [204, 158], [124, 158]]);
+    expect(flushed).toBe(1);
+    expect(api.pointInLid("gateway", 140, 80)).toBe(true);
+    expect(api.pointInLid("gateway", 110, 120)).toBe(false);
+  });
+
+  it("computes the emergent 4-state World Map dimming plan (hover > activePin > cumulative pins > rest) including region 1-hop neighbors", () => {
+    const model = {
+      pieces: [
+        { name: "portal", region: "CLOUD" },
+        { name: "gateway", region: "CLOUD" },
+        { name: "hub", region: "ON-PREM" },
+        { name: "payments", region: "ON-PREM" },
+        { name: "warehouse", region: "ON-PREM" }
+      ],
+      regions: [
+        { name: "CLOUD", pieces: ["portal", "gateway"] },
+        { name: "ON-PREM", pieces: ["hub", "payments", "warehouse"] }
+      ],
+      roads: [
+        { id: "portal>gateway", from: "portal", to: "gateway", kind: "call" as const },
+        { id: "gateway>hub", from: "gateway", to: "hub", kind: "call" as const },
+        { id: "hub>payments", from: "hub", to: "payments", kind: "call" as const },
+        { id: "payments>warehouse", from: "payments", to: "warehouse", kind: "call" as const }
+      ],
+      crossings: [
+        { id: "CLOUD>ON-PREM", from: "CLOUD", to: "ON-PREM" }
+      ]
+    } as unknown as Pick<WorldModel, "pieces" | "regions" | "roads" | "crossings">;
+    const doors = [
+      { key: "offers:gateway:pay", piece: "gateway", roads: ["portal>gateway"] },
+      { key: "offers:hub:route", piece: "hub", roads: ["gateway>hub"] }
+    ];
+    const regionMap = new Map<string, readonly string[]>([
+      ["portal", ["CLOUD"]],
+      ["gateway", ["CLOUD"]],
+      ["hub", ["ON-PREM"]],
+      ["payments", ["ON-PREM"]],
+      ["warehouse", ["ON-PREM"]]
+    ]);
+    const portal: WorldFocus = { kind: "piece", id: "portal" };
+    const warehouse: WorldFocus = { kind: "piece", id: "warehouse" };
+    const cloud: WorldFocus = { kind: "region", id: "CLOUD" };
+
+    // A. Rest
+    const rest = computeWorldDimming(model, doors, [], regionMap, null, null, []);
+    expect(rest.hasFocus).toBe(false);
+    expect(rest.visual).toBeNull();
+    expect(rest.includeTrail).toBe(false);
+
+    // C. Panel open with multi-pin trail [warehouse, portal]: portal is visual, trail enabled for warehouse.
+    const open = computeWorldDimming(model, doors, [], regionMap, null, portal, [warehouse, portal]);
+    expect(open.hasFocus).toBe(true);
+    expect(open.visual).toEqual(portal);
+    expect(open.includeTrail).toBe(true);
+    expect([...open.brightPieces].sort()).toEqual(["gateway", "portal"]);
+    expect([...open.brightRoads]).toEqual(["portal>gateway"]);
+
+    // B. Hovering warehouse while portal's panel is open: warehouse wins visually, no trail brightening for portal.
+    const hoverOverOpen = computeWorldDimming(model, doors, [], regionMap, warehouse, portal, [portal]);
+    expect(hoverOverOpen.hasFocus).toBe(true);
+    expect(hoverOverOpen.visual).toEqual(warehouse);
+    expect(hoverOverOpen.includeTrail).toBe(false);
+    expect([...hoverOverOpen.brightPieces].sort()).toEqual(["payments", "warehouse"]);
+    expect([...hoverOverOpen.brightRoads]).toEqual(["payments>warehouse"]);
+
+    // D. Panel closed with cumulative pins [portal, warehouse]: union of both 1-hop sets, zero trail dimming.
+    const cumulative = computeWorldDimming(model, doors, [], regionMap, null, null, [portal, warehouse]);
+    expect(cumulative.hasFocus).toBe(true);
+    expect(cumulative.visual).toBeNull();
+    expect(cumulative.includeTrail).toBe(false);
+    expect([...cumulative.brightPieces].sort()).toEqual(["gateway", "payments", "portal", "warehouse"]);
+    expect([...cumulative.brightRoads].sort()).toEqual(["payments>warehouse", "portal>gateway"]);
+    expect(cumulative.brightPieces.has("hub")).toBe(false);
+
+    // Region focus keeps member pieces, 1-hop neighbor pieces of touching roads, touching roads, and crossings bright.
+    const regionPlan = computeWorldDimming(model, doors, [], regionMap, null, cloud, [cloud]);
+    expect([...regionPlan.brightPieces].sort()).toEqual(["gateway", "hub", "portal"]);
+    expect([...regionPlan.brightRoads].sort()).toEqual(["gateway>hub", "portal>gateway"]);
+    expect([...regionPlan.brightCrossings]).toEqual(["CLOUD>ON-PREM"]);
+  });
+
+  it("wires hover-while-pinned, dismissPanel, hover-in-State-D, and unpin without disturbing open panels or pre-pin views", () => {
+    class FakeClasses {
+      private set: Set<string>;
+      constructor(initial: string[] = []) { this.set = new Set(initial); }
+      add(...items: string[]): void { for (const item of items) this.set.add(item); }
+      remove(...items: string[]): void { for (const item of items) this.set.delete(item); }
+      contains(item: string): boolean { return this.set.has(item); }
+      toggle(item: string, force?: boolean): boolean {
+        const next = force ?? !this.set.has(item);
+        if (next) this.set.add(item);
+        else this.set.delete(item);
+        return next;
+      }
+    }
+    const el = (classes: string[], dataset: Record<string, string>) => ({
+      classList: new FakeClasses(classes),
+      dataset,
+      style: {} as Record<string, string>
+    });
+
+    const portalNode = el(["w-piece"], { piece: "portal" });
+    const gatewayNode = el(["w-piece"], { piece: "gateway" });
+    const paymentsNode = el(["w-piece"], { piece: "payments" });
+    const warehouseNode = el(["w-piece"], { piece: "warehouse" });
+    const rPG = el(["w-road-group"], { road: "portal>gateway" });
+    const rGP = el(["w-road-group"], { road: "gateway>payments" });
+    const rPW = el(["w-road-group"], { road: "payments>warehouse" });
+    const zCloud = el(["w-zone"], { region: "CLOUD" });
+    const zOnPrem = el(["w-zone"], { region: "ON-PREM" });
+    const bCloud = el(["w-bundle-group"], {});
+    const bOther = el(["w-bundle-group"], {});
+    const bundleLayer = el(["w-layer-bundles"], {});
+
+    const evidenceCalls: Array<WorldFocus | null> = [];
+    const restoredViews: unknown[] = [];
+    let stateChanges = 0;
+    let focusReturnedTo: string | null = null;
+    const savedView = { camera: { theta: 0.2, phi: 0.7 }, screen: { x: 10, y: 20, k: 0.8 } };
+    const portal: WorldFocus = { kind: "piece", id: "portal" };
+    const warehouse: WorldFocus = { kind: "piece", id: "warehouse" };
+
+    const proto = WorldMapController.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const prevDoc = (globalThis as { document?: unknown }).document;
+    const prevWin = (globalThis as { window?: unknown }).window;
+    const activeInsideEvidence = {};
+    (globalThis as { document?: unknown }).document = { activeElement: activeInsideEvidence };
+    (globalThis as { window?: unknown }).window = { clearTimeout: () => undefined };
+    try {
+      const ctrl: Record<string, unknown> = {
+        model: {
+          pieces: [{ name: "portal" }, { name: "gateway" }, { name: "payments" }, { name: "warehouse" }],
+          regions: [{ name: "CLOUD", pieces: ["portal", "gateway"] }, { name: "ON-PREM", pieces: ["payments", "warehouse"] }],
+          roads: [
+            { id: "portal>gateway", from: "portal", to: "gateway", kind: "call" },
+            { id: "gateway>payments", from: "gateway", to: "payments", kind: "call" },
+            { id: "payments>warehouse", from: "payments", to: "warehouse", kind: "call" }
+          ],
+          crossings: []
+        },
+        doors: [],
+        tokens: [],
+        pieceRegionNames: new Map([
+          ["portal", ["CLOUD"]],
+          ["gateway", ["CLOUD"]],
+          ["payments", ["ON-PREM"]],
+          ["warehouse", ["ON-PREM"]]
+        ]),
+        roadGroups: [rPG, rGP, rPW],
+        roadFrontByRoadId: new Map(),
+        pieceNodes: [portalNode, gatewayNode, paymentsNode, warehouseNode],
+        pinBadgeNodes: [],
+        tokenNodes: [],
+        tagNodes: [],
+        doorLabelNodes: [],
+        zoneNodes: [zCloud, zOnPrem],
+        bundleGroups: [
+          { bundle: { id: "b1", roadIds: ["portal>gateway"] }, roadIdSet: new Set(["portal>gateway"]), node: bCloud },
+          { bundle: { id: "b2", roadIds: ["gateway>payments"] }, roadIdSet: new Set(["gateway>payments"]), node: bOther }
+        ],
+        layers: { bundles: bundleLayer },
+        bundlesActive: true,
+        pinnedBundleId: null,
+        hoveredBundleId: null,
+        pendingBundleId: null,
+        bundleRestTimer: 0,
+        restTimer: 0,
+        rest: { id: null, x: 0, y: 0, at: 0 },
+        drag: null,
+        tour: { on: false },
+        showConnections: false,
+        under: false,
+        quiet: new Set<string>(),
+        hover: null as WorldFocus | null,
+        activePin: portal as WorldFocus | null,
+        pins: [warehouse, portal] as WorldFocus[],
+        beforePinView: savedView,
+        evidence: {
+          dataset: { pin: "piece:portal" },
+          contains: (elRef: unknown) => elRef === activeInsideEvidence
+        },
+        focusTargets: new Map([["portal", { focus: () => { focusReturnedTo = "portal"; } }]]),
+        world: { focus: () => { focusReturnedTo = "world"; } },
+        applyHover: () => proto.applyHover.call(ctrl),
+        quietRoads: (h: WorldFocus | null) => proto.quietRoads.call(ctrl, h),
+        syncConnectionsCue: () => undefined,
+        settleLabels: () => undefined,
+        showEvidence: (h: WorldFocus | null) => { evidenceCalls.push(h); },
+        sayPinnedThing: () => undefined,
+        emitStateChange: () => { stateChanges += 1; },
+        clearBundleSelection: () => undefined,
+        returnFocusFromPanel: (from: WorldFocus) => proto.returnFocusFromPanel.call(ctrl, from),
+        restorePrePinView: (view: unknown) => { restoredViews.push(view); }
+      };
+
+      // State C: panel open on portal, warehouse as prior trail pin.
+      proto.applyHover.call(ctrl);
+      expect(rPG.classList.contains("is-focused")).toBe(true);
+      expect(rPW.classList.contains("dim-trail")).toBe(true);
+      expect(warehouseNode.classList.contains("dim-trail-piece")).toBe(true);
+      expect(evidenceCalls.at(-1)).toEqual(portal);
+
+      // State B over C: hovering warehouse dims portal (no dim-trail), keeps both roads rendered (not quiet), and keeps portal's panel open.
+      ctrl.hover = warehouse;
+      proto.applyHover.call(ctrl);
+      expect(rPW.classList.contains("is-focused")).toBe(true);
+      expect(rPW.classList.contains("quiet")).toBe(false);
+      expect(rPG.classList.contains("dim")).toBe(true);
+      expect(rPG.classList.contains("dim-trail")).toBe(false);
+      expect(rPG.classList.contains("quiet")).toBe(false);
+      expect(rGP.classList.contains("quiet")).toBe(true);
+      expect(portalNode.classList.contains("dim-soft")).toBe(true);
+      expect(portalNode.classList.contains("dim-trail-piece")).toBe(false);
+      expect(evidenceCalls.at(-1)).toEqual(portal);
+
+      // Clearing hover and dismissing the panel enters State D: both pins + 1-hop bright, zero dim-trail, beforePinView intact, focus returned.
+      ctrl.hover = null;
+      proto.dismissPanel.call(ctrl);
+      expect(ctrl.activePin).toBeNull();
+      expect(ctrl.pins).toEqual([warehouse, portal]);
+      expect(ctrl.beforePinView).toBe(savedView);
+      expect(focusReturnedTo).toBe("portal");
+      expect(evidenceCalls.at(-1)).toBeNull();
+      expect(rPG.classList.contains("is-focused")).toBe(true);
+      expect(rPW.classList.contains("is-focused")).toBe(true);
+      expect(rPW.classList.contains("dim-trail")).toBe(false);
+      expect(rGP.classList.contains("dim")).toBe(true);
+      expect(rGP.classList.contains("quiet")).toBe(true);
+      expect(portalNode.classList.contains("is-focused")).toBe(true);
+      expect(warehouseNode.classList.contains("is-focused")).toBe(true);
+      expect(warehouseNode.classList.contains("dim-trail-piece")).toBe(false);
+      expect(zCloud.classList.contains("is-focused")).toBe(true);
+      expect(zOnPrem.classList.contains("is-focused")).toBe(true);
+      expect(bCloud.classList.contains("w-bundle-expanded")).toBe(true);
+      expect(bOther.classList.contains("dim")).toBe(true);
+      expect(stateChanges).toBe(1);
+
+      // State B over D: hovering portal previews portal and shows hover peek because activePin is null.
+      ctrl.hover = portal;
+      proto.applyHover.call(ctrl);
+      expect(evidenceCalls.at(-1)).toEqual(portal);
+      expect(rPW.classList.contains("dim")).toBe(true);
+      expect(rPW.classList.contains("quiet")).toBe(false);
+
+      // Re-pinning an already-held piece from State D deduplicates `pins`, preserves `beforePinView`, and clears stale hover.
+      ctrl.revealPin = () => undefined;
+      proto.pin.call(ctrl, warehouse);
+      expect(ctrl.activePin).toEqual(warehouse);
+      expect(ctrl.pins).toEqual([portal, warehouse]);
+      expect(ctrl.hover).toBeNull();
+      expect(ctrl.beforePinView).toBe(savedView);
+      expect(stateChanges).toBe(2);
+
+      // Single-pin State D dims unrelated regions (`zOnPrem` when only `portal` is held).
+      ctrl.pins = [portal];
+      ctrl.activePin = portal;
+      proto.dismissPanel.call(ctrl);
+      expect(zCloud.classList.contains("is-focused")).toBe(true);
+      expect(zOnPrem.classList.contains("dim-soft")).toBe(true);
+      expect(stateChanges).toBe(3);
+
+      // Escape from State D calls unpin(), clearing all pins and restoring saved beforePinView.
+      proto.unpin.call(ctrl);
+      expect(ctrl.pins).toEqual([]);
+      expect(ctrl.activePin).toBeNull();
+      expect(ctrl.hover).toBeNull();
+      expect(restoredViews).toEqual([savedView]);
+      expect(rPG.classList.contains("quiet")).toBe(true);
+      expect(rPW.classList.contains("quiet")).toBe(true);
+      expect(rPG.classList.contains("dim")).toBe(false);
+      expect(portalNode.classList.contains("dim-soft")).toBe(false);
+      expect(stateChanges).toBe(4);
+    } finally {
+      (globalThis as { document?: unknown }).document = prevDoc;
+      (globalThis as { window?: unknown }).window = prevWin;
+    }
+
+    const source = fs.readFileSync(path.join(__dirname, "controller.ts"), "utf8");
+    const showEvidenceBody = source.slice(source.indexOf("private showEvidence("), source.indexOf("private snapPinnedEvidenceHeight("));
+    expect(source).toContain("} else if (this.pinned || this.pins.length > 0) {");
+    expect(showEvidenceBody).toContain('close.title = this.pins.length > 0 ? "Close panel (keeps pins on board)" : "Close";');
+    expect(showEvidenceBody).not.toContain('aria-keyshortcuts');
+    expect(showEvidenceBody).toContain('close.addEventListener("click", (event) => this.dismissPanel(event.detail === 0, event.detail > 0));');
+    expect(source).toContain("this.suppressFocusPeek = true;");
+    expect(source).toContain("if (!this.pinned && !this.suppressFocusPeek) {");
+    const shellCss = fs.readFileSync(path.resolve(__dirname, "../../styles/shell.css"), "utf8");
+    expect(shellCss).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.view-container,\s*\.view-container\.active\s*\{\s*transition: none;\s*\}\s*\}/u);
+    const worldCss = fs.readFileSync(path.resolve(__dirname, "../../styles/world.css"), "utf8");
+    expect(worldCss).toContain(".world .world-svg:not(.panning) .w-piece:not(.dim-soft):hover .w-silhouette");
+    const templateHtml = fs.readFileSync(path.resolve(__dirname, "../../../shared/template.html"), "utf8");
+    expect(templateHtml).toMatch(/<svg class="nav-icon"[\s\S]*?<\/svg>\s*<span class="knowledge-center-label">Knowledge Center<\/span>\s*<span id="stats-line">/u);
   });
 });

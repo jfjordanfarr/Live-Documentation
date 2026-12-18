@@ -97,6 +97,7 @@
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
+  transition: stroke 0.12s ease, stroke-width 0.12s ease;
 }
 
 /* No folder in this scan: continuous hollow architectural frame with open centre and visible near edges only. */
@@ -131,6 +132,21 @@
 .world[data-theme="dark"] .w-piece.imagined .w-hollow-seam,
 .world[data-theme="dark"] .w-piece.imagined .w-hollow-rim {
   stroke: var(--world-dark-face-edge);
+}
+
+/* Immediate hover highlight on the touched piece alone (before the dwell peek or fade); respects .dim-soft. */
+.world .world-svg:not(.panning) .w-piece:not(.dim-soft):hover .w-silhouette,
+.world .world-svg:not(.panning) .w-piece.imagined:not(.dim-soft):hover .w-face {
+  stroke: var(--w-offers);
+  stroke-width: 2;
+}
+
+.world .world-svg:not(.panning) .w-piece:not(.dim-soft):hover .w-face:not(.imagined) {
+  filter: brightness(1.06);
+}
+
+.world[data-theme="dark"] .world-svg:not(.panning) .w-piece:not(.dim-soft):hover .w-face:not(.imagined) {
+  filter: brightness(1.14);
 }
 
 .world .w-bench {
@@ -247,6 +263,11 @@
 @media (prefers-reduced-motion: reduce) {
   .world .w-flow {
     animation: none;
+  }
+
+  .world .w-silhouette,
+  .world .w-piece .w-face {
+    transition: none;
   }
 }
 

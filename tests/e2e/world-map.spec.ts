@@ -455,7 +455,10 @@ test.describe("World Map", () => {
     expect(closeBox.y).toBeGreaterThanOrEqual(panelBox.y);
     expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(panelBox.y + 48);
     await close.click();
-    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
+    const afterClose = await page.evaluate(() => window.__worldMap!.state());
+    expect(afterClose.pinned).toBeNull();
+    expect(afterClose.pins).toEqual([{ kind: "piece", id: "live-documentation" }]);
+    await expect(evidence).toBeHidden();
   });
 
   test("the pinned panel stands beside its piece, never on it, and inside the view, folded and unfolded", async ({ page }) => {
@@ -817,7 +820,7 @@ test.describe("World Map", () => {
     await expect(sign).toHaveCount(0);
   });
 
-  test("a name in the pinned panel pins the thing it names, an empty click keeps the pin, and Escape lets go", async ({ page }) => {
+  test("a name in the pinned panel pins the thing it names, an empty click dismisses only the panel, and Escape lets go", async ({ page }) => {
     await openWorldMap(page, "/samples/estate/");
     await page.evaluate(() => window.__worldMap!.pin("piece", "gateway"));
     const evidence = page.locator("#view-world .world-evidence");
@@ -826,9 +829,14 @@ test.describe("World Map", () => {
     await expect(evidence).toContainText("Used by");
     const box = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     await page.mouse.click(box.x + 8, box.y + box.height - 8);
-    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "contracts" });
+    const dismissed = await page.evaluate(() => window.__worldMap!.state());
+    expect(dismissed.pinned).toBeNull();
+    expect(dismissed.pins).toEqual([{ kind: "piece", id: "gateway" }, { kind: "piece", id: "contracts" }]);
+    await expect(evidence).toBeHidden();
     await page.keyboard.press("Escape");
-    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
+    const cleared = await page.evaluate(() => window.__worldMap!.state());
+    expect(cleared.pinned).toBeNull();
+    expect(cleared.pins).toEqual([]);
   });
 
   test("orbits the way the force graph does: drag right and the camera turns left, drag down and it rises", async ({ page }) => {
@@ -1050,10 +1058,9 @@ test.describe("World Map", () => {
 
   test("fast repeated inward wheel ticks zoom the board without leaving World Map", async ({ page }) => {
     await openWorldMap(page, "/samples/estate/");
-    const box0 = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     const lid = await page.evaluate(() => window.__worldMap!.lidCorners("gateway"));
-    const sx = box0.x + lid.reduce((sum, p) => sum + p[0], 0) / 4;
-    const sy = box0.y + lid.reduce((sum, p) => sum + p[1], 0) / 4;
+    const sx = lid.reduce((sum, p) => sum + p[0], 0) / 4;
+    const sy = lid.reduce((sum, p) => sum + p[1], 0) / 4;
     const kBefore = await page.evaluate(() => window.__worldMap!.state().k);
     await page.mouse.move(sx, sy);
     for (let i = 0; i < 30; i += 1) {

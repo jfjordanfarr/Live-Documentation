@@ -22,7 +22,7 @@ A fresh page opens on the **World Map** when the bundle carries a board (configu
 The outside of an estate: each system is a closed piece on an isometric orthographic board (cubes for services, tiles for libraries, drums for databases, hollow dashed forms for imagined systems). Doors wear the palette's offering and using colours (blue and green in the default palette); wires connect doors across the board; regions tint districts; declared crossings mark tunnels; dependency beards hang beneath each piece.
 
 - **Show connections** toggles the roads between pieces. The pieces stay in place.
-- **Sky lighting:** light palettes illuminate the board with a sun; dark palettes use an analytical moon, and the sky state (`data-world-sky`) also styles doorway beams in the Local Map.
+- **Sky lighting:** light palettes illuminate the board with a daytime sky; dark palettes use a quiet deep board, and the sky state (`data-world-sky`) also styles doorway beams in the Local Map.
 - **Navigation:** drag to pan, right-drag or Shift-drag to orbit, scroll to zoom, and drag pieces to reposition them. Hover peeks; click retains the docked bottom-left evidence inspector. Zoom into a piece, double-click it, or follow its inspector link for **scale-consistent entry** into that system's **Local Map** in your remembered 2D or 3D representation.
 - **Save board** downloads updated board markdown with piece positions written in. See [World Map](../architecture/world-map.md) and [Boards](../architecture/boards.md).
 

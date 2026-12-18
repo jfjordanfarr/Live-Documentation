@@ -81,9 +81,20 @@ const when = mtimeMs => new Date(mtimeMs).toISOString().replace("T", " ").slice(
 
 /**
  * Why the suite's bundles are not fit to test, one plain sentence each; an empty list when they are. The Explorer's
- * own script must be newer than every source of the client, and every sample's copy of it the same bytes.
+ * own script must be newer than every source of the client, every sample's copy of it must be the same bytes, and when
+ * the repository scan exists, `explorer-data.json` must exist and be at least as new as that scan.
+ *
+ * @param {string} [site]
+ * @param {readonly string[]} [sources]
+ * @param {typeof SUITE_BUNDLES} [bundles]
+ * @param {string | null} [scanFile]
  */
-export function staleBundles(site = SITE, sources = CLIENT_SOURCES, bundles = SUITE_BUNDLES) {
+export function staleBundles(
+  site = SITE,
+  sources = CLIENT_SOURCES,
+  bundles = SUITE_BUNDLES,
+  scanFile = path.join(path.dirname(path.dirname(site)), ".live-documentation", "scan.fpk")
+) {
   const named = place => path.relative(path.dirname(path.dirname(site)), place).split(path.sep).join("/");
   const reference = path.join(site, SCRIPT);
   let referenceStat;
@@ -96,6 +107,28 @@ export function staleBundles(site = SITE, sources = CLIENT_SOURCES, bundles = SU
   const newest = newestFile(sources);
   if (newest && newest.mtimeMs > referenceStat.mtimeMs) {
     faults.push(`${named(reference)} (built ${when(referenceStat.mtimeMs)}) is older than ${named(newest.file)} (changed ${when(newest.mtimeMs)})`);
+  }
+  if (scanFile) {
+    let scanStat;
+    try {
+      scanStat = fs.statSync(scanFile);
+    } catch {
+      scanStat = undefined;
+    }
+    if (scanStat) {
+      const dataFile = path.join(site, "explorer-data.json");
+      let dataStat;
+      try {
+        dataStat = fs.statSync(dataFile);
+      } catch {
+        dataStat = undefined;
+      }
+      if (!dataStat) {
+        faults.push(`${named(dataFile)} is missing (expected data built from ${named(scanFile)}, updated ${when(scanStat.mtimeMs)})`);
+      } else if (dataStat.mtimeMs < scanStat.mtimeMs) {
+        faults.push(`${named(dataFile)} (built ${when(dataStat.mtimeMs)}) is older than ${named(scanFile)} (updated ${when(scanStat.mtimeMs)})`);
+      }
+    }
   }
   const referenceBytes = fs.readFileSync(reference);
   for (const folder of bundles.flatMap(bundle => bundle.folders).filter(folder => folder !== ".").flatMap(folder => expand(site, folder))) {
