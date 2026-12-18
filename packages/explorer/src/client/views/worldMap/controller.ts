@@ -182,6 +182,36 @@ const LONGEST_STRAND = 26;
 export const MAX_VISIBLE_STRANDS = 8;
 /** Half-size in CSS pixels of every rendered World Map door port (`10×10 px` square for offers, `r = 5 px` circle for uses). */
 export const DOOR_PORT_RADIUS = 5;
+/** Outer stroke half (`1 px` at `stroke-width: 2`) plus `2 px` label breathing margin around visible door ports. */
+export const DOOR_PORT_LABEL_PAD = 3;
+
+/**
+ * Computes the rendered half-size (in CSS pixels, excluding stroke) of a single World Map door port at the current
+ * zoom and LOD band, shared by fixed-glyph scaling and label settling so obstacle boxes match the painted glyph.
+ */
+export function resolvedDoorPortHalfPx(
+  lod: WorldZoomLodBand,
+  denseDoors: boolean,
+  activePortRadius: number,
+  k: number,
+  wall?: { wallHeightBoard: number; wallSpanBoard: number; wallCount: number }
+): number {
+  if (!wall) {
+    return activePortRadius;
+  }
+  if (lod === "L3") {
+    const rawL3HalfPx = worldDoorPortRadiusPx(WORLD_LOD_BASE_PIECE_PX * k, lod, DOOR_PORT_RADIUS);
+    return clampDoorPortRadiusPx(rawL3HalfPx, wall.wallHeightBoard * k, wall.wallSpanBoard * k, wall.wallCount);
+  }
+  if (denseDoors && (lod === "L1" || lod === "L2")) {
+    const wallHeightPx = wall.wallHeightBoard * k;
+    const minHalf = Number.isFinite(wallHeightPx) && wallHeightPx < 5.6
+      ? Math.max(0.8, (wallHeightPx - 1.2) * 0.42)
+      : 1.6;
+    return clampDoorPortRadiusPx(activePortRadius, wallHeightPx, wall.wallSpanBoard * k, wall.wallCount, minHalf);
+  }
+  return activePortRadius;
+}
 /** Minimum piece count before `L1`/`L2` piece names settle by priority and cull overlapping non-priority labels. */
 export const DENSE_LABEL_CULL_MIN = 16;
 /** Piece count above which `L1` hides unfocused `.w-door-group` markers so dense boards stay calm. */
@@ -768,6 +798,9 @@ interface CachedFixedNode {
   y: number;
   kind: "port" | "hit" | "other";
   doorKey?: string;
+  group?: Element | null;
+  width?: number;
+  height?: number;
   lastK: number;
   lastLod: WorldZoomLodBand | "";
 }
@@ -1485,7 +1518,16 @@ export class WorldMapController {
         : node.dataset.doorHit !== undefined
           ? "hit"
           : "other";
-      this.fixedNodes.push({ node, x, y, kind, doorKey: node.dataset.doorKey, lastK: Number.NaN, lastLod: "" });
+      this.fixedNodes.push({
+        node,
+        x,
+        y,
+        kind,
+        doorKey: node.dataset.doorKey,
+        group: kind === "port" ? node.closest(".w-door-group") : null,
+        lastK: Number.NaN,
+        lastLod: ""
+      });
     }
     this.roadGroups = [...this.svg.querySelectorAll<SVGElement>(".w-road-group")];
     this.roadFrontByRoadId.clear();
@@ -1650,7 +1692,7 @@ export class WorldMapController {
         },
         layer
       ) as SVGGElement;
-      this.pinBadgeNodes.push({ node: badge, x: sx, y: sy, kind: "other", lastK: k, lastLod: this.lodBand });
+      this.pinBadgeNodes.push({ node: badge, x: sx, y: sy, kind: "other", width, height, lastK: k, lastLod: this.lodBand });
       svgElement("rect", { class: "w-pin-badge-bg", x: -width / 2, y: -height / 2, width, height, rx: height / 2 }, badge);
       svgElement("path", {
         class: "w-pin-badge-icon",
@@ -2593,8 +2635,8 @@ export class WorldMapController {
     const portScale = activePortRadius / DOOR_PORT_RADIUS;
     const hitScale = this.lodBand === "L1" ? 0.6 : this.lodBand === "L3" ? Math.max(1, portScale * 0.75) : 1;
     const isL3 = this.lodBand === "L3";
-    const clampDenseL12 = !isL3 && (this.lodBand === "L1" || this.lodBand === "L2") && this.model.pieces.length > DENSE_DOOR_HIDE_MIN;
-    const rawL3HalfPx = isL3 ? worldDoorPortRadiusPx(WORLD_LOD_BASE_PIECE_PX * k, this.lodBand, DOOR_PORT_RADIUS) : 0;
+    const denseDoors = this.model.pieces.length > DENSE_DOOR_HIDE_MIN;
+    const clampDenseL12 = !isL3 && (this.lodBand === "L1" || this.lodBand === "L2") && denseDoors;
     let skippedAny = false;
     const updateFixedList = (list: readonly CachedFixedNode[]): void => {
       for (const entry of list) {
@@ -2612,30 +2654,14 @@ export class WorldMapController {
         if (entry.kind === "port" && entry.doorKey && (isL3 || clampDenseL12)) {
           const meta = this.doorMetaByKey.get(entry.doorKey);
           if (meta) {
+            const halfPx = resolvedDoorPortHalfPx(this.lodBand, denseDoors, activePortRadius, k, meta);
             if (isL3) {
-              const maxHalfPx = clampDoorPortRadiusPx(
-                rawL3HalfPx,
-                meta.wallHeightBoard * k,
-                meta.wallSpanBoard * k,
-                meta.wallCount
-              );
               entry.node.setAttribute(
                 "transform",
-                doorPortSvgTransform(this.camera, this.pivot, this.screen, meta.door.anchor.p, meta.door.anchor.out, this.lodBand, DOOR_PORT_RADIUS, maxHalfPx)
+                doorPortSvgTransform(this.camera, this.pivot, this.screen, meta.door.anchor.p, meta.door.anchor.out, this.lodBand, DOOR_PORT_RADIUS, halfPx)
               );
             } else {
-              const wallHeightPx = meta.wallHeightBoard * k;
-              const minHalf = Number.isFinite(wallHeightPx) && wallHeightPx < 5.6
-                ? Math.max(0.8, (wallHeightPx - 1.2) * 0.42)
-                : 1.6;
-              const clamped = clampDoorPortRadiusPx(
-                activePortRadius,
-                wallHeightPx,
-                meta.wallSpanBoard * k,
-                meta.wallCount,
-                minHalf
-              );
-              entry.node.setAttribute("transform", `translate(${entry.x} ${entry.y}) scale(${(clamped / DOOR_PORT_RADIUS) * invK})`);
+              entry.node.setAttribute("transform", `translate(${entry.x} ${entry.y}) scale(${(halfPx / DOOR_PORT_RADIUS) * invK})`);
             }
             entry.lastK = k;
             entry.lastLod = this.lodBand;
@@ -3062,6 +3088,37 @@ export class WorldMapController {
         chromeBoxes.push({ left: cx - hw, top: cy - hh, right: cx + hw, bottom: cy + hh });
       }
     }
+    if (!doorsHiddenByLod || focus !== null) {
+      const activePortRadius = this.activeDoorPortRadius();
+      for (const entry of this.fixedNodes) {
+        if (entry.kind !== "port") continue;
+        const group = entry.group;
+        if (group?.classList.contains("dim-soft")) continue;
+        if (denseDoors && group?.classList.contains("w-port-collapsed")) continue;
+        if (doorsHiddenByLod && !group?.classList.contains("is-focused")) continue;
+        const px = entry.x * k + offsetX;
+        const py = entry.y * k + offsetY;
+        const meta = entry.doorKey ? this.doorMetaByKey.get(entry.doorKey) : undefined;
+        const hr = resolvedDoorPortHalfPx(this.lodBand, denseDoors, activePortRadius, k, meta) + DOOR_PORT_LABEL_PAD;
+        if (px + hr < left || px - hr > right || py + hr < top || py - hr > bottom) continue;
+        chromeBoxes.push({ left: px - hr, top: py - hr, right: px + hr, bottom: py + hr });
+      }
+    }
+    if (this.pinBadgeNodes.length > 0) {
+      for (const badge of this.pinBadgeNodes) {
+        if (!badge.width || !badge.height || badge.node.classList.contains("dim-soft")) continue;
+        const cx = badge.x * k + offsetX;
+        const cy = badge.y * k + offsetY;
+        const hw = badge.width * 0.5 + DOOR_PORT_LABEL_PAD;
+        const hh = badge.height * 0.5 + DOOR_PORT_LABEL_PAD;
+        if (cx + hw < left || cx - hw > right || cy + hh < top || cy - hh > bottom) continue;
+        chromeBoxes.push({ left: cx - hw, top: cy - hh, right: cx + hw, bottom: cy + hh });
+      }
+    }
+    const chromeGrid = createSpatialBoxGrid<{ box: ScreenBox; stamp: number }>(64);
+    for (const chrome of chromeBoxes) {
+      insertSpatialBox(chromeGrid, { box: chrome, stamp: 0 });
+    }
 
     interface PlacedEntry {
       box: ScreenBox;
@@ -3122,12 +3179,17 @@ export class WorldMapController {
       box.left < left + clipInset || box.right > right - clipInset || box.top < top + clipInset || box.bottom > bottom - clipInset;
 
     const hitsChrome = (box: ScreenBox): boolean => {
-      for (const chrome of chromeBoxes) {
-        if (boxOverlapArea(box, chrome) > 0) {
-          return true;
-        }
+      if (chromeGrid.cells.size === 0) {
+        return false;
       }
-      return false;
+      let hit = false;
+      queryStamp += 1;
+      forEachSpatialBox(chromeGrid, box, queryStamp, (entry) => {
+        if (boxOverlapArea(box, entry.box) > 0) {
+          hit = true;
+        }
+      });
+      return hit;
     };
 
     const covered = (box: ScreenBox, ownPiece?: string): number => {
@@ -3144,9 +3206,10 @@ export class WorldMapController {
         }
         total += boxOverlapArea(box, { left: entry.box.left - 3, right: entry.box.right + 3, top: entry.box.top - 1, bottom: entry.box.bottom + 1 });
       });
-      for (const chrome of chromeBoxes) {
-        total += boxOverlapArea(box, chrome) * 8;
-      }
+      queryStamp += 1;
+      forEachSpatialBox(chromeGrid, box, queryStamp, (entry) => {
+        total += boxOverlapArea(box, entry.box) * 8;
+      });
       const foreignPad = ownPiece ? 4 : 0;
       const outlineQuery: ScreenBox = foreignPad > 0
         ? { left: box.left - foreignPad, right: box.right + foreignPad, top: box.top - foreignPad, bottom: box.bottom + foreignPad }
@@ -3395,7 +3458,7 @@ export class WorldMapController {
             }
           });
         }
-        return { move, nameAt, subAt, cover, overlapsZone, outOfView, overlapsObstacle: overlapsNameOrZone || overlapsChrome || outOfView, overlapsForeign, pair: !subAt || !covered(subAt, id), cost };
+        return { move, nameAt, subAt, cover, overlapsZone, overlapsChrome, outOfView, overlapsObstacle: overlapsNameOrZone || overlapsChrome || outOfView, overlapsForeign, pair: !subAt || !covered(subAt, id), cost };
       });
       const clear = candidates.filter((c) => !c.cover && !c.overlapsObstacle && !c.overlapsForeign);
       // Preserve a subtitle until doing so would pull the name more than two rows away.
@@ -3412,7 +3475,8 @@ export class WorldMapController {
           continue;
         } else {
           const inViewZoneSafe = candidates.filter((c) => !c.overlapsZone && !c.outOfView);
-          const zoneSafe = inViewZoneSafe.length ? inViewZoneSafe : candidates.filter((c) => !c.overlapsZone);
+          const chromeSafe = inViewZoneSafe.filter((c) => !c.overlapsChrome);
+          const zoneSafe = chromeSafe.length ? chromeSafe : inViewZoneSafe.length ? inViewZoneSafe : candidates.filter((c) => !c.overlapsZone);
           const pool = zoneSafe.length ? zoneSafe : candidates;
           best = pool.reduce((a, b) => b.cover < a.cover ? b : a);
         }

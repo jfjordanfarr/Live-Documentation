@@ -8,6 +8,7 @@ import {
   DENSE_L1_MAX_NAMES_PER_REGION,
   DENSE_LABEL_CULL_MIN,
   DENSE_VIEWPORT_CULL_MIN,
+  DOOR_PORT_LABEL_PAD,
   DOOR_PORT_RADIUS,
   GROUPED_UNMATCHED_MIN,
   MAX_VISIBLE_STRANDS,
@@ -19,6 +20,7 @@ import {
   formatPieceCounts,
   hoverAddressLabel,
   resolveBoardClick,
+  resolvedDoorPortHalfPx,
   rewriteSvgIds,
   scopeWorldPrintCss,
   shouldIncludeBoardTool,
@@ -486,5 +488,17 @@ describe("World Map door-portal screen frame projection", () => {
     expect(hoverAddressLabel("https://nowhere.example/")).toBe("nowhere.example");
     expect(hoverAddressLabel("over net.tcp://hub.onprem.example:8731/PaymentHub")).toBe("over PaymentHub");
     expect(hoverAddressLabel("POST api/payments")).toBe("POST api/payments");
+  });
+
+  it("computes consistent door-port obstacle half-sizes across sparse and dense LOD bands", () => {
+    expect(DOOR_PORT_LABEL_PAD).toBe(3);
+    expect(resolvedDoorPortHalfPx("L2", false, DOOR_PORT_RADIUS, 1)).toBe(DOOR_PORT_RADIUS);
+    expect(resolvedDoorPortHalfPx("L2", false, DOOR_PORT_RADIUS, 0.72, { wallHeightBoard: 32, wallSpanBoard: 60, wallCount: 1 })).toBe(DOOR_PORT_RADIUS);
+    const denseTight = resolvedDoorPortHalfPx("L2", true, DOOR_PORT_RADIUS, 0.72, { wallHeightBoard: 12, wallSpanBoard: 40, wallCount: 4 });
+    expect(denseTight).toBeGreaterThanOrEqual(1.6);
+    expect(denseTight).toBeLessThan(DOOR_PORT_RADIUS);
+    const l3Clamped = resolvedDoorPortHalfPx("L3", false, 8, 3, { wallHeightBoard: 6, wallSpanBoard: 40, wallCount: 2 });
+    expect(l3Clamped).toBeLessThanOrEqual(12);
+    expect(l3Clamped).toBeGreaterThan(0);
   });
 });
