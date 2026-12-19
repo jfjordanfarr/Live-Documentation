@@ -58,6 +58,7 @@ interface CliOptions {
     configPath?: string;
     boardPath?: string;
     leaveOutFile?: string;
+    ignoreCase?: boolean;
     history?: ExportedHistory;
     noScanner: boolean;
 }
@@ -102,6 +103,12 @@ function parseArgs(args: string[]): CliOptions {
             options.boardPath = optionValue(args, ++i, arg);
         } else if (arg === "--leave-out") {
             options.leaveOutFile = optionValue(args, ++i, arg);
+        } else if (arg === "--ignore-case" || arg === "--case-sensitive") {
+            const ignoreCase = arg === "--ignore-case";
+            if (options.ignoreCase !== undefined && options.ignoreCase !== ignoreCase) {
+                throw new UsageError("Use either --ignore-case or --case-sensitive, not both.");
+            }
+            options.ignoreCase = ignoreCase;
         } else if (arg === "--history") {
             const rule = args[++i];
             if (rule === "none" || rule === "all") {
@@ -140,7 +147,10 @@ function usage(): string {
         "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
         "                             when it has one, else the shipped defaults).",
         "  --leave-out <file>         Apply a leave-out list alongside today's ignore rules when bundling documents",
-        "                             and verifying history (since a list given to scan is not saved inside scan.fpk).",
+        "                             and verifying history. The scan does not store the list. Repeat its case option.",
+        "                             With neither option, both ways of matching must allow a path.",
+        "  --ignore-case              Match --leave-out names regardless of case.",
+        "  --case-sensitive           Match --leave-out names with exact case.",
         "  -o, --output <dir>         Where to write the site (default: dist/explorer in the current directory).",
         "  --board <file>             Open on this board, relative to the workspace. A site uses the configured",
         "                             board by default. A single file includes a board only with --board.",
@@ -306,8 +316,11 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         await assertNoSymlinkWithin(invocationFolder(), outputDir, "the default site folder", "so the site will not be written through it");
     }
 
+    if (options.ignoreCase !== undefined && options.leaveOutFile === undefined) {
+        throw new UsageError("Specify --leave-out <file> with --ignore-case or --case-sensitive.");
+    }
     const leaveOut = options.leaveOutFile !== undefined
-        ? { list: await readLeaveOutFile(options.leaveOutFile), ignoreCase: process.platform === "win32" }
+        ? { list: await readLeaveOutFile(options.leaveOutFile), ignoreCase: options.ignoreCase }
         : undefined;
 
     if (options.fromStoredForms.length > 0) {
@@ -365,6 +378,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 config,
                 graph,
                 scanHash,
+                leftOut: several ? undefined : first.scan.head.leftOut,
                 boardPath: options.boardPath,
                 history: options.history ?? { rule: "none" },
                 documents: hasWorkspace,
@@ -434,6 +448,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
             workspaceRoot,
             graph,
             scanHash: scanTagOf([{ folder: "", name: scan.name }]),
+            leftOut: scan.head.leftOut,
             nestedRepositories: scan.head.nestedRepositories,
             outputDir,
             config,

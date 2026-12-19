@@ -28,7 +28,7 @@ import { assertNoSymlinkWithin, writeFileAtomically } from "@live-documentation/
 import type { NestedRepository } from "@live-documentation/stored-form";
 
 import { withExplorerAssets, type ExplorerAssets } from "./buildAssets";
-import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount } from "./publishedCopy";
+import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount, type PublishedCopyRequest } from "./publishedCopy";
 import { sanitizeFolderLabel } from "./rootName";
 import type { StaticExplorerData } from "./staticExplorerData";
 
@@ -92,7 +92,9 @@ export interface BuildStaticExplorerOptions {
     prebuiltAssets?: ExplorerAssets;
 
     /** Optional explicit leave-out list (`--leave-out`) applied alongside today's ignore rules when reading documents and verifying history. */
-    leaveOut?: { list: string; ignoreCase: boolean };
+    leaveOut?: PublishedCopyRequest["leaveOut"];
+    /** Omission counts for an explicitly supplied single scan. Joined graphs hold their own per-folder counts. */
+    leftOut?: PublishedCopyRequest["leftOut"];
 
     /** Logger for progress output. */
     logger?: Pick<Console, "log" | "error">;
@@ -155,7 +157,10 @@ export async function buildStaticExplorer(
     // standing in the output folder beside whatever else is there.
     let copy: PublishedCopy;
     try {
-        copy = await gatherPublishedCopy({ workspaceRoot, config, graph: providedGraph, scanHash: options.scanHash, nestedRepositories: options.nestedRepositories, boardPath, boardRoot: options.boardRoot, history, documents: true, ...(options.leaveOut ? { leaveOut: options.leaveOut } : {}) });
+        copy = await gatherPublishedCopy({
+            workspaceRoot, config, graph: providedGraph, scanHash: options.scanHash, nestedRepositories: options.nestedRepositories,
+            boardPath, boardRoot: options.boardRoot, history, documents: true, leaveOut: options.leaveOut, leftOut: options.leftOut
+        });
     } catch (error) {
         await pruneLegacyBundledHistory(outputDir);
         await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });

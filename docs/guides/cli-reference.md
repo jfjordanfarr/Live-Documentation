@@ -40,8 +40,8 @@ live-documentation scan --dry-run
 # Verify that the existing <root>/scan.fpk matches source (exits 1 if missing or different)
 live-documentation scan --check
 
-# Scan only Git-modified files with full workspace resolution context
-live-documentation scan --changed
+# Preview the Git-modified files with full workspace resolution context
+live-documentation scan --changed --dry-run
 
 # Scan another folder into an explicit .fpk file using a leave-out list
 live-documentation scan --workspace <folder> --leave-out .live-documentation-leave-out --stored-form scan.fpk
@@ -65,6 +65,8 @@ live-documentation scan --workspace <folder> --leave-out .live-documentation-lea
 | `--no-cache` | Ignore and do not write the local per-file extraction cache at `<root>/cache/` |
 | `--verbose` | After each reader notice summary, list the affected subjects |
 | `-v, --version` | Print the generator's version |
+
+A partial scan (`--changed`, `--include`, or a narrow `--glob`) replaces the saved map when written to the default path. Use `--dry-run` to preview it or `--stored-form ../subset.fpk` to save it separately.
 
 **Ignore and discovery behaviour:**
 
@@ -336,7 +338,8 @@ npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1  # or any s
 | `--read-only` | With `--single-file`, omit the scanner worker and grammars |
 | `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/` in the current directory) |
 | `--config <file>` | Configuration override |
-| `--leave-out <file>` | Apply a leave-out list alongside today's ignore rules when bundling workspace documents and verifying history |
+| `--leave-out <file>` | Apply a leave-out list alongside today's ignore rules when bundling workspace documents and verifying history. The list applies from the workspace root and from each scan’s root |
+| `--ignore-case`, `--case-sensitive` | Repeat the case choice used with `--leave-out`. Without a choice, both ways of matching must keep a path. This includes exceptions such as `!docs/guide.md` |
 | `--board <file>` | Include this board (parsed and syntax-checked) and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
 | `--history <none\|all\|since <date>\|last <n>>` | History to include. A site includes all available history by default. A single file includes none by default |
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
@@ -347,8 +350,8 @@ With `--from-stored-form` alone, `pack` reads the scan plus any explicit `--boar
 **What a site build reads beside the scan:**
 
 - **Scans, links, and account.** A build lists every scan it carries with its number of files, and reads nothing (scan, board, document, or history) through a link that leads out of the workspace.
-- A workspace build gathers the full text of scanned Markdown documents and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan does not store the list.
-- **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. Run `live-documentation scan history` again after the scan, or pass `--history none`.
+- A workspace build gathers the full text of scanned Markdown documents and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan stores counts, never the list. Where a count records list omissions and the list is missing, the packer limits documents to files in that scan. Packaging carries the saved scan intact. Rescan after changing the list.
+- **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. A supplied list also applies to names of deleted files in history. `scan history` does not take a leave-out list. Use `--history none` when sharing if those exclusions matter.
 
 ### `live-documentation link`
 

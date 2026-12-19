@@ -5,7 +5,7 @@ Start with a folder you know. Find a file, see who uses it, then follow one conn
 ## Open a scanner in the browser
 
 1. Open the [scanner](https://jfjordanfarr.github.io/Live-Documentation/live-documentation-scanner.html) in Chrome or Edge. To work offline, open the [demo map](https://jfjordanfarr.github.io/Live-Documentation/), choose **Blank copy** from **More**, and open the saved HTML directly from disk.
-2. Pick or drop your folder. Review the list of what the scanner will read and leave out. Check the rules covering private files and generated code.
+2. Pick or drop your folder. Review the list of what the scanner will read and leave out. Check the rules covering private files and generated code. The page can remember a previous list. Check **Names match without case** too, especially when loading a list from another machine.
 3. Scan. The page reads the files locally. In **Knowledge Center**, check for unsupported and partly read files before drawing conclusions from missing connections.
 4. Find a file on the map. In 2D, point at its card to see its neighbours. Zoom in to read the names and pin a file. Choose **Path to** to trace a connection.
 5. Choose **More → Save Copy** to keep the result after you close the page. Both **Lightweight Share** and **Portable Workbench** carry the entire scan, including files outside the current view. Only the workbench can scan a new folder.
@@ -63,19 +63,19 @@ Use `--workspace` to select a folder by path. Without it the CLI looks for the n
 
 For an ordinary scan, the CLI asks Git about ignored files when possible. Outside Git it reads plain-text `.gitignore` files throughout the folder tree. Configuration exclusions also apply.
 
-**An explicit leave-out list replaces automatic ignore handling.** Start with the rules found in the folder. Add proposals for generated files if you want them. The result can differ from Git, especially for tracked files, global rules and `.git/info/exclude`. Review it before scanning.
+**An explicit leave-out list replaces automatic ignore handling.** Start with the rules found in the folder. Add proposals for generated files if you want them. Pick an unused filename for your list. The result can differ from Git, especially for tracked files, global rules and `.git/info/exclude`. Review it before scanning.
 
 ```bash
 live-documentation scan leave-out --workspace . --use-found --propose
 live-documentation scan leave-out --workspace . --use-found --propose --write ../leave-out.txt
 ```
 
-Open the saved text, edit it as needed and check any sensitive path. Substitute one from your project. Use a new list filename if one already exists.
+Open the saved text, edit it as needed and check a sensitive path from your project. A saved list has no case setting. Use `--ignore-case` to match a checked **Names match without case** box or `--case-sensitive` for an unchecked box. Repeat the same choice each time.
 
 ```bash
-live-documentation scan leave-out --workspace . --leave-out ../leave-out.txt --explain src/private.ts
-live-documentation scan --workspace . --leave-out ../leave-out.txt
-live-documentation pack --workspace . --leave-out ../leave-out.txt --output ../site --history none
+live-documentation scan leave-out --workspace . --leave-out ../leave-out.txt --ignore-case --explain src/private.ts
+live-documentation scan --workspace . --leave-out ../leave-out.txt --ignore-case
+live-documentation pack --workspace . --leave-out ../leave-out.txt --ignore-case --output ../site --history none
 ```
 
 The scan does not store the list. Pass it again when packing from the workspace so the same rules apply to linked documents. After changing the rules, regenerate the scan and review what the copy contains. [Security and privacy](../../SECURITY.md#local-scans-and-sharing) covers history, documents and the other data that travels with a map.

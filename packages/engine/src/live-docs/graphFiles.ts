@@ -103,11 +103,12 @@ export async function readLiveDocGraph(args: {
 export async function readLiveDocScan(args: {
   workspaceRoot: string;
   config: Pick<LiveDocumentationConfig, "root">;
-}): Promise<{ graph: LiveDocGraph; scanHash: string | undefined; nestedRepositories?: readonly NestedRepository[] }> {
+}): Promise<{ graph: LiveDocGraph; scanHash: string | undefined; leftOut: ScanHead["leftOut"]; nestedRepositories?: readonly NestedRepository[] }> {
   const { graph, head, name } = await readWorkspaceScan(args);
   return {
     graph,
     scanHash: scanTagOf([{ folder: "", name }]),
+    leftOut: head.leftOut,
     ...(head.nestedRepositories && head.nestedRepositories.length > 0 ? { nestedRepositories: head.nestedRepositories } : {})
   };
 }
