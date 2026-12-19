@@ -1,6 +1,6 @@
 # CLI Reference
 
-_Current as of 2026-12-18. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
+_Current as of 2026-12-19. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
 
 All commands run through the compiled 5-verb `live-documentation` CLI (`dist/cli/`, built by `npm run build` and exposed in root `package.json` `"bin"` as `dist/cli/live-documentation.cjs`), or via the checkout `npm run <script> [-- <options>]` aliases (or `npm --prefix <checkout> run <script> [-- <options>]` from another folder). Copy the entire `dist/cli/` folder (`live-documentation.cjs` and its sibling `assets/` directory together) anywhere with Node 26 to run it standalone with no `tsx` and no `node_modules/`.
 
@@ -383,7 +383,7 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | `--without-tuning` | Omit `look.settings` (Tuning layout settings) so the recipient keeps their own layout settings for this visit. The link always keeps the asked question (`ask`), opening picture (`start`), and explicit view choices such as revealed rows, popped folders, or connection overrides |
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
-| `--connections <shown\|hidden>` | Override resting connection visibility (`Show connections`: default `shown` in 2D Flow, `hidden` in 2D Structure and 3D Structure/Flow; omitted from `?s=` when matching default) |
+| `--connections <shown\|hidden>` | Show or hide resting connections for the opening map. Omit this option to use the recipient’s setting. An explicit choice always travels with the link, even with `--without-tuning` |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |

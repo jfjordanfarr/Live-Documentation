@@ -29,7 +29,7 @@ import {
 } from "../../../packages/explorer/src/client/persistence/link-format";
 import { getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
 import { encodeViewCode, extractCompressedFromInput } from "../../../packages/explorer/src/client/persistence/view-code";
-import { defaultShowConnections, type ConnectionSurface, type SpatialLayout } from "../../../packages/explorer/src/client/types";
+import type { SpatialLayout } from "../../../packages/explorer/src/client/types";
 import type { StoredExpansionLevel } from "../../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { optionValue, UsageError } from "../cli";
 import { addressOf as thingAddress, addressText, readThing, type Thing } from "../inspect/resolve";
@@ -61,7 +61,7 @@ export interface LinkRequest {
   step?: number;
   /** Expand rows on cards the 2D map draws, without adding pins. */
   showSymbols?: Array<{ file: string; level: StoredExpansionLevel }>;
-  /** Whether resting connections (`Show connections`) are shown or hidden; omitted uses the active surface's default. */
+  /** Omission leaves the recipient's own Show connections setting in effect. */
   connections?: Shown;
   /** The Display switches; each not given is as a fresh page has it. */
   display: { code?: Shown; tests?: Shown; assets?: Shown; docs?: Shown; unsupported?: Shown };
@@ -319,10 +319,6 @@ export function payloadOf(
     ? { picture: "room", arranged: roomArranged }
     : { picture: "cards", arranged: request.layout ?? cardsArranged };
 
-  const activeSurface: ConnectionSurface = start.picture === "room"
-    ? (start.arranged === "structure" ? "3d-structure" : "3d-flow")
-    : (start.arranged === "structure" ? "2d-structure" : "2d-flow");
-
   const ask: LinkAsk = {
     ...(subject !== undefined ? { subject } : {}),
     ...(heldAddresses.length > 0 ? { held: heldAddresses } : {}),
@@ -340,7 +336,7 @@ export function payloadOf(
   }
   if (unfoldedDirs.size > 0) look.unfolded = [...unfoldedDirs].sort();
   if (poppedDirs.size > 0) look.popped = [...poppedDirs].sort();
-  if (request.connections !== undefined && request.connections !== defaultShowConnections(activeSurface)) {
+  if (request.connections !== undefined) {
     look.connections = { map: request.connections };
   }
   if (!request.withoutTuning) {

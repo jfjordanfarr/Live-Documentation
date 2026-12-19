@@ -284,15 +284,16 @@ describe("payloadOf", () => {
     expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "lib", "--pop", "lib/")).toBe("--pop lib/ is named twice; name it once.");
   });
 
-  it("carries --connections shown|hidden as look.connections.map, omitting surface defaults", () => {
+  it("honours explicit --connections even when the recipient has changed a surface default", () => {
     expect(state("--pin", "src/a.ts", "--connections", "hidden").look?.connections).toEqual({ map: false });
-    expect(state("--pin", "src/a.ts", "--connections", "shown").look?.connections).toBeUndefined();
+    expect(state("--pin", "src/a.ts", "--connections", "shown").look?.connections).toEqual({ map: true });
     expect(state("--pin", "src/a.ts").look?.connections).toBeUndefined();
 
     expect(state("--open", "src", "--connections", "shown").look?.connections).toEqual({ map: true });
-    expect(state("--open", "src", "--connections", "hidden").look?.connections).toBeUndefined();
+    expect(state("--open", "src", "--connections", "hidden").look?.connections).toEqual({ map: false });
+    expect(state("--open", "src", "--connections", "hidden", "--without-tuning").look).toEqual({ connections: { map: false } });
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow", "--connections", "shown").look?.connections).toEqual({ map: true });
-    expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow", "--connections", "hidden").look?.connections).toBeUndefined();
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow", "--connections", "hidden").look?.connections).toEqual({ map: false });
     expect(state("--pin", "src/a.ts", "--3d", "--connections", "shown").look?.connections).toEqual({ map: true });
 
     expect(() => parseLinkArgs(["--pin", "src/a.ts", "--connections", "off"])).toThrow("--connections takes shown or hidden.");
