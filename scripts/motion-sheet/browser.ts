@@ -97,6 +97,83 @@ export interface CaptureOptions {
   leastGain?: number;
 }
 
+/** The real and stepped clocks must agree on which words actually paint and how tall they are. */
+function textProbe() {
+  const cumulativeOpacity = (el: Element | null): number => {
+    if (!el) return 0;
+    let op = 1;
+    for (let atEl: Element | null = el; atEl && atEl !== document.body; atEl = atEl.parentElement) {
+      if (atEl.classList.contains("view-container")) break;
+      const cs = getComputedStyle(atEl);
+      if (cs.display === "none" || cs.visibility === "hidden") return 0;
+      op *= Number(cs.opacity || "1");
+      // Unsupported files stand back via filter opacity, independent of the card's own fade.
+      if (cs.filter !== "none") {
+        for (const m of cs.filter.matchAll(/opacity\(([.\d]+)(%)?\)/gu)) op *= Number(m[1]) / (m[2] ? 100 : 1);
+      }
+    }
+    return op;
+  };
+
+  // Chromium serializes a translucent foreground as rgba(..., a) or color(... / a).
+  // A transparent title can still have a box and fully opaque ancestors.
+  const ink = (style: CSSStyleDeclaration): number => {
+    if (style.display === "none" || style.visibility === "hidden") return 0;
+    const color = style.color;
+    const alpha = /(?:^rgba\(.+,|\/)\s*([.\d]+)(%)?\)$/u.exec(color);
+    return alpha ? Number(alpha[1]) / (alpha[2] ? 100 : 1) : color === "transparent" ? 0 : 1;
+  };
+
+  const effectiveScaleY = (el: Element): number => {
+    let scale = 1;
+    for (let atEl: Element | null = el; atEl && atEl !== document.body; atEl = atEl.parentElement) {
+      if (atEl.classList.contains("view-container")) break;
+      const t = getComputedStyle(atEl).transform;
+      if (t && t !== "none") {
+        const m = new DOMMatrix(t);
+        scale *= Math.hypot(m.c, m.d) || 1;
+      }
+    }
+    return scale;
+  };
+
+  const text = (el: HTMLElement | null, pseudo?: "::before" | "::after") => {
+    const style = el && getComputedStyle(el, pseudo);
+    const content = pseudo ? style?.content?.match(/^"(.+)"$/u)?.[1] : el?.textContent;
+    if (!el || !style || !content?.trim()) return null;
+    const box = el.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1) return null;
+    const opacity = cumulativeOpacity(el) * ink(style) * (pseudo ? Number(style.opacity) : 1);
+    return { text: content, opacity, px: Math.round(parseFloat(style.fontSize) * effectiveScaleY(el) * 100) / 100 };
+  };
+
+  const titlesFor = (card: Element, id: string) => {
+    const held = card.querySelector<HTMLElement>(".local-file-name-held");
+    const caption = card.querySelector<HTMLElement>(".local-schematic-name");
+    const pill = document.querySelector<HTMLElement>(`[data-file-pill][data-node-id="${CSS.escape(id)}"], [data-pin-pill][data-node-id="${CSS.escape(id)}"]`);
+    const heldAfter = text(held, "::after"), heldBefore = text(held, "::before");
+    const captionText = text(caption, "::before");
+    const titles = [
+      text(card.querySelector(".local-file-name-text")),
+      heldAfter, heldBefore, captionText,
+      text(pill?.querySelector<HTMLElement>(".local-pin-pill__name") ?? pill)
+    ];
+    const brightest = titles.reduce((best, t) => t && t.opacity > (best?.opacity ?? 0) ? t : best, null);
+    const titleOpacity = brightest?.opacity ?? 0;
+    const titleVisible = titleOpacity >= 0.35;
+    const titlePx = titleVisible && brightest ? brightest.px : null;
+    const dualTitleOverlap = titles.filter(t => t && t.opacity >= 0.20).length > 1;
+    const heldText = (heldAfter?.opacity ?? 0) > (heldBefore?.opacity ?? 0) ? heldAfter : heldBefore;
+    return { titlePx, titleOpacity, titleVisible, dualTitleOverlap, held, caption, heldText, captionText };
+  };
+  return { cumulativeOpacity, text, titlesFor };
+}
+
+/** Install the page-side measurements and the helper tsx uses to name nested functions. */
+export async function installTextProbe(page: Page): Promise<void> {
+  await page.addInitScript({ content: `globalThis.__name = value => value; globalThis.__motionText = (${textProbe})();` });
+}
+
 /** A fresh context and page for one capture, the scenario's tuning written before the page's own scripts run. */
 export async function openPage(browser: Browser, origin: string, scenario: Scenario, options: CaptureOptions): Promise<{ context: BrowserContext; page: Page; cdp: CDPSession; errors: string[] }> {
   const localMap = { ...(options.search ? {} : { searchStarts: 0 }),
@@ -108,8 +185,7 @@ export async function openPage(browser: Browser, origin: string, scenario: Scena
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(String(error)));
-  // tsx names the functions it compiles through a helper the page does not have; a function sent to the page needs it.
-  await page.addInitScript({ content: "globalThis.__name = value => value;" });
+  await installTextProbe(page);
   const cdp = await context.newCDPSession(page);
   if (options.cpuThrottle !== 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: options.cpuThrottle });
   return { context, page, cdp, errors };
@@ -211,30 +287,7 @@ export async function readFrameTelemetry(page: Page, frame: number, at: number):
     const vpMatrix = viewport ? new DOMMatrix(getComputedStyle(viewport).transform) : new DOMMatrix();
     const cameraScale = Math.hypot(vpMatrix.a, vpMatrix.b) || 1;
 
-    const cumulativeOpacity = (el: Element | null): number => {
-      if (!el) return 0;
-      let op = 1;
-      for (let atEl: Element | null = el; atEl && atEl !== document.body; atEl = atEl.parentElement) {
-        if (atEl.classList.contains("view-container")) break;
-        const cs = getComputedStyle(atEl);
-        if (cs.display === "none" || cs.visibility === "hidden") return 0;
-        op *= Number(cs.opacity || "1");
-      }
-      return op;
-    };
-
-    const effectiveScaleY = (el: Element): number => {
-      let scale = 1;
-      for (let atEl: Element | null = el; atEl && atEl !== document.body; atEl = atEl.parentElement) {
-        if (atEl.classList.contains("view-container")) break;
-        const t = getComputedStyle(atEl).transform;
-        if (t && t !== "none") {
-          const m = new DOMMatrix(t);
-          scale *= Math.hypot(m.c, m.d) || 1;
-        }
-      }
-      return scale;
-    };
+    const { cumulativeOpacity, text, titlesFor } = (window as unknown as { __motionText: ReturnType<typeof textProbe> }).__motionText;
 
     const median = (values: number[]): number | null => {
       if (!values.length) return null;
@@ -307,50 +360,15 @@ export async function readFrameTelemetry(page: Page, frame: number, at: number):
       allDots.set(id, dots);
       hubAnchors.set(id, hubs);
 
-      // Visible title measurement (plain text, held ::after, or screen-space pill overlay).
-      const plain = card.querySelector<HTMLElement>(".local-file-name-text");
-      const held = card.querySelector<HTMLElement>(".local-file-name-held");
-      const overlayPill = document.querySelector<HTMLElement>(`[data-file-pill][data-node-id="${CSS.escape(id)}"], [data-pin-pill][data-node-id="${CSS.escape(id)}"]`);
-
-      const plainOp = cumulativeOpacity(plain);
-      const plainRect = plain ? plain.getBoundingClientRect() : null;
-      // A visible card filename (even on receding unsupported cards at opacity 0.60) should never fade below 0.35 mid-zoom.
-      const plainVisible = Boolean(plain && plainOp >= 0.35 && plainRect && plainRect.width > 1 && plainRect.height > 1 && (plain.textContent ?? "").trim().length > 0);
-      const plainPx = plainVisible && plain ? Math.round((parseFloat(getComputedStyle(plain).fontSize) || 0) * effectiveScaleY(plain) * 100) / 100 : null;
-
-      const heldElOp = cumulativeOpacity(held);
-      const heldAfterStyle = held ? getComputedStyle(held, "::after") : null;
-      const heldBeforeStyle = held ? getComputedStyle(held, "::before") : null;
-      const heldAfterContent = heldAfterStyle?.content ?? "";
-      const heldBeforeContent = heldBeforeStyle?.content ?? "";
-      const heldAfterHas = Boolean(heldAfterContent && heldAfterContent.startsWith("\"") && heldAfterContent.length > 2);
-      const heldBeforeHas = Boolean(heldBeforeContent && heldBeforeContent.startsWith("\"") && heldBeforeContent.length > 2);
-      const heldAfterOp = heldAfterHas ? heldElOp * Number(heldAfterStyle?.opacity || "1") : 0;
-      const heldBeforeOp = heldBeforeHas ? heldElOp * Number(heldBeforeStyle?.opacity || "1") : 0;
-      const heldOp = Math.max(heldAfterOp, heldBeforeOp);
-      const heldHasContent = heldAfterHas || heldBeforeHas;
-      const heldContent = heldAfterHas ? heldAfterContent : heldBeforeContent;
-      const heldRect = held ? held.getBoundingClientRect() : null;
-      const heldVisible = Boolean(held && heldOp >= 0.35 && heldHasContent && heldRect && heldRect.width > 1 && heldRect.height > 1);
-      const heldPx = heldVisible && held ? Math.round((parseFloat(getComputedStyle(held).fontSize) || 0) * effectiveScaleY(held) * 100) / 100 : null;
-
-      const pillOp = cumulativeOpacity(overlayPill);
-      const pillRect = overlayPill ? overlayPill.getBoundingClientRect() : null;
-      const pillVisible = Boolean(overlayPill && pillOp >= 0.35 && pillRect && pillRect.width > 1 && pillRect.height > 1);
-      const pillPx = pillVisible && overlayPill ? Math.round((parseFloat(getComputedStyle(overlayPill).fontSize) || 0) * effectiveScaleY(overlayPill) * 100) / 100 : null;
-
-      const titleVisible = plainVisible || heldVisible || pillVisible;
-      const titlePx = heldVisible ? heldPx : (plainVisible ? plainPx : pillPx);
-      const dualTitleOverlap = Boolean(plain && held && heldHasContent && plainOp >= 0.20 && heldOp >= 0.20);
+      // Read the label that actually paints, including a caption made by ::before.
+      const cardOpacity = cumulativeOpacity(card);
+      const { titlePx, titleOpacity, titleVisible, dualTitleOverlap, held, caption, heldText, captionText } = titlesFor(card, id);
 
       // Visible symbol heights & anchor dot sizes.
       const symHeights: number[] = [];
       for (const symEl of card.querySelectorAll<HTMLElement>(".symbol-row .symbol-label-text")) {
-        if (cumulativeOpacity(symEl) < 0.25) continue;
-        const sr = symEl.getBoundingClientRect();
-        if (sr.width < 1 || sr.height < 1) continue;
-        const px = (parseFloat(getComputedStyle(symEl).fontSize) || 0) * effectiveScaleY(symEl);
-        if (px > 0.5) symHeights.push(px);
+        const label = text(symEl);
+        if (label && label.opacity >= 0.25 && label.px > 0.5) symHeights.push(label.px);
       }
       const dotHeights = dots.map(d => d.height).filter(h => h > 0.5);
 
@@ -359,7 +377,7 @@ export async function readFrameTelemetry(page: Page, frame: number, at: number):
       const hasDescriptionNodes = descNodes.some(d => (d.textContent ?? "").trim().length > 0);
       const descriptionVisible = descNodes.some(d => {
         if ((d.textContent ?? "").trim().length === 0) return false;
-        if (cumulativeOpacity(d) < 0.25) return false;
+        if ((text(d)?.opacity ?? 0) < 0.25) return false;
         const dr = clippedInCard(d, card);
         return Boolean(dr && dr.right - dr.left > 2 && dr.bottom - dr.top > 2);
       });
@@ -380,11 +398,10 @@ export async function readFrameTelemetry(page: Page, frame: number, at: number):
       let intraCardOverlap: FrameCardTelemetry["intraCardOverlap"] = null;
       if (onScreen) {
         const blocks: Array<{ el: HTMLElement; label: string; box: { left: number; top: number; right: number; bottom: number } }> = [];
-        for (const el of card.querySelectorAll<HTMLElement>(".local-file-name-held, .local-file-name-text, .node-path, .local-reading-purpose, .local-file-kept, .symbol-label-text, .local-row-kept, .local-disclosure")) {
-          if (cumulativeOpacity(el) < 0.25) continue;
-          if (el.classList.contains("local-file-name-held") && !heldHasContent) continue;
-          const label = (el.classList.contains("local-file-name-held") ? heldContent.slice(1, -1) : (el.textContent ?? "")).replace(/\s+/gu, " ").trim().slice(0, 32);
-          if (!label) continue;
+        for (const el of card.querySelectorAll<HTMLElement>(".local-file-name-held, .local-file-name-text, .local-schematic-name, .node-path, .local-reading-purpose, .local-file-kept, .symbol-label-text, .local-row-kept, .local-disclosure")) {
+          const content = el === held ? heldText : el === caption ? captionText : text(el);
+          if (!content || content.opacity < 0.25) continue;
+          const label = content.text.replace(/\s+/gu, " ").trim().slice(0, 32);
           const box = clippedInCard(el, card);
           if (!box) continue;
           blocks.push({ el, label, box });
@@ -413,6 +430,8 @@ export async function readFrameTelemetry(page: Page, frame: number, at: number):
         testBacked,
         onScreen,
         rect,
+        cardOpacity,
+        titleOpacity,
         titleVisible,
         titlePx,
         dualTitleOverlap,

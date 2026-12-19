@@ -15,7 +15,6 @@ import {
   parseWireSegments,
   PIN_PILL_THRESHOLD,
   projectAvoidBox,
-  SCHEMATIC_LOD_ENTER_SCALE,
   SCHEMATIC_LOD_EXIT_SCALE,
   type DirectoryHandleMetric,
   type PinnedCardMetric,
@@ -244,6 +243,15 @@ describe("computePinPillPositions", () => {
     const hitsWire = pillBox.top <= 314 && pillBox.bottom >= 314 && pillBox.right >= 480 && pillBox.left <= 600;
     expect(hitsPinned).toBe(false);
     expect(hitsWire).toBe(false);
+    // The preferred 24 px slot sits at y222..246. A horizontal wire exactly touching
+    // its 2 px clearance still blocks it. A wire just outside that box does not.
+    const topFor = (y: number) => computePinPillPositions(pins, camera, frame, safe, [], [], [
+      { x1: 600, y1: y, x2: 480, y2: y }
+    ])[0].top;
+    expect(topFor(220)).not.toBe(222);
+    expect(topFor(248)).not.toBe(222);
+    expect(topFor(219.999)).toBe(222);
+    expect(topFor(248.001)).toBe(222);
   });
 
   it("places an active schematic subject pill inside its vacant schematic header and stays active across the 0.65..0.67 exit band", () => {
@@ -369,13 +377,11 @@ describe("computePinPillPositions", () => {
 });
 
 describe("nextSchematicLod", () => {
-  it("applies hysteresis across 0.62..0.67 so schematic mode never flickers at the boundary", () => {
-    expect(SCHEMATIC_LOD_ENTER_SCALE).toBe(0.62);
+  it("hands card titles to their pills together and keeps the return band through 0.67", () => {
     expect(SCHEMATIC_LOD_EXIT_SCALE).toBe(0.67);
     expect(nextSchematicLod(1.0, false)).toBe(false);
-    expect(nextSchematicLod(0.65, false)).toBe(false);
-    expect(nextSchematicLod(0.62, false)).toBe(false);
-    expect(nextSchematicLod(0.619, false)).toBe(true);
+    expect(nextSchematicLod(PIN_PILL_THRESHOLD, false)).toBe(false);
+    expect(nextSchematicLod(PIN_PILL_THRESHOLD - 0.001, false)).toBe(true);
     // Once schematic, stays schematic through the hysteresis band up to and including 0.67.
     expect(nextSchematicLod(0.62, true)).toBe(true);
     expect(nextSchematicLod(0.65, true)).toBe(true);

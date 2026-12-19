@@ -26,11 +26,8 @@ import { withTransformReset, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 import { seamsOf } from "./word-seams";
 
-/** Zoom scale below which pinned cards show screen-space pills (`13 * 0.65 ≈ 8.45 px` card text, so pills appear only once card titles get small). */
+/** One handover for all file names. A 17 px heading still reads at 11.05 px when the camera reaches 0.65. */
 export const PIN_PILL_THRESHOLD = 0.65;
-
-/** Zoom scale below which hovering an unpinned card shows a quiet screen-space filename pill. */
-export const HOVER_PILL_THRESHOLD = 0.65;
 
 /** Target minimum screen font size (px) for visible directory handles across zoom levels. */
 export const DIR_HANDLE_MIN_FONT_PX = 11;
@@ -46,9 +43,6 @@ export const DIR_HANDLE_EXTREME_MAX_SCALE = 3;
 
 /** Scale threshold above which secondary handle chrome (ancestry button, under-handle cell field) yields for room. */
 export const DIR_HANDLE_FAR_CHROME_SCALE = 1.35;
-
-/** Zoom scale below which 2D cards enter paint-only quiet schematic mode (`15 * 0.62 ≈ 9.3 px` titles). */
-export const SCHEMATIC_LOD_ENTER_SCALE = 0.62;
 
 /** Zoom scale above which 2D cards leave paint-only quiet schematic mode (hysteresis band prevents threshold flicker). */
 export const SCHEMATIC_LOD_EXIT_SCALE = 0.67;
@@ -437,6 +431,9 @@ function clipSegmentMaxX(
   tMaxInit = 0.99,
   strict = true
 ): number {
+  // Most sampled wire segments miss a label by a wide margin. Keep exact edge contact for clipping.
+  if (x1 < box.left && x2 < box.left || x1 > box.right && x2 > box.right
+    || y1 < box.top && y2 < box.top || y1 > box.bottom && y2 > box.bottom) return Number.NaN;
   const dx = x2 - x1;
   const dy = y2 - y1;
   let t0 = tMinInit;
@@ -625,9 +622,9 @@ function boxOverlapArea(a: ScreenBox, b: ScreenBox, pad: number): number {
   return h > 0 ? w * h : 0;
 }
 
-/** Return whether 2D cards should render in paint-only quiet schematic mode with hysteresis across `0.62..0.67`. */
+/** Return whether 2D cards should render in paint-only quiet schematic mode with hysteresis across `0.65..0.67`. */
 export function nextSchematicLod(scale: number, currentlySchematic: boolean): boolean {
-  return currentlySchematic ? scale <= SCHEMATIC_LOD_EXIT_SCALE : scale < SCHEMATIC_LOD_ENTER_SCALE;
+  return currentlySchematic ? scale <= SCHEMATIC_LOD_EXIT_SCALE : scale < PIN_PILL_THRESHOLD;
 }
 
 /**
@@ -1036,6 +1033,8 @@ export function computeDirectoryPillPositions(
       for (const avoid of softAvoid) primary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
       let secondary = 0;
       for (const avoid of secondarySoftAvoid) secondary += boxOverlapArea(avoid, box, DIR_PILL_COLLISION_PAD);
+      // A worse card overlap loses even if every wire misses this candidate.
+      if (primary > best.primary || primary === best.primary && secondary > best.secondary) return false;
       let wireHits = 0;
       if (hasLocalWires) {
         const wLeft = box.left - DIR_PILL_WIRE_PAD;
@@ -1655,6 +1654,7 @@ export function computePinPillPositions(
         }
         let secondary = 0;
         for (const avoid of secondaryAvoid) secondary += boxOverlapArea(box, avoid, 2);
+        if (best && (primary > best.primary || primary === best.primary && secondary > best.secondary)) continue;
         let wires = 0;
         if (localWires.length) {
           const pad = internal ? 0 : DIR_PILL_WIRE_PAD;
@@ -2432,7 +2432,7 @@ export class FarZoomOverlay {
       const { bounds } = tile;
       // Keep a useful prefix beside an ellipsis and a clear line under a closed folder's tab.
       const height = bounds.height * k;
-      if (bounds.width * k < 36 || height < (tile.folder ? 18 : 21) || namedByPill.has(tile.id)) {
+      if (bounds.width * k < 36 || height < (tile.folder ? 18 : 19) || namedByPill.has(tile.id)) {
         if (tile.caption && !tile.caption.hidden) tile.caption.hidden = true;
         continue;
       }
@@ -2528,7 +2528,7 @@ export class FarZoomOverlay {
     const shouldShow = Boolean(
       card
       && (command || !card.pinned && !fullCaption && this.pinPillElements.get(card.id)?.hidden !== false)
-      && (this.schematicActive || k < HOVER_PILL_THRESHOLD)
+      && this.schematicActive
       && this.lastFrame.width > 0
     );
     if (!shouldShow || !card) {

@@ -1,0 +1,79 @@
+{
+ "static-audit": {
+  "passed": true,
+  "failedVerdicts": 0,
+  "totalVerdicts": 19,
+  "states": [
+   {
+    "state": "01-arrival",
+    "cameraScale": 0.2597,
+    "summary": "oracles: PASS (4/4)"
+   },
+   {
+    "state": "02-fit",
+    "cameraScale": 0.1632,
+    "summary": "oracles: PASS (4/4)"
+   },
+   {
+    "state": "03-reset",
+    "cameraScale": 1.1096,
+    "summary": "oracles: PASS (1/1)"
+   },
+   {
+    "state": "06-structure-2d",
+    "cameraScale": 0.1607,
+    "summary": "oracles: PASS (4/4)"
+   },
+   {
+    "state": "04-reading-descriptions",
+    "cameraScale": 1,
+    "summary": "oracles: PASS (2/2)"
+   },
+   {
+    "state": "05-paper-fit",
+    "cameraScale": 0.1632,
+    "summary": "oracles: PASS (4/4)"
+   }
+  ]
+ },
+ "open-directory-estate.stepped": {
+  "comparison": null,
+  "oracles": "oracles: PASS (3/3)",
+  "loads": [
+   {
+    "before": 4.22,
+    "after": 4.12
+   }
+  ]
+ },
+ "zoom-out-near.stepped": {
+  "comparison": null,
+  "oracles": "oracles: PASS (3/3)",
+  "loads": [
+   {
+    "before": 3.87,
+    "after": 3.64
+   }
+  ]
+ },
+ "zoom-in-near.stepped": {
+  "comparison": null,
+  "oracles": "oracles: PASS (3/3)",
+  "loads": [
+   {
+    "before": 3.51,
+    "after": 3.31
+   }
+  ]
+ },
+ "fit-and-reset.stepped": {
+  "comparison": null,
+  "oracles": "oracles: PASS (4/4)",
+  "loads": [
+   {
+    "before": 3.31,
+    "after": 3.36
+   }
+  ]
+ }
+}

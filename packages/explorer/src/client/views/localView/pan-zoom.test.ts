@@ -5,9 +5,9 @@
  * without requiring DOM or runtime dependencies.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { clamp, easeOutCubic, interpolateMapTransform, WHEEL_ZOOM_DURATION_MS, zoomAtPoint } from "./pan-zoom";
+import { clamp, easeOutCubic, handleWheel, interpolateMapTransform, WHEEL_ZOOM_DURATION_MS, zoomAtPoint } from "./pan-zoom";
 import type { LocalViewRuntime } from "./runtime";
 import type { MapTransform } from "./types";
 import { UNMEASURED_FLOOR } from "./zoom-limits";
@@ -216,6 +216,27 @@ describe("pan-zoom", () => {
       expect(localXAfter).toBeCloseTo(localXBefore, 5);
       expect(localYAfter).toBeCloseTo(localYBefore, 5);
     });
+  });
+
+  it("consumes wheel notches at both limits without moving or restarting a pending zoom", () => {
+    for (const k of [0.16, 3]) {
+      const target = { x: 25, y: -30, k };
+      for (const moving of [false, true]) {
+        const current = moving ? { x: 0, y: 0, k: 1 } : target;
+        const runtime = {
+          mapTransform: current, mapAnimationTarget: moving ? target : null, zoomFloor: 0.16,
+          viewport: { getBoundingClientRect: () => ({ left: 0, top: 0 }) }
+        } as LocalViewRuntime;
+        const preventDefault = vi.fn(), changed = vi.fn();
+        handleWheel(runtime, {
+          deltaY: k < 1 ? 120 : -120, deltaX: 0, deltaMode: 0, preventDefault
+        } as unknown as WheelEvent, changed);
+        expect(preventDefault).toHaveBeenCalledOnce();
+        expect(changed).not.toHaveBeenCalled();
+        expect(runtime.mapTransform).toBe(current);
+        expect(runtime.mapAnimationTarget).toBe(moving ? target : null);
+      }
+    }
   });
 
   describe("interpolateMapTransform", () => {

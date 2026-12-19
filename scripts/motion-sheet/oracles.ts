@@ -15,14 +15,17 @@ export interface FrameCardTelemetry {
   pinned: boolean;
   focused: boolean;
   testBacked: boolean;
-  /** True when the card intersects the safe viewport by at least 24×24 screen px. */
+  /** True when the card intersects the safe viewport by at least 24 px or half its size on each axis. */
   onScreen: boolean;
   rect: ScreenRect;
-  /** True when any visible filename (plain text, held `::after`, or screen-space pill) is painted at opacity >= 0.25. */
+  /** Actual cumulative card and strongest name opacity, sampled by the stepped clock. */
+  cardOpacity?: number;
+  titleOpacity?: number;
+  /** Plain text, a pseudo-element or a pill with visible ink (at least 0.35 opacity on the stepped clock). */
   titleVisible: boolean;
   /** Effective rendered screen-space font height (px) of the visible title, or null if none is visible. */
   titlePx: number | null;
-  /** True when both plain and held filename elements are painted simultaneously at opacity >= 0.20 (double-ghosting). */
+  /** True when two filename elements are painted simultaneously at opacity >= 0.20 (double-ghosting). */
   dualTitleOverlap: boolean;
   /** Median effective rendered screen-space font height (px) of visible symbol labels on this card, or null. */
   symbolPx: number | null;
@@ -163,7 +166,7 @@ export function checkScaleMonotonicity(
  * - visible cards losing their filename on any frame (blank headers / empty black cards);
  * - blank description blinks (cards whose description is visible at start AND end dropping blank mid-transition);
  * - `.test-backed` cards clipping their external `::before` green rings via `overflow: clip|hidden`;
- * - dual-title double-ghosting (both plain and held titles visible simultaneously);
+ * - dual-title double-ghosting (two painted names visible simultaneously);
  * - intra-card text collisions (such as `.symbol-grid` unrolling over footer counts).
  */
 export function checkVanishingEssentials(frames: readonly FrameTelemetry[]): OracleVerdict {
@@ -181,11 +184,21 @@ export function checkVanishingEssentials(frames: readonly FrameTelemetry[]): Ora
   const overlapExamples: string[] = [];
   const descExamples: string[] = [];
 
+  // An added card may enter below the threshold only if the title comes with the card,
+  // neither fades back out and the title is legible by the end of the capture.
+  const seen = new Map(frames[0]?.cards.map(card => [card.id, 1]));
+  const settled = new Set(frames.at(-1)?.cards.filter(card => card.titleVisible).map(card => card.id));
+
   for (const frame of frames) {
     let clippedThisFrame = 0;
     for (const card of frame.cards) {
+      const { cardOpacity, titleOpacity } = card;
+      const entering = cardOpacity !== undefined && titleOpacity !== undefined
+        && cardOpacity < 0.35 && cardOpacity >= (seen.get(card.id) ?? 0)
+        && titleOpacity >= cardOpacity && settled.has(card.id);
+      seen.set(card.id, entering ? cardOpacity : 1);
       if (!card.onScreen) continue;
-      if (!card.titleVisible) {
+      if (!card.titleVisible && !entering) {
         missingTitleFrames++;
         if (missingExamples.length < 4) missingExamples.push(`${card.id} at f${frame.frame} (${frame.at} ms)`);
       }
@@ -339,6 +352,35 @@ export function checkSubjectContinuity(frames: readonly FrameTelemetry[], subjec
     violations,
     metrics: { subjectId: card.id, visibleFraction, inSafeViewport }
   };
+}
+
+/**
+ * The screencast has no new picture to send while a wheel holds the camera at a zoom limit.
+ * Discount only the spans between consecutive, promptly rendered frames proving the same stopped
+ * pose and no card motion. A delayed, unread or missing frame still consumes its full time.
+ */
+export function activeWheelGap(
+  freshPictures: readonly number[],
+  frames: readonly { drawn?: number; idleAtLimit?: string; cardsMoved?: number; cardsEntered?: number }[]
+): number | null {
+  let longest: number | null = null;
+  let cursor = 0;
+  for (let i = 1; i < freshPictures.length; i++) {
+    const start = freshPictures[i - 1], end = freshPictures[i];
+    let idle = 0;
+    for (; cursor < frames.length; cursor++) {
+      const f = frames[cursor];
+      if (f.drawn === undefined) continue;
+      if (f.drawn > end) break;
+      const prev = frames[cursor - 1];
+      if (prev?.drawn === undefined || prev.drawn < start || !f.idleAtLimit || prev.idleAtLimit !== f.idleAtLimit
+        || f.cardsMoved !== 0 || f.cardsEntered !== 0) continue;
+      const span = f.drawn - prev.drawn;
+      if (span > 0 && span < 50) idle += span;
+    }
+    longest = Math.max(longest ?? 0, end - start - idle);
+  }
+  return longest;
 }
 
 /**

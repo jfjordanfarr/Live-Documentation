@@ -369,7 +369,7 @@
     background: var(--ground-surface);
 }
 .local-card-actions button:hover { color: var(--state-selected); border-color: var(--state-selected); }
-.local-column .node-title { position: relative; --action-size: 20px; --actions-count: 1; }
+.local-column .node-title { font-size: 17px; position: relative; --action-size: 20px; --actions-count: 1; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(2)) { --actions-count: 2; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(3)) { --actions-count: 3; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(4)) { --actions-count: 4; }
@@ -1950,8 +1950,8 @@ html[data-ground="light"] .far-dir-tethers__dot {
     left: 0;
     top: 0;
     box-sizing: border-box;
-    height: 20px;
-    padding: 4px 4px 2px;
+    height: 18px;
+    padding: 2px 4px;
     contain: strict;
     transform-origin: left top;
     color: var(--text-card-file-name);
@@ -1965,6 +1965,7 @@ html[data-ground="light"] .far-dir-tethers__dot {
     user-select: none;
 }
 .local-directory-closed > .local-schematic-name {
+    height: 20px;
     top: auto;
     bottom: 0;
     transform-origin: left bottom;
@@ -1986,7 +1987,13 @@ html[data-ground="light"] .far-dir-tethers__dot {
 .local-schematic-name[hidden] { display: none; }
 #map-viewport:not([data-card-lod="schematic"]) .local-schematic-name { visibility: hidden; }
 
-/* Paint-only quiet schematic card mode (`k < 0.62` enter, `k > 0.67` exit, zero layout reflow): preserves exact card,
+/* A change in wire width need not restyle the text of every card. Keep the width
+   on the cards, highlighted rows and focused symbol controls that use it. */
+.node-card > .node-title,
+.node-card .local-reading-block:not(:focus-within),
+.node-card .symbol-label-wrapper > :not(:focus-within) { --wire-band: initial; }
+
+/* Paint-only quiet schematic card mode (`k < 0.65` enter, `k > 0.67` exit, zero layout reflow): preserves exact card,
    title, row, and wire-socket geometry while silencing unreadable micro-text (no per-symbol barcode stripes), holding
    a minimum screen-space stroke via `--wire-band` (`12 / k`, updated at camera rest), keeping active/pinned rows and
    connected sockets readable, and removing hidden micro-controls from tab order via `visibility: hidden`. */

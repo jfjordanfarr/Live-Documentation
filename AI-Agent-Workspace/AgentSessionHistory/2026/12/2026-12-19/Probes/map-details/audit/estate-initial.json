@@ -1,0 +1,312 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "passed": false,
+  "failedVerdicts": 1,
+  "totalVerdicts": 19,
+  "states": [
+    {
+      "state": "01-arrival",
+      "description": "Default 3-pin closing-link arrival at 1440×900",
+      "screenshot": "static-audit/01-arrival.png",
+      "cameraScale": 0.491,
+      "report": {
+        "passed": true,
+        "failedCount": 0,
+        "verdicts": [
+          {
+            "name": "safe-area-pins",
+            "passed": true,
+            "summary": "all 5 pinned card(s) + rings inside safe viewport",
+            "violations": [],
+            "metrics": {
+              "checked": 5,
+              "violations": 0,
+              "maxClippedPx": 0
+            }
+          },
+          {
+            "name": "pin-salience",
+            "passed": true,
+            "summary": "all 3 pinned card(s) visually distinct from 10 unpinned neighbors",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "failed": 0,
+              "worstRingPx": null
+            }
+          },
+          {
+            "name": "directory-handles",
+            "passed": true,
+            "summary": "all 4 directory handles clear and >= 8 px",
+            "violations": [],
+            "metrics": {
+              "checked": 4,
+              "collisions": 0,
+              "prefixGlitches": 0,
+              "microscopic": 0,
+              "smallestPx": null
+            }
+          },
+          {
+            "name": "card-layout-hygiene",
+            "passed": true,
+            "summary": "all 13 cards populated (<= 72% empty) with clean seam wraps",
+            "violations": [],
+            "metrics": {
+              "checkedCards": 13,
+              "emptyCards": 0,
+              "worstEmptyRatio": null,
+              "midWordWraps": 0
+            }
+          }
+        ],
+        "summaryLine": "oracles: PASS (4/4)"
+      }
+    },
+    {
+      "state": "02-fit",
+      "description": "After pressing Fit on the 3-pin closing link",
+      "screenshot": "static-audit/02-fit.png",
+      "cameraScale": 0.491,
+      "report": {
+        "passed": true,
+        "failedCount": 0,
+        "verdicts": [
+          {
+            "name": "safe-area-pins",
+            "passed": true,
+            "summary": "all 3 pinned card(s) + rings inside safe viewport",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "violations": 0,
+              "maxClippedPx": 0
+            }
+          },
+          {
+            "name": "pin-salience",
+            "passed": true,
+            "summary": "all 3 pinned card(s) visually distinct from 10 unpinned neighbors",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "failed": 0,
+              "worstRingPx": null
+            }
+          },
+          {
+            "name": "directory-handles",
+            "passed": true,
+            "summary": "all 4 directory handles clear and >= 8 px",
+            "violations": [],
+            "metrics": {
+              "checked": 4,
+              "collisions": 0,
+              "prefixGlitches": 0,
+              "microscopic": 0,
+              "smallestPx": null
+            }
+          },
+          {
+            "name": "card-layout-hygiene",
+            "passed": true,
+            "summary": "all 13 cards populated (<= 72% empty) with clean seam wraps",
+            "violations": [],
+            "metrics": {
+              "checkedCards": 13,
+              "emptyCards": 0,
+              "worstEmptyRatio": null,
+              "midWordWraps": 0
+            }
+          }
+        ],
+        "summaryLine": "oracles: PASS (4/4)"
+      }
+    },
+    {
+      "state": "03-reset",
+      "description": "After pressing ⟲ (Return to reading size) from Fit",
+      "screenshot": "static-audit/03-reset.png",
+      "cameraScale": 1.45,
+      "report": {
+        "passed": true,
+        "failedCount": 0,
+        "verdicts": [
+          {
+            "name": "subject-continuity",
+            "passed": true,
+            "summary": "Hub/PaymentHub.cs visible in safe viewport (100%)",
+            "violations": [],
+            "metrics": {
+              "subjectId": "Hub/PaymentHub.cs",
+              "visibleFraction": 1,
+              "inSafeViewport": true
+            }
+          }
+        ],
+        "summaryLine": "oracles: PASS (1/1)"
+      }
+    },
+    {
+      "state": "06-structure-2d",
+      "description": "2D Structure on the 3-pin closing link",
+      "screenshot": "static-audit/06-structure-2d.png",
+      "cameraScale": 0.4603,
+      "report": {
+        "passed": true,
+        "failedCount": 0,
+        "verdicts": [
+          {
+            "name": "safe-area-pins",
+            "passed": true,
+            "summary": "all 3 pinned card(s) + rings inside safe viewport",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "violations": 0,
+              "maxClippedPx": 0
+            }
+          },
+          {
+            "name": "safe-area-directories",
+            "passed": true,
+            "summary": "all 4 directory handle(s) inside safe viewport",
+            "violations": [],
+            "metrics": {
+              "checked": 4,
+              "violations": 0,
+              "maxClippedPx": 0
+            }
+          },
+          {
+            "name": "pin-salience",
+            "passed": true,
+            "summary": "all 3 pinned card(s) visually distinct from 10 unpinned neighbors",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "failed": 0,
+              "worstRingPx": null
+            }
+          },
+          {
+            "name": "directory-handles",
+            "passed": true,
+            "summary": "all 4 directory handles clear and >= 8 px",
+            "violations": [],
+            "metrics": {
+              "checked": 4,
+              "collisions": 0,
+              "prefixGlitches": 0,
+              "microscopic": 0,
+              "smallestPx": null
+            }
+          }
+        ],
+        "summaryLine": "oracles: PASS (4/4)"
+      }
+    },
+    {
+      "state": "04-reading-descriptions",
+      "description": "Reading scale on export.ts with Descriptions on",
+      "screenshot": "static-audit/04-reading-descriptions.png",
+      "cameraScale": 1.45,
+      "report": {
+        "passed": false,
+        "failedCount": 1,
+        "verdicts": [
+          {
+            "name": "pin-salience",
+            "passed": true,
+            "summary": "all 3 pinned card(s) visually distinct from 10 unpinned neighbors",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "failed": 0,
+              "worstRingPx": null
+            }
+          },
+          {
+            "name": "prose-hygiene",
+            "passed": false,
+            "summary": "PaymentService/Data/PaymentsContext.cs:PaymentsContext (class) [four-dot-truncation] \".…\" in \"ework context overthe on-prem Payments database.\"",
+            "violations": [
+              "PaymentService/Data/PaymentsContext.cs:PaymentsContext (class) [four-dot-truncation] \".…\" in \"ework context overthe on-prem Payments database.\""
+            ],
+            "metrics": {
+              "issues": 1,
+              "rawTags": 0,
+              "fourDots": 1
+            }
+          }
+        ],
+        "summaryLine": "oracles: FAIL (1/2: prose-hygiene: PaymentService/Data/PaymentsContext.cs:PaymentsContext (class) [four-dot-truncation] \".…\" in \"ework context overthe on-prem Payments database.\")"
+      }
+    },
+    {
+      "state": "05-paper-fit",
+      "description": "Paper light palette in Fit on the 3-pin closing link",
+      "screenshot": "static-audit/05-paper-fit.png",
+      "cameraScale": 0.491,
+      "report": {
+        "passed": true,
+        "failedCount": 0,
+        "verdicts": [
+          {
+            "name": "safe-area-pins",
+            "passed": true,
+            "summary": "all 3 pinned card(s) + rings inside safe viewport",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "violations": 0,
+              "maxClippedPx": 0
+            }
+          },
+          {
+            "name": "pin-salience",
+            "passed": true,
+            "summary": "all 3 pinned card(s) visually distinct from 10 unpinned neighbors",
+            "violations": [],
+            "metrics": {
+              "checked": 3,
+              "failed": 0,
+              "worstRingPx": null
+            }
+          },
+          {
+            "name": "directory-handles",
+            "passed": true,
+            "summary": "all 4 directory handles clear and >= 8 px",
+            "violations": [],
+            "metrics": {
+              "checked": 4,
+              "collisions": 0,
+              "prefixGlitches": 0,
+              "microscopic": 0,
+              "smallestPx": null
+            }
+          },
+          {
+            "name": "card-layout-hygiene",
+            "passed": true,
+            "summary": "all 13 cards populated (<= 72% empty) with clean seam wraps",
+            "violations": [],
+            "metrics": {
+              "checkedCards": 13,
+              "emptyCards": 0,
+              "worstEmptyRatio": null,
+              "midWordWraps": 0
+            }
+          }
+        ],
+        "summaryLine": "oracles: PASS (4/4)"
+      }
+    }
+  ],
+  "errors": []
+}

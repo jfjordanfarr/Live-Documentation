@@ -1,0 +1,481 @@
+{
+ "baseline": [
+  [
+   "packages/stored-form/src/framing.ts",
+   1,
+   20,
+   248,
+   2142
+  ],
+  [
+   "packages/stored-form/src/storedForm.ts",
+   1,
+   20,
+   473,
+   2845
+  ],
+  [
+   "packages/engine/src/live-docs/document.ts",
+   1,
+   20,
+   473,
+   1142
+  ],
+  [
+   "packages/engine/src/live-docs/leftOutPaths.ts",
+   1,
+   20,
+   492,
+   231
+  ],
+  [
+   "packages/engine/src/live-docs/graph.ts",
+   1,
+   20,
+   492,
+   512
+  ],
+  [
+   "packages/engine/src/live-docs/address.ts",
+   1,
+   20,
+   492,
+   231
+  ],
+  [
+   "packages/engine/src/live-docs/estateGraph.ts",
+   1,
+   20,
+   484,
+   214
+  ],
+  [
+   "packages/engine/src/live-docs/compose.ts",
+   1,
+   20,
+   484,
+   444
+  ],
+  [
+   "packages/engine/src/live-docs/pathfind.ts",
+   1,
+   20,
+   484,
+   214
+  ],
+  [
+   "packages/engine/src/live-docs/address.test.ts",
+   1,
+   20,
+   484,
+   123
+  ],
+  [
+   "packages/engine/src/live-docs/export.ts",
+   1,
+   20,
+   484,
+   822
+  ],
+  [
+   "packages/engine/src/live-docs/document.fuzz.test.ts",
+   1,
+   20,
+   501,
+   187
+  ],
+  [
+   "packages/engine/src/live-docs/graphFiles.ts",
+   1,
+   20,
+   501,
+   297
+  ],
+  [
+   "packages/engine/src/live-docs/discoveryCore.ts",
+   1,
+   20,
+   501,
+   214
+  ],
+  [
+   "packages/engine/src/live-docs/relatedDocs.ts",
+   1,
+   20,
+   501,
+   271
+  ],
+  [
+   "packages/engine/src/live-docs/core.docstring.test.ts",
+   1,
+   20,
+   501,
+   155
+  ],
+  [
+   "packages/engine/src/live-docs/gitUtils.ts",
+   1,
+   20,
+   416,
+   271
+  ],
+  [
+   "packages/engine/src/live-docs/discovery.ts",
+   1,
+   20,
+   416,
+   239
+  ],
+  [
+   "packages/engine/src/live-docs/compose.test.ts",
+   1,
+   20,
+   507,
+   155
+  ],
+  [
+   "packages/engine/src/live-docs/graph.test.ts",
+   1,
+   20,
+   507,
+   155
+  ],
+  [
+   "packages/generator/src/history/headCheck.ts",
+   1,
+   20,
+   507,
+   654
+  ],
+  [
+   "packages/generator/src/history/summarizeChange.ts",
+   1,
+   20,
+   464,
+   231
+  ],
+  [
+   "packages/generator/src/history/computeHistory.ts",
+   1,
+   20,
+   464,
+   231
+  ],
+  [
+   "packages/generator/src/history/computeHistory.test.ts",
+   1,
+   20,
+   316,
+   155
+  ],
+  [
+   "packages/generator/src/storedFormSink.ts",
+   1,
+   20,
+   518,
+   280
+  ],
+  [
+   "packages/generator/src/storedFormExport.ts",
+   1,
+   20,
+   527,
+   231
+  ],
+  [
+   "packages/generator/src/generatorCore.ts",
+   1,
+   20,
+   442,
+   231
+  ],
+  [
+   "packages/generator/src/storedFormSink.test.ts",
+   1,
+   20,
+   533,
+   155
+  ],
+  [
+   "packages/generator/src/storedFormExport.test.ts",
+   1,
+   20,
+   533,
+   155
+  ],
+  [
+   "packages/generator/src/generator.ts",
+   1,
+   20,
+   533,
+   214
+  ],
+  [
+   "packages/generator/src/generator.test.ts",
+   1,
+   20,
+   490,
+   155
+  ],
+  [
+   "packages/generator/src/generator.unread.test.ts",
+   1,
+   20,
+   490,
+   172
+  ],
+  [
+   "packages/generator/src/generator.notices.test.ts",
+   1,
+   20,
+   490,
+   172
+  ],
+  [
+   "tsconfig.base.json",
+   1,
+   20,
+   570,
+   156
+  ]
+ ],
+ "tests": {
+  "patched": {
+   "fit": {
+    "name": "patched",
+    "step": "fit",
+    "k": 0.1632,
+    "count": 34,
+    "wraps": 0,
+    "names": 34,
+    "miss": [
+     "packages/engine/src/live-docs/address.test.ts"
+    ],
+    "dupe": [],
+    "minPx": 11,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "reset": {
+    "name": "patched",
+    "step": "reset",
+    "k": 1.1096,
+    "count": 34,
+    "wraps": 0,
+    "names": 4,
+    "miss": [],
+    "dupe": [],
+    "minPx": 16.64,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-1": {
+    "name": "patched",
+    "step": "out-1",
+    "k": 0.9247,
+    "count": 34,
+    "wraps": 0,
+    "names": 5,
+    "miss": [],
+    "dupe": [],
+    "minPx": 13.87,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-2": {
+    "name": "patched",
+    "step": "out-2",
+    "k": 0.7706,
+    "count": 34,
+    "wraps": 0,
+    "names": 6,
+    "miss": [],
+    "dupe": [],
+    "minPx": 11.56,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-3": {
+    "name": "patched",
+    "step": "out-3",
+    "k": 0.6421,
+    "count": 34,
+    "wraps": 0,
+    "names": 13,
+    "miss": [],
+    "dupe": [
+     "packages/generator/src/history/headCheck.ts"
+    ],
+    "minPx": 9.63,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   }
+  },
+  "size17": {
+   "fit": {
+    "name": "size17",
+    "step": "fit",
+    "k": 0.1632,
+    "count": 34,
+    "wraps": 0,
+    "names": 34,
+    "miss": [],
+    "dupe": [],
+    "minPx": 11,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "reset": {
+    "name": "size17",
+    "step": "reset",
+    "k": 1.1096,
+    "count": 34,
+    "wraps": 0,
+    "names": 4,
+    "miss": [],
+    "dupe": [],
+    "minPx": 18.86,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-1": {
+    "name": "size17",
+    "step": "out-1",
+    "k": 0.9247,
+    "count": 34,
+    "wraps": 0,
+    "names": 5,
+    "miss": [],
+    "dupe": [],
+    "minPx": 15.72,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-2": {
+    "name": "size17",
+    "step": "out-2",
+    "k": 0.7706,
+    "count": 34,
+    "wraps": 0,
+    "names": 6,
+    "miss": [],
+    "dupe": [],
+    "minPx": 13.1,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-3": {
+    "name": "size17",
+    "step": "out-3",
+    "k": 0.6421,
+    "count": 34,
+    "wraps": 0,
+    "names": 13,
+    "miss": [],
+    "dupe": [],
+    "minPx": 11,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   }
+  },
+  "size18": {
+   "fit": {
+    "name": "size18",
+    "step": "fit",
+    "k": 0.1632,
+    "count": 34,
+    "wraps": 0,
+    "names": 34,
+    "miss": [],
+    "dupe": [],
+    "minPx": 11,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "reset": {
+    "name": "size18",
+    "step": "reset",
+    "k": 1.1096,
+    "count": 34,
+    "wraps": 0,
+    "names": 4,
+    "miss": [],
+    "dupe": [],
+    "minPx": 19.97,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-1": {
+    "name": "size18",
+    "step": "out-1",
+    "k": 0.9247,
+    "count": 34,
+    "wraps": 0,
+    "names": 5,
+    "miss": [],
+    "dupe": [],
+    "minPx": 16.64,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-2": {
+    "name": "size18",
+    "step": "out-2",
+    "k": 0.7706,
+    "count": 34,
+    "wraps": 0,
+    "names": 6,
+    "miss": [],
+    "dupe": [],
+    "minPx": 13.87,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   },
+   "out-3": {
+    "name": "size18",
+    "step": "out-3",
+    "k": 0.6421,
+    "count": 34,
+    "wraps": 0,
+    "names": 13,
+    "miss": [],
+    "dupe": [
+     "packages/generator/src/history/headCheck.ts"
+    ],
+    "minPx": 11.56,
+    "spill": [],
+    "collisions": [],
+    "lost": [],
+    "changed": []
+   }
+  }
+ }
+}
