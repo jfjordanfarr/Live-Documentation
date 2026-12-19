@@ -9,7 +9,8 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import type { NestedRepository } from "../../nested-repos";
-import { WorldMapController, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
+import { rememberHistoryEntry } from "../../persistence/history";
+import { WorldMapController, type OpenedDoor, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel, type WorldSlice } from "./model";
 
@@ -120,6 +121,35 @@ export interface WorldMapView {
   api?: WorldMapApi;
 }
 
+/** On Back, reopen only the Offers list we left and return to the same link in its freshly rendered rows. */
+function rememberOffer(root: HTMLElement, door: OpenedDoor): (() => void) | undefined {
+  const panel = `.world-evidence.pinned[data-pin="piece:${CSS.escape(door.piece)}"]`;
+  const offers = `${panel} details.offers`;
+  const source = root.querySelector(`${offers}[open]`);
+  if (!source || door.role !== "offers") return;
+  const kind = door.kind ? `[data-open-served-kind="${CSS.escape(door.kind)}"]` : "";
+  const link = `a[data-open-served-name="${CSS.escape(door.name)}"][data-open-served-file="${CSS.escape(door.file)}"]${kind}`;
+  const selector = source.querySelector(`${link}.door-symbol:focus`) ? `${link}.door-symbol` : `${link}.door`;
+  if (!source.querySelector(selector)) return;
+  const scroll = source.closest(".ev-body")?.scrollTop ?? 0;
+  const returning = rememberHistoryEntry();
+  return () => {
+    if (!returning()) return;
+    const list = root.querySelector<HTMLDetailsElement>(offers);
+    if (!list) return;
+    // The controller populates the rows and sizes the panel on the first native toggle.
+    list.addEventListener("toggle", () => {
+      if (!list.open || !list.closest(".view-container.active")) return;
+      const target = list.querySelector<HTMLAnchorElement>(selector);
+      const body = list.closest(".ev-body");
+      if (!target || !body) return;
+      body.scrollTop = scroll;
+      target.focus();
+    }, { once: true });
+    list.open = true;
+  };
+}
+
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const { root, graph, board, rootName, nestedRepositories, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
@@ -170,6 +200,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   let controller: WorldMapController | null = null;
   let rendered = false;
   let pendingReference: WireLine | undefined;
+  let returnToOffer: (() => void) | undefined;
   let pendingState: WorldMapUrlState | undefined = initialState;
   let pendingSlice: WorldSlice | null | undefined = initialSlice;
   let pendingPinCounts: ReadonlyMap<string, number> | undefined;
@@ -196,7 +227,12 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing,
+        onOpenDoor: onOpenDoor && (door => {
+          returnToOffer = rememberOffer(root, door);
+          onOpenDoor(door);
+        }),
+        carriesQuestion, onOpenWire, onPinnedThing, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);
@@ -215,6 +251,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     render,
     dispose: () => {
       controller?.dispose();
+      returnToOffer = undefined;
       controller = null;
       rendered = false;
     },
@@ -243,6 +280,10 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       if (next && "slice" in next) pendingSlice = next.slice ?? null;
       if (controller && rendered) {
         controller.applyUrlState(displayState());
+        if (returnToOffer && root.closest(".view-container.active")) {
+          returnToOffer();
+          returnToOffer = undefined;
+        }
       }
     },
     getSlice: () => controller?.getSlice() ?? (pendingSlice ?? null),

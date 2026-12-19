@@ -2118,6 +2118,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const node = nodesById.get(door.file);
     if (!node) return;
     const fromWorld = state.view === "world";
+    if (fromWorld && !carriesQuestion()) {
+      // Clearing the board and entering the file are one move. Leave the original door
+      // or system panel on the previous entry so Back can reopen it.
+      stepWithinPlace();
+      worldMapView.api?.clearAllPins();
+    }
     const doorKey = resolveOpenedDoorKey(door);
     const portal = fromWorld ? worldMapView.api?.getDoorPortalFrame({ kind: "door", id: doorKey }) ?? null : null;
     const useFarAnchor = portal ? allowPortalFarAnchor(portal, doorKey) : false;

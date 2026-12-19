@@ -140,6 +140,14 @@ export function historyAddress(): Location | URL {
   return local ? local.addresses[position] : window.location;
 }
 
+/** Recognise a return to this exact entry while restoring it, without sharing a tab's focus or scroll position. */
+export function rememberHistoryEntry(): () => boolean {
+  const at = position;
+  const href = historyAddress().href;
+  const scan = local?.id;
+  return () => restoring && at === position && scan === local?.id && historyAddress().href === href;
+}
+
 function entryState(at: number): EntryState {
   return { liveDocsPosition: at, ...(local ? { liveDocsScan: local.id } : {}) };
 }

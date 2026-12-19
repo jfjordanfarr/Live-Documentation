@@ -6137,9 +6137,6 @@ export class WorldMapController {
       return;
     }
     this.hover = null;
-    if (!this.carriesQuestion()) {
-      this.unpin(false, true);
-    }
     this.onOpenDoor(target);
   }
 
@@ -6149,9 +6146,6 @@ export class WorldMapController {
       return;
     }
     this.hover = null;
-    if (!this.carriesQuestion()) {
-      this.unpin(false, true);
-    }
     this.onOpenDoor({ name, ...(kind ? { kind } : {}), piece, role: "offers", file, ...(symbol ? { symbol } : {}) });
   }
 
