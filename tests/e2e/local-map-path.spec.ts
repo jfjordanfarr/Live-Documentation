@@ -5,7 +5,7 @@ import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast"
 import { fileIn, heldWords, linkOf, newestHeld, pathLink, rowAddress, rowIn } from "./link-state";
 import { choose } from "./search-bar";
 import { closeKnowledgeCenter, expectPlace, goToPlace, goToWorldMap, openKnowledgeCenter } from "./shell-nav";
-import { LOCAL_MAP, boxOf, centerDistance, displayNames, loadGraph, localMapSettled, localMapStill, panIntoView, readPicture, scoreExpanded, symbolCounts } from "./still-picture";
+import { LOCAL_MAP, boxOf, centerDistance, displayNames, loadGraph, localMapSettled, localMapStill, panIntoView, readPicture, scoreFlow } from "./still-picture";
 
 /**
  * The Local Map's path mode keeps the wire grammar in either direction: every
@@ -332,7 +332,7 @@ test.describe("Local Map path mode", () => {
     const graph = await loadGraph(page, BASE);
     const picture = await readPicture(page, LOCAL_MAP, displayNames(graph, graph.nodes.map(node => node.id)));
     expect(picture.mirrored).toBe(true);
-    const flow = scoreExpanded(picture, symbolCounts(graph)).flow;
+    const flow = scoreFlow(picture);
     expect(flow.backward).toBe(0);
     expect(flow.flowing).toBe(flow.drawn);
 

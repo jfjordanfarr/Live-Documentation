@@ -32,6 +32,10 @@ test("full reading keeps map and pins, traps keyboard focus, and restores the op
   await opener.waitFor();
   await localMapStill(page);
   await expect(page.locator("#tuning-hold-still")).toHaveCount(0);
+  // The phone's fitted card is a single pointer target. Restore separate title and body targets before opening Reader.
+  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
+  await localMapStill(page);
+  await expect(opener).toBeInViewport();
   const before = await geometry(page);
   await opener.click();
   const dialog = page.getByRole("dialog");

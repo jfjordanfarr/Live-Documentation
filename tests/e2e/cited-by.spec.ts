@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { observeGraph, renderedLinks, renderedNodes, renderedPieces } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
 import { setDisplay } from "./shell-nav";
 
@@ -55,15 +55,14 @@ test("the 3D picture draws both citing and related documents under unified Show 
   await page.goto(`/?s=${linkCode({ start: "room", held: ["."] })}`);
   await page.locator("#view-graph.active canvas").waitFor();
   await expect(page.locator("#filter-toggle-docs")).toBeChecked();
-  const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(isDocId).sort();
-  const expected = [...new Set([...firstClassDocs, ...legacySyntheticDocs])].sort();
-  await expect.poll(documents, { timeout: 30_000 }).toEqual(expected);
-
-  // Zero duplicate `related:` nodes for scanned first-class documents.
-  const rendered = await renderedNodes(page);
-  for (const docId of firstClassDocs) {
-    expect(rendered.some(node => node.id === `related:${docId}`), `no duplicate related: node for ${docId}`).toBe(false);
-  }
+  // The scene fills in batches. Poll submitted counts, then read every identity once. Sending the geometry of
+  // thousands of growing spheres over the browser connection on every poll competes with the work we measure.
+  const expectFiles = async (ids: string[]) => {
+    await expect.poll(async () => (await renderedPieces(page)).at(-1), { timeout: 30_000 }).toBe(ids.length);
+    expect((await renderedNodes(page)).map(node => node.id).sort()).toEqual(ids.sort());
+  };
+  // Exact identities include every document once and catch duplicate related: nodes and unexpected omissions.
+  await expectFiles([...new Set([...Object.keys(files), ...legacySyntheticDocs])]);
 
   const links = await renderedLinks(page);
   const drawn = links.filter(link => link.kind === "cited-by");
@@ -76,7 +75,7 @@ test("the 3D picture draws both citing and related documents under unified Show 
   // The filter rides the address, and unchecking it takes every document away.
   expect(linkOf(page).display.docs).toBe(true);
   await setDisplay(page, "docs", false);
-  await expect.poll(documents, { timeout: 30_000 }).toEqual([]);
+  await expectFiles(Object.keys(files).filter(id => !isDocId(id)));
   expect(linkOf(page).display.docs).toBe(false);
 });
 
