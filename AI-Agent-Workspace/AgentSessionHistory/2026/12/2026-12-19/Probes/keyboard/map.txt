@@ -1,0 +1,56 @@
+000 open body Skip to the map~←~→~Live-Documentation~packages~explorer~src~client~×~Knowledge Center~2,101  local-map-active zoom-controls-active [ 0, 0, 1366, 768 ] 0 undefined
+Fit target 446,727
+001 Fit button Fit current scope  [ 428, 710, 36, 36 ] 0 undefined
+002 Tab button Mirror the map  [ 466, 710, 36, 36 ] 0 undefined
+003 Tab button Descriptions  [ 504, 710, 36, 36 ] 0 undefined
+004 Tab button Whole  [ 553, 710, 36, 36 ] 0 undefined
+005 Tab button Key  [ 591, 710, 36, 36 ] 0 undefined
+006 Tab button Layout tuning  [ 629, 710, 36, 36 ] 0 undefined
+007 Tab button Local Map in 2D  [ 678, 710, 37, 36 ] 0 undefined
+008 Tab button Local Map in 3D  [ 717, 710, 37, 36 ] 0 undefined
+009 Tab button Structure  [ 766, 710, 36, 36 ] 0 undefined
+010 Tab button Flow  [ 804, 710, 36, 36 ] 0 undefined
+011 Tab button Show connections has-unshown-connections [ 853, 710, 36, 36 ] 0 undefined
+012 Tab button History  [ 902, 710, 36, 36 ] 0 undefined
+013 Tab button Show pins pin-tray-toggle [ 1271, 704, 79, 48 ] 0 undefined
+014 Tab body Skip to the map~←~→~Live-Documentation~packages~explorer~src~client~×~Knowledge Center~2,101  local-map-active zoom-controls-active [ 0, 0, 1366, 768 ] 0 undefined
+015 Tab a Skip to the map skip-link [ 8, 8, 116, 33 ] 0 undefined
+016 Enter div packages/explorer/src/~client~bootstrap~3 files~search~4 files~download.ts~packages/explorer/  [ 0, 48, 1366, 720 ] 0 undefined
+017 Tab div packages/explorer/src/~client~bootstrap~3 files~search~4 files~download.ts~packages/explorer/ view-container active [ 0, 48, 1366, 651 ] 0 undefined
+018 Tab button Close packages/explorer/src/client local-directory-handle local-directory-close [ 173, 71, 151, 15 ] 0 undefined
+019 Tab button More actions for packages/explorer/src/client local-directory-actions [ 327, 71, 18, 15 ] 0 undefined
+020 Tab button Open packages/explorer/src/client/bootstrap local-directory-closed__name local-directory-handle local-directory-open [ 179, 104, 42, 10 ] 0 undefined
+021 Tab button Open packages/explorer/src/client/search local-directory-closed__name local-directory-handle local-directory-open [ 179, 159, 32, 10 ] 0 undefined
+022 Tab button packages/explorer/src/client/download.ts local-file-name [ 180, 218, 116, 10 ] 0 undefined
+023 Tab button Pin download.ts local-file-pin [ 265, 218, 10, 10 ] 0 Pin download.ts
+024 Tab button More actions for download.ts local-file-more [ 276, 218, 10, 10 ] 0 More actions for download.ts
+025 Tab button Centre on download.ts local-file-recentre [ 287, 218, 10, 10 ] 0 Centre on download.ts
+026 Tab button Show Connected +5 symbols local-disclosure [ 180, 275, 37, 8 ] 0 Show Connected +5 symbols
+027 Tab button Show All +6 symbols local-disclosure [ 222, 275, 15, 8 ] 0 Show All +6 symbols
+028 Tab button +13 connections outside this view local-disclosure local-reveal-connections [ 180, 287, 51, 8 ] 0 +13 connections outside this view
+029 Tab button packages/explorer/src/client/markdown.ts local-file-name [ 180, 321, 116, 10 ] 0 undefined
+030 Tab button Pin markdown.ts local-file-pin [ 265, 321, 10, 10 ] 0 Pin markdown.ts
+000 open body Skip to the map~←~→~Live-Documentation~packages~explorer~src~client~×~Knowledge Center~2,101  local-map-active zoom-controls-active [ 0, 0, 1366, 768 ] 0 undefined
+001 Tab a Skip to the map skip-link [ 8, 8, 116, 33 ] 0 undefined
+002 Enter div packages/explorer/src/~client~bootstrap~3 files~search~4 files~download.ts~packages/explorer/  [ 0, 48, 1366, 720 ] 0 undefined
+003 Tab div packages/explorer/src/~client~bootstrap~3 files~search~4 files~download.ts~packages/explorer/ view-container active [ 0, 48, 1366, 651 ] 0 undefined
+004 Tab button Close packages/explorer/src/client local-directory-handle local-directory-close [ 40, 77, 206, 20 ] 0 undefined
+005 Tab button More actions for packages/explorer/src/client local-directory-actions [ 250, 77, 24, 20 ] 0 undefined
+006 Tab button Ancestors of packages/explorer/src/client local-directory-ancestors [ 276, 77, 24, 20 ] 0 undefined
+007 Tab button Open packages/explorer/src/client/bootstrap local-directory-closed__name local-directory-handle local-directory-open [ 53, 144, 85, 20 ] 0 undefined
+008 Tab button More actions for packages/explorer/src/client/bootstrap local-directory-actions [ 142, 144, 20, 20 ] 0 undefined
+009 Tab button Open packages/explorer/src/client/search local-directory-closed__name local-directory-handle local-directory-open [ 53, 255, 64, 20 ] 0 undefined
+010 Tab button More actions for packages/explorer/src/client/search local-directory-actions [ 121, 255, 20, 20 ] 0 undefined
+011 Tab button packages/explorer/src/client/download.ts local-file-name [ 55, 374, 235, 20 ] 0 undefined
+012 Tab button Pin download.ts local-file-pin [ 226, 374, 20, 20 ] 0 undefined
+013 Enter button Pin download.ts local-file-pin [ 217, 374, 20, 20 ] 0 undefined
+014 Tab button More actions for download.ts local-file-more [ 239, 374, 20, 20 ] 0 undefined
+015 Tab button Centre on download.ts local-file-recentre [ 261, 374, 20, 20 ] 0 undefined
+016 Enter button packages/explorer/src/client/download.ts local-file-name [ 499, 96, 335, 27 ] 1 undefined
+017 wait button packages/explorer/src/client/download.ts local-file-name [ 514, 86, 338, 28 ] 1 undefined
+018 mobile button packages/explorer/src/client/download.ts local-file-name [ 51, 194, 289, 23 ] 1 undefined
+019 Tab button Pin download.ts local-file-pin [ 264, 194, 23, 23 ] 1 undefined
+020 wide button Pin download.ts local-file-pin [ 764, 86, 28, 28 ] 1 undefined
+021 Shift+Tab button packages/explorer/src/client/download.ts local-file-name [ 514, 86, 338, 28 ] 1 undefined
+022 Shift+Tab button +11 connections outside this view local-disclosure local-reveal-connections [ 512, 56, 140, 22 ] 1 undefined
+023 Shift+Tab button Show +2 connected symbols local-disclosure [ 512, 56, 100, 22 ] 1 undefined

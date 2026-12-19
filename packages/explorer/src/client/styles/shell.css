@@ -1898,26 +1898,43 @@ body.force-graph-active #spatial-legend { display: block; }
 .frame-crumb[aria-current="location"] { color: var(--text-strong); font-weight: 500; }
 /* On narrow screens, Out replaces intermediate crumbs; at wide room every crumb is its own way out. */
 .frame-crumbs .frame-out { display: none; }
-/* Collapse deep middle ancestor crumbs (preserving board icon, root, parent, and leaf) into one ellipsis until hovered
-   or a middle crumb receives keyboard focus, keeping every .frame-crumb intact in the DOM for assistive tech and tests. */
+/* Keep intermediate ancestors in the tab order between blur and focus. Removing them from layout with
+   display:none even for that instant strands keyboard focus on the page. Clip the names so screen readers
+   still get the directory behind the ellipsis. */
 @media (min-width: 761px) {
-    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(n+4):nth-last-child(n+3) {
-        display: none;
+    .frame-crumb-list:not(:hover):not(:has(:focus-visible)):has(> .frame-crumb-item:nth-child(6)) {
+        & > .frame-crumb-item:nth-child(n+4):nth-last-child(n+3),
+        & > .frame-crumb-item:nth-child(3) .frame-crumb-name {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        & > .frame-crumb-item:nth-child(3) {
+            flex: none;
+        }
+        & > .frame-crumb-item:nth-child(3) > .frame-crumb {
+            padding-inline: 6px;
+        }
+        & > .frame-crumb-item:nth-child(3) > .frame-crumb::after {
+            content: "\2026" / "";
+            line-height: 1;
+        }
     }
-    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) {
-        flex: none;
-    }
-    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb {
-        padding-inline: 6px;
-        color: var(--text-muted);
-    }
-    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb > .frame-crumb-name {
-        display: none;
-    }
-    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb::after {
-        content: "\2026";
-        font-size: 13px;
-        line-height: 1;
+    .frame-crumb-list:has(:focus-visible) {
+        overflow-x: auto;
+        /* Scroll extents round to whole pixels. Give the outer focus rings room at both stops. */
+        padding-inline: 2px;
+        scrollbar-width: none;
+        scroll-snap-type: x mandatory;
+        & > .frame-crumb-item:has(:focus-visible) {
+            scroll-snap-align: center;
+        }
+        & > .frame-crumb-item {
+            flex: none;
+            max-width: 100%;
+        }
     }
 }
 

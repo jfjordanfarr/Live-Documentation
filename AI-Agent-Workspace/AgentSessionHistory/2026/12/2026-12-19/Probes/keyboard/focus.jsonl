@@ -1,0 +1,19 @@
+{"frame":"packages","tag":"button","name":"packages","box":[268,8,65,32],"position":0}
+{"frame":"next","tag":"body","name":"","box":[0,0,1366,768],"position":0}
+{"frame":"activate","tag":"body","name":"","box":[0,0,1366,768],"position":0}
+{"frame":"following","tag":"button","name":"packages/explorer/src","box":[317,8,33,32],"position":0}
+{"frame":"skip","tag":"a","name":"Skip to the map","box":[8,8,116,33],"position":0}
+{"frame":"bootstrap","tag":"button","name":"Open packages/explorer/src/client/bootstrap","box":[179,104,42,10],"position":0}
+{"frame":"filename","tag":"button","name":"packages/explorer/src/client/download.ts","box":[180,218,116,10],"position":0}
+{"frame":"connected","tag":"button","name":"Show Connected +5 symbols","box":[180,275,37,8],"position":0}
+{"frame":"all","tag":"button","name":"Show All +6 symbols","box":[222,275,15,8],"position":0}
+{"frame":"outside","tag":"button","name":"+13 connections outside this view","box":[180,287,51,8],"position":0}
+{"frame":"pin","tag":"button","name":"Pin download.ts","box":[226,374,20,20],"position":0}
+{"frame":"pinned","tag":"button","name":"Pin download.ts","box":[217,374,20,20],"position":0}
+{"frame":"centre-button","tag":"button","name":"Centre on download.ts","box":[261,374,20,20],"position":0}
+{"frame":"centred","tag":"body","name":"","box":[0,0,1366,768],"position":1}
+{"frame":"narrow","tag":"button","name":"Open packages/explorer/src/client/bootstrap","box":[-40,184,33,8],"position":1}
+{"frame":"wide","tag":"button","name":"Open packages/explorer/src/client/bootstrap","box":[-40,184,33,8],"position":1}
+{"frame":"before-open","tag":"button","name":"Show Connected +13 symbols","box":[8,282,32,6],"position":1}
+{"frame":"opened","tag":"button","name":"Fold −13 connected symbols","box":[46,622,31,6],"position":1}
+{"frame":"back","tag":"body","name":"","box":[0,0,1366,768],"position":0}

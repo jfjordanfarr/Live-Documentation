@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { AA_NON_TEXT, AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
-import { pathLink } from "./link-state";
+import { linkAt, pathLink } from "./link-state";
 import { openKey } from "./shell-nav";
 
 /**
@@ -108,6 +108,37 @@ test("the page has its landmarks, and a skip link that appears on focus and take
   await page.keyboard.press("Enter");
   await expect(page.locator("#views")).toBeFocused();
   expect(new URL(page.url()).hash, "the address keeps no fragment").toBe("");
+});
+
+test("Tab and Shift+Tab reach every folder behind the ellipsis in Places", async ({ page }) => {
+  await page.goto(linkAt("/", { held: ["packages/explorer/src/client/"], cards: "structure" }));
+  await started(page);
+  const places = page.getByRole("navigation", { name: "Places" });
+  const directories = ["packages", "explorer", "src", "client"];
+  const checkFolder = async (name: string): Promise<void> => {
+    const button = places.getByRole("button", { name, exact: true });
+    await expect(button).toBeFocused();
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const label = button.locator(".frame-crumb-name");
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText(name);
+    expect(await label.evaluate(element => element.clientWidth >= element.scrollWidth)).toBe(true);
+  };
+  for (const width of [1366, 981, 812]) {
+    await page.setViewportSize({ width, height: 768 });
+    await places.locator('[data-copy-directory=""]').focus();
+    for (const name of directories) {
+      await page.keyboard.press("Tab");
+      await checkFolder(name);
+    }
+    for (const name of directories.slice(0, -1).reverse()) {
+      await page.keyboard.press("Shift+Tab");
+      await checkFolder(name);
+    }
+  }
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(places.locator('[aria-current="location"]')).toHaveText("explorer");
 });
 
 test("a small control keeps 24 by 24 px to press, and a name holds the words a person sees", async ({ page }) => {
