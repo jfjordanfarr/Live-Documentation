@@ -4173,14 +4173,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     showConnectionsButton.setAttribute("aria-pressed", String(connectionsOn));
     showConnectionsButton.classList.toggle("has-unshown-connections", !connectionsOn && unshownHere > 0);
     if (connectionsOn) {
-      showConnectionsButton.title = "Show connections: hide resting connections";
-      showConnectionsButton.removeAttribute("aria-description");
+      const keepsPinWires = activeSurface === "2d-structure" && !!state.pins?.entries.length;
+      const words = keepsPinWires ? "Keep only the direct connections of your pins" : "Hide resting connections";
+      showConnectionsButton.title = words;
+      showConnectionsButton.setAttribute("aria-description", words);
     } else if (unshownHere > 0) {
       const words = `${unshownHere} ${unshownHere === 1 ? "connection" : "connections"} hidden among shown files. Show connections to draw them.`;
       showConnectionsButton.title = words;
       showConnectionsButton.setAttribute("aria-description", words);
     } else {
-      showConnectionsButton.title = "Show connections: draw resting connections";
+      showConnectionsButton.title = "Show all connections";
       showConnectionsButton.removeAttribute("aria-description");
     }
     const whole = state.openDirectories?.has("") ?? false;

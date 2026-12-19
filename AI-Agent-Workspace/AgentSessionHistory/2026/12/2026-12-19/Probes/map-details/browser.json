@@ -1,0 +1,74 @@
+[
+  {
+    "scenario": "browser 1",
+    "w": 1366,
+    "h": 768,
+    "dpr": 1,
+    "k": 0.495586,
+    "cards": 27,
+    "folders": 9,
+    "names": 36,
+    "spill": 0,
+    "captionOverlap": 0,
+    "lit": [
+      "views",
+      "palette.ts",
+      "index.ts",
+      "panels",
+      "types.ts",
+      "persistence",
+      "dom.ts"
+    ],
+    "held": "packages/explorer/src/client/palette.ts",
+    "wires": 3,
+    "palette": "light"
+  },
+  {
+    "scenario": "browser 1.25",
+    "w": 1093,
+    "h": 614,
+    "dpr": 1.25,
+    "k": 0.380306,
+    "cards": 27,
+    "folders": 9,
+    "names": 36,
+    "spill": 0,
+    "captionOverlap": 0,
+    "lit": [
+      "views",
+      "palette.ts",
+      "index.ts",
+      "panels",
+      "types.ts",
+      "persistence",
+      "dom.ts"
+    ],
+    "held": "packages/explorer/src/client/palette.ts",
+    "wires": 3,
+    "palette": "light"
+  },
+  {
+    "scenario": "browser 1.5",
+    "w": 911,
+    "h": 512,
+    "dpr": 1.5,
+    "k": 0.218011,
+    "cards": 27,
+    "folders": 9,
+    "names": 36,
+    "spill": 0,
+    "captionOverlap": 0,
+    "lit": [
+      "views",
+      "palette.ts",
+      "index.ts",
+      "panels",
+      "types.ts",
+      "persistence",
+      "dom.ts"
+    ],
+    "held": "packages/explorer/src/client/palette.ts",
+    "wires": 3,
+    "palette": "light"
+  }
+]

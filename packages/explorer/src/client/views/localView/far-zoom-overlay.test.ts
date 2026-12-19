@@ -1,3 +1,4 @@
+/** Keep screen-space labels attached, legible and clear of other labels and wires as the camera moves. */
 import { describe, expect, it } from "vitest";
 
 import {
@@ -67,9 +68,9 @@ describe("computeDirectoryHandleLayout", () => {
     ];
     // Reading scale (k=1, scale=1): room 340 - 40 - 54 - 4 = 242 -> full parent fits.
     expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 1 })[0].parentText).toBe("packages/explorer/");
-    // Mid zoom (k=0.35, scale≈1.76): room ≈ 193 - 40 - 28 - 4 = 121 -> only "…/explorer/" fits.
+    // Mid zoom (k=0.35, scale≈2.10) leaves room for just "…/explorer/" before the leaf.
     expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.35 })[0].parentText).toBe("\u2026/explorer/");
-    // Far zoom (k=0.22, scale≈2.78): room ≈ 122 - 40 - 28 - 4 = 50 -> parent hidden completely, clean leaf only.
+    // At k=0.22 the row uses the whole height of the strip and only the leaf fits.
     expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.22 })[0].parentText).toBe("");
   });
 
@@ -117,13 +118,19 @@ describe("computeDirectoryHandleLayout", () => {
     expect(near.parentText).toBe("\u2026/rosetta/");
     expect(near.joinedHidden).toBe(false);
 
-    // Far zoom (k=0.38, scale≈1.62): rowRoom ≈ 160.5; baseControls=28, leaf=74, joined=68 -> 160.5 - 28 - 74 - 68 - 2 < 0 (joined yields and leaves tab order);
-    // at wider strip (width=420, rowRoom ≈ 259.3), inline joined fits (259.3 - 28 - 74 - 68 - 2 = 87.3 > 0), reserving 68+4=72 -> parentRoom ≈ 259.3 - 74 - 100 - 6 = 79.3 -> picks 70, NOT 150.
+    // At 11 px the 260-unit strip holds the leaf, the 420-unit strip adds Show/Fold and
+    // the 520-unit strip has room for the nearest parent segment as well.
     const [narrowFar] = computeDirectoryHandleLayout([withAncestry], { x: 0, y: 0, k: 0.38 });
     expect(narrowFar.farChrome).toBe(true);
     expect(narrowFar.joinedHidden).toBe(true);
 
-    const wideWithJoined = { ...withAncestry, width: 420 };
+    const [withButton] = computeDirectoryHandleLayout([{ ...withAncestry, width: 420 }], { x: 0, y: 0, k: 0.38 });
+    expect(withButton.screenFontPx).toBeGreaterThanOrEqual(11);
+    expect(withButton.visible).toBe(true);
+    expect(withButton.joinedHidden).toBe(false);
+    expect(withButton.parentText).toBe("");
+
+    const wideWithJoined = { ...withAncestry, width: 520 };
     const [far] = computeDirectoryHandleLayout([wideWithJoined], { x: 0, y: 0, k: 0.38 });
     expect(far.farChrome).toBe(true);
     expect(far.joinedHidden).toBe(false);
@@ -289,6 +296,18 @@ describe("computePinPillPositions", () => {
     expect(placed.top + 24).toBeLessThanOrEqual(410);
     expect(placed.tether).toBeUndefined();
     expect(placed.internal).toBe(true);
+  });
+
+  it("keeps a tall narrow pin's name inside its head when the compact name fits between socket margins", () => {
+    const card: PinnedCardMetric = {
+      id: "client/palette.ts", label: "palette.ts", isPrimary: true,
+      bounds: { left: 3000, top: 1000, right: 3355, bottom: 3049, width: 355, height: 2049 },
+      estimatedPillWidth: 79, estimatedInternalPillWidth: 58
+    };
+    const [title] = computePinPillPositions([card], { x: 0, y: 0, k: 0.21 }, frame, safe, [], [], [], true);
+    expect(title.internal).toBe(true);
+    expect(title.top).toBeGreaterThanOrEqual(210);
+    expect(title.top).toBeLessThanOrEqual(216);
   });
 
   it("rejects internal pin-pill placements that touch left/right socket rails and uses the compact internal width to stay clear", () => {

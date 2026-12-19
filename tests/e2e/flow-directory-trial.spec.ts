@@ -1,3 +1,4 @@
+/** Follow a folder across arrangements and verify which connections can be seen on each map. */
 import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
@@ -196,7 +197,10 @@ test("2D Structure card hover highlights connected partner cards, draws clean on
   const targetId = "packages/explorer/src/client/palette.ts";
   const card = page.locator(`#map-container .node-card[data-id="${targetId}"]`);
   await expect(card).toBeVisible();
-  await card.locator(".node-title").hover();
+  // The transparent title belongs to the file at Fit. Point at its actual pixels.
+  const header = await card.locator(".node-title").boundingBox();
+  expect(header).not.toBeNull();
+  await page.mouse.move(header!.x + header!.width / 2, header!.y + header!.height / 2);
   await expect(page.locator("#map-container")).toHaveClass(/flow-hover/);
   await page.waitForTimeout(220);
 
@@ -210,7 +214,9 @@ test("2D Structure card hover highlights connected partner cards, draws clean on
       testHaloOpacity: el.classList.contains("test-backed") ? Number(getComputedStyle(el, "::before").opacity) : null,
       docHaloOpacity: el.classList.contains("doc-backed") ? Number(getComputedStyle(el, "::after").opacity) : null
     }));
-    const boxes = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed")].map(el => Number(getComputedStyle(el).opacity));
+    const boxes = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed")].map(el => ({
+      directory: el.dataset.directory, opacity: Number(getComputedStyle(el).opacity)
+    }));
     const paths = document.querySelectorAll("#map-connections .connection-path").length;
     return {
       subject: cards.find(c => c.id === subjectId),
@@ -234,7 +240,12 @@ test("2D Structure card hover highlights connected partner cards, draws clean on
   }
   expect(hoverState.dimmedCards.some(card => card.testBacked), "at least one dimmed card is test-backed to exercise the ring's fade").toBe(true);
   expect(hoverState.dimmedCards.some(card => card.docBacked), "at least one dimmed card is documented to exercise the edge's fade").toBe(true);
-  for (const boxOpacity of hoverState.boxes) expect(boxOpacity).toBeLessThan(0.8);
+  const destinations = ["panels", "persistence", "views"].map(dir => `packages/explorer/src/client/${dir}`);
+  expect(hoverState.boxes.map(box => box.directory)).toEqual(expect.arrayContaining(destinations));
+  for (const box of hoverState.boxes) {
+    if (destinations.includes(box.directory!)) expect(box.opacity, box.directory).toBe(1);
+    else expect(box.opacity, box.directory).toBeLessThan(0.8);
+  }
 
   await page.mouse.move(0, 0);
   await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);

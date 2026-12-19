@@ -74,6 +74,165 @@ async function cardSnapshots(page: Page): Promise<Array<{ id: string; ow: number
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
+test("Fit names the files at both ends of a Structure hop and the closed folders, with one pointer target per schematic card", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const client = "packages/explorer/src/client";
+  await page.goto(`/?s=${linkCode({
+    start: "cards", cards: "structure", held: [`${client}/`],
+    display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
+  })}`);
+  const card = page.locator(`.node-card[data-id="${client}/palette.ts"]`);
+  await card.waitFor();
+  await localMapSettled(page);
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapSettled(page);
+  await localMapStill(page);
+  await expect(page.locator("#map-viewport")).toHaveAttribute("data-card-lod", "schematic");
+  const targets = await card.evaluate(element => [".local-reading-slot", ".local-file-name", ".local-disclosure"].map(selector => {
+    const r = element.querySelector(selector)!.getBoundingClientRect();
+    const x = r.left + r.width * 0.4, y = r.top + r.height / 2;
+    return { x, y, hitsCard: document.elementFromPoint(x, y) === element };
+  }));
+  expect(targets.every(t => t.hitsCard), "no invisible Reader or disclosure control takes the press").toBe(true);
+  const [body, header] = targets;
+  const folders = page.locator(".local-directory-closed.flow-lit");
+  const expectFoldedPartners = async () => {
+    await expect(folders).toHaveCount(3);
+    const reached = await folders.evaluateAll(tiles => tiles.map(el => el.getAttribute("data-directory")).sort());
+    expect(reached).toEqual(["panels", "persistence", "views"].map(name => `${client}/${name}`));
+    await expect(folders.first()).toHaveCSS("opacity", "1");
+    await expect(page.locator(".directory-conduit.conduit-lit")).toHaveCount(3);
+  };
+  await page.mouse.move(body.x, body.y);
+  await expect(page.locator(".local-hover-pill")).toBeHidden();
+  await expectFoldedPartners();
+  await page.mouse.click(body.x, body.y);
+  await page.mouse.move(16, 80);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(card).toHaveClass(/hop-focused/u);
+  await expect(page.locator(".structure-hover-wire").first()).toBeVisible();
+  const surfaces = page.locator("#map-container :is(.node-card.flow-lit, .local-directory-closed)");
+  const names = await surfaces.evaluateAll(elements => elements.map(el => {
+    const caption = el.querySelector<HTMLElement>(".local-schematic-name")!;
+    const rect = el.getBoundingClientRect(), r = caption.getBoundingClientRect();
+    const ink = getComputedStyle(caption, "::before");
+    return {
+      name: ink.content.replace(/[\u200b"]/gu, ""),
+      readable: caption.checkVisibility({ visibilityProperty: true }) && ink.color !== "rgba(0, 0, 0, 0)"
+        && parseFloat(ink.fontSize) * r.width / caption.offsetWidth >= 10.8
+        && r.left >= rect.left && r.top >= rect.top && r.right <= rect.right && r.bottom <= rect.bottom
+    };
+  }));
+  expect(names.map(n => n.name)).toEqual(expect.arrayContaining(["palette.ts", "dom.ts", "index.ts", "types.ts", "views"]));
+  expect(names.filter(n => !n.readable)).toEqual([]);
+  await page.locator(`.node-card[data-id="${client}/index.ts"]`).hover();
+  await expect(page.locator(`.local-directory-closed[data-directory="${client}/input"]`)).toHaveClass(/flow-lit/u);
+  await page.mouse.move(16, 80);
+  await expectFoldedPartners();
+  await page.mouse.click(header.x, header.y);
+  await page.mouse.move(16, 80);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(card).not.toHaveClass(/hop-focused/u);
+  await expect(page.locator(".structure-hover-wire")).toHaveCount(0);
+  await expect(page.locator(".directory-conduit")).toHaveCount(0);
+  await expect(folders).toHaveCount(0);
+
+  // With all connections visible, an illuminated line to a closed folder must reach a visible partner.
+  const connections = page.getByRole("button", { name: "Show connections", exact: true });
+  await connections.click();
+  await page.mouse.move(body.x, body.y);
+  await expectFoldedPartners();
+  await page.mouse.move(16, 80);
+  await expect(folders).toHaveCount(0);
+  await expect(page.locator(".directory-conduit.conduit-lit")).toHaveCount(0);
+  await connections.click();
+
+  // The same file's real name is still a Reader button at reading size.
+  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
+  await localMapSettled(page);
+  await localMapStill(page);
+  await card.locator(".local-file-name").click();
+  await expect(page.getByRole("dialog")).toContainText("palette.ts");
+});
+
+test("keyboard travel at Fit keeps the filename, names each command and returns Centre to its own header", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const client = "packages/explorer/src/client";
+  await page.goto(`/?s=${linkCode({
+    start: "cards", cards: "structure", held: [`${client}/`],
+    display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
+  })}`);
+  const card = page.locator(`.node-card[data-id="${client}/download.ts"]`);
+  await card.waitFor();
+  await localMapStill(page);
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapStill(page);
+  const scale = await cameraScale(page);
+  const folder = page.locator(`.local-directory-closed[data-directory="${client}/bootstrap"]`);
+  await page.locator("#view-map").focus();
+  for (let i = 0; i < 10 && !(await folder.locator(":focus").count()); i++) await page.keyboard.press("Tab");
+  await expect(folder.locator(".local-directory-closed__name")).toBeFocused();
+  const visibleName = async (selector: typeof folder) => {
+    const caption = selector.locator(".local-schematic-name");
+    await expect(caption).toBeVisible();
+    await expect(caption).toHaveCSS("font-size", "11px");
+  };
+  await visibleName(folder);
+  for (let i = 0; i < 10 && !(await card.locator(":focus").count()); i++) await page.keyboard.press("Tab");
+  const name = card.locator(".local-file-name"), pin = card.locator(".local-file-pin");
+  await expect(name).toBeFocused();
+  await visibleName(card);
+  const action = page.locator(".local-hover-pill");
+  for (const expected of ["Pin download.ts", "More actions for download.ts", "Centre on download.ts", "Show Connected"]) {
+    await page.keyboard.press("Tab");
+    await expect(action).toBeVisible();
+    await expect(action).toContainText(expected);
+    await visibleName(card);
+  }
+  expect(await cameraScale(page)).toBeCloseTo(scale, 5);
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab");
+  await expect(pin).toBeFocused();
+  await page.keyboard.press("Enter");
+  await localMapStill(page);
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await expect(pin).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(card.locator(".local-file-recentre")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await localMapStill(page);
+  await expect(name).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await localMapStill(page);
+  await page.keyboard.press("Tab");
+  await expect(pin).toBeFocused();
+  // Compare all edges against the actual map. A transformed button's IntersectionObserver
+  // ratio can round to 0.99999988 even in the middle of the viewport.
+  expect(await pin.evaluate(el => {
+    const r = el.getBoundingClientRect(), frame = document.querySelector("#view-map")!.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.left >= frame.left && r.top >= frame.top
+      && r.right <= frame.right && r.bottom <= frame.bottom;
+  })).toBe(true);
+  // At this width, offscreen names on the left edge covered part of downloadFactsJson.
+  const group = page.locator('.map-exit-portal[data-compact]:has(.map-exit-portal__more)').first();
+  await expect(group).toBeVisible();
+  const count = await group.locator(".map-exit-portal__more").innerText();
+  expect(Number(count)).toBeGreaterThan(1);
+  expect(count).toMatch(/^\d+$/);
+  await expect(group).toHaveAccessibleName(new RegExp(`.+ \\+${Number(count) - 1} .*nearest of ${count} off-screen`));
+  const first = (await group.boundingBox())!;
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  await expect.poll(() => group.evaluate(el => el.matches(":hover"))).toBe(true);
+  expect(await group.boundingBox()).toEqual(first);
+  expect(await card.evaluate(el => {
+    const rows = [...el.querySelectorAll(".symbol-label-text")].map(row => row.getBoundingClientRect());
+    return rows.length > 0 && [...document.querySelectorAll(".map-exit-portal")].every(button => {
+      const r = button.getBoundingClientRect();
+      return rows.every(row => row.top >= r.bottom || row.bottom <= r.top || row.left >= r.right || row.right <= r.left);
+    });
+  })).toBe(true);
+});
+
 test("2D zoom is strictly monotonic with zero DOM card-height reflow across reading and far scales", async ({ page }) => {
   await seedTuning(page, AT_READING_SIZE);
   await page.goto(closingLinkUrl(EXPORT_FILE));

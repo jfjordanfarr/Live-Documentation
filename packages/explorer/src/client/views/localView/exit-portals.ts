@@ -129,7 +129,9 @@ export interface ExitPortal {
   partners: readonly ExitPortalMember[];
   /** Number of off-screen partners represented by this portal (`partners.length`). */
   count: number;
-  /** Visible text rendered on the portal button (e.g., `"PaymentService.cs"` or `"PaymentService.cs +2"`). */
+  /** Room before a card, another control or the screen edge. Below the label floor, show only direction, roles and total. */
+  labelWidth: number;
+  /** Text for the full button (e.g., `"PaymentService.cs"` or `"PaymentService.cs +2"`). */
   label: string;
   /** Accessible name (WCAG SC 2.5.3 Label in Name: always begins with `label` verbatim). */
   ariaLabel: string;
@@ -361,47 +363,27 @@ function clearObstacles(pos: number, forbidden: readonly Interval[], minPos: num
   return clamp(resolved, minPos, maxPos);
 }
 
-function insideForbidden(pos: number, forbidden: readonly Interval[]): boolean {
-  return forbidden.some(({ lo, hi }) => pos > lo + 1e-6 && pos < hi - 1e-6);
+/** Reserve space for later buttons first, then choose the nearest available position for each. */
+function separatePositions(
+  positions: readonly number[], spacing: number, min: number, max: number, forbidden: readonly Interval[]
+): number[] | null {
+  const latest: number[] = [];
+  for (let i = positions.length - 1; i >= 0; i--) {
+    const limit = i + 1 < positions.length ? latest[i + 1] - spacing : max;
+    const hit = forbidden.find(({ lo, hi }) => limit > lo && limit < hi);
+    latest[i] = hit?.lo ?? limit;
+    if (latest[i] < min) return null;
+  }
+  return positions.map((pos, i) => {
+    const hit = forbidden.find(({ lo, hi }) => min > lo && min < hi);
+    const placed = clearObstacles(pos, forbidden, hit?.hi ?? min, latest[i]);
+    min = placed + spacing;
+    return placed;
+  });
 }
 
-/**
- * Spreads clustered positions on one edge so adjacent portals remain separated by at least
- * `minSpacing` without stepping back inside any obstacle's forbidden zone.
- */
-function separatePositions(
-  positions: number[],
-  minSpacing: number,
-  minPos: number,
-  maxPos: number,
-  forbidden: readonly Interval[]
-): number[] {
-  if (positions.length <= 1) return positions;
-  const next = [...positions];
-  // Forward pass: push later items down/right when too close
-  for (let i = 1; i < next.length; i++) {
-    if (next[i] - next[i - 1] < minSpacing) {
-      let candidate = clamp(next[i - 1] + minSpacing, minPos, maxPos);
-      if (insideForbidden(candidate, forbidden)) {
-        const hit = forbidden.find(({ lo, hi }) => candidate > lo && candidate < hi);
-        if (hit && hit.hi <= maxPos) candidate = hit.hi;
-      }
-      next[i] = candidate;
-    }
-  }
-  // Backward pass: if the end clamped at maxPos, nudge earlier items back without crossing obstacles
-  for (let i = next.length - 2; i >= 0; i--) {
-    if (next[i + 1] - next[i] < minSpacing) {
-      let candidate = clamp(next[i + 1] - minSpacing, minPos, maxPos);
-      if (insideForbidden(candidate, forbidden)) {
-        const hit = forbidden.find(({ lo, hi }) => candidate > lo && candidate < hi);
-        if (hit && hit.lo >= minPos) candidate = hit.lo;
-      }
-      next[i] = candidate;
-    }
-  }
-  return next;
-}
+/** Enough room for an ellipsis and a distinguishing few letters beside the arrow and role marks. */
+const minimumLabelWidth = 80;
 
 function roleList(roles: ReadonlySet<PortalRole>): PortalRole[] {
   const ordered: PortalRole[] = [];
@@ -537,8 +519,11 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
 
     const horizontal = edge === "top" || edge === "bottom";
     const edgeLength = horizontal ? frame.width : frame.height;
-    const minPos = Math.min(cornerPadding, edgeLength / 2);
-    const maxPos = Math.max(edgeLength - cornerPadding, edgeLength / 2);
+    // Side buttons near a corner must leave room for a top or bottom button.
+    const corner = (side: ViewEdge): number => !horizontal && hitsByEdge.get(side)!.length
+      ? Math.max(cornerPadding, edgeInset + 1.5 * pillHeight) : cornerPadding;
+    const minPos = Math.min(corner("top"), edgeLength / 2);
+    const maxPos = Math.max(edgeLength - corner("bottom"), edgeLength / 2);
 
     // Sort along edge and cluster hits within `clusterRadius` of the previous hit.
     hits.sort((a, b) => a.pos - b.pos || a.member.partnerId.localeCompare(b.member.partnerId));
@@ -559,8 +544,7 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
     for (const cluster of clusters) cluster.pos = recomputeCentroid(cluster);
 
     // Cap per edge to `maxPerEdge` by merging the closest adjacent pair, preserving every partner.
-    const cap = Math.max(1, maxPerEdge);
-    while (clusters.length > cap) {
+    const mergeClosest = (): void => {
       let bestIndex = 0;
       let bestGap = Infinity;
       for (let i = 0; i < clusters.length - 1; i++) {
@@ -576,27 +560,24 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
       };
       merged.pos = recomputeCentroid(merged);
       clusters.splice(bestIndex, 2, merged);
-    }
+    };
+    while (clusters.length > Math.max(1, maxPerEdge)) mergeClosest();
 
-    // Clear border obstacles (e.g. `.map-cut-sign` and active pointer) and keep neighboring clusters separated.
-    // On a tight screen the card can occupy the full edge. Keep the partner reachable there.
+    // Keep every destination reachable. When the card fills the edge, let compact
+    // buttons stand beside it. Merge neighbours only when even those would collide.
     const fixed = forbiddenForEdge(edge, frame, obstacles, obstacleClearance, edgeInset, pointer);
     const gap = (horizontal ? pillWidth : pillHeight) / 2 + 8;
     const clear = cards.length ? mergeIntervals([...fixed, ...forbiddenForEdge(edge, frame, cards, gap, edgeInset)]) : fixed;
-    const forbidden = clear.some(zone => zone.lo < minPos && zone.hi > maxPos) ? fixed : clear;
-    const cleared = clusters.map(cluster => clearObstacles(cluster.pos, forbidden, minPos, maxPos));
-    const ordered = clusters.map((cluster, index) => ({ cluster, pos: cleared[index] }))
-      .sort((a, b) => a.pos - b.pos);
-    const finalPositions = separatePositions(
-      ordered.map(item => item.pos),
-      clusterRadius,
-      minPos,
-      maxPos,
-      forbidden
-    );
-
-    for (let i = 0; i < ordered.length; i++) {
-      const { cluster } = ordered[i];
+    const place = (zones: readonly Interval[]): number[] | null =>
+      separatePositions(clusters.map(c => c.pos), Math.max(clusterRadius, horizontal ? 52 : 28), minPos, maxPos, zones);
+    let finalPositions = place(clear) ?? place(fixed);
+    while (!finalPositions && clusters.length > 1) {
+      mergeClosest();
+      finalPositions = place(fixed);
+    }
+    if (!finalPositions) continue;
+    for (let i = 0; i < clusters.length; i++) {
+      const cluster = clusters[i];
       const pos = finalPositions[i];
       const members = cluster.hits
         .map(h => h.member)
@@ -609,9 +590,22 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
       const x = edge === "left" ? edgeInset : edge === "right" ? frame.width - edgeInset : pos;
       const y = edge === "top" ? edgeInset : edge === "bottom" ? frame.height - edgeInset : pos;
 
-      if (pointer && pointInsideRect(pointer, estimatedPillRect(edge, x, y), 12)) continue;
+      const box = estimatedPillRect(edge, x, y);
+      if (pointer && pointInsideRect(pointer, box, 12)) continue;
 
+      // Bound the label without measuring DOM text. Two side buttons can face each
+      // other, and adjacent buttons on a horizontal edge each get half the gap.
+      let room = horizontal
+        ? Math.min(2 * x, 2 * (frame.width - x), x - (finalPositions[i - 1] ?? -Infinity), (finalPositions[i + 1] ?? Infinity) - x)
+        : (hitsByEdge.get(edge === "left" ? "right" : "left")!.length ? frame.width / 2 : frame.width) - edgeInset;
+      for (const rect of [...cards, ...obstacles]) {
+        if (rect.bottom <= box.top || rect.top >= box.bottom) continue;
+        if (horizontal) room = Math.min(room, 2 * Math.max(rect.left - x, x - rect.right));
+        else if (edge === "left" && rect.right > x) room = Math.min(room, rect.left - x);
+        else if (edge === "right" && rect.left < x) room = Math.min(room, x - rect.right);
+      }
       portals.push({
+        labelWidth: clamp(Math.floor(room) - 4, 0, pillWidth),
         edge,
         x,
         y,
@@ -754,6 +748,9 @@ export function createExitPortals(
           onNavigate(active);
         });
       }
+      const compact = portal.labelWidth < minimumLabelWidth;
+      button.toggleAttribute("data-compact", compact);
+      button.style.maxWidth = compact ? "" : `${portal.labelWidth}px`;
       button.dataset.edge = portal.edge;
       button.dataset.role = portal.roles.length > 1 ? "both" : portal.role;
       button.dataset.partnerId = portal.partnerId;
@@ -765,7 +762,7 @@ export function createExitPortals(
       }
 
       // Rebuild inner content only when signature changes to preserve hover/focus stability across frames.
-      const sig = `${portal.edge}|${portal.roles.join(",")}|${portal.label}`;
+      const sig = `${portal.edge}|${portal.roles.join(",")}|${portal.label}|${compact}`;
       if (button.dataset.sig !== sig) {
         button.dataset.sig = sig;
         const dots = portal.roles
@@ -780,7 +777,7 @@ export function createExitPortals(
         if (portal.count > 1) {
           const moreSpan = document.createElement("span");
           moreSpan.className = "map-exit-portal__more";
-          moreSpan.textContent = ` +${portal.count - 1}`;
+          moreSpan.textContent = compact ? String(portal.count) : ` +${portal.count - 1}`;
           button.append(moreSpan);
         }
         if (portal.edge === "right") {

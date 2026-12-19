@@ -30,7 +30,7 @@ import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
 import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, rowComparisonFrame, expandedCardsFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
-import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
+import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires, structurePinWires } from "./connections";
 import { createCutSigns, type CutCard, type CutSigns } from "./cut-signs";
 import { flowNeighbours } from "./directory-flow";
 import { NO_OPEN_DIRECTORIES, type OpenDirectories } from "./directory-state";
@@ -1297,7 +1297,6 @@ export class LocalViewController implements LocalViewApi {
   refreshConnections(): void {
     if (!this.isShown()) return;
     this.drawConnections();
-    this.applyFlowHover(false);
   }
 
   /**
@@ -1310,21 +1309,27 @@ export class LocalViewController implements LocalViewApi {
     if (event.type === "pointerover" && !this.lastPointerMove) return;
     const leaving = event.type === "pointerleave" || event.type === "focusout";
     const target = leaving ? (event as FocusEvent).relatedTarget : event.target;
-    const card = target instanceof Element && this.container.contains(target) ? target.closest<HTMLElement>(".node-card") : null;
-    this.farZoomOverlay.setHoveredCard(card?.dataset.id ?? null);
+    const inside = target instanceof Element && this.container.contains(target) ? target : null;
+    const card = inside?.closest<HTMLElement>(".node-card");
+    const closedBox = inside?.closest<HTMLElement>(".local-directory-closed[data-directory]");
+    const focused = inside instanceof HTMLElement && inside.matches(":focus-visible") ? inside : null;
+    const command = focused?.matches(".local-file-name, .local-directory-closed__name") ? null
+      : focused?.matches('.local-file-pin[aria-pressed="true"]') ? focused.title
+      : focused?.getAttribute("aria-label") || focused?.title || focused?.textContent?.trim();
+    this.farZoomOverlay.setHoveredTile(card?.dataset.id ?? closedBox?.dataset.directory ?? null, command);
     const id = this.branches?.flow || this.structureGridHoverActive() || this.isQuietIsolate()
       ? card?.dataset.id ?? null : null;
-    if (id !== this.flowHover) {
+    const closedDir = !this.getActivePath() ? closedBox?.dataset.directory ?? null : null;
+    const changedFolder = closedDir !== this.closedDirectoryHover;
+    const changedCard = id !== this.flowHover;
+    this.closedDirectoryHover = closedDir;
+    if (changedCard) {
       this.flowHover = id;
       this.applyFlowHover(true);
     }
-    const closedBox = target instanceof Element && this.container.contains(target)
-      ? target.closest<HTMLElement>(".local-directory-closed[data-directory]") : null;
-    const closedDir = !this.getActivePath() ? closedBox?.dataset.directory ?? null : null;
-    if (closedDir !== this.closedDirectoryHover) {
-      this.closedDirectoryHover = closedDir;
-      this.refreshClosedDirectoryConduits();
-    }
+    // Quiet Structure refreshes both kinds of wires in one pass when moving between a file and a folder.
+    if (changedFolder && !(changedCard && this.branches?.structure &&
+      !isShowConnectionsEnabled(this.options.state.showConnections, "2d-structure"))) this.refreshClosedDirectoryConduits();
   };
 
   /**
@@ -1343,12 +1348,15 @@ export class LocalViewController implements LocalViewApi {
     const hoverLinks = branches ? (branches.unshownPairs.length ? [...branches.subgraph.links, ...branches.unshownPairs] : branches.subgraph.links) : [];
     const lit = id && branches && flowing ? flowNeighbours(hoverLinks, new Set(branches.subgraph.nodes.map(node => node.id)), id) : null;
     const on = lit !== null;
+    const resting = !on && branches?.structure && !isShowConnectionsEnabled(this.options.state.showConnections, "2d-structure")
+      ? structurePinWires(branches.unshownPairs, this.pins) : undefined;
     const pinnedIds = new Set(this.pins.entries.map(pin => pin.nodeId));
-    const wasActive = this.container.classList.contains("flow-hover") || this.container.querySelector(".hop-focused") !== null;
-    if (!on && !wasActive) {
+    const wasActive = this.container.classList.contains("flow-hover") || this.container.classList.contains("structure-pins") || this.container.querySelector(".hop-focused") !== null;
+    if (!on && !wasActive && !resting) {
       if (refreshWires && branches?.structure) refreshStructureHoverWires(this.connectionsContext());
       return;
     }
+    this.container.classList.toggle("structure-pins", !!resting);
     this.container.classList.toggle("flow-hover", on);
     this.overlay.classList.toggle("flow-hover", on);
     if (refreshWires && branches?.structure) {
@@ -1365,7 +1373,7 @@ export class LocalViewController implements LocalViewApi {
     }
     for (const card of this.container.querySelectorAll<HTMLElement>(".node-card")) {
       const cardId = card.dataset.id ?? "";
-      const isLit = lit !== null && lit.has(cardId);
+      const isLit = !!(lit ?? resting?.lit)?.has(cardId);
       card.classList.toggle("flow-lit", isLit);
       card.classList.toggle("hop-focused", this.activeHopId !== null && cardId === this.activeHopId);
       card.classList.toggle("hop-trail-card", on && !isLit && pinnedIds.has(cardId));
@@ -1381,6 +1389,7 @@ export class LocalViewController implements LocalViewApi {
       }
       this.runtime.wires.conduitsGroup.classList.toggle("conduit-hover-active", litConduits > 0);
     }
+    this.lightConduitDestinations();
     syncWireFlowPulses(this.overlay);
     this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch");
   }
@@ -1412,6 +1421,7 @@ export class LocalViewController implements LocalViewApi {
       effectiveLayout,
       showConnections,
       structureHoverId: this.branches?.structure ? this.activeCardFocus() : null,
+      structurePins: this.branches?.structure && !showConnections ? structurePinWires(this.branches.unshownPairs, this.pins) : undefined,
       activeHopId: this.activeHopId
     };
   }
@@ -1420,6 +1430,24 @@ export class LocalViewController implements LocalViewApi {
   private refreshClosedDirectoryConduits(): void {
     if (this.mirrorMotion?.holdsWires || !this.isShown()) return;
     refreshDirectoryConduits(this.connectionsContext());
+    this.lightConduitDestinations();
+  }
+
+  /** A lit line reaches an undimmed destination, even when that destination is a folded folder. */
+  private lightConduitDestinations(): void {
+    const reached = new Set<string>();
+    const resting = this.container.classList.contains("structure-pins");
+    if (resting || this.container.classList.contains("flow-hover")) {
+      const selector = resting ? ".directory-conduit" : ".directory-conduit.conduit-lit";
+      for (const path of this.overlay.querySelectorAll<SVGElement>(selector)) {
+        const { fromEntity, toEntity } = path.dataset;
+        if (fromEntity) reached.add(fromEntity);
+        if (toEntity) reached.add(toEntity);
+      }
+    }
+    for (const folder of this.container.querySelectorAll<HTMLElement>(".local-directory-closed[data-directory]")) {
+      folder.classList.toggle("flow-lit", reached.has(`dir:${folder.dataset.directory}`));
+    }
   }
 
   /** Redraws all SVG connection lines between symbol anchors in the current subgraph. */
@@ -1652,7 +1680,9 @@ export class LocalViewController implements LocalViewApi {
     const obstacles: PortalRect[] = [];
     if (!this.cameraMoving && !this.stage?.move) {
       const counts = this.cutSigns.element.querySelectorAll<HTMLElement>(".map-cut-sign:not([hidden])");
-      for (const sign of [this.wireAnswers.panel, ...counts]) {
+      const help = document.getElementById("local-help-btn");
+      for (const sign of [this.wireAnswers.panel, ...counts, help]) {
+        if (!sign) continue;
         const rect = sign.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           obstacles.push({
@@ -2907,7 +2937,12 @@ export class LocalViewController implements LocalViewApi {
 
   /** Follow a file while retaining independently pinned branches. */
   async recenterNode(node: ExplorerNodePayload): Promise<void> {
+    const keyboard = this.keyboardFocusTarget?.matches(".local-file-recentre:focus-visible");
     await this.options.onRecenterNode(node);
+    // Centre disappears when its file becomes the subject. Keep the keyboard in that same header.
+    if (keyboard && document.activeElement === document.body) {
+      this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(node.id)}"] .local-file-name`)?.focus({ preventScroll: true });
+    }
   }
 
   /** A name's tap opens or folds what it names; a card with nothing to open inspects instead. */
@@ -3133,6 +3168,8 @@ export class LocalViewController implements LocalViewApi {
         if (this.getActivePath()) this.applyReads();
         this.moveFramePlace = null;
         this.cachedViewOrigin = null;
+        // During the move we skipped measuring the fixed controls at the edges.
+        this.updateExitPortalsForCamera();
         this.bandWaits = true;
         requestAnimationFrame(() => requestAnimationFrame(() => { this.bandWaits = false; if (!this.cameraMoving) this.answerWires(); }));
       }
@@ -3899,7 +3936,7 @@ export class LocalViewController implements LocalViewApi {
     };
     const focusIn = (event: FocusEvent): void => {
       const target = htmlTarget(event.target);
-      this.keyboardFocusTarget = target?.closest(".node-card") && target.matches(":focus-visible") ? target : null;
+      this.keyboardFocusTarget = target?.closest(".node-card, .local-directory-closed, .local-directory-label") && target.matches(":focus-visible") ? target : null;
       if (this.keyboardFocusTarget && this.isShown()) {
         this.cancelInertia();
         this.updateMapTransform();

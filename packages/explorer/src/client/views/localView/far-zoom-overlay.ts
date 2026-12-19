@@ -3,13 +3,14 @@
  *
  * Replaces CSS zoom-look breakpoints and DOM-reflowing `Files only` layouts with pure arithmetic driven from
  * cached unscaled map coordinates:
- * - Directory handles scale monotonically up to stay legible (`>= 9.2 px` on screen) without ever clipping parent
+ * - Directory handles scale monotonically to match 11 px file captions while the strip allows, without clipping parent
  *   prefixes mid-word or colliding with neighbouring handles; once their screen font size drops below `8.4 px`,
  *   up to {@link DIR_PILL_MAX_COUNT} quiet screen-space directory pills (`[data-dir-pill]`) take over with hysteresis
  *   (returning to in-DOM handles at `>= 9.2 px`).
  * - Pinned cards gain crisp screen-space pills (`[data-pin-pill]`) below `PIN_PILL_THRESHOLD` (`k < 0.65`), matching
  *   3D's immediate pin salience across every zoom scale and palette.
- * - Hovered unpinned cards below `HOVER_PILL_THRESHOLD` (`k < 0.65`) show a quiet screen-space filename pill.
+ * - Schematic files and closed folders keep a readable name inside their own silhouette wherever it fits.
+ *   Hover can show the full filename even on the smallest cards.
  * - Pure hysteresis helpers (`nextSchematicLod`, `nextDirectoryHudMode`) coordinate paint-only quiet schematic cards
  *   and HUD directory-pill handoff with zero mid-zoom reflow or threshold flicker.
  *
@@ -23,6 +24,7 @@
 import { chevronMarkup, HANDLE_BASE_FONT_PX, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, handleParts } from "./directory-handle";
 import { withTransformReset, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
+import { seamsOf } from "./word-seams";
 
 /** Zoom scale below which pinned cards show screen-space pills (`13 * 0.65 ≈ 8.45 px` card text, so pills appear only once card titles get small). */
 export const PIN_PILL_THRESHOLD = 0.65;
@@ -31,7 +33,7 @@ export const PIN_PILL_THRESHOLD = 0.65;
 export const HOVER_PILL_THRESHOLD = 0.65;
 
 /** Target minimum screen font size (px) for visible directory handles across zoom levels. */
-export const DIR_HANDLE_MIN_FONT_PX = 9.2;
+export const DIR_HANDLE_MIN_FONT_PX = 11;
 
 /** Absolute minimum rendered screen font size (px) below which an extremely zoomed-out handle is culled. */
 export const DIR_HANDLE_CULL_FONT_PX = 8.4;
@@ -55,7 +57,7 @@ export const SCHEMATIC_LOD_EXIT_SCALE = 0.67;
 export const DIR_PILL_MAX_COUNT = 8;
 
 /** Unquantized in-DOM handle screen font size (px) at or above which directory labels return from `#map-hud`. */
-export const DIR_HANDLE_HUD_EXIT_FONT_PX = DIR_HANDLE_MIN_FONT_PX;
+export const DIR_HANDLE_HUD_EXIT_FONT_PX = 9.2;
 
 /** Default horizontal / vertical inset when clamping HUD pills inside the safe viewport. */
 const PILL_SAFE_INSET = 8;
@@ -1293,8 +1295,8 @@ export function computeDirectoryHandleLayout(
   const k = Math.max(camera.k, 1e-4);
   const rawScale = Math.max(1, DIR_HANDLE_MIN_FONT_PX / (HANDLE_BASE_FONT_PX * k));
   const clampedScale = Math.min(DIR_HANDLE_EXTREME_MAX_SCALE, rawScale);
-  // Quantize to 0.02 steps (exact 1.0 at reading zoom) so smooth wheel zoom stays monotonic while halving handle updates.
-  const scale = clampedScale <= 1.01 ? 1 : Math.round(clampedScale * 50) / 50;
+  // Round up in 0.02 steps (exact 1.0 at reading zoom) to honour the target while the strip has room.
+  const scale = Math.ceil(clampedScale * 50) / 50;
   const screenFontPx = HANDLE_BASE_FONT_PX * scale * k;
   const farChrome = scale > DIR_HANDLE_FAR_CHROME_SCALE;
 
@@ -1675,8 +1677,10 @@ export function computePinPillPositions(
         }
         const isBelow = !internal && box.top >= ownBox.bottom - 1;
         const isSide = !internal && (box.right <= ownBox.left + 1 || box.left >= ownBox.right - 1);
+        // The compact name drops its icon. Judge the room for that name between the two socket rails,
+        // so even a long, narrow card can keep its identity at its head instead of beside its foot.
         const penalty = internal
-          ? ((item.pin.isSubjectOnly || cardW >= item.width + 20) ? 2 : 18) + (py > item.cardTop + 10 ? 3 + (py - item.cardTop) * 0.01 : 0)
+          ? ((item.pin.isSubjectOnly || cardW >= innerW + 2 * DIR_PILL_SOCKET_MARGIN_X) ? 2 : 18) + (py > item.cardTop + 10 ? 3 + (py - item.cardTop) * 0.01 : 0)
           : gap * 2 + (isBelow ? 4 : isSide ? 8 : 0) + Math.abs((box.left + box.right) / 2 - item.centerX) * 0.08;
         if (
           !best
@@ -1770,11 +1774,16 @@ interface CachedHandleDom {
   lastJoinedHidden: boolean;
 }
 
-interface CachedCardHoverMetric {
+interface CachedTile {
   id: string;
   label: string;
   bounds: Bounds;
   pinned: boolean;
+  element: HTMLElement;
+  folder?: boolean;
+  caption: HTMLElement | null;
+  scale?: number;
+  nameWidth?: number;
 }
 
 /**
@@ -1793,14 +1802,16 @@ export class FarZoomOverlay {
   private pinnedCards: PinnedCardMetric[] = [];
   private secondaryAvoidBounds: Bounds[] = [];
   private wireSegmentCoords: Float32Array = new Float32Array(0);
-  private cardsById = new Map<string, CachedCardHoverMetric>();
+  private tilesById = new Map<string, CachedTile>();
   private pinPillElements = new Map<string, HTMLButtonElement>();
   private dirPillElements = new Map<string, HTMLButtonElement>();
   private tetherSvg: SVGSVGElement | null = null;
   private tetherPool: Array<{ line: SVGLineElement; dot: SVGCircleElement }> = [];
   private dirHudActive = false;
   private hoverPill: HTMLDivElement | null = null;
-  private hoveredCardId: string | null = null;
+  private hoveredTileId: string | null = null;
+  private focusedCommand: string | null = null;
+  private schematicActive = false;
   private lastCamera: MapTransform = { x: 0, y: 0, k: 1 };
   private lastFrame: Frame = { width: 0, height: 0 };
   private lastSafe: SafeRect = { left: 0, top: 0, right: 0, bottom: 0 };
@@ -1842,7 +1853,7 @@ export class FarZoomOverlay {
     this.pinnedCards = [];
     this.secondaryAvoidBounds = [];
     this.wireSegmentCoords = new Float32Array(0);
-    this.cardsById.clear();
+    this.tilesById.clear();
 
     const pinnedDirs = new Set<string>();
     withTransformReset(this.container, origin => {
@@ -1858,7 +1869,7 @@ export class FarZoomOverlay {
         const label = (nameEl?.textContent ?? id.split("/").pop() ?? id).trim();
         const pinned = card.classList.contains("file-pinned") || pinnedIds.has(id);
         const isSubjectOnly = !pinned && primaryId !== null && id === primaryId;
-        this.cardsById.set(id, { id, label, bounds, pinned });
+        this.tilesById.set(id, { id, label, bounds, pinned, element: card, caption: card.querySelector(".local-schematic-name") });
         if (pinned || isSubjectOnly) {
           const slash = id.lastIndexOf("/");
           let dir = slash > 0 ? id.slice(0, slash) : "";
@@ -1870,7 +1881,7 @@ export class FarZoomOverlay {
           const textWidth = Math.ceil(this.measureText(label, '600 11px "Segoe UI", system-ui, sans-serif'));
           const iconPad = isSubjectOnly ? 16 : 26;
           const estimatedPillWidth = Math.max(48, Math.min(220, textWidth + iconPad));
-          const estimatedInternalPillWidth = isSubjectOnly ? estimatedPillWidth : Math.max(32, Math.min(220, textWidth + 10));
+          const estimatedInternalPillWidth = isSubjectOnly ? estimatedPillWidth : Math.max(32, Math.min(220, textWidth + 8));
           const socketBounds: Bounds[] = [];
           for (const anchor of card.querySelectorAll<HTMLElement>(".symbol-anchor.dot, .symbol-anchor.hub.hub-ends-wire, .symbol-anchor.hub.conduit-ends-pin")) {
             if (anchor.hidden || anchor.style.visibility === "hidden" || anchor.style.display === "none") continue;
@@ -1901,14 +1912,15 @@ export class FarZoomOverlay {
         if (rect.width <= 0 || rect.height <= 0) continue;
         const left = rect.left - origin.left;
         const top = rect.top - origin.top;
-        this.secondaryAvoidBounds.push({
-          left,
-          top,
-          right: left + rect.width,
-          bottom: top + rect.height,
-          width: rect.width,
-          height: rect.height
-        });
+        const bounds = { left, top, right: left + rect.width, bottom: top + rect.height, width: rect.width, height: rect.height };
+        this.secondaryAvoidBounds.push(bounds);
+        const id = closed.dataset.directory;
+        if (id) {
+          const label = closed.querySelector(".local-directory-closed__text")?.textContent ?? handleParts(id).leaf;
+          this.tilesById.set(id, {
+            id, label, bounds, element: closed, folder: true, pinned: false, caption: closed.querySelector(".local-schematic-name")
+          });
+        }
       }
 
       // Cache continuous map-space polyline segments along visible connection wires & conduits once (zero per-frame
@@ -2216,7 +2228,7 @@ export class FarZoomOverlay {
         ? Math.min(DIR_PILL_MAX_WIDTH, roundTenth(measured))
         : Math.max(
             DIR_PILL_MIN_WIDTH,
-            Math.min(DIR_PILL_MAX_WIDTH, Math.ceil(this.measureText(labelText, '600 10.5px "Segoe UI", sans-serif')) + 28)
+            Math.min(DIR_PILL_MAX_WIDTH, Math.ceil(this.measureText(labelText, '600 11px "Segoe UI", sans-serif')) + 28)
           );
     }
     for (const { button } of pinButtons) {
@@ -2230,10 +2242,11 @@ export class FarZoomOverlay {
     this.renderDirectoryTethers([]);
   }
 
-  /** Track hovered card ID for far-zoom unpinned hover pill (`k < 0.65`). */
-  public setHoveredCard(cardId: string | null): void {
-    if (this.hoveredCardId === cardId) return;
-    this.hoveredCardId = cardId;
+  /** Keep a single far-zoom hover label as attention passes between files and folders. */
+  public setHoveredTile(id: string | null, command: string | null = null): void {
+    if (this.hoveredTileId === id && this.focusedCommand === command) return;
+    this.hoveredTileId = id;
+    this.focusedCommand = command;
     this.renderHoverPill();
   }
 
@@ -2243,7 +2256,8 @@ export class FarZoomOverlay {
     this.pinnedCards = [];
     this.secondaryAvoidBounds = [];
     this.wireSegmentCoords = new Float32Array(0);
-    this.cardsById.clear();
+    for (const tile of this.tilesById.values()) tile.caption?.remove();
+    this.tilesById.clear();
     for (const button of this.pinPillElements.values()) button.remove();
     this.pinPillElements.clear();
     for (const button of this.dirPillElements.values()) button.remove();
@@ -2258,13 +2272,15 @@ export class FarZoomOverlay {
       this.hoverPill.remove();
       this.hoverPill = null;
     }
-    this.hoveredCardId = null;
+    this.hoveredTileId = null;
+    this.focusedCommand = null;
   }
 
   /**
    * Project cached geometry for the current camera transform. Pure arithmetic — performs ZERO DOM layout reads.
    */
   public update(camera: MapTransform, frame: Frame, safe: SafeRect, schematicActive = false): void {
+    this.schematicActive = schematicActive;
     this.lastCamera = camera;
     this.lastFrame = frame;
     this.lastSafe = safe;
@@ -2404,8 +2420,40 @@ export class FarZoomOverlay {
     }
     this.renderDirectoryTethers(tethered);
 
-    // 3. Update far-zoom unpinned hover pill if active.
+    // 3. The names follow the surfaces themselves, including dimming, mirroring and motion.
+    if (schematicActive) this.renderTileNames(camera, frame, shownIds);
     this.renderHoverPill();
+  }
+
+  /** Work only with cached bounds. A pan writes nothing to already visible names. */
+  private renderTileNames(camera: MapTransform, frame: Frame, namedByPill: ReadonlySet<string>): void {
+    const { k, x, y } = camera;
+    for (const tile of this.tilesById.values()) {
+      const { bounds } = tile;
+      // Keep a useful prefix beside an ellipsis and a clear line under a closed folder's tab.
+      const height = bounds.height * k;
+      if (bounds.width * k < 36 || height < (tile.folder ? 18 : 21) || namedByPill.has(tile.id)) {
+        if (tile.caption && !tile.caption.hidden) tile.caption.hidden = true;
+        continue;
+      }
+      if (x + bounds.right * k < 0 || x + bounds.left * k > frame.width
+        || y + bounds.bottom * k < 0 || y + bounds.top * k > frame.height) continue;
+      if (!tile.caption) {
+        tile.caption = document.createElement("span");
+        tile.caption.className = "local-schematic-name";
+        tile.caption.setAttribute("aria-hidden", "true");
+        tile.caption.dataset.name = seamsOf(tile.label).join("\u200b");
+        tile.element.append(tile.caption);
+      }
+      if (tile.caption.hidden) tile.caption.hidden = false;
+      if (tile.scale !== k) {
+        tile.caption.style.width = `${k * 100}%`;
+        tile.caption.style.transform = `scale(${1 / k})`;
+        tile.caption.classList.toggle(tile.folder ? "local-schematic-name--compact" : "local-schematic-name--wrap",
+          tile.folder ? height < 26 : height >= 36);
+        tile.scale = k;
+      }
+    }
   }
 
   /** Reconcile pooled hairline connectors inside `#map-hud` linking displaced pin and directory pills to their anchors. */
@@ -2470,13 +2518,17 @@ export class FarZoomOverlay {
   }
 
   private renderHoverPill(): void {
-    const id = this.hoveredCardId;
-    const card = id ? this.cardsById.get(id) : undefined;
+    const id = this.hoveredTileId;
+    const card = id ? this.tilesById.get(id) : undefined;
+    const k = this.lastCamera.k;
+    if (card) card.nameWidth ??= Math.ceil(this.measureText(card.label, '600 11px "Segoe UI", sans-serif'));
+    const fullCaption = card && this.schematicActive && card.caption && !card.caption.hidden
+      && card.bounds.width * k >= (card.nameWidth ?? 0) + 10;
+    const command = this.schematicActive ? this.focusedCommand : null;
     const shouldShow = Boolean(
       card
-      && !card.pinned
-      && this.pinPillElements.get(card.id)?.hidden !== false
-      && this.lastCamera.k < HOVER_PILL_THRESHOLD
+      && (command || !card.pinned && !fullCaption && this.pinPillElements.get(card.id)?.hidden !== false)
+      && (this.schematicActive || k < HOVER_PILL_THRESHOLD)
       && this.lastFrame.width > 0
     );
     if (!shouldShow || !card) {
@@ -2490,18 +2542,22 @@ export class FarZoomOverlay {
       this.hoverPill.setAttribute("aria-hidden", "true");
       this.hud.appendChild(this.hoverPill);
     }
-    if (this.hoverPill.textContent !== card.label) this.hoverPill.textContent = card.label;
-    const k = this.lastCamera.k;
+    const label = command || card.label;
+    if (this.hoverPill.textContent !== label) this.hoverPill.textContent = label;
     const cardLeft = this.lastCamera.x + card.bounds.left * k;
     const cardRight = this.lastCamera.x + card.bounds.right * k;
     const cardTop = this.lastCamera.y + card.bounds.top * k;
-    const estimatedW = Math.min(220, Math.max(48, card.label.length * 7 + 18));
+    const width = command ? this.measureText(command, '600 11px "Segoe UI", sans-serif') : card.nameWidth ?? 0;
+    const estimatedW = Math.min(220, Math.max(48, width + 18));
     const minLeft = this.lastSafe.left + PILL_SAFE_INSET;
     const maxRight = Math.max(minLeft + 40, this.lastSafe.right - PILL_SAFE_INSET);
     const minTop = this.lastSafe.top + PILL_SAFE_INSET;
     const maxBottom = Math.max(minTop + PIN_PILL_HEIGHT, this.lastSafe.bottom - PILL_SAFE_INSET);
     const left = Math.max(minLeft, Math.min((cardLeft + cardRight) / 2 - estimatedW / 2, maxRight - estimatedW));
-    const top = Math.max(minTop, Math.min(cardTop - PIN_PILL_HEIGHT - 4, maxBottom - PIN_PILL_HEIGHT));
+    const above = cardTop - PIN_PILL_HEIGHT - 4;
+    const below = this.lastCamera.y + card.bounds.bottom * k + 4;
+    const top = above < minTop && below + PIN_PILL_HEIGHT <= maxBottom
+      ? below : Math.max(minTop, Math.min(above, maxBottom - PIN_PILL_HEIGHT));
     this.hoverPill.style.transform = `translate3d(${Math.round(left * 10) / 10}px, ${Math.round(top * 10) / 10}px, 0)`;
     if (this.hoverPill.hidden) this.hoverPill.hidden = false;
   }

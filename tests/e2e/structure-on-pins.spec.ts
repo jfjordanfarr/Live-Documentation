@@ -1,3 +1,4 @@
+/** Real Structure pins, one-hop previews and their return to the sender’s map. */
 import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
@@ -26,6 +27,22 @@ const cardIds = (page: Page): Promise<string[]> =>
   page.locator("#map-container .node-card").evaluateAll(cards =>
     cards.map(card => (card as HTMLElement).dataset.id ?? "").filter(Boolean).sort()
   );
+
+const pairs = (page: Page): Promise<string[][]> =>
+  page.locator("#map-connections .connection-path").evaluateAll(paths =>
+    paths.map(path => [path.getAttribute("data-source-id")!, path.getAttribute("data-target-id")!]).sort()
+  );
+
+async function directPins(page: Page, ...pinned: string[]): Promise<string[][]> {
+  const shown = await pairs(page);
+  expect(shown.length).toBeGreaterThan(0);
+  expect(shown.filter(pair => !pair.some(id => pinned.includes(id)))).toEqual([]);
+  for (const id of pinned) expect(shown.some(pair => pair.includes(id))).toBe(true);
+  await expect(page.locator(".structure-resting-wire")).toHaveCount(shown.length);
+  await expect(page.locator(".wire-flow-pulse")).toHaveCount(0);
+  await expect(page.locator("#map-connections")).toHaveAttribute("data-active", "true");
+  return shown;
+}
 
 test("Structure and Flow toolbar icons use the 2x2 rounded grid and open-ring S-curve wire identically in 2D and 3D", async ({ page }) => {
   await seed2D(page);
@@ -64,7 +81,7 @@ test("Structure and Flow toolbar icons use the 2x2 rounded grid and open-ring S-
   expect(flowIcons[0].paths[0]).toContain("c");
 });
 
-test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, toggles to calm folder grids with hover wires on demand, and returns cleanly to Flow", async ({ page }) => {
+test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, regroups the same files with direct wires, and returns cleanly to Flow", async ({ page }) => {
   test.setTimeout(90_000);
   await seed2D(page);
 
@@ -89,23 +106,22 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   expect(flowWireCount, "pinned-file link arrives with wired connections in Flow").toBeGreaterThan(0);
   const flowCards = await cardIds(page);
 
-  // Clicking Structure keeps the exact same shown cards (no unasked siblings), drops permanent wires,
-  // frames the pinned card, and lights Flow's quiet neutral dot with the exact hidden count.
+  // Repack the same files in folders. The dot counts pairs beyond the pin’s direct wires.
   await structureBtn.click();
   await settled2D(page);
 
-    const showConnectionsBtn = page.getByRole("button", { name: "Show connections", exact: true });
-    await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-    await expect(showConnectionsBtn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
-    expect(await cardIds(page), "Structure regroups the shown dependency cards without adding unasked sibling files").toEqual(flowCards);
+  const showConnectionsBtn = page.getByRole("button", { name: "Show connections", exact: true });
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnectionsBtn).toHaveAttribute("aria-pressed", "false");
+  const resting = await directPins(page, cli);
+  expect(await cardIds(page), "Structure regroups the shown dependency cards without adding unasked sibling files").toEqual(flowCards);
 
-    const unshownCount = Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"));
-    expect(unshownCount, "hidden inter-file connections are counted honestly").toBeGreaterThan(0);
-    await expect(showConnectionsBtn).toHaveClass(/has-unshown-connections/);
-    await expect(showConnectionsBtn).toHaveAttribute("title", new RegExp(`^${unshownCount} connections? hidden among shown files\\. Show connections`, "u"));
-    await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
+  const unshownCount = Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"));
+  expect(unshownCount, "hidden inter-file connections are counted honestly").toBeGreaterThan(0);
+  await expect(showConnectionsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnectionsBtn).toHaveAttribute("title", new RegExp(`^${unshownCount} connections? hidden among shown files\\. Show connections`, "u"));
+  await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
 
   const cliCard = page.locator(`#map-container .node-card[data-id="${cli}"]`);
   await expect(cliCard).toHaveClass(/file-pinned/);
@@ -147,11 +163,17 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   expect(neighbourLinks.length, "hovering a neighbour draws its on-demand wire").toBeGreaterThan(0);
   expect(neighbourLinks.some(link => link.source === cli || link.target === cli), "neighbour hover wire reaches the pinned file").toBe(true);
 
-  // Moving the pointer off clears every hover wire and restores calm rest.
+  // Leaving a preview restores only the original stationary pairs. Show all must add exactly the dot’s count.
   await page.mouse.move(10, 10);
   await page.waitForTimeout(150);
   await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);
-  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+  expect(await directPins(page, cli)).toEqual(resting);
+  await showConnectionsBtn.click();
+  const all = await pairs(page);
+  expect(all.length).toBe(resting.length + unshownCount);
+  expect(all.filter(pair => pair.includes(cli))).toEqual(resting);
+  await showConnectionsBtn.click();
+  expect(await directPins(page, cli)).toEqual(resting);
 
   // Clicking Flow returns cleanly to the wired Flow view: at overview zoom after Fit, gathered pair wires carry every
   // wire Flow originally drew at reading scale.
@@ -180,7 +202,7 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   await expect(page.locator("#map-connections")).not.toHaveClass(/quiet-isolate/);
 });
 
-test("Journey 2: pinning a file while already in 2D Structure stays calm with zero permanent wires and reveals hover wires plus folded conduits on demand", async ({ page }) => {
+test("Journey 2: in 2D Structure a folder alone is quiet and file pins keep their direct partners after preview", async ({ page }) => {
   test.setTimeout(90_000);
   await seed2D(page, { directoryLayout: "structure" });
 
@@ -201,11 +223,12 @@ test("Journey 2: pinning a file while already in 2D Structure stays calm with ze
   await hubCard.locator(".local-file-pin").evaluate(button => (button as HTMLButtonElement).click());
   await settled2D(page);
 
-  // Stays in calm Structure: zero permanent file-to-file wires, types.ts clearly marked pinned, Show connections dot lit.
+  // A pin holds only its own stationary connections, including the partners represented by folders.
   const showConnectionsBtn = page.getByRole("button", { name: "Show connections", exact: true });
   await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+  const resting = await directPins(page, hubFile);
+  await expect(page.locator(".local-directory-closed.flow-lit").first()).toBeVisible();
   await expect(hubCard).toHaveClass(/file-pinned/);
   await expect(hubCard.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
   await expect(showConnectionsBtn).toHaveClass(/has-unshown-connections/);
@@ -222,11 +245,27 @@ test("Journey 2: pinning a file while already in 2D Structure stays calm with ze
   expect(await page.locator("#map-connections .connection-path.structure-hover-wire").count()).toBeGreaterThan(0);
   expect(await page.locator("#map-connections .directory-conduit.conduit-lit").count()).toBeGreaterThan(0);
 
-  // Moving pointer away clears hover wires and restores calm rest.
+  // After leaving, only the original pin’s direct connections remain and nothing pulses.
   await page.mouse.move(10, 10);
   await page.waitForTimeout(150);
-  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+  expect(await directPins(page, hubFile)).toEqual(resting);
   await expect(page.locator("#map-connections .directory-conduit.conduit-lit")).toHaveCount(0);
+
+  // Each file retains its own partners. A closed-folder preview must not turn off the file wires.
+  const partner = `${clientDir}/palette.ts`;
+  const pin = page.locator(`.node-card[data-id="${partner}"] .local-file-pin`);
+  await pin.evaluate(button => (button as HTMLButtonElement).click());
+  await settled2D(page);
+  const combined = await directPins(page, hubFile, partner);
+  expect(combined.some(pair => !pair.includes(hubFile))).toBe(true);
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapStill(page);
+  await page.locator(".local-directory-closed").first().hover();
+  await page.mouse.move(10, 10);
+  expect(await directPins(page, hubFile, partner)).toEqual(combined);
+  await pin.evaluate(button => (button as HTMLButtonElement).click());
+  await settled2D(page);
+  expect(await directPins(page, hubFile)).toEqual(resting);
 });
 
 test("switching a cyclic pinned file into 2D Structure clears the amber 3D cue immediately, and Flow restores it", async ({ page }) => {
@@ -327,7 +366,7 @@ test("shared pinned-file links preserve the sharing user's Structure or Flow cho
   await recipientFlow.goto(sharedStructureUrl);
   await settled2D(recipientFlow);
   await expect(recipientFlow.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(recipientFlow.locator("#map-connections .connection-path")).toHaveCount(0);
+  await directPins(recipientFlow, cli);
   expect(await recipientFlow.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY)).toBe(seededFlow);
 
   // 3. Same recipient opens a legacy pinned-file link with no z field -> falls back to their enabled Flow preference.
@@ -351,4 +390,28 @@ test("shared pinned-file links preserve the sharing user's Structure or Flow cho
   await expect(recipientStruct.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(await recipientStruct.locator("#map-connections .connection-path:not(.bundle-run)").count()).toBeGreaterThan(0);
   await recipientStructCtx.close();
+});
+
+test("a Structure row pin retains only wires documented for that row, even when other clients are on screen", async ({ page }) => {
+  await seed2D(page);
+  const folder = "packages/explorer/src/client/";
+  const palette = `${folder}palette.ts`;
+  await page.goto(`/?s=${linkCode({
+    start: "cards", cards: "structure", held: [folder, `${palette}#choosePalette`],
+    display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
+  })}`);
+  await settled2D(page);
+  const card = page.locator(`.node-card[data-id="${palette}"]`);
+  await expect(card.locator(".symbol-pinned-named")).toHaveAttribute("data-symbol", "choosePalette");
+  // dom.ts calls choosePalette. index.ts references activePalette and mix, and the folders hold other clients.
+  expect(await directPins(page, palette)).toEqual([[`${folder}dom.ts`, palette]]);
+  await expect(page.locator(".directory-conduit")).toHaveCount(0);
+  await expect(page.locator(`.node-card[data-id="${folder}index.ts"]`)).not.toHaveClass(/flow-lit/);
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapStill(page);
+  await card.hover();
+  await expect(page.locator(".directory-conduit.conduit-lit").first()).toBeVisible();
+  await page.mouse.move(10, 10);
+  expect(await directPins(page, palette)).toEqual([[`${folder}dom.ts`, palette]]);
+  await expect(page.locator(".directory-conduit")).toHaveCount(0);
 });
