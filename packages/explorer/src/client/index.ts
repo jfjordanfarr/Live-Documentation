@@ -4805,7 +4805,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   // An address that names a commit opens the map on that moment (or surfaces an absent-commit notice), before the first drawing.
   const initialAskedCommit = state.historyCommit ?? arrivalForward?.when ?? null;
   if (initialAskedCommit && state.view === "map") void historyControl.showCommit(initialAskedCommit);
-  watchLocalKinds();
+  cleanups.push(watchLocalKinds());
   renderRestoredView();
   if (state.compare && !state.destination) {
     const incomingCompare = state.compare;
@@ -6172,6 +6172,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     gamepad.dispose();
     lifecycle.abort();
     clearTimeout(lossTimer);
+    cancelPerspectiveChange();
+    forceGraphView.dispose();
     scanPlay.stop();
     historyControl.pause();
     setKnowledgeCenterOverlay(false);

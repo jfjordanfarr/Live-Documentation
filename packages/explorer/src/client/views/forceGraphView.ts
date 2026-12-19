@@ -538,6 +538,8 @@ export interface ForceGraphViewApi {
   revealForTransition(nodeIds: readonly string[]): void;
   whenReady(): Promise<void>;
   setActive(active: boolean): void;
+  /** End this Explorer mount, including any 3D work still waiting for a frame. */
+  dispose(): void;
   getSubjectAnchor(nodeId: string): { x: number; y: number } | null;
   placeSubjectAnchor(nodeId: string, anchor: { x: number; y: number }): void;
   /** Release a transition screen anchor and smoothly frame the 3D subject and neighborhood in the viewport. */
@@ -1395,6 +1397,11 @@ const tmpCorridorPos = new Vector3();
 
 /** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
 export function createForceGraphView(options: ForceGraphViewOptions): ForceGraphViewApi {
+  // A scanner may replace the Explorer long after this view first mounts its canvas and input handlers.
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
+  let resizeObserver: ResizeObserver | undefined;
+  let study: SpatialVisualStudyHandle | undefined;
   const rootName = options.rootName || ".";
   const nestedReposByPath = indexNestedReposByPath(options.nestedRepositories);
   const nestedRepoDirs: ReadonlySet<string> | undefined = nestedReposByPath.size > 0
@@ -1730,7 +1737,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   // A palette chosen later (the colour pass, 2026-11-16): the files within a skin take their kinds' new colours, the
   // ground, lights and skins theirs, and every sphere, wire, ring and the key are read again. Nothing is laid out
   // again, and the camera and what is pinned stay as they are.
-  whenPaletteChanges(() => {
+  const stopPalette = whenPaletteChanges(() => {
     shownUnits = new WeakMap();
     allocatedShown = new WeakMap();
     fileLooks = new Map();
@@ -2743,6 +2750,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function releasePointerHover(): void {
+    if (signal.aborted) return;
     // A touch lifts and the pointer leaves the canvas as the menu takes focus. Keep its preview.
     if (shellPicker) return;
     forceGraphInstance?.hideWire();
@@ -3092,6 +3100,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function setActive(value: boolean): void {
+    if (value && signal.aborted) return;
     if (value && !active && focusMotion && pausedAt) focusMotion.started += performance.now() - pausedAt;
     // Shown again after a perspective change has played: its spheres enter now, and the building goes on with them.
     if (value && !active) transitioning = false;
@@ -3920,6 +3929,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             });
             chip.addEventListener("blur", () => {
               requestAnimationFrame(() => {
+                if (signal.aborted) return;
                 if (document.activeElement === peekPinButton) return;
                 if (hoveredUnitFile && hoveredUnitFile.id === chip!.dataset.peekFileId && hoveredUnitFile.immediate) {
                   clearUnitFileHover();
@@ -4926,6 +4936,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** An inspection persists as a named target; a hover is only a temporary offer of actions. */
   function refreshActionStrip(): void {
+    if (signal.aborted) return;
     if (!actionStrip || !primaryAction || !centreAction || !moreAction) return;
     if (shellPicker) { actionTargetId = null; actionStrip.hidden = true; return; }
     if (draggingNode || draggingCamera) { actionStrip.hidden = true; return; }
@@ -5018,6 +5029,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** A short exit grace lets a pointer cross from a sphere to its controls without losing them. */
   function deferHoverExit(): void {
+    if (signal.aborted) return;
     window.clearTimeout(hideActionsTimer);
     hideActionsTimer = window.setTimeout(() => {
       if (shellPicker || restedId || pointerOverActions || overFocusLabel) return;
@@ -5240,6 +5252,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function render(): void {
+    if (signal.aborted) return;
     shellPicker?.close();
     const container = requireElement<HTMLDivElement>("graph-svg");
     placedNames = "";
@@ -7151,12 +7164,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       container.dataset.contextLost = "true";
       releasePointerHover();
       options.onContextLost?.(true);
-    });
+    }, { signal });
     canvas.addEventListener("webglcontextrestored", () => {
       delete container.dataset.contextLost;
       pictureChanged();
       options.onContextLost?.(false);
-    });
+    }, { signal });
     updateAttention();
     forceGraphInstance.veilFrost(state.tuning.forceGraph.veilFrost);
     shownVeilFrost = state.tuning.forceGraph.veilFrost;
@@ -7168,7 +7181,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     forceGraphInstance.setDefocusTreatment(studyTreatment);
     forceGraphInstance.setNeighborBounce(studyNeighborBounce);
     if (typeof window !== "undefined") {
-      window.__spatialVisualStudy = {
+      study = {
         modes: OPTICAL_DEFOCUS_TREATMENTS,
         getState: (): SpatialVisualStudyState | null => forceGraphInstance?.visualStudyState() ?? null,
         setTreatment: (mode: OpticalDefocusTreatment): SpatialVisualStudyState | null => {
@@ -7192,6 +7205,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         selectedUnitFile: (): string | null => selectedUnitFile?.id ?? null,
         peekWireCount: (): number => activePeekWireCount
       };
+      window.__spatialVisualStudy = study;
     }
     updateForces(true);
     setPiece(firstPiece);
@@ -7340,15 +7354,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     doorTooltip.hidden = true;
     container.append(doorTooltip);
 
-    container.addEventListener("pointerleave", releasePointerHover);
+    container.addEventListener("pointerleave", releasePointerHover, { signal });
     // Seen before any name's or the actions' own pointer events, whatever the target.
-    container.addEventListener("pointermove", notePointer, true);
-    container.addEventListener("pointerover", notePointer, true);
+    container.addEventListener("pointermove", notePointer, { capture: true, signal });
+    container.addEventListener("pointerover", notePointer, { capture: true, signal });
     container.addEventListener("pointerenter", event => {
       pointerPosition = { x: event.clientX, y: event.clientY };
       pointerPickNeeded = true;
       touching = event.pointerType === "touch";
-    });
+    }, { signal });
     container.addEventListener("pointerdown", event => {
       if (forwardingLabelOrbit) return;
       if (event.target !== forceGraphInstance?.renderer().domElement) return;
@@ -7427,7 +7441,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           showActions(started.id!, { x: started.x, y: started.y });
         }, 550);
       }
-    }, true);
+    }, { capture: true, signal });
     container.addEventListener("pointermove", event => {
       pointerPosition = { x: event.clientX, y: event.clientY };
       pointerPickNeeded = true;
@@ -7452,7 +7466,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         clearApertureHover(); refreshActionStrip();
       }
       // The offer is kept while the pointer crosses the small gap above a sphere to its actions: `settleRest`.
-    });
+    }, { signal });
     // Resolve each press against the uploaded instances, including fast clicks and touch taps
     // that have never produced a hover frame.
     container.addEventListener("pointerup", event => {
@@ -7509,7 +7523,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const choices = press.choices?.filter(isDirectorySkin);
       if (choices && choices.length > 1 && choices.includes(id)) chooseDirectory(press, choices);
       else activateNode(id, { x: event.clientX, y: event.clientY });
-    });
+    }, { signal });
     const finishPointer = (event: PointerEvent): void => {
       if (event.type === "lostpointercapture" && event.target !== forceGraphInstance?.renderer().domElement) return;
       const pointerActive = activePointers.has(event.pointerId) && lastReleasedPointerId !== event.pointerId;
@@ -7531,13 +7545,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (activePointers.size === 0) { draggingCamera = false; draggingNode = false; setCameraDragCursor(null); setNodeDragCursor(false); }
       refreshActionStrip();
     };
-    window.addEventListener("pointerup", finishPointer);
-    window.addEventListener("pointercancel", finishPointer);
-    container.addEventListener("lostpointercapture", finishPointer);
-    window.addEventListener("blur", cancelGesture);
+    window.addEventListener("pointerup", finishPointer, { signal });
+    window.addEventListener("pointercancel", finishPointer, { signal });
+    container.addEventListener("lostpointercapture", finishPointer, { signal });
+    window.addEventListener("blur", cancelGesture, { signal });
     window.addEventListener("keydown", event => {
       if (event.key === "Escape") { lastPinnedFile = null; shellPicker?.close(); cancelPress(); }
-    });
+    }, { signal });
     // A right press opens on release so a right drag can orbit/pan without opening a menu first.
     container.addEventListener("contextmenu", event => {
       event.preventDefault();
@@ -7547,7 +7561,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const rect = label.getBoundingClientRect();
         showActions(label.dataset.nodeId, { x: rect.left + rect.width / 2, y: rect.bottom });
       }
-    });
+    }, { signal });
     container.addEventListener("keydown", event => {
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target && (target.matches("input, textarea, select") || target.isContentEditable || target.closest('[role="menu"], [role="dialog"]'))) return;
@@ -7641,7 +7655,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           if (!onInteractiveControl) { event.preventDefault(); orbitBy(0, orbitStep); }
           return;
       }
-    });
+    }, { signal });
     container.addEventListener("wheel", event => {
       if (!forceGraphInstance) return;
       lastPinnedFile = null;
@@ -7742,12 +7756,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         toTarget: next.target,
         ...(nextCursor ? { cursor: nextCursor } : null)
       };
-    }, { passive: false, capture: true });
-    new ResizeObserver(() => {
+    }, { passive: false, capture: true, signal });
+    resizeObserver = new ResizeObserver(() => {
       pointerPickNeeded = true;
       labelSizes = new WeakMap();
       if (container.clientWidth && container.clientHeight) forceGraphInstance?.width(container.clientWidth).height(container.clientHeight);
-    }).observe(container);
+    });
+    resizeObserver.observe(container);
     focusSelection();
     if (!state.selectedNode || state.discovery) {
       if (!state.selectedNode && !state.discovery && scanRootFlowActive) {
@@ -8277,5 +8292,22 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pictureChanged();
   }
 
-  return { render, refreshConnections, setActive, focusNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
+  function dispose(): void {
+    if (signal.aborted) return;
+    lifetime.abort();
+    stopPalette();
+    resizeObserver?.disconnect();
+    menuEpoch++;
+    setActive(false);
+    cancelPacking();
+    window.clearTimeout(hideActionsTimer);
+    // A cancelled arrival never became ready. Its continuations belong to the departing Explorer.
+    readyWaiters.length = 0;
+    if (study && window.__spatialVisualStudy === study) delete window.__spatialVisualStudy;
+    forceGraphInstance?.dispose();
+    forceGraphInstance = null;
+    emptyHint.remove();
+  }
+
+  return { dispose, render, refreshConnections, setActive, focusNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
 }

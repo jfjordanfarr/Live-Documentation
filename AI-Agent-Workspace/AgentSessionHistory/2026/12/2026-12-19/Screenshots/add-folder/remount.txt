@@ -1,0 +1,6 @@
+2D {"window":{"pointerup":5,"pointercancel":4,"blur":2,"visibilitychange":0,"keydown":5,"wheel":1},"document":{"pointerup":1,"pointercancel":0,"blur":0,"visibilitychange":3,"keydown":10,"wheel":0}} {"connected":true,"kept":[]}
+3D {"window":{"pointerup":7,"pointercancel":6,"blur":4,"visibilitychange":0,"keydown":6,"wheel":1},"document":{"pointerup":1,"pointercancel":0,"blur":0,"visibilitychange":4,"keydown":11,"wheel":0}} {"connected":true,"kept":[]}
+World {"window":{"pointerup":6,"pointercancel":5,"blur":4,"visibilitychange":0,"keydown":7,"wheel":1},"document":{"pointerup":1,"pointercancel":0,"blur":0,"visibilitychange":4,"keydown":11,"wheel":0}} {"connected":false,"kept":[{"name":"ou","id":30,"before":106,"after":68}]}
+World later {"window":{"pointerup":7,"pointercancel":6,"blur":4,"visibilitychange":0,"keydown":7,"wheel":1},"document":{"pointerup":1,"pointercancel":0,"blur":0,"visibilitychange":4,"keydown":11,"wheel":0}} {"connected":false,"kept":[{"name":"ou","id":30,"before":106,"after":121}]}
+World settled {"window":{"pointerup":7,"pointercancel":6,"blur":4,"visibilitychange":0,"keydown":7,"wheel":1},"document":{"pointerup":1,"pointercancel":0,"blur":0,"visibilitychange":4,"keydown":11,"wheel":0}} {"connected":false,"kept":[{"name":"ou","id":30,"before":106,"after":121}]}
+Final state [ 'view-map' ] 0

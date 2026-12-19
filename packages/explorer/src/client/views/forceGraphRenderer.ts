@@ -382,7 +382,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private viewHeight = 1;
   private drag: { node: N; pointerId: number; x: number; y: number; plane: Plane; offset: Vector3; fixed: [number | null | undefined, number | null | undefined, number | null | undefined]; moved: boolean } | null = null;
   private middleDollyPointerId: number | null = null;
-  private readonly releaseInputListeners: () => void;
+  private readonly lifetime = new AbortController();
 
   constructor(container: HTMLElement, private readonly options: SpatialRendererOptions<N, L>) {
     this.wrapper = document.createElement("div"); this.wrapper.className = "scene-container";
@@ -437,7 +437,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       delay.reset();
       container.removeAttribute("data-slow-drawing");
     };
-    document.addEventListener("visibilitychange", this.resetDrawDelay);
+    const { signal } = this.lifetime;
+    document.addEventListener("visibilitychange", this.resetDrawDelay, { signal });
     this.paint = { render: (): void => {
       const renderStart = typeof performance !== "undefined" ? performance.now() : 0;
       const resistance = this.options.resistance();
@@ -526,7 +527,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.orbit.enabled = false;
       this.gpu.domElement.setPointerCapture(event.pointerId);
       event.stopImmediatePropagation();
-    }, true);
+    }, { capture: true, signal });
     this.gpu.domElement.addEventListener("pointermove", event => {
       const drag = this.drag;
       if (!drag || event.pointerId !== drag.pointerId) return;
@@ -536,25 +537,18 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.point.sub(drag.offset);
       drag.node.fx = drag.node.x = this.point.x; drag.node.fy = drag.node.y = this.point.y; drag.node.fz = drag.node.z = this.point.z;
       drag.moved = true; this.options.onDrag(drag.node);
-    });
+    }, { signal });
     const end = (event: PointerEvent): void => {
       if (this.middleDollyPointerId === event.pointerId) this.endMiddleDolly();
       if (this.drag?.pointerId === event.pointerId) this.endDrag();
     };
     const onBlur = (): void => { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); };
-    this.gpu.domElement.addEventListener("pointerup", end);
-    this.gpu.domElement.addEventListener("pointercancel", end);
-    this.gpu.domElement.addEventListener("lostpointercapture", end);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    window.addEventListener("blur", onBlur);
-    this.releaseInputListeners = (): void => {
-      document.removeEventListener("visibilitychange", this.resetDrawDelay);
-      this.resetDrawDelay();
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      window.removeEventListener("blur", onBlur);
-    };
+    this.gpu.domElement.addEventListener("pointerup", end, { signal });
+    this.gpu.domElement.addEventListener("pointercancel", end, { signal });
+    this.gpu.domElement.addEventListener("lostpointercapture", end, { signal });
+    window.addEventListener("pointerup", end, { signal });
+    window.addEventListener("pointercancel", end, { signal });
+    window.addEventListener("blur", onBlur, { signal });
   }
 
   private endMiddleDolly(): void {
@@ -1152,7 +1146,9 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   hideWire(): void { this.tooltip.hidden = true; }
   /** Disconnect observers and release GPU buffers owned by this renderer. */
   dispose(): void {
-    this.releaseInputListeners();
+    if (this.lifetime.signal.aborted) return;
+    this.lifetime.abort();
+    this.resetDrawDelay();
     this.skyObserver?.disconnect();
     if (this.dofRig) {
       disposeDualKawaseDofRig(this.dofRig);
@@ -1162,5 +1158,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.chamber.dispose();
     this.membranes.dispose();
     this.buffers.dispose();
+    this.gpu.dispose();
   }
 }
