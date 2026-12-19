@@ -67,6 +67,7 @@ import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } f
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf, statsLineParts } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
+import { takeTuning } from "./panels/tuning-changes";
 import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathfindResult, type PathHop, type Reach } from "./pathfind";
 import {
   getDefaultFilters,
@@ -98,7 +99,7 @@ import {
   type ResolvedLink
 } from "./persistence/link-resolve";
 import { persistedNavKey, type PersistedNavV1 } from "./persistence/local-storage";
-import { createOwnSettings } from "./persistence/own-settings";
+import { createOwnSettings, sharedDisplayChanges } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
 import { readPlainAddress } from "./persistence/plain-address";
 import { extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
@@ -109,7 +110,7 @@ import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateEstate, readEmbeddedHistory, readEmbeddedScans } from "./stored-scan";
 import {
-  defaultShowConnections,
+  CONNECTION_SURFACES,
   fileAllowedByFilters,
   isShowConnectionsEnabled,
   type ArrivalState,
@@ -1001,6 +1002,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   /** The reader acted on a control: what the act changed becomes theirs, and their own settings are saved. */
   const schedulePersistUi = (): void => {
     ownSettings.act({ filters: state.filters, tuning: state.tuning });
+    syncSharedSettings();
     persistUi.schedule();
   };
   const references = referenceIndex(bundle.graph);
@@ -2244,7 +2246,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
       state.held = { things: [...localThings, ...boardThings] };
       state.builtOn = boardState.under || undefined;
+      const connectionsChanged = state.showConnections?.world !== boardState.connections;
       state.showConnections = { ...(state.showConnections ?? {}), world: boardState.connections };
+      if (connectionsChanged) syncSharedSettings();
       if (pinTrayReady) syncRetainedWords();
       if (state.view === "world") persistExploration();
     },
@@ -2856,8 +2860,38 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const sharePopover = createSharePopover({
     anchor: shareButton,
     getShareValues: request => shareValues(request),
-    onApplyCode: applySharedCode
+    onApplyCode: applySharedCode,
+    onUseOwnSettings: useOwnSettings
   });
+
+  function syncSharedSettings(): void {
+    sharePopover.setSharedSettings(sharedDisplayChanges({
+      ...ownSettings.own(),
+      showDescriptions: ownShowDescriptions,
+      showConnections: { ...ownShowConnections, world: worldMapView.ownConnections() }
+    }, {
+      filters: state.filters,
+      tuning: state.tuning,
+      showDescriptions: state.showDescriptions,
+      showConnections: { ...state.showConnections, world: worldMapView.connections() }
+    }));
+  }
+
+  /** A reversible change of display. Keep the current question, open rows, reading choices and camera. */
+  function useOwnSettings(): void {
+    stepWithinPlace();
+    const own = ownSettings.own();
+    state.filters = { ...own.filters };
+    takeTuning(state.tuning, structuredClone(own.tuning));
+    state.showDescriptions = ownShowDescriptions;
+    state.showConnections = { ...ownShowConnections, world: worldMapView.ownConnections() };
+    worldMapView.showConnections(worldMapView.ownConnections());
+    ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
+    syncFilterControls();
+    syncSharedSettings();
+    renderCurrentView();
+    persistExploration();
+  }
   sharePopoverHandle = sharePopover;
   shareButton.addEventListener("click", () => {
     itemMenu.close();
@@ -4797,6 +4831,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   });
   // The controls, set from what is shown, may have brought a value into their range: that is no act of the reader's.
   ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
+  syncSharedSettings();
   if (!bundle.history) withholdFirstCommitOrder("First-commit order needs a history, which this map does not carry.");
 
   // The browser's answer on WebGL, when it comes after the controls are built: a no makes the 3D control and Tuning's 3D
@@ -4944,7 +4979,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
     // Start from the reader’s settings, as on a fresh load. The previous address may have shown another sender’s.
     const nextTuning = applyLayoutSettings(structuredClone(ownSettings.own().tuning), look?.settings);
-    const nextFilters = fromPacked ? filtersFromHidden(resolved.hidden) : state.filters;
+    const nextFilters = fromPacked ? filtersFromHidden(resolved.hidden) : { ...ownSettings.own().filters };
     const nextShowDescriptions = look !== null ? look.descriptions !== false : ownShowDescriptions;
     const targetSurface: ConnectionSurface = nextPerspective === "3d"
       ? (nextSpatialLayout === "flow" ? "3d-flow" : "3d-structure")
@@ -4953,7 +4988,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (look?.connections?.map !== undefined) {
       nextShowConnectionsMap[targetSurface] = look.connections.map;
     }
-    const nextWorldConn = look?.connections?.world;
+    const nextWorldConn = look?.connections?.world ?? (bundle.board ? worldMapView.ownConnections() : undefined);
     if (nextWorldConn !== undefined) {
       nextShowConnectionsMap.world = nextWorldConn;
     }
@@ -5047,7 +5082,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     itemMenu.close();
     sharePopover.close();
     // Evidence-only Back/Forward leaves camera, DOM identity and the running layout search untouched.
-    if (packLink(withoutRead(candidatePayload)) === packLink(withoutRead(pageLink()))) {
+    const sameConnections = CONNECTION_SURFACES.every(surface => surface === "world" ||
+      isShowConnectionsEnabled(nextShowConnectionsMap, surface) === isShowConnectionsEnabled(state.showConnections, surface));
+    if (sameConnections && packLink(withoutRead(candidatePayload)) === packLink(withoutRead(pageLink()))) {
       state.inspection = nextInspection;
       state.arrival = nextArrival;
       arrivalForward = nextForward;
@@ -5168,6 +5205,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         }
       }
     }
+    syncSharedSettings();
     syncUrlAfterApply();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
     const askedCommit = nextCommit ?? nextForward?.when ?? null;
@@ -5790,15 +5828,15 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (described.length > 0) builtLook.described = described;
 
       const connections: { world?: boolean; map?: boolean } = {};
-      if (source.worldConnections !== undefined && source.worldConnections !== defaultShowConnections("world")) {
+      // The recipient may have saved the opposite choice, even when the sender is at the factory default.
+      if (source.worldConnections !== undefined) {
         connections.world = source.worldConnections;
       }
       if (source.view === "map") {
         const surface: ConnectionSurface = source.perspective === "3d"
           ? (source.spatialLayout === "flow" ? "3d-flow" : "3d-structure")
           : (source.localLayout === "structure" ? "2d-structure" : "2d-flow");
-        const mapConn = isShowConnectionsEnabled(source.showConnections, surface);
-        if (mapConn !== defaultShowConnections(surface)) connections.map = mapConn;
+        connections.map = isShowConnectionsEnabled(source.showConnections, surface);
       }
       if (Object.keys(connections).length > 0) builtLook.connections = connections;
 

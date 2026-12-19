@@ -891,11 +891,14 @@ export interface WorldMapUrlState {
   /** Earlier retained pins in the hop-by-hop trail (oldest first, excluding active `pinned`). */
   pins?: readonly WorldFocus[];
   under?: boolean;
-  /** Whether resting board connections are shown (`false` default); omitted when matching default. */
+  /** An explicit choice from a link, including `false`. Omission leaves the viewer's own choice in effect. */
   connections?: boolean;
   /** Optional derived board slice restored from `ask.slice`. */
   slice?: WorldSlice | null;
 }
+
+/** The view resolves an omitted connection setting against its board preference before drawing. */
+type BoardDisplayState = WorldMapUrlState & { connections: boolean };
 
 /** A live board supplies defaults even for choices a shared link omits. */
 interface BoardState {
@@ -949,8 +952,10 @@ export interface WorldMapOptions {
   onOpenWire?: (wire: { from: string; to: string; files: string[] }) => void;
   /** Told which thing with a folder is pinned on the board, and that none is, as the pin changes. */
   onPinnedThing?: (thing: { name: string; folder: string } | null) => void;
-  /** Initial World Map state restored from a shared `?s=` link without overwriting viewer localStorage. */
-  initialState?: WorldMapUrlState;
+  /** Initial display, with the viewer's own choice or the value carried by a link. */
+  initialState: BoardDisplayState;
+  /** Only a deliberate choice on this board changes the viewer's preference. */
+  rememberConnections: (value: boolean) => void;
   /** Initial derived World Map slice restored from `ask.slice`. */
   initialSlice?: WorldSlice | null;
   /** Notified when pins, Built on, or Show Connections changes. */
@@ -1138,6 +1143,7 @@ export class WorldMapController {
   private readonly board: Board;
   private readonly boardPath: string;
   private readonly storageKey: string | null;
+  private readonly rememberConnections: WorldMapOptions["rememberConnections"];
   private readonly fullModel: WorldModel;
   private model: WorldModel;
   private activeSlice: WorldSlice | null = null;
@@ -1291,6 +1297,7 @@ export class WorldMapController {
     this.board = options.board;
     this.boardPath = options.boardPath;
     this.storageKey = options.storageKey;
+    this.rememberConnections = options.rememberConnections;
     this.fullModel = options.model;
     this.model = options.model;
     this.graph = options.graph;
@@ -1307,8 +1314,8 @@ export class WorldMapController {
     this.onBoardBook = options.onBoardBook;
     this.onToggleAppearance = options.onToggleAppearance;
     this.onThemeChange = options.onThemeChange;
-    this.pendingInitialPin = options.initialState?.pinned ?? null;
-    this.pendingInitialPins = options.initialState?.pins ? [...options.initialState.pins] : [];
+    this.pendingInitialPin = options.initialState.pinned ?? null;
+    this.pendingInitialPins = [...(options.initialState.pins ?? [])];
     if (options.initialSlice) {
       const sliced = sliceWorldModel(this.fullModel, options.initialSlice);
       if (sliced.shownCount > 0) {
@@ -1430,12 +1437,8 @@ export class WorldMapController {
     this.bench = this.benchAround();
     this.pivot = { x: this.bench.x + this.bench.w / 2, y: this.bench.y + this.bench.d / 2 };
     this.restoreTheme();
-    this.restoreConnections();
-    if (typeof options.initialState?.connections === "boolean") {
-      this.showConnections = options.initialState.connections;
-      this.world.dataset.connections = this.showConnections ? "on" : "off";
-    }
-    if (options.initialState?.under === true) {
+    this.setConnectionVisibility(options.initialState.connections);
+    if (options.initialState.under === true) {
       this.under = true;
       this.world.classList.add("under");
     }
@@ -5472,19 +5475,14 @@ export class WorldMapController {
    * Applies World Map state restored from a shared `?s=` link or Back/Forward traversal without overwriting viewer
    * `localStorage` preferences or triggering a fresh URL write.
    */
-  applyUrlState(next?: WorldMapUrlState): void {
+  applyUrlState(next: BoardDisplayState): void {
     const savedBeforePin = this.beforePinView;
     this.beforePinView = null;
     this.pendingInitialPin = null;
     this.pendingInitialPins = [];
-    const sliceChanged = next !== undefined && "slice" in next ? this.applySliceModel(next.slice ?? null) : false;
-    if (typeof next?.connections === "boolean") {
-      this.showConnections = next.connections;
-      this.world.dataset.connections = this.showConnections ? "on" : "off";
-    } else {
-      this.restoreConnections();
-    }
-    const nextUnder = next?.under === true;
+    const sliceChanged = "slice" in next ? this.applySliceModel(next.slice ?? null) : false;
+    this.setConnectionVisibility(next.connections);
+    const nextUnder = next.under === true;
     const underChanged = this.under !== nextUnder;
     this.under = nextUnder;
     this.world.classList.toggle("under", nextUnder);
@@ -5499,7 +5497,7 @@ export class WorldMapController {
     } else if (underChanged || this.doors.length === 0 || (nextUnder && this.tokens.length === 0)) {
       this.draw();
     }
-    this.restorePinsFromUrl(next?.pinned, next?.pins, true);
+    this.restorePinsFromUrl(next.pinned, next.pins, true);
     if (!sliceChanged && !this.activePin && this.pins.length === 0 && savedBeforePin) {
       this.restorePrePinView(savedBeforePin, false);
     }
@@ -6107,7 +6105,7 @@ export class WorldMapController {
     return corners({ x: placed.x, y: placed.y, w: placed.w, d: placed.d }).map(([x, y]) => toScreen(this.screen, project(this.camera, this.pivot, x, y, placed.z0 + placed.h)));
   }
 
-  /** Opens a thing's folder in the Local Map, easing the camera back first so that the next wheel over the board does not open it again. */
+  /** Opens a thing's folder in the Local Map, pulling the camera back first if the piece fills the board. */
   enter(name: string): void {
     const piece = this.model.pieces.find((candidate) => candidate.name === name);
     if (!piece) return;
@@ -7030,36 +7028,24 @@ export class WorldMapController {
     return this.showConnections;
   }
 
-  /**
-   * Toggles resting connections on or off without moving any piece on the board. Remembered per board, as its things'
-   * places are.
-   */
-  setConnections(value: boolean): void {
+  private setConnectionVisibility(value: boolean): void {
     this.showConnections = value;
     this.world.dataset.connections = value ? "on" : "off";
-    try {
-      if (this.storageKey) window.localStorage.setItem(`${this.storageKey}.connections`, value ? "on" : "off");
-    } catch {
-      // Storage may be unavailable; the choice lives for the page.
-    }
-    this.syncButtons();
-    this.applyHover();
-    this.emitStateChange();
   }
 
-  private restoreConnections(): void {
-    try {
-      const stored = this.storageKey && window.localStorage.getItem(`${this.storageKey}.connections`);
-      if (stored === "on" || stored === "off") {
-        this.showConnections = stored === "on";
-      } else {
-        this.showConnections = false;
-      }
-    } catch {
-      this.showConnections = false;
-    }
-    this.world.dataset.connections = this.showConnections ? "on" : "off";
+  /** Refresh just the wires and their controls, preserving the open panel, held pins, camera and preferences. */
+  displayConnections(value: boolean): void {
+    if (this.showConnections === value) return;
+    this.setConnectionVisibility(value);
     this.syncButtons();
+    this.applyHover();
+  }
+
+  /** The viewer chose Show connections on this board. */
+  setConnections(value: boolean): void {
+    this.rememberConnections(value);
+    this.displayConnections(value);
+    this.emitStateChange();
   }
 
   /**
@@ -7225,6 +7211,10 @@ export class WorldMapController {
   // Help and the walkthrough
   // ==========================================================================
 
+  private saveBoardHint(): string {
+    return this.moreMenu.querySelector("[data-act=save]") ? " Save board downloads a new board file with the updated positions." : "";
+  }
+
   private writeHelp(): void {
     const issues = this.model.issues.length ? `<h4>Board issues</h4><p>Issues found while matching this board against the scan.</p><ul class="w-wanting-list">${this.model.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : "";
     this.help.innerHTML = `<h3>World Map</h3><p>Each system on the board can represent an application, service, database, or site. A hollow piece has no folder in this scan—it may be outside the scan or still planned. Click one for its facts. A tinted region groups the systems inside it.</p>${issues}
@@ -7232,8 +7222,8 @@ export class WorldMapController {
 <h4>Show connections</h4><p><b>Show connections</b> toggles resting wires, dependency lines, and crossings without moving anything on the board. Off keeps the board quiet and marks the button with a dot while connections stay hidden; hovering, focusing, or pinning a system reveals its own, and <b>Built on</b> still lays out shared packages and references.</p>
 <h4>Dependencies</h4><p>Dotted lines join systems whose files refer to one another. Longer dashes on the ground mark dependencies declared on the board. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. <b>Built on</b> lays out what two or more systems share.</p>
 <h4>Pinned trail</h4><p>Click a system to pin it and hop across neighbours by clicking another system or following pills in its panel—earlier hops stay gently visible beneath the active hop. Click the active pinned item again to unpin it, or press <kbd>Esc</kbd> / click Clear all to release every pin.</p>
-<h4>Inside a system</h4><p>Double-click a system, push past full-screen zoom, or click <b>Open</b> in its pinned panel to enter the Local Map. Double-click a door, or click <b>Open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or the top bar returns to the World Map.</p>
-<h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit around the point under your pointer. Wheel to zoom. Drag a system to move it; <b>Save board</b> writes the positions into the board file.</p>
+<h4>Inside a system</h4><p>Double-click a system or click <b>Open</b> in its pinned panel to enter the Local Map. Double-click a door, or click <b>Open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or the top bar returns to the World Map.</p>
+<h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit around the point under your pointer. Wheel to zoom. Drag a system to move it.${this.saveBoardHint()}</p>
 <p><kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>T</kbd> top-down · <kbd>F</kbd> fit · <kbd>U</kbd> built on · <kbd>G</kbd> snap · <kbd>D</kbd> dark · <kbd>R</kbd> reset, and again to put back · <kbd>Esc</kbd> let go</p><p>The keys work while the board has the keyboard: click it, or <kbd>Tab</kbd> to it.</p>
 <button data-act="tour">Walk me through it</button>`;
     this.help.querySelector("[data-act=tour]")?.addEventListener("click", () => {
@@ -7265,8 +7255,8 @@ export class WorldMapController {
       { text: "Each piece on the board is a system, database, or site, drawn by its kind. Click one to see its connections. Choose a pill to visit a neighbour or a wire to inspect the evidence.", go: () => { if (firstPiece) { this.hover = { kind: "piece", id: firstPiece }; this.lastPointer = point; this.applyHover(); } } },
       { text: "A wire shows a connection. Hover it to see whether it comes from the scanned code or was declared on the board.", go: () => { if (firstRoad) { this.hover = { kind: "road", id: firstRoad.id }; this.lastPointer = point; this.applyHover(); } } },
       { text: "Dotted lines show code dependencies. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. Built on shows what systems share.", shows: "under", go: () => { this.hover = null; this.applyHover(); this.setUnder(true); } },
-      { text: "Nothing inside a system shows until you open it: double-click it, push past full-screen zoom, or click Open in its pinned panel. It opens in the Local Map, folder by folder.", go: () => { const first = this.model.pieces.find((piece) => piece.folder !== undefined); if (first) { this.lastPointer = point; this.pin({ kind: "piece", id: first.name }); } } },
-      { text: "Drag to pan, right-drag or Shift-drag to orbit around the point under your pointer, wheel to zoom. Systems stay where you put them, and Save board writes them back into the file.", shows: "orbit", go: async () => { this.unpin(); await this.orbitTo(theta - (35 * Math.PI) / 180, (42 * Math.PI) / 180); } }
+      { text: "Double-click a system or click Open in its pinned panel to explore its folders in the Local Map.", go: () => { const first = this.model.pieces.find((piece) => piece.folder !== undefined); if (first) { this.lastPointer = point; this.pin({ kind: "piece", id: first.name }); } } },
+      { text: "Drag to pan. Right-drag or Shift-drag to orbit around the point under your pointer. Wheel to zoom. Drag a system to move it." + this.saveBoardHint(), shows: "orbit", go: async () => { this.unpin(); await this.orbitTo(theta - (35 * Math.PI) / 180, (42 * Math.PI) / 180); } }
     ];
   }
 

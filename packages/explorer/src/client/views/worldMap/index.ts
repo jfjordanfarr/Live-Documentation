@@ -90,8 +90,12 @@ export interface WorldMapView {
   markReference: (line: WireLine) => void;
   /** Ensures the board is rendered, fits cleanly, and pins the matching door (falling back to its piece). */
   focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
-  /** Whether resting connections are drawn on the board (`false` by default, matching `defaultShowConnections("world")`). */
+  /** What this board shows, including a linked choice, even before the first draw. */
   connections: () => boolean;
+  /** The viewer's own choice on this board, independent of any link. */
+  ownConnections: () => boolean;
+  /** Restore only the displayed wires without saving a preference, moving the camera or changing pins. */
+  showConnections: (value: boolean) => void;
   /** Active World Map board sky theme (`"light"` or `"dark"`). */
   theme: () => "light" | "dark";
   /** Switches the World Map board sky between light and dark. */
@@ -169,10 +173,30 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   let pendingState: WorldMapUrlState | undefined = initialState;
   let pendingSlice: WorldSlice | null | undefined = initialSlice;
   let pendingPinCounts: ReadonlyMap<string, number> | undefined;
+  // The board can be shared or restored while still hidden. Keep its preference here so a temporary board
+  // and a browser with storage blocked also remember the viewer's own choice through Back and Forward.
+  const key = options.storageKey && `${options.storageKey}.connections`;
+  let ownConnections = false;
+  try {
+    const saved = key && window.localStorage.getItem(key);
+    if (saved === "on" || saved === "off") ownConnections = saved === "on";
+  } catch {
+    // A browser can deny storage. The board starts with its default.
+  }
+  const rememberConnections = (value: boolean): void => {
+    ownConnections = value;
+    pendingState = { ...pendingState, connections: value };
+    try {
+      if (key) window.localStorage.setItem(key, value ? "on" : "off");
+    } catch {
+      // The choice still lives for this board's lifetime.
+    }
+  };
+  const displayState = (): WorldMapOptions["initialState"] => ({ ...pendingState, connections: pendingState?.connections ?? ownConnections });
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);
@@ -201,7 +225,12 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       render();
       controller?.focusExternal(target);
     },
-    connections: () => controller?.showsConnections() ?? pendingState?.connections ?? false,
+    connections: () => controller?.showsConnections() ?? pendingState?.connections ?? ownConnections,
+    ownConnections: () => ownConnections,
+    showConnections: (value) => {
+      pendingState = { ...pendingState, connections: value };
+      controller?.displayConnections(value);
+    },
     theme: () => controller?.getTheme() ?? (document.documentElement.dataset.worldSky === "dark" ? "dark" : "light"),
     toggleTheme: () => {
       if (controller) {
@@ -213,7 +242,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       pendingState = next;
       if (next && "slice" in next) pendingSlice = next.slice ?? null;
       if (controller && rendered) {
-        controller.applyUrlState(next);
+        controller.applyUrlState(displayState());
       }
     },
     getSlice: () => controller?.getSlice() ?? (pendingSlice ?? null),
@@ -239,7 +268,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => false, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

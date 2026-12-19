@@ -29,6 +29,22 @@
     transition: background 0.15s ease, color 0.15s ease;
 }
 
+.share-trigger-btn.has-shared-settings {
+    position: relative;
+}
+
+.share-trigger-btn.has-shared-settings::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-panel-muted);
+    pointer-events: none;
+}
+
 .share-trigger-btn:hover,
 #print-map-btn:hover,
 .share-trigger-btn[aria-expanded="true"] {
@@ -110,6 +126,7 @@
     display: none;
 }
 
+.share-popover-restore,
 .share-popover-absent {
     display: flex;
     align-items: center;
@@ -133,6 +150,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+.share-popover-restore span {
+    flex: 1 1 144px;
+}
+
+.share-popover-restore-btn,
 .share-popover-absent-btn {
     appearance: none;
     flex: none;
@@ -148,11 +170,13 @@
     cursor: pointer;
 }
 
+.share-popover-restore-btn:hover,
 .share-popover-absent-btn:hover {
     background: var(--ground-card-hover);
     border-color: var(--line-hover);
 }
 
+.share-popover-restore-btn:focus-visible,
 .share-popover-absent-btn:focus-visible {
     outline: 2px solid var(--state-selected);
     outline-offset: 2px;
@@ -344,6 +368,7 @@
         min-height: 44px;
     }
     .share-popover-btn,
+    .share-popover-restore-btn,
     .share-popover-absent-btn,
     .share-popover-close,
     .share-popover-settings {
