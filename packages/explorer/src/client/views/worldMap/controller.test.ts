@@ -23,7 +23,6 @@ import {
   hoverAddressLabel,
   resolveBoardClick,
   resolvedDoorPortHalfPx,
-  rewriteSvgIds,
   scopeWorldPrintCss,
   shouldIncludeBoardTool,
   unionPrintBoxes,
@@ -32,6 +31,7 @@ import {
 } from "./controller";
 import { isCacheableLabelMove, placePiece, shouldResetLabelSlots, wallOf, wallPoint, type LabelMove } from "./layout";
 import { offersDoorId, usesDoorId, type WorldFocus, type WorldModel, type WorldRoad } from "./model";
+import { worldPrintAttributes } from "./print-svg";
 import { REST_ELEVATION, WORLD_LOD_BASE_PIECE_PX, screenPointOf3D, worldZoomLodBand, type Camera, type Pivot, type Screen, type WorldZoomLodBand } from "./projection";
 
 describe("World Map safe background click and active-pin toggle", () => {
@@ -229,27 +229,20 @@ describe("World Map door-portal screen frame projection", () => {
     ]);
   });
 
-  it("namespaces every print SVG defs ID and url(#...) reference without prefix collisions", () => {
-    const input = `<svg><defs><linearGradient id="world-grad-1"/><linearGradient id="world-grad-10"/><filter id="world-blur"/><clipPath id="world-excl-3"><path d="M0,0"/></clipPath></defs>`
-      + `<path stroke="url(#world-grad-1)"/><path style="stroke: url(#world-grad-10)"/><path style="stroke: url(&quot;#world-grad-10&quot;);"/>`
-      + `<g clip-path="url(#world-excl-3)"/><polygon filter="url(#world-blur)"/><use href="#world-grad-1"/></svg>`;
-    const output = rewriteSvgIds(input, "world-print-");
-    expect(output).toContain('id="world-print-world-grad-1"');
-    expect(output).toContain('id="world-print-world-grad-10"');
-    expect(output).toContain('id="world-print-world-blur"');
-    expect(output).toContain('id="world-print-world-excl-3"');
-    expect(output).toContain('clip-path="url(#world-print-world-excl-3)"');
-    expect(output).not.toContain('id="world-excl-');
-    expect(output).not.toContain("url(#world-excl-");
-    expect(output).toContain('stroke="url(#world-print-world-grad-1)"');
-    expect(output).toContain('style="stroke: url(#world-print-world-grad-10)"');
-    expect(output).toContain('style="stroke: url(&quot;#world-print-world-grad-10&quot;);"');
-    expect(output).toContain('filter="url(#world-print-world-blur)"');
-    expect(output).toContain('href="#world-print-world-grad-1"');
-    expect(output).not.toContain('id="world-grad-');
-    expect(output).not.toContain("url(#world-grad-");
-    expect(output).not.toContain("url(&quot;#world-grad-");
-    expect(output).not.toContain("url(#world-blur)");
+  it("rewrites only references to actual definitions and preserves distinct prefixes and quoting", () => {
+    const print = worldPrintAttributes(["world-grad-1", "world-grad-10", "world-excl-3", "world-blur"]);
+    expect(print("id", "world-grad-1")).toBe("world-print-world-grad-1");
+    expect(print("id", "world-grad-10")).toBe("world-print-world-grad-10");
+    expect(print("clip-path", "url(#world-excl-3)")).toBe("url(#world-print-world-excl-3)");
+    expect(print("filter", "url(#world-blur)")).toBe("url(#world-print-world-blur)");
+    expect(print("stroke", "url(#world-grad-1)")).toBe("url(#world-print-world-grad-1)");
+    expect(print("style", `stroke: url("#world-grad-10"); fill: url( '#world-grad-1' );`)).toBe(
+      `stroke: url("#world-print-world-grad-10"); fill: url( '#world-print-world-grad-1' );`
+    );
+    expect(print("href", "#world-grad-1")).toBe("#world-print-world-grad-1");
+    expect(print("xlink:href", "#world-grad-10")).toBe("#world-print-world-grad-10");
+    expect(print("xlink:href", "file.svg#world-grad-1")).toBe("file.svg#world-grad-1");
+    expect(print("fill", "url(#world-grad-11)")).toBe("url(#world-grad-11)");
   });
 
   it("formats World Map piece file and symbol counts with en-US thousands commas and singular/plural nouns", () => {

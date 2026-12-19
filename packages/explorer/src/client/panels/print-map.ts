@@ -13,9 +13,10 @@ import {
   type PrintSheetGeometry
 } from "../views/localView/print-layout";
 import { printInkTokens, renderLocalPrintSheets } from "../views/localView/print-sheets";
+import { namespaceWorldPrintIds } from "../views/worldMap/print-svg";
 import { iconButton } from "./icon-button";
 
-/** Live World Map SVG (or standalone serialized SVG snapshot) supplied when exporting the World Map to PDF. */
+/** A live World Map SVG or the already namespaced snapshot from exportSvgForPrint. */
 export interface WorldPrintSource {
   svg: SVGSVGElement | string;
   width?: number;
@@ -265,33 +266,7 @@ export function renderWorldPrintSheets(
     if (!clone.getAttribute("viewBox") && rect && rect.width > 0 && rect.height > 0) {
       clone.setAttribute("viewBox", `0 0 ${Math.round(rect.width)} ${Math.round(rect.height)}`);
     }
-  }
-  // Namespace internal <defs> IDs (gradients, filters, clips, markers) so they never collide with the live World Map SVG during window.print().
-  const idMap = new Map<string, string>();
-  const prefix = "print-wm-";
-  for (const el of clone.querySelectorAll("[id]")) {
-    const oldId = el.getAttribute("id");
-    if (!oldId || oldId.startsWith(prefix) || oldId.startsWith("world-print-")) continue;
-    const nextId = `${prefix}${oldId}`;
-    idMap.set(oldId, nextId);
-    el.setAttribute("id", nextId);
-  }
-  if (idMap.size > 0) {
-    const rewriteUrls = (value: string): string =>
-      value.replace(/url\((['"]?)#([^)'"]+)\1\)/gu, (match, quote: string, id: string) => {
-        const mapped = idMap.get(id);
-        return mapped ? `url(${quote}#${mapped}${quote})` : match;
-      });
-    for (const el of [clone, ...clone.querySelectorAll("*")]) {
-      for (const attr of Array.from(el.attributes)) {
-        if (attr.value.includes("url(#") || attr.value.includes("url('#") || attr.value.includes('url("#')) {
-          el.setAttribute(attr.name, rewriteUrls(attr.value));
-        } else if ((attr.name === "href" || attr.name === "xlink:href") && attr.value.startsWith("#")) {
-          const mapped = idMap.get(attr.value.slice(1));
-          if (mapped) el.setAttribute(attr.name, `#${mapped}`);
-        }
-      }
-    }
+    namespaceWorldPrintIds(clone);
   }
   clone.setAttribute("x", String(drawing.x));
   clone.setAttribute("y", String(drawing.y));

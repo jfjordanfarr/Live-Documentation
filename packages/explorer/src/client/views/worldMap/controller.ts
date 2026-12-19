@@ -106,6 +106,7 @@ import {
   type WorldSlice,
   type WorldSliceShow
 } from "./model";
+import { namespaceWorldPrintIds } from "./print-svg";
 import {
   MIN_ELEVATION,
   REST_ELEVATION,
@@ -746,36 +747,6 @@ export interface WorldMapPrintExport {
   filterLabel?: string;
 }
 
-/**
- * Rewrites every `id="..."` attribute inside serialized SVG markup with `prefix` and updates all matching
- * `url(#...)` and `href="#..."` references in a single pass so printed SVG `<defs>` never collide with
- * hidden live DOM SVG IDs during `window.print()`.
- */
-export function rewriteSvgIds(svg: string, prefix = "world-print-"): string {
-  const idMap = new Map<string, string>();
-  for (const match of svg.matchAll(/\bid="([^"]+)"/gu)) {
-    const id = match[1];
-    if (!id.startsWith(prefix)) {
-      idMap.set(id, `${prefix}${id}`);
-    }
-  }
-  if (idMap.size === 0) {
-    return svg;
-  }
-  return svg
-    .replace(/\bid="([^"]+)"/gu, (full, id: string) => {
-      const next = idMap.get(id);
-      return next ? `id="${next}"` : full;
-    })
-    .replace(/url\((['"]|&quot;|&apos;|)#([^)'"&]+)\1\)/gu, (full, quote: string, id: string) => {
-      const next = idMap.get(id);
-      return next ? `url(${quote}#${next}${quote})` : full;
-    })
-    .replace(/\b((?:xlink:)?href=")#([^"]+)"/gu, (full, attr: string, id: string) => {
-      const next = idMap.get(id);
-      return next ? `${attr}#${next}"` : full;
-    });
-}
 /** Formats a file count with consistent English thousands separators. */
 const formatFileCount = (files: number): string => `${files.toLocaleString("en-US")} file${files === 1 ? "" : "s"}`;
 
@@ -5897,9 +5868,9 @@ export class WorldMapController {
       }
     }
 
-    const serialized = rewriteSvgIds(new XMLSerializer().serializeToString(clone), "world-print-");
+    namespaceWorldPrintIds(clone);
     return {
-      svg: serialized,
+      svg: new XMLSerializer().serializeToString(clone),
       title: this.fullModel.title,
       width,
       height,

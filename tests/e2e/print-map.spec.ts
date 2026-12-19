@@ -112,6 +112,50 @@ test("the button opens Print and the search shortcut remains available after clo
   expect(worldSheets.length).toBe(1);
 });
 
+test("World Map print keeps literal labels and links gradients to the printed drawing", async ({ page }) => {
+  await page.goto("/samples/estate/");
+  await goToWorldMap(page);
+  await page.waitForFunction(() => window.__worldMap?.ready);
+  const copies = await page.evaluate(() => {
+    const live = document.querySelector<SVGSVGElement>("#view-world .world-svg")!;
+    const parse = (xml: string) => new DOMParser().parseFromString(xml, "image/svg+xml").documentElement;
+    // A board label can look exactly like SVG markup. The last ID also rules out the usual prefix.
+    live.append(document.importNode(parse(`<g xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+        class="print-example" data-pin-id="grad1" data-id="url(#grad1)">
+      <defs><linearGradient id="grad1"/><linearGradient id="grad10"/><path id="world-print-grad1"/></defs>
+      <text>id="Sales" href="#grad1" url(#grad1)</text>
+      <path stroke="url(&quot;#grad1&quot;)" fill="url(&apos;#grad10&apos;)"/>
+      <use href="#world-print-grad1" xlink:href="#world-print-grad1"/>
+    </g>`), true));
+    const read = (svg: Element) => {
+      const group = svg.querySelector(".print-example")!;
+      const paint = group.querySelector("path[stroke]")!;
+      const link = group.querySelector("use")!;
+      return {
+        label: group.querySelector("text")!.textContent,
+        pin: group.getAttribute("data-pin-id"), data: group.getAttribute("data-id"),
+        ids: Array.from(group.querySelectorAll("[id]"), el => el.id),
+        stroke: paint.getAttribute("stroke"), fill: paint.getAttribute("fill"),
+        href: link.getAttribute("href"), xlink: link.getAttributeNS("http://www.w3.org/1999/xlink", "href")
+      };
+    };
+    const standalone = read(parse(window.__worldMap!.exportSvgForPrint()!.svg));
+    window.dispatchEvent(new Event("beforeprint"));
+    const printed = read(document.querySelector("#map-print .world-print-svg")!);
+    window.dispatchEvent(new Event("afterprint"));
+    return { live: read(live), standalone, printed };
+  });
+  const values = (prefix: string) => ({
+    label: 'id="Sales" href="#grad1" url(#grad1)', pin: "grad1", data: "url(#grad1)",
+    ids: [prefix + "grad1", prefix + "grad10", prefix + "world-print-grad1"],
+    stroke: `url("#${prefix}grad1")`, fill: `url('#${prefix}grad10')`,
+    href: `#${prefix}world-print-grad1`, xlink: `#${prefix}world-print-grad1`
+  });
+  expect(copies.live).toEqual(values(""));
+  expect(copies.standalone).toEqual(values("world-print-1-"));
+  expect(copies.printed).toEqual(copies.standalone);
+});
+
 test("a larger Structure map reports the sheet count and prints without folding navigation", async ({ page }) => {
   // Open multiple Estate folders with descriptions so the Structure map genuinely spans more than one tiled sheet.
   await page.goto("/samples/estate/?s=" + linkCode({
