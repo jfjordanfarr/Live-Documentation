@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'self' file:">
+<title>Flow on paper · Live Documentation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#13181b;color:#f3f6f5;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1680px;margin:0 auto;padding:16px clamp(12px,3vw,46px)}
+header,nav,.tools,.versions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #384245}
+h1{font-size:1.45rem;margin:0;letter-spacing:-.035em}
+small{color:#adbabc;font-size:.87rem}
+select,button,a{color:inherit;font:inherit;font-size:.94rem}
+select,button{appearance:auto;background:#202a2e;border:1px solid #445155;border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:#e6faf2}button[aria-pressed=true]{background:#aaebd6;color:#0a241c;border-color:transparent}
+:focus-visible{outline:3px solid #ffc96e;outline-offset:3px}
+select{max-width:95%}
+a{color:#aaebd6;text-underline-offset:3px}
+.tools{margin:12px 0;justify-content:space-between;min-height:40px}
+nav{gap:16px}
+figure{margin:0}
+img{display:block;max-width:100%;max-height:calc(100svh - 208px);object-fit:contain;margin:auto}
+figure>a{display:grid;background:#0d1214;align-items:center;min-height:calc(100svh - 208px);border:1px solid #394447;padding:8px}
+figcaption{margin:12px auto 2px;max-width:95ch;font-size:.95rem;text-align:center;color:#dce6e3}
+@media(max-width:730px){figure>a{min-height:auto}img{max-height:unset}small{display:none}select{width:100%}header{display:block}h1{margin-bottom:10px}}
+</style>
+<main>
+<header><h1>Flow on paper</h1><small>Live Documentation · December 2026</small><select aria-label="Example" id="example"></select></header>
+<div class="tools"><div class="versions" id="versions" role="group" aria-label="Show"></div><nav aria-label="Open original files" id="links"></nav></div>
+<figure><a id="full"><img alt="" id="picture"></a><figcaption aria-live="polite" id="caption"></figcaption></figure>
+</main>
+<script src="compare.js"></script>
+</html>
