@@ -15,7 +15,7 @@
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts budget
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts media-index [dir] [--view <tag>] [--json] [--out <path>]
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts resume <record.md>
- *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts sync <transcript_full.jsonl> <record.md> [--dry-run] [--as-reply] [--label "Root (Antigravity)"]
+ *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts sync <session.jsonl> <record.md> [--dry-run] [--codex-root <id> | --reply-at <timestamp> | --as-reply] [--label <name>]
  */
 
 import fs from "node:fs";
@@ -1758,6 +1758,7 @@ function runResume(args: string[]): void {
   let turnCount = 0;
   let closingReplyCount = 0;
   let interimSkipped = 0;
+  let unclassified = 0;
   let lastResumption: string | null = null;
 
   for (const sec of sections) {
@@ -1791,6 +1792,10 @@ function runResume(args: string[]): void {
     for (let k = 0; k < markers.length; k += 1) {
       const m = markers[k];
       if (m.kind !== "reply") continue;
+      if (/, visible message \([^()]+\)\*\*$/u.test(m.header)) {
+        unclassified += 1;
+        continue;
+      }
       if (isInterimHeader(m.header)) {
         interimSkipped += 1;
         continue;
@@ -1811,7 +1816,8 @@ function runResume(args: string[]): void {
   const body = outParts.join("\n\n");
   const buildHeader = (totalOut: number): string => {
     const pct = fullBytes > 0 ? ((totalOut / fullBytes) * 100).toFixed(1) : "0.0";
-    return `# Resume slice: ${relPath} (${totalOut.toLocaleString("en-US")} B / ${fullBytes.toLocaleString("en-US")} B, ${pct}% kept · ${turnCount} turns, ${closingReplyCount} closing replies, ${interimSkipped} interim skipped, resumption: ${lastResumption ? "yes" : "no"})`;
+    const review = unclassified ? `, ${unclassified} unclassified skipped` : "";
+    return `# Resume slice: ${relPath} (${totalOut.toLocaleString("en-US")} B / ${fullBytes.toLocaleString("en-US")} B, ${pct}% kept · ${turnCount} turns, ${closingReplyCount} closing replies, ${interimSkipped} interim skipped${review}, resumption: ${lastResumption ? "yes" : "no"})`;
   };
   let output = "";
   let est = Buffer.byteLength(body, "utf8") + 160;
@@ -1850,29 +1856,31 @@ interface SyncMessage {
   role: "owner" | "root";
   body: string;
   expandedQuotes?: number;
+  phase?: "commentary" | "final_answer";
 }
 
-/** Antigravity `transcript_full.jsonl` adapter reusing `visible-messages.mjs`'s user-facing filter. */
-async function readAntigravitySyncMessages(absJsonl: string): Promise<{ messages: SyncMessage[]; skipped: number }> {
-  const raw = await readVisibleMessages(absJsonl, { antigravityOnly: true, includeQuotes: true }) as Array<{
+/** Keep public message phases when available. Position in a stream cannot identify a turn's closing reply. */
+async function readSyncMessages(absJsonl: string, codexRoot?: string): Promise<{ messages: SyncMessage[]; skipped: number }> {
+  const raw = await readVisibleMessages(absJsonl, codexRoot ? { codexRoot } : { antigravityOnly: true, includeQuotes: true }) as Array<{
     at: string;
     who: "owner" | "root";
     text: string;
     quotes?: string[];
+    phase?: SyncMessage["phase"];
   }>;
   const messages: SyncMessage[] = [];
   let skipped = 0;
   for (const msg of raw) {
-    if (!msg.at || (msg.who === "owner" && HARNESS_NOTICE_RE.test(msg.text))) {
+    if (!msg.at || (!codexRoot && msg.who === "owner" && HARNESS_NOTICE_RE.test(msg.text))) {
       skipped += 1;
       continue;
     }
-    const trimmed = msg.text.replace(/\n+$/u, "");
+    const body = codexRoot ? msg.text : msg.text.replace(/\n+$/u, "");
     if (msg.who === "owner") {
-      const { text, expanded } = expandInlineQuotes(trimmed, msg.quotes ?? []);
+      const { text, expanded } = expandInlineQuotes(body, msg.quotes ?? []);
       messages.push({ ts: msg.at, role: "owner", body: text, ...(expanded > 0 ? { expandedQuotes: expanded } : {}) });
     } else {
-      messages.push({ ts: msg.at, role: "root", body: trimmed });
+      messages.push({ ts: msg.at, role: "root", body, phase: msg.phase });
     }
   }
   return { messages, skipped };
@@ -1882,23 +1890,16 @@ async function readAntigravitySyncMessages(absJsonl: string): Promise<{ messages
 function spliceSyncMessages(
   raw: string,
   messages: readonly SyncMessage[],
-  options: { label: string; asReply: boolean }
+  options: { label: string; asReply: boolean; replyAt: Set<string> }
 ):
   | { ok: true; updated: string; addedOwner: number; addedRoot: number; skipped: number; latestRootTs: string; summary: string[] }
   | { ok: false; error: string; exitCode: number } {
-  let resumptionIdx = raw.lastIndexOf("\n## Resumption\n");
-  if (resumptionIdx === -1 && raw.endsWith("\n## Resumption")) {
-    resumptionIdx = raw.length - "\n## Resumption".length;
-  }
-  if (resumptionIdx === -1) {
-    return { ok: false, error: "missing trailing '## Resumption' heading", exitCode: 2 };
-  }
-
-  // Scan existing record outside fenced blocks for recorded turns, root comment timestamps, and replies.
+  // Scan existing record outside fenced blocks. A reviewer can identify a closing message after an earlier sync.
   const lines = raw.split("\n");
+  let resumptionLine = -1;
   const ownerTsToTurn = new Map<string, number>();
   const seenRootTs = new Set<string>();
-  const turnsWithReply = new Set<number>();
+  const corrected: string[] = [];
   let maxTurn = 0;
   let lastRecordOwnerTs = "";
   let latestSyncedRootTs = "";
@@ -1910,6 +1911,7 @@ function spliceSyncMessages(
       continue;
     }
     const line = lines[i];
+    if (line === "## Resumption") resumptionLine = i;
     const turnMatch = /^##\s+Turn\s+(\d+)(?:\s*\(([^)]+)\))?/u.exec(line);
     if (turnMatch) {
       const n = Number(turnMatch[1]);
@@ -1928,13 +1930,18 @@ function spliceSyncMessages(
       if (ts > latestSyncedRootTs) latestSyncedRootTs = ts;
       continue;
     }
-    const replyRange = /^\*\*(?:Root(?:'s)?|Antigravity root|Claude|Codex|Assistant)\b.*\breply to Turns\s+(\d+)\s*[–-]\s*(\d+)\b/iu.exec(line.trim());
-    if (replyRange) {
-      for (let t = Number(replyRange[1]); t <= Number(replyRange[2]); t += 1) turnsWithReply.add(t);
-    } else {
-      const replySingle = /^\*\*(?:Root(?:'s)?|Antigravity root|Claude|Codex|Assistant)\b.*\breply to Turn\s+(\d+)\b/iu.exec(line.trim());
-      if (replySingle) turnsWithReply.add(Number(replySingle[1]));
+    const pending = /^\*\*(.+), visible message \(([^()]+)\)\*\*$/u.exec(line);
+    if (pending && maxTurn && options.replyAt.has(pending[2])) {
+      const kind = `reply to Turn ${maxTurn}`;
+      lines[i] = `**${pending[1]}, ${kind} (${pending[2]})**`;
+      corrected.push(`= root ${kind} (${pending[2]})`);
     }
+  }
+  if (resumptionLine < 0) {
+    return { ok: false, error: "missing trailing '## Resumption' heading", exitCode: 2 };
+  }
+  if (options.asReply && messages.filter(m => m.role === "root" && !seenRootTs.has(m.ts)).length > 1) {
+    return { ok: false, error: "multiple new root messages, use --reply-at <timestamp> to identify a closing reply", exitCode: 2 };
   }
 
   const addedBlocks: string[] = [];
@@ -1960,7 +1967,7 @@ function spliceSyncMessages(
       nextTurn += 1;
       activeTurn = nextTurn;
       ownerTsToTurn.set(msg.ts, activeTurn);
-      const body = msg.body.replace(/\n+$/u, "");
+      const body = msg.body;
       const fence = backtickFence(body, 5);
       const expanded = msg.expandedQuotes ?? 0;
       const ownerLine = expanded > 0
@@ -1980,15 +1987,10 @@ function spliceSyncMessages(
       if (activeTurn === 0 && maxTurn > 0 && lastRecordOwnerTs && msg.ts >= lastRecordOwnerTs) {
         activeTurn = maxTurn;
       }
-      const isReply = options.asReply || (activeTurn > 0 && !turnsWithReply.has(activeTurn));
-      let kind: string;
-      if (isReply) {
-        if (activeTurn > 0) turnsWithReply.add(activeTurn);
-        kind = activeTurn > 0 ? `reply to Turn ${activeTurn}` : "reply";
-      } else {
-        kind = "interim update";
-      }
-      const body = msg.body.replace(/\n+$/u, "");
+      const isReply = msg.phase === "final_answer" || options.asReply || options.replyAt.has(msg.ts);
+      const kind = isReply ? (activeTurn > 0 ? `reply to Turn ${activeTurn}` : "reply")
+        : msg.phase === "commentary" ? "interim update" : "visible message";
+      const body = msg.body;
       const fence = backtickFence(body, 4);
       addedBlocks.push(`**${options.label}, ${kind} (${msg.ts})**\n\n<!-- ${msg.ts} -->\n${fence}markdown\n${body}\n${fence}`);
       summary.push(`+ root ${kind} (${msg.ts}, ${body.length} chars)`);
@@ -2005,8 +2007,8 @@ function spliceSyncMessages(
     }
   }
 
-  const beforeRaw = raw.slice(0, resumptionIdx);
-  const afterRaw = raw.slice(resumptionIdx + 1);
+  const beforeRaw = lines.slice(0, resumptionLine).join("\n");
+  const afterRaw = lines.slice(resumptionLine).join("\n");
   let afterUpdated = afterRaw;
   if (latestSyncedRootTs) {
     afterUpdated = afterRaw.replace(/(all visible root replies through `)([^`]+)(` synced)/u, (full, pre: string, cur: string, post: string) =>
@@ -2018,37 +2020,41 @@ function spliceSyncMessages(
   if (addedBlocks.length > 0) {
     const beforeTrimmed = beforeRaw.replace(/\n+$/u, "");
     updated = `${beforeTrimmed}\n\n${addedBlocks.join("\n\n")}\n\n${afterUpdated}`;
-  } else if (afterUpdated !== afterRaw) {
+  } else if (corrected.length > 0 || afterUpdated !== afterRaw) {
     updated = `${beforeRaw}\n${afterUpdated}`;
   } else {
     updated = raw;
   }
 
-  return { ok: true, updated, addedOwner, addedRoot, skipped, latestRootTs: latestSyncedRootTs, summary };
+  return { ok: true, updated, addedOwner, addedRoot, skipped, latestRootTs: latestSyncedRootTs, summary: [...corrected, ...summary] };
 }
 
 /**
  * Idempotently sync new user-facing session messages into `<record.md>` before its
- * trailing `## Resumption` heading. Uses the Antigravity JSONL reader adapter and
+ * trailing `## Resumption` heading. Uses the visible-message reader and
  * feeds the vendor-neutral `spliceSyncMessages` writer.
  */
 async function runSync(args: string[]): Promise<void> {
-  const usage = 'Usage: historian-tools.mts sync <transcript_full.jsonl> <record.md> [--dry-run] [--as-reply] [--label "Root (Antigravity)"]';
+  const usage = 'Usage: historian-tools.mts sync <session.jsonl> <record.md> [--dry-run] [--codex-root <id> | --reply-at <timestamp> | --as-reply] [--label <name>]';
   let dryRun = false;
   let asReply = false;
-  let label = "Root (Antigravity)";
+  let label: string | undefined;
+  let codexRoot: string | undefined;
+  const replyAt = new Set<string>();
   const positional: string[] = [];
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === "--dry-run") dryRun = true;
     else if (arg === "--as-reply") asReply = true;
-    else if (arg === "--label") {
+    else if (arg === "--label" || arg === "--codex-root" || arg === "--reply-at") {
       const next = args[i + 1];
       if (!next || next.startsWith("-")) {
-        console.error(`sync: --label requires a non-empty value\n${usage}`);
+        console.error(`sync: ${arg} requires a non-empty value\n${usage}`);
         process.exit(2);
       }
-      label = next;
+      if (arg === "--codex-root") codexRoot = next;
+      else if (arg === "--reply-at") replyAt.add(next);
+      else label = next;
       i += 1;
     } else if (arg === "--help" || arg === "-h") {
       console.error(usage);
@@ -2060,7 +2066,7 @@ async function runSync(args: string[]): Promise<void> {
       positional.push(arg);
     }
   }
-  if (positional.length !== 2) {
+  if (positional.length !== 2 || [Boolean(codexRoot), asReply, replyAt.size > 0].filter(Boolean).length > 1) {
     console.error(usage);
     process.exit(2);
   }
@@ -2082,8 +2088,20 @@ async function runSync(args: string[]): Promise<void> {
   const usesCrlf = origStr.includes("\r\n");
   const raw = usesCrlf ? origStr.replace(/\r\n/gu, "\n") : origStr;
 
-  const adapted = await readAntigravitySyncMessages(absJsonl);
-  const result = spliceSyncMessages(raw, adapted.messages, { label, asReply });
+  let adapted;
+  try {
+    adapted = await readSyncMessages(absJsonl, codexRoot);
+  } catch (error) {
+    console.error(`sync: ${error instanceof Error ? error.message : "could not read visible messages"}`);
+    process.exit(1);
+  }
+  for (const ts of replyAt) {
+    if (!adapted.messages.some(m => m.role === "root" && m.ts === ts)) {
+      console.error(`sync: --reply-at did not identify a visible root message at ${ts}`);
+      process.exit(2);
+    }
+  }
+  const result = spliceSyncMessages(raw, adapted.messages, { label: label ?? (codexRoot ? "Root (Codex)" : "Root (Antigravity)"), asReply, replyAt });
   if (!result.ok) {
     console.error(`sync: refusing to write — ${result.error} (${recordArg})`);
     process.exit(result.exitCode);
