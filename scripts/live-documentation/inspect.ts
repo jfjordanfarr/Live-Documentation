@@ -41,7 +41,7 @@ import {
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { stopsOf } from "@live-documentation/engine/live-docs/stops";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeTerminalText, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeTerminalText, scanCommand, UsageError, workspaceFolder } from "./cli";
 import {
   emitCommunities,
   emitDualDirectionResult,
@@ -274,7 +274,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   }
 
   if (Object.keys(graph.files).length === 0) {
-    console.error(args.fromStoredForm !== undefined ? "The stored form holds no files." : "No Live Docs found. Generate Live Documentation before running inspect.");
+    console.error("The stored form holds no files.");
     process.exit(1);
     return;
   }
@@ -408,7 +408,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     throw new UsageError("A symbol needs a destination. Give --to or name the whole file.");
   }
   if (start.kind === "internals") {
-    throw new UsageError(`--from takes a file, a directory or, with --to, a symbol. What a file does that none of its symbols names is asked with --held ${quoted(addressText(start))}.`);
+    throw new UsageError(`--from takes a file, a directory or, with --to, a symbol. For references the scan cannot assign to a named row in this file, use --held ${quoted(addressText(start))}.`);
   }
 
   // Every file a path reaches, nearest first: the Explorer's destination field asks the same of the same walk; from a
@@ -464,7 +464,7 @@ function quoted(address: string): string {
  */
 function walkEnd(thing: Thing, flag: string): WalkEnd {
   if (thing.kind === "internals") {
-    throw new UsageError(`${flag} takes a file, a directory or a symbol, and ${addressText(thing)} is what a file does that none of its symbols names. Give the file, ${quoted(thing.path)}.`);
+    throw new UsageError(`${flag} takes a file, a directory or a symbol, and ${addressText(thing)} names references the scan cannot assign to a named row in this file. Give the file, ${quoted(thing.path)}.`);
   }
   return thing;
 }
@@ -713,7 +713,7 @@ function parseArgs(argv: string[]): ParsedArgs {
 
 function usage(): string {
   const cmd = getCommandInvocation() ?? "npm run live-documentation:inspect --";
-  const historyCmd = getCommandInvocation() ? "live-documentation scan history" : "npm run live-documentation:history";
+  const historyCmd = scanCommand("history");
   return `Usage: ${cmd} [options]\n\n` +
     `Options:\n` +
     `  --from <path>            Starting file or directory.\n` +
@@ -787,7 +787,7 @@ function usage(): string {
     `  path/to/file.ts                a file\n` +
     `  path/to/                       a directory; . is the scanned folder\n` +
     `  path/to/file.ts#Name           a symbol; with others of its name, #Name(types), #Holder.Name or #Name~kind\n` +
-    `  internals:path/to/file.ts      what the file does that none of its symbols names (with --held)\n` +
+    `  internals:path/to/file.ts      references the scan cannot assign to a named row in this file (with --held)\n` +
     `  A # in a path is written %23, a ' %27 and a % %25.\n` +
     `\nExamples:\n` +
     `  ${cmd} --from src/cli.ts --to src/core.ts\n` +

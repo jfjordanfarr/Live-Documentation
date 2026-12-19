@@ -17,6 +17,7 @@
  *
  * @module
  */
+import { randomUUID } from "node:crypto";
 import { promises as fs, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -111,7 +112,7 @@ export async function assertNoSymlinkWithin(
     if (stat.isSymbolicLink()) {
       const displayAt = path.relative(resolvedRoot, current).split(path.sep).join("/");
       throw new Error(
-        `${label} ${displayTarget} is reached through a link (${displayAt}), ${consequence}. Remove the link, or name another folder with --root.`
+        `${label} ${displayTarget} is reached through a link (${displayAt}), ${consequence}. Remove the link or choose a different output location.`
       );
     }
     if (i < segments.length - 1 && !stat.isDirectory()) {
@@ -125,9 +126,33 @@ export async function assertNoSymlinkWithin(
     if (real === undefined) {
       const displayAt = path.relative(resolvedRoot, deepestExisting).split(path.sep).join("/");
       throw new Error(
-        `${label} ${displayTarget} resolves outside the workspace at ${displayAt}, ${consequence}. Remove the link, or name another folder with --root.`
+        `${label} ${displayTarget} resolves outside the workspace at ${displayAt}, ${consequence}. Remove the link or choose a different output location.`
       );
     }
+  }
+}
+
+/**
+ * Publish a complete file by renaming a new sibling. Writing into an existing file would also overwrite
+ * any earlier copy hard-linked to it. A large history can supply an exclusive copy instead of buffering it.
+ * The caller creates the destination folder and checks any inferred path with {@link assertNoSymlinkWithin}.
+ */
+export async function writeFileAtomically(
+  target: string,
+  content: string | Uint8Array | ((temporary: string) => Promise<void>)
+): Promise<void> {
+  const temporary = path.join(path.dirname(target), `.live-documentation-${randomUUID()}.partial`);
+  let written = false;
+  try {
+    if (typeof content === "function") await content(temporary);
+    else await fs.writeFile(temporary, content, { flag: "wx" });
+    written = true;
+    await fs.rename(temporary, target);
+  } catch (error) {
+    if (written || (error as NodeJS.ErrnoException).code !== "EEXIST") {
+      await fs.rm(temporary, { force: true }).catch(() => undefined);
+    }
+    throw error;
   }
 }
 

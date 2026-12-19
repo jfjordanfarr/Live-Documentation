@@ -14,10 +14,11 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { assertNoSymlinkWithin } from "@live-documentation/engine/tooling/nodeHost";
 import { buildScannerHtml } from "@live-documentation/explorer/shared/scannerBuilder";
 import { readScan } from "@live-documentation/stored-form";
 
-import { getCommandInvocation, isDirectEntry, optionValue, runCommand, typedPath, UsageError } from "./cli";
+import { getCommandInvocation, invocationFolder, isDirectEntry, optionValue, runCommand, sanitizeSingleLineTerminalText, typedPath, UsageError } from "./cli";
 
 interface CliOptions {
   help: boolean;
@@ -66,7 +67,7 @@ function usage(): string {
     "Options:",
     "  -o, --output <file>   Where to write the HTML file (default: dist/scanner/live-documentation-scanner.html in the current directory).",
     "  --embed <file.fpk>    Embed a verified stored-form scan (.fpk) so the HTML opens directly in the Explorer.",
-    "  --read-only           Omit the scan worker and WASM grammars for a lightweight read-only share HTML (~2.3 MB; requires --embed).",
+    "  --read-only           Omit the scan worker and WASM grammars for a lightweight read-only share HTML (requires --embed).",
     "  --name <folderName>   Display name for the embedded scan (defaults to the .fpk file name).",
     "  --stack               Print the full error stack trace on failure.",
     "  -h, --help            Print this help."
@@ -92,6 +93,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   }
 
   const outputFile = options.outputFile ? typedPath(options.outputFile) : defaultOutputFile();
+  if (!options.outputFile) {
+    await assertNoSymlinkWithin(invocationFolder(), outputFile, "the default scanner file", "so the scanner will not be written through it");
+  }
 
   let embedScan: { bytes: Uint8Array; meta: { folderName: string; scanner: string; source: "saved"; readOnly?: boolean } } | undefined;
   let embeddedFileCount: number | undefined;
@@ -125,8 +129,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const result = await buildScannerHtml({
     outputFile,
     embedScan,
-    readOnly: options.readOnly,
-    logger: console
+    readOnly: options.readOnly
   });
 
   const embeddedNote =
@@ -134,7 +137,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       ? ` · ${options.readOnly ? "read-only share, " : ""}embedded ${embeddedFileCount.toLocaleString("en-US")} files`
       : " · blank scanner";
   console.log(
-    `Done: ${result.outputFile} (${formatSize(result.sizeBytes)}, ${result.grammarCount} grammars${embeddedNote})`
+    `Done: ${sanitizeSingleLineTerminalText(result.outputFile)} (${formatSize(result.sizeBytes)}, ${result.grammarCount} grammars${embeddedNote})`
   );
   console.log(`CSP script hash: sha256-${result.scriptHash}`);
 }

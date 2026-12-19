@@ -18,12 +18,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import process from "node:process";
 
-import {
-  DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-  normalizeLiveDocumentationConfig,
-  storedFormPath
-} from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { ExportLocation } from "@live-documentation/engine/live-docs/graph";
+import { assertNoSymlinkWithin, writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
 import {
   checkExportPaths,
   docPathOf,
@@ -31,11 +27,11 @@ import {
   validateExportLocation,
   type ExportPathIssue
 } from "@live-documentation/generator/storedFormExport";
-import { comparePaths, type StoredFile } from "@live-documentation/stored-form";
+import { comparePaths, graphOf, type StoredFile } from "@live-documentation/stored-form";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, stringifyTerminalSafeJson, typedPath, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, runCommand, sanitizeSingleLineTerminalText, stringifyTerminalSafeJson, typedPath, UsageError } from "./cli";
 import { resolveArtifactIdentifier } from "./inspect/resolve";
-import { configForStoredForm, readStoredFormFile, readStoredFormGraph } from "./storedFormCli";
+import { configForStoredForm, readCommandScan } from "./storedFormCli";
 
 interface ParsedArgs {
   help: boolean;
@@ -174,23 +170,6 @@ function formatPathIssues(issues: readonly ExportPathIssue[]): string {
   return `refused to export ${issues.length} unsafe document path(s) before writing any file:\n${details}`;
 }
 
-async function resolveInputStoredForm(args: ParsedArgs): Promise<string> {
-  if (args.fromStoredForm !== undefined && args.positionalStoredForm !== undefined) {
-    throw new UsageError("Give either --from-stored-form <file> or a positional <file.fpk>, not both.");
-  }
-  const explicit = args.fromStoredForm ?? args.positionalStoredForm;
-  if (explicit !== undefined) {
-    return explicit;
-  }
-  const workspaceRoot = workspaceFolder(args.workspace);
-  const configInput = await readConfiguration(workspaceRoot, args.configPath);
-  const config = normalizeLiveDocumentationConfig({
-    ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    ...configInput
-  });
-  return storedFormPath(workspaceRoot, config);
-}
-
 /** Runs the on-demand Markdown export CLI (callable directly or via `live-documentation export`). */
 export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
   endQuietlyWhenThePipeCloses();
@@ -210,10 +189,16 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     throw new UsageError("Give --file <path> to export one file, or --output <dir> to export the whole scan.");
   }
 
-  const inputStoredForm = await resolveInputStoredForm(args);
+  if (args.fromStoredForm !== undefined && args.positionalStoredForm !== undefined) {
+    throw new UsageError("Give either --from-stored-form <file> or a positional <file.fpk>, not both.");
+  }
+  const { storedFormPath: resolvedScanPath, scan } = await readCommandScan({
+    ...args,
+    fromStoredForm: args.fromStoredForm ?? args.positionalStoredForm
+  });
 
   if (args.file !== undefined) {
-    const { scan, graph } = await readStoredFormGraph(inputStoredForm);
+    const graph = graphOf(scan);
     const exportLocation: ExportLocation = {
       root: "",
       extension: args.extension ?? ".md"
@@ -270,7 +255,6 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   }
 
   // Whole-scan directory export (--output <dir> without --file).
-  const { storedFormPath: resolvedScanPath, scan } = await readStoredFormFile(inputStoredForm);
   const codePaths = scan.files.map((file) => file.codePath);
   const exportLocation: ExportLocation = {
     root: "",
@@ -282,7 +266,10 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   }
 
   const outputDir = typedPath(args.output!);
-  const existingStat = await fs.stat(outputDir).catch(() => undefined);
+  const existingStat = await fs.stat(outputDir).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return undefined;
+  });
   if (existingStat !== undefined && !existingStat.isDirectory()) {
     throw new UsageError(`${outputDir} is a file; --output names a directory when --file is omitted.`);
   }
@@ -307,6 +294,12 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   if (escapeIssues.length > 0) {
     throw new Error(formatPathIssues(escapeIssues));
   }
+  // Check every inferred target before writing even the first file. The destination folder itself is explicit.
+  if (existingStat) {
+    for (const { targetAbs } of targets) {
+      await assertNoSymlinkWithin(outputDir, targetAbs, "the Markdown output", "so the document will not be written through it");
+    }
+  }
 
   // Render and grammar-verify all files before writing so a malformed scan cannot leave a partial tree.
   const rendered: Array<{ targetAbs: string; markdown: string }> = targets.map(({ index, targetAbs }) => ({
@@ -322,7 +315,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       await fs.mkdir(parent, { recursive: true });
       createdDirs.add(parent);
     }
-    await fs.writeFile(targetAbs, markdown, "utf8");
+    await writeFileAtomically(targetAbs, markdown);
   }
 
   if (args.json) {

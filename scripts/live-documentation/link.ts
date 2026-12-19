@@ -49,9 +49,6 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       workspace: args.workspace,
       configPath: args.configPath
     }));
-    if (Object.keys(graph.files).length === 0) {
-      throw new Error("The stored form holds no files.");
-    }
   } else {
     workspaceRoot = workspaceFolder(args.workspace);
     const configFileInput = await readConfiguration(workspaceRoot, args.configPath);
@@ -61,9 +58,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root
     });
     ({ graph, scanHash } = await readLiveDocScan({ workspaceRoot, config }));
-    if (Object.keys(graph.files).length === 0) {
-      throw new Error("no Live Documentation scan found: generate it with npm run live-documentation:generate before asking for a link.");
-    }
+  }
+  if (Object.keys(graph.files).length === 0) {
+    throw new Error("The stored form holds no files.");
   }
 
   const address = addressOf(payloadOf(args, graph, workspaceRoot, config, scanHash), args.base, { viewCode: args.viewCode });
@@ -77,9 +74,9 @@ function usage(): string {
     `against the Live Documentation scan: a file or directory it does not hold, a symbol its file does not expose and options\n` +
     `that contradict each other are refused in one line.\n\n` +
     `What the view holds:\n` +
-    `  --pin <path>[#Symbol]    Pin a file whole, or one symbol it exposes (path#Symbol), or what none of its symbols\n` +
-    `                           names (internals:path). With several symbols of one name: #Name(types), #Holder.Name. Repeat for\n` +
-    `                           more; in the order given, the last is the newest, where a path starts.\n` +
+    `  --pin <path>[#Symbol]    Pin a whole file or one symbol it exposes (path#Symbol). Use internals:path for references\n` +
+    `                           the scan cannot assign to a named row in this file. Use #Name(types) or #Holder.Name\n` +
+    `                           to distinguish symbols with the same name. Repeat to pin more. A path starts at the last pin.\n` +
     `  --open <directory>       Open a directory (. for the scan root); counted among the held items, as the page counts it.\n` +
     `                           Repeat for more, in order with the pins.\n` +
     `  --open-connected <directory>  Show a directory's files connected to the pins, not the whole directory. Repeat for more.\n` +

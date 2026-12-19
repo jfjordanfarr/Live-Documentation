@@ -14,7 +14,8 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { LIVE_DOCUMENTATION_CONFIG_FILENAME, type LiveDocumentationConfigInput, parseLiveDocumentationConfigBytes } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { LIVE_DOCUMENTATION_CONFIG_FILENAME, type LiveDocumentationConfigInput } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { readWorkspaceConfiguration } from "@live-documentation/engine/config/readConfiguration";
 import { embeddedPackageVersion, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-documentation/engine/tooling/gitIgnored";
 
@@ -242,6 +243,7 @@ export function gitIgnoresUnasked(workspaceRoot: string): { warning: string } | 
 }
 
 export { isBundledCli };
+export { scanCommand } from "@live-documentation/engine/tooling/cliBundle";
 
 /**
  * The version of one of this repository's packages, from its manifest: a command prints its package's version,
@@ -351,11 +353,10 @@ export function runCommand(name: string, main: () => Promise<void>): void {
     const label = activeInvocation ?? name;
     if (error instanceof UsageError) {
       console.error(`${label}: ${sanitizeTerminalText(error.message)} Run "${formatHelpCommand(name)}" to list the options.`);
-    } else if (withStack) {
-      console.error(`${label} failed: ${sanitizeTerminalText(stackOf(error))}`);
     } else {
-      console.error(`${label} failed: ${sanitizeTerminalText(error instanceof Error ? error.message : String(error))}`);
-      console.error(`To see where it failed, run the command again with ${STACK_OPTION}.`);
+      const failure = withStack ? stackOf(error) : error instanceof Error ? error.message : String(error);
+      console.error(`${label} failed: ${sanitizeTerminalText(failure)}`);
+      if (!withStack) console.error(`To see where it failed, run the command again with ${STACK_OPTION}.`);
     }
     process.exitCode = 1;
   });
@@ -388,13 +389,5 @@ export function stackOf(error: unknown): string {
  * (`parseLiveDocumentationConfigBytes`).
  */
 export async function readConfiguration(workspaceRoot: string, configPath: string | undefined): Promise<LiveDocumentationConfigInput> {
-  const file = configPath === undefined ? path.join(workspaceRoot, LIVE_DOCUMENTATION_CONFIG_FILENAME) : typedPath(configPath);
-  try {
-    return parseLiveDocumentationConfigBytes(await fs.readFile(file));
-  } catch (error) {
-    if (configPath === undefined && (error as NodeJS.ErrnoException).code === "ENOENT") {
-      return {};
-    }
-    throw new Error(`cannot read the configuration at ${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-  }
+  return readWorkspaceConfiguration(workspaceRoot, configPath === undefined ? undefined : typedPath(configPath));
 }

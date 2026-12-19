@@ -36,9 +36,10 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { deriveEstateGraph, scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
+import { assertNoSymlinkWithin } from "@live-documentation/engine/tooling/nodeHost";
 import { accountLines, gatherPublishedCopy, type ExportedHistory } from "@live-documentation/explorer/shared/publishedCopy";
 import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
-import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticBuilder";
+import { buildStaticExplorer, type BuildStaticExplorerOptions } from "@live-documentation/explorer/shared/staticBuilder";
 import { portablePath } from "@live-documentation/explorer/shared/staticExplorerData";
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 
@@ -125,7 +126,8 @@ function usage(): string {
     return [
         `Usage: ${cmd} [options]`,
         "",
-        "Builds the Explorer, a static site, from the workspace's scan (<root>/scan.fpk) or an explicit stored-form scan.",
+        "Builds a static Explorer site from the workspace scan (<root>/scan.fpk) or a scan you name.",
+        ...(getCommandInvocation() ? ["For a blank scanner with no scan required, see live-documentation pack --blank --help."] : []),
         "",
         "Options:",
         "  --workspace <path>         The folder whose scan to read (default: the nearest folder, from the current",
@@ -150,8 +152,10 @@ function usage(): string {
         "  --stack                    Print the full error stack trace on failure.",
         "  -h, --help                 Print this help.",
         "",
-        "Open a single file directly. To serve a multi-file site, use any static file server, for example",
-        "  npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1"
+        "Open a single HTML file directly. For example, after scanning into the default folder, run",
+        `  ${cmd} --from-stored-form .live-documentation/scan.fpk --single-file map.html`,
+        "",
+        serveAdvice("dist/explorer")
     ].join("\n");
 }
 
@@ -161,6 +165,18 @@ function usage(): string {
  */
 export function defaultOutputDir(): string {
     return typedPath(path.join("dist", "explorer"));
+}
+
+/** Keep the user's folder name out of shell commands unless it needs at most simple space quoting. */
+function serveAdvice(folder: string): string {
+    const command = getCommandInvocation() || /[^a-zA-Z0-9 _./:\\-]/u.test(folder)
+        ? "From inside that folder, if Python 3 is installed, run\n  python3 -m http.server 8766 --bind 127.0.0.1"
+        : `  npx --no-install http-server ${typed(folder)} -a 127.0.0.1 -p 8766 -c-1`;
+    return [
+        "To view a multi-file site locally, serve the output folder with any static server bound to 127.0.0.1.",
+        command,
+        "Then open http://127.0.0.1:8766/."
+    ].join("\n");
 }
 
 /** A folder as the person who ran the command would type it: relative when it lies beneath where they stand, quoted when it holds a space. */
@@ -286,6 +302,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     if (options.readOnly && options.singleFile === undefined) {
         throw new UsageError("--read-only requires --single-file <file.html>.");
     }
+    if (options.singleFile === undefined && options.outputDir === undefined) {
+        await assertNoSymlinkWithin(invocationFolder(), outputDir, "the default site folder", "so the site will not be written through it");
+    }
 
     const leaveOut = options.leaveOutFile !== undefined
         ? { list: await readLeaveOutFile(options.leaveOutFile), ignoreCase: process.platform === "win32" }
@@ -389,7 +408,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 ...(embedBundledDocs ? { embedBundledDocs } : {}),
                 ...(embedHistory ? { embedHistory } : {})
             });
-            console.log(`Wrote self-contained Explorer HTML: ${sanitizeSingleLineTerminalText(built.outputFile)} (${formatBytes(built.sizeBytes)}${several ? `, ${namedScans.length} scans` : ""}${embedHistory ? `, ${embedHistory.head.commits} history commits` : ""})`);
+            console.log(`Wrote self-contained Explorer HTML: ${sanitizeSingleLineTerminalText(built.outputFile)} (${formatBytes(built.sizeBytes)}${several ? `, ${namedScans.length} scans` : ""})`);
             if (!hasWorkspace) {
                 console.log("  Workspace: none (pass --workspace <dir> to bundle documents or history from disk)");
             }
@@ -411,36 +430,19 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         }
         console.log(`  Output: ${sanitizeSingleLineTerminalText(outputDir)}`);
 
-        const includeScanner = !options.noScanner;
-        const [result, scannerResult] = await Promise.all([
-            buildStaticExplorer({
-                workspaceRoot,
-                graph,
-                scanHash: scanTagOf([{ folder: "", name: scan.name }]),
-                nestedRepositories: scan.head.nestedRepositories,
-                outputDir,
-                config,
-                prettyPrint: options.prettyPrint,
-                boardPath: options.boardPath,
-                boardRoot: explicitWorkspace ?? invocationFolder(),
-                history: options.history,
-                blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined,
-                ...(leaveOut ? { leaveOut } : {})
-            }),
-            emitBlankScanner(outputDir, includeScanner)
-        ]);
-
-        console.log("\nStatic explorer build complete!");
-        console.log(`  Files: ${result.stats.fileCount}`);
-        console.log(`  Edges: ${result.stats.edgeCount}`);
-        console.log(`  Related markdown: ${result.stats.bundledMarkdownCount}`);
-        console.log(`  History: ${result.stats.historyCommits === undefined ? "none" : `${result.stats.historyCommits} commits`}`);
-        console.log(`  Written: ${formatBytes(result.stats.bundleSizeBytes)}`);
-        if (scannerResult) {
-            console.log(`  Blank scanner: ${BLANK_SCANNER_FILE} (${formatBytes(scannerResult.sizeBytes)})`);
-        }
-        console.log("\nServe the folder to view it; a page opened as a file cannot load its data. For example:");
-        console.log(`  npx --no-install http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
+        await writeSite({
+            workspaceRoot,
+            graph,
+            scanHash: scanTagOf([{ folder: "", name: scan.name }]),
+            nestedRepositories: scan.head.nestedRepositories,
+            outputDir,
+            config,
+            prettyPrint: options.prettyPrint,
+            boardPath: options.boardPath,
+            boardRoot: explicitWorkspace ?? invocationFolder(),
+            history: options.history,
+            ...(leaveOut ? { leaveOut } : {})
+        }, !options.noScanner);
         return;
     }
 
@@ -455,32 +457,38 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     console.log(`  Workspace: ${sanitizeSingleLineTerminalText(workspaceRoot)}`);
     console.log(`  Output: ${sanitizeSingleLineTerminalText(outputDir)}`);
 
-    const includeScanner = !options.noScanner;
-    const [result, scannerResult] = await Promise.all([
-        buildStaticExplorer({
-            workspaceRoot,
-            outputDir,
-            config,
-            prettyPrint: options.prettyPrint,
-            boardPath: options.boardPath,
-            history: options.history,
-            blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined,
-            ...(leaveOut ? { leaveOut } : {})
-        }),
-        emitBlankScanner(outputDir, includeScanner)
-    ]);
+    await writeSite({
+        workspaceRoot,
+        outputDir,
+        config,
+        prettyPrint: options.prettyPrint,
+        boardPath: options.boardPath,
+        history: options.history,
+        ...(leaveOut ? { leaveOut } : {})
+    }, !options.noScanner);
+}
 
+/** A refused site must neither replace an existing scanner nor remove it under --no-scanner. */
+async function writeSite(options: BuildStaticExplorerOptions, includeScanner: boolean): Promise<void> {
+    await assertNoSymlinkWithin(options.outputDir, BLANK_SCANNER_FILE, "the blank scanner", "so it will not be replaced through a link");
+    const result = await buildStaticExplorer({
+        ...options,
+        blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined,
+        logger: {
+            log: (line: string) => console.log(sanitizeSingleLineTerminalText(line)),
+            error: (line: string) => console.error(sanitizeSingleLineTerminalText(line))
+        }
+    });
+    const scannerResult = await emitBlankScanner(options.outputDir, includeScanner);
     console.log("\nStatic explorer build complete!");
     console.log(`  Files: ${result.stats.fileCount}`);
     console.log(`  Edges: ${result.stats.edgeCount}`);
     console.log(`  Related markdown: ${result.stats.bundledMarkdownCount}`);
-    console.log(`  History: ${result.stats.historyCommits === undefined ? "none" : `${result.stats.historyCommits} commits`}`);
-    console.log(`  Written: ${formatBytes(result.stats.bundleSizeBytes)}`);
+    console.log(`  Written: ${formatBytes(result.stats.bundleSizeBytes + (scannerResult?.sizeBytes ?? 0))}`);
     if (scannerResult) {
         console.log(`  Blank scanner: ${BLANK_SCANNER_FILE} (${formatBytes(scannerResult.sizeBytes)})`);
     }
-    console.log("\nServe the folder to view it; a page opened as a file cannot load its data. For example:");
-    console.log(`  npx --no-install http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
+    console.log(`\n${serveAdvice(result.outputDir)}`);
 }
 
 async function emitBlankScanner(outputDir: string, includeScanner: boolean): Promise<BuildScannerHtmlResult | undefined> {
@@ -489,7 +497,7 @@ async function emitBlankScanner(outputDir: string, includeScanner: boolean): Pro
         await fs.rm(target, { force: true });
         return undefined;
     }
-    return buildScannerHtml({ outputFile: target, logger: console });
+    return buildScannerHtml({ outputFile: target });
 }
 
 function formatBytes(bytes: number): string {

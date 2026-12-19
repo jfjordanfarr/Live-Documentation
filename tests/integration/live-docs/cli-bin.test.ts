@@ -1,3 +1,4 @@
+/** Exercise the compiled CLI from a fresh workspace and a detached copy with only its bundled assets. */
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
@@ -76,7 +77,129 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
 
     const version = runBin(["--version"]);
     expect(version.status).toBe(0);
-    expect(version.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/u);
+    expect(version.stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/u);
+  });
+
+  it("gives runnable first steps without changing an existing scanner when the workspace has no scan", async () => {
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "ld first project "));
+    try {
+      const output = path.join(cwd, "Existing site");
+      const scanner = path.join(output, "live-documentation-scanner.html");
+      await fs.mkdir(output);
+      await fs.writeFile(scanner, "previous scanner");
+      await fs.writeFile(path.join(cwd, "greeting.ts"), "export const greeting = 'hello';\n");
+      for (const args of [
+        ["inspect", "--from", "greeting.ts", "--stack"],
+        ["link", "--pin", "greeting.ts"],
+        ["scan", "lint"],
+        ["scan", "--check"],
+        ["export", "--file", "greeting.ts"],
+        ["pack", "--output", output],
+        ["pack", "--output", output, "--no-scanner"]
+      ]) {
+        const refusal = runBin(args, { cwd });
+        expect(refusal.status, args.join(" ")).toBe(1);
+        expect(refusal.stderr, args.join(" ")).toContain("live-documentation scan");
+        expect(refusal.stderr).not.toContain("live-documentation:generate");
+        expect(await fs.readFile(scanner, "utf8")).toBe("previous scanner");
+      }
+      const scanned = runBin(["scan"], { cwd });
+      expect(scanned.status, scanned.stderr).toBe(0);
+      for (const args of [["inspect", "--from", "greeting.ts", "--at", "abc123"], ["pack", "--history", "all", "--output", output]]) {
+        const refusal = runBin(args, { cwd });
+        expect(refusal.status, refusal.stderr).toBe(1);
+        expect(refusal.stderr).toContain("live-documentation scan history");
+        expect(refusal.stderr).not.toContain("live-documentation:history");
+        expect(await fs.readFile(scanner, "utf8")).toBe("previous scanner");
+      }
+      const missing = runBin(["link", "--pin", "new.ts"], { cwd });
+      expect(missing.stderr).toContain("run live-documentation scan if it is new");
+
+      // Reusing the folder must not edit other copies made with hard links.
+      const original = path.join(cwd, "Earlier delivery");
+      await fs.mkdir(original);
+      const held = ["index.html", "explorer-data.json", "greeting.ts.md", path.basename(scanner)];
+      for (const name of held) {
+        if (name !== path.basename(scanner)) await fs.writeFile(path.join(output, name), "previous output");
+        await fs.link(path.join(output, name), path.join(original, name));
+      }
+      const site = runBin(["pack", "--output", output], { cwd });
+      expect(site.status, site.stderr).toBe(0);
+      expect(site.stdout).toContain(output);
+      expect(site.stdout).toContain("127.0.0.1");
+      expect(site.stdout).not.toContain("npx");
+      expect(await fs.readFile(scanner, "utf8")).toContain("<!DOCTYPE html>");
+      const exported = runBin(["export", "--output", output], { cwd });
+      expect(exported.status, exported.stderr).toBe(0);
+      for (const name of held) {
+        const prior = name === path.basename(scanner) ? "previous scanner" : "previous output";
+        expect(await fs.readFile(path.join(original, name), "utf8")).toBe(prior);
+        expect(await fs.readFile(path.join(output, name), "utf8")).not.toBe(prior);
+      }
+    } finally {
+      await fs.rm(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps implicit reads and writes inside their folders while honouring an explicit scan or configuration", async () => {
+    const sandbox = await fs.mkdtemp(path.join(os.tmpdir(), "ld boundaries "));
+    const linkFolder = (from: string, to: string) => fs.symlink(from, to, process.platform === "win32" ? "junction" : "dir");
+    try {
+      const cwd = path.join(sandbox, "Current project");
+      const other = path.join(sandbox, "Other project");
+      const output = path.join(sandbox, "Delivery folder");
+      await fs.mkdir(cwd);
+      await fs.mkdir(output);
+      await fs.mkdir(path.join(other, "src"), { recursive: true });
+      await fs.writeFile(path.join(other, "first.ts"), "export const first = 1;\n");
+      await fs.writeFile(path.join(other, "src", "second.ts"), "export const otherProjectSymbol = 2;\n");
+      const scanned = runBin(["scan"], { cwd: other });
+      expect(scanned.status, scanned.stderr).toBe(0);
+      const data = path.join(other, ".live-documentation");
+      const scan = path.join(data, "scan.fpk");
+      await fs.mkdir(path.join(data, "history"));
+      await fs.writeFile(path.join(data, "history", "history.fpk"), "out-of-bounds");
+      await linkFolder(data, path.join(cwd, ".live-documentation"));
+      const expectRefusedLink = (args: string[]) => {
+        const result = runBin(args, { cwd });
+        expect(result.status, args.join(" ")).toBe(1);
+        expect(result.stderr, args.join(" ")).toContain("link");
+        expect(result.stderr).not.toContain("--root");
+        expect(result.stdout + result.stderr).not.toContain("otherProjectSymbol");
+      };
+      expectRefusedLink(["scan", "lint"]);
+      expectRefusedLink(["export", "--file", "src/second.ts"]);
+      expectRefusedLink(["inspect", "--at", "abc123", "--from", "first.ts"]);
+      const explicit = runBin(["export", "--from-stored-form", scan, "--file", "src/second.ts"], { cwd });
+      expect(explicit.status, explicit.stderr).toBe(0);
+      expect(explicit.stdout).toContain("otherProjectSymbol");
+
+      await linkFolder(other, path.join(output, "src"));
+      expectRefusedLink(["export", scan, "--output", output]);
+      await expect(fs.stat(path.join(output, "first.ts.md"))).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(fs.stat(path.join(other, "second.ts.md"))).rejects.toMatchObject({ code: "ENOENT" });
+      await linkFolder(other, path.join(cwd, "dist"));
+      expectRefusedLink(["pack", "--from-stored-form", scan]);
+      expectRefusedLink(["pack", "--blank"]);
+      await expect(fs.stat(path.join(other, "explorer"))).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(fs.stat(path.join(other, "scanner"))).rejects.toMatchObject({ code: "ENOENT" });
+
+      // Windows directory junctions above need no special privilege. File symlinks can require elevation.
+      if (process.platform !== "win32") {
+        const configuration = path.join(other, "outside.json");
+        await fs.writeFile(configuration, '{"root":"own-scan"}');
+        await fs.symlink(configuration, path.join(cwd, ".live-documentation.config.json"));
+        expectRefusedLink(["scan", "--dry-run"]);
+        const configured = runBin(["scan", "--config", configuration, "--dry-run"], { cwd });
+        expect(configured.status, configured.stderr).toBe(0);
+        expect(configured.stdout).toContain("own-scan");
+        await fs.symlink(configuration, path.join(output, "index.html"));
+        expectRefusedLink(["pack", "--from-stored-form", scan, "--output", output]);
+        expect(await fs.readFile(configuration, "utf8")).toBe('{"root":"own-scan"}');
+      }
+    } finally {
+      await fs.rm(sandbox, { recursive: true, force: true });
+    }
   });
 
   it("routes scan, scan lint, inspect, link, export, and refuses pack --scope", () => {
@@ -223,8 +346,8 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       const copiedCliDir = path.join(sandbox, "cli");
       const copiedBin = path.join(copiedCliDir, "live-documentation.cjs");
       const loneBin = path.join(sandbox, "lone", "live-documentation.cjs");
-      const repoDir = path.join(sandbox, "repo");
-      const outDir = path.join(sandbox, "out");
+      const repoDir = path.join(sandbox, "example project");
+      const outDir = path.join(sandbox, "generated files");
       await fs.cp(CLI_DIR, copiedCliDir, { recursive: true });
       await fs.mkdir(path.dirname(loneBin), { recursive: true });
       await fs.copyFile(CLI_BINARY, loneBin);
@@ -298,7 +421,14 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       const runCopied = (entry: string, args: string[], cwd = outDir) =>
         spawnSync(process.execPath, [entry, ...args], { cwd, encoding: "utf8", env: gitEnv });
 
-      expect(runCopied(copiedBin, ["--help"]).status).toBe(0);
+      const help = runCopied(copiedBin, ["--help"]);
+      expect(help.status).toBe(0);
+      const manifest = await fs.readFile(path.join(copiedCliDir, "assets", "manifest.json"));
+      const explorerId = createHash("sha256").update(manifest).digest("hex");
+      const cliId = createHash("sha256").update("cli\0").update(await fs.readFile(copiedBin)).update("\0manifest\0").update(manifest).update("\0").digest("hex");
+      expect(help.stdout).toContain(`CLI build: ${cliId}`);
+      expect(help.stdout).toContain(`Explorer build: ${explorerId}`);
+      const generatorTag = `<meta name="generator" content="Live Documentation Explorer ${explorerId}" />`;
       expect(runCopied(copiedBin, ["--version"]).stdout.trim()).toMatch(/^\d+\.\d+\.\d+/u);
 
       const isolatedScan = path.join(outDir, "scan.fpk");
@@ -338,6 +468,7 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       ]);
       expect(packMap.status, packMap.stderr).toBe(0);
       const mapHtml = await fs.readFile(mapHtmlPath, "utf8");
+      expect(mapHtml).toContain(generatorTag);
       expect(mapHtml.length).toBeGreaterThan(100_000);
       expect(mapHtml).not.toContain("TOP_SECRET_MARKER");
       expect(mapHtml).not.toContain("secret.ts");
@@ -352,12 +483,18 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       const packBlank = runCopied(copiedBin, ["pack", "--blank", "-o", blankHtmlPath]);
       const blankElapsedMs = performance.now() - blankStarted;
       expect(packBlank.status, packBlank.stderr).toBe(0);
+      expect(packBlank.stdout).toContain("8 grammars");
       expect(blankElapsedMs).toBeLessThan(5_000);
       const blankHtml = await fs.readFile(blankHtmlPath, "utf8");
+      expect(blankHtml).toContain(generatorTag);
       const blankScripts = [...blankHtml.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
       expect(blankScripts).toHaveLength(1);
       const blankHash = createHash("sha256").update(blankScripts[0][1], "utf8").digest("base64");
       expect(blankHtml).toContain(`'sha256-${blankHash}'`);
+
+      const site = runCopied(copiedBin, ["pack", "--from-stored-form", isolatedScan, "--output", outDir, "--no-scanner"]);
+      expect(site.status, site.stderr).toBe(0);
+      expect(await fs.readFile(path.join(outDir, "index.html"), "utf8")).toContain(generatorTag);
 
       // Symlinked entry outside `cli/` still finds sibling `assets/` via `realpathSync(__filename)`.
       if (process.platform !== "win32") {
@@ -370,10 +507,27 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       }
 
       // `scan history` proves forked `--internal-history-worker` and bundled `generatorIdentity.ts` work with zero NODE_PATH.
+      const historyDir = path.join(repoDir, ".live-documentation", "history");
+      await fs.mkdir(historyDir, { recursive: true });
+      const keep = path.join(outDir, "unrelated.txt");
+      await fs.writeFile(keep, "untouched");
+      await fs.link(keep, path.join(historyDir, ".gitignore"));
       const historyRes = runCopied(copiedBin, ["scan", "history", "--workspace", repoDir]);
       expect(historyRes.status, historyRes.stderr).toBe(0);
-      const historyPack = await fs.stat(path.join(repoDir, ".live-documentation", "history", "history.fpk"));
+      const historyPack = await fs.stat(path.join(historyDir, "history.fpk"));
       expect(historyPack.size).toBeGreaterThan(0);
+      expect(await fs.readFile(keep, "utf8")).toBe("untouched");
+      const carried = path.join(outDir, "explorer-history.fpk");
+      for (const rule of [["all"], ["last", "1"]]) {
+        await fs.link(keep, carried);
+        const published = runCopied(copiedBin, [
+          "pack", "--workspace", repoDir, "--from-stored-form", isolatedScan, "--output", outDir, "--no-scanner", "--history", ...rule
+        ]);
+        expect(published.status, published.stderr).toBe(0);
+        expect((await fs.stat(carried)).size).toBeGreaterThan(100);
+        expect(await fs.readFile(keep, "utf8")).toBe("untouched");
+        await fs.unlink(carried);
+      }
 
       // Lone `.cjs` without sibling `assets/` fails loudly with a clear message naming `assets/`.
       const lonePack = runCopied(loneBin, ["pack", "--blank", "-o", path.join(outDir, "nope.html")]);

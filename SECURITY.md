@@ -12,9 +12,9 @@ There is no LLM integration, no telemetry, and no update check.
 
 A scan reads files as text. It never builds, imports or executes what it maps, and it treats the folder's own contents as untrusted. Four places need saying, because each is where a folder could otherwise reach past its text.
 
-**Git.** The command line asks the `git` program which names a repository ignores and what its commits hold, and Git can be made to start a program by the repository it is asked about. Every question the tool puts to Git therefore goes through one runner ([`gitRunner.ts`](packages/engine/src/tooling/gitRunner.ts)), which holds two things.
+**Git.** The command line asks the `git` program which names a repository ignores and what its commits hold, and Git can be made to start a program by the repository it is asked about. Every question the tool puts to Git therefore goes through one runner ([`gitRunner.ts`](https://github.com/jfjordanfarr/Live-Documentation/blob/main/packages/engine/src/tooling/gitRunner.ts)), which holds two things.
 
-*Only questions about what Git has stored are asked.* The runner keeps a short list of them, each in the one form the tool uses: Git's stored objects, its index, its configuration, the attributes of a path, and the names in its folders. Anything else is refused before Git is started. In particular Git is never asked to compare a file of the folder with what is committed (`git status`, `git hash-object`, a `git diff` against the folder). That comparison is where a folder's own files start a program: a filter named in `.git/config` and switched on by `.gitattributes`, the filter of a nested repository, one line of `.gitmodules` that undoes the setting which would have skipped the nested repository. Each of those was found on an invented folder after the one before it was thought to be the last, so the tool stopped guarding the question and stopped asking it. Where it needs to know whether a file stands as committed (`generate --changed`, and the history command's check before it holds a scan to the last commit), it reads the file itself and hashes it as Git would ([`gitUtils.ts`](packages/engine/src/live-docs/gitUtils.ts)). A file Git stores in another form than its bytes, as Git LFS does, is reported as not compared, because only the folder's own filter could say.
+*Only questions about what Git has stored are asked.* The runner keeps a short list of them, each in the one form the tool uses: Git's stored objects, its index, its configuration, the attributes of a path, and the names in its folders. Anything else is refused before Git is started. In particular Git is never asked to compare a file of the folder with what is committed (`git status`, `git hash-object`, a `git diff` against the folder). That comparison is where a folder's own files start a program: a filter named in `.git/config` and switched on by `.gitattributes`, the filter of a nested repository, one line of `.gitmodules` that undoes the setting which would have skipped the nested repository. Each of those was found on an invented folder after the one before it was thought to be the last, so the tool stopped guarding the question and stopped asking it. Where it needs to know whether a file stands as committed (`scan --changed`, and the history command's check before it holds a scan to the last commit), it reads the file itself and hashes it as Git would ([`gitUtils.ts`](https://github.com/jfjordanfarr/Live-Documentation/blob/main/packages/engine/src/live-docs/gitUtils.ts)). A file Git stores in another form than its bytes, as Git LFS does, is reported as not compared, because only the folder's own filter could say.
 
 *Every question is asked the same way*, with what remains set aside:
 
@@ -27,28 +27,32 @@ A scan reads files as text. It never builds, imports or executes what it maps, a
 | A planted `git` binary in the scanned folder | On Windows, bare-name lookup searches the working directory before `PATH` | The runner resolves `git` to an absolute path from `PATH` entries only, skipping empty, relative, and in-workspace entries (including during history runs and inside forked scratch-tree workers), and never passes `shell: true` |
 | A planted `.git` file, symlink, or store redirect (`gitdir:`, `objects`/`refs` links, `alternates`) | Directs Git at another repository on the machine | Symlinked `.git` entries, internal symlinks inside `.git` (`HEAD`, `config`, `index`, `packed-refs`, `commondir`, `hooks`, `info`, `objects`, `refs`, and entries beneath `refs/`), `.git/commondir` redirects, external `objects/info/alternates`, and non-empty `objects/info/http-alternates` are refused; a `.git` file is accepted only for a real linked worktree under `<commonDir>/worktrees/` whose `gitdir` file points back to that exact `.git` file |
 
-Each way found is kept as a test that first shows the planted program running under plain Git ([`gitRunner.test.ts`](packages/engine/src/tooling/gitRunner.test.ts)), and the scan and history commands are each run whole over a repository with every one of them planted ([`scan-stays-in-its-folder.test.ts`](tests/integration/live-docs/scan-stays-in-its-folder.test.ts)). A further test fails if any other product module imports `node:child_process` outside the reviewed allowlist or starts Git directly. The scanning page in the browser uses no Git at all.
+Each way found is kept as a test that first shows the planted program running under plain Git ([`gitRunner.test.ts`](https://github.com/jfjordanfarr/Live-Documentation/blob/main/packages/engine/src/tooling/gitRunner.test.ts)), and the scan and history commands are each run whole over a repository with every one of them planted ([`scan-stays-in-its-folder.test.ts`](https://github.com/jfjordanfarr/Live-Documentation/blob/main/tests/integration/live-docs/scan-stays-in-its-folder.test.ts)). A further test fails if any other product module imports `node:child_process` outside the reviewed allowlist or starts Git directly. The scanning page in the browser uses no Git at all.
 
 **Links.** A symbolic link is followed only to a place inside the folder being scanned. A link that leads anywhere else is not listed and not read, and the command says how many it met. A link inside the folder is judged by both its own path and the real path it leads to, so a link to an ignored, excluded, or left-out file or folder is left out too. The history command has held to the same rule for the trees it writes. Reading a scan back holds to it too: a folder's scan is read only from inside that folder, so a workspace whose output folder is a link to another project's is refused by every command that reads it. A scan you name outright with `--from-stored-form` is read wherever it lies.
 
-**Output.** A scan (and `scan history`) writes only under its output folder inside the scanned folder. A configured output folder that is absolute or climbs out is refused. So is any output folder or segment beneath it (such as `cache/`, `history/`, or `scan.fpk`) reached through a symbolic link; cleanup sweeps under `history/` never follow symbolic links.
+**Output.** Default scan and history outputs live under the configured root inside the scanned folder. Explicit file arguments such as `--stored-form` and `--cache` can name destinations outside it. A configured output folder that is absolute or climbs out is refused. So is any output folder or segment beneath it (such as `cache/`, `history/`, or `scan.fpk`) reached through a symbolic link; cleanup sweeps under `history/` never follow symbolic links.
 
-**The folder's own configuration.** A scanned folder's `.live-documentation.config.json` is read. It can choose what is scanned and what is excluded. It cannot move output outside the folder.
+A site build can replace files in its destination and remove obsolete history even if the build fails. Other files from a previous build can remain. Use a dedicated, empty directory for a copy you intend to publish. Publish it only after the command succeeds and you have inspected the result.
+
+**Configuration.** The CLI reads `.live-documentation.config.json` in the workspace. That file can select and exclude paths but cannot move the scan root outside the folder. An explicit `--config` selects a file you trust.
+
+**Leave-out lists.** An explicit list replaces automatic ignore handling. [Start with the rules found in the folder](docs/guides/getting-started.md#choose-what-to-leave-out), check any sensitive paths, and use the same list when scanning and gathering documents for a copy.
 
 Not covered: a file large or strange enough to make one parser slow. A scan has no time limit per file.
 
 ## Local scans and sharing
 
-When you choose a folder, a saved scan or a history file in the browser, Explorer keeps subsequent navigation out of the page address. This matters even for a page that reads all files locally. Reloading a web address can send its query string to the site. A published map with its own data supports ordinary bookmarks. The [navigation checks](tests/e2e/scanner-navigation.spec.ts) exercise the local case with synthetic files.
+When you choose a folder, a saved scan or a history file in the browser, Explorer keeps subsequent navigation out of the page address. This matters even for a page that reads all files locally. Reloading a web address can send its query string to the site. A published map with its own data supports ordinary bookmarks. The [navigation checks](https://github.com/jfjordanfarr/Live-Documentation/blob/main/tests/e2e/scanner-navigation.spec.ts) exercise the local case with synthetic files.
 
 Review a scan before sharing it. A read-only HTML copy contains the full scan, including facts outside the current view. These can include relative paths, symbol names, service addresses, documentation and links. An embedded board or history can carry additional text. A history carries each commit's message and, unless it was built with `--no-authors`, its author's name. View codes can name selected files and commits. Compression provides no confidentiality. See [Sharing and Exporting](docs/guides/visualizing-codebase.md#sharing-and-exporting) for ways to limit what you share.
 
-A published copy takes four things from a workspace: its scan or scans, its board, the whole text of its documents, and its history. A site and a single-file copy are both made from one gathering of them ([`publishedCopy.ts`](packages/explorer/src/shared/publishedCopy.ts)), by one set of rules, and a test fails if any other part of the site builder opens a file of the workspace:
+A published copy takes four things from a workspace: its scan or scans, its board, the whole text of its documents, and its history. A site and a single-file copy are both made from one gathering of them ([`publishedCopy.ts`](https://github.com/jfjordanfarr/Live-Documentation/blob/main/packages/explorer/src/shared/publishedCopy.ts)), by one set of rules, and a test fails if any other part of the site builder opens a file of the workspace:
 
 - **Nothing through a link that leads out of the workspace.** That holds for the board file, each folder a board names with `From` and its scan, each document, and the history. A folder or a history reached that way is left out and the build says so. A board file or the workspace's own scan reached that way refuses the build, and nothing of the file is quoted.
 - **Explicit `.fpk` files do not infer a workspace.** Running `pack --from-stored-form <file.fpk>` without `--workspace` reads only the `.fpk` file itself (plus an explicit `--board` or `--config` if you pass one); it never trusts `scan.head.root` inside the `.fpk` to walk up to a parent folder or read sibling documents or history from disk. Pass `--workspace <dir>` explicitly when you want documents or history gathered from disk.
 - **Documents by today's ignore rules.** A document's whole text is read from the disk when the copy is made, so it is read only where the ignore rules of that moment keep both the document's path and (for a symbolic link) the path it resolves to inside the workspace, whatever an older scan says. The build says how many it passed over. The scan itself still names such a document, with its headings and first paragraph, until you scan again.
-- **Linked documents no further than the scan.** A document a kept file links to is carried whole only when it is a file of the scan, or when the configuration's `exclude` is what kept it out of the scan and no ignore rule covers it. `bundleExclude` trims the rest. A `--leave-out` list passed to `scan` is not saved inside `scan.fpk`, so `pack` cannot know about it automatically: pass `--leave-out <file>` to `pack` (`visualize`) as well, add those paths to `.gitignore` or `bundleExclude`, or re-scan before packing.
+- **Linked documents no further than the scan.** A document a kept file links to is carried whole only when it is a file of the scan, or when the configuration's `exclude` is what kept it out of the scan and no ignore rule covers it. `bundleExclude` trims the rest. A `--leave-out` list passed to `scan` is not saved inside `scan.fpk`, so `pack` cannot know about it automatically: pass `--leave-out <file>` to `pack` as well. Rebuild the scan and review the new copy after changing exclusions. Hiding files in the Explorer leaves the underlying data intact.
 - **History.** A history built before something was left out of the scan still names it. A copy refuses a history whose path table names any file standing on disk that the scan does not hold, even when that file appeared only in an earlier step—allowing only non-ignored (and not `--leave-out`-excluded) linked documents already carried by the scan, or non-ignored historical document-link targets kept out solely by the configuration's `exclude` (not `bundleExclude`) that never appeared as scanned file nodes in any step. It reports the count and never the names.
 - **A board's folders are your word.** An estate's board may name a folder that an ignore file above it covers, as a folder of separately cloned projects does. Each named folder that holds a scan of its own is carried, and the build lists every scan it carries with its number of files. A folder's scan that lies inside the workspace's own scan is never read.
 
@@ -60,7 +64,7 @@ A link can carry an 8-character `scan` tag naming the scan or scans it was made 
 
 ### How to verify
 
-Search the product code and the page template for network APIs and scripts loaded from elsewhere. The hits should be only the Explorer client loading its own data (`fetch(url, ...)`) and comments in the route heuristic naming `fetch` and `XMLHttpRequest`:
+In a source checkout, search the product code and the page template for network APIs and scripts loaded from elsewhere. The hits should be only the Explorer client loading its own data (`fetch(url, ...)`) and comments in the route heuristic naming `fetch` and `XMLHttpRequest`:
 
 ```bash
 grep -rnE "fetch\(|http\.request|https\.request|http\.get|https\.get|net\.connect|net\.createConnection|\btls\.|\bdgram\.|from [\"'](node:)?(http|https|http2|net|tls|dgram)[\"']|WebSocket|EventSource|XMLHttpRequest|sendBeacon|createServer|src=\"(https?:)?//" packages/*/src scripts/live-documentation --include='*.ts' --include='*.html' | grep -v "\.test\."
@@ -69,7 +73,8 @@ grep -rnE "fetch\(|http\.request|https\.request|http\.get|https\.get|net\.connec
 Run the browser spec that holds the Explorer page to its own site. It builds the bundles first. It then walks every sample bundle's views and reads docs that carry raw HTML, outside images and links. It fails on any request to another site and on any refusal by the page's policy:
 
 ```bash
-npm run test:e2e -- no-network
+npm run e2e:bundles
+node scripts/browser-lane.mjs --label no-network --max-seconds 300 -- node_modules/.bin/playwright test -c tests/e2e/playwright.config.ts no-network
 ```
 
 Run the test suites with no network stack at all. If this passes, nothing the tests exercise needs the internet:
@@ -79,14 +84,14 @@ docker build -t ld-network-test -f - . <<EOF
 FROM node:26-slim
 WORKDIR /app
 COPY . .
-RUN npm ci --ignore-scripts
+RUN npm ci --ignore-scripts && npm run build
 EOF
 
 docker run --rm --network none ld-network-test npm run test:unit
 docker run --rm --network none ld-network-test npm run test:integration
 ```
 
-CI cannot run that recipe, because GitHub Actions needs the network to check out the repository before any step runs. The recipe is offered for release acceptance in high-security environments instead.
+The build needs network access to fetch the base image and any uncached dependencies. The two test containers run with networking disabled.
 
 ## Dependencies
 
@@ -108,7 +113,7 @@ npm ls --parseable --all --omit=dev | node -e "for (const dir of require('fs').r
 npm audit
 ```
 
-Installing from a clone, as the README does, also installs the development dependencies, and three of those run install scripts on every platform. `esbuild` (`node install.js`), used only at build time, checks that the binary for your platform, which arrives as an optional dependency, is present and runs; if it is missing, it installs it with npm or downloads it from `registry.npmjs.org` and checks its SHA-256. `tree-sitter-cli` (`node install.js`) downloads the tree-sitter command-line binary for your platform from `github.com/tree-sitter/tree-sitter/releases`; it is used only by `packages/engine/grammars/build.sh`, to rebuild the PowerShell and C# grammars this repository commits. `unrs-resolver`, which the linter's import resolver depends on, runs `napi-postinstall unrs-resolver <version> check`, which checks that its native binding is present. The lockfile also marks `fsevents`, installed only on macOS, as having an install script; it was not examined here. Leave `--omit=dev` out of the command above to list them all, and `npm ci --ignore-scripts` skips them all.
+The README uses `npm ci --ignore-scripts` for a clone. With install scripts enabled, three development dependencies run scripts on every platform. `esbuild` (`node install.js`), used only at build time, checks that the binary for your platform, which arrives as an optional dependency, is present and runs; if it is missing, it installs it with npm or downloads it from `registry.npmjs.org` and checks its SHA-256. `tree-sitter-cli` (`node install.js`) downloads the tree-sitter command-line binary for your platform from `github.com/tree-sitter/tree-sitter/releases`; it is used only by `packages/engine/grammars/build.sh`, to rebuild the PowerShell and C# grammars this repository commits. `unrs-resolver`, which the linter's import resolver depends on, runs `napi-postinstall unrs-resolver <version> check`, which checks that its native binding is present. The lockfile also marks `fsevents`, installed only on macOS, as having an install script; it was not examined here. Leave `--omit=dev` out of the command above to list them all, and `npm ci --ignore-scripts` skips them all.
 
 Dependabot monitors the lockfile for known vulnerabilities.
 
@@ -122,4 +127,4 @@ Include a description, reproduction steps, and the impact you expect. Critical i
 
 ---
 
-_Last updated 2026-12-18._
+_Last updated 2026-12-19._

@@ -1,3 +1,4 @@
+/** Check lossless rendering across the checkout and sample scans, including malformed and absent inputs. */
 import * as fs from "node:fs";
 import * as os from "node:os";
 import path from "node:path";
@@ -124,7 +125,7 @@ describe("the Live Doc grammar over real docs", () => {
     const workspaceRoot = fs.mkdtempSync(path.join(os.tmpdir(), "live-docs-missing-scan-"));
     try {
       const config = normalizeLiveDocumentationConfig(DEFAULT_LIVE_DOCUMENTATION_CONFIG);
-      await expect(readLiveDocGraph({ workspaceRoot, config })).rejects.toThrow(/No scan found at .* Run `live-documentation:generate` first\./u);
+      await expect(readLiveDocGraph({ workspaceRoot, config })).rejects.toThrow(/No scan found at .* Run `npm run live-documentation:generate` first\./u);
 
       const scanFile = storedFormPath(workspaceRoot, config);
       fs.mkdirSync(path.dirname(scanFile), { recursive: true });

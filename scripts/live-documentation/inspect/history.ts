@@ -27,9 +27,10 @@ import { timelineOfReader, type Moment } from "@live-documentation/engine/live-d
 import { sectionsOfDescription } from "@live-documentation/engine/live-docs/history/summary";
 import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-docs/history/words";
 import { reachability } from "@live-documentation/engine/live-docs/pathfind";
+import { realPathWithin } from "@live-documentation/engine/tooling/nodeHost";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
-import { sanitizeSingleLineTerminalText, stringifyTerminalSafeJson } from "../cli";
+import { sanitizeSingleLineTerminalText, scanCommand, stringifyTerminalSafeJson } from "../cli";
 
 const clean = sanitizeSingleLineTerminalText;
 
@@ -68,12 +69,17 @@ export function fileNamedAt(moment: Moment, given: string): string {
 export async function openHistory(workspaceRoot: string, config: LiveDocumentationConfig): Promise<OpenNodeHistoryPack> {
   const relative = path.posix.join(config.root, HISTORY_DIRECTORY, HISTORY_FILE);
   try {
-    return await openNodeHistoryPack(path.join(workspaceRoot, relative));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new HistoryRefusal(`No history at ${relative}. Compute it with \`npm run live-documentation:history\`, then ask again.`);
+    const real = await realPathWithin(workspaceRoot, path.join(workspaceRoot, relative));
+    if (real === undefined) {
+      throw new HistoryRefusal(`The history at ${relative} is reached through a link that leads out of ${workspaceRoot}. Remove that link before computing history here.`);
     }
-    throw new HistoryRefusal(`${relative} cannot be read: ${error instanceof Error ? error.message : String(error)}. Run \`npm run live-documentation:history\` again.`);
+    return await openNodeHistoryPack(real);
+  } catch (error) {
+    if (error instanceof HistoryRefusal) throw error;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new HistoryRefusal(`No history at ${relative}. Compute it with \`${scanCommand("history")}\`, then ask again.`);
+    }
+    throw new HistoryRefusal(`${relative} cannot be read: ${error instanceof Error ? error.message : String(error)}. Run \`${scanCommand("history")}\` again.`);
   }
 }
 
@@ -203,7 +209,7 @@ export async function emitLinksAt(
       throw new HistoryRefusal(`${codePath} does not exist at ${at} (${day(commit)}).`);
     }
     if (!rows) {
-      throw new HistoryRefusal(`the history does not carry the rows of ${codePath}; run \`npm run live-documentation:history\` again.`);
+      throw new HistoryRefusal(`the history does not carry the rows of ${codePath}; run \`${scanCommand("history")}\` again.`);
     }
     if (named.row === undefined) {
       ends.push({ codePath, address: naming.end(codePath) });
@@ -283,7 +289,7 @@ export async function emitWordsAt(reader: HistoryPackReader, step: number, named
   const text = (id: number): string => {
     const found = part.get(id);
     if (found === undefined) {
-      throw new HistoryRefusal(`the history pack lacks the text ${id} of ${codePath}; run \`npm run live-documentation:history\` again.`);
+      throw new HistoryRefusal(`the history pack lacks the text ${id} of ${codePath}; run \`${scanCommand("history")}\` again.`);
     }
     return found;
   };

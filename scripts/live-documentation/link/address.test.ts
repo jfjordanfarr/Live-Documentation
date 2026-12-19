@@ -106,7 +106,7 @@ describe("payloadOf", () => {
     expect(built("--pin", "src/a.ts#Widget (interface)").ask.held).toEqual(["src/a.ts#Widget~interface"]);
     // Internals uses the canonical `internals:<file>` address.
     expect(built("--pin", "internals:src/b.ts").ask.held).toEqual(["internals:src/b.ts"]);
-    expect(refusal("--pin", "src/b.ts", "--to", "internals:src/a.ts")).toBe("--to takes a file, a directory or a symbol, and internals:src/a.ts is what a file does that none of its symbols names. Give the file, src/a.ts.");
+    expect(refusal("--pin", "src/b.ts", "--to", "internals:src/a.ts")).toBe("--to takes a file, a directory or a symbol, and internals:src/a.ts names references the scan cannot assign to a named row in this file. Give the file, src/a.ts.");
     expect(refusal("--open", "internals:src/a.ts")).toBe("internals:src/a.ts is a file: pin it with --pin internals:src/a.ts.");
   });
 

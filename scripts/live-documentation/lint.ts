@@ -11,12 +11,7 @@
 import path from "node:path";
 import process from "node:process";
 
-import {
-  DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-  isDocumentArchetype,
-  normalizeLiveDocumentationConfig,
-  storedFormPath
-} from "@live-documentation/engine/config/liveDocumentationConfig";
+import { isDocumentArchetype } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { rowsWithoutAddress } from "@live-documentation/engine/live-docs/address";
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
@@ -24,8 +19,8 @@ import { fileGroups } from "@live-documentation/engine/live-docs/pathfind";
 import { graphOf, type StoredFile } from "@live-documentation/stored-form";
 
 import { absoluteLinks } from "./absoluteLinks";
-import { getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, UsageError, workspaceFolder } from "./cli";
-import { readStoredFormFile } from "./storedFormCli";
+import { getCommandInvocation, isDirectEntry, optionValue, packageVersion, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, UsageError } from "./cli";
+import { readCommandScan } from "./storedFormCli";
 
 /** Maximum number of islands to display before truncating */
 const MAX_ISLAND_DISPLAY = 30;
@@ -145,26 +140,10 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     throw new UsageError("--from-stored-form names an explicit scan file and cannot be combined with --root.");
   }
 
-  let scanPath: string;
-  if (args.fromStoredForm !== undefined) {
-    scanPath = args.fromStoredForm;
-  } else {
-    const workspaceRoot = workspaceFolder(args.workspace);
-    const configInput = await readConfiguration(workspaceRoot, args.configPath);
-    if (args.root) {
-      configInput.root = args.root;
-    }
-    const config = normalizeLiveDocumentationConfig({
-      ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-      ...configInput
-    });
-    scanPath = storedFormPath(workspaceRoot, config);
-  }
-
-  const { scan } = await readStoredFormFile(scanPath);
-
+  const { scan } = await readCommandScan(args);
+  const label = getCommandInvocation() ?? "live-documentation:lint";
   if (scan.files.length === 0) {
-    console.log("live-documentation:lint — 0 file(s) validated");
+    console.log(`${label} — 0 file(s) validated`);
     return;
   }
 
@@ -198,9 +177,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
-  console.log(`live-documentation:lint — ${scan.files.length} file(s) validated`);
+  console.log(`${label} — ${scan.files.length} file(s) validated`);
   if (rows) {
-    console.log(`live-documentation:lint — ${rows.withoutAddress} of ${rows.all} row(s) have no address of their own`);
+    console.log(`${label} — ${rows.withoutAddress} of ${rows.all} row(s) have no address of their own`);
   }
 }
 

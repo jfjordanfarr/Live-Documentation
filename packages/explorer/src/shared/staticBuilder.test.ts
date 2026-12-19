@@ -1,3 +1,4 @@
+/** Verify the delivered site and what it leaves behind after successful and failed writes. */
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -122,10 +123,12 @@ it("removes temporary assets when the output writer fails", async () => {
     await fs.mkdir(viewerFile, { recursive: true });
 
     await expect(buildStaticExplorer({ workspaceRoot: root, outputDir: output, logger: quiet })).rejects.toMatchObject({
-        path: viewerFile,
+        syscall: "rename",
+        dest: viewerFile,
         code: expect.stringMatching(/^(EISDIR|EPERM|EACCES)$/u)
     });
     expect(await fs.readdir(assetsTemp)).toEqual([]);
+    expect((await fs.readdir(output)).sort()).toEqual(["explorer-data.json", "index.html"]);
 }, BUNDLE_BUDGET_MS);
 
 it("preserves nestedRepositories in explorer-data.json when present and omits the key when empty", async () => {

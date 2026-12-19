@@ -41,8 +41,10 @@ import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live
 import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
 import { firstStepForWindow, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { scanCommand } from "@live-documentation/engine/tooling/cliBundle";
 import { gitIgnoresCase, leftOutByIgnoreRules } from "@live-documentation/engine/tooling/gitIgnored";
 import { leaveOut, type LeaveOut } from "@live-documentation/engine/tooling/leaveOut";
+import { writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 import type { NestedRepository } from "@live-documentation/stored-form";
 import { memoryByteRangeSource, openHistoryPack, packEdgeEnds, windowHistoryPack, type HistoryPackHead, type HistoryPackReader } from "@live-documentation/stored-form/history";
@@ -503,12 +505,12 @@ async function gatherHistory(workspaceRoot: string, config: LiveDocumentationCon
     }
     if (stands === "outside") {
         const said = `the history at ${where} is reached through a link that leads out of the workspace`;
-        if (asked !== undefined) throw new Error(`${said}, so it is another folder's history and is not exported. Run \`npm run live-documentation:history\` here, or export with \`--history none\`.`);
+        if (asked !== undefined) throw new Error(`${said}, so it is another folder's history and is not exported. Run \`${scanCommand("history")}\` here, or export with \`--history none\`.`);
         account.notRead.push(`${said} and is not carried`);
         return undefined;
     }
     if (stands === "absent") {
-        if (asked !== undefined) throw new Error(`the export asks for history, and there is none at ${where}; run \`npm run live-documentation:history\` first`);
+        if (asked !== undefined) throw new Error(`the export asks for history, and there is none at ${where}; run \`${scanCommand("history")}\` first`);
         return undefined;
     }
     const selection: HistorySelection = asked ?? { rule: "all" };
@@ -516,7 +518,7 @@ async function gatherHistory(workspaceRoot: string, config: LiveDocumentationCon
     return withNodeHistoryPack(source, async (reader) => {
         const leftOut = await historyNamesWhatTheScanLeavesOut(reader, graph, config, workspaceRoot, account.scans, leaveOutDecider);
         if (leftOut > 0) {
-            throw new Error(`the history at ${where} names ${leftOut} ${leftOut === 1 ? "file" : "files"} that this scan leaves out, so it is not exported beside the scan. Run \`npm run live-documentation:history\` again after the scan, or export with \`--history none\`.`);
+            throw new Error(`the history at ${where} names ${leftOut} ${leftOut === 1 ? "file" : "files"} that this scan leaves out, so it is not exported beside the scan. Run \`${scanCommand("history")}\` again after the scan, or export with \`--history none\`.`);
         }
         const authors = (commits: ReadonlyArray<{ author?: string }>): boolean => commits.some(commit => commit.author !== undefined);
         if (selection.rule === "all") {
@@ -525,7 +527,7 @@ async function gatherHistory(workspaceRoot: string, config: LiveDocumentationCon
                 head: reader.head,
                 read: async () => new Uint8Array(await fs.readFile(source)),
                 writeTo: async (target) => {
-                    await fs.copyFile(source, target);
+                    await writeFileAtomically(target, temporary => fs.copyFile(source, temporary, fs.constants.COPYFILE_EXCL));
                     return (await fs.stat(target)).size;
                 }
             };
@@ -544,7 +546,7 @@ async function gatherHistory(workspaceRoot: string, config: LiveDocumentationCon
             head: reopened.value.head,
             read: () => Promise.resolve(windowed.value),
             writeTo: async (target) => {
-                await fs.writeFile(target, windowed.value);
+                await writeFileAtomically(target, windowed.value);
                 return windowed.value.byteLength;
             }
         };

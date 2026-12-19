@@ -31,7 +31,7 @@ import { getDefaultTuning } from "../../../packages/explorer/src/client/persiste
 import { encodeViewCode, extractCompressedFromInput } from "../../../packages/explorer/src/client/persistence/view-code";
 import type { SpatialLayout } from "../../../packages/explorer/src/client/types";
 import type { StoredExpansionLevel } from "../../../packages/explorer/src/client/views/localView/unconnected-symbols";
-import { optionValue, UsageError } from "../cli";
+import { optionValue, scanCommand, UsageError } from "../cli";
 import { addressOf as thingAddress, addressText, readThing, type Thing } from "../inspect/resolve";
 
 /** A Display switch's state as typed: `shown` or `hidden`. */
@@ -409,14 +409,14 @@ function destinationThingOf(typed: string, graph: LiveDocGraph, workspaceRoot: s
   const thing = readThing(typed, workspaceRoot, config, graph);
   if (!thing) throw notHeld(pathPart(typed));
   if (thing.kind === "internals") {
-    throw new UsageError(`--to takes a file, a directory or a symbol, and ${addressText(thing)} is what a file does that none of its symbols names. Give the file, ${thing.path}.`);
+    throw new UsageError(`--to takes a file, a directory or a symbol, and ${addressText(thing)} names references the scan cannot assign to a named row in this file. Give the file, ${thing.path}.`);
   }
   return thing.kind === "row" ? requireLinkableRow(thing) : thing;
 }
 
 /** The refusal of a name the scan holds nothing at, file or directory. */
 function notHeld(typed: string): UsageError {
-  return new UsageError(`The Live Documentation scan holds no file or directory at ${typed}: name one by its path from the workspace's root, or run npm run live-documentation:generate if it is new.`);
+  return new UsageError(`The Live Documentation scan holds no file or directory at ${typed}: name one by its path from the workspace's root, or run ${scanCommand()} if it is new.`);
 }
 
 /**

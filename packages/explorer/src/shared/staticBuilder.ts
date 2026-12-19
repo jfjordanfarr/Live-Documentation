@@ -24,6 +24,7 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
+import { assertNoSymlinkWithin, writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
 import type { NestedRepository } from "@live-documentation/stored-form";
 
 import { withExplorerAssets, type ExplorerAssets } from "./buildAssets";
@@ -144,6 +145,10 @@ export async function buildStaticExplorer(
     }
 
     logger.log(workspaceRoot ? `Building static explorer for ${workspaceRoot}...` : "Building static explorer from graph...");
+    // The caller chose the directory. No existing link in it gets to choose a different file to overwrite.
+    for (const name of ["index.html", "explorer-data.json", BUNDLED_HISTORY_FILE, "static"]) {
+        await assertNoSymlinkWithin(outputDir, name, "the site output", "so the site will not be written through it");
+    }
     await fs.mkdir(outputDir, { recursive: true });
 
     // Everything read from the workspace is read here, once. A build that is refused leaves no earlier build's history
@@ -209,14 +214,14 @@ export async function buildStaticExplorer(
     const jsonContent = prettyPrint
         ? JSON.stringify(staticData, null, 2)
         : JSON.stringify(staticData);
-    await fs.writeFile(dataFile, jsonContent, "utf-8");
+    await writeFileAtomically(dataFile, jsonContent);
     logger.log(`Wrote ${dataFile} (${formatBytes(jsonContent.length)})`);
 
     logger.log("Building HTML viewer...");
     const viewerFile = path.join(outputDir, "index.html");
     const assetsDir = path.join(outputDir, "static");
     const writeViewerAssets = async (assets: ExplorerAssets): Promise<void> => {
-        await fs.writeFile(viewerFile, assets.htmlTemplate, "utf-8");
+        await writeFileAtomically(viewerFile, assets.htmlTemplate);
         logger.log(`Wrote ${viewerFile}`);
 
         await fs.rm(assetsDir, { recursive: true, force: true });

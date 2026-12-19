@@ -158,7 +158,7 @@ export const addressText = (thing: Thing): string => formatAddress(addressOf(thi
  * - The first `#` begins a row, and nothing else does. Until 2026-12-16 a colon did too (`file:Row`). It was a second
  *   spelling of one thing, and it read `door:x` as a file named `door`. A text that would have been read so is refused
  *   with the spelling to use.
- * - `internals:` and a file's path is what that file does that none of its rows names.
+ * - `internals:` and a file's path is for references the scan cannot assign to a named row in that file.
  *
  * Returns nothing when the path names no file or folder of the scan, for the caller to say so in its own words.
  * Refuses, in one line that names the candidates, a row its file does not expose, a name several rows share, a folder
@@ -169,7 +169,7 @@ export function readThing(typed: string, workspaceRoot: string, config: LiveDocu
   if (typed.startsWith(word) && !typed.includes("#")) {
     const end = resolveEnd(typed.slice(word.length), workspaceRoot, config, graph);
     if (end && end.directory === undefined) return { kind: "internals", path: end.label };
-    if (end) throw new UsageError(`${end.label} is a directory; ${word} names what one file does that none of its rows names.`);
+    if (end) throw new UsageError(`${end.label} is a directory; ${word} names references the scan cannot assign to a named row in a single file.`);
   }
   const hash = typed.indexOf("#");
   const pathText = hash === -1 ? typed : typed.slice(0, hash);
@@ -189,7 +189,7 @@ export function readThing(typed: string, workspaceRoot: string, config: LiveDocu
     throw new UsageError(`${pathText} is a directory and has no symbol ${rowText}; name a file of it.`);
   }
   if (rowText === "") {
-    throw new UsageError(`${typed} names no symbol after its #. Use the whole file, ${formatAddress({ kind: "file", path: end.label })}, or ${formatAddress({ kind: "internals", path: end.label })} for what none of its symbols names.`);
+    throw new UsageError(`${typed} names no symbol after its #. Use the whole file, ${formatAddress({ kind: "file", path: end.label })}, or ${formatAddress({ kind: "internals", path: end.label })} for references the scan cannot assign to a named row in this file.`);
   }
   const row = rowOf(end.label, rowText, graph);
   const address = addressOfRow(graph.files[end.label], row);
