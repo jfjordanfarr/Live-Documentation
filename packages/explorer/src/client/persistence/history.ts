@@ -203,6 +203,9 @@ export function startHistory(options: { placeOf: (search: string) => string; res
   safeHistoryWrite("replaceState", { ...(existingState as object | null), ...entryState(position) });
   const arm = (): void => {
     armed = true;
+    // Browsers may dispatch the next input before the previous action's zero-delay timers.
+    // Keep writes from one press together without replacing the visit made by an earlier press.
+    joining = stepping = false;
   };
   let restoration = 0;
   const onPop = (event: PopStateEvent): void => {

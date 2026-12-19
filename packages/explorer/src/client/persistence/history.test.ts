@@ -131,6 +131,26 @@ describe("opaque-origin and about:srcdoc iframe sandbox resilience", () => {
     expect(returned).toEqual([false, true, false, false]);
   });
 
+  it.each(["keydown", "pointerdown"])("keeps a second reader visit on %s even before pending timers run", async type => {
+    const { fakeWindow, historyCalls } = stubSandboxedWindow({
+      origin: "null", href: "https://preview.example/explorer/?map", protocol: "https:"
+    });
+    vi.resetModules();
+    const history = await import("./history.js");
+    history.beginLocalNavigation();
+    const stop = history.startHistory({ placeOf: search => search, restore: () => {} });
+    fakeWindow.dispatch("keydown");
+    history.commitUrl("?read=client");
+    history.commitUrl("?read=client&section=uses");
+    fakeWindow.dispatch(type);
+    history.commitUrl("?read=result");
+    history.commitUrl("?read=result&section=type");
+    stop();
+    expect(historyCalls.map(call => call.method)).toEqual([
+      "replaceState", "pushState", "replaceState", "pushState", "replaceState"
+    ]);
+  });
+
   it("keeps navigation in memory without throwing SecurityError inside a sandboxed opaque-origin iframe", async () => {
     const { fakeWindow, historyCalls } = stubSandboxedWindow({
       origin: "null",
