@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { folderAddress, heldKey, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { rootNameOf } from "./shell-nav";
-import { arriveAtReadingSize, askEveryCard, localMapSettled, panIntoView } from "./still-picture";
+import { arriveAtReadingSize, askEveryCard, localMapSettled, localMapStill, panIntoView } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta";
 const SRC = `${ROOT}/src`;
@@ -66,6 +66,60 @@ test("the newest-first tray releases a parent independently, survives sharing, a
   await expect(page.locator(".local-directory-closed")).toHaveCount(directories);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
 });
+
+for (const gesture of ["tap", "pan", "wheel"]) {
+  test(`after Fit and a ${gesture}, releasing pins from the tray keeps the chosen camera`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const client = "packages/explorer/src/client";
+    const held = [folderAddress(client), `${client}/palette.ts`, `${client}/dom.ts`];
+    const url = sharedUrl({
+      start: "cards", cards: "structure", held, orderStated: true,
+      display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
+    });
+    const pose = async () => {
+      await localMapStill(page);
+      return page.locator("#map-viewport").evaluate(el => {
+        const { a, e, f } = new DOMMatrix(getComputedStyle(el).transform);
+        return { k: a, x: e, y: f };
+      });
+    };
+    const fit = page.getByRole("button", { name: "Fit current scope", exact: true });
+    await page.goto(url);
+    await localMapStill(page);
+    await fit.click();
+    const start = await pose();
+    await page.mouse.move(95, 227);
+    if (gesture === "tap") await page.mouse.click(95, 227);
+    if (gesture === "pan") {
+      await page.mouse.down();
+      await page.mouse.move(230, 291, { steps: 8 });
+      await page.mouse.up();
+    }
+    if (gesture === "wheel") await page.mouse.wheel(0, -195);
+    const hand = await pose();
+    if (gesture === "pan") expect(hand.x).toBeGreaterThan(start.x + 80);
+    if (gesture === "wheel") expect(hand.k).toBeGreaterThan(start.k);
+    await openTray(page);
+    for (const file of [...held.slice(1)].reverse()) {
+      await page.getByRole("button", { name: `Release ${file}`, exact: true }).click();
+      await localMapStill(page);
+    }
+    expect(current(page).openFolders).toEqual([folderAddress(client)]);
+    const released = await pose();
+    await fit.click();
+    const whole = await pose();
+    expect(whole.k).toBeGreaterThan(start.k * 1.5);
+    if (gesture === "tap") {
+      expect(released.k).toBeCloseTo(whole.k, 4);
+      expect(Math.abs(released.x - whole.x)).toBeLessThan(1);
+      expect(Math.abs(released.y - whole.y)).toBeLessThan(1);
+    } else {
+      // A smaller remaining picture may raise the minimum zoom. Neither gesture selected a new Fit.
+      expect(released.k).toBeLessThan(whole.k * 0.5);
+      if (gesture === "wheel") expect(released.k).toBeCloseTo(hand.k, 4);
+    }
+  });
+}
 
 test("Escape closes the open tray, after the search field and a menu have taken theirs", async ({ page }) => {
   // The first-visit review of 2026-11-12, finding 15: Escape did not close the open pin tray.

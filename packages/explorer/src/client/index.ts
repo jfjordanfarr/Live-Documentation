@@ -2763,7 +2763,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       persistExploration();
       return;
     }
-    applyHeldChange(next);
+    applyHeldChange(next, false, "tray");
   };
   const pinTray = createPinTray({
     parent: requireElement("main"),
@@ -2772,7 +2772,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onRelease: releaseHeldItem,
     onClearDirectory: directory => applyHeldChange(
       releaseFolder(state.held, directory, heldDisplayPath),
-      !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory)
+      !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory),
+      "tray"
     ),
     onClear: () => {
       stepWithinPlace();
@@ -3679,10 +3680,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   /**
-   * `kept`, given by Fold others away and Unpin others, says that one thing stays: the discovery becomes the one given
-   * (the thing's own, or none), and the emptied picture is not fitted, so that the camera holds the subject under the hand.
+   * After an explicit Fit, a tray release can keep the remaining picture fitted. Fold others away and
+   * Unpin others preserve the chosen subject under the hand and supply its discovery, if any.
    */
-  function applyHeldChange(nextHeld: HeldList, releaseSubject = false, kept?: { discovery: DiscoveryTarget | null }): void {
+  function applyHeldChange(nextHeld: HeldList, releaseSubject = false, origin?: "tray" | { discovery: DiscoveryTarget | null }): void {
+    const kept = origin === "tray" ? undefined : origin;
+    const refit = origin === "tray" && nextHeld.things.length > 0 && localView.isWholeFitted();
     if (kept) state.discovery = kept.discovery;
     else if (releaseSubject) state.discovery = null;
     const current = state.selectedNode;
@@ -3690,7 +3693,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const selected = selectedId ? nodesById.get(selectedId) ?? null : null;
     const focused = selected;
     const view = state.perspective === "2d" ? localView : forceGraphView;
-    const anchor = focused ? view.getSubjectAnchor(focused.id) : null;
+    const anchor = !refit && focused ? view.getSubjectAnchor(focused.id) : null;
     state.held = nextHeld;
     if (state.compare) {
       const heldSet = new Set(nextHeld.things.map(formatHeld));
@@ -3702,6 +3705,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.selectedNode = selected;
     persistExploration(!!localView.getActivePath());
     renderCurrentView();
+    if (refit && localView.isShown()) localView.fitWhole();
     if (releaseSubject && !kept && state.perspective === "3d") forceGraphView.fit();
     if (focused && anchor) view.placeSubjectAnchor(focused.id, anchor);
   }
@@ -4304,7 +4308,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       && (state.pins?.entries ?? []).every(pin => pin.nodeId === subject.id)
       && (!state.discovery || state.discovery.kind === "file" && state.discovery.nodeId === subject.id);
     if (singleFile) localView.resetZoom();
-    else localView.fitWhole();
+    else localView.fitWhole("layout");
     persistExploration();
   }
 

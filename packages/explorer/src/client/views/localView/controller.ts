@@ -214,6 +214,8 @@ export class LocalViewController implements LocalViewApi {
   private portalSource: "none" | "path" | "hover" = "none";
   /** Which frame to measure once the moving cards reach their destinations. A camera gesture cancels it. */
   private pendingFit: "whole" | "content" | null = null;
+  /** The exact frame set by an explicit Fit. Other arrivals and camera gestures supersede it. */
+  private wholeFitPose: MapTransform | null = null;
   /** Screen-space far-zoom HUD (pin pills, hover filename pill, monotonic collision-culled directory handles). */
   private readonly farZoomOverlay: FarZoomOverlay;
   /** Cached count of nodes sharing each case-insensitive bare filename across the graph, for test badge disambiguation. */
@@ -2074,7 +2076,10 @@ export class LocalViewController implements LocalViewApi {
       const fit = this.pendingFit;
       this.pendingFit = null;
       if (fit === "content") this.fitMapToContent();
-      else this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
+      else {
+        this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
+        if (this.wholeFitPose) this.wholeFitPose = this.mapInitialTransform;
+      }
       this.sayCut();
       return;
     }
@@ -2170,6 +2175,8 @@ export class LocalViewController implements LocalViewApi {
 
   /** Whether the camera follows the pins, said to whoever shows it on Fit when it changes. */
   private setFollowing(on: boolean): void {
+    // Both following and a manual camera movement replace Fit, even if the lever was already off.
+    this.wholeFitPose = null;
     if (!on && !this.arrivalPins) this.sayLeftOut([]);
     if (on === this.following) return;
     this.following = on;
@@ -2702,12 +2709,24 @@ export class LocalViewController implements LocalViewApi {
     });
   }
 
+  private canKeepWholeFit(): boolean {
+    return this.isShown() && !this.followsPinsLever() && !this.getActivePath() && !this.options.state.compare;
+  }
+
+  /** A tray release keeps a deliberate overview only while its original camera is still in use. */
+  isWholeFitted(): boolean {
+    return !!this.wholeFitPose && this.wholeFitPose === this.mapInitialTransform
+      && this.canKeepWholeFit()
+      && sameCamera(this.runtime.mapAnimationTarget ?? this.mapTransform, this.wholeFitPose);
+  }
+
   /**
    * Fit, the 3D map's first control in 2D: frames everything the map shows, with the camera's eased move, at reading
    * scale or smaller. When called while a layout transition (`stage.move`, e.g. Flow <-> Structure) is running, glides
    * toward the destination pose in parallel and verifies exact DOM bounds on settle.
    */
-  fitWhole(): void {
+  fitWhole(source?: "layout"): void {
+    this.wholeFitPose = null;
     if (!this.runtime.contentRoot) return;
     this.beginCameraGesture();
     if (this.comparison?.reframe()) return;
@@ -2732,10 +2751,10 @@ export class LocalViewController implements LocalViewApi {
       this.animateCamera(next);
       this.mapHasInitialFit = true;
       this.mapInitialTransform = { ...next };
-      this.mapUserAdjusted = true;
-      return;
+    } else {
+      this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
     }
-    this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
+    if (source !== "layout" && this.canKeepWholeFit()) this.wholeFitPose = this.mapInitialTransform;
     this.mapUserAdjusted = true;
   }
 

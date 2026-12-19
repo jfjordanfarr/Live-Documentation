@@ -158,8 +158,10 @@ export interface LocalViewApi {
   zoomOut(): void;
   /** Return to reading size, framed as on arrival: the subject or the newest pin, a path at its current step, or the picture's start. */
   resetZoom(): void;
-  /** Frame everything the map shows, at reading scale or smaller; a person's press only (2026-11-12). */
-  fitWhole(): void;
+  /** Frame the current picture. Only an explicit Fit can carry through a tray release. */
+  fitWhole(source?: "layout"): void;
+  /** Has the reader kept the whole picture fitted by hand? */
+  isWholeFitted(): boolean;
   /** Frame what a way down from the World Map brought, an opened directory or a file's card, with the cards its lines reach (a trial, 2026-11-22). */
   arriveWithLines(target: { card: string } | { directory: string }): void;
   /** Draw the picture the way the person's setting says it reads, holding the focused card where it stands (2026-11-22). */
