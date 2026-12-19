@@ -1,0 +1,164 @@
+{
+  "fit": {
+    "k": 0.495586,
+    "palette": {
+      "x": 516,
+      "y": 314,
+      "inMap": true
+    },
+    "dom": {
+      "x": 1059,
+      "y": 155,
+      "inMap": true
+    },
+    "graph": {
+      "x": 516,
+      "y": 210,
+      "inMap": true
+    }
+  },
+  "closer": {
+    "k": 0.95312,
+    "palette": {
+      "x": 461,
+      "y": 272,
+      "inMap": true
+    },
+    "dom": {
+      "x": 1504,
+      "y": -33,
+      "inMap": false
+    },
+    "graph": {
+      "x": 461,
+      "y": 72,
+      "inMap": true
+    },
+    "anchor": "palette.ts",
+    "common": 27,
+    "onScreenBefore": 27,
+    "lostFromView": 7,
+    "medianWithoutCamera": 0,
+    "medianForPreviouslyInView": 0
+  },
+  "palette": {
+    "k": 0.95312,
+    "palette": {
+      "x": 461,
+      "y": 272,
+      "inMap": true
+    },
+    "dom": {
+      "x": 461,
+      "y": 53,
+      "inMap": true
+    },
+    "graph": {
+      "x": 1865,
+      "y": 927,
+      "inMap": false
+    },
+    "anchor": "palette.ts",
+    "common": 27,
+    "onScreenBefore": 20,
+    "lostFromView": 15,
+    "medianWithoutCamera": 1071,
+    "medianForPreviouslyInView": 1111
+  },
+  "dom": {
+    "k": 0.95312,
+    "palette": {
+      "x": 1855,
+      "y": 1270,
+      "inMap": false
+    },
+    "dom": {
+      "x": 461,
+      "y": 53,
+      "inMap": true
+    },
+    "graph": {
+      "x": 1855,
+      "y": 1071,
+      "inMap": false
+    },
+    "anchor": "dom.ts",
+    "common": 46,
+    "onScreenBefore": 9,
+    "lostFromView": 8,
+    "medianWithoutCamera": 1183,
+    "medianForPreviouslyInView": 1715
+  },
+  "together": {
+    "k": 0.139674,
+    "palette": {
+      "x": 705,
+      "y": 395,
+      "inMap": true
+    },
+    "dom": {
+      "x": 500,
+      "y": 216,
+      "inMap": true
+    },
+    "graph": {
+      "x": 705,
+      "y": 366,
+      "inMap": true
+    },
+    "anchor": "dom.ts",
+    "common": 54,
+    "onScreenBefore": 8,
+    "lostFromView": 0,
+    "medianWithoutCamera": 0,
+    "medianForPreviouslyInView": 0
+  },
+  "releaseDom": {
+    "k": 0.209109,
+    "palette": {
+      "x": 650,
+      "y": 248,
+      "inMap": true
+    },
+    "dom": {
+      "x": 650,
+      "y": 200,
+      "inMap": true
+    },
+    "graph": {
+      "x": 958,
+      "y": 392,
+      "inMap": true
+    },
+    "anchor": "palette.ts",
+    "common": 46,
+    "onScreenBefore": 46,
+    "lostFromView": 0,
+    "medianWithoutCamera": 360,
+    "medianForPreviouslyInView": 360
+  },
+  "home": {
+    "k": 0.495586,
+    "palette": {
+      "x": 516,
+      "y": 314,
+      "inMap": true
+    },
+    "dom": {
+      "x": 1059,
+      "y": 155,
+      "inMap": true
+    },
+    "graph": {
+      "x": 516,
+      "y": 210,
+      "inMap": true
+    },
+    "anchor": "palette.ts",
+    "common": 27,
+    "onScreenBefore": 27,
+    "lostFromView": 0,
+    "medianWithoutCamera": 557,
+    "medianForPreviouslyInView": 557
+  }
+}
