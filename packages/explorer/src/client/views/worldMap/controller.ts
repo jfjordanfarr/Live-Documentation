@@ -745,6 +745,13 @@ export interface WorldMapPrintExport {
   height: number;
   /** Optional active filter summary (e.g. `"Filtered to CLOUD (2 of 7)"`) for the print sheet header. */
   filterLabel?: string;
+  /** Same count as Show connections, excluding roads revealed by the current focus. */
+  hiddenConnectionsLabel?: string;
+}
+
+/** Say how many connections the current board leaves out, both on screen and on paper. */
+export function formatHiddenConnections(count: number): string | undefined {
+  return count > 0 ? `${count} ${count === 1 ? "connection" : "connections"} hidden` : undefined;
 }
 
 /** Formats a file count with consistent English thousands separators. */
@@ -4311,13 +4318,13 @@ export class WorldMapController {
     if (!toggle) {
       return;
     }
-    const hidden = this.showConnections ? 0 : this.quiet.size;
-    toggle.classList.toggle("has-unshown-connections", hidden > 0);
+    const hidden = formatHiddenConnections(this.quiet.size);
+    toggle.classList.toggle("has-unshown-connections", !!hidden);
     if (this.showConnections) {
       toggle.title = CONNECTIONS_ON_WORDS;
       toggle.removeAttribute("aria-description");
-    } else if (hidden > 0) {
-      const words = `${hidden} ${hidden === 1 ? "connection" : "connections"} hidden on this board. Show connections to draw them.`;
+    } else if (hidden) {
+      const words = `${hidden} on this board. Show connections to draw them.`;
       toggle.title = words;
       toggle.setAttribute("aria-description", words);
     } else {
@@ -5874,6 +5881,7 @@ export class WorldMapController {
       title: this.fullModel.title,
       width,
       height,
+      hiddenConnectionsLabel: formatHiddenConnections(this.quiet.size),
       ...(filterLabel ? { filterLabel } : {})
     };
   }

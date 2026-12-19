@@ -19,6 +19,7 @@ import {
   countPinsByPiece,
   distinctUnmatchedReferences,
   escapeBreakableText,
+  formatHiddenConnections,
   formatPieceCounts,
   hoverAddressLabel,
   resolveBoardClick,
@@ -243,6 +244,12 @@ describe("World Map door-portal screen frame projection", () => {
     expect(print("xlink:href", "#world-grad-10")).toBe("#world-print-world-grad-10");
     expect(print("xlink:href", "file.svg#world-grad-1")).toBe("file.svg#world-grad-1");
     expect(print("fill", "url(#world-grad-11)")).toBe("url(#world-grad-11)");
+  });
+
+  it("reports omitted connections in the toolbar and print sheet only when some are hidden", () => {
+    expect(formatHiddenConnections(0)).toBeUndefined();
+    expect(formatHiddenConnections(1)).toBe("1 connection hidden");
+    expect(formatHiddenConnections(7)).toBe("7 connections hidden");
   });
 
   it("formats World Map piece file and symbol counts with en-US thousands commas and singular/plural nouns", () => {

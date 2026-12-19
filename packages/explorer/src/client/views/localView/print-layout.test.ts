@@ -13,6 +13,7 @@ import {
   printLayout,
   printSheetGeometry,
   seamLocators,
+  seamText,
   sharedNotesArea,
   shouldDrawPrintNotes
 } from "./print-layout";
@@ -104,8 +105,8 @@ describe("continuations between sheets", () => {
       const ordinary = path(xs);
       expect(seamLocators([a, b], ordinary)).toEqual([[], []]);
       const [left, right] = seamLocators([a, b], [{ ...ordinary[0], peeled: true }]);
-      expect(left.map(l => l.text)).toEqual(["R137 → 2"]);
-      expect(right.map(l => l.text)).toEqual(["1 ← R137"]);
+      expect(left.map(seamText)).toEqual(["R137 → 2"]);
+      expect(right.map(seamText)).toEqual(["1 ← R137"]);
     }
     for (const xs of [[120, 132], [12, 110, 12]]) {
       expect(seamLocators([a, b], [{ ...path(xs)[0], peeled: true }])).toEqual([[], []]);
@@ -114,20 +115,20 @@ describe("continuations between sheets", () => {
   it("matches a repeated port on the vertical seam at the endpoint and the actual cut", () => {
     const below = { ...a, y: 114, row: 2 };
     expect(seamLocators([a, below], [{ number: 137, peeled: true, points: [{ x: 48, y: 125 }, { x: 98, y: 175 }] }]))
-      .toEqual([[{ edge: "bottom", at: 73, text: "R137 ↓ 2" }], [{ edge: "top", at: 48, text: "1 ↑ R137" }]]);
+      .toEqual([[{ edge: "bottom", at: 73, route: "R137", sheet: 2 }], [{ edge: "top", at: 48, route: "R137", sheet: 1 }]]);
   });
   it("matches one name on both edges and keeps reversed and returning crossings distinct", () => {
     const [left, right] = seamLocators([a, b], path([210, 110, 20, 190]));
-    expect(left.map(x => x.text)).toEqual(["R137 → 2", "R137.2 → 2"]);
-    expect(right.map(x => x.text)).toEqual(["1 ← R137", "1 ← R137.2"]);
+    expect(left.map(seamText)).toEqual(["R137 → 2", "R137.2 → 2"]);
+    expect(right.map(seamText)).toEqual(["1 ← R137", "1 ← R137.2"]);
     expect(left[0].at).toBeCloseTo(14);
     expect(right[0].at).toBeGreaterThan(20);
   });
   it("carries the same name through a third sheet", () => {
     const c = { ...b, x: 208, column: 3 };
     const [, centre, right] = seamLocators([a, b, c], path([12, 328]));
-    expect(centre.map(x => x.text)).toEqual(["1 ← R137", "R137 → 3"]);
-    expect(right.map(x => x.text)).toEqual(["2 ← R137"]);
+    expect(centre.map(seamText)).toEqual(["1 ← R137", "R137 → 3"]);
+    expect(right.map(seamText)).toEqual(["2 ← R137"]);
   });
   it("ignores crops and turns within the repeated strip", () => {
     expect(seamLocators([a, b], path([20, 115, 20]))).toEqual([[], []]);
@@ -136,23 +137,44 @@ describe("continuations between sheets", () => {
   it("lets both diagonals travel through the same corner without skipping a continuation", () => {
     const tiles = [a, b, { ...a, y: 114, row: 2 }, { ...b, y: 114, row: 2 }];
     const across = (x: number) => seamLocators(tiles, [{ number: 1, points: [{ x, y: 32 }, { x: 244 - x, y: 232 }] }])
-      .map(names => names.map(n => n.text));
+      .map(names => names.map(seamText));
     expect(across(22)).toEqual([["R1 → 2"], ["1 ← R1", "R1 ↓ 4"], [], ["2 ↑ R1"]]);
     expect(across(222)).toEqual([["R1 → 2", "R1 ↓ 3"], ["1 ← R1"], ["1 ↑ R1"], []]);
   });
   it("keeps the partner question separate on a vertical seam", () => {
     const down = { ...a, row: 2, y: 114 };
     const [top, bottom] = seamLocators([a, down], [{ number: 3, points: [{ x: 80, y: 200 }, { x: 80, y: 12 }] }], i => 2 * i + 2);
-    expect(top).toEqual([{ at: 80, edge: "bottom", text: "R3 ↓ 4" }]);
-    expect(bottom).toEqual([{ at: 80, edge: "top", text: "2 ↑ R3" }]);
+    expect(top).toEqual([{ at: 80, edge: "bottom", route: "R3", sheet: 4 }]);
+    expect(bottom).toEqual([{ at: 80, edge: "top", route: "R3", sheet: 2 }]);
   });
   it("packs crowded labels in order and refuses unreadable spacing", () => {
-    expect(locatorPositions([0, 0, 99, 100], 100, 20)).toEqual([10, 30, 70, 90]);
-    expect(locatorPositions([1, 1], 32, 20)).toBeNull();
+    expect(locatorPositions([0, 0, 99, 100], 100, [20, 20, 20, 20])).toEqual([10, 30, 70, 90]);
+    expect(locatorPositions([1, 1], 32, [20, 20])).toBeNull();
+    // A shared sheet number, a narrow reference and a second crossing like R137.2, all at the right edge.
+    expect(locatorPositions([95, 98, 98], 100, [44, 18, 36])).toEqual([24, 55, 82]);
+    expect(locatorPositions([2, 2, 2], 100, [44, 18, 36])).toEqual([22, 53, 80]);
+    expect(locatorPositions([2, 2, 2], 97, [44, 18, 36])).toBeNull();
     const result = printLayout({ ...DRAWING, w: 1600 }, [], 1, false, true)!;
     expect(result.gutterX).toBeGreaterThan(0);
     expect(result.gutterY).toBe(0);
-    expect(result.tiles[0].w * result.scaleX + 2 * result.gutterX).toBeCloseTo(DRAWING.w);
+    expect(result.tiles[0].w * result.scaleX + result.gutterX).toBeCloseTo(DRAWING.w);
+  });
+
+  it("uses the outside margins for the map and reserves room for references on all shared edges", () => {
+    const bounds = { x: -31, y: 78, w: 4250, h: 4790 };
+    const grid = printLayout(bounds, [], 1, false, true)!;
+    expect([grid.columns, grid.rows]).toEqual([4, 6]);
+    expect(extent(grid.tiles)).toEqual(bounds);
+    for (const t of grid.tiles) {
+      const horizontal = Number(t.column > 1) + Number(t.column < grid.columns);
+      const vertical = Number(t.row > 1) + Number(t.row < grid.rows);
+      const w = t.w * grid.scaleX + horizontal * grid.gutterX;
+      const h = t.h * grid.scaleY + vertical * grid.gutterY;
+      if (t.column < grid.columns) expect(w).toBeCloseTo(DRAWING.w);
+      else expect(w).toBeLessThanOrEqual(DRAWING.w);
+      if (t.row < grid.rows) expect(h).toBeCloseTo(DRAWING.h);
+      else expect(h).toBeLessThanOrEqual(DRAWING.h);
+    }
   });
 });
 

@@ -112,6 +112,20 @@ test("the button opens Print and the search shortcut remains available after clo
   expect(worldSheets.length).toBe(1);
 });
 
+test("the printed board says how many connections were hidden when it was printed", async ({ page }) => {
+  await page.goto("/samples/estate/");
+  await goToWorldMap(page);
+  const toggle = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
+  await expect(toggle).toHaveAttribute("aria-description", /^\d+ connections hidden on this board/u);
+  const count = (await toggle.getAttribute("aria-description"))!.split(" on this board")[0];
+  expect((await sheets(page))[0].labels).toContain("Live Documentation · " + count);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const [connected] = await sheets(page);
+  expect(connected.labels).toContain("Live Documentation");
+  expect(connected.labels.join(" ")).not.toContain("connections hidden");
+});
+
 test("World Map print keeps literal labels and links gradients to the printed drawing", async ({ page }) => {
   await page.goto("/samples/estate/");
   await goToWorldMap(page);
@@ -229,4 +243,67 @@ test("closed folders keep their dashed connections across sheets", async ({ page
   expect(labels).toEqual(expect.arrayContaining(["Gateway", "Portal", "Database"]));
   expect(labels.some(label => label?.includes("6 closed folders"))).toBe(true);
   expect(printed.flatMap(s => s.paths)).toEqual(expect.arrayContaining(conduits));
+});
+
+test("the arrival notice leaves the entire paper selector operable", async ({ page }) => {
+  const code = linkCode({ subject: client, scan: "00000000" });
+  await page.goto("/samples/estate/?s=" + code);
+  await expect(page.locator("#arrival-bar")).toContainText("Different scan");
+  await localMapStill(page);
+  await printer(page).click();
+  const size = page.locator("#print-map-notice").getByLabel("Size");
+  await expect(size).toBeVisible();
+  expect(await size.evaluate(select => {
+    const { left, right, top, bottom } = select.getBoundingClientRect();
+    return [top + 2, (top + bottom) / 2, bottom - 2].every(y =>
+      select.contains(document.elementFromPoint((left + right) / 2, y)));
+  })).toBe(true);
+});
+
+test("a fitted folder with two pins keeps its wires and matching page references on office paper", async ({ page }) => {
+  const folder = "packages/explorer/src/client/";
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/?s=" + linkCode({
+    start: "cards", cards: "structure", held: [folder, folder + "palette.ts", folder + "dom.ts"],
+    display: { tests: false }, connections: false
+  }));
+  await expect(printer(page)).toBeVisible();
+  await fit(page);
+  const routes = await page.locator("#map-connections .connection-path:not(.bundle-run)")
+    .evaluateAll(paths => paths.map(p => p.getAttribute("d")));
+  expect(routes.length).toBeGreaterThan(20);
+  const pages = await sheets(page);
+  expect(pages.length).toBeGreaterThan(1);
+  expect(pages.flatMap(p => p.paths)).toEqual(expect.arrayContaining(routes));
+  // At schematic scale the on-screen names of the rows are hidden. On paper the ports had blank rows beside them.
+  expect(pages.flatMap(p => p.labels)).toEqual(expect.arrayContaining(["palette.ts", "dom.ts", "activePalette", "applyPalette"]));
+  const counts = await page.locator(".local-directory-closed__count").allTextContents();
+  expect(counts.length).toBeGreaterThan(0);
+  // On screen a nonbreaking space keeps the number beside its noun. Count both copies of "3 files".
+  const printed = pages.flatMap(p => p.labels).filter(label => /^\d+ files?$/u.test(label ?? ""));
+  expect(printed.sort()).toEqual(counts.map(count => count.trim().replace(/\u00a0/gu, " ")).sort());
+  const outgoing: string[] = [], incoming: string[] = [];
+  let largestGroup = 0;
+  for (const [index, sheet] of pages.entries()) {
+    for (const [i, text] of sheet.labels.entries()) {
+      const forward = text?.match(/^(R\d+(?:\.\d+)?) ([→↓]) (\d+)$/u);
+      const backward = text?.match(/^(\d+) ([←↑]) (R\d+(?:\.\d+)?)$/u);
+      if (forward) outgoing.push(`${index + 1} ${forward[2]} ${forward[3]} ${forward[1]}`);
+      if (backward) incoming.push(`${backward[1]} ${backward[2] === "←" ? "→" : "↓"} ${index + 1} ${backward[3]}`);
+      const shared = text?.match(/^([↑↓]) Sheet (\d+)$/u);
+      if (!shared) continue;
+      let count = 0;
+      for (const route of sheet.labels.slice(i + 1)) {
+        if (!route || !/^R\d+(?:\.\d+)?$/u.test(route)) break;
+        if (shared[1] === "↓") outgoing.push(`${index + 1} ↓ ${shared[2]} ${route}`);
+        else incoming.push(`${shared[2]} ↓ ${index + 1} ${route}`);
+        count++;
+      }
+      expect(count).toBeGreaterThan(1);
+      largestGroup = Math.max(count, largestGroup);
+    }
+  }
+  expect(largestGroup).toBeGreaterThan(15);
+  expect(outgoing.some(route => route.endsWith(".2"))).toBe(true);
+  expect(outgoing.sort()).toEqual(incoming.sort());
 });

@@ -2912,14 +2912,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (state.view !== "world" || !bundle.board) return null;
       const exported = worldMapView.api?.exportSvgForPrint();
       if (exported) {
-        const filterLabel = (exported as { filterLabel?: string }).filterLabel;
         return {
-          svg: exported.svg,
-          width: exported.width,
-          height: exported.height,
+          ...exported,
           title: exported.title || worldBoardTitle || rootName,
-          subtitle: "WORLD MAP",
-          ...(filterLabel ? { filterLabel } : {})
+          subtitle: "WORLD MAP"
         };
       }
       const liveSvg = document.querySelector<SVGSVGElement>("#view-world.active .world svg");

@@ -218,12 +218,14 @@ export function extent(boxes: readonly PrintBox[]): PrintBox {
 
 // Aim for a gap between cards. Where a column or a very tall file runs through the cut,
 // repeat a strip so the lines across the edge can be matched on the neighbouring sheet.
-function strips(start: number, length: number, capacity: number, spans: [number, number][], overlap: number) {
-  const result = [];
+function strips(start: number, length: number, capacity: number, spans: [number, number][], overlap: number, gutter: number) {
+  const result: { at: number; size: number }[] = [];
   const stop = start + length;
   let at = start;
-  while (stop - at > capacity + 0.001) {
-    const edge = at + capacity;
+  while (true) {
+    // Only a shared edge needs space for continuation labels. Recover both outer margins.
+    const edge = at + capacity + (result.length === 0 ? gutter : 0);
+    if (stop <= edge + gutter + 0.001) break;
     // A little empty space or a long wire can extend past the last card. Leave a
     // complete card on the next page where possible instead of printing only the tail.
     const last = spans[0];
@@ -267,8 +269,8 @@ export function printLayout(
   const gutterX = wires && bounds.w * scaleX > drawing.w + .001 ? 86 : 0;
   const gutterY = wires && bounds.h * scaleY > drawing.h + .001 ? 26 : 0;
   if (drawing.w - 2 * gutterX <= 0 || drawing.h - 2 * gutterY <= 0) return null;
-  const columns = strips(bounds.x, bounds.w, (drawing.w - 2 * gutterX) / scaleX, spans("x", "w"), 36 / scaleX);
-  const rows = strips(bounds.y, bounds.h, (drawing.h - 2 * gutterY) / scaleY, spans("y", "h"), 36 / scaleY);
+  const columns = strips(bounds.x, bounds.w, (drawing.w - 2 * gutterX) / scaleX, spans("x", "w"), 36 / scaleX, gutterX / scaleX);
+  const rows = strips(bounds.y, bounds.h, (drawing.h - 2 * gutterY) / scaleY, spans("y", "h"), 36 / scaleY, gutterY / scaleY);
   if (!columns.length || !rows.length || columns.length * rows.length > MAX_PAGES) return null;
   const tiles: PrintTile[] = [];
   rows.forEach(({ at: y, size: h }, row) => {
@@ -314,7 +316,18 @@ type Point = { x: number; y: number };
 export interface SeamLocator {
   edge: "left" | "right" | "top" | "bottom";
   at: number;
-  text: string;
+  route: string;
+  sheet: number;
+}
+
+/** On sparse edges each reference stands on its own, including the number of the facing sheet. */
+export function seamText({ edge, route, sheet }: SeamLocator): string {
+  switch (edge) {
+    case "right": return `${route} → ${sheet}`;
+    case "bottom": return `${route} ↓ ${sheet}`;
+    case "left": return `${sheet} ← ${route}`;
+    case "top": return `${sheet} ↑ ${route}`;
+  }
 }
 
 /** One actual passage through the repeated strip. Turning back inside the overlap needs no continuation. */
@@ -381,8 +394,8 @@ export function seamLocators(tiles: readonly PrintTile[], wires: readonly { numb
           const earlier = horizontal || a < b;
           if (middle < low || middle > high || (prev && earlier && middle === low) || (next && !earlier && middle === high)) continue;
           const name = "R" + number + (++visit > 1 ? "." + visit : "");
-          result[i].push({ edge: horizontal ? "right" : "bottom", at: a, text: name + (horizontal ? " → " : " ↓ ") + sheet(j) });
-          result[j].push({ edge: horizontal ? "left" : "top", at: b, text: sheet(i) + (horizontal ? " ← " : " ↑ ") + name });
+          result[i].push({ edge: horizontal ? "right" : "bottom", at: a, route: name, sheet: sheet(j) });
+          result[j].push({ edge: horizontal ? "left" : "top", at: b, route: name, sheet: sheet(i) });
         }
       }
     }
@@ -391,12 +404,15 @@ export function seamLocators(tiles: readonly PrintTile[], wires: readonly { numb
 }
 
 /** Keep labels in crossing order. A null result means this many names cannot fit at reading size. */
-export function locatorPositions(sorted: readonly number[], space: number, step: number): number[] | null {
-  if (sorted.length * step > space) return null;
-  let last = -step / 2;
+export function locatorPositions(sorted: readonly number[], space: number, widths: readonly number[]): number[] | null {
+  let remaining = widths.reduce((sum, width) => sum + width, 0);
+  if (remaining > space || sorted.length !== widths.length) return null;
+  let start = 0;
   return sorted.map((requested, i) => {
-    const limit = space - (sorted.length - i - .5) * step;
-    last = Math.min(limit, Math.max(last + step, requested));
-    return last;
+    const width = widths[i];
+    const left = Math.min(space - remaining, Math.max(start, requested - width / 2));
+    start = left + width;
+    remaining -= width;
+    return left + width / 2;
   });
 }

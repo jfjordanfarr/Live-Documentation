@@ -12,6 +12,7 @@ import {
   printLayout,
   printSheetGeometry,
   seamLocators,
+  seamText,
   sharedNotesArea,
   shouldDrawPrintNotes,
   type PrintBox,
@@ -158,14 +159,19 @@ function readCard(element: HTMLElement, comparison?: Reading) {
   const ends = comparison && comparisonEnds(comparison.answer);
   const folder = element.classList.contains("local-directory-closed");
   const title = element.querySelector(folder ? ".local-directory-closed__text" : ".local-file-name-text");
+  // At Fit the screen can hide tiny text while keeping the rows, badges and ports in
+  // the layout. Paper has its own readable scale. Still exclude folded and faded rows.
+  const schematic = !!element.closest('[data-card-lod="schematic"]');
+  const printable = (caption: Element) => caption.checkVisibility({ opacityProperty: true, visibilityProperty: !schematic });
+  const badge = (parent: Element, selector: string) => words(Array.from(parent.querySelectorAll(selector)).find(printable) ?? null);
   const rows = Array.from(element.querySelectorAll(".symbol-row")).flatMap(row => {
     const name = row.querySelector(".symbol-label");
-    if (!name || !visible(name)) return [];
+    if (!name || !printable(name)) return [];
     const caption = row.querySelector(".symbol-label-text");
     return [{
       ...box(name), title: words(caption ?? name), selected: comparison ? !!controller && row.getAttribute("data-symbol") === comparison.answer.symbol
         : row.classList.contains("symbol-pinned-named"),
-      badge: words(shown(row, ".symbol-doorway-badge")[0])
+      badge: badge(row, ".symbol-doorway-badge")
     }];
   });
   const pins = Array.from(element.querySelectorAll<HTMLElement>(".symbol-anchor")).filter(a => {
@@ -184,7 +190,7 @@ function readCard(element: HTMLElement, comparison?: Reading) {
   return {
     ...box(element), folder, title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
     directory: words(shown(element, ".node-path")[0]).split("/").slice(0, -1).join(" / "),
-    badge: words(shown(element, ".card-doorway-badge")[0]), rows, pins, spacingPins: pins, counts
+    badge: badge(element, ".card-doorway-badge"), rows, pins, spacingPins: pins, counts
   };
 }
 
@@ -245,39 +251,66 @@ type MapReading = ReturnType<typeof snapshot>;
 type Layout = NonNullable<ReturnType<typeof printLayout>>;
 
 interface PlacedSeamTag {
-  readonly cut: SeamLocator;
+  readonly text: string;
   readonly edge: SeamLocator["edge"];
   readonly cx: number;
   readonly cy: number;
-  readonly end: number;
+  readonly end: number | null;
   readonly tag: PrintBox;
 }
 
 function tileProjectors(layout: Layout, tile: PrintTile, drawing: PrintBox) {
   const { scaleX: sx, scaleY: sy } = layout;
-  const x = (n: number): number => drawing.x + layout.gutterX + (n - tile.x) * sx + (layout.columns === 1 ? (drawing.w - tile.w * sx) / 2 : 0);
-  const y = (n: number): number => drawing.y + layout.gutterY + (n - tile.y) * sy;
+  const x = (n: number): number => drawing.x + (tile.column > 1 ? layout.gutterX : 0) + (n - tile.x) * sx + (layout.columns === 1 ? (drawing.w - tile.w * sx) / 2 : 0);
+  const y = (n: number): number => drawing.y + (tile.row > 1 ? layout.gutterY : 0) + (n - tile.y) * sy;
   const project = (b: PrintBox): PrintBox => ({ x: x(b.x), y: y(b.y), w: b.w * sx, h: b.h * sy });
   return { x, y, project, frame: project(tile) };
 }
 
-function placeSeamTags(layout: Layout, tile: PrintTile, cuts: readonly SeamLocator[], drawing: PrintBox): PlacedSeamTag[] | null {
+function placeSeamTags(
+  layout: Layout, tile: PrintTile, cuts: readonly SeamLocator[], drawing: PrintBox, ruler: CanvasRenderingContext2D
+): PlacedSeamTag[] | null {
   const { x, y, frame } = tileProjectors(layout, tile, drawing);
   const placed: PlacedSeamTag[] = [];
+  ruler.font = "700 12px Arial, sans-serif";
+  const boxWidth = (text: string) => Math.max(16, Math.ceil(ruler.measureText(text).width)) + 8;
   for (const edge of ["left", "right", "top", "bottom"] as const) {
     const vertical = edge === "left" || edge === "right";
     const sorted = cuts.filter(c => c.edge === edge).sort((a, b) => a.at - b.at);
     if (!sorted.length) continue;
-    const start = vertical ? frame.y : frame.x;
-    const wanted = sorted.map(c => (vertical ? y(c.at) : x(c.at)) - start);
-    const positions = locatorPositions(wanted, vertical ? frame.h : frame.w, vertical ? 20 : 82);
+    // Top and bottom labels lie entirely outside both side columns, even on a short tile.
+    const start = vertical ? frame.y : drawing.x;
+    const space = vertical ? frame.h : drawing.w;
+    const ends = sorted.map(c => vertical
+      ? Math.max(frame.y, Math.min(frame.y + frame.h, y(c.at)))
+      : Math.max(frame.x, Math.min(frame.x + frame.w, x(c.at))));
+    const wanted = ends.map(end => end - start);
+    const full = sorted.map(seamText);
+    // Every wire on this edge goes to the same sheet. If crowded, print that destination once
+    // beside the row of references. Keep each leader and every suffix at full reading size.
+    const shared = !vertical && full.reduce((sum, text) => sum + boxWidth(text) + 3, 0) > space;
+    const labels = shared
+      ? [(edge === "top" ? "↑" : "↓") + " Sheet " + sorted[0].sheet, ...sorted.map(c => c.route)]
+      : full;
+    const widths = labels.map(boxWidth);
+    if (vertical && widths.some(w => w > 78)) return null;
+    const steps = widths.map(w => vertical ? 20 : w + 3);
+    if (shared) {
+      // A shared heading belongs to one contiguous row. Centre it on the crossings as far as the margins allow.
+      let left = (wanted[0] + wanted[wanted.length - 1] - steps.reduce((sum, w) => sum + w, 0)) / 2;
+      for (const [i, step] of steps.entries()) {
+        wanted[i] = left + step / 2;
+        left += step;
+      }
+    }
+    const positions = locatorPositions(wanted, space, steps);
     if (!positions) return null;
-    for (const [i, cut] of sorted.entries()) {
-      const cx = vertical ? (edge === "left" ? frame.x - 45 : frame.x + frame.w + 45) : frame.x + positions[i];
-      const cy = vertical ? frame.y + positions[i] : (edge === "top" ? frame.y - 15 : frame.y + frame.h + 15);
-      const tag: PrintBox = { x: cx - 39, y: cy - 9, w: 78, h: 18 };
-      const end = start + Math.max(0, Math.min(vertical ? frame.h : frame.w, wanted[i]));
-      placed.push({ cut, edge, cx, cy, end, tag });
+    for (const [i, text] of labels.entries()) {
+      const cx = vertical ? (edge === "left" ? frame.x - 45 : frame.x + frame.w + 45) : start + positions[i];
+      const cy = vertical ? start + positions[i] : (edge === "top" ? frame.y - 15 : frame.y + frame.h + 15);
+      const w = vertical ? 78 : widths[i];
+      const tag = { x: cx - w / 2, y: cy - 9, w, h: 18 };
+      placed.push({ text, edge, cx, cy, end: shared ? ends[i - 1] ?? null : ends[i], tag });
     }
   }
   return placed;
@@ -347,7 +380,8 @@ export function renderLocalPrintSheets(
     extent(scenes.map(s => s.bounds)),
     scene.cards,
     scene.zoom,
-    scene.cards.some(card => card.badge || card.rows.some(row => row.badge)),
+    // A file-level entry badge has space in its header. Only a doorway under a symbol needs two lines per row.
+    scene.cards.some(card => card.rows.some(row => row.badge)),
     scenes.some(s => s.wires.length > 0),
     geometry.drawing
   );
@@ -368,10 +402,11 @@ export function renderLocalPrintSheets(
   });
   const drawNotes = shouldDrawPrintNotes(geometry.preset);
   const pages: SVGSVGElement[] = [];
+  const ruler = document.createElement("canvas").getContext("2d")!;
   for (const [i, tile] of layout.tiles.entries()) {
     const seamTagsBySide: PlacedSeamTag[][] = [];
     for (let side = 0; side < scenes.length; side++) {
-      const placed = placeSeamTags(layout, tile, cutsBySide[side][i] ?? [], geometry.drawing);
+      const placed = placeSeamTags(layout, tile, cutsBySide[side][i] ?? [], geometry.drawing, ruler);
       if (!placed) return { pages: [], message: "Too many wires cross one sheet edge. Zoom in to print a smaller area.", geometry };
       seamTagsBySide.push(placed);
     }
@@ -386,6 +421,7 @@ export function renderLocalPrintSheets(
       const partner = scenes.length === 2 ? number + (side ? -1 : 1) : undefined;
       pages[number - 1] = drawPage(
         pose,
+        ruler,
         layout,
         tile,
         seamTagsBySide[side],
@@ -403,6 +439,7 @@ export function renderLocalPrintSheets(
 
 function drawPage(
   scene: MapReading,
+  ruler: CanvasRenderingContext2D,
   layout: Layout,
   tile: PrintTile,
   seamTags: readonly PlacedSeamTag[],
@@ -432,7 +469,6 @@ function drawPage(
     return node;
   }
   // Measure before emitting, since the sheet isn't mounted until beforeprint.
-  const ruler = document.createElement("canvas").getContext("2d")!;
   let shortened = false;
   function label(left: number, top: number, text: string, room: number, size = 13, weight = 400, fill = tokens.ink, end = false): void {
     if (!text || room < 16) return;
@@ -505,7 +541,7 @@ function drawPage(
   const question = scene.comparison;
   const title = question ? question.sourceId + " · " + question.answer.symbol
     : scene.selectedPair ? "R" + scene.selectedPair : focus?.directory || "LIVE DOCUMENTATION";
-  const scopeRoom = Math.min(300, Math.floor(drawing.w * 0.36));
+  const scopeRoom = Math.min(400, Math.floor(drawing.w * 0.45));
   const titleRoom = Math.max(120, drawing.w - scopeRoom - 14);
   const headingRoom = Math.max(160, drawing.w - 268);
   label(18, 22, title, titleRoom, 12.6, 700, tokens.secondary);
@@ -573,7 +609,8 @@ function drawPage(
     const first = card.rows[0];
     const header = Math.min(31, first ? y(first.y + first.h / 2) - b.y - 12 : b.h - 4);
     const { pad, inset } = printCardInsets(b, header, card.spacingPins.map(project));
-    label(b.x + pad, b.y + Math.min(header - 6, 22), card.title, b.w - pad * 2, 15.4, 700, tokens.ink);
+    const titleY = b.y + Math.min(header - 6, 22);
+    label(b.x + pad, titleY, card.title, b.w - pad * 2, 15.4, 700, tokens.ink);
     if (first) line(b.x + 1, b.y + header, b.x + b.w - 1, b.y + header, tokens.rule);
     if (card.badge) {
       if (tokens.doorwayFill !== "none") {
@@ -581,7 +618,8 @@ function drawPage(
       }
       label(b.x + 10, b.y + header + 15, card.badge, b.w - 20, 12.6, 700, tokens.doorwayText);
     }
-    let bottom = b.y + header + (card.badge ? 15 : 0);
+    // A closed folder has no rule below its name. Its count fits under the letters themselves.
+    let bottom = card.folder ? titleY + 4 : b.y + header + (card.badge ? 15 : 0);
     for (const row of card.rows) {
       const cy = y(row.y + row.h / 2);
       const left = mirrored ? b.x + b.w - inset : b.x + inset;
@@ -609,7 +647,9 @@ function drawPage(
     }
   }
   parent = page;
-  for (const { cut, edge, cx, cy, end, tag } of seamTags) {
+  // Paint leaders underneath the whole row. A long diagonal must never strike through a neighbouring label.
+  for (const { edge, cx, cy, end } of seamTags) {
+    if (end === null) continue;
     const vertical = edge === "left" || edge === "right";
     line(
       vertical ? (edge === "left" ? frame.x : frame.x + frame.w) : end,
@@ -618,8 +658,10 @@ function drawPage(
       cy,
       tokens.secondary
     );
+  }
+  for (const { text, cy, tag } of seamTags) {
     draw("rect", { x: tag.x, y: tag.y, width: tag.w, height: tag.h, fill: tokens.paper, stroke: tokens.ink });
-    label(tag.x + 4, cy + 4, cut.text, tag.w - 8, 12, 700, tokens.ink);
+    label(tag.x + 4, cy + 4, text, tag.w - 8, 12, 700, tokens.ink);
   }
   if (notes) {
     label(notes.x, notes.y + 14, "NOTES", notes.w, 12.6, 700, tokens.secondary);
