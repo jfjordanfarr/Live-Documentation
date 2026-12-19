@@ -9,14 +9,16 @@ Origin: [2026-12-17 Turns 21–22](../AgentSessionHistory/2026/12/2026-12-17/202
 | Role | Cadence | Primary question | File |
 | --- | --- | --- | --- |
 | Root | Standing | *Should* we do it? | [root.md](root.md) |
-| Project Historian | Standing | *Has* it been said or tried? | [historian.md](historian.md) |
+| Project Historian | Standing | *Has* it been said or tried? What did the owner see and do? | [historian.md](historian.md) |
 | Explorer Builder | Standing | *Can* the UI/map do it cleanly? | [explorer-builder.md](explorer-builder.md) |
 | Systems Builder | Standing | *Can* the engine/3D/store do it cleanly? | [systems-builder.md](systems-builder.md) |
 | Designer | Standing or external peer | *Does it read and feel right?* | [designer.md](designer.md) |
 | Blind Verifier | Disposable (fresh) | *What does a stranger actually see?* | [blind-verifier.md](blind-verifier.md) |
 | Security / Adversarial Auditor | Disposable (fresh) | *Can hostile input or a leak break trust?* | [security-auditor.md](security-auditor.md) |
 
-*Dispatch patterns (no separate role files unless earned):* **Visual Historian** (Text Historian indexes metadata; Designer curates plates; disposable fresh critics vet strips), **Premise-Challenger** (fresh adversarial reframing on major forks), and optional **Build & Gate Runner** (peel noisy build/gate loops out of Root only if compaction pressure climbs).
+Root and Historian work as peers close to the owner's original prompts. [The Historian covers words, pictures and motion together](../AgentSessionHistory/2026/12/2026-12-19/2026-12-19.1.record.md#L55). Agree where independent attempts would teach more than dividing the work. Revisit that division as capabilities change.
+
+For a major fork, a fresh peer can challenge the premise. If build and gate output keeps displacing the owner's words, another peer can watch those runs for Root.
 
 ## Two rules that keep these useful
 

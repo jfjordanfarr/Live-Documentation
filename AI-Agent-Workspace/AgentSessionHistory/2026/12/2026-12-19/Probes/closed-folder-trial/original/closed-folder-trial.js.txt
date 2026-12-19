@@ -1,0 +1,991 @@
+(function () {
+  "use strict";
+
+  const CLIENT_2D_S = "N4IgbiBcAsA0IGcDGBDAdlEBGFBWAzAJz4CmKI8KCA1lKABYkA2AJlANogAOKS1KAcxIIA9CQAeXJgHsATiVkiEspCKRMAliTQAXESAC68ehpYttHEDuE6EhgL7wEOlLJ11uGpDoCu8zKiyLHaUsrLoQmyQiDqyPt5+JCCOIDLStJCgCCQ6OhpoAnaZqdKoTACyKFweSNJMPgC2aADiVVBYAAwd8BrWDa3VkABMcCAARugsA1BDABzGJBoC9DoAwtLOULjwAO6mOvTrm5DbIA0kDWPhaCQAomDaNwhFQ-Dnl9ckAMoaDVJevQAnjMuvBZNIdgAZEgPJhPF5gnJ+NBHdyQLC4LopABmciQJGa4S49A8mjQ1Gm6M68CQ9FcQnaADZuiBakxNAgNNIWm1IPNWdIfP8Cu0AHSM+BoaTmH4ALySMCcgMudS+ZQVWHgAnCYCBUA6oo6GJp0j+3O0Oi+JB44Ty3P1oterLpsiEACUIgqWVUuODxL8UHaMJADfh4GTqF9YtoBAcHWGQEKWIG7jdXcD0fBrAcFA6Ok7srkmCQABJ1KIG-M03okFgAIUBAAUfOz2vAWNI5M3W4rUvlqAB1fYk9Gi05S8wALU7DTdwg0znQ+Pjuw08mnprnnMXaGXIdFhElKHOAEE0VgnfIHigmAAxcLnIrMpyMdkAEWtceG8AeGjv4OOA1GVObVBS4AciS4BQikQah8mSexEKAA";
+  const LIVEDOCS_2D_S = "N4IgbiBcAsA0IGcDGBDAdlEBGFBWAzAJz4CmKI8KCA1lKABYkA2AJlANogAOKS1KAcxIIA9CTQCAlmhIiEAJyQimksCQC0LAPZJRIALrx6kli3EcQAF2GWEBgL7wEllPMt1ukpJYCu8kpio8ix2lPLy6EJskIiW8j7efgGOIExaWrSQoAgklpbSAnZZqTooTACyKFweSFpMPgC2aADiVVBYAAwd8JLWDa3VkABMcCAARugsA1BDABxGJJIC9JYAwlrOULjwAO4mlvTrm5DbIA0kDWMRMgCiamgyCEVD8OeX1yQAypINXCpIvQAnjMuvB5FodgAZEhqJiPZ5g3J+NBHdyQLC4LopABmWkUJGaES49A8KjQ1Gm6M68CQ9FcQnaADZuiBakwVAhJFoWm1IPNWVofH8Cu0AHSM+BoaLRmb4ALwCMCcgMudU+qCYCqw8AEETAQKgHVFHQxNK0v254ksnxIPAi+W5BtFL1ZdPkQgASpEFSyqlxwQAPH4oe0YSCG-DwMnUT5xcQCA6OiMgIUsYMkG4yN3A9HwawHEjyR0dZ05PIagASdWihuLNN6JBYACFAQAFHzs9rwbR4tsdxWpaTUADq+xJ6NFpylZgAWukGu7hJJnOgkN7RUm9v5Z2aF5zl2hV47CJKUOcAIJorDO-xqMoAMQi5yKzKcjHZABEbQnhvA1JImA+GxooajKnDqgpcEORJcAWRSINQ0ggPYyH2EAA";
+
+  const PRESETS = [
+    { id: "palette", label: "client/ · palette.ts (1, 2, 12)", s: CLIENT_2D_S, pin: "packages/explorer/src/client/palette.ts" },
+    { id: "detailPanel", label: "client/ · detailPanel.ts (1, 1, 2, 2)", s: CLIENT_2D_S, pin: "packages/explorer/src/client/detailPanel.ts" },
+    { id: "dom", label: "client/ · dom.ts (2, 5, 5)", s: CLIENT_2D_S, pin: "packages/explorer/src/client/dom.ts" },
+    { id: "graphHelpers", label: "client/ · graph-helpers.ts (1, 1, 2, 13)", s: CLIENT_2D_S, pin: "packages/explorer/src/client/graph-helpers.ts" },
+    { id: "openings", label: "live-docs/ · openings.ts (1, 11)", s: LIVEDOCS_2D_S, pin: "packages/engine/src/live-docs/openings.ts" },
+    { id: "address", label: "live-docs/ · address.ts (1, 3)", s: LIVEDOCS_2D_S, pin: "packages/engine/src/live-docs/address.ts" },
+  ];
+
+  const MODES = [
+    { id: "A", label: "A · Wall + pill", desc: "Wire stops at the closed folder's hip pin with an exact count pill. Click the pill to list files or reveal the spine." },
+    { id: "B", label: "B · Tabbed peek", desc: "Folder stays compact; up to 3 matched file names peek in a tabbed strip along its nearest clear edge (plus +N more)." },
+    { id: "C", label: "C · Drawer crack ≤3", desc: "Folders with 1–3 matches crack open inline showing only those mini-cards + a folded sibling pill. Folders with 4+ stay on a count pill." },
+    { id: "D", label: "D · Tethered chip", desc: "Folder stays untouched; compact clickable chips hover beside its rim on short dotted tethers back to its edge." },
+  ];
+
+  const CRACK_LIMIT = 3;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const params = new URLSearchParams(location.search);
+  // When live bar is shown, preserve ?bar=0 across redirect only if set; also add bar=0 handling in redirect
+  if (!params.has("s") && !params.has("view") && !params.has("cftStay")) {
+    const next = new URLSearchParams();
+    next.set("s", CLIENT_2D_S);
+    next.set("mode", params.get("mode") || "A");
+    next.set("pin", params.get("pin") || PRESETS[0].pin);
+    if (params.get("bar") === "0") next.set("bar", "0");
+    location.replace(`${location.pathname}?${next.toString()}`);
+    return;
+  }
+
+  let mode = (params.get("mode") || "A").toUpperCase();
+  if (!MODES.some(m => m.id === mode)) mode = "A";
+  let pinnedId = params.get("pin") || "";
+  let hideBar = params.get("bar") === "0";
+  let graphFiles = null;
+  let openPopoverDir = null;
+  let manuallyExpanded = new Set();
+  let rafPending = false;
+  let userFitDone = false;
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  const baseName = p => p.slice(p.lastIndexOf("/") + 1);
+  const relDir = (full, dir) => {
+    const rest = full.startsWith(dir + "/") ? full.slice(dir.length + 1) : full;
+    const i = rest.lastIndexOf("/");
+    return i >= 0 ? rest.slice(0, i + 1) : "";
+  };
+
+  function testsHidden() {
+    const cb = document.getElementById("filter-toggle-tests");
+    return cb ? !cb.checked : false;
+  }
+
+  function isTestFile(p) {
+    return /\.(test|spec)\.[cm]?[jt]sx?$/i.test(p);
+  }
+
+  function syncUrl() {
+    const u = new URL(location.href);
+    u.searchParams.set("mode", mode);
+    if (pinnedId) u.searchParams.set("pin", pinnedId);
+    else u.searchParams.delete("pin");
+    history.replaceState(history.state, "", u.toString());
+  }
+
+  function buildUI() {
+    if (document.getElementById("cft-bar")) return;
+    const bar = document.createElement("div");
+    bar.id = "cft-bar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Closed-folder peek trial");
+
+    const tag = document.createElement("span");
+    tag.className = "cft-tag";
+    tag.textContent = "Trial";
+    bar.append(tag);
+
+    const modesWrap = document.createElement("div");
+    modesWrap.className = "cft-modes";
+    for (const m of MODES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cft-mode";
+      btn.dataset.mode = m.id;
+      btn.textContent = m.label;
+      btn.setAttribute("aria-pressed", String(m.id === mode));
+      btn.title = m.desc;
+      btn.addEventListener("click", () => {
+        mode = m.id;
+        openPopoverDir = null;
+        manuallyExpanded.clear();
+        for (const b of modesWrap.querySelectorAll(".cft-mode")) {
+          b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+        }
+        syncUrl();
+        scheduleRender();
+      });
+      modesWrap.append(btn);
+    }
+    bar.append(modesWrap);
+
+    const sep = document.createElement("span");
+    sep.className = "cft-sep";
+    bar.append(sep);
+
+    const sel = document.createElement("select");
+    sel.className = "cft-select";
+    sel.id = "cft-preset";
+    sel.setAttribute("aria-label", "Preset pinned file");
+    const customOpt = document.createElement("option");
+    customOpt.value = "";
+    customOpt.textContent = "Preset file…";
+    sel.append(customOpt);
+    for (const pr of PRESETS) {
+      const opt = document.createElement("option");
+      opt.value = pr.id;
+      opt.textContent = pr.label;
+      if (pr.pin === pinnedId) opt.selected = true;
+      sel.append(opt);
+    }
+    sel.addEventListener("change", () => {
+      const pr = PRESETS.find(x => x.id === sel.value);
+      if (!pr) return;
+      const curS = new URLSearchParams(location.search).get("s");
+      if (curS !== pr.s) {
+        const next = new URLSearchParams();
+        next.set("s", pr.s);
+        next.set("mode", mode);
+        next.set("pin", pr.pin);
+        location.href = `${location.pathname}?${next.toString()}`;
+        return;
+      }
+      pinnedId = pr.pin;
+      openPopoverDir = null;
+      manuallyExpanded.clear();
+      syncUrl();
+      scheduleRender();
+    });
+    bar.append(sel);
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "cft-btn";
+    clearBtn.textContent = "Clear pin";
+    clearBtn.addEventListener("click", () => {
+      pinnedId = "";
+      openPopoverDir = null;
+      manuallyExpanded.clear();
+      sel.value = "";
+      syncUrl();
+      scheduleRender();
+    });
+    bar.append(clearBtn);
+
+    if (hideBar) bar.style.display = "none";
+    document.body.append(bar);
+
+    const caption = document.createElement("div");
+    caption.id = "cft-caption";
+    caption.hidden = true;
+    document.body.append(caption);
+
+    const viewMap = document.getElementById("view-map");
+    if (viewMap) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.id = "cft-svg";
+      const hud = document.createElement("div");
+      hud.id = "cft-hud";
+      viewMap.append(svg, hud);
+    }
+  }
+
+  function computeNeighbors(subjectId) {
+    if (!graphFiles || !graphFiles[subjectId]) return { closed: new Map(), open: new Map(), totalClosedFiles: 0 };
+    const hideTests = testsHidden();
+    const subject = graphFiles[subjectId];
+    // Map partnerId -> { offers: boolean (subject offers -> partner uses), uses: boolean (subject uses -> partner offers), symbols: Set }
+    const partners = new Map();
+    const touch = (id, dir, sym) => {
+      if (!id || id === subjectId || !graphFiles[id]) return;
+      if (hideTests && isTestFile(id)) return;
+      let rec = partners.get(id);
+      if (!rec) {
+        rec = { id, offers: false, uses: false, symbols: new Set() };
+        partners.set(id, rec);
+      }
+      if (dir === "uses") rec.uses = true;
+      else rec.offers = true;
+      if (sym) rec.symbols.add(sym);
+    };
+    for (const e of subject.edges || []) {
+      if (e.to) touch(e.to, "uses", e.symbol || e.targetSymbol || "");
+    }
+    for (const other of Object.values(graphFiles)) {
+      if (other.codePath === subjectId) continue;
+      if (hideTests && isTestFile(other.codePath)) continue;
+      for (const e of other.edges || []) {
+        if (e.to === subjectId) touch(other.codePath, "offers", e.symbol || e.targetSymbol || "");
+      }
+    }
+
+    const openCards = new Map();
+    for (const el of document.querySelectorAll("#map-container .node-card[data-id]")) {
+      openCards.set(el.dataset.id, el);
+    }
+    const closedBoxes = [...document.querySelectorAll("#map-container .local-directory-closed[data-directory]")]
+      .map(el => ({ dir: el.dataset.directory, el }))
+      .filter(x => x.dir)
+      .sort((a, b) => b.dir.length - a.dir.length);
+
+    const dirTotals = new Map();
+    for (const { dir } of closedBoxes) {
+      let n = 0;
+      const prefix = dir + "/";
+      for (const f of Object.values(graphFiles)) {
+        if (hideTests && isTestFile(f.codePath)) continue;
+        if (f.codePath.startsWith(prefix)) n++;
+      }
+      dirTotals.set(dir, n);
+    }
+
+    const closed = new Map();
+    const open = new Map();
+    let totalClosedFiles = 0;
+    for (const rec of partners.values()) {
+      if (openCards.has(rec.id)) {
+        open.set(rec.id, rec);
+        continue;
+      }
+      const holder = closedBoxes.find(b => rec.id.startsWith(b.dir + "/"));
+      if (holder) {
+        let entry = closed.get(holder.dir);
+        if (!entry) {
+          entry = { dir: holder.dir, el: holder.el, items: [], totalInDir: dirTotals.get(holder.dir) || 0, offers: false, uses: false };
+          closed.set(holder.dir, entry);
+        }
+        entry.items.push(rec);
+        if (rec.offers) entry.offers = true;
+        if (rec.uses) entry.uses = true;
+        totalClosedFiles++;
+      }
+    }
+    for (const entry of closed.values()) {
+      entry.items.sort((a, b) => a.id.localeCompare(b.id));
+    }
+    return { closed, open, totalClosedFiles };
+  }
+
+  function roleOf(rec) {
+    if (rec.offers && rec.uses) return "both";
+    return rec.offers ? "offers" : "uses";
+  }
+
+  function openRealFolder(dir) {
+    const el = document.querySelector(`#map-container .local-directory-closed[data-directory="${CSS.escape(dir)}"] .local-directory-handle`);
+    if (el) el.click();
+  }
+
+  function scheduleRender() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      render();
+    });
+  }
+
+  function makeBezier(x1, y1, x2, y2, side1, side2) {
+    const dx = Math.abs(x2 - x1);
+    const dy = Math.abs(y2 - y1);
+    if (side1 === "top" || side1 === "bottom") {
+      const bend = dy < 48 ? Math.max(10, dy * 0.55) : Math.max(36, Math.min(180, dy * 0.45 + dx * 0.12));
+      const c1y = side1 === "top" ? y1 - bend : y1 + bend;
+      const c2y = side2 === "bottom" ? y2 + bend : y2 - bend;
+      return `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${c1y.toFixed(1)}, ${x2.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    }
+    const bend = dx < 48 ? Math.max(10, dx * 0.55) : Math.max(48, Math.min(220, dx * 0.42 + dy * 0.16));
+    const c1x = side1 === "right" ? x1 + bend : x1 - bend;
+    const c2x = side2 === "left" ? x2 - bend : x2 + bend;
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${c1x.toFixed(1)} ${y1.toFixed(1)}, ${c2x.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+
+  function renderPopover(hud, entry, boxRect, subRect, viewW, viewH) {
+    const pop = document.createElement("div");
+    pop.className = "cft-popover";
+    const popW = 310;
+    const popH = Math.min(292, 82 + entry.items.length * 26);
+    // Prefer right of the closed folder (clear of the left hip pill & subject card), else left, else below
+    let left = boxRect.r + 18;
+    if (left + popW > viewW - 12 || (subRect && left < subRect.r + 12 && left + popW > subRect.l - 12 && boxRect.t < subRect.b + 12 && boxRect.t + popH > subRect.t - 12)) {
+      left = boxRect.l - popW - 18;
+    }
+    left = Math.max(12, Math.min(viewW - popW - 12, left));
+    const top = Math.max(58, Math.min(viewH - popH - 12, boxRect.t));
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+
+    const head = document.createElement("div");
+    head.className = "cft-popover-head";
+    head.innerHTML = `<span>${esc(baseName(entry.dir))}/ · ${entry.items.length} of ${entry.totalInDir} files</span>`;
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "cft-drawer-close";
+    closeBtn.textContent = "✕";
+    closeBtn.addEventListener("click", () => { openPopoverDir = null; scheduleRender(); });
+    head.append(closeBtn);
+    pop.append(head);
+
+    const list = document.createElement("div");
+    list.className = "cft-popover-list";
+    for (const rec of entry.items) {
+      const r = roleOf(rec);
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "cft-tab-row";
+      row.title = rec.id;
+      const dirPart = relDir(rec.id, entry.dir);
+      const symList = [...rec.symbols].slice(0, 3).join(", ");
+      row.innerHTML = `<span class="cft-dot cft-dot--${r}"></span><span class="cft-fname">${esc(dirPart + baseName(rec.id))}</span><span class="cft-sub">${esc(symList || (r === "offers" ? "uses pin" : r === "uses" ? "used by pin" : "both"))}</span>`;
+      row.addEventListener("click", () => {
+        openPopoverDir = null;
+        openRealFolder(entry.dir);
+      });
+      list.append(row);
+    }
+    pop.append(list);
+
+    const foot = document.createElement("div");
+    foot.className = "cft-popover-foot";
+    const reveal = document.createElement("button");
+    reveal.type = "button";
+    reveal.className = "cft-drawer-open";
+    reveal.textContent = `Open ${baseName(entry.dir)}/ →`;
+    reveal.addEventListener("click", () => {
+      openPopoverDir = null;
+      openRealFolder(entry.dir);
+    });
+    foot.append(reveal);
+    pop.append(foot);
+    hud.append(pop);
+  }
+
+  function render() {
+    const viewMap = document.getElementById("view-map");
+    const svg = document.getElementById("cft-svg");
+    const hud = document.getElementById("cft-hud");
+    const caption = document.getElementById("cft-caption");
+    const bar = document.getElementById("cft-bar");
+    if (!viewMap || !svg || !hud || !caption) return;
+
+    const isMapActive = viewMap.classList.contains("active");
+    if (bar) bar.style.display = isMapActive && !hideBar ? "inline-flex" : "none";
+
+    // Clear previous state
+    viewMap.classList.remove("cft-active");
+    for (const el of viewMap.querySelectorAll(".cft-dim, .cft-subject, .cft-matched, .cft-neighbor")) {
+      el.classList.remove("cft-dim", "cft-subject", "cft-matched", "cft-neighbor");
+    }
+    svg.innerHTML = "";
+    hud.innerHTML = "";
+
+    if (!isMapActive || !pinnedId || !graphFiles) {
+      caption.hidden = true;
+      return;
+    }
+
+    const subjectEl = document.querySelector(`#map-container .node-card[data-id="${CSS.escape(pinnedId)}"]`);
+    if (!subjectEl) {
+      caption.hidden = true;
+      return;
+    }
+
+    const { closed, open, totalClosedFiles } = computeNeighbors(pinnedId);
+    viewMap.classList.add("cft-active");
+
+    for (const el of document.querySelectorAll("#map-container .node-card[data-id]")) {
+      const id = el.dataset.id;
+      if (id === pinnedId) el.classList.add("cft-subject");
+      else if (open.has(id)) el.classList.add("cft-neighbor");
+      else el.classList.add("cft-dim");
+    }
+    for (const el of document.querySelectorAll("#map-container .local-directory-closed[data-directory]")) {
+      if (closed.has(el.dataset.directory)) el.classList.add("cft-matched");
+      else el.classList.add("cft-dim");
+    }
+
+    const vr = viewMap.getBoundingClientRect();
+    const sr = subjectEl.getBoundingClientRect();
+    const sxL = sr.left - vr.left;
+    const sxR = sr.right - vr.left;
+    const syT = sr.top - vr.top;
+    const syB = sr.bottom - vr.top;
+    const syC = syT + sr.height / 2;
+    const sxC = (sxL + sxR) / 2;
+    const subRect = { l: sxL, r: sxR, t: syT, b: syB };
+
+    // Detect schematic LOD (card text hidden when zoomed out < 0.62) and add crisp readable name tags on pinned card & matched closed folders
+    const vpEl = document.getElementById("map-viewport");
+    const vpMatrix = vpEl ? getComputedStyle(vpEl).transform : "none";
+    const mMatch = vpMatrix && vpMatrix.startsWith("matrix(") ? Number(vpMatrix.slice(7).split(",")[0]) : 1;
+    const isSchematic = Number.isFinite(mMatch) && mMatch < 0.66;
+    if (isSchematic) {
+      const sb = document.createElement("div");
+      sb.className = "cft-lod-badge cft-lod-badge--subject";
+      sb.style.left = `${sxC}px`;
+      sb.style.top = `${syC}px`;
+      sb.textContent = baseName(pinnedId);
+      hud.append(sb);
+    }
+
+    const defs = document.createElementNS(SVG_NS, "defs");
+    svg.append(defs);
+
+    const drawWire = (x1, y1, x2, y2, side1, side2, role, dashed, weight, opacity) => {
+      const d = makeBezier(x1, y1, x2, y2, side1, side2);
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "none");
+      const stroke = role === "offers" ? "var(--role-offers)" : role === "uses" ? "var(--role-uses)" : "var(--state-selected)";
+      path.setAttribute("stroke", stroke);
+      path.setAttribute("stroke-width", String(weight));
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("opacity", String(opacity));
+      if (dashed) path.setAttribute("stroke-dasharray", dashed);
+      svg.append(path);
+    };
+
+    // Subtle direct wires to matched open sibling cards
+    for (const [id, rec] of open.entries()) {
+      const el = document.querySelector(`#map-container .node-card[data-id="${CSS.escape(id)}"]`);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const txC = r.left - vr.left + r.width / 2;
+      const tyC = r.top - vr.top + r.height / 2;
+      const goRight = txC >= sxC;
+      drawWire(goRight ? sxR : sxL, syC, goRight ? r.left - vr.left : r.right - vr.left, tyC, goRight ? "right" : "left", goRight ? "left" : "right", roleOf(rec), "", 1.5, 0.42);
+    }
+
+    // Wires & variant affordances to matched closed folders (sorted top-to-bottom, left-to-right for collision avoidance)
+    // Pre-seed placedRects with the pinned subject card, lit open sibling cards, and every matched closed folder box so chips/drawers never overlap them.
+    const placedRects = [{ l: subRect.l - 12, t: subRect.t - 12, r: subRect.r + 12, b: subRect.b + 12, key: "__subject__" }];
+    for (const el of document.querySelectorAll("#map-container .node-card.cft-neighbor")) {
+      const nr = el.getBoundingClientRect();
+      placedRects.push({ l: nr.left - vr.left - 8, t: nr.top - vr.top - 8, r: nr.right - vr.left + 8, b: nr.bottom - vr.top + 8, key: el.dataset.id });
+    }
+    for (const entry of closed.values()) {
+      const cr = entry.el.getBoundingClientRect();
+      placedRects.push({ l: cr.left - vr.left - 8, t: cr.top - vr.top - 8, r: cr.right - vr.left + 8, b: cr.bottom - vr.top + 8, key: `dir:${entry.dir}` });
+    }
+    const overlapsAny = (l, t, r, b, ignoreKey) => placedRects.some(p => p.key !== ignoreKey && Math.min(r, p.r) - Math.max(l, p.l) > 0 && Math.min(b, p.b) - Math.max(t, p.t) > 0);
+    const orderedClosed = [...closed.values()].sort((a, b) => {
+      const ra = a.el.getBoundingClientRect();
+      const rb = b.el.getBoundingClientRect();
+      return (ra.top - rb.top) || (ra.left - rb.left);
+    });
+    let idx = 0;
+    for (const entry of orderedClosed) {
+      idx++;
+      const r = entry.el.getBoundingClientRect();
+      const bxL = r.left - vr.left;
+      const bxR = r.right - vr.left;
+      const byT = r.top - vr.top;
+      const byB = r.bottom - vr.top;
+      const bw = r.width;
+      const bh = r.height;
+      const bxC = bxL + bw / 2;
+      const byC = byT + bh / 2;
+      const boxRect = { l: bxL, r: bxR, t: byT, b: byB };
+      const role = roleOf(entry);
+
+      const addFolderLodBadge = () => {
+        if (!isSchematic) return;
+        const fb = document.createElement("div");
+        fb.className = "cft-lod-badge";
+        fb.style.left = `${bxC}px`;
+        fb.style.top = `${byC}px`;
+        fb.textContent = `▸ ${baseName(entry.dir)}/`;
+        hud.append(fb);
+      };
+      if (!(mode === "C" && (entry.items.length <= CRACK_LIMIT || manuallyExpanded.has(entry.dir)))) {
+        addFolderLodBadge();
+      }
+
+      // Choose vertical exit/entry when the closed folder sits directly above or below the pinned card (no card-crossing hairpins!)
+      const sameCol = Math.abs(bxC - sxC) < Math.max(bw, sr.width) * 0.72;
+      const isAbove = byC < syC;
+      const goRight = bxC >= sxC;
+      let x1, y1, side1, ax, ay, side2;
+      if (sameCol) {
+        x1 = sxC + ((idx - (orderedClosed.length + 1) / 2) * 8);
+        y1 = isAbove ? syT : syB;
+        side1 = isAbove ? "top" : "bottom";
+        ax = bxC;
+        ay = isAbove ? byB : byT;
+        side2 = isAbove ? "bottom" : "top";
+      } else {
+        x1 = goRight ? sxR : sxL;
+        y1 = syC + ((idx - (orderedClosed.length + 1) / 2) * 7);
+        side1 = goRight ? "right" : "left";
+        ax = goRight ? bxL : bxR;
+        ay = byC;
+        side2 = goRight ? "left" : "right";
+      }
+
+      // Primary conduit wire from pinned card to closed folder hip (scale dash to stroke weight so dashes stay crisp)
+      const weight = Math.min(3.8, 1.8 + Math.log2(entry.items.length + 1) * 0.55);
+      const dash = mode === "A" ? (weight > 2.9 ? "8 6" : "6 4") : "";
+      drawWire(x1, y1, ax, ay, side1, side2, role, dash, weight, 0.92);
+
+      // Hip endpoint dot
+      const dot = document.createElementNS(SVG_NS, role === "offers" ? "rect" : "circle");
+      const dotStroke = role === "offers" ? "var(--role-offers)" : role === "uses" ? "var(--role-uses)" : "var(--state-selected)";
+      if (role === "offers") {
+        dot.setAttribute("x", String(ax - 5));
+        dot.setAttribute("y", String(ay - 5));
+        dot.setAttribute("width", "10");
+        dot.setAttribute("height", "10");
+        dot.setAttribute("rx", "2");
+      } else {
+        dot.setAttribute("cx", String(ax));
+        dot.setAttribute("cy", String(ay));
+        dot.setAttribute("r", "5");
+      }
+      dot.setAttribute("fill", "var(--ground-deep)");
+      dot.setAttribute("stroke", dotStroke);
+      dot.setAttribute("stroke-width", "2");
+      svg.append(dot);
+
+      const isCracked = mode === "C" && (entry.items.length <= CRACK_LIMIT || manuallyExpanded.has(entry.dir));
+
+      if (mode === "A" || (mode === "C" && !isCracked)) {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "cft-wall-pill";
+        const px = side2 === "left" ? ax - 14 : side2 === "right" ? ax + 14 : ax;
+        const py = (side2 === "bottom" || side2 === "top") ? (y1 + ay) / 2 : ay;
+        pill.style.left = `${px}px`;
+        pill.style.top = `${py}px`;
+        pill.innerHTML = `<span class="cft-dot cft-dot--${role}"></span><span>${entry.items.length} ${entry.items.length === 1 ? "file" : "files"}</span>`;
+        if (mode === "C") {
+          pill.title = `${entry.items.length} matched files (>${CRACK_LIMIT}) — click to crack open`;
+          pill.addEventListener("click", ev => {
+            ev.stopPropagation();
+            manuallyExpanded.add(entry.dir);
+            scheduleRender();
+          });
+        } else {
+          pill.title = `Click to inspect ${entry.items.length} matched files inside ${baseName(entry.dir)}/`;
+          pill.addEventListener("click", ev => {
+            ev.stopPropagation();
+            openPopoverDir = openPopoverDir === entry.dir ? null : entry.dir;
+            scheduleRender();
+          });
+        }
+        hud.append(pill);
+      } else if (mode === "B") {
+        const strip = document.createElement("div");
+        strip.className = "cft-tab-strip";
+        const shown = entry.items.slice(0, 3);
+        const stripW = Math.max(bw, Math.min(206, bw + 18));
+        const estStripH = 10 + shown.length * 22 + (entry.items.length > 3 ? 20 : 0);
+        const ownKey = `dir:${entry.dir}`;
+        const maxBot = vr.height - (hideBar ? 58 : 112);
+        const candidates = [
+          { edge: "bottom", l: bxL + (bw - stripW) / 2, t: byB - 3 },
+          { edge: "top", l: bxL + (bw - stripW) / 2, t: byT - estStripH + 3 },
+          { edge: "right", l: bxR - 2, t: byT },
+          { edge: "left", l: bxL - stripW + 2, t: byT },
+        ];
+        const chosen = candidates.find(c => c.l >= 4 && c.l + stripW <= vr.width - 4 && c.t >= 4 && c.t + estStripH <= maxBot && !overlapsAny(c.l, c.t, c.l + stripW, c.t + estStripH, ownKey))
+          || candidates[0];
+        let sLeft = Math.max(4, Math.min(vr.width - stripW - 4, chosen.l));
+        let sTop = chosen.t;
+        if (chosen.edge === "top") {
+          strip.style.borderRadius = "10px 10px 0 0";
+          strip.style.borderTop = "1px solid var(--state-selected)";
+          strip.style.borderBottom = "1px dashed var(--line-border)";
+        } else if (chosen.edge === "right") {
+          strip.style.borderRadius = "0 10px 10px 0";
+          strip.style.borderTop = "1px solid var(--state-selected)";
+          strip.style.borderLeft = "1px dashed var(--line-border)";
+        } else if (chosen.edge === "left") {
+          strip.style.borderRadius = "10px 0 0 10px";
+          strip.style.borderTop = "1px solid var(--state-selected)";
+          strip.style.borderRight = "1px dashed var(--line-border)";
+        }
+        strip.style.left = `${sLeft}px`;
+        strip.style.top = `${sTop}px`;
+        strip.style.width = `${stripW}px`;
+        for (const rec of shown) {
+          const rr = roleOf(rec);
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "cft-tab-row";
+          row.title = rec.id;
+          const dp = relDir(rec.id, entry.dir);
+          row.innerHTML = `<span class="cft-dot cft-dot--${rr}"></span><span class="cft-fname">${esc(baseName(rec.id))}</span>${dp ? `<span class="cft-sub">${esc(dp.replace(/\/$/, ""))}</span>` : ""}`;
+          row.addEventListener("click", ev => { ev.stopPropagation(); openRealFolder(entry.dir); });
+          strip.append(row);
+        }
+        if (entry.items.length > 3) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "cft-tab-more";
+          more.textContent = `+${entry.items.length - 3} more`;
+          more.addEventListener("click", ev => {
+            ev.stopPropagation();
+            openPopoverDir = openPopoverDir === entry.dir ? null : entry.dir;
+            scheduleRender();
+          });
+          strip.append(more);
+        }
+        hud.append(strip);
+        const measH = strip.offsetHeight || estStripH;
+        const measW = strip.offsetWidth || stripW;
+        if (chosen.edge === "top") {
+          sTop = Math.max(4, byT - measH + 3);
+          strip.style.top = `${sTop}px`;
+        } else if (chosen.edge === "left") {
+          sLeft = Math.max(4, bxL - measW + 2);
+          strip.style.left = `${sLeft}px`;
+        }
+        placedRects.push({ l: sLeft - 4, t: sTop - 4, r: sLeft + measW + 4, b: sTop + measH + 4, key: ownKey });
+      } else if (mode === "C" && isCracked) {
+        const drawer = document.createElement("div");
+        drawer.className = "cft-drawer";
+        const cap = manuallyExpanded.has(entry.dir) ? 6 : CRACK_LIMIT;
+        const shownItems = entry.items.slice(0, cap);
+        const shownCount = shownItems.length;
+        const dw = Math.max(156, bw);
+        const dw2 = Math.min(344, Math.max(304, bw * 1.9));
+        const estH = 54 + shownCount * 38 + (entry.items.length > cap ? 22 : 0);
+        const estH2 = 54 + 38 + (entry.items.length > cap ? 22 : 0);
+        const ownKey = `dir:${entry.dir}`;
+        const minTop = 6;
+        const maxBot = vr.height - (hideBar ? 58 : 114);
+        const sideW = Math.max(170, bw);
+        const overlapArea = (l, t, r, b) => {
+          let sum = 0;
+          for (const p of placedRects) {
+            if (p.key === ownKey) continue;
+            const ox = Math.min(r, p.r) - Math.max(l, p.l);
+            const oy = Math.min(b, p.b) - Math.max(t, p.t);
+            if (ox > 0 && oy > 0) sum += ox * oy;
+          }
+          return sum;
+        };
+        const candidates = [
+          // 1. In-place crack downward (exact folder column)
+          { l: bxL, t: byT, w: dw, h: estH, two: false, inPlace: true, anchor: "top" },
+          // 2. In-place crack upward (anchored to folder bottom, exact folder column)
+          { l: bxL, t: byB - estH, w: dw, h: estH, two: false, inPlace: true, anchor: "bottom" },
+        ];
+        if (shownCount === 2) {
+          // 3. Compact 2-column horizontal in-place crack upward/downward (for row-1 folders directly above pinned card)
+          candidates.push(
+            { l: bxR - dw2, t: byB - estH2, w: dw2, h: estH2, two: true, inPlace: true, anchor: "bottom" },
+            { l: bxL, t: byB - estH2, w: dw2, h: estH2, two: true, inPlace: true, anchor: "bottom" },
+          );
+        }
+        // 4. Immediately adjacent docked side-drawer (keeps original folder badge + draws dashed bridge)
+        candidates.push(
+          { l: bxL - sideW - 18, t: byT, w: sideW, h: estH, two: false, inPlace: false, anchor: "top" },
+          { l: bxR + 18, t: byT, w: sideW, h: estH, two: false, inPlace: false, anchor: "top" },
+          { l: bxL - sideW - 18, t: byT + 42, w: sideW, h: estH, two: false, inPlace: false, anchor: "top" },
+          { l: bxR + 18, t: byT + 42, w: sideW, h: estH, two: false, inPlace: false, anchor: "top" },
+          { l: bxL - sideW - 18, t: byB - estH, w: sideW, h: estH, two: false, inPlace: false, anchor: "bottom" },
+          { l: bxR + 18, t: byB - estH, w: sideW, h: estH, two: false, inPlace: false, anchor: "bottom" },
+        );
+        const inBounds = c => c.l >= 8 && c.l + c.w <= vr.width - 8 && c.t >= minTop && c.t + c.h <= maxBot;
+        let pick = candidates.find(c => inBounds(c) && overlapArea(c.l - 4, c.t - 4, c.l + c.w + 4, c.t + c.h + 4) === 0);
+        if (!pick) {
+          const valid = candidates.map(c => ({
+            ...c,
+            l: Math.max(8, Math.min(vr.width - c.w - 8, c.l)),
+            t: Math.max(minTop, Math.min(maxBot - c.h, c.t)),
+          }));
+          valid.sort((a, b) => overlapArea(a.l, a.t, a.l + a.w, a.t + a.h) - overlapArea(b.l, b.t, b.l + b.w, b.t + b.h));
+          pick = valid[0];
+        }
+        let dLeft = pick.l;
+        let dTop = pick.t;
+        const dwUse = pick.w;
+        drawer.style.left = `${dLeft}px`;
+        drawer.style.top = `${dTop}px`;
+        drawer.style.width = `${dwUse}px`;
+
+        const head = document.createElement("div");
+        head.className = "cft-drawer-head";
+        head.innerHTML = `<span class="cft-drawer-title">▾ ${esc(baseName(entry.dir))}/</span>`;
+        if (manuallyExpanded.has(entry.dir)) {
+          const fold = document.createElement("button");
+          fold.type = "button";
+          fold.className = "cft-drawer-close";
+          fold.textContent = "Fold";
+          fold.addEventListener("click", ev => { ev.stopPropagation(); manuallyExpanded.delete(entry.dir); scheduleRender(); });
+          head.append(fold);
+        }
+        drawer.append(head);
+
+        const cardsWrap = document.createElement("div");
+        cardsWrap.className = `cft-drawer-cards${pick.two ? " cft-drawer-cards--two" : ""}`;
+        for (const rec of shownItems) {
+          const rr = roleOf(rec);
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `cft-mini-card cft-mini-card--${rr}`;
+          card.title = rec.id;
+          const dp = relDir(rec.id, entry.dir);
+          const syms = [...rec.symbols].slice(0, 2).join(", ");
+          card.innerHTML = `<span class="cft-mini-card-top"><span class="cft-dot cft-dot--${rr}"></span>${esc(baseName(rec.id))}</span><span class="cft-mini-card-meta">${esc((dp ? dp + " · " : "") + (syms || (rr === "offers" ? "uses pin" : "used by pin")))}</span>`;
+          card.addEventListener("click", ev => { ev.stopPropagation(); openRealFolder(entry.dir); });
+          cardsWrap.append(card);
+        }
+        drawer.append(cardsWrap);
+        if (entry.items.length > cap) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "cft-tab-more";
+          more.textContent = `+${entry.items.length - cap} more matched`;
+          more.addEventListener("click", ev => {
+            ev.stopPropagation();
+            openPopoverDir = openPopoverDir === entry.dir ? null : entry.dir;
+            scheduleRender();
+          });
+          drawer.append(more);
+        }
+
+        const otherCount = Math.max(0, entry.totalInDir - entry.items.length);
+        const foot = document.createElement("div");
+        foot.className = "cft-drawer-foot";
+        foot.innerHTML = otherCount > 0 ? `<span class="cft-drawer-pill">+${otherCount} other ${otherCount === 1 ? "file" : "files"}</span>` : `<span>All matched</span>`;
+        const openAll = document.createElement("button");
+        openAll.type = "button";
+        openAll.className = "cft-drawer-open";
+        openAll.textContent = "Open all";
+        openAll.addEventListener("click", ev => { ev.stopPropagation(); openRealFolder(entry.dir); });
+        foot.append(openAll);
+        drawer.append(foot);
+        hud.append(drawer);
+
+        // Snap bottom-anchored drawers using actual rendered height and clamp inside canvas
+        const realH = drawer.offsetHeight || pick.h;
+        const realW = drawer.offsetWidth || dwUse;
+        if (pick.anchor === "bottom") {
+          dTop = Math.max(minTop, byB - realH);
+        }
+        dTop = Math.max(minTop, Math.min(maxBot - realH, dTop));
+        dLeft = Math.max(8, Math.min(vr.width - realW - 8, dLeft));
+        drawer.style.top = `${dTop}px`;
+        drawer.style.left = `${dLeft}px`;
+
+        // If the drawer pulled out beside its folder box rather than sitting on top of it, keep the folder badge and draw a dashed tether
+        const coversCenter = dLeft <= bxC && dLeft + realW >= bxC && dTop <= byC && dTop + realH >= byC;
+        if (!coversCenter) {
+          addFolderLodBadge();
+          const isLeft = dLeft + realW <= bxL + 4;
+          const fx = isLeft ? bxL : bxR;
+          const fy = byC;
+          const dx2 = isLeft ? dLeft + realW : dLeft;
+          const dy2 = Math.max(dTop + 18, Math.min(dTop + realH - 18, byC));
+          drawWire(fx, fy, dx2, dy2, isLeft ? "left" : "right", isLeft ? "right" : "left", role, "4 3", 2.0, 0.95);
+        }
+        placedRects.push({ l: dLeft - 4, t: dTop - 4, r: dLeft + realW + 4, b: dTop + realH + 4, key: `drawer:${entry.dir}` });
+      } else if (mode === "D") {
+        const shown = entry.items.slice(0, 3);
+        const rowsCount = shown.length + (entry.items.length > 3 ? 1 : 0);
+        const estW = 180;
+        const estH = rowsCount * 26;
+        const ownKey = `dir:${entry.dir}`;
+        // Pick first clear side (top, right, left, bottom) avoiding ALL matched folders, lit cards, pinned card, and other stacks
+        const candidates = [
+          { side: "top", l: bxC - estW / 2, t: byT - 18 - estH, r: bxC + estW / 2, b: byT - 18, tx: bxC, ty: byT, cx: bxC, cy: byT - 18 },
+          { side: "right", l: bxR + 18, t: byC - estH / 2, r: bxR + 18 + estW, b: byC + estH / 2, tx: bxR, ty: byC, cx: bxR + 18, cy: byC },
+          { side: "left", l: bxL - 18 - estW, t: byC - estH / 2, r: bxL - 18, b: byC + estH / 2, tx: bxL, ty: byC, cx: bxL - 18, cy: byC },
+          { side: "bottom", l: bxC - estW / 2, t: byB + 16, r: bxC + estW / 2, b: byB + 16 + estH, tx: bxC, ty: byB, cx: bxC, cy: byB + 16 },
+        ];
+        const minTop = 10;
+        const maxBot = vr.height - (hideBar ? 68 : 118);
+        const pick = candidates.find(c => c.l >= 8 && c.r <= vr.width - 8 && c.t >= minTop && c.b <= maxBot && !overlapsAny(c.l - 6, c.t - 6, c.r + 6, c.b + 6, ownKey))
+          || candidates.find(c => c.t >= minTop && c.b <= maxBot && !overlapsAny(c.l, c.t, c.r, c.b, ownKey))
+          || candidates[0];
+        placedRects.push({ l: pick.l - 6, t: pick.t - 6, r: pick.r + 6, b: pick.b + 6, key: `chips:${entry.dir}` });
+
+        const stack = document.createElement("div");
+        stack.className = `cft-chip-stack${pick.side === "left" ? " cft-chip-stack--left" : pick.side === "bottom" ? " cft-chip-stack--bottom" : pick.side === "top" ? " cft-chip-stack--top" : ""}`;
+        stack.style.left = `${pick.cx}px`;
+        stack.style.top = `${pick.cy}px`;
+
+        shown.forEach((rec, i) => {
+          const rr = roleOf(rec);
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "cft-chip";
+          chip.title = rec.id;
+          const dp = relDir(rec.id, entry.dir);
+          chip.innerHTML = `<span class="cft-dot cft-dot--${rr}"></span><span>${esc(baseName(rec.id))}</span>${dp ? `<span class="cft-chip-dir">${esc(dp.split("/")[0])}</span>` : ""}`;
+          chip.addEventListener("click", ev => { ev.stopPropagation(); openRealFolder(entry.dir); });
+          stack.append(chip);
+
+          if (pick.side === "bottom" || pick.side === "top") {
+            if (i === 0) drawWire(pick.tx, pick.ty, pick.cx, pick.cy, pick.side, pick.side === "top" ? "bottom" : "top", rr, "3 3", 1.8, 0.95);
+          } else {
+            const cy = pick.ty + (i - (rowsCount - 1) / 2) * 24;
+            drawWire(pick.tx, pick.ty, pick.cx, cy, pick.side, pick.side === "left" ? "right" : "left", rr, "3 3", 1.8, 0.95);
+          }
+        });
+        if (entry.items.length > 3) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "cft-chip cft-chip--more";
+          more.textContent = `+${entry.items.length - 3} more`;
+          more.addEventListener("click", ev => {
+            ev.stopPropagation();
+            openPopoverDir = openPopoverDir === entry.dir ? null : entry.dir;
+            scheduleRender();
+          });
+          stack.append(more);
+          if (pick.side === "left" || pick.side === "right") {
+            const cy = pick.ty + (shown.length - (rowsCount - 1) / 2) * 24;
+            drawWire(pick.tx, pick.ty, pick.cx, cy, pick.side, pick.side === "left" ? "right" : "left", role, "2 3", 1.2, 0.65);
+          }
+        }
+        hud.append(stack);
+      }
+
+      if (openPopoverDir === entry.dir) {
+        renderPopover(hud, entry, boxRect, subRect, vr.width, vr.height);
+      }
+    }
+
+    const modeMeta = MODES.find(m => m.id === mode);
+    const parts = [...closed.values()].map(e => `${baseName(e.dir)}/ (${e.items.length})`);
+    caption.innerHTML = `<strong>${esc(modeMeta.label)}</strong> · pinned <code>${esc(baseName(pinnedId))}</code><div class="cft-cap-meta">${totalClosedFiles} hidden across ${closed.size} closed ${closed.size === 1 ? "folder" : "folders"}${parts.length ? ": " + esc(parts.join(", ")) : ""}${open.size ? ` · ${open.size} open sibling${open.size === 1 ? "" : "s"}` : ""}<br>${esc(modeMeta.desc)}</div>`;
+    caption.hidden = false;
+
+    // Keep #cft-bar clear of #cft-caption on standard desktop viewports
+    if (bar && !hideBar) {
+      bar.style.left = "50%";
+      bar.style.right = "auto";
+      bar.style.transform = "translateX(-50%)";
+      if (window.innerWidth > 980) {
+        const br = bar.getBoundingClientRect();
+        const cr = caption.getBoundingClientRect();
+        if (cr.right + 16 > br.left) {
+          bar.style.left = "auto";
+          bar.style.right = "64px";
+          bar.style.transform = "none";
+        }
+      }
+    }
+  }
+
+  // Click any card body (not its pin/read buttons) to trial-pin in place without exploding the grid
+  document.addEventListener("click", ev => {
+    const viewMap = document.getElementById("view-map");
+    if (!viewMap || !viewMap.classList.contains("active")) return;
+    if (ev.target.closest("#cft-bar, #cft-hud")) return;
+    const card = ev.target.closest("#map-container .node-card[data-id]");
+    if (card && !ev.target.closest("button, a")) {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      const id = card.dataset.id;
+      pinnedId = pinnedId === id ? "" : id;
+      openPopoverDir = null;
+      manuallyExpanded.clear();
+      const sel = document.getElementById("cft-preset");
+      if (sel) {
+        const match = PRESETS.find(p => p.pin === pinnedId);
+        sel.value = match ? match.id : "";
+      }
+      syncUrl();
+      scheduleRender();
+      return;
+    }
+    if (!ev.target.closest(".node-card, .local-directory-closed, button, a, input, select, .perspective-controls, .pin-tray, .wire-answer")) {
+      if (openPopoverDir) {
+        openPopoverDir = null;
+        scheduleRender();
+      }
+    }
+  }, true);
+
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") {
+      if (openPopoverDir) { openPopoverDir = null; scheduleRender(); }
+      else if (pinnedId) {
+        pinnedId = "";
+        manuallyExpanded.clear();
+        const sel = document.getElementById("cft-preset");
+        if (sel) sel.value = "";
+        syncUrl();
+        scheduleRender();
+      }
+    }
+  });
+
+  window.addEventListener("resize", scheduleRender);
+
+  window.__closedFolderTrial = {
+    setMode: m => {
+      mode = String(m).toUpperCase();
+      openPopoverDir = null;
+      manuallyExpanded.clear();
+      for (const b of document.querySelectorAll("#cft-bar .cft-mode")) {
+        b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+      }
+      syncUrl();
+      render();
+    },
+    setPin: id => {
+      pinnedId = id || "";
+      openPopoverDir = null;
+      manuallyExpanded.clear();
+      const sel = document.getElementById("cft-preset");
+      if (sel) {
+        const match = PRESETS.find(p => p.pin === pinnedId);
+        sel.value = match ? match.id : "";
+      }
+      syncUrl();
+      render();
+    },
+    setBarVisible: v => {
+      hideBar = !v;
+      const b = document.getElementById("cft-bar");
+      if (b) b.style.display = v ? "inline-flex" : "none";
+      render();
+    },
+    openPopover: dir => { openPopoverDir = dir || null; render(); },
+    state: () => ({ mode, pinnedId, ready: Boolean(graphFiles), openPopoverDir }),
+    rerender: () => render(),
+  };
+
+  async function init() {
+    buildUI();
+    try {
+      const res = await fetch("./explorer-data.json");
+      const data = await res.json();
+      graphFiles = data.graph && data.graph.files ? data.graph.files : null;
+    } catch (err) {
+      console.error("closed-folder-trial: failed to load explorer-data.json", err);
+    }
+
+    const viewport = document.getElementById("map-viewport");
+    const container = document.getElementById("map-container");
+    const viewMap = document.getElementById("view-map");
+    const obs = new MutationObserver(() => {
+      scheduleRender();
+      if (!userFitDone && pinnedId && document.querySelector(`#map-container .node-card[data-id="${CSS.escape(pinnedId)}"]`)) {
+        userFitDone = true;
+        setTimeout(() => {
+          const fitBtn = document.querySelector('button[aria-label="Fit current scope"]');
+          if (fitBtn instanceof HTMLElement) fitBtn.click();
+          // Nudge map slightly downward when the live floating bar is visible so row-1 closed folders clear it
+          setTimeout(() => {
+            scheduleRender();
+          }, 220);
+          setTimeout(scheduleRender, 600);
+        }, 180);
+      }
+    });
+    if (viewport) obs.observe(viewport, { attributes: true, attributeFilter: ["style", "class"] });
+    if (container) obs.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "data-id"] });
+    if (viewMap) obs.observe(viewMap, { attributes: true, attributeFilter: ["class"] });
+
+    // Also refresh on wheel/pointermove while dragging map, and filter toggle changes
+    if (viewMap) {
+      viewMap.addEventListener("wheel", scheduleRender, { passive: true });
+      viewMap.addEventListener("pointermove", ev => { if (ev.buttons) scheduleRender(); }, { passive: true });
+    }
+    const testsCb = document.getElementById("filter-toggle-tests");
+    if (testsCb) testsCb.addEventListener("change", () => setTimeout(scheduleRender, 80));
+    // Auto-click Fit once on initial preset load so all closed folders and the pinned card share the frame
+    const autoFit = () => {
+      const fitBtn = document.querySelector('#view-map button[aria-label*="Fit" i], #view-map button[title*="Fit" i], .perspective-controls button[aria-label*="Fit" i], .perspective-controls button[title*="Fit" i]');
+      if (fitBtn && fitBtn instanceof HTMLElement) fitBtn.click();
+    };
+    window.__closedFolderTrial.fit = () => { autoFit(); setTimeout(scheduleRender, 200); setTimeout(scheduleRender, 500); };
+    scheduleRender();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

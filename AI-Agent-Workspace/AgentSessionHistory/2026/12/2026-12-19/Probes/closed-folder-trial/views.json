@@ -1,0 +1,215 @@
+[
+  {
+    "name": "clean1440x900",
+    "scale": 0.596228,
+    "look": "schematic",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 4,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "clean-tray1440",
+    "scale": 0.596228,
+    "look": "schematic",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 4,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "one-notch",
+    "scale": 0.713814,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "stock1440",
+    "scale": 1,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "toggle1440",
+    "scale": 1,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": "{\"version\":2,\"showConnections\":{\"2d-structure\":true}}",
+    "pinButton": "false"
+  },
+  {
+    "name": "saved1440",
+    "scale": 0.596228,
+    "look": "schematic",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 4,
+    "realPins": [],
+    "key": "{\"version\":2,\"showConnections\":{\"2d-structure\":true}}",
+    "pinButton": "false"
+  },
+  {
+    "name": "clean1920x1080",
+    "scale": 0.733467,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "clean-tray1920",
+    "scale": 0.733467,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "stock1920",
+    "scale": 1,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "stock-fit",
+    "scale": 0.733467,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "stock-hover",
+    "scale": 0.733467,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "stock-pin",
+    "scale": 0.733467,
+    "look": "detail",
+    "count": 46,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [
+      "packages/explorer/src/client/palette.ts"
+    ],
+    "key": null,
+    "pinButton": "true"
+  },
+  {
+    "name": "stock-pin-tray",
+    "scale": 0.733467,
+    "look": "detail",
+    "count": 46,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [
+      "packages/explorer/src/client/palette.ts"
+    ],
+    "key": null,
+    "pinButton": "true"
+  },
+  {
+    "name": "toggle1920",
+    "scale": 1,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 0,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": "{\"version\":2,\"showConnections\":{\"2d-structure\":true}}",
+    "pinButton": "false"
+  },
+  {
+    "name": "saved1920",
+    "scale": 0.733467,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": "{\"version\":2,\"showConnections\":{\"2d-structure\":true}}",
+    "pinButton": "false"
+  },
+  {
+    "name": "clean2560x1440",
+    "scale": 1,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 0,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "clean1536x960",
+    "scale": 0.641974,
+    "look": "detail",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 4,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "clean1536x864",
+    "scale": 0.56878,
+    "look": "schematic",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 4,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  },
+  {
+    "name": "clean1366x768",
+    "scale": 0.495586,
+    "look": "schematic",
+    "count": 27,
+    "trialWires": 6,
+    "trialBadges": 4,
+    "realPins": [],
+    "key": null,
+    "pinButton": "false"
+  }
+]
