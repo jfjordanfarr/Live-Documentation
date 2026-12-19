@@ -1,5 +1,6 @@
 /**
- * The 3D map's drawing buffer drawn smaller while the picture moves and the drawing is slow, a trial of 2026-12-04 for
+ * How the 3D map responds to slow draws, including when to leave it without drawing the room again.
+ * The drawing buffer can shrink while the picture moves and the drawing is slow, a trial of 2026-12-04 for
  * the owner's eye (Tuning → 3D Layout → Appearance → While Moving; Full Size, today's, is the default).
  *
  * Where no graphics card draws WebGL, the browser draws it in software, and on a small picture most of a frame's cost is
@@ -17,6 +18,36 @@
 import type { WhileMoving } from "../types";
 
 export type { WhileMoving } from "../types";
+
+/**
+ * The 2D switch ordinarily draws the room twice more. On software WebGL this cost seconds after the press.
+ * Count two successive real draws that each held up the next frame for over half a second. A single shader
+ * compilation can be slow even on a fast machine. A still frame consumes the previous draw's time just once.
+ */
+export class DrawDelay {
+  private submittedAt: number | null = null;
+  private delays = 0;
+
+  /** Whether the next switch out of 3D should omit the extra drawings. */
+  get slow(): boolean { return this.delays >= 2; }
+
+  /** Record only frames in which the picture was actually redrawn. */
+  submitted(startedAt: number): void { this.submittedAt = startedAt; }
+
+  /** Called on the following frame, even when the picture is unchanged. */
+  nextFrame(now: number): void {
+    if (this.submittedAt === null) return;
+    const gap = now - this.submittedAt;
+    this.submittedAt = null;
+    this.delays = Number.isFinite(gap) && gap > 500 ? this.delays + 1 : 0;
+  }
+
+  /** No observation spans a hidden tab or a visit to another view. */
+  reset(): void {
+    this.submittedAt = null;
+    this.delays = 0;
+  }
+}
 
 /** The share of the canvas each way that each choice draws while moving and slow. */
 export const MOVING_SCALE: Readonly<Record<WhileMoving, number>> = { "full": 1, "half": 0.5, "two-thirds": 2 / 3 };

@@ -39,6 +39,12 @@ A [second comparison](draw-cost/README.md) isolated the cost of showing files an
 
 [Keeping all the surfaces and changing how files and lights are drawn](lights/README.md) reduced the median gap from 1,361 to 963 ms in a separate comparison. Even the fastest version took about a second between callbacks.
 
+## Leaving for 2D
+
+[Pressing 2D during a slow draw](exit/README.md) left the controls unavailable for more than six seconds in both views. A private variation skipped the transition pictures and fold animation after two slow draws. The same press reached enabled controls after 1.06 s in Flow and 2.36 s in Structure. Each view kept the same folder name and pin count. These timings cover one visit per variant. They say how fast a person could leave, without establishing that the 3D view itself improved.
+
+In [the built Explorer](exit-check/README.md) the same switches reached enabled controls after 2.33 s from Flow and 1.95 s from Structure. The [client folder](exit-check/structure-after.jpg) still held one pin. The [small example](exit-check/small-after.jpg) kept the regular transition and took 3.37 s. Pressing 2D during the switch into 3D returned to the client folder in 0.52 s.
+
 ## What the pointer met
 
 The [picture run](visit.mjs) was separate. [At first](slow/structure-early.jpg) the map area was blank. I aimed at the [green cluster](slow/structure-settling.jpg) near (703,412). By [the next picture](slow/structure-ready.jpg) it had dropped about 60 px. The [hover](slow/structure-hover.jpg) gave no name. [Zooming back](slow/structure-return.jpg) still left me with unnamed groups. The [same pixel on the RTX](gpu/structure-hover.jpg) reached `search · 7`. Other controls show [Flow on the card](gpu/flow-settling.jpg), [World on two cores](slow/world-hover.jpg) and [the 2D fallback](gpu/refused-hover.jpg).
