@@ -8,10 +8,12 @@
  * and reports the count of backward-running connections for the 3D cue.
  */
 
-import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
+import { resolveLinkEndpoint } from "../../graph-helpers";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import { isShowConnectionsEnabled, type BezierTuning, type DirectionMarks, type DirectoryLayout, type ExplorerState, type LocalMapTuning, type MapReads } from "../../types";
 import { computeSelfLoopStubs, DEFAULT_SELF_LOOP_PARAMS, type LaceEdges, type SelfLoopParams } from "../connection-geometry";
+import { INTERNAL_SYMBOL, type PinSet } from "../pin-state";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { canThreadDuringMove, curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
 import { edgeKey, isClosedDirectory, type BranchGraph } from "./branches";
@@ -68,6 +70,8 @@ export interface ConnectionsContext {
   showConnections?: boolean;
   /** Currently hovered or focused card ID (or card-body hop focus) for 2D Structure gutter wires. */
   structureHoverId?: string | null;
+  /** Direct, attributed relationships retained in Structure when Show connections is off. */
+  structurePins?: StructurePins;
   /** Card id currently focused for hop-by-hop highlight via card-body click or keyboard Enter/Space. */
   activeHopId?: string | null;
 }
@@ -322,7 +326,7 @@ export function drawConnections(context: ConnectionsContext): number {
   const unshownCount = context.activePath
     ? 0
     : branches?.structure
-      ? (showConns ? 0 : branches.unshownConnections)
+      ? (showConns ? 0 : branches.unshownConnections - (context.structurePins?.pairs.length ?? 0))
       : quietIsolate
         ? drawn
         : 0;
@@ -349,10 +353,11 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
     drawConnections(context);
     return;
   }
+  const hasFileWires = existing.fileWiresDrawn > 0 || !!structureHoverLayers.get(existing)?.elements.size;
   const conduitPlan = prepareDirectoryConduits(context);
   if (!conduitPlan) {
     clearDirectoryConduits(existing, context.runtime.container);
-    context.runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0);
+    context.runtime.overlay.dataset.active = String(hasFileWires);
     syncWireFlowPulses(context.runtime.overlay);
     return;
   }
@@ -418,7 +423,7 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
   }
   if (!measured.extents || !measured.reading) {
     clearDirectoryConduits(existing, runtime.container);
-    runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0);
+    runtime.overlay.dataset.active = String(hasFileWires);
     syncWireFlowPulses(runtime.overlay);
     return;
   }
@@ -427,7 +432,7 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
   runtime.overlay.style.transformOrigin = measured.reading.mirrored ? `${measured.reading.axisInLayer}px 0` : "";
   placeOverlay(existing, bounds);
   const conduitsDrawn = writeDirectoryConduits(context, existing, conduitPlan, bounds, measured.boxes, measured.labels, measured.pins, measured.columnBounds, measured.lanes);
-  runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || conduitsDrawn > 0);
+  runtime.overlay.dataset.active = String(hasFileWires || conduitsDrawn > 0);
   syncWireFlowPulses(runtime.overlay);
 }
 
@@ -1101,15 +1106,19 @@ function cachedDirectoryConduits(
   closedDirs: readonly string[],
   openCards: ReadonlySet<string>,
   includeNode: ((id: string) => boolean) | undefined,
-  includeSignature: string | undefined
+  includeSignature: string | undefined,
+  pinRows?: StructurePins
 ): DirectoryConduit[] {
+  const compute = (): DirectoryConduit[] => computeDirectoryConduits(
+    pinRows ? graph.links.filter(pinRows.matches) : graph.links, closedDirs, openCards, { includeNode }
+  );
   const canCache = !includeNode || includeSignature !== undefined;
   if (!canCache) {
-    return computeDirectoryConduits(graph.links, closedDirs, openCards, { includeNode });
+    return compute();
   }
   const closedKey = [...closedDirs].sort().join("\0");
   const openKey = [...openCards].sort().join("\0");
-  const cacheKey = `${closedKey}\x01${openKey}\x01${includeSignature ?? ""}`;
+  const cacheKey = `${closedKey}\x01${openKey}\x01${includeSignature ?? ""}\x01${pinRows?.signature ?? ""}`;
   let byScope = conduitCache.get(graph);
   if (!byScope) {
     byScope = new Map();
@@ -1117,7 +1126,7 @@ function cachedDirectoryConduits(
   }
   const hit = byScope.get(cacheKey);
   if (hit) return hit;
-  const computed = computeDirectoryConduits(graph.links, closedDirs, openCards, { includeNode });
+  const computed = compute();
   if (byScope.size >= MAX_CONDUIT_CACHE_ENTRIES) {
     const oldest = byScope.keys().next().value;
     if (oldest !== undefined) byScope.delete(oldest);
@@ -1178,13 +1187,17 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
 
   const mode = (context.effectiveLayout ?? state.tuning.localMap.directoryLayout) === "structure" ? "grid" : "flow";
   const showConns = context.showConnections ?? isShowConnectionsEnabled(state.showConnections, mode === "grid" ? "2d-structure" : "2d-flow");
-  // Under the hub trial a pinned file's conduits to the closed folders stand at rest (directory-conduits.ts), and so do
-  // those of every file the picture folded around, the subject landed on among them (2026-12-04: a search's landing,
-  // folded as a pin is, stood among its counted folders with no line to any).
-  const resting = new Set(state.tuning.localMap.hubPins === "folders"
-    ? [...(state.pins?.entries ?? []).map(pin => pin.nodeId), ...(context.branches?.foldedAround ?? [])] : []);
-  // Folder Grid stays 100% calm at rest (0 conduits drawn) until Show Connections is On or a closed directory is hovered/focused.
-  if (mode === "grid" && !showConns && !hoveredDir && !resting.size) return null;
+  // In quiet Structure the pointed file takes the place of the pinned set for one hop.
+  // A folder preview shows that folder's own conduits. Never substitute a file aggregate
+  // for a named row's references. Flow and unpinned large-file landings keep their hubs.
+  const quiet = mode === "grid" && !showConns;
+  const resting = quiet && !context.structureHoverId && !hoveredDir ? context.structurePins : undefined;
+  const connected = quiet && context.structureHoverId ? new Set([context.structureHoverId])
+    : quiet && context.structurePins ? resting?.files ?? new Set<string>()
+    : state.tuning.localMap.hubPins === "folders"
+      ? new Set([...(state.pins?.entries ?? []).map(pin => pin.nodeId), ...(context.branches?.foldedAround ?? [])])
+      : new Set<string>();
+  if (mode === "grid" && !showConns && !hoveredDir && !connected.size) return null;
 
   const closedBoxes = new Map<string, HTMLElement>();
   runtime.container.querySelectorAll<HTMLElement>(".local-directory-closed[data-directory]").forEach(el => {
@@ -1212,11 +1225,12 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
     [...closedBoxes.keys()],
     new Set(openCards.keys()),
     includeNode,
-    context.includeSignature
+    context.includeSignature,
+    resting?.signature ? resting : undefined
   );
   const conduitMode = mode === "grid" && showConns ? "flow" : mode;
   const includeOpenFileConduits = conduitMode === "flow" && (state.openDirectories?.size ?? 0) > 0;
-  const { shown, litKeys } = visibleDirectoryConduits(allConduits, conduitMode, hoveredDir, resting, { includeOpenFileConduits });
+  const { shown, litKeys } = visibleDirectoryConduits(allConduits, conduitMode, hoveredDir, connected, { includeOpenFileConduits });
   // When hovering or hop-focusing a card in 2D Structure or Quiet Isolate, illuminate any shown conduit touching that card.
   const activeCardId = context.structureHoverId ?? context.activeHopId ?? null;
   if (activeCardId) {
@@ -1268,21 +1282,62 @@ interface PreparedStructureHoverWires {
   cards: Map<string, HTMLElement>;
 }
 
+interface StructurePins {
+  files: ReadonlySet<string>;
+  lit: ReadonlySet<string>;
+  pairs: readonly LocalEdge[];
+  matches: (link: ExplorerLinkPayload) => boolean;
+  signature?: string;
+}
+
+// The visible card pairs and pin set are immutable for a layout. Reuse the same projection
+// through motion, previews and their return. Only named pins require filtering folded links.
+const pinWires = new WeakMap<readonly LocalEdge[], { pins: PinSet; projection: StructurePins }>();
+
 /**
- * Resolves card-to-card gutter wires in 2D Structure:
- * - When `Show Connections` is Off (default): zero wires at rest; hovering, focusing, or clicking a card body draws
- *   clean Offers → Uses gutter wires only between that card and its connected partners on screen (even in unpinned
- *   open folders!).
- * - When `Show Connections` is On: draws all resting `branches.unshownPairs` gutter wires without reflowing cards.
+ * A file pin keeps every incident pair. A row keeps only references with that endpoint,
+ * including anonymous ones on Internals. Other retained cards can still be explored.
  */
+export function structurePinWires(pairs: readonly LocalEdge[], pins: PinSet): StructurePins | undefined {
+  if (!pins.entries.length) return undefined;
+  const cached = pinWires.get(pairs);
+  if (cached?.pins === pins) return cached.projection;
+  const files = new Set(pins.entries.map(pin => pin.nodeId));
+  const whole = new Set(pins.entries.filter(pin => pin.symbol === "*").map(pin => pin.nodeId));
+  const rows = new Set(pins.entries.filter(pin => pin.symbol !== "*").map(pin => `${pin.nodeId}\0${normalizeSymbolIdentifier(pin.symbol)}`));
+  const keeps = (id: string, symbol?: string): boolean => whole.has(id)
+    || files.has(id) && rows.has(`${id}\0${normalizeSymbolIdentifier(symbol) ?? INTERNAL_SYMBOL}`);
+  const lit = new Set(files);
+  const kept: LocalEdge[] = [];
+  for (const pair of pairs) {
+    const { sourceId, targetId } = pair;
+    if (whole.has(sourceId) || whole.has(targetId)) kept.push(pair);
+    else {
+      if (!files.has(sourceId) && !files.has(targetId)) continue;
+      const matching = pair.standsFor?.filter(link => keeps(sourceId, link.sourceSymbol) || keeps(targetId, link.targetSymbol));
+      if (!matching?.length) continue;
+      kept.push({ ...pair, gathered: matching.length, standsFor: matching });
+    }
+    lit.add(sourceId);
+    lit.add(targetId);
+  }
+  const projection: StructurePins = {
+    files, lit, pairs: kept,
+    matches: link => keeps(resolveLinkEndpoint(link.source), link.sourceSymbol) || keeps(resolveLinkEndpoint(link.target), link.targetSymbol),
+    signature: rows.size ? JSON.stringify(pins.entries) : undefined
+  };
+  pinWires.set(pairs, { pins, projection });
+  return projection;
+}
+
+/** Show all, preview one file or retain just the pin set's direct pairs. Geometry stays fixed. */
 function prepareStructureHoverWires(context: ConnectionsContext): PreparedStructureHoverWires | null {
   const { branches, activePath, structureHoverId, runtime, state } = context;
   if (activePath || !branches?.structure || !branches.unshownPairs.length) return null;
   const showConns = context.showConnections ?? isShowConnectionsEnabled(state.showConnections, "2d-structure");
-  if (!showConns && !structureHoverId) return null;
-  const pairs = showConns
-    ? branches.unshownPairs
-    : branches.unshownPairs.filter(edge => edge.sourceId === structureHoverId || edge.targetId === structureHoverId);
+  const pairs = showConns ? branches.unshownPairs
+    : structureHoverId ? branches.unshownPairs.filter(edge => edge.sourceId === structureHoverId || edge.targetId === structureHoverId)
+    : context.structurePins?.pairs ?? [];
   if (!pairs.length) return null;
   const cards = new Map<string, HTMLElement>();
   runtime.container.querySelectorAll<HTMLElement>(".node-card[data-id]").forEach(el => {
@@ -1487,7 +1542,11 @@ function writeStructureHoverWires(
  */
 export function refreshStructureHoverWires(context: ConnectionsContext): void {
   const existing = context.runtime.wires;
-  if (!existing || existing.svg.parentNode !== context.runtime.overlay) {
+  // With resting lines off, a new focus also changes *which* conduits are present. Redraw both
+  // kinds together in one transform reset, only where there are folded destinations to consider.
+  const changesConduits = !context.showConnections && (existing?.conduitElements.size ||
+    ((context.structureHoverId || context.structurePins || context.hoveredClosedDirectory) && context.runtime.container.querySelector(".local-directory-closed")));
+  if (!existing || existing.svg.parentNode !== context.runtime.overlay || changesConduits) {
     drawConnections(context);
     return;
   }

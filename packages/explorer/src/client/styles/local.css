@@ -369,7 +369,7 @@
     background: var(--ground-surface);
 }
 .local-card-actions button:hover { color: var(--state-selected); border-color: var(--state-selected); }
-.local-column .node-title { position: relative; --action-size: 20px; --actions-count: 1; }
+.local-column .node-title { font-size: 17px; position: relative; --action-size: 20px; --actions-count: 1; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(2)) { --actions-count: 2; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(3)) { --actions-count: 3; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(4)) { --actions-count: 4; }
@@ -1421,8 +1421,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .connections-layer.quiet-isolate .directory-conduit:not(.conduit-lit) {
     opacity: 0;
 }
-.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit):not(.hop-trail-card),
-.flow-hover:not(.symbol-hover-active) .local-directory-closed { opacity: var(--hover-dim-symbols, 0.5); }
+:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit):not(.hop-trail-card),
+:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .local-directory-closed:not(.flow-lit) { opacity: var(--hover-dim-symbols, 0.5); }
 .flow-hover:not(.symbol-hover-active) .node-card.hop-trail-card { opacity: 0.72; }
 /* Subtle ring marking a card whose body was clicked to hold hop-by-hop connection focus (distinct from .file-pinned). */
 .node-card.hop-focused:not(.file-pinned) {
@@ -1434,11 +1434,11 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    tests' ring on ::before and the documentation's mark on ::after, the card's own edge under Edge and Ring and the outer
    ring under Rings, each fade out by its opacity alone, so that it fades as it comes back. The border's colour, which
    only Rings gives a card of one backing, goes back to a card's own. */
-:is(.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
+:is(:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)):is(.test-backed, .doc-backed) { border-color: var(--line-interactive); }
-:is(.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
+:is(:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)).test-backed::before,
-:is(.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
+:is(:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)).doc-backed::after { opacity: 0; }
 /* The room between two cards through which threaded wires pass; the router reads its place from the page. */
 .local-pass-through { flex: none; width: 100%; pointer-events: none; }
@@ -1675,6 +1675,7 @@ html[data-ground="light"] .directory-conduit {
 .map-exit-portals[hidden] { display: none; }
 .map-exit-portal {
     position: absolute;
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -1694,6 +1695,17 @@ html[data-ground="light"] .directory-conduit {
     pointer-events: auto;
     transition: border-color 0.12s ease-out, color 0.12s ease-out, background-color 0.12s ease-out;
 }
+/* At a crowded edge, retain the pointer target and the full accessible name. The
+   number alone is the total. A named button instead says how many others follow. */
+.map-exit-portal[data-compact] {
+    min-width: 26px;
+    justify-content: center;
+    gap: 2px;
+    padding-inline: 3px;
+}
+.map-exit-portal[data-compact] .map-exit-portal__name { display: none; }
+.map-exit-portal[data-compact] .map-exit-portal__chevron { width: 10px; }
+.map-exit-portal[data-compact] .map-exit-portal__more { color: inherit; font-size: 11px; }
 .map-exit-portal:hover {
     border-color: var(--state-selected);
     color: var(--state-selected);
@@ -1803,7 +1815,7 @@ html[data-ground="light"] .directory-conduit {
 /* Compact inside-card variant while schematic LOD hides card titles: drops the redundant pin icon (the card's own
    2 px pinned outline already marks it pinned; `aria-label` stays intact) and keeps the 11 px font size unchanged. */
 .local-pin-pill[data-internal="true"]:not(.local-pin-pill--subject) {
-    padding: 0 4px;
+    padding: 0 3px;
     gap: 0;
     border-width: 1px;
     border-radius: 4px;
@@ -1838,7 +1850,7 @@ html[data-ground="light"] .directory-conduit {
     background: var(--ground-surface);
     color: var(--text-panel-muted);
     font: inherit;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
@@ -1930,7 +1942,58 @@ html[data-ground="light"] .far-dir-tethers__dot {
 }
 .local-hover-pill[hidden] { display: none; }
 
-/* Paint-only quiet schematic card mode (`k < 0.62` enter, `k > 0.67` exit, zero layout reflow): preserves exact card,
+/* One label inside its own silhouette, following the card's moves and dimming. As with an open
+   directory handle, only the label scales against the camera. Contain its ellipsis layout so it
+   can never change the measured card, a socket, the selection or the accessible name. */
+.local-schematic-name {
+    position: absolute;
+    left: 0;
+    top: 0;
+    box-sizing: border-box;
+    height: 18px;
+    padding: 2px 4px;
+    contain: strict;
+    transform-origin: left top;
+    color: var(--text-card-file-name);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    user-select: none;
+}
+.local-directory-closed > .local-schematic-name {
+    height: 20px;
+    top: auto;
+    bottom: 0;
+    transform-origin: left bottom;
+    padding-block: 2px 4px;
+}
+.local-directory-closed > .local-schematic-name--compact {
+    height: 13px;
+    line-height: 12px;
+    padding-block: 0 1px;
+}
+.local-schematic-name::before { content: attr(data-name); }
+.local-schematic-name--wrap {
+    height: 34px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+.local-schematic-name[hidden] { display: none; }
+#map-viewport:not([data-card-lod="schematic"]) .local-schematic-name { visibility: hidden; }
+
+/* A change in wire width need not restyle the text of every card. Keep the width
+   on the cards, highlighted rows and focused symbol controls that use it. */
+.node-card > .node-title,
+.node-card .local-reading-block:not(:focus-within),
+.node-card .symbol-label-wrapper > :not(:focus-within) { --wire-band: initial; }
+
+/* Paint-only quiet schematic card mode (`k < 0.65` enter, `k > 0.67` exit, zero layout reflow): preserves exact card,
    title, row, and wire-socket geometry while silencing unreadable micro-text (no per-symbol barcode stripes), holding
    a minimum screen-space stroke via `--wire-band` (`12 / k`, updated at camera rest), keeping active/pinned rows and
    connected sockets readable, and removing hidden micro-controls from tab order via `visibility: hidden`. */
@@ -1988,9 +2051,21 @@ html[data-ground="light"] .far-dir-tethers__dot {
 #map-viewport[data-card-lod="schematic"] .node-card.file-pinned > .node-title {
     background: color-mix(in srgb, var(--state-selected) 34%, var(--ground-card));
 }
+#map-viewport[data-card-lod="schematic"] .node-card:has(> .local-schematic-name:not([hidden])) > .node-title {
+    background: transparent;
+}
+/* A schematic file is one target. A transparent title, excerpt, row or disclosure must never
+   steal a press from the card. Retain keyboard operation and the visible focus treatments below. */
+#map-viewport[data-card-lod="schematic"] .node-card {
+    cursor: pointer;
+}
+#map-viewport[data-card-lod="schematic"] .node-card * {
+    pointer-events: none;
+    user-select: none;
+}
 #map-viewport[data-card-lod="schematic"] .node-title,
-#map-viewport[data-card-lod="schematic"] .node-title .local-file-name:not(:focus-visible),
-#map-viewport[data-card-lod="schematic"] .node-title .local-file-name:not(:focus-visible) .local-file-name-text,
+#map-viewport[data-card-lod="schematic"] .node-title .local-file-name,
+#map-viewport[data-card-lod="schematic"] .node-title .local-file-name .local-file-name-text,
 #map-viewport[data-card-lod="schematic"] .node-title .local-file-name-held {
     color: transparent;
     text-decoration: none;
@@ -2005,41 +2080,43 @@ html[data-ground="light"] .far-dir-tethers__dot {
 #map-viewport[data-card-lod="schematic"] .node-symbols {
     box-shadow: none;
 }
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible),
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible) * {
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure,
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure * {
     color: transparent;
     background: transparent;
     border-color: transparent;
 }
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible)::before {
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure::before {
     background: transparent;
     border-color: transparent;
     transition: none;
 }
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible) svg {
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure svg {
     opacity: 0;
 }
 /* Remove suppressed micro-controls from keyboard tab order without shifting layout; preserve/reveal focused stops. */
-#map-viewport[data-card-lod="schematic"] .node-card .local-card-actions:not(:focus-within),
+/* Tab keeps the file controls. The tile's outline and the focused command's screen-size caption
+   take the place of unreadable miniature labels, icons and individual outlines. */
+#map-viewport[data-card-lod="schematic"] #map-container .node-card .local-card-actions button,
+#map-viewport[data-card-lod="schematic"] #map-container .node-card .local-disclosure,
+#map-viewport[data-card-lod="schematic"] #map-container .node-card .local-file-name,
+#map-viewport[data-card-lod="schematic"] #map-container .local-directory-closed .local-directory-closed__name {
+    background: transparent;
+    color: transparent;
+    border-color: transparent;
+    outline: none;
+    transition: none;
+}
+#map-viewport[data-card-lod="schematic"] .node-card .local-card-actions button > svg { visibility: hidden; }
 #map-viewport[data-card-lod="schematic"] .node-card :is(.local-symbol-pin, .local-symbol-more, .type-badge, .local-reading-more, .symbol-doorway-badge, .card-doorway-badge, .local-back-references button, .local-reading-prose a, .symbol-label):not(:focus):not(:focus-visible) {
     visibility: hidden;
 }
-#map-viewport[data-card-lod="schematic"] .node-card :is(.local-file-name, .local-disclosure, .symbol-label, .local-card-actions button, .local-symbol-pin, .local-symbol-more, .type-badge:is(button), .local-reading-more, .symbol-doorway-badge):focus-visible {
+#map-viewport[data-card-lod="schematic"] .node-card :is(.symbol-label, .local-symbol-pin, .local-symbol-more, .type-badge:is(button), .local-reading-more, .symbol-doorway-badge):focus-visible {
     visibility: visible;
     color: var(--text-strong);
     background: var(--ground-surface);
     outline: clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) solid var(--state-selected);
     outline-offset: clamp(2px, calc(var(--wire-band, 12px) / 8), 8px);
-}
-#map-viewport[data-card-lod="schematic"] .node-card .local-file-name:focus-visible .local-file-name-text {
-    color: var(--text-strong);
-}
-#map-viewport[data-card-lod="schematic"] .node-card .local-disclosure:focus-visible::before {
-    border-color: var(--state-selected);
-    background: var(--selected-subtle);
-}
-#map-viewport[data-card-lod="schematic"] .node-card .local-disclosure:focus-visible svg {
-    opacity: 1;
 }
 /* Quiet symbol rows (no per-symbol barcode stripes); mark directly pinned, hovered, and doorway rows cleanly. */
 #map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row .symbol-label-wrapper {
@@ -2099,13 +2176,6 @@ html[data-ground="light"] .far-dir-tethers__dot {
 #map-viewport[data-card-lod="schematic"] .local-directory-closed:focus-within {
     outline: clamp(2px, calc(var(--wire-band, 12px) / 5), 14px) solid var(--state-selected);
     outline-offset: 2px;
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-closed__name:focus-visible,
-#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-closed__name:focus-visible .local-directory-closed__text {
-    color: var(--text-strong);
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-closed__name:focus-visible .local-directory-chevron {
-    opacity: 1;
 }
 /* Suppress sub-pixel hidden-file cell smears on directory handles (keeping readable >= 8.4 px captions and Show/Fold
    controls intact) and on the unscaled scan-root line. Mirror `.local-closed-cells`: fade the cell container with

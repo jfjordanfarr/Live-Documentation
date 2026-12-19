@@ -159,7 +159,7 @@ describe("a row named by its address", () => {
     expect(filesOf(end(".")!)).toEqual(["docs/C#/it's 100%.md", "docs/C#/notes.md", "docs/C%23/notes.md", "src/Orders.cs"]);
     expect(end("internals:src/orders.cs")).toEqual({ kind: "internals", path: "src/Orders.cs" });
     expect(end("internals:docs/C%23/notes.md")).toEqual({ kind: "internals", path: "docs/C#/notes.md" });
-    expect(refusal("internals:src")).toBe("src/ is a directory; internals: names what one file does that none of its rows names.");
+    expect(refusal("internals:src")).toBe("src/ is a directory; internals: names references the scan cannot assign to a named row in a single file.");
     expect(end("internals:src/Missing.cs")).toBeUndefined();
     for (const typed of ["src/Orders.cs", "src/", ".", "internals:src/Orders.cs", "src/Orders.cs#Orders.Get(string)", "src/Orders.cs#Order~class", "docs/C%23/it%27s 100%25.md#Why", "internals:docs/C%23/it%27s 100%25.md"]) {
       expect(addressText(end(typed)!), typed).toBe(typed);
@@ -183,7 +183,7 @@ describe("a row named by its address", () => {
   });
 
   it("refuses a # with nothing after it, a folder given a row and a row its file does not expose, each with what to do", () => {
-    expect(refusal("src/Orders.cs#")).toBe("src/Orders.cs# names no symbol after its #. Use the whole file, src/Orders.cs, or internals:src/Orders.cs for what none of its symbols names.");
+    expect(refusal("src/Orders.cs#")).toBe("src/Orders.cs# names no symbol after its #. Use the whole file, src/Orders.cs, or internals:src/Orders.cs for references the scan cannot assign to a named row in this file.");
     expect(refusal("src/#Get")).toBe("src/ is a directory and has no symbol Get; name a file of it.");
     expect(refusal("docs/C%23/notes.md#Why")).toBe("docs/C#/notes.md exposes no symbols. Use the whole file without #Why.");
   });

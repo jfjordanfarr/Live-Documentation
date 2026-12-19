@@ -71,6 +71,58 @@ test.describe("The way down from the World Map", () => {
     await close();
   });
 
+  for (const source of ["door", "piece"] as const) {
+    test(`Back restores the ${source} panel used to open Get without adding an extra Local Map pin`, async ({ browser }) => {
+      const { page, close } = await visit(browser, "alone");
+      const id = source === "door" ? "offers:gateway:GET api/payments/{paymentId}" : "gateway";
+      await page.evaluate(({ source, id }) => window.__worldMap!.pin(source, id), { source, id });
+      const panel = evidence(page);
+      await expect(panel).toHaveClass(/pinned/);
+      if (source === "piece") await panel.locator("details.offers summary").press("Enter");
+      const link = source === "door"
+        ? panel.locator(`a[data-open-door="${id}"]`)
+        : panel.locator('a.door-symbol[data-open-served-symbol-name="Get"]');
+      const before = linkOf(page).board?.pinned;
+      expect(before).toBeTruthy();
+      const address = page.url();
+      const entries = () => page.evaluate(() => history.length);
+      const count = await entries();
+      if (source === "piece") await link.press("Enter");
+      else await link.click();
+      await expect(page.locator("#view-map.active")).toBeVisible();
+      await localMapStill(page);
+      const get = "Gateway/Controllers/PaymentsController.cs#Get";
+      expect(linkOf(page).pins).toEqual([get]);
+      expect(await boardPin(page)).toBeNull();
+      expect(await entries()).toBe(count + 1);
+      if (source === "piece") await page.locator("#history-back").press("Enter");
+      else await page.goBack();
+      await expect(page.locator("#view-world.active")).toBeVisible();
+      await expect(panel).toHaveClass(/pinned/);
+      expect(await boardPin(page)).toEqual({ kind: source, id });
+      expect(linkOf(page).board?.pinned).toBe(before);
+      await expect(link).toHaveCount(1);
+      if (source === "piece") {
+        await expect(panel.locator("details.offers")).toHaveJSProperty("open", true);
+        await expect(link).toBeVisible();
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+      }
+      expect(await entries()).toBe(count + 1);
+      await page.goForward();
+      await expect(page.locator("#view-map.active")).toBeVisible();
+      expect(linkOf(page).pins).toEqual([get]);
+      if (source === "piece") {
+        const cold = await page.context().newPage();
+        await cold.goto(address);
+        await expect(evidence(cold).locator("details.offers")).toHaveJSProperty("open", false);
+        expect(await boardPin(cold)).toEqual({ kind: source, id });
+        await cold.close();
+      }
+      await close();
+    });
+  }
+
   test("a thing opens with the files that carry its wires pinned, its neighbours' files beside it, and the board's pin kept for the way back", async ({ browser }) => {
     const { page, close } = await visit(browser, "question");
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));

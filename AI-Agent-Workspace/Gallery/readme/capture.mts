@@ -1,11 +1,9 @@
 // Retakes the pictures the repository's README shows: one per language or framework, and the lead picture.
 // From the repository root, on a built site (`npm run build`, `npm run e2e:bundles`), through the browser lane:
 //   node scripts/browser-lane.mjs --label readme -- npx tsx AI-Agent-Workspace/Gallery/readme/capture.mts [site] [part of a picture's name]
-// `site` is the built Explorer's folder (`dist/explorer`, the default) or the address of a preview already serving it
-// (`http://127.0.0.1:8999`). Each picture is written beside this file, over the one before it, at 1,019 by 681: the
-// map's own frame in a 1,280 by 800 window, without the sidebar, the search bar or the controls under the map. The run
-// prints what it drew for each: the subject, the cards and wires on the map, the look, the camera's scale and any error
-// the page reported. Look at every picture it takes; the Gallery's README says what each showed when last looked at.
+// The first argument can be a folder or a serving address. The lead picture goes beside the public guides
+// so a package includes it without the workspace archive. Sample captures stay here. Inspect each image and
+// record what the README shows in the Gallery inventory.
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 import http from "node:http";
@@ -104,7 +102,8 @@ for (const shot of shots) {
       scale: Number(new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a.toFixed(3))
     };
   });
-  await page.locator("#view-map").screenshot({ path: path.join(here, `${shot.name}.png`) });
+  const destination = shot.name === "card-at-reading-size" ? path.resolve(here, "../../../docs/guides") : here;
+  await page.locator("#view-map").screenshot({ path: path.join(destination, `${shot.name}.png`) });
   report.push({ name: shot.name, ...seen, errors });
   await context.close();
 }

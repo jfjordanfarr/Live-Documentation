@@ -10,14 +10,15 @@ import * as fs from "node:fs/promises";
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
   normalizeLiveDocumentationConfig,
-  parseLiveDocumentationConfigBytes,
+  storedFormPath,
   type LiveDocumentationConfig,
   type LiveDocumentationConfigInput
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { realPathWithin } from "@live-documentation/engine/tooling/nodeHost";
 import { graphOf, readScan, type Scan } from "@live-documentation/stored-form";
 
-import { invocationFolder, readConfiguration, typedPath, workspaceFolder } from "./cli";
+import { invocationFolder, readConfiguration, scanCommand, typedPath, workspaceFolder } from "./cli";
 
 /** Verified `.fpk` scan bytes and decoded scan returned by {@link readStoredFormFile}. */
 export interface LoadedStoredFormFile {
@@ -41,6 +42,37 @@ export interface StoredFormConfigResult {
   workspaceRoot: string;
   /** Normalized configuration seeded with the scan's document location. */
   config: LiveDocumentationConfig;
+}
+
+/**
+ * Lint and export need the stored files themselves. As for the graph reader, only a scan the person
+ * names outright may lie outside the workspace. Open the checked real path for an inferred scan.
+ */
+export async function readCommandScan(options: {
+  fromStoredForm?: string;
+  workspace?: string;
+  configPath?: string;
+  root?: string;
+}): Promise<LoadedStoredFormFile> {
+  if (options.fromStoredForm !== undefined) return readStoredFormFile(options.fromStoredForm);
+  const workspaceRoot = workspaceFolder(options.workspace);
+  const config = normalizeLiveDocumentationConfig({
+    ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+    ...await readConfiguration(workspaceRoot, options.configPath),
+    ...(options.root ? { root: options.root } : {})
+  });
+  const file = storedFormPath(workspaceRoot, config);
+  let real: string | undefined;
+  try {
+    real = await realPathWithin(workspaceRoot, file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    throw new Error(`No scan found at ${file}. Run \`${scanCommand()}\` first.`, { cause: error });
+  }
+  if (real === undefined) {
+    throw new Error(`The scan at ${file} is reached through a link that leads out of ${workspaceRoot}. To read another folder's scan, name it with --from-stored-form.`);
+  }
+  return readStoredFormFile(real);
 }
 
 /**
@@ -88,26 +120,10 @@ export async function configForStoredForm(
   graph: Pick<LiveDocGraph, "root">,
   options: { workspace?: string; configPath?: string }
 ): Promise<StoredFormConfigResult> {
-  let workspaceRoot: string;
-  let configInput: LiveDocumentationConfigInput = {};
-
-  if (options.workspace !== undefined) {
-    workspaceRoot = workspaceFolder(options.workspace);
-    configInput = await readConfiguration(workspaceRoot, options.configPath);
-  } else if (options.configPath !== undefined) {
-    workspaceRoot = invocationFolder();
-    const configFile = typedPath(options.configPath);
-    try {
-      configInput = parseLiveDocumentationConfigBytes(await fs.readFile(configFile));
-    } catch (error) {
-      throw new Error(
-        `cannot read the configuration at ${configFile}: ${error instanceof Error ? error.message : String(error)}`,
-        { cause: error }
-      );
-    }
-  } else {
-    workspaceRoot = invocationFolder();
-  }
+  const workspaceRoot = options.workspace === undefined ? invocationFolder() : workspaceFolder(options.workspace);
+  const configInput: LiveDocumentationConfigInput = options.workspace !== undefined || options.configPath !== undefined
+    ? await readConfiguration(workspaceRoot, options.configPath)
+    : {};
 
   const config = normalizeLiveDocumentationConfig({
     ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,

@@ -1,6 +1,52 @@
+/** Expensive real draws can affect how we leave 3D even when the reader always draws at full resolution. */
 import { describe, expect, it } from "vitest";
 
-import { drawScale, FULL_SIZE, nextDrawScale, REST_MS, SLOW_DRAWING_MS, SLOW_FOR_MS, type DrawScaleState } from "./forceGraphResolution";
+import { DrawDelay, drawScale, FULL_SIZE, nextDrawScale, REST_MS, SLOW_DRAWING_MS, SLOW_FOR_MS, type DrawScaleState } from "./forceGraphResolution";
+
+describe("leaving a slow 3D picture", () => {
+  it("needs two consecutive costly submissions, then recovers on a timely draw", () => {
+    const delay = new DrawDelay();
+    delay.submitted(0);
+    delay.nextFrame(3359);
+    expect(delay.slow, "shader startup alone").toBe(false);
+    delay.submitted(3359);
+    delay.nextFrame(4522);
+    expect(delay.slow).toBe(true);
+    delay.submitted(4522);
+    delay.nextFrame(4538);
+    expect(delay.slow).toBe(false);
+  });
+
+  it("measures each submission once, even when waiting on an unchanged picture", () => {
+    const delay = new DrawDelay();
+    delay.submitted(0);
+    delay.nextFrame(850);
+    delay.nextFrame(1800);
+    delay.nextFrame(30_000);
+    expect(delay.slow).toBe(false);
+    delay.submitted(30_000);
+    delay.nextFrame(30_500);
+    delay.submitted(30_500);
+    delay.nextFrame(31_001);
+    expect(delay.slow, "the 500 ms draw broke the streak").toBe(false);
+  });
+
+  it("discards completed delays and any pending measurement when hidden", () => {
+    const delay = new DrawDelay();
+    for (const time of [0, 900]) {
+      delay.submitted(time);
+      delay.nextFrame(time + 900);
+    }
+    expect(delay.slow).toBe(true);
+    delay.submitted(1800);
+    delay.reset();
+    expect(delay.slow).toBe(false);
+    delay.nextFrame(50_000);
+    delay.submitted(50_000);
+    delay.nextFrame(51_000);
+    expect(delay.slow).toBe(false);
+  });
+});
 
 /** The state after frames of the given drawing time, moving or not, 20 ms apart from `start`. */
 function run(state: DrawScaleState, frames: ReadonlyArray<{ moving: boolean; drawingMs: number }>, choice: "full" | "half" | "two-thirds" = "half", start = 0): DrawScaleState {

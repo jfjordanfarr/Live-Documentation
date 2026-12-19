@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION, type PersistedUi } from "../../packages/explorer/src/client/persistence/local-storage";
-import { folderAddress, type LinkAsk, linkCode } from "./link-state";
+import { folderAddress, type LinkAsk, linkCode, linkOf, readLink } from "./link-state";
 import { openTuning, setDisplay } from "./shell-nav";
 import { panIntoView } from "./still-picture";
 
@@ -61,6 +61,97 @@ const display = (page: Page) => page.evaluate(() => {
 });
 
 const lever = (page: Page, name: string) => page.locator(`#tuning-${name}`);
+
+const share = (page: Page) => page.getByRole("button", { name: "Share view", exact: true });
+const restore = (page: Page) => page.getByRole("button", { name: "Use my settings" });
+
+test("Use my settings keeps the question and edits, and Back restores the shared display", async ({ browser, baseURL }) => {
+  const { page, close } = await reader(browser, baseURL);
+  try {
+    const folder = folderAddress("packages/generator/src");
+    await opened(page, linkTo({ held: [folder, FILE], cards: "structure", descriptions: false, connections: true }));
+    const original = linkOf(page);
+    await expect(share(page)).toHaveAccessibleDescription(/file filters.*layout settings.*descriptions.*connections/);
+    await setDisplay(page, "unsupported", false);
+    const edited = ownWith({ filters: { showUnsupported: false } });
+    await expect.poll(() => saved(page)).toEqual(edited);
+    await share(page).click();
+    await restore(page).press("Enter");
+    await expect(share(page)).toBeFocused();
+    await expect(share(page)).toHaveAccessibleDescription("Share view");
+    await expect(share(page)).not.toHaveAttribute("aria-describedby");
+    await expect(lever(page, "column-gap")).toHaveValue("140");
+    expect(await display(page)).toEqual({ showTests: true, showAssets: true, showDocs: false });
+    expect(linkOf(page)).toMatchObject({ held: original.held, subject: FILE, cards: "structure", connections: false, display: { unsupported: false } });
+    await expect(page.getByRole("button", { name: "Descriptions", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+    await page.goBack();
+    await expect(lever(page, "column-gap")).toHaveValue("60");
+    await expect(share(page)).toHaveAccessibleDescription(/file filters.*connections/);
+    expect(await display(page)).toEqual(LINK_FILTERS);
+    expect(linkOf(page)).toMatchObject({ held: original.held, descriptions: false, connections: true, display: { unsupported: false } });
+    await page.goForward();
+    await expect(lever(page, "column-gap")).toHaveValue("140");
+    await page.reload();
+    await expect(share(page)).toHaveAttribute("title", "Share view");
+    expect(await saved(page)).toEqual(edited);
+  } finally {
+    await close();
+  }
+});
+
+test("a matching link stays quiet and the cue clears on the last manual change", async ({ page }) => {
+  await opened(page, linkTo({ display: {}, settings: undefined, cards: "flow", connections: true }));
+  await expect(share(page)).toHaveAttribute("title", "Share view");
+  await share(page).click();
+  await expect(restore(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await opened(page, linkTo({ display: {}, settings: undefined, cards: "flow", connections: false }));
+  await expect(share(page)).toHaveAccessibleDescription(/Using shared connections/);
+  await page.locator('.perspective-controls [aria-label="Show connections"]').click();
+  await expect(share(page)).toHaveAttribute("title", "Share view");
+});
+
+for (const blocked of [false, true]) {
+  test(`a pinned board restores the viewer's own connections with storage ${blocked ? "blocked" : "available"}`, async ({ page }) => {
+    if (blocked) await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Blocked", "SecurityError"); } });
+    });
+    await page.goto("/samples/estate/");
+    const connections = page.locator('#world-root button[data-act="connections"]');
+    await page.locator('#world-root .w-piece[data-piece="gateway"]').click();
+    await share(page).click();
+    const code = await page.getByLabel("View code", { exact: true }).inputValue();
+    const sent = readLink(code);
+    expect(sent.board).toEqual({ pinned: "system:gateway", connections: false });
+    await page.keyboard.press("Escape");
+    await connections.click();
+    await expect(connections).toHaveAttribute("aria-pressed", "true");
+    await expect(share(page)).toHaveAttribute("title", "Share view");
+    await share(page).click();
+    await page.getByLabel("Open shared view").fill(code);
+    await page.locator('.share-popover-section--open button[type="submit"]').click();
+    await expect(connections).toHaveAttribute("aria-pressed", "false");
+    if (!blocked) {
+      await page.reload();
+      await expect(connections).toHaveAttribute("aria-pressed", "false");
+    }
+    await expect(share(page)).toHaveAccessibleDescription(/connections/);
+    const panel = page.locator("#view-world .world-evidence.pinned");
+    await expect(panel).toContainText("gateway");
+    await share(page).click();
+    await restore(page).click();
+    await expect(panel).toContainText("gateway");
+    await expect(connections).toHaveAttribute("aria-pressed", "true");
+    await expect(share(page)).toHaveAttribute("title", "Share view");
+    await page.goBack();
+    await expect(connections).toHaveAttribute("aria-pressed", "false");
+    await expect(share(page)).toHaveAccessibleDescription(/connections/);
+    await page.goForward();
+    await expect(connections).toHaveAttribute("aria-pressed", "true");
+    await expect(panel).toContainText("gateway");
+  });
+}
 
 test("a code without layout settings uses the reader’s choices on arrival, paste and return", async ({ browser, baseURL }) => {
   const { page, close } = await reader(browser, baseURL);

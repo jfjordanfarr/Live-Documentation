@@ -13,9 +13,10 @@ import {
   type PrintSheetGeometry
 } from "../views/localView/print-layout";
 import { printInkTokens, renderLocalPrintSheets } from "../views/localView/print-sheets";
+import { namespaceWorldPrintIds } from "../views/worldMap/print-svg";
 import { iconButton } from "./icon-button";
 
-/** Live World Map SVG (or standalone serialized SVG snapshot) supplied when exporting the World Map to PDF. */
+/** A live World Map SVG or the already namespaced snapshot from exportSvgForPrint. */
 export interface WorldPrintSource {
   svg: SVGSVGElement | string;
   width?: number;
@@ -24,6 +25,8 @@ export interface WorldPrintSource {
   subtitle?: string;
   /** Optional active board filter/slice caption (for example `"Showing 2 of 7"`). */
   filterLabel?: string;
+  /** The live board's count of hidden connections, omitted when all are visible. */
+  hiddenConnectionsLabel?: string;
 }
 
 /** Optional providers wired by the shell so Export to PDF works across both 2D Local Map and World Map. */
@@ -265,33 +268,7 @@ export function renderWorldPrintSheets(
     if (!clone.getAttribute("viewBox") && rect && rect.width > 0 && rect.height > 0) {
       clone.setAttribute("viewBox", `0 0 ${Math.round(rect.width)} ${Math.round(rect.height)}`);
     }
-  }
-  // Namespace internal <defs> IDs (gradients, filters, clips, markers) so they never collide with the live World Map SVG during window.print().
-  const idMap = new Map<string, string>();
-  const prefix = "print-wm-";
-  for (const el of clone.querySelectorAll("[id]")) {
-    const oldId = el.getAttribute("id");
-    if (!oldId || oldId.startsWith(prefix) || oldId.startsWith("world-print-")) continue;
-    const nextId = `${prefix}${oldId}`;
-    idMap.set(oldId, nextId);
-    el.setAttribute("id", nextId);
-  }
-  if (idMap.size > 0) {
-    const rewriteUrls = (value: string): string =>
-      value.replace(/url\((['"]?)#([^)'"]+)\1\)/gu, (match, quote: string, id: string) => {
-        const mapped = idMap.get(id);
-        return mapped ? `url(${quote}#${mapped}${quote})` : match;
-      });
-    for (const el of [clone, ...clone.querySelectorAll("*")]) {
-      for (const attr of Array.from(el.attributes)) {
-        if (attr.value.includes("url(#") || attr.value.includes("url('#") || attr.value.includes('url("#')) {
-          el.setAttribute(attr.name, rewriteUrls(attr.value));
-        } else if ((attr.name === "href" || attr.name === "xlink:href") && attr.value.startsWith("#")) {
-          const mapped = idMap.get(attr.value.slice(1));
-          if (mapped) el.setAttribute(attr.name, `#${mapped}`);
-        }
-      }
-    }
+    namespaceWorldPrintIds(clone);
   }
   clone.setAttribute("x", String(drawing.x));
   clone.setAttribute("y", String(drawing.y));
@@ -304,7 +281,8 @@ export function renderWorldPrintSheets(
   page.append(clone);
 
   draw("line", { x1: 18, y1: footerRuleY, x2: rightX, y2: footerRuleY, stroke: tokens.rule, "stroke-width": 1 });
-  draw("text", { x: 18, y: footerTextY, "font-size": 12.5, "font-weight": 700, fill: tokens.secondary }, "Live Documentation");
+  const footer = ["Live Documentation", source.hiddenConnectionsLabel].filter(Boolean).join(" · ");
+  draw("text", { x: 18, y: footerTextY, "font-size": 12.5, "font-weight": 700, fill: tokens.secondary }, footer);
   draw("text", { x: rightX, y: footerTextY, "font-size": 12.5, "font-weight": 400, fill: tokens.secondary, "text-anchor": "end" }, `${geometry.preset.label} · ${inkMode === "color" ? "Color" : "Monochrome"}`);
   return { pages: [page], geometry };
 }
@@ -463,7 +441,8 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     popover.setAttribute("aria-label", comparing ? "Export comparison to PDF" : "Export map to PDF");
     // Style through CSSOM with the active theme tokens so it needs no separate stylesheet rule or inline style attribute.
     popover.style.position = "fixed";
-    popover.style.zIndex = "260";
+    // Use the frame popover layer. An arrival notice or open reader must not cover the paper selector.
+    popover.style.zIndex = "510";
     popover.style.boxSizing = "border-box";
     popover.style.padding = "12px 14px";
     popover.style.borderRadius = "8px";
@@ -531,7 +510,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
       });
     };
 
-    let measured = measureCurrent();
+    let measured: ReturnType<typeof measureCurrent>;
     const updateMeasurement = (): void => {
       measured = measureCurrent();
       const count = measured.pages.length;
@@ -677,7 +656,6 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     activeNotice = popover;
     button.setAttribute("aria-expanded", "true");
     updateMeasurement();
-    positionNotice(popover);
     (confirmBtn.disabled ? cancelBtn : confirmBtn).focus({ preventScroll: true });
 
     const localAbort = new AbortController();
@@ -729,7 +707,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     const mode = comparing ? syncComparePair(comparing) : "facing";
     const activePrefs = requestedPrefs ?? readPrintPreferences();
     applyPrintPageStyle(activePrefs);
-    const worldSource = onWorld
+    const worldSource = onWorld && !requested
       ? (options?.getWorldPrintSource?.() ?? (() => {
         const svg = document.querySelector<SVGSVGElement>("#view-world.active .world svg");
         return svg ? { svg, title: "World Map" } : null;

@@ -464,7 +464,7 @@ test.describe("Wire Answers", () => {
     await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
     await page.locator(".local-placed").waitFor();
     await still(page);
-    // The folded shelf arrival auto-fits to k ≈ 0.528, inside the 0.62 schematic LOD that hides closed-folder Show pills;
+    // The folded shelf arrival auto-fits to k ≈ 0.528, inside the schematic overview that hides closed-folder Show pills;
     // zoom in two steps (k ≈ 0.76, above the 0.67 exit scale) while keeping the folded picture framed in view.
     for (let press = 0; press < 2; press += 1) {
       await page.getByRole("button", { name: "Zoom In", exact: true }).click();
@@ -554,6 +554,11 @@ test.describe("Wire Answers", () => {
       await page.keyboard.press("Enter");
       await still(page);
     };
+    // At overview the entire card takes a press. Get both zoom destinations into the range with individual buttons.
+    const viewport = page.locator("#map-viewport");
+    for (let i = 0; i < 12 && await viewport.getAttribute("data-card-lod") === "schematic"; i++) await zoom("Zoom In");
+    await expect(viewport).not.toHaveAttribute("data-card-lod", "schematic");
+    await zoom("Zoom In");
     // One press in and back, to learn where a press in puts each point of the screen; also try Zoom Out if no button
     // center sweeps onto a wire's reach on Zoom In alone as this repository's own graph grows.
     const before = await camera();

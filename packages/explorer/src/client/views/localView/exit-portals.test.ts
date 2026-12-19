@@ -155,6 +155,36 @@ describe("exit-portals", () => {
       }
     });
 
+    it("keeps all partners when a tall card occupies the entire edge on either side", () => {
+      const frame = { left: 0, top: 0, width: 390, height: 550 };
+      const wires = [220, 225, 231, 238, 330].map((y, i) => ({
+        ...wireTo(String(i), `Partner${i}.ts`, { x: 195, y }, { x: -330, y }),
+        originBounds: boxAt(195, 275, 330, 530)
+      }));
+      for (const mirrored of [false, true]) {
+        const portals = computeExitPortals({ frame, transform: IDENTITY, wires, mirrored, reflectionAxis: 195 });
+        expect(portals.map(p => p.count)).toEqual([4, 1]);
+        expect(portals.map(p => p.edge)).toEqual(Array(2).fill(mirrored ? "right" : "left"));
+        expect(portals.every(p => p.labelWidth <= 20)).toBe(true);
+        expect(portals[0].ariaLabel).toContain("nearest of 4");
+      }
+    });
+
+    it("separates bottom-edge targets from each other and the Help control without losing destinations", () => {
+      const frame = { left: 0, top: 0, width: 390, height: 550 };
+      const help = { left: 336, right: 380, top: 494, bottom: 538 };
+      const wires = [135, 245, 305, 356].map((x, i) =>
+        wireTo(String(i), `Partner${i}.ts`, { x, y: 240 }, { x, y: 800 }));
+      const portals = computeExitPortals({ frame, transform: IDENTITY, wires, obstacles: [help] });
+      expect(portals.reduce((sum, p) => sum + p.count, 0)).toBe(wires.length);
+      for (const [i, portal] of portals.entries()) {
+        expect(portal.edge).toBe("bottom");
+        const right = portal.x + Math.max(44, portal.labelWidth) / 2;
+        expect(right).toBeLessThan(help.left);
+        if (portals[i + 1]) expect(right).toBeLessThan(portals[i + 1].x - Math.max(44, portals[i + 1].labelWidth) / 2);
+      }
+    });
+
     it("flips exit edge cleanly when the 2D map is mirrored", () => {
       // Unmirrored: origin at x=500, partner at x=1400 -> right edge.
       // Mirrored about axis=500: origin stays at 500, partner reflects to x=-400 -> left edge!

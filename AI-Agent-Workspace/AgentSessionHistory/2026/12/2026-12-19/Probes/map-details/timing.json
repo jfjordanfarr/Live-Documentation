@@ -1,0 +1,102 @@
+[
+  {
+    "scenario": "before",
+    "w": 1366,
+    "h": 768,
+    "dpr": 1,
+    "k": 0.226522,
+    "cards": 112,
+    "folders": 1,
+    "names": 0,
+    "spill": 0,
+    "captionOverlap": 0,
+    "lit": [],
+    "wires": 0,
+    "palette": "dark",
+    "ms": {
+      "LayoutCount": 67,
+      "LayoutDuration": 26.86,
+      "RecalcStyleDuration": 145.07,
+      "ScriptDuration": 29.25,
+      "TaskDuration": 850.88
+    },
+    "frames": 98,
+    "maxFrameGap": 33,
+    "over50ms": 0
+  },
+  {
+    "scenario": "after",
+    "w": 1366,
+    "h": 768,
+    "dpr": 1,
+    "k": 0.22744,
+    "cards": 112,
+    "folders": 1,
+    "names": 113,
+    "spill": 0,
+    "captionOverlap": 0,
+    "lit": [],
+    "wires": 0,
+    "palette": "dark",
+    "ms": {
+      "LayoutCount": 51,
+      "LayoutDuration": 132.86,
+      "RecalcStyleDuration": 269.07,
+      "ScriptDuration": 37.64,
+      "TaskDuration": 1540.54
+    },
+    "frames": 76,
+    "maxFrameGap": 50,
+    "over50ms": 0
+  },
+  {
+    "scenario": "after",
+    "w": 1366,
+    "h": 768,
+    "dpr": 1,
+    "k": 0.22744,
+    "cards": 112,
+    "folders": 1,
+    "names": 113,
+    "spill": 0,
+    "captionOverlap": 0,
+    "lit": [],
+    "wires": 0,
+    "palette": "dark",
+    "ms": {
+      "LayoutCount": 50,
+      "LayoutDuration": 166.6,
+      "RecalcStyleDuration": 335.73,
+      "ScriptDuration": 44.99,
+      "TaskDuration": 1893.03
+    },
+    "frames": 74,
+    "maxFrameGap": 67,
+    "over50ms": 2
+  },
+  {
+    "scenario": "before",
+    "w": 1366,
+    "h": 768,
+    "dpr": 1,
+    "k": 0.226522,
+    "cards": 112,
+    "folders": 1,
+    "names": 0,
+    "spill": 0,
+    "captionOverlap": 0,
+    "lit": [],
+    "wires": 0,
+    "palette": "dark",
+    "ms": {
+      "LayoutCount": 65,
+      "LayoutDuration": 32,
+      "RecalcStyleDuration": 180.42,
+      "ScriptDuration": 33.78,
+      "TaskDuration": 1065.67
+    },
+    "frames": 98,
+    "maxFrameGap": 34,
+    "over50ms": 0
+  }
+]

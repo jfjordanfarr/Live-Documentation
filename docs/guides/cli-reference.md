@@ -1,16 +1,14 @@
 # CLI Reference
 
-_Current as of 2026-12-18. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
+_Updated 2026-12-19._
 
-All commands run through the compiled 5-verb `live-documentation` CLI (`dist/cli/`, built by `npm run build` and exposed in root `package.json` `"bin"` as `dist/cli/live-documentation.cjs`), or via the checkout `npm run <script> [-- <options>]` aliases (or `npm --prefix <checkout> run <script> [-- <options>]` from another folder). Copy the entire `dist/cli/` folder (`live-documentation.cjs` and its sibling `assets/` directory together) anywhere with Node 26 to run it standalone with no `tsx` and no `node_modules/`.
+[Set up the CLI](getting-started.md#cli-installation) with Node.js 26 or newer. Try `live-documentation --help` or add `--help` to any command. With a copied CLI, replace `live-documentation` with `node /path/to/cli/live-documentation.cjs` and keep `assets/` beside the script.
 
-- **Windows PowerShell 5.1:** write `npm.cmd` in place of `npm` when using checkout aliases (for example, `npm.cmd run live-documentation:generate -- --workspace <folder>`) to bypass `npm.ps1`, which can be blocked by execution policy or strip `--`.
-- **Workspace resolution:** relative paths are taken from the directory you run the command from. Without `--workspace`, a command targets the nearest ancestor directory containing `.live-documentation.config.json`, or the current directory if none exists.
-- **Conventions:** every command prints help on `-h` / `--help`, refuses unknown options in one line on `stderr`, and exits `1` on input errors or failure (`inspect --to` also uses `2` for file-path-only and `4` for no path found; `inspect --view` uses `5` when a valid link has missing or ambiguous names; `history --stop-after` uses `3`). Pass `--stack` on any command to print the underlying stack trace. Every command reads `<workspace>/.live-documentation.config.json` unless `--config <file>` overrides it.
+In a checkout, append `--` and the options to the npm shortcut below. From another folder use `npm --prefix /path/to/checkout run <script>`. On Windows PowerShell 5.1 use `npm.cmd`.
 
-> **Note:** Contributor tooling (test suites, oracle graders, layout lab, real-repository proof, SlopCop audits) is documented in [Internal Tooling](../internal-tooling.md). Feature parity with the Explorer UI is tracked in [Parity](../parity.md).
+Paths are relative to where you run the command. Without `--workspace` a workspace command looks for the nearest `.live-documentation.config.json` in that folder or its parents, then falls back to your current folder. Use `--config` to choose a different file. Errors go to `stderr` and exit 1. Add `--stack` for details. See the exit codes for `inspect` and `scan history` below.
 
----
+`--version` prints the version. The portable CLI’s `--help` also identifies both builds. Compare **Explorer build** with the `generator` meta tag in the HTML source.
 
 ## Command Summary
 
@@ -19,10 +17,10 @@ All commands run through the compiled 5-verb `live-documentation` CLI (`dist/cli
 | `live-documentation scan` | `npm run live-documentation:generate` | Scan a workspace and write the compact binary stored form (`<root>/scan.fpk` by default) |
 | `live-documentation scan history` | `npm run live-documentation:history` | Compute and cache sampled mainline commit history (`<root>/history/history.fpk`) |
 | `live-documentation scan leave-out` | `npm run live-documentation:leave-out` | Preview, compose, explain, and save a pre-scan one-list leave-out filter |
-| `live-documentation scan board` | `npm run live-documentation:board` | Validate a World Map board file and join it to the workspace and estate `.fpk` scans |
+| `live-documentation scan board` | `npm run live-documentation:board` | Validate a World Map board and join scans from several folders (an estate) |
 | `live-documentation scan lint` | `npm run live-documentation:lint` | Verify `<root>/scan.fpk` integrity, warn about disconnected code files, and count rows without own addresses |
 | `live-documentation inspect` | `npm run live-documentation:inspect` | Query dependency paths, neighbours, reachability, held sets, reading stops, groups, communities, history, or shared links (`--view`) |
-| `live-documentation link` | `npm run live-documentation:link` | Print a verified Format 4 Explorer URL (`/?s=` / `file://...#s=`) or offline `ld:` view code |
+| `live-documentation link` | `npm run live-documentation:link` | Print an Explorer URL (link format version 4) (`/?s=` / `file://...#s=`) or offline `ld:` view code |
 | `live-documentation pack` | `npm run live-documentation:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`); pass `--blank` or `pack scanner` (`live-documentation:scanner`) for the zero-CLI blank browser scanner |
 | `live-documentation export` | `npm run live-documentation:export-markdown` | Export canonical Live Doc Markdown on demand from `<root>/scan.fpk` or an explicit `.fpk` file |
 | *(checkout shorthand)* | `npm run live-documentation` | Run `live-documentation:generate` followed by `live-documentation:lint` |
@@ -31,22 +29,22 @@ All commands run through the compiled 5-verb `live-documentation` CLI (`dist/cli
 
 ## Generation and Pre-Scan Leave-Out
 
-### `live-documentation:generate`
+### `live-documentation scan`
 
 Scans a workspace and atomically writes the verified compact binary stored form (`<root>/scan.fpk` by default, or an explicit path via `--stored-form <file>`).
 
 ```bash
 # Scan in memory and print summary stats without writing
-npm run live-documentation:generate -- --dry-run
+live-documentation scan --dry-run
 
 # Verify that the existing <root>/scan.fpk matches source (exits 1 if missing or different)
-npm run live-documentation:generate -- --check
+live-documentation scan --check
 
-# Scan only Git-modified files with full workspace resolution context
-npm run live-documentation:generate -- --changed
+# Preview the Git-modified files with full workspace resolution context
+live-documentation scan --changed --dry-run
 
 # Scan another folder into an explicit .fpk file using a leave-out list
-npm run live-documentation:generate -- --workspace <folder> --leave-out .live-documentation-leave-out --stored-form scan.fpk
+live-documentation scan --workspace <folder> --leave-out .live-documentation-leave-out --stored-form scan.fpk
 ```
 
 | Flag | Description |
@@ -68,15 +66,17 @@ npm run live-documentation:generate -- --workspace <folder> --leave-out .live-do
 | `--verbose` | After each reader notice summary, list the affected subjects |
 | `-v, --version` | Print the generator's version |
 
+A partial scan (`--changed`, `--include`, or a narrow `--glob`) replaces the saved map when written to the default path. Use `--dry-run` to preview it or `--stored-form ../subset.fpk` to save it separately.
+
 **Ignore and discovery behaviour:**
 
-- **With `--leave-out <file>`:** the explicit one-list file is the sole ignore source (alongside the tool's own output folder and `.git`), matching the browser scanning page's leave-out model and recording left-out counts (never paths or patterns) in the scan head via the shared `leftOutRecord` wording. A leave-out list applies only to the folder being scanned: in a multi-folder estate where another folder references paths you left out here, apply the same rules to both folders.
-- **Inside a Git repository (without `--leave-out`):** Git's own ignore verdict (`git ls-files --others --ignored --exclude-standard --directory`) governs the outer repository's files, including nested `.gitignore`, sparse-checkout excludes, `.git/info/exclude`, and global excludes; tracked files are never left out, and the scan head records the resulting counts under Git ignore rules and configuration `exclude`. Submodules, nested Git repositories, and symlinked directories are never passed to `git` — they are judged by the outer ignore rules and plain-text `.gitignore` files across the folder hierarchy (with a warning for unjudged nested or symlinked paths). If Git cannot be asked at all (not on `PATH` or untrusted owner), `generate` warns and falls back to plain-text `.gitignore` files across the folder hierarchy (so a tracked file matching `.gitignore` may be left out, while `.git/info/exclude` and global excludes are not read).
-- **Outside a Git repository:** plain-text `.gitignore` files across the folder hierarchy and `exclude` apply; nested folders containing `.git` are judged by those same plain-text `.gitignore` files without invoking `git` inside them.
+- An explicit `--leave-out` list replaces automatic ignore handling. The tool always omits its own output directory and `.git`. The scan records counts without the paths or patterns. Each system in an estate has its own list. Check the other systems too if they reference omitted paths.
+- In a Git repository, the default is Git’s ignore verdict for untracked files, including nested `.gitignore` files, `.git/info/exclude` and global rules. Git is never invoked inside submodules, nested repositories or symlinked folders. Those paths use the outer rules and plain-text `.gitignore` files. If Git is unavailable or distrusts the folder’s owner, the CLI warns and falls back to plain-text rules. Tracked files may then be excluded, and Git’s global and private exclusions no longer apply.
+- Outside Git, discovery reads `.gitignore` files throughout the tree and applies configured `exclude` rules.
 - **Unreadable folders:** skipped if ignored by Git or fully covered by `exclude`; otherwise the run stops and names the folder, OS error, and remediation options.
-- **Links out of the folder:** a symbolic link is followed only when it leads to a place inside the scanned folder. One that leads anywhere else is not listed and not read, and the run ends by saying how many there were, by the links' own paths. A scan also refuses to write when its output folder is itself reached through a link.
-- **What Git is allowed to do:** the tool puts only a short list of questions to Git, all about what Git has stored, and refuses any other before Git is started. No command has Git read a file of the folder: `--changed` and the history command read the files themselves. See [SECURITY.md](../../SECURITY.md#the-scanned-folder-is-read-never-run).
-- **Per-file extraction cache:** scans persist pure per-file syntax facts and reading metadata in `<root>/cache/extraction-v1.json`. The cache is local, self-ignored via `<root>/cache/.gitignore`, never committed, and never written during `--dry-run`, `--check`, or `--no-cache`. Before saving, the generator drops any entry whose reading changed under leave-out withholding or whose raw pre-resolution facts might name a left-out path (including qualified dotted or colon-separated module and namespace references); plain declared identifier names remain where kept code writes them. Pass `--no-cache` when you want no local cache on disk. Cross-file resolution always runs fresh across the whole current workspace, and entries are invalidated automatically by tool fingerprint, file size/mtime (with a 2-second racy-mtime guard), and SHA-256 content hash without requiring Git.
+- Links leaving the folder are skipped and counted. A linked output directory stops the scan.
+- For `--changed` and history, the CLI reads the files itself and [limits what it asks Git](../../SECURITY.md#the-scanned-folder-is-read-never-run).
+- `<root>/cache/extraction-v1.json` stores local per-file facts. Every scan resolves cross-file references afresh. A tool fingerprint, file stats, a two-second guard for recent changes and content hashes govern reuse. The cache ignores itself in Git. `--dry-run` and `--check` leave it alone on disk. `--no-cache` bypasses it. See [what the cache retains](../../SECURITY.md#local-scans-and-sharing).
 
 **End-of-run coverage report:**
 
@@ -87,22 +87,22 @@ Every run ends by reporting files that could not be fully analyzed:
 
 ---
 
-### `live-documentation:export-markdown`
+### `live-documentation export`
 
-Renders canonical Live Doc Markdown on demand directly from `<root>/scan.fpk` (or an explicit `.fpk` file). Every rendered document is verified through the Live Doc grammar parser (`parseLiveDoc`), and directory exports enforce all Section 9 cross-platform path-safety guarantees (no traversal, colons, trailing spaces/dots, Windows reserved device names, or case/Unicode normalization collisions) before writing any byte to disk.
+Renders canonical Live Doc Markdown on demand directly from `<root>/scan.fpk` (or an explicit `.fpk` file). Each document is checked against the grammar. A directory export rejects unsafe paths, Windows device names and collisions after case folding or Unicode normalization before writing.
 
 ```bash
 # Print one scanned file's Live Doc Markdown from <root>/scan.fpk to stdout
-npm run -s live-documentation:export-markdown -- --file src/app.ts
+live-documentation export --file src/app.ts
 
 # Export every scanned file from <root>/scan.fpk into a directory
-npm run live-documentation:export-markdown -- --output ./exported-docs
+live-documentation export --output ./exported-docs
 
 # Write one scanned file's Live Doc Markdown from an explicit .fpk scan to a specific file
-npm run live-documentation:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md
+live-documentation export --from-stored-form scan.fpk --file src/app.ts --output ./app.md
 
 # Export flat into a directory with a custom suffix and emit a machine-readable JSON summary
-npm run live-documentation:export-markdown -- scan.fpk --output ./exported-docs --extension .doc.md --json
+live-documentation export scan.fpk --output ./exported-docs --extension .doc.md --json
 ```
 
 | Flag | Description |
@@ -118,19 +118,19 @@ npm run live-documentation:export-markdown -- scan.fpk --output ./exported-docs 
 
 ---
 
-### `live-documentation:leave-out`
+### `live-documentation scan leave-out`
 
-CLI twin of the scanning page's one-list leave-out screen. Evaluates what a scan keeps and leaves out without reading source file bodies, explains individual path verdicts, and writes reusable pattern lists.
+Preview the rules without reading source file bodies. **A saved list replaces automatic ignore handling.** Include `--use-found` to start with the folder’s ignore files. Check the result before [using the same list for scanning and packing](getting-started.md#choose-what-to-leave-out).
 
 ```bash
 # Propose evidence-based build/package exclusions for a folder
-npm run live-documentation:leave-out -- --workspace ../my-project --propose
+live-documentation scan leave-out --workspace ../my-project --use-found --propose
 
 # Seed from discovered .gitignore / .tfignore files and save the flattened list
-npm run live-documentation:leave-out -- --workspace ../my-project --use-gitignore --write .live-documentation-leave-out
+live-documentation scan leave-out --workspace ../my-project --use-found --propose --write .live-documentation-leave-out
 
 # Explain why a specific file is kept or left out as JSON
-npm run live-documentation:leave-out -- --workspace ../my-project --leave-out .live-documentation-leave-out --explain src/app.ts --json
+live-documentation scan leave-out --workspace ../my-project --leave-out .live-documentation-leave-out --explain src/app.ts --json
 ```
 
 | Flag | Description |
@@ -150,19 +150,19 @@ npm run live-documentation:leave-out -- --workspace ../my-project --leave-out .l
 
 ## Validation
 
-### `live-documentation:lint`
+### `live-documentation scan lint`
 
-Verifies the stored-form scan (`<root>/scan.fpk` or `--from-stored-form <file>`) through canonical `readScan` decoding and warns about disconnected code files in deterministic path order.
+Verifies the stored-form scan (`<root>/scan.fpk` or `--from-stored-form <file>`) and warns about disconnected code files in deterministic path order.
 
 ```bash
-npm run live-documentation:lint
-npm run live-documentation:lint -- --workspace <folder>
-npm run live-documentation:lint -- --from-stored-form scan.fpk
+live-documentation scan lint
+live-documentation scan lint --workspace <folder>
+live-documentation scan lint --from-stored-form scan.fpk
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--workspace <path>`, `--config <file>`, `--root <path>` | Locate `<root>/scan.fpk` (same defaults as `live-documentation:generate`) |
+| `--workspace <path>`, `--config <file>`, `--root <path>` | Locate `<root>/scan.fpk` (same defaults as `live-documentation scan`) |
 | `--from-stored-form <file>` | Check an explicit stored-form (`.fpk`) scan file instead of `<root>/scan.fpk` |
 | `-v, --version` | Print the engine's version |
 
@@ -173,29 +173,29 @@ npm run live-documentation:lint -- --from-stored-form scan.fpk
 
 ## Inspection, Pathfinding, and Communities
 
-### `live-documentation:inspect`
+### `live-documentation inspect`
 
 Traces dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and historical diffs over the Live Doc graph.
 
 ```bash
 # Shortest path between two files (searches outbound, then inbound)
-npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
+live-documentation inspect --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 
 # Symbol path to the type of the options parameter
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions --json
+live-documentation inspect --from packages/generator/src/generator.ts#generateLiveDocs --to packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions --json
 
 # Direct inbound consumers of a file
-npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
+live-documentation inspect --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
 
 # Everything reachable from a file, both ways
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --reachable --direction both
+live-documentation inspect --from packages/generator/src/generator.ts --reachable --direction both
 
 # Entry points, reachability, unreachable files, unsupported/unread files, and left-unlinked reasons
-npm run live-documentation:inspect -- --reachable
+live-documentation inspect --reachable
 
 # Disconnected components or emergent Leiden Flow communities of the main component
-npm run live-documentation:inspect -- --groups
-npm run live-documentation:inspect -- --communities --json
+live-documentation inspect --groups
+live-documentation inspect --communities --json
 
 # Connections among a set of held files, folders, symbols, or file internals
 live-documentation inspect --held packages/generator/src/generator.ts#generateLiveDocs --held packages/generator/src/generatorCore.ts --beyond
@@ -204,7 +204,7 @@ live-documentation inspect --held packages/generator/src/generator.ts#generateLi
 live-documentation link --pin packages/explorer/src/client/palette.ts --view-code | live-documentation inspect --view --json
 
 # Query directly from an explicit .fpk stored-form scan file
-npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --json
+live-documentation inspect --from-stored-form scan.fpk --reachable --json
 ```
 
 | Flag | Description |
@@ -216,7 +216,7 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
 | `--stops` | Unified reading-stop inventory across the whole scan (or scoped to `--from <file\|dir>`), grouped into the eight closed reasons (`Unanswered`, `Ambiguous`, `Runtime value`, `Internal code`, `Not read`, `Unsupported`, `Left out` [count only], `Unresolved`) |
 | `--held <address>` | List every scanned reference among one or more held items (repeat `--held` for each file, directory, `path#Symbol`, or `internals:path`) and count connections beyond them (`{ kind: "held", held, files, among, beyond, notRead }` with `--json`) |
 | `--beyond` | With `--held`, list the references to and from files outside the held set instead of only counting them |
-| `--view [link\|-]` | Decode a Format 4 URL (`?s=` / `#s=`), `ld:` view code, bare packed code, or plain Explorer address against this scan (omit value or pass `-` to read from stdin). Exits `0` when every asked name resolves uniquely (printing a calm note to `stderr` if scan tags differ, and listing retired settings as skipped), `5` when decoded with missing or ambiguous names, or `1` with empty `stdout` and one-line `stderr` on refusal |
+| `--view [link\|-]` | Decode a shared view against this scan. Omit the value or use `-` for stdin. A differing scan tag produces a note. Retired settings are listed as skipped. See exit codes below. |
 | `--groups` | Standalone: list all disconnected components of today's graph |
 | `--communities` | Standalone: partition the main connected component into emergent Leiden communities (the same computation 3D Flow uses) |
 | `--at <commit>` | Inspect a recorded historical commit (`--from`, `--from` + `--to`, or `--reachable`; takes no `--direction`) |
@@ -236,23 +236,25 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
   - `2` — Found, files only (a named symbol query where the files connect but the scan does not confirm row-to-row evidence).
   - `4` — No path found (walk completed with no route; `3` stays reserved for `history --stop-after`). With an explicit single `--direction`, prints the reverse command when a route runs the other way.
   - `1` — Could not ask (unknown or ambiguous name, invalid flags, unreadable scan, or both ends are the same files).
-- **Named endpoints** accept a row address (`#Get(string)`, `#Order.OrderId`, `#Name~kind`), a unique displayed name, or a stored anchor; `--held` also accepts `internals:<file>` for what a file does outside its named symbols. Quote an argument if it contains spaces (escape `#` as `%23`, `'` as `%27`, `%` as `%25`). Both `inspect` and `link` reject ambiguous names and list each candidate by its address. A symbol path needs a reference on each named row and continuity through each intermediate row. The search tries all permitted directions for that evidence before falling back to files. In JSON, each named question or hop end carries `{ address, kind, path }` (and `--verbose` emits one symbol descriptor per row), `verdict` is `"found-rows"`, `"found-files"`, or `"no-path"`, and `hops[].references` holds the evidence. A file route alone for a named question exits `2` with `found: false`, `verdict: "found-files"`, `filePath`, and `unconfirmed` (`from`, `to`, or `through`). Whenever a `--to` query falls short of the question asked (file path only or no path found), plain text prints what was not read on the files a path could pass through (partly read, not read, unsupported, unanswered names, left unlinked, left out) and `--json` carries the structured `notRead` report; no path found does not mean nothing connects. A "must not reach" pipeline check passes only on exit `4` with every `notRead` count at zero. Terminal output escapes control bytes (`< 0x20` other than newlines) and Unicode bidi overrides in scanned names. See [two worked examples](tracing-impact.md#symbol-level-pathfinding).
+- **Named endpoints** accept row addresses (`#Get(string)`, `#Order.OrderId`, `#Name~kind`), unique displayed names or stored anchors. Both `inspect` and `link` list candidates for ambiguous names. Quote spaces and escape `#` as `%23`, `'` as `%27` and `%` as `%25`. Use `--held internals:<file>` for references the scan cannot assign to a named row.
+- Symbol paths need evidence at each end and continuity through intermediate rows. All permitted directions are tried before falling back to files. JSON includes `{ address, kind, path }` for each end, `hops[].references` and a `verdict` of `found-rows`, `found-files` or `no-path`. `--verbose` adds row descriptors. A file-only fallback gives `found: false`, `filePath` and `unconfirmed` (`from`, `to` or `through`). See [worked examples](tracing-impact.md#symbol-level-pathfinding).
+- When a path falls short, check the reported reading gaps. For a pipeline rule forbidding a path, require exit 4 and zero counts throughout `notRead`. Terminal text escapes control and bidi override characters.
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
-- **History inspection (`--at`, `--between`):** reads the derived history written by `live-documentation:history`. Because a past commit stores file neighbours only without full row-level parameter types, holders, or unread-line records, a named query at a past commit resolves a row by address, heading, or anchor first and falls back to matching by name and kind (via today's scan) when a single matching row stood at that commit — stating explicitly that it was taken by name and may be another overload, and refusing as not known at this precision when several rows shared that name then. A named query at a past commit can reach file-level evidence (`2`) at best and carries no `notRead` counts; a "must not reach" check cannot pass on a past commit.
-- **Shared view inspection (`--view`):** validates any Format 4 link (`?s=`, `#s=`, `ld:`, bare packed code) or plain Explorer address through the Explorer's own reader and single resolution gate (`Asking = "link"`). With `--json`, emits `{ kind: "view", format: 4, scan, currentScan, scanMatches, summary, state, resolved, notFound, ambiguous, droppedSettings }`, where `state` equals the Format 4 payload emitted by `link --json`. Every single-line printed name escapes control bytes (`< 0x20` including `\r` and `\n`, `0x7F–0x9F`), Unicode line/paragraph separators (`U+2028`, `U+2029`), and bidi marks, and caps overly long absent names while stating their original length; JSON output stays lossless while escaping raw terminal-unsafe bytes. Exit `0` means every asked name resolved uniquely; exit `5` means the link decoded cleanly and printed its full answer while one or more names were absent or ambiguous in this scan; exit `1` means the link was refused whole (for example Format 3, oversized input, or malformed text), printing nothing on `stdout` and a single line on `stderr` echoing nothing of the link.
+- `--at` and `--between` use `scan history`. Past commits store file neighbours without full row details or unread-line records. The CLI first matches a row by address, heading or anchor. If only one row matched today’s name and kind at that commit, it can use that name with a warning about overloads. Ambiguity stops the query. Historical symbol paths can at best confirm files (exit 2). Without `notRead` counts they cannot pass an exclusion check.
+- `inspect --view` reads Format 4 links (`?s=`, `#s=`, `ld:` or bare code) and plain Explorer addresses. `--json` includes `kind`, `format`, `scan`, `currentScan`, `scanMatches`, `summary`, `state`, `resolved`, `notFound`, `ambiguous` and `droppedSettings`. Its `state` matches `link --json`. Plain text escapes terminal controls and shortens very long missing names. JSON keeps the complete names. Exit 0 means every name resolved uniquely. Exit 5 means the result contains missing or ambiguous names. Invalid, outdated or oversized input exits 1 with empty stdout and a diagnostic that omits the link.
 
 ---
 
 ## History
 
-### `live-documentation:history`
+### `live-documentation scan history`
 
 Computes a sampled timeline of Live Doc graphs across mainline Git history into one append-only chunked binary companion (`<root>/history/history.fpk`), caching per-commit summaries and content-addressed prose under `<root>/history/<lens>/`.
 
 ```bash
-npm run live-documentation:history -- --step day --since 2026-10-01
-npm run live-documentation:history -- --every 5 --jobs 4 --remove-superseded
-NODE_OPTIONS=--max-old-space-size=8192 npm run live-documentation:history
+live-documentation scan history --step day --since 2026-10-01
+live-documentation scan history --every 5 --jobs 4 --remove-superseded
+NODE_OPTIONS=--max-old-space-size=8192 live-documentation scan history
 ```
 
 | Flag | Description |
@@ -277,36 +279,36 @@ NODE_OPTIONS=--max-old-space-size=8192 npm run live-documentation:history
 - **Incremental resume:** when mainline history only grows under an unchanged lens and intact `history-resume.json`, derivation continues from the last written commit; damaged records fall back to full re-derivation automatically.
 - **Fresh-worker isolation:** by default each commit runs in a fresh worker process so summaries carry no cross-commit state. Machine failures (disk full, `EMFILE`) are never written into a commit summary: the commit retries once in a fresh worker and aborts the run if it fails again.
 - **Unwritten & unmapped lists:** entries a commit tree cannot materialize (dangling symlinks, non-UTF-8 or invalid paths) are logged to `<root>/history/unwritten.txt`; files the generator could not map are logged to `<root>/history/unmapped.txt`.
-- **Memory & output:** `NODE_OPTIONS=--max-old-space-size=<MB>` is forwarded to worker processes. Only one history run writes to a history folder at a time. The history directory is derived, self-ignoring, and never committed. See [Change over Time](../architecture/change-over-time.md).
+- **Memory & output:** `NODE_OPTIONS=--max-old-space-size=<MB>` is forwarded to worker processes. Only one history run writes to a history folder at a time. The history directory is derived, self-ignoring, and never committed. See [Change over Time](https://github.com/jfjordanfarr/Live-Documentation/blob/main/docs/architecture/change-over-time.md).
 
 ---
 
 ## Boards, Explorer Bundles, Scanner, and Share Links
 
-### `live-documentation:board`
+### `live-documentation scan board`
 
 Validates a World Map board markdown file, joins it to the Live Docs, and prints its systems, doors, wires, and edge bases.
 
 ```bash
-npm run live-documentation:board
-npm run live-documentation:board -- path/to/board.md --files
-npm run -s live-documentation:board -- --json
+live-documentation scan board
+live-documentation scan board path/to/board.md --files
+live-documentation scan board --json
 ```
 
 - Reads `[<board.md>]` or the configured `board` (`board.md` in this repo). Accepts `--workspace <path>`, `--config <file>`, and `--files` (lists up to 20 files per system and 20 file edges per wire).
-- `--json` prints `boardPath`, `title`, `scans` (each scan's folder, file count, scanner and left-out counts), `joined` (each link made between two scans), `unjoined` (each name several scans answer, with the candidates), `things`, `wires` and `issues`. Each thing lists all its files. Each wire carries its direction, basis and complete `lines` list. A line records both paths, kind, label and any known symbol anchors, parameter or type-only flag. A declared wire has no scanned lines. A declared `depends on` also has `dependency: true`. On a host system, `incidental` contains the openings, unresolved names and dependencies found in tests or configured samples. A wire involving those files has `incidental: true`. A piece rooted inside a sample describes that sample in its own right.
-- Syntax or lint faults exit `1`. Missing external scans or unserved declared doors appear under `Wanting` in text or `issues` in JSON and exit `0`. Each folder's leave-out list applies only to that folder's scan: if another folder references paths left out in a neighbour, apply the same rules to both. See [Boards](../architecture/boards.md).
+- Board JSON includes `boardPath`, `title`, `scans` (folders, file counts, scanners and omissions), `joined` links, `unjoined` ambiguous names with candidates, `things` with files, `wires` and `issues`. Each wire gives direction, basis and `lines` with file paths, kind, label and any known anchors, parameter or type-only flag. Declared wires have no scanned lines. A declared dependency sets `dependency: true`. Host systems mark test and sample facts and wires as `incidental`. A system rooted in a sample describes the sample itself.
+- Syntax or lint faults exit `1`. Missing external scans or unserved declared doors appear under `Wanting` in text or `issues` in JSON and exit `0`. Each folder's leave-out list applies only to that folder's scan: if another folder references paths left out in a neighbour, apply the same rules to both. See [Boards](https://github.com/jfjordanfarr/Live-Documentation/blob/main/docs/architecture/boards.md).
 
-### `live-documentation:scanner`
+### `live-documentation pack --blank`
 
 Builds the single self-contained HTML scanning page that runs directly from `file://` with zero server and an embedded Tree-sitter runtime and eight language grammars.
 
 ```bash
 # Build a blank scanning page (default: dist/scanner/live-documentation-scanner.html)
-npm run live-documentation:scanner
+live-documentation pack scanner
 
 # Pre-fill the single-file page from a verified .fpk scan
-npm run live-documentation:scanner -- --embed scan.fpk --name my-project --output dist/scanner/my-project.html
+live-documentation pack scanner --embed scan.fpk --name my-project --output dist/scanner/my-project.html
 ```
 
 | Flag | Description |
@@ -316,56 +318,53 @@ npm run live-documentation:scanner -- --embed scan.fpk --name my-project --outpu
 | `--read-only` | With `--embed`, omit the scanner worker and grammars for a smaller snapshot |
 | `--name <folderName>` | Display name for the embedded scan (defaults to the `.fpk` basename) |
 
-### `live-documentation:visualize`
+### `live-documentation pack`
 
-Compiled CLI: `live-documentation pack` (`live-documentation pack --blank` or `live-documentation pack scanner` for the blank single-file browser scanner).
-
-Builds a self-contained static Explorer site bundle (served over HTTP), or a single-file HTML Explorer via `--single-file <file.html>` (which requires `--from-stored-form`). By default, multi-file site builds also emit a blank `live-documentation-scanner.html` beside `index.html`. Subset packing (`--scope`) is intentionally unavailable and explicitly refused until subset cut verification is complete.
+A site needs HTTP. A single HTML file opens directly from disk. A site includes `live-documentation-scanner.html` by default. Both include the whole scan. Subset packing (`--scope`) is unavailable.
 
 ```bash
-npm run live-documentation:visualize -- --output ./public --pretty
-npm run live-documentation:visualize -- --workspace <folder>
-npm run live-documentation:visualize -- --from-stored-form scan.fpk --single-file dist/my-map.html
-npm run live-documentation:visualize -- --workspace . --from-stored-form .live-documentation/scan.fpk --board board.md --single-file dist/Live-Documentation.html --read-only
+live-documentation pack --output ./public --pretty
+live-documentation pack --workspace <folder>
+live-documentation pack --from-stored-form scan.fpk --single-file dist/my-map.html
+live-documentation pack --workspace . --from-stored-form .live-documentation/scan.fpk --board board.md --single-file dist/Live-Documentation.html --read-only
 npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1  # or any static file server
 ```
 
 | Flag | Description |
 | --- | --- |
 | `--workspace <path>` | Folder whose `<root>/scan.fpk` to read |
-| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (does not infer a workspace or read documents/history from disk unless `--workspace` is also given; repeat with `--single-file` to pack multiple `.fpk` scans into one estate HTML) |
+| `--from-stored-form <file>` | Read the graph from an explicit scan. Repeat with `--single-file` for several scans in one HTML file |
 | `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; supports `--history` with `--workspace` to embed a lazy base64 `history.fpk`; cannot be combined with `--no-scanner`) |
 | `--read-only` | With `--single-file`, omit the scanner worker and grammars |
 | `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/` in the current directory) |
 | `--config <file>` | Configuration override |
-| `--leave-out <file>` | Apply a leave-out list alongside today's ignore rules when bundling workspace documents and verifying history |
+| `--leave-out <file>` | Apply a leave-out list alongside today's ignore rules when bundling workspace documents and verifying history. The list applies from the workspace root and from each scan’s root |
+| `--ignore-case`, `--case-sensitive` | Repeat the case choice used with `--leave-out`. Without a choice, both ways of matching must keep a path. This includes exceptions such as `!docs/guide.md` |
 | `--board <file>` | Include this board (parsed and syntax-checked) and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
 | `--history <none\|all\|since <date>\|last <n>>` | History to include. A site includes all available history by default. A single file includes none by default |
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
 | `-p, --pretty` | Pretty-print exported JSON data |
 
-With `--from-stored-form`, the command never infers a workspace folder from the scan's embedded `root`. Without `--workspace`, only the `.fpk` (plus any explicit `--board` or `--config`) is read, and no sibling documents or history are gathered from disk. Pass `--workspace <dir>` to bundle documents or history, and `--workspace` or `--config` to identify configured sample folders. A single file includes the requested board text, including its notes. Check what you are sharing.
+With `--from-stored-form` alone, `pack` reads the scan plus any explicit `--board` or `--config`. Use `--workspace` to gather documents or history from disk. Either `--workspace` or `--config` identifies configured samples. Board text includes notes.
 
 **What a site build reads beside the scan:**
 
 - **Scans, links, and account.** A build lists every scan it carries with its number of files, and reads nothing (scan, board, document, or history) through a link that leads out of the workspace.
-- **Linked documents.** When reading from a workspace, a build carries the whole text of each Markdown document in the scan, and of a document a kept file links to when the configuration's `exclude` is what kept that document out of the scan (trim those with `bundleExclude`). It reads a document only where today's ignore rules (and any `--leave-out` list passed to `pack`) keep both its path and any symlink target inside the workspace. The build says how many linked documents it left out, without naming them. A leave-out list passed to `generate --leave-out` is not saved inside `scan.fpk`: pass `--leave-out <file>` to `pack` / `visualize` as well (or add the paths to `.gitignore` / `bundleExclude`, or re-scan).
-- **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. Run `live-documentation:history` again after the scan, or pass `--history none`.
+- A workspace build gathers the full text of scanned Markdown documents and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan stores counts, never the list. Where a count records list omissions and the list is missing, the packer limits documents to files in that scan. Packaging carries the saved scan intact. Rescan after changing the list.
+- **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. A supplied list also applies to names of deleted files in history. `scan history` does not take a leave-out list. Use `--history none` when sharing if those exclusions matter.
 
-### `live-documentation:link`
+### `live-documentation link`
 
-Compiled CLI: `live-documentation link`.
-
-Prints a Format 4 Explorer share URL (`/?s=…` or `file://…#s=…`) or offline `ld:…` view code using the Explorer's own state encoder (`packLink`), carrying the scan's 8-hex tag when known. Refuses unknown files, directories, symbols, or conflicting options on `stderr` with exit `1`. Palette and Mirror state are viewer-local and never encoded in links.
+Print a share URL (`/?s=…` or `file://…#s=…`) or `ld:…` view code. Links include an eight-digit scan tag when available. Unknown names and conflicting options exit 1. Palette and Mirror stay local.
 
 ```bash
-npm run -s live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
-npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
-npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
-npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --step 2 --json
-npm run -s live-documentation:link -- --open packages/stored-form/src --show-symbols all packages/stored-form/src/historyPack.ts
-npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow --without-tuning
-npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts --3d --layout flow --connected
+live-documentation link --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
+live-documentation link --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
+live-documentation link --pin packages/explorer/src/client/palette.ts --3d --docs hidden
+live-documentation link --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --step 2 --json
+live-documentation link --open packages/stored-form/src --show-symbols all packages/stored-form/src/historyPack.ts
+live-documentation link --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow --without-tuning
+live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layout flow --connected
 ```
 
 | Flag | Description |
@@ -383,7 +382,7 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | `--without-tuning` | Omit `look.settings` (Tuning layout settings) so the recipient keeps their own layout settings for this visit. The link always keeps the asked question (`ask`), opening picture (`start`), and explicit view choices such as revealed rows, popped folders, or connection overrides |
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
-| `--connections <shown\|hidden>` | Override resting connection visibility (`Show connections`: default `shown` in 2D Flow, `hidden` in 2D Structure and 3D Structure/Flow; omitted from `?s=` when matching default) |
+| `--connections <shown\|hidden>` | Set **Show connections** for the opening map. With `hidden`, 2D Structure still shows the direct connections of pinned files and rows. Omit this option to use the recipient’s setting. An explicit choice always travels with the link, even with `--without-tuning` |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |
@@ -391,10 +390,10 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | `--unsupported <shown\|hidden>` | Show or hide unsupported files in 2D and 3D (default: `shown`; pins/subjects still show) |
 | `--base <address>` | Base URL (`http://`, `https://`, or `file://`) or site path without query/fragment (default: none, outputting `/?s=…`; `file://` uses `#s=…`; cannot combine with `--view-code`) |
 | `--view-code` | Emit a portable `ld:…` view code instead of a URL (cannot combine with `--base`) |
-| `--json` | Emit `{ kind: "link", address, state }` where `state` is the exact Format 4 payload read back through `readLinkText` (matching `inspect --view --json`'s `state`) |
+| `--json` | Emit `{ kind: "link", address, state }`. The state matches `inspect --view --json`. |
 | `--workspace`, `--config`, `--root`, `-v`/`--version` | Locate `<root>/scan.fpk` and print engine version |
 
-Plain addresses (`/?view=local&node=<path>` or `/?view=local&dir=<path>`) open a subject without pinning a file; use `live-documentation:link` whenever you want a view with explicit pins and layout state.
+Plain addresses (`/?view=local&node=<path>` or `/?view=local&dir=<path>`) open a subject without pinning a file; use `live-documentation link` whenever you want a view with explicit pins and layout state.
 
 ---
 

@@ -1,0 +1,478 @@
+[
+  {
+    "key": "before-fit",
+    "k": 0.139674,
+    "tx": 398.134,
+    "ty": 14.5739,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      402,
+      105,
+      961,
+      676
+    ],
+    "commands": []
+  },
+  {
+    "key": "before-tray",
+    "k": 0.139674,
+    "tx": 398.134,
+    "ty": 14.5739,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      402,
+      105,
+      961,
+      676
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/dom.ts",
+        "Release packages/explorer/src/client/dom.ts",
+        540.5
+      ],
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "before-remove",
+    "k": 0.160596,
+    "tx": 455.515,
+    "ty": 207.202,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "bb": [
+      460,
+      304,
+      1007,
+      727
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "before-remove2",
+    "k": 0.161506,
+    "tx": 454.226,
+    "ty": 206.535,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      458,
+      268,
+      791,
+      456
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "before-again",
+    "k": 0.495586,
+    "tx": 160.157,
+    "ty": 10.303,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      173,
+      100,
+      1193,
+      675
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "after-fit",
+    "k": 0.139674,
+    "tx": 398.134,
+    "ty": 14.5739,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      402,
+      105,
+      961,
+      676
+    ],
+    "commands": []
+  },
+  {
+    "key": "after-tray",
+    "k": 0.139674,
+    "tx": 398.134,
+    "ty": 14.5739,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      402,
+      105,
+      961,
+      676
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/dom.ts",
+        "Release packages/explorer/src/client/dom.ts",
+        540.5
+      ],
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "after-remove",
+    "k": 0.209109,
+    "tx": 321.45,
+    "ty": 13.7407,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "bb": [
+      327,
+      125,
+      1039,
+      676
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "after-remove2",
+    "k": 0.495586,
+    "tx": 160.157,
+    "ty": 10.303,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      173,
+      100,
+      1193,
+      675
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "after-again",
+    "k": 0.495586,
+    "tx": 160.157,
+    "ty": 10.303,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      173,
+      100,
+      1193,
+      675
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "pan-fit",
+    "k": 0.139674,
+    "tx": 398.134,
+    "ty": 14.5739,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      402,
+      105,
+      961,
+      676
+    ],
+    "commands": []
+  },
+  {
+    "key": "pan-tray",
+    "k": 0.139674,
+    "tx": 595.31,
+    "ty": 108.05,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      599,
+      199,
+      1158,
+      770
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/dom.ts",
+        "Release packages/explorer/src/client/dom.ts",
+        540.5
+      ],
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "pan-remove",
+    "k": 0.139674,
+    "tx": 684.583,
+    "ty": 317.094,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "bb": [
+      688,
+      408,
+      1164,
+      776
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "pan-remove2",
+    "k": 0.161506,
+    "tx": 684.831,
+    "ty": 315.858,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      689,
+      378,
+      1022,
+      565
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "pan-again",
+    "k": 0.495586,
+    "tx": 160.157,
+    "ty": 10.303,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      173,
+      100,
+      1193,
+      675
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "wheel-fit",
+    "k": 0.139674,
+    "tx": 398.134,
+    "ty": 14.5739,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      402,
+      105,
+      961,
+      676
+    ],
+    "commands": []
+  },
+  {
+    "key": "wheel-tray",
+    "k": 0.187132,
+    "tx": 502.15,
+    "ty": -40.614,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "bb": [
+      507,
+      64,
+      1256,
+      830
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/dom.ts",
+        "Release packages/explorer/src/client/dom.ts",
+        540.5
+      ],
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "wheel-remove",
+    "k": 0.187132,
+    "tx": 618.734,
+    "ty": 238.026,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "bb": [
+      623,
+      343,
+      1261,
+      836
+    ],
+    "commands": [
+      [
+        "Release packages/explorer/src/client/palette.ts",
+        "Release packages/explorer/src/client/palette.ts",
+        594.5
+      ],
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "wheel-remove2",
+    "k": 0.187132,
+    "tx": 618.734,
+    "ty": 238.026,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      623,
+      302,
+      1009,
+      519
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  },
+  {
+    "key": "wheel-again",
+    "k": 0.495586,
+    "tx": 160.157,
+    "ty": 10.303,
+    "pins": 0,
+    "cards": 27,
+    "folders": 9,
+    "bb": [
+      173,
+      100,
+      1193,
+      675
+    ],
+    "commands": [
+      [
+        "Release directory packages/explorer/src/client",
+        "Release directory packages/explorer/src/client",
+        648.5
+      ]
+    ]
+  }
+]

@@ -1,0 +1,542 @@
+/* Closed-folder peek comparison trial (real Explorer overlay; palette tokens only). */
+
+#cft-bar {
+  position: fixed;
+  top: auto;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 620;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 16px);
+  padding: 4px 7px;
+  border: 1px solid var(--line-border);
+  border-radius: 9px;
+  background: var(--ground-deep);
+  color: var(--text-normal);
+  font: 11.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+#cft-bar .cft-tag {
+  font-weight: 600;
+  color: var(--text-panel-muted);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+#cft-bar .cft-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line-border);
+}
+
+#cft-bar .cft-modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--ground-surface);
+  border: 1px solid var(--line-border);
+}
+
+#cft-bar button.cft-mode {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-normal);
+  font: inherit;
+  font-weight: 500;
+  padding: 5px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#cft-bar button.cft-mode:hover {
+  background: var(--selected-subtle);
+  color: var(--text-strong);
+}
+
+#cft-bar button.cft-mode[aria-pressed="true"] {
+  border-color: var(--role-offers);
+  background: color-mix(in srgb, var(--role-offers) 20%, var(--ground-raised));
+  color: var(--text-strong);
+}
+
+#cft-bar select.cft-select,
+#cft-bar button.cft-btn {
+  appearance: none;
+  border: 1px solid var(--line-border);
+  border-radius: 6px;
+  background: var(--ground-surface);
+  color: var(--text-normal);
+  font: inherit;
+  padding: 5px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#cft-bar select.cft-select {
+  padding-right: 22px;
+}
+
+#cft-bar button.cft-btn:hover,
+#cft-bar select.cft-select:hover {
+  border-color: var(--state-selected);
+  color: var(--text-strong);
+}
+
+#cft-bar .cft-hint {
+  color: var(--text-panel-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Viewport-locked SVG wire layer over #view-map */
+#cft-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 48;
+  overflow: visible;
+}
+
+/* Viewport-locked HTML overlay for pills, tethered chips, and popovers (always crisp readable px) */
+#cft-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 52;
+  overflow: visible;
+}
+
+/* Dimming unrelated cards & folders while a trial pin is active */
+.cft-active .node-card.cft-dim,
+.cft-active .local-directory-closed.cft-dim {
+  opacity: 0.22 !important;
+  transition: opacity 0.16s ease;
+}
+
+.cft-active .node-card.cft-subject {
+  opacity: 1 !important;
+  outline: 2px solid var(--state-selected) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--state-selected) 16%, transparent) !important;
+}
+
+.cft-active .local-directory-closed.cft-matched {
+  opacity: 1 !important;
+  border-color: var(--state-selected) !important;
+}
+
+.cft-active .node-card.cft-neighbor {
+  opacity: 0.92 !important;
+}
+
+/* Role dots matching Explorer visual grammar (square = offers, circle = uses) */
+.cft-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-width: 1.8px;
+  border-style: solid;
+  box-sizing: border-box;
+  background: var(--ground-deep);
+}
+.cft-dot--offers {
+  border-color: var(--role-offers);
+  border-radius: 1.5px;
+}
+.cft-dot--uses {
+  border-color: var(--role-uses);
+  border-radius: 50%;
+}
+.cft-dot--both {
+  border-color: var(--state-selected);
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--role-uses) 50%, var(--role-offers) 50%);
+}
+
+/* Mode A: Wall + count pill */
+.cft-wall-pill {
+  position: absolute;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--state-selected);
+  background: var(--ground-deep);
+  color: var(--text-strong);
+  font: 600 11.5px/1.2 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transform: translate(-50%, -50%);
+}
+.cft-wall-pill:hover {
+  background: var(--ground-raised);
+  border-color: var(--role-offers);
+}
+
+/* Mode B: Tabbed index-card strip anchored along the nearest clear edge of the closed folder */
+.cft-tab-strip {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 5px;
+  border-radius: 0 0 10px 10px;
+  border: 1px solid var(--state-selected);
+  border-top: 1px dashed var(--line-border);
+  background: color-mix(in srgb, var(--ground-card) 95%, var(--ground-deep));
+  color: var(--text-normal);
+  font: 11px/1.2 system-ui, -apple-system, sans-serif;
+  box-sizing: border-box;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+}
+.cft-tab-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ground-surface) 75%, transparent);
+  color: var(--text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cft-tab-row:hover {
+  border-color: var(--state-selected);
+  background: var(--selected-subtle);
+}
+.cft-tab-row .cft-fname {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cft-tab-row .cft-sub {
+  font-size: 10.5px;
+  color: var(--text-panel-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 84px;
+}
+.cft-tab-more {
+  appearance: none;
+  align-self: flex-start;
+  margin-top: 1px;
+  padding: 2px 7px;
+  border: 1px solid var(--line-border);
+  border-radius: 999px;
+  background: var(--ground-deep);
+  color: var(--text-panel-muted);
+  font: 600 10.5px/1.2 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+.cft-tab-more:hover {
+  border-color: var(--state-selected);
+  color: var(--text-strong);
+}
+
+/* Mode C: Adaptive drawer crack (<= 3 auto-cracked; > 3 stays pill with Crack open toggle) */
+.cft-drawer {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 152px;
+  max-width: 390px;
+  padding: 5px 6px 5px;
+  border-radius: 10px;
+  border: 1.5px solid var(--state-selected);
+  background: color-mix(in srgb, var(--ground-deep) 96%, var(--ground-card));
+  color: var(--text-normal);
+  font: 11px/1.2 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+  box-sizing: border-box;
+}
+.cft-drawer-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cft-drawer-cards--two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.cft-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line-border);
+}
+.cft-drawer-title {
+  font-weight: 650;
+  font-size: 12px;
+  color: var(--text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cft-drawer-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-panel-muted);
+  cursor: pointer;
+  font: 600 11px/1 system-ui, sans-serif;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.cft-drawer-close:hover {
+  background: var(--selected-subtle);
+  color: var(--text-strong);
+}
+.cft-mini-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--line-border);
+  border-left: 3px solid var(--role-offers);
+  border-radius: 5px;
+  background: var(--ground-card);
+  color: var(--text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.cft-mini-card--uses {
+  border-left-color: var(--role-uses);
+}
+.cft-mini-card--both {
+  border-left-color: var(--state-selected);
+}
+.cft-mini-card:hover {
+  border-color: var(--state-selected);
+  background: var(--selected-subtle);
+}
+.cft-mini-card-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cft-mini-card-meta {
+  font-size: 10px;
+  color: color-mix(in srgb, var(--text-normal) 86%, var(--text-panel-muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cft-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 2px;
+  font-size: 10.5px;
+  color: var(--text-panel-muted);
+}
+.cft-drawer-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px dashed var(--line-border);
+  background: var(--ground-surface);
+}
+.cft-drawer-open {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--role-offers);
+  font: 600 10.5px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  padding: 1px 3px;
+}
+.cft-drawer-open:hover {
+  text-decoration: underline;
+}
+
+/* Crisp filename/foldername badge centered right inside blank schematic LOD bars (k < 0.66) so gutters stay 100% free */
+.cft-lod-badge {
+  position: absolute;
+  pointer-events: none;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--ground-deep);
+  border: 1px solid var(--state-selected);
+  color: var(--text-strong);
+  font: 600 11.5px/1.25 system-ui, -apple-system, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+}
+.cft-lod-badge--subject {
+  background: color-mix(in srgb, var(--role-offers) 24%, var(--ground-deep));
+  border-color: var(--role-offers);
+}
+
+/* Mode D: Tethered pull-tab chips outside the closed folder rim */
+.cft-chip-stack {
+  position: absolute;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  transform: translateY(-50%);
+}
+.cft-chip-stack--left {
+  align-items: flex-end;
+  transform: translate(-100%, -50%);
+}
+.cft-chip-stack--bottom {
+  align-items: center;
+  transform: translate(-50%, 0);
+}
+.cft-chip-stack--top {
+  align-items: center;
+  transform: translate(-50%, -100%);
+}
+.cft-chip {
+  pointer-events: auto;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--state-selected);
+  background: var(--ground-deep);
+  color: var(--text-strong);
+  font: 500 11px/1.25 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+.cft-chip:hover {
+  background: var(--ground-raised);
+  border-color: var(--role-offers);
+}
+.cft-chip .cft-chip-dir {
+  color: var(--text-panel-muted);
+  font-size: 10px;
+}
+.cft-chip--more {
+  border-style: dashed;
+  color: var(--text-panel-muted);
+  font-weight: 600;
+}
+
+/* Shared list popover when clicking a pill / +N more */
+.cft-popover {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 80;
+  width: 310px;
+  max-height: 292px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1px solid var(--state-selected);
+  background: var(--ground-deep);
+  color: var(--text-normal);
+  font: 12px/1.3 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+.cft-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-border);
+  font-weight: 600;
+  color: var(--text-strong);
+  flex: none;
+}
+.cft-popover-list {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 212px;
+  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+}
+.cft-popover-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line-border);
+}
+
+/* Mode summary caption bottom-left when a pin is active */
+#cft-caption {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 610;
+  max-width: 310px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-border);
+  background: color-mix(in srgb, var(--ground-deep) 94%, transparent);
+  color: var(--text-normal);
+  font: 12px/1.35 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+#cft-caption strong {
+  color: var(--text-strong);
+}
+#cft-caption .cft-cap-meta {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-panel-muted);
+}
+
+@media (max-width: 980px) {
+  #cft-bar {
+    bottom: 68px;
+    font-size: 11px;
+    gap: 5px;
+    padding: 4px 6px;
+  }
+  #cft-bar .cft-hint {
+    display: none;
+  }
+}

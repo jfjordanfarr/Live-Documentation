@@ -73,13 +73,11 @@ import { gunzipSync } from "node:zlib";
 
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-  LIVE_DOCUMENTATION_CONFIG_FILENAME,
   normalizeLiveDocumentationConfig,
-  parseLiveDocumentationConfigBytes,
   STORED_FORM_FILENAME,
-  type LiveDocumentationConfig,
-  type LiveDocumentationConfigInput
+  type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { readWorkspaceConfiguration } from "@live-documentation/engine/config/readConfiguration";
 import { bundledSummary } from "@live-documentation/engine/live-docs/history/bundled";
 import {
   HISTORY_DIRECTORY,
@@ -102,8 +100,9 @@ import { HISTORY_SUMMARY_FORMAT, textHash, type CommitSummary } from "@live-docu
 import { TEXT_STORE_DIRECTORY, textPath } from "@live-documentation/engine/live-docs/history/textStore";
 import type { MainlineChange, VersionControl } from "@live-documentation/engine/live-docs/history/versionControl";
 import { appendedTextReferences, wordsDirectoriesOf } from "@live-documentation/engine/live-docs/history/words";
+import { scanCommand } from "@live-documentation/engine/tooling/cliBundle";
 import { excludeGitRoot } from "@live-documentation/engine/tooling/gitRunner";
-import { assertNoSymlinkWithin } from "@live-documentation/engine/tooling/nodeHost";
+import { assertNoSymlinkWithin, writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 import {
   appendHistoryPack,
@@ -505,7 +504,7 @@ async function run(options: HistoryOptions, context: RunContext): Promise<Histor
     const commits = new Set(entries.map(([commit]) => commit)).size;
     options.progress(`${files} files at ${commits} commits ${NOT_READ[kind].said}; they read in the history as gone at those commits. The list is ${relative(list)}`);
   }
-  await writeInPlace(path.join(cacheFolder, WHOLE_MARKER), `${JSON.stringify({ head: end.head, changes: sampled.length, at: new Date().toISOString() })}\n`);
+  await writeFileAtomically(path.join(cacheFolder, WHOLE_MARKER), `${JSON.stringify({ head: end.head, changes: sampled.length, at: new Date().toISOString() })}\n`);
 
   // Only now does the current lens hold every sampled change, so the caches of other lenses can go, but its twin's.
   const superseded = await supersededCaches(historyFolder, [lens.key, twin], options.removeSuperseded === true ? "all" : "none", relative);
@@ -783,7 +782,7 @@ async function recordPeakMemory(historyFolder: string, lens: HistoryLens, peakMe
   const records = await recordedPool(historyFolder);
   const way = poolWayOf(lens);
   records[way] = nextPoolRecord(records[way], lens.key, peakMemory, changes);
-  await writeInPlace(path.join(historyFolder, POOL_RECORD), `${JSON.stringify(records)}\n`);
+  await writeFileAtomically(path.join(historyFolder, POOL_RECORD), `${JSON.stringify(records)}\n`);
 }
 
 /**
@@ -795,15 +794,7 @@ async function recordPeakMemory(historyFolder: string, lens: HistoryLens, peakMe
  * tree and the cache beside them in the real one.
  */
 async function lensConfiguration(workspaceRoot: string, configPath: string | undefined): Promise<LiveDocumentationConfig> {
-  const file = configPath ? path.resolve(configPath) : path.join(workspaceRoot, LIVE_DOCUMENTATION_CONFIG_FILENAME);
-  let input: LiveDocumentationConfigInput = {};
-  try {
-    input = parseLiveDocumentationConfigBytes(await fs.readFile(file));
-  } catch (error) {
-    if (configPath || (error as NodeJS.ErrnoException).code !== "ENOENT") {
-      throw new Error(`cannot read the configuration at ${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-    }
-  }
+  const input = await readWorkspaceConfiguration(workspaceRoot, configPath);
   const configuration = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, ...input });
   const docsRoot = path.relative(workspaceRoot, path.resolve(workspaceRoot, configuration.root));
   if (docsRoot === "" || docsRoot.startsWith("..") || path.isAbsolute(docsRoot)) {
@@ -822,10 +813,9 @@ async function prepareHistoryFolder(workspaceRoot: string, historyFolder: string
   await assertNoSymlinkWithin(workspaceRoot, path.join(historyFolder, POOL_RECORD), "the history pool record");
   await assertNoSymlinkWithin(workspaceRoot, path.join(cacheFolder, WHOLE_MARKER), "the history completion marker");
   await fs.mkdir(cacheFolder, { recursive: true });
-  await fs.writeFile(
+  await writeFileAtomically(
     path.join(historyFolder, ".gitignore"),
-    "# Written by the history command: the cache and the sequence are derived from this clone's history and never committed.\n*\n",
-    "utf8"
+    "# Written by the history command: the cache and the sequence are derived from this clone's history and never committed.\n*\n"
   );
 }
 
@@ -1208,7 +1198,7 @@ async function writtenSequence(
 
 /** Writes the record of how the sequence beside it was made, after the sequence, so that it never names a sequence that is not whole. */
 async function writeContinuation(historyFolder: string, record: Omit<ContinuationRecord, "check">): Promise<void> {
-  await writeInPlace(path.join(historyFolder, CONTINUATION_FILE), JSON.stringify({ ...record, check: recordCheck(record) }));
+  await writeFileAtomically(path.join(historyFolder, CONTINUATION_FILE), JSON.stringify({ ...record, check: recordCheck(record) }));
 }
 
 /** Nothing not read, of either kind. */
@@ -1236,7 +1226,7 @@ async function writeNotRead(historyFolder: string, kind: NotReadKind, entries: R
     return undefined;
   }
   const lines = entries.map(([commit, entry, reason]) => `${commit}\t${JSON.stringify(entry)}\t${reason}`);
-  await writeInPlace(file, `# ${NOT_READ[kind].heading}: commit, path, reason.\n${lines.join("\n")}\n`);
+  await writeFileAtomically(file, `# ${NOT_READ[kind].heading}: commit, path, reason.\n${lines.join("\n")}\n`);
   return file;
 }
 
@@ -1286,7 +1276,7 @@ async function checkHead(moment: Moment, context: HeadCheckContext): Promise<{ a
   const scanGraph = loadedScan?.graph;
   if (scanGraph === undefined || Object.keys(scanGraph.files).length === 0) {
     if (context.asked) {
-      throw new Error(`--check-head holds the history's last step to ${scanLabel}, and no scan stands there. Run \`npm run live-documentation:generate\` and run again.`);
+      throw new Error(`--check-head holds the history's last step to ${scanLabel}, and no scan stands there. Run \`${scanCommand()}\` and run again.`);
     }
     return { applied: false, line: `the check at the head was skipped: no scan stands at ${scanLabel}` };
   }
@@ -1316,7 +1306,7 @@ async function checkHead(moment: Moment, context: HeadCheckContext): Promise<{ a
   if (differences.length > 0) {
     throw new Error(
       `the history's last step is not the graph of ${scanLabel} at ${context.head.slice(0, 8)}: ${differences.slice(0, 5).join("; ")}${passedOver}. ` +
-        "When the scan was not regenerated after the last change of the source, run `npm run live-documentation:generate` and run again."
+        `If the source changed since the last scan, run \`${scanCommand()}\` and try again.`
     );
   }
   const symbols = [...moment.rows.values()].reduce((sum, file) => sum + file.symbols.length, 0);
@@ -1391,7 +1381,7 @@ async function writeHistoryPackFile(
         if (!res.ok) throw new Error(`Cannot compact ${HISTORY_FILE}: ${res.reason}`);
         return res.value;
       });
-      await writeBytesInPlace(packPath, compacted);
+      await writeFileAtomically(packPath, compacted);
       const compactFooter = await readHistoryPackFooter(memoryByteRangeSource(compacted));
       if (!compactFooter.ok) throw new Error(`Compacted ${HISTORY_FILE} footer invalid: ${compactFooter.reason}`);
       finalSha = footerHashHex(compactFooter.value.footer);
@@ -1411,7 +1401,7 @@ async function writeHistoryPackFile(
   const built = await writeHistoryPack(packInputOfSequence(sequence, words));
   if (!built.ok) throw new Error(`Cannot write ${HISTORY_FILE}: ${built.reason}`);
   const packBytes = built.value;
-  await writeBytesInPlace(packPath, packBytes);
+  await writeFileAtomically(packPath, packBytes);
   const footerRes = await readHistoryPackFooter(memoryByteRangeSource(packBytes));
   if (!footerRes.ok) throw new Error(`Written ${HISTORY_FILE} footer invalid: ${footerRes.reason}`);
   await pruneLegacyHistoryArtifacts(historyFolder);
@@ -1455,20 +1445,12 @@ async function pruneLegacyHistoryArtifacts(historyFolder: string): Promise<void>
 
 /** Copies existing `[0..prefixLength)` verbatim plus `tailBytes` into a `.partial` file and renames atomically. */
 async function appendBytesAtomically(target: string, prefixLength: number, tailBytes: Uint8Array): Promise<void> {
-  const temporary = `${target}.${process.pid}.partial`;
   const existing = await fs.readFile(target);
   if (existing.byteLength !== prefixLength) {
     throw new Error(`expected ${target} to hold ${prefixLength} bytes before append, found ${existing.byteLength}`);
   }
   const combined = Buffer.concat([existing, Buffer.from(tailBytes.buffer, tailBytes.byteOffset, tailBytes.byteLength)]);
-  await fs.writeFile(temporary, combined, { flag: "wx" });
-  await fs.rename(temporary, target);
-}
-
-async function writeBytesInPlace(target: string, content: Uint8Array): Promise<void> {
-  const temporary = `${target}.${process.pid}.partial`;
-  await fs.writeFile(temporary, content, { flag: "wx" });
-  await fs.rename(temporary, target);
+  await writeFileAtomically(target, combined);
 }
 
 /** A summary in the cache, refused unless it is this lens's summary of the change. */
@@ -1478,12 +1460,6 @@ async function readSummaryFile(file: string, lens: string, change: string): Prom
     throw new Error(`${file} is not the summary of ${change} under lens ${lens}`);
   }
   return summary;
-}
-
-async function writeInPlace(target: string, content: string): Promise<void> {
-  const temporary = `${target}.${process.pid}.partial`;
-  await fs.writeFile(temporary, content, { encoding: "utf8", flag: "wx" });
-  await fs.rename(temporary, target);
 }
 
 /** A size in the units a person reads it in. */

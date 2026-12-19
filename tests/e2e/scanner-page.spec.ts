@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 
 import { textOf } from "@live-documentation/stored-form";
 
+import { LOST_GRACE_MS } from "../../packages/explorer/src/client/views/webgl-support";
 import { copyFixture } from "../../scripts/oracle/fixture";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { dropFolder, SCANNER_HTML } from "./scanner-drop";
@@ -230,7 +231,15 @@ test.describe("self-contained scanning page on file://", () => {
       await expect(page.locator("#scanner-explorer-bar .scanner-bar-folder")).toHaveText("Portal");
       await expect(await scanAction(page, "#scanner-add-folder-btn")).toBeVisible();
 
-      // 2. Add Gateway in the SAME tab via + Add Folder.
+      // 2. Add Gateway from a live 3D map. The scanner releases the old canvas on success.
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "3D", exact: true }).click();
+      await expect(page.locator("#view-graph.active canvas")).toBeVisible();
+      await expect(page.getByRole("button", { name: "3D", exact: true })).toBeEnabled();
+      const oldContext = await page.locator("#graph-svg canvas").evaluateHandle(canvas =>
+        (canvas as HTMLCanvasElement).getContext("webgl2")!);
+      expect(await oldContext.evaluate(gl => gl.isContextLost())).toBe(false);
+      await expect(await scanAction(page, "#scanner-add-folder-btn")).toBeVisible();
       await page.setInputFiles("#scanner-add-folder-input", gatewayDir);
       await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 20_000 });
       await expect(page.locator("#scanner-folder-name")).toHaveText("Add folder: Gateway");
@@ -247,6 +256,12 @@ test.describe("self-contained scanning page on file://", () => {
       await expect(page.locator('#world-root .w-piece[data-piece="Gateway"]')).toBeVisible({ timeout: 15_000 });
       const roadCount = await page.locator("#world-root .w-road-group[data-road]").count();
       expect(roadCount, "cross-folder World Map roads connecting Portal and Gateway").toBeGreaterThan(0);
+      await expect.poll(() => oldContext.evaluate(gl => gl.isContextLost())).toBe(true);
+      await oldContext.dispose();
+      // Loss of the discarded canvas used to switch the replacement board to blank 2D two seconds later.
+      await page.waitForTimeout(LOST_GRACE_MS + 300);
+      await expect(page.locator("#view-world")).toHaveClass(/active/u);
+      await expect(page.locator('#world-root .w-piece[data-piece="Gateway"]')).toBeVisible();
 
       // 4. Verify Dual Save Copy popover keyboard menu & sizes (Lightweight Share vs Portable Workbench).
       await (await scanAction(page, "#scanner-save-copy-btn")).click();

@@ -190,12 +190,13 @@ The [wrapped-component sheet](sheets/wrapped-estate-component.png) uses the stan
 
 Rebuild with `bash AI-Agent-Workspace/Gallery/sheets.sh payment-card-reference.png` or `bash AI-Agent-Workspace/Gallery/sheets.sh wrapped-estate-component.png`.
 
-## The README's picture, November 22 (trimmed December 7)
+## The README's picture, refreshed December 19
 
-The standing lead picture in `readme/` is the hero visual [the repository's README](../../README.md) shows. Its origin is [`readme/capture.mts`](readme/capture.mts). On 2026-12-07, the Languages table in `README.md` switched from 18 static per-language PNGs to live interactive GitHub Pages Explorer links, and those 18 unused PNGs were retired (owner approval 2026-12-07 Turn 7; historical snapshots remain in git history prior to `day/2026-12-07`).
+[`readme/capture.mts`](readme/capture.mts) writes the lead picture for [the repository’s README](../../README.md) to `docs/guides/` so the npm package can include it without pulling in the workspace indexes. The Languages table links directly to the interactive examples. The owner [approved retiring its 18 unused pictures](../AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#L355-L357) on December 7. They remain in Git before `a8018f56e`.
 
-Retake the hero picture on a built site through the browser lane with `node scripts/browser-lane.mjs --label readme -- npx tsx AI-Agent-Workspace/Gallery/readme/capture.mts http://127.0.0.1:8766 card-at-reading-size`.
+Retake just this picture on the built site with `node scripts/browser-lane.mjs --label readme -- npx tsx AI-Agent-Workspace/Gallery/readme/capture.mts dist/explorer card-at-reading-size`.
 
 | File | Served map, subject | What the eye saw, and what is not right |
 | --- | --- | --- |
-| `readme/card-at-reading-size.png` | Rosetta TypeScript, `src/processor.ts`, at reading size | The card whole in the middle: `summarize` and `run` each with its description, the Internals row, the two tests named. Green pins on its left edge, blue on its right, wires to neighbours the frame cuts on both sides, as reading size does. `"No public symbols"` on `processor.test.ts` stands clear above `Internals`. The sample has no authored purpose, so the space under the path is empty. |
+| [November 24](readme/card-at-reading-size.png) | Rosetta TypeScript, `src/processor.ts`, at reading size, 1019 × 681 px | The file description area is empty. The two functions have descriptions, the two tests are named and the card has a glow around its border. |
+| [December 19](../../docs/guides/card-at-reading-size.png) | Same sample and file. The map fills 1280 × 683 px of a 1280 × 800 window. | The central card shows the file description, `summarize` and `run` with abbreviated descriptions, the Internals row and two named tests. Wires from the functions reach Internals on `main.ts` and `processor.test.ts`. The frame cuts off parts of the neighbouring cards. |

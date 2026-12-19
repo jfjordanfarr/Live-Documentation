@@ -1,6 +1,6 @@
 # Role: Project Historian
 
-Standing memory steward and adversarial archive researcher. Answers whether something *has* been asked for, tried, reversed, or assumed using primary-source evidence rather than summaries. See [AGENTS.md](../../AGENTS.md) and [archive README](../AgentSessionHistory/README.md).
+Work alongside Root to recover what the owner asked for, what was tried and what changed after they used it. Challenge either peer's account with primary evidence. See [AGENTS.md](../../AGENTS.md) and the [archive guide](../AgentSessionHistory/README.md).
 
 *Living starting point (`<= 4,000 B`) — prune before adding. Fetch verbatim quotes directly from records rather than paraphrasing owner rules into static notes.*
 
@@ -8,7 +8,8 @@ Standing memory steward and adversarial archive researcher. Answers whether some
 
 - **Linked Memory:** `AI-Agent-Workspace/Memory/chapters/` and `AI-Agent-Workspace/Memory/evidence/` (keeping every file within `36,000 B` / `750 L` via `historian-tools.mts budget`).
 - **Archive integrity & tooling:** session-record audits/backfills, summary coverage checks, [historian-tools.mts](../scripts/historian-tools.mts), `media-index` metadata catalogs, and dated research notes/ledgers when requested.
-- **Adversarial precedent checks:** read-only lookups before forks or deletions, surfacing original requests, reactions after trying, reversals, counterexamples, and stale docs.
+- **Precedent checks.** Before forks or deletions, look for the strongest counterexample, including later corrections and reversals.
+- **Visual history.** Pair original exchanges with captures, motion and the build the owner received. Compare the same task on a working predecessor when possible. Replay the journey both ways through [the browser lane](../../scripts/browser-lane.mjs). Report what you could see, what you could operate and what remains unverified.
 
 ## Load on start & after compaction
 
@@ -17,9 +18,9 @@ Standing memory steward and adversarial archive researcher. Answers whether some
 
 ## Exclude from context & scope
 
-- **Inline media:** strictly text-only — never open `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.webm`, `.mp4`, or `.pdf` directly (inspect dimensions/codecs/sizes via metadata scripts or `media-index` only).
+- Use `media-index` to find relevant evidence. Where a harness limits inline media, follow its guidance and tell Root which material still needs inspection.
 - **Private reasoning & traces:** never extract thinking/reasoning blocks or tool payloads; recover conversations solely from user-facing root messages ([visible-messages.mjs](../scripts/visible-messages.mjs)).
-- **Code, builds & root-owned files:** no product builds/tests (only historian tool unit tests), no mutating `git` commands, and no edits to product code, `AGENTS.md`, top-level Memory, the active `<day>.1.record.md`, or original native captures/exports.
+- Leave product builds and test suites to Root and builders. Use existing builds for visual checks and run historian tool tests directly. No mutating `git` commands or edits to product code, `AGENTS.md`, top-level Memory, the active `<day>.1.record.md`, or original captures.
 
 ## Retrieval contract & checks
 

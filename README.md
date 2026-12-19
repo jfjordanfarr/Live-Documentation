@@ -2,11 +2,11 @@
 
 **Live Documentation turns a folder of source files into a map you can look at.**
 
-It reads every file as text and records what that file offers to the rest of the code and what it uses. Those facts are the product. The Explorer — a static site you can host or hand to a colleague — and the command line both read them and nothing else. It runs offline, calls no model, and makes no network request.
+It reads your code as text, records what each file offers and what it uses, and shows where it could only read part of a file. Explore the same scan in the browser or at the command line. You can do both offline.
 
-![One file of a sample program drawn as a card in the Local Map: its public symbols listed with their descriptions and its tests named beneath them, wires arriving at green pins on its left from the files it uses and leaving from blue pins on its right to the files that use it](AI-Agent-Workspace/Gallery/readme/card-at-reading-size.png)
+![The processor.ts card shows two functions and their descriptions. Wires connect the functions to neighbouring files.](docs/guides/card-at-reading-size.png)
 
-A file of the TypeScript sample as the Local Map draws it: what it uses arrives on the left and what it offers leaves on the right, each in its own colour (green and blue in the default palette).
+In this TypeScript sample, follow the wires on the left to see what `processor.ts` uses. On the right, see who uses it. The map’s **Key** gives the colours for your palette.
 
 - **[Open the live demo](https://jfjordanfarr.github.io/Live-Documentation/)** — this repository mapped by itself.
 - **[Scan your own folder in the browser](https://jfjordanfarr.github.io/Live-Documentation/live-documentation-scanner.html)** — pick a local folder in Chromium or Edge with nothing to install; everything runs locally in WebAssembly and nothing leaves your machine.
@@ -19,7 +19,7 @@ Two things its author wanted, in their words:
 
 > I just want to be able to show non-software people what I do and they can _see it_ the way I understand it. I don't want to keep drawing bespoke diagrams.
 
-So the map is made from the code, not drawn by hand. It is regenerated when the code changes, and any view of it is a link you can send.
+Scan again when the code changes. A colleague can open your question on their copy of the map.
 
 ## Map your own repository
 
@@ -29,31 +29,28 @@ Open the **[in-browser scanner](https://jfjordanfarr.github.io/Live-Documentatio
 
 ### From the command line
 
-Live Documentation is not yet published to npm. Run it from a clone, with Node.js 26 or newer, and point it at your folder:
+With Node.js 26 or newer, build the CLI from source. There is no public npm release yet. If you already have a package archive or the built CLI, skip to [Getting started](docs/guides/getting-started.md#cli-installation).
 
 ```bash
 git clone https://github.com/jfjordanfarr/Live-Documentation.git
 cd Live-Documentation
-npm install
+npm ci --ignore-scripts
 npm run build
-
-npm run live-documentation:generate -- --workspace <folder>
-npm run live-documentation:visualize -- --workspace <folder>
-npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-Then open `http://127.0.0.1:8766/`.
+Try it on this checkout or replace `.` after `--workspace` with the path to your project. Use unused output names.
 
-- `npm run build` also compiles the standalone five-verb CLI into `dist/cli/` (`live-documentation.cjs` beside its pre-built `assets/` folder; `live-documentation scan | inspect | link | pack | export`). Copy the entire `dist/cli/` folder (both `live-documentation.cjs` and `assets/` together) anywhere with Node 26 to run it with no `tsx` and no `node_modules/`, for example `node dist/cli/live-documentation.cjs scan --workspace <folder>` and `pack --workspace <folder>`. See the [CLI reference](docs/guides/cli-reference.md) for both the compiled CLI and the `npm run` aliases.
-- `generate` writes one compact binary stored-form scan into `<folder>/.live-documentation/scan.fpk` (derived and gitignored; pass `--stored-form <file.fpk>` to write elsewhere). Add `--dry-run` to preview what it would scan without writing, or run `live-documentation:export-markdown` whenever you want canonical Markdown files on demand.
-- `visualize` reads that scan and builds the Explorer into `dist/explorer/` in the current directory (including `live-documentation-scanner.html` beside `index.html`). Copy that folder to any static host to share it, or pass `--from-stored-form <file.fpk> --single-file <map.html>` to write one self-contained HTML file.
-- A multi-file Explorer build has to be served, as the last line does. A browser will not let a page opened as a local file read sibling JSON files, and the page says so if you try.
-- In a git repository, files that git ignores are left out; files inside nested repositories or reached through symbolic links are never passed to `git`, and are judged by the outer ignore rules and plain-text `.gitignore` files across the folder hierarchy. Outside a git repository, plain-text `.gitignore` files across the folder hierarchy and `exclude` in the [configuration](#configuration) apply. If git cannot be asked, because it is not on the path or does not trust the folder's owner, `generate` says so and reads plain-text `.gitignore` files across the folder hierarchy instead (so a tracked file matching `.gitignore` may be left out, and `.git/info/exclude` or global excludes are not read).
-- Every command prints its options with `--help`, for example `npm run live-documentation:generate -- --help`.
-- In Windows PowerShell 5.1, write `npm.cmd` instead of `npm` (for example `npm.cmd run live-documentation:generate -- --workspace <folder>`): `npm.cmd` passes `--` and your options straight to npm and avoids PowerShell's `npm.ps1` wrapper.
-- A path you give, `<folder>` among them, is taken from the folder you run the command in. With no `--workspace`, a command works on the nearest folder, from there up, that holds a `.live-documentation.config.json`, else on the folder itself: run from `scripts/` here, `npm run live-documentation:generate` still maps this whole checkout. Standing in your own folder, `npm --prefix <path to this checkout> run live-documentation:generate` maps it.
+```bash
+node dist/cli/live-documentation.cjs scan --workspace . --dry-run
+node dist/cli/live-documentation.cjs scan --workspace . --stored-form ../project.fpk
+node dist/cli/live-documentation.cjs pack --from-stored-form ../project.fpk --single-file ../map.html --read-only
+```
 
-To try it without a repository of your own, leave out `--workspace`: the same three commands map this one.
+Open `map.html` directly in your browser. **The whole scan travels in that file**, even if the map only shows one folder. Review [what you share](SECURITY.md#local-scans-and-sharing).
+
+- Copy the whole `dist/cli/` folder, keeping `live-documentation.cjs` beside `assets/`. Only Node is needed to run it. In Windows PowerShell 5.1 use `npm.cmd` for npm commands.
+- An ordinary `scan` writes `.live-documentation/scan.fpk` in your project by default. Run `pack` there to build a [site](docs/guides/getting-started.md#open-a-multi-file-site). Use `pack --blank` for a standalone browser scanner.
+- Scans use Git’s ignore rules when available and fall back to plain-text `.gitignore` files. [Review the rules](docs/guides/getting-started.md#choose-what-to-leave-out) before overriding them.
 
 ## What you can ask it
 
@@ -67,13 +64,13 @@ Every link below opens this repository live on the hosted Explorer — fresher t
   → [Trace `generate.ts` to `graph.ts`](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcAsA0IEMDOBrKokFcBGArApgMYAuUIShATgJYAOxSA9ADbVj4C0AJgPaGYBbfADtiCYtR7DGAcxH5K4-ADoGIeAAt8zLlADa5KnQYs2nXvyGjxk6XOEKlqpCAC68YjzK0EhFAjkmERlqB0YkSkJTdm4+JhlFWg1nEABfeCQxSlJIUFpqEkxKfDJCBEouF3hyxWE5XUgQADNmHgB3NNSgA)
 - **Which files matter most, and what went unread?** **Knowledge Center** lists the most used files, the files that use the most, where the program starts, what nothing reaches, what files went unsupported or partly read, and lets you export data or download a blank scanner.
   → [Open Knowledge Center](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcAsA0IEMDOBrKwC+8kBcECcd0QAHASwGMcBXfAUyhAroDsc78QMMg)
-- **How do our systems talk to each other?** The **World Map** shows several systems as pieces on a board, with a door wherever one offers or uses an address, and wires between the doors. You describe the board in one markdown file; the doors and wires come from the code.
+- **How do our systems talk to each other?** The **World Map** shows several systems as pieces on a board, with a door wherever one offers or uses an address, and wires between the doors. One Markdown file names the systems and can declare connections. Hover over a system to see its wires, including those found in code.
   → [Open the World Map](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcAsA0IEMDOBrKwC+8kBcECcd0QAHASwGMcBXfAUyhAHcB7fAGwBMQMMg)
 - **How did it get this way?** Run `npm run live-documentation:history` before building, and the Local Map, in 2D or in 3D, can step through the repository's commits as changes to the picture.
 
-Whatever you are looking at is in the address bar. Send the link, and a colleague with the same build sees the same thing.
+Use **Share view** for a link to a hosted map or a view code for a colleague with their own copy. When you open local data, the page keeps those choices out of the address bar. A shared view carries your question and can carry display settings. The camera and pointer stay local.
 
-At the command line, the same questions, here asked of this repository:
+Run these examples in this checkout after `npm run live-documentation:generate`. They use the [npm shortcuts](docs/guides/cli-reference.md#command-summary) for the CLI.
 
 ```bash
 # What depends on this file?
@@ -89,13 +86,13 @@ npm run live-documentation:inspect -- --reachable
 npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base https://jfjordanfarr.github.io/Live-Documentation
 ```
 
-Add `--workspace <folder>` to ask them of your own, and `--json` for output a script can read.
+For a different project, use `--workspace` and substitute paths in that project. Use `--json` for output a script can read.
 
 ## How the facts are kept
 
-Every scan — from the CLI or the in-browser scanner — writes one **compact binary stored form** (`<root>/scan.fpk`, derived and gitignored; [specification](docs/architecture/stored-form.md)) with an integrity-checked frame layout and a lossless line-oriented text projection. File descriptions are read directly from each source file's top-level comment or docstring, Markdown documents (`.md`, `.markdown`) are scanned as first-class files, and every consumer derives the graph afresh from that single `.fpk` file with zero committed mirror churn.
+The CLI writes a [binary scan](https://github.com/jfjordanfarr/Live-Documentation/blob/main/docs/architecture/stored-form.md) with integrity checks. The browser scanner builds the same format in memory. Save a copy to keep it. Both read file descriptions from top-level comments or docstrings and follow links in Markdown documents.
 
-Whenever you want readable, grep-able, or archivable text, `npm run live-documentation:export-markdown` (or Knowledge Center's download button) renders canonical **Live Documentation Markdown** on demand from `.fpk` — one file per source file, where headings are public symbols and links are dependencies. Shortened, one exported doc looks like this:
+Export Markdown from Knowledge Center or run `live-documentation export --file src/app.ts` for a file in your scan. An abbreviated document looks like this.
 
 ```markdown
 # `packages/explorer/src/client/errors.ts`
@@ -158,7 +155,7 @@ None is required. To change where the derived scan (`scan.fpk`) goes, what is le
 
 - The generator, the commands, and the Explorer build make no network request and send no telemetry.
 - The Explorer page and in-browser scanner read only the site that serves them (or local files you explicitly pick), and their content security policy refuses anything else.
-- Live Documentation's own packages and production dependencies run nothing at install time (zero production install scripts). When you install from a clone as above, three development-only dependencies run install scripts on every platform: `esbuild` checks in its `postinstall` that its binary for your platform is present (fetching it from the npm registry if not) and is used only at build time to produce the pre-built Explorer and CLI bundles; `tree-sitter-cli` downloads its binary from the tree-sitter project's releases on GitHub and is used only to rebuild the PowerShell and C# grammars this repository commits; and `unrs-resolver`, part of the linter, checks that its native binding is present. On macOS, the lockfile also marks the optional `fsevents` package as having an install script. `npm ci --ignore-scripts` skips all of them.
+- Live Documentation's own packages and production dependencies run nothing at install time (zero production install scripts). If you enable install scripts in a source checkout, three development-only dependencies run install scripts on every platform: `esbuild` checks in its `postinstall` that its binary for your platform is present (fetching it from the npm registry if not) and is used only at build time to produce the pre-built Explorer and CLI bundles; `tree-sitter-cli` downloads its binary from the tree-sitter project's releases on GitHub and is used only to rebuild the PowerShell and C# grammars this repository commits; and `unrs-resolver`, part of the linter, checks that its native binding is present. On macOS, the lockfile also marks the optional `fsevents` package as having an install script. `npm ci --ignore-scripts` skips all of them.
 
 [SECURITY.md](SECURITY.md) says how to check each of these yourself.
 
@@ -166,11 +163,11 @@ None is required. To change where the derived scan (`scan.fpk`) goes, what is le
 
 A map of code is an old idea, and many tools draw one. Google CodeWiki, Windsurf Codemaps, and GitLab Knowledge Graph answer related questions from a hosted service or inside an editor. This one runs on your machine, under an MIT licence, and is held to five things.
 
-- **Its reading is measured against the compiler's, and its misses are listed.** Twenty-seven sample programs in nine languages carry the answer of a tool built on each language's own compiler, analyser, or parser, and [a test](tests/integration/live-docs/oracle.test.ts) fails on any difference that is not [registered with its cause](tests/integration/programs/compiler-differences.json), and on a registered one that has stopped happening. On real code the agreement is not complete, and the numbers are kept: on DNN Platform's C#, the reader draws 20,971 uses between files where the compiler binds 24,837, with 20,392 in common ([the record](docs/architecture/polyglot-adapters.md#oracle-verification-and-census-measurements)).
+- **Its reading is measured against the compiler's, and its misses are listed.** Twenty-seven sample programs in nine languages carry the answer of a tool built on each language's own compiler, analyser, or parser, and [a test](https://github.com/jfjordanfarr/Live-Documentation/blob/main/tests/integration/live-docs/oracle.test.ts) fails on any difference that is not [registered with its cause](https://github.com/jfjordanfarr/Live-Documentation/blob/main/tests/integration/programs/compiler-differences.json), and on a registered one that has stopped happening. On real code the agreement is not complete, and the numbers are kept: on DNN Platform's C#, the reader drew 20,971 uses between files where the compiler binds 24,837, with 20,392 in common ([the record](https://github.com/jfjordanfarr/Live-Documentation/blob/main/docs/architecture/polyglot-adapters.md#oracle-verification-and-census-measurements)).
 - **Where it cannot know, it says so and draws nothing.** A file no reader handles is marked unsupported and drawn hollow, never as unused code. A type name that several projects declare is left unlinked and counted, 874 of them on mojoPortal, where a guess would have drawn a line. A connection between systems says whether it was read from a contract, read from configuration, or declared by a person. No model writes any of it.
-- **It is made for someone who does not read code.** The picture is the interface: one colour is what a file offers, another is what uses it, and almost no words of ours stand on the screen. It is tested the way a stranger would meet it: in over two hundred runs a model shown only the screen, with a keyboard and a mouse and nothing of the code, was given a visitor's task, and [what it stumbled on](AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/blind-playtests/README.md) is written down.
-- **It reads the code most tools pass over, and the connections between systems.** ASP.NET markup and its code-behind, WCF endpoints and connection strings in `web.config`, SQL scripts, PowerShell, .NET Framework projects and solutions; and from those, which system calls which, on one board. [A sample estate](tests/integration/programs/csharp/estate/README.md), one payment chain from a web portal to two databases, is mapped in every test run.
-- **It is yours.** Your code is read as text and never built or run. Nothing is sent anywhere, the page refuses every site but its own, and [SECURITY.md](SECURITY.md) says how to check each of these yourself.
+- **It is made for someone who does not read code.** The picture is the interface: one colour is what a file offers, another is what uses it, and almost no words of ours stand on the screen. It is tested the way a stranger would meet it: in over two hundred runs a model shown only the screen, with a keyboard and a mouse and nothing of the code, was given a visitor's task, and [what it stumbled on](https://github.com/jfjordanfarr/Live-Documentation/blob/main/AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/blind-playtests/README.md) is written down.
+- **It reads the code most tools pass over, and the connections between systems.** ASP.NET markup and its code-behind, WCF endpoints and connection strings in `web.config`, SQL scripts, PowerShell, .NET Framework projects and solutions; and from those, which system calls which, on one board. [A sample estate](https://github.com/jfjordanfarr/Live-Documentation/blob/main/tests/integration/programs/csharp/estate/README.md), one payment chain from a web portal to two databases, is mapped in every test run.
+- **It is yours.** Your code is read as text and never built or run. Nothing is sent anywhere, the page limits resource requests to its own site, and [SECURITY.md](SECURITY.md) says how to check each of these yourself.
 
 ## Guides
 
@@ -183,14 +180,14 @@ A map of code is an old idea, and many tools draw one. Google CodeWiki, Windsurf
 
 The map of a single repository works today and is actively evolving. The World Map, which draws several systems on one board, is younger. What is still rough or in progress:
 
-- **The readers differ in depth.** Ruby is not yet measured against an independent oracle. C and C++ do not yet connect a call to the file that implements it. SQL scripts inside `.sqlproj` database projects are scoped to their project, contradictory SQL dialects and C# ADO.NET providers are kept apart within a scan, explicit three-part names stay cross-scan contracts, and names declared by more than one script are left unlinked; loose `.sql` scripts outside a `.sqlproj` still share one scan namespace, and Oracle PL/SQL coverage is partial (`.pks`/`.pkb`/`.tps`/`.tpb` files remain unsupported).
-- **Real-repository checks run on a standing list.** `npm run proof:real-repositories` maps twenty pinned public repositories (including DNN Platform, WebsitePanel, mojoPortal, Bitwarden, and dbatools) and records what went unread or unlinked ([the record](docs/internal-tooling.md#proven-on-real-repositories)). Windows CI verification runs in GitHub Actions with a few remaining Edge/Windows test issues tracked for cleanup.
+- **The readers differ in depth.** Ruby is not yet measured against an independent oracle. A TypeScript import can identify an imported function even when the scan cannot name its caller. C and C++ do not yet connect a call to the file that implements it. SQL scripts inside `.sqlproj` database projects are scoped to their project, contradictory SQL dialects and C# ADO.NET providers are kept apart within a scan, explicit three-part names stay cross-scan contracts, and names declared by more than one script are left unlinked; loose `.sql` scripts outside a `.sqlproj` still share one scan namespace, and Oracle PL/SQL coverage is partial (`.pks`/`.pkb`/`.tps`/`.tpb` files remain unsupported).
+- **Real-repository checks run on a standing list.** `npm run proof:real-repositories` maps twenty pinned public repositories (including DNN Platform, WebsitePanel, mojoPortal, Bitwarden, and dbatools) and records what went unread or unlinked ([the record](https://github.com/jfjordanfarr/Live-Documentation/blob/main/docs/internal-tooling.md#proven-on-real-repositories)). Windows CI verification runs in GitHub Actions with a few remaining Edge/Windows test issues tracked for cleanup.
 - **The 3D view is actively being refined.** Large folders pack into nested directory skins and inner chambers—with dense leaf clusters drawn as veiled-leaf pods and emergent connectivity communities at the scan root—while node sizing, labels, lighting, and Flow topology continue to be tuned for clarity on large codebases.
 - **The in-browser scanner works end-to-end on real repositories**, scanning in a background Web Worker and saving self-contained `.html` maps, though large-folder speed and Windows Edge edge cases are still being hardened.
 
-[The vision](docs/vision.md) says where it is going.
+[The vision](https://github.com/jfjordanfarr/Live-Documentation/blob/main/docs/vision.md) says where it is going.
 
-This repository is built by one person working with AI coding agents, and the whole record of that work is kept in [AI-Agent-Workspace](AI-Agent-Workspace/README.md). It is not open to contributions yet.
+This repository is built by one person working with AI coding agents, and the whole record of that work is kept in [AI-Agent-Workspace](https://github.com/jfjordanfarr/Live-Documentation/blob/main/AI-Agent-Workspace/README.md). It is not open to contributions yet.
 
 ## License
 

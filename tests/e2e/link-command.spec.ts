@@ -194,9 +194,15 @@ for (const { name, args, expected, state } of STATES) {
     expect(shown.layout, "the Structure/Flow layout").toBe(expected.layout);
     expect(shown.display, "the Display switches").toEqual(expected.display);
     expect(shown.destination, "the destination").toEqual(destinationWords(expected.destination, await rootNameOf(page)));
-    // Completeness: the page rewrites its address from what it shows, and that address must say what the command's says.
+    // No connection switches were supplied. The recipient decides. When sharing from the page, both
+    // the board and active map carry their actual choices, even a fresh browser's defaults.
+    const received = snapshotIn(answer.address);
+    expect(answer.state.look?.connections).toBeUndefined();
+    const connections = expected.perspective === "2d" && expected.layout === "flow";
+    await expect(page.locator('.perspective-controls [aria-label="Show connections"]:visible')).toHaveAttribute("aria-pressed", String(connections));
     await expect.poll(() => new URL(page.url()).searchParams.has("s"), { message: "the page has written its own address" }).toBe(true);
-    expect(comparable(snapshotIn(page.url())), "the address the page writes for what it shows").toEqual(comparable(snapshotIn(answer.address)));
+    expect(comparable(snapshotIn(page.url())), "the address the page writes for what it shows").toEqual(
+      comparable({ ...received, connections, board: { ...received.board, connections: false } }));
     // The page is the oracle and is read first; then the command's word for what it printed must agree with both.
     expect(answer.kind).toBe("link");
     expect(answer.state.v).toBe(4);
@@ -205,6 +211,23 @@ for (const { name, args, expected, state } of STATES) {
     expect(answer.state.look?.settings, "default layout settings carried when --without-tuning is omitted").toBeDefined();
   });
 }
+
+test("a CLI link can leave connections to the reader or send an explicit default without changing the reader's choice", async ({ page }) => {
+  const args = ["--open", SRC, "--layout", "structure", "--without-tuning"];
+  const saved = JSON.stringify({ version: PERSISTED_UI_VERSION, showConnections: { "2d-structure": true } });
+  await page.goto("/");
+  await page.evaluate(({ key, saved }) => localStorage.setItem(key, saved), { key: PERSISTED_UI_KEY, saved });
+  const toggle = page.locator('.perspective-controls [aria-label="Show connections"]:visible');
+  for (const choice of [undefined, "hidden", "shown"]) {
+    const sent = link(choice ? [...args, "--connections", choice] : args);
+    expect(sent.state.look?.connections).toEqual(choice ? { map: choice === "shown" } : undefined);
+    await page.goto(sent.address);
+    await atRest(page);
+    await expect(toggle).toHaveAttribute("aria-pressed", String(choice !== "hidden"));
+    expect(snapshotIn(page.url()).connections).toBe(choice !== "hidden");
+    expect(await page.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY)).toBe(saved);
+  }
+});
 
 const hub = "Hub/PaymentHub.cs#PaymentHub";
 const contract = "Contracts/IPaymentHub.cs#IPaymentHub";

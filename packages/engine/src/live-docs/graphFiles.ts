@@ -21,6 +21,7 @@ import path from "node:path";
 import { graphOf, readScan, type NestedRepository, type ScanHead } from "@live-documentation/stored-form";
 
 import { storedFormPath, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
+import { scanCommand } from "../tooling/cliBundle";
 import { realPathWithin, registerNodeDiskFallback } from "../tooling/nodeHost";
 import { throwIfMachineFailure } from "../tooling/sourceText";
 import type { Board } from "./board";
@@ -50,7 +51,7 @@ async function readStoredScan(absoluteFpkPath: string): Promise<{ graph: LiveDoc
     rawBuffer = await fs.readFile(absoluteFpkPath);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new Error(`No scan found at ${absoluteFpkPath}. Run \`live-documentation:generate\` first.`, { cause: error });
+      throw new Error(`No scan found at ${absoluteFpkPath}. Run \`${scanCommand()}\` first.`, { cause: error });
     }
     throw new Error(
       `Cannot read scan at ${absoluteFpkPath}: ${error instanceof Error ? error.message : String(error)}`,
@@ -102,11 +103,12 @@ export async function readLiveDocGraph(args: {
 export async function readLiveDocScan(args: {
   workspaceRoot: string;
   config: Pick<LiveDocumentationConfig, "root">;
-}): Promise<{ graph: LiveDocGraph; scanHash: string | undefined; nestedRepositories?: readonly NestedRepository[] }> {
+}): Promise<{ graph: LiveDocGraph; scanHash: string | undefined; leftOut: ScanHead["leftOut"]; nestedRepositories?: readonly NestedRepository[] }> {
   const { graph, head, name } = await readWorkspaceScan(args);
   return {
     graph,
     scanHash: scanTagOf([{ folder: "", name }]),
+    leftOut: head.leftOut,
     ...(head.nestedRepositories && head.nestedRepositories.length > 0 ? { nestedRepositories: head.nestedRepositories } : {})
   };
 }

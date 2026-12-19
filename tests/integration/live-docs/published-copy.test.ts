@@ -241,6 +241,39 @@ describe("a published copy carries what its scans hold and today's rules keep", 
     expect(built.result.account.documents).toMatchObject({ carried: 1, ignoredSinceTheScan: 1 });
   });
 
+  it("asks the supplied list before bringing a linked document back from disk, including case-dependent exceptions", async () => {
+    const workspaceRoot = path.join(folder(), "mixed");
+    write(workspaceRoot, {
+      "app.ts": "/** See [the guide](./docs/Guide.md). */\n\nexport function hello() {}\n",
+      "docs/Guide.md": documentOf("Guide", "FULL-CASE-TEST-BODY"),
+      "README.md": documentOf("Readme", "KEPT-README")
+    });
+    const config = configOf({ exclude: ["docs/**"] });
+    await generateLiveDocs({ workspaceRoot, config, logger: quiet as never });
+    const gather = async (list: string, ignoreCase?: boolean) => {
+      const copy = await gatherPublishedCopy({ workspaceRoot, config, documents: true, leaveOut: { list, ignoreCase } });
+      expect(copy.bundledMarkdown["README.md"]).toContain("KEPT-README");
+      expect(copy.graph.files["docs/Guide.md"]).toBeUndefined();
+      return JSON.stringify(copy.bundledMarkdown);
+    };
+    const pattern = "docs/guide.md\n";
+    const exception = "docs/*.md\n!" + pattern;
+    expect(await gather(pattern, false)).toContain("FULL-CASE-TEST-BODY");
+    expect(await gather(pattern, true)).not.toContain("FULL-CASE-TEST-BODY");
+    expect(await gather(exception, true)).toContain("FULL-CASE-TEST-BODY");
+    expect(await gather(exception, false)).not.toContain("FULL-CASE-TEST-BODY");
+    for (const list of [pattern, exception]) expect(await gather(list)).not.toContain("FULL-CASE-TEST-BODY");
+
+    const graph = await readLiveDocGraph({ workspaceRoot, config });
+    const copy = await gatherPublishedCopy({
+      workspaceRoot, config, graph, documents: true,
+      leftOut: [{ reason: "leave-out list, folders not looked inside", count: 1, detail: "1 folder" }]
+    });
+    expect(copy.bundledMarkdown["docs/Guide.md"]).toBeUndefined();
+    expect(copy.bundledMarkdown["README.md"]).toContain("KEPT-README");
+    expect(accountLines(copy.account).join("\n")).toContain("Repeat --leave-out");
+  });
+
   it("does not read a document that an ignore file leaves out after the scan was made, and counts it", async () => {
     const workspace = path.join(folder(), "ws");
     write(workspace, { "src/kept.ts": "export const kept = 1;\n", "notes/plan.md": documentOf("Plan", "DRIFT-DOCUMENT-BODY-MARKER"), "README.md": documentOf("Readme", "README-BODY") });

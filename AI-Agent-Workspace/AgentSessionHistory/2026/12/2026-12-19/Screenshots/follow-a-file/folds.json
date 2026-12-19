@@ -1,0 +1,290 @@
+[
+  {
+    "key": "one-experiment-rest",
+    "k": 0.209109,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 23,
+    "names": 51,
+    "file": 23,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "one-experiment-preview",
+    "k": 0.209109,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 25,
+    "names": 51,
+    "file": 24,
+    "closed": 5,
+    "pulses": 29,
+    "rootClass": "dom-layer cluster-host local-map-host flow-hover",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "one-experiment-leave",
+    "k": 0.209109,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 23,
+    "names": 51,
+    "file": 23,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "one-experiment-all",
+    "k": 0.209109,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 0,
+    "names": 51,
+    "file": 134,
+    "closed": 26,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host",
+    "others": [
+      "1"
+    ]
+  },
+  {
+    "key": "one-quiet-rest",
+    "k": 0.209109,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 0,
+    "names": 51,
+    "file": 0,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host",
+    "others": [
+      "1"
+    ]
+  },
+  {
+    "key": "two-experiment-rest",
+    "k": 0.139674,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 33,
+    "names": 50,
+    "file": 40,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "two-experiment-preview",
+    "k": 0.139674,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 30,
+    "names": 50,
+    "file": 29,
+    "closed": 4,
+    "pulses": 33,
+    "rootClass": "dom-layer cluster-host local-map-host flow-hover",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "two-experiment-leave",
+    "k": 0.139674,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 33,
+    "names": 50,
+    "file": 40,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "two-experiment-all",
+    "k": 0.139674,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 0,
+    "names": 50,
+    "file": 182,
+    "closed": 21,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host",
+    "others": [
+      "1"
+    ]
+  },
+  {
+    "key": "two-quiet-rest",
+    "k": 0.139674,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 0,
+    "names": 50,
+    "file": 0,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host",
+    "others": [
+      "1"
+    ]
+  },
+  {
+    "key": "one-fold-rest",
+    "k": 0.223651,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 23,
+    "names": 51,
+    "file": 23,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "one-fold-preview",
+    "k": 0.223651,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 25,
+    "names": 51,
+    "file": 24,
+    "closed": 5,
+    "pulses": 29,
+    "rootClass": "dom-layer cluster-host local-map-host flow-hover",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "one-fold-leave",
+    "k": 0.223651,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 23,
+    "names": 51,
+    "file": 23,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "one-fold-all",
+    "k": 0.223651,
+    "pins": 1,
+    "cards": 46,
+    "folders": 6,
+    "lit": 0,
+    "names": 51,
+    "file": 134,
+    "closed": 26,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host",
+    "others": [
+      "1"
+    ]
+  },
+  {
+    "key": "two-fold-rest",
+    "k": 0.192188,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 33,
+    "names": 52,
+    "file": 40,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "two-fold-preview",
+    "k": 0.192188,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 30,
+    "names": 52,
+    "file": 29,
+    "closed": 4,
+    "pulses": 33,
+    "rootClass": "dom-layer cluster-host local-map-host flow-hover",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "two-fold-leave",
+    "k": 0.192188,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 33,
+    "names": 52,
+    "file": 40,
+    "closed": 0,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host showing-pins",
+    "others": [
+      "0.5"
+    ]
+  },
+  {
+    "key": "two-fold-all",
+    "k": 0.192188,
+    "pins": 2,
+    "cards": 54,
+    "folders": 5,
+    "lit": 0,
+    "names": 52,
+    "file": 182,
+    "closed": 21,
+    "pulses": 0,
+    "rootClass": "dom-layer cluster-host local-map-host",
+    "others": [
+      "1"
+    ]
+  }
+]

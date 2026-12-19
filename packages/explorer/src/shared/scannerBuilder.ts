@@ -27,10 +27,11 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { BUNDLED_GRAMMAR_LANGUAGES } from "@live-documentation/engine/tooling/cliBundle";
+import { BUNDLED_GRAMMAR_LANGUAGES, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
+import { writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
 import type { HistoryPackHead } from "@live-documentation/stored-form/history";
 
-import { resolveExplorerAssetsDir } from "./buildAssets";
+import { readExplorerManifest, resolveExplorerAssetsDir } from "./buildAssets";
 import {
   escapeJsonForScript,
   type BundledMarkdownTreeNode,
@@ -94,7 +95,7 @@ export interface BuildScannerHtmlOptions {
   /** Optional binary `history.fpk` companion and head metadata to embed lazily inside `#live-docs-history`. */
   embedHistory?: { bytes: Uint8Array; head: HistoryPackHead };
   /**
-   * When true, omits the scan worker and all tree-sitter WebAssembly grammar blocks to emit a lightweight (~2.3 MB)
+   * When true, omits the scan worker and all tree-sitter WebAssembly grammar blocks to emit a smaller
    * read-only share HTML snapshot suitable for SharePoint/Teams. Requires `embedScan` or `embedScans`.
    */
   readOnly?: boolean;
@@ -110,7 +111,7 @@ export interface BuildScannerHtmlResult {
   sizeBytes: number;
   /** Base64-encoded SHA-256 digest of the single executable `<script>` block (matching the CSP header). */
   scriptHash: string;
-  /** Number of tree-sitter `.wasm` grammar payloads inlined into the page. */
+  /** Number of language grammars inlined into the page, excluding the tree-sitter runtime. */
   grammarCount: number;
   /** Build-time bundle metafile of both scripts (or page only for `readOnly`), for verifying zero Node builtin imports in `packages/`. */
   metafile: ScannerBundleMetafile;
@@ -118,7 +119,7 @@ export interface BuildScannerHtmlResult {
   pageMetafile: ScannerBundleMetafile;
   /** Base64-encoded SHA-256 of the packed worker script block, which the page's script carries and checks. */
   workerHash: string;
-  /** Base64-encoded SHA-256 of every non-executable code block (worker + all 9 grammars), baked into the page's script. */
+  /** Base64-encoded SHA-256 of every non-executable code block (worker, runtime and grammars), baked into the page's script. */
   blockHashes: Readonly<Record<string, string>>;
 }
 
@@ -196,14 +197,19 @@ function mergedMetafile(page: ScannerBundleMetafile, worker: ScannerBundleMetafi
   return { inputs: { ...worker.inputs, ...page.inputs }, outputs: { ...worker.outputs, ...page.outputs } };
 }
 
+const repairAssets = isBundledCli()
+  ? "Reinstall the package or copy the entire dist/cli/ folder again."
+  : 'Rebuild with "npm run build".';
+
 /** Reads and validates the pre-built `assets/manifest.json` emitted by `scripts/build-explorer-assets.mjs`. */
-async function readManifest(assetsDir: string): Promise<ExplorerAssetsManifest> {
+async function readManifest(assetsDir: string): Promise<{ manifest: ExplorerAssetsManifest; generatorTag: string }> {
   const manifestPath = path.join(assetsDir, "manifest.json");
-  const parsed = JSON.parse(await fs.readFile(manifestPath, "utf8")) as Partial<ExplorerAssetsManifest>;
+  const { text, generatorTag } = await readExplorerManifest(assetsDir);
+  const parsed = JSON.parse(text) as Partial<ExplorerAssetsManifest>;
   if (parsed.version !== 1 || !Array.isArray(parsed.grammars) || !parsed.scanner) {
-    throw new Error(`Unsupported or corrupt Explorer assets manifest at ${manifestPath}. Rebuild with "npm run build".`);
+    throw new Error(`Unsupported or corrupt Explorer assets manifest at ${manifestPath}. ${repairAssets}`);
   }
-  return parsed as ExplorerAssetsManifest;
+  return { manifest: parsed as ExplorerAssetsManifest, generatorTag };
 }
 
 /** The non-executable data blocks for a blank or filled scanner, independent of the application bundle. */
@@ -269,7 +275,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
 
   logger?.log(readOnly ? "Assembling lightweight read-only share HTML..." : "Assembling single-file browser scanner...");
 
-  const manifest = await readManifest(assetsDir);
+  const { manifest, generatorTag } = await readManifest(assetsDir);
   const pageFile = readOnly ? manifest.scanner.readOnlyPageFile : manifest.scanner.pageFile;
   const expectedScriptHash = readOnly ? manifest.scanner.readOnlyScriptHash : manifest.scanner.pageScriptHash;
 
@@ -283,7 +289,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
   const scriptHash = sha256Base64Utf8(script);
   if (scriptHash !== expectedScriptHash) {
     throw new Error(
-      `Pre-built scanner script "${pageFile}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. Rebuild with "npm run build".`
+      `Pre-built scanner script "${pageFile}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. ${repairAssets}`
     );
   }
   const metafiles = JSON.parse(rawMetafiles) as ScannerMetafiles;
@@ -308,7 +314,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
           const packed = gz.toString("base64");
           if (sha256Base64Utf8(packed) !== entry.base64Sha256) {
             throw new Error(
-              `Pre-built grammar "${entry.file}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. Rebuild with "npm run build".`
+              `Pre-built grammar "${entry.file}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. ${repairAssets}`
             );
           }
           return `<script type="application/octet-stream" data-grammar="${entry.key}">${packed}</script>`;
@@ -319,11 +325,11 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     workerHash = sha256Base64Utf8(packedWorker);
     if (workerHash !== manifest.scanner.workerBase64Sha256) {
       throw new Error(
-        `Pre-built scan worker "${manifest.scanner.workerFile}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. Rebuild with "npm run build".`
+        `Pre-built scan worker "${manifest.scanner.workerFile}" failed integrity check against ${path.join(assetsDir, "manifest.json")}. ${repairAssets}`
       );
     }
     grammarsHtml = grammarTags.join("\n");
-    grammarCount = manifest.grammars.length;
+    grammarCount = manifest.grammars.filter(entry => entry.key !== "runtime").length;
     blockHashes = { ...manifest.scanner.blockHashes };
     pageMetafile = metafiles.page;
     metafile = mergedMetafile(metafiles.page, metafiles.worker);
@@ -346,6 +352,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     "  <meta charset=\"UTF-8\" />",
     `  <meta http-equiv="Content-Security-Policy" content="${csp}" />`,
     "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />",
+    `  ${generatorTag}`,
     `  <title>${escapeHtmlText(title)}</title>`,
     `  <style>${css}</style>`,
     "</head>",
@@ -362,7 +369,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
   const html = lines.join("\n");
 
   await fs.mkdir(path.dirname(resolvedOutput), { recursive: true });
-  await fs.writeFile(resolvedOutput, html, "utf8");
+  await writeFileAtomically(resolvedOutput, html);
   const sizeBytes = Buffer.byteLength(html, "utf8");
 
   logger?.log(`Wrote ${resolvedOutput} (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB, ${grammarCount} grammars, sha256-${scriptHash})`);

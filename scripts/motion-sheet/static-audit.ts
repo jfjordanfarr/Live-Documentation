@@ -18,7 +18,7 @@ import {
   safeAreaViolations
 } from "../../tests/e2e/design-audit";
 import { localMapStill } from "../../tests/e2e/still-picture";
-import { mapStill, readFrameTelemetry } from "./browser";
+import { installTextProbe, mapStill, readFrameTelemetry } from "./browser";
 import { checkSubjectContinuity, summarizeOracles, type OracleReport, type OracleVerdict } from "./oracles";
 import {
   CLOSING_LINK_EXPORT,
@@ -88,7 +88,7 @@ export async function runStaticClosingLinkAudit(
     });
     const page = await context.newPage();
     page.on("pageerror", err => errors.push(String(err)));
-    await page.addInitScript({ content: "globalThis.__name = value => value;" });
+    await installTextProbe(page);
     await page.goto(`${origin}/${closingLinkAddress(subject)}`);
     await mapStill(page);
     return { context, page };

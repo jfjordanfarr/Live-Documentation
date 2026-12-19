@@ -9,6 +9,7 @@
  * those pre-built files directly.
  */
 
+import { createHash } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -43,12 +44,27 @@ export function resolveExplorerAssetsDir(commandLabel = "pack"): string {
 }
 
 /**
+ * Identify the same Explorer assets in a checkout, an installed CLI, a site and a portable HTML file.
+ * The manifest records the scripts, markup, inlined styles, worker and grammars, independent of any scan.
+ */
+export async function readExplorerManifest(assetsDir: string): Promise<{ text: string; buildId: string; generatorTag: string }> {
+    const bytes = await fs.readFile(path.join(assetsDir, "manifest.json"));
+    const buildId = createHash("sha256").update(bytes).digest("hex");
+    const generatorTag = `<meta name="generator" content="Live Documentation Explorer ${buildId}" />`;
+    return { text: bytes.toString("utf8"), buildId, generatorTag };
+}
+
+/**
  * Exposes the pre-built Explorer static assets (`outDir` and `htmlTemplate`) to
  * `consume`. Consumers must treat `assets.outDir` as read-only and copy from it.
  */
 export async function withExplorerAssets(consume: (assets: ExplorerAssets) => Promise<void>): Promise<void> {
     const assetsDir = resolveExplorerAssetsDir("pack");
     const outDir = path.join(assetsDir, "explorer", "static");
-    const htmlTemplate = await fs.readFile(path.join(assetsDir, "explorer", "template.html"), "utf8");
+    const [template, { generatorTag }] = await Promise.all([
+        fs.readFile(path.join(assetsDir, "explorer", "template.html"), "utf8"),
+        readExplorerManifest(assetsDir)
+    ]);
+    const htmlTemplate = template.replace("</head>", `  ${generatorTag}\n</head>`);
     await consume({ outDir, htmlTemplate });
 }

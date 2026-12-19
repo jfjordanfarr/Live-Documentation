@@ -1,0 +1,20 @@
+v26.13.1
+8607c7573cf7f354d8564c897bc2d9b76935ed32c877f54dc96a6e66a8ab7db8
+CLI build: 734a1557c90cfcf36b3838d38c4c9af1df5a0a71c2f434c59db4438b0011fe15
+Explorer build: c5f6b9bcc410b812a1489b9adc02e3a197fc855aa4adc960b5d3b308d1a61106
+727e8b2de723a005612cdc8817792d04819ed8eddab863700e2375efe4a6d25e  -
+docs/Guide.md: Left out by line 1 (docs/guide.md).
+{"root":".live-documentation","scanner":"live-documentation 0.0.0","leftOut":[{"reason":"leave-out list","count":1,"detail":"1 pattern (case-insensitive)"}]}
+1a0be574ffed9f8f9a7046a0dbf712d1a8bd916cc121fd05ab138a0163b4aea8  .live-documentation/scan.fpk
+explicit: full text present
+inferred: full text present
+scan-and-workspace: full text present
+read-only: full text present
+portable: full text present
+scan-only: marker absent
+same-case: marker absent
+ignore-case: live-documentation pack: --ignore-case is not an option. Run "live-documentation pack --help" to list the options.
+case-sensitive: live-documentation pack: --case-sensitive is not an option. Run "live-documentation pack --help" to list the options.
+live-documentation scan history: --leave-out is not an option. Run "live-documentation scan history --help" to list the options.
+live-documentation scan history: --ignore-case is not an option. Run "live-documentation scan history --help" to list the options.
+live-documentation scan history: --case-sensitive is not an option. Run "live-documentation scan history --help" to list the options.

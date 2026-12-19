@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { PALETTES, PAPER } from "../palette";
 import { printInkTokens } from "../views/localView/print-sheets";
+import { worldPrintAttributes } from "../views/worldMap/print-svg";
 import {
   clampPrintNoticePosition,
   comparisonPrintOptions,
@@ -119,10 +120,19 @@ describe("planPrintAction", () => {
     expect(css).toMatch(/#map-print text\s*\{[^}]*paint-order:\s*normal;[^}]*stroke:\s*none;/u);
   });
 
-  it("namespaces cloned World Map SVG gradient IDs without double-prefixing world-print- and disables text stroke halos", () => {
+  it("keeps names and data unchanged even when they look like printed definitions", () => {
+    const print = worldPrintAttributes(["door", "world-print-door", "world-print-1-door"]);
+    expect(print("id", "door")).toBe("world-print-2-door");
+    expect(print("id", "world-print-door")).toBe("world-print-2-world-print-door");
+    expect(print("marker-end", "url(#world-print-door)")).toBe("url(#world-print-2-world-print-door)");
+    expect(print("data-id", "door")).toBe("door");
+    expect(print("data-pin-id", "url(#door)")).toBe("url(#door)");
+    expect(print("data-href", "#door")).toBe("#door");
+    expect(print("aria-label", 'id="door" url(#door)')).toBe('id="door" url(#door)');
+  });
+
+  it("disables text stroke halos and retains the original screen geometry across duplicate print events", () => {
     const ts = fs.readFileSync(path.join(__dirname, "print-map.ts"), "utf8");
-    expect(ts).toContain('const prefix = "print-wm-";');
-    expect(ts).toContain('oldId.startsWith("world-print-")');
     expect(ts).toContain('cloneEl.style.setProperty("paint-order", "normal");');
     expect(ts).toContain('cloneEl.style.setProperty("stroke", "none");');
     expect(ts).toContain("source.filterLabel?.trim()");

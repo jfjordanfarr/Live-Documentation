@@ -39,6 +39,12 @@ export function isBundledCli(): boolean {
   return typeof __LIVE_DOCS_CLI_BUNDLE__ !== "undefined" && __LIVE_DOCS_CLI_BUNDLE__ === true;
 }
 
+/** The command to make a scan or its history, as run from an installed CLI or a checkout. */
+export function scanCommand(task: "generate" | "history" = "generate"): string {
+  if (!isBundledCli()) return `npm run live-documentation:${task}`;
+  return task === "history" ? "live-documentation scan history" : "live-documentation scan";
+}
+
 /**
  * Returns the canonical real path of the executing CLI bundle (`realpathSync(__filename)`),
  * following symlinks such as `node_modules/.bin/live-documentation` or global install links.

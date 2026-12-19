@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  activeWheelGap,
   checkRealClockBudget,
   checkScaleMonotonicity,
   checkSubjectContinuity,
@@ -83,6 +84,25 @@ describe("checkVanishingEssentials", () => {
     expect(checkVanishingEssentials(frames).passed).toBe(true);
   });
 
+  it("requires an arriving filename to keep pace with its card until both are visible", () => {
+    const entering = (cardOpacity: number, titleOpacity = cardOpacity) =>
+      card({ cardOpacity, titleOpacity, titleVisible: titleOpacity >= 0.35 });
+    const sequence = (...cards: FrameCardTelemetry[]) => [
+      frame(1, 0, 1, []), ...cards.map((c, i) => frame(i + 2, (i + 1) * 32, 1, [c]))
+    ];
+    expect(checkVanishingEssentials(sequence(entering(0), entering(0.1), entering(0.35), entering(1))).passed).toBe(true);
+    for (const failed of [
+      sequence(entering(0.2, 0.1), entering(1)),
+      sequence(entering(0.35, 0.34), entering(1)),
+      sequence(entering(0.2), entering(0.1), entering(1)),
+      sequence(entering(1), entering(0.3), entering(1)),
+      sequence(entering(0.1), entering(0.2)),
+      [frame(1, 0, 1, [entering(0.2)]), frame(2, 32, 1, [entering(1)])]
+    ]) {
+      expect(checkVanishingEssentials(failed).metrics.missingTitleFrames).toBeGreaterThan(0);
+    }
+  });
+
   it("flags vanished filenames, blank description blinks, clipped test-backed rings, dual-title ghosts, and intra-card collisions", () => {
     const frames = [
       frame(1, 0, 0.8, [card({ descriptionVisible: true })]),
@@ -138,6 +158,22 @@ describe("checkSubjectContinuity", () => {
 });
 
 describe("checkRealClockBudget & evaluateSteppedOracles", () => {
+  it("discounts only promptly drawn frames stopped together at a wheel limit", () => {
+    const pictures = [50, 550, 720];
+    const stopped = Array.from({ length: 21 }, (_, i) => ({
+      drawn: 60 + i * 20, idleAtLimit: "same pose", cardsMoved: 0, cardsEntered: 0
+    }));
+    expect(activeWheelGap(pictures, stopped)).toBe(170);
+    expect(activeWheelGap(pictures, [])).toBe(500);
+    expect(activeWheelGap(pictures, stopped.filter((_, i) => i < 2 || i > 17))).toBe(440);
+    expect(activeWheelGap(pictures, stopped.map((f, i) => i % 2 ? {} : f))).toBe(500);
+    expect(activeWheelGap(pictures, stopped.map(f => ({ ...f, idleAtLimit: undefined })))).toBe(500);
+    expect(activeWheelGap(pictures, stopped.map(f => ({ ...f, idleAtLimit: String(f.drawn) })))).toBe(500);
+    expect(activeWheelGap(pictures, stopped.map(f => ({ ...f, cardsMoved: 1 })))).toBe(500);
+    expect(activeWheelGap(pictures, [...stopped, { drawn: 545 }])).toBe(170);
+    expect(activeWheelGap([50, 670], stopped)).toBe(220);
+  });
+
   it("flags > 200 ms long tasks and frame gaps at 1x CPU", () => {
     expect(checkRealClockBudget([[100, 85], [300, 140]], 48).passed).toBe(true);
     const bad = checkRealClockBudget([[120, 784], [950, 441]], 520);

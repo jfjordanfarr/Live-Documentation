@@ -520,8 +520,8 @@ export function createNodeCard(
  * Enter or Space. Its name is the handle, a button led by a disclosure
  * chevron pointing right, as a file tree draws a folded directory, which
  * says the act and the directory and takes the keyboard; the evidence reader
- * is behind More, as a file's is. It carries no pin: a directory with a party
- * file under it is at least encasing, so no wire ever reaches a closed box.
+ * is behind More, as a file's is. Side pins carry aggregate connections to the
+ * files that remain inside the folder.
  */
 export function createClosedDirectory(context: CardContext, closed: ClosedDirectory): HTMLElement {
   const box = document.createElement("div");
@@ -1694,9 +1694,8 @@ function createSymbolSection(
     grid.appendChild(symbolRow);
   });
 
-  // Add the "Internals" pseudo-symbol at the end — represents private implementation
-  // This row only has an inbound anchor (data flows IN but doesn't flow OUT to other files)
-  // Skip for assets and documents — they use the node-wide hubs instead (no internal logic to represent)
+  // Internals receives references without a named consuming row, even in a file with public symbols.
+  // Files without symbol rows of any kind use the two file-level hubs instead.
   if (!isNoSymbolKind) {
     if (shouldRenderSymbol && !shouldRenderSymbol("__internals__")) {
       registerAnchor("inbound:__internals__", null);
@@ -1741,7 +1740,8 @@ function createSymbolSection(
       internalsName.setAttribute("aria-label", `Inspect Internals in ${node.name}`);
       internalsName.addEventListener("click", event => { event.stopPropagation(); void context.inspectNode(node, "__internals__"); });
       internalsLabel.append(internalsName);
-      internalsLabel.title = "Internal/private implementation — data flows in but isn't exposed as public symbols";
+      internalsLabel.title = "References the scan can't assign to a named row in this file";
+      internalsName.setAttribute("aria-description", internalsLabel.title);
       appendSymbolActions(context, presentation, node, "__internals__", internalsLabel);
       internalsRow.appendChild(internalsLabel);
 

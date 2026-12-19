@@ -853,14 +853,14 @@ export function scoreLength(picture: PictureReading): LengthScore {
 /** The legibility of one wire by the deck's full definition. */
 export const wireLegible = (wire: WireReading): boolean => wire.inFrame && wire.endpointsInFrame && wire.endpointsUncovered && wire.smallestFontPx >= READING_PX;
 
-const polylinesOf = (picture: PictureReading): Polyline[] =>
-  picture.wires
-    .filter(wire => wire.points.length >= 4)
-    .map((wire, index) => {
-      const points: Array<[number, number]> = [];
-      for (let i = 0; i + 1 < wire.points.length; i += 2) points.push([wire.points[i], wire.points[i + 1]]);
-      return { id: `${wire.key}#${index}`, points };
-    });
+function wirePoints(wire: WireReading, mirrored = false): Array<[number, number]> {
+  const points: Array<[number, number]> = [];
+  for (let i = 0; i + 1 < wire.points.length; i += 2) {
+    const x = wire.points[i];
+    points.push([mirrored ? -x : x, wire.points[i + 1]]);
+  }
+  return points;
+}
 
 export interface ExpandedScore {
   /** Test 7. */
@@ -875,20 +875,26 @@ export interface ExpandedScore {
   symbols: { total: number; legible: number };
 }
 
-/** Tests 7 to 12 over one picture; `counts` is the graph's public symbol count per file. */
-export function scoreExpanded(picture: PictureReading, counts: Record<string, number>): ExpandedScore {
-  const lines = polylinesOf(picture);
+/** Test 9 reads each sampled wire independently. Only crossings and shared channels need to compare wires. */
+export function scoreFlow(picture: PictureReading): ExpandedScore["flow"] {
+  let drawn = 0;
   let flowing = 0;
   let backward = 0;
   for (const wire of picture.wires) {
     if (wire.points.length < 4) continue;
-    const points: Array<[number, number]> = [];
-    for (let i = 0; i + 1 < wire.points.length; i += 2) points.push([wire.points[i], wire.points[i + 1]]);
-    const flowPoints = picture.mirrored ? points.map(([x, y]): [number, number] => [-x, y]) : points;
-    const reading = flowOf(flowPoints, wire.providerEnd);
+    drawn += 1;
+    const reading = flowOf(wirePoints(wire, picture.mirrored), wire.providerEnd);
     if (reading.flowing) flowing += 1;
     if (reading.backward) backward += 1;
   }
+  return { drawn, flowing, backward };
+}
+
+/** Tests 7 to 12 over one picture; `counts` is the graph's public symbol count per file. */
+export function scoreExpanded(picture: PictureReading, counts: Record<string, number>): ExpandedScore {
+  const lines: Polyline[] = picture.wires
+    .filter(wire => wire.points.length >= 4)
+    .map((wire, index) => ({ id: `${wire.key}#${index}`, points: wirePoints(wire) }));
   const adjacency = folderAdjacency(picture.cards.map(card => ({ id: card.id, folder: card.folder, box: card.box })));
   const withFolder = picture.cards.filter(card => card.fullyInFrame && card.folderLegible !== null);
   let total = 0;
@@ -902,7 +908,7 @@ export function scoreExpanded(picture: PictureReading, counts: Record<string, nu
   return {
     crossings: crossings(lines),
     channels: sharedChannels(lines),
-    flow: { drawn: lines.length, flowing, backward },
+    flow: scoreFlow(picture),
     folders: { adjacency, legible: { counted: withFolder.length, legible: withFolder.filter(card => card.folderLegible === true).length } },
     symbols: { total, legible }
   };

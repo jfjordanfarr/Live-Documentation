@@ -6,7 +6,7 @@ import { framePadding } from "../../packages/explorer/src/client/views/localView
 import { unconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import { currentCrumb, expectSubject, rootNameOf, setDisplay, tuningControl } from "./shell-nav";
-import { askEveryCard, AT_READING_SIZE, displayNames, gesture, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreExpanded, scoreForeign, scoreOcclusion, symbolCounts } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, displayNames, gesture, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreFlow, scoreForeign, scoreOcclusion } from "./still-picture";
 
 /** These journeys inspect symbol pins, labels, and controls at reading size rather than testing pull-back arrival.
  * Merging preserves tuning choices written before a reload (such as symbolOrder and askEveryCard). */
@@ -376,7 +376,7 @@ test("a retained exploration threads skipped references through lanes: nothing o
   expect(foreign.laneSamples, "the lanes are where the wires run").toBeGreaterThan(0);
   expect(foreign.foreignLaneSamples, "no lane lies in a directory that holds neither end of its wires").toBe(0);
   const routesOnly = { ...picture, wires: picture.wires.filter(wire => !wire.stub) };
-  expect(scoreExpanded(routesOnly, symbolCounts(graph)).flow.backward, "no drawn route reads backward; a cycle's feedback is stubs").toBe(0);
+  expect(scoreFlow(routesOnly).backward, "no drawn route reads backward; a cycle's feedback is stubs").toBe(0);
   // This scope's references skip columns, so lanes exist, and every wire stays inside the picture's own extent: no headroom above it.
   const lanes = await readLanes(page);
   expect(lanes.length).toBeGreaterThan(0);

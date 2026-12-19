@@ -106,6 +106,42 @@ test("perspective copies preserve every computed SVG declaration sparsely withou
   await expect(bridge).toHaveCount(0);
 });
 
+for (const loading of [true, false]) test(`2D returns without another picture when 3D is ${loading ? "still opening" : "drawing slowly"}`, async ({ page }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.clock.install();
+  await page.goto(`/?view=local&mode=2d&node=${ROOT}helpers.ts`);
+  const card = page.locator(cardSelector);
+  await card.getByRole("button", { name: "Pin helpers.ts", exact: true }).click();
+  await localMapSettled(page);
+  const original = linkOf(page);
+  if (loading) {
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+    await button("3D").evaluate(el => (el as HTMLElement).click());
+    await expect(page.locator("#view-map")).toHaveClass(/perspective-held/);
+  } else {
+    await button("3D").click();
+    await expect(button("Fit current scope")).toBeEnabled();
+    await expect(page.locator("#view-graph")).toHaveClass(/active/);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+    // DrawDelay measures actual frame gaps in the renderer. Exercise its signal on a fast GPU too.
+    await page.locator("#graph-svg").evaluate(el => el.setAttribute("data-slow-drawing", ""));
+  }
+  await expect(button("2D")).toBeEnabled();
+  const target = (await button("2D").boundingBox())!;
+  await page.evaluate(() => performance.clearMeasures("live-docs:switch-capture-destination"));
+  await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+  await expect(button("Fit current scope")).toBeEnabled();
+  await expect(page.locator("#view-map")).toHaveClass(/active/);
+  await expect(page.locator(".perspective-held, .perspective-hold-cover, .perspective-transition")).toHaveCount(0);
+  await page.clock.resume();
+  await localMapSettled(page);
+  await button("Fit current scope").click();
+  await localMapSettled(page);
+  expect(await page.evaluate(() => performance.getEntriesByName("live-docs:switch-capture-destination").length)).toBe(0);
+  await expect(card.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
+  expect(linkOf(page)).toMatchObject({ subject: original.subject, pins: original.pins });
+});
+
 test("scroll zooms within each perspective; only the 2D and 3D buttons change it", async ({ page }) => {
   // With Group Wrappers Off (one hop in Flow), the 3D picture the bridge carries holds the subject's first hop as
   // spheres, the neighbourhood the 2D picture showed (zero hops with wrappers on holds it in bubbles); merged into what the suite saves.

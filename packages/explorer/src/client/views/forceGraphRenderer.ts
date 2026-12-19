@@ -43,7 +43,7 @@ import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type C
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { OPTICAL_DEFOCUS_TREATMENTS, spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type OpticalDefocusTreatment, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
-import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
+import { DrawDelay, drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 export type { FocusedWireEndpoint } from "./forceGraphBatches";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
@@ -370,6 +370,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private lastFboPasses = 0;
   private revision = 0;
   private readonly paint: { render(): void };
+  private readonly resetDrawDelay: () => void;
   private appearance = 0;
   private readonly ambient = new AmbientLight(undefined, 0.58 * Math.PI);
   private readonly hemisphere = new HemisphereLight(undefined, undefined, 0.4 * Math.PI);
@@ -381,7 +382,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private viewHeight = 1;
   private drag: { node: N; pointerId: number; x: number; y: number; plane: Plane; offset: Vector3; fixed: [number | null | undefined, number | null | undefined, number | null | undefined]; moved: boolean } | null = null;
   private middleDollyPointerId: number | null = null;
-  private readonly releaseInputListeners: () => void;
+  private readonly lifetime = new AbortController();
 
   constructor(container: HTMLElement, private readonly options: SpatialRendererOptions<N, L>) {
     this.wrapper = document.createElement("div"); this.wrapper.className = "scene-container";
@@ -430,6 +431,14 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
         return this.visualStudyState();
       }
     };
+    // WebGL queues work. Time to the next frame includes the wait that lastRenderMs misses.
+    const delay = new DrawDelay();
+    this.resetDrawDelay = () => {
+      delay.reset();
+      container.removeAttribute("data-slow-drawing");
+    };
+    const { signal } = this.lifetime;
+    document.addEventListener("visibilitychange", this.resetDrawDelay, { signal });
     this.paint = { render: (): void => {
       const renderStart = typeof performance !== "undefined" ? performance.now() : 0;
       const resistance = this.options.resistance();
@@ -448,15 +457,20 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
         this.lastFboPasses = 0;
       }
       this.lastRenderMs = typeof performance !== "undefined" ? Math.max(0, performance.now() - renderStart) : 0;
+      if (!document.hidden) delay.submitted(renderStart);
     } };
     // The buffer's share of the canvas each way, while moving and slow (the While Moving trial): set before each frame's
     // comparison, so that a change of size is drawn in the same frame; the canvas keeps its size on the page.
     const fullRatio = this.gpu.getPixelRatio();
     let scaleState = FULL_SIZE;
     const beforeDraw = (moving: boolean): void => {
+      const now = performance.now();
+      const wasSlow = delay.slow;
+      delay.nextFrame(now);
+      if (delay.slow !== wasSlow) container.toggleAttribute("data-slow-drawing", delay.slow);
       const asked = this.options.drawScale?.();
       if (!asked) return;
-      scaleState = nextDrawScale(scaleState, { ...asked, moving, now: performance.now() });
+      scaleState = nextDrawScale(scaleState, { ...asked, moving, now });
       const ratio = fullRatio * drawScale(scaleState, asked.choice);
       if (this.gpu.getPixelRatio() !== ratio) this.gpu.setPixelRatio(ratio);
     };
@@ -513,7 +527,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.orbit.enabled = false;
       this.gpu.domElement.setPointerCapture(event.pointerId);
       event.stopImmediatePropagation();
-    }, true);
+    }, { capture: true, signal });
     this.gpu.domElement.addEventListener("pointermove", event => {
       const drag = this.drag;
       if (!drag || event.pointerId !== drag.pointerId) return;
@@ -523,23 +537,18 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.point.sub(drag.offset);
       drag.node.fx = drag.node.x = this.point.x; drag.node.fy = drag.node.y = this.point.y; drag.node.fz = drag.node.z = this.point.z;
       drag.moved = true; this.options.onDrag(drag.node);
-    });
+    }, { signal });
     const end = (event: PointerEvent): void => {
       if (this.middleDollyPointerId === event.pointerId) this.endMiddleDolly();
       if (this.drag?.pointerId === event.pointerId) this.endDrag();
     };
     const onBlur = (): void => { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); };
-    this.gpu.domElement.addEventListener("pointerup", end);
-    this.gpu.domElement.addEventListener("pointercancel", end);
-    this.gpu.domElement.addEventListener("lostpointercapture", end);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    window.addEventListener("blur", onBlur);
-    this.releaseInputListeners = (): void => {
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      window.removeEventListener("blur", onBlur);
-    };
+    this.gpu.domElement.addEventListener("pointerup", end, { signal });
+    this.gpu.domElement.addEventListener("pointercancel", end, { signal });
+    this.gpu.domElement.addEventListener("lostpointercapture", end, { signal });
+    window.addEventListener("pointerup", end, { signal });
+    window.addEventListener("pointercancel", end, { signal });
+    window.addEventListener("blur", onBlur, { signal });
   }
 
   private endMiddleDolly(): void {
@@ -571,7 +580,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); this.setPeekWires([]); this.setFocusedEndpoints([]); }
+    if (!active) {
+      this.resetDrawDelay();
+      this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire();
+      this.setHoveredAperture(-1); this.setHoveredUnit(null); this.setPeekWires([]); this.setFocusedEndpoints([]);
+    }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -1133,7 +1146,9 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   hideWire(): void { this.tooltip.hidden = true; }
   /** Disconnect observers and release GPU buffers owned by this renderer. */
   dispose(): void {
-    this.releaseInputListeners();
+    if (this.lifetime.signal.aborted) return;
+    this.lifetime.abort();
+    this.resetDrawDelay();
     this.skyObserver?.disconnect();
     if (this.dofRig) {
       disposeDualKawaseDofRig(this.dofRig);
@@ -1143,5 +1158,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.chamber.dispose();
     this.membranes.dispose();
     this.buffers.dispose();
+    this.gpu.dispose();
   }
 }

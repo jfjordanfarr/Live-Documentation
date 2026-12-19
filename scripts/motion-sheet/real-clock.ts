@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { addressOf, awayOf, mapStill, openPage, prepare, readFrameTelemetry, viewportOf, type CaptureOptions } from "./browser";
-import { checkRealClockBudget, checkScaleMonotonicity, checkSubjectContinuity, summarizeOracles, type FrameTelemetry, type OracleReport, type OracleVerdict } from "./oracles";
+import { checkRealClockBudget, activeWheelGap, checkScaleMonotonicity, checkSubjectContinuity, summarizeOracles, type FrameTelemetry, type OracleReport, type OracleVerdict } from "./oracles";
 import type { Act, Scenario } from "./scenarios";
 
 /** A fault planted to prove the capture can see: the page stalls `ms` at its `frame`th frame after the act, or flashes one frame there. */
@@ -44,6 +44,8 @@ export interface LoggedFrame {
   camera: string | null;
   /** Viewport CSS transform scale `k` as drawn in this frame. */
   cameraScale?: number;
+  /** Exact camera pose after rendering at a physical zoom limit, while no animation is active. */
+  idleAtLimit?: string;
   arrival: string | null;
   fading: boolean;
   search: string | null;
@@ -113,29 +115,6 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
   const tracked = ${JSON.stringify(tracked)};
   const pending = [];
   const channel = new MessageChannel();
-  const scaleYOf = el => {
-    let s = 1;
-    for (let at = el; at && at !== document.body; at = at.parentElement) {
-      if (at.classList.contains('view-container')) break;
-      const t = getComputedStyle(at).transform;
-      if (t && t !== 'none') {
-        const m = new DOMMatrix(t);
-        s *= Math.hypot(m.c, m.d) || 1;
-      }
-    }
-    return s;
-  };
-  const visibleOp = el => {
-    if (!el) return 0;
-    let op = 1;
-    for (let at = el; at && at !== document.body; at = at.parentElement) {
-      if (at.classList.contains('view-container')) break;
-      const cs = getComputedStyle(at);
-      if (cs.display === 'none' || cs.visibility === 'hidden') return 0;
-      op *= Number(cs.opacity || '1');
-    }
-    return op;
-  };
   const place = id => {
     const card = document.querySelector('#map-container .node-card[data-id="' + CSS.escape(id) + '"]');
     if (!card) return null;
@@ -148,23 +127,13 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
     const cr = card.getBoundingClientRect();
     const onScreen = cr.right > 0 && cr.left < innerWidth && cr.bottom > 0 && cr.top < innerHeight && cr.width > 4 && cr.height > 4;
     if (!onScreen) return { titlePx: null, symbolPx: null, dotPx: null, onScreen: false };
-    const held = card.querySelector('.local-file-name-held');
-    const plain = card.querySelector('.local-file-name-text');
-    const heldContent = held ? getComputedStyle(held, '::after').content : '';
-    const heldVis = held && visibleOp(held) >= 0.25 && heldContent && heldContent.startsWith('"') && heldContent.length > 2;
-    const plainVis = plain && visibleOp(plain) >= 0.25;
-    let titlePx = null;
-    if (heldVis) titlePx = Math.round((parseFloat(getComputedStyle(held).fontSize) || 0) * scaleYOf(held) * 100) / 100;
-    else if (plainVis) titlePx = Math.round((parseFloat(getComputedStyle(plain).fontSize) || 0) * scaleYOf(plain) * 100) / 100;
-    const sym = card.querySelector('.symbol-row .symbol-label-text');
-    let symbolPx = null;
-    if (sym && visibleOp(sym) >= 0.25) {
-      const sr = sym.getBoundingClientRect();
-      if (sr.width > 1 && sr.height > 1) symbolPx = Math.round((parseFloat(getComputedStyle(sym).fontSize) || 0) * scaleYOf(sym) * 100) / 100;
-    }
+    const { cumulativeOpacity, text, titlesFor } = window.__motionText;
+    const { titlePx } = titlesFor(card, id);
+    const sym = text(card.querySelector('.symbol-row .symbol-label-text'));
+    const symbolPx = sym && sym.opacity >= 0.25 ? sym.px : null;
     const dot = card.querySelector('.symbol-anchor.dot');
     let dotPx = null;
-    if (dot && visibleOp(dot) >= 0.25) {
+    if (dot && cumulativeOpacity(dot) >= 0.25) {
       const dr = dot.getBoundingClientRect();
       if (dr.height > 0.5) dotPx = Math.round(dr.height * 100) / 100;
     }
@@ -187,7 +156,12 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
     entry.drawn = performance.now();
     const vp = document.getElementById('map-viewport');
     if (vp) {
-      const m = new DOMMatrix(getComputedStyle(vp).transform);
+      const transform = getComputedStyle(vp).transform;
+      const m = new DOMMatrix(transform);
+      if (!entry.camera && !entry.moving && !entry.fading && !entry.arrival && entry.search !== 'running'
+        && document.querySelector('#controls [data-zoom="out"]:disabled, #controls [data-zoom="in"]:disabled')) {
+        entry.idleAtLimit = transform;
+      }
       entry.cameraScale = Math.round((Math.hypot(m.a, m.b) || 1) * 10000) / 10000;
     }
     entry.places = {};
@@ -483,10 +457,9 @@ export async function captureReal(browser: Browser, origin: string, label: strin
 
     // Evaluate real-clock oracles (long-task budget, continuous scale monotonicity, and subject continuity if asked).
     const freshAfter = pictures.filter(p => !p.same && p.at > 0).map(p => p.at);
-    let maxGap: number | null = null;
-    for (let i = 1; i < freshAfter.length; i++) maxGap = Math.max(maxGap ?? 0, freshAfter[i] - freshAfter[i - 1]);
+    const maxGap = scenario.act.kind === "wheel-sweep" ? activeWheelGap(freshAfter, frames) : null;
     const verdicts: OracleVerdict[] = [
-      checkRealClockBudget(tasks, scenario.act.kind === "wheel-sweep" ? maxGap : null, { cpuThrottle: options.cpuThrottle }),
+      checkRealClockBudget(tasks, maxGap, { cpuThrottle: options.cpuThrottle }),
       checkScaleMonotonicity(realFramesToTelemetry(frames, viewport))
     ];
     if (finalTelemetry) verdicts.push(checkSubjectContinuity([finalTelemetry], scenario.subjectId));

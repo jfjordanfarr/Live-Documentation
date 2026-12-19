@@ -24,10 +24,11 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
+import { assertNoSymlinkWithin, writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
 import type { NestedRepository } from "@live-documentation/stored-form";
 
 import { withExplorerAssets, type ExplorerAssets } from "./buildAssets";
-import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount } from "./publishedCopy";
+import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount, type PublishedCopyRequest } from "./publishedCopy";
 import { sanitizeFolderLabel } from "./rootName";
 import type { StaticExplorerData } from "./staticExplorerData";
 
@@ -91,7 +92,9 @@ export interface BuildStaticExplorerOptions {
     prebuiltAssets?: ExplorerAssets;
 
     /** Optional explicit leave-out list (`--leave-out`) applied alongside today's ignore rules when reading documents and verifying history. */
-    leaveOut?: { list: string; ignoreCase: boolean };
+    leaveOut?: PublishedCopyRequest["leaveOut"];
+    /** Omission counts for an explicitly supplied single scan. Joined graphs hold their own per-folder counts. */
+    leftOut?: PublishedCopyRequest["leftOut"];
 
     /** Logger for progress output. */
     logger?: Pick<Console, "log" | "error">;
@@ -144,13 +147,20 @@ export async function buildStaticExplorer(
     }
 
     logger.log(workspaceRoot ? `Building static explorer for ${workspaceRoot}...` : "Building static explorer from graph...");
+    // The caller chose the directory. No existing link in it gets to choose a different file to overwrite.
+    for (const name of ["index.html", "explorer-data.json", BUNDLED_HISTORY_FILE, "static"]) {
+        await assertNoSymlinkWithin(outputDir, name, "the site output", "so the site will not be written through it");
+    }
     await fs.mkdir(outputDir, { recursive: true });
 
     // Everything read from the workspace is read here, once. A build that is refused leaves no earlier build's history
     // standing in the output folder beside whatever else is there.
     let copy: PublishedCopy;
     try {
-        copy = await gatherPublishedCopy({ workspaceRoot, config, graph: providedGraph, scanHash: options.scanHash, nestedRepositories: options.nestedRepositories, boardPath, boardRoot: options.boardRoot, history, documents: true, ...(options.leaveOut ? { leaveOut: options.leaveOut } : {}) });
+        copy = await gatherPublishedCopy({
+            workspaceRoot, config, graph: providedGraph, scanHash: options.scanHash, nestedRepositories: options.nestedRepositories,
+            boardPath, boardRoot: options.boardRoot, history, documents: true, leaveOut: options.leaveOut, leftOut: options.leftOut
+        });
     } catch (error) {
         await pruneLegacyBundledHistory(outputDir);
         await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });
@@ -209,14 +219,14 @@ export async function buildStaticExplorer(
     const jsonContent = prettyPrint
         ? JSON.stringify(staticData, null, 2)
         : JSON.stringify(staticData);
-    await fs.writeFile(dataFile, jsonContent, "utf-8");
+    await writeFileAtomically(dataFile, jsonContent);
     logger.log(`Wrote ${dataFile} (${formatBytes(jsonContent.length)})`);
 
     logger.log("Building HTML viewer...");
     const viewerFile = path.join(outputDir, "index.html");
     const assetsDir = path.join(outputDir, "static");
     const writeViewerAssets = async (assets: ExplorerAssets): Promise<void> => {
-        await fs.writeFile(viewerFile, assets.htmlTemplate, "utf-8");
+        await writeFileAtomically(viewerFile, assets.htmlTemplate);
         logger.log(`Wrote ${viewerFile}`);
 
         await fs.rm(assetsDir, { recursive: true, force: true });

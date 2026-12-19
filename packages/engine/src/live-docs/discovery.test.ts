@@ -1,4 +1,5 @@
-import childProcess, { execFileSync, spawnSync } from "node:child_process";
+/** Exercises discovery, ignore rules and workspace indexing against both disk and in-memory hosts. */
+import { execFileSync, spawnSync } from "node:child_process";
 import nodeFs from "node:fs";
 import * as fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
@@ -551,69 +552,36 @@ describe("the folders git ignores whole", () => {
     await fs.writeFile(path.join(plain, "a.ts"), "");
     await discoverTargetFiles({ workspaceRoot: plain, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false, warn });
     expect(warnings).toEqual([]);
-    // A git whose listing fails, as one whose output passes the buffer would, from the `after`-th listing on: no folder
-    // is left unread, and the root .gitignore alone judges, as with no git at all.
-    if (process.platform === "win32") {
-      // On Windows spawnSync("git", ...) without a shell ignores shell shims on PATH, so intercept git ls-files directly.
-      const originalSpawnSync = childProcess.spawnSync;
-      let calls = 0;
-      let failAfter = 0;
-      childProcess.spawnSync = ((command: string, args?: readonly string[], options?: unknown) => {
-        if (command === "git" && Array.isArray(args) && args.includes("ls-files")) {
-          const current = calls;
-          calls += 1;
-          if (current >= failAfter) {
-            return { pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: 128, signal: null };
-          }
+    // A broken index makes real git fail, including on hosts without a shell. Breaking it on the first directory
+    // read lets git prune excluded/ first, so the failed second listing must cause a new walk of that folder.
+    const index = path.join(root, ".git", "index");
+    const breakIndex = (): void => nodeFs.writeFileSync(index, "not an index\n");
+    const readdir = nodeFs.promises.readdir;
+    for (const when of ["before", "during"]) {
+      warnings.length = 0;
+      for (const scan of [() => found(root), told]) {
+        await fs.rm(index, { force: true });
+        const read = vi.spyOn(nodeFs.promises, "readdir");
+        try {
+          if (when === "before") breakIndex();
+          else read.mockImplementationOnce(((...args: unknown[]) => {
+            breakIndex();
+            return Reflect.apply(readdir, nodeFs.promises, args);
+          }) as typeof nodeFs.promises.readdir);
+          expect(await scan(), `index broke ${when} the walk`).toEqual({ files: [".gitignore", "b.local.ts", "c.ts", "excluded/e.ts"], documents: [] });
+        } finally {
+          read.mockRestore();
         }
-        return Reflect.apply(originalSpawnSync, childProcess, [command, args, options]);
-      }) as typeof childProcess.spawnSync;
-      syncBuiltinESMExports();
-      try {
-        for (const after of [0, 1]) {
-          calls = 0;
-          failAfter = after;
-          expect(await found(root), `failing after ${after}`).toEqual({ files: [".gitignore", "b.local.ts", "c.ts", "excluded/e.ts"], documents: [] });
-          warnings.length = 0;
-          calls = 0;
-          await told();
-          expect(warnings, `failing after ${after}`).toEqual([
-            expect.stringMatching(after === 0 ? /^git could not be asked what it ignores in .* \(git exited with 128\)/u : /^git could not be asked what it ignores in .* after the walk \(git exited with 128\)/u),
-            expect.stringContaining("git could not be asked what it ignores")
-          ]);
-        }
-      } finally {
-        childProcess.spawnSync = originalSpawnSync;
-        syncBuiltinESMExports();
       }
-      return;
-    }
-    const bin = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-git-"));
-    folders.push(bin);
-    const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
-    const count = path.join(bin, "count");
-    await fs.writeFile(path.join(bin, "git"), `#!/bin/sh\nfor a in "$@"; do if [ "$a" = ls-files ]; then n=$(cat "${count}"); echo $((n + 1)) > "${count}"; [ "$n" -ge "$GIT_FAILS_AFTER" ] && exit 128; fi; done\nexec "${real}" "$@"\n`, { mode: 0o755 });
-    const searchPath = process.env.PATH;
-    process.env.PATH = `${bin}${path.delimiter}${searchPath ?? ""}`;
-    try {
-      // Failing from the first listing, and from the second, the one taken after the walk to judge it: the walk the
-      // first listing shortened, which left `excluded/` unread, is made again whole.
-      for (const after of ["0", "1"]) {
-        await fs.writeFile(count, "0");
-        process.env.GIT_FAILS_AFTER = after;
-        expect(await found(root), `failing after ${after}`).toEqual({ files: [".gitignore", "b.local.ts", "c.ts", "excluded/e.ts"], documents: [] });
-        // Never in silence: each walk says why git's word was not had (until 2026-11-20 neither did).
-        warnings.length = 0;
-        await fs.writeFile(count, "0");
-        await told();
-        expect(warnings, `failing after ${after}`).toEqual([
-          expect.stringMatching(after === "0" ? /^git could not be asked what it ignores in .* \(git exited with 128\)/u : /^git could not be asked what it ignores in .* after the walk \(git exited with 128\)/u),
-          expect.stringContaining("git could not be asked what it ignores")
-        ]);
-      }
-    } finally {
-      process.env.PATH = searchPath;
-      delete process.env.GIT_FAILS_AFTER;
+      const failed = spawnSync("git", ["-C", root, "ls-files"], { encoding: "utf8" });
+      expect(failed.status).toBe(128);
+      const reason = failed.stderr.split("\n")[0].trim();
+      expect(reason).not.toBe("");
+      // The document walk starts with the index already broken in either case.
+      expect(warnings).toEqual([
+        expect.stringContaining(`git could not be asked what it ignores in ${root}${when === "during" ? " after the walk" : ""} (${reason})`),
+        expect.stringContaining(`git could not be asked what it ignores in ${root} (${reason})`)
+      ]);
     }
   });
 

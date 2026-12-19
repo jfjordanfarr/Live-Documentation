@@ -1,0 +1,759 @@
+{
+ "open-directory-estate.stepped": {
+  "oracles": {
+   "passed": false,
+   "failedCount": 1,
+   "verdicts": [
+    {
+     "name": "scale-monotonicity",
+     "passed": true,
+     "summary": "monotonic across 0 metric checks",
+     "violations": [],
+     "metrics": {
+      "comparisons": 0,
+      "invertedPairs": 0,
+      "worstDeltaPct": 0
+     }
+    },
+    {
+     "name": "vanishing-essentials",
+     "passed": false,
+     "summary": "vanished filename in 6 card-frames (PaymentService/PaymentService.csproj at f2 (32 ms); PaymentService/PaymentService.csproj at f3 (64 ms); PaymentService/PaymentService.csproj at f4 (96 ms); PaymentService/PaymentService.csproj at f5 (128 ms))",
+     "violations": [
+      "vanished filename in 6 card-frames (PaymentService/PaymentService.csproj at f2 (32 ms); PaymentService/PaymentService.csproj at f3 (64 ms); PaymentService/PaymentService.csproj at f4 (96 ms); PaymentService/PaymentService.csproj at f5 (128 ms))"
+     ],
+     "metrics": {
+      "missingTitleFrames": 6,
+      "blankDescBlinks": 0,
+      "clippedRingFrames": 0,
+      "maxClippedCardsInFrame": 0,
+      "dualTitleFrames": 0,
+      "intraOverlapFrames": 0
+     }
+    },
+    {
+     "name": "wire-attachment",
+     "passed": true,
+     "summary": "all sampled wires within 3 px of anchors",
+     "violations": [],
+     "metrics": {
+      "detachedWireFrames": 0,
+      "affectedFrames": 0,
+      "worstGapPx": 0
+     }
+    }
+   ],
+   "summaryLine": "oracles: FAIL (1/3: vanishing-essentials: vanished filename in 6 card-frames (PaymentService/PaymentService.csproj at f2 (32 ms); PaymentService/PaymentService.csproj at f3 (64 ms); PaymentService/PaymentService.csproj at f4 (96 ms); PaymentService/PaymentService.csproj at f5 (128 ms)))"
+  }
+ },
+ "zoom-wheel-sweep.real": {
+  "tasks": [
+   [
+    0.2,
+    58
+   ],
+   [
+    581.2,
+    50
+   ],
+   [
+    747.5,
+    93
+   ],
+   [
+    842.5,
+    149
+   ],
+   [
+    994,
+    133
+   ],
+   [
+    1148.8,
+    125
+   ],
+   [
+    1325.5,
+    58
+   ],
+   [
+    1403.7,
+    109
+   ],
+   [
+    1668.7,
+    54
+   ],
+   [
+    1735.6,
+    70
+   ],
+   [
+    1820.9,
+    57
+   ],
+   [
+    1953.9,
+    64
+   ],
+   [
+    2020,
+    78
+   ],
+   [
+    2099.5,
+    67
+   ],
+   [
+    2270.7,
+    78
+   ],
+   [
+    2384.1,
+    80
+   ],
+   [
+    2466.9,
+    61
+   ],
+   [
+    2602.3,
+    81
+   ],
+   [
+    2685.4,
+    94
+   ],
+   [
+    2781.3,
+    82
+   ],
+   [
+    2866,
+    72
+   ],
+   [
+    2941.2,
+    56
+   ],
+   [
+    2999,
+    105
+   ],
+   [
+    3105.5,
+    95
+   ],
+   [
+    3202.5,
+    86
+   ],
+   [
+    3289.9,
+    291
+   ],
+   [
+    3582.4,
+    316
+   ],
+   [
+    3916.6,
+    110
+   ],
+   [
+    4028.6,
+    280
+   ],
+   [
+    4310.4,
+    354
+   ],
+   [
+    4685.6,
+    92
+   ],
+   [
+    4788.2,
+    298
+   ],
+   [
+    5088.4,
+    556
+   ],
+   [
+    5650,
+    110
+   ],
+   [
+    5761.5,
+    506
+   ],
+   [
+    6269.2,
+    514
+   ],
+   [
+    6785.8,
+    590
+   ],
+   [
+    7377.7,
+    553
+   ],
+   [
+    7933.1,
+    492
+   ],
+   [
+    8427.1,
+    481
+   ],
+   [
+    8929.3,
+    485
+   ],
+   [
+    9415.8,
+    465
+   ],
+   [
+    9901.1,
+    457
+   ],
+   [
+    10359.7,
+    214
+   ],
+   [
+    10593.6,
+    91
+   ],
+   [
+    10700.7,
+    205
+   ],
+   [
+    10907.8,
+    202
+   ],
+   [
+    11114.8,
+    88
+   ],
+   [
+    11205.2,
+    211
+   ],
+   [
+    11513,
+    95
+   ],
+   [
+    11702.3,
+    76
+   ],
+   [
+    11823,
+    75
+   ],
+   [
+    11914,
+    81
+   ],
+   [
+    12051.7,
+    56
+   ],
+   [
+    12109.3,
+    60
+   ],
+   [
+    12182.4,
+    57
+   ],
+   [
+    12310.4,
+    50
+   ],
+   [
+    12361.8,
+    51
+   ],
+   [
+    12418.4,
+    56
+   ],
+   [
+    13248.5,
+    110
+   ],
+   [
+    13360.4,
+    104
+   ]
+  ],
+  "oracles": {
+   "passed": false,
+   "failedCount": 1,
+   "verdicts": [
+    {
+     "name": "real-clock-budget",
+     "passed": false,
+     "summary": "19 long task(s) over 200 ms (worst 590 ms at +6786 ms; top: 590 ms, 556 ms, 553 ms, 514 ms); active frame gap 4825 ms exceeds 200 ms budget",
+     "violations": [
+      "19 long task(s) over 200 ms (worst 590 ms at +6786 ms; top: 590 ms, 556 ms, 553 ms, 514 ms)",
+      "active frame gap 4825 ms exceeds 200 ms budget"
+     ],
+     "metrics": {
+      "longestTaskMs": 590,
+      "overBudgetTasks": 19,
+      "activeLongestGapMs": 4825,
+      "maxTaskMs": 200,
+      "maxGapMs": 200
+     }
+    },
+    {
+     "name": "scale-monotonicity",
+     "passed": true,
+     "summary": "monotonic across 279 metric checks",
+     "violations": [],
+     "metrics": {
+      "comparisons": 279,
+      "invertedPairs": 0,
+      "worstDeltaPct": 0
+     }
+    }
+   ],
+   "summaryLine": "oracles: FAIL (1/2: real-clock-budget: 19 long task(s) over 200 ms (worst 590 ms at +6786 ms; top: 590 ms, 556 ms, 553 ms, 514 ms); active frame gap 4825 ms exceeds 200 ms budget)"
+  },
+  "ended": "cap",
+  "scales": [
+   [
+    -2.1,
+    1
+   ],
+   [
+    233.6,
+    null
+   ],
+   [
+    270.2,
+    0.903
+   ],
+   [
+    302.5,
+    0.8804
+   ],
+   [
+    340.6,
+    0.844
+   ],
+   [
+    367.2,
+    0.8365
+   ],
+   [
+    397.6,
+    0.8353
+   ],
+   [
+    470,
+    0.7794
+   ],
+   [
+    502.1,
+    0.7358
+   ],
+   [
+    525.6,
+    0.7218
+   ],
+   [
+    584.9,
+    0.6987
+   ],
+   [
+    637.8,
+    0.6977
+   ],
+   [
+    747.7,
+    0.6402
+   ],
+   [
+    845.2,
+    0.587
+   ],
+   [
+    998.3,
+    0.5827
+   ],
+   [
+    1151.2,
+    0.56
+   ],
+   [
+    1328.1,
+    0.4868
+   ],
+   [
+    1668.9,
+    0.4292
+   ],
+   [
+    1738.2,
+    0.4086
+   ],
+   [
+    1823.1,
+    0.4066
+   ],
+   [
+    1954.2,
+    0.3588
+   ],
+   [
+    2022.1,
+    0.3413
+   ],
+   [
+    2101.7,
+    0.3396
+   ],
+   [
+    2270.9,
+    0.3016
+   ],
+   [
+    2386.6,
+    0.2837
+   ],
+   [
+    2602.5,
+    0.249
+   ],
+   [
+    2687.4,
+    0.2372
+   ],
+   [
+    2783.2,
+    0.2369
+   ],
+   [
+    2941.4,
+    0.209
+   ],
+   [
+    3000.8,
+    0.1989
+   ],
+   [
+    3107.5,
+    0.1979
+   ],
+   [
+    3290.1,
+    0.1716
+   ],
+   [
+    3583.8,
+    0.1653
+   ],
+   [
+    4312.7,
+    0.1381
+   ],
+   [
+    5090.7,
+    0.1253
+   ],
+   [
+    10361.7,
+    0.15
+   ],
+   [
+    10909.9,
+    0.1796
+   ],
+   [
+    11420.5,
+    0.215
+   ],
+   [
+    11641.3,
+    0.2251
+   ],
+   [
+    11704.6,
+    0.2504
+   ],
+   [
+    11825.5,
+    0.2574
+   ],
+   [
+    12051.8,
+    0.2862
+   ],
+   [
+    12110.7,
+    0.3026
+   ],
+   [
+    12184.6,
+    0.3082
+   ],
+   [
+    12310.6,
+    0.3333
+   ],
+   [
+    12363.5,
+    0.3582
+   ],
+   [
+    12420.5,
+    0.3686
+   ],
+   [
+    12551.6,
+    0.3954
+   ],
+   [
+    12609.6,
+    0.427
+   ],
+   [
+    12670.4,
+    0.4411
+   ],
+   [
+    12712.5,
+    0.4418
+   ],
+   [
+    12817.4,
+    0.4746
+   ],
+   [
+    12879.4,
+    0.5118
+   ],
+   [
+    12914.8,
+    0.5236
+   ],
+   [
+    12944.9,
+    0.5282
+   ],
+   [
+    13021.8,
+    0.5717
+   ],
+   [
+    13067.9,
+    0.6146
+   ],
+   [
+    13123.7,
+    0.6309
+   ],
+   [
+    13163.4,
+    0.6332
+   ],
+   [
+    13250.8,
+    0.684
+   ],
+   [
+    13365.1,
+    0.7553
+   ],
+   [
+    13484.4,
+    0.7581
+   ],
+   [
+    13564.4,
+    0.8339
+   ],
+   [
+    13671.8,
+    0.9058
+   ],
+   [
+    13747,
+    0.9076
+   ],
+   [
+    13863.6,
+    0.9654
+   ],
+   [
+    13898.8,
+    1.0257
+   ],
+   [
+    13954.1,
+    1.0735
+   ],
+   [
+    13963.6,
+    1.0806
+   ],
+   [
+    14000.5,
+    1.0862
+   ],
+   [
+    14060.7,
+    1.1307
+   ],
+   [
+    14078.4,
+    1.1749
+   ],
+   [
+    14103.4,
+    1.2404
+   ],
+   [
+    14131.1,
+    1.2787
+   ],
+   [
+    14159.6,
+    1.2896
+   ],
+   [
+    14191.5,
+    1.2996
+   ],
+   [
+    14248.9,
+    1.3834
+   ],
+   [
+    14282.3,
+    1.47
+   ],
+   [
+    14316.6,
+    1.5231
+   ],
+   [
+    14352.8,
+    1.5489
+   ],
+   [
+    14415.6,
+    1.6601
+   ],
+   [
+    14431.2,
+    null
+   ],
+   [
+    14457.2,
+    1.7632
+   ],
+   [
+    14486.7,
+    1.8254
+   ],
+   [
+    14516,
+    1.8553
+   ],
+   [
+    14549.4,
+    1.8641
+   ],
+   [
+    14606.3,
+    1.9325
+   ],
+   [
+    14643.3,
+    2.073
+   ],
+   [
+    14683,
+    2.1921
+   ],
+   [
+    14721.6,
+    2.2235
+   ],
+   [
+    14761.1,
+    2.232
+   ],
+   [
+    14794.2,
+    2.2324
+   ]
+  ]
+ },
+ "fit-and-reset.real": {
+  "tasks": [
+   [
+    27.3,
+    252
+   ],
+   [
+    282,
+    119
+   ]
+  ],
+  "oracles": {
+   "passed": false,
+   "failedCount": 1,
+   "verdicts": [
+    {
+     "name": "real-clock-budget",
+     "passed": false,
+     "summary": "1 long task(s) over 200 ms (worst 252 ms at +27 ms; top: 252 ms)",
+     "violations": [
+      "1 long task(s) over 200 ms (worst 252 ms at +27 ms; top: 252 ms)"
+     ],
+     "metrics": {
+      "longestTaskMs": 252,
+      "overBudgetTasks": 1,
+      "activeLongestGapMs": null,
+      "maxTaskMs": 200,
+      "maxGapMs": 200
+     }
+    },
+    {
+     "name": "scale-monotonicity",
+     "passed": true,
+     "summary": "monotonic across 7 metric checks",
+     "violations": [],
+     "metrics": {
+      "comparisons": 7,
+      "invertedPairs": 0,
+      "worstDeltaPct": 0
+     }
+    },
+    {
+     "name": "subject-continuity",
+     "passed": true,
+     "summary": "packages/generator/src/history/headCheck.ts visible in safe viewport (100%)",
+     "violations": [],
+     "metrics": {
+      "subjectId": "packages/generator/src/history/headCheck.ts",
+      "visibleFraction": 1,
+      "inSafeViewport": true
+     }
+    }
+   ],
+   "summaryLine": "oracles: FAIL (1/3: real-clock-budget: 1 long task(s) over 200 ms (worst 252 ms at +27 ms; top: 252 ms))"
+  },
+  "ended": "still"
+ }
+}

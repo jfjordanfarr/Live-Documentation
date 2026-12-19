@@ -11,11 +11,13 @@
  */
 import process from "node:process";
 
+import { bundledCliCodeHash } from "@live-documentation/engine/tooling/cliBundle";
+import { readExplorerManifest, resolveExplorerAssetsDir } from "@live-documentation/explorer/shared/buildAssets";
 import { runHistoryWorker } from "@live-documentation/generator/history/summarizeChange";
 
 import { run as runBoard } from "./board";
 import { run as runBuildScanner } from "./build-scanner";
-import { endQuietlyWhenThePipeCloses, isBundledCli, isDirectEntry, packageVersion, runCommand, setCommandInvocation, UsageError } from "./cli";
+import { endQuietlyWhenThePipeCloses, isBundledCli, isDirectEntry, packageVersion, runCommand, sanitizeSingleLineTerminalText, setCommandInvocation, UsageError } from "./cli";
 import { run as runExportMarkdown } from "./export-markdown";
 import { run as runGenerate } from "./generate";
 import { run as runHistory } from "./history";
@@ -31,7 +33,18 @@ function hasScopeFlag(argv: readonly string[]): boolean {
   return argv.some((token) => token === "--scope" || token.startsWith("--scope="));
 }
 
-function usage(): string {
+/** Keep --version machine-readable and --help usable even if the CLI was copied without its assets. */
+async function buildInformation(): Promise<string> {
+  if (!isBundledCli()) return "";
+  try {
+    const { buildId } = await readExplorerManifest(resolveExplorerAssetsDir("--help"));
+    return `\nCLI build: ${bundledCliCodeHash()}\nExplorer build: ${buildId}`;
+  } catch (error) {
+    return `\nBuild information unavailable. ${sanitizeSingleLineTerminalText(error instanceof Error ? error.message : String(error))}`;
+  }
+}
+
+async function usage(): Promise<string> {
   return [
     "Usage: live-documentation <command> [options]",
     "",
@@ -44,8 +57,8 @@ function usage(): string {
     "  inspect [options]        Query paths, neighbours, reachability, held sets, stops, communities,",
     "                           history commits, or a shared link (--view).",
     "  link [options]           Build a Format 4 Explorer URL or offline ld: view code.",
-    "  pack [options]           Build a self-contained static Explorer HTML site (or --blank / scanner",
-    "                           for the zero-CLI blank browser scanner).",
+    "  pack [options]           Build a static Explorer site or a single HTML file (--single-file).",
+    "    pack --blank           Make a standalone HTML scanner to open directly in a browser.",
     "  export [options]         Export Markdown Live Docs on demand from a scan.",
     "",
     "Options:",
@@ -54,7 +67,7 @@ function usage(): string {
     "  -h, --help               Print this help.",
     "",
     "Run `live-documentation <command> --help` for options on any command."
-  ].join("\n");
+  ].join("\n") + await buildInformation();
 }
 
 /** Runs the 5-verb `live-documentation` CLI with explicit argument tokens. */
@@ -63,7 +76,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   setCommandInvocation("live-documentation");
 
   if (argv.length === 0 || argv[0] === "-h" || argv[0] === "--help") {
-    console.log(usage());
+    console.log(await usage());
     return;
   }
 

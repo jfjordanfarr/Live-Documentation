@@ -10,7 +10,7 @@ import { buildScannerHtml } from "../../packages/explorer/src/shared/scannerBuil
 import { writeScan, type Scan } from "../../packages/stored-form/src/storedForm";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { pathLink, readLink } from "./link-state";
+import { linkAt, pathLink, readLink } from "./link-state";
 
 async function started(page: Page): Promise<void> {
   await expect(page.locator("#stats-line")).not.toHaveText(/^Loading/u, { timeout: 15_000 });
@@ -78,7 +78,7 @@ function makeMiniScan(): Scan {
 }
 
 test.describe("context-aware Share popover, View code, and host-safe URLs", () => {
-  test("Include layout settings affects both copies and leaves the draft, bookmark and Back alone", async ({ page }) => {
+  test("Include how I arranged it affects both copies and leaves the draft, bookmark and Back alone", async ({ page }) => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     const estate = "/samples/estate/";
     await page.goto(estate);
@@ -114,7 +114,9 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
     await expect(settings).not.toBeChecked();
     await expect(paste).toHaveValue(withSettings.code);
     const without = await values();
-    expect(without.view).toEqual({ ...withSettings.view, settings: undefined });
+    expect(withSettings.view.connections).toBe(true);
+    expect(withSettings.view.board).toEqual({ connections: false });
+    expect(without.view).toEqual({ ...withSettings.view, settings: undefined, connections: undefined, board: undefined });
     for (const [name, expected] of [["Copy share link", without.link], ["Copy view code", without.code]]) {
       await dialog.getByRole("button", { name }).click();
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
@@ -287,7 +289,9 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
       expect(included.settings).toBeDefined();
       await popover.getByRole("checkbox", { name: "Include how I arranged it" }).uncheck();
       const shorter = await popover.locator('[data-section="view-code"] input').inputValue();
-      expect(readLink(shorter)).toEqual({ ...included, descriptions: undefined, settings: undefined });
+      expect(included.connections).toBe(true);
+      expect(included.board).toEqual({ connections: false });
+      expect(readLink(shorter)).toEqual({ ...included, descriptions: undefined, settings: undefined, connections: undefined, board: undefined });
       await expect(popover.locator('[data-section="share-link"]')).toHaveCount(0);
 
       // Open a fresh colleague file:// context of the same Read-Only Share HTML and paste the `ld:` code.
@@ -306,6 +310,10 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
       await page2.locator(".share-popover .share-popover-section--open button[type='submit']").click();
       await expect(page2.locator(".share-popover")).toBeHidden();
       await expect(page2.getByRole("button", { name: "Descriptions", exact: true })).toHaveAttribute("aria-pressed", "false");
+      await expect(page2.locator('.node-card[data-id="src/config.ts"] .local-file-pin')).toHaveAttribute("aria-pressed", "true");
+      await page2.locator("#share-view-btn").click();
+      await page2.getByRole("button", { name: "Use my settings" }).click();
+      await expect(page2.getByRole("button", { name: "Descriptions", exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(page2.locator('.node-card[data-id="src/config.ts"] .local-file-pin')).toHaveAttribute("aria-pressed", "true");
 
       expect(errors, "first file:// read-only tab errors").toEqual([]);
@@ -326,7 +334,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
           value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { appearance: { palette } } })
         });
         const page = await context.newPage();
-        await page.goto("/samples/estate/");
+        await page.goto(linkAt("/samples/estate/", { start: "world", board: { connections: true }, display: { tests: false } }));
         await started(page);
 
         const shareBtn = page.locator("#share-view-btn");
@@ -336,6 +344,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
         await shareBtn.click();
         const popover = page.locator(".share-popover");
         await expect(popover).toBeVisible();
+        await expect(popover.getByRole("button", { name: "Use my settings" })).toHaveAccessibleDescription(/file filters.*connections/);
 
         // Trigger the inline validation error too so we verify its contrast as well.
         await popover.locator('[data-section="open-shared"] input').fill("invalid");
@@ -348,7 +357,8 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
         expect(box.x + box.width, `${palette} ${viewport.width}x${viewport.height} right inside viewport`).toBeLessThanOrEqual(viewport.width - 4);
         expect(box.y + box.height, `${palette} ${viewport.width}x${viewport.height} bottom inside viewport`).toBeLessThanOrEqual(viewport.height - 4);
 
-        const labels = [".share-popover-title", ".share-popover label", ".share-popover-btn", ".share-popover-error"];
+        const labels = [".share-popover-title", ".share-popover label", ".share-popover-btn", ".share-popover-error",
+          ".share-popover-restore span", ".share-popover-restore-btn"];
         const boxes = await textBoxes(page, labels);
         expect(boxes.length).toBeGreaterThanOrEqual(9);
         const collisions = overlapsAmong(boxes);
@@ -362,6 +372,8 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
           ".share-popover-label",
           ".share-popover-btn--primary",
           ".share-popover-btn--open",
+          ".share-popover-restore span",
+          ".share-popover-restore-btn",
           ".share-popover-error"
         ]) {
           const ratio = await textContrast(page, selector);

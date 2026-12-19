@@ -112,6 +112,64 @@ test("the button opens Print and the search shortcut remains available after clo
   expect(worldSheets.length).toBe(1);
 });
 
+test("the printed board says how many connections were hidden when it was printed", async ({ page }) => {
+  await page.goto("/samples/estate/");
+  await goToWorldMap(page);
+  const toggle = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
+  await expect(toggle).toHaveAttribute("aria-description", /^\d+ connections hidden on this board/u);
+  const count = (await toggle.getAttribute("aria-description"))!.split(" on this board")[0];
+  expect((await sheets(page))[0].labels).toContain("Live Documentation · " + count);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const [connected] = await sheets(page);
+  expect(connected.labels).toContain("Live Documentation");
+  expect(connected.labels.join(" ")).not.toContain("connections hidden");
+});
+
+test("World Map print keeps literal labels and links gradients to the printed drawing", async ({ page }) => {
+  await page.goto("/samples/estate/");
+  await goToWorldMap(page);
+  await page.waitForFunction(() => window.__worldMap?.ready);
+  const copies = await page.evaluate(() => {
+    const live = document.querySelector<SVGSVGElement>("#view-world .world-svg")!;
+    const parse = (xml: string) => new DOMParser().parseFromString(xml, "image/svg+xml").documentElement;
+    // A board label can look exactly like SVG markup. The last ID also rules out the usual prefix.
+    live.append(document.importNode(parse(`<g xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+        class="print-example" data-pin-id="grad1" data-id="url(#grad1)">
+      <defs><linearGradient id="grad1"/><linearGradient id="grad10"/><path id="world-print-grad1"/></defs>
+      <text>id="Sales" href="#grad1" url(#grad1)</text>
+      <path stroke="url(&quot;#grad1&quot;)" fill="url(&apos;#grad10&apos;)"/>
+      <use href="#world-print-grad1" xlink:href="#world-print-grad1"/>
+    </g>`), true));
+    const read = (svg: Element) => {
+      const group = svg.querySelector(".print-example")!;
+      const paint = group.querySelector("path[stroke]")!;
+      const link = group.querySelector("use")!;
+      return {
+        label: group.querySelector("text")!.textContent,
+        pin: group.getAttribute("data-pin-id"), data: group.getAttribute("data-id"),
+        ids: Array.from(group.querySelectorAll("[id]"), el => el.id),
+        stroke: paint.getAttribute("stroke"), fill: paint.getAttribute("fill"),
+        href: link.getAttribute("href"), xlink: link.getAttributeNS("http://www.w3.org/1999/xlink", "href")
+      };
+    };
+    const standalone = read(parse(window.__worldMap!.exportSvgForPrint()!.svg));
+    window.dispatchEvent(new Event("beforeprint"));
+    const printed = read(document.querySelector("#map-print .world-print-svg")!);
+    window.dispatchEvent(new Event("afterprint"));
+    return { live: read(live), standalone, printed };
+  });
+  const values = (prefix: string) => ({
+    label: 'id="Sales" href="#grad1" url(#grad1)', pin: "grad1", data: "url(#grad1)",
+    ids: [prefix + "grad1", prefix + "grad10", prefix + "world-print-grad1"],
+    stroke: `url("#${prefix}grad1")`, fill: `url('#${prefix}grad10')`,
+    href: `#${prefix}world-print-grad1`, xlink: `#${prefix}world-print-grad1`
+  });
+  expect(copies.live).toEqual(values(""));
+  expect(copies.standalone).toEqual(values("world-print-1-"));
+  expect(copies.printed).toEqual(copies.standalone);
+});
+
 test("a larger Structure map reports the sheet count and prints without folding navigation", async ({ page }) => {
   // Open multiple Estate folders with descriptions so the Structure map genuinely spans more than one tiled sheet.
   await page.goto("/samples/estate/?s=" + linkCode({
@@ -185,4 +243,67 @@ test("closed folders keep their dashed connections across sheets", async ({ page
   expect(labels).toEqual(expect.arrayContaining(["Gateway", "Portal", "Database"]));
   expect(labels.some(label => label?.includes("6 closed folders"))).toBe(true);
   expect(printed.flatMap(s => s.paths)).toEqual(expect.arrayContaining(conduits));
+});
+
+test("the arrival notice leaves the entire paper selector operable", async ({ page }) => {
+  const code = linkCode({ subject: client, scan: "00000000" });
+  await page.goto("/samples/estate/?s=" + code);
+  await expect(page.locator("#arrival-bar")).toContainText("Different scan");
+  await localMapStill(page);
+  await printer(page).click();
+  const size = page.locator("#print-map-notice").getByLabel("Size");
+  await expect(size).toBeVisible();
+  expect(await size.evaluate(select => {
+    const { left, right, top, bottom } = select.getBoundingClientRect();
+    return [top + 2, (top + bottom) / 2, bottom - 2].every(y =>
+      select.contains(document.elementFromPoint((left + right) / 2, y)));
+  })).toBe(true);
+});
+
+test("a fitted folder with two pins keeps its wires and matching page references on office paper", async ({ page }) => {
+  const folder = "packages/explorer/src/client/";
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/?s=" + linkCode({
+    start: "cards", cards: "structure", held: [folder, folder + "palette.ts", folder + "dom.ts"],
+    display: { tests: false }, connections: false
+  }));
+  await expect(printer(page)).toBeVisible();
+  await fit(page);
+  const routes = await page.locator("#map-connections .connection-path:not(.bundle-run)")
+    .evaluateAll(paths => paths.map(p => p.getAttribute("d")));
+  expect(routes.length).toBeGreaterThan(20);
+  const pages = await sheets(page);
+  expect(pages.length).toBeGreaterThan(1);
+  expect(pages.flatMap(p => p.paths)).toEqual(expect.arrayContaining(routes));
+  // At schematic scale the on-screen names of the rows are hidden. On paper the ports had blank rows beside them.
+  expect(pages.flatMap(p => p.labels)).toEqual(expect.arrayContaining(["palette.ts", "dom.ts", "activePalette", "applyPalette"]));
+  const counts = await page.locator(".local-directory-closed__count").allTextContents();
+  expect(counts.length).toBeGreaterThan(0);
+  // On screen a nonbreaking space keeps the number beside its noun. Count both copies of "3 files".
+  const printed = pages.flatMap(p => p.labels).filter(label => /^\d+ files?$/u.test(label ?? ""));
+  expect(printed.sort()).toEqual(counts.map(count => count.trim().replace(/\u00a0/gu, " ")).sort());
+  const outgoing: string[] = [], incoming: string[] = [];
+  let largestGroup = 0;
+  for (const [index, sheet] of pages.entries()) {
+    for (const [i, text] of sheet.labels.entries()) {
+      const forward = text?.match(/^(R\d+(?:\.\d+)?) ([→↓]) (\d+)$/u);
+      const backward = text?.match(/^(\d+) ([←↑]) (R\d+(?:\.\d+)?)$/u);
+      if (forward) outgoing.push(`${index + 1} ${forward[2]} ${forward[3]} ${forward[1]}`);
+      if (backward) incoming.push(`${backward[1]} ${backward[2] === "←" ? "→" : "↓"} ${index + 1} ${backward[3]}`);
+      const shared = text?.match(/^([↑↓]) Sheet (\d+)$/u);
+      if (!shared) continue;
+      let count = 0;
+      for (const route of sheet.labels.slice(i + 1)) {
+        if (!route || !/^R\d+(?:\.\d+)?$/u.test(route)) break;
+        if (shared[1] === "↓") outgoing.push(`${index + 1} ↓ ${shared[2]} ${route}`);
+        else incoming.push(`${shared[2]} ↓ ${index + 1} ${route}`);
+        count++;
+      }
+      expect(count).toBeGreaterThan(1);
+      largestGroup = Math.max(count, largestGroup);
+    }
+  }
+  expect(largestGroup).toBeGreaterThan(15);
+  expect(outgoing.some(route => route.endsWith(".2"))).toBe(true);
+  expect(outgoing.sort()).toEqual(incoming.sort());
 });

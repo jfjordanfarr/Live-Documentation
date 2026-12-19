@@ -1,3 +1,4 @@
+/** Verify the portable scanner carries the same build as its hosted viewer and vouches for each executable block. */
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import { isBuiltin } from "node:module";
@@ -8,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { writeScan, type Scan } from "@live-documentation/stored-form";
 
+import { resolveExplorerAssetsDir, withExplorerAssets } from "./buildAssets";
 import { buildScannerHtml, hasHtmlScriptEscapeHazard, SCANNER_GRAMMARS, scannerCspForHash, type BuildScannerHtmlResult } from "./scannerBuilder";
 
 const EXPECTED_GRAMMAR_KEYS = ["c-sharp", "cpp", "go", "java", "powershell", "python", "ruby", "runtime", "rust"];
@@ -151,9 +153,20 @@ describe("buildScannerHtml", () => {
     expect(cspMatch?.[1]).toContain("worker-src blob:");
   });
 
-  it("inlines all 9 gzipped base64 tree-sitter grammar blocks", () => {
+  it("identifies the same Explorer assets across the site and blank or populated scanners", async () => {
+    const manifest = await fs.readFile(path.join(resolveExplorerAssetsDir(), "manifest.json"));
+    const id = createHash("sha256").update(manifest).digest("hex");
+    const tag = `<meta name="generator" content="Live Documentation Explorer ${id}" />`;
+    await withExplorerAssets(async ({ htmlTemplate }) => {
+      for (const html of [htmlTemplate, blankHtml, filledHtml]) {
+        expect(html.slice(0, html.indexOf("</head>"))).toContain(tag);
+      }
+    });
+  });
+
+  it("inlines all 9 gzipped tree-sitter blocks and counts the 8 language grammars separately from the runtime", () => {
     expect(SCANNER_GRAMMARS).toHaveLength(9);
-    expect(blankResult.grammarCount).toBe(9);
+    expect(blankResult.grammarCount).toBe(8);
     const foundKeys = [...blankHtml.matchAll(/<script type="application\/octet-stream" data-grammar="([^"]+)">([A-Za-z0-9+/=]+)<\/script>/gu)]
       .map((match) => match[1])
       .sort();
@@ -207,7 +220,7 @@ describe("buildScannerHtml", () => {
     expect(readOnlyHtml).not.toMatch(/<script\b[^>]*\bdata-grammar=/u);
     expect(readOnlyHtml).toContain('data-read-only-share="true"');
 
-    // Dramatically smaller than the Portable Workbench HTML (worker + 9 WASM grammars stripped: >3 MB saved, <50% of Workbench).
+    // Dramatically smaller than the Portable Workbench HTML (worker + 9 WASM blocks stripped: >3 MB saved, <50% of Workbench).
     expect(readOnlyResult.sizeBytes).toBeLessThan(filledResult.sizeBytes - 3_000_000);
     expect(readOnlyResult.sizeBytes).toBeLessThan(Math.floor(filledResult.sizeBytes * 0.5));
 

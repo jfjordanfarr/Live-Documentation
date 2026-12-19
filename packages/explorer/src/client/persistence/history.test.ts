@@ -52,7 +52,7 @@ describe("opaque-origin and about:srcdoc iframe sandbox resilience", () => {
 
   function stubSandboxedWindow(options: { origin: string; href: string; protocol: string; throwOnState?: boolean }) {
     const listeners = new Map<string, Set<EventListener>>();
-    const historyCalls: Array<{ method: string; url: unknown }> = [];
+    const historyCalls: Array<{ method: string; url: unknown; state: unknown }> = [];
     const securityError = (): DOMException => new DOMException("Blocked in sandboxed iframe", "SecurityError");
 
     const fakeHistory = {
@@ -60,12 +60,12 @@ describe("opaque-origin and about:srcdoc iframe sandbox resilience", () => {
         if (options.throwOnState) throw securityError();
         return null;
       },
-      replaceState(_state: unknown, _unused: string, url?: string | URL | null): void {
-        historyCalls.push({ method: "replaceState", url });
+      replaceState(state: unknown, _unused: string, url?: string | URL | null): void {
+        historyCalls.push({ method: "replaceState", url, state });
         throw securityError();
       },
-      pushState(_state: unknown, _unused: string, url?: string | URL | null): void {
-        historyCalls.push({ method: "pushState", url });
+      pushState(state: unknown, _unused: string, url?: string | URL | null): void {
+        historyCalls.push({ method: "pushState", url, state });
         throw securityError();
       }
     };
@@ -87,9 +87,9 @@ describe("opaque-origin and about:srcdoc iframe sandbox resilience", () => {
       removeEventListener(type: string, listener: EventListener): void {
         listeners.get(type)?.delete(listener);
       },
-      dispatch(type: string): void {
+      dispatch(type: string, state?: unknown): void {
         for (const listener of listeners.get(type) ?? []) {
-          listener({} as Event);
+          listener({ state } as PopStateEvent);
         }
       }
     };
@@ -97,6 +97,59 @@ describe("opaque-origin and about:srcdoc iframe sandbox resilience", () => {
     vi.stubGlobal("window", fakeWindow);
     return { fakeWindow, historyCalls };
   }
+
+  it("remembers the departure only during a return to the same address, entry and scan", async () => {
+    const { fakeWindow, historyCalls } = stubSandboxedWindow({
+      origin: "null", href: "https://preview.example/explorer/?view=world", protocol: "https:"
+    });
+    vi.resetModules();
+    const history = await import("./history.js");
+    history.beginLocalNavigation();
+    const returned: boolean[] = [];
+    const returning = history.rememberHistoryEntry();
+    const start = () => history.startHistory({
+      placeOf: search => search,
+      restore: () => { returned.push(returning()); }
+    });
+    const stop = start();
+    const here = historyCalls.at(-1)!.state;
+    expect(returning()).toBe(false);
+    fakeWindow.dispatch("keydown");
+    history.stepWithinPlace();
+    history.commitUrl("?view=map");
+    history.commitUrl("?view=world");
+    fakeWindow.dispatch("popstate", historyCalls.at(-1)!.state);
+    fakeWindow.dispatch("popstate", here);
+    expect(returning()).toBe(false);
+    history.commitUrl("?view=world&changed=1");
+    fakeWindow.dispatch("popstate", here);
+    stop();
+    history.beginLocalNavigation();
+    const stopNext = start();
+    fakeWindow.dispatch("popstate", historyCalls.at(-1)!.state);
+    stopNext();
+    expect(returned).toEqual([false, true, false, false]);
+  });
+
+  it.each(["keydown", "pointerdown"])("keeps a second reader visit on %s even before pending timers run", async type => {
+    const { fakeWindow, historyCalls } = stubSandboxedWindow({
+      origin: "null", href: "https://preview.example/explorer/?map", protocol: "https:"
+    });
+    vi.resetModules();
+    const history = await import("./history.js");
+    history.beginLocalNavigation();
+    const stop = history.startHistory({ placeOf: search => search, restore: () => {} });
+    fakeWindow.dispatch("keydown");
+    history.commitUrl("?read=client");
+    history.commitUrl("?read=client&section=uses");
+    fakeWindow.dispatch(type);
+    history.commitUrl("?read=result");
+    history.commitUrl("?read=result&section=type");
+    stop();
+    expect(historyCalls.map(call => call.method)).toEqual([
+      "replaceState", "pushState", "replaceState", "pushState", "replaceState"
+    ]);
+  });
 
   it("keeps navigation in memory without throwing SecurityError inside a sandboxed opaque-origin iframe", async () => {
     const { fakeWindow, historyCalls } = stubSandboxedWindow({

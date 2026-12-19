@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { applyLayoutSettings } from "../layout-presets";
 import { changedFromDefaults, getDefaultFilters, getDefaultTuning } from "./local-storage";
-import { createOwnSettings, type Settings } from "./own-settings";
+import { createOwnSettings, sharedDisplayChanges, type Settings } from "./own-settings";
 
 /**
  * The owner's rule (2026-11-16, "Opening a sent link shouldn't cause your local settings to change"): what an address
@@ -29,6 +29,28 @@ const onLink = (own: Settings): Settings => ({
 const saved = (settings: Settings) => changedFromDefaults(settings, defaults());
 
 describe("the reader's own settings beside what the page shows", () => {
+  it("names only effective overrides, including an explicit connection default over an opposite preference", () => {
+    const own = readersOwn();
+    const shown = onLink(own);
+    expect(sharedDisplayChanges(
+      { ...own, showConnections: { "2d-flow": false } },
+      { ...shown, showDescriptions: false, showConnections: { "2d-flow": true } }
+    )).toEqual(["file filters", "layout settings", "descriptions", "connections"]);
+    expect(sharedDisplayChanges(own, { ...own, showConnections: { world: true } })).toEqual(["connections"]);
+    expect(sharedDisplayChanges({ ...own, showConnections: { "2d-structure": true } },
+      { ...own, showConnections: { "2d-structure": false } })).toEqual(["connections"]);
+  });
+
+  it("stays quiet for equivalent defaults, a new starting layout and viewer-only preferences", () => {
+    const own = readersOwn();
+    const shown = structuredClone(own);
+    shown.tuning.appearance.palette = "slateStructure";
+    shown.tuning.localMap.directoryLayout = own.tuning.localMap.directoryLayout === "structure" ? "flow" : "structure";
+    expect(sharedDisplayChanges(own, {
+      ...shown, showDescriptions: true, showConnections: { "2d-flow": true, "2d-structure": false, world: false }
+    })).toEqual([]);
+  });
+
   it("saves nothing of a link's settings when the reader moves one lever, only that lever", () => {
     const own = readersOwn();
     const shown = onLink(own);

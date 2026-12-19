@@ -166,10 +166,10 @@ export function syncLocalGatheredLegend(): void {
  * colours this key shares with it: a cell hidden at the look shown, or drawn in the one grey, counts for nothing. A
  * palette chosen later draws the row again in its colours.
  */
-export function watchLocalKinds(): void {
+export function watchLocalKinds(): () => void {
   syncLocalGatheredLegend();
   const row = document.getElementById("local-legend-kinds"), map = document.getElementById("map-container");
-  if (!row || !map) return;
+  if (!row || !map) return () => {};
   const layer = map.parentElement;
   const view = map.closest<HTMLElement>(".view-container");
   const isActive = (): boolean => !view || view.classList.contains("active");
@@ -212,15 +212,22 @@ export function watchLocalKinds(): void {
   const concerns = (node: Node): boolean => node instanceof Element
     && (node.matches(".local-directory-closed, .local-directory-closed *, .local-handle-cells, .local-handle-cells *, .node-card.local-file-document")
       || !!node.querySelector(".local-directory-closed, .local-handle-cells, .node-card.local-file-document"));
-  new MutationObserver(changes => {
+  const cells = new MutationObserver(changes => {
     if (isActive() && !pending && changes.some(change => concerns(change.target) || [...change.addedNodes, ...change.removedNodes].some(concerns))) {
       pending = requestAnimationFrame(draw);
     }
-  }).observe(map, { childList: true, subtree: true });
-  // Catch up once a Mirror 3D turn removes data-turning on the map's layer.
-  if (layer) new MutationObserver(() => { if (!layer.hasAttribute(TURNING_ATTRIBUTE)) schedule(); }).observe(layer, { attributes: true, attributeFilter: [TURNING_ATTRIBUTE] });
-  // Refresh when the 2D view becomes active again; ignore class changes (such as removing .perspective-held) while inactive.
-  if (view) new MutationObserver(() => { schedule(); }).observe(view, { attributes: true, attributeFilter: ["class"] });
-  whenPaletteChanges(() => { schedule(); });
+  });
+  cells.observe(map, { childList: true, subtree: true });
+  // Catch up after Mirror or a return to 2D.
+  const visibility = new MutationObserver(() => { if (!layer?.hasAttribute(TURNING_ATTRIBUTE)) schedule(); });
+  if (layer) visibility.observe(layer, { attributes: true, attributeFilter: [TURNING_ATTRIBUTE] });
+  if (view) visibility.observe(view, { attributes: true, attributeFilter: ["class"] });
+  const stopPalette = whenPaletteChanges(schedule);
   draw();
+  return () => {
+    cells.disconnect();
+    visibility.disconnect();
+    stopPalette();
+    cancelAnimationFrame(pending);
+  };
 }

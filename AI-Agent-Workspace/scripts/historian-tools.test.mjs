@@ -854,7 +854,7 @@ test('sync expands @[Quote] blocks, stays idempotent, ignores inline Resumption,
       {
         type: 'PLANNER_RESPONSE',
         timestamp: '2026-12-17T02:02:00Z',
-        content: 'Second root message becomes interim update.'
+        content: 'Second visible root message.'
       },
       {
         type: 'USER_INPUT',
@@ -873,7 +873,7 @@ test('sync expands @[Quote] blocks, stays idempotent, ignores inline Resumption,
     assert.match(dry.stdout, /Sync \(dry-run\): .*\(\+1 owner, \+2 root,/);
     assert.equal(readFileSync(recAbs).byteLength, beforeBytes);
 
-    // 2. Real sync writes Turn 2 + reply to Turn 2 + interim update right before trailing ## Resumption.
+    // 2. Real sync writes Turn 2 and two unclassified messages right before trailing ## Resumption.
     const run1 = runTool(cwd, ['sync', logRel, recRel]);
     assert.equal(run1.stderr, '');
     assert.equal(run1.status, 0);
@@ -886,9 +886,9 @@ test('sync expands @[Quote] blocks, stays idempotent, ignores inline Resumption,
     assert.match(after1, /@\[Quote: Line A of second quote\nLine B of second quote\]/);
     assert.doesNotMatch(after1, /Should NOT be swallowed/);
     assert.match(after1, /``````text\n@\[Quote:/); // 6 backticks for 5-backtick owner body
-    assert.match(after1, /\*\*Root \(Antigravity\), reply to Turn 2 \(2026-12-17T02:01:00Z\)\*\*/);
+    assert.match(after1, /\*\*Root \(Antigravity\), visible message \(2026-12-17T02:01:00Z\)\*\*/);
     assert.match(after1, /```````markdown\nFirst reply to Turn 2/); // 7 backticks for 6-backtick root body
-    assert.match(after1, /\*\*Root \(Antigravity\), interim update \(2026-12-17T02:02:00Z\)\*\*/);
+    assert.match(after1, /\*\*Root \(Antigravity\), visible message \(2026-12-17T02:02:00Z\)\*\*/);
     assert.doesNotMatch(after1, /private reasoning only|hidden secret|Ignored system notice|should be skipped/);
     assert.match(after1, /all visible root replies through `2026-12-17T02:02:00Z` synced/);
 
@@ -916,7 +916,7 @@ test('sync expands @[Quote] blocks, stays idempotent, ignores inline Resumption,
 
     // 5. Refuses when `## Resumption` is missing.
     const noResRel = 'no-res.md';
-    writeText(cwd, noResRel, ['# No resumption', '', '## Turn 1 (2026-12-17T01:00:00Z)']);
+    writeText(cwd, noResRel, ['# No resumption', '', '## Turn 1 (2026-12-17T01:00:00Z)', '```text', '## Resumption', '```']);
     const noRes = runTool(cwd, ['sync', logRel, noResRel]);
     assert.equal(noRes.status, 2);
     assert.match(noRes.stderr, /missing trailing '## Resumption'/);
@@ -940,5 +940,99 @@ test('sync expands @[Quote] blocks, stays idempotent, ignores inline Resumption,
     assert.doesNotMatch(vmRes.stdout, /hidden secret|private reasoning/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('sync without phase data leaves the closing reply to review, even when it lies between two updates', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hist-review-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const rec = writeText(cwd, 'day.md', ['# Session', '', '## Resumption', '- Check the map'], '\r\n');
+  const timestamp = '2026-12-18T00:02:00Z';
+  const log = writeText(cwd, 'transcript_full.jsonl', [
+    { type: 'USER_INPUT', timestamp: '2026-12-18T00:00:00Z', content: 'Where did the wires go?' },
+    { type: 'PLANNER_RESPONSE', timestamp: '2026-12-18T00:01:00Z', content: 'Loading the map.' },
+    { type: 'PLANNER_RESPONSE', timestamp, content: 'Hover the pin to follow a wire.' },
+    { type: 'PLANNER_RESPONSE', timestamp: '2026-12-18T00:03:00Z', content: 'Still checking the build.' }
+  ].map(e => JSON.stringify(e)));
+  const sync = (...args) => runTool(cwd, ['sync', log, rec, ...args]);
+  const resume = () => runTool(cwd, ['resume', rec]).stdout;
+  assert.match(sync('--as-reply').stderr, /multiple new root messages/);
+  assert.match(sync('--reply-at', 'bad-timestamp').stderr, /did not identify a visible root message/);
+  assert.match(sync().stdout, /\+1 owner, \+3 root/);
+  const original = readFileSync(rec, 'utf8');
+  assert.match(original, /Loading the map\.[\s\S]+Hover the pin[\s\S]+Still checking/);
+  assert.match(resume(), /0 closing replies, 0 interim skipped, 3 unclassified skipped/);
+  assert.doesNotMatch(resume(), /Loading|Hover|Still checking/);
+  assert.match(sync('--reply-at', timestamp, '--dry-run').stdout, /= root reply to Turn 1/);
+  assert.equal(readFileSync(rec, 'utf8'), original);
+  const reviewed = original.replace('visible message (' + timestamp, 'reply to Turn 1 (' + timestamp);
+  for (let i = 0; i < 2; i++) {
+    assert.equal(sync('--reply-at', timestamp).status, 0);
+    assert.equal(readFileSync(rec, 'utf8'), reviewed);
+  }
+  const slice = resume();
+  assert.match(slice, /1 closing replies, 0 interim skipped, 2 unclassified skipped/);
+  assert.match(slice, /Where did the wires go\?[\s\S]+Hover the pin/);
+  assert.doesNotMatch(slice, /Loading|Still checking/);
+});
+
+test('sync on a named Codex root uses only public messages and explicit phases across repeated captures', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hist-codex-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const rec = writeText(cwd, 'day.md', ['# Session', '', '## Resumption', '- Check the map']);
+  const meta = { type: 'session_meta', payload: { id: 'root-id', source: 'vscode' } };
+  const owner = (timestamp, message) => ({ timestamp, type: 'event_msg', payload: { type: 'user_message', message } });
+  const item = (timestamp, payload) => ({ timestamp, type: 'response_item', payload });
+  const output = (timestamp, phase, text) => item(timestamp, {
+    type: 'message', role: 'assistant', phase, content: [{ type: 'output_text', text }, { type: 'other', text: 'excluded' }]
+  });
+  const entries = [
+    meta,
+    item('2026-12-19T00:00:00Z', { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'excluded harness instructions' }] }),
+    item('2026-12-19T00:01:00.000Z', { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'What changed?' }] }),
+    owner('2026-12-19T00:01:00.001Z', 'What changed?'),
+    output('2026-12-19T00:02:00Z', 'commentary', 'Checking the controls.'),
+    output('2026-12-19T00:03:00Z', undefined, 'excluded unmarked phase'),
+    item('2026-12-19T00:04:00Z', { type: 'function_call_output', output: 'excluded tool' }),
+    { type: 'event_msg', payload: { type: 'agent_message', message: 'excluded duplicate' } },
+    output('2026-12-19T00:05:00Z', 'final_answer', 'The map now names the target.'),
+    meta,
+    output('2026-12-19T00:06:00Z', 'commentary', 'Refreshing the preview.'),
+    owner('2026-12-19T00:07:00Z', 'Show me the other view.\n'),
+    output('2026-12-19T00:08:00Z', 'commentary', 'Following the wire.')
+  ];
+  const write = () => writeText(cwd, 'root.jsonl', entries.map(e => JSON.stringify(e)));
+  const log = write();
+  const sync = (...args) => runTool(cwd, ['sync', log, rec, ...args]);
+  const capture = () => sync('--codex-root', 'root-id');
+  assert.match(sync().stderr, /Supply --codex-root/);
+  assert.match(sync('--codex-root', 'other-id').stderr, /named root session/);
+  assert.equal(sync('--codex-root', 'root-id', '--as-reply').status, 2);
+  assert.match(capture().stdout, /\+2 owner, \+4 root/);
+  const full = readFileSync(rec, 'utf8');
+  assert.match(full, /## Turn 1 \(2026-12-19T00:01:00\.000Z\)/);
+  assert.match(full, /Show me the other view\.\n\n`````/);
+  assert.doesNotMatch(full, /excluded/);
+  assert.match(full, /Root \(Codex\), interim update[\s\S]+Checking the controls/);
+  assert.match(full, /Root \(Codex\), reply to Turn 1[\s\S]+The map now names the target/);
+  assert.match(capture().stdout, /\+0 owner, \+0 root, \+0 B/);
+  const slice = runTool(cwd, ['resume', rec]).stdout;
+  assert.match(slice, /2 turns, 1 closing replies, 3 interim skipped/);
+  assert.match(slice, /What changed\?[\s\S]+The map now names the target[\s\S]+Show me the other view/);
+  assert.doesNotMatch(slice, /Checking|Refreshing|Following/);
+  entries.push(output('2026-12-19T00:09:00Z', 'final_answer', 'Here is the second view.'));
+  write();
+  assert.match(capture().stdout, /\+0 owner, \+1 root/);
+  assert.match(runTool(cwd, ['resume', rec]).stdout, /reply to Turn 2[\s\S]+Here is the second view/);
+
+  // Even a late mismatch invalidates the capture before a single message is written.
+  const before = readFileSync(rec, 'utf8');
+  entries.push(owner('2026-12-19T00:10:00Z', 'This must stay out.'));
+  for (const payload of [{ id: 'root-id', source: { subagent: 'child' } }, { id: 'other-id', source: 'cli' }]) {
+    entries.push({ type: 'session_meta', payload });
+    write();
+    assert.match(capture().stderr, /named root session/);
+    assert.equal(readFileSync(rec, 'utf8'), before);
+    entries.pop();
   }
 });

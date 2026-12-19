@@ -19,13 +19,34 @@
  * @module own-settings
  */
 
-import { takeTuning } from "../panels/tuning-changes";
-import type { ExplorerFilters, TuningConfig } from "../types";
+import { changedSettings, takeTuning } from "../panels/tuning-changes";
+import { CONNECTION_SURFACES, isShowConnectionsEnabled, type ExplorerFilters, type ShowConnectionsMap, type TuningConfig } from "../types";
 
 /** The settings a person can keep: the Display switches and the Tuning. */
 export interface Settings {
   filters: ExplorerFilters;
   tuning: TuningConfig;
+}
+
+/** The board keeps its own connections switch separately. Include its effective value here alongside the map's. */
+interface Display extends Settings {
+  showDescriptions?: boolean;
+  showConnections?: ShowConnectionsMap;
+}
+
+/** Name only effective differences. The starting picture, its arrangement and individual disclosures travel with it. */
+export function sharedDisplayChanges(own: Display, shown: Display): string[] {
+  const changes: string[] = [];
+  const filters = Object.keys(shown.filters) as Array<keyof ExplorerFilters>;
+  if (filters.some(key => (shown.filters[key] !== false) !== (own.filters[key] !== false))) changes.push("file filters");
+  if (changedSettings(shown.tuning, own.tuning).some(({ group }) => group === "localMap" || group === "forceGraph")) {
+    changes.push("layout settings");
+  }
+  if ((own.showDescriptions !== false) !== (shown.showDescriptions !== false)) changes.push("descriptions");
+  if (CONNECTION_SURFACES.some(surface =>
+    isShowConnectionsEnabled(own.showConnections, surface) !== isShowConnectionsEnabled(shown.showConnections, surface)
+  )) changes.push("connections");
+  return changes;
 }
 
 /** The reader's own settings beside what the page shows. */

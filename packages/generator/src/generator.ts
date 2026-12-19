@@ -18,7 +18,7 @@ import type { ExtractionCacheStore } from "@live-documentation/engine/tooling/ex
 import { gitIgnored } from "@live-documentation/engine/tooling/gitIgnored";
 import { NODE_GIT_HOST } from "@live-documentation/engine/tooling/nodeGitHost";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
-import { assertNoSymlinkWithin, NODE_FILE_HOST, registerNodeDiskFallback } from "@live-documentation/engine/tooling/nodeHost";
+import { assertNoSymlinkWithin, NODE_FILE_HOST, registerNodeDiskFallback, writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
 import { normalizeWorkspacePath } from "@live-documentation/engine/tooling/pathUtils";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 import type { FileHost } from "@live-documentation/engine/tooling/workspaceFiles";
@@ -132,6 +132,7 @@ export async function generateLiveDocs(
     if (!verified.ok) {
       throw new Error(`Live Documentation wrote a stored form that its own reader refuses: ${verified.reason}`);
     }
+    await fs.mkdir(path.dirname(targetFpkPath), { recursive: true });
     await writeFileAtomically(targetFpkPath, result.storedFormBytes);
     const readBackRaw = await fs.readFile(targetFpkPath);
     const readBack = await readScan(new Uint8Array(readBackRaw.buffer, readBackRaw.byteOffset, readBackRaw.byteLength));
@@ -142,20 +143,6 @@ export async function generateLiveDocs(
   }
 
   return result;
-}
-
-/** Writes `bytes` to `targetPath` via a sibling temporary file and atomic rename. */
-async function writeFileAtomically(targetPath: string, bytes: Uint8Array): Promise<void> {
-  const dir = path.dirname(targetPath);
-  await fs.mkdir(dir, { recursive: true });
-  const tempPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
-  try {
-    await fs.writeFile(tempPath, bytes, { flag: "wx" });
-    await fs.rename(tempPath, targetPath);
-  } catch (error) {
-    await fs.rm(tempPath, { force: true }).catch(() => undefined);
-    throw error;
-  }
 }
 
 function isInsideWorkspace(workspaceRoot: string, targetPath: string): boolean {

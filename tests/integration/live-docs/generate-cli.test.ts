@@ -255,8 +255,10 @@ describe("a command that fails", () => {
     const traced = ran("lint, failing, with the stack");
     expect(traced.status).toBe(1);
     expect(traced.stderr).toContain(`live-documentation:lint failed: Error: cannot read the configuration at ${configuration}`);
-    expect(traced.stderr).toMatch(/\n {4}at .*cli\.ts:\d+/u);
-    expect(traced.stderr).toContain("\nCaused by: SyntaxError: ");
+    const [failure, cause] = traced.stderr.split("\nCaused by: ");
+    expect(failure).toMatch(/\n {4}at .*readConfiguration\.ts:\d+:\d+/u);
+    expect(cause).toMatch(/^SyntaxError: .+/u);
+    expect(cause).toMatch(/\n {4}at .*liveDocumentationConfig\.ts:\d+:\d+/u);
   });
 });
 

@@ -1,0 +1,4 @@
+0 2 PaymentResultModel.cs replaceState 564 0 - | replaceState 570 0 - | keydown 1547 0 - | keydown 1568 0 - | pushState 1602 1 Portal/Services/GatewayClient.cs | keydown 1625 1 Portal/Services/GatewayClient.cs | pushState 1637 2 Portal/Models/PaymentResultModel.cs#PaymentResultModel
+after Back Portal/Services/GatewayClient.cs
+95 2 PaymentResultModel.cs replaceState 543 0 - | replaceState 549 0 - | keydown 1473 0 - | keydown 1582 0 - | pushState 1604 1 Portal/Services/GatewayClient.cs | keydown 1716 1 Portal/Services/GatewayClient.cs | pushState 1728 2 Portal/Models/PaymentResultModel.cs#PaymentResultModel
+after Back Portal/Services/GatewayClient.cs

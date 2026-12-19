@@ -1,0 +1,57 @@
+ Test Files  447 passed (447)
+      Tests  6582 passed | 40 expected fail | 1 skipped (6623)
+  Scanned files: 61
+  ✔ No broken asset references detected
+  Scanned files: 1344
+  ✔ No broken links detected
+  Scanned files: 1341
+  Issues: 0
+  ✔ No symbol issues detected
+Safe to commit? Tests passed in 404.5s. Review the working tree above before committing.
+browser-lane: gate holds the lane (waited 0.0 s, cap 5400 s)
+Browser suite, first pass: pure DOM / 2D / World / Scanner specs (adaptive workers)
+Running 631 tests using 6 workers
+  -  386 [chromium] › tests/e2e/scenarios/still-pictures.spec.ts:66:11 › Rosetta in typescript › a part's own directory opened, nothing chosen
+  -  401 [chromium] › tests/e2e/scenarios/still-pictures.spec.ts:66:11 › Rosetta in rust › a part's own directory opened, nothing chosen
+  -  406 [chromium] › tests/e2e/scenarios/still-pictures.spec.ts:66:11 › Rosetta in c › a part's own directory opened, nothing chosen
+  -  411 [chromium] › tests/e2e/scenarios/still-pictures.spec.ts:66:11 › Rosetta in cpp › a part's own directory opened, nothing chosen
+  -  421 [chromium] › tests/e2e/scenarios/still-pictures.spec.ts:66:11 › Rosetta in python › a part's own directory opened, nothing chosen
+  -  426 [chromium] › tests/e2e/scenarios/still-pictures.spec.ts:66:11 › Rosetta in ruby › a part's own directory opened, nothing chosen
+  -  431 [chromium] › tests/e2e/scenarios/still-pictures.spec.ts:66:11 › Rosetta in this repository's map › a part's own directory opened, nothing chosen
+  7 skipped
+  624 passed (13.2m)
+Browser suite, dom pass finished in 791.3s (exit 0)
+Browser suite, second pass: 3D WebGL / History specs (adaptive GPU-safe workers)
+Running 434 tests using 4 workers
+  434 passed (16.8m)
+Browser suite, webgl pass finished in 1011.5s (exit 0)
+Browser suite, third pass: the cases that need the machine to themselves (one worker)
+Running 15 tests using 1 worker
+  ✓   7 [chromium] › tests/e2e/local-map-branches.spec.ts:333:5 › a retained exploration threads skipped references through lanes: nothing over the top, nothing across a card, every wire forward @alone (45.7s)
+  15 passed (3.4m)
+Browser suite, alone pass finished in 206.0s (exit 0)
+Browser suite total: 2008.9s (exit 0)
+browser-lane: released after 2011.4 s, exit 0
+{
+  archive: 7190873,
+  files: 43,
+  guides: 6,
+  links: 40,
+  explorerBuild: '5a46cef4ea31b745b0968d087d1b7d5280d3a98c5500d4ed38956aff020f6ca6'
+}
+packed 0
+blank 0
+ready 0
+Target 1210 26
+scanned 0
+settled 0
+Target 1249 25
+menu 0
+Target 1133 73
+choices 0
+Target 1007 336
+save 0
+reopened 0
+No page errors or HTTP(S) requests observed.
+browser-lane: released after 20.0 s, exit 0
+{ count: 769, duration: 31, video: '1366x768', stats: 0 } 129

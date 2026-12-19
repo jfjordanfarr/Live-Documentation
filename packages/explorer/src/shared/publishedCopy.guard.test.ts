@@ -1,3 +1,4 @@
+/** Keep every read for a published copy accountable to the same workspace boundaries. */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -43,13 +44,13 @@ describe("what a published copy takes from a workspace", () => {
       if (count > 0) reads[module] = count;
     }
     expect(reads).toEqual({
-      // The Explorer's own pre-built page template (`assets/explorer/template.html`).
-      "packages/explorer/src/shared/buildAssets.ts": 1,
+      // The Explorer's own pre-built page template and manifest shared by the site and scanner.
+      "packages/explorer/src/shared/buildAssets.ts": 2,
       // Each document and the history, each from inside the workspace. The board is read by the engine's one reader of
       // board files (`readBoardWithin`), which the `board` command shares.
       "packages/explorer/src/shared/publishedCopy.ts": 3,
-      // The scanning page's own pre-built manifest, styles, template body, page script, metafile, worker, and grammars.
-      "packages/explorer/src/shared/scannerBuilder.ts": 7,
+      // The scanning page's own pre-built styles, template body, page script, metafile, worker, and grammars.
+      "packages/explorer/src/shared/scannerBuilder.ts": 6,
       // The built Explorer assets, copied into the site.
       "packages/explorer/src/shared/staticBuilder.ts": 1,
       // The Rosetta sample's own manifest, a file of this repository.

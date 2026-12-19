@@ -102,6 +102,8 @@ test.describe("The estate on the World Map", () => {
     // again longer than the cap, which is what this case measures.
     await evidence.locator("details.files summary").click();
     await expect(evidence.locator("details.files")).toHaveAttribute("open", "");
+    // Opening queues a native toggle event. Its handler builds the file list and measures the new panel.
+    await expect(evidence.locator("details.files .f")).toHaveCount(11);
     const measured = await evidence.evaluate(panel => {
       const box = panel.getBoundingClientRect();
       const view = document.querySelector("#view-world")!.getBoundingClientRect();
@@ -470,7 +472,14 @@ test.describe("The estate on the World Map", () => {
     // 2. Double-clicking a standalone SQL procedure door enters 2D Flow pinned to dbo.usp_PostPayment.
     await page.goBack();
     await expect(page.locator("#view-world.active")).toBeVisible();
+    // Back restores the gateway close-up. Release it and fit the board before pointing across the estate.
+    await expect(openLink).toBeVisible();
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "door", id: postKey });
+    await page.keyboard.press("Escape");
+    await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pins)).toEqual([]);
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Fit", exact: true }).click();
     const procKey = "offers:sqlserver:dbo.usp_PostPayment";
+    await expect(page.locator(`.w-door-group[data-door="${procKey}"] .w-door`)).toBeInViewport();
     const procPt = await page.evaluate((key) => window.__worldMap!.doorPointOf(key), procKey);
     expect(procPt).not.toBeNull();
     await page.mouse.dblclick(procPt![0], procPt![1]);
@@ -575,6 +584,7 @@ test.describe("The estate on the World Map", () => {
     await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
     const evidence = page.locator("#view-world .world-evidence");
     await evidence.locator("details.files summary").click();
+    await expect(evidence.locator("details.files .f")).toHaveCount(11);
     const evBox = (await evidence.boundingBox())!;
     const kBeforePanel = await page.evaluate(() => window.__worldMap!.state().k);
     await page.mouse.move(evBox.x + evBox.width / 2, evBox.y + evBox.height / 2);

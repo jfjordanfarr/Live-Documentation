@@ -140,6 +140,14 @@ export function historyAddress(): Location | URL {
   return local ? local.addresses[position] : window.location;
 }
 
+/** Recognise a return to this exact entry while restoring it, without sharing a tab's focus or scroll position. */
+export function rememberHistoryEntry(): () => boolean {
+  const at = position;
+  const href = historyAddress().href;
+  const scan = local?.id;
+  return () => restoring && at === position && scan === local?.id && historyAddress().href === href;
+}
+
 function entryState(at: number): EntryState {
   return { liveDocsPosition: at, ...(local ? { liveDocsScan: local.id } : {}) };
 }
@@ -195,6 +203,9 @@ export function startHistory(options: { placeOf: (search: string) => string; res
   safeHistoryWrite("replaceState", { ...(existingState as object | null), ...entryState(position) });
   const arm = (): void => {
     armed = true;
+    // Browsers may dispatch the next input before the previous action's zero-delay timers.
+    // Keep writes from one press together without replacing the visit made by an earlier press.
+    joining = stepping = false;
   };
   let restoration = 0;
   const onPop = (event: PopStateEvent): void => {

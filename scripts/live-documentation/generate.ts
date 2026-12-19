@@ -42,7 +42,7 @@ import { assertNoSymlinkWithin, linksNotFollowed, NODE_FILE_HOST } from "@live-d
 import { generateLiveDocs, type LiveDocGeneratorResult } from "@live-documentation/generator/generator";
 import { readScan, type LeftOut } from "@live-documentation/stored-form";
 
-import { getCommandInvocation, gitIgnoresUnasked, invocationFolder, isDirectEntry, optionValue, packageVersion, readConfiguration, readLeaveOutFile, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, gitIgnoresUnasked, invocationFolder, isDirectEntry, optionValue, packageVersion, readConfiguration, readLeaveOutFile, runCommand, sanitizeSingleLineTerminalText, sanitizeTerminalText, scanCommand, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -198,7 +198,7 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
-  const bare = getCommandInvocation() ?? "npm run live-documentation:generate";
+  const bare = scanCommand();
   const cmd = getCommandInvocation() ?? "npm run live-documentation:generate --";
   return `Usage: ${cmd} [options] [glob ...]\n\n` +
     `Scans the workspace and writes the compact binary stored form (<root>/scan.fpk by default).\n\n` +
@@ -426,15 +426,15 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     }
     const safeTarget = sanitizeSingleLineTerminalText(targetStoredFormPath);
     if (existingBytes === undefined) {
-      console.error(`Stored form is missing at ${safeTarget}. Run live-documentation:generate to create it.`);
+      console.error(`Stored form is missing at ${safeTarget}. Run ${scanCommand()} again without --check to create it.`);
       process.exitCode = 1;
     } else {
       const existing = await readScan(existingBytes);
       if (!existing.ok) {
-        console.error(`Stored form at ${safeTarget} is invalid (${sanitizeSingleLineTerminalText(existing.reason)}). Run live-documentation:generate to regenerate it.`);
+        console.error(`Stored form at ${safeTarget} is invalid (${sanitizeSingleLineTerminalText(existing.reason)}). Run ${scanCommand()} again without --check to regenerate it.`);
         process.exitCode = 1;
       } else if (existing.value.name !== fresh.value.name) {
-        console.error(`Stored form at ${safeTarget} differs from source. Run live-documentation:generate to update it.`);
+        console.error(`Stored form at ${safeTarget} differs from source. Run ${scanCommand()} again without --check to update it.`);
         process.exitCode = 1;
       } else {
         console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Stored form at ${safeTarget} is up to date (${sizeText}).`);

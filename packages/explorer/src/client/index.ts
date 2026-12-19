@@ -67,6 +67,7 @@ import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } f
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf, statsLineParts } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
+import { takeTuning } from "./panels/tuning-changes";
 import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathfindResult, type PathHop, type Reach } from "./pathfind";
 import {
   getDefaultFilters,
@@ -77,7 +78,7 @@ import {
   createPersistUiScheduler,
   createPersistNavScheduler
 } from "./persistence";
-import { beginLocalNavigation, canGoBack, canGoForward, commitUrl, usesLocalNavigation, historyAddress, joinRestOfTask, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
+import { beginLocalNavigation, canGoBack, canGoForward, commitUrl, usesLocalNavigation, historyAddress, joinRestOfTask, onHistoryChange, rememberHistoryEntry, startHistory, stepWithinPlace } from "./persistence/history";
 import {
   FILE_KINDS,
   LINK_FORMAT,
@@ -98,7 +99,7 @@ import {
   type ResolvedLink
 } from "./persistence/link-resolve";
 import { persistedNavKey, type PersistedNavV1 } from "./persistence/local-storage";
-import { createOwnSettings } from "./persistence/own-settings";
+import { createOwnSettings, sharedDisplayChanges } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
 import { readPlainAddress } from "./persistence/plain-address";
 import { extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
@@ -109,7 +110,7 @@ import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateEstate, readEmbeddedHistory, readEmbeddedScans } from "./stored-scan";
 import {
-  defaultShowConnections,
+  CONNECTION_SURFACES,
   fileAllowedByFilters,
   isShowConnectionsEnabled,
   type ArrivalState,
@@ -1001,6 +1002,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   /** The reader acted on a control: what the act changed becomes theirs, and their own settings are saved. */
   const schedulePersistUi = (): void => {
     ownSettings.act({ filters: state.filters, tuning: state.tuning });
+    syncSharedSettings();
     persistUi.schedule();
   };
   const references = referenceIndex(bundle.graph);
@@ -2116,6 +2118,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const node = nodesById.get(door.file);
     if (!node) return;
     const fromWorld = state.view === "world";
+    if (fromWorld && !carriesQuestion()) {
+      // Clearing the board and entering the file are one move. Leave the original door
+      // or system panel on the previous entry so Back can reopen it.
+      stepWithinPlace();
+      worldMapView.api?.clearAllPins();
+    }
     const doorKey = resolveOpenedDoorKey(door);
     const portal = fromWorld ? worldMapView.api?.getDoorPortalFrame({ kind: "door", id: doorKey }) ?? null : null;
     const useFarAnchor = portal ? allowPortalFarAnchor(portal, doorKey) : false;
@@ -2198,6 +2206,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let sharePopoverHandle: { close(returnFocus?: boolean): void } | null = null;
   const worldMapView = createWorldMapView({
     root: requireElement("world-root"),
+    rememberHistoryEntry,
     graph: bundle.graph,
     board: bundle.board,
     rootName,
@@ -2244,7 +2253,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
       state.held = { things: [...localThings, ...boardThings] };
       state.builtOn = boardState.under || undefined;
+      const connectionsChanged = state.showConnections?.world !== boardState.connections;
       state.showConnections = { ...(state.showConnections ?? {}), world: boardState.connections };
+      if (connectionsChanged) syncSharedSettings();
       if (pinTrayReady) syncRetainedWords();
       if (state.view === "world") persistExploration();
     },
@@ -2759,7 +2770,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       persistExploration();
       return;
     }
-    applyHeldChange(next);
+    applyHeldChange(next, false, "tray");
   };
   const pinTray = createPinTray({
     parent: requireElement("main"),
@@ -2768,7 +2779,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onRelease: releaseHeldItem,
     onClearDirectory: directory => applyHeldChange(
       releaseFolder(state.held, directory, heldDisplayPath),
-      !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory)
+      !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory),
+      "tray"
     ),
     onClear: () => {
       stepWithinPlace();
@@ -2856,8 +2868,38 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const sharePopover = createSharePopover({
     anchor: shareButton,
     getShareValues: request => shareValues(request),
-    onApplyCode: applySharedCode
+    onApplyCode: applySharedCode,
+    onUseOwnSettings: useOwnSettings
   });
+
+  function syncSharedSettings(): void {
+    sharePopover.setSharedSettings(sharedDisplayChanges({
+      ...ownSettings.own(),
+      showDescriptions: ownShowDescriptions,
+      showConnections: { ...ownShowConnections, world: worldMapView.ownConnections() }
+    }, {
+      filters: state.filters,
+      tuning: state.tuning,
+      showDescriptions: state.showDescriptions,
+      showConnections: { ...state.showConnections, world: worldMapView.connections() }
+    }));
+  }
+
+  /** A reversible change of display. Keep the current question, open rows, reading choices and camera. */
+  function useOwnSettings(): void {
+    stepWithinPlace();
+    const own = ownSettings.own();
+    state.filters = { ...own.filters };
+    takeTuning(state.tuning, structuredClone(own.tuning));
+    state.showDescriptions = ownShowDescriptions;
+    state.showConnections = { ...ownShowConnections, world: worldMapView.ownConnections() };
+    worldMapView.showConnections(worldMapView.ownConnections());
+    ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
+    syncFilterControls();
+    syncSharedSettings();
+    renderCurrentView();
+    persistExploration();
+  }
   sharePopoverHandle = sharePopover;
   shareButton.addEventListener("click", () => {
     itemMenu.close();
@@ -2877,14 +2919,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (state.view !== "world" || !bundle.board) return null;
       const exported = worldMapView.api?.exportSvgForPrint();
       if (exported) {
-        const filterLabel = (exported as { filterLabel?: string }).filterLabel;
         return {
-          svg: exported.svg,
-          width: exported.width,
-          height: exported.height,
+          ...exported,
           title: exported.title || worldBoardTitle || rootName,
-          subtitle: "WORLD MAP",
-          ...(filterLabel ? { filterLabel } : {})
+          subtitle: "WORLD MAP"
         };
       }
       const liveSvg = document.querySelector<SVGSVGElement>("#view-world.active .world svg");
@@ -3645,10 +3683,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   /**
-   * `kept`, given by Fold others away and Unpin others, says that one thing stays: the discovery becomes the one given
-   * (the thing's own, or none), and the emptied picture is not fitted, so that the camera holds the subject under the hand.
+   * After an explicit Fit, a tray release can keep the remaining picture fitted. Fold others away and
+   * Unpin others preserve the chosen subject under the hand and supply its discovery, if any.
    */
-  function applyHeldChange(nextHeld: HeldList, releaseSubject = false, kept?: { discovery: DiscoveryTarget | null }): void {
+  function applyHeldChange(nextHeld: HeldList, releaseSubject = false, origin?: "tray" | { discovery: DiscoveryTarget | null }): void {
+    const kept = origin === "tray" ? undefined : origin;
+    const refit = origin === "tray" && nextHeld.things.length > 0 && localView.isWholeFitted();
     if (kept) state.discovery = kept.discovery;
     else if (releaseSubject) state.discovery = null;
     const current = state.selectedNode;
@@ -3656,7 +3696,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const selected = selectedId ? nodesById.get(selectedId) ?? null : null;
     const focused = selected;
     const view = state.perspective === "2d" ? localView : forceGraphView;
-    const anchor = focused ? view.getSubjectAnchor(focused.id) : null;
+    const anchor = !refit && focused ? view.getSubjectAnchor(focused.id) : null;
     state.held = nextHeld;
     if (state.compare) {
       const heldSet = new Set(nextHeld.things.map(formatHeld));
@@ -3668,6 +3708,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.selectedNode = selected;
     persistExploration(!!localView.getActivePath());
     renderCurrentView();
+    if (refit && localView.isShown()) localView.fitWhole();
     if (releaseSubject && !kept && state.perspective === "3d") forceGraphView.fit();
     if (focused && anchor) view.placeSubjectAnchor(focused.id, anchor);
   }
@@ -4055,7 +4096,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.view !== "map" || knowledgeCenterOpen) setLocalHelpOpen(false);
     else if (localHelpOpen) syncLocalHelpContent();
     frame?.sync();
-    for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, showConnectionsButton, historyButton]) button.disabled = changingPerspective;
+    for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, showConnectionsButton, historyButton]) button.disabled = changingPerspective;
+    // A reader can still leave while the first 3D picture is being prepared.
+    mapButton.disabled = changingPerspective && transitionDestination !== "3d";
     const mirrored = isMirrored(effectiveReads(state));
     mirrorButton.hidden = state.perspective !== "2d";
     mirrorButton.disabled = changingPerspective;
@@ -4139,14 +4182,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     showConnectionsButton.setAttribute("aria-pressed", String(connectionsOn));
     showConnectionsButton.classList.toggle("has-unshown-connections", !connectionsOn && unshownHere > 0);
     if (connectionsOn) {
-      showConnectionsButton.title = "Show connections: hide resting connections";
-      showConnectionsButton.removeAttribute("aria-description");
+      const keepsPinWires = activeSurface === "2d-structure" && !!state.pins?.entries.length;
+      const words = keepsPinWires ? "Keep only the direct connections of your pins" : "Hide resting connections";
+      showConnectionsButton.title = words;
+      showConnectionsButton.setAttribute("aria-description", words);
     } else if (unshownHere > 0) {
       const words = `${unshownHere} ${unshownHere === 1 ? "connection" : "connections"} hidden among shown files. Show connections to draw them.`;
       showConnectionsButton.title = words;
       showConnectionsButton.setAttribute("aria-description", words);
     } else {
-      showConnectionsButton.title = "Show connections: draw resting connections";
+      showConnectionsButton.title = "Show all connections";
       showConnectionsButton.removeAttribute("aria-description");
     }
     const whole = state.openDirectories?.has("") ?? false;
@@ -4268,7 +4313,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       && (state.pins?.entries ?? []).every(pin => pin.nodeId === subject.id)
       && (!state.discovery || state.discovery.kind === "file" && state.discovery.nodeId === subject.id);
     if (singleFile) localView.resetZoom();
-    else localView.fitWhole();
+    else localView.fitWhole("layout");
     persistExploration();
   }
 
@@ -4289,6 +4334,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let cancelPerspectiveAnimation = (): void => {};
   let cancelPerspectiveCapture = (): void => {};
 
+  function cancelPerspectiveChange(): void {
+    perspectiveEpoch++;
+    releasePerspectiveCover();
+    cancelPerspectiveAnimation();
+    cancelPerspectiveCapture();
+    changingPerspective = false;
+    pendingPerspective = null;
+    transitionDestination = null;
+  }
+
   /** Change representation around the map subject; the independently inspected evidence stays open. */
   function changePerspective(requested: LocalMapPerspective, target = state.selectedNode): void {
     cancelPortalCrossing?.();
@@ -4296,7 +4351,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     viewBehindSources = "map";
     // Where the browser cannot draw 3D, the request shows its subject in 2D; the 3D control is offered nowhere there.
     const perspective = perspectiveShown(requested, threeDOffered);
-    if (changingPerspective) { pendingPerspective = () => changePerspective(perspective, target); return; }
+    const reversing = changingPerspective && perspective === "2d" && transitionDestination === "3d";
+    if (reversing) cancelPerspectiveChange();
+    else if (changingPerspective) { pendingPerspective = () => changePerspective(perspective, target); return; }
     const subjectChanged = target?.id !== state.selectedNode?.id;
     if (state.view === "map" && state.perspective === perspective && !subjectChanged) return;
     const epoch = ++perspectiveEpoch;
@@ -4309,11 +4366,15 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // The transition draws inside the destination's frame, so the cards it copies are those whose boxes meet that frame.
     const sourceCapture = previous === "2d" ? captureLocalScene(requireElement("view-map"), requireElement(`view-${destination}`).getBoundingClientRect()) : null;
     if (sourceCapture) cancelPerspectiveCapture = sourceCapture.cancel;
-    const sourceGraph = previous === "3d" ? forceGraphView.captureScene() : null;
+    // A stalled renderer can take seconds to copy one more picture. Return directly to
+    // the same map, keeping the subject's position if 3D had finished arriving.
+    const direct = previous === "3d" && perspective === "2d"
+      && (reversing || requireElement("graph-svg").hasAttribute("data-slow-drawing"));
+    const sourceGraph = previous === "3d" && !direct ? forceGraphView.captureScene() : null;
     if (previous === "3d" && perspective === "2d") forceGraphView.setActive(false);
     const captured = performance.now();
     performance.measure("live-docs:switch-capture", { start: pressed, end: captured });
-    const releaseCover = previous ? holdPerspective(requireElement(`view-${sourceSurface}`)) : () => {};
+    const releaseCover = previous && !direct ? holdPerspective(requireElement(`view-${sourceSurface}`)) : () => {};
     performance.measure("live-docs:switch-hold", { start: captured });
     releasePerspectiveCover = releaseCover;
     changingPerspective = true;
@@ -4321,7 +4382,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const source = previous === "2d" ? localView : previous === "3d" ? forceGraphView : null;
     // A pin-only exploration has an identity to hold too, without turning that pin into the selected subject.
     const visualId = chosenHop()?.nodeId ?? target?.id ?? state.pins?.entries.at(-1)?.nodeId;
-    let anchor = visualId && source ? source.getSubjectAnchor(visualId) : null;
+    let anchor = visualId && source && !reversing ? source.getSubjectAnchor(visualId) : null;
     // Since 2026-11-19 the moment of the history holds across a switch of perspective: both maps draw it.
     state.selectedNode = target;
     if (target) centredDirectory = null;
@@ -4370,7 +4431,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // just drawn, read once it is placed.
     void Promise.all([arrived, sourceCapture?.copied]).then(([arrivedGraph]) => {
       if (epoch !== perspectiveEpoch) { sourceCapture?.cancel(); releaseCover(); return; }
-      if (!previous || previous === perspective) {
+      if (!previous || previous === perspective || reversing) {
         transitionDestination = null;
         changingPerspective = false;
         syncPerspectiveControls();
@@ -4378,6 +4439,21 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         releaseCover();
         return;
       }
+      const finishSwitch = (): void => {
+        if (epoch !== perspectiveEpoch) return;
+        transitionDestination = null;
+        changingPerspective = false;
+        syncPerspectiveControls();
+        returnFocus();
+        forceGraphView.setActive(state.view === "map" && state.perspective === "3d");
+        if (!localView.isShown()) localView.setVisible(false);
+        // The arriving map keeps the subject under the eye, then slides it into frame.
+        if (chosenHop() || (perspective === "2d" && activePathHops.length)) framePathHop();
+        else if (perspective === "2d") localView.settleIntoFrame();
+        else forceGraphView.settleIntoFrame();
+        const pending = pendingPerspective; pendingPerspective = null; pending?.();
+      };
+      if (direct) { finishSwitch(); return; }
       const capturing = performance.now();
       const capture = perspective === "3d" ? sourceCapture! : captureLocalScene(requireElement("view-map"), requireElement(`view-${destination}`).getBoundingClientRect());
       performance.measure("live-docs:switch-capture-destination", { start: capturing });
@@ -4395,22 +4471,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         forceGraphView.setActive(false);
         const named = visualId ?? "";
         const starting = performance.now();
-        cancelPerspectiveAnimation = animatePerspective(capture.scene, graph, perspective === "3d", named, requireElement(`view-${destination}`).getBoundingClientRect(), () => {
-          if (epoch !== perspectiveEpoch) return;
-          transitionDestination = null;
-          changingPerspective = false;
-          syncPerspectiveControls();
-          returnFocus();
-          forceGraphView.setActive(state.view === "map" && state.perspective === "3d");
-    if (!localView.isShown()) localView.setVisible(false);
-          // Back in 2D, the subject was held where its sphere stood through the motion; the picture now slides into
-          // the frame where it fits, one motion the eye can follow (the owner's choice, 2026-10-30).
-          // In 3D, release the 2D screen anchor and smoothly frame the subject and its neighborhood in the viewport.
-          if (chosenHop() || (perspective === "2d" && activePathHops.length)) framePathHop();
-          else if (perspective === "2d") localView.settleIntoFrame();
-          else if (perspective === "3d") forceGraphView.settleIntoFrame();
-          const pending = pendingPerspective; pendingPerspective = null; pending?.();
-        });
+        cancelPerspectiveAnimation = animatePerspective(capture.scene, graph, perspective === "3d", named, requireElement(`view-${destination}`).getBoundingClientRect(), finishSwitch);
         performance.measure("live-docs:switch-animation-setup", { start: starting });
         releaseCover();
       });
@@ -4745,7 +4806,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   // An address that names a commit opens the map on that moment (or surfaces an absent-commit notice), before the first drawing.
   const initialAskedCommit = state.historyCommit ?? arrivalForward?.when ?? null;
   if (initialAskedCommit && state.view === "map") void historyControl.showCommit(initialAskedCommit);
-  watchLocalKinds();
+  cleanups.push(watchLocalKinds());
   renderRestoredView();
   if (state.compare && !state.destination) {
     const incomingCompare = state.compare;
@@ -4797,6 +4858,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   });
   // The controls, set from what is shown, may have brought a value into their range: that is no act of the reader's.
   ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
+  syncSharedSettings();
   if (!bundle.history) withholdFirstCommitOrder("First-commit order needs a history, which this map does not carry.");
 
   // The browser's answer on WebGL, when it comes after the controls are built: a no makes the 3D control and Tuning's 3D
@@ -4944,7 +5006,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
     // Start from the reader’s settings, as on a fresh load. The previous address may have shown another sender’s.
     const nextTuning = applyLayoutSettings(structuredClone(ownSettings.own().tuning), look?.settings);
-    const nextFilters = fromPacked ? filtersFromHidden(resolved.hidden) : state.filters;
+    const nextFilters = fromPacked ? filtersFromHidden(resolved.hidden) : { ...ownSettings.own().filters };
     const nextShowDescriptions = look !== null ? look.descriptions !== false : ownShowDescriptions;
     const targetSurface: ConnectionSurface = nextPerspective === "3d"
       ? (nextSpatialLayout === "flow" ? "3d-flow" : "3d-structure")
@@ -4953,7 +5015,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (look?.connections?.map !== undefined) {
       nextShowConnectionsMap[targetSurface] = look.connections.map;
     }
-    const nextWorldConn = look?.connections?.world;
+    const nextWorldConn = look?.connections?.world ?? (bundle.board ? worldMapView.ownConnections() : undefined);
     if (nextWorldConn !== undefined) {
       nextShowConnectionsMap.world = nextWorldConn;
     }
@@ -5047,7 +5109,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     itemMenu.close();
     sharePopover.close();
     // Evidence-only Back/Forward leaves camera, DOM identity and the running layout search untouched.
-    if (packLink(withoutRead(candidatePayload)) === packLink(withoutRead(pageLink()))) {
+    const sameConnections = CONNECTION_SURFACES.every(surface => surface === "world" ||
+      isShowConnectionsEnabled(nextShowConnectionsMap, surface) === isShowConnectionsEnabled(state.showConnections, surface));
+    if (sameConnections && packLink(withoutRead(candidatePayload)) === packLink(withoutRead(pageLink()))) {
       state.inspection = nextInspection;
       state.arrival = nextArrival;
       arrivalForward = nextForward;
@@ -5168,6 +5232,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         }
       }
     }
+    syncSharedSettings();
     syncUrlAfterApply();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
     const askedCommit = nextCommit ?? nextForward?.when ?? null;
@@ -5790,15 +5855,15 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (described.length > 0) builtLook.described = described;
 
       const connections: { world?: boolean; map?: boolean } = {};
-      if (source.worldConnections !== undefined && source.worldConnections !== defaultShowConnections("world")) {
+      // The recipient may have saved the opposite choice, even when the sender is at the factory default.
+      if (source.worldConnections !== undefined) {
         connections.world = source.worldConnections;
       }
       if (source.view === "map") {
         const surface: ConnectionSurface = source.perspective === "3d"
           ? (source.spatialLayout === "flow" ? "3d-flow" : "3d-structure")
           : (source.localLayout === "structure" ? "2d-structure" : "2d-flow");
-        const mapConn = isShowConnectionsEnabled(source.showConnections, surface);
-        if (mapConn !== defaultShowConnections(surface)) connections.map = mapConn;
+        connections.map = isShowConnectionsEnabled(source.showConnections, surface);
       }
       if (Object.keys(connections).length > 0) builtLook.connections = connections;
 
@@ -5894,10 +5959,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   function renderCurrentView(reason: "change" | "show" = "change"): void {
     // History and navigation can interrupt an animated perspective change.
     if (changingPerspective && (state.view !== "map" || state.perspective !== transitionDestination)) {
-      perspectiveEpoch++;
-      releasePerspectiveCover(); cancelPerspectiveAnimation(); cancelPerspectiveCapture();
-      changingPerspective = false; pendingPerspective = null; transitionDestination = null;
-      syncPerspectiveControls();
+      cancelPerspectiveChange();
     }
     syncPerspectiveControls();
     syncTuningControls();
@@ -6111,6 +6173,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     gamepad.dispose();
     lifecycle.abort();
     clearTimeout(lossTimer);
+    cancelPerspectiveChange();
+    forceGraphView.dispose();
     scanPlay.stop();
     historyControl.pause();
     setKnowledgeCenterOverlay(false);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Lists the user-facing conversation of a Claude Code or Antigravity root session from its JSONL log: what the owner
+// Lists the user-facing conversation of a Claude Code, Antigravity or Codex root session from its JSONL log: what the owner
 // typed and what the root's turn showed as a message. Made on 2026-11-16, after a root had noted eight replies as told
 // to the owner that the harness never showed (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md,
 // the notes after Turn 12); extended on 2026-12-16 for Antigravity `transcript_full.jsonl` after an audit showed 5 of 13
@@ -20,6 +20,8 @@
 //   - Claude Code: assistant `text` blocks, user typed text (non-meta/compact), queued human commands;
 //   - Antigravity: `USER_INPUT` text (unwrapping `<USER_REQUEST>...</USER_REQUEST>`) and visible `PLANNER_RESPONSE.content`
 //     (`response`/`text` fallback); skips `SYSTEM_MESSAGE`, `GENERIC`, `CHECKPOINT`, and `ERROR_MESSAGE`.
+//   - Codex: historian-tools sync supplies the known root session ID. Only user_message events and assistant
+//     output_text with a public phase are admitted. A subagent or a different session invalidates the whole read.
 // It never reads or prints reasoning (`thinking`), tool inputs, or tool results.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,18 +50,61 @@ export function extractUserQuotes(rawContent) {
   return quotes;
 }
 
-/**
- * Read strictly user-facing messages from a Claude Code or Antigravity root session JSONL log.
- * Never reads or returns `thinking`, tool inputs, or tool results.
- */
+/** Only the exposed message stream of the named Codex root. An instruction envelope also has role=user, so
+ * take the owner's text from the user_message event. Keep the corresponding message's timestamp where present. */
+async function readCodexRoot(lines, id) {
+  const messages = [];
+  let verified = false;
+  let input;
+  for await (const line of lines) {
+    if (!line) continue;
+    let entry;
+    try { entry = JSON.parse(line); } catch { throw new Error('Incomplete Codex log entry. Retry after the next write.'); }
+    const { type, timestamp: at, payload } = entry;
+    if (type === 'session_meta') {
+      if (payload?.id !== id || !['vscode', 'cli', 'exec'].includes(payload.source) || payload.forked_from_id) {
+        throw new Error('Codex log is not the named root session.');
+      }
+      verified = true;
+      continue;
+    }
+    if (!verified || entry.isSidechain) continue;
+    if (type === 'event_msg' && payload?.type === 'user_message') {
+      const text = payload.message;
+      if (typeof text === 'string' && text.trim() && !/^\s*<subagent_notification>/u.test(text)) {
+        messages.push({ at: input?.text === text ? input.at : at, who: 'owner', text });
+      }
+      input = undefined;
+      continue;
+    }
+    if (type !== 'response_item' || payload?.type !== 'message' || !Array.isArray(payload.content)) continue;
+    if (payload.role === 'user') {
+      const part = payload.content.find(piece => piece.type === 'input_text');
+      input = { at, text: part?.text };
+    } else if (payload.role === 'assistant' && ['commentary', 'final_answer'].includes(payload.phase)) {
+      const text = payload.content.filter(part => part.type === 'output_text' && typeof part.text === 'string')
+        .map(part => part.text).join('\n');
+      if (text.trim()) messages.push({ at, who: 'root', text, phase: payload.phase });
+    }
+  }
+  if (!verified) throw new Error('Missing Codex root session metadata.');
+  return messages;
+}
+
+/** Read strictly user-facing messages. Never return private content, tool inputs, or tool results. */
 export async function readVisibleMessages(file, options = {}) {
   const { since = '', until = '9999', antigravityOnly = false, includeQuotes = false } = options;
   const messages = [];
   const lines = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
+  if (options.codexRoot) {
+    const visible = await readCodexRoot(lines, options.codexRoot);
+    return visible.filter(m => m.at >= since && m.at <= until);
+  }
   for await (const line of lines) {
     if (!line) continue;
     let entry;
     try { entry = JSON.parse(line); } catch { continue; }
+    if (antigravityOnly && entry.type === 'session_meta') throw new Error('Supply --codex-root <id> for a Codex root session.');
     if (entry.isSidechain) continue;
     const at = entry.timestamp || entry.created_at || '';
     if (at < since || at > until) continue;

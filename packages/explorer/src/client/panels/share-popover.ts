@@ -104,6 +104,8 @@ export interface SharePopoverOptions {
   getShareValues: (request: ShareRequestOptions) => ShareValues;
   /** Applies a validated compressed snapshot string to the Explorer; returns true when applied. */
   onApplyCode: (compressed: string) => boolean;
+  /** Reapply the viewer's own display settings while keeping the shared question open. */
+  onUseOwnSettings: () => void;
   /** Optional predicate validating extracted compressed snapshots; defaults to {@link isValidCompressedSnapshot}. */
   validateCode?: (compressed: string) => boolean;
   /** Trigger element the popover anchors to and returns focus to when dismissed by Escape. */
@@ -120,6 +122,8 @@ export interface SharePopoverOptions {
 
 /** Handle returned by {@link createSharePopover}. */
 export interface SharePopover {
+  /** Refresh the quiet cue on the trigger whenever the displayed or saved choices change. */
+  setSharedSettings(changes: readonly string[]): void;
   /** The dialog root element mounted in the DOM. */
   readonly element: HTMLElement;
   /** Open the popover with fresh link/code values and viewport-clamped placement. */
@@ -254,6 +258,30 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
   anchor.setAttribute("aria-haspopup", "dialog");
   anchor.setAttribute("aria-expanded", "false");
   anchor.setAttribute("aria-controls", popover.id);
+
+  const plainTitle = anchor.title;
+  // A focusable trigger needs its description while the dialog is closed and its contents are being rebuilt.
+  const sharedHelp = document.createElement("span");
+  sharedHelp.id = `${idPrefix}-display-help`;
+  sharedHelp.hidden = true;
+  host.append(sharedHelp);
+  const list = new Intl.ListFormat("en");
+  let sharedSettings = "";
+  const setSharedSettings = (changes: readonly string[]): void => {
+    const next = list.format(changes);
+    if (next === sharedSettings) return;
+    sharedSettings = next;
+    anchor.classList.toggle("has-shared-settings", !!sharedSettings);
+    if (sharedSettings) {
+      const description = `Using shared ${sharedSettings}. Open to use your own settings.`;
+      anchor.title = `${plainTitle} · ${description}`;
+      sharedHelp.textContent = description;
+      anchor.setAttribute("aria-describedby", sharedHelp.id);
+    } else {
+      anchor.title = plainTitle;
+      anchor.removeAttribute("aria-describedby");
+    }
+  };
 
   // Fallback polite status span for standalone mounts where `#page-status` is absent.
   const fallbackLive = document.createElement("span");
@@ -426,7 +454,27 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     settingsLabel.append(includeArrange, "Include how I arranged it");
     arrangeWrap.append(settingsLabel, arrangeHelp);
 
-    const sections: HTMLElement[] = [header, summaryEl, readbackErrorEl, absentRow, arrangeWrap];
+    const sections: HTMLElement[] = [header];
+    if (sharedSettings) {
+      const settingsRow = document.createElement("div");
+      settingsRow.className = "share-popover-restore";
+      const explanation = document.createElement("span");
+      explanation.id = `${idPrefix}-shared-settings`;
+      explanation.textContent = `Using shared ${sharedSettings}`;
+      const restore = document.createElement("button");
+      restore.type = "button";
+      restore.className = "share-popover-restore-btn";
+      restore.textContent = "Use my settings";
+      restore.setAttribute("aria-describedby", explanation.id);
+      restore.addEventListener("click", () => {
+        close(true);
+        options.onUseOwnSettings();
+        announceFeedback("Using your display settings");
+      });
+      settingsRow.append(explanation, restore);
+      sections.push(settingsRow);
+    }
+    sections.push(summaryEl, readbackErrorEl, absentRow, arrangeWrap);
 
     const linkSection = initialModel.showShareLink ? buildCopySection({
       sectionKey: "share-link",
@@ -667,6 +715,7 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
 
   return {
     element: popover,
+    setSharedSettings,
     open,
     close,
     toggle,
@@ -674,6 +723,8 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     reposition,
     dispose(): void {
       close(false);
+      setSharedSettings([]);
+      sharedHelp.remove();
       lifetime.abort();
       popover.remove();
       anchor.removeAttribute("aria-haspopup");
