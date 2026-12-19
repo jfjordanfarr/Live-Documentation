@@ -29,7 +29,7 @@ Paths are relative to where you run the command. Without `--workspace` a workspa
 
 ## Generation and Pre-Scan Leave-Out
 
-### `live-documentation:generate`
+### `live-documentation scan`
 
 Scans a workspace and atomically writes the verified compact binary stored form (`<root>/scan.fpk` by default, or an explicit path via `--stored-form <file>`).
 
@@ -85,7 +85,7 @@ Every run ends by reporting files that could not be fully analyzed:
 
 ---
 
-### `live-documentation:export-markdown`
+### `live-documentation export`
 
 Renders canonical Live Doc Markdown on demand directly from `<root>/scan.fpk` (or an explicit `.fpk` file). Each document is checked against the grammar. A directory export rejects unsafe paths, Windows device names and collisions after case folding or Unicode normalization before writing.
 
@@ -116,7 +116,7 @@ live-documentation export scan.fpk --output ./exported-docs --extension .doc.md 
 
 ---
 
-### `live-documentation:leave-out`
+### `live-documentation scan leave-out`
 
 Preview the rules without reading source file bodies. **A saved list replaces automatic ignore handling.** Include `--use-found` to start with the folder’s ignore files. Check the result before [using the same list for scanning and packing](getting-started.md#choose-what-to-leave-out).
 
@@ -148,7 +148,7 @@ live-documentation scan leave-out --workspace ../my-project --leave-out .live-do
 
 ## Validation
 
-### `live-documentation:lint`
+### `live-documentation scan lint`
 
 Verifies the stored-form scan (`<root>/scan.fpk` or `--from-stored-form <file>`) and warns about disconnected code files in deterministic path order.
 
@@ -171,7 +171,7 @@ live-documentation scan lint --from-stored-form scan.fpk
 
 ## Inspection, Pathfinding, and Communities
 
-### `live-documentation:inspect`
+### `live-documentation inspect`
 
 Traces dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and historical diffs over the Live Doc graph.
 
@@ -245,7 +245,7 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
 
 ## History
 
-### `live-documentation:history`
+### `live-documentation scan history`
 
 Computes a sampled timeline of Live Doc graphs across mainline Git history into one append-only chunked binary companion (`<root>/history/history.fpk`), caching per-commit summaries and content-addressed prose under `<root>/history/<lens>/`.
 
@@ -283,7 +283,7 @@ NODE_OPTIONS=--max-old-space-size=8192 live-documentation scan history
 
 ## Boards, Explorer Bundles, Scanner, and Share Links
 
-### `live-documentation:board`
+### `live-documentation scan board`
 
 Validates a World Map board markdown file, joins it to the Live Docs, and prints its systems, doors, wires, and edge bases.
 
@@ -297,7 +297,7 @@ live-documentation scan board --json
 - Board JSON includes `boardPath`, `title`, `scans` (folders, file counts, scanners and omissions), `joined` links, `unjoined` ambiguous names with candidates, `things` with files, `wires` and `issues`. Each wire gives direction, basis and `lines` with file paths, kind, label and any known anchors, parameter or type-only flag. Declared wires have no scanned lines. A declared dependency sets `dependency: true`. Host systems mark test and sample facts and wires as `incidental`. A system rooted in a sample describes the sample itself.
 - Syntax or lint faults exit `1`. Missing external scans or unserved declared doors appear under `Wanting` in text or `issues` in JSON and exit `0`. Each folder's leave-out list applies only to that folder's scan: if another folder references paths left out in a neighbour, apply the same rules to both. See [Boards](https://github.com/jfjordanfarr/Live-Documentation/blob/main/docs/architecture/boards.md).
 
-### `live-documentation:scanner`
+### `live-documentation pack --blank`
 
 Builds the single self-contained HTML scanning page that runs directly from `file://` with zero server and an embedded Tree-sitter runtime and eight language grammars.
 
@@ -316,7 +316,7 @@ live-documentation pack scanner --embed scan.fpk --name my-project --output dist
 | `--read-only` | With `--embed`, omit the scanner worker and grammars for a smaller snapshot |
 | `--name <folderName>` | Display name for the embedded scan (defaults to the `.fpk` basename) |
 
-### `live-documentation:visualize`
+### `live-documentation pack`
 
 A site needs HTTP. A single HTML file opens directly from disk. A site includes `live-documentation-scanner.html` by default. Both include the whole scan. Subset packing (`--scope`) is unavailable.
 
@@ -350,7 +350,7 @@ With `--from-stored-form` alone, `pack` reads the scan plus any explicit `--boar
 - A workspace build gathers the full text of scanned Markdown documents and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan does not store the list.
 - **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. Run `live-documentation scan history` again after the scan, or pass `--history none`.
 
-### `live-documentation:link`
+### `live-documentation link`
 
 Print a share URL (`/?s=…` or `file://…#s=…`) or `ld:…` view code. Links include an eight-digit scan tag when available. Unknown names and conflicting options exit 1. Palette and Mirror stay local.
 

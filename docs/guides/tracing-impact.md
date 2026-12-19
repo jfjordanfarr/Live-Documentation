@@ -8,7 +8,7 @@ When you change a file, what else moves? Live Documentation answers with depende
 
 ## Tracing from the Command Line
 
-Run these examples against a [scan of the Live Documentation checkout](getting-started.md#your-first-cli-session), or use paths from your own scanned project. The [CLI reference](cli-reference.md#live-documentationinspect) lists all the options.
+Run these examples against a [scan of the Live Documentation checkout](getting-started.md#your-first-cli-session), or use paths from your own scanned project. The [CLI reference](cli-reference.md#live-documentation-inspect) lists all the options.
 
 ### Find the path between two files
 
@@ -142,7 +142,7 @@ Both 2D and 3D tell the story from your start, using the words **uses** or **is 
 
 ## Complete CLI Options
 
-All `live-documentation inspect` flags (`--from`, `--to`, `--held`, `--beyond`, `--reachable`, `--stops`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-documentation inspect`](cli-reference.md#live-documentationinspect).
+All `live-documentation inspect` flags (`--from`, `--to`, `--held`, `--beyond`, `--reachable`, `--stops`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-documentation inspect`](cli-reference.md#live-documentation-inspect).
 
 ---
 
