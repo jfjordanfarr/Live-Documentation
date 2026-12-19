@@ -17,7 +17,7 @@ import {
   safeAreaViolations
 } from "./design-audit";
 import { type LinkAsk, linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapSettled, localMapStill } from "./still-picture";
+import { AT_READING_SIZE, localMapSettled, localMapStill, panIntoView } from "./still-picture";
 
 const STORED_FORM = "packages/stored-form/src/storedForm.ts";
 const EXPORT_FILE = "packages/engine/src/live-docs/export.ts";
@@ -374,6 +374,22 @@ test("closing-link arrival, Fit, Reset, Paper palette, and 2D Structure satisfy 
   expect((await pinSalienceAudit(page)).failures, "2D Structure pin salience").toEqual([]);
   const structureHandles = await directoryHandleAudit(page, { minFontPx: 8 });
   expect([...structureHandles.overlaps, ...structureHandles.prefixGlitches, ...structureHandles.microscopic], "2D Structure directory handles").toEqual([]);
+});
+
+test("a fitting sentence stays complete when the reader button takes space on a symbol row", async ({ page }) => {
+  await seedTuning(page, AT_READING_SIZE);
+  const subject = "PaymentService/PaymentService.cs";
+  await page.goto("/samples/estate/?s=" + linkCode({
+    start: "cards", subject, held: ["Contracts/IPaymentService.cs", subject, "Hub/PaymentHub.cs"]
+  }));
+  const slot = page.locator('.local-reading-slot[data-symbol="PaymentsContext (class)"]');
+  await slot.waitFor();
+  await panIntoView(page, slot);
+  await localMapStill(page);
+  await expect(slot.locator(".local-reading-prose")).toHaveText("Entity Framework context over the on-prem Payments database.");
+  expect(await proseHygieneViolations(page)).toEqual([]);
+  await slot.locator(".local-reading-more").click();
+  await expect(page.getByRole("dialog")).toContainText("The connection string");
 });
 
 test("light Paper palette keeps pin pills and directory handles clean at Fit, and tsconfig.base.json is not marked Test-backed", async ({ page }) => {

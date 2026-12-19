@@ -3,7 +3,7 @@
  * manages connected-file menus and per-item inline description state, and
  * marks truncated prose slots without mutating card geometry on zoom.
  *
- * Batches all DOM reads before writes, keeps prose free of trailing `.…`
+ * Batches DOM reads and writes, keeps prose free of trailing `.…`
  * four-dot clamp artifacts by cleanly ending on a fitting sentence when a
  * multi-sentence paragraph overflows right after a period, and opens full prose
  * in the shared reader when a file or symbol name is clicked.
@@ -343,7 +343,7 @@ export class CardReading {
 
   /**
    * Mark truncated inline prose slots and draw closed-directory folder skins once layout assigns final card widths.
-   * Performs batched reads before writes.
+   * Measures the final line breaks after making room for the reader button.
    */
   measure(): void {
     markTruncatedSlots([...this.cards.values()].map(entry => entry.card));
@@ -454,13 +454,6 @@ export class CardReading {
   }
 }
 
-interface SlotCheck {
-  slot: HTMLElement;
-  prose: HTMLElement;
-  truncated: boolean;
-  trimPoint: { node: Text; offset: number } | null;
-}
-
 /**
  * Find a clean sentence-end trim point when CSS `-webkit-line-clamp` overflows immediately after a period (`.`),
  * which would otherwise cause Blink to paint a four-dot `.…` artifact. Trimming at the sentence period keeps the
@@ -545,42 +538,34 @@ function trimDomAfter(root: HTMLElement, node: Text, offset: number): void {
 }
 
 /**
- * Mark truncated inline prose slots in two phases (restore + read, then write) and prevent `.…` four-dot CSS clamp
- * artifacts by trimming cleanly at a fitting sentence boundary while keeping the `↗` open-in-reader sign visible.
+ * Measure full-width prose first. A reader button takes 24px away from every line,
+ * so only the second layout tells us whether the last visible word ends a sentence.
+ * Group each read and write across all cards to avoid a layout per symbol.
  */
 function markTruncatedSlots(cards: readonly HTMLElement[]): void {
-  // Phase 0: Restore any previously trimmed prose before measuring so width/slotLines changes re-evaluate accurately.
-  for (const card of cards) {
-    for (const prose of card.querySelectorAll<HTMLElement>('.local-reading-prose[data-trimmed="true"]')) {
-      if (prose.dataset.fullHtml !== undefined) prose.innerHTML = prose.dataset.fullHtml;
-      delete prose.dataset.trimmed;
-    }
-  }
-  // Phase 1: Batched read pass.
-  const checks: SlotCheck[] = [];
+  const slots: { slot: HTMLElement; prose: HTMLElement }[] = [];
   for (const card of cards) {
     for (const slot of card.querySelectorAll<HTMLElement>(".local-reading-slot")) {
       const prose = slot.querySelector<HTMLElement>(".local-reading-prose");
-      const open = slot.dataset.readingOpen !== "false";
-      const shortRow = slot.closest(".symbol-row")?.classList.contains("local-row-short") ?? false;
-      if (!open || shortRow || !prose || prose.clientHeight <= 0) {
-        checks.push({ slot, prose: prose!, truncated: false, trimPoint: null });
-        continue;
+      if (!prose) continue;
+      if (prose.dataset.trimmed) {
+        if (prose.dataset.fullHtml !== undefined) prose.innerHTML = prose.dataset.fullHtml;
+        delete prose.dataset.trimmed;
       }
-      const overflows = prose.scrollHeight > prose.clientHeight + 1;
-      const truncated = overflows || slot.dataset.hasMore === "true";
-      const trimPoint = overflows ? findTrailingPeriodTrimPoint(prose) : null;
-      checks.push({ slot, prose, truncated, trimPoint });
+      slot.classList.remove("local-reading-truncated");
+      if (slot.dataset.readingOpen !== "false" && !slot.closest(".local-row-short")) slots.push({ slot, prose });
     }
   }
-  // Phase 2: Batched write pass.
-  for (const { slot, prose, truncated, trimPoint } of checks) {
-    slot.classList.toggle("local-reading-truncated", truncated);
-    if (trimPoint && prose) {
-      trimDomAfter(prose, trimPoint.node, trimPoint.offset);
-      prose.dataset.trimmed = "true";
-    }
-  }
+  const overflows = (prose: HTMLElement) => prose.scrollHeight > prose.clientHeight + 1;
+  const truncated = slots.filter(({ slot, prose }) => prose.clientHeight > 0 && (slot.dataset.hasMore === "true" || overflows(prose)));
+  for (const { slot } of truncated) slot.classList.add("local-reading-truncated");
+  const trims = truncated.map(({ prose }) => overflows(prose) ? findTrailingPeriodTrimPoint(prose) : null);
+  trims.forEach((point, i) => {
+    if (!point) return;
+    const { prose } = truncated[i];
+    trimDomAfter(prose, point.node, point.offset);
+    prose.dataset.trimmed = "true";
+  });
 }
 
 /**
