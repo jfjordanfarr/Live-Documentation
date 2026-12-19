@@ -32,13 +32,15 @@ let counter = 0;
 
 /** A folder of its own for one case, with a program that leaves a marker when anything starts it. */
 function planted(): { folder: string; program: string; ran: () => boolean; reset: () => void } {
-  const folder = path.join(scratch, `case-${counter++}`);
+  const folder = path.join(scratch, `case ${counter++}`);
   mkdirSync(folder);
   const marker = path.join(folder, "marker.txt");
-  const program = path.join(folder, "planted.sh");
+  const script = path.join(folder, "planted.sh");
   // As a filter the program must pass its input through; as a monitor or a hook its output is ignored.
-  writeFileSync(program, `#!/bin/sh\necho ran >> "${marker}"\ncat 2>/dev/null\nexit 0\n`);
-  chmodSync(program, 0o755);
+  writeFileSync(script, '#!/bin/sh\necho ran >> "${0%/*}/marker.txt"\ncat 2>/dev/null\nexit 0\n');
+  chmodSync(script, 0o755);
+  // Git treats monitor and filter settings as shell commands. Quote the whole path even when TMPDIR has spaces.
+  const program = `'${script.replaceAll("'", "'\"'\"'")}'`;
   return { folder, program, ran: () => existsSync(marker), reset: () => rmSync(marker, { force: true }) };
 }
 
@@ -281,7 +283,7 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
     const root = repository(folder);
     const hook = path.join(root, ".git", "hooks", "post-index-change");
     mkdirSync(path.dirname(hook), { recursive: true });
-    writeFileSync(hook, `#!/bin/sh\nexec "${program}" < /dev/null\n`);
+    writeFileSync(hook, `#!/bin/sh\nexec ${program} < /dev/null\n`);
     chmodSync(hook, 0o755);
     const touch = (): void => {
       const later = new Date(statSync(path.join(root, "a.ts")).mtimeMs + 10_000);
@@ -321,8 +323,10 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
         git(root, "config", "filter.planted.clean", program);
         git(root, "config", "filter.planted.required", "true");
       } else {
-        writeFileSync(path.join(folder, "more.config"), `[filter "planted"]\n\tprocess = ${program}\n\tclean = ${program}\n`);
-        git(root, "config", "include.path", path.join(folder, "more.config"));
+        const included = path.join(folder, "more.config");
+        git(root, "config", "--file", included, "filter.planted.process", program);
+        git(root, "config", "--file", included, "filter.planted.clean", program);
+        git(root, "config", "include.path", included);
       }
       edit(path.join(root, "a.ts"), "export const a = 2;\n");
 
@@ -380,7 +384,7 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
     const root = repository(folder);
     writeFileSync(path.join(root, ".gitattributes"), "*.ts filter=mine\n");
     const personal = path.join(folder, "personal.config");
-    writeFileSync(personal, `[filter "mine"]\n\tclean = ${program}\n`);
+    git(root, "config", "--file", personal, "filter.mine.clean", program);
     edit(path.join(root, "a.ts"), "export const a = 2;\n");
     const before = process.env.GIT_CONFIG_GLOBAL;
     process.env.GIT_CONFIG_GLOBAL = personal;
