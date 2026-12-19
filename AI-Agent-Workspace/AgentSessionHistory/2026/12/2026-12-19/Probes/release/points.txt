@@ -1,0 +1,33 @@
+start [ '1 pin', 27, 0, 1 ]
+Target fit,470,728
+fit [ '1 pin', 27, 0, 0.495586 ]
+Target hover,560,336,h
+hover [ '1 pin', 27, 3, 0.495586 ]
+Target pin,568,370
+pin [ '1 pin', 27, 3, 0.495586 ]
+Target leave,100,373,h
+leave [ '1 pin', 27, 3, 0.495586 ]
+Target zoom,577,360,-436
+zoom [ '1 pin', 27, 3, 0.95312 ]
+Target actual,650,294
+actual [ '2 pins', 46, 23, 0.95312 ]
+Target second,733,75
+second [ '3 pins', 54, 18, 0.95312 ]
+Target all,266,353
+all [ '3 pins', 54, 40, 0.95312 ]
+Target together,470,728
+together [ '3 pins', 54, 40, 0.139674 ]
+Target atrest,1029,417,h
+atrest [ '3 pins', 54, 40, 0.139674 ]
+Target held,738,550,h
+held [ '3 pins', 54, 23, 0.139674 ]
+Target tray,1315,726
+tray [ '3 pins', 54, 40, 0.139674 ]
+Target unpin,1326,557
+unpin [ '2 pins', 46, 23, 0.209093 ]
+Target remove,1325,607
+remove [ '1 pin', 27, 0, 0.495517 ]
+Target close,1300,726
+close [ '1 pin', 27, 0, 0.495586 ]
+Target home,113,448,h
+home [ '1 pin', 27, 0, 0.495586 ]
