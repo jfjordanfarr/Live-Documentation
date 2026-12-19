@@ -93,7 +93,8 @@ function usage(): string {
     `  --connected            With --3d --layout flow, include indirect neighbours of your files or folders.\n` +
     `  --pop <directory>        With --3d --layout flow: pop a directory bubble open (. for the scan root).\n` +
     `                           Repeat for more.\n` +
-    `  --connections <shown|hidden>  Show or hide resting connections. Omit to use the recipient's setting.\n` +
+    `  --connections <shown|hidden>  Set Show connections. Omit to use the recipient's setting.\n` +
+    `                           In 2D Structure, hidden keeps the direct wires of file and row pins.\n` +
     `  --code <shown|hidden>    Show Code (default: shown).\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: shown).\n` +

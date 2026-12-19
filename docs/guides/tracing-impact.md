@@ -1,6 +1,6 @@
 # Tracing Impact with Live Documentation
 
-_Updated 2026-12-16. Example outputs are snapshots._
+_Updated 2026-12-19. Example outputs are snapshots._
 
 When you change a file, what else moves? Live Documentation answers with dependency pathfinding: the shortest chain between any two artifacts, every direct neighbour, or everything reachable from a file or from the system's entry points.
 
@@ -8,12 +8,12 @@ When you change a file, what else moves? Live Documentation answers with depende
 
 ## Tracing from the Command Line
 
-`live-documentation:inspect` runs the engine's graph walk headlessly. For the complete flag catalog (including `--communities`, `--groups`, `--at`, and `--between`), see [CLI Reference](cli-reference.md#live-documentationinspect).
+Run these examples against a [scan of the Live Documentation checkout](getting-started.md#your-first-cli-session), or use paths from your own scanned project. The [CLI reference](cli-reference.md#live-documentationinspect) lists all the options.
 
 ### Find the path between two files
 
 ```bash
-npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
+live-documentation inspect --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 ```
 
 ```text
@@ -29,16 +29,16 @@ With no direction specified, both the Explorer and `inspect` look for what the s
 Ask about a public symbol with `path#Symbol`. Try these two questions about the same function.
 
 ```bash
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions --json
+live-documentation inspect --from packages/generator/src/generator.ts#generateLiveDocs --to packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions --json
 
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
+live-documentation inspect --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
 ```
 
 The first succeeds and exits 0. The scan identifies `options` as a parameter on `generateLiveDocs` and connects it to `GenerateLiveDocsOptions`. Look under `hops[0].references`. Each end of the answer, and of every hop, is named by its address: `{ "address": "packages/generator/src/generator.ts#generateLiveDocs", "kind": "row", "path": "packages/generator/src/generator.ts" }`.
 
-The second exits 2: a file path only. The file imports `analyzeSourceFile`, but the reference says nothing about which function uses it. The JSON gives you the import under `filePath` and lists `"from"` under `unconfirmed`. A longer chain also needs evidence at every handoff. If one reference arrives at a row and the next leaves a different row, the two references alone cannot establish a path through those symbols.
+The second returns **File path only** and exits 2. The file imports `analyzeSourceFile`, but the reference says nothing about which function uses it. The JSON gives you the import under `filePath` and lists `"from"` under `unconfirmed`. A longer chain also needs evidence at every handoff. If one reference arrives at a row and the next leaves a different row, the two references alone cannot establish a path through those symbols.
 
-For example, the [Payments hub](../../tests/integration/programs/csharp/estate/Hub/App.config#L12) names two WCF clients. Only `PaymentService.Consumer.Production` lists the address in [the payment service](../../tests/integration/programs/csharp/estate/PaymentService/App.config). You can follow that wire in either direction. Staging names a different address with no matching listener in this scan. The hub also offers its own address. A path through the file cannot tell you which client a running hub chooses.
+For example, the [Payments hub](https://github.com/jfjordanfarr/Live-Documentation/blob/main/tests/integration/programs/csharp/estate/Hub/App.config#L12) names two WCF clients. Only `PaymentService.Consumer.Production` lists the address in [the payment service](https://github.com/jfjordanfarr/Live-Documentation/blob/main/tests/integration/programs/csharp/estate/PaymentService/App.config). You can follow that wire in either direction. Staging names a different address with no matching listener in this scan. The hub also offers its own address. A path through the file cannot tell you which client a running hub chooses.
 
 ### Symbols that share a name
 
@@ -55,7 +55,7 @@ An address adds only what is needed: the kind (`#Widget~interface`), the type th
 `--held` answers what the maps draw for a set of pins and an opened folder: every reference among the things you name, and what joins them to other files.
 
 ```bash
-npm run live-documentation:inspect -- --held packages/generator/src/generator.ts --held packages/generator/src/generatorCore.ts
+live-documentation inspect --held packages/generator/src/generator.ts --held packages/generator/src/generatorCore.ts
 ```
 
 ```text
@@ -72,16 +72,16 @@ Beyond them: 158 references to or from what is not held, in 93 files (--beyond l
 Nothing reported unread on the 2 files held.
 ```
 
-A held thing is a file, a directory (`packages/generator/src/`), a symbol (`path#Symbol`) or a file's internals (`internals:path`): what the file does that none of its symbols names, where most references start. A held symbol shows its own references and its file's references that name no symbol, each printed as the file, never moved onto the symbol. `--beyond` lists the references to and from other files; `--json` carries every reference with its ends, kind, label and parameter.
+A held thing is a file, a directory (`packages/generator/src/`), a symbol (`path#Symbol`) or a file's internals (`internals:path`): references the scan cannot assign to a named row in that file. These can include calls inside public functions. A held symbol shows its own references and its file's references that name no symbol, each printed as the file, never moved onto the symbol. `--beyond` lists the references to and from other files; `--json` carries every reference with its ends, kind, label and parameter.
 
 ### Direct neighbours (inbound or outbound)
 
 ```bash
 # Who depends on this file?
-npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
+live-documentation inspect --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
 
 # What does this file depend on?
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --direction outbound
+live-documentation inspect --from packages/generator/src/generator.ts --direction outbound
 ```
 
 Without `--to` or `--reachable`, `inspect` lists direct neighbours (up to 200 per direction with any remainder counted), followed by `Left Unlinked` reasons, author documentation references (`documentation.names` / `documentation.namedBy`, never followed by paths or reachability), and related Markdown (`Cites:` / `Cited by:`).
@@ -89,7 +89,7 @@ Without `--to` or `--reachable`, `inspect` lists direct neighbours (up to 200 pe
 ### Everything a path reaches from one file
 
 ```bash
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --reachable --direction both
+live-documentation inspect --from packages/generator/src/generator.ts --reachable --direction both
 ```
 
 Lists every file reachable within `--max-depth` (default 25), nearest first, separated by `outbound` (what it depends on) and `inbound` (what depends on it). The Explorer’s **Path to** field uses the same file walk without the default depth limit. A named starting row also lets it count steps along a supported sequence of rows.
@@ -97,7 +97,7 @@ Lists every file reachable within `--max-depth` (default 25), nearest first, sep
 ### What the entry points reach
 
 ```bash
-npm run live-documentation:inspect -- --reachable
+live-documentation inspect --reachable
 ```
 
 Without `--from`, `--reachable` walks from every declared or inferred entry point (`program`, `command`, `module`, `opening`, `tooling`, `declared`, or `test`) and separates:
@@ -114,16 +114,16 @@ Without `--from`, `--reachable` walks from every declared or inferred entry poin
 
 ```bash
 # Before refactoring a utility: see every inbound consumer as JSON
-npm run live-documentation:inspect -- --from packages/engine/src/tooling/pathUtils.ts --direction inbound --json
+live-documentation inspect --from packages/engine/src/tooling/pathUtils.ts --direction inbound --json
 
 # After adding a dependency: verify the chain
-npm run live-documentation:inspect -- --from scripts/live-documentation/inspect.ts --to packages/engine/src/live-docs/graphFiles.ts
+live-documentation inspect --from scripts/live-documentation/inspect.ts --to packages/engine/src/live-docs/graphFiles.ts
 
 # Before moving a folder: every reference inside it, and what crosses its edge
-npm run live-documentation:inspect -- --held packages/engine/src/live-docs/history/ --beyond
+live-documentation inspect --held packages/engine/src/live-docs/history/ --beyond
 
 # Find tests covering a source file (tests import the code they exercise)
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --to packages/generator/src/generator.test.ts --direction inbound
+live-documentation inspect --from packages/generator/src/generator.ts --to packages/generator/src/generator.test.ts --direction inbound
 ```
 
 ---
@@ -136,13 +136,13 @@ Both 2D and 3D tell the story from your start, using the words **uses** or **is 
 
 - **Follow a reference.** In 2D, look for the wire on its actual rows. At an end with only file evidence the wire meets Internals. In 3D several references between the same files can share a line. Return to 2D for individual rows.
 - **Check the claim.** If you see **File path only**, the search fields still tell you what you asked. The steps show only what the scan supports. A commit in history can show which files were joined at the time.
-- **Send a step.** Use the arrows beside the counter to move along the path. Select a step to read its evidence. Open any extra symbol rows you want the recipient to see. Share the link or View Code. Clear **Include layout settings** for a shorter code that still carries the step and those rows. If you followed a World Map reference, your colleague can also return to that connection. If the reference is missing from their scan, the map says so.
+- **Send a step.** Use the arrows beside the counter to move along the path. Select a step to read its evidence. Open any extra symbol rows you want the recipient to see. Share the link or View Code. Clear **Include how I arranged it** for a shorter code that keeps the step and leaves the arrangement to your colleague. If you followed a World Map reference, your colleague can also return to that connection. If the reference is missing from their scan, the map says so.
 
 ---
 
 ## Complete CLI Options
 
-All `live-documentation:inspect` flags (`--from`, `--to`, `--held`, `--beyond`, `--reachable`, `--stops`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-documentation:inspect`](cli-reference.md#live-documentationinspect).
+All `live-documentation inspect` flags (`--from`, `--to`, `--held`, `--beyond`, `--reachable`, `--stops`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-documentation inspect`](cli-reference.md#live-documentationinspect).
 
 ---
 
