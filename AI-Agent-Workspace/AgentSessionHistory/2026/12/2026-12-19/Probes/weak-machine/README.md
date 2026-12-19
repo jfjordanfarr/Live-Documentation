@@ -33,6 +33,8 @@ The [1×](profile/1.cpuprofile) and [4×](profile/4.cpuprofile) CPU profiles att
 
 A [second comparison](draw-cost/README.md) isolated the cost of showing files and surfaces inside closed folders. Leaving them out of the final draw made the incomplete map much faster while files were arriving. Even then, once all files arrived, the median gap between callbacks reached 720 ms. No run demonstrated a usable software-rendered 3D map.
 
+[Skipping draws](coalescing/README.md) gave a 16 ms median callback gap in one run but only nine WebGL submissions over the entire visit. The median gap between those submissions was 2.4 seconds. Counting callbacks alone would have mistaken this for a smooth result.
+
 ## What the pointer met
 
 The [picture run](visit.mjs) was separate. [At first](slow/structure-early.jpg) the map area was blank. I aimed at the [green cluster](slow/structure-settling.jpg) near (703,412). By [the next picture](slow/structure-ready.jpg) it had dropped about 60 px. The [hover](slow/structure-hover.jpg) gave no name. [Zooming back](slow/structure-return.jpg) still left me with unnamed groups. The [same pixel on the RTX](gpu/structure-hover.jpg) reached `search · 7`. Other controls show [Flow on the card](gpu/flow-settling.jpg), [World on two cores](slow/world-hover.jpg) and [the 2D fallback](gpu/refused-hover.jpg).
