@@ -9,7 +9,6 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import type { NestedRepository } from "../../nested-repos";
-import { rememberHistoryEntry } from "../../persistence/history";
 import { WorldMapController, type OpenedDoor, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel, type WorldSlice } from "./model";
@@ -21,6 +20,8 @@ export { heldFiles, resolveDoorSymbol, resolveDoorTarget, resolveWorldThingEntry
 /** What the World Map view is given: where to draw, the graph, the bundle's board when it carries one, and the doors into the other views. */
 export interface WorldMapViewOptions {
   root: HTMLElement;
+  /** At departure, obtain a check for a return to this exact visit in this tab. */
+  rememberHistoryEntry: () => () => boolean;
   graph: LiveDocGraph;
   board?: { path: string; text: string };
   /** Sanitized display basename for the scan root (defaults to `"."`, never `"Scan root"`). */
@@ -122,7 +123,7 @@ export interface WorldMapView {
 }
 
 /** On Back, reopen only the Offers list we left and return to the same link in its freshly rendered rows. */
-function rememberOffer(root: HTMLElement, door: OpenedDoor): (() => void) | undefined {
+function rememberOffer(root: HTMLElement, door: OpenedDoor, returning: () => boolean): (() => void) | undefined {
   const panel = `.world-evidence.pinned[data-pin="piece:${CSS.escape(door.piece)}"]`;
   const offers = `${panel} details.offers`;
   const source = root.querySelector(`${offers}[open]`);
@@ -132,7 +133,6 @@ function rememberOffer(root: HTMLElement, door: OpenedDoor): (() => void) | unde
   const selector = source.querySelector(`${link}.door-symbol:focus`) ? `${link}.door-symbol` : `${link}.door`;
   if (!source.querySelector(selector)) return;
   const scroll = source.closest(".ev-body")?.scrollTop ?? 0;
-  const returning = rememberHistoryEntry();
   return () => {
     if (!returning()) return;
     const list = root.querySelector<HTMLDetailsElement>(offers);
@@ -229,7 +229,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
         model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing,
         onOpenDoor: onOpenDoor && (door => {
-          returnToOffer = rememberOffer(root, door);
+          returnToOffer = rememberOffer(root, door, options.rememberHistoryEntry());
           onOpenDoor(door);
         }),
         carriesQuestion, onOpenWire, onPinnedThing, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });

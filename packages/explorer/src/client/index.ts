@@ -78,7 +78,7 @@ import {
   createPersistUiScheduler,
   createPersistNavScheduler
 } from "./persistence";
-import { beginLocalNavigation, canGoBack, canGoForward, commitUrl, usesLocalNavigation, historyAddress, joinRestOfTask, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
+import { beginLocalNavigation, canGoBack, canGoForward, commitUrl, usesLocalNavigation, historyAddress, joinRestOfTask, onHistoryChange, rememberHistoryEntry, startHistory, stepWithinPlace } from "./persistence/history";
 import {
   FILE_KINDS,
   LINK_FORMAT,
@@ -2206,6 +2206,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let sharePopoverHandle: { close(returnFocus?: boolean): void } | null = null;
   const worldMapView = createWorldMapView({
     root: requireElement("world-root"),
+    rememberHistoryEntry,
     graph: bundle.graph,
     board: bundle.board,
     rootName,
