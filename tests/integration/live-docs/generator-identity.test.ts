@@ -1,3 +1,4 @@
+/** Exercises the history cache keys in real checkouts and installed copies of the bundled generator. */
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -275,49 +276,46 @@ describe("the tool lock in the history lens", () => {
   });
 
   it("names the git the steps' words come from, so that another git's words are not gone on from as this one's", () => {
-    // A git that says it is another version and is otherwise the same, first on the path, as a container rebuilt with
-    // another git would be: the lens, which keys the summaries, does not move, and the reading's identity does.
     const { root, modulePath } = fixture(true);
-    if (process.platform === "win32") {
-      // On Windows execFile("git", ...) without a shell searches PATH only for git.exe (ignoring .cmd and shell shims),
-      // so preload a hook in the child Node process that intercepts `git ... --version` while forwarding every other call.
-      const hook = path.join(scratch, "other-git-version.cjs");
-      fs.writeFileSync(hook, [
-        "const cp = require(\"node:child_process\");",
-        "const util = require(\"node:util\");",
-        "const orig = cp.execFile;",
-        "const origCustom = orig[util.promisify.custom];",
-        "const isVersion = (file, args) => file === \"git\" && Array.isArray(args) && args.includes(\"--version\");",
-        "function wrapped(file, args, options, callback) {",
-        "  if (isVersion(file, args)) {",
-        "    const cb = typeof options === \"function\" ? options : callback;",
-        "    if (cb) { process.nextTick(() => cb(null, \"git version 0.0.0.other\\n\", \"\")); return; }",
-        "  }",
-        "  return orig.apply(this, arguments);",
-        "}",
-        "wrapped[util.promisify.custom] = function (file, args, options) {",
-        "  if (isVersion(file, args)) return Promise.resolve({ stdout: \"git version 0.0.0.other\\n\", stderr: \"\" });",
-        "  return origCustom.apply(this, arguments);",
-        "};",
-        "cp.execFile = wrapped;"
-      ].join("\n"), "utf8");
-      const seqElsewhere = execFileSync(process.execPath, ["-r", hook, "-e", runSequenceCode, modulePath], { cwd: root, encoding: "utf8" });
-      const seqElsewhereAgain = execFileSync(process.execPath, ["-r", hook, "-e", runSequenceCode, modulePath], { cwd: root, encoding: "utf8" });
-      expect(seqElsewhere).not.toBe(sequenceCode(modulePath, root));
-      expect(seqElsewhereAgain).toBe(seqElsewhere);
-      const lensElsewhere = JSON.parse(execFileSync(process.execPath, ["-r", hook, "-e", runIdentity, modulePath], { cwd: root, encoding: "utf8" })) as GeneratorIdentity;
-      expect(key(lensElsewhere)).toBe(key(identity(modulePath, root)));
-      return;
-    }
+    const initial = sequenceCode(modulePath, root);
+    const lens = key(identity(modulePath, root));
+    // Direct execution cannot use a shell shim on Windows. On every host run the resolved Git in the child,
+    // changing only its version reply. A missed interception must fail independently of the resulting hash.
+    const withOtherGit = (script: string): string => {
+      const preload = String.raw`
+        const cp = require("node:child_process");
+        const path = require("node:path");
+        const assert = require("node:assert/strict");
+        const exec = cp.execFile;
+        let versions = 0;
+        cp.execFile = function (file, args, options, callback) {
+          if (Array.isArray(args) && args.length === 3 && args[0] === "-C" && args[2] === "--version") {
+            assert(path.isAbsolute(file));
+            assert.match(path.basename(file), /^git(?:\.exe|\.com)?$/iu);
+            versions++;
+            return exec(file, args, options, (error, stdout, stderr) => callback(error, "git version 0.0.0.other\n", stderr));
+          }
+          return exec.apply(this, arguments);
+        };
+        process.on("exit", () => assert.equal(versions, ${script === runSequenceCode ? 1 : 0}));
+      `;
+      return execFileSync(process.execPath, ["-e", preload + script, modulePath], { cwd: root, encoding: "utf8" });
+    };
+    const changed = withOtherGit(runSequenceCode);
+    expect(changed).not.toBe(initial);
+    expect(withOtherGit(runSequenceCode)).toBe(changed);
+    expect(key(JSON.parse(withOtherGit(runIdentity)) as GeneratorIdentity)).toBe(lens);
+
+    // Where a script can stand in for Git on PATH, its real version output must yield the very same change.
+    if (process.platform === "win32") return;
     const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
     const other = fs.mkdtempSync(path.join(scratch, "other-git-"));
     fs.writeFileSync(path.join(other, "git"), `#!/bin/sh\nif [ "$1" = "-C" ] && [ "$3" = "--version" ]; then echo "git version 0.0.0.other"; exit 0; fi\nexec "${real}" "$@"\n`, { mode: 0o755 });
     const elsewhere = { ...process.env, PATH: `${other}${path.delimiter}${process.env.PATH ?? ""}` };
     expect(execFileSync("git", ["-C", root, "--version"], { encoding: "utf8", env: elsewhere }).trim()).toBe("git version 0.0.0.other");
-    expect(sequenceCode(modulePath, root, elsewhere)).not.toBe(sequenceCode(modulePath, root));
-    expect(sequenceCode(modulePath, root, elsewhere)).toBe(sequenceCode(modulePath, root, elsewhere));
+    expect(sequenceCode(modulePath, root, elsewhere)).toBe(changed);
     const lensElsewhere = JSON.parse(execFileSync(process.execPath, ["-e", runIdentity, modulePath], { cwd: root, encoding: "utf8", env: elsewhere })) as GeneratorIdentity;
-    expect(key(lensElsewhere)).toBe(key(identity(modulePath, root)));
+    expect(key(lensElsewhere)).toBe(lens);
   });
 
   it("does not mistake an installed generator's host lock for this tool's lock", () => {

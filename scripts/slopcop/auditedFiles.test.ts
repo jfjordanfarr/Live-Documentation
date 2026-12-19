@@ -1,12 +1,13 @@
-import childProcess, { spawnSync } from "node:child_process";
+/** Checks the audit walk against explicit file lists in disposable Git workspaces. */
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import { syncBuiltinESMExports } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { gitIgnores } from "@live-documentation/engine/tooling/gitIgnored";
+import * as gitRunner from "@live-documentation/engine/tooling/gitRunner";
 
 import { auditedFiles } from "./auditedFiles";
 
@@ -243,59 +244,52 @@ describe("auditedFiles", () => {
     }
   });
 
-  it("walks whole and reads every file where the listing fails, before the walk or after it, and says so", () => {
+  it.each(["before", "during"])("walks whole and reads every file when Git's index breaks %s the walk, and says so", (when) => {
     const root = workspace();
     write(root, { ".gitignore": "build/\n", "build/a.md": "", "excluded/e.md": "", "README.md": "" });
     git(root, "init", "-q");
     fs.appendFileSync(path.join(root, ".git", "info", "exclude"), "excluded/\n");
-    // A git whose listing fails, as one whose output passes the buffer would, from the `after`-th listing on.
-    const toPosix = (file: string): string => path.relative(root, file).split(path.sep).join("/");
-    if (process.platform === "win32") {
-      // On Windows spawnSync("git", ...) without a shell ignores shell shims on PATH, so intercept git ls-files directly.
-      const originalSpawnSync = childProcess.spawnSync;
-      let calls = 0;
-      let failAfter = 0;
-      childProcess.spawnSync = ((command: string, args?: readonly string[], options?: unknown) => {
-        if (command === "git" && Array.isArray(args) && args.includes("ls-files")) {
-          const current = calls;
-          calls += 1;
-          if (current >= failAfter) {
-            return { pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: 128, signal: null };
-          }
-        }
-        return Reflect.apply(originalSpawnSync, childProcess, [command, args, options]);
-      }) as typeof childProcess.spawnSync;
-      syncBuiltinESMExports();
-      try {
-        for (const after of [0, 1]) {
-          calls = 0;
-          failAfter = after;
-          const warnings: string[] = [];
-          expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map(toPosix), `failing after ${after}`).toEqual(["README.md", "build/a.md", "excluded/e.md"]);
-          expect(warnings, `failing after ${after}`).toEqual([expect.stringMatching(after === 0 ? /what it ignores in \S+ \(git exited with 128\): every file/u : /what it ignores in \S+ after the walk \(git exited with 128\)/u)]);
-        }
-      } finally {
-        childProcess.spawnSync = originalSpawnSync;
-        syncBuiltinESMExports();
-      }
-      return;
-    }
-    const bin = workspace();
-    const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
-    const count = path.join(bin, "count");
-    fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh\nfor a in "$@"; do if [ "$a" = ls-files ]; then n=$(cat "${count}"); echo $((n + 1)) > "${count}"; [ "$n" -ge "$GIT_FAILS_AFTER" ] && exit 128; fi; done\nexec "${real}" "$@"\n`, { mode: 0o755 });
-    process.env.PATH = `${bin}${path.delimiter}${process.env.PATH ?? ""}`;
+    expect(audited(root)).toEqual(["README.md"]);
+    // Break the disposable index before the first listing or on the walk's first read. In the latter case the
+    // second listing fails and the audit must revisit both folders it had just passed over.
+    const breakIndex = (): void => fs.writeFileSync(path.join(root, ".git", "index"), "not an index\n");
+    const readdirSync = fs.readdirSync;
+    const read = vi.spyOn(fs, "readdirSync");
+    const warnings: string[] = [];
     try {
-      for (const after of ["0", "1"]) {
-        fs.writeFileSync(count, "0");
-        process.env.GIT_FAILS_AFTER = after;
-        const warnings: string[] = [];
-        // The walk the first listing shortened, which left `excluded/` unread, is made again whole where the second fails.
-        expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map(toPosix), `failing after ${after}`).toEqual(["README.md", "build/a.md", "excluded/e.md"]);
-        expect(warnings, `failing after ${after}`).toEqual([expect.stringMatching(after === "0" ? /what it ignores in \S+ \(git exited with 128\): every file/u : /what it ignores in \S+ after the walk \(git exited with 128\)/u)]);
-      }
+      if (when === "before") breakIndex();
+      else read.mockImplementationOnce(((...args: unknown[]) => {
+        breakIndex();
+        return Reflect.apply(readdirSync, fs, args);
+      }) as typeof fs.readdirSync);
+      const files = auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message));
+      expect(files.map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual(["README.md", "build/a.md", "excluded/e.md"]);
     } finally {
-      delete process.env.GIT_FAILS_AFTER;
+      read.mockRestore();
+    }
+    const failed = spawnSync("git", ["-C", root, "ls-files"], { encoding: "utf8" });
+    expect(failed.status).toBe(128);
+    const reason = failed.stderr.split("\n")[0].trim();
+    expect(reason).not.toBe("");
+    expect(warnings).toEqual([
+      `git could not be asked what it ignores in ${root}${when === "during" ? " after the walk" : ""} (${reason}): every file found is audited.`
+    ]);
+  });
+
+  it("reports Git's exit status when a failed listing gives no error text", () => {
+    const root = workspace();
+    git(root, "init", "-q");
+    const run = gitRunner.runGitSync;
+    const spy = vi.spyOn(gitRunner, "runGitSync").mockImplementation((args, options) =>
+      args.includes("ls-files") && args.includes("--ignored")
+        ? { pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: 128, signal: null }
+        : run(args, options));
+    try {
+      const warnings: string[] = [];
+      auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message));
+      expect(warnings).toEqual([expect.stringContaining("(git exited with 128): every file found is audited.")]);
+    } finally {
+      spy.mockRestore();
     }
   });
 
