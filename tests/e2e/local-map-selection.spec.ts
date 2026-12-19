@@ -204,18 +204,22 @@ test("a press held on a card is let go when the window loses focus, its release 
   expect((await selectionNow(page)).text.length, "a drag after the abandoned press selects again").toBeGreaterThan(0);
 });
 
-/** The picture wheeled out to a mid-zoom scale (`k <= 0.72`, staying above the `0.62` schematic threshold), still, with the cards and their texts read afresh. */
-async function zoomedOut(page: Page, subject = "main.ts", targetK = 0.72): Promise<void> {
+/** Stop between reading size and the schematic overview, where the actual row names are still selectable. */
+async function zoomedOut(page: Page, subject = "main.ts"): Promise<void> {
   await open(page, subject);
   const frame = (await page.locator("#main").boundingBox())!;
-  for (let turn = 0; turn < 20; turn++) {
-    const k = await page.evaluate(() => new DOMMatrix(getComputedStyle(document.getElementById("map-viewport")!).transform).a || 1);
-    if (k <= targetK) break;
-    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  const scale = () => page.locator("#map-viewport").evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a);
+  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  // At 180 ms a moving picture read 0.724 instead of 0.706 and the next wheel step hid the names.
+  let k = await scale();
+  for (let turn = 0; k > 0.72 && turn < 20; turn++) {
     await page.mouse.wheel(0, 120);
-    await page.waitForTimeout(180);
+    await expect.poll(scale).toBeLessThan(k);
+    await localMapStill(page);
+    k = await scale();
   }
-  await localMapStill(page);
+  expect(k).toBeGreaterThan(0.67);
+  expect(k).toBeLessThanOrEqual(0.72);
 }
 
 /** A symbol's name drawn whole as text, the first line's box from its first letter to its last. */
@@ -324,7 +328,7 @@ for (const phase of ["reading", "zoomed out"] as const) {
   test(`at ${phase} scale a drag across each kind of a card's text reads back as written`, async ({ page }) => {
     // Under Pure-GPU Monotonic 2D Zoom, every file name, path, symbol name, and description remains real selectable text.
     if (phase === "reading") await open(page, "processor.ts");
-    else await zoomedOut(page, "processor.ts", 0.72);
+    else await zoomedOut(page, "processor.ts");
     const kinds = {
       "file name": ".local-file-name-text",
       path: ".node-path",

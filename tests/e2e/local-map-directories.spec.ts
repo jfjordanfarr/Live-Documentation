@@ -63,14 +63,18 @@ async function expectNoTextFault(page: Page): Promise<void> {
   expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
 }
 
-/** "N files, M directories" for a directory, as the Explorer counts it, from the bundle's data by this file's own reading. */
-async function expectedCounts(page: Page, directory: string): Promise<string> {
-  const data = await (await page.request.get("/explorer-data.json")).json() as { graph: { files: Record<string, { codePath: string; archetype?: string }> } };
-  const under = Object.values(data.graph.files)
+/** Read the scanned files independently of which cards and wires were drawn. */
+async function bundleFiles(page: Page) {
+  const data = await (await page.request.get("/explorer-data.json")).json() as {
+    graph: { files: Record<string, { codePath: string; archetype?: string; outbound: string[] }> }
+  };
+  return Object.values(data.graph.files);
+}
+
+function underDirectory(files: Awaited<ReturnType<typeof bundleFiles>>, directory: string): string[] {
+  return files
     .filter(file => (file.archetype ?? "").toLowerCase() !== "asset" && file.codePath.startsWith(`${directory}/`))
     .map(file => file.codePath.slice(directory.length + 1));
-  const subdirectories = new Set(under.filter(path => path.includes("/")).map(path => path.slice(0, path.indexOf("/"))));
-  return `${under.length} files, ${subdirectories.size} directories`;
 }
 
 test("a directory entered with nothing pinned is a grid of compact cards and closed boxes, with no wire, and its address round-trips", async ({ page }) => {
@@ -81,7 +85,10 @@ test("a directory entered with nothing pinned is a grid of compact cards and clo
   await expect(box(page, LIVE_DOCS).locator(".local-directory-closed__name")).toHaveText("live-docs");
   // A box counts the files under it at any depth and its immediate subdirectories, over the files the picture shows: tests
   // in, assets out by default. The expectation is read from the bundle's data, so that the repository may grow a folder.
-  await expect(box(page, LIVE_DOCS).locator(".local-directory-closed__count")).toHaveText(await expectedCounts(page, LIVE_DOCS));
+  const files = await bundleFiles(page);
+  const under = underDirectory(files, LIVE_DOCS);
+  const subdirectories = new Set(under.filter(path => path.includes("/")).map(path => path.slice(0, path.indexOf("/"))));
+  await expect(box(page, LIVE_DOCS).locator(".local-directory-closed__count")).toHaveText(`${under.length} files, ${subdirectories.size} directories`);
   await expect(cards(page)).toHaveCount(0);
   await expect(wires(page)).toHaveCount(0);
   await expect(label(page, ENGINE).locator(".local-directory-close")).toBeVisible();
@@ -97,15 +104,21 @@ test("a directory entered with nothing pinned is a grid of compact cards and clo
   }
   await expectNoTextFault(page);
   // Opening a box writes the opened set into the address, and the address reopens the same picture.
-  await box(page, `${ENGINE}/config`).locator(".local-directory-open").click();
-  await settled(page);
-  await expect(label(page, `${ENGINE}/config`).locator(".local-directory-close")).toBeVisible();
-  await expect(cards(page)).toHaveCount(2);
+  const config = `${ENGINE}/config`;
+  const expected = underDirectory(files, config).filter(file => !file.includes("/")).map(file => `${config}/${file}`).sort();
+  expect(expected.length).toBeGreaterThan(1);
+  const checkOpened = async (): Promise<void> => {
+    await settled(page);
+    await expect(label(page, config).locator(".local-directory-close")).toBeVisible();
+    expect(await cards(page).evaluateAll(elements => elements.map(el => el.getAttribute("data-id")).sort())).toEqual(expected);
+    await expect(wires(page)).toHaveCount(0);
+  };
+  await box(page, config).locator(".local-directory-open").click();
+  await parkPointer(page);
+  await checkOpened();
   expect(page.url()).toContain("?s=");
   await page.reload();
-  await settled(page);
-  await expect(label(page, `${ENGINE}/config`).locator(".local-directory-close")).toBeVisible();
-  await expect(cards(page)).toHaveCount(2);
+  await checkOpened();
   await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(3);
 });
 
@@ -333,10 +346,18 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   expect(inside, "a wire ends inside a closed box").toEqual([]);
   await expectNoTextFault(page);
   if (layout === "structure") {
-    // Switching explicitly to 2D Structure drops all permanent wires while keeping every opened card and closed box (2026-12-05).
+    // Structure groups just the pins' direct connections by directed file pair. Both pins share one such wire.
+    const pins = new Set([graph, builder]);
+    const expected = (await bundleFiles(page)).flatMap(({ codePath, outbound }) =>
+      outbound.filter(target => pins.has(codePath) || pins.has(target)).map(target => [codePath, target])
+    ).sort();
+    expect(expected).toContainEqual([builder, graph]);
     await page.getByRole("button", { name: "Structure", exact: true }).click();
     await settled(page);
-    await expect(wires(page)).toHaveCount(0);
+    const pairs = await wires(page).evaluateAll(paths =>
+      paths.map(path => [path.getAttribute("data-source-id"), path.getAttribute("data-target-id")]).sort());
+    expect(pairs).toEqual(expected);
+    await expect(page.locator("#map-connections .structure-resting-wire")).toHaveCount(expected.length);
     // At extreme 2D Structure fit scales, microscopic (< 8.4 px) directory handles may be culled from painting,
     // while the encasing membrane itself and the closed sibling box both remain present in the layout.
     await expect(label(page, `${LIVE_DOCS}/adapters`)).toHaveCount(1);

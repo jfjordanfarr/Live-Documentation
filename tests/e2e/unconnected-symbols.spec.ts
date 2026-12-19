@@ -189,10 +189,11 @@ test("Case 4 card (hidden connected and unconnected) progresses cleanly L0 -> L1
   await expect(group.locator("button")).toHaveText([`Connected\u00a0+${connected.length}`, `All\u00a0+${total}`]);
 });
 
-test("on the owner's 138-symbol file at default pull-back, +138 unconnected stands visible and clear of Internals, expands, and refolds", async ({ page }) => {
+for (const input of ["keyboard", "pointer"] as const) test(`at default pull-back, +138 unconnected expands and refolds without moving the card or losing neighbours (${input})`, async ({ page }) => {
   const owners = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
-  // Show Docs is off here so the extra citing doc (docs/architecture/sample-programs.md) does not push the combined
-  // height past arrival pull-back's connections-look floor, keeping all 6 PowerShell neighbours wholly in view.
+  // The same six neighbours fit at two scales. At 1440×900 the whole tile takes the pointer and Tab reveals
+  // the disclosure's name. A taller screen has room for all six with individually clickable controls.
+  if (input === "pointer") await page.setViewportSize({ width: 1920, height: 1200 });
   await page.goto(`/?s=${linkCode({ subject: owners, held: [owners], display: { docs: false } })}`);
   const ownerCard = page.locator(`#map-container .node-card[data-id="${owners}"]`);
   await ownerCard.waitFor();
@@ -200,6 +201,30 @@ test("on the owner's 138-symbol file at default pull-back, +138 unconnected stan
   const disclosure = ownerCard.locator(":scope > button.local-disclosure[data-symbol-disclosure]");
   await expect(disclosure).toBeVisible();
   await expect(disclosure).toHaveText("+138\u00a0unconnected");
+  const action = page.locator(".local-hover-pill");
+  const press = async () => {
+    if (input === "pointer") await disclosure.click();
+    else {
+      await expect(disclosure).toBeFocused();
+      await expect(action).toBeVisible();
+      await expect(action).toContainText((await disclosure.getAttribute("aria-label"))!);
+      await page.keyboard.press("Enter");
+    }
+    await localMapStill(page);
+  };
+  const target = await disclosure.evaluate(button => {
+    const box = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { card: hit === button.closest(".node-card"), button: hit === button, color: getComputedStyle(button).color };
+  });
+  if (input === "keyboard") {
+    expect(target.card).toBe(true);
+    await ownerCard.locator(".local-file-name").focus();
+    for (let i = 0; i < 10 && !await disclosure.evaluate(el => el === document.activeElement); i++) await page.keyboard.press("Tab");
+  } else {
+    expect(target.button).toBe(true);
+    expect(target.color).not.toBe("rgba(0, 0, 0, 0)");
+  }
   // The count stands clear below Internals' dashed box with zero collision, even at the connections look.
   const geometry = await ownerCard.evaluate(element => {
     const internals = element.querySelector<HTMLElement>(".internals-row .internals-label")!;
@@ -251,13 +276,12 @@ test("on the owner's 138-symbol file at default pull-back, +138 unconnected stan
   }, owners);
 
   const before = await snapshotView();
-  expect(before.neighbours.length, "neighbour cards rendered").toBeGreaterThanOrEqual(5);
-  expect(before.neighbours.every(n => n.inView), "all neighbours start in view").toBe(true);
+  expect(before.neighbours.length, "neighbour cards rendered").toBe(6);
+  expect(before.neighbours.every(n => n.whollyInView), "all neighbours start in view").toBe(true);
 
   // Pressing +138 unconnected reveals all 138 rows in place without zooming out, keeps the card title anchored where
   // pressed, and draws −138 unconnected inside the viewport at the same screen scale as +138 unconnected.
-  await disclosure.click();
-  await localMapStill(page);
+  await press();
   await expect(ownerCard.locator(".symbol-row:not(.internals-row):not(.branch-symbol-hidden)")).toHaveCount(138);
   await expect(disclosure).toHaveText("\u2212138\u00a0unconnected");
   const expanded = await snapshotView();
@@ -278,8 +302,7 @@ test("on the owner's 138-symbol file at default pull-back, +138 unconnected stan
   expect(expandedOrder.firstUnconnectedTop, "unconnected rows stand below −138 unconnected").toBeGreaterThan(expandedOrder.refoldBottom);
 
   // Pressing −138 unconnected folds the rows back and returns cleanly to the pre-expand camera and neighbourhood framing.
-  await disclosure.click();
-  await localMapStill(page);
+  await press();
   await expect(ownerCard.locator(".symbol-row:not(.internals-row):not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(disclosure).toHaveText("+138\u00a0unconnected");
   const refolded = await snapshotView();
