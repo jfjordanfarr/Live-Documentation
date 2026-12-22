@@ -148,6 +148,29 @@ This can show that a model's eye is *not* to be trusted on something. With so fe
 
 **Only the owner's eye can settle** which of two correct views is easier to live in, whether a motion feels right, and what delights. A model can make sure that by then the pictures are true, different from each other, and free of faults it could have found itself.
 
+## 5. Narrowed to the three models in use now
+
+Added later on December 22, after the owner asked for "extra extra special care" in saying what this means for GPT-6.3 Astra, Opus 5.6 and Gemini 4 Neon.
+
+**Three limits were being taken for one.** What a model can see, what the program around it lets it see, and what we asked of it. The owner is right that sections 1 to 3 run them together.
+
+| | Moving pictures | What our numbers say about it |
+| --- | --- | --- |
+| **Claude Opus 5.6**, in Claude Code | Gets still pictures only. A film reaches it as frames that somebody picked | All of section 3 is this model, one sitting |
+| **GPT-6.3 Astra** | [Reads video directly](https://developers.openai.com/api/docs/guides/tools-video-understanding). OpenAI says it catches movement too small to notice in stills, and goes back to a moment at a higher frame rate | Nothing |
+| **Gemini 4 Neon** | [Reads video directly](https://ai.google.dev/gemini-api/docs/video-understanding), by default one frame a second. A pin's movement lasts 0.3 to 0.9 seconds, so it can fall between two frames unless the film is slowed or the rate is raised | Nothing |
+
+These are the makers' own statements, read through search results rather than whole. I found no independent test that puts all three side by side; Opus 5.6 came out yesterday.
+
+**So these sentences must be read more narrowly:**
+
+- "They miss fine motion" was measured on models of early 2025. For Opus 5.6 here it is a limit of what it is handed. For the other two we do not know, and it is easy to find out.
+- "It does not recognise delight" is about *judging a still picture*. It says nothing about what these models can *make*. All three are praised for making moving, three-dimensional worlds, and the owner has seen that repeatedly. Nothing here tested making, and nothing here explains why the work in this repository has looked so much plainer than that.
+
+**My reading of that last gap,** which is an opinion: we have mostly asked models to adjust a layout by one step, defend it with a score, and look at a still. The work the owner admires starts from a whole scene, moving from the first minute. That is a difference in how we ask, and it can be changed today.
+
+**What would settle it.** On the next day led by Astra or Neon: run [draw.mjs](draw.mjs) and [motion.mjs](motion.mjs) before reading this page, then give the model one real film of a pin and ask what moved. It takes one sitting each, and the answers are sealed in the scripts.
+
 ### What I did not read
 
 I searched the year's owner messages by words rather than reading them all. No sessions exist from late April to September 2026. I read no paper cover to cover, and found no study of a page like ours, with panning, pinning and wires. Older human studies cited elsewhere in this repository were not re-read.
