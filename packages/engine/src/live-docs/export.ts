@@ -13,6 +13,7 @@ import type {
   StoredDependency,
   StoredEntry,
   StoredFile,
+  StoredPart,
   StoredReExport,
   StoredReference,
   StoredSymbol,
@@ -22,7 +23,9 @@ import type {
 import {
   documentationReferenceLine,
   encodeLinkPath,
+  linked,
   LINKS_SECTION,
+  name,
   parseLiveDoc,
   readDocumentationReference,
   renderLiveDoc,
@@ -233,13 +236,36 @@ function exportLinksSection(
   };
 }
 
+/** The `#####` section of a symbol that lists what it is made of. */
+const MADE_OF_SECTION = "Made Of";
+
+/** The word a part's line begins with, where the part is not simply a thing its holder has. */
+const PART_WORDS: Readonly<Record<NonNullable<StoredPart["role"]>, string>> = { takes: "takes ", gives: "gives ", choice: "one of ", does: "does " };
+
+/** What a symbol is made of, a line for each part and the parts of a type written on the spot beneath it, each type linked to what declares it. */
+function partLines(parts: readonly StoredPart[], location: ExportLocation, fromCodePath: string, indent = ""): string[] {
+  return parts.flatMap((part) => {
+    const title = part.name === "" ? "" : part.symbol === undefined ? name(part.name) : linked(part.name, `#${part.symbol}`);
+    const type = part.type === undefined ? "" : `${title ? ": " : ""}${name(part.type)}`;
+    const marks = [...(part.optional ? ["optional"] : []), ...(part.many ? ["many"] : [])];
+    const leads = (part.types ?? []).map((target) => target.to === undefined ? name(target.name) : linked(target.name, docLinkOf(location, fromCodePath, target.to, target.toSymbol, true)));
+    const said = [`${title}${type}`, marks.length > 0 ? `(${marks.join(", ")})` : ""].filter(Boolean).join(" ");
+    const leading = leads.length > 0 ? `${said ? ", of " : ""}${leads.join(", ")}` : "";
+    const line = `${part.role ? PART_WORDS[part.role] : ""}${said}${leading}${part.summary ? ` — ${part.summary}` : ""}`;
+    return [`${indent}- ${line.trimEnd()}`, ...partLines(part.parts ?? [], location, fromCodePath, `${indent}  `)];
+  });
+}
+
 function mapStoredSymbol(symbol: StoredSymbol | GraphSymbol, location: ExportLocation, fromCodePath: string): SymbolBlock {
   const out: SymbolBlock = {
     name: symbol.name,
     kind: symbol.kind,
     flags: [...symbol.flags],
     references: symbol.references.map((reference) => mapStoredReference(reference, location, fromCodePath)),
-    sections: symbol.sections.map((section) => exportLinksSection(section, location, fromCodePath))
+    sections: [
+      ...symbol.sections.map((section) => exportLinksSection(section, location, fromCodePath)),
+      ...(symbol.parts ? [{ title: MADE_OF_SECTION, body: partLines(symbol.parts, location, fromCodePath) }] : [])
+    ]
   };
   if (symbol.slug !== undefined) out.slug = symbol.slug;
   if (symbol.sourceLine !== undefined) {

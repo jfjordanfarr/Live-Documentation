@@ -317,6 +317,53 @@ export interface TypeReference {
 // ============================================================================
 
 /**
+ * One named part of what a symbol is made of, as a reader hands it on: a field of a type, a column of a table, a key
+ * of a JSON file, a value an enumeration lists, what a type can do, or what a function takes and gives.
+ *
+ * @remarks
+ * Parts stand in the order the source writes them. They hold names and shapes only: never a value, a default or a line
+ * of source, and never a member the source marks private. Where the type is written on the spot its own parts stand
+ * under it; where it has a name, the name's declaration has them, and {@link SymbolPart.references} leads there.
+ */
+export interface SymbolPart {
+  /** The name as the source writes it; empty where the source gives none (what a function gives, a type a union names). */
+  name: string;
+
+  /**
+   * What the part is to its symbol; absent for a thing it holds.
+   * - `takes`: an argument of a function
+   * - `gives`: what a function gives back
+   * - `choice`: one of the values or types it can be
+   * - `does`: something it can do (a method)
+   */
+  role?: "takes" | "gives" | "choice" | "does";
+
+  /** The type in names and shape, by the rule of `reducedParameterList` (`address.ts`); absent where the source spells none. */
+  type?: string;
+
+  /** Whether it holds many of its type: an array, a list, a set, a dictionary. */
+  many?: boolean;
+
+  /** Whether the source lets it be left out or hold nothing. */
+  optional?: boolean;
+
+  /** The names in its type that could be declared in the workspace, resolved where the file is composed. */
+  references?: TypeReference[];
+
+  /** The parts of a type written on the spot. */
+  parts?: SymbolPart[];
+
+  /** What the author wrote about it, in one paragraph. */
+  summary?: string;
+
+  /**
+   * Where the part is a public symbol of the file too: that symbol's name, and the line it is declared at where its
+   * reader tells lines. What is under such a part stands once, on that symbol.
+   */
+  symbol?: { name: string; line?: number };
+}
+
+/**
  * Describes a public symbol exported from a source file.
  *
  * @remarks
@@ -369,6 +416,9 @@ export interface PublicSymbolEntry {
    * primitive types (string, number, boolean, etc.) are excluded.
    */
   typeReferences?: TypeReference[];
+
+  /** What the symbol is made of, in source order; absent where its reader found nothing to list. */
+  parts?: SymbolPart[];
 
   /**
    * The names a caller outside the scan reaches this symbol by, each served here: a route an action answers, the SOAP

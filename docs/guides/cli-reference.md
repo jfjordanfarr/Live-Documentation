@@ -200,6 +200,9 @@ live-documentation inspect --communities --json
 # Connections among a set of held files, folders, symbols, or file internals
 live-documentation inspect --held packages/generator/src/generator.ts#generateLiveDocs --held packages/generator/src/generatorCore.ts --beyond
 
+# What a data model is made of, through every file that declares a part of it, down to plain types
+live-documentation inspect --made-of packages/explorer/src/shared/types.ts#ExplorerGraphPayload
+
 # Decode a shared Format 4 link or ld: view code against this scan (or pipe directly from `link --view-code`)
 live-documentation link --pin packages/explorer/src/client/palette.ts --view-code | live-documentation inspect --view --json
 
@@ -216,6 +219,7 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
 | `--stops` | Unified reading-stop inventory across the whole scan (or scoped to `--from <file\|dir>`), grouped into the eight closed reasons (`Unanswered`, `Ambiguous`, `Runtime value`, `Internal code`, `Not read`, `Unsupported`, `Left out` [count only], `Unresolved`) |
 | `--held <address>` | List every scanned reference among one or more held items (repeat `--held` for each file, directory, `path#Symbol`, or `internals:path`) and count connections beyond them (`{ kind: "held", held, files, among, beyond, notRead }` with `--json`) |
 | `--beyond` | With `--held`, list the references to and from files outside the held set instead of only counting them |
+| `--made-of <address>` | What a symbol (`path#Symbol`), or each symbol of a file, is made of: a type's fields, what a function takes and gives, the values an enumeration allows, a table's columns, a JSON file's keys. Each has its type, followed through the files that declare it to the last plain one, or to `--max-depth`. It shows no values (`{ kind: "made-of", symbols: [{ address, symbolKind, parts }] }` with `--json`) |
 | `--view [link\|-]` | Decode a shared view against this scan. Omit the value or use `-` for stdin. A differing scan tag produces a note. Retired settings are listed as skipped. See exit codes below. |
 | `--groups` | Standalone: list all disconnected components of today's graph |
 | `--communities` | Standalone: partition the main connected component into emergent Leiden communities (the same computation 3D Flow uses) |

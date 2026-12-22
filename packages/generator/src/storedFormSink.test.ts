@@ -16,6 +16,7 @@ import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
 import type { FileHost } from "@live-documentation/engine/tooling/workspaceFiles";
 import { comparePaths, graphOf, readScan, type ScanHead, type StoredFile } from "@live-documentation/stored-form";
 
+import { withoutExportedParts } from "../../../scripts/oracle/exported-parts";
 import { runLiveDocs, type ScanProgressEvent } from "./generatorCore";
 import { createStoredFormCollector } from "./storedFormSink";
 
@@ -149,6 +150,20 @@ describe("createStoredFormCollector", () => {
       { label: "Widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
       { label: "BadArg", element: "exception", to: "src/b.ts", toSymbol: "badarg", from: "main" }
     ]);
+  });
+
+  it("writes a name that holds half a surrogate pair with the replacement character, and never stops the scan for it", async () => {
+    const collector = createStoredFormCollector({ root: ".live-documentation", scanner: "test", leftOut: [] });
+    const file: StoredFile = {
+      codePath: "odd.json", entries: [], authored: "", dependencies: [],
+      symbols: [{ name: "a\ud800b", kind: "key", flags: [], references: [], sections: [], documentation: [], parts: [{ name: "c\udc00", type: "string" }, { name: "whole \u{1f600}" }] }]
+    };
+    await collector.add(file);
+    const read = await readScan((await collector.finish()).bytes);
+    expect(read.ok, read.ok ? "" : read.reason).toBe(true);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files[0].symbols[0]).toMatchObject({ name: "a\ufffdb", parts: [{ name: "c\ufffd", type: "string" }, { name: "whole \u{1f600}" }] });
+    expect(file.symbols[0].name, "the caller's own facts are left as they were").toBe("a\ud800b");
   });
 
   it("round-trips special filenames and self-references identically through .fpk", async () => {
@@ -414,8 +429,9 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
     const decoded = await readScan(storedRun.storedFormBytes);
     expect(decoded.ok).toBe(true);
     if (!decoded.ok) throw new Error(decoded.reason);
-    const storedGraph = graphOf(decoded.value);
-    const markdownGraph = deriveLiveDocGraph(directDocs, exportLocation);
+    const compared = withoutExportedParts(deriveLiveDocGraph(directDocs, exportLocation), graphOf(decoded.value));
+    const { read: markdownGraph, stored: storedGraph } = compared;
+    expect(compared.symbols).toBeGreaterThan(20);
 
     const storedKeys = Object.keys(storedGraph.files).sort();
     const markdownKeys = Object.keys(markdownGraph.files).sort();

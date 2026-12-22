@@ -124,6 +124,37 @@ export type StoredReference =
   | { role: ReferenceRole; types: StoredType[] }
   | { role: "Parameters"; parameters: { name: string; types: StoredType[] }[] };
 
+/** What a part is to its symbol; a part with none is a thing the symbol holds. */
+export type PartRole = "takes" | "gives" | "choice" | "does";
+
+/**
+ * One named part of what a symbol is made of: a field of a type, a column of a table, a key of a JSON file, a value an
+ * enumeration lists, what a type can do, or what a function takes and gives (layout 7, 2026-12-22).
+ *
+ * It holds names and shapes only, never a value, a default or a line of source. Following {@link StoredPart.types} from
+ * a part to the symbol that declares its type, and on through that symbol's parts, leads to the last plain types.
+ */
+export interface StoredPart {
+  /** The name as the source writes it; empty where the source gives none (what a function gives, a type a union names). */
+  name: string;
+  /** `takes` and `gives` on a function's parts, `choice` for one of the things a type can be, `does` for a method. */
+  role?: PartRole;
+  /** The type in names and shape, by the rule of {@link StoredSymbol.reducedParameters}; absent where the source spells none. Never empty. */
+  type?: string;
+  /** Whether it holds many of its type: an array, a list, a set, a dictionary. */
+  many?: true;
+  /** Whether the source lets it be left out or hold nothing. */
+  optional?: true;
+  /** The types it names that a file of the scan declares, each with that file and symbol; present only when there is one. */
+  types?: StoredType[];
+  /** The slug of the part's own symbol in this file, where the part is a public symbol too. */
+  symbol?: string;
+  /** The parts of a type written on the spot; present only when there is one. */
+  parts?: StoredPart[];
+  /** What the author wrote about the part, on one line. Never empty. */
+  summary?: string;
+}
+
 /** A public symbol, its references and its documentation sections. */
 export interface StoredSymbol {
   name: string;
@@ -152,6 +183,8 @@ export interface StoredSymbol {
    * never a hash of any of them (layout 5, 2026-12-16). Never empty.
    */
   reducedParameters?: string;
+  /** What the symbol is made of, in source order; present only when there is something (layout 7, 2026-12-22). */
+  parts?: StoredPart[];
   references: StoredReference[];
   sections: { title: string; body: string[] }[];
   /**
@@ -248,7 +281,7 @@ export interface Scan {
 export const SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** The layout's version, written in the head; a reader refuses any other. */
-export const LAYOUT_VERSION = 6;
+export const LAYOUT_VERSION = 7;
 
 /** Files per section of records. */
 export const CHUNK = 256;
@@ -276,6 +309,9 @@ const MIN_RECORD = 6;
 
 const ENTRY_REASONS: readonly EntryReason[] = ["program", "command", "module", "opening", "tooling", "declared"];
 const ROLES = ["Returns", "Extends", "Implements", "Constraints", "Parameters"] as const;
+const PART_ROLES: readonly PartRole[] = ["takes", "gives", "choice", "does"];
+/** How many parts may stand one inside another beneath a symbol's own: deep enough for any type a person writes, and never enough to run a walk out of stack. */
+export const MAX_PART_DEPTH = 64;
 const NESTED_REPO_KINDS: readonly NestedRepositoryKind[] = ["submodule", "nested"];
 const NESTED_REPO_STATES: readonly NestedRepositoryState[] = ["initialized", "empty"];
 const PINNED_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
@@ -410,7 +446,7 @@ function walkType(c: Codec, t: StoredType | undefined): StoredType {
 function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
   const name = c.str(s?.name, `a symbol's name`);
   const bits = c.bits(s && (+(s.slug !== undefined) | (+(s.sourceLine !== undefined) << 1) | (+(s.openings !== undefined) << 2) | (+(s.contracts !== undefined) << 3)
-    | (+(s.owner !== undefined) << 4) | (+(s.reducedParameters !== undefined) << 5)), 0b111111, `a symbol`);
+    | (+(s.owner !== undefined) << 4) | (+(s.reducedParameters !== undefined) << 5) | (+(s.parts !== undefined) << 6)), 0b1111111, `a symbol`);
   const symbol: StoredSymbol = { name, kind: "", flags: [], references: [], sections: [], documentation: [] };
   if (bits & 1) symbol.slug = c.anchor(s?.slug, `a symbol's slug`);
   symbol.kind = c.str(s?.kind, `a symbol's kind`);
@@ -431,6 +467,7 @@ function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
     symbol.reducedParameters = c.str(s?.reducedParameters, `a symbol's reduced parameters`);
     if (symbol.reducedParameters === "") refuse(`a symbol's reduced parameters are marked and empty`);
   }
+  if (bits & 64) symbol.parts = walkParts(c, s?.parts, `a symbol`, 0);
   symbol.references = c.list(s?.references, `a symbol's references`, (r) => {
     const role = c.num(r && ROLES.indexOf(r.role), `a reference's role`);
     if (role < 0 || role >= ROLES.length) refuse(`a reference's role is not one the layout names`);
@@ -456,6 +493,42 @@ function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
     return reference;
   });
   return symbol;
+}
+
+/** The parts of a symbol, or of a part whose type is written on the spot: at least one, each with its own beneath it. */
+function walkParts(c: Codec, parts: StoredPart[] | undefined, what: string, depth: number): StoredPart[] {
+  if (depth > MAX_PART_DEPTH) refuse(`parts stand more than ${MAX_PART_DEPTH} deep`);
+  const walked = c.list(parts, `the parts of ${what}`, (p) => walkPart(c, p, depth));
+  if (walked.length === 0) refuse(`the parts of ${what} are marked and there are none`);
+  return walked;
+}
+
+function walkPart(c: Codec, p: StoredPart | undefined, depth: number): StoredPart {
+  const part: StoredPart = { name: c.str(p?.name, `a part's name`) };
+  const bits = c.bits(p && (+(p.role !== undefined) | (+(p.type !== undefined) << 1) | (+(p.many === true) << 2) | (+(p.optional === true) << 3)
+    | (+(p.types !== undefined) << 4) | (+(p.symbol !== undefined) << 5) | (+(p.parts !== undefined) << 6) | (+(p.summary !== undefined) << 7)), 0b1111_1111, `a part`);
+  if (bits & 1) {
+    const role = c.num(p && PART_ROLES.indexOf(p.role as PartRole), `a part's role`);
+    if (role < 0 || role >= PART_ROLES.length) refuse(`a part's role is not one the layout names`);
+    part.role = PART_ROLES[role];
+  }
+  if (bits & 2) {
+    part.type = c.str(p?.type, `a part's type`);
+    if (part.type === "") refuse(`a part's type is marked and empty`);
+  }
+  if (bits & 4) part.many = true;
+  if (bits & 8) part.optional = true;
+  if (bits & 16) {
+    part.types = c.list(p?.types, `the types a part names`, (t) => walkType(c, t));
+    if (part.types.length === 0) refuse(`the types a part names are marked and there are none`);
+  }
+  if (bits & 32) part.symbol = c.anchor(p?.symbol, `a part's own symbol`);
+  if (bits & 64) part.parts = walkParts(c, p?.parts, `a part`, depth + 1);
+  if (bits & 128) {
+    part.summary = c.str(p?.summary, `a part's summary`);
+    if (part.summary === "") refuse(`a part's summary is marked and empty`);
+  }
+  return part;
 }
 
 function walkDependency(c: Codec, d: StoredDependency | undefined): StoredDependency {
@@ -1472,6 +1545,10 @@ function entryText(e: StoredEntry): unknown {
   return { reason: e.reason, symbol: e.symbol && { name: e.symbol.name, slug: e.symbol.slug }, command: e.command, declarer: e.declarer };
 }
 
+function partText(p: StoredPart): unknown {
+  return { name: p.name, role: p.role, type: p.type, many: p.many, optional: p.optional, types: p.types?.map(typeText), symbol: p.symbol, parts: p.parts?.map(partText), summary: p.summary };
+}
+
 function symbolText(s: StoredSymbol): unknown {
   return {
     name: s.name,
@@ -1483,6 +1560,7 @@ function symbolText(s: StoredSymbol): unknown {
     contracts: s.contracts?.map((b) => ({ name: b.name, kind: b.kind })),
     owner: s.owner,
     reducedParameters: s.reducedParameters,
+    parts: s.parts?.map(partText),
     references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((x) => ({ name: x.name, types: x.types.map(typeText) })) } : { role: r.role, types: r.types.map(typeText) })),
     sections: s.sections.map((x) => ({ title: x.title, body: x.body })),
     documentation: s.documentation.map((d) => ({ name: d.name, element: d.element, to: d.to, toSymbol: d.toSymbol }))
@@ -1889,6 +1967,8 @@ export interface GraphSymbol {
   owner?: string;
   /** The symbol's reduced parameter list (`StoredSymbol.reducedParameters`); present only where the scan keeps it. */
   reducedParameters?: string;
+  /** What the symbol is made of (`StoredSymbol.parts`); present only when there is something. */
+  parts?: StoredPart[];
   references: StoredReference[];
   sections: { title: string; body: string[] }[];
 }
@@ -2092,6 +2172,7 @@ function graphFileOf(f: StoredFile, index: Map<string, number>, paths: readonly 
       ...(s.contracts !== undefined ? { contracts: s.contracts } : {}),
       ...(s.owner !== undefined ? { owner: s.owner } : {}),
       ...(s.reducedParameters !== undefined ? { reducedParameters: s.reducedParameters } : {}),
+      ...(s.parts !== undefined ? { parts: s.parts } : {}),
       references: s.references,
       sections: s.sections
     });

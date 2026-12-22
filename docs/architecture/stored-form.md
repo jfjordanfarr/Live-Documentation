@@ -1,6 +1,6 @@
 # The Stored Form of a Scan's Facts
 
-_Current specification as of 2026-12-17 (layout version 6). Implemented in `packages/stored-form/src/storedForm.ts` and used in production as the sole live scan substrate (`<root>/scan.fpk`, derived and gitignored) by `live-documentation:generate` (`storedFormSink.ts`), `live-documentation:export-markdown`, `live-documentation:lint`, `live-documentation:inspect`, `live-documentation:link`, `live-documentation:board`, `live-documentation:visualize`, `live-documentation:scanner`, the single-file browser scanning page (`live-documentation-scanner.html`), and `proof:real-repositories`. Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
+_Current specification as of 2026-12-22 (layout version 7). Implemented in `packages/stored-form/src/storedForm.ts` and used in production as the sole live scan substrate (`<root>/scan.fpk`, derived and gitignored) by `live-documentation:generate` (`storedFormSink.ts`), `live-documentation:export-markdown`, `live-documentation:lint`, `live-documentation:inspect`, `live-documentation:link`, `live-documentation:board`, `live-documentation:visualize`, `live-documentation:scanner`, the single-file browser scanning page (`live-documentation-scanner.html`), and `proof:real-repositories`. Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
 
 _Written so an independent reader can be implemented from this specification alone. **Blind readings and adversarial reviews:** two blind readings (Python and Go) ran on 2026-11-22 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md)); a third blind reading (Python and Java, agreeing on `2,560 / 2,570` comparisons) and a second independent adversarial review ran on 2026-12-03 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md)). Layout version 2 (2026-12-08) replaced relative Markdown links on dependencies, type references, and documentation references with canonical target paths (`to`, optional `toSymbol`), per-`add` `MAX_SECTION` rollback, and streaming `writeTextLines`. Layout version 3 (2026-12-10) completed canonicalization by retiring mirror-era layout metadata (`baseLayer`, `extension`, `file.layer`, and relative display-link strings) so every reference field stores canonical workspace-relative paths, anchor slugs, and one-based source line numbers directly. Layout version 4 records the optional source symbol on a dependency line, including one that has no target in this scan. Where the reference module and this text disagree, this text is authoritative. Sentences marked **Provenance** provide non-normative pointers to the reference implementation. Research benchmarks: [2026-11-21 stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) and [module measurements](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
 
@@ -213,11 +213,16 @@ symbol     = name:sid  symbolMark  [slug:sid]  kind:sid  list(flag:sid)  [source
              [list(opening)]                      symbolMark bit 3 (contracts: name:sid kind:sid)
              [owner:sid]                          symbolMark bit 4
              [reducedParameters:sid]              symbolMark bit 5
+             [list(part)]                         symbolMark bit 6 (never empty)
              list(reference)
              list(section)
              list(docReference)
              symbolMark bit 0 the slug, bit 1 sourceLine (>= 1), bit 2 attached openings (2026-12-06), bit 3 attached contracts (2026-12-06),
-             bit 4 the owner, bit 5 the reduced parameters (both 2026-12-16; defined mask 0b111111)
+             bit 4 the owner, bit 5 the reduced parameters (both 2026-12-16), bit 6 the parts (2026-12-22; defined mask 0b1111111)
+part       = name:sid  partMark  [role:varint]  [type:sid]  [list(type)]  [symbol:sid]  [list(part)]  [summary:sid]
+             partMark bit 0 the role (0 takes, 1 gives, 2 choice, 3 does); bit 1 the type's words; bit 2 many; bit 3 optional
+             (bits 2 and 3 are marks only, and carry no bytes); bit 4 the types it names (never empty); bit 5 its own
+             symbol's anchor in this file; bit 6 the parts beneath it (never empty); bit 7 the summary (defined mask 0b11111111)
 reference  = role:varint (0 Returns, 1 Extends, 2 Implements, 3 Constraints, 4 Parameters)
              role 4:  list(parameter)    where parameter = name:sid list(type)
              else:    list(type)
@@ -253,6 +258,12 @@ leftUnlinked = reason:sid  list(name:sid)
   - **What the scanner keeps out of them.** This repository's scanner writes a reduced list only from the characters of type names and their shape (letters, digits, `$`, `_`, `< > , [ ] ( ) ? * & | { }`, spaces, and `...` for variadic tails — any other dot is refused so qualified names never pass), at most 160 characters. So it holds no quote, slash, colon, `=`, `#`, `@`, or single `.`: no literal value, no default, no decorator or attribute, no comment, no qualifier, and no module path of an inline import type, which matters where the imported file is one the scan left out. A list that would hold anything else, or is longer, is not written at all; it is never cut short and never stood for by a hash. An owner is written only from name characters and `. : < > , -`, at most 200 characters (the security review of 2026-12-16, section 4, and `tests/integration/live-docs/left-out-names.test.ts`, which plants such an import in an overload).
   - **Written only where a name is shared.** The scanner writes them only for a symbol whose name, compared with its case, another symbol of its file has too; a symbol alone in its name is written in exactly the bytes it was before. Each mark is set only when there is a value: a writer and a reader refuse an empty string under either mark. No holder and no parameter list are said by the mark's absence.
   - The layout carries both as strings of the table and does not judge them: like a name or a kind they are a scanner's words, and a consumer treats them as text.
+- **What a symbol is made of** (`part`, symbol mark bit 6; 2026-12-22) is one line for each named thing in it, in source order: a field of a type, a column of a table, a key of a JSON file, a value an enumeration or a union allows (`choice`), what a type can do (`does`), and what a function `takes` and `gives`. A part with no role is a thing its holder has. It is what lets a reader open a data model and go on into it to the last plain type (`packages/engine/src/live-docs/madeOf.ts`; `live-documentation inspect --made-of`).
+  - **Its type** is the type's names and shape, by the rule of the reduced parameters above; it is absent where the source spells none. `many` says it holds many of what stands under it (an array, a list, a set, a dictionary); `optional`, that the source lets it be left out or hold nothing.
+  - **What is under it stands in one of three places, and only once.** The parts of a type written on the spot are the part's own (`parts`). A type a file of the scan declares is named in `types`, with its file and anchor, and its parts are that symbol's. A part that is a public symbol of this file too, such as a C# property, carries that symbol's anchor (`symbol`), and what it takes and gives is listed there.
+  - **What the scanner keeps out.** No value, no default, no initializer and no line of the source. A JSON file gives its keys and each value's kind, never the value. The one text kept is the words a union of literals or a database enumeration allows (`"paid" | "refused"`), which name choices as an enumeration's members do. `summary` is what the author wrote about the part, on one line, as a symbol's documentation is kept.
+  - **No part makes an edge.** The file's dependencies say what it uses; a part says where to go on reading. A name taken through a re-exporting file leads to the file that declares it.
+  - Parts stand at most 64 deep (`MAX_PART_DEPTH`): a writer and a reader refuse more. Every mark that carries a list or a string is refused where that is empty.
 - **A symbol's documentation references** (`docReference`) are the references its documentation comment makes to declarations, as the scanner read them from its documentation: the name as the author wrote it, the element that carries it where that is not a plain reference (for example `exception` or `inheritdoc`), and, where the scanner resolved it, its target path `to` and optional anchor `toSymbol`.
   - The scanner also keeps the documentation's own lines among the symbol's sections, verbatim. The layout does not read those lines. It carries the scanner's reading of them beside them, and does not check that the two agree.
   - **Why the fact is held twice.** The lines are not only references. Measured on 2026-11-22 on this repository's scan, the estate sample's and DNN's:
@@ -433,7 +444,7 @@ The finished file is byte for byte the one an unstopped write gives, with the sa
 One fact a line. The text is UTF-8 with no byte-order mark (a leading `EF BB BF` is refused, not stripped), and decoded strictly as section 2.2 decodes a string. Every line ends with LF (U+000A), the last one included, and no line holds a CR. Each line is one JSON value (RFC 8259) written in exactly one way, given in section 8.1. Members whose value is absent are left out of objects. In the layout, an absent value and an empty list are kept apart, and the text keeps them apart the same way: a missing line, or a line holding `[]`.
 
 ```
-[null,"format","fact-pack",6]                        provisional name; the layout's version
+[null,"format","fact-pack",7]                        provisional name; the layout's version
 [null,"root",root]
 [null,"scanner",scanner]
 [null,"left-out",reason,number,detail]               one a line, in the head's order
@@ -442,11 +453,12 @@ then for each file, in path order:
 [path,"file",archetype|null,generatedAt|null]
 [path,"authored",authored]
 [path,"entry",{"reason","symbol":{"name","slug"},"command","declarer"}]                        each entry
-[path,"symbol",{"name","slug","kind","flags","sourceLine","openings","contracts","owner","reducedParameters","references","sections","documentation"}]   each symbol
+[path,"symbol",{"name","slug","kind","flags","sourceLine","openings","contracts","owner","reducedParameters","parts","references","sections","documentation"}]   each symbol
     a binding is {"name","kind"}
     a reference is {"role","types"} or {"role":"Parameters","parameters":[{"name","types"}]}
     a type is {"name","to","toSymbol","array","promise"}; a section is {"title","body"}
     a documentation reference is {"name","element","to","toSymbol"}
+    a part is {"name","role","type","many","optional","types","symbol","parts","summary"}, `parts` holding parts
 [path,"dependency",{"label","from","to","toSymbol","symbols","qualifiers"}]           each dependency
 [path,"cited-by",[path,…]]                            present when the record's mark says so
 [path,"re-exports",[{"name","slug","from":{"label","to","toSymbol"},"flags"},…]]              likewise
@@ -458,11 +470,11 @@ then for each file, in path order:
 [null,"end",numberOfFiles]
 ```
 
-- `array` and `promise` are written `true` when set and left out when not.
+- `array`, `promise`, `many` and `optional` are written `true` when set and left out when not.
 - `generatedAt` is `null` in single-substrate `.fpk` scans (both CLI and browser), and carries a timestamp only when read from a historical pre-cutover Markdown Live Doc. So it is never the clock of a reading, and one folder scanned twice gives the same bytes (2026-12-03).
 
 **The lines, in their one order.** The order is required, and any other order is refused. Every head line (`format`, `root`, `scanner`, `left-out`, `nested-repository`) and the `end` line must have `null` as its first array element:
-1. the `format` line, which must be exactly `[null,"format","fact-pack",6]` (any other format name or version is refused);
+1. the `format` line, which must be exactly `[null,"format","fact-pack",7]` (any other format name or version is refused);
 2. the `root` line;
 3. the `scanner` line;
 4. every `left-out` line, in the head's order;
@@ -490,6 +502,7 @@ A line of any other kind, or a line after the end, is refused.
   - a reference's `role`, with `types`, or `parameters` for `Parameters`;
   - a parameter's `name` and `types`;
   - a type's `name`;
+  - a part's `name`;
   - a section's `title` and `body`;
   - a documentation reference's `name`;
   - a dependency's `label` and `qualifiers`;
@@ -498,7 +511,8 @@ A line of any other kind, or a line after the end, is refused.
   - an entry's symbol's `name`.
 - **Present by a mark:**
   - an entry's `symbol` (with `slug` by its own bit), `command` and `declarer`;
-  - a symbol's `slug`, `sourceLine`, `openings`, `contracts`, `owner` and `reducedParameters` (neither of the last two may be `""`);
+  - a symbol's `slug`, `sourceLine`, `openings`, `contracts`, `owner`, `reducedParameters` and `parts` (`owner` and `reducedParameters` may not be `""`, nor `parts` be `[]`);
+  - a part's `role`, `type`, `many`, `optional`, `types`, `symbol`, `parts` and `summary` (none of them empty);
   - a dependency's `from` and `symbols` (absent symbols and `[]` are different facts);
   - a re-export's `slug` and `from` (with `toSymbol` by its own bit);
   - `to` and `toSymbol` (only with `to`) wherever `target` stands;
@@ -515,7 +529,7 @@ The enumerations are written as section 4.3's words.
 **A valid text** is one written in the one form whose facts a writer can store. That second part means every check this specification makes on the facts themselves:
 - paths, anchors, and folders, including no empty anchors, no `\` in paths, no U+0000, and no Unicode bidirectional controls (section 2.4);
 - strict path order with no path repeated;
-- the format name and version (`5`);
+- the format name and version (`7`);
 - every enumeration's word;
 - numbers from 0 to 2^32 − 1 (with `sourceLine >= 1`), except `file-bytes` which is from 0 to 2^53 − 1;
 - the marks' constraints (`toSymbol` only with `to`; an entry's symbol slug only with its symbol; a re-export's `from.toSymbol` only with `from`; a file's unread-whole bit only with its unread runs);
@@ -532,7 +546,7 @@ Equivalently, a valid text is exactly the text a reader writes for some valid fi
 - a letter written as a `\u` escape, or an unpaired surrogate escape;
 - `false` for an absent mark;
 - a missing end line, or anything after it.
-- A reader may parse each line with any JSON parser (refusing `NaN`, `Infinity`, unpaired surrogates and excessive nesting; no valid line nests more than eight deep, counting each array and object: a symbol line with a `Parameters` reference holds the line, the symbol, its references, a reference, its parameters, a parameter, its types and a type. "Seven", until 2026-12-03, would refuse valid lines: the Java reader's question 10), then write the line again by section 8.1 and compare the bytes. A parser that keeps the last of two members with one name is safe this way, since the line written again has one.
+- A reader may parse each line with any JSON parser (refusing `NaN`, `Infinity`, unpaired surrogates and excessive nesting; a symbol line nests two deeper for each level its parts stand at, which is at most 64 levels below the first, and no other line nests more than eight deep, counting each array and object), then write the line again by section 8.1 and compare the bytes. A parser that keeps the last of two members with one name is safe this way, since the line written again has one.
 
 ### 8.1 How each value is written
 
@@ -638,4 +652,5 @@ Measured on DNN Platform (`10,776` files) and 5× DNN (`53,880` files):
 - **Layout version 4 (2026-12-12)** adds the optional source anchor `from` to a dependency.
 - **Layout version 5 (2026-12-16)** adds a symbol's optional `owner` and `reducedParameters` (symbol mark bits 4 and 5), written only for symbols that share a name, so that a row's address needs no position. Measured that day on 26 fresh scans, 16,327 of 227,843 rows carry either fact, and 505 rows have no address of their own ([what they are](polyglot-adapters.md#what-tells-two-rows-of-one-name-apart)). Regenerate older scans from the source files. The reader refuses earlier layouts.
 - **Layout version 6 (2026-12-17)** adds optional `nestedRepositories` to the head (section 4.1) and matching `[null,"nested-repository",...]` lines to the text form (section 8), recording each non-ignored submodule or plain nested repository (`path`, `kind`, `state`, optional outer `160000` `pinnedSha`) in strict path order so history head checks and the Explorer recognize independent revision boundaries without spawning `git` inside nested folders. Regenerate older scans from the source files. The reader refuses earlier layouts.
+- **Layout version 7 (2026-12-22)** adds what a symbol is made of (`parts`, symbol mark bit 6): of the 2,093 fields of this repository's own public types, a scan had said the type of one. On this repository the scan grew from 940 KB to 1.2 MB, and on WebsitePanel's trunk (3,965 files, C#) from 976 KB to 1,328 KB, with the reading time as before (40.5 and 41.9 seconds). Regenerate older scans from the source files. The reader refuses earlier layouts.
 - **Shared framing & companion `history.fpk` (2026-12-12, layout v3 on 2026-12-14, layout v4 on 2026-12-16):** factored the zero-dependency binary framing, LEB128 varints, strict UTF-8 decoding, Web Crypto SHA-256, raw-deflate streaming inflation bounds, and path/anchor/folder validators into `packages/stored-form/src/framing.ts`, shared by `storedForm.ts` (`scan.fpk`) and the append-only chunked binary history companion `packages/stored-form/src/historyPack.ts` (`history.fpk`, exported as `@live-documentation/stored-form/history`; see [Change over Time](change-over-time.md)). Layout 2 of the companion added a dependency's optional source anchor (`from`) to its row, and layout 3 replaced lossy content-only `touched` with lossless VCS in-place `modified` paths in `SHAPE_CHUNK` deltas so directly edited files stay distinct from unchanged affected wire-neighbours. Layout 4 keeps, for a symbol that shares its name, the same `owner` and `reducedParameters` section 4.3 keeps in the scan, so that a row's address reads at a past commit by the scan's own rule. All 14 findings from a zero-context blind independent adversarial review of `historyPack.ts` (pre-inflate `INDEX` bound & SHA-256 check, `MAX_HISTORY_CHUNK_STEPS = 1024`, writer global inflation bound, canonical lens & prototype guards, duplicate-slug/reserved-bit/canonicality refusals) are enforced and covered by regression tests in `packages/stored-form/test/historyPack.test.ts`.

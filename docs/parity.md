@@ -58,8 +58,9 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | Open or inspect a shared view link, `ld:` view code, or plain address against this scan | `inspect --view <link>` (or pipe via stdin; `--json`) decodes Format 4 links and plain addresses through the page's own gate, exiting 0 when complete, 5 when names are missing or ambiguous, and 1 on refusal | yes |
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
+| (not drawn yet) What a symbol is made of: its fields with their types, then theirs, down to plain types | `inspect --made-of <file#Symbol>` (or a file, for each of its symbols; `--json`) | the command line's own |
 
-**29 of 36 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
+**29 of 37 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 2 more.
 
 <!-- end of the parity table -->
 

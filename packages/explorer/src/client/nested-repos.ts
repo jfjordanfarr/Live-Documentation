@@ -1,6 +1,6 @@
 /**
  * Shared presentation helpers for separately versioned nested repositories and git submodules
- * discovered inside a scan (`NestedRepository`, stored-form `LAYOUT_VERSION = 6`).
+ * discovered inside a scan (`NestedRepository`, stored-form `LAYOUT_VERSION = 7`).
  *
  * Keeps the single `─○─` commit-pin glyph, honest status wording (never fabricating nested HEAD
  * or dirty counts without running `git -C`), and longest-prefix piece-ownership matching in one

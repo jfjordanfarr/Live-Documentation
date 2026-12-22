@@ -22,10 +22,28 @@ import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
-import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
-import { bindSqlName, compatibleSqlCreators, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlKeptKind, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, TypeReference } from "../core";
+import type { SymbolPart } from "../coreTypes";
+import { bindSqlName, compatibleSqlCreators, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlKeptKind, sqlNameMatches, sqlObjectName, sqlWrittenName, tsqltTestClasses } from "../openings";
 import { sqlScriptBounds } from "../sqlDatabases";
+import type { SqlPart } from "../sqlParts";
 import type { LanguageAdapter } from "./index";
+
+function homeKey(raw: string, type: boolean): string {
+  return `${type ? SQL_TYPE_VERB : ""}\u0000${raw}`;
+}
+
+/** Parts with each name in them bound to the script that creates it; a name no script of the scan creates (`INT`) leads nowhere. */
+function boundParts(parts: readonly SqlPart[], homes: ReadonlyMap<string, { file: string; name: string }>, thisFile: string): SymbolPart[] {
+  return parts.map(({ names, parts: inner, ...part }) => {
+    const references = (names ?? []).flatMap((name): TypeReference[] => {
+      const home = homes.get(homeKey(sqlWrittenName(name.parts), name.type));
+      if (!home) return [];
+      return [{ name: home.name, role: "property", binding: home.file === thisFile ? { kind: "local" } : { kind: "import", specifier: home.file, exportedName: home.name } }];
+    });
+    return { ...part, ...(references.length > 0 ? { references } : {}), ...(inner ? { parts: boundParts(inner, homes, thisFile) } : {}) };
+  });
+}
 
 /** Language adapter for SQL scripts: created objects as symbols, named objects as dependencies. */
 export const sqlAdapter: LanguageAdapter = {
@@ -36,12 +54,6 @@ export const sqlAdapter: LanguageAdapter = {
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
 
     const { declarations, references, types, sqlEngine } = readSql(content);
-    const symbols: PublicSymbolEntry[] = declarations.filter((declaration) => !declaration.inBody).map((declaration) => ({
-      name:     declaration.name,
-      kind:     declaration.kind,
-      location: { line: declaration.line, character: 1 }
-    }));
-
     const own        = declarations.map((declaration) => ({ name: declaration.name, ...sqlObjectName(declaration.name), sourcePath: thisFile, sqlEngine, type: declaration.kind === SQL_TYPE_KIND }));
     const source     = new Map<string, Set<string>>();
     const contract   = new Map<string, Set<string>>();
@@ -49,6 +61,8 @@ export const sqlAdapter: LanguageAdapter = {
      * sequence a NEXT VALUE FOR; any of a database's objects where the verb does not say, or two verbs disagree. */
     const unresolved = new Map<string, string>();
     const several    = new Set<string>();
+    /** The one script that creates each type a part is declared with and each table a column points at; this one for its own. */
+    const homes      = new Map<string, { file: string; name: string }>();
     const uses = [...references, ...types].map((reference) => {
       // A type lives apart from the other objects: a parameter's, a variable's or a column's type names a type, any other use any other object.
       const type    = reference.verb === SQL_TYPE_VERB;
@@ -73,6 +87,8 @@ export const sqlAdapter: LanguageAdapter = {
       if (noCompatible) continue;
       const creators = sqlCreators(bound, thisFile, bounds);
       if (creators.several) several.add(reference.raw);
+      const [home] = creators.linked.length > 0 ? creators.linked : bound.filter((object) => object.sourcePath === thisFile);
+      if (home && !creators.several && (type || reference.verb === "REFERENCES")) homes.set(homeKey(reference.raw, type), { file: home.sourcePath, name: home.name });
       for (const object of creators.linked) {
         const bucket = reference.name.linked ? contract : source;
         const names  = bucket.get(object.sourcePath) ?? new Set<string>();
@@ -80,6 +96,13 @@ export const sqlAdapter: LanguageAdapter = {
         bucket.set(object.sourcePath, names);
       }
     }
+
+    const symbols: PublicSymbolEntry[] = declarations.filter((declaration) => !declaration.inBody).map((declaration) => ({
+      name:     declaration.name,
+      kind:     declaration.kind,
+      location: { line: declaration.line, character: 1 },
+      ...(declaration.parts.length > 0 ? { parts: boundParts(declaration.parts, homes, thisFile) } : {})
+    }));
 
     const entries = (bucket: Map<string, Set<string>>, basis?: "contract"): DependencyEntry[] =>
       Array.from(bucket.entries())

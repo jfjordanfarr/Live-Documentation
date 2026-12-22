@@ -17,12 +17,14 @@ import {
   routeSegments,
   routesMatch,
   routeSymbolName,
-  sqlDeclarations,
   sqlNameParts,
   sqlObjectName,
   sqlReferences,
   sqlStringObjects
 } from "./openings";
+
+/** What a script creates, without what each thing is made of, which `sqlParts.test.ts` holds. */
+const sqlDeclarations = (script: string) => readSql(script).declarations.map(({ parts: _parts, ...declaration }) => declaration);
 
 describe("routes", () => {
   it("normalises a template to its segments", () => {

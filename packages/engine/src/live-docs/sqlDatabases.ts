@@ -13,7 +13,8 @@ import path from "../tooling/enginePath";
 import { readSourceText, throwIfMachineFailure } from "../tooling/sourceText";
 import { withoutXmlComments } from "./adapters/dotnetXml";
 import type { WorkspaceFileIndex } from "./adapters/index";
-import { sqlTokens, type SqlScriptBounds } from "./openings";
+import type { SqlScriptBounds } from "./openings";
+import { sqlTokens } from "./sqlTokens";
 
 const runs = new WeakMap<WorkspaceFileIndex, Promise<SqlScriptBounds>>();
 

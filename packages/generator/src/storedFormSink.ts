@@ -50,6 +50,23 @@ export interface StoredFormCollector {
   finish(onProgress?: (done: number, total: number) => void): Promise<StoredFormCollectorResult>;
 }
 
+/** Half of a surrogate pair standing alone, which a JSON key or a script's string can spell by an escape (`"\ud800"`) and UTF-8 cannot carry. */
+const LONE_SURROGATE = /\p{Cs}/gu;
+
+/** A file's facts with each half of a surrogate pair replaced by U+FFFD, as any reader of text does, so that one odd name never stops a scan; the same object where there is none. */
+function carried<Fact>(fact: Fact): Fact {
+  if (typeof fact === "string") return (fact.search(LONE_SURROGATE) === -1 ? fact : fact.replace(LONE_SURROGATE, "\ufffd")) as Fact;
+  if (fact === null || typeof fact !== "object") return fact;
+  let changed: Fact | undefined;
+  for (const [key, value] of Object.entries(fact)) {
+    const now: unknown = carried(value);
+    if (now === value) continue;
+    changed ??= (Array.isArray(fact) ? [...fact] : { ...fact }) as Fact;
+    (changed as Record<string, unknown>)[key] = now;
+  }
+  return changed ?? fact;
+}
+
 /**
  * Creates a {@link StoredFormCollector} for the given {@link ScanHead}.
  *
@@ -106,7 +123,7 @@ export function createStoredFormCollector(head: ScanHead, options: StoredFormCol
   };
 
   return {
-    add: async (file) => arrive(file.codePath, file),
+    add: async (file) => arrive(file.codePath, carried(file)),
     pass: async (codePath) => arrive(codePath, undefined),
     size: () => collected,
     async finish(onProgress) {

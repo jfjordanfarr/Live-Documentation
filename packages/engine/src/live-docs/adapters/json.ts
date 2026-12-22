@@ -34,6 +34,7 @@ import { isToolingFile } from "../openings";
 import { jsonChildren, markProcess, nestingBeyondDepth, TREE_DEPTH } from "../processMark";
 import { compilerOptions } from "../tsConfig";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
+import { keyPathOf, partsOfKey, shapeOfJson } from "./json.parts";
 import { ManifestDependencies, manifestContext, packageSymbols, stringOf, tableOf, type ManifestContext } from "./manifest";
 
 const PACKAGE_JSON = "package.json";
@@ -42,7 +43,8 @@ const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "peerDependencies"
 /** What a `package.json` says: the package it names, the packages it stands on, and the files its scripts, binaries and main module start. */
 async function analyzePackageManifest(parsed: unknown, context: ManifestContext): Promise<SourceAnalysisResult> {
   const manifest = tableOf(parsed) ?? {};
-  const symbols = packageSymbols(stringOf(manifest.name));
+  const { parts } = shapeOfJson(manifest);
+  const symbols = packageSymbols(stringOf(manifest.name)).map((symbol) => ({ ...symbol, ...(parts ? { parts } : {}) }));
 
   const dependencies = new ManifestDependencies();
   for (const field of DEPENDENCY_FIELDS) {
@@ -619,18 +621,18 @@ function endOfStringLiteral(text: string, start: number): number {
 }
 
 /**
- * Every key path in a JSON document, joined with `:` the way `IConfiguration` addresses
- * nested settings (`Hangfire:Queue`). Arrays are not descended into.
+ * Every key of a JSON document as a symbol, named by its path ({@link keyPathOf}), with the kind of value it holds
+ * ({@link partsOfKey}). A list's entries have no path of their own: what they hold stands on the key that holds the list.
  */
-export function collectKeyPaths(value: unknown, prefix?: string, into: string[] = []): string[] {
+function keySymbols(value: unknown, prefix?: string, into: PublicSymbolEntry[] = []): PublicSymbolEntry[] {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return into;
   }
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    // Beneath an empty key the path still names it: `{"": {"a": 1}}` has the paths "" and ":a", apart from a key "a".
-    const keyPath = prefix === undefined ? key : `${prefix}:${key}`;
-    into.push(keyPath);
-    collectKeyPaths(child, keyPath, into);
+    const keyPath = keyPathOf(prefix, key);
+    const parts = partsOfKey(child, keyPath, prefix === undefined);
+    into.push({ name: keyPath, kind: "key", ...(parts ? { parts } : {}) });
+    keySymbols(child, keyPath, into);
   }
   return into;
 }
@@ -670,7 +672,8 @@ export const jsonAdapter: LanguageAdapter = {
       return analyzePackageManifest(parsed, manifestContext({ absolutePath, workspaceRoot, fileIndex, symbolIndex }));
     }
 
-    const symbols: PublicSymbolEntry[] = collectKeyPaths(parsed).map((keyPath) => ({ name: keyPath, kind: "key" }));
+    // A document that is a list has no key to stand under: the list is its one symbol, written as it is.
+    const symbols = Array.isArray(parsed) ? [{ name: "[]", kind: "list", parts: [{ name: "", ...shapeOfJson(parsed) }] }] : keySymbols(parsed);
 
     // Reference resolution needs the file index
     if (!fileIndex || fileIndex.size === 0) {

@@ -61,6 +61,7 @@ import {
 } from "./inspect/emit";
 import { emitHeld, readHeld } from "./inspect/held";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
+import { emitMadeOf, readMadeOf } from "./inspect/madeOf";
 import { addressText, filesOf, readThing, type Thing } from "./inspect/resolve";
 import { evaluateInspectView, parseViewInput } from "./inspect/view";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
@@ -91,6 +92,8 @@ interface ParsedArgs {
   held: string[];
   /** Whether `--beyond` lists, with `--held`, the references that join a held thing to a file outside. */
   beyond: boolean;
+  /** The symbol or file `--made-of` names: what it is made of, down to plain types, is the answer. */
+  madeOf?: string;
   /** Shared Format 4 link, `ld:` view code, plain Explorer address, or `-` to read from standard input. */
   view?: string;
   direction: Direction;
@@ -107,7 +110,7 @@ const KNOWN_INSPECT_FLAGS = new Set([
   "-h", "--help", "-v", "--version", "--json", "--verbose",
   "--workspace", "--from-stored-form", "--config", "--root",
   "--from", "--to", "--words", "--reachable", "--groups",
-  "--communities", "--stops", "--held", "--beyond", "--view",
+  "--communities", "--stops", "--held", "--beyond", "--made-of", "--view",
   "--direction", "--at", "--between", "--max-depth"
 ]);
 
@@ -185,6 +188,12 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
+  if (args.madeOf !== undefined && (args.groups || args.communities || args.stops || args.held.length > 0 || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined || args.words || args.view !== undefined)) {
+    console.error("--made-of lists what one symbol is made of, as today's scan says; it takes --max-depth and --json, and no --from, --to, --direction, --reachable, --stops, --held, --groups, --communities, --view, --at, --between or --words.");
+    process.exit(1);
+    return;
+  }
+
   if (args.beyond && args.held.length === 0) {
     console.error("--beyond lists what joins held things to other files; name the things with --held.");
     process.exit(1);
@@ -197,8 +206,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
-  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0 && args.view === undefined) {
-    console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --view inspects a shared link, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
+  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0 && args.madeOf === undefined && args.view === undefined) {
+    console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --made-of what a symbol is made of, --view inspects a shared link, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
     process.exit(1);
     return;
   }
@@ -325,6 +334,11 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 
   if (args.held.length > 0) {
     emitHeld(readHeld(args.held, workspaceRoot, configInput, graph), graph, args.json, args.beyond);
+    return;
+  }
+
+  if (args.madeOf !== undefined) {
+    emitMadeOf(readMadeOf(args.madeOf, workspaceRoot, configInput, graph), graph, args.json, args.maxDepth);
     return;
   }
 
@@ -656,6 +670,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--made-of": {
+        parsed.madeOf = optionValue(argv, ++index, current);
+        break;
+      }
+
       case "--beyond": {
         parsed.beyond = true;
         break;
@@ -738,6 +757,11 @@ function usage(): string {
     `                           references that name no symbol, each printed as the file. With --json:\n` +
     `                           { kind: "held", held, files, among, beyond, notRead }.\n` +
     `  --beyond                 With --held, list the references to and from other files instead of counting them.\n` +
+    `  --made-of <address>      What a symbol is made of (path#Symbol), or each symbol of a file: its fields, what a\n` +
+    `                           function takes and gives, the values an enumeration lists, a table's columns or a\n` +
+    `                           JSON file's keys, each with its type, followed through the files that declare them\n` +
+    `                           down to plain types. Values are never shown: the scan holds none. --max-depth stops\n` +
+    `                           it sooner. With --json: { kind: "made-of", symbols: [{ address, symbolKind, parts }] }.\n` +
     `  --view [link|-]          Decode a Format 4 link, ld: view code, or plain Explorer address against this scan\n` +
     `                           (omit value or pass - to read from standard input). Exit 0 when every asked name\n` +
     `                           resolves uniquely (scan mismatch writes a calm note to stderr; retired settings are\n` +
@@ -796,6 +820,7 @@ function usage(): string {
     `  ${cmd} --from src/core.ts --reachable --direction both\n` +
     `  ${cmd} --reachable --json\n` +
     `  ${cmd} --held src/shared/ --held src/cli.ts\n` +
+    `  ${cmd} --made-of src/model.ts#Order\n` +
     `  ${cmd} --groups\n` +
     `  ${cmd} --communities\n` +
     `  ${cmd} --at abc1234 --from src/core.ts\n` +

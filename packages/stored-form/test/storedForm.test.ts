@@ -3,7 +3,7 @@ import path from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, LAYOUT_VERSION, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textLinesOfScan, textOf, textOfScan, writeScan, writeTextLines, type NestedRepository, type Scan, type StoredFile, type StoredSymbol } from "../src/storedForm";
+import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, LAYOUT_VERSION, MAX_PART_DEPTH, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textLinesOfScan, textOf, textOfScan, writeScan, writeTextLines, type NestedRepository, type Scan, type StoredFile, type StoredPart, type StoredSymbol } from "../src/storedForm";
 import { everyFact, random, seededScan } from "./testScans";
 
 async function bytesOf(scan: Scan): Promise<Uint8Array> {
@@ -74,11 +74,41 @@ describe("the stored form", () => {
       { kind: "import", label: "missing", from: "main" }
     ]);
     const frames = framesOf(bytes);
-    frames[0].raw[0] = 5;
-    expect(await refusal(await framed(frames))).toContain("the layout's version is 5");
-    const earlier = text.replace('"fact-pack",6', '"fact-pack",5');
+    frames[0].raw[0] = 6;
+    expect(await refusal(await framed(frames))).toContain("the layout's version is 6");
+    const earlier = text.replace('"fact-pack",7', '"fact-pack",6');
     expect(earlier).not.toBe(text);
     expect(scanOfText(earlier).ok).toBe(false);
+  });
+
+  it("keeps what a symbol is made of through binary, text and graph, and refuses parts that say nothing or stand too deep", async () => {
+    const scan = everyFact();
+    const parts = scan.files[0].symbols[0].parts!;
+    const bytes = await bytesOf(scan);
+    const restored = await bytesOfText(textOfScan(scan));
+    expect(restored.ok && Buffer.from(restored.value)).toEqual(Buffer.from(bytes));
+    const read = await readScan(bytes);
+    if (!read.ok) throw new Error(read.reason);
+    expect(graphOf(read.value).files["src/a.ts"].symbols[0].parts).toEqual(parts);
+
+    const withParts = (broken: StoredPart[]): Scan => {
+      const other = everyFact();
+      other.files[0].symbols[0].parts = broken;
+      return other;
+    };
+    const nested = (levels: number): StoredPart[] => (levels === 0 ? [{ name: "last" }] : [{ name: "in", parts: nested(levels - 1) }]);
+    expect((await writeScan(withParts(nested(MAX_PART_DEPTH)))).ok).toBe(true);
+    for (const [broken, why] of [
+      [[], "the parts of a symbol are marked and there are none"],
+      [[{ name: "a", parts: [] }], "the parts of a part are marked and there are none"],
+      [[{ name: "a", types: [] }], "the types a part names are marked and there are none"],
+      [[{ name: "a", type: "" }], "a part's type is marked and empty"],
+      [[{ name: "a", summary: "" }], "a part's summary is marked and empty"],
+      [nested(MAX_PART_DEPTH + 1), "deep"]
+    ] as [StoredPart[], string][]) {
+      const written = await writeScan(withParts(broken));
+      expect(written.ok ? "written" : written.reason).toContain(why);
+    }
   });
 
   it("keeps nested repositories in the head through binary and text, omits them when empty, and refuses invalid entries", async () => {
