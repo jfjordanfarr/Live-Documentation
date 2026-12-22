@@ -25,8 +25,8 @@
 // It never reads or prints reasoning (`thinking`), tool inputs, or tool results.
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
 import { pathToFileURL } from 'node:url';
+import { logLines } from './log-lines.mjs';
 
 export const HARNESS_NOTICE_RE = /^\s*<(task-notification|system-reminder|local-command|command-name|command-message|command-args|local-command-stdout|user-prompt-submit-hook|bash-input|bash-stdout|ide_|fork)/;
 const userRequestTag = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/;
@@ -95,7 +95,7 @@ async function readCodexRoot(lines, id) {
 export async function readVisibleMessages(file, options = {}) {
   const { since = '', until = '9999', antigravityOnly = false, includeQuotes = false } = options;
   const messages = [];
-  const lines = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
+  const lines = logLines(file);
   if (options.codexRoot) {
     const visible = await readCodexRoot(lines, options.codexRoot);
     return visible.filter(m => m.at >= since && m.at <= until);

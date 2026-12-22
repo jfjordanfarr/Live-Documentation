@@ -91,6 +91,18 @@ interface GrepClassification {
   tag: string;
 }
 
+/** How claude-code-transcript.mjs heads a reply that closed a turn, apart from what Claude said on the way. */
+const isClosingReply = (heading: string): boolean => / · closing reply$/u.test(heading);
+
+/**
+ * The transcript a program wrote for the session whose notes a record holds: `<day>.<n>.md` beside
+ * `<day>.<n>.record.md`. Since 2026-12-22 a Claude Code session's conversation stands only there.
+ */
+function transcriptOf(recordPath: string): string | null {
+  const beside = recordPath.replace(/\.record\.md$/iu, ".md");
+  return beside !== recordPath && fs.existsSync(beside) ? beside : null;
+}
+
 /** Read a fenced block starting at `startIdx`, returning its text and 1-based line bounds. */
 function readFencedBlock(
   lines: string[],
@@ -338,7 +350,7 @@ function extractFormat4Reply(lines: string[], fromIdx: number, toIdx: number): R
 /**
  * Parse verbatim Owner turns across all four historical archive formats:
  *   1. Legacy Copilot Copy-All (`jfjordanfarr:` / `User:` prefixes)
- *   2. September 2026 Claude Code transcripts (`## Owner · ...`)
+ *   2. Claude Code transcripts written by claude-code-transcript.mjs (`## Owner · ...`)
  *   3. Agent-maintained `*.record.md` / `*.export.md` (`## Turn N` with `**Owner**`, `### Owner`, `### User`, `**User**`, or `Received ...` + fence)
  *   4. November 2025 Antigravity transcripts (`### User Input` / `### Planner Response`)
  */
@@ -449,7 +461,7 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
     return turns;
   }
 
-  // Format 2: September 2026 Claude Code transcripts (`## Owner · ...`).
+  // Format 2: Claude Code transcripts written by claude-code-transcript.mjs (`## Owner · ...`).
   if (turnHeadings.length === 0 && claudeOwnerHeadingCount > 0) {
     const h2s = headings.filter((h) => h.level === 2);
     let seq = 0;
@@ -461,13 +473,21 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
       while (startIdx < nextLine && lines[startIdx].trim() === "") startIdx += 1;
       let endIdx = nextLine;
       while (endIdx > startIdx && lines[endIdx - 1].trim() === "") endIdx -= 1;
-      const text = lines.slice(startIdx, endIdx).join("\n").trim();
+      // A prompt that would break the transcript's outline is kept in a code block, which is not the owner's.
+      const fenced = readFencedBlock(lines, startIdx, endIdx);
+      const whole = fenced !== null && fenced.nextIdx === endIdx && /^`{3,}text$/u.test(lines[startIdx]);
+      const text = whole ? fenced.text : lines.slice(startIdx, endIdx).join("\n").trim();
       if (!text) continue;
 
+      // The reply that closed the turn where the transcript names it, else the first thing Claude said.
       let reply: ReplySlice | null = null;
-      if (idx + 1 < h2s.length && !h2s[idx + 1].isOwnerHeading) {
-        const repHeading = h2s[idx + 1];
-        const repLimit = idx + 2 < h2s.length ? h2s[idx + 2].lineNo - 1 : lines.length;
+      let nextOwner = idx + 1;
+      while (nextOwner < h2s.length && !h2s[nextOwner].isOwnerHeading) nextOwner += 1;
+      const closing = h2s.slice(idx + 1, nextOwner).findLastIndex((h) => isClosingReply(h.heading));
+      const replyAt = closing === -1 ? idx + 1 : idx + 1 + closing;
+      if (replyAt < nextOwner) {
+        const repHeading = h2s[replyAt];
+        const repLimit = replyAt + 1 < h2s.length ? h2s[replyAt + 1].lineNo - 1 : lines.length;
         let repStart = repHeading.lineNo;
         while (repStart < repLimit && lines[repStart].trim() === "") repStart += 1;
         let repEnd = repLimit;
@@ -674,6 +694,12 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
   }
 
   return turns;
+}
+
+/** The file that holds a session's conversation: a record itself, or the transcript beside a record of notes alone. */
+function conversationIn(filePath: string): string {
+  const transcript = transcriptOf(filePath);
+  return transcript && extractOwnerTurns(filePath).length === 0 && extractOwnerTurns(transcript).length > 0 ? transcript : filePath;
 }
 
 /**
@@ -967,7 +993,7 @@ function runOwner(args: string[]): void {
 
   const stat = fs.statSync(resolved);
   const targetRel = path.relative(REPO_ROOT, resolved).replace(/\\/gu, "/") || ".";
-  const files = stat.isDirectory() ? walkPrimarySessionRecords(resolved) : [resolved];
+  const files = stat.isDirectory() ? walkPrimarySessionRecords(resolved) : [conversationIn(resolved)];
   if (files.length === 0) {
     console.error(`ERROR: No primary session records found under ${targetRel}.`);
     process.exit(1);
@@ -993,7 +1019,8 @@ function runOwner(args: string[]): void {
     const fileRel = path.relative(REPO_ROOT, file).replace(/\\/gu, "/");
     const fileTurns = extractOwnerTurns(file);
     if (fileTurns.length === 0 && fs.statSync(file).size > 0) {
-      unrecognized.push(fileRel);
+      // A record of notes alone is no gap when its transcript, read here on its own account, holds the turns.
+      if (conversationIn(file) === file) unrecognized.push(fileRel);
       continue;
     }
     totalTurns += fileTurns.length;
@@ -1710,11 +1737,29 @@ function trimTrailingBlankLines(lines: string[]): string[] {
   return lines.slice(0, end);
 }
 
+/** Split Markdown into its `## ` sections; a heading inside a code block is not one. */
+function topSections(lines: string[]): Array<{ heading: string; start: number; end: number }> {
+  const sections: Array<{ heading: string; start: number; end: number }> = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const fenced = readFencedBlock(lines, i, lines.length);
+    if (fenced) {
+      i = fenced.nextIdx - 1;
+      continue;
+    }
+    if (/^##\s+/u.test(lines[i])) {
+      if (sections.length > 0) sections[sections.length - 1].end = i;
+      sections.push({ heading: lines[i], start: i, end: lines.length });
+    }
+  }
+  return sections;
+}
+
 /**
  * Emit a compact post-compaction resume slice of a session record: verbatim
  * `## Turn N` owner blocks, each turn's final non-interim closing reply, and
  * the trailing `## Resumption` block (skipping `**Root ..., interim update`
  * pings, `### Work notes`, and `## Backfilled verbatim root replies` appendices).
+ * For a record of notes alone, the turns and replies come from the transcript beside it.
  */
 function runResume(args: string[]): void {
   const fileArg = args.find((a) => !a.startsWith("-"));
@@ -1728,24 +1773,13 @@ function runResume(args: string[]): void {
     process.exit(2);
   }
 
+  const conversation = conversationIn(absPath);
   const rawBuf = fs.readFileSync(absPath);
-  const fullBytes = rawBuf.byteLength;
+  const fullBytes = rawBuf.byteLength + (conversation === absPath ? 0 : fs.statSync(conversation).size);
   const lines = rawBuf.toString("utf8").replace(/\r\n/gu, "\n").split("\n");
   const relPath = path.relative(REPO_ROOT, absPath).split(path.sep).join("/");
 
-  // Split into top-level `## ` sections (fence-aware so fenced `## ` headings stay inside blocks).
-  const sections: Array<{ heading: string; start: number; end: number }> = [];
-  for (let i = 0; i < lines.length; i += 1) {
-    const fenced = readFencedBlock(lines, i, lines.length);
-    if (fenced) {
-      i = fenced.nextIdx - 1;
-      continue;
-    }
-    if (/^##\s+/u.test(lines[i])) {
-      if (sections.length > 0) sections[sections.length - 1].end = i;
-      sections.push({ heading: lines[i], start: i, end: lines.length });
-    }
-  }
+  const sections = topSections(lines);
 
   const replyHeaderRe =
     /^(?:###\s+(?:Root(?:'s)?|Claude|Codex|Assistant|Reply)\b|\*\*(?:Root(?:'s)?|Claude|Codex|Assistant|Antigravity root)\b)/iu;
@@ -1761,12 +1795,35 @@ function runResume(args: string[]): void {
   let unclassified = 0;
   let lastResumption: string | null = null;
 
+  if (conversation !== absPath) {
+    const said = fs.readFileSync(conversation, "utf8").replace(/\r\n/gu, "\n").split("\n");
+    let closing: string | null = null;
+    const keepClosing = (): void => {
+      if (closing === null) return;
+      outParts.push(closing);
+      closingReplyCount += 1;
+      closing = null;
+    };
+    for (const sec of topSections(said)) {
+      const slice = trimTrailingBlankLines(said.slice(sec.start, sec.end)).join("\n");
+      if (/^##\s+Owner\b/u.test(sec.heading)) {
+        keepClosing();
+        outParts.push(slice);
+        turnCount += 1;
+      } else if (isClosingReply(sec.heading)) {
+        closing = slice;
+      }
+    }
+    keepClosing();
+  }
+
   for (const sec of sections) {
     if (/^##\s+Resumption\b/iu.test(sec.heading)) {
       lastResumption = trimTrailingBlankLines(lines.slice(sec.start, sec.end)).join("\n");
       continue;
     }
-    if (!/^##\s+Turn\s+\d+\b/u.test(sec.heading)) continue;
+    // Where the conversation stands in a transcript, the record's own turns hold only notes.
+    if (conversation !== absPath || !/^##\s+Turn\s+\d+\b/u.test(sec.heading)) continue;
 
     turnCount += 1;
     // Locate top-level sub-block boundaries inside the turn (fence-aware).
