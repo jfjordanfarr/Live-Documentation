@@ -166,8 +166,10 @@ Read: every December turn, 1 through 19. Turn numbers are in the day's record.
 
 - **Field types.** `coreTypes.ts` says simple types such as string and number are left out. `compose.ts` writes returns, parameters, extends, implements and constraints, but never the property types several language readers collect. In the payments scan every field is only "property".
 - **Which class a field belongs to**, except where two names in one file collide.
-- **Keys in an ordinary JSON file.** The JSON reader finds links to other files; only `package.json` gets a public symbol.
-- **"List of"** is held for parameters and returns, from TypeScript only: 244 in this repository, none in payments, which has no lists in its contracts. The side panel shows it as `[]`.
+- **What lies inside a JSON list, and the kind of any value.** Every key path outside a list is a row (`Billing:Currency`). An earlier version of this line said ordinary JSON keys were not read at all. That was wrong, and the owner was told it in the Turn 1 reply.
+- **"List of"** is held for parameters and returns, from TypeScript `X[]` only: 244 in this repository. C# lists and tasks look the same as one of the thing. TypeScript promises lose their type altogether.
+- **Which C# method is called.** 90% of connections between C# files in six codebases end at the class.
+- Tested by prediction, with counts: [the public surface](../public-surface/README.md).
 - No earlier decision on any of these was found in Memory.
 
 ## Size and use in 3D
@@ -175,3 +177,19 @@ Read: every December turn, 1 through 19. Turn numbers are in the day's record.
 - Sphere size blends bytes with public symbols (`forceGraphNodeScale.ts`). Nothing on a sphere shows how many files depend on it.
 - In this repository, 7 of the 50 most-used files are also among the 50 largest. The two facts are nearly separate, so they deserve separate marks.
 - The C# grammar (7 MB) counts as used by 0, because the code that loads it builds the path while running.
+
+## The public surface, in the owner's words
+
+- What it is: "every symbol which can be interacted with from outside that code file" ([November 8, 2025](../../../../../2025/11/2025-11-08/2025-11-08.md), line 327).
+- How fine: "roughly the granularity of a C Header file" ([December 18, 2025](../../../../../2025/12/2025-12-18/2025-12-18.4.md), line 46). A C header states the types of its fields, so field types belong at this level. That last step is mine, not the owner's.
+- What earns a line: "If a symbol does not cross file boundaries, we let it lie" ([January 28](../../../../01/2026-01-28/2026-01-28.1.md), line 2566).
+- What is past it belongs to the IDE, and "Internals" absorbs what the scan cannot place (December 15 T46-49). Anything that proposes more detail must say what stays in the IDE and what travels with a shared scan.
+
+## Settled by looking, so not to be asked again
+
+- **Whose words on a field?** The code's own: "their own words, should do essentially all of the talking" ([November 15 T10](../../../../11/2026-11-15/2026-11-15.1.record.md), line 657; design rule 11.1).
+- **May Memory be rewritten in plain words?** Yes: November 18 T11, December 6 T15.
+- **May a pin rearrange cards?** Yes, to remove what does not take part: the owner asked for this on December 17, 2025, and March 23 and 27. What hurt was cards appearing and everything shrinking (November 22 T12, December 19). The owner said again on December 22 that they are open to it.
+- **Colleague time and reading exercises.** Not available, and unwelcome. The owner looks at work themself, sooner and more often.
+
+The words before September were found by keyword, not read whole.

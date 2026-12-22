@@ -44,3 +44,7 @@ Every note of this turn that was stored had at most 187 characters. The three th
 ## Not proved here
 
 These checks ran the hook's own command by hand. Whether Claude Code starts it is seen only when a reply ends.
+
+## How far to go
+
+Far enough already. The owner wants "a general pretty-good accounting of what the user saw. Not perfect", and only what was presented to them. They had seen before that an on-screen summary and the stored one can differ. Nothing further will be dug out of the logs to close that gap.
