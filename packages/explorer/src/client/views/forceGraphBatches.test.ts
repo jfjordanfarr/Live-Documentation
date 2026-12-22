@@ -128,7 +128,7 @@ describe("direct spatial buffers", () => {
     buffers.setData({ nodes: [a, b], links: [] }); draw();
     // The four instance batches and the backing rings' (2026-11-27), the pooled live peek-wires batch, the one mesh
     // of every wrapper (2026-11-05) and the two of what the shells' skins show within them (2026-11-06), whatever the picture holds.
-    expect(scene.children).toHaveLength(9);
+    expect(scene.children).toHaveLength(10);
     const { mesh, entries } = buffers.nodes;
     for (const entry of entries) {
       const matrix = new Matrix4(); mesh.getMatrixAt(entry.slot, matrix);
@@ -210,7 +210,7 @@ describe("direct spatial buffers", () => {
     buffers.setData({ nodes: nodes.slice(0, 2), links: links.slice(0, 1) }); draw();
     const first = buffers.nodes.entries[0], batch = buffers.nodes.mesh;
     buffers.setData({ nodes, links }); draw();
-    expect(scene.children).toHaveLength(9); expect(buffers.nodes.mesh).toBe(batch); expect(buffers.nodes.entries[0]).toBe(first);
+    expect(scene.children).toHaveLength(10); expect(buffers.nodes.mesh).toBe(batch); expect(buffers.nodes.entries[0]).toBe(first);
     expect(buffers.nodes.entries).toHaveLength(2000); expect(buffers.lines.entries).toHaveLength(1999);
     buffers.setData({ nodes: nodes.slice(0, 1), links: [] }); draw();
     expect(buffers.nodes.entries).toEqual([first]); expect(batch.count).toBe(1); expect(buffers.lines.mesh.count).toBe(0);

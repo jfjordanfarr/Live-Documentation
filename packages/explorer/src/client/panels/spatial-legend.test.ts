@@ -16,7 +16,7 @@ const shapes = (rows: SpatialLegendRow[]): string[] => rows.map(row => row.shape
 it("names the kinds drawn in one row, the size rule, the wires' width, and nothing that is not on screen", () => {
   const graph: SpatialGraphData = { nodes: [node("a.ts", "implementation"), node("a.test.ts", "test")], links: [link("a.ts", "a.test.ts", "dependency")] };
   expect(words(spatialLegendRows(graph, 1, { references: true, path: false, frontier: false, rings: false }))).toEqual([
-    ["node", "Implementation", "Test"], ["size", "Symbols"], ["width", "References"]
+    ["node", "Implementation", "Test"], ["size", "Size"], ["width", "References"]
   ]);
   // The structure layout draws references on demand: with none drawn, the key says nothing of them.
   expect(shapes(spatialLegendRows(graph, 1, { references: false, path: false, frontier: false, rings: false }))).toEqual(["node", "size"]);
@@ -27,13 +27,13 @@ it("adds the path, the frontier, the rings, the folders' size rule and containme
     links: [link("src", "src/a.ts", "containment"), link("src/a.ts", "src/b.ts", "dependency")] };
   const rows = spatialLegendRows(graph, 1, { references: true, path: true, frontier: true, rings: true });
   expect(words(rows)).toEqual([
-    ["node", "Implementation", "Directory"], ["size", "Symbols"], ["width", "References"],
+    ["node", "Implementation", "Directory"], ["size", "Size"], ["width", "References"],
     ["path", "Path"], ["frontier", "Beyond"], ["ring", "More connected"], ["wire", "Contains"]
   ]);
   // The folders' size rule is the size row's sentence, and said only while a folder is drawn.
-  expect(rows[1].description).toBe("Size: the number of public symbols a file offers. Folders are all one size.");
+  expect(rows[1].description).toBe("Size: how much is in a file, by its public symbols and its bytes. Folders are all one size.");
   expect(spatialLegendRows({ ...graph, nodes: [graph.nodes[1]] }, 1, { references: true, path: false, frontier: false, rings: false })[1].description)
-    .toBe("Size: the number of public symbols a file offers.");
+    .toBe("Size: how much is in a file, by its public symbols and its bytes.");
   expect(shapes(spatialLegendRows({ ...graph, nodes: [] }, 0, { references: true, path: false, frontier: false, rings: false }))).toEqual(["width", "wire"]);
 });
 
@@ -41,9 +41,9 @@ it("says documents are one size, and the folders' and documents' one size togeth
   const none = { references: true, path: false, frontier: false, rings: false };
   const file = node("src/a.ts", "implementation"), folder = node("src", "directory"), document = node("related:docs/a.md", "related-doc");
   const sentence = (nodes: SpatialGraphData["nodes"]): string => spatialLegendRows({ nodes, links: [] }, 1, none).find(row => row.shape === "size")!.description;
-  expect(sentence([file, document])).toBe("Size: the number of public symbols a file offers. Documents are all one size.");
-  expect(sentence([file, folder, document])).toBe("Size: the number of public symbols a file offers. Folders and documents are all one size.");
-  expect(sentence([file, folder])).toBe("Size: the number of public symbols a file offers. Folders are all one size.");
+  expect(sentence([file, document])).toBe("Size: how much is in a file, by its public symbols and its bytes. Documents are all one size.");
+  expect(sentence([file, folder, document])).toBe("Size: how much is in a file, by its public symbols and its bytes. Folders and documents are all one size.");
+  expect(sentence([file, folder])).toBe("Size: how much is in a file, by its public symbols and its bytes. Folders are all one size.");
 });
 
 it("names a wrapped group, after the ring, only while a group is drawn wrapped (2026-11-05)", () => {
@@ -110,4 +110,10 @@ it("names a file no reader read as Unsupported, hollow in the palette's neutral 
   expect(spatialNodeStyle("other").hollow).toBeUndefined();
   expect(spatialNodeStyle("unsupported").color).not.toBe(activePalette().kind.implementation);
   expect(marbleOf(".github/workflows/ci.yml", "unsupported", new Map())).toBeNull();
+});
+
+it("says what a haze round a sphere is, where one is drawn", () => {
+  const graph: SpatialGraphData = { nodes: [node("money.ts", "implementation")], links: [] }, plain = { references: false, path: false, frontier: false, rings: false };
+  expect(spatialLegendRows(graph, 1, plain).some(row => row.shape === "cloud")).toBe(false);
+  expect(spatialLegendRows(graph, 1, { ...plain, clouds: true }).find(row => row.shape === "cloud")).toMatchObject({ marks: [{ label: "Most used" }], description: expect.stringContaining("how many files use this one") as string });
 });

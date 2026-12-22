@@ -1741,6 +1741,8 @@ body.force-graph-active #spatial-legend { display: block; }
 .spatial-legend-sample--size::after { border-radius: 50%; }
 .spatial-legend-sample--size::before { width: 5px; height: 5px; left: 0; top: 7px; }
 .spatial-legend-sample--size::after { width: 11px; height: 11px; right: 0; top: 1px; }
+.spatial-legend-sample--cloud::before { width: 5px; height: 5px; left: 7px; top: 5px; border-radius: 50%; }
+.spatial-legend-sample--cloud::after { width: 20px; height: 16px; left: 0; top: -1px; background: radial-gradient(closest-side, color-mix(in srgb, var(--legend-color) 65%, transparent) 25%, transparent); }
 .spatial-legend-sample--wire::before,
 .spatial-legend-sample--arrow::before { width: 20px; height: 2px; top: 6px; }
 .spatial-legend-sample--width::before { width: 20px; height: 1px; top: 3px; }

@@ -18,6 +18,7 @@ import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, type Marble } from "./forceGraphAppearance";
 import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { ChamberBody, ChamberDoorwayPoint, ChamberSceneInput } from "./forceGraphChamber";
+import { createClouds, type Leaning } from "./forceGraphClouds";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import {
   applySpatialLightingUniforms,
@@ -140,6 +141,8 @@ export interface SpatialDrawStyle<N, L> {
    * `backingStrength`). None when absent.
    */
   backing?: (node: N) => SphereBacking;
+  /** How many files use a file, which its cloud shows, wherever it is drawn (`forceGraphClouds.ts`). None when absent. */
+  leaning?: (id: string) => Leaning | undefined;
   /** Whether a sphere stays at full colour and contrast regardless of camera depth (2026-11-25). */
   fogExempt?: (node: N) => boolean;
   /** Whether a wire stays at full colour and contrast regardless of camera depth (2026-11-25). */
@@ -549,6 +552,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const backingGeometry = new PlaneGeometry(2, 2);
   backingGeometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(4), 4));
   const backing = make<N>("backing", backingGeometry, backingRingMaterial(backingColours, lightingUniforms), 11);
+  const clouds = createClouds(scene, lightingUniforms);
   const nodeEntries = new WeakMap<N, SpatialDrawEntry<N>>(), linkEntries = new WeakMap<L, SpatialDrawEntry<L>>(), arrowEntries = new WeakMap<L, SpatialDrawEntry<L>>();
   const ringEntries = new WeakMap<N, SpatialDrawEntry<N>>(), backingEntries = new WeakMap<N, SpatialDrawEntry<N>>();
   /** Each sphere's rim by the style (`changed`'s codes, the documentation's as 2) and its backing rings' code, in membership order. */
@@ -1054,6 +1058,10 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       peekWireMaterial.uniforms.spatialWidthScale.value = wireScale;
     }
     updateWrappers(camera);
+    clouds.draw(style.leaning, function* () {
+      for (const i of nodes.visible) yield { id: nodes.entries[i].data.id, x: positions[3 * i], y: positions[3 * i + 1], z: positions[3 * i + 2], radius: drawnRadii[i], alpha: nodes.appearance[5 * i + 3] / .94 * nodeLensFade[i] };
+      if (unitFiles.visible) yield* lastDrawnUnitFiles;
+    });
     // Track whether the current visible scene actually splits into focused foreground and defocused context,
     // so optical treatments (and Dual-Kawase DoF's 0-pass-when-unscoped guarantee) stay automatic and exact.
     const focusCutoff = lightingUniforms.uFocusCutoff.value;
@@ -2120,7 +2128,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       ports.recolour();
-      paintSpheres(); compileMarbles();
+      paintSpheres(); clouds.recolour(); compileMarbles();
       applyWrapperPalette();
       applyBalloonPalette();
       appearanceDirty = true;
@@ -2129,7 +2137,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       lastDoorLightComputeAt = -Infinity;
     },
     dispose(): void {
-    ports.dispose();
+    ports.dispose(); clouds.dispose();
     for (const batch of [nodes, lines, arrows, rings, backing]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
     wrappers.removeFromParent(); wrappers.geometry.dispose(); wrapperMaterial.dispose(); wrapperDataTex.dispose();
     unitFiles.removeFromParent(); unitFiles.dispose(); unitFiles.geometry.dispose(); (unitFiles.material as Material).dispose();

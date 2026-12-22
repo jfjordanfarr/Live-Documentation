@@ -95,6 +95,7 @@ import {
   type SightlineBody,
   type SightlineEdge
 } from "./forceGraphCamera";
+import { cloudDensity, usersOf, type Leaning } from "./forceGraphClouds";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
@@ -1852,6 +1853,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const isWrapped = (id: string): boolean => wrapping() && wrapped.has(id) && !!bodies.get(wrapped.get(id)!)?.hull;
   /** A ring marks connections beyond the picture, the sign of more only while no wrapper is drawn (`ringedSpheres`). */
   const hasRing = (id: string): boolean => ringed.has(id);
+  /** How many files use each file, today or at the moment shown. */
+  const usersByGraph = new WeakMap<ExplorerGraphPayload, Map<string, number>>();
+  const usersNow = (): Map<string, number> => {
+    const graph = moment?.graph ?? graphData;
+    let users = usersByGraph.get(graph);
+    if (!users) {
+      const documents = new Set(graph.nodes.filter(node => isDocumentArchetypeLike(node.archetype)).map(node => node.id));
+      usersByGraph.set(graph, users = usersOf(graph.links, id => documents.has(id)));
+    }
+    return users;
+  };
   const noCoverage = new Map<never, never>();
   /**
    * The marks of its backing a sphere wears (the trial of 2026-11-27, historical parity 2026-12-12): the 2D cards'
@@ -6682,6 +6694,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     drawLegend = (): void => renderSpatialLegend(keyed, state.tuning.forceGraph.symbolScale, { references: opaqueReferences > 0,
       // The backing marks the spheres of the picture wear, in the shapes they wear them (the trial of 2026-11-27).
       ...legendBacking(keyed.nodes.map(node => backingOf(node, false))),
+      clouds: keyed.nodes.some(node => cloudDensity(usersNow().get(node.id) ?? 0) > 0),
       path: !!path?.length, frontier: hasFrontier, rings: ringed.size > 0,
       wrapped: [...wrapped.keys()].some(id => !shells.has(id) && !communityShells.has(id) && !cells.has(id) && isWrapped(id)), shells: [...shells.keys(), ...communityShells.keys(), ...cells.keys()].some(isWrapped),
       // The files a skin draws within it, as cells, are files of the picture too, and their kinds are keyed with the spheres'.
@@ -6847,6 +6860,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // The marks of a sphere's backing (the trial of 2026-11-27), facts and never doors: drawn by a batch that takes no
       // pointer, fading as their sphere fades.
       forceGraphInstance?.nodeBacking((node: ForceGraphNode) => backingOf(node, rimmed(changedNodes.has(node.id), emphasis)));
+      const users = usersNow(), read = new Map<string, Leaning | undefined>();
+      forceGraphInstance?.leaning((id: string) => {
+        if (!read.has(id)) {
+          const file = dataById.get(id);
+          read.set(id, file && { users: users.get(id) ?? 0, radius: spatialNodeRadius(file, state.tuning.forceGraph) });
+        }
+        return read.get(id);
+      });
       /** Whether a wire has the picture's attention, whether it is a step of the drawn path, whether it reaches the frontier, and whether the step changed it. */
       const regard = (link: ForceGraphLink): { visible: boolean; onPath: boolean; dimmed: boolean; changed: boolean } => {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);

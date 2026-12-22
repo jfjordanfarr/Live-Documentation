@@ -85,7 +85,7 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   // The files are plain by default (again since 2026-11-19), so the key has no row for the marbles' veins, and a kind's
   // sample is the colour a sphere of that kind is drawn in. Since 2026-11-27 (the backing marks' 3D trial) main.ts, which a
   // test uses and a document cites, wears the tests' ring and the documentation's rim, and the key names both marks.
-  await expect(page.locator("#spatial-legend .legend-word")).toHaveText(["Implementation", "Test", "Test-backed", "Documented", "Symbols", "References", "Beyond", "Directory shell"]);
+  await expect(page.locator("#spatial-legend .legend-word")).toHaveText(["Implementation", "Test", "Test-backed", "Documented", "Size", "References", "Beyond", "Directory shell"]);
   await expect(page.locator("#spatial-legend .legend-row")).toHaveCount(7);
   await expect(page.locator("#local-legend")).toBeHidden();
   await matchesNodeColour(page, "Implementation", subject);
@@ -125,7 +125,7 @@ test("the Local Map's key shows the matching legend, and the board's key borrows
   // With the wrappers on no sphere wears a ring, so the key has no row for it (2026-11-18). The marbles' veins have no
   // row: the files are plain by default (again since 2026-11-19).
   await expect(page.locator("#spatial-legend .legend-row")).toHaveText([
-    "Implementation", "Symbols", "References", "Beyond", "Directory shell"
+    "Implementation", "Size", "References", "Beyond", "Directory shell"
   ]);
   expectFewWords(await rowsOf(page, "#spatial-legend"), "the 3D key");
   // With the wrappers Off the ring is the picture's only sign of more (the owner's choice of 2026-11-02), and the key says
@@ -135,7 +135,7 @@ test("the Local Map's key shows the matching legend, and the board's key borrows
     select.value = "off";
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await expect(page.locator("#spatial-legend .legend-row")).toHaveText(["ImplementationDocument", "Symbols", "References", "Beyond", "More connected"]);
+  await expect(page.locator("#spatial-legend .legend-row")).toHaveText(["ImplementationDocument", "Size", "References", "Beyond", "More connected"]);
   expectFewWords(await rowsOf(page, "#spatial-legend"), "the 3D key with the wrappers Off");
   await expect(key(page, "More connected").locator("xpath=..")).toHaveAccessibleDescription("A ring: more is connected to this file than the picture shows. Press the file to see it.");
   await expect(page.locator("#local-legend")).toBeHidden();
