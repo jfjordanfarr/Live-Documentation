@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readScan, writeScan } from "@live-documentation/stored-form";
 
 import { composeCitedBy, composeDependencies, composeEntries, composeReExports, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "./compose";
-import type { TypeReference, WorkspaceSymbolIndex } from "./coreTypes";
+import type { DependencyEntry, TypeReference, WorkspaceSymbolIndex } from "./coreTypes";
 import { buildWorkspaceIndexes } from "./discovery";
 import { renderLiveDoc, parseLiveDoc, symbolName } from "./document";
 import { analyzeSourceFile } from "./sourceAnalysis";
@@ -108,7 +108,7 @@ describe("composeSymbolBlocks", () => {
         ]
       }
     ]);
-    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex });
+    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex, dependencies: [{ specifier: "../types", resolvedPath: "packages/engine/src/types.ts", symbols: ["Widget"], kind: "import" }] });
 
     expect(block.references).toEqual([
       { role: "Returns", types: [{ name: "Edge", to: sourceRelativePath, toSymbol: "symbol-edge", array: true }] },
@@ -189,7 +189,7 @@ describe("composeSymbolBlocks", () => {
     const headings = computePublicSymbolHeadingInfo([
       { name: "walk", kind: "function", typeReferences: [{ name: "Widget", role: "return" }] }
     ]);
-    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex });
+    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex, dependencies: [{ specifier: "../types", resolvedPath: "packages/engine/src/types.ts", symbols: ["Widget"], kind: "import" }] });
 
     expect(block.references).toEqual([{ role: "Returns", types: [{ name: "Widget", to: "packages/engine/src/types.ts", toSymbol: "symbol-widget" }] }]);
   });
@@ -264,12 +264,14 @@ describe("a type two files declare alike", () => {
       kind: "class"
     }));
     const programPath = "App/Program.cs";
-    const resolveIn = (order: typeof locations): string | undefined => {
+    const used = locations.map(({ sourcePath }) => ({ specifier: sourcePath, resolvedPath: sourcePath, symbols: ["Customer"], kind: "import" as const }));
+    const resolveIn = (order: typeof locations, dependencies: DependencyEntry[] = used): string | undefined => {
       const headings = computePublicSymbolHeadingInfo([{ name: "Run", kind: "method", typeReferences: [{ name: "Customer", role: "parameter", parameterName: "customer" }] }]);
       const [block] = composeSymbolBlocks({
         headings,
         sourceRelativePath: programPath,
-        symbolIndex: new Map([["Customer", order]])
+        symbolIndex: new Map([["Customer", order]]),
+        dependencies
       });
       const parameters = block.references.find((reference) => reference.role === "Parameters");
       const type = parameters?.role === "Parameters" ? parameters.parameters[0].types[0] : undefined;
@@ -277,6 +279,36 @@ describe("a type two files declare alike", () => {
     };
     expect(resolveIn([...locations])).toBe("Shop.Data/Customer.cs#symbol-customer");
     expect(resolveIn([...locations].reverse())).toBe("Shop.Data/Customer.cs#symbol-customer");
+    // Only a file its reader found this one using, by that name, answers: a namesake elsewhere is another type.
+    expect(resolveIn([...locations], [used[1]])).toBe("Shop.Data2/Customer.cs#symbol-customer");
+    expect(resolveIn([...locations], [{ ...used[1], symbols: ["Order"] }])).toBeUndefined();
+    expect(resolveIn([...locations], [])).toBeUndefined();
+  });
+});
+
+describe("a type and a member of the same name in one file", () => {
+  /** What the type `Context` leads to where the file has these symbols of that name. */
+  const leadsTo = (sourcePath: string, kinds: string[]): string | undefined => {
+    const [block] = composeSymbolBlocks({
+      headings: computePublicSymbolHeadingInfo([{ name: "Clone", kind: "method", typeReferences: [{ name: "Context", role: "return" }] }]),
+      sourceRelativePath: sourcePath,
+      symbolIndex: new Map([["Context", kinds.map((kind) => ({ sourcePath, anchor: `symbol-context-${kind}`, kind }))]])
+    });
+    const returns = block.references.find((reference) => reference.role === "Returns");
+    return returns?.role === "Returns" ? returns.types[0].toSymbol : undefined;
+  };
+
+  it("leads to the type, and to nothing where only the member has the name", () => {
+    expect(leadsTo("net/request.go", ["method", "struct"])).toBe("symbol-context-struct");
+    expect(leadsTo("net/request.go", ["method"])).toBeUndefined();
+    expect(leadsTo("net/request.go", ["field"])).toBeUndefined();
+  });
+
+  it("leads to a value only in a language where a type can be kept in one", () => {
+    expect(leadsTo("net/request.go", ["function"])).toBeUndefined();
+    expect(leadsTo("include/hash.h", ["const"])).toBeUndefined();
+    expect(leadsTo("typing.py", ["function"])).toBe("symbol-context-function");
+    expect(leadsTo("shapes.ts", ["const"])).toBe("symbol-context-const");
   });
 });
 

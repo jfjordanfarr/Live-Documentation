@@ -31,7 +31,7 @@ import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
 import type { LineSpan, ProgramEntry, SymbolPart } from "../coreTypes";
-import { paragraph } from "../symbolParts";
+import { paragraph, withReferences } from "../symbolParts";
 import { shapeOfType, signatureParts, type NamesInType } from "./go.parts";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
@@ -309,10 +309,11 @@ class FileExtractor {
 
   /** The named types a type expression mentions, as references and as uses. */
   private collectTypeNames(node: SyntaxNode, role: TypeReference["role"], into: TypeReference[], typeParameters: string[], parameterName?: string): void {
-    const add = (name: string, nameRole: TypeReference["role"]): void => {
-      if (goSyntax.isFrameworkType(name) || typeParameters.includes(name)) return;
-      if (into.some((reference) => reference.name === name && reference.role === nameRole && reference.parameterName === parameterName)) return;
-      into.push(parameterName ? { name, role: nameRole, parameterName } : { name, role: nameRole });
+    // A qualified name keeps the package it is written with, which `boundTypes` turns into the file that declares it.
+    const add = (name: string, nameRole: TypeReference["role"], head?: string): void => {
+      if (head === undefined && (goSyntax.isFrameworkType(name) || typeParameters.includes(name))) return;
+      if (into.some((reference) => reference.name === name && reference.role === nameRole && reference.parameterName === parameterName && writtenHead(reference) === head)) return;
+      into.push({ name, role: nameRole, ...(parameterName ? { parameterName } : {}), ...(head === undefined ? {} : { binding: { kind: "import" as const, specifier: head, exportedName: name } }) });
     };
     const visit = (current: SyntaxNode, currentRole: TypeReference["role"]): void => {
       switch (current.type) {
@@ -321,7 +322,7 @@ class FileExtractor {
           const name = current.childForFieldName("name")?.text;
           if (head && name) {
             this.facts.uses.push({ head, name, locals: NO_LOCALS });
-            add(name, currentRole);
+            add(name, currentRole, head);
           }
           return;
         }
@@ -340,7 +341,7 @@ class FileExtractor {
           return;
         case "function_type":
           for (const reference of this.signatureReferences(current, typeParameters)) {
-            if (!into.some((existing) => existing.name === reference.name && existing.role === reference.role)) into.push(reference);
+            if (!into.some((existing) => existing.name === reference.name && existing.role === reference.role && writtenHead(existing) === writtenHead(reference))) into.push(reference);
           }
           return;
         default:
@@ -633,7 +634,7 @@ function published(declared: Declared): boolean {
   return isExported(declared.name) && isExported(declared.qualifiedName.split(".")[0]);
 }
 
-function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
+function toSymbols(facts: FileFacts, bind: (references: TypeReference[]) => TypeReference[]): PublicSymbolEntry[] {
   const shown = facts.declarations.filter(published);
   // A method is written apart from its type; beside the fields it is what the type does.
   const methods = new Map<string, SymbolPart[]>();
@@ -649,8 +650,8 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
       qualifiedName:  declared.qualifiedName,
       location:       { line: declared.line, character: declared.character },
       documentation:  declared.documentation,
-      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined,
-      parts:          declared.kind === "interface" || declared.qualifiedName || !TYPE_KINDS.has(declared.kind) ? declared.parts : [...declared.parts, ...(methods.get(declared.name) ?? [])]
+      typeReferences: declared.typeReferences.length > 0 ? bind(declared.typeReferences) : undefined,
+      parts:          withReferences(declared.kind === "interface" || declared.qualifiedName || !TYPE_KINDS.has(declared.kind) ? declared.parts : [...declared.parts, ...(methods.get(declared.name) ?? [])], bind)
     }))
     .sort((left, right) =>
       (left.location.line - right.location.line) ||
@@ -665,28 +666,24 @@ function toProgram(facts: FileFacts): ProgramEntry | undefined {
   return declared ? { symbol: "main", line: declared.line } : undefined;
 }
 
-interface Binding {
-  files: PackageFile[];
+/** What a file can name beyond its own declarations: the packages it imports, those a dot import opens, and its own package's other files. */
+interface Reach {
+  /** The importable files of each package of the module, by the name the file calls it. */
+  packages:   Map<string, PackageFile[]>;
+  dotImports: PackageFile[][];
+  /** The packages it imports for what they do on loading, whole. */
+  blank:      PackageFile[][];
+  siblings:   PackageFile[];
+  external:   DependencyEntry[];
 }
 
 function isStandardLibrary(importPath: string): boolean {
   return !importPath.split("/")[0].includes(".");
 }
 
-async function toDependencies(facts: FileFacts, thisFile: string, absolutePath: string, workspaceRoot: string, table: PackageTable, reads: (SourceReads & ListedFiles) | undefined): Promise<DependencyEntry[]> {
-  const byTarget = new Map<string, Set<string>>();
-  const link = (file: string, symbol?: string): void => {
-    if (file === thisFile) return;
-    const symbols = byTarget.get(file) ?? new Set<string>();
-    if (symbol) symbols.add(symbol);
-    byTarget.set(file, symbols);
-  };
-
-  const module   = await moduleOf(absolutePath, workspaceRoot, reads);
-  const bindings = new Map<string, Binding>();
-  const dotImports: Binding[] = [];
-  const external: DependencyEntry[] = [];
-
+async function reachOf(facts: FileFacts, thisFile: string, absolutePath: string, workspaceRoot: string, table: PackageTable, reads: (SourceReads & ListedFiles) | undefined): Promise<Reach> {
+  const module = await moduleOf(absolutePath, workspaceRoot, reads);
+  const reach: Reach = { packages: new Map(), dotImports: [], blank: [], siblings: [], external: [] };
   for (const entry of facts.imports) {
     let files: PackageFile[] = [];
     if (module && (entry.path === module.path || entry.path.startsWith(`${module.path}/`))) {
@@ -695,46 +692,63 @@ async function toDependencies(facts: FileFacts, thisFile: string, absolutePath: 
       files = importableFiles(table, directory);
     }
     if (files.length === 0) {
-      if (!isStandardLibrary(entry.path)) external.push({ specifier: entry.path, symbols: [], kind: "import" });
-      continue;
-    }
-    if (entry.blank) {
-      for (const file of files) link(file.file);
+      if (!isStandardLibrary(entry.path)) reach.external.push({ specifier: entry.path, symbols: [], kind: "import" });
+    } else if (entry.blank) {
+      reach.blank.push(files);
     } else if (entry.dot) {
-      dotImports.push({ files });
+      reach.dotImports.push(files);
     } else {
-      bindings.set(entry.name ?? files[0].facts.packageName, { files });
+      reach.packages.set(entry.name ?? files[0].facts.packageName, files);
     }
   }
-
-  const siblings = (table.get(normalizeWorkspacePath(path.dirname(thisFile)) || ".") ?? [])
+  reach.siblings = (table.get(normalizeWorkspacePath(path.dirname(thisFile)) || ".") ?? [])
     .filter((entry) => entry.file !== thisFile && entry.facts.packageName === facts.packageName && (isTestFile(thisFile) || !isTestFile(entry.file)));
+  return reach;
+}
 
+/** The files that declare what a bare `Name` or a `pkg.Name` names, other than the file itself; several where build tags choose between them. */
+function declaringFiles(name: string, head: string | undefined, reach: Reach): string[] {
+  const declares = (files: readonly PackageFile[]): string[] => files.filter((file) => file.facts.declaredNames.has(name)).map((file) => file.file);
+  if (head !== undefined) return declares(reach.packages.get(head) ?? []);
+  return [...declares(reach.siblings), ...(isExported(name) ? reach.dotImports.flatMap(declares) : [])];
+}
+
+function toDependencies(facts: FileFacts, thisFile: string, reach: Reach): DependencyEntry[] {
+  const byTarget = new Map<string, Set<string>>();
+  const link = (file: string, symbol?: string): void => {
+    if (file === thisFile) return;
+    const symbols = byTarget.get(file) ?? new Set<string>();
+    if (symbol) symbols.add(symbol);
+    byTarget.set(file, symbols);
+  };
+  for (const files of reach.blank) for (const file of files) link(file.file);
   for (const use of facts.uses) {
-    if (use.head) {
-      const binding = bindings.get(use.head);
-      if (!binding) continue;
-      for (const file of binding.files) {
-        if (file.facts.declaredNames.has(use.name)) link(file.file, use.name);
-      }
-      continue;
-    }
-    if (use.locals.has(use.name) || facts.declaredNames.has(use.name) || goSyntax.isFrameworkType(use.name)) continue;
-    for (const sibling of siblings) {
-      if (sibling.facts.declaredNames.has(use.name)) link(sibling.file, use.name);
-    }
-    if (!isExported(use.name)) continue;
-    for (const binding of dotImports) {
-      for (const file of binding.files) {
-        if (file.facts.declaredNames.has(use.name)) link(file.file, use.name);
-      }
-    }
+    if (use.head === undefined && (use.locals.has(use.name) || facts.declaredNames.has(use.name) || goSyntax.isFrameworkType(use.name))) continue;
+    for (const file of declaringFiles(use.name, use.head, reach)) link(file, use.name);
   }
-
   const dependencies: DependencyEntry[] = Array.from(byTarget.entries())
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const }));
-  return [...dependencies, ...external.sort((left, right) => compareText(left.specifier, right.specifier))];
+  return [...dependencies, ...reach.external.sort((left, right) => compareText(left.specifier, right.specifier))];
+}
+
+/** The package a type's name is written with (`time` of `time.Time`), kept as its binding until {@link boundTypes} reads it. */
+function writtenHead({ binding }: Pick<TypeReference, "binding">): string | undefined {
+  return binding?.kind === "import" ? binding.specifier : undefined;
+}
+
+/**
+ * Type names, each bound as the compiler binds it: a bare one to the file's own declaration, or to the file of its
+ * package that declares it; `pkg.Name` to the file of that package that does. One no file of the scan declares, as
+ * `time.Time` is not, leads nowhere, whatever stands under its name here.
+ */
+function boundTypes(references: readonly TypeReference[], facts: FileFacts, thisFile: string, reach: Reach): TypeReference[] {
+  return references.map(({ binding, ...reference }) => {
+    const head = writtenHead({ binding });
+    if (head === undefined && facts.declaredNames.has(reference.name)) return { ...reference, binding: { kind: "local" } };
+    const [file] = declaringFiles(reference.name, head, reach).filter((declaring) => declaring !== thisFile).sort(compareText);
+    return { ...reference, binding: file === undefined ? { kind: "global" } : { kind: "import", specifier: file, exportedName: reference.name } };
+  });
 }
 
 /** Language adapter for Go (`.go`): tree-sitter symbols and package-aware name resolution across the module. */
@@ -746,9 +760,10 @@ export const goAdapter: LanguageAdapter = {
     const facts    = await fileFacts(path.normalize(absolutePath), workspaceRoot, fileIndex);
     const table    = await packageTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
+    const reach    = await reachOf(facts, thisFile, absolutePath, workspaceRoot, table, fileIndex);
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts),
-      dependencies: await toDependencies(facts, thisFile, absolutePath, workspaceRoot, table, fileIndex)
+      symbols:      toSymbols(facts, (references) => boundTypes(references, facts, thisFile, reach)),
+      dependencies: toDependencies(facts, thisFile, reach)
     };
     const program = toProgram(facts);
     if (program) result.program = program;

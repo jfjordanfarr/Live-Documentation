@@ -105,7 +105,7 @@ A person opens a data model to see what is in it, then opens what that is made o
 
 Not read yet: the base a C++ or a PowerShell class builds on, and the variables a page's own markup declares.
 
-Three rules hold for every reader. It keeps names and shapes and never a value, a default or a line of source. What a type is made of stands once, on the symbol that declares it, and every other place names that symbol. A type the source leaves to be inferred is left unsaid, never guessed. One rule says where a part leads, for the maps and for `live-documentation inspect --made-of` alike ([madeOf.ts](../../packages/engine/src/live-docs/madeOf.ts)).
+Four rules hold for every reader. It keeps names and shapes and never a value, a default or a line of source. What a type is made of stands once, on the symbol that declares it, and every other place names that symbol. A type the source leaves to be inferred is left unsaid, never guessed. A type's name leads only to a type the file declares, or to one in a file it uses by that name: `time.Time` leads nowhere when no file scanned declares it, whatever else is called `Time` ([compose.ts](../../packages/engine/src/live-docs/compose.ts)). One rule says where a part leads, for the maps and for `live-documentation inspect --made-of` alike ([madeOf.ts](../../packages/engine/src/live-docs/madeOf.ts)).
 
 The TypeScript reader sees one file's syntax and the TypeScript checker binds every name in the program, so the two agree only where each is right: [parts.oracle.test.ts](../../tests/integration/live-docs/parts.oracle.test.ts) holds the reader to the checker over the engine and stored-form packages, for 1,562 members and 1,067 things functions take.
 

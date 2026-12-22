@@ -84,7 +84,7 @@ describe("goAdapter", () => {
     ]);
     expect(symbols[2].documentation).toEqual({ source: "godoc", summary: "Item is something kept.", remarks: "It has a SKU." });
     expect(symbols[6].documentation?.summary).toBe("Put adds an item.");
-    expect(symbols[6].typeReferences).toEqual([{ name: "Item", role: "parameter", parameterName: "item" }]);
+    expect(symbols[6].typeReferences).toEqual([{ name: "Item", role: "parameter", parameterName: "item", binding: { kind: "local" } }]);
   });
 
   it("links a sibling file of the same package by the names it uses, unless a local shadows them", async () => {
@@ -192,12 +192,45 @@ describe("goAdapter", () => {
 
     const { symbols } = await analyze("stock/stock.go");
     const named = Object.fromEntries(symbols.map((symbol) => [symbol.qualifiedName ?? symbol.name, symbol.typeReferences]));
-    expect(named["Item"]).toEqual([{ name: "Base", role: "extends" }]);
-    expect(named["Item.Unit"]).toEqual([{ name: "Unit", role: "property" }]);
+    const binding = { kind: "local" };
+    expect(named["Item"]).toEqual([{ name: "Base", role: "extends", binding }]);
+    expect(named["Item.Unit"]).toEqual([{ name: "Unit", role: "property", binding }]);
     expect(named["Total"]).toEqual([
-      { name: "Number", role: "generic-constraint" },
-      { name: "Unit", role: "parameter", parameterName: "unit" },
-      { name: "Item", role: "return" }
+      { name: "Number", role: "generic-constraint", binding },
+      { name: "Unit", role: "parameter", parameterName: "unit", binding },
+      { name: "Item", role: "return", binding }
+    ]);
+  });
+
+  it("binds each type to the package it is written with, never to a namesake", async () => {
+    await write({
+      "go.mod": GO_MOD,
+      "clock/time.go": "package clock\n\ntype Time int\n",
+      "stock/unit.go": "package stock\n\ntype Unit int\n",
+      "stock/time.go": [
+        "package stock",
+        "",
+        "import (",
+        "\t\"time\"",
+        "\t\"example.com/depot/clock\"",
+        ")",
+        "",
+        "type Time struct{ time.Time }",
+        "",
+        "func (t Time) When(own Time, foreign time.Time, theirs clock.Time, unit Unit, absent Missing) {}",
+        ""
+      ].join("\n")
+    });
+
+    const { symbols } = await analyze("stock/time.go");
+    const named = Object.fromEntries(symbols.map((symbol) => [symbol.qualifiedName ?? symbol.name, (symbol.typeReferences ?? []).map((reference) => [reference.parameterName, reference.binding])]));
+    expect(named["Time"]).toEqual([[undefined, { kind: "global" }]]);
+    expect(named["Time.When"]).toEqual([
+      ["own", { kind: "local" }],
+      ["foreign", { kind: "global" }],
+      ["theirs", { kind: "import", specifier: "clock/time.go", exportedName: "Time" }],
+      ["unit", { kind: "import", specifier: "stock/unit.go", exportedName: "Unit" }],
+      ["absent", { kind: "global" }]
     ]);
   });
 

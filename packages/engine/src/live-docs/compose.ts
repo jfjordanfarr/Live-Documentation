@@ -295,26 +295,36 @@ const OWNER = /^[\p{ID_Continue}$.:<>,-]+$/u;
 // Type References
 // ============================================================================
 
+/** What belongs to a type, or runs: no type's name leads to one, though it stand beside it (`Context`, a method, and the `context.Context` it gives back). */
+const PARTS_OF_A_TYPE: ReadonlySet<string> = new Set(["constructor", "event", "field", "method", "property", "variant"]);
+/** What a value is declared as. */
+const VALUE_KINDS: ReadonlySet<string> = new Set(["const", "constant", "function", "let", "static", "var", "variable"]);
+/** The languages where a type may be kept in a variable or made by a function, so that its name is the value's. */
+const TYPES_ARE_VALUES: ReadonlySet<string> = new Set(["javascript", "python", "ruby", "typescript"]);
+
+/** Whether a type's name can mean the symbol declared at a location, by what the symbol is declared as. */
+function canBeAType(location: ResolvedSymbolLocation): boolean {
+  if (PARTS_OF_A_TYPE.has(location.kind)) return false;
+  return !VALUE_KINDS.has(location.kind) || TYPES_ARE_VALUES.has(languageOf(location.sourcePath));
+}
+
 /**
- * Resolves a type name to its declaring symbol location using the workspace symbol index.
+ * The declaration a type name leads to where its reader did not say which one it is.
  *
  * @remarks
- * A type the file itself declares resolves within the file, whatever other files
- * declare under the same name. Otherwise the candidates are the files written
- * in the same language, a classic script's globals aside: one that declares the
- * type wins over a barrel that only re-exports it, then the file closest to the
- * one being composed.
+ * A type the file itself declares resolves within the file, whatever other files declare under the same name.
+ * Otherwise only a file the reader found this one using, by that name where it says which names, can answer: a
+ * namesake elsewhere in the workspace is not what `testing.T` or `Optional` means (2026-12-22; before, the nearest
+ * file of the language that declared the name answered). Among those, one that declares the type wins over a barrel
+ * that only re-exports it, then the file closest to the one being composed.
  */
 function resolveTypeTarget(
   typeName: string,
   index: WorkspaceSymbolIndex,
-  currentSourcePath: string
+  currentSourcePath: string,
+  dependencies: readonly DependencyEntry[]
 ): ResolvedSymbolLocation | undefined {
-  const locations = index.get(typeName);
-  if (!locations || locations.length === 0) {
-    return undefined;
-  }
-
+  const locations = (index.get(typeName) ?? []).filter(canBeAType);
   const here = locations.filter((loc) => loc.sourcePath === currentSourcePath);
   const declaredHere = here.find((loc) => !loc.isReExport);
   if (declaredHere) {
@@ -322,21 +332,21 @@ function resolveTypeTarget(
   }
 
   const language = languageOf(currentSourcePath);
+  const used = (sourcePath: string): boolean =>
+    dependencies.some((entry) => entry.resolvedPath === sourcePath && (entry.symbols.length === 0 || entry.symbols.includes(typeName)));
   const elsewhere = locations
     // A classic script's global is a value of the page, named only by scripts (`classicScripts.ts`), never a type.
-    .filter((loc) => loc.sourcePath !== currentSourcePath && languageOf(loc.sourcePath) === language && !loc.isGlobal)
+    .filter((loc) => loc.sourcePath !== currentSourcePath && languageOf(loc.sourcePath) === language && !loc.isGlobal && used(loc.sourcePath))
     .sort(compareDeclarationsFirst(currentSourcePath));
-  if (elsewhere.length > 0) {
-    return elsewhere[0];
-  }
-
-  return here.length > 0 ? here[0] : undefined;
+  return elsewhere[0] ?? here[0];
 }
 
 /** A type the file itself declares: its own symbol when the file publishes it, else undefined, never a namesake elsewhere. */
 function resolveLocalType(typeName: string, index: WorkspaceSymbolIndex, currentSourcePath: string): ResolvedSymbolLocation | undefined {
   const root = typeName.split(".")[0];
-  return (index.get(typeName) ?? index.get(root) ?? []).find((location) => location.sourcePath === currentSourcePath && !location.isReExport);
+  const own = (name: string): ResolvedSymbolLocation | undefined =>
+    index.get(name)?.find((location) => location.sourcePath === currentSourcePath && !location.isReExport && canBeAType(location));
+  return own(typeName) ?? own(root);
 }
 
 /** Resolve only recorded import/re-export providers; an unresolved import never falls back to a namesake. */
@@ -350,7 +360,7 @@ function resolveImportedType(
   const name = dependency.symbolTargets?.[binding.exportedName] ?? binding.exportedName;
   const at = (sourcePath: string, exportedName: string): ResolvedSymbolLocation | undefined => {
     const candidates = index.get(exportedName) ?? [];
-    return candidates.filter(location => location.sourcePath === sourcePath)
+    return candidates.filter(location => location.sourcePath === sourcePath && canBeAType(location))
       .sort((a, b) => Number(Boolean(a.isReExport)) - Number(Boolean(b.isReExport)))[0];
   };
   let location = at(dependency.resolvedPath, name);
@@ -458,7 +468,7 @@ function composeTypeRef(
       ? resolveImportedType(ref.binding, args.dependencies ?? [], args.symbolIndex)
       : ref.binding?.kind === "local"
         ? resolveLocalType(ref.name, args.symbolIndex, args.sourceRelativePath)
-        : resolveTypeTarget(ref.name, args.symbolIndex, args.sourceRelativePath)
+        : resolveTypeTarget(ref.name, args.symbolIndex, args.sourceRelativePath, args.dependencies ?? [])
     : undefined;
 
   if (location) {
