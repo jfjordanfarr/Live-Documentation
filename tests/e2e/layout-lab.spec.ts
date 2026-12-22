@@ -7,7 +7,7 @@ import { captureFromPage, type Capture } from "../../scripts/layout-lab/capture"
 import { baselineConfig, driftOf, evaluate, layOut, type CycleSearch, type CycleTerms } from "../../scripts/layout-lab/evaluate";
 import { FOLDED_SCOPE, loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
-import { askEveryCard, AT_READING_SIZE, arriveAtReadingSize, EVERY_CARD, localMapSettled, localRetainUrl } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, arriveAtReadingSize, EVERY_CARD, EVERY_CONNECTION, localMapSettled, localRetainUrl, showEveryConnection } from "./still-picture";
 
 /**
  * The layout lab's model of the page, held to the page: a capture of each deck
@@ -20,9 +20,10 @@ import { askEveryCard, AT_READING_SIZE, arriveAtReadingSize, EVERY_CARD, localMa
  * Every case asks for the picture with every connected file a card (`EVERY_CARD`), the 2D map's default until
  * 2026-12-04: the lab models cards, and no folder closed and counted by Pin That Many Use, which is the default since
  * then and folds the repository's scopes (their pins join over a hundred files). The folded picture's own case stands on
- * the shelf sample, where the lab holds the closed folders' boxes at the page's measure (2026-12-04).
+ * the shelf sample, where the lab holds the closed folders' boxes at the page's measure (2026-12-04). Every case shows
+ * every connection too: the lab models the references among all the cards, and a pin draws its own alone (2026-12-22).
  */
-test.beforeEach(async ({ page }) => { await askEveryCard(page); });
+test.beforeEach(async ({ page }) => { await askEveryCard(page); await showEveryConnection(page); });
 
 for (const run of DECK_SCOPES) {
   test.describe(() => {
@@ -33,6 +34,7 @@ for (const run of DECK_SCOPES) {
     let original: Capture | undefined;
     const measure = async (page: Page, cardMaxWidth?: number): Promise<Capture> => {
       await arriveAtReadingSize(page, false, { ...EVERY_CARD, cardMaxWidth });
+      await showEveryConnection(page);
       await page.goto(localRetainUrl(run.base, run.scope));
       return captureFromPage(page, run);
     };
@@ -52,7 +54,9 @@ for (const run of DECK_SCOPES) {
 
     if (!checkNarrower) return;
     test(`the captured reading text predicts a narrower card cap: ${run.bundle}`, async ({ page }) => {
-      test.setTimeout(60_000);
+      // Laid out by the lab and drawn again by the page, over a hundred cards: 27 s alone and past a minute among five
+      // other workers (2026-12-22), so it has the time of the case below, which draws its picture twice as well.
+      test.setTimeout(90_000);
       const capture = original ?? await measure(page);
       const graph = await loadBundleGraph(run);
       const config = { ...baselineConfig(), cardMaxWidth: 400 };
@@ -79,7 +83,7 @@ for (const run of DECK_SCOPES) {
     expect(chosen.starts, "the ranking's order and every seeded start were tried").toBeGreaterThanOrEqual(1 + seeds);
     expect(["ranked", "previous", ...Array.from({ length: seeds }, (_, i) => `seed ${i + 1}`)]).toContain(chosen.start);
     // The ranking's order alone, with no restarts, for comparison.
-    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, orderStarts: 0, searchStarts: 0 } } }) });
+    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, ...EVERY_CONNECTION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, orderStarts: 0, searchStarts: 0 } } }) });
     await page.goto(localRetainUrl(run.base, run.scope));
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 30_000 });
     const ranked = await readRoot();
@@ -121,7 +125,7 @@ async function cycleTrials(page: Page, file: string): Promise<{ walked: CycleSea
   const capture = await captureFromPage(page, run);
   const lab = evaluate(capture, await loadBundleGraph(run), run, baselineConfig());
   expect(driftOf(capture, lab), "the lab's first draw is the page's").toEqual([]);
-  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 1, searchPatience: 1 } } }) });
+  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, ...EVERY_CONNECTION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 1, searchPatience: 1 } } }) });
   await page.goto(localRetainUrl(run.base, run.scope));
   await localMapSettled(page, 120_000);
   const trials = await page.evaluate(() => JSON.parse(document.querySelector<HTMLElement>("#map-container .local-placed")!.dataset.searchCycleTrials ?? "[]") as Array<{ predicted: CycleTerms; adopted: boolean }>);
@@ -171,7 +175,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     test.setTimeout(60_000);
     const run = DECK_SCOPES[0];
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, ...EVERY_CONNECTION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     const capture = await captureFromPage(page, run);
@@ -189,7 +193,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     const predicted = layOut(capture, graph, run, config);
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
-      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 225 } } })
+      value: JSON.stringify({ version: PERSISTED_UI_VERSION, ...EVERY_CONNECTION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 225 } } })
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     const narrower = await captureFromPage(page, run);
@@ -217,7 +221,7 @@ test("indented code in a reading block preserves whitespace in the capture and n
     await route.fulfill({ response, json: bundle });
   });
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, ...EVERY_CONNECTION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
   });
   await page.goto(localRetainUrl(run.base, run.scope));
   const capture = await captureFromPage(page, run), graph = await loadBundleGraph(run);
@@ -226,7 +230,7 @@ test("indented code in a reading block preserves whitespace in the capture and n
   const config = { ...baselineConfig(), cardMaxWidth: 400 };
   const predicted = layOut(capture, graph, run, config);
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 400 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, ...EVERY_CONNECTION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 400 } } })
   });
   await page.goto(localRetainUrl(run.base, run.scope));
   expect(driftOf(await captureFromPage(page, run), predicted)).toEqual([]);

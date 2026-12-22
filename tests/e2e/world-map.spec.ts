@@ -1050,7 +1050,7 @@ test.describe("World Map", () => {
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await expectPlace(page, "map");
     await expect(page.locator('#view-map .local-directory-label[data-directory="Gateway"]')).toHaveCount(1);
-    await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
+    await expect(page.locator(".pin-tray-toggle")).toHaveText("1 folder");
     await goToWorldMap(page);
     await expect(page.locator("#view-world.active")).toHaveCount(1);
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();

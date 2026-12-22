@@ -7,9 +7,9 @@
  */
 import { chromium } from "@playwright/test";
 
-import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
-import { displayNames, EVERY_CARD, LOCAL_MAP, localRetainUrl, readPicture, scoreExpanded, scoreForeign, scoreLength, symbolCounts } from "../../tests/e2e/still-picture";
+import { displayNames, EVERY_CARD, EVERY_CONNECTION, LOCAL_MAP, localRetainUrl, readPicture, scoreExpanded, scoreForeign, scoreLength, symbolCounts } from "../../tests/e2e/still-picture";
 import type { LabConfig } from "./evaluate";
 import { admitCompiledFunctions, ORIGIN, serveBundle, type ScopeRun } from "./scopes";
 import type { Signals } from "./signals";
@@ -36,9 +36,10 @@ export async function verifyConfig(run: ScopeRun, graph: ExplorerGraphPayload, c
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     // The lab's numbers are the first paint's: the continuing search is off, so the page keeps the picture it first drew.
-    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: 1, tuning: { localMap: { ...config, searchStarts: 0 } } }) });
+    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...config, searchStarts: 0 } }, ...EVERY_CONNECTION }) });
     await serveBundle(page);
-    // The lab models every connected file a card, not the folders Pin That Many Use closes by default (2026-12-04).
+    // The lab models every connected file a card, not the folders Pin That Many Use closes by default (2026-12-04), and
+    // every connection among the cards, not the pins' own alone (2026-12-22).
     await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope, { localMap: EVERY_CARD })}`);
     await page.waitForSelector("#map-container .branch-mode", { timeout: 30_000 });
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 15_000 });

@@ -9,7 +9,7 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/
 import { withRelatedDocuments } from "../../graph-helpers";
 import { fileAllowedByFilters } from "../../types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
-import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, packStructureColumns, placeMembers, rankBranches, repackStructureExploration, UNSUPPORTED_KIND } from "./branches";
+import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, packStructureColumns, placeMembers, rankBranches, repackExploration, UNSUPPORTED_KIND } from "./branches";
 import type { LocalEdge } from "./types";
 import { referencesOf } from "./wire-gathering";
 
@@ -658,7 +658,34 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       expect(inFlow.unshownPairs).toEqual([]);
     });
 
-    it("in 2D Structure mode (structure: true), drops permanent wires on pinned files, regroups shown cards into folder grids without adding unasked siblings, and keeps hiddenConnections honest (2026-12-05)", () => {
+    it("at rest draws only the pins' own wires, and counts those among the files a pin brought in", () => {
+      const files = ["app/cli.ts", "lib/a.ts", "lib/b.ts", "far/c.ts"].map(id => node(id));
+      const g: ExplorerGraphPayload = {
+        nodes: files,
+        links: [
+          { source: "app/cli.ts", target: "lib/a.ts", sourceSymbol: "value", kind: "dependency" },
+          { source: "app/cli.ts", target: "lib/b.ts", sourceSymbol: "other", kind: "dependency" },
+          { source: "lib/b.ts", target: "lib/a.ts", kind: "dependency" },
+          { source: "lib/a.ts", target: "far/c.ts", kind: "dependency" }
+        ],
+        stats: { nodes: 4, links: 4, references: 4, dependenciesOutsideScan: 0 }
+      };
+      const shown = (pins: ReturnType<typeof addPin>, options: Parameters<typeof exploreBranches>[4]) => {
+        const { subgraph, unshownPairs, unshownConnections, hiddenConnections } = exploreBranches(null, g, pins, () => true, options);
+        const names = (edges: readonly LocalEdge[]): string[] => edges.map(edge => `${edge.sourceId}->${edge.targetId}`).sort();
+        return { cards: subgraph.nodes.map(file => file.id).sort(), wires: names(subgraph.links), counted: names(unshownPairs), unshownConnections, hiddenAtB: hiddenConnections.get("lib/b.ts") };
+      };
+      const cli = retainFile(EMPTY_PIN_SET, "app/cli.ts");
+      const cards = ["app/cli.ts", "lib/a.ts", "lib/b.ts"];
+      expect(shown(cli, { onlyPinned: true })).toEqual({
+        cards, wires: ["app/cli.ts->lib/a.ts", "app/cli.ts->lib/b.ts"], counted: ["lib/b.ts->lib/a.ts"], unshownConnections: 1, hiddenAtB: undefined
+      });
+      expect(shown(cli, {}), "everything is drawn once it is asked for").toMatchObject({ cards, wires: ["app/cli.ts->lib/a.ts", "app/cli.ts->lib/b.ts", "lib/b.ts->lib/a.ts"], counted: [] });
+      expect(shown(retainFile(cli, "lib/b.ts"), { onlyPinned: true }).wires, "a second pin adds its own").toContain("lib/b.ts->lib/a.ts");
+      expect(shown(addPin(EMPTY_PIN_SET, "app/cli.ts", "value"), { onlyPinned: true }), "a row asks about itself, and not about another row's").toMatchObject({ cards: ["app/cli.ts", "lib/a.ts"], wires: ["app/cli.ts->lib/a.ts"] });
+    });
+
+    it("with nothing asked (structure: true), drops permanent wires on pinned files, regroups shown cards into folder grids without adding unasked siblings, and keeps hiddenConnections honest (2026-12-05)", () => {
       const files = [
         "app/cli.ts", "app/unasked.ts",
         "lib/a.ts", "lib/b.ts", "lib/unasked-lib.ts",
@@ -693,7 +720,7 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       expect(inStructure.subgraph.links).toEqual([]);
       expect(inStructure.ranking.back.size).toBe(0);
       expect(inStructure.ranking.cycles).toEqual([]);
-      // Every inter-file pair among shown cards is recorded in unshownPairs for the Flow dot and on-demand hover wires.
+      // Every inter-file pair among shown cards is recorded in unshownPairs for Show connections and on-demand hover wires.
       expect(inStructure.unshownConnections).toBe(4);
       expect(inStructure.unshownPairs.map(e => `${e.sourceId}->${e.targetId}`).sort()).toEqual([
         "app/cli.ts->cfg/settings.ts",
@@ -709,7 +736,7 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       expect(new Set(libCols).size).toBe(2);
       expect(Math.max(...libCols) - Math.min(...libCols)).toBe(1);
 
-      // Journey 2: pinning inside an opened directory in Structure keeps 0 permanent wires and preserves calm folder grids.
+      // Journey 2: a pin inside an opened directory's grid keeps 0 permanent wires and preserves calm folder grids.
       const openedBefore = exploreBranches(null, g, EMPTY_PIN_SET, noTests, { openDirectories: new Set(["app"]), structure: true });
       const openedPinned = exploreBranches(null, g, pins, noTests, { openDirectories: new Set(["app"]), structure: true });
       expect(openedBefore.subgraph.links).toEqual([]);
@@ -830,12 +857,33 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
     const structureExp = exploreBranches(g.nodes[0], g, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["a"]), structure: true });
     expect(structureExp.ranking.columns.length).toBe(2);
     const measured = new Map(g.nodes.map(n => [n.id, { width: 240, height: 650 }]));
-    const repacked = repackStructureExploration(structureExp, measured);
+    const repacked = repackExploration(structureExp, measured);
     expect(repacked.ranking.columns.length).toBe(4);
     expect(repacked.order.columns).toEqual(repacked.ranking.columns.map(col => col.map(n => n.id)));
 
     const flowExp = exploreBranches(g.nodes[0], g, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["a"]), directoryFlow: true });
-    expect(repackStructureExploration(flowExp, measured)).toBe(flowExp);
+    expect(repackExploration(flowExp, measured)).toBe(flowExp);
+  });
+
+  it("wraps the many files a pin touches by their measured sizes, and leaves a few, and a path, as ranked", () => {
+    const users = Array.from({ length: 30 }, (_, i) => `u/${String(i).padStart(2, "0")}.ts`);
+    const g: ExplorerGraphPayload = {
+      nodes: [node("a/pin.ts"), ...users.map(id => node(id))],
+      links: users.map(source => ({ source, target: "a/pin.ts", kind: "dependency" as const })),
+      stats: { nodes: 31, links: 30, references: 30, dependenciesOutsideScan: 0 }
+    };
+    const pins = addPin(EMPTY_PIN_SET, "a/pin.ts", "*");
+    const measured = new Map(g.nodes.map(n => [n.id, { width: 300, height: 200 }]));
+    const many = exploreBranches(null, g, pins, () => true, { onlyPinned: true });
+    expect(many.order.columns.map(column => column.length)).toEqual([1, 30]);
+    const repacked = repackExploration(many, measured);
+    expect(repacked.order.columns[0]).toEqual(["a/pin.ts"]);
+    expect(repacked.order.columns.length).toBeGreaterThan(4);
+    expect(repacked.order.columns.slice(1).flat()).toEqual(users);
+    expect(repacked.order.columns).toEqual(repacked.ranking.columns.map(column => column.map(n => n.id)));
+
+    const few = exploreBranches(null, g, pins, n => !users.includes(n.id) || users.indexOf(n.id) < 3, { onlyPinned: true });
+    expect(repackExploration(few, measured)).toBe(few);
   });
 });
 

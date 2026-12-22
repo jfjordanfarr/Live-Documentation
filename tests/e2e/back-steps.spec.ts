@@ -14,7 +14,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { folderAddress, type LinkAsk, linkCode, linkOf, type LinkRead } from "./link-state";
 import { choose } from "./search-bar";
 import { closeKnowledgeCenter, goToWorldMap, openKnowledgeCenter, setDisplay } from "./shell-nav";
-import { localMapSettled, panIntoView } from "./still-picture";
+import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
 
 const ESTATE = "/samples/estate/";
 const FOLDER = "PaymentService";
@@ -34,6 +34,12 @@ const ROOM: LinkAsk = { start: "room", room: "structure", subject: SERVICE, held
 
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${file}"]`);
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+/** Presses a control by its name, brought into the frame first. */
+async function pressButton(page: Page, name: string): Promise<void> {
+  await panIntoView(page, button(page, name));
+  await button(page, name).click();
+}
 
 /** Presses something on a card, brought into the frame first. */
 async function pressOnCard(page: Page, file: string, selector: string): Promise<void> {
@@ -55,10 +61,10 @@ interface Act {
 const ACTS: readonly Act[] = [
   // A move to another place.
   { name: "opening a folder", step: true, from: CARDS,
-    act: page => button(page, `Open ${INNER}`).click(),
+    act: page => pressButton(page, `Open ${INNER}`),
     done: now => now.openFolders.includes(folderAddress(INNER)) },
   { name: "closing a folder", step: true, from: CARDS,
-    act: page => button(page, `Close ${FOLDER}`).click(),
+    act: page => pressButton(page, `Close ${FOLDER}`),
     done: now => !now.openFolders.includes(folderAddress(FOLDER)) },
   { name: "centring on another file", step: true, from: CARDS,
     act: page => pressOnCard(page, CONFIG, '[aria-label="Centre on App.config"]'),
@@ -129,9 +135,6 @@ const ACTS: readonly Act[] = [
   { name: "showing or hiding the resting connections", step: false, from: CARDS,
     act: page => button(page, "Show connections").click(),
     done: (now, before) => now.connections !== before.connections },
-  { name: "arranging the cards by Flow", step: false, from: CARDS,
-    act: page => button(page, "Flow").click(),
-    done: now => now.cards === "flow" },
   { name: "zooming out", step: false, from: CARDS,
     act: page => button(page, "Zoom Out").click(),
     done: () => true }
@@ -167,6 +170,8 @@ async function open(page: Page, from: LinkAsk): Promise<LinkRead> {
 for (const { name, step, from, act, done } of ACTS) {
   test(`${name} is ${step ? "a step that Back takes back" : "no step of its own"}`, async ({ page }) => {
     test.setTimeout(90_000);
+    // What a card holds is pressed at reading size: farther out a press means the card, and the card's name covers it.
+    await arriveAtReadingSize(page);
     const before = await open(page, from);
     const count = await entries(page);
     await act(page);

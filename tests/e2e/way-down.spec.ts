@@ -386,7 +386,6 @@ test.describe("The way down from the World Map", () => {
     await localMapStill(page);
     const snapshot = linkOf(page);
     expect(snapshot.picture).toBe("cards");
-    expect(snapshot.cards).toBe("flow");
     expect(pinnedFiles(page)).toEqual(["Hub/App.config"]);
     expect([...snapshot.openFolders]).toEqual(["Hub/"]);
     await expect(page.locator('#view-map .node-card[data-id="Gateway/Web.config"]')).toHaveCount(1);

@@ -18,7 +18,7 @@ import path from "node:path";
 import { LAYOUT_PRESETS, type LayoutPreset } from "../../packages/explorer/src/client/layout-presets";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { ExplorerFilters } from "../../packages/explorer/src/client/types";
-import { EVERY_CARD, localMapSettled, localRetainUrl } from "../../tests/e2e/still-picture";
+import { EVERY_CARD, EVERY_CONNECTION, localMapSettled, localRetainUrl } from "../../tests/e2e/still-picture";
 import { TEXT_TOLERANCE, titleHeight, type TitleRoom } from "./card-model";
 import type { ReadingFlow } from "./reading-model";
 import { admitCompiledFunctions, ORIGIN, serveBundle, type ScopeRun } from "./scopes";
@@ -243,8 +243,9 @@ export async function captureScope(run: ScopeRun, preset: LayoutPreset = "relaxe
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     await serveBundle(page);
-    // A capture is of the first paint: the continuing search is off, so the page keeps the picture it first drew.
-    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...LAYOUT_PRESETS[preset].localMap, searchStarts: 0 } } }) });
+    // A capture is of the first paint: the continuing search is off, so the page keeps the picture it first drew. The lab
+    // models every connection among the cards, so Show connections is on.
+    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...LAYOUT_PRESETS[preset].localMap, searchStarts: 0 } }, ...EVERY_CONNECTION }) });
     // The deck's scopes are drawn with every connected file a card; a folded scope as the page draws it by default, its
     // folders closed and counted by Pin That Many Use (2026-12-04), which the lab holds its closed boxes for.
     await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope, run.folded ? undefined : { localMap: EVERY_CARD })}`);

@@ -85,7 +85,7 @@ describe("payloadOf", () => {
     expect(made).toEqual({
       scan: scanHash,
       ask: { subject: "src/a.ts", held: ["src/a.ts"] },
-      start: { picture: "cards", arranged: "flow" },
+      start: { picture: "cards" },
       look: { settings: DEFAULT_SETTINGS }
     });
     expect(state("--pin", "src/a.ts")).toEqual({ v: 4, ...made });
@@ -152,21 +152,21 @@ describe("payloadOf", () => {
     ]);
   });
 
-  it("in 3D opens in Structure as a fresh page does, and carries explicit --layout in both 2D and 3D", () => {
+  it("in 3D opens in Structure as a fresh page does or in the layout asked, and in 2D names none", () => {
     expect(state("--pin", "src/a.ts", "--3d").start).toEqual({ picture: "room", arranged: "structure" });
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow").start).toEqual({ picture: "room", arranged: "flow" });
     expect(built("--pin", "src/a.ts", "--3d").look?.settings).toEqual(DEFAULT_SETTINGS);
     expect(built("--pin", "src/a.ts", "--3d", "--layout", "flow").look?.settings).toEqual(DEFAULT_SETTINGS);
-    expect(state("--pin", "src/a.ts").start).toEqual({ picture: "cards", arranged: "flow" });
-    expect(state("--pin", "src/a.ts", "--layout", "structure").start).toEqual({ picture: "cards", arranged: "structure" });
-    expect(state("--open", "src").start).toEqual({ picture: "cards", arranged: "structure" });
-    expect(state("--open", "src", "--layout", "flow").start).toEqual({ picture: "cards", arranged: "flow" });
+    expect(state("--pin", "src/a.ts").start).toEqual({ picture: "cards" });
+    expect(state("--open", "src").start).toEqual({ picture: "cards" });
     expect(built("--pin", "src/a.ts", "--3d").look?.settings?.forceGraph?.groupWrappers).toBe("skin");
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure").start).toEqual({ picture: "room", arranged: "structure" });
   });
 
-  it("refuses --layout structure with --to in 2D and encodes hidden file kinds in canonical order", () => {
-    expect(refusal("--pin", "src/a.ts", "--layout", "structure", "--to", "src/b.ts")).toBe("--layout structure is unavailable with --to; paths always stand in flow order.");
+  it("refuses --layout without --3d and encodes hidden file kinds in canonical order", () => {
+    for (const layout of ["structure", "flow"]) {
+      expect(refusal("--open", "src", "--layout", layout)).toBe("--layout arranges the 3D map only; add --3d. The 2D map arranges itself by what is pinned, and --connections shown draws every connection.");
+    }
     expect(state("--pin", "src/a.ts").ask.hidden).toBeUndefined();
     expect(state("--pin", "src/a.ts", "--docs", "shown").ask.hidden).toBeUndefined();
     expect(state("--pin", "src/a.ts", "--docs", "hidden").ask.hidden).toEqual(["docs"]);
@@ -243,7 +243,7 @@ describe("payloadOf", () => {
   });
 
   it.each([
-    ["--layout", "flow", "--open-connected", "src", "--to", "src/a.ts#alpha"],
+    ["--open-connected", "src", "--to", "src/a.ts#alpha"],
     ["--3d", "--layout", "flow", "--pop", "src", "--connected"]
   ])("omits only look.settings with --without-tuning and %s", (...options) => {
     const read = (...flags: string[]) => state("--open", "lib", "--pin", "src/b.ts#beta", "--tests", "hidden", ...options, ...flags);

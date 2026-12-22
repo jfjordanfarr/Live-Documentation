@@ -116,8 +116,8 @@ const SAME: ReadonlyArray<readonly [string, LinkAsk, Omit<Format4Payload, "v">]>
     built({ ask: { subject: A }, start: { picture: "room", arranged: "structure" } })],
   ["the cards, with the room's arrangement carried for a later visit", { room: "structure", held: [folderAddress("Portal")] },
     built({ ask: { held: ["Portal/"] }, start: { picture: "cards" }, look: { room: "structure" } })],
-  ["the cards in Flow", { cards: "flow", held: [folderAddress(DIR)] },
-    built({ ask: { held: ["src/lib/"] }, start: { picture: "cards", arranged: "flow" } })],
+  ["the cards with every connection drawn", { connections: true, held: [folderAddress(DIR)] },
+    built({ ask: { held: ["src/lib/"] }, start: { picture: "cards" }, look: { connections: { map: true } } })],
   ["file kinds hidden", { display: { assets: false, docs: false } },
     built({ ask: { hidden: ["assets", "docs"] } })],
   ["file kinds named one by one", { display: { code: true, tests: false, assets: false, unsupported: false } },
@@ -125,8 +125,8 @@ const SAME: ReadonlyArray<readonly [string, LinkAsk, Omit<Format4Payload, "v">]>
   ["a past moment", { start: "room", when: "0123abc" },
     built({ ask: { when: "0123abc" }, start: { picture: "room", arranged: "flow" } })],
   ["today, said", { when: null }, built()],
-  ["settings carried", { settings: { forceGraph: { groupWrappers: "off" }, localMap: { directoryLayout: "flow" } } },
-    built({ look: { settings: { forceGraph: { groupWrappers: "off" }, localMap: { directoryLayout: "flow" } } } })],
+  ["settings carried", { settings: { forceGraph: { groupWrappers: "off" }, localMap: { step: "whole" } } },
+    built({ look: { settings: { forceGraph: { groupWrappers: "off" }, localMap: { step: "whole" } } } })],
   ["rows revealed on cards", { rowsShown: { [A]: "all", [B]: "connected" } },
     built({ look: { rows: [{ of: A, show: "all" }, { of: B, show: "connected" }] } })],
   ["shells popped and folders unfolded", { start: "room", popped: [folderAddress(DIR)], unfolded: [folderAddress("src")] },
@@ -242,14 +242,11 @@ function anyPayload(seed: number): Format4Payload {
   const picture = one(["cards", "room", "world", "center"] as const);
   const start: Format4Payload["start"] = picture === "room"
     ? { picture: "room", arranged: one(["structure", "flow"] as const) }
-    : picture === "cards"
-      ? { picture: "cards", ...(chance() ? { arranged: one(["structure", "flow"] as const) } : {}) }
-      : { picture };
+    : { picture };
 
   const look: NonNullable<Format4Payload["look"]> = {};
   if (picture === "world" || picture === "center") look.picture = one(["cards", "room"] as const);
   if (picture !== "room" && chance(0.3)) look.room = one(["structure", "flow"] as const);
-  if (picture !== "cards" && chance(0.3)) look.cards = one(["structure", "flow"] as const);
   if (read !== undefined && chance(0.4)) look.dialog = true;
   if (chance(0.3)) {
     const rows = some(FILES).map(of => ({ of, show: one(["connected", "all"] as const) }));
@@ -284,7 +281,7 @@ function anyPayload(seed: number): Format4Payload {
   if (chance(0.4)) {
     look.settings = one([
       { forceGraph: { groupWrappers: "off" as const } },
-      { localMap: { directoryLayout: "flow" as const } }
+      { localMap: { step: "whole" as const } }
     ]);
   }
 
@@ -344,7 +341,6 @@ describe("what a link is found to carry", () => {
       display: { code: true, tests: true, assets: true, docs: true, unsupported: true }
     });
     expect(fresh.order).toBeUndefined();
-    expect(fresh.cards).toBeUndefined();
     expect(fresh.room).toBeUndefined();
     expect(linkIn("http://localhost:4173/")).toEqual(fresh);
     expect(codeIn("http://localhost:4173/")).toBeNull();

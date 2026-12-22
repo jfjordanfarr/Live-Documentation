@@ -39,6 +39,14 @@ export interface PosedItem {
   height: number;
 }
 
+/** The clear distance between two items, 0 where they touch. */
+export function gapBetween(a: PosedItem, b: PosedItem): number {
+  return Math.hypot(
+    Math.max(0, a.left - b.left - b.width, b.left - a.left - a.width),
+    Math.max(0, a.top - b.top - b.height, b.top - a.top - a.height)
+  );
+}
+
 /** Every element of the picture at its place. */
 export interface Pose {
   items: Map<string, PosedItem>;

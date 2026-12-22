@@ -672,7 +672,7 @@ test("pinning a path symbol opens branches, clears the old path status and keeps
   await expect(page.locator("#search-subject"), "the field follows the newest pin").toHaveValue(heldWords(newest, id => id.split("/").pop()));
 });
 
-test("Open on an already retained directory leaves the path and discloses its contents without changing pins", async ({ page }) => {
+test("Open on an already retained directory leaves the path, discloses its contents and keeps both ends of the path pinned", async ({ page }) => {
   await page.goto(pathLink(BASE, DEPENDENCY, DEPENDENT, { subject: DEPENDENT, held: ["Contracts/", DEPENDENCY] }));
   await expect(page.locator("#view-map")).toHaveClass(/has-path/);
   await localMapSettled(page);
@@ -690,7 +690,7 @@ test("Open on an already retained directory leaves the path and discloses its co
   await expect(page.locator('.node-card[data-id="Contracts/Contracts.csproj"]')).toHaveCount(1);
   expect(linkOf(page)).toMatchObject({
     subject: before.subject,
-    pins: before.pins,
+    pins: [...before.pins, DEPENDENT],
     openFolders: before.openFolders,
     to: null
   });

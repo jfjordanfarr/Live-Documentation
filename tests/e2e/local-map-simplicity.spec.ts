@@ -7,7 +7,7 @@ import { refine } from "../../scripts/layout-lab/refine";
 import { loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
 import { openTuning } from "./shell-nav";
-import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, EVERY_CONNECTION, localMapSettled, localRetainUrl } from "./still-picture";
 
 /** The inspected generator/warehouse improvements and the actual browser-to-command competition, including its wires. */
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -25,9 +25,9 @@ const NO_LEAST_GAIN = { searchLeastGain: 0 };
  * generator.ts's picture with every card, which Pin That Many Use, the default since 2026-12-04, folds to a few cards
  * and closed folders, where the slider has nothing to join.
  */
-async function tuning(page: Page, localMap: Record<string, unknown>): Promise<void> {
+async function tuning(page: Page, localMap: Record<string, unknown>, more: Record<string, unknown> = {}): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, ...localMap } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, ...localMap } }, ...more })
   });
 }
 
@@ -69,7 +69,7 @@ test("the simplicity slider restarts competition and removes unnecessary generat
   // Keep the inspected counterexample's alignment weight explicit. The
   // stronger Relaxed default already flattens its remaining top at50, so it
   // cannot demonstrate the additional join that this test exercises at100.
-  await tuning(page, { rowLevelness: 0.25, membraneSimplicity: 0, searchStarts: 32, searchPatience: 8, moveMs: 0, ...NO_LEAST_GAIN });
+  await tuning(page, { rowLevelness: 0.25, membraneSimplicity: 0, searchStarts: 32, searchPatience: 8, moveMs: 0, ...NO_LEAST_GAIN }, EVERY_CONNECTION);
   await page.goto("/?view=local&mode=2d&node=packages/generator/src/generator.ts");
   await page.locator(".local-placed").waitFor();
   await localMapSettled(page);
@@ -234,8 +234,9 @@ for (const run of runs) {
     page.on("pageerror", error => errors.push(error.message));
     const config = { ...baselineConfig(), membraneSimplicity: 50 };
     if (run.rowLevelness !== undefined) config.rowLevelness = run.rowLevelness;
-    // The lab models every connected file a card, and no folder closed and counted by Pin That Many Use (2026-12-04).
-    await tuning(page, { ...EVERY_CARD, searchStarts: 0, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 });
+    // The lab models every connected file a card, no folder closed and counted by Pin That Many Use (2026-12-04), and
+    // every connection among the cards.
+    await tuning(page, { ...EVERY_CARD, searchStarts: 0, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 }, EVERY_CONNECTION);
     await page.goto(localRetainUrl(run.base, run.scope));
     const capture = await captureFromPage(page, run);
     const first = await picture(page);
@@ -246,7 +247,7 @@ for (const run of runs) {
     const expected = refine(capture, graph, run, config, settings);
     expect(expected.alignmentTried).toBeGreaterThan(0);
     if (run.adopts) expect(expected.alignmentAdopted).toBeGreaterThan(0);
-    await tuning(page, { ...EVERY_CARD, ...settings, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 });
+    await tuning(page, { ...EVERY_CARD, ...settings, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 }, EVERY_CONNECTION);
     await page.goto(localRetainUrl(run.base, run.scope));
     await page.locator(".local-placed").waitFor();
     await localMapSettled(page);

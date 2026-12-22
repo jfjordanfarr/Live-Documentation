@@ -33,21 +33,20 @@ describe("the reader's own settings beside what the page shows", () => {
     const own = readersOwn();
     const shown = onLink(own);
     expect(sharedDisplayChanges(
-      { ...own, showConnections: { "2d-flow": false } },
-      { ...shown, showDescriptions: false, showConnections: { "2d-flow": true } }
+      { ...own, showConnections: { "2d": false } },
+      { ...shown, showDescriptions: false, showConnections: { "2d": true } }
     )).toEqual(["file filters", "layout settings", "descriptions", "connections"]);
     expect(sharedDisplayChanges(own, { ...own, showConnections: { world: true } })).toEqual(["connections"]);
-    expect(sharedDisplayChanges({ ...own, showConnections: { "2d-structure": true } },
-      { ...own, showConnections: { "2d-structure": false } })).toEqual(["connections"]);
+    expect(sharedDisplayChanges({ ...own, showConnections: { "2d": true } },
+      { ...own, showConnections: { "2d": false } })).toEqual(["connections"]);
   });
 
-  it("stays quiet for equivalent defaults, a new starting layout and viewer-only preferences", () => {
+  it("stays quiet for equivalent defaults and viewer-only preferences", () => {
     const own = readersOwn();
     const shown = structuredClone(own);
     shown.tuning.appearance.palette = "slateStructure";
-    shown.tuning.localMap.directoryLayout = own.tuning.localMap.directoryLayout === "structure" ? "flow" : "structure";
     expect(sharedDisplayChanges(own, {
-      ...shown, showDescriptions: true, showConnections: { "2d-flow": true, "2d-structure": false, world: false }
+      ...shown, showDescriptions: true, showConnections: { "2d": false, "3d-flow": false, world: false }
     })).toEqual([]);
   });
 

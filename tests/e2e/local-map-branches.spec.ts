@@ -6,7 +6,7 @@ import { framePadding } from "../../packages/explorer/src/client/views/localView
 import { unconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import { currentCrumb, expectSubject, rootNameOf, setDisplay, tuningControl } from "./shell-nav";
-import { askEveryCard, AT_READING_SIZE, displayNames, gesture, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreFlow, scoreForeign, scoreOcclusion } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, displayNames, gesture, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreFlow, scoreForeign, scoreOcclusion, showEveryConnection } from "./still-picture";
 
 /** These journeys inspect symbol pins, labels, and controls at reading size rather than testing pull-back arrival.
  * Merging preserves tuning choices written before a reload (such as symbolOrder and askEveryCard). */
@@ -104,14 +104,22 @@ function expectLaneBoxes(lanes: ReadonlyArray<{ height: number; slots: number[] 
   }
 }
 
-test("independent symbol branches retain cross-connections, survive reload, and releasing a file's only symbol leaves it whole until the tray releases it", async ({ page }) => {
+test("independent symbol branches draw their own connections, survive reload, and releasing a file's only symbol leaves it whole until the tray releases it", async ({ page }) => {
   await page.setViewportSize({ width: 1800, height: 1100 });
   await start(page);
   await branches(page);
   await expect(pin(page, "helpers.ts", "format")).toHaveAttribute("aria-pressed", "true");
   await expect(pin(page, "processor.ts", "run")).toHaveAttribute("aria-pressed", "true");
-  // Neither pin requested this relationship, but both of its endpoints are retained.
-  await expect(page.locator(`#map-connections .connection-path[data-source-id="${ROOT}models.ts"][data-target-id="${ROOT}types.ts"]`).first()).toBeAttached();
+  // Neither pin asked for this relationship, though both its files are shown: Show connections draws it, and only it.
+  const between = page.locator(`#map-connections .connection-path[data-source-id="${ROOT}models.ts"][data-target-id="${ROOT}types.ts"]`);
+  await expect(between).toHaveCount(0);
+  const everything = page.getByRole("button", { name: "Show connections", exact: true });
+  await everything.click();
+  await localMapSettled(page);
+  await expect(between.first()).toBeAttached();
+  await everything.click();
+  await localMapSettled(page);
+  await expect(between).toHaveCount(0);
   // Packing may place another retained card beyond the current frame. Reach
   // its pin with the same pan gesture a person uses, preserving the held card.
   await gesture(page, LOCAL_MAP, `#map-container .node-card[data-id="${ROOT}types.ts"] .symbol-row[data-symbol="ProcessorConfig"] .local-symbol-pin`);
@@ -304,8 +312,6 @@ test("closing a retained file keeps only symbols needed elsewhere and removes it
   const before = (await file("symbolReferences.ts").boundingBox())!;
   // The held element is the card's title: the subject's own card wears a highlight border the closed card loses
   const titleBefore = (await file("symbolReferences.ts").locator(".node-title").boundingBox())!;
-  const config = (await file("config.ts").boundingBox())!;
-  expect(Math.abs(config.x - before.x)).toBeLessThan(4);
   const routes = await page.locator('#map-connections .connection-path[data-target-id="scripts/slopcop/config.ts"]').evaluateAll(paths => paths.map(path => path.getAttribute("d")!));
   expect(routes.length).toBeGreaterThan(0);
   expect(routes.every(route => route.includes(" C ") && !route.includes(" Q "))).toBe(true);
@@ -394,6 +400,7 @@ test("a retained exploration threads skipped references through lanes: nothing o
 });
 
 test("a hovered row dims every wire it does not touch, the bundles' shared runs among them, and the runs return at rest", async ({ page }) => {
+  await showEveryConnection(page);
   await start(page);
   await branches(page);
   const runs = await page.locator(".connection-svg .connection-path.bundle-run").count();

@@ -110,7 +110,7 @@ function compare(graph: LiveDocGraph, links: readonly ExplorerLinkPayload[], thi
     headless.set(key, (headless.get(key) ?? 0) + 1);
   }
   const page = new Map<Key, number>();
-  for (const { link } of getVisibleConnections(pinsOf(things), links)) {
+  for (const link of getVisibleConnections(pinsOf(things), links)) {
     const key = JSON.stringify([idOf(link.source), idOf(link.target), link.sourceSymbol ?? "", link.targetSymbol ?? ""]);
     page.set(key, (page.get(key) ?? 0) + (link.referenceCount ?? 1));
   }

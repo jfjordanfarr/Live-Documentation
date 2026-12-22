@@ -5,7 +5,7 @@ import { persistedNavKey, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../p
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { linkCode, linkOf } from "./link-state";
-import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill, localRetainUrl } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill, localRetainUrl, showEveryConnection } from "./still-picture";
 
 /**
  * The 3D button's cue (2026-11-15): it lights while the 2D picture draws connections against its left-to-right order,
@@ -104,6 +104,7 @@ test("branch-renderer.ts alone lights the 3D cue with the number of returning re
 });
 
 test("the estate's ring of three files lights the cue, and a picture with no returning connection puts it out", async ({ page }) => {
+  await showEveryConnection(page);
   await page.goto(local("PaymentService/PaymentService.cs", "/samples/estate/"));
   await still(page);
   // PaymentService uses Hub uses Gateway uses PaymentService's contract: the ring is broken at one returning reference.
@@ -149,6 +150,7 @@ test("the cue does not pulse under reduced motion", async ({ page }) => {
 });
 
 test("in 3D the cue is off, and back in 2D it lights again", async ({ page }) => {
+  await showEveryConnection(page);
   test.setTimeout(90_000);
   await page.goto(local("PaymentService/PaymentService.cs", "/samples/estate/"));
   await still(page);
@@ -171,6 +173,7 @@ test("in 3D the cue is off, and back in 2D it lights again", async ({ page }) =>
  * subject kept; a press of the dark button keeps Structure.
  */
 test("the lit 3D button pressed with Structure chosen opens Flow, chosen and remembered; the dark one keeps Structure", async ({ page }) => {
+  await showEveryConnection(page);
   test.setTimeout(90_000);
   const flow = page.getByRole("button", { name: "Flow", exact: true });
   const structure = page.getByRole("button", { name: "Structure", exact: true });
@@ -201,8 +204,7 @@ test("the lit 3D button pressed with Structure chosen opens Flow, chosen and rem
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-spatial-layout", "structure");
 });
 
-test("switching 2D Structure to Flow on a cycle-free folder produces zero transient amber flash on wires or the 3D button (2026-12-05)", async ({ page }) => {
-  await tuning(page, { directoryLayout: "structure" });
+test("showing every connection of a cycle-free folder produces zero transient amber flash on wires or the 3D button (2026-12-05)", async ({ page }) => {
   const snapshot = linkCode({
     start: "cards",
     held: ["packages/explorer/src/client/panels/"]
@@ -211,7 +213,7 @@ test("switching 2D Structure to Flow on a cycle-free folder produces zero transi
   await still(page);
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
 
-  // Sample every animation frame through the Structure -> Flow move to prove no mid-flight doubling flash occurs.
+  // Sample every animation frame through the move from the folder grid to every connection to prove no mid-flight doubling flash occurs.
   await page.evaluate(`(() => {
     const log = { maxDoubling: 0, maxBackwardAttr: 0, cueLitFrames: 0, pulses: 0 };
     window.__flashProbe = log;
@@ -230,13 +232,13 @@ test("switching 2D Structure to Flow on a cycle-free folder produces zero transi
     requestAnimationFrame(sample);
   })()`);
 
-  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await still(page);
   const probe = await page.evaluate(() => {
     (window as unknown as { __flashRunning?: boolean }).__flashRunning = false;
     return (window as unknown as { __flashProbe: { maxDoubling: number; maxBackwardAttr: number; cueLitFrames: number; pulses: number } }).__flashProbe;
   });
-  expect(probe, "no transient amber wires, backward count spikes, or 3D cue flashes during Structure -> Flow").toEqual({
+  expect(probe, "no transient amber wires, backward count spikes, or 3D cue flashes as every connection is shown").toEqual({
     maxDoubling: 0,
     maxBackwardAttr: 0,
     cueLitFrames: 0,
@@ -245,15 +247,14 @@ test("switching 2D Structure to Flow on a cycle-free folder produces zero transi
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
 });
 
-test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cleanly in 2D Flow without mid-move doubling spikes, and clears immediately back in Structure (2026-12-05)", async ({ page }) => {
-  await tuning(page, { directoryLayout: "structure" });
+test("the amber 3D cue stays dark on a cyclic folder's grid, lights cleanly with every connection shown without mid-move doubling spikes, and clears immediately back in the grid (2026-12-05)", async ({ page }) => {
   const snapshot = linkCode({
     start: "cards",
     held: ["packages/explorer/src/client/views/localView/"]
   });
   await page.goto(`/?s=${snapshot}`);
   await still(page);
-  await expect(button(page), "2D Structure is a folder grid, not left-to-right flow").not.toHaveClass(/has-backward-wires/);
+  await expect(button(page), "a folder grid does not read left to right").not.toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
 
   await page.evaluate(`(() => {
@@ -268,7 +269,7 @@ test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cle
     requestAnimationFrame(sample);
   })()`);
 
-  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await still(page);
   const maxDoubling = await page.evaluate(() => {
     (window as unknown as { __cyclicRunning?: boolean }).__cyclicRunning = false;
@@ -278,8 +279,8 @@ test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cle
   await expect(button(page)).toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", /backward in 2D/u);
 
-  // Returning to 2D Structure turns the cue off immediately without waiting for the move animation to finish.
-  await page.getByRole("button", { name: "Structure", exact: true }).click();
+  // Returning to the folder grid turns the cue off immediately without waiting for the move animation to finish.
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
 });

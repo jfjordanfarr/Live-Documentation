@@ -11,14 +11,12 @@ const rows = [
   { nodeId: "Portal/Web.config", symbol: "Portal.PaymentsEnabled" }
 ];
 const question = linkCode({
-  cards: "flow",
   subject: controller,
   held: [controller],
   to: globals,
   rowsShown: { [controller]: "all", [globals]: "all" }
 });
 const comparison = linkCode({
-  cards: "flow",
   subject: controller,
   held: rows.map(({ nodeId, symbol }) => rowAddress(nodeId, symbol)),
   rowsShown: { [controller]: "all" }

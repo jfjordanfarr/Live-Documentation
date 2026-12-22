@@ -18,7 +18,8 @@ import type { BoundaryAlignment } from "./branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
-import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, repackStructureExploration, STRUCTURE_COLUMN_GAP, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration, type StructureItemSize } from "./branches";
+import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, repackExploration, STRUCTURE_COLUMN_GAP, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
+import { sameCamera } from "./camera-intent";
 import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, describeJoinedCounts, hasCloseAction, partitionRuntimeEntries, PIN_GLYPH } from "./card-factory";
 import { textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
@@ -26,7 +27,7 @@ import type { LocalViewController } from "./controller";
 import { cycleOrdersOf, horizontalWire, nextCycleTrial, returningLinks, standingOrders, type CycleTrial } from "./cycle-trials";
 import { ancestryButton } from "./directory-ancestry";
 import { conduitKey } from "./directory-conduits";
-import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ShapeSearch } from "./directory-flow";
+import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ItemSize, type ShapeSearch } from "./directory-flow";
 import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
 import { onLayoutGrid } from "./layout-grid";
 import { reconstructBranchGraph, serializeExploration, type LayoutWorkerUpdate } from "./layout-worker";
@@ -34,7 +35,7 @@ import { createLayoutWorkerClient, type LayoutWorkerClient } from "./layout-work
 import { membranePath } from "./membrane-outline";
 import { connectionCount, returningConnections } from "./returning-connections";
 import { attendConnections, releaseConnections } from "./symbol-highlight";
-import type { LocalEdge } from "./types";
+import type { LocalEdge, MapTransform } from "./types";
 import { symbolDisclosurePlan, unconnectedRow, unconnectedSymbols, type CardExpansionLevel, type UnconnectedSymbols } from "./unconnected-symbols";
 import { hubLine, NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
@@ -79,6 +80,12 @@ export interface BranchStage {
   /** The pose the page shows: the picture's once a move has ended, the frame's while one runs; null before the first picture. */
   pose: Pose | null;
   move: Move | null;
+  /** Which kind of picture stands: the open folders, what a pin asks for, everything, or a path. */
+  picture: string | null;
+  /** Whether the last render went from one of the first three kinds to another. */
+  turned: boolean;
+  /** Whether the last change framed the picture, so that nothing in it is held still: it turned, or stood whole and stays so. */
+  framed: boolean;
   search: Search | null;
   /** The flow shape chosen for each set of opened directories under its filters and tuning, kept while the page lives. */
   flowShapes: Map<string, ShapeSearch>;
@@ -114,7 +121,7 @@ interface Move {
   /** Elements of the previous picture that the new one has no place for: they fade out and go when the move ends. */
   leaving: HTMLElement[];
   /** Elements new to the picture: they fade in at their place. */
-  entering: HTMLElement[];
+  entering: Array<HTMLElement | SVGElement>;
   /** Newly created pass-through lanes that stand at destination coordinates while cards are still gliding. */
   enteringLanes?: HTMLElement[];
   /** Boxed rows (or children of legacy display:contents rows), with their displacement from the new place. */
@@ -124,6 +131,23 @@ interface Move {
   anchor?: DOMRect;
   /** The element held still, or null to hold nothing; else the card acted on. */
   held?: HTMLElement | null;
+  /** The file both pictures hold that the eye is most likely on: what was pressed, else the newest pin. */
+  by: string;
+  /** The camera's own way through the move, where the picture is framed rather than held: see {@link travelCamera}. */
+  camera?: { from: MapTransform; to: MapTransform };
+}
+
+/**
+ * The camera a fraction `eased` of the way through a move that carries it, so that the card `by`, which both pictures
+ * share, goes straight from its old place on the screen to its new one while the layout moves under it.
+ */
+function travelCamera({ from, to }: NonNullable<Move["camera"]>, by: string, start: Pose, end: Pose, now: Pose, eased: number): MapTransform {
+  const k = from.k * (to.k / from.k) ** eased;
+  const was = start.items.get(by), is = now.items.get(by), willBe = end.items.get(by);
+  const along = (axis: "x" | "y", side: "left" | "top"): number => was && is && willBe
+    ? (from[axis] + was[side] * from.k) * (1 - eased) + (to[axis] + willBe[side] * to.k) * eased - is[side] * k
+    : from[axis] * (1 - eased) + to[axis] * eased;
+  return { x: along("x", "left"), y: along("y", "top"), k };
 }
 
 /** Compute a deterministic signature for a mounted file card so unchanged cards can be reused in place across renders. */
@@ -169,7 +193,7 @@ function closedBoxSignature(closed: ClosedDirectory, filterKey: string): string 
   return `${closed.path}\0${closed.files}\0${closed.directories}\0${joined}\0${closed.directJoined ?? 0}\0${joinedNames}\0${filterKey}\0${cellFlags}\0${subFlags}`;
 }
 
-/** Whether an exploration is a pure zero-wire 2D Structure folder grid eligible for deterministic top-packed fast layout. */
+/** Whether an exploration is an opened folder's grid with no wire at all, which the fast top-packed layout can place. */
 function isZeroWireStructure(explored: Exploration): boolean {
   return Boolean(
     explored.structure
@@ -253,6 +277,8 @@ interface Search {
   returnCost: number;
   /** The opened directories' shape the picture stands in, which a cycle trial's ranking is laid out in too; none outside flow order. */
   shape: FlowShape | null;
+  /** Lays another ranking's columns out by the sizes this picture's cards measured; null where none were. */
+  repack: ((exploration: Exploration) => Exploration) | null;
   /**
    * Whether the cached rows hold the endpoints of every reference between two files, a returning one's too, which only
    * a cycle's trial needs: measured when the first is tried, in idle time, so that the first draw reads no endpoint
@@ -271,7 +297,7 @@ interface Search {
 export function createStage(root: HTMLElement, onRefiningChange?: (refining: boolean) => void): BranchStage {
   return {
     root, wrappers: new Map(), cardCache: new Map(), boxes: new Map(), shapes: new Map(), innerShapes: new Map(), corners: new Map(),
-    labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, search: null,
+    labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, picture: null, turned: false, framed: false, search: null,
     flowShapes: new Map(), worker: null, workerJobId: 0, workerActive: false, workerRefining: false,
     pendingWorkerUpdate: null, preserveRestoredCamera: false, antiYankTimer: 0, pointerDown: false, lastPointerMoveMs: 0,
     pointerCleanup: null, onRefiningChange
@@ -343,17 +369,12 @@ function flushPendingWorkerUpdate(stage: BranchStage): void {
   pending.commit(pending.update);
 }
 
-/** Stop further Flow refinement immediately (e.g. clicking the Flow dock button while refining) while keeping the drawn picture. */
+/** Stop looking for a better arrangement and keep the picture that is drawn, as when two cards are being compared. */
 export function cancelFlowRefinement(stage: BranchStage): void {
   cancelWorkerJob(stage);
   stopSearch(stage);
   stage.root.dataset.searchStatus = "settled";
   stage.root.dataset.layoutSettled = "true";
-}
-
-/** Whether the stage is currently refining its Flow layout off-thread or in continuing search. */
-export function isRefiningFlow(stage: BranchStage | null): boolean {
-  return Boolean(stage?.workerRefining);
 }
 
 /** Pause both the active off-thread layout worker and any main-thread idle search without discarding progress. */
@@ -419,7 +440,6 @@ const cycleMemory = new WeakMap<LocalViewController, Map<string, string[]>>();
 function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<string, readonly string[]>): Exploration {
   const { state } = controller.options, graphData = controller.graph, moment = controller.showsMoment;
   const tuning = state.tuning.localMap;
-  const effectiveLayout = controller.getEffectiveLayout();
   return exploreBranches(controller.subject, graphData, controller.pins, node => controller.shouldIncludeNode(node), {
     symbolOrder: tuning.symbolOrder,
     ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie, orders },
@@ -428,8 +448,9 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     // History omits file prose. The path, like the graph, already uses the names at the displayed commit.
     reading: moment ? [] : state.reading,
     path: controller.getActivePath() ?? undefined,
-    directoryFlow: effectiveLayout === "flow",
-    structure: effectiveLayout === "structure",
+    directoryFlow: controller.showsEverything,
+    onlyPinned: !controller.showsEverything,
+    structure: controller.arrangement === "structure",
     // Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): past N joined files, the pin's
     // path in the tree with its folders closed, counted.
     ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {})
@@ -467,6 +488,10 @@ const leastGainOf = (tuning: LocalMapTuning): number => Math.max(0, tuning.searc
 const startCostsOf = (tuning: LocalMapTuning): StartCosts => ({ crossing: tuning.crossingCost, height: tuning.heightCost, width: tuning.widthCost, churn: tuning.churnCost,
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, steps: tuning.membraneSimplicity });
 
+
+/** Another reading or ranking of the picture's files, its columns laid out as the picture's were. */
+const arrangedAs = (search: Search, explored: Exploration): Exploration =>
+  search.shape ? arrangeExploration(explored, search.shape) : search.repack?.(explored) ?? explored;
 
 /** Update fixed-slot text and its controls without rebuilding an unchanged scene or restarting its search. */
 export function refreshReadingPresentation(controller: LocalViewController, stage: BranchStage): boolean {
@@ -507,7 +532,7 @@ export function refreshReadingPresentation(controller: LocalViewController, stag
       row.classList.toggle("branch-symbol-muted", muted);
       row.classList.toggle("branch-symbol-unconnected", dimmedUnconnected);
     }
-    search.exploration = next;
+    search.exploration = arrangedAs(search, next);
   };
   // A fold or a restore that shortens or lengthens a slot row (2026-11-13) changes its card's box: the same scene is laid
   // out again around the acted-on card held still, its rows, foot and height travelling together.
@@ -554,7 +579,11 @@ interface RowPresentationState {
  * Partitions each card's public symbols (excluding Internals) into default-visible (`V`), collapsible connected (`C`),
  * and collapsible globally-unconnected (`U`), honoring L0 (`collapsed`), L1 (`connected`), and L2 (`all`).
  */
-function rowPresentation(controller: LocalViewController, exploration: Exploration): (id: string, symbol?: string) => RowPresentationState {
+function rowPresentation(
+  controller: LocalViewController,
+  exploration: Exploration,
+  expandedCards: ReadonlyMap<string, CardExpansionLevel> = controller.expandedCards
+): (id: string, symbol?: string) => RowPresentationState {
   const { state } = controller.options;
   const path = controller.getActivePath();
   const connected = new Set<string>();
@@ -569,7 +598,7 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
     if (bySymbol.size > 0) runtimeEntrySymbols.set(node.id, new Set(bySymbol.keys()));
   }
   return (id, symbol) => {
-    const level: CardExpansionLevel = controller.expandedCards.get(id) ?? "collapsed";
+    const level: CardExpansionLevel = expandedCards.get(id) ?? "collapsed";
     const isInternals = !symbol || symbol === "__internals__";
     const wholeFile = !path && !!controller.reading?.showsAllRows(id);
     // A card that draws every row because it is pinned whole or is the subject: what the Unconnected lever acts on.
@@ -849,27 +878,31 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
 
   let exploration = explored;
-  if (zeroWireStructure && stage.wrappers.size > 0) {
-    // Repack 2D Structure columns against actual measured card and closed-box heights before layout starts so tall
-    // cards widen their folder spans instead of stacking beneath equal-count `ceil(sqrt(n))` estimates.
+  let repack: Search["repack"] = null;
+  if ((zeroWireStructure || explored.pinned) && stage.wrappers.size > 0) {
+    // Lay the columns out against the cards as they are: tall ones widen their folder's grid, and a long rank of a pin's
+    // connected files wraps, instead of stacking beneath an estimate.
+    // Rows a person has unfolded are left out of the measure: reading a card's long list never rearranges the cards round it.
     const maxWidth = tuning.cardMaxWidth === null ? "" : `${tuning.cardMaxWidth}px`;
     for (const wrapper of stage.wrappers.values()) {
       wrapper.style.width = "max-content";
       wrapper.style.maxWidth = maxWidth;
     }
-    const measuredSizes = new Map<string, StructureItemSize>();
+    const folded = rowPresentation(controller, explored, new Map());
+    const unfolded = [...controller.expandedCards.keys()].flatMap(id =>
+      [...stage.wrappers.get(id)?.querySelectorAll<HTMLElement>(".symbol-row:not(.branch-symbol-hidden)") ?? []].filter(row => folded(id, row.dataset.symbol).hidden));
+    for (const row of unfolded) row.classList.add("branch-symbol-hidden");
+    const measuredSizes = new Map<string, ItemSize>();
     for (const [id, wrapper] of stage.wrappers) {
       const width = naturalWidthOf(wrapper, scale);
       const height = wrapper.offsetHeight;
       if (width > 0 && height > 0) measuredSizes.set(id, { width, height });
     }
+    for (const row of unfolded) row.classList.remove("branch-symbol-hidden");
     if (measuredSizes.size > 0) {
-      exploration = repackStructureExploration(explored, measuredSizes, {
-        columnGap: sceneTuning.columnGap,
-        itemGap: sceneTuning.itemGap,
-        bandGap: sceneTuning.bandGap,
-        bandInset: sceneTuning.bandPadding + BAND_BORDER
-      });
+      const options = { columnGap: sceneTuning.columnGap, itemGap: sceneTuning.itemGap, bandGap: sceneTuning.bandGap, bandInset: sceneTuning.bandPadding + BAND_BORDER };
+      repack = other => repackExploration(other, measuredSizes, options);
+      exploration = repack(explored);
     }
   }
   let shape: FlowShape | null = null;
@@ -929,6 +962,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   controller.branches = branches;
   controller.currentSubgraph = branches.subgraph;
   controller.previousTops = scene.tops;
+  const picture = path ? "path" : controller.showsEverything ? "everything" : controller.arrangement;
+  stage.turned = previous !== null && stage.picture !== null && stage.picture !== picture && stage.picture !== "path" && !path;
+  stage.picture = picture;
+  root.dataset.picture = picture;
   root.dataset.placementCost = String(scene.placement.cost);
   root.dataset.placementOptimal = String(scene.placement.optimal);
   root.dataset.orderStart = startName(chosen.start);
@@ -955,7 +992,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const search: Search = {
     state: beginSearch({ from, to, patience: Math.floor(tuning.searchPatience), leastGain: leastGainOf(tuning) }, baseScore),
     cycleOrders: cycleOrdersOf(exploration.ranking.cycles), cycleNext: 0, cyclesEnabled: to >= from, cycleTried: 0, cycleAdopted: 0, returnCost: tuning.returnCost,
-    shape, everyEndpoint: false, cycleRecords: [],
+    shape, repack, everyEndpoint: false, cycleRecords: [],
     incumbent: { branches, scene }, alignmentEnabled, alignments: alignmentEnabled ? alignmentCandidates(scene) : [],
     alignmentIndex: 0, alignmentTried: 0, alignmentAdopted: 0, preferAlignment: true,
     exploration, sceneTuning, sweeps: tuning.orderSweeps, costs, moveMs, answers, rows: measuredRows, handle: 0,
@@ -1886,11 +1923,16 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
   const { root } = stage;
   const previous = stage.pose;
   const pose = scenePose(scene);
+  const by = [controller.lastInteracted, controller.pins.entries.at(-1)?.nodeId].find(id => id && previous?.items.has(id) && pose.items.has(id)) ?? "";
+  const from = { ...controller.mapTransform };
+  const whole = previous && !("held" in reading) && controller.isWholeFitted() ? controller.keepWhole(pose) : null;
+  stage.framed = whole !== null || stage.turned;
+  if (stage.framed) reading = { ...reading, held: null };
   const instantHeld = previous && moveMs <= 0 && reading.held !== null ? reading.held ?? elementHeld(controller, stage, previous, pose) : null;
   const instantAnchor = reading.anchor ?? instantHeld?.getBoundingClientRect();
   const scale = controller.runtime.mapTransform.k || 1;
   const leaving = [...leavingCards];
-  const entering = [...enteringCards];
+  const entering: Move["entering"] = [...enteringCards];
   const enteringLanes: HTMLElement[] = [];
   // The elements of the scene: a section for the root and for each directory, a drawn directory's with its outline
   // and label; a spacer for each lane; each kept by its key across renders, created when new.
@@ -1926,10 +1968,12 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
           corner.classList.add("local-membrane-corner");
           corner.setAttribute("aria-hidden", "true");
           svg.append(shape, corner);
-          element.append(svg, labelFor(controller, stage, box.directory, nestedByPath));
+          const label = labelFor(controller, stage, box.directory, nestedByPath);
+          element.append(svg, label);
           stage.shapes.set(key, shape);
           stage.corners.set(key, corner);
-          if (previous) entering.push(element);
+          // The folder's own marks fade in, not what it holds: a card already on the page may come to stand inside it.
+          if (previous) entering.push(svg, label);
         }
       }
       stage.boxes.set(key, element);
@@ -2020,6 +2064,10 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
       controller.mapTransform = { ...camera, x: camera.x + instantAnchor.left - rect.left, y: camera.y + instantAnchor.top - rect.top };
       controller.updateMapTransform();
     }
+    if (whole) {
+      controller.mapTransform = whole;
+      controller.updateMapTransform();
+    }
     controller.drawConnections();
     controller.syncFarZoomOverlay();
     if (controller.framedPinsTogether) controller.settleArrival();
@@ -2027,7 +2075,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
   }
   // A foot that follows its growing rows in the card's own flow needs no motion of its own.
   const rows = (oldRows ? rowMotions(stage, oldRows, scale) : []).filter(motion => !(motion.foot && footFlows.has(motion.element.parentElement)));
-  startMove(controller, stage, previous, pose, moveMs, { to: pose, bandPadding: sceneTuning.bandPadding, leaving, entering, enteringLanes, rows, frame: 0, ...reading });
+  startMove(controller, stage, previous, pose, moveMs, { to: pose, bandPadding: sceneTuning.bandPadding, leaving, entering, enteringLanes, rows, frame: 0, ...reading, by, ...(whole ? { camera: { from, to: whole } } : null) });
 }
 
 /**
@@ -2178,6 +2226,8 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
   const hold = (): void => applyHoldDelta(measureHoldDelta());
   stage.pose = initialPose;
   stage.move = move;
+  /** The camera as this move last put it: a gesture of the person's during the move moves it, and has it from there on. */
+  let carried: MapTransform | null = null;
   // Redraw wires immediately on frame 0 so deliberate layout changes (like folding descriptions) never leave stale symbol wires hanging.
   const initialDelta = measureHoldDelta();
   controller.drawConnections();
@@ -2209,13 +2259,23 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
       for (const element of move.leaving) element.style.opacity = String(1 - eased);
       for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
       stage.pose = frame;
+      if (move.camera && carried && !sameCamera(carried, controller.mapTransform)) move.camera = undefined;
+      if (move.camera) {
+        carried = controller.mapTransform = travelCamera(move.camera, move.by, from, to, frame, eased);
+        controller.updateMapTransform();
+      }
       const delta = measureHoldDelta();
       controller.drawConnections();
       applyHoldDelta(delta);
       move.frame = requestAnimationFrame(step);
     } else {
       // The last frame installs the settled pose once (with full handle measurements) and draws the settled wires once.
+      const camera = !carried || sameCamera(carried, controller.mapTransform) ? move.camera : undefined;
       endMove(stage, true);
+      if (camera) {
+        controller.mapTransform = { ...camera.to };
+        controller.updateMapTransform();
+      }
       // The end of a move settles what the frames tweened; the hold is made exact once more on the settled picture
       // (a residual of two pixels over a long move, measured 2026-10-15).
       hold();
@@ -2480,7 +2540,7 @@ function cycleStep(controller: LocalViewController, stage: BranchStage, search: 
   const orders = standingOrders(search.exploration.ranking.cycles);
   orders.set(step.trial.key, step.trial.order);
   const explored = exploreWith(controller, orders);
-  const exploration = search.shape ? arrangeExploration(explored, search.shape) : explored;
+  const exploration = arrangedAs(search, explored);
   const ranked = exploration.ranking.columns.map(column => column.map(node => node.id));
   const starts = candidateStarts(0, null, controller.previousTops, ranked);
   const branches = orderExploration(exploration, { sweeps: search.sweeps, ...startOrder(starts[starts.length - 1]) });
@@ -3048,7 +3108,8 @@ function dressCards(
       }
     }
     const outside = exploration.hiddenConnections.get(id) ?? 0;
-    if (outside) {
+    // While only folders stand no card draws a connection, and pointing at one draws its own: nothing is left out to count.
+    if (outside && controller.arrangement === "flow") {
       const control = !controller.getActivePath() && controller.isPinned(id, "*")
         ? hiddenByFilters(outside) : revealControl(controller, id, outside);
       control.dataset.outside = "";
@@ -3122,7 +3183,7 @@ function revealControl(controller: LocalViewController, id: string, count: numbe
     ? "Leave this path to explore the file’s connections"
     : "Pin this file to reveal its connections; display filters still apply";
   reveal.innerHTML = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PIN_GLYPH}"/></svg>`;
-  reveal.append(drawn);
+  reveal.prepend(drawn);
   reveal.addEventListener("click", event => { event.stopPropagation(); controller.options.onPressPin(id, "*"); });
   return reveal;
 }

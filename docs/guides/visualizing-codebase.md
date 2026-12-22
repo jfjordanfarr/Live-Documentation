@@ -23,7 +23,7 @@ Use the board to see several systems at once. A cube represents a service, a til
 
 - **Show connections** toggles the roads between pieces. The pieces stay in place.
 - **Dark board** switches between day and night independently of your colour palette.
-- **Move around.** Drag the background to pan, right-drag or Shift-drag to orbit, and scroll to zoom. Drag a piece to move it. Hover to peek or click to pin its details. Double-click a system or choose **Open** in its panel to enter its Local Map. Double-click a door to follow its symbol into 2D Flow.
+- **Move around.** Drag the background to pan, right-drag or Shift-drag to orbit, and scroll to zoom. Drag a piece to move it. Hover to peek or click to pin its details. Double-click a system or choose **Open** in its panel to enter its Local Map. Double-click a door to follow its symbol into the 2D map.
 - **Save board** downloads a new board file with the positions you chose. This command is absent in read-only copies.
 
 Try this two-system `board.md` after adapting the folder paths to your project. The last line declares a connection. You can inspect its evidence separately from what the scan finds.
@@ -63,11 +63,11 @@ One view with two explicit representations, **2D** and **3D** (remembered locall
 
 Files appear as cards with public symbol rows inside directory membranes. By default, providers stand on the left and consumers on the right, with pins and wires in the palette's offering and using colours.
 
-- **Structure** arranges files by folder. Point to a file to see who uses it and what it uses. Dashed wires reach closed folders containing other partners. Click the body of a card to hold that preview. At Fit, when only the name is visible, the whole card works this way.
-- **Follow more than one file.** Zoom in to pin a file in its header. You can also pin a single row. With **Show connections** off, Structure keeps the direct wires of your pins. A row pin keeps only the references the scan can tie to that row. Click empty space and move off the cards to see all your pins together. Release individual pins in the tray.
-- **Flow** groups files in columns from provider to consumer. Turn on **Show connections** in either layout to see the remaining wires. A dot on that control means some connections are hidden.
+- **Open a folder** to see its files side by side. Point to a file to see who uses it and what it uses. Dashed wires reach closed folders that hold other partners. Click the body of a card to hold that preview.
+- **Pin a file** to see only what it touches. The other cards step aside, and the file, what it uses and what uses it stand in a row with their wires. Pin a second file to add its connections. Release the pins and the folder comes back as you left it. You can also pin a single row of a card.
+- **Open a folder after pinning** to put it beside your pins. **Show connections** draws everything at once. A dot on it means some connections among the files you see are hidden.
 - **Mirror and route direction:** **Mirror** exchanges left and right sides while preserving offering/using colours. When you trace a path starting from a consuming file, 2D **transiently mirrors** so the route reads left-to-right from your chosen start without overwriting your saved Mirror setting.
-- **Read a file.** At reading size, click its name to open the reader. **Pin** keeps a file on the map. **Centre** moves it into view. Open a folder to look inside. Use **Connected** or **All** on a card to reveal symbol rows, where available. In Flow, hover over a wire or click it to see which files and symbols it connects.
+- **Read a file.** At reading size, click its name to open the reader. **Pin** keeps a file on the map. **Centre** moves it into view. Open a folder to look inside. Use **Connected** or **All** on a card to reveal symbol rows, where available. Hover over a wire or click it to see which files and symbols it connects.
 - **Framing and arrival:** opening a subject arrives at reading scale, rests briefly (waiting while your pointer or keyboard focus remains on the card), and eases back to show its neighbourhood. **Fit current scope** frames everything shown; **Return to reading size** (bottom left) returns to reading scale. When backward or cyclic connections exist, the **3D** button lights amber with their count without switching automatically.
 
 #### 3D Local Map
@@ -114,7 +114,7 @@ Choose what you want a colleague to receive.
 
 ### Return to your own settings
 
-A dot on **Share view** means a link, view code or history entry changed how the page looks. Hover over the button or open it to see which settings differ. Choose **Use my settings** to restore your own filters, layout settings, descriptions and connections. Your pins, path, open rows and choice of Structure or Flow stay in place. **Back** brings the shared display back. Opening a link leaves your preferences saved, and a control you change updates just that preference.
+A dot on **Share view** means a link, view code or history entry changed how the page looks. Hover over the button or open it to see which settings differ. Choose **Use my settings** to restore your own filters, layout settings, descriptions and connections. Your pins, path, open rows and 3D layout stay in place. **Back** brings the shared display back. Opening a link leaves your preferences saved, and a control you change updates just that preference.
 
 ### Share a map from CI
 

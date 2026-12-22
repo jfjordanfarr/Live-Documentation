@@ -4,17 +4,13 @@ import { folderAddress, linkCode } from "./link-state";
 import { localMapSettled, localMapStill } from "./still-picture";
 
 /**
- * Folder-open responsiveness, lazy compact DOM omission, card DOM reuse, zero-wire Structure fast path,
- * and unified inline Blob Worker Flow refinement with click-to-stop feedback (2026-12-11).
+ * Folder-open responsiveness, lazy compact DOM omission, card DOM reuse, the one-pass folder grid,
+ * and refinement of a folder drawn with every connection in an inline Blob Worker (2026-12-11).
  */
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const openedUrl = (directory: string, layout: "flow" | "structure"): string => `/?s=${linkCode({
-  start: "cards",
-  held: [folderAddress(directory)],
-  settings: { localMap: { directoryLayout: layout } }
-})}`;
+const openedUrl = (directory: string, connections = false): string => `/?s=${linkCode({ held: [folderAddress(directory)], connections })}`;
 
 const box = (page: Page, directory: string) =>
   page.locator(`#map-container .local-directory-closed[data-directory="${directory}"]`);
@@ -22,9 +18,9 @@ const box = (page: Page, directory: string) =>
 const label = (page: Page, directory: string) =>
   page.locator(`#map-container .local-directory-label[data-directory="${directory}"]`);
 
-test("0-wire Structure folder opens settle in one deterministic pass with lazy compact DOM and zero hidden symbol rows", async ({ page }) => {
+test("a folder opened with nothing pinned settles in one deterministic pass with lazy compact DOM and zero hidden symbol rows", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto(openedUrl("packages/explorer/src/client/views", "structure"));
+  await page.goto(openedUrl("packages/explorer/src/client/views"));
   await localMapStill(page);
 
   await box(page, "packages/explorer/src/client/views/localView").locator(".local-directory-open").evaluate(button => (button as HTMLElement).click());
@@ -50,8 +46,8 @@ test("0-wire Structure folder opens settle in one deterministic pass with lazy c
   expect(metrics.cardCount).toBeGreaterThan(35);
   expect(metrics.hiddenRows, "compact cards mount zero hidden .symbol-row DOM subtrees").toBe(0);
   expect(metrics.totalDom, "DOM stays compact without hidden symbol row explosion").toBeLessThan(12_000);
-  expect(metrics.wires, "0-wire Structure draws zero permanent wires").toBe(0);
-  expect(metrics.orderStarts, "0-wire Structure runs one deterministic pass").toBe(1);
+  expect(metrics.wires, "nothing pinned, no wire at rest").toBe(0);
+  expect(metrics.orderStarts, "the grid runs one deterministic pass").toBe(1);
   expect(metrics.searchStatus).not.toBe("running");
   expect(metrics.settled).toBe("true");
 
@@ -74,7 +70,7 @@ test("0-wire Structure folder opens settle in one deterministic pass with lazy c
 
 test("toggling a sibling folder reuses unchanged mounted .node-card DOM nodes in place", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto(openedUrl("packages/explorer/src/client/views", "structure"));
+  await page.goto(openedUrl("packages/explorer/src/client/views"));
   await localMapStill(page);
 
   await box(page, "packages/explorer/src/client/views/worldMap").locator(".local-directory-open").click();
@@ -107,18 +103,18 @@ test("toggling a sibling folder reuses unchanged mounted .node-card DOM nodes in
   expect(preserved.same, "unchanged sibling cards reuse their mounted HTMLElement in place").toBe(preserved.total);
 });
 
-test("Flow folder open paints promptly, refines off-thread via inline Blob Worker, and Flow dock click stops refinement", { tag: "@alone" }, async ({ page }) => {
+test("a folder opened while every connection is shown paints promptly, refines off-thread via inline Blob Worker, and Show connections turned off stops it", { tag: "@alone" }, async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto(openedUrl("packages/engine/src/live-docs", "flow"));
+  await page.goto(openedUrl("packages/engine/src/live-docs", true));
   await localMapStill(page);
 
-  // Open a heavy flat directory in Flow: first paint should arrive quickly without a multi-second main-thread lock.
+  // Open a heavy flat directory with everything shown: first paint should arrive quickly without a multi-second main-thread lock.
   const openStart = await page.evaluate(() => performance.now());
   await box(page, "packages/engine/src/live-docs/adapters").locator(".local-directory-open").evaluate(button => (button as HTMLElement).click());
   await expect(label(page, "packages/engine/src/live-docs/adapters")).toBeVisible({ timeout: 5_000 });
   const firstPaintMs = await page.evaluate(t0 => performance.now() - t0, openStart);
 
-  expect(firstPaintMs, "first Flow paint arrives quickly before off-thread refinement finishes").toBeLessThan(2_500);
+  expect(firstPaintMs, "the first paint arrives quickly before off-thread refinement finishes").toBeLessThan(2_500);
 
   // Wait for off-thread inline Blob Worker refinement to settle cleanly with flowShape populated and compact DOM.
   await localMapSettled(page, 60_000);
@@ -126,12 +122,12 @@ test("Flow folder open paints promptly, refines off-thread via inline Blob Worke
 
   const settled = await page.evaluate(() => {
     const root = document.querySelector<HTMLElement>("#map-container .local-placed");
-    const flowBtn = document.querySelector<HTMLButtonElement>('.perspective-controls button[aria-label="Flow"]');
+    const connectionsBtn = document.querySelector<HTMLButtonElement>('.perspective-controls button[aria-label="Show connections"]');
     return {
       settled: root?.dataset.layoutSettled,
       searchStatus: root?.dataset.searchStatus,
       flowShape: root?.dataset.flowShape ?? null,
-      refining: flowBtn?.dataset.refining ?? null,
+      refining: connectionsBtn?.dataset.refining ?? null,
       wires: document.querySelectorAll("#map-connections .connection-path:not(.bundle-run)").length,
       domElements: document.querySelectorAll("#map-container *").length
     };
@@ -142,18 +138,18 @@ test("Flow folder open paints promptly, refines off-thread via inline Blob Worke
   expect(settled.flowShape).not.toBeNull();
   expect(settled.refining).toBeNull();
   expect(settled.wires).toBeGreaterThan(5);
-  expect(settled.domElements, "Flow adapters DOM stays compact").toBeLessThan(12_000);
+  expect(settled.domElements, "the DOM stays compact").toBeLessThan(12_000);
 
-  // Opening localView in Flow triggers off-thread refinement; clicking Flow while refining stops it immediately.
-  await page.goto(openedUrl("packages/explorer/src/client/views", "flow"));
+  // Turning Show connections off while a large folder is still being refined goes back to the folder's grid at once.
+  await page.goto(openedUrl("packages/explorer/src/client/views", true));
   await localMapStill(page);
 
   await box(page, "packages/explorer/src/client/views/localView").locator(".local-directory-open").evaluate(button => (button as HTMLElement).click());
   await expect(label(page, "packages/explorer/src/client/views/localView")).toBeVisible({ timeout: 5_000 });
 
-  const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
+  const connectionsBtn = page.getByRole("button", { name: "Show connections", exact: true });
   const sawRefining = await page.evaluate(async () => {
-    const btn = document.querySelector<HTMLButtonElement>('.perspective-controls button[aria-label="Flow"]');
+    const btn = document.querySelector<HTMLButtonElement>('.perspective-controls button[aria-label="Show connections"]');
     if (!btn) return false;
     const deadline = performance.now() + 2_000;
     while (performance.now() < deadline) {
@@ -166,8 +162,8 @@ test("Flow folder open paints promptly, refines off-thread via inline Blob Worke
   });
 
   if (sawRefining) {
-    await flowBtn.click();
-    await expect(flowBtn).not.toHaveAttribute("data-refining", "true");
+    await connectionsBtn.click();
+    await expect(connectionsBtn).not.toHaveAttribute("data-refining", "true");
     const afterStop = await page.evaluate(() => {
       const root = document.querySelector<HTMLElement>("#map-container .local-placed");
       return { status: root?.dataset.searchStatus, settled: root?.dataset.layoutSettled };
@@ -177,6 +173,6 @@ test("Flow folder open paints promptly, refines off-thread via inline Blob Worke
   } else {
     // Fast machine finished before we polled; verify it settled cleanly.
     await localMapStill(page);
-    await expect(flowBtn).not.toHaveAttribute("data-refining", "true");
+    await expect(connectionsBtn).not.toHaveAttribute("data-refining", "true");
   }
 });

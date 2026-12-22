@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { linkOf } from "./link-state";
-import { arriveAtReadingSize, AT_READING_SIZE, dragBy, LOCAL_MAP, localMapSettled, panIntoView } from "./still-picture";
+import { arriveAtReadingSize, AT_READING_SIZE, dragBy, LOCAL_MAP, localMapSettled, panIntoView, showEveryConnection } from "./still-picture";
 
 /** These journeys inspect reading-size controls, cycle menus, and phone reading frames rather than pull-back arrival. */
 test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
@@ -80,6 +80,8 @@ test("a growing pin header keeps a previously visible acted-on title below its n
 });
 
 test("relationship counts name connected files and follow one without acquiring pins", async ({ page }) => {
+  // The cycle runs through two files the subject brought in, whose own connection stands with everything shown.
+  await showEveryConnection(page);
   await page.goto(entry);
   const subject = page.locator(`.node-card[data-id="${payment}"]`);
   await subject.waitFor();
@@ -115,6 +117,7 @@ test("relationship counts name connected files and follow one without acquiring 
 });
 
 test("the cycle cue names its actual consumer and provider and is keyboard accessible", async ({ page }) => {
+  await showEveryConnection(page);
   await page.goto(entry);
   const cue = page.locator(`.node-card[data-id="${payment}"] .local-back-references`);
   await cue.waitFor();
@@ -136,6 +139,7 @@ test.describe("phone reading", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test("Back from a related file restores the reading frame after full reading and relationship menus", async ({ page }) => {
+    await showEveryConnection(page);
     await page.goto(entry);
     const subject = page.locator(`.node-card[data-id="${payment}"]`);
     await subject.waitFor();
@@ -269,7 +273,7 @@ test.describe("phone reading", () => {
     await localMapSettled(page);
     await page.waitForTimeout(600);
     await localMapSettled(page);
-    const found = await page.evaluate(() => {
+    const look = () => page.evaluate(() => {
       const view = document.querySelector("#view-map")!.getBoundingClientRect();
       const inView = (x: number, y: number): boolean => x > view.left + 12 && x < view.right - 12 && y > view.top + 70 && y < view.bottom - 110;
       const top = (x: number, y: number): Element | undefined => document.elementsFromPoint(x, y).find(element => !element.classList.contains("wire-band") && !element.classList.contains("wire-hand"));
@@ -296,6 +300,14 @@ test.describe("phone reading", () => {
       }
       return { wire, card, bands: document.querySelectorAll(".wire-band").length };
     });
+    // The pins' own wires are few, and at reading size a phone may open on none that runs clear: the reader moves the map to one.
+    let found = await look();
+    for (const [dx, dy] of [[0, 220], [0, -440], [160, 220], [0, 220], [0, -440], [-320, 220], [0, 220], [0, -440]]) {
+      if (found.wire && found.card) break;
+      await dragBy(page, LOCAL_MAP, dx, dy);
+      await localMapSettled(page);
+      found = await look();
+    }
     expect(found.wire, `a wire's reach on the map's ground in view (${found.bands} wires)`).not.toBeNull();
     await page.touchscreen.tap(found.wire!.x, found.wire!.y);
     const panel = page.locator(".wire-answer");

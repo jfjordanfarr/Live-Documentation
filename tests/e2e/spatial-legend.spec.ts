@@ -1,14 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { InstancedMesh, MeshLambertMaterial, Scene } from "three";
 
-import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialNodeStyles } from "../../packages/explorer/src/client/views/forceGraphAppearance";
 import type { SpatialDrawEntry } from "../../packages/explorer/src/client/views/forceGraphBatches";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
 import { choosePalette, closeKey, expectPlace, expectShownInKey, goToWorldMap, openKey, setDisplay } from "./shell-nav";
-import { AT_READING_SIZE, localMapSettled } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -181,13 +180,6 @@ async function still(page: Page): Promise<void> {
   await page.waitForTimeout(500);
 }
 
-/** A visit with a choice of how a closed directory is drawn, beside the suite's own setting. */
-const choosing = async (page: Page, localMap: Record<string, string>): Promise<void> => {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, ...localMap } } })
-  });
-};
-
 /** The colours the closed directories' cells are drawn in at this moment, read from the picture, as the names the 3D map gives them. */
 const kindsDrawn = async (page: Page): Promise<string[]> => {
   const fills = await page.evaluate(() => [...new Set([...document.querySelectorAll<SVGElement>("#map-container .local-cell")]
@@ -198,9 +190,9 @@ const kindsDrawn = async (page: Page): Promise<string[]> => {
 
 test("each row of the 2D key is a sample and two words at most across zoom levels, its sentence kept for its tooltip", async ({ page }) => {
   test.setTimeout(150_000);
-  await choosing(page, { directoryLayout: "flow" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(CLOSED);
+  // Every connection shown: the pair lines between a folder's files give the key its References row.
+  await page.goto(`/?s=${linkCode({ start: "cards", held: ["scripts/"], connections: true })}`);
   await still(page);
   const shown: Record<string, string[]> = {};
   let pressed = 0;
@@ -219,7 +211,7 @@ test("each row of the 2D key is a sample and two words at most across zoom level
     await expect(page.locator("#local-legend-kinds")).toBeVisible({ visible: kinds.length > 0 });
     if (phase === "reading") expect(kinds.length, "this directory's closed directories hold files of more than one kind").toBeGreaterThan(1);
   }
-  expect(shown.reading, "the two roles are one row alongside References for Flow's gathered pair-lines").toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
+  expect(shown.reading, "the two roles are one row alongside References for the gathered pair-lines").toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
   expect(shown["far-zoom"]).toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
   // The roles' row is a drawing between its two words: what offers, a wire, what uses.
   const roles = page.locator("#local-legend .legend-row--roles");

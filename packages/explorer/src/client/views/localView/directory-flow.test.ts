@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { placeMembers } from "./branches";
-import { flowColumns, flowNeighbours, isPairLine, linksOf, NARROW_SHAPE, NOMINAL_BOX, NOMINAL_CARD, NOMINAL_LABEL, nominalMeasurer, pairLines, searchFlowShape, wrapChoices, wrapRanks, type FlowInput, type FlowShape, type UndrawnLink } from "./directory-flow";
+import { balanceRanks, flowColumns, flowNeighbours, isPairLine, linksOf, NARROW_SHAPE, NOMINAL_BOX, NOMINAL_CARD, NOMINAL_LABEL, nominalMeasurer, pairLines, searchFlowShape, wrapChoices, wrapRanks, type FlowInput, type FlowShape, type UndrawnLink } from "./directory-flow";
 import { NODE_HUB } from "./wire-gathering";
 
 /** A link of the graph: `uses` depends on `offers`. */
@@ -62,6 +62,52 @@ describe("the cards a hovered card keeps lit", () => {
   it("is the card alone when no line touches it, and nothing when the card is not in the picture", () => {
     expect(flowNeighbours(lines, cards, "d/lone")).toEqual(new Set(["d/lone"]));
     expect(flowNeighbours(lines, cards, "d/gone")).toBeNull();
+  });
+});
+
+describe("the proportions of a pinned picture", () => {
+  const to = { aspect: 1.5, columnGap: 100, itemGap: 24, folderFrame: 60 };
+  const card = { width: 300, height: 200 };
+  const users = (count: number): string[] => Array.from({ length: count }, (_, i) => `d/u${String(i).padStart(2, "0")}`);
+  /** The picture's size with every card alike, as the wires' gutters and the folders' frames leave it. */
+  const size = (columns: readonly (readonly string[])[], each = card): { width: number; height: number } => ({
+    width: columns.length * each.width + (columns.length - 1) * to.columnGap,
+    height: Math.max(...columns.map(column => column.length * each.height + (column.length - 1) * to.itemGap)) + to.folderFrame
+  });
+
+  it("stands what few files a pin touches in one column, level with the rows they join", () => {
+    const ranked = [["d/offers"], ["d/pin"], users(4)];
+    expect(balanceRanks(ranked, () => card, directoryOf, to)).toEqual(ranked);
+  });
+
+  it("wraps forty users of one file into a picture about as wide as tall, in place of a strip", () => {
+    const ranked = [["d/offers"], ["d/pin"], users(40)];
+    const strip = size(ranked), balanced = balanceRanks(ranked, () => card, directoryOf, to), picture = size(balanced);
+    expect(strip.height / strip.width).toBeGreaterThan(8);
+    expect(picture.width / picture.height).toBeGreaterThan(1);
+    expect(picture.width / picture.height).toBeLessThan(2);
+    // Every file once, and none left of a file it offers to.
+    expect(balanced.flat()).toEqual(ranked.flat());
+    expect(balanced.slice(0, 2)).toEqual([["d/offers"], ["d/pin"]]);
+  });
+
+  it("goes by the cards' own sizes: wide cards ask for fewer columns than narrow ones", () => {
+    const ranked = [["d/pin"], users(24)];
+    const narrow = balanceRanks(ranked, () => ({ width: 200, height: 200 }), directoryOf, to);
+    const wide = balanceRanks(ranked, () => ({ width: 500, height: 200 }), directoryOf, to);
+    expect(wide.length).toBeLessThan(narrow.length);
+  });
+
+  it("wraps no rank beside a pinned card that is itself the picture's height", () => {
+    const ranked = [["d/pin"], users(8)];
+    const sizeOf = (id: string): { width: number; height: number } => (id === "d/pin" ? { width: 300, height: 4000 } : card);
+    expect(balanceRanks(ranked, sizeOf, directoryOf, to)).toEqual(ranked);
+  });
+
+  it("counts the frame each folder draws, so that files from many folders wrap sooner than one folder's", () => {
+    const apart = users(5).map((_, i) => `${i}/u`), together = users(5);
+    const columns = (files: string[]): number => balanceRanks([["d/pin"], files], () => card, directoryOf, { ...to, folderFrame: 200 }).length;
+    expect(columns(apart)).toBeGreaterThan(columns(together));
   });
 });
 

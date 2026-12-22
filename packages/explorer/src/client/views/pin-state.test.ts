@@ -112,7 +112,7 @@ describe("getVisibleConnections", () => {
     // a→b (sourceSymbol=fnA), a→c (sourceSymbol=fnA), c→a (targetSymbol=fnA)
     expect(visible).toHaveLength(3);
     const sourceIds = visible.map(v => {
-      const s = v.link.source;
+      const s = v.source;
       return typeof s === "string" ? s : s.id;
     });
     expect(sourceIds).toContain("a.ts");
@@ -140,17 +140,9 @@ describe("getVisibleConnections", () => {
     const visible = getVisibleConnections(set, links);
     // a.ts:fnA → a→b (source), a→c (source), c→a (target) = 3
     // b.ts:fnB → a→b (target), b→c (source) = 2
-    // a→b is caused by BOTH pins, but appears once with both causes
+    // a→b is asked about by both pins and appears once
     // Total unique links: a→b, a→c, b→c, c→a = 4
     expect(visible).toHaveLength(4);
-    // a→b should have both pins as causes
-    const abConn = visible.find(v => {
-      const s = typeof v.link.source === "string" ? v.link.source : v.link.source.id;
-      const t = typeof v.link.target === "string" ? v.link.target : v.link.target.id;
-      return s === "a.ts" && t === "b.ts";
-    });
-    expect(abConn).toBeDefined();
-    expect(abConn!.causedBy.length).toBe(2);
   });
 
   it("connections without matching symbols are not visible", () => {
@@ -187,8 +179,6 @@ describe("getVisibleConnections", () => {
     const visible = getVisibleConnections(set, singleLink);
     // Should appear exactly once, not duplicated
     expect(visible).toHaveLength(1);
-    // But causedBy should contain both pins
-    expect(visible[0].causedBy.length).toBe(2);
   });
 
   it("handles links with object-style source/target", () => {

@@ -118,6 +118,9 @@ export interface DirectoryHandleMetric {
   controlsNear: number;
   /** Unscaled width of non-parent chrome at far scale (after ancestry/under-field yield). */
   controlsFar: number;
+  /** The share of each that is the hidden files' marks, which give way down to none before the name does. */
+  marksNear?: number;
+  marksFar?: number;
   /** Unscaled width of inline hub-folding Show/Fold pill at far scale (`--dir-joined`), when present. */
   joinedWidth?: number;
   /** Whole-segment parent candidates ordered longest-first (`"packages/explorer/src/"`, `"…/src/"`). */
@@ -1170,7 +1173,7 @@ export function computeDirectoryPillPositions(
       if (aboveY !== null) pushHorizontalOutside(aboveY);
       if (outsideRight <= safeMaxLeft) pushSideAt(outsideRight, topY, "right");
       if (contourScreen) {
-        // On stepped/concave contours (e.g. shorter right columns in 2D Structure), offer snug probes directly outside
+        // On stepped/concave contours (e.g. shorter right columns in a folder's grid), offer snug probes directly outside
         // interior straight contour edges before falling down to the outer AABB's `belowY` across an empty cutout.
         for (let i = 0; i < contourScreen.length; i += 1) {
           const a = contourScreen[i];
@@ -1316,6 +1319,7 @@ export function computeDirectoryHandleLayout(
 
   for (const { metric, index } of indexed) {
     const baseControls = farChrome ? metric.controlsFar : metric.controlsNear;
+    const marks = (farChrome ? metric.marksFar : metric.marksNear) ?? 0;
     const rowRoom = metric.width / scale;
     // Mirror local.css `--joined-fits`: at far zoom (`data-far-handles="true"`), the hub-folding Show/Fold pill moves
     // inline when room permits, consuming `joinedWidth + 4` px of the row.
@@ -1345,12 +1349,12 @@ export function computeDirectoryHandleLayout(
     if (suppressInDom || screenFontPx < DIR_HANDLE_CULL_FONT_PX) {
       visible = false;
     } else if (scale > 1.05) {
-      const minUsableRoom = Math.min(metric.leafWidth, 64) + controls;
+      const minUsableRoom = Math.min(metric.leafWidth, 64) + controls - marks;
       if (rowRoom < minUsableRoom) visible = false;
     }
 
     if (visible && scale > 1.05) {
-      const textUnscaledW = Math.min(Math.max(0, rowRoom - controls), metric.leafWidth + parentWidth);
+      const textUnscaledW = Math.min(Math.max(0, rowRoom - controls + marks), metric.leafWidth + parentWidth);
       const sx = camera.x + metric.left * k;
       const sy = camera.y + metric.top * k;
       const sw = Math.max(0, textUnscaledW * scale * k);
@@ -1929,7 +1933,6 @@ export class FarZoomOverlay {
       // unsupported commands. Uses `getScreenCTM()` so viewBox offsets and mirrored layouts (`scale: -1 1`) match.
       const overlay = this.container.parentElement?.querySelector<HTMLElement>("#map-connections, .connections-layer");
       if (overlay && !overlay.hidden && overlay.style.display !== "none") {
-        const quietIsolate = overlay.classList.contains("quiet-isolate");
         const coords: number[] = [];
         const ctmBySvg = new Map<SVGSVGElement, DOMMatrix | null>();
         const resolveCtm = (el: SVGGeometryElement): DOMMatrix | null => {
@@ -1950,13 +1953,7 @@ export class FarZoomOverlay {
           if (el.hasAttribute("hidden") || el.style.display === "none" || el.style.visibility === "hidden" || el.style.strokeOpacity === "0") continue;
           const cls = el.classList;
           if (cls.contains("back-route") && !cls.contains("connection-highlighted")) continue;
-          if (cls.contains("structure-hover-wire") && !cls.contains("structure-resting-wire")) continue;
-          if (quietIsolate) {
-            const lit = cls.contains("directory-conduit")
-              ? cls.contains("conduit-lit")
-              : el.dataset.pathWire === "true" || cls.contains("quiet-revealed") || cls.contains("hop-trail") || cls.contains("connection-highlighted");
-            if (!lit) continue;
-          }
+          if (cls.contains("hover-wire")) continue;
           const d = el.getAttribute("d") ?? "";
           const parsed = d ? parseWireSegments(d) : null;
           if (parsed !== null) {
@@ -2090,6 +2087,8 @@ export class FarZoomOverlay {
           leafWidth,
           controlsNear,
           controlsFar,
+          marksNear: cellsNear,
+          marksFar: cellsFar,
           ...(joinedWidth > 0 ? { joinedWidth } : null),
           parentCandidates,
           bandLeft,

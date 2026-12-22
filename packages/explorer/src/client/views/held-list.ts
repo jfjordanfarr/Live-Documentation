@@ -80,6 +80,12 @@ export function promote(list: HeldList, thing: Held): HeldList {
   };
 }
 
+/** Opens a folder at the newest end, so that it stands whole beside the pins; a folder a later pin set back stands again. */
+export function openFolder(list: HeldList, path: string): HeldList {
+  const folder: Held = { kind: "folder", path };
+  return promote(hold(list, folder), folder);
+}
+
 /** Holds a file whole, taking the place of any held rows or internals of that file; repeating never releases it. */
 export function holdFile(list: HeldList, path: string): HeldList {
   let hasWhole = false;
@@ -385,6 +391,11 @@ export function describeHeld(thing: Held, nameOf: (path: string) => string | und
 export interface Drawn {
   pins: PinSet;
   openDirectories: ReadonlySet<string>;
+  /**
+   * The opened folders the 2D cards draw whole: those opened since the newest pin. A pin leaves only what takes part,
+   * so a folder opened before it steps back, and comes back when that pin is released.
+   */
+  standingDirectories: ReadonlySet<string>;
   /** Local Map items in `list` that did not resolve on `ground` (for example, files absent at a historical commit). */
   missing: readonly Held[];
 }
@@ -397,6 +408,12 @@ export interface Drawn {
 export function drawnFrom<R extends AddressRow = GraphSymbol>(list: HeldList, ground: AddressGround<R>): Drawn {
   let pins: PinSet = EMPTY_PIN_SET;
   const openDirectories = new Set<string>();
+  const standingDirectories = new Set<string>();
+  let pinsBefore = pins;
+  const stepBack = (): void => {
+    if (pins !== pinsBefore) standingDirectories.clear();
+    pinsBefore = pins;
+  };
   const missing: Held[] = [];
   const filesOnly = !ground.files && ground.paths !== undefined;
 
@@ -405,7 +422,9 @@ export function drawnFrom<R extends AddressRow = GraphSymbol>(list: HeldList, gr
     const resolved = resolveAddress(ground, thing, "link");
     if (thing.kind === "folder") {
       if (resolved.outcome === "one" && resolved.thing.kind === "folder") {
+        stepBack();
         openDirectories.add(resolved.thing.path);
+        standingDirectories.add(resolved.thing.path);
       } else {
         missing.push(thing);
       }
@@ -445,7 +464,8 @@ export function drawnFrom<R extends AddressRow = GraphSymbol>(list: HeldList, gr
     }
   }
 
-  return { pins, openDirectories, missing };
+  stepBack();
+  return { pins, openDirectories, standingDirectories, missing };
 }
 
 /**

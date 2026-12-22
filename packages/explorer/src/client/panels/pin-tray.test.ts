@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { HeldList } from "../views/held-list";
 import { INTERNAL_SYMBOL } from "../views/pin-state";
-import { describeCompareControl, pinTrayRows, shouldShowPinTray, slashBreakSegments, type PinTrayCompareCandidate } from "./pin-tray";
+import { describeCompareControl, heldCountWords, type PinTrayCompareCandidate, pinTrayRows, shouldShowPinTray, slashBreakSegments } from "./pin-tray";
 
 describe("pinTrayRows", () => {
   const mixedList: HeldList = {
@@ -42,6 +42,11 @@ describe("pinTrayRows", () => {
     expect(rows[5].copyFile).toBeUndefined();
     expect(rows[6]).toMatchObject({ name: "gateway", context: "System", scale: "world", isBoard: true, isDirectory: false });
     expect(rows[6].copyFile).toBeUndefined();
+  });
+
+  it("counts pins, and folders only where nothing is pinned", () => {
+    const folder = { isDirectory: true }, pin = { isDirectory: false };
+    expect([[], [folder], [folder, folder], [folder, pin], [pin, folder, pin]].map(heldCountWords)).toEqual(["0 pins", "1 folder", "2 folders", "1 pin", "2 pins"]);
   });
 
   it("puts World Map holds ahead of Local Map holds when the active scale is World Map", () => {

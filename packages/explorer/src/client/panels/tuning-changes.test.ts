@@ -47,22 +47,14 @@ describe("the Tuning settings that differ from the defaults", () => {
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([]);
   });
 
-  it("leave out the 2D Structure/Flow toggle, which lives on the toolbar and no longer in Tuning", () => {
-    const tuning = getDefaultTuning();
-    tuning.localMap.directoryLayout = "flow";
-    expect(changedSettings(tuning, getDefaultTuning())).toEqual([]);
-  });
-
-  it("are not taken by a reset where they are the viewer's own: palette, reading and toolbar layout stay, every lever goes", () => {
+  it("are not taken by a reset where they are the viewer's own: palette and reading stay, every lever goes", () => {
     const tuning = getDefaultTuning();
     tuning.appearance.reads = "usesFirst";
     tuning.appearance.palette = "slateStructure";
     tuning.appearance.marbles = "on";
-    tuning.localMap.directoryLayout = "flow";
     tuning.localMap.columnGap = 140;
     takeTuning(tuning, getDefaultTuning());
     expect(tuning.appearance).toEqual({ ...getDefaultTuning().appearance, palette: "slateStructure", reads: "usesFirst" });
-    expect(tuning.localMap.directoryLayout).toBe("flow");
     expect(tuning.localMap.columnGap).toBe(getDefaultTuning().localMap.columnGap);
   });
 

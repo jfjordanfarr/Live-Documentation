@@ -378,11 +378,11 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--step <n>` | With `--to`, start at a particular step. Count from 1 in the order asked. The command checks the path and position. The Explorer opens at the start if that file or symbol no longer matches that step |
 | `--show-symbols <connected\|all> <file>` | Show connected rows or all rows when this file’s card appears in 2D. Repeat for other files. A link opening in 3D retains the choice for 2D. Use `--pin` to bring a file onto the map |
 | `--3d` | Open in 3D Local Map (default: 2D) |
-| `--layout <structure\|flow>` | Layout mode (`structure` default in 3D and for opened 2D directories; `flow` default for pinned 2D files without an opened directory; `structure` cannot combine with `--to` in 2D) |
+| `--layout <structure\|flow>` | With `--3d`, arrange the map by folder (`structure`, the default) or by connections (`flow`). The 2D map arranges itself by what is pinned, so the command refuses this option without `--3d` |
 | `--without-tuning` | Omit `look.settings` (Tuning layout settings) so the recipient keeps their own layout settings for this visit. The link always keeps the asked question (`ask`), opening picture (`start`), and explicit view choices such as revealed rows, popped folders, or connection overrides |
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
-| `--connections <shown\|hidden>` | Set **Show connections** for the opening map. With `hidden`, 2D Structure still shows the direct connections of pinned files and rows. Omit this option to use the recipient’s setting. An explicit choice always travels with the link, even with `--without-tuning` |
+| `--connections <shown\|hidden>` | Set **Show connections** for the opening map. In 2D, `shown` draws every connection of the opened folders and pins; `hidden` draws only the pins’ own. Omit this option to use the recipient’s setting. An explicit choice always travels with the link, even with `--without-tuning` |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |

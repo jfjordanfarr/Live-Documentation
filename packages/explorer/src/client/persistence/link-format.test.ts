@@ -72,7 +72,7 @@ describe("link format 4 constants and canonical round-trip", () => {
         hidden: ["tests", "docs", "unsupported"],
         builtOn: true
       },
-      start: { picture: "cards", arranged: "flow" },
+      start: { picture: "cards" },
       look: {
         room: "structure",
         dialog: true,
@@ -91,7 +91,7 @@ describe("link format 4 constants and canonical round-trip", () => {
         connections: { world: false, map: true },
         authors: true,
         settings: {
-          localMap: { columnGap: 96, directoryLayout: "flow" },
+          localMap: { columnGap: 96, step: "whole" },
           forceGraph: { linkGap: 80, scanPace: "slower" }
         }
       }
@@ -121,7 +121,6 @@ describe("link format 4 constants and canonical round-trip", () => {
       look: {
         picture: "room",
         room: "flow",
-        cards: "structure",
         rows: [],
         unfolded: [],
         popped: [],
@@ -155,7 +154,6 @@ describe("link format 4 constants and canonical round-trip", () => {
       look: {
         picture: "room",
         room: "flow",
-        cards: "structure",
         settings: {
           localMap: { columnGap: 160 }
         }
@@ -167,6 +165,16 @@ describe("link format 4 constants and canonical round-trip", () => {
     const canonical = packLink(rest);
     const reread = readLinkText(canonical);
     expect(reread).toEqual(read);
+  });
+
+  it("opens a link made before 2026-12-22 that names an arrangement for the cards, which now arrange themselves", () => {
+    const read = (start: object, look?: object) => readLinkText(packRaw({ v: 4, ask: { held: ["src/a.ts"] }, start, ...(look ? { look } : {}) }));
+    expect(read({ picture: "cards", arranged: "flow" })).toMatchObject({ ok: true, payload: { start: { picture: "cards" } } });
+    const behind = read({ picture: "world" }, { picture: "cards", cards: "structure" });
+    expect(behind.ok && behind.payload.look).toEqual({ picture: "cards" });
+    // A word that never was an arrangement is still refused, as in any other field.
+    expect(read({ picture: "cards", arranged: "spiral" }).ok).toBe(false);
+    expect(read({ picture: "room", arranged: "flow" })).toMatchObject({ ok: true, payload: { start: { picture: "room", arranged: "flow" } } });
   });
 
   it("omits an empty look object when every look field is empty or default", () => {

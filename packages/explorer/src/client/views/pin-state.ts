@@ -29,16 +29,6 @@ export interface PinSet {
   readonly entries: readonly PinEntry[];
 }
 
-/**
- * A connection visible because of the current pin set.
- * Carries the original link plus which pin entry caused it to be visible.
- */
-export interface VisibleConnection {
-  readonly link: ExplorerLinkPayload;
-  /** The pin entry (or entries) that caused this link to be visible. */
-  readonly causedBy: readonly PinEntry[];
-}
-
 // ─── Constants ─────────────────────────────────────────────────────
 
 /** The empty pin set. */
@@ -103,109 +93,34 @@ export function isSymbolPinned(set: PinSet, nodeId: string, symbol: string): boo
 
 // ─── Connection Visibility ─────────────────────────────────────────
 
+// A pin set never changes in place, so its rule is made once.
+const rules = new WeakMap<PinSet, (link: ExplorerLinkPayload) => boolean>();
+
 /**
- * Resolve a link endpoint to a string ID.
+ * Whether a reference is one the pins ask about: every reference of a file pinned whole, and those of a pinned row. A
+ * reference its file cannot give to a named row may be any row's, so each pin of the file asks about it, and the map
+ * draws it to Internals. The command line answers by the same rule (`held-parity.test.ts`).
  */
-function resolveId(endpoint: string | { id: string }): string {
-  return typeof endpoint === "string" ? endpoint : endpoint.id;
+export function askedByPins(set: PinSet): (link: ExplorerLinkPayload) => boolean {
+  const known = rules.get(set);
+  if (known) return known;
+  const rowsOf = new Map<string, Set<string>>();
+  for (const { nodeId, symbol } of set.entries) {
+    (rowsOf.get(nodeId) ?? rowsOf.set(nodeId, new Set()).get(nodeId)!).add(symbol === "*" ? "*" : normalizeSymbolIdentifier(symbol) ?? symbol);
+  }
+  const asks = (endpoint: string | { id: string }, symbol: string | undefined): boolean => {
+    const rows = rowsOf.get(typeof endpoint === "string" ? endpoint : endpoint.id);
+    if (!rows) return false;
+    if (!symbol || rows.has("*")) return true;
+    const row = normalizeSymbolIdentifier(symbol);
+    return !!row && rows.has(row);
+  };
+  const rule = (link: ExplorerLinkPayload): boolean => asks(link.source, link.sourceSymbol) || asks(link.target, link.targetSymbol);
+  rules.set(set, rule);
+  return rule;
 }
 
-/**
- * Given the current pin set and the full graph edge list, compute
- * which connections should be drawn.
- *
- * A connection is visible if at least one of its endpoints matches
- * a pinned (nodeId, symbol) pair:
- * - Link's sourceSymbol matches a pin on the source node, OR
- * - Link's targetSymbol matches a pin on the target node, OR
- * - A node-level wildcard pin ("*") makes all connections to/from that node visible
- *
- * Returns the list of visible connections with causation metadata.
- */
-export function getVisibleConnections(
-  set: PinSet,
-  links: readonly ExplorerLinkPayload[]
-): readonly VisibleConnection[] {
-  if (set.entries.length === 0) return [];
-
-  // Build lookup: nodeId → Set<normalizedSymbol>
-  // Also track original entries by normalized key for cause attribution
-  const pinsByNode = new Map<string, Set<string>>();
-  const entriesByNormKey = new Map<string, PinEntry[]>();
-  for (const entry of set.entries) {
-    const norm = entry.symbol === "*" ? "*" : (normalizeSymbolIdentifier(entry.symbol) ?? entry.symbol);
-    let symbols = pinsByNode.get(entry.nodeId);
-    if (!symbols) {
-      symbols = new Set();
-      pinsByNode.set(entry.nodeId, symbols);
-    }
-    symbols.add(norm);
-    const mapKey = `${entry.nodeId}\0${norm}`;
-    let arr = entriesByNormKey.get(mapKey);
-    if (!arr) { arr = []; entriesByNormKey.set(mapKey, arr); }
-    arr.push(entry);
-  }
-
-  const result: VisibleConnection[] = [];
-
-  for (const link of links) {
-    const sourceId = resolveId(link.source);
-    const targetId = resolveId(link.target);
-
-    const sourceSymbols = pinsByNode.get(sourceId);
-    const targetSymbols = pinsByNode.get(targetId);
-
-    const causes: PinEntry[] = [];
-
-    // Check source-side match
-    if (sourceSymbols) {
-      if (sourceSymbols.has("*")) {
-        causes.push(...(entriesByNormKey.get(`${sourceId}\0*`) ?? []));
-      } else if (link.sourceSymbol) {
-        const normLink = normalizeSymbolIdentifier(link.sourceSymbol);
-        if (normLink && sourceSymbols.has(normLink)) {
-          causes.push(...(entriesByNormKey.get(`${sourceId}\0${normLink}`) ?? []));
-        }
-      } else {
-        // sourceSymbol is null/undefined — this dependency is caused by internal/
-        // private code. Attribute it to ALL pins on the source node (like the Local
-        // Map's Internals row absorbing unattributed deps).
-        for (const entry of set.entries) {
-          if (entry.nodeId === sourceId) {
-            causes.push(entry);
-          }
-        }
-      }
-    }
-
-    // Check target-side match
-    if (targetSymbols) {
-      if (targetSymbols.has("*")) {
-        causes.push(...(entriesByNormKey.get(`${targetId}\0*`) ?? []));
-      } else if (link.targetSymbol) {
-        const normLink = normalizeSymbolIdentifier(link.targetSymbol);
-        if (normLink && targetSymbols.has(normLink)) {
-          causes.push(...(entriesByNormKey.get(`${targetId}\0${normLink}`) ?? []));
-        }
-      } else {
-        // targetSymbol is null — attribute to __internals__ pin if present,
-        // or to ALL pins on the target node (mirrors source-side absorption).
-        if (targetSymbols.has("__internals__")) {
-          causes.push(...(entriesByNormKey.get(`${targetId}\0__internals__`) ?? []));
-        } else {
-          for (const entry of set.entries) {
-            if (entry.nodeId === targetId) {
-              causes.push(entry);
-            }
-          }
-        }
-      }
-    }
-
-    if (causes.length > 0) {
-      result.push({ link, causedBy: causes });
-    }
-  }
-
-  return result;
+/** The references of `links` that the pins ask about, each once. */
+export function getVisibleConnections(set: PinSet, links: readonly ExplorerLinkPayload[]): readonly ExplorerLinkPayload[] {
+  return set.entries.length ? links.filter(askedByPins(set)) : [];
 }

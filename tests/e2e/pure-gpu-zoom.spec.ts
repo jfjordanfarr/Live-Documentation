@@ -74,11 +74,11 @@ async function cardSnapshots(page: Page): Promise<Array<{ id: string; ow: number
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
-test("Fit names the files at both ends of a Structure hop and the closed folders, with one pointer target per schematic card", async ({ page }) => {
+test("Fit names the files at both ends of a hop and the closed folders, with one pointer target per schematic card", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   const client = "packages/explorer/src/client";
   await page.goto(`/?s=${linkCode({
-    start: "cards", cards: "structure", held: [`${client}/`],
+    start: "cards", held: [`${client}/`],
     display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
   })}`);
   const card = page.locator(`.node-card[data-id="${client}/palette.ts"]`);
@@ -110,7 +110,7 @@ test("Fit names the files at both ends of a Structure hop and the closed folders
   await page.mouse.move(16, 80);
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(card).toHaveClass(/hop-focused/u);
-  await expect(page.locator(".structure-hover-wire").first()).toBeVisible();
+  await expect(page.locator(".hover-wire").first()).toBeVisible();
   const surfaces = page.locator("#map-container :is(.node-card.flow-lit, .local-directory-closed)");
   const names = await surfaces.evaluateAll(elements => elements.map(el => {
     const caption = el.querySelector<HTMLElement>(".local-schematic-name")!;
@@ -133,14 +133,19 @@ test("Fit names the files at both ends of a Structure hop and the closed folders
   await page.mouse.move(16, 80);
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(card).not.toHaveClass(/hop-focused/u);
-  await expect(page.locator(".structure-hover-wire")).toHaveCount(0);
+  await expect(page.locator(".hover-wire")).toHaveCount(0);
   await expect(page.locator(".directory-conduit")).toHaveCount(0);
   await expect(folders).toHaveCount(0);
 
   // With all connections visible, an illuminated line to a closed folder must reach a visible partner.
   const connections = page.getByRole("button", { name: "Show connections", exact: true });
   await connections.click();
-  await page.mouse.move(body.x, body.y);
+  await localMapStill(page);
+  const moved = await card.locator(".local-reading-slot").evaluate(slot => {
+    const r = slot.getBoundingClientRect();
+    return { x: r.left + r.width * 0.4, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(moved.x, moved.y);
   await expectFoldedPartners();
   await page.mouse.move(16, 80);
   await expect(folders).toHaveCount(0);
@@ -159,7 +164,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   await page.setViewportSize({ width: 1366, height: 768 });
   const client = "packages/explorer/src/client";
   await page.goto(`/?s=${linkCode({
-    start: "cards", cards: "structure", held: [`${client}/`],
+    start: "cards", held: [`${client}/`],
     display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
   })}`);
   const card = page.locator(`.node-card[data-id="${client}/download.ts"]`);
@@ -202,6 +207,12 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   await page.keyboard.press("Enter");
   await localMapStill(page);
   await expect(name).toBeFocused();
+  // With every connection shown and the card read again at its own size, more of its partners stand off a narrow screen than have room.
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
+  await localMapStill(page);
+  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
+  await localMapStill(page);
+  await name.focus();
   await page.setViewportSize({ width: 390, height: 844 });
   await localMapStill(page);
   await page.keyboard.press("Tab");
@@ -366,14 +377,14 @@ test("closing-link arrival, Fit, Reset, Paper palette, and 2D Structure satisfy 
   const resetHygiene = await cardLayoutHygiene(page);
   expect([...resetHygiene.emptyCards, ...resetHygiene.midWordWraps], "Reset card layout hygiene").toEqual([]);
 
-  // 4. 2D Structure: safe-area, pin salience, and directory handles remain clean.
-  await page.getByRole("button", { name: "Structure", exact: true }).click();
+  // 4. Every connection shown: safe-area, pin salience, and directory handles remain clean.
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await localMapSettled(page);
   await localMapStill(page);
-  expect((await safeAreaViolations(page, "#map-container .node-card.file-pinned")).violations, "2D Structure safe-area").toEqual([]);
-  expect((await pinSalienceAudit(page)).failures, "2D Structure pin salience").toEqual([]);
-  const structureHandles = await directoryHandleAudit(page, { minFontPx: 8 });
-  expect([...structureHandles.overlaps, ...structureHandles.prefixGlitches, ...structureHandles.microscopic], "2D Structure directory handles").toEqual([]);
+  expect((await safeAreaViolations(page, "#map-container .node-card.file-pinned")).violations, "everything shown: safe-area").toEqual([]);
+  expect((await pinSalienceAudit(page)).failures, "everything shown: pin salience").toEqual([]);
+  const wholeHandles = await directoryHandleAudit(page, { minFontPx: 8 });
+  expect([...wholeHandles.overlaps, ...wholeHandles.prefixGlitches, ...wholeHandles.microscopic], "everything shown: directory handles").toEqual([]);
 });
 
 test("a fitting sentence stays complete when the reader button takes space on a symbol row", async ({ page }) => {

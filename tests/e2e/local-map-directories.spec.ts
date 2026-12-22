@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { NOMINAL_CARD } from "../../packages/explorer/src/client/views/localView/directory-flow";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { folderAddress, linkCode, linkIn, linkOf } from "./link-state";
+import { folderAddress, linkCode, linkIn } from "./link-state";
 import { expectSubject, openTuning, parkPointer } from "./shell-nav";
-import { askEveryCard, AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
+import { arriveAtReadingSize, askEveryCard, loadGraph, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
  * Directories open and close inside the Local Map (the owner's grammar,
@@ -21,11 +20,11 @@ import { askEveryCard, AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStil
 
 const ENGINE = "packages/engine/src";
 const CLIENT = "packages/explorer/src/client";
-/** The page's link for a directory opened with nothing pinned, in the layout named or, without one, as a link says nothing of it. */
-const opened = (directory: string, layout?: "flow" | "structure"): string => `/?s=${linkCode({
+/** The page's link for a directory opened with nothing pinned: its calm grid, or every connection shown. */
+const opened = (directory: string, connections = false): string => `/?s=${linkCode({
   start: "cards",
   held: [folderAddress(directory)],
-  ...(layout ? { settings: { localMap: { directoryLayout: layout } } } : {})
+  connections
 })}`;
 
 const LIVE_DOCS = `${ENGINE}/live-docs`;
@@ -45,13 +44,6 @@ const wires = (page: Page) => page.locator("#map-connections .connection-path:no
 async function settled(page: Page): Promise<void> {
   await page.waitForSelector("#map-container .branch-mode", { timeout: 20_000 });
   await localMapStill(page);
-}
-
-/** Chooses how an opened directory stands for every page this test opens, beside the suite's own saved tuning. */
-async function chooseLayout(page: Page, layout: "flow" | "structure"): Promise<void> {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: layout } } })
-  });
 }
 
 /** Every text box of the Local Map, checked for collisions and cut-offs as the design audit does. */
@@ -210,8 +202,8 @@ test("at the overview a closed directory opens by a click anywhere on its box an
   await expect(box(page, HISTORY).getByRole("button", { name: `Open ${HISTORY}`, exact: true })).toBeFocused();
 });
 
-for (const layout of ["flow", "structure"] as const) test(`a closed box opens in place, the membrane growing from the box while the picture moves, and its handle closes it back to a box (${layout})`, async ({ page }) => {
-  await page.goto(opened(ENGINE, layout));
+for (const connections of [false, true]) test(`a closed box opens in place, the membrane growing from the box while the picture moves, and its handle closes it back to a box (${connections ? "every connection shown" : "the folder grid"})`, async ({ page }) => {
+  await page.goto(opened(ENGINE, connections));
   await settled(page);
   const before = (await box(page, LIVE_DOCS).boundingBox())!;
   const moveStarted = page.waitForFunction(() => document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.moving === "true", undefined, { timeout: 5_000 });
@@ -240,7 +232,7 @@ for (const layout of ["flow", "structure"] as const) test(`a closed box opens in
   expect(after.width).toBeGreaterThan(early.width);
   expect(after.height).toBeGreaterThan(early.height);
   // Open: its files compact, its subdirectories closed boxes, the parent's other boxes still boxes; no wire between
-  // symbols, and in Flow one line for each pair of its files where one uses the other, none in the grid.
+  // symbols, and with every connection shown one line for each pair of its files where one uses the other, none in the grid.
   await expect(box(page, LIVE_DOCS)).toHaveCount(0);
   await expect(box(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
   await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
@@ -249,7 +241,7 @@ for (const layout of ["flow", "structure"] as const) test(`a closed box opens in
   expect(compact).toBeGreaterThan(20);
   await expect(page.locator("#map-container .node-card .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(0);
-  if (layout === "structure") await expect(wires(page)).toHaveCount(0);
+  if (!connections) await expect(wires(page)).toHaveCount(0);
   else expect(await wires(page).count()).toBeGreaterThan(0);
   // A compact card counts its collapsed public symbols on its disclosure pill(s) (4-case state machine since 2026-11-25:
   // `All +T` beside `Connected +C` when both buckets exist, or `+T connected` / `+T unconnected` when only one exists);
@@ -284,16 +276,16 @@ for (const layout of ["flow", "structure"] as const) test(`a closed box opens in
   await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(4);
 });
 
-for (const layout of ["flow", "structure"] as const) test(`an encasing membrane shows cells for what it hides, Open discloses it around pinned files, and no wire reaches a closed box (${layout})`, async ({ page }) => {
+for (const connections of [false, true]) test(`an encasing membrane shows cells for what it hides, Open discloses it around pinned files, and no wire reaches a closed box (${connections ? "every connection shown" : "the pins' own"})`, async ({ page }) => {
   test.setTimeout(90_000);
   const graph = `${LIVE_DOCS}/graph.ts`;
   const builder = "packages/explorer/src/shared/staticBuilder.ts";
-  await chooseLayout(page, layout);
+  await arriveAtReadingSize(page);
   // Every connected file a card, where Open adds live-docs' other files around the cards the pins already drew and every
   // wire stays: folded by Pin That Many Use (the default since 2026-12-04), Open also draws the connected files folded
   // into live-docs' cells, with their wires, as a folder opened whole now does (branches.test.ts holds that).
   await askEveryCard(page);
-  await page.goto(localRetainUrl("/", [graph, builder]));
+  await page.goto(`/?s=${linkCode({ start: "cards", subject: builder, held: [graph, builder], connections })}`);
   await settled(page);
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
   const symbolWires = () => page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)").evaluateAll(elements =>
@@ -316,16 +308,18 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   // the click is dispatched to Open rather than aimed at the frame, as the member's Pin and the X are below.
   await label(page, LIVE_DOCS).locator(".local-directory-open").evaluate(button => (button as HTMLButtonElement).click());
   await settled(page);
-  // Open: every file of live-docs is drawn, the ones not party compact, and its subdirectories are boxes. Because the
-  // arrival on pinned files stood in Flow, Open keeps the map in Flow so wires do not vanish mid-inspection (2026-12-05):
-  // symbol wires stay identical (even if a returning wire straightens to forward, changing its SVG path count from 3 to 1)
-  // and one gathered line joins each pair of opened-directory cards where one uses the other.
+  // Open: every file of live-docs is drawn, the ones not party compact, and its subdirectories are boxes. A folder opened
+  // after the pins stands beside their answer (2026-12-22): the pins' symbol wires stay identical (even if a returning
+  // wire straightens to forward, changing its SVG path count from 3 to 1), and only with every connection shown does one
+  // gathered line join each pair of opened-directory cards where one uses the other.
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toBeVisible();
   await expect(hiddenCells).toHaveCount(0);
   expect(await cards(page).count()).toBeGreaterThan(partyCards);
   await expect(page.locator("#map-container .node-card.branch-member .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect.poll(() => symbolWires()).toEqual(beforeSymbolWires);
-  expect(await wires(page).count()).toBeGreaterThan(drawn);
+  const gathered = page.locator("#map-connections .connection-path.gathered");
+  if (connections) expect(await gathered.count()).toBeGreaterThan(0);
+  else await expect(gathered).toHaveCount(0);
   // adapters/markdown.ts directly imports graph.ts, so adapters stands as an encasing membrane while heuristics stays closed.
   await expect(label(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
   await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
@@ -345,29 +339,23 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   const inside = ends.flatMap(end => boxes.filter(b => end.x >= b.left && end.x <= b.right && end.y >= b.top && end.y <= b.bottom).map(b => ({ end, box: b })));
   expect(inside, "a wire ends inside a closed box").toEqual([]);
   await expectNoTextFault(page);
-  if (layout === "structure") {
-    // Structure groups just the pins' direct connections by directed file pair. Both pins share one such wire.
+  if (!connections) {
+    // The wires are the pins' direct connections and no others: every pair the bundle's data gives them, both pins' shared pair among them.
     const pins = new Set([graph, builder]);
-    const expected = (await bundleFiles(page)).flatMap(({ codePath, outbound }) =>
-      outbound.filter(target => pins.has(codePath) || pins.has(target)).map(target => [codePath, target])
-    ).sort();
-    expect(expected).toContainEqual([builder, graph]);
-    await page.getByRole("button", { name: "Structure", exact: true }).click();
-    await settled(page);
-    const pairs = await wires(page).evaluateAll(paths =>
-      paths.map(path => [path.getAttribute("data-source-id"), path.getAttribute("data-target-id")]).sort());
+    const expected = [...new Set((await bundleFiles(page)).flatMap(({ codePath, outbound }) =>
+      outbound.filter(target => pins.has(codePath) || pins.has(target)).map(target => `${codePath} uses ${target}`)
+    ))].sort();
+    expect(expected).toContain(`${builder} uses ${graph}`);
+    // A pinned file's uses of itself are drawn too, on its own card, and are no pair of files.
+    const pairs = await page.locator("#map-connections .connection-path:not(.bundle-run, .self-loop)").evaluateAll(paths =>
+      [...new Set(paths.map(path => `${path.getAttribute("data-source-id")} uses ${path.getAttribute("data-target-id")}`))].sort());
     expect(pairs).toEqual(expected);
-    await expect(page.locator("#map-connections .structure-resting-wire")).toHaveCount(expected.length);
-    // At extreme 2D Structure fit scales, microscopic (< 8.4 px) directory handles may be culled from painting,
-    // while the encasing membrane itself and the closed sibling box both remain present in the layout.
-    await expect(label(page, `${LIVE_DOCS}/adapters`)).toHaveCount(1);
-    await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
-    await page.getByRole("button", { name: "Flow", exact: true }).click();
+    // The X puts the folder away again, and the pins' answer stands as it stood.
+    await label(page, LIVE_DOCS).locator(".local-directory-close").evaluate(close => (close as HTMLElement).click());
     await settled(page);
-    expect(await wires(page).count()).toBeGreaterThan(drawn);
-    // Return to reading scale after 2D Structure's fit zoom so reading-scale handle controls remain visible.
-    await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
-    await settled(page);
+    expect(await cards(page).count()).toBe(partyCards);
+    await expect(hiddenCells).toBeVisible();
+    return;
   }
   // A compact member's Pin retains it and reveals its wires; the directory stays open. The map does
   // not scroll and the opened picture is wide, so the click is dispatched to Pin rather than aimed at the frame.
@@ -411,11 +399,11 @@ test("keyboard release preserves an independently opened child and the enclosure
   await expect(page.locator(`#map-container .node-card[data-id="${graph}"]`)).toBeVisible();
 });
 
-// ─── Flow and the grid (Tuning → 2D Layout → Opened Directory, a trial on 2026-11-12, Flow the default since 2026-11-13) ─
+// ─── Every connection of an opened directory (Show connections; the grid without it) ───
 // A newcomer opened three directories, saw cards and no line, and concluded that the map draws no connections (the
-// first-visit review of 2026-11-12, finding 3). In Flow an opened directory's files stand in the order the code flows,
-// one line joins each pair of cards where one uses the other, a card counts only what is not drawn, and a card's hover
-// lights its lines and fades the rest; the grid, the default until 2026-11-13, is one choice away.
+// first-visit review of 2026-11-12, finding 3). With every connection shown an opened directory's files stand in the
+// order the code flows, one line joins each pair of cards where one uses the other, a card counts only what is not
+// drawn, and a card's hover lights its lines and fades the rest.
 
 /** What a directory's picture holds, read from the page: each card's and box's column and box, its count of connections not drawn, and each pair line. */
 const flowPicture = (page: Page) => page.evaluate(() => {
@@ -446,14 +434,14 @@ const flowPicture = (page: Page) => page.evaluate(() => {
   };
 });
 
-test("with Opened Directory at Flow, a directory's files stand in the order of use, one line joins each pair, and a card counts only what is not drawn", async ({ page }) => {
+test("with every connection shown, a directory's files stand in the order of use, one line joins each pair, and a card counts only what is not drawn", async ({ page }) => {
   test.setTimeout(120_000);
-  // The grid, one choice away: the same directory's cards with no line, each counting every connection it has.
-  await page.goto(opened(CLIENT, "structure"));
+  // The grid without it: the same directory's cards with no line.
+  await page.goto(opened(CLIENT));
   await settled(page);
   const grid = await flowPicture(page);
   expect(grid.lines).toHaveLength(0);
-  await page.goto(opened(CLIENT, "flow"));
+  await page.goto(opened(CLIENT, true));
   await settled(page);
   const flow = await flowPicture(page);
   // The same cards and boxes, and no card opens a row for a line: a card stays the closed card it was.
@@ -472,8 +460,20 @@ test("with Opened Directory at Flow, a directory's files stand in the order of u
     // A file stands left of the files that use it; a pair that returns in a cycle is the one exception, drawn as stubs.
     if (!line.returns) expect(provider.right, line.name).toBeLessThan(consumer.left);
   }
-  // A card's count and its lines add up to what the grid's card counted: nothing is dropped and nothing counted twice.
-  const before = new Map(grid.items.map(item => [item.id, item.notDrawn]));
+  // A card's count and its lines add up to the references the bundle's data gives it: nothing is dropped and nothing
+  // counted twice. Assets are off by default, and so not counted.
+  const graph = await loadGraph(page, "/"), assets = new Set(graph.nodes.filter(node => node.archetype?.toLowerCase() === "asset").map(node => node.id));
+  const before = new Map<string, number>(flow.items.map(item => [item.id, 0]));
+  for (const link of graph.links) {
+    const ends = [link.source, link.target].map(end => typeof end === "string" ? end : (end as { id: string }).id);
+    if (ends[0] === ends[1] || ends.some(end => assets.has(end))) continue;
+    for (const end of ends) if (before.has(end)) before.set(end, before.get(end)! + (link.referenceCount ?? 1));
+  }
+  // A document the scan leaves out counts too when a file cites it or it cites a file.
+  const { relatedDocLinks = [] } = await (await page.request.get("/explorer-data.json")).json() as { relatedDocLinks?: Array<{ sourceId: string; targetPath: string }> };
+  for (const { sourceId, targetPath } of relatedDocLinks) {
+    for (const end of [sourceId, targetPath]) if (before.has(end)) before.set(end, before.get(end)! + 1);
+  }
   for (const item of flow.items.filter(each => !each.box)) {
     const drawn = flow.lines.filter(line => line.provider === item.id || line.consumer === item.id).reduce((sum, line) => sum + line.links, 0);
     expect(item.notDrawn + drawn, item.id).toBe(before.get(item.id));
@@ -511,9 +511,9 @@ test("with Opened Directory at Flow, a directory's files stand in the order of u
   await expectNoTextFault(page);
 });
 
-test("with Opened Directory at Flow, a card's hover or focus lights its lines and fades the rest, and nothing moves or is added", async ({ page }) => {
+test("with every connection shown, a card's hover or focus lights its lines and fades the rest, and nothing moves or is added", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto(opened(CLIENT, "flow"));
+  await page.goto(opened(CLIENT, true));
   await settled(page);
   const before = await flowPicture(page);
   // Of the cards whole in the frame, the one the most lines touch, and which lines and cards are its own.
@@ -533,7 +533,8 @@ test("with Opened Directory at Flow, a card's hover or focus lights its lines an
       lines: [...document.querySelectorAll<SVGPathElement>("#map-connections path.connection-path.gathered:not(.back-route)")]
         .map(path => ({ provider: path.dataset.targetId ?? "", consumer: path.dataset.sourceId ?? "", opacity: opacity(path) })),
       cards: [...document.querySelectorAll<HTMLElement>("#map-container .node-card")].map(each => ({ id: each.dataset.id ?? "", opacity: opacity(each) })),
-      boxes: [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed")].map(opacity),
+      boxes: [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed")].map(each => ({ directory: each.dataset.directory ?? "", opacity: opacity(each) })),
+      reached: [...document.querySelectorAll<SVGPathElement>("#map-connections .directory-conduit.conduit-lit")].flatMap(path => [path.dataset.fromEntity ?? "", path.dataset.toEntity ?? ""]),
       routes: [...document.querySelectorAll<SVGPathElement>("#map-connections path.back-route")].filter(path => getComputedStyle(path).display !== "none").length
     };
   });
@@ -548,17 +549,22 @@ test("with Opened Directory at Flow, a card's hover or focus lights its lines an
       if (touches(line)) expect(line.opacity, `${line.provider} to ${line.consumer}`).toBe(rest.lines[index].opacity);
       else expect(line.opacity, `${line.provider} to ${line.consumer}`).toBeLessThan(0.2);
     }
-    // The cards at the far ends of its lines keep their look, unboosted; every other card and every closed box is faded.
+    // The cards and closed folders at the far ends of its lines keep their look, unboosted; every other one is faded.
     for (const each of lit.cards) {
       if (neighbours.has(each.id)) expect(each.opacity, each.id).toBe(1);
       else expect(each.opacity, each.id).toBeLessThan(0.8);
     }
-    for (const value of lit.boxes) expect(value).toBeLessThan(0.8);
+    expect(lit.reached.every(end => end === `file:${subject}` || end.startsWith("dir:")), "the lit lines to folders are the card's own").toBe(true);
+    for (const { directory, opacity } of lit.boxes) {
+      if (lit.reached.includes(`dir:${directory}`)) expect(opacity, directory).toBe(1);
+      else expect(opacity, directory).toBeLessThan(0.8);
+    }
+    expect(lit.boxes.some(each => each.opacity < 1), "a folder the card does not reach").toBe(true);
     // Nothing is added to layout (a return's route included) and nothing moves; only focused flow pulses animate along kept wires.
     expect(lit.routes).toBe(0);
     const during = await flowPicture(page);
     expect(during.elements).toBe(before.elements);
-    expect(during.pulses).toBe(own.length);
+    expect(during.pulses, "one on each of its lines, to a card or to a folder").toBe(own.length + lit.reached.length / 2);
     expect(during.items).toEqual(before.items);
   };
   const expectRest = async (): Promise<void> => {
@@ -579,44 +585,6 @@ test("with Opened Directory at Flow, a card's hover or focus lights its lines an
   await expectRest();
 });
 
-test("Opened Directory defaults to Structure, Flow is chosen in Tuning and travels in the page's link, and a link that says nothing opens in Structure", async ({ page }) => {
-  test.setTimeout(120_000);
-  const linesOf = (target: Page) => target.locator("#map-connections path.connection-path.gathered");
-  // A directory opened by its address, with nothing saved, stands in Structure: calm, zero gathered pair lines.
-  await page.goto(`/?view=local&dir=${CLIENT}`);
-  await settled(page);
-  await expect(linesOf(page)).toHaveCount(0);
-  await expect(page.locator("#tuning-directory-layout")).toHaveCount(0);
-  const structureBtn = page.getByRole("button", { name: "Structure", exact: true });
-  const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
-  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
-  await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-  await flowBtn.click();
-  await settled(page);
-  expect(await linesOf(page).count()).toBeGreaterThan(3);
-  expect(linkOf(page).cards).toBe("flow");
-  const flowCount = await linesOf(page).count();
-  const flowLink = page.url();
-  await structureBtn.click();
-  await settled(page);
-  await expect(linesOf(page)).toHaveCount(0);
-  expect(linkOf(page).cards).toBe("structure");
-  const gridLink = page.url();
-  // The Flow link shows Flow to a visitor with no saved choice.
-  const fresh = await page.context().browser()!.newContext({ viewport: { width: 1800, height: 1100 } });
-  const visitor = await fresh.newPage();
-  await visitor.goto(flowLink);
-  await settled(visitor);
-  expect(await linesOf(visitor).count()).toBe(flowCount);
-  await expect(visitor.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
-  // And the Structure link shows Structure even there, where Flow was last chosen.
-  await visitor.goto(gridLink);
-  await settled(visitor);
-  await expect(linesOf(visitor)).toHaveCount(0);
-  await expect(visitor.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await fresh.close();
-});
-
 // How the boxes, the files no line joins and a tall rank stand is the picture's price's to choose, its width set against
 // its height (the owner's leave, 2026-11-13): the page prices several shapes and draws the cheapest. The directory is the
 // estate sample's `Contracts`, a fixed program whose shape turns with the lever: at the default Width Cost it stands in
@@ -624,7 +592,7 @@ test("Opened Directory defaults to Structure, Flow is chosen in Tuning and trave
 // 2026-11-20 the case opened this repository's `scripts/live-docs`, whose shape moved with every file the repository
 // gained; once it gained five, Width Cost at nought lowered every shape's price and still chose the same one, and the
 // case went red with the product unchanged (`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/landing-reds/README.md`).
-test("with Opened Directory at Flow, the price chooses how a directory stands, Width Cost turns the choice, and the link shows it again", async ({ page }) => {
+test("with every connection shown, the price chooses how a directory stands, Width Cost turns the choice, and the link shows it again", async ({ page }) => {
   test.setTimeout(120_000);
   const CONTRACTS = "Contracts";
   const shapeOf = (target: Page) => target.evaluate(() => {
@@ -638,7 +606,7 @@ test("with Opened Directory at Flow, the price chooses how a directory stands, W
   });
   const layoutOf = (address: string): Record<string, unknown> | undefined =>
     linkIn(address).settings?.localMap as Record<string, unknown> | undefined;
-  await page.goto(`/samples/estate${opened(CONTRACTS, "flow")}`);
+  await page.goto(`/samples/estate${opened(CONTRACTS, true)}`);
   await settled(page);
   const chosen = await shapeOf(page);
   // Several shapes were priced, and the one drawn is the cheapest of them.
@@ -687,10 +655,10 @@ async function pinByHand(page: Page, file: string): Promise<void> {
 // columns steady wherever the forward DAG allows, inserting columns only when an incoming file has no room between
 // neighbouring own columns and detaching only the minimum conflicting own cards on a real conflict. The directory's
 // shape is still priced once on the unpinned directory alone, so pinning prices no shape and by-hand matches by-link.
-test("with Opened Directory at Flow, a pin within reach keeps every own card in its exact column and keeps the directory's shape", async ({ page }) => {
+test("with every connection shown, a pin within reach keeps every own card in its exact column and keeps the directory's shape", async ({ page }) => {
   test.setTimeout(120_000);
   const LOCAL_VIEW = "packages/explorer/src/client/views/localView";
-  await page.goto(opened(LOCAL_VIEW, "flow"));
+  await page.goto(opened(LOCAL_VIEW, true));
   await settled(page);
   const root = page.locator("#map-container .branch-mode");
   await expect(root).toHaveAttribute("data-flow-shape-ms", /\d/u);
@@ -710,10 +678,10 @@ test("with Opened Directory at Flow, a pin within reach keeps every own card in 
   await expect(root).toHaveAttribute("data-flow-shape", shape!);
 });
 
-test("with Opened Directory at Flow, a real-conflict pin moves only the minimal conflicting own cards and keeps all non-cycle wires forward", async ({ page }) => {
+test("with every connection shown, a real-conflict pin moves only the minimal conflicting own cards and keeps all non-cycle wires forward", async ({ page }) => {
   test.setTimeout(180_000);
   const VIEWS = `${CLIENT}/views`;
-  await page.goto(opened(VIEWS, "flow"));
+  await page.goto(opened(VIEWS, true));
   await settled(page);
   const ownOf = (cols: Record<string, number>): Record<string, number> =>
     Object.fromEntries(Object.entries(cols).filter(([id]) => id.startsWith(`${VIEWS}/`) && !id.slice(VIEWS.length + 1).includes("/") && id.includes(".")));
@@ -768,10 +736,10 @@ test("with Opened Directory at Flow, a real-conflict pin moves only the minimal 
   await fresh.close();
 });
 
-test("with Opened Directory at Flow, the picture pinned by hand and the picture its link opens stand the directory's cards in the same columns", async ({ page }) => {
+test("with every connection shown, the picture pinned by hand and the picture its link opens stand the directory's cards in the same columns", async ({ page }) => {
   test.setTimeout(180_000);
   // The explorer's client: a pin of types.ts brings some forty cards from other directories.
-  await page.goto(opened(CLIENT, "flow"));
+  await page.goto(opened(CLIENT, true));
   await settled(page);
   await pinByHand(page, `${CLIENT}/types.ts`);
   const own = (columns: Record<string, number>): Record<string, number> =>
@@ -792,7 +760,7 @@ test("the nominal file card the shape is chosen on stays near the page's own unp
   // The unpinned cards measured on 2026-11-13 stood 154 to 208 tall (about 15% either side of the nominal 180) and their
   // medians 200 to 311 wide (about 30% either side of the nominal 240): a nominal card further than 20% from the page's
   // median height or 40% from its median width has been left behind by a change to the card.
-  await page.goto(opened(CLIENT, "flow"));
+  await page.goto(opened(CLIENT, true));
   await settled(page);
   const median = await page.evaluate(() => {
     const layout = document.querySelector<HTMLElement>("#map-container .local-layout")!;
@@ -812,4 +780,75 @@ test("the nominal file card the shape is chosen on stays near the page's own unp
   expect(median.count).toBeGreaterThan(10);
   expect(Math.abs(NOMINAL_CARD.height - median.height) / median.height, `nominal height ${NOMINAL_CARD.height} against the page's ${median.height}`).toBeLessThanOrEqual(0.2);
   expect(Math.abs(NOMINAL_CARD.width - median.width) / median.width, `nominal width ${NOMINAL_CARD.width} against the page's ${median.width}`).toBeLessThanOrEqual(0.4);
+});
+
+/** Every card and closed box by its address: its column and whether it is a file. */
+async function layoutItems(page: Page): Promise<Map<string, { col: number; file: boolean }>> {
+  const entries = await page.evaluate(() => {
+    return [...document.querySelectorAll<HTMLElement>("#map-container .local-column")].map(wrapper => {
+      const child = wrapper.firstElementChild as HTMLElement | null;
+      return [child?.dataset.id ?? child?.dataset.directory ?? "", { col: Number(wrapper.dataset.column ?? -1), file: !!child?.classList.contains("node-card") }] as const;
+    }).filter(([id]) => Boolean(id));
+  });
+  return new Map(entries);
+}
+
+/** Every file a drawn line, wire, or closed-folder conduit of the 2D map touches: ranked files as against loose ones. */
+async function joinedFiles(page: Page): Promise<Set<string>> {
+  return new Set(await page.evaluate(() => [
+    ...[...document.querySelectorAll<SVGElement>("#map-connections .connection-path")]
+      .flatMap(path => [path.dataset.sourceId ?? "", path.dataset.targetId ?? ""]),
+    ...[...document.querySelectorAll<SVGElement>("#map-connections .directory-conduit")]
+      .flatMap(path => [path.dataset.fromEntity ?? "", path.dataset.toEntity ?? ""])
+      .filter(entity => entity.startsWith("file:"))
+      .map(entity => entity.slice("file:".length))
+  ].filter(Boolean)));
+}
+
+test("with every connection shown, opening client keeps its ancestors' loose blocks in place with zero design-audit faults", async ({ page }) => {
+  test.setTimeout(90_000);
+
+  const ancestors = ["", "packages", "packages/explorer", "packages/explorer/src"];
+  const client = "packages/explorer/src/client";
+  const inClient = (id: string): boolean => id === client || id.startsWith(`${client}/`);
+  const directoryOf = (id: string): string => id.slice(0, Math.max(0, id.lastIndexOf("/")));
+
+  const open = (directories: string[]) => page.goto(`/?s=${linkCode({
+    start: "cards",
+    held: directories.map(folderAddress),
+    connections: true
+  })}`);
+  await open(ancestors);
+  await settled(page);
+  const before = await layoutItems(page), joinedBefore = await joinedFiles(page);
+  await open([...ancestors, client]);
+  await settled(page);
+  const after = await layoutItems(page), joinedAfter = await joinedFiles(page);
+
+  const loose = [...before].filter(([id, item]) => item.file && after.has(id) && ancestors.includes(directoryOf(id))
+    && !joinedBefore.has(id) && !joinedAfter.has(id)).map(([id]) => id);
+  const blocks = Object.fromEntries(ancestors.flatMap(directory => {
+    const files = loose.filter(id => directoryOf(id) === directory);
+    if (!files.length) return [];
+    const first = (items: typeof before): number => Math.min(...files.map(id => items.get(id)!.col));
+    const firstBefore = first(before);
+    // Files of `directory` that stood before its loose block before opening `client` are its own internal ranked
+    // anchors; if opening `client` makes `searchFlowShape` wrap earlier ranks (`rows: 4`), the loose block shifts only
+    // by the rank-wrapping shift of those own anchors (`maxAnchorAfter + 1`), never past `client`.
+    const anchors = [...before]
+      .filter(([id, item]) => item.file && after.has(id) && directoryOf(id) === directory && item.col < firstBefore)
+      .map(([id]) => id);
+    const maxAnchorAfter = anchors.length ? Math.max(...anchors.map(id => after.get(id)!.col)) : firstBefore - 1;
+    return [[directory, { files, firstBefore, firstAfter: first(after), maxAnchorAfter }] as const];
+  }));
+  await expectNoTextFault(page);
+
+  const clientCols = [...after].filter(([id]) => inClient(id)).map(([, item]) => item.col);
+  expect(clientCols.length, "client's items rendered").toBeGreaterThan(0);
+  const clientLast = Math.max(...clientCols);
+  expect(Object.keys(blocks), "client's ancestors hold loose files, the root's among them").toContain("");
+  for (const [directory, block] of Object.entries(blocks)) {
+    expect(block.firstAfter, `local keeps ${directory || "the root"}'s loose files anchored right after its own ranked block rather than flinging them past client`).toBeLessThanOrEqual(block.maxAnchorAfter + 1);
+    expect(block.firstAfter, `${directory || "the root"}'s loose block stays before client's last column`).toBeLessThanOrEqual(clientLast);
+  }
 });

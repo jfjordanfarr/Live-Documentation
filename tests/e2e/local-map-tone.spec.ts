@@ -4,7 +4,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { type LinkAsk, linkCode, rowAddress } from "./link-state";
 import { openKey } from "./shell-nav";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { arriveAtReadingSize, AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
  * Tone on the 2D Local Map (2026-11-15; the owner's "font hierarchy" and "more little nits than we can count"). Read
@@ -89,6 +89,8 @@ test("a card's text stands in three tones, names leading the prose, each legible
 const WIRE = 0.7;
 
 test("no wire glows, and a hovered row's wires are drawn as a wire at rest while the others fade", async ({ page }) => {
+  // At reading size, where the row stands to be pointed at.
+  await arriveAtReadingSize(page);
   await open(page, estate(), payment);
   const rest = await wires(page);
   const plain = rest.filter(wire => !wire.classes.includes("bundle-run"));

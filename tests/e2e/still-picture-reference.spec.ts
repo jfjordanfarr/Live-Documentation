@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { pathLink } from "./link-state";
-import { LOCAL_MAP, arriveAtReadingSize, displayNames, loadGraph, localMapSettled, localMapUrl, localRetainUrl, readPicture, scoreOcclusion, type PictureReading } from "./still-picture";
+import { LOCAL_MAP, arriveAtReadingSize, displayNames, loadGraph, localMapSettled, localMapUrl, localRetainUrl, readPicture, scoreOcclusion, showEveryConnection, type PictureReading } from "./still-picture";
 import { readPictureReference } from "./still-picture-reference";
 
 /**
@@ -155,7 +155,8 @@ test("a card stood across a wire is read as covering it though a made stroke of 
 
 test("a card stood across a returning connection's lace is read as covering it, the lace taking the pointer there", async ({ page }) => {
   await arriveAtReadingSize(page);
-  // The estate's payment service as a link opens it: the picture of the deck's that draws returning connections.
+  await showEveryConnection(page);
+  // The estate's payment service as a link opens it, with every connection shown: the picture that draws returning ones.
   await page.goto(localMapUrl(BASE, "PaymentService/PaymentService.cs"));
   await page.waitForSelector("#map-connections .connection-path.returning", { state: "attached" });
   await localMapSettled(page);

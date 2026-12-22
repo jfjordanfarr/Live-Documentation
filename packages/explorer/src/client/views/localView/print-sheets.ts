@@ -28,6 +28,8 @@ import { comparedRows, comparisonEnds, comparisonVerdict } from "./row-compariso
 import { pathPoints } from "./wire-marks";
 
 const NS = "http://www.w3.org/2000/svg";
+/** The width a wire prints at, in page units. */
+const WIRE_WIDTH = 1.6;
 // Keep all channels equal on a monochrome printer, including fine rules and the notes area.
 const paperWhite = PAPER.line.flow;
 const grey = (colour: string) => "#" + colour.slice(3, 5).repeat(3);
@@ -398,7 +400,7 @@ export function renderLocalPrintSheets(
       return { peeled: !!w.ordinal, number: w.ordinal || next, points: pathPoints(w.d).map(({ x, y }) => ({
         x: a * x + c * y + e, y: b * x + d * y + f
       })) };
-    }), sheet) : [];
+    }), sheet, { x: WIRE_WIDTH / layout.scaleX, y: WIRE_WIDTH / layout.scaleY }) : [];
   });
   const drawNotes = shouldDrawPrintNotes(geometry.preset);
   const pages: SVGSVGElement[] = [];
@@ -516,7 +518,7 @@ function drawPage(
     }
   }
   function trace({ d, m, conduit, selected }: MapReading["wires"][number], folder: boolean): void {
-    const weight = folder ? 1 : conduit ? 3.2 : selected ? 2.5 : 1.6;
+    const weight = folder ? 1 : conduit ? 3.2 : selected ? 2.5 : WIRE_WIDTH;
     const ctmScale = Math.hypot(m.a * sx, m.b * sy) || 1;
     const stroke = folder ? tokens.folderStroke : conduit ? tokens.wireConduit : selected ? tokens.wireSelected : tokens.wire;
     draw("path", {

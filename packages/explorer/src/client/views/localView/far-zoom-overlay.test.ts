@@ -92,6 +92,13 @@ describe("computeDirectoryHandleLayout", () => {
     expect(placement.visible).toBe(false);
   });
 
+  it("keeps a small folder's name and lets its hidden files' marks go when the line cannot hold both", () => {
+    const small = handle({ directory: "a/history", width: 440, leafWidth: 74, controlsFar: 92, marksFar: 64 });
+    const camera = { x: 0, y: 0, k: 0.26 };
+    expect(computeDirectoryHandleLayout([small], camera)[0].visible).toBe(true);
+    expect(computeDirectoryHandleLayout([{ ...small, width: 240 }], camera)[0].visible).toBe(false);
+  });
+
   it("never culls handles at reading zoom so every directory remains directly clickable", () => {
     const narrow = handle({ directory: "a/b/c", width: 120, leafWidth: 80 });
     const [placement] = computeDirectoryHandleLayout([narrow], { x: 0, y: 0, k: 1 });
@@ -782,7 +789,7 @@ describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
     expect(historyBelow.top).toBeGreaterThanOrEqual(197.2 + 200 + 4 - 0.1);
   });
 
-  it("dodges collapsed folder tiles in 2D Structure, staying in an open bottom notch before stepping outside", () => {
+  it("dodges collapsed folder tiles in an opened folder's grid, staying in an open bottom notch before stepping outside", () => {
     const camera = { x: 0, y: 0, k: 0.2 };
     const overlaps = (pill: { left: number; top: number; width: number }, box: ScreenBox): boolean =>
       pill.left < box.right + 4 && pill.left + pill.width + 4 > box.left && pill.top < box.bottom + 4 && pill.top + 24 > box.top;

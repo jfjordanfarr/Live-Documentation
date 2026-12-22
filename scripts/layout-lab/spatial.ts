@@ -26,7 +26,7 @@ export function spatialReport(graph: ExplorerGraphPayload, run: ScopeRun, tuning
   const data = spatialGraphOf(graph, includeNode(pins, retainedSubject(run), filters), shown, layout);
   const metadata = new Map(data.nodes.map(node => [node.id, node]));
   const retained = new Set(run.scope);
-  for (const { link } of getVisibleConnections(pins, graph.links)) { retained.add(id(link.source)); retained.add(id(link.target)); }
+  for (const link of getVisibleConnections(pins, graph.links)) { retained.add(id(link.source)); retained.add(id(link.target)); }
   // The attention set enters first, as it does on the page: the retained files and the subject.
   const attention = new Set(run.scope);
   const subject = retainedSubject(run);

@@ -16,18 +16,14 @@ import { AT_READING_SIZE, localMapStill, localMapUrl, localRetainUrl, SHELF, SHE
  * `window.__localMapStartOracle`) and says where the two part. Each case reads the record the page adds up over its
  * renders and asks that starts, cards and wires were compared and that no difference was found. Pictures: this
  * repository's map (two retained files with a directory opened, pinned and closed; one file landed on; a directory
- * opened in the folder grid and in Flow), the estate sample, two of the suite's other sample bundles, and the shelf
+ * opened, at rest and with every connection shown), the estate sample, two of the suite's other sample bundles, and the shelf
  * sample's folded picture (2026-12-04) with a closed folder's count pressed and folded back; at each of the three zoom
  * looks, the overview with files only as it ships.
  */
 
 const LIVE_DOCS = "packages/engine/src/live-docs";
 const GRAPH = `${LIVE_DOCS}/graph.ts`;
-const opened = (directory: string, layout: "flow" | "structure"): string => `/?s=${linkCode({
-  start: "cards",
-  held: [folderAddress(directory)],
-  settings: { localMap: { directoryLayout: layout } }
-})}`;
+const opened = (directory: string, connections: boolean): string => `/?s=${linkCode({ held: [folderAddress(directory)], connections })}`;
 
 interface OracleRecord { renders: number; starts: number; cards: number; wires: number; differences: string[] }
 
@@ -61,7 +57,7 @@ async function zoomOutSteps(page: Page, steps: number): Promise<void> {
   expect(await scaleOf(), `Zoom Out (${steps} presses) reduced camera scale`).toBeLessThan(before);
 }
 
-/** The presses that draw the picture anew at a look: a directory opened, a file pinned and the directory closed, or a card's pin pressed twice. */
+/** The presses that draw the picture anew at a look: a directory opened, a file in it pinned and released, and the directory closed, or a card's pin pressed twice. */
 type Presses = (page: Page) => Promise<void>;
 
 const pinTwice: Presses = async page => {
@@ -74,8 +70,11 @@ const pinTwice: Presses = async page => {
 
 const openPinClose: Presses = async page => {
   const label = `#map-container .local-directory-label[data-directory="${LIVE_DOCS}"]`;
+  const pin = `#map-container .node-card[data-id="${LIVE_DOCS}/document.ts"] .local-file-pin`;
   await press(page, `${label} .local-directory-open`);
-  await press(page, `#map-container .node-card[data-id="${LIVE_DOCS}/document.ts"] .local-file-pin`);
+  // The folder steps back for the pin's answer and stands again once the pin is released.
+  await press(page, pin);
+  await press(page, pin);
   await press(page, `${label} .local-directory-close`);
 };
 
@@ -88,15 +87,15 @@ const openConnectedTwice: Presses = async page => {
   await press(page, '#map-container .local-directory-label[data-directory="src/cli"] .local-directory-joined button[aria-pressed="true"]');
 };
 
-const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean; wires?: boolean }> = [
+const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean }> = [
   // The folded picture's every part on a sample that does not grow: cards, closed boxes and their counts, and a folder
   // drawn around the pin's folder alone for the count on its line.
   { name: "the shelf sample, folded", address: localMapUrl(SHELF, SHELF_HUB), presses: openConnectedTwice, repository: false },
   { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true },
   { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true },
-  // 2D Structure stays calm with zero permanent wires even when a file inside the opened folder is pinned (2026-12-05).
-  { name: "this repository's map, a directory opened in the folder grid", address: opened(LIVE_DOCS, "structure"), presses: pinTwice, repository: true, wires: false },
-  { name: "this repository's map, a directory opened in Flow", address: opened(LIVE_DOCS, "flow"), presses: pinTwice, repository: true },
+  // From the folder's grid, which draws no wire, to a pin's answer and back.
+  { name: "this repository's map, a directory opened and a file in it pinned", address: opened(LIVE_DOCS, false), presses: pinTwice, repository: true },
+  { name: "this repository's map, a directory opened with every connection shown", address: opened(LIVE_DOCS, true), presses: pinTwice, repository: true },
   { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false },
   { name: "the tidepool sample", address: localMapUrl("/samples/tidepool/", "src/pool.ts"), presses: pinTwice, repository: false },
   { name: "Rosetta in TypeScript", address: localMapUrl("/samples/rosetta/typescript/", "src/processor.ts"), presses: pinTwice, repository: false }
@@ -126,13 +125,8 @@ for (const picture of PICTURES) {
     test.info().annotations.push({ type: "compared", description: JSON.stringify({ ...record, differences: record!.differences.length }) });
     expect(record!.renders, "every press drew the picture anew").toBeGreaterThanOrEqual(4);
     expect(record!.cards).toBeGreaterThan(0);
-    if (picture.wires === false) {
-      expect(record!.starts, "zero-wire Structure runs one deterministic start per render").toBe(record!.renders);
-      expect(record!.wires, "2D Structure draws zero permanent wires even when a file is pinned").toBe(0);
-    } else {
-      expect(record!.starts, "more starts than renders: the ranking's order and the seeds").toBeGreaterThan(record!.renders);
-      expect(record!.wires, "wires, and so the pins at their ends, were compared").toBeGreaterThan(0);
-    }
+    expect(record!.starts, "more starts than renders: the ranking's order and the seeds").toBeGreaterThan(record!.renders);
+    expect(record!.wires, "wires, and so the pins at their ends, were compared").toBeGreaterThan(0);
     expect(record!.differences, "the two pricings of a start are one picture").toEqual([]);
   });
 }

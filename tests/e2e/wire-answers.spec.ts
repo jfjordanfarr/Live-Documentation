@@ -7,7 +7,7 @@ import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-
 import { linkCode, linkOf } from "./link-state";
 import { choose } from "./search-bar";
 import { parkPointer } from "./shell-nav";
-import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, panIntoView, SHELF, SHELF_HUB } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, EVERY_CONNECTION, LOCAL_MAP, localMapSettled, localMapStill, panIntoView, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The two wire trials of 2026-11-21, on strangers' top-ranked stumble, which way a line runs (the probe
@@ -27,7 +27,7 @@ async function visit(browser: Browser, { reads, ...localMap }: { directionMarks?
   // The way the picture reads is a choice of Appearance since the mirror's button (2026-11-22): it is stored there,
   // not among the Local Map's levers, where this visit first wrote it and the product no longer looks.
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", ...localMap }, ...(reads ? { appearance: { reads } } : {}) } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, ...localMap }, ...(reads ? { appearance: { reads } } : {}) }, ...EVERY_CONNECTION })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -54,13 +54,18 @@ interface BandPoint { x: number; y: number; key: string; name: string; sourceId:
  * the view, on the map's ground (nothing of a card, no control and no other line stands there) and in no other wire's
  * reach. A band takes no pointer since 2026-11-22, so the page's own word for what stands at a point is never the band:
  * the wire under the pointer is found by its route (wire-reach.ts), and a case points at a wire by a point on it.
+ * `offscreen` asks for a wire of the subject's whose other card stands wholly out of view, whichever file that is.
  */
-const bandPoint = (page: Page, offscreen?: string): Promise<BandPoint | null> => page.evaluate(offscreen => {
+const bandPoint = (page: Page, offscreen = false): Promise<BandPoint | null> => page.evaluate(offscreen => {
   const view = document.querySelector("#view-map")!.getBoundingClientRect();
   const subject = document.querySelector<HTMLElement>(".node-card.local-focus")?.dataset.id;
   const bands = [...document.querySelectorAll<SVGPathElement>(".wire-band")];
   for (const band of document.querySelectorAll<SVGPathElement>(".wire-band:not(.run-band)")) {
-    if (offscreen && (band.dataset.sourceId !== subject || band.dataset.targetId !== offscreen)) continue;
+    if (offscreen) {
+      const ends = [band.dataset.sourceId, band.dataset.targetId], far = ends.find(id => id !== subject) ?? "";
+      const other = document.querySelector(`#map-container .node-card[data-id="${CSS.escape(far)}"]`)?.getBoundingClientRect();
+      if (!subject || !ends.includes(subject) || !other || (other.right > view.left && other.left < view.right && other.bottom > view.top && other.top < view.bottom)) continue;
+    }
     // A long wire can leave less than its last tenth in view. Walk it from the middle towards both ends
     // in steps of at most half the 12 px reach, still requiring a clear point away from every other wire.
     const length = band.getTotalLength(), half = Math.ceil(length / 12), matrix = band.getScreenCTM()!;
@@ -686,8 +691,8 @@ test.describe("Wire Answers", () => {
     expect(await transformOf(page)).not.toBe(fitted);
   });
 
-  async function fittedFile(page: Page, nodeId: string, site = "/"): Promise<void> {
-    const state = linkCode({ subject: nodeId, held: [nodeId], cards: "flow" });
+  async function fittedFile(page: Page, nodeId: string, site = "/", connections = false): Promise<void> {
+    const state = linkCode({ subject: nodeId, held: [nodeId], connections });
     await page.goto(`${site}?s=${state}`);
     await page.locator(`.node-card[data-id="${nodeId}"]`).waitFor();
     await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -737,8 +742,8 @@ test.describe("Wire Answers", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator(".wire-answer .reference-pair-end:first-child")).toHaveText("enginePath.ts");
     await expect(page.locator(".wire-answer .follow")).toHaveAccessibleName(/→ enginePath\.ts \(Import/u);
-    await fittedFile(page, "packages/explorer/src/client/pathfind.ts");
-    // The same document cites both files named pathfind.ts. The two controls must sound different.
+    await fittedFile(page, "packages/explorer/src/client/pathfind.ts", "/", true);
+    // The same document cites both files named pathfind.ts, the pinned one and one it brought in. The two controls must sound different.
     const citations = page.locator('.wire-band:not(.run-band)[aria-label*="architectural-decisions.md cites "]');
     await expect(citations.and(page.locator('[aria-label*="live-docs/pathfind.ts"]'))).toHaveCount(1);
     const citation = citations.and(page.locator('[aria-label*="client/pathfind.ts"]'));
@@ -824,7 +829,7 @@ test.describe("the design audit with both levers on", () => {
    * panel's own words are cut, and the panel covers neither of the names it speaks of. The panel floats over the map, as
    * the World Map's does, so what it covers elsewhere is not a collision.
    */
-  async function audit(page: Page, offscreen?: string): Promise<void> {
+  async function audit(page: Page, offscreen = false): Promise<void> {
     const boxes = await textBoxes(page, LOCAL_MAP.text);
     expect(boxes.length).toBeGreaterThan(4);
     const overlaps = overlapsAmong(boxes);
@@ -850,7 +855,8 @@ test.describe("the design audit with both levers on", () => {
     }, wire!);
     expect(covered, "the end cards' names stay in sight").toEqual([]);
     if (offscreen) {
-      const portal = page.locator(`.map-exit-portal[data-partner-id="${offscreen}"]`);
+      const partner = await page.evaluate(ends => ends.find(id => id !== document.querySelector<HTMLElement>(".node-card.local-focus")?.dataset.id), [wire!.sourceId, wire!.targetId]);
+      const portal = page.locator(`.map-exit-portal[data-partner-id="${partner}"]`);
       await expect(portal).toBeVisible();
       const button = (await portal.boundingBox())!;
       const answer = (await page.locator(".wire-answer").boundingBox())!;
@@ -859,7 +865,7 @@ test.describe("the design audit with both levers on", () => {
       "the edge control for the other file stays clear of the answer").toBe(true);
       await portal.click();
       await localMapSettled(page);
-      await expect(page.locator(`.node-card[data-id="${offscreen}"] .local-file-name`)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(`.node-card[data-id="${partner}"] .local-file-name`)).toBeInViewport({ ratio: 1 });
     }
   }
 
@@ -870,17 +876,18 @@ test.describe("the design audit with both levers on", () => {
     await context.close();
   });
 
+  // The wide window reads every connection, the narrow one the file's own, where a wire to a card out of view runs clear.
   for (const width of [1280, 1080]) test(`on this repository's pathfind.ts at reading size (${width})`, async ({ browser }) => {
     test.setTimeout(90_000);
     const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directionMarks: "against" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directionMarks: "against" } }, ...(width === 1080 ? {} : EVERY_CONNECTION) })
     });
     const page = await context.newPage();
     await page.goto(`/?view=local&node=${encodeURIComponent("packages/engine/src/live-docs/pathfind.ts")}`);
     await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
     await still(page);
-    await audit(page, width === 1080 ? "packages/engine/src/live-docs/graph.ts" : undefined);
+    await audit(page, width === 1080);
     await context.close();
   });
 });

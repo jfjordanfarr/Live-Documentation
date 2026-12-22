@@ -18,7 +18,7 @@ import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import type { NestedRepository } from "../../nested-repos";
 import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
-import type { DirectoryLayout, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
+import type { CardArrangement, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
 import type { ShowComparison } from "./row-comparison";
 import type { LocalMapState, PathResult, StateStore } from "./state";
 import type { StoredExpansionLevel } from "./unconnected-symbols";
@@ -62,9 +62,9 @@ export interface LocalViewOptions {
   onShowDirectoryActions: (directory: string, anchor: { x: number; y: number }) => void | Promise<void>;
   /** How many connections the 2D picture draws against its left-to-right order: a cycle's returning references, once each, and a forward wire whose route doubles back; never a file's own (2026-11-15). */
   onBackwardConnections?: (count: number) => void;
-  /** How many distinct inter-file pair connections exist among shown file cards while 2D Structure (grid) suppresses Flow lines (2026-11-24). */
+  /** How many pairs of shown files are joined by a connection the picture does not draw. */
   onUnshownConnections?: (count: number) => void;
-  /** Whether the off-thread Flow layout worker is currently refining the active 2D picture. */
+  /** Whether the off-thread layout worker is currently refining the active 2D picture. */
   onRefiningChange?: (refining: boolean) => void;
   /** Step along an active FROM/TO path from keyboard or gamepad input (`-1` = previous hop, `1` = next hop). */
   onStepPath?: (delta: -1 | 1) => void;
@@ -107,7 +107,8 @@ export type ReadingControl = "name" | "more";
 /** The view's before/after presentation work around one application-owned exploration action. */
 export interface LocalExplorationFrame {
   leavingPath: boolean;
-  afterRender(): void;
+  /** Finishes the change once it is drawn, and says whether the 2D camera was set by it, so that nothing else sets it. */
+  afterRender(): boolean;
 }
 
 /**
@@ -138,6 +139,8 @@ export interface LocalViewApi {
   capturePinChange(nodeId: string, symbol: string, nextSubjectId: string | null, closeExpansion?: boolean): LocalExplorationFrame;
   captureDirectoryChange(directory: string): LocalExplorationFrame;
   captureReadingChange(nodeId: string, symbol?: string, control?: ReadingControl): LocalExplorationFrame;
+  /** A change of what is held made off the map: in the tray, a menu or the frame. */
+  captureHeldChange(): Pick<LocalExplorationFrame, "afterRender">;
   /** Clear a path for a new exploration action without restoring its old camera. */
   clearPathForExploration(): void;
   focusNode(nodeId: string, symbol?: string): void;
@@ -158,10 +161,8 @@ export interface LocalViewApi {
   zoomOut(): void;
   /** Return to reading size, framed as on arrival: the subject or the newest pin, a path at its current step, or the picture's start. */
   resetZoom(): void;
-  /** Frame the current picture. Only an explicit Fit can carry through a tray release. */
-  fitWhole(source?: "layout"): void;
-  /** Has the reader kept the whole picture fitted by hand? */
-  isWholeFitted(): boolean;
+  /** Show the whole picture. It then stays whole as pins come and go, until the person moves the camera. */
+  fitWhole(): void;
   /** Frame what a way down from the World Map brought, an opened directory or a file's card, with the cards its lines reach (a trial, 2026-11-22). */
   arriveWithLines(target: { card: string } | { directory: string }): void;
   /** Draw the picture the way the person's setting says it reads, holding the focused card where it stands (2026-11-22). */
@@ -184,18 +185,8 @@ export interface LocalViewApi {
   getActivePath(): PathResult | null;
   fitMapToPath(): void;
 
-  /** Effective 2D arrangement (`"structure"` or `"flow"`) for the current scope. */
-  getEffectiveLayout(): DirectoryLayout;
-  getExplicitLayout(): DirectoryLayout | null;
-
-  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
-  setEffectiveLayout(layout: DirectoryLayout | null): void;
-
-  /** Whether off-thread Flow layout refinement is currently active. */
-  isRefiningFlow(): boolean;
-
-  /** Stop further off-thread Flow refinement while keeping the currently displayed layout. */
-  cancelFlowRefinement(): void;
+  /** How the cards stand: by folder while nothing is asked, in reading order once something is. */
+  readonly arrangement: CardArrangement;
 
   /** Smoothly pan the 2D camera by screen-pixel deltas (used by canvas keyboard and Gamepad controls). */
   panBy(dx: number, dy: number): void;

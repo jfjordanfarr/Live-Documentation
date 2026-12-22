@@ -49,12 +49,12 @@ test("a press on the query badge still inspects PaymentQuery after the pullback 
 test("a visible neighbour’s name stays reachable, then leaving resumes the remaining journey", async ({ page }) => {
   await openDuringPullback(page);
   await page.clock.runFor(400);
-  const name = page.locator('.node-card[data-id="PaymentService/Data/PaymentsContext.cs"] .local-file-name');
+  const name = page.locator('.node-card[data-id="PaymentService/App.config"] .local-file-name');
   const hit = await pointAt(name);
   await page.clock.runFor(960);
   expect(await hit()).toBe(true);
   // Reach the margin of the same card. Its blank surface should let the camera finish the remaining 300 ms.
-  const card = page.locator('.node-card[data-id="PaymentService/Data/PaymentsContext.cs"]');
+  const card = page.locator('.node-card[data-id="PaymentService/App.config"]');
   const box = (await card.boundingBox())!;
   await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
   expect(await card.evaluate(c => c.matches(":hover") && !c.querySelector("button:hover"))).toBe(true);
@@ -85,7 +85,7 @@ test("leaving a neighbour revealed by Shift+Tab pulls back from the position jus
   await openDuringPullback(page);
   await page.clock.runFor(128);
   await page.locator(service + " .local-file-name").focus();
-  const button = page.locator('.node-card[data-id="PaymentService/App.config"]').getByRole("button", { name: "+1 connection outside this view" });
+  const button = page.locator('.node-card[data-id="PaymentService/Data/PaymentsContext.cs"]').getByRole("button", { name: "+1 connection outside this view" });
   await expect(button).not.toBeInViewport();
   await page.keyboard.press("Shift+Tab");
   await expect(button).toBeFocused();
@@ -104,7 +104,8 @@ test("leaving a neighbour revealed by Shift+Tab pulls back from the position jus
 
 test("a card passing under a still pointer does not stop the camera", async ({ page, browser, baseURL }) => {
   type Box = { x: number; y: number; width: number; height: number };
-  // Where the service card comes to rest, read from the same arrival left to finish in a page of its own, of the same
+  const card = '.node-card[data-id="Contracts/IPaymentService.cs"]';
+  // Where the card comes to rest, read from the same arrival left to finish in a page of its own, of the same
   // size and storage. The point for the pointer is then found from the two ends of the card's journey, whatever the
   // frame's width (a fixed point stopped being passed when the frame took the sidebar's room, 2026-12-16).
   const scouting = await browser.newContext({ baseURL, viewport: page.viewportSize()!, storageState: await page.context().storageState() });
@@ -125,13 +126,13 @@ test("a card passing under a still pointer does not stop the camera", async ({ p
     await scout.goto("/samples/estate/?view=local&node=" + file);
     await scout.evaluate(() => (window as unknown as { pulledBack: Promise<void> }).pulledBack);
     await localMapStill(scout);
-    rest = (await scout.locator(service).boundingBox())!;
+    rest = (await scout.locator(card).boundingBox())!;
   } finally {
     await scouting.close();
   }
 
   await openDuringPullback(page);
-  const start: Box = (await page.locator(service).boundingBox())!;
+  const start: Box = (await page.locator(card).boundingBox())!;
   // Points on the line the card's middle travels that the card covers neither as the pull-back begins nor at rest,
   // with eight pixels to spare: it passes over them between. Of those, one that stands on no card or control now.
   const middle = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
@@ -149,7 +150,7 @@ test("a card passing under a still pointer does not stop the camera", async ({ p
   expect(candidates.length, `the card travels farther than its own size, over empty map (from ${JSON.stringify(start)} to ${JSON.stringify(rest)})`).toBeGreaterThan(0);
   const point = candidates[Math.floor(candidates.length / 2)];
   await page.mouse.move(point.x, point.y);
-  const under = () => page.locator(service).evaluate((card, [x, y]) => card.contains(document.elementFromPoint(x, y)), [point.x, point.y]);
+  const under = () => page.locator(card).evaluate((element, [x, y]) => element.contains(document.elementFromPoint(x, y)), [point.x, point.y]);
   expect(await under(), "the card is not under the pointer as the pull-back begins").toBe(false);
   // The card comes under the still pointer, and goes on from under it.
   let passing = false;

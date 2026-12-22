@@ -32,7 +32,7 @@ test.describe("2D reading size at double pixel density", () => {
     const client = "packages/explorer/src/client/";
     const start = client + "index.ts";
     const local = client + "views/localView/";
-    await page.goto(pathLink("/", start, local + "layout-worker.ts", { cards: "flow", at: { step: 3, address: local + "branch-renderer.ts" } }));
+    await page.goto(pathLink("/", start, local + "layout-worker.ts", { at: { step: 3, address: local + "branch-renderer.ts" } }));
     await expect(page.locator('.node-card [aria-current="step"]')).toHaveText("branch-renderer.ts");
     await localMapStill(page);
     const before = await mapTransform(page);

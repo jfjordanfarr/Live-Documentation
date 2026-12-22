@@ -7,7 +7,7 @@ import { framePadding } from "../../packages/explorer/src/client/views/localView
 import { linkCode, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
 import { parkPointer } from "./shell-nav";
-import { askEveryCard, AT_READING_SIZE, EVERY_CARD, loadGraph, localMapSettled, panIntoView } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, EVERY_CARD, EVERY_CONNECTION, loadGraph, localMapSettled, panIntoView, showEveryConnection } from "./still-picture";
 
 /**
  * The 2D camera follows the intent a gesture declares (2026-11-19). A step from inside the map keeps the camera's scale
@@ -742,10 +742,10 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
  * from a cut-off view). Opening `live-docs/history` from pathfind.ts at reading size, a directory too large to stand
  * whole at that scale. Least Pan, the default, is the case above; these are the trial's other camera values.
  */
-async function visitStep(browser: Browser, step: StepFraming) {
+async function visitStep(browser: Browser, step: StepFraming, connections = false) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, step } }, ...(connections ? EVERY_CONNECTION : {}) })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&node=${encodeURIComponent(SUBJECT)}`);
@@ -756,10 +756,13 @@ async function visitStep(browser: Browser, step: StepFraming) {
 
 const band = (directory: string): string => `.local-directory-band:has(> .local-directory-label[data-directory="${directory}"])`;
 
-/** The label of an opened directory and the first row it holds in its leading segment under the label, on screen. */
+/**
+ * The words of an opened directory's label and the first row it holds in its leading segment under them, on screen. The
+ * label's own box is the strip across the whole membrane, which a folder beside a pin's answer stands wider than any frame.
+ */
 const labelAndFirstRow = (page: Page, directory: string): Promise<{ label: Box; row: Box[] }> => page.evaluate(directory => {
   const box = (rect: DOMRect) => ({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
-  const label = document.querySelector(`.local-directory-label[data-directory="${directory}"]`)!;
+  const label = document.querySelector(`.local-directory-label[data-directory="${directory}"] .local-directory-caption`)!;
   const band = label.closest<HTMLElement>(".local-directory-band")!, head = label.getBoundingClientRect();
   const direct = [...band.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-band")]
     .filter(element => element.parentElement?.closest(".local-directory-band") === band);
@@ -786,14 +789,17 @@ test("Least Pan: a directory opened by the handle on its drawn label is a step, 
   const frame = await frameOf(page), { label, row } = await labelAndFirstRow(page, HISTORY);
   expect(inside(label, frame), `the opened directory's label ${JSON.stringify(label)} inside ${JSON.stringify(frame)}`).toBe(true);
   expect(row.length, "a first row under the label").toBeGreaterThan(0);
-  for (const box of row) expect(inside(box, frame), `its first row ${JSON.stringify(box)} inside ${JSON.stringify(frame)}`).toBe(true);
+  // Beside the pinned file's answer the folder stands as a grid, its first row wider than the frame: the row begins in view.
+  const first = row.reduce((left, box) => box.left < left.left ? box : left);
+  expect(inside(first, frame), `its first row begins with ${JSON.stringify(first)} inside ${JSON.stringify(frame)}`).toBe(true);
   await context.close();
 });
 
 for (const step of ["whole", "lines"] as const) {
   test(`Step, ${step}: a directory no scale at or above the floor holds whole is not eased out; the step is Least Pan's`, async ({ browser }) => {
     test.setTimeout(120_000);
-    const { context, page } = await visitStep(browser, step);
+    // With every connection shown the folder stands in the order its files use each other, far taller than the frame.
+    const { context, page } = await visitStep(browser, step, true);
     const before = await scaleOf(page);
     const openHistory = page.getByRole("button", { name: `Open ${HISTORY}`, exact: true });
     await panIntoView(page, openHistory);
@@ -815,7 +821,7 @@ test("Step, With Its Lines: Data opened inside the estate's PaymentService is fr
   // nothing to hold.
   const context = await browser.newContext({ viewport: { width: 1020, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step: "lines" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, step: "lines" } }, ...EVERY_CONNECTION })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -899,7 +905,7 @@ test("a link carries Step: a fresh browser opens the link's choice", async ({ br
 test("a folder chosen in the search stands whole in the frame, not centred on its name with the window's upper half empty", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -922,7 +928,7 @@ test("a folder chosen in the search that no frame holds is entered at its label 
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&mode=2d&node=${encodeURIComponent(SUBJECT)}`);
@@ -934,7 +940,8 @@ test("a folder chosen in the search that no frame holds is entered at its label 
   const frame = await frameOf(page), drawn = (await boxOf(page, band(HISTORY)))!;
   expect(drawn.bottom - drawn.top, "no frame at reading size holds the folder").toBeGreaterThan(frame.bottom - frame.top);
   expect((await cameraOf(page)).k, "at reading size").toBeCloseTo(1, 3);
-  const label = `.local-directory-label[data-directory="${HISTORY}"]`;
+  // What the label draws: its own box is the strip across the whole folder, which no frame holds.
+  const label = `.local-directory-label[data-directory="${HISTORY}"] .local-directory-caption`;
   expect(inside(await boxOf(page, label), frame), `the folder's label ${JSON.stringify(await boxOf(page, label))} inside ${JSON.stringify(frame)}`).toBe(true);
   // Its first row: the cards it holds directly that stand highest below its label.
   const firstRow = await page.evaluate(selector => {
@@ -957,9 +964,11 @@ test("default arrival on graph.ts holds the focused card inside the frame even w
   // Continuing search stays enabled (fresh visitor default) so any race between search moves and arrival easing shows up.
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
-  // Every connected file a card, the picture that overflows the frame on the right: folded since 2026-12-04, graph.ts's
-  // picture fits across and stands centred, with no overflow for the clamp to answer.
+  // Every connected file a card and every connection among them, the picture that overflows the frame on the right:
+  // folded since 2026-12-04, and with its own connections alone since 2026-12-22, graph.ts's picture fits across and
+  // stands centred, with no overflow for the clamp to answer.
   await askEveryCard(page);
+  await showEveryConnection(page);
   await page.goto(`/?view=local&node=${encodeURIComponent(graphFile)}`);
   await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 25_000 });
   await expect.poll(() => arrivalOf(page), { timeout: 10_000, intervals: [20] }).not.toBeNull();
@@ -972,7 +981,11 @@ test("default arrival on graph.ts holds the focused card inside the frame even w
   expect(subjectBox.top, "graph.ts card stays below the frame top").toBeGreaterThanOrEqual(frame.top - 1);
   expect(subjectBox.bottom, "graph.ts card fits inside the frame bottom").toBeLessThanOrEqual(frame.bottom + 1);
   // Content overflows horizontally; clamping removes dead left void past the leftmost card.
-  const leftmost = await page.evaluate(() => Math.min(...[...document.querySelectorAll<HTMLElement>("#map-container .node-card")].map(el => el.getBoundingClientRect().left)));
+  const { leftmost, rightmost } = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll<HTMLElement>("#map-container .node-card")].map(el => el.getBoundingClientRect());
+    return { leftmost: Math.min(...boxes.map(box => box.left)), rightmost: Math.max(...boxes.map(box => box.right)) };
+  });
+  expect(rightmost, "cards overflow on the right").toBeGreaterThan(frame.right);
   expect(leftmost - frame.left, "no wide empty void left of the leftmost card while cards overflow on the right").toBeLessThan(90);
   // Handle cells switched from under-name to beside-name on arrival pull-back: the legend must keep their kinds.
   await expect(page.locator("#local-legend-kinds .legend-word")).toHaveText(["Implementation", "Test", "Asset", "Document"]);
@@ -992,7 +1005,7 @@ test("multi-pin link arrival frames every pinned card inside the viewport instea
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, directoryLayout: "flow" } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   const page = await context.newPage();
   // Simulate a `live-docs link --pin ...` URL with default arrival framing (no AT_READING_SIZE override) and no selectedNodeId.

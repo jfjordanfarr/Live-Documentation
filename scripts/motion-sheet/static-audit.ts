@@ -3,7 +3,7 @@
  * @file static-audit.ts
  * @description Live breakpoint-agnostic static & interaction rough-edge audit over the 3-pin closing link at 1440×900,
  * exercising the product-truth visual invariants in `tests/e2e/design-audit.ts` across Arrival, Fit, ⟲ Reset, Reading
- * (Descriptions on), Paper palette, and 2D Structure.
+ * (Descriptions on), Paper palette, and every connection shown.
  */
 import type { Browser } from "@playwright/test";
 import fs from "node:fs";
@@ -195,7 +195,7 @@ export async function runStaticClosingLinkAudit(
     };
   };
 
-  // 1. Default multi-pin arrival -> 2. Fit -> 3. ⟲ Reset -> 6. 2D Structure
+  // 1. Default multi-pin arrival -> 2. Fit -> 3. ⟲ Reset -> 6. Show connections
   const session1 = await openClosingLink(CLOSING_LINK_HEAD_CHECK);
   try {
     const { page } = session1;
@@ -223,20 +223,17 @@ export async function runStaticClosingLinkAudit(
       checkSubject: CLOSING_LINK_HEAD_CHECK
     }));
 
-    // Switch to 2D Structure from Fit
+    // Ask for everything from Fit
     await fitBtn.click();
     await localMapStill(page);
-    const structureBtn = page.locator('.perspective-controls button[aria-label="Structure"]:visible').first();
-    if (await structureBtn.count()) {
-      await structureBtn.click();
-      await localMapStill(page);
-      states.push(await evaluateMapState(page, "06-structure-2d", "2D Structure on the 3-pin closing link", {
-        safeAreaSelector: "#map-container .node-card.file-pinned",
-        checkAllDirsSafeArea: true,
-        checkPinSalience: true,
-        checkDirectoryHandles: true
-      }));
-    }
+    await page.locator('.perspective-controls button[aria-label="Show connections"]').click();
+    await localMapStill(page);
+    states.push(await evaluateMapState(page, "06-everything-2d", "Show connections on the 3-pin closing link", {
+      safeAreaSelector: "#map-container .node-card.file-pinned",
+      checkAllDirsSafeArea: true,
+      checkPinSalience: true,
+      checkDirectoryHandles: true
+    }));
   } finally {
     await session1.context.close();
   }

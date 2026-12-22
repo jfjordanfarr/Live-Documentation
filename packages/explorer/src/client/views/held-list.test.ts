@@ -12,6 +12,7 @@ import {
   isBoardHeld,
   newestOf,
   NOTHING_HELD,
+  openFolder,
   othersReleasedWords,
   pressRow,
   promote,
@@ -319,6 +320,19 @@ describe("describing held things, drawing card pins, and translating card presse
     expect(describeHeld(roadRef("portal", "gateway", "contract"), names, "Repo")).toMatchObject({
       name: "portal → gateway", context: "contract", description: "portal → gateway (contract)", symbol: null
     });
+  });
+
+  it("sets back the folders opened before the newest pin, and stands them again when it goes or they are opened again", () => {
+    const pin = fileAddr("src/Orders.cs"), src = folderAddr("src"), db = folderAddr("db");
+    const standing = (...things: Held[]) => [...drawnFrom({ things }, ground).standingDirectories];
+    expect(standing(src, db)).toEqual(["src", "db"]);
+    expect(standing(src, pin)).toEqual([]);
+    expect(standing(src, pin, db)).toEqual(["db"]);
+    expect([...drawnFrom({ things: [src, pin] }, ground).openDirectories]).toEqual(["src"]);
+    expect(standing(...release({ things: [src, pin] }, pin).things)).toEqual(["src"]);
+    expect(standing(...openFolder({ things: [src, pin] }, "src").things)).toEqual(["src"]);
+    // A pin the ground does not hold draws nothing, so it sets nothing back.
+    expect(standing(src, fileAddr("src/Gone.cs"))).toEqual(["src"]);
   });
 
   it("draws distinct pins for whole files, internals, exact rows, row groups, and folders while ignoring board items", () => {

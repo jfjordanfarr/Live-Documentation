@@ -213,6 +213,22 @@ export async function askEveryCard(page: Page): Promise<void> {
   }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, every: EVERY_CARD });
 }
 
+/** The stored switch of the 2D map's Show connections, on: a case writes it beside the tuning it stores. */
+export const EVERY_CONNECTION = { showConnections: { "2d": true } } as const;
+
+/**
+ * Before the page starts, Show connections turned on in the 2D map ({@link EVERY_CONNECTION}) beside whatever is stored
+ * then. A pin draws its own connections alone (2026-12-22), so a case about what joins the files a pin brought in, a
+ * cycle's return, a lane or a bundle among them, asks for everything. Registered before a case's own stored state, it is
+ * overwritten by it.
+ */
+export async function showEveryConnection(page: Page): Promise<void> {
+  await page.addInitScript(({ key, version, every }) => {
+    const stored = JSON.parse(localStorage.getItem(key) ?? "null") as Record<string, unknown> | null;
+    localStorage.setItem(key, JSON.stringify({ ...(stored ?? { version }), ...every }));
+  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, every: EVERY_CONNECTION });
+}
+
 export const forceGraphUrl = (base: string, file: string): string => `${base}?view=local&mode=3d&node=${encodeURIComponent(file)}`;
 
 /**

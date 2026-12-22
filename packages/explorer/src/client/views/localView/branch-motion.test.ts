@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { addPin, EMPTY_PIN_SET } from "../pin-state";
-import { boxKeyOf, easeInOutCubic, scenePose, tweenPose, type Pose } from "./branch-motion";
+import { boxKeyOf, easeInOutCubic, gapBetween, scenePose, tweenPose, type Pose, type PosedItem } from "./branch-motion";
 import { DEFAULT_SCENE_TUNING, hostOf, layoutScene, planBranches, type SceneMeasurer } from "./branch-scene";
 import { buildBranches } from "./branches";
 
@@ -146,6 +146,14 @@ describe("the picture's pose", () => {
       const first = pose.boxes.get(key)!.segments[0];
       expect(pose.items.get("new")!).toMatchObject({ left: first.left + 15, top: first.top + 60 });
     }
+  });
+
+  it("measures the clear distance between two items, along an axis or across a corner", () => {
+    const item = (left: number, top: number): PosedItem => ({ id: `${left} ${top}`, host: "root", left, top, width: 100, height: 50 });
+    expect(gapBetween(item(0, 0), item(60, 20))).toBe(0);
+    expect(gapBetween(item(0, 0), item(140, 10))).toBe(40);
+    expect(gapBetween(item(140, 10), item(0, 0))).toBe(40);
+    expect(gapBetween(item(0, 0), item(130, 90))).toBe(50);
   });
 
   it("eases in and out: still at both ends, fastest in the middle, symmetric", () => {

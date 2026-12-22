@@ -205,11 +205,9 @@ test("a directory hub inspects, its Open action frames its members, and the shar
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await localMapSettled(page);
   await expect(page.locator(`.local-directory-label[data-directory="${directory}"] .local-directory-close`)).toBeVisible();
-  // One pair of names in both maps (2026-12-04), each map's pair its own (2026-11-25): in 2D only the 2D pair is shown,
-  // the 3D pair hidden beside it, and returning to 3D retains 3D's Structure pressed state independently.
-  await expect(page.locator('.perspective-controls button[aria-label="Structure"]')).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveCount(1);
+  // Structure and Flow are 3D's alone (2026-12-22): 2D offers neither, and 3D keeps the one it had.
+  await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: `Release directory ${directory}`, exact: true }).click();

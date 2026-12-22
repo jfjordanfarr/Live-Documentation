@@ -1,6 +1,6 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
-import { arriveAtReadingSize, localMapStill, localRetainUrl } from "./still-picture";
+import { arriveAtReadingSize, localMapStill, localRetainUrl, showEveryConnection } from "./still-picture";
 
 /**
  * Selecting text on the 2D Local Map, with the page's own mouse, wheel and keyboard. The owner, 2026-11-30, after
@@ -75,9 +75,10 @@ const groundSpot = (page: Page) => page.evaluate(() => {
   throw new Error("no bare ground in the frame");
 });
 
-async function open(page: Page, subject = "main.ts"): Promise<CardText[]> {
+async function open(page: Page, subject = "main.ts", connections = false): Promise<CardText[]> {
   // The names and descriptions are text only at reading size: farther out the card draws its name as a held copy.
   await arriveAtReadingSize(page);
+  if (connections) await showEveryConnection(page);
   await page.goto(localRetainUrl("/", [`${ROOT}${subject}`]));
   await page.locator(".node-card").first().waitFor();
   await localMapStill(page);
@@ -205,8 +206,8 @@ test("a press held on a card is let go when the window loses focus, its release 
 });
 
 /** Stop between reading size and the schematic overview, where the actual row names are still selectable. */
-async function zoomedOut(page: Page, subject = "main.ts"): Promise<void> {
-  await open(page, subject);
+async function zoomedOut(page: Page, subject = "main.ts", connections = false): Promise<void> {
+  await open(page, subject, connections);
   const frame = (await page.locator("#main").boundingBox())!;
   const scale = () => page.locator("#map-viewport").evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a);
   await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
@@ -273,7 +274,8 @@ test("when zoomed out, a symbol's name dragged across inside its card reads back
  * for on 2026-11-30 holds in every direction: the selection stays in the card it began in.
  */
 test("when zoomed out, a drag that leaves the card stays in it, and keeps the name when let go after it, onto the ground or over another card", async ({ page }) => {
-  await zoomedOut(page);
+  // With every connection shown the cards between other cards keep the rows whose names are dragged here.
+  await zoomedOut(page, "main.ts", true);
   const name = await symbolName(page, true);
   expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
   const ground = await groundSpot(page);

@@ -12,15 +12,16 @@ import { getDefaultFilters, getDefaultTuning } from "../../packages/explorer/src
 import { fileAllowedByFilters, type ExplorerFilters, type LocalMapTuning, type SymbolOrder } from "../../packages/explorer/src/client/types";
 import type { BoundaryAlignment } from "../../packages/explorer/src/client/views/localView/branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, signalsOf, startName, startOrder, type StartSignals } from "../../packages/explorer/src/client/views/localView/branch-restarts";
-import { layoutScene, planBranches, type Scene } from "../../packages/explorer/src/client/views/localView/branch-scene";
-import { exploreBranches, orderExploration, type BranchGraph, type Exploration } from "../../packages/explorer/src/client/views/localView/branches";
+import { BAND_BORDER, layoutScene, planBranches, type Scene, type SceneMeasurer } from "../../packages/explorer/src/client/views/localView/branch-scene";
+import { exploreBranches, orderExploration, repackExploration, type BranchGraph, type Exploration } from "../../packages/explorer/src/client/views/localView/branches";
 import { horizontalWire, returningLinks, standingOrders, walkCycleTrials } from "../../packages/explorer/src/client/views/localView/cycle-trials";
+import type { ItemSize } from "../../packages/explorer/src/client/views/localView/directory-flow";
 import { unconnectedSymbols, type UnconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { addPin, EMPTY_PIN_SET, type PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../packages/explorer/src/shared/types";
 import type { Capture, CaptureUnconnected } from "./capture";
 import type { CardMetrics } from "./card-model";
-import { capturedMeasurer } from "./measurer";
+import { capturedMeasurer, type MeasurerOptions } from "./measurer";
 import { routeScene, type Route } from "./routes";
 import { retainedSubject, type ScopeRun } from "./scopes";
 import { measureScene, type Signals } from "./signals";
@@ -123,7 +124,7 @@ export function includeNode(pins: PinSet, subject: string, filters: Partial<Expl
 function placeConfiguration(capture: Capture, run: ScopeRun, config: LabConfig, branches: BranchGraph, alignments: readonly BoundaryAlignment[] = [],
   unconnected?: { choice: CaptureUnconnected; alone: UnconnectedSymbols }): { scene: Scene; metrics: Map<string, CardMetrics> } {
   const plan = planBranches(branches, config.membranePadding);
-  const measurer = capturedMeasurer(capture, branches, { pins: scopePins(run), selected: retainedSubject(run), collapseOnPin: getDefaultTuning().localMap.collapseOnPin, symbolOrder: config.symbolOrder, unconnected });
+  const measurer = capturedMeasurer(capture, branches, measurerOptions(run, config, unconnected));
   const scene = layoutScene(plan, branches, measurer, {
     columnGap: config.columnGap, itemGap: config.itemGap, bandGap: config.bandGap, neck: config.membraneNeck, bandPadding: config.membranePadding, cardMaxWidth: config.cardMaxWidth,
     evenness: config.membraneEvenness, levelness: config.rowLevelness
@@ -160,7 +161,7 @@ export function createLabExplorer(capture: Capture, rawGraph: ExplorerGraphPaylo
   if (!center) throw new Error(`The bundle has no file ${JSON.stringify(retainedSubject(run))}.`);
   const pins = scopePins(run);
   const unconnected = { choice: capture.unconnected ?? "shown" as CaptureUnconnected, alone: unconnectedSymbols(graph) };
-  const explore = (orders?: ReadonlyMap<string, readonly string[]>): Exploration => exploreBranches(center, graph, pins, includeNode(pins, retainedSubject(run), capture.filters), {
+  const ranked = (orders?: ReadonlyMap<string, readonly string[]>): Exploration => exploreBranches(center, graph, pins, includeNode(pins, retainedSubject(run), capture.filters), {
     symbolOrder: config.symbolOrder,
     ranking: { pull: config.rankingPull, tie: config.rankingTie, orders },
     membraneDepth: config.membraneDepth,
@@ -168,7 +169,25 @@ export function createLabExplorer(capture: Capture, rawGraph: ExplorerGraphPaylo
     // closed folders rank in Flow beside cards via hip pins, matching `branch-renderer.ts`'s `directoryFlow: true`.
     ...(capture.folded ? { hub: {}, directoryFlow: true } : null)
   });
+  // As the page does before its first draw, a tall rank wraps by the cards' own sizes, taken once.
+  let sizes: ReadonlyMap<string, ItemSize> | undefined;
+  const explore = (orders?: ReadonlyMap<string, readonly string[]>): Exploration => {
+    const exploration = ranked(orders);
+    sizes ??= sizesOf(capturedMeasurer(capture, orderExploration(exploration, { sweeps: 0 }), measurerOptions(run, config, unconnected)), config.cardMaxWidth);
+    return repackExploration(exploration, sizes, { columnGap: config.columnGap, itemGap: config.itemGap, bandGap: config.bandGap, bandInset: config.membranePadding + BAND_BORDER });
+  };
   return { explore, unconnected };
+}
+
+/** What the measurer is told of the page's state for a scope under a configuration. */
+function measurerOptions(run: ScopeRun, config: LabConfig, unconnected?: MeasurerOptions["unconnected"]): MeasurerOptions {
+  return { pins: scopePins(run), selected: retainedSubject(run), collapseOnPin: getDefaultTuning().localMap.collapseOnPin, symbolOrder: config.symbolOrder, unconnected };
+}
+
+/** Every card's and closed folder's size at the width its content asks. */
+function sizesOf(measurer: SceneMeasurer, cardMaxWidth: number | null): Map<string, ItemSize> {
+  const widths = measurer.widths(cardMaxWidth), { heights } = measurer.measure(widths, new Map());
+  return new Map([...widths].map(([id, width]) => [id, { width, height: heights.get(id)! }]));
 }
 
 /** The page's first draw over a capture, with what the cycle trials start from: the exploration, a way to explore again and the chosen picture's price. */

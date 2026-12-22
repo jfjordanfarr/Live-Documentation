@@ -69,7 +69,7 @@ test("Use my settings keeps the question and edits, and Back restores the shared
   const { page, close } = await reader(browser, baseURL);
   try {
     const folder = folderAddress("packages/generator/src");
-    await opened(page, linkTo({ held: [folder, FILE], cards: "structure", descriptions: false, connections: true }));
+    await opened(page, linkTo({ held: [folder, FILE], descriptions: false, connections: true }));
     const original = linkOf(page);
     await expect(share(page)).toHaveAccessibleDescription(/file filters.*layout settings.*descriptions.*connections/);
     await setDisplay(page, "unsupported", false);
@@ -82,7 +82,7 @@ test("Use my settings keeps the question and edits, and Back restores the shared
     await expect(share(page)).not.toHaveAttribute("aria-describedby");
     await expect(lever(page, "column-gap")).toHaveValue("140");
     expect(await display(page)).toEqual({ showTests: true, showAssets: true, showDocs: false });
-    expect(linkOf(page)).toMatchObject({ held: original.held, subject: FILE, cards: "structure", connections: false, display: { unsupported: false } });
+    expect(linkOf(page)).toMatchObject({ held: original.held, subject: FILE, connections: false, display: { unsupported: false } });
     await expect(page.getByRole("button", { name: "Descriptions", exact: true })).toHaveAttribute("aria-pressed", "true");
 
     await page.goBack();
@@ -101,12 +101,12 @@ test("Use my settings keeps the question and edits, and Back restores the shared
 });
 
 test("a matching link stays quiet and the cue clears on the last manual change", async ({ page }) => {
-  await opened(page, linkTo({ display: {}, settings: undefined, cards: "flow", connections: true }));
+  await opened(page, linkTo({ display: {}, settings: undefined, connections: false }));
   await expect(share(page)).toHaveAttribute("title", "Share view");
   await share(page).click();
   await expect(restore(page)).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await opened(page, linkTo({ display: {}, settings: undefined, cards: "flow", connections: false }));
+  await opened(page, linkTo({ display: {}, settings: undefined, connections: true }));
   await expect(share(page)).toHaveAccessibleDescription(/Using shared connections/);
   await page.locator('.perspective-controls [aria-label="Show connections"]').click();
   await expect(share(page)).toHaveAttribute("title", "Share view");

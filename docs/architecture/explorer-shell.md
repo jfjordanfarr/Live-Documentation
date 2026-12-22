@@ -13,7 +13,7 @@ The Explorer renders a full-bleed single-frame shell inside `#main` (`packages/e
 **Landing resolution (`client/bootstrap/landing.ts`, `entry-heuristics.ts`):**
 - An explicit URL state (`?s=`, `#s=` or `?view=`) takes precedence over everything.
 - The hosted Explorer otherwise restores its remembered place when the targets still exist in the bundle. A standalone scanner, saved workbench or read-only HTML file opens fresh without reading or writing that place.
-- On a fresh visit with no saved place: bundles carrying a board open on **World Map**; others open on **Local Map** using the Live Docs' `Entry` declarations (`landing.ts`, ignoring `sampleRoots`), falling back to filename heuristics (`entry-heuristics.ts`) or the workspace root. Entering a lone-folder World Map building when WebGL is refused opens the 2D Structure folder grid directly.
+- On a fresh visit with no saved place: bundles carrying a board open on **World Map**; others open on **Local Map** using the Live Docs' `Entry` declarations (`landing.ts`, ignoring `sampleRoots`), falling back to filename heuristics (`entry-heuristics.ts`) or the workspace root. Entering a lone-folder World Map building when WebGL is refused opens the 2D folder grid directly.
 
 **Single-frame shell (`panels/frame.ts`, `panels/frame-crumbs.ts`, `root-name.ts`):**
 - The retired left sidebar (`#sidebar`, `.nav-item`, `#context-bar`, `#frame-views`, `Tuning → Page → Frame`) is gone. Every control is authored once in place:
@@ -28,7 +28,7 @@ The Explorer renders a full-bleed single-frame shell inside `#main` (`packages/e
 
 ### Viewer-local storage (`persistence/local-storage.ts`)
 Stored inside guarded `try/catch` blocks so blocked storage degrades cleanly to defaults:
-- `live-docs-explorer:ui:v2`: Display filters, scene-wide `showDescriptions`, per-surface `showConnections` overrides (`3d-flow`, `3d-structure`, `2d-structure`, `2d-flow`), and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, 2D `reads` mirror preference).
+- `live-docs-explorer:ui:v2`: Display filters, scene-wide `showDescriptions`, per-surface `showConnections` overrides (`world`, `3d-flow`, `3d-structure`, `2d`), and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, 2D `reads` mirror preference).
 - `live-docs-explorer:nav:v1:<data path>` holds the hosted Explorer's active view, 2D/3D perspective, 3D layout, subject, opened directories, evidence reader target, discovery target and reading choices.
 - `live-docs.world.theme`: World Map sky (`"light"` or `"dark"`, synced to `html[data-world-sky]`).
 - `<board key>.positions` and `.connections` hold manual piece coordinates and the World Map's `Show connections` preference. A newly scanned board, including one extended with Add Folder, keeps these in the tab until closed or replaced.
@@ -61,9 +61,9 @@ On a published map the `lz-string` compressed `?s=` query parameter carries a Fo
 | `ask.slice` | Derived World Map subset: `{ of, show }` where `of` lists distinct `system:` or `region:` seed addresses and `show` is `"only"`, `"uses"`, `"usedBy"`, or `"both"`. |
 | `start` | Required group describing where the link opens: |
 | `start.picture` | `"world"` (World Map), `"room"` (3D Local Map), `"cards"` (2D Local Map), or `"center"` (Knowledge Center). |
-| `start.arranged` | Optional `"structure"` or `"flow"` (allowed only when `start.picture` is `"room"` or `"cards"`; omitted leaves the viewer's own arrangement). |
+| `start.arranged` | Optional `"structure"` or `"flow"` for the 3D `"room"`; omitted leaves the viewer's own arrangement. Links made before 2026-12-22 may name one for `"cards"` too. It is read and ignored, because the 2D map arranges itself by what is pinned. |
 | `look` | Optional group describing how the sender was looking (omitted when empty): |
-| `look.room`, `look.cards` | Arrangement (`"structure"` or `"flow"`) for the *other* Local Map perspective (forbidden when `start.picture` already opens that perspective). |
+| `look.room` | The 3D layout (`"structure"` or `"flow"`) when the link opens elsewhere. `look.cards`, its 2D twin in links made before 2026-12-22, is read and ignored. |
 | `look.picture` | Local Map perspective (`"room"` or `"cards"`) kept behind `"world"` or `"center"` (only when `start.picture` is `"world"` or `"center"`). |
 | `look.dialog` | `true` when the open reader stands as a reading dialog over 2D cards. |
 | `look.rows` | Cards with revealed rows: `{ of, show: "connected" \| "all" }[]` (`file` address). Retained through 3D; does not pin a file. |
@@ -78,7 +78,7 @@ On a published map the `lz-string` compressed `?s=` query parameter carries a Fo
 **Context-aware Share popover, portable View Code (`ld:<compressed>`), and host-safe URLs (`persistence/view-code.ts`, `panels/share-popover.ts`, added 2026-12-10):**
 - One quiet **Share view** icon button (`#share-view-btn`) in the right header zone (`#frame-actions`) opens the Share popover across World Map, Local Map, and Knowledge Center.
 - On a map the HTTP(S) host can reopen (`isShareableWebSurface` and no local scan or history attached), the popover offers **Share link** (full `?s=` URL), **View code** (`ld:<compressed>`, reusing the exact `?s=` payload), and **Open shared view** (paste either a `ld:...` code or a `?s=`/`#s=` URL).
-- **Include how I arranged it** starts checked each time Share opens. Unchecking it leaves all of `look` out of both copy fields, including open rows, disclosures, connections and tuning. The starting picture, Structure or Flow, pins, opened folders, file filters and path remain. The address bar, browser history and paste field stay as they were. The CLI’s `--without-tuning` removes only `look.settings`. An explicit `--connections` always travels.
+- **Include how I arranged it** starts checked each time Share opens. Unchecking it leaves all of `look` out of both copy fields, including open rows, disclosures, connections and tuning. The starting picture, the 3D layout, pins, opened folders, file filters and path remain. The address bar, browser history and paste field stay as they were. The CLI’s `--without-tuning` removes only `look.settings`. An explicit `--connections` always travels.
 - A neutral dot on **Share view** means the current address overrides a personal display choice. The tooltip, accessible description and dialog name the affected groups. **Use my settings** restores the viewer’s current filters, layout settings, descriptions and connection switches without writing preferences. It keeps the question, picture, arrangement, open rows and individual reading choices. Back returns to the previous display. The cue clears as soon as the choices match.
 - Standalone read-only HTML exports (`data-read-only-share="true"`), `file://` opens, `blob:` URLs, SharePoint `/_layouts/` viewers, in-page scans and locally attached histories offer **Copy view code** and **Open shared view**. These views omit **Share link**. A recipient needs the corresponding data to follow a code.
 - URL readers (`readUrlState`, `parseNavigation`) fall back passively to `#s=` when `?s=` is absent, and `writeUrlState` preserves every foreign query parameter (`?data=`, `?csf=1&web=1&e=...`) while updating only Explorer-owned keys. Pasting a `ld:...` code or `?s=`/`#s=` URL into the top search bar (`Ctrl+K` / `/`) also surfaces a direct `"Open shared view"` action row.

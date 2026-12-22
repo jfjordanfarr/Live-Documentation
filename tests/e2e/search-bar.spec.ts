@@ -152,7 +152,7 @@ test("one search finds directories, files and symbols, grouped; a chosen one is 
   expect(linkOf(page).openFolders.includes(folderAddress(VIEWS))).toBe(true);
   expect(newestHeld(linkOf(page))).toBe(folderAddress(VIEWS));
   await expect(page.locator("#search-subject")).toHaveValue("views");
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
+  await expect(page.locator(".pin-tray-toggle"), "beside a pin, an opened directory is not counted").toHaveText("1 pin");
 
   // A file chosen is pinned whole, newest
   await choose(page, "subject", "index.ts", { file: INDEX });
@@ -160,7 +160,7 @@ test("one search finds directories, files and symbols, grouped; a chosen one is 
   expect(linkOf(page).pins).toContainEqual(INDEX);
   expect(newestHeld(linkOf(page))).toBe(INDEX);
   await expect(page.locator("#search-subject")).toHaveValue("index.ts");
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
 });
 
 test("a file named by the words comes first, ahead of files that only expose a symbol of that name", async ({ page }) => {

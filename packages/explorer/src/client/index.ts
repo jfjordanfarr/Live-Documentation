@@ -116,7 +116,6 @@ import {
   type ArrivalState,
   type CompareState,
   type ConnectionSurface,
-  type DirectoryLayout,
   type DiscoveryTarget,
   type ExplorerFilters,
   type ExplorerState,
@@ -136,6 +135,7 @@ import {
   heldOfPress,
   hold,
   holdFile,
+  openFolder,
   isBoardHeld,
   newestOf,
   NOTHING_HELD,
@@ -157,7 +157,7 @@ import { effectiveReads, isMirrored } from "./views/localView/reading-direction"
 import { BACKWARD_STRENGTHS, backwardStrength, type BackwardStrength } from "./views/localView/returning-connections";
 import type { ComparisonHandle, ShowComparison } from "./views/localView/row-comparison";
 import { findComparablePairs, resolveComparisonFromAsk } from "./views/localView/row-comparison-model";
-import type { ReadingControl } from "./views/localView/types";
+import type { LocalExplorationFrame, ReadingControl } from "./views/localView/types";
 import { animatePerspective, captureLocalScene, holdPerspective } from "./views/perspectiveTransition";
 import { addPin, EMPTY_PIN_SET, INTERNAL_SYMBOL, isSymbolPinned, type PinSet } from "./views/pin-state";
 import { birthSteps } from "./views/scanGrowth";
@@ -719,7 +719,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   const defaults = { filters: getDefaultFilters(), tuning: getDefaultTuning() };
   const persistedUi = readPersistedUi();
-  let savedDirectoryLayout: DirectoryLayout | undefined = persistedUi?.tuning?.localMap?.directoryLayout;
   let ownShowDescriptions: boolean = persistedUi?.showDescriptions ?? true;
   let ownShowConnections: ShowConnectionsMap = { ...(persistedUi?.showConnections ?? {}) };
   const initialUi = applyPersistedUi(defaults, persistedUi);
@@ -831,11 +830,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       ? (initialResolved.start.arranged ?? savedNav?.spatialLayout ?? "structure")
       : (initialResolved.look?.room ?? savedNav?.spatialLayout ?? "structure"))
     : (savedNav?.spatialLayout ?? "structure");
-  const initialLocalLayout: DirectoryLayout | undefined = initialResolved
-    ? (initialResolved.start.picture === "cards"
-      ? (initialResolved.start.arranged ?? (initialResolved.compare ? "flow" : undefined) ?? initialLook?.settings?.localMap?.directoryLayout ?? savedDirectoryLayout)
-      : (initialLook?.cards ?? initialLook?.settings?.localMap?.directoryLayout ?? savedDirectoryLayout))
-    : savedDirectoryLayout;
   const initialTuning = applyLayoutSettings(initialUi.tuning, initialLook?.settings);
   const initialFilters = initialFromPacked && initialResolved
     ? filtersFromHidden(initialResolved.hidden)
@@ -843,7 +837,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const initialShowDescriptions = initialLook !== null ? initialLook.descriptions !== false : ownShowDescriptions;
   const initialSurface: ConnectionSurface = initialPerspective === "3d"
     ? (initialSpatialLayout === "flow" ? "3d-flow" : "3d-structure")
-    : ((initialLocalLayout ?? initialTuning.localMap.directoryLayout) === "structure" ? "2d-structure" : "2d-flow");
+    : "2d";
   const initialShowConnections: ShowConnectionsMap = { ...ownShowConnections };
   if (initialLook?.connections?.map !== undefined) {
     initialShowConnections[initialSurface] = initialLook.connections.map;
@@ -927,10 +921,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const initialViaResolved = initialResolved?.via ? resolveReferenceLine(bundle.graph, initialResolved.via, "link") : null;
 
   // Single memoized adapter from `state.held` to the card-drawing `PinSet` and opened-folder set.
-  let drawnCache: { list: HeldList; nodesSize: number; histSize: number; pins: PinSet; openDirectories: ReadonlySet<string> } | null = null;
+  let drawnCache: { list: HeldList; nodesSize: number; histSize: number; pins: PinSet; openDirectories: ReadonlySet<string>; standingDirectories: ReadonlySet<string> } | null = null;
   let historyDirectoriesLive = (dir: string): boolean => preloadedDirs.has(dir);
   let historyDirectoriesCount = (): number => preloadedDirs.size;
-  function projectDrawn(list: HeldList): { pins: PinSet; openDirectories: ReadonlySet<string> } {
+  function projectDrawn(list: HeldList): { pins: PinSet; openDirectories: ReadonlySet<string>; standingDirectories: ReadonlySet<string> } {
     const nodesSize = nodesById.size;
     const histSize = historyDirectoriesCount();
     if (drawnCache && drawnCache.list === list && drawnCache.nodesSize === nodesSize && drawnCache.histSize === histSize) {
@@ -938,16 +932,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     const drawn = drawnFrom(list, scanAddressGround);
     let pins = drawn.pins;
-    const openDirectories = new Set(drawn.openDirectories);
+    const openDirectories = new Set(drawn.openDirectories), standingDirectories = new Set(drawn.standingDirectories);
     for (const thing of drawn.missing) {
       if (isReference(thing)) continue;
       if (thing.kind === "file" && nodesById.has(thing.path)) {
         pins = addPin(pins, thing.path, "*");
       } else if (thing.kind === "folder" && historyDirectoriesLive(thing.path)) {
         openDirectories.add(thing.path);
+        standingDirectories.add(thing.path);
       }
     }
-    drawnCache = { list, nodesSize, histSize, pins, openDirectories };
+    drawnCache = { list, nodesSize, histSize, pins, openDirectories, standingDirectories };
     return drawnCache;
   }
 
@@ -977,6 +972,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     },
     get openDirectories(): ReadonlySet<string> {
       return projectDrawn(this.held).openDirectories;
+    },
+    get standingDirectories(): ReadonlySet<string> {
+      return projectDrawn(this.held).standingDirectories;
     }
   };
   if (isUnscopedFlowOverview({
@@ -1352,7 +1350,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     relatedDocLinks,
     nodesById
   });
-  if (initialLocalLayout) localView.setEffectiveLayout(initialLocalLayout);
   syncStatsLine();
 
   let worldShapeLookup: (directory: string) => ChamberShape | undefined = () => undefined;
@@ -1587,12 +1584,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    * hold, the report above the map says how many of them are pinned, and the page's status region says it once.
    *
    * Scale-consistent World → Local entry matrix (owner, 2026-12-05 Turn 9 & 2026-12-06 Turn 2):
-   * - Door entry (`openDoorInLocalMap`): always 2D Local Map in Flow layout, pinned & focused on the exact declaring symbol.
-   * - System tile with wire-bearing question (`files.length > 0`): 2D Local Map in Flow layout, doorway files pinned + framed.
+   * - Door entry (`openDoorInLocalMap`): always the 2D Local Map, pinned & focused on the exact declaring symbol.
+   * - System tile with wire-bearing question (`files.length > 0`): the 2D Local Map, doorway files pinned + framed.
    * - System tile from World Map Structure (no wire-bearing override): 3D Local Map in Structure layout scoped to the folder
-   *   (degrading to 2D Structure if WebGL is unavailable).
-   * - System tile from World Map Flow (Folder Alone / no wire files): remembered perspective, folder scoped in viewer layout.
-   * - Wire entry (`openWireInLocalMap`): 2D Local Map in Flow layout, caller + server files pinned + framed.
+   *   (the opened folder in 2D if WebGL is unavailable).
+   * - System tile from World Map Flow (Folder Alone / no wire files): remembered perspective, folder opened.
+   * - Wire entry (`openWireInLocalMap`): the 2D Local Map, caller + server files pinned + framed.
    */
   const landWayDown = (
     files: readonly string[],
@@ -1612,11 +1609,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const entry = resolveWorldThingEntry({
       wireFilesCount: files.length,
       currentPerspective: state.perspective,
-      currentSpatialLayout: state.spatialLayout,
-      directoryLayout: state.tuning.localMap.directoryLayout
+      currentSpatialLayout: state.spatialLayout
     });
     state.spatialLayout = entry.spatialLayout;
-    localView.setEffectiveLayout(entry.localLayout);
     // The line that counts what is not pinned stands before the map is drawn, so that the arrival is framed in the room
     // the line leaves it: set after, the line pushed the map down and the opened folder's label under itself.
     wayDownNote = left ? { pins: pinsKey(), text: left } : null;
@@ -2080,7 +2075,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     lastPortalContext = { kind: "building", pieceName: thing.name };
     const held = heldOf(thing.wireFiles ?? [], 0);
     // When WebGL is unavailable and a lone-folder building maps to the root (`""`), open the root directory in
-    // 2D Structure so the reader arrives directly on the 2D folder grid with zero dead end.
+    // 2D so the reader arrives on its folder grid.
     const rootGridFallback = !thing.folder && held.files.length === 0 && !threeDOffered();
     landWayDown(
       held.files,
@@ -2111,7 +2106,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
 
   /**
-   * Drifts through a World Map door straight into the 2D Local Map in Flow layout, pinned and focused on the exact
+   * Drifts through a World Map door straight into the 2D Local Map, pinned and focused on the exact
    * declaring symbol (or calling file for a `uses` door) so the doorway's inbound and outbound connections draw at once.
    */
   const openDoorInLocalMap = (door: OpenedDoor): void => {
@@ -2147,7 +2142,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     closeInspection(false);
     wayDownNote = null;
     state.selectedNode = null;
-    localView.setEffectiveLayout("flow");
     state.spatialLayout = "flow";
     // Pre-mark the entered symbol when earlier pins stay retained so 2D arrivalFrame skips multi-pin zoom-out
     // and keeps the newly entered door card + its direct neighbours at reading scale.
@@ -2191,7 +2185,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     retainLocalHeld([fromHeld]);
     state.selectedNode = null;
     state.perspective = "2d";
-    localView.setEffectiveLayout("flow");
     wayDownNote = null;
     state.destination = { kind: "file", nodeId: line.to, ...(to ? { symbol: to } : {}) };
     pathReference = referenceKey(line);
@@ -2586,14 +2579,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   graphButton.addEventListener("click", () => {
     // The cue counts connections the 2D picture cannot draw in order, which only Flow draws in 3D; Structure draws none of
     // them (pictured 2026-12-04: 0 of 9 on this repository's branch-renderer.ts). So its press enters Flow, chosen and
-    // remembered as a press of Flow is; an active symbol-level pin held in 2D Flow also enters 3D Flow so its symbol
+    // remembered as a press of Flow is; an active symbol-level pin also enters 3D Flow so its symbol
     // neighborhood stays visible instead of collapsing to folder Structure. Without either, keep the 3D choice as it stands.
     const hasSymbolPin = (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.symbol !== "*");
     if (
       state.perspective === "2d"
       && state.spatialLayout === "structure"
       && !changingPerspective
-      && (shownStrength !== "none" || (hasSymbolPin && localView.getEffectiveLayout() === "flow"))
+      && (shownStrength !== "none" || hasSymbolPin)
     ) {
       state.spatialLayout = "flow";
     }
@@ -2605,31 +2598,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   // Its press asks for 3D, which shows the 2D map already shown, and so does nothing.
   if (!threeDNotRefused()) graphButton.setAttribute("aria-disabled", "true");
   graphButton.addEventListener("animationend", () => graphButton.classList.remove("backward-rising"));
-  // How a picture is arranged, Structure or Flow: one pair of names and icons in both maps, Structure first as the default
-  // (the owner, 2026-12-04: "give them both the same icons in booth views and call them "Structure" and "Flow", with
-  // "Structure" as the default"). Each map keeps its own choice (split 2026-11-25, owner Turn 3): 2D arranges opened
-  // directories (synced with Tuning's Opened Directory); 3D arranges the whole picture (`spatialLayout`, in the address).
+  // How the 3D room is arranged, Structure or Flow. The 2D cards need no such choice: they stand by folder until something is
+  // pinned, and in reading order from then on (the owner, 2026-12-18: "starting from 'Structure' and letting 'Flow' emerge
+  // automatically as a result of pinning interactions built up one at a time, with the option to "see everything" quickly
+  // available"). Seeing everything is Show connections.
   const STRUCTURE_WORDS = "Structure: files arranged by their folders";
   const FLOW_WORDS = "Flow: files arranged by the connections among them";
-  const directoryStructureButton = iconButton("Structure", STRUCTURE_ICON);
-  directoryStructureButton.addEventListener("click", () => {
-    if (!localView.getActivePath()) changeDirectoryLayout("structure");
-  });
-  const directoryFlowButton = iconButton("Flow", FLOW_ICON);
-  directoryFlowButton.addEventListener("click", () => {
-    if (localView.getActivePath()) return;
-    if (localView.getEffectiveLayout() === "flow" && localView.isRefiningFlow()) {
-      localView.cancelFlowRefinement();
-      return;
-    }
-    changeDirectoryLayout("flow");
-  });
   const spatialStructureButton = iconButton("Structure", STRUCTURE_ICON);
   spatialStructureButton.addEventListener("click", () => changeSpatialLayout("structure"));
   const spatialFlowButton = iconButton("Flow", FLOW_ICON);
   spatialFlowButton.addEventListener("click", () => changeSpatialLayout("flow"));
-  // Dedicated Show Connections toggle across 2D & 3D (2026-12-15), orthogonal to [Structure | Flow] spatial layout:
-  // wears the quiet neutral dot and exact hidden count whenever resting connections are suppressed on the active surface.
+  // Every connection at rest, in 2D and 3D (2026-12-15): off, it wears a quiet dot and says how many are not drawn.
   const showConnectionsButton = iconButton("Show connections", CONNECTIONS_ICON);
   showConnectionsButton.addEventListener("click", () => toggleShowConnections());
   // The history: beside the 3D layout's buttons for now, as those went beside 3D, until the consolidation pass the
@@ -2689,7 +2668,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return element;
   };
   perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(connectedButton, wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
-    group(directoryStructureButton, directoryFlowButton), group(spatialStructureButton, spatialFlowButton), group(showConnectionsButton), group(historyButton));
+    group(spatialStructureButton, spatialFlowButton), group(showConnectionsButton), group(historyButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
     hasBoard: !!bundle.board,
@@ -3241,7 +3220,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       || state.destination
       || state.view !== "map"
       || state.perspective !== "2d"
-      || localView.getEffectiveLayout() !== "flow"
       || shownMoment
       || !showRowComparisonFn
     ) {
@@ -3349,9 +3327,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       held: state.held,
       view: state.view,
       perspective: state.perspective,
-      localLayout: localView.getEffectiveLayout(),
-      savedDirectoryLayout,
-      tuningDirectoryLayout: state.tuning.localMap.directoryLayout,
       destination: state.destination ?? null,
       pathReference,
       pathReferenceValue,
@@ -3363,25 +3338,21 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const resolvedTarget = resolveAddress(scanAddressGround, parsedTarget.value, "link");
       if (resolvedTarget.outcome === "one") {
         const { thing } = resolvedTarget;
-        const targetHeld: Held | null = thing.kind === "file"
+        const targetHeld: Address | null = thing.kind === "file"
           ? { kind: "file", path: thing.path }
           : thing.kind === "row"
             ? (thing.address ?? parsedTarget.value)
             : thing.kind === "folder"
               ? { kind: "folder", path: thing.path }
               : null;
-        if (targetHeld) state.held = hold(state.held, targetHeld);
+        if (targetHeld?.kind === "folder") state.held = openFolder(state.held, targetHeld.path);
+        else if (targetHeld) state.held = hold(state.held, targetHeld);
       }
     }
     if (state.view !== "map" || state.perspective !== "2d") {
       state.view = "map";
       state.perspective = "2d";
       setActiveView("map", "2d");
-    }
-    if (localView.getEffectiveLayout() !== "flow") {
-      localView.setEffectiveLayout("flow");
-      savedDirectoryLayout = "flow";
-      state.tuning.localMap.directoryLayout = "flow";
     }
     pathReference = undefined;
     pathReferenceValue = null;
@@ -3419,9 +3390,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         state.view = prior.view;
         state.perspective = prior.perspective;
         setActiveView(prior.view, prior.perspective);
-        localView.setEffectiveLayout(prior.localLayout);
-        savedDirectoryLayout = prior.savedDirectoryLayout;
-        state.tuning.localMap.directoryLayout = prior.tuningDirectoryLayout;
         state.compare = prior.compare;
         state.destination = prior.destination;
         pathReference = prior.pathReference;
@@ -3571,10 +3539,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.perspective === "3d") {
       return state.spatialLayout === "flow" ? "3d-flow" : "3d-structure";
     }
-    return localView.getEffectiveLayout() === "structure" ? "2d-structure" : "2d-flow";
+    return "2d";
   }
 
-  /** Toggle resting connections on or off for the active surface with zero physics rerun or card reflow. */
+  /**
+   * Every connection on or off for the active surface. In 3D nothing moves. In 2D it asks for every file of the opened
+   * folders with all that joins them, so the cards are laid out again and the whole is framed; off, the pins' picture or
+   * the folder's returns.
+   */
   function toggleShowConnections(): void {
     const surface = activeConnectionSurface();
     const next = !isShowConnectionsEnabled(state.showConnections, surface);
@@ -3583,7 +3555,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     schedulePersistUi();
     if (state.view === "map") {
       if (state.perspective === "3d") forceGraphView.refreshConnections();
-      else localView.refreshConnections();
+      else {
+        localView.render();
+        localView.fitWhole();
+      }
     }
     persistExploration();
   }
@@ -3672,9 +3647,15 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.view === "map" && state.perspective === "3d") forceGraphView.render();
   }
 
+  /** A folder opens beside what is asked, and stands until the next pin; a file only arrived at is kept by pinning it. */
   function openRetainedDirectory(directory: string): void {
-    const next = hold(state.held, { kind: "folder", path: directory });
+    const next = openFolder(keepSubject(state.held), directory);
     if (next !== state.held || localView.getActivePath()) changeHeldDirectory(directory, next);
+  }
+
+  function keepSubject(list: HeldList): HeldList {
+    const id = state.selectedNode?.id;
+    return id === undefined || state.pins?.entries.some(pin => pin.nodeId === id) ? list : holdFile(list, id);
   }
 
   function closeRetainedDirectory(directory: string): void {
@@ -3683,12 +3664,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   /**
-   * After an explicit Fit, a tray release can keep the remaining picture fitted. Fold others away and
+   * Take over a changed list of what is held. Fold others away and
    * Unpin others preserve the chosen subject under the hand and supply its discovery, if any.
    */
-  function applyHeldChange(nextHeld: HeldList, releaseSubject = false, origin?: "tray" | { discovery: DiscoveryTarget | null }): void {
+  function applyHeldChange(nextHeld: HeldList, releaseSubject = false, origin?: "tray" | { discovery: DiscoveryTarget | null; picture: LocalExplorationFrame | null }): void {
     const kept = origin === "tray" ? undefined : origin;
-    const refit = origin === "tray" && nextHeld.things.length > 0 && localView.isWholeFitted();
     if (kept) state.discovery = kept.discovery;
     else if (releaseSubject) state.discovery = null;
     const current = state.selectedNode;
@@ -3696,7 +3676,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const selected = selectedId ? nodesById.get(selectedId) ?? null : null;
     const focused = selected;
     const view = state.perspective === "2d" ? localView : forceGraphView;
-    const anchor = !refit && focused ? view.getSubjectAnchor(focused.id) : null;
+    const anchor = focused ? view.getSubjectAnchor(focused.id) : null;
+    // Fold others away and Unpin others hold the thing kept where it stands.
+    const picture = kept?.picture ?? localView.captureHeldChange();
     state.held = nextHeld;
     if (state.compare) {
       const heldSet = new Set(nextHeld.things.map(formatHeld));
@@ -3708,9 +3690,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.selectedNode = selected;
     persistExploration(!!localView.getActivePath());
     renderCurrentView();
-    if (refit && localView.isShown()) localView.fitWhole();
     if (releaseSubject && !kept && state.perspective === "3d") forceGraphView.fit();
-    if (focused && anchor) view.placeSubjectAnchor(focused.id, anchor);
+    const framed = picture.afterRender();
+    if (focused && anchor && !framed) view.placeSubjectAnchor(focused.id, anchor);
   }
 
   /** What Fold others away or Unpin others would leave, from the state shown; the 3D pops count only where they are seen. */
@@ -3755,8 +3737,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         : null;
     forceGraphView.keepPoppedGroups(result.popped);
     stepWithinPlace();
-    applyHeldChange(result.list, releaseSubject, { discovery: result.discovery });
-    frame?.afterRender();
+    applyHeldChange(result.list, releaseSubject, { discovery: result.discovery, picture: frame });
     // A render can rebuild the control the menu returned focus to, or the pin's change hand it to the Pin beside it; the
     // focus goes back to the control of that name.
     if (label && document.activeElement?.getAttribute("aria-label") !== label) {
@@ -4096,7 +4077,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.view !== "map" || knowledgeCenterOpen) setLocalHelpOpen(false);
     else if (localHelpOpen) syncLocalHelpContent();
     frame?.sync();
-    for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, showConnectionsButton, historyButton]) button.disabled = changingPerspective;
+    for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, graphButton, spatialStructureButton, spatialFlowButton, showConnectionsButton, historyButton]) button.disabled = changingPerspective;
     // A reader can still leave while the first 3D picture is being prepared.
     mapButton.disabled = changingPerspective && transitionDestination !== "3d";
     const mirrored = isMirrored(effectiveReads(state));
@@ -4137,35 +4118,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     historyButton.hidden = !historyControl.available;
     historyButton.setAttribute("aria-pressed", String(historyControl.isOpen()));
-    // The arrangement's two buttons ([Structure | Flow]) control spatial layout only; the orthogonal Show Connections
-    // toggle beside them controls resting wire visibility and wears the quiet neutral dot with the exact hidden count
-    // across all four 2D/3D surfaces (2026-12-15). In 2D, Structure is unavailable only while an explicit Path is shown.
-    directoryStructureButton.hidden = directoryFlowButton.hidden = state.perspective !== "2d";
+    // In 3D two buttons choose the arrangement; in 2D what is pinned does. Show connections stands in both, and in 2D it is
+    // busy while a large folder's every connection is being laid out.
     const pathActive2D = !!localView.getActivePath();
-    const isFlow2D = pathActive2D || localView.getEffectiveLayout() === "flow";
-    directoryFlowButton.setAttribute("aria-pressed", String(isFlow2D));
-    directoryStructureButton.setAttribute("aria-pressed", String(!isFlow2D));
-    if (!pathActive2D) directoryStructureButton.removeAttribute("aria-disabled");
-    else directoryStructureButton.setAttribute("aria-disabled", "true");
-    const refining2D = state.perspective === "2d" && isFlow2D && localRefiningFlow;
+    const refining2D = state.perspective === "2d" && localRefiningFlow && isShowConnectionsEnabled(state.showConnections, "2d");
     if (refining2D) {
-      directoryFlowButton.dataset.refining = "true";
-      directoryFlowButton.setAttribute("aria-busy", "true");
+      showConnectionsButton.dataset.refining = "true";
+      showConnectionsButton.setAttribute("aria-busy", "true");
     } else {
-      delete directoryFlowButton.dataset.refining;
-      directoryFlowButton.removeAttribute("aria-busy");
-    }
-    if (pathActive2D) {
-      directoryFlowButton.title = refining2D ? "Refining Flow layout… click to stop" : "Flow: paths stand in flow order";
-      directoryFlowButton.removeAttribute("aria-description");
-      const unavailable = "Structure is unavailable while a path is shown; paths always stand in flow order";
-      directoryStructureButton.title = unavailable;
-      directoryStructureButton.setAttribute("aria-description", unavailable);
-    } else {
-      directoryFlowButton.title = refining2D ? "Refining Flow layout… click to stop" : FLOW_WORDS;
-      directoryFlowButton.removeAttribute("aria-description");
-      directoryStructureButton.title = STRUCTURE_WORDS;
-      directoryStructureButton.removeAttribute("aria-description");
+      delete showConnectionsButton.dataset.refining;
+      showConnectionsButton.removeAttribute("aria-busy");
     }
     spatialStructureButton.hidden = spatialFlowButton.hidden = state.perspective !== "3d";
     const isFlow3D = state.spatialLayout === "flow";
@@ -4182,8 +4144,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     showConnectionsButton.setAttribute("aria-pressed", String(connectionsOn));
     showConnectionsButton.classList.toggle("has-unshown-connections", !connectionsOn && unshownHere > 0);
     if (connectionsOn) {
-      const keepsPinWires = activeSurface === "2d-structure" && !!state.pins?.entries.length;
-      const words = keepsPinWires ? "Keep only the direct connections of your pins" : "Hide resting connections";
+      const keepsPinWires = activeSurface === "2d" && !!state.pins?.entries.length;
+      const words = keepsPinWires ? "Show only what your pins connect to" : "Hide resting connections";
       showConnectionsButton.title = words;
       showConnectionsButton.setAttribute("aria-description", words);
     } else if (unshownHere > 0) {
@@ -4207,13 +4169,13 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       : state.perspective === "3d" ? "Show the whole picture: every file, the other groups and the lone files included" : `Show the whole picture: ${rootName} around what you asked about`;
     mapButton.setAttribute("aria-pressed", String(state.perspective === "2d"));
     graphButton.setAttribute("aria-pressed", String(state.perspective === "3d"));
-    // The 3D button calls when the 2D Flow picture draws connections against its left-to-right order (2026-11-02,
+    // The 3D button calls when the 2D picture draws connections against its left-to-right order (2026-11-02,
     // counting the cycles' returns since 2026-11-15), or when hub folding hides a cycle that a folded pin itself
     // belongs to (2026-12-05): amber, in two strengths by their number, with one slow pulse as it lights or rises a
-    // strength. Focused on 2D Flow where left-to-right direction is meaningful; never lit in 2D Structure (folder grid)
+    // strength. Only where left-to-right order means something; never lit over a folder's grid
     // or where 3D is not offered. Its name stays "3D"; the count is its description, by the tooltip.
     foldedCycleCount = readFoldedCycles();
-    const inFlow2D = state.perspective === "2d" && isFlow2D && threeDNotRefused();
+    const inFlow2D = state.perspective === "2d" && localView.arrangement === "flow" && threeDNotRefused();
     const drawnBackward = inFlow2D ? backwardConnections : 0;
     const foldedBackward = inFlow2D && drawnBackward === 0 && !localView.getActivePath() && state.tuning.localMap.hubPins === "folders"
       ? foldedCycleCount : 0;
@@ -4295,28 +4257,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   /** Change how the 2D Local Map arranges its cards; saves the choice and updates the shareable URL. */
-  function changeDirectoryLayout(layout: DirectoryLayout): void {
-    if (changingPerspective || localView.getActivePath()) return;
-    if (localView.getEffectiveLayout() === layout && state.tuning.localMap.directoryLayout === layout) return;
-    if (layout === "structure" && state.compare) {
-      state.compare = null;
-      clearRowComparisonOverlay();
-    }
-    localView.setEffectiveLayout(layout);
-    savedDirectoryLayout = layout;
-    state.tuning.localMap.directoryLayout = layout;
-    schedulePersistUi();
-    syncTuningControls();
-    renderCurrentView();
-    const subject = state.selectedNode;
-    const singleFile = subject && !state.openDirectories?.size && !localView.getActivePath()
-      && (state.pins?.entries ?? []).every(pin => pin.nodeId === subject.id)
-      && (!state.discovery || state.discovery.kind === "file" && state.discovery.nodeId === subject.id);
-    if (singleFile) localView.resetZoom();
-    else localView.fitWhole("layout");
-    persistExploration();
-  }
-
   /** Change how the 3D Local Map places its files; the picture re-settles from where it stands, a step in the history. */
   function changeSpatialLayout(layout: SpatialLayout): void {
     if (state.spatialLayout === layout || changingPerspective) return;
@@ -4984,14 +4924,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const nextSpatialLayout: SpatialLayout = resolved.start.picture === "room"
       ? (resolved.start.arranged ?? state.spatialLayout)
       : (resolved.look?.room ?? state.spatialLayout);
-    const nextExplicitLocalLayout: DirectoryLayout | null = resolved.start.picture === "cards"
-      ? (resolved.start.arranged ?? (resolved.compare ? "flow" : null))
-      : (look?.cards ?? null);
-    const nextLocalLayout: DirectoryLayout = nextExplicitLocalLayout
-      ?? look?.settings?.localMap?.directoryLayout
-      ?? savedDirectoryLayout
-      ?? localView.getEffectiveLayout();
-
     const syncUrlAfterApply = (): void => {
       const refused3d = nextView === "map" && nextPerspective !== requestedPerspective;
       if (options.persistToUrl || refused3d) {
@@ -5010,7 +4942,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const nextShowDescriptions = look !== null ? look.descriptions !== false : ownShowDescriptions;
     const targetSurface: ConnectionSurface = nextPerspective === "3d"
       ? (nextSpatialLayout === "flow" ? "3d-flow" : "3d-structure")
-      : (nextLocalLayout === "structure" ? "2d-structure" : "2d-flow");
+      : "2d";
     const nextShowConnectionsMap: ShowConnectionsMap = { ...ownShowConnections };
     if (look?.connections?.map !== undefined) {
       nextShowConnectionsMap[targetSurface] = look.connections.map;
@@ -5078,8 +5010,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       view: nextView,
       perspective: nextPerspective,
       spatialLayout: nextSpatialLayout,
-      localLayout: nextLocalLayout,
-      explicitLocalLayout: nextExplicitLocalLayout,
       held: nextHeld,
       worldSlice: nextWorldSlice,
       selectedNode: nextNode,
@@ -5184,7 +5114,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       restoringPath = true;
       try { runPath(); } finally { restoringPath = false; }
     }
-    localView.setEffectiveLayout(nextExplicitLocalLayout);
     // Opening another view code starts where its link would. Back and Forward can return to the camera
     // borrowed by a path, but a folder with newly disclosed cards needs its own fit there too.
     const disclosedFolder = expandedCards.size > 0 && !nextNode && (state.pins?.entries.length ?? 0) === 0 && !localView.getActivePath();
@@ -5609,7 +5538,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     closeInspection(false);
     leavePath();
     const previous = state.held;
-    state.held = hold(state.held, { kind: "folder", path: directory });
+    state.held = openFolder(state.held, directory);
     if (state.view !== "map" || state.selectedNode) changePerspective(state.perspective, null);
     else if (state.held !== previous) renderCurrentView();
     frame?.sync();
@@ -5650,8 +5579,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     view: ViewName;
     perspective: LocalMapPerspective;
     spatialLayout: SpatialLayout;
-    localLayout: DirectoryLayout;
-    explicitLocalLayout: DirectoryLayout | null;
     held: HeldList;
     worldSlice: WorldSlice | null;
     selectedNode: ExplorerNodePayload | null;
@@ -5692,9 +5619,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       : source.perspective === "3d" ? "room" : "cards";
     const start: LinkStart = picture === "room"
       ? { picture, arranged: source.spatialLayout }
-      : picture === "cards"
-        ? { picture, arranged: source.localLayout }
-        : { picture };
+      : { picture };
 
     const ask: LinkAsk = {};
     if (source.selectedNode) {
@@ -5819,7 +5744,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (includeLook) {
       const builtLook: LinkLook = {};
       if (picture !== "room" && source.spatialLayout !== "structure") builtLook.room = source.spatialLayout;
-      if (picture !== "cards" && source.explicitLocalLayout !== null) builtLook.cards = source.explicitLocalLayout;
       if (picture === "world" || picture === "center") builtLook.picture = source.perspective === "3d" ? "room" : "cards";
       if (source.inspection?.presentation === "reading") builtLook.dialog = true;
 
@@ -5862,7 +5786,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (source.view === "map") {
         const surface: ConnectionSurface = source.perspective === "3d"
           ? (source.spatialLayout === "flow" ? "3d-flow" : "3d-structure")
-          : (source.localLayout === "structure" ? "2d-structure" : "2d-flow");
+          : "2d";
         connections.map = isShowConnectionsEnabled(source.showConnections, surface);
       }
       if (Object.keys(connections).length > 0) builtLook.connections = connections;
@@ -5891,8 +5815,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       view: state.view,
       perspective: state.perspective,
       spatialLayout: state.spatialLayout,
-      localLayout: localView.getEffectiveLayout(),
-      explicitLocalLayout: localView.getExplicitLayout(),
       held: state.held,
       worldSlice: bundle.board ? worldMapView.getSlice() : worldSlice,
       selectedNode: state.selectedNode,

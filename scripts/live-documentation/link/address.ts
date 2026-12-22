@@ -45,7 +45,7 @@ export interface LinkRequest {
   subject?: string;
   /** Whether the 3D Local Map is asked for; the 2D map otherwise, as a fresh page opens. */
   threeD: boolean;
-  /** The layout (Structure or Flow), applicable in both 2D and 3D. */
+  /** The 3D map's layout, Structure or Flow. The 2D map has none to choose: it is arranged by what is pinned. */
   layout?: SpatialLayout;
   /** Let the recipient use their saved layout settings for this visit. */
   withoutTuning?: true;
@@ -214,8 +214,8 @@ export function payloadOf(
   }
   const requestedPopped = request.popped ?? [];
   if (!request.threeD) {
-    if (request.to !== undefined && request.layout === "structure") {
-      throw new UsageError("--layout structure is unavailable with --to; paths always stand in flow order.");
+    if (request.layout !== undefined) {
+      throw new UsageError("--layout arranges the 3D map only; add --3d. The 2D map arranges itself by what is pinned, and --connections shown draws every connection.");
     }
     if (requestedPopped.length > 0) {
       throw new UsageError("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
@@ -314,10 +314,9 @@ export function payloadOf(
 
   const hidden: FileKind[] = FILE_KINDS.filter(kind => request.display[kind] === false);
 
-  const cardsArranged: Arrangement = toAddress !== undefined ? "flow" : openFolders.size > 0 ? "structure" : "flow";
   const start: LinkStart = request.threeD
     ? { picture: "room", arranged: roomArranged }
-    : { picture: "cards", arranged: request.layout ?? cardsArranged };
+    : { picture: "cards" };
 
   const ask: LinkAsk = {
     ...(subject !== undefined ? { subject } : {}),

@@ -322,6 +322,9 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
     }
     addWire(previous, { item: edge.sourceId, offset: consumer }, edge.gathered ?? edge.referenceCount ?? 1);
   }
+  // A closed folder's line weighs as the lines around it do. Where each pair of files has one line, that is every reference
+  // it stands for, as theirs. Where a pin's rows each have their own wire it is one: weighed by its count there, a line to a
+  // folder of 128 stood level while sixty wires to the open files ran the height of the picture (2026-12-22).
   for (const conduit of branches.conduits ?? []) {
     const key = conduitKey(conduit);
     if (branches.conduitBack?.has(key)) continue;
@@ -330,16 +333,17 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
     if (provider === null || consumer === null) continue;
     const a = columnOf.get(conduit.fromId), b = columnOf.get(conduit.toId);
     if (a === undefined || b === undefined || b <= a) continue;
+    const weight = branches.flow ? conduit.count : 1;
     let previous = { item: conduit.fromId, offset: provider };
     for (let column = a + 1; column < b; column++) {
       const passage = branches.order.passages.get(`${key}\0${column}`);
       const slots = passage ? lanes.get(passage.lane)?.slots : undefined;
       if (!passage || !slots) break;
       const slot = { item: slots[passage.index], offset: SLOT_LINE };
-      addWire(previous, slot, conduit.count);
+      addWire(previous, slot, weight);
       previous = slot;
     }
-    addWire(previous, { item: conduit.toId, offset: consumer }, conduit.count);
+    addWire(previous, { item: conduit.toId, offset: consumer }, weight);
   }
 
   const toPlacementBand = (box: SceneBox): PlacementBand => ({

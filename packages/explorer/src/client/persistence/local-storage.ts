@@ -11,7 +11,7 @@
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, readPaletteName } from "../palette";
 import { readReadingChoices, type ReadingChoice } from "../reading-state";
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, defaultShowConnections, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { DEFAULT_DOOR_PULL } from "../views/forceGraphPolarity";
 import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
@@ -75,7 +75,6 @@ export const getDefaultTuning = (): TuningConfig => ({
     collapseOnPin: true,
     symbolOrder: "layout",
     moveMs: 450,
-    directoryLayout: DIRECTORY_LAYOUTS[0],
     arrival: ARRIVALS[0],
     arrivalWaits: ARRIVAL_WAITS[0],
     arrivalRest: ARRIVAL_REST_S,
@@ -335,10 +334,7 @@ export const readPersistedUi = (): PersistedUi | null => {
     if (parsedConnections) {
       const overrides: ShowConnectionsMap = {};
       for (const surface of CONNECTION_SURFACES) {
-        const val = readBoolean(parsedConnections[surface]);
-        if (val !== undefined && val !== defaultShowConnections(surface)) {
-          overrides[surface] = val;
-        }
+        if (readBoolean(parsedConnections[surface])) overrides[surface] = true;
       }
       if (Object.keys(overrides).length > 0) result.showConnections = overrides;
     }
@@ -593,8 +589,7 @@ export const createPersistUiScheduler = (
     if (current.showConnections) {
       const nonDefault: ShowConnectionsMap = {};
       for (const surface of CONNECTION_SURFACES) {
-        const val = current.showConnections[surface];
-        if (typeof val === "boolean" && val !== defaultShowConnections(surface)) nonDefault[surface] = val;
+        if (current.showConnections[surface]) nonDefault[surface] = true;
       }
       if (Object.keys(nonDefault).length > 0) showConnections = nonDefault;
     }

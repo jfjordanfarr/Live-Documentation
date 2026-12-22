@@ -194,8 +194,6 @@ export interface LinkAsk {
   start?: "sources" | "world" | "cards" | "room";
   /** The Local Map picture kept for later when the link starts in the Knowledge Center or on the World Map. */
   picture?: "cards" | "room";
-  /** How the cards are arranged. Left unsaid, the reader's own choice decides. */
-  cards?: "structure" | "flow";
   /** How the room is arranged. Left unsaid in a room link, Flow (matching pre-Format 4 test expectations). */
   room?: "structure" | "flow";
 
@@ -211,7 +209,7 @@ export interface LinkAsk {
   descriptions?: boolean;
   /** Descriptions opened or folded one by one, for a whole file, a single row, or Internals. */
   described?: ReadonlyArray<{ of: string; open: boolean }>;
-  /** Whether resting connections are drawn on the Local Map, where the sender changed it from the picture's own default. */
+  /** Whether Show connections is on: on the cards, every connection of the opened folders and pins; in the room, every resting one. */
   connections?: boolean;
   /** Whether the history's step panel names each commit's author. */
   authors?: boolean;
@@ -253,7 +251,7 @@ const FRESH_PAYLOAD: Format4Payload = { v: 4, ask: {}, start: { picture: "cards"
 export function payloadOf(ask: LinkAsk): Omit<Format4Payload, "v"> {
   const startPicture: LinkStart["picture"] = ask.start === "sources" ? "center" : (ask.start ?? "cards");
   const start: LinkStart = startPicture === "cards"
-    ? { picture: "cards", ...(ask.cards !== undefined ? { arranged: ask.cards } : {}) }
+    ? { picture: "cards" }
     : startPicture === "room"
       ? { picture: "room", arranged: ask.room ?? "flow" }
       : { picture: startPicture };
@@ -356,9 +354,6 @@ export function payloadOf(ask: LinkAsk): Omit<Format4Payload, "v"> {
   if (startPicture !== "room" && ask.room !== undefined) {
     look.room = ask.room;
   }
-  if (startPicture !== "cards" && ask.cards !== undefined) {
-    look.cards = ask.cards;
-  }
   if (startPicture === "world" || startPicture === "center") {
     look.picture = ask.picture ?? "cards";
   }
@@ -415,7 +410,6 @@ export function askOf(payload: Format4Payload): LinkRead {
     ? startPicture
     : (look?.picture ?? "cards");
   const room = startPicture === "room" ? (linkStart.arranged ?? "flow") : look?.room;
-  const cards = startPicture === "cards" ? linkStart.arranged : look?.cards;
 
   const mapHeld: string[] = [];
   const pins: string[] = [];
@@ -485,7 +479,6 @@ export function askOf(payload: Format4Payload): LinkRead {
     ...(Object.keys(board).length > 0 ? { board } : {}),
     start,
     picture,
-    ...(cards !== undefined ? { cards } : {}),
     ...(room !== undefined ? { room } : {}),
     ...(look?.settings !== undefined ? { settings: look.settings } : {}),
     ...(look?.rows !== undefined ? { rowsShown: Object.fromEntries(look.rows.map(entry => [entry.of, entry.show])) } : {}),

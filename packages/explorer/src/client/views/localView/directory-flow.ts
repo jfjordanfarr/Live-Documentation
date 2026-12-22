@@ -93,6 +93,50 @@ export function wrapRanks(ranked: readonly (readonly string[])[], rows: number |
   });
 }
 
+/** The room an item takes in a picture, in its unscaled pixels. */
+export interface ItemSize {
+  width: number;
+  height: number;
+}
+
+/** What a picture's proportions are weighed with: the proportions wanted, the gutter, the gap, and the strip and padding each folder adds to a column it has files in. */
+export interface Proportions {
+  aspect: number;
+  columnGap: number;
+  itemGap: number;
+  folderFrame: number;
+}
+
+/** The height, at full size and in the wanted proportions, of a picture an ordinary screen shows whole: smaller gains nothing. */
+const READ_WHOLE = 800;
+
+/**
+ * The ranking's columns, each tall rank wrapped as {@link wrapRanks} wraps it, at the cap that draws the picture largest
+ * when it is seen whole in a frame of the wanted proportions: of the caps, the one whose width over the aspect or whose
+ * height, whichever is more, is least. A tie keeps the fewer columns, and pictures an ordinary screen shows whole at full
+ * size tie, so that a few files stay one column, level with the rows they join.
+ *
+ * What a pin touches used to stand in one column however much it was, and two pins drew a strip four times as tall as
+ * wide with no name on it that could be read (2026-12-22). "We want to aim for a roughly 1:1 or 4:3 aspect ratio for the
+ * layout of nodes, and our zoom or resize of the window should not move the nodes around" (the owner, 2025-11-24): no
+ * window and no zoom enters.
+ */
+export function balanceRanks(ranked: readonly (readonly string[])[], sizeOf: (id: string) => ItemSize, directoryOf: (id: string) => string, to: Proportions): string[][] {
+  const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
+  const extent = (columns: readonly (readonly string[])[]): number => {
+    const width = sum(columns.map(column => Math.max(0, ...column.map(id => sizeOf(id).width)))) + to.columnGap * Math.max(0, columns.length - 1);
+    const height = Math.max(0, ...columns.map(column => sum(column.map(id => sizeOf(id).height)) + to.itemGap * Math.max(0, column.length - 1)
+      + to.folderFrame * new Set(column.map(directoryOf)).size));
+    return Math.max(READ_WHOLE, width / to.aspect, height);
+  };
+  let best = wrapRanks(ranked, null), least = extent(best);
+  for (const rows of wrapChoices(ranked)) {
+    const wrapped = wrapRanks(ranked, rows), taken = extent(wrapped);
+    if (taken < least) { best = wrapped; least = taken; }
+  }
+  return best;
+}
+
 /** What {@link flowColumns} lays out. */
 export interface FlowInput {
   /** The ranking's columns: every retained file and every file a line joins, a file left of the files that use it. */
@@ -103,7 +147,7 @@ export interface FlowInput {
   /** The files directly inside an opened directory that no line joins and no pin retains, in the order they are read. */
   looseOf(directory: string): readonly string[];
   /** The directory an item stands directly in: a file's, and a closed box's parent. */
-  directoryOf(id: string): string;
+  directoryOf: (id: string) => string;
   /** Files that connect to another file in the same directory; cross-directory-only files do not stretch their folder's span. */
   internalIds?: ReadonlySet<string>;
 }

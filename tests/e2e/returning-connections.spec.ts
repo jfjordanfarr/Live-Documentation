@@ -9,7 +9,7 @@ import { localMapStill } from "./still-picture";
 
 /**
  * A cycle's returning connection on the 2D Local Map, in the picture the owner sent on 2026-11-19 (Turn 23 of the
- * November 18 record): the estate sample with the directories PaymentService and PaymentService/Data opened, in Flow,
+ * November 18 record): the estate sample with the directories PaymentService and PaymentService/Data opened, every connection shown,
  * the cards' rows shown. The cycle is PaymentService.cs to PaymentsContext.cs to App.config and back; its return,
  * App.config's use of PaymentService.cs, runs against the left-to-right order and is drawn as two laces. Half of ten
  * blind testers read each lace as a file linking to itself, and the owner, pointing at a row, found that its wires did
@@ -24,7 +24,7 @@ const CONFIG = "PaymentService/App.config";
 const OWNER = `/samples/estate/?s=${linkCode({
   start: "cards",
   held: ["PaymentService/", "PaymentService/Data/"],
-  settings: { localMap: { directoryLayout: "flow" } }
+  connections: true
 })}`;
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });

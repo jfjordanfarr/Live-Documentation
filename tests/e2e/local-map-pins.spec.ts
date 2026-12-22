@@ -73,7 +73,7 @@ for (const gesture of ["tap", "pan", "wheel"]) {
     const client = "packages/explorer/src/client";
     const held = [folderAddress(client), `${client}/palette.ts`, `${client}/dom.ts`];
     const url = sharedUrl({
-      start: "cards", cards: "structure", held, orderStated: true,
+      start: "cards", held, orderStated: true,
       display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
     });
     const pose = async () => {
@@ -100,24 +100,30 @@ for (const gesture of ["tap", "pan", "wheel"]) {
     if (gesture === "pan") expect(hand.x).toBeGreaterThan(start.x + 80);
     if (gesture === "wheel") expect(hand.k).toBeGreaterThan(start.k);
     await openTray(page);
-    for (const file of [...held.slice(1)].reverse()) {
-      await page.getByRole("button", { name: `Release ${file}`, exact: true }).click();
-      await localMapStill(page);
+    const release = (file: string) => page.getByRole("button", { name: `Release ${file}`, exact: true }).click();
+    /** What Fit would show of the picture that stands. */
+    const expectWhole = async (shown: Awaited<ReturnType<typeof pose>>): Promise<void> => {
+      await fit.click();
+      const whole = await pose();
+      expect(shown.k).toBeCloseTo(whole.k, 4);
+      expect(Math.abs(shown.x - whole.x)).toBeLessThan(1);
+      expect(Math.abs(shown.y - whole.y)).toBeLessThan(1);
+    };
+    await release(held[2]);
+    const one = await pose();
+    // A tap is no camera gesture, so the picture that stood whole stands whole again; a pan or a wheel took the camera.
+    if (gesture === "tap") await expectWhole(one);
+    // The farthest zoom follows the picture, so a camera at it comes a little nearer as the picture grows smaller.
+    else {
+      expect(one.k).toBeGreaterThan(hand.k - 1e-4);
+      expect(one.k / hand.k).toBeLessThan(1.1);
     }
+    // The last pin gives its place back to the folder, which this page has not shown yet: it is shown whole.
+    await release(held[1]);
     expect(current(page).openFolders).toEqual([folderAddress(client)]);
-    const released = await pose();
-    await fit.click();
-    const whole = await pose();
-    expect(whole.k).toBeGreaterThan(start.k * 1.5);
-    if (gesture === "tap") {
-      expect(released.k).toBeCloseTo(whole.k, 4);
-      expect(Math.abs(released.x - whole.x)).toBeLessThan(1);
-      expect(Math.abs(released.y - whole.y)).toBeLessThan(1);
-    } else {
-      // A smaller remaining picture may raise the minimum zoom. Neither gesture selected a new Fit.
-      expect(released.k).toBeLessThan(whole.k * 0.5);
-      if (gesture === "wheel") expect(released.k).toBeCloseTo(hand.k, 4);
-    }
+    const folder = await pose();
+    expect(folder.k).toBeGreaterThan(start.k * 1.5);
+    await expectWhole(folder);
   });
 }
 
@@ -193,7 +199,8 @@ test("releasing a directory preserves the direct-file neighborhood that was alre
   await page.getByRole("button", { name: `Release directory ${SRC}`, exact: true }).click();
   await localMapSettled(page);
   expect(current(page).subject).toBe(MAIN);
-  expect(current(page).pins).toEqual([]);
+  // Opening the folder pinned the file arrived at, so that the folder stands beside its answer and not in its place.
+  expect(current(page).pins).toEqual([MAIN]);
   expect(current(page).openFolders.length).toBe(0);
   await expect(page.locator(`.node-card[data-id="${MAIN}"]`)).toHaveCount(1);
   expect(await page.locator(".connection-path[data-source-id]").count()).toBeGreaterThan(0);

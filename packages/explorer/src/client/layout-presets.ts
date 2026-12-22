@@ -7,7 +7,7 @@
  * shared links reproduce the sender's picture instead of inheriting local state.
  */
 
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, DIRECTORY_LAYOUTS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
+import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 import { ARRIVAL_REST_S } from "./views/localView/camera-intent";
 
 /** One packing preference interpreted by both Local Map representations. */
@@ -18,7 +18,7 @@ type SpatialPacking = Pick<ForceGraphTuning, "linkGap" | "charge" | "collisionGa
 
 /** Portable numeric settings behind the presets and spatial encodings; older URLs may omit them. */
 export interface LayoutSettings {
-  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "arrivalRest" | "directoryLayout" | "arrival" | "arrivalWaits" | "framing" | "step" | "directionMarks" | "wayDown" | "hubPins" | "orderStarts" | "searchLeastGain">>;
+  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "arrivalRest" | "arrival" | "arrivalWaits" | "framing" | "step" | "directionMarks" | "wayDown" | "hubPins" | "orderStarts" | "searchLeastGain">>;
   forceGraph?: Partial<ForceGraphTuning>;
 }
 
@@ -96,7 +96,6 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       // which are eight starts and a least gain of 0.1 since the owner's decision of that evening.
       if (numbers.orderStarts === SEARCH_DEFAULTS.orderStarts) delete numbers.orderStarts;
       if (numbers.searchLeastGain === SEARCH_DEFAULTS.searchLeastGain) delete numbers.searchLeastGain;
-      const directoryLayout = DIRECTORY_LAYOUTS.slice(1).find(choice => choice === (input as Record<string, unknown>).directoryLayout);
       // Legacy `"then-neighbours-after"` / `"then-neighbours-before"` normalize to the default `"then-neighbours"` (omitted).
       const rawArrival = (input as Record<string, unknown>).arrival;
       const normalizedArrival = rawArrival === "then-neighbours-after" || rawArrival === "then-neighbours-before" ? "then-neighbours" : rawArrival;
@@ -107,8 +106,8 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       const directionMarks = DIRECTION_MARKS.slice(1).find(choice => choice === (input as Record<string, unknown>).directionMarks);
       const wayDown = WAY_DOWNS.slice(1).find(choice => choice === (input as Record<string, unknown>).wayDown);
       const hubPins = HUB_PINS.slice(1).find(choice => choice === (input as Record<string, unknown>).hubPins);
-      if (Object.keys(numbers).length || directoryLayout || arrival || arrivalWaits || framing || step || directionMarks || wayDown || hubPins) {
-        result.localMap = { ...numbers, ...(directoryLayout ? { directoryLayout } : null),
+      if (Object.keys(numbers).length || arrival || arrivalWaits || framing || step || directionMarks || wayDown || hubPins) {
+        result.localMap = { ...numbers, 
           ...(arrival ? { arrival } : null), ...(arrivalWaits ? { arrivalWaits } : null), ...(framing ? { framing } : null), ...(step ? { step } : null),
           ...(directionMarks ? { directionMarks } : null), ...(wayDown ? { wayDown } : null), ...(hubPins ? { hubPins } : null) };
       }
@@ -140,7 +139,7 @@ export function layoutSettingsOf(tuning: TuningConfig): LayoutSettings {
  */
 export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettings | undefined): TuningConfig {
   const localDefaults = settings?.localMap
-    ? { directoryLayout: DIRECTORY_LAYOUTS[0], hubPins: HUB_PINS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], ...SEARCH_DEFAULTS }
+    ? { hubPins: HUB_PINS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], ...SEARCH_DEFAULTS }
     : null;
   const forceDefaults = settings?.forceGraph
     ? { scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], flowPolarity: FLOW_POLARITIES[0], chamberStyle: CHAMBER_STYLE_CHOICES[0] }

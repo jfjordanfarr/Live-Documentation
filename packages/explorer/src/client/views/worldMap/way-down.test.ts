@@ -610,50 +610,42 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
 });
 
 describe("scale-consistent World Map → Local Map entry routing for system tiles", () => {
-  it("lands in 2D Flow whenever Tuning's Way Down carries wire-bearing files, even from 3D", () => {
+  it("lands in 2D whenever Tuning's Way Down carries wire-bearing files, even from 3D", () => {
     expect(resolveWorldThingEntry({
       wireFilesCount: 2,
       currentPerspective: "3d",
-      currentSpatialLayout: "structure",
-      directoryLayout: "structure"
+      currentSpatialLayout: "structure"
     })).toEqual({
       perspective: "2d",
-      localLayout: "flow",
       spatialLayout: "structure"
     });
 
     expect(resolveWorldThingEntry({
       wireFilesCount: 1,
       currentPerspective: "3d",
-      currentSpatialLayout: "flow",
-      directoryLayout: "structure"
+      currentSpatialLayout: "flow"
     })).toEqual({
       perspective: "2d",
-      localLayout: "flow",
       spatialLayout: "flow"
     });
   });
 
-  it("preserves remembered perspective and viewer layout under Folder Alone without wire files", () => {
+  it("preserves the remembered perspective and 3D layout under Folder Alone without wire files", () => {
     expect(resolveWorldThingEntry({
       wireFilesCount: 0,
       currentPerspective: "2d",
-      currentSpatialLayout: "structure",
-      directoryLayout: "structure"
+      currentSpatialLayout: "structure"
     })).toEqual({
       perspective: "2d",
-      localLayout: "structure",
       spatialLayout: "structure"
     });
 
     expect(resolveWorldThingEntry({
       wireFilesCount: 0,
       currentPerspective: "3d",
-      currentSpatialLayout: "flow",
-      directoryLayout: "structure"
+      currentSpatialLayout: "flow"
     })).toEqual({
       perspective: "3d",
-      localLayout: "structure",
       spatialLayout: "flow"
     });
   });

@@ -447,11 +447,9 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
     await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Structure", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#map-container .local-layout")).toHaveAttribute("data-picture", "flow");
     const snapshot = linkOf(page);
     expect(snapshot.picture).toBe("cards");
-    expect(snapshot.cards).toBe("flow");
     expect(snapshot.subject).toBe("Gateway/Controllers/PaymentsController.cs");
     expect([...snapshot.openFolders]).toEqual([]);
     expect(snapshot.pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
@@ -487,7 +485,6 @@ test.describe("The estate on the World Map", () => {
     await localMapStill(page);
     const procSnapshot = linkOf(page);
     expect(procSnapshot.picture).toBe("cards");
-    expect(procSnapshot.cards).toBe("flow");
     expect(procSnapshot.pins).toEqual(["Database/SqlServer/dbo.usp_PostPayment.sql#dbo.usp_PostPayment"]);
     await expect(page.locator('#view-map .node-card[data-id="PaymentService/Data/PaymentsContext.cs"]')).toHaveCount(1);
 
@@ -642,7 +639,7 @@ test.describe("The estate on the World Map", () => {
     await localMapStill(page);
     await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
     await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#map-container .local-layout")).toHaveAttribute("data-picture", "flow");
     const postSnap = linkOf(page);
     expect(postSnap.subject).toBe("Portal/Controllers/PaymentsController.cs");
     expect(postSnap.pins).toEqual(["Portal/Controllers/PaymentsController.cs#Post"]);

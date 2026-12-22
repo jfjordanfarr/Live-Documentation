@@ -7,7 +7,7 @@ import { DEFAULT_RETURN_COST } from "../../packages/explorer/src/client/views/lo
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { DECK_SCOPES } from "./scopes";
 import { openTuning, setDisplay } from "./shell-nav";
-import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, localMapSettled, localRetainUrl, showEveryConnection } from "./still-picture";
 
 const generator = "packages/generator/src/generator.ts";
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -180,6 +180,8 @@ test("instant continuing layouts redraw the actual wires onto their pins", async
 
 test("the default packing aligns the three folded Rosetta cards, and a packing change preserves their facts", async ({ page }) => {
   const root = "tests/integration/programs/typescript/rosetta/src/";
+  // The two files main.ts uses stand in one row with it only where the use between them is drawn too.
+  await showEveryConnection(page);
   await page.goto(`/?view=local&node=${root}main.ts`);
   await page.locator(".local-placed").waitFor();
   // Compare the same compact presentation across packing choices; the independently expanded reading text has

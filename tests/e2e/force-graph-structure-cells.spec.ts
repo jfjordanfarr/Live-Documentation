@@ -166,7 +166,7 @@ test("a click on a bubble opens its directory: its hub stands with its files and
   }
   // The opened set is the shared one, the address's, and nothing was pinned.
   expect([...linkOf(page).openFolders]).toEqual(["Portal/"]);
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("1 folder");
   const popped = await drawn(page);
   expect(popped.bubbles[id], "the hub stands open, a hub again").toBeUndefined();
   expect(popped.nodes.has(id)).toBe(true);

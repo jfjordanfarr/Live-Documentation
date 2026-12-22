@@ -605,7 +605,6 @@ export function resolveLink(
 
     look = {
       ...(rawLook.room !== undefined ? { room: rawLook.room } : {}),
-      ...(rawLook.cards !== undefined ? { cards: rawLook.cards } : {}),
       ...(rawLook.picture !== undefined ? { picture: rawLook.picture } : {}),
       ...(rawLook.dialog !== undefined ? { dialog: rawLook.dialog } : {}),
       ...(rawLook.descriptions !== undefined ? { descriptions: rawLook.descriptions } : {}),

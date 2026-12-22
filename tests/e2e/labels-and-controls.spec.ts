@@ -6,7 +6,7 @@ import { seamBefore } from "../../packages/explorer/src/client/views/localView/w
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { clearStroke, observeGraph, referenceWire, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { frameCrumbs, knowledgeCenterButton } from "./shell-nav";
-import { AT_READING_SIZE } from "./still-picture";
+import { arriveAtReadingSize, AT_READING_SIZE, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
  * Labels and controls (the October 23 review's findings 8, 11, 14 and 16; built 2026-10-30): a name wraps only at a
@@ -133,25 +133,20 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
   expect(facts.map(group => group.pressed)).toEqual([0, 0, 1, 1, 0]);
   expect(facts.map(group => group.rule)).toEqual(["0px", "1px", "1px", "1px", "1px"]);
   await expect(page.locator(".scene-nav-info")).toHaveCount(0);
-  // One pair of names and icons in both maps (2026-12-04), each map's pair its own (2026-11-25): 2D shows Structure / Flow
-  // alongside the shared Show connections toggle (On by default in 2D Flow Isolate), while 3D keeps its own pair and Mirror stands beside Fit in 2D alone.
+  // The 2D cards arrange themselves by what is pinned, so Structure and Flow are 3D's alone (2026-12-22); Show connections
+  // stands in both maps, off until asked for, and Mirror beside Fit in 2D alone.
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator(".local-placed")).toBeVisible();
-  await expect(groups).toHaveCount(5);
-  expect(await groups.evaluateAll(elements => elements.map(element => getComputedStyle(element).borderLeftWidth))).toEqual(["0px", "1px", "1px", "1px", "1px"]);
+  await expect(groups).toHaveCount(4);
+  expect(await groups.evaluateAll(elements => elements.map(element => getComputedStyle(element).borderLeftWidth))).toEqual(["0px", "1px", "1px", "1px"]);
   expect(await groups.first().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Fit current scope", "Mirror the map", "Descriptions"]);
-  expect(await groups.nth(3).locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Structure", "Flow"]);
   expect(await groups.last().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Show connections"]);
-  await expect(page.getByRole("button", { name: "Show connections", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Structure", exact: true })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Show connections", exact: true })).toHaveAttribute("aria-pressed", "false");
+  for (const name of ["Structure", "Flow"]) await expect(page.getByRole("button", { name, exact: true }), `${name} is not offered over the cards`).toHaveCount(0);
   const drawings = await page.locator(".perspective-controls button").evaluateAll(buttons => buttons
     .filter(button => ["Structure", "Flow", "Show connections", "Connected group"].includes(button.getAttribute("aria-label") ?? ""))
     .map(button => [button.getAttribute("aria-label"), button.querySelector("svg")!.innerHTML] as const));
-  for (const name of ["Structure", "Flow"]) {
-    const each = drawings.filter(([label]) => label === name).map(([, drawing]) => drawing);
-    expect(each, `${name}: one button in each map`).toHaveLength(2);
-    expect(each[0], `${name}: the same icon in both maps`).toBe(each[1]);
-  }
+  for (const name of ["Structure", "Flow"]) expect(drawings.filter(([label]) => label === name), `${name}: one button`).toHaveLength(1);
   const structureSvg = drawings.find(([label]) => label === "Structure")![1];
   const flowSvg = drawings.find(([label]) => label === "Flow")![1];
   const connectionsSvg = drawings.find(([label]) => label === "Show connections")![1];
@@ -160,13 +155,6 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
   expect(connectionsSvg, "Show connections icon distinct from Flow").not.toBe(flowSvg);
   expect(connectionsSvg, "Show connections icon distinct from Connected group").not.toBe(connectedGroupSvg);
 });
-
-/** Chooses how an opened directory stands for every page this test opens, beside the suite's own saved tuning. */
-async function chooseLayout(page: Page, layout: "flow" | "structure"): Promise<void> {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: layout } } })
-  });
-}
 
 /** A length on the layout's grid of 1/64 px: a transformed page's boxes carry single-precision noise below it. */
 const onLayoutGrid = (value: number): number => Math.round(value * 64) / 64;
@@ -214,16 +202,16 @@ async function expectConnectionsControls(page: Page, least: number): Promise<voi
   }
 }
 
-test("a card's connections outside the view are a framed control with the Pin glyph, legible, focusable, and change no box (structure)", async ({ page }) => {
-  // The grid, one choice away since 2026-11-13: every card counts all its connections, and detailPanel.ts stands in the frame.
-  await chooseLayout(page, "structure");
+test("a card's connections outside the view are a framed control with the Pin glyph, legible, focusable, and change no box", async ({ page }) => {
+  // Two estate files pinned: the files they brought in count what else they connect to.
+  await arriveAtReadingSize(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
-  await page.locator(".local-placed").waitFor();
-  await expectConnectionsControls(page, 5);
-  // The keyboard's focus thickens the frame in the accent colour. Pick a card whose control stands clear of edge overlays.
-  const cardId = "packages/explorer/src/client/reader-links.ts";
-  const control = page.locator(`.node-card[data-id="${cardId}"]`).getByRole("button", { name: /outside this view$/u });
+  await page.goto(localRetainUrl("/samples/estate/", ["Gateway/Controllers/PaymentsController.cs", "PaymentService/PaymentService.cs"]));
+  await localMapStill(page);
+  await expectConnectionsControls(page, 2);
+  // The keyboard's focus thickens the frame in the accent colour.
+  const cardId = await page.getByRole("button", { name: /outside this view$/u }).first().evaluate(button => button.closest<HTMLElement>(".node-card")!.dataset.id!);
+  const card = page.locator(`.node-card[data-id="${cardId}"]`), control = card.getByRole("button", { name: /outside this view$/u });
   await control.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
@@ -231,21 +219,9 @@ test("a card's connections outside the view are a framed control with the Pin gl
   const expectedSelected = `rgb(${channels(PALETTES[DEFAULT_PALETTE].state.selected).join(", ")})`;
   expect(await control.evaluate(button => { const frame = getComputedStyle(button, "::before"); return [frame.borderTopWidth, frame.borderTopColor]; })).toEqual(["2px", expectedSelected]);
   // A press pins the file, which reveals its connections.
-  await control.click();
-  const card = page.locator(`.node-card[data-id="${cardId}"]`);
+  await page.keyboard.press("Enter");
   await expect(card.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
   await expect(card.getByRole("button", { name: /outside this view$/u })).toHaveCount(0);
-});
-
-test("a card's connections outside the view are the same framed control in Flow, on the cards whose connections are not all drawn", async ({ page }) => {
-  // Flow, one choice away from the default Grid since 2026-11-25: a card counts only what its lines do not draw, and one
-  // whose connections are all drawn carries no control; the control the others carry is the grid's.
-  await chooseLayout(page, "flow");
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
-  await page.locator(".local-placed").waitFor();
-  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expectConnectionsControls(page, 2);
 });
 
 test("the top bar's two ways out each have an icon, and the page keeps the application's name", async ({ page }) => {

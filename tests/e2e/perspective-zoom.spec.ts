@@ -474,8 +474,8 @@ for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on d
   }
 });
 
-for (const quiet of [false, true]) test(`Flow Tunnels split into folders and reunite ${quiet ? "in a quiet mirror" : "along the visible routes"}`, async ({ page }) => {
-  await page.setViewportSize({ width: quiet ? 760 : 1366, height: quiet ? 800 : 640 });
+for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and reunite along the visible routes${mirrored ? " of a mirrored map in a narrow window" : ""}`, async ({ page }) => {
+  await page.setViewportSize({ width: mirrored ? 760 : 1366, height: mirrored ? 800 : 640 });
   await page.clock.install();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const layer = page.locator(".perspective-transition[data-graph-files]");
@@ -483,11 +483,9 @@ for (const quiet of [false, true]) test(`Flow Tunnels split into folders and reu
   await localMapSettled(page);
   await button("Fit current scope").click();
   await localMapSettled(page);
-  if (quiet) {
+  if (mirrored) {
     await button("Mirror the map").click();
     await localMapSettled(page);
-    await button("Show connections").click();
-    await expect(page.locator("#map-connections")).toHaveClass(/quiet-isolate/);
   }
   await button("3D").click();
   await expect(page.locator("#view-graph")).toHaveClass(/active/);
@@ -526,11 +524,11 @@ for (const quiet of [false, true]) test(`Flow Tunnels split into folders and reu
     await expect(layer.locator(".perspective-file-name")).toHaveCount(5);
     if (direction === "3D") {
       await stop(.97);
-      if (!quiet) await expect(wash).toHaveCSS("opacity", "0");
+      await expect(wash).toHaveCSS("opacity", "0");
     }
     await stop(.74);
     // In this window the native directory copies are hidden and the spheres have nearly
-    // vanished. Read the actual rim pixels from the canvas, even with all routes hidden.
+    // vanished. Read the actual rim pixels from the canvas.
     const rim = await layer.locator(".perspective-files").evaluate((canvas: HTMLCanvasElement) => {
       const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
       let count = 0;
@@ -538,22 +536,17 @@ for (const quiet of [false, true]) test(`Flow Tunnels split into folders and reu
       return count;
     });
     expect(rim).toBeGreaterThan(150);
-    if (quiet) {
-      await expect(layer).toHaveAttribute("data-symbol-wires", "0");
-      await expect(wash).toHaveCount(0);
-    } else {
-      const trail = await wash.evaluate((canvas: HTMLCanvasElement) => {
-        const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-        let count = 0;
-        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 40) count++;
-        return { count, alpha: Number(getComputedStyle(canvas).opacity) };
-      });
-      expect(trail.count).toBeGreaterThan(150);
-      expect(trail.alpha).toBeGreaterThan(.1);
-    }
+    const trail = await wash.evaluate((canvas: HTMLCanvasElement) => {
+      const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 40) count++;
+      return { count, alpha: Number(getComputedStyle(canvas).opacity) };
+    });
+    expect(trail.count).toBeGreaterThan(150);
+    expect(trail.alpha).toBeGreaterThan(.1);
     if (direction === "2D") {
       await stop(.97);
-      if (!quiet) await expect(wash).toHaveCSS("opacity", "0");
+      await expect(wash).toHaveCSS("opacity", "0");
     }
     await page.clock.runFor(1400);
     await page.clock.resume();

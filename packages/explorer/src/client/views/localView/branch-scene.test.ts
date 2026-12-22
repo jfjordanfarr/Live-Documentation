@@ -210,4 +210,20 @@ describe("the Local Map's scene", () => {
     expect(found.some(line => line.startsWith("height of b/z.ts: 100 against 101"))).toBe(true);
     expect(found.some(line => line.startsWith("wires:") && line.includes("a/y.ts@41"))).toBe(true);
   });
+
+  it("weighs a closed folder's line as the lines around it: once beside a pin's wires, by its count beside pair lines", () => {
+    // big/ holds three files that use the pin, closed beside one open user; each of its three connections is in one line.
+    const many = ["big/1.ts", "big/2.ts", "big/3.ts"];
+    const nodes = [node("p.ts"), node("user.ts"), ...many.map(id => node(id))];
+    const uses = [...many, "user.ts"].map(source => ({ source, target: "p.ts", sourceSymbol: "value", targetSymbol: "value", kind: "dependency" as const }));
+    const joined: ExplorerGraphPayload = { nodes, links: uses, stats: { nodes: 5, links: 4, references: 4, dependenciesOutsideScan: 0 } };
+    const weights = (options: Parameters<typeof buildBranches>[4]): Map<string, number> => {
+      const built = buildBranches(null, joined, addPin(EMPTY_PIN_SET, "p.ts", "*"), () => true, { openDirectories: new Set([""]), hub: { limit: 1 }, ...options });
+      const plan = planBranches(built);
+      const scene = layoutScene(plan, built, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
+      return new Map(scene.wires.map(wire => [wire.to.item, wire.weight]));
+    };
+    expect(weights({ onlyPinned: true })).toEqual(new Map([["user.ts", 1], ["big", 1]]));
+    expect(weights({ directoryFlow: true }).get("big")).toBe(3);
+  });
 });

@@ -130,6 +130,20 @@ describe("continuations between sheets", () => {
     expect(centre.map(seamText)).toEqual(["1 ← R137", "R137 → 3"]);
     expect(right.map(seamText)).toEqual(["2 ← R137"]);
   });
+  it("names a line once however many wires run in it, and each wire again where they part", () => {
+    const c = { ...b, x: 208, column: 3 };
+    // Three uses of one symbol run together over the first edge and part before the second; a fourth wire stands apart.
+    const wire = (number: number, from: number, to: number) => ({ number, points: [{ x: 12, y: from }, { x: 150, y: from }, { x: 328, y: to }] });
+    const wires = [wire(1, 40, 20), wire(2, 40, 70), wire(3, 40.3, 130), wire(4, 60, 60)];
+    const names = (stroke?: { x: number; y: number }) => seamLocators([a, b, c], wires, undefined, stroke).map(sheet => sheet.map(seamText).sort());
+    expect(names({ x: 1, y: 1 })).toEqual([
+      ["R1 → 2", "R4 → 2"], ["1 ← R1", "1 ← R4", "R1 → 3", "R2 → 3", "R3 → 3", "R4 → 3"], ["2 ← R1", "2 ← R2", "2 ← R3", "2 ← R4"]
+    ]);
+    expect(names()[0]).toHaveLength(4);
+    // A wire picked out of the bundle is the one the reader follows, and keeps its own name.
+    const picked = seamLocators([a, b, c], wires.map(w => ({ ...w, peeled: w.number === 2 })), undefined, { x: 1, y: 1 });
+    expect(picked[0].map(seamText)).toContain("R2 → 2");
+  });
   it("ignores crops and turns within the repeated strip", () => {
     expect(seamLocators([a, b], path([20, 115, 20]))).toEqual([[], []]);
     expect(seamLocators([a], path([20, 220]))).toEqual([[]]);

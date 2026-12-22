@@ -18,7 +18,7 @@ import { BOARD_KINDS, formatAddress, formatReference, parseAddress, parseReferen
 
 import { LAYOUT_RANGES, readLayoutSettings, type LayoutSettings } from "../layout-presets";
 import {
-  ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, DIRECTORY_LAYOUTS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS,
+  ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS,
   SCAN_PACES, STEPS, WAY_DOWNS
 } from "../types";
 import { MAX_VIEW_STATE_CHARACTERS, unpacksWithin } from "./lz-bound";
@@ -43,7 +43,7 @@ export const FILE_KINDS = ["code", "tests", "assets", "docs", "unsupported"] as 
 /** One kind of file a Display switch shows or hides. */
 export type FileKind = typeof FILE_KINDS[number];
 
-/** How a Local Map picture is arranged. */
+/** How the 3D room is arranged. */
 export type Arrangement = "structure" | "flow";
 
 /** How a derived World Map slice expands from its seeded systems or regions. */
@@ -96,7 +96,7 @@ export interface LinkAsk {
 export interface LinkStart {
   /** The board, the 3D room, the 2D cards, or the Knowledge Center. */
   picture: "world" | "room" | "cards" | "center";
-  /** The arrangement of the room or the cards the link opens in; unsaid, the reader's own. */
+  /** The arrangement of the room the link opens in; unsaid, the reader's own. */
   arranged?: Arrangement;
 }
 
@@ -104,8 +104,6 @@ export interface LinkStart {
 export interface LinkLook {
   /** The room's arrangement, when the link does not open in the room. */
   room?: Arrangement;
-  /** The cards' arrangement, when the link does not open in the cards. */
-  cards?: Arrangement;
   /** The Local Map picture behind the board or the Knowledge Center. */
   picture?: "room" | "cards";
   /** What is read stands as the reading dialog over the cards. */
@@ -172,7 +170,7 @@ const SETTING_NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/u;
 /** The named choices a link may carry, each with what it may say: the same table `readLayoutSettings` reads by. */
 const CHOICES = {
   localMap: {
-    directoryLayout: DIRECTORY_LAYOUTS, arrival: ARRIVALS, arrivalWaits: ARRIVAL_WAITS, framing: FRAMINGS, step: STEPS,
+    arrival: ARRIVALS, arrivalWaits: ARRIVAL_WAITS, framing: FRAMINGS, step: STEPS,
     directionMarks: DIRECTION_MARKS, wayDown: WAY_DOWNS, hubPins: HUB_PINS
   },
   forceGraph: {
@@ -349,7 +347,9 @@ function startOf(value: unknown): LinkStart {
   const picture = word(given.picture, "the picture it opens in", ["world", "room", "cards", "center"] as const);
   if (given.arranged === undefined) return { picture };
   if (picture !== "room" && picture !== "cards") refuse("only the room and the cards are arranged");
-  return { picture, arranged: word(given.arranged, "the arrangement", ["structure", "flow"] as const) };
+  const arranged = word(given.arranged, "the arrangement", ["structure", "flow"] as const);
+  // A link made before the cards arranged themselves by what is pinned (2026-12-22) names an arrangement for them too.
+  return picture === "room" ? { picture, arranged } : { picture };
 }
 
 function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[]): LinkLook | undefined {
@@ -362,7 +362,7 @@ function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[
   }
   if (given.cards !== undefined) {
     if (start.picture === "cards") refuse("the cards' arrangement is said where the link opens");
-    look.cards = word(given.cards, "the cards' arrangement", arrangements);
+    word(given.cards, "the cards' arrangement", arrangements);
   }
   if (given.picture !== undefined) {
     if (start.picture !== "world" && start.picture !== "center") refuse("a picture kept for later is said only behind the board or the Knowledge Center");

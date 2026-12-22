@@ -149,31 +149,13 @@ describe("shared packing preferences", () => {
     }
   });
 
-  it("opens a link in Structure unless it says Flow, which it carries only when chosen (2026-11-25)", () => {
-    // The default is Structure (the grid, Folder Grid until 2026-12-04), and a link made with it does not write it.
-    const grid = getDefaultTuning();
-    expect(grid.localMap.directoryLayout).toBe("structure");
-    expect(layoutSettingsOf(grid).localMap).not.toHaveProperty("directoryLayout");
-    expect(readLayoutSettings({ localMap: { directoryLayout: "spiral" } })).toBeUndefined();
-    // Nor does a link that names the default, by its old name or its new one: the default is what it opens in.
-    expect(readLayoutSettings({ localMap: { directoryLayout: "grid" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { directoryLayout: "structure" } })).toBeUndefined();
-    // The unwrapped flow was a second trial value for one afternoon; a link that names it carries nothing.
-    expect(readLayoutSettings({ localMap: { directoryLayout: "flow-tall" } })).toBeUndefined();
-    // A link with Flow chosen carries it through the address and opens in it, whatever the browser last held.
-    const flow = getDefaultTuning();
-    flow.localMap.directoryLayout = "flow";
-    expect(readLayoutSettings({ localMap: { directoryLayout: "flow" } })).toEqual({ localMap: { directoryLayout: "flow" } });
-    const restored = roundTripSettings(layoutSettingsOf(flow));
-    expect(restored.look?.settings?.localMap?.directoryLayout).toBe("flow");
-    expect(applyLayoutSettings(getDefaultTuning(), restored.look?.settings).localMap.directoryLayout).toBe("flow");
-    // A link with the 2D map's settings and no Opened Directory opens in Structure even in a browser whose own tuning holds
-    // Flow; one that explicitly says "grid", its name before 2026-12-04, likewise reads as the default.
-    const unsaid = roundTripSettings(layoutSettingsOf(grid));
-    expect(applyLayoutSettings(flow, unsaid.look?.settings).localMap.directoryLayout).toBe("structure");
-    expect(applyLayoutSettings(flow, readLayoutSettings({ localMap: { columnGap: 72, directoryLayout: "grid" } })).localMap.directoryLayout).toBe("structure");
-    // An address that carries no layout at all leaves the browser's own choice alone.
-    expect(applyLayoutSettings(flow, undefined).localMap.directoryLayout).toBe("flow");
+  it("drops the 2D arrangement a link made before 2026-12-22 names, and keeps the rest", () => {
+    // The 2D cards arrange themselves by what is pinned, so there is nothing for a link to choose.
+    for (const directoryLayout of ["flow", "structure", "grid"]) {
+      expect(readLayoutSettings({ localMap: { directoryLayout } }), directoryLayout).toBeUndefined();
+      expect(readLayoutSettings({ localMap: { columnGap: 72, directoryLayout } }), directoryLayout).toEqual({ localMap: { columnGap: 72 } });
+    }
+    expect(layoutSettingsOf(getDefaultTuning()).localMap).not.toHaveProperty("directoryLayout");
   });
 
   it("carries Step only when away from lines (default since 2026-11-24)", () => {

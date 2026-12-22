@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { DEFAULT_RETURN_COST } from "../../packages/explorer/src/client/views/localView/cycle-order";
 import { linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapSettled } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CONNECTION, localMapSettled } from "./still-picture";
 
 /**
  * A cycle's other orders as trials of the continuing search (2026-11-16). The first draw stands every cycle in the greedy
@@ -14,7 +14,9 @@ import { AT_READING_SIZE, localMapSettled } from "./still-picture";
  * column right of the manifest and draws none. On 2026-11-16 the search adopted that order from a Return Cost of about
  * 1,175 px of wire (measured in the lab on real card sizes); since the manifest and its adapters came to read their
  * source through `tooling/sourceText.ts` (2026-11-20) it is the cheaper picture at any Return Cost, so the first two
- * cases read the move and the first draw there, and the cost itself is read on a fixed program (the last case).
+ * cases read the move and the first draw there, and the cost itself is read on a fixed program (the last case). A file's
+ * own picture draws its own connections alone (2026-12-22), so every case shows every connection: the cycle runs through
+ * its neighbours.
  */
 const MANIFEST = "packages/engine/src/live-docs/adapters/manifest.ts";
 
@@ -26,7 +28,7 @@ const link = (returnCost?: number, node = MANIFEST, site = "/"): string => `${si
 
 /** Opens the address, the manifest's by default, with the search seeded as asked, and records every count of returning connections the overlay shows. */
 async function open(page: Page, localMap: Record<string, number>, address = link()): Promise<void> {
-  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...localMap } } }) });
+  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, ...EVERY_CONNECTION, tuning: { localMap: { ...AT_READING_SIZE, ...localMap } } }) });
   await page.addInitScript(() => {
     const counts: number[] = [];
     (window as unknown as { backwardCounts: number[] }).backwardCounts = counts;

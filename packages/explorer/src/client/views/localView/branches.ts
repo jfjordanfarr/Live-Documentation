@@ -10,7 +10,7 @@
 
 import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
 
-import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
 import { filePathOf } from "../../graph-helpers";
 import { readingFiles, type ReadingChoice } from "../../reading-state";
 import type { SymbolOrder } from "../../types";
@@ -23,7 +23,7 @@ import type { ClosedContents, ClosedFile, NestedContents } from "./closed-looks"
 import { constrainedFewestReturnsOrder, cycleCandidates } from "./cycle-order";
 import { parentDirectory } from "./directory-bands";
 import { computeDirectoryConduits, conduitKey, visibleDirectoryConduits, type DirectoryConduit } from "./directory-conduits";
-import { flowColumns, linksOf, NOMINAL_BOX, NOMINAL_CARD, NOMINAL_LABEL, pairLines, type FlowInput, type FlowShape, type UndrawnLink } from "./directory-flow";
+import { balanceRanks, flowColumns, linksOf, NOMINAL_BOX, NOMINAL_CARD, NOMINAL_LABEL, pairLines, type FlowInput, type FlowShape, type ItemSize, type UndrawnLink } from "./directory-flow";
 import { directoryState, NO_OPEN_DIRECTORIES, under, type OpenDirectories } from "./directory-state";
 import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
 import type { PathResult } from "./state";
@@ -46,11 +46,11 @@ export interface BranchGraph {
   order: BranchOrder;
   /** Whether the picture's opened directories stand in flow order, with pair lines (the directory flow trial, 2026-11-12). */
   flow?: boolean;
-  /** Whether the picture stands in calm 2D Structure mode: zero permanent wires, cards arranged by folder (2026-12-05). */
+  /** Whether nothing is asked, so that the cards stand by folder with no wire at rest. */
   structure?: boolean;
-  /** Distinct inter-file pair connections among shown file cards not currently drawn (2D Structure / grid availability cue). */
+  /** How many pairs of shown files are joined by a connection the picture does not draw; Show connections counts them. */
   unshownConnections: number;
-  /** Those undrawn inter-file pair lines, kept so 2D Structure card hover can highlight connected partners without drawing wires. */
+  /** Those undrawn pairs, drawn for a card while it is pointed at. */
   unshownPairs: readonly LocalEdge[];
   /** The exploration's {@link Exploration.foldedAround}. */
   foldedAround?: ReadonlySet<string>;
@@ -147,10 +147,13 @@ export interface BranchOptions {
    */
   directoryFlow?: boolean;
   /**
-   * 2D Structure mode (2026-12-05, owner Turn 5 Option 2): drops permanent file-to-file wires even when files are
-   * pinned or selected, grouping every shown card and closed box cleanly inside its directory membrane as a calm folder
-   * grid while keeping every inter-file pair among shown cards in `unshownPairs` for the Flow button's count and
-   * on-demand hover wires.
+   * What is pinned is what is drawn (2026-12-22): the wires are the pins' own, to and from the files and folded folders
+   * they reach. What joins two files a pin brought in is counted in `unshownPairs`, for Show connections and the pointer.
+   */
+  onlyPinned?: boolean;
+  /**
+   * Nothing is asked: the opened folder's files and closed boxes stand in a calm grid inside its outline with no wire,
+   * and every pair among them is kept in `unshownPairs` for Show connections' count and the wires a pointer draws.
    */
   structure?: boolean;
   /**
@@ -277,17 +280,22 @@ export interface Exploration {
   rootUnsupported: HiddenContents | null;
   /** Whether the picture's opened directories stand in flow order, with pair lines (the directory flow trial, 2026-11-12). */
   flow: boolean;
-  /** Whether the picture stands in calm 2D Structure mode: zero permanent wires, cards arranged by folder (2026-12-05). */
+  /** Whether nothing is asked, so that the cards stand by folder with no wire at rest. */
   structure: boolean;
-  /** Distinct inter-file pair connections among shown file cards not currently drawn (2D Structure / grid availability cue). */
+  /** How many pairs of shown files are joined by a connection the picture does not draw; Show connections counts them. */
   unshownConnections: number;
-  /** Those undrawn inter-file pair lines, for 2D Structure card hover highlighting without drawing lines. */
+  /** Those undrawn pairs, drawn for a card while it is pointed at. */
   unshownPairs: readonly LocalEdge[];
   /**
    * In flow order, what the columns are laid out from, so that the page can lay the same exploration out in another shape
    * ({@link arrangeExploration}) and let the price choose; the columns given are the narrowest shape's.
    */
   arrangement?: FlowInput;
+  /**
+   * In a picture of what the pins touch, what its columns are laid out from, so that the page can wrap a tall rank by
+   * the cards' measured sizes ({@link repackExploration}); the columns given have none wrapped.
+   */
+  pinned?: FlowInput;
   /** Every directory the picture may draw as a membrane, by path: its state and what it hides. */
   directories: Map<string, DirectoryDisclosure>;
   /**
@@ -499,10 +507,10 @@ export function placeMembers(
   return columns;
 }
 
-/** Default horizontal gutter (map px) between columns in zero-wire 2D Structure mode (clear membrane gutters without wire lanes). */
+/** Default horizontal gutter (map px) between columns of a folder's grid (clear membrane gutters without wire lanes). */
 export const STRUCTURE_COLUMN_GAP = 56;
 
-/** Default screen-independent landscape aspect ratio (`width / height`) targeted by 2D Structure packing. */
+/** Default screen-independent landscape aspect ratio (`width / height`) targeted by a folder grid's packing. */
 export const STRUCTURE_TARGET_ASPECT = 1.5;
 
 const STRUCTURE_ITEM_GAP = 24;
@@ -512,16 +520,10 @@ const STRUCTURE_LEAF_ASPECT = 1.25;
 const STRUCTURE_BASE_CARD_HEIGHT = 96;
 const STRUCTURE_ROW_HEIGHT = 28;
 
-/** Approximate or measured rendered size of one 2D Structure item in unscaled map units. */
-export interface StructureItemSize {
-  width: number;
-  height: number;
-}
-
 /** Deterministic geometry inputs for {@link packStructureColumns} (no viewport dimensions, so shared links match across screens). */
 export interface StructurePackOptions {
   /** Measured or estimated `{ width, height }` for each card or closed folder box; defaults to {@link NOMINAL_CARD}. */
-  sizeOf?: (id: string) => StructureItemSize;
+  sizeOf?: (id: string) => ItemSize;
   /** Target `width / height` aspect ratio for the packed atlas (defaults to {@link STRUCTURE_TARGET_ASPECT}). */
   targetAspect?: number;
   /** Column gutter in map px (defaults to {@link STRUCTURE_COLUMN_GAP}). */
@@ -555,7 +557,7 @@ function compareLex(a: string, b: string): number {
 }
 
 /** Deterministic fallback item size when DOM heights are not yet measured (distinguishes symbol-heavy cards from nominal ones). */
-function estimateStructureItemSize(isClosed: boolean, rowCount: number): StructureItemSize {
+function estimateStructureItemSize(isClosed: boolean, rowCount: number): ItemSize {
   if (isClosed) return { width: NOMINAL_BOX.width, height: NOMINAL_BOX.height };
   return {
     width: NOMINAL_CARD.width,
@@ -616,7 +618,7 @@ function chooseLeafWidth(
 }
 
 /**
- * Deterministic hierarchical, height-aware skyline packer for 2D Structure mode.
+ * Deterministic hierarchical, height-aware skyline packer for the opened folders' grid.
  *
  * Groups directories into a lexicographically sorted trie so sibling folders and nested packages sit side-by-side in
  * disjoint column spans (reusing `computeDirectoryBands` and `planBranches` directly) against a fixed landscape target
@@ -657,8 +659,8 @@ export function packStructureColumns(
     return current;
   };
 
-  const sizeCache = new Map<string, StructureItemSize>();
-  const getSize = (id: string): StructureItemSize => {
+  const sizeCache = new Map<string, ItemSize>();
+  const getSize = (id: string): ItemSize => {
     let cached = sizeCache.get(id);
     if (!cached) {
       const raw = sizeOf(id);
@@ -874,7 +876,7 @@ export function exploreBranches(
   graph: ExplorerGraphPayload,
   pins: PinSet,
   include: (node: ExplorerNodePayload) => boolean,
-  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "structure" | "hub"> = {}
+  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "onlyPinned" | "structure" | "hub"> = {}
 ): Exploration {
   const symbolOrder = options.symbolOrder ?? "layout";
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
@@ -898,7 +900,12 @@ export function exploreBranches(
     relevantSymbols.set(nodeId, rows);
   };
   for (const pin of disclosure.entries) remember(pin.nodeId, pin.symbol);
-  for (const { link } of getVisibleConnections(disclosure, graph.links)) {
+  // At rest the picture draws only what the pins ask about: their own connections. Those among the files a pin brought in
+  // are counted, shown under the pointer, and drawn when everything is asked for.
+  const onlyPinned = !path && options.onlyPinned === true;
+  const pinnedLinks = new Set<ExplorerLinkPayload>();
+  for (const link of getVisibleConnections(disclosure, graph.links)) {
+    pinnedLinks.add(link);
     remember(id(link.source), link.sourceSymbol);
     remember(id(link.target), link.targetSymbol);
     for (const endpoint of [id(link.source), id(link.target)]) {
@@ -987,8 +994,7 @@ export function exploreBranches(
   const nodes = [...files, ...boxes, ...rootPlace];
   for (const box of [...boxes, ...rootPlace]) byId.set(box.id, box);
   const shown = new Set(nodes.map(node => node.id));
-  // 2D Structure (2026-12-05, owner Turn 5 Option 2) suppresses permanent file-to-file wires even on pinned files,
-  // arranging every shown card in calm folder grids; the directory flow trial stands wherever a directory is open in Flow.
+  // The folder grid draws no file-to-file wire at rest; with everything asked for, an opened directory stands in flow order.
   const structure = !path && options.structure === true;
   const flow = !structure && opened.size > 0 && options.directoryFlow === true;
   const cards = new Set(files.map(node => node.id));
@@ -999,9 +1005,9 @@ export function exploreBranches(
     const sourceId = id(link.source), targetId = id(link.target);
     const followsPath = !path || steps?.follows(sourceId, targetId, link.sourceSymbol, link.targetSymbol);
     if (retained.has(sourceId) && retained.has(targetId) && followsPath) {
-      if (structure) {
-        // Both endpoints are already on screen and retained: record for the Flow dot and on-demand hover wires,
-        // never as "outside this view" or "hidden by filters".
+      if (structure || onlyPinned && sourceId !== targetId && !pinnedLinks.has(link)) {
+        // Both endpoints are already on screen and retained: counted beside Show connections and drawn under the pointer,
+        // never "outside this view" or "hidden by filters".
         if (sourceId !== targetId) {
           undrawn.push({ sourceId, targetId, kind: link.kind, referenceCount: link.referenceCount, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
         }
@@ -1015,7 +1021,7 @@ export function exploreBranches(
       undrawn.push({ sourceId, targetId, kind: link.kind, referenceCount: link.referenceCount, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
     } else {
       if (!flow && !path && (structure || opened.size > 0) && sourceId !== targetId && cards.has(sourceId) && cards.has(targetId)) {
-        // In 2D Structure (grid), record undrawn inter-file links for the neutral Flow cue and calm hover highlighting/wires.
+        // In a folder's grid, count the undrawn link for Show connections and draw it under the pointer.
         undrawn.push({ sourceId, targetId, kind: link.kind, referenceCount: link.referenceCount, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
       }
       // A link whose other end the hub trial folded away is counted on the folder that holds that end, not hidden here:
@@ -1046,14 +1052,14 @@ export function exploreBranches(
     if (pin.symbol === "*") continue;
     (pinnedRows.get(pin.nodeId) ?? pinnedRows.set(pin.nodeId, new Set()).get(pin.nodeId)!).add(row(pin.symbol));
   }
-  for (const node of path || structure ? [] : party) for (const edge of buildSelfLoopEdges(node)) {
+  for (const node of path || structure ? [] : onlyPinned ? party.filter(node => pinnedFiles.has(node.id)) : party) for (const edge of buildSelfLoopEdges(node)) {
     if (!keys.has(edgeKey(edge))) { links.push(edge); keys.add(edgeKey(edge)); }
     const pinned = pinnedRows.get(node.id);
     if (pinned?.has(row(edge.sourceSymbol))) remember(node.id, edge.targetSymbol);
     if (pinned?.has(row(edge.targetSymbol))) remember(node.id, edge.sourceSymbol);
   }
   const directoryOfNode = (nodeId: string): string => parentDirectory(byId.get(nodeId)?.codeRelativePath ?? nodeId);
-  const rankClosedFolders = !path && !structure && options.directoryFlow === true && closed.size > 0;
+  const rankClosedFolders = !path && !structure && (options.directoryFlow === true || onlyPinned) && closed.size > 0;
   let flowConduits: DirectoryConduit[] = [];
   const conduitEdgeKeyMap = new Map<string, DirectoryConduit>();
   const conduitRankEdges: LocalEdge[] = [];
@@ -1066,16 +1072,17 @@ export function exploreBranches(
       return node ? include(node) : true;
     };
     const closedKeys = [...closed.keys()];
-    const allConduits = computeDirectoryConduits(graph.links, closedKeys, cards, { includeNode: includeConduitNode });
+    const conduitLinks = onlyPinned ? [...pinnedLinks] : graph.links;
+    const allConduits = computeDirectoryConduits(conduitLinks, closedKeys, cards, { includeNode: includeConduitNode });
     const codeConduits = computeDirectoryConduits(
-      graph.links.filter(link => !isDocLink(link.kind)),
+      conduitLinks.filter(link => !isDocLink(link.kind)),
       closedKeys,
       cards,
       { includeNode: includeConduitNode }
     );
     const codeConduitCounts = new Map(codeConduits.map(c => [conduitKey(c), c.count]));
     const restingConduitFiles = new Set<string>(options.hub ? pinnedFiles : []);
-    flowConduits = visibleDirectoryConduits(
+    flowConduits = onlyPinned ? allConduits : visibleDirectoryConduits(
       allConduits,
       "flow",
       null,
@@ -1152,7 +1159,7 @@ export function exploreBranches(
     }
   }
   // The directories whose items the columns take: the opened ones, and under the hub trial each directory a closed box
-  // of the hub's stands in, which is not opened but encases a pin or was asked for its connected files. In 2D Structure
+  // of the hub's stands in, which is not opened but encases a pin or was asked for its connected files. In the folder grid
   // every directory holding any shown file card or closed box lays its own items out as a calm square-ish folder grid.
   const placed: OpenDirectories = fold?.boxes.size ? new Set([...opened, ...[...closed.keys()].map(parentDirectory)]) : opened;
   const structureDirectories: OpenDirectories = structure
@@ -1251,6 +1258,7 @@ export function exploreBranches(
     unshownConnections,
     unshownPairs,
     ...(arrangement ? { arrangement } : null),
+    ...(!arrangement && !structure && !path ? { pinned: { ranked: rankedIds, opened: placed, boxesOf, looseOf: membersOf, directoryOf: directoryOfNode } } : null),
     directories,
     order: {
       columns,
@@ -1268,26 +1276,43 @@ export function exploreBranches(
   };
 }
 
-/** The same exploration with its opened directories laid out in another flow shape; one not in flow order is returned as it is. */
-export function arrangeExploration(exploration: Exploration, shape: FlowShape): Exploration {
-  if (!exploration.arrangement) return exploration;
+/** The same exploration standing in other columns. */
+function withColumns(exploration: Exploration, columns: string[][]): Exploration {
   const byId = new Map(exploration.subgraph.nodes.map(node => [node.id, node]));
-  const columns = flowColumns(exploration.arrangement, shape);
   return {
     ...exploration,
-    ranking: { ...exploration.ranking, columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])) },
+    ranking: { ...exploration.ranking, columns: columns.map(column => column.flatMap(id => byId.get(id) ?? [])) },
     order: { ...exploration.order, columns }
   };
 }
 
-/** Repack a 2D Structure exploration's columns using actual measured card and closed-box sizes; non-Structure inputs pass through unchanged. */
-export function repackStructureExploration(
+/** The same exploration with its opened directories laid out in another flow shape; one not in flow order is returned as it is. */
+export function arrangeExploration(exploration: Exploration, shape: FlowShape): Exploration {
+  return exploration.arrangement ? withColumns(exploration, flowColumns(exploration.arrangement, shape)) : exploration;
+}
+
+/**
+ * Lay the columns out again by the cards' measured sizes, toward the same proportions ({@link STRUCTURE_TARGET_ASPECT}):
+ * a folder grid packed anew, and a picture of what the pins touch with its tall ranks wrapped ({@link balanceRanks}). A
+ * path and an opened directory in flow order pass through unchanged.
+ */
+export function repackExploration(
   exploration: Exploration,
-  sizes: ReadonlyMap<string, StructureItemSize>,
+  sizes: ReadonlyMap<string, ItemSize>,
   options: Omit<StructurePackOptions, "sizeOf"> = {}
 ): Exploration {
+  const { pinned } = exploration;
+  if (pinned) {
+    const ranked = balanceRanks(pinned.ranked, id => sizes.get(id) ?? (exploration.closed.has(id) ? NOMINAL_BOX : NOMINAL_CARD), pinned.directoryOf, {
+      aspect: options.targetAspect ?? STRUCTURE_TARGET_ASPECT,
+      columnGap: options.columnGap ?? STRUCTURE_COLUMN_GAP,
+      itemGap: options.itemGap ?? STRUCTURE_ITEM_GAP,
+      folderFrame: (options.labelHeight ?? NOMINAL_LABEL) + 2 * (options.bandInset ?? STRUCTURE_BAND_INSET)
+    });
+    if (ranked.length === pinned.ranked.length) return exploration;
+    return withColumns(exploration, placeMembers(ranked, pinned.opened, directory => [...pinned.boxesOf(directory), ...pinned.looseOf(directory)], pinned.directoryOf));
+  }
   if (!exploration.structure) return exploration;
-  const byId = new Map(exploration.subgraph.nodes.map(node => [node.id, node]));
   const itemsByDir = new Map<string, string[]>();
   const add = (dir: string, id: string): void => {
     (itemsByDir.get(dir) ?? itemsByDir.set(dir, []).get(dir)!).push(id);
@@ -1301,11 +1326,7 @@ export function repackStructureExploration(
     ...options,
     sizeOf: id => sizes.get(id) ?? estimateStructureItemSize(exploration.closed.has(id), exploration.order.rows.get(id)?.length ?? 0)
   });
-  return {
-    ...exploration,
-    ranking: { ...exploration.ranking, columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])) },
-    order: { ...exploration.order, columns }
-  };
+  return withColumns(exploration, columns);
 }
 
 /** The exploration's third step: its columns ordered from the given start, with the lanes and each card's rows the order chose. */

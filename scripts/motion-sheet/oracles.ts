@@ -188,6 +188,10 @@ export function checkVanishingEssentials(frames: readonly FrameTelemetry[]): Ora
   // neither fades back out and the title is legible by the end of the capture.
   const seen = new Map(frames[0]?.cards.map(card => [card.id, 1]));
   const settled = new Set(frames.at(-1)?.cards.filter(card => card.titleVisible).map(card => card.id));
+  // A card on its way out may fade below the threshold only if its title fades no sooner than the card,
+  // neither comes back and the card is gone by the end of the capture.
+  const kept = new Set(frames.at(-1)?.cards.map(card => card.id));
+  const strength = new Map<string, number>();
 
   for (const frame of frames) {
     let clippedThisFrame = 0;
@@ -197,8 +201,12 @@ export function checkVanishingEssentials(frames: readonly FrameTelemetry[]): Ora
         && cardOpacity < 0.35 && cardOpacity >= (seen.get(card.id) ?? 0)
         && titleOpacity >= cardOpacity && settled.has(card.id);
       seen.set(card.id, entering ? cardOpacity : 1);
+      const leaving = cardOpacity !== undefined && titleOpacity !== undefined
+        && cardOpacity < 0.35 && cardOpacity <= (strength.get(card.id) ?? 0)
+        && titleOpacity >= cardOpacity && !kept.has(card.id);
+      if (cardOpacity !== undefined) strength.set(card.id, cardOpacity);
       if (!card.onScreen) continue;
-      if (!card.titleVisible && !entering) {
+      if (!card.titleVisible && !entering && !leaving) {
         missingTitleFrames++;
         if (missingExamples.length < 4) missingExamples.push(`${card.id} at f${frame.frame} (${frame.at} ms)`);
       }

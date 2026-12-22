@@ -17,20 +17,20 @@ import { requireElement } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { readingFiles } from "../../reading-state";
-import { fileAllowedByFilters, isShowConnectionsEnabled, type DirectoryLayout, type InspectionTarget } from "../../types";
+import { fileAllowedByFilters, isShowConnectionsEnabled, type CardArrangement, type InspectionTarget } from "../../types";
 import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
-import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, type PinSet } from "../pin-state";
+import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, retainFile, type PinSet } from "../pin-state";
 import {
   buildNormalizedAnchorKey,
   tryBuildNormalizedKeyFromAnchorKey
 } from "../symbolAnchors";
-import { easeInOutCubic } from "./branch-motion";
-import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, isRefiningFlow as stageIsRefiningFlow, pauseStageSearch, refreshReadingGeometry, refreshReadingPresentation, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
+import { easeInOutCubic, gapBetween, type Pose, type PosedItem } from "./branch-motion";
+import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, pauseStageSearch, refreshReadingGeometry, refreshReadingPresentation, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, rowComparisonFrame, expandedCardsFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, rowComparisonFrame, expandedCardsFrame, FILES_FLOOR_RATIO, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
-import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires, structurePinWires } from "./connections";
+import { clearConnections, drawConnections, refreshDirectoryConduits, refreshHoverWires } from "./connections";
 import { createCutSigns, type CutCard, type CutSigns } from "./cut-signs";
 import { flowNeighbours } from "./directory-flow";
 import { NO_OPEN_DIRECTORIES, type OpenDirectories } from "./directory-state";
@@ -58,7 +58,7 @@ import {
   wholeTransform,
   withTransformReset,
   afterLayout,
-  TEST_BACKED_RING_PAD,
+  ringPad,
   type Bounds,
   type Frame,
   type LayoutExtents
@@ -202,18 +202,14 @@ export class LocalViewController implements LocalViewApi {
   private cardBodyTap: { pointerId: number; cardId: string; x: number; y: number } | null = null;
   /** Pending clean click/tap on empty map ground to clear `activeHopId`. */
   private groundTap: { pointerId: number; x: number; y: number } | null = null;
-  /** Explicit 2D arrangement chosen in-session (toolbar or Tuning), or preserved across folder open/close (2026-12-05). */
-  private explicitLayout: DirectoryLayout | null = null;
-  /** Last observed Tuning `directoryLayout` so external Tuning or reset changes take effect immediately. */
-  private lastTuningDirectoryLayout: DirectoryLayout | null = null;
   /** The closed directory box under the pointer or holding the keyboard's focus (reveals macro conduits); null otherwise. */
   private closedDirectoryHover: string | null = null;
   /** Cached visual-layer endpoints for currently focused wires so pan/zoom updates exit portals without DOM thrashing. */
   private portalWires: readonly FocusedWireEndpoint[] = [];
   /** Source currently feeding off-screen exit portals ("none" at rest for O(1) camera-frame cost). */
   private portalSource: "none" | "path" | "hover" = "none";
-  /** Which frame to measure once the moving cards reach their destinations. A camera gesture cancels it. */
-  private pendingFit: "whole" | "content" | null = null;
+  /** A first arrival still to be framed once the moving cards reach their destinations. A camera gesture cancels it. */
+  private pendingFit = false;
   /** The exact frame set by an explicit Fit. Other arrivals and camera gestures supersede it. */
   private wholeFitPose: MapTransform | null = null;
   /** Screen-space far-zoom HUD (pin pills, hover filename pill, monotonic collision-culled directory handles). */
@@ -248,6 +244,8 @@ export class LocalViewController implements LocalViewApi {
   private readingViewportSize: { width: number; windowHeight: number } | null = null;
   private readingFrameTarget: ReadingTarget | null = null;
   private keyboardFocusTarget: HTMLElement | null = null;
+  /** Whether the card attended to is the keyboard's ({@link handleCardAttention}). */
+  private focusAttended = false;
   /** The card builder reads only presentation facts and named actions, never this controller's state bag. */
   readonly cardContext: CardContext = {
     presentation: node => ({
@@ -448,9 +446,15 @@ export class LocalViewController implements LocalViewApi {
     }
     return this.momentPins.pins;
   }
-  /** The directories the person has opened, owned by the application beside the pins (2026-10-08); at a moment, by their names then. */
+  /**
+   * The opened folders this picture draws whole, owned by the application beside the pins; at a moment, by their names then.
+   * What is pinned is what is seen: a folder opened before the newest pin steps back until that pin goes, one opened after
+   * it stands beside it, and Show connections brings them all.
+   */
   get openDirectories(): OpenDirectories {
-    const directories = this.options.state.openDirectories ?? NO_OPEN_DIRECTORIES, moment = this.moment;
+    const { state } = this.options, moment = this.moment;
+    const directories = (this.showsEverything ? state.openDirectories
+      : this.asked.entries.length > this.pins.entries.length ? undefined : state.standingDirectories) ?? NO_OPEN_DIRECTORIES;
     if (!moment) return directories;
     if (this.momentDirectories?.from !== directories || this.momentDirectories.moment !== moment) {
       this.momentDirectories = { from: directories, moment, directories: new Set([...directories].map(directory => moment.directoryAt(directory))) };
@@ -925,7 +929,7 @@ export class LocalViewController implements LocalViewApi {
     const handle = this.container.querySelector<HTMLElement>(sel);
     const closedInfo = this.stage?.closed.get(directory);
     const mountedCards = this.stage?.wrappers.size ?? 0;
-    const isFlow = this.getEffectiveLayout() === "flow";
+    const isFlow = this.arrangement === "flow";
     const heavy = Boolean(
       (closedInfo && closedInfo.files > 25)
       || (isFlow && mountedCards + (closedInfo?.files ?? 0) > 30)
@@ -967,16 +971,6 @@ export class LocalViewController implements LocalViewApi {
       this.busyDirectoryHandle.removeAttribute("aria-busy");
       this.busyDirectoryHandle = null;
     }
-  }
-
-  /** Whether an off-thread Flow layout refinement job is currently running on the active stage. */
-  isRefiningFlow(): boolean {
-    return stageIsRefiningFlow(this.stage);
-  }
-
-  /** Stop any in-flight Flow layout refinement immediately while preserving the visible layout. */
-  cancelFlowRefinement(): void {
-    if (this.stage) stopFlowRefinement(this.stage);
   }
 
   /** Pan the 2D viewport by `(dx, dy)` screen pixels (keyboard / gamepad navigation). */
@@ -1231,50 +1225,25 @@ export class LocalViewController implements LocalViewApi {
     this.scheduleConnectionRedraw();
   }
 
-  /**
-   * The active 2D arrangement (`"structure"` or `"flow"`):
-   * - An active Path always stands in `"flow"`.
-   * - An empty scan root landing always follows `state.tuning.localMap.directoryLayout` (default `"structure"`).
-   * - Opened-directory arrivals follow `state.tuning.localMap.directoryLayout` (default `"structure"`).
-   * - Pinned-file-only arrivals (no opened directories) start in `"flow"` so file links show their connections
-   *   immediately while keeping Structure one click away.
-   * - An explicit toolbar/Tuning choice (or opening/closing a folder from a non-root scope) holds steady until
-   *   cleared back to the empty scan root or switched again.
-   */
-  getEffectiveLayout(): DirectoryLayout {
-    const tuningLayout = this.options.state.tuning.localMap.directoryLayout;
-    if (this.lastTuningDirectoryLayout !== null && tuningLayout !== this.lastTuningDirectoryLayout) {
-      this.explicitLayout = tuningLayout;
+  /** Whether every connection among the files of the opened folders is asked for (Show connections). */
+  get showsEverything(): boolean {
+    return isShowConnectionsEnabled(this.options.state.showConnections, "2d");
+  }
+
+  /** What is asked: the pins, with the file arrived at while it holds no pin of its own. */
+  get asked(): PinSet {
+    const { subject, pins } = this;
+    if (!subject || pins.entries.some(pin => pin.nodeId === subject.id)) return pins;
+    if (this.askedWith?.pins !== pins || this.askedWith.subject !== subject.id) {
+      this.askedWith = { pins, subject: subject.id, asked: retainFile(pins, subject.id) };
     }
-    this.lastTuningDirectoryLayout = tuningLayout;
-    if (this.getActivePath()) return "flow";
-    if (this.explicitLayout !== null) return this.explicitLayout;
-    const rootLanding = !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size === 0;
-    if (rootLanding) return tuningLayout;
-    if (this.openDirectories.size > 0) return tuningLayout;
-    return "flow";
+    return this.askedWith.asked;
   }
+  private askedWith: { pins: PinSet; subject: string; asked: PinSet } | null = null;
 
-  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
-  setEffectiveLayout(layout: DirectoryLayout | null): void {
-    this.explicitLayout = layout;
-  }
-
-  /** The explicitly chosen 2D arrangement, or `null` when automatic defaults apply. */
-  getExplicitLayout(): DirectoryLayout | null {
-    return this.explicitLayout;
-  }
-
-  private structureGridHoverActive(): boolean {
-    const branches = this.branches;
-    return !!branches && !!branches.structure && !this.getActivePath();
-  }
-
-  /** Whether 2D Flow is currently running in opt-in Quiet Isolate (`Show Connections: Off`). */
-  private isQuietIsolate(): boolean {
-    const branches = this.branches;
-    if (!branches || branches.structure || this.getActivePath()) return false;
-    return !isShowConnectionsEnabled(this.options.state.showConnections, "2d-flow");
+  /** How the cards stand: by folder while nothing is asked, in reading order once a file, a path or everything is. */
+  get arrangement(): CardArrangement {
+    return this.getActivePath() || this.showsEverything || this.asked.entries.length ? "flow" : "structure";
   }
 
   /** Effective card id driving hover or click-held hop-by-hop connection highlighting. */
@@ -1302,13 +1271,18 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /**
-   * Card-level hover (Flow since 2026-11-12; extended to 2D Structure grid on 2026-11-24, pinned Structure on
-   * 2026-12-05, and Quiet Isolate on 2026-12-15): the card the pointer is over, or the card holding keyboard focus, as
-   * the pointer moves between elements and focus between controls. The cards are built afresh by every render, so the
-   * map's container listens for them all.
+   * Card-level hover, in every picture: the card the pointer is over, or the card holding keyboard focus, as the
+   * pointer moves between elements and focus between controls. The cards are built afresh by every render, so the
+   * map's container listens for them all. The focus a mouse press leaves on a button is not attention: a card whose
+   * pin was just released would keep its wires after the pointer had gone.
    */
   private readonly handleCardAttention = (event: Event): void => {
     if (event.type === "pointerover" && !this.lastPointerMove) return;
+    if (event.type === "focusin" || event.type === "focusout") {
+      const attended = this.focusAttended;
+      this.focusAttended = event.type === "focusin" && (event.target as Element).matches(":focus-visible");
+      if (!attended && !this.focusAttended) return;
+    }
     const leaving = event.type === "pointerleave" || event.type === "focusout";
     const target = leaving ? (event as FocusEvent).relatedTarget : event.target;
     const inside = target instanceof Element && this.container.contains(target) ? target : null;
@@ -1319,8 +1293,7 @@ export class LocalViewController implements LocalViewApi {
       : focused?.matches('.local-file-pin[aria-pressed="true"]') ? focused.title
       : focused?.getAttribute("aria-label") || focused?.title || focused?.textContent?.trim();
     this.farZoomOverlay.setHoveredTile(card?.dataset.id ?? closedBox?.dataset.directory ?? null, command);
-    const id = this.branches?.flow || this.structureGridHoverActive() || this.isQuietIsolate()
-      ? card?.dataset.id ?? null : null;
+    const id = this.branches && !this.getActivePath() ? card?.dataset.id ?? null : null;
     const closedDir = !this.getActivePath() ? closedBox?.dataset.directory ?? null : null;
     const changedFolder = closedDir !== this.closedDirectoryHover;
     const changedCard = id !== this.flowHover;
@@ -1329,16 +1302,27 @@ export class LocalViewController implements LocalViewApi {
       this.flowHover = id;
       this.applyFlowHover(true);
     }
-    // Quiet Structure refreshes both kinds of wires in one pass when moving between a file and a folder.
-    if (changedFolder && !(changedCard && this.branches?.structure &&
-      !isShowConnectionsEnabled(this.options.state.showConnections, "2d-structure"))) this.refreshClosedDirectoryConduits();
+    // At rest both kinds of wires are refreshed in one pass when moving between a file and a folder.
+    if (changedFolder && !(changedCard && !this.showsEverything)) this.refreshClosedDirectoryConduits();
   };
 
   /**
-   * Lights the active hovered or card-body-clicked card's partners and fades the rest: in Flow and Quiet Isolate,
-   * lights direct exact symbol wires and dims earlier pins' non-direct wires cleanly as a hop trail; in 2D Structure
-   * (both unpinned folders and pinned scopes), draws clean on-demand Offers → Uses gutter wires and lights touching
-   * closed-folder conduits. Nothing moves and nothing reflows. A hovered symbol row's own highlight outranks it.
+   * The whole picture moves under a still pointer: the card that was pointed at has left it, one that comes to lie
+   * there was not pointed at, and the pointer points again when it moves. A card holding the keyboard's focus keeps it.
+   */
+  private leavePointer(): void {
+    this.lastPointerMove = null;
+    if (this.focusAttended) return;
+    this.flowHover = null;
+    this.closedDirectoryHover = null;
+    this.farZoomOverlay.setHoveredTile(null);
+    this.applyFlowHover(true);
+  }
+
+  /**
+   * Lights the partners of the card under the pointer, or of the one whose body was clicked, and fades the rest. Its
+   * drawn wires light, its undrawn ones are drawn for as long as it is pointed at, and the pins' other wires stay as a
+   * faint trail. Nothing moves. A hovered symbol row's own highlight outranks it.
    */
   private applyFlowHover(refreshWires = true): void {
     const branches = this.branches;
@@ -1346,41 +1330,35 @@ export class LocalViewController implements LocalViewApi {
       this.activeHopId = null;
     }
     const id = this.activeCardFocus();
-    const flowing = !!branches?.flow || this.structureGridHoverActive() || this.isQuietIsolate() || this.activeHopId !== null;
     const hoverLinks = branches ? (branches.unshownPairs.length ? [...branches.subgraph.links, ...branches.unshownPairs] : branches.subgraph.links) : [];
-    const lit = id && branches && flowing ? flowNeighbours(hoverLinks, new Set(branches.subgraph.nodes.map(node => node.id)), id) : null;
+    const lit = id && branches && !this.getActivePath() ? flowNeighbours(hoverLinks, new Set(branches.subgraph.nodes.map(node => node.id)), id) : null;
     const on = lit !== null;
-    const resting = !on && branches?.structure && !isShowConnectionsEnabled(this.options.state.showConnections, "2d-structure")
-      ? structurePinWires(branches.unshownPairs, this.pins) : undefined;
     const pinnedIds = new Set(this.pins.entries.map(pin => pin.nodeId));
-    const wasActive = this.container.classList.contains("flow-hover") || this.container.classList.contains("structure-pins") || this.container.querySelector(".hop-focused") !== null;
-    if (!on && !wasActive && !resting) {
-      if (refreshWires && branches?.structure) refreshStructureHoverWires(this.connectionsContext());
+    const wasActive = this.container.classList.contains("flow-hover") || this.container.querySelector(".hop-focused") !== null;
+    if (!on && !wasActive) {
+      if (refreshWires && branches?.structure) refreshHoverWires(this.connectionsContext());
       return;
     }
-    this.container.classList.toggle("structure-pins", !!resting);
     this.container.classList.toggle("flow-hover", on);
     this.overlay.classList.toggle("flow-hover", on);
-    if (refreshWires && branches?.structure) {
-      refreshStructureHoverWires(this.connectionsContext());
-    }
+    // In a folder's grid a card that reaches closed folders alone has no unshown pair, and its lines still come and go.
+    if (refreshWires && (branches?.structure || branches?.unshownPairs.length)) refreshHoverWires(this.connectionsContext());
     for (const path of this.overlay.querySelectorAll<SVGElement>(".connection-path, .wire-band")) {
       const src = path.dataset.sourceId ?? "";
       const tgt = path.dataset.targetId ?? "";
       const direct = on && (src === id || tgt === id);
       const trail = on && !direct && pinnedIds.size > 0 && (pinnedIds.has(src) || pinnedIds.has(tgt));
       path.classList.toggle("flow-lit", direct);
-      path.classList.toggle("quiet-revealed", direct);
       path.classList.toggle("hop-trail", trail);
     }
     for (const card of this.container.querySelectorAll<HTMLElement>(".node-card")) {
       const cardId = card.dataset.id ?? "";
-      const isLit = !!(lit ?? resting?.lit)?.has(cardId);
+      const isLit = !!lit?.has(cardId);
       card.classList.toggle("flow-lit", isLit);
       card.classList.toggle("hop-focused", this.activeHopId !== null && cardId === this.activeHopId);
       card.classList.toggle("hop-trail-card", on && !isLit && pinnedIds.has(cardId));
     }
-    if (this.isQuietIsolate() && this.runtime.wires?.conduitElements.size) {
+    if (!branches?.structure && this.runtime.wires?.conduitElements.size) {
       let litConduits = 0;
       for (const [key, el] of this.runtime.wires.conduitElements) {
         const matchesDir = this.closedDirectoryHover !== null && key.includes(`"dir",${JSON.stringify(this.closedDirectoryHover)}`);
@@ -1402,11 +1380,7 @@ export class LocalViewController implements LocalViewApi {
     const pinned = this.pins.entries.length
       ? [...new Set(this.pins.entries.map(pin => pin.nodeId))].sort().join("\0")
       : "";
-    const effectiveLayout = this.getEffectiveLayout();
-    const showConnections = isShowConnectionsEnabled(
-      this.options.state.showConnections,
-      effectiveLayout === "structure" ? "2d-structure" : "2d-flow"
-    );
+    const everything = this.showsEverything;
     return {
       runtime: this.runtime,
       state: this.options.state,
@@ -1420,10 +1394,9 @@ export class LocalViewController implements LocalViewApi {
       includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
       includeSignature: `${filters.showCode === false ? 0 : 1}:${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showDocs === false ? 0 : 1}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
       hoveredClosedDirectory: this.closedDirectoryHover,
-      effectiveLayout,
-      showConnections,
-      structureHoverId: this.branches?.structure ? this.activeCardFocus() : null,
-      structurePins: this.branches?.structure && !showConnections ? structurePinWires(this.branches.unshownPairs, this.pins) : undefined,
+      everything,
+      hoverId: everything ? null : this.activeCardFocus(),
+      asked: everything ? undefined : this.asked,
       activeHopId: this.activeHopId
     };
   }
@@ -1438,10 +1411,8 @@ export class LocalViewController implements LocalViewApi {
   /** A lit line reaches an undimmed destination, even when that destination is a folded folder. */
   private lightConduitDestinations(): void {
     const reached = new Set<string>();
-    const resting = this.container.classList.contains("structure-pins");
-    if (resting || this.container.classList.contains("flow-hover")) {
-      const selector = resting ? ".directory-conduit" : ".directory-conduit.conduit-lit";
-      for (const path of this.overlay.querySelectorAll<SVGElement>(selector)) {
+    if (this.container.classList.contains("flow-hover")) {
+      for (const path of this.overlay.querySelectorAll<SVGElement>(".directory-conduit.conduit-lit")) {
         const { fromEntity, toEntity } = path.dataset;
         if (fromEntity) reached.add(fromEntity);
         if (toEntity) reached.add(toEntity);
@@ -1863,10 +1834,11 @@ export class LocalViewController implements LocalViewApi {
       return { ...frame, afterRender: () => {
         const marked = document.activeElement?.closest(`${label} .local-directory-cells`) ? document.activeElement as HTMLElement : null;
         newcomer();
-        frame.afterRender();
+        const framed = frame.afterRender();
         // A cell's press is a pin, not an opening: the handle's directory is not framed as a newcomer.
         this.followDirectory = null;
         marked?.focus({ preventScroll: true });
+        return framed;
       } };
     }
     this.lastInteracted = nodeId;
@@ -1889,28 +1861,27 @@ export class LocalViewController implements LocalViewApi {
     const subjectWasVisible = !!subjectBefore && subjectBefore.width > 0 && subjectBefore.top >= beforeTop;
     const frame = this.captureExplorationFrame(selector, focusSelector, ".local-file-name, .local-directory-closed__name, .empty-hint");
     return { ...frame, afterRender: () => {
-      frame.afterRender();
+      const framed = frame.afterRender();
       if (seen && subjectWasVisible && subjectSelector && this.isShown()) {
         const view = this.viewport.getBoundingClientRect();
         const place = this.framePlace();
         const top = view.top + place.top;
         const bottom = top + place.height;
         const subjectTitle = this.container.querySelector<HTMLElement>(subjectSelector)?.getBoundingClientRect();
-        const actedTitle = this.container.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
-        if (subjectTitle && subjectTitle.width > 0 && subjectTitle.top < top + 8) {
-          const needed = top + 8 - subjectTitle.top;
-          const slack = actedTitle ? Math.max(0, bottom - 8 - actedTitle.bottom) : needed;
-          const shift = Math.min(needed, slack);
-          if (shift > 0) {
-            this.mapTransform = { ...this.mapTransform, y: this.mapTransform.y + shift };
-            this.updateMapTransform();
-            this.drawConnections();
-          }
+        const acted = this.container.querySelector<HTMLElement>(selector)?.closest(".node-card")?.getBoundingClientRect();
+        // The subject's name comes back into sight only where it can: a shift that stops short of it would push the card
+        // just pressed to the view's edge and show neither (2026-12-22).
+        const needed = subjectTitle && subjectTitle.width > 0 ? top + 8 - subjectTitle.top : 0;
+        if (needed > 0 && (!acted || needed <= bottom - 8 - acted.bottom)) {
+          this.mapTransform = { ...this.mapTransform, y: this.mapTransform.y + needed };
+          this.updateMapTransform();
+          this.drawConnections();
         }
       }
       newcomer();
       // Without a move to end (reduced motion, nothing re-laid out) the following camera's settle is owed here.
       if ((this.stepNewcomer || this.followsPins()) && !this.stage?.move) this.settleArrival();
+      return framed;
     } };
   }
 
@@ -1945,9 +1916,6 @@ export class LocalViewController implements LocalViewApi {
     this.lastInteractedSymbol = null;
     const wasRootLanding = this.isShown() && !this.getActivePath() && !this.subject && this.pins.entries.length === 0
       && this.openDirectories.size === 0 && this.readingFiles.size === 0;
-    if (!wasRootLanding && this.explicitLayout === null && !this.getActivePath()) {
-      this.explicitLayout = this.getEffectiveLayout();
-    }
     const label = `.local-directory-label[data-directory="${CSS.escape(directory)}"]`;
     const closed = `.local-directory-closed[data-directory="${CSS.escape(directory)}"]`;
     // Priority-ordered selectors: prefer the new membrane label over any fading closed box in document order.
@@ -1965,7 +1933,7 @@ export class LocalViewController implements LocalViewApi {
       skipAnchor: isSoleOpenedFromRoot
     });
     return { ...frame, afterRender: () => {
-      frame.afterRender();
+      const framed = frame.afterRender();
       const openedLabel = !!this.container.querySelector(label);
       // Opened while following, the directory is framed with the pins as their newest (the trial's choice, 2026-11-19).
       this.followDirectory = openedLabel ? directory : null;
@@ -1991,6 +1959,7 @@ export class LocalViewController implements LocalViewApi {
       }
       this.directoryArrivalPending = this.isShown();
       if (!this.stage?.move) this.settleArrival();
+      return framed;
     } };
   }
 
@@ -2073,13 +2042,8 @@ export class LocalViewController implements LocalViewApi {
       return;
     }
     if (this.pendingFit) {
-      const fit = this.pendingFit;
-      this.pendingFit = null;
-      if (fit === "content") this.fitMapToContent();
-      else {
-        this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
-        if (this.wholeFitPose) this.wholeFitPose = this.mapInitialTransform;
-      }
+      this.pendingFit = false;
+      this.fitMapToContent();
       this.sayCut();
       return;
     }
@@ -2378,10 +2342,12 @@ export class LocalViewController implements LocalViewApi {
     const findAnchor = (): HTMLElement | null => selectors.map(each => this.container.querySelector<HTMLElement>(each)).find(found => found) ?? null;
     const before = this.isShown() ? findAnchor()?.getBoundingClientRect() : undefined;
     const keyboardFocus = this.container.contains(document.activeElement);
+    const picture = this.captureHeldChange();
     return {
       leavingPath,
       afterRender: () => {
-        const after = options?.skipAnchor?.() ? undefined : findAnchor()?.getBoundingClientRect();
+        const framed = picture.afterRender();
+        const after = framed || options?.skipAnchor?.() ? undefined : findAnchor()?.getBoundingClientRect();
         if (before && after) {
           // An anchored action owns this arrival, including when leaving a path requested an incidental pending fit.
           this.focusRequest = null;
@@ -2402,8 +2368,115 @@ export class LocalViewController implements LocalViewApi {
             ?? this.container.querySelector<HTMLElement>(fallbackSelector);
           element?.focus({ preventScroll: true });
         }
+        return framed || !!(before && after);
       }
     };
+  }
+
+  /**
+   * Any change of what is held, wherever it was pressed (a card, the tray, a menu): once drawn, a picture that turned
+   * or stood whole is framed, and the answer says so, since nothing in it is then held still.
+   */
+  captureHeldChange(): Pick<LocalExplorationFrame, "afterRender"> {
+    const folders = this.isShown() && this.arrangement === "structure" ? this.folderPicture() : null;
+    return {
+      afterRender: () => {
+        const framed = !!this.stage?.framed && this.isShown();
+        if (framed) this.frameTurnedPicture(folders);
+        return framed;
+      }
+    };
+  }
+
+  /** The folder picture as it stands, so that releasing the last pin can bring it back exactly. */
+  private folderPicture(): { folders: string; camera: MapTransform; width: number; height: number } {
+    const { width, height } = this.framePlace();
+    return { folders: [...this.openDirectories].sort().join("\0"), camera: { ...(this.runtime.mapAnimationTarget ?? this.mapTransform) }, width, height };
+  }
+  private leftFolders: ReturnType<LocalViewController["folderPicture"]> | null = null;
+
+  /**
+   * The first pin puts its answer in the place of the folders, and the last release brings the folders back. Each is a
+   * whole new picture, so the camera frames it in the same move that lays it out: the answer whole and as large as it
+   * fits, never smaller than the scale the person was at, and the folders exactly as they were left. A picture that
+   * already stood whole stays whole ({@link keepWhole}).
+   */
+  private frameTurnedPicture(left: ReturnType<LocalViewController["folderPicture"]> | null): void {
+    const camera = this.mapTransform, frame = this.frameRect(), move = this.stage?.move;
+    this.leavePointer();
+    this.focusRequest = null;
+    this.readingFrameTarget = null;
+    this.mapHasInitialFit = true;
+    this.mapUserAdjusted = true;
+    this.directoryArrivalPending = true;
+    let target: MapTransform | null = null, stands = false;
+    if (left) {
+      this.leftFolders = left;
+    } else if (this.arrangement === "structure" && this.leftFolders) {
+      const now = this.folderPicture(), was = this.leftFolders;
+      if (was.folders === now.folders && was.width === now.width && was.height === now.height) target = was.camera;
+    }
+    if (!target) {
+      if (!this.stage?.turned || this.isWholeFitted()) return;
+      const content = move ? this.pictureBounds(move.to) : this.measureLayoutExtents()?.content;
+      if (!content) return;
+      let next = wholeTransform(content, frame, this.readingReferenceScale);
+      stands = next.k >= camera.k;
+      if (!stands) {
+        // Too large to show whole without shrinking what the person reads: what was pressed is held, moved only as far as
+        // shows it whole with as many of the cards nearest it as fit, and the rest slides in.
+        const pose = move?.to ?? this.stage?.pose, to = pose?.items.get(this.lastInteracted ?? "");
+        const from = move && to && this.stage?.pose?.items.get(to.id);
+        const held = from ? { x: camera.x + (from.left - to.left) * camera.k, y: camera.y + (from.top - to.top) * camera.k, k: camera.k } : camera;
+        const nearest = pose && to ? [...pose.items.values()].sort((a, b) => gapBetween(b, to) - gapBetween(a, to)).map(item => this.itemBounds(item)) : [];
+        next = settleTransform(content, holdAsked(this.toInsetFrame(held, frame), nearest, frame), frame);
+      }
+      target = this.fromInsetFrame(next, frame);
+    }
+    this.mapInitialTransform = { ...target };
+    if (stands) this.wholeFitPose = this.mapInitialTransform;
+    this.cancelInertia();
+    cancelAnimationFrame(this.runtime.mapAnimationFrame);
+    this.runtime.mapAnimationTarget = null;
+    if (move) move.camera = { from: { ...camera }, to: target };
+    else {
+      this.mapTransform = target;
+      this.updateMapTransform();
+      this.drawConnections();
+    }
+  }
+
+  /** The bounds a picture will have once its cards stand, their rings included: what Fit measures when they do. */
+  private pictureBounds(pose: Pose): Bounds {
+    const { offsetLeft = 0, offsetTop = 0 } = this.contentRoot ?? {};
+    const { pictureWidth: width, pictureHeight: height } = pose;
+    return unionOf([{ left: offsetLeft, top: offsetTop, right: offsetLeft + width, bottom: offsetTop + height, width, height },
+      ...[...pose.items.values()].map(item => this.itemBounds(item))])!;
+  }
+
+  /** A card's or a closed folder's bounds once it stands, its ring included, from the host's corner as the camera counts: a pose counts from the picture's own, a padding further in. */
+  private itemBounds({ id, left, top, width, height }: PosedItem): Bounds {
+    const { offsetLeft = 0, offsetTop = 0 } = this.contentRoot ?? {};
+    const card = this.stage?.wrappers.get(id)?.querySelector(":scope > .node-card"), ring = card ? ringPad(card) : 0;
+    return {
+      left: offsetLeft + left - ring, top: offsetTop + top - ring, right: offsetLeft + left + width + ring, bottom: offsetTop + top + height + ring,
+      width: width + 2 * ring, height: height + 2 * ring
+    };
+  }
+
+  /**
+   * A picture shown whole stays whole while pins come and go and a better arrangement is taken over, until the person
+   * takes the camera: the camera for the picture given, kept as the one the next change starts from.
+   */
+  keepWhole(pose: Pose): MapTransform {
+    const frame = this.frameRect();
+    const next = this.fromInsetFrame(wholeTransform(this.pictureBounds(pose), frame, this.readingReferenceScale), frame);
+    this.cancelInertia();
+    cancelAnimationFrame(this.runtime.mapAnimationFrame);
+    this.runtime.mapAnimationTarget = null;
+    this.mapInitialTransform = { ...next };
+    this.wholeFitPose = this.mapInitialTransform;
+    return next;
   }
 
   private actedOnElement(): HTMLElement | null {
@@ -2560,7 +2633,7 @@ export class LocalViewController implements LocalViewApi {
   zoomIn(): void {
     this.endArrivalByHand();
     this.setFollowing(false);
-    this.pendingFit = null;
+    this.pendingFit = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
     zoomByFactorFn(this.runtime, 1.2, () => this.updateMapTransform());
@@ -2570,7 +2643,7 @@ export class LocalViewController implements LocalViewApi {
   zoomOut(): void {
     this.endArrivalByHand();
     this.setFollowing(false);
-    this.pendingFit = null;
+    this.pendingFit = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
     zoomByFactorFn(this.runtime, 1 / 1.2, () => this.updateMapTransform());
@@ -2713,19 +2786,18 @@ export class LocalViewController implements LocalViewApi {
     return this.isShown() && !this.followsPinsLever() && !this.getActivePath() && !this.options.state.compare;
   }
 
-  /** A tray release keeps a deliberate overview only while its original camera is still in use. */
+  /** Whether the whole picture is what the camera shows, and the person has not moved it since. */
   isWholeFitted(): boolean {
     return !!this.wholeFitPose && this.wholeFitPose === this.mapInitialTransform
       && this.canKeepWholeFit()
-      && sameCamera(this.runtime.mapAnimationTarget ?? this.mapTransform, this.wholeFitPose);
+      && sameCamera(this.stage?.move?.camera?.to ?? this.runtime.mapAnimationTarget ?? this.mapTransform, this.wholeFitPose);
   }
 
   /**
    * Fit, the 3D map's first control in 2D: frames everything the map shows, with the camera's eased move, at reading
-   * scale or smaller. When called while a layout transition (`stage.move`, e.g. Flow <-> Structure) is running, glides
-   * toward the destination pose in parallel and verifies exact DOM bounds on settle.
+   * scale or smaller. Called while the layout moves (Show connections), it goes there with that move.
    */
-  fitWhole(source?: "layout"): void {
+  fitWhole(): void {
     this.wholeFitPose = null;
     if (!this.runtime.contentRoot) return;
     this.beginCameraGesture();
@@ -2736,25 +2808,12 @@ export class LocalViewController implements LocalViewApi {
     }
     const move = this.stage?.move;
     if (move) {
-      this.pendingFit = "whole";
-      const frame = this.frameRect();
-      const pad = TEST_BACKED_RING_PAD;
-      const dest: Bounds = {
-        left: -pad,
-        top: -pad,
-        right: move.to.pictureWidth + pad,
-        bottom: move.to.pictureHeight + pad,
-        width: move.to.pictureWidth + 2 * pad,
-        height: move.to.pictureHeight + 2 * pad
-      };
-      const next = this.fromInsetFrame(wholeTransform(dest, frame, this.readingReferenceScale), frame);
-      this.animateCamera(next);
+      move.camera = { from: { ...this.mapTransform }, to: this.keepWhole(move.to) };
       this.mapHasInitialFit = true;
-      this.mapInitialTransform = { ...next };
     } else {
       this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
     }
-    if (source !== "layout" && this.canKeepWholeFit()) this.wholeFitPose = this.mapInitialTransform;
+    this.wholeFitPose = this.canKeepWholeFit() ? this.mapInitialTransform : null;
     this.mapUserAdjusted = true;
   }
 
@@ -4193,7 +4252,7 @@ export class LocalViewController implements LocalViewApi {
     if (this.portalSource === "none") this.exitPortals.clear();
     this.stepNewcomer = null;
     this.workerRefiningStep = null;
-    this.pendingFit = null;
+    this.pendingFit = false;
     this.directoryArrivalPending = false;
     this.focusRequest = null;
     this.readingFrameTarget = null;
@@ -4237,7 +4296,7 @@ export class LocalViewController implements LocalViewApi {
     this.readingAsked = false;
     const revealed = this.expandedCards.size && !this.moment;
     if (revealed && this.stage?.move) {
-      this.pendingFit = "content";
+      this.pendingFit = true;
       return;
     }
     this.fitMap((extents, frame) => {
@@ -4253,7 +4312,7 @@ export class LocalViewController implements LocalViewApi {
   fitMapToPath(): void {
     this.cancelArrival();
     this.mapUserAdjusted = false;
-    this.pendingFit = null;
+    this.pendingFit = false;
     this.arrivalPending = false;
     this.arrivalFocus = false;
     this.linesArrival = null;

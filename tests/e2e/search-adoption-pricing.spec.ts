@@ -85,7 +85,10 @@ const pinTwice: Presses = async page => {
 const openPinClose: Presses = async page => {
   const label = `#map-container .local-directory-label[data-directory="${LIVE_DOCS}"]`;
   await press(page, `${label} .local-directory-open`);
-  await press(page, `#map-container .node-card[data-id="${LIVE_DOCS}/document.ts"] .local-file-pin`);
+  // A pin steps the opened folder back, and its release brings the folder back to be closed.
+  const pin = `#map-container .node-card[data-id="${LIVE_DOCS}/document.ts"] .local-file-pin`;
+  await press(page, pin);
+  await press(page, pin);
   await press(page, `${label} .local-directory-close`);
 };
 

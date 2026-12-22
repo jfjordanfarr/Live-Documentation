@@ -2,12 +2,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { folderAddress, linkCode, linkOf } from "./link-state";
-import { localMapStill } from "./still-picture";
+import { localMapStill, showEveryConnection } from "./still-picture";
 
 const directory = "PaymentService/Data";
-const folded = linkCode({ cards: "flow", held: [folderAddress(directory)] });
+const folded = linkCode({ held: [folderAddress(directory)] });
 const both = linkCode({
-  cards: "flow",
   held: [folderAddress(directory)],
   rowsShown: { [`${directory}/Payment.cs`]: "all", [`${directory}/PostPaymentRow.cs`]: "all" }
 });
@@ -121,6 +120,8 @@ test("the two file names and every revealed field fit above the controls on open
 });
 
 test("a shared comparison under a still pointer waits for movement, even inside the same row", async ({ page }) => {
+  // A row under the pointer keeps the wires drawn for it, and a folder draws wires at rest only when everything is asked for.
+  await showEveryConnection(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/samples/estate/?s=${both}`);
   const map = page.locator("#map-container");

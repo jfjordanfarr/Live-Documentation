@@ -6260,7 +6260,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     }
     const retained = new Set(pins.entries.map(pin => pin.nodeId));
-    for (const { link } of getVisibleConnections(pins, source.links)) {
+    for (const link of getVisibleConnections(pins, source.links)) {
       retained.add(resolveLinkEndpoint(link.source)); retained.add(resolveLinkEndpoint(link.target));
     }
     for (const node of filteredNodes) if (directories.some(directory => under(node.id, directory))) retained.add(node.id);
@@ -6269,7 +6269,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const retainedFiles = [...retained];
     /** The pins, what they retain and the subject: the files whose references the structure layout draws at rest. */
     const pinnedScope = new Set<string>(pins.entries.map(pin => pin.nodeId));
-    for (const { link } of getVisibleConnections(pins, source.links)) { pinnedScope.add(resolveLinkEndpoint(link.source)); pinnedScope.add(resolveLinkEndpoint(link.target)); }
+    for (const link of getVisibleConnections(pins, source.links)) { pinnedScope.add(resolveLinkEndpoint(link.source)); pinnedScope.add(resolveLinkEndpoint(link.target)); }
     if (selectedAt) pinnedScope.add(selectedAt);
     retainedScope = pins.entries.length || directories.length || path?.length ? retained : new Set();
     pathScope = path ?? [];

@@ -134,7 +134,7 @@ test("a mirrored picture keeps every law of the picture, the sides exchanged", a
   await atRest(page, true);
   const reading = await readSettled(page, { scenario: "the hub proxy mirrored", map: ESTATE, watch, names, shotPath: path.join(testInfo.outputDir, "mirrored.png") });
   expect(reading.mirrored).toBe(true);
-  expect(reading.wires.length).toBeGreaterThan(10);
+  expect(reading.wires.length).toBeGreaterThan(5);
   expect(usesLeftOfferingsRight(reading)).toMatchObject({ judgment: "uses enter on the right and offerings leave on the left", outcome: "kept" });
   expect(routesForward(reading)).toMatchObject({ outcome: "kept" });
   // Said to read the other way, the same picture breaks the law: it is the drawing that is judged, not the saying.
@@ -298,6 +298,7 @@ test("the reduced-motion cut fades everything but the held card, which a mirror 
  */
 test("a step's cut is counted again when the picture is mirrored: the signs say what lies past each edge now", async ({ page }) => {
   const subject = "packages/engine/src/live-docs/pathfind.ts", history = "packages/engine/src/live-docs/history";
+  await page.setViewportSize({ width: 1100, height: 700 });
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value),
     { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: 2, tuning: { localMap: { searchStarts: 0, step: "least" } } }) });
   await page.goto(`/?view=local&node=${subject}`);

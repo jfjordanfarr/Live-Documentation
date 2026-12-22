@@ -335,8 +335,10 @@
 }
 
 /* Visual indicator that a symbol is "pinned" (sticky highlight) */
-/* Target the label wrapper since .symbol-row has display:contents and can't be styled directly */
-.symbol-row.symbol-pinned .symbol-label-wrapper {
+/* Target the label wrapper since .symbol-row has display:contents and can't be styled directly. A file pinned whole is
+   ringed once, round its card; a row wears the ring only where it was pinned by name. */
+.node-card:not(.file-pinned) .symbol-row.symbol-pinned .symbol-label-wrapper,
+.symbol-row.symbol-pinned-named .symbol-label-wrapper {
     background: var(--selected-subtle);
     box-shadow: 0 0 0 1.5px var(--state-selected);
 }
@@ -365,10 +367,21 @@
     cursor: pointer;
     transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
-.node-card:is(:hover, :focus-within, .file-pinned) .local-card-actions button:not([aria-pressed="true"]) {
+.node-card:is(:hover, :has(:focus-visible), .file-pinned) .local-card-actions button:not([aria-pressed="true"]) {
     background: var(--ground-surface);
 }
 .local-card-actions button:hover { color: var(--state-selected); border-color: var(--state-selected); }
+/* A card at rest is what it says: its name, its rows and what connects. Its buttons keep their room and come with the
+   pointer or the keyboard's focus, as the World Map's names do; a pressed Pin is a state and stays. Where nothing can
+   hover they are always drawn. While only folders stand, no card draws a connection, so none counts what it leaves out. */
+@media (hover: hover) {
+    .node-card:not(:hover, :has(:focus-visible)) :is(.local-card-actions button, .local-symbol-pin, .local-symbol-more, .type-badge, .local-reveal-connections > svg):not([aria-pressed="true"]),
+    .local-placed[data-picture="structure"] .node-card:not(:hover, :has(:focus-visible)) > :is(.local-disclosure, .local-symbol-disclosures),
+    :is(.local-directory-label, .local-directory-closed):not(:hover, :has(:focus-visible)) :is(.local-directory-controls > button, .local-directory-actions) { opacity: 0; }
+}
+.local-placed[data-picture="structure"] .node-symbols:not(:has(.symbol-row, .node-meta)) { display: none; }
+/* The card the person pressed travels over the others while the picture changes round it. */
+.local-placed[data-moving] .local-column:has(> .node-card.file-pinned) { z-index: 2; }
 .local-column .node-title { font-size: 17px; position: relative; --action-size: 20px; --actions-count: 1; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(2)) { --actions-count: 2; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(3)) { --actions-count: 3; }
@@ -393,7 +406,7 @@
 .local-slot-card > .local-symbol-disclosures.local-refold-symbols { margin-top: 8px; }
 button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 0; color: var(--text-panel-muted); white-space: nowrap; }
 button.local-disclosure:not(.local-reveal-connections)::before { content: ""; position: absolute; inset: -2px -5px; border: 1px solid transparent; border-radius: 4px; background: transparent; pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
-:where(.node-card:is(:hover, :focus-within, .file-pinned)) button.local-disclosure:not(.local-reveal-connections)::before { border-color: rgba(var(--ground-sheen-rgb), 0.14); background: rgba(var(--ground-sheen-rgb), 0.03); }
+:where(.node-card:is(:hover, :has(:focus-visible), .file-pinned)) button.local-disclosure:not(.local-reveal-connections)::before { border-color: rgba(var(--ground-sheen-rgb), 0.14); background: rgba(var(--ground-sheen-rgb), 0.03); }
 button.local-disclosure:not(.local-reveal-connections):hover { color: var(--state-selected); }
 button.local-disclosure:not(.local-reveal-connections):hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
 button.local-disclosure:not(.local-reveal-connections):focus-visible { outline: none; }
@@ -474,7 +487,7 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .local-disclosure.local-reveal-connections { position: relative; display: flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding-inline: 0; color: var(--text-panel-muted); }
 .local-reveal-connections > svg { flex: 0 0 auto; }
 .local-reveal-connections::before { content: ""; position: absolute; inset: -3px -5px; border: 1px solid transparent; border-radius: 4px; background: transparent; pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
-:where(.node-card:is(:hover, :focus-within, .file-pinned)) .local-reveal-connections::before { border-color: var(--line-interactive); background: rgba(var(--ground-sheen-rgb), 0.03); }
+:where(.node-card:is(:hover, :has(:focus-visible), .file-pinned)) .local-reveal-connections::before { border-color: var(--line-interactive); background: rgba(var(--ground-sheen-rgb), 0.03); }
 .local-disclosure.local-reveal-connections:hover { color: var(--state-selected); }
 .local-reveal-connections:hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
 .local-reveal-connections:focus-visible { outline: none; }
@@ -543,7 +556,7 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
     background: var(--text-panel-muted);
     pointer-events: none;
 }
-/* Quiet refinement cue on the Flow dock button while the off-thread Blob Worker improves the Flow layout. */
+/* Quiet cue on the Show connections button while the off-thread Blob Worker improves the layout. */
 @keyframes flow-refining-pulse {
     0%, 100% { opacity: 0.95; transform: scale(1.1); }
     50% { opacity: 0.38; transform: scale(0.8); }
@@ -1059,13 +1072,13 @@ html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway::after {
         inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.62),
         inset 10px 0 14px -8px rgba(var(--doorway-beam-rgb), 0.58);
 }
-.local-slot-card .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
+.local-slot-card:not(.file-pinned) .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
 .local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
     box-shadow:
         inset 3.5px 0 0 var(--doorway-beam),
         0 0 0 1.5px var(--state-selected);
 }
-html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
+html[data-ground="light"] .local-slot-card:not(.file-pinned) .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
 html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
     box-shadow:
         inset 3.5px 0 0 var(--doorway-beam),
@@ -1400,29 +1413,14 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
     background: none;
     box-shadow: none;
 }
-/* The directory flow trial's hover (2026-11-12): while a card of a picture whose opened directories stand in flow order
-   is hovered or holds the keyboard's focus, its lines and the cards at their far ends keep their look and everything else
+/* While a card is pointed at or holds the keyboard's focus (2026-11-12), its lines and the cards at their far ends keep their look and everything else
    is faded, by the dims a hovered symbol uses. Nothing is boosted, moved or added. A hovered symbol's own highlight
    outranks it. */
 .flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit):not(.hop-trail) { opacity: var(--hover-dim-connections, 0.1); }
 .flow-hover:not(.symbol-hover-active) .connection-path.hop-trail { opacity: 0.28; }
-.structure-hover-wire { fill: none; opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.structure-hover-wire.structure-resting-wire { opacity: 0.56; stroke-width: 1.5px; }
-/* Quiet Isolate (2D Flow with Show Connections Off): suppress resting non-path wires while keeping columns/cards intact;
-   explicit From -> To paths, hovered symbols, hovered/clicked card wires, and earlier-pin hop trails reveal cleanly. */
-.connections-layer.quiet-isolate .connection-path:not([data-path-wire="true"]):not(.quiet-revealed):not(.hop-trail):not(.connection-highlighted),
-.connections-layer.quiet-isolate .connection-path.bundle-run {
-    opacity: 0;
-    pointer-events: none;
-}
-.connections-layer.quiet-isolate .connection-path.hop-trail:not(.quiet-revealed):not(.connection-highlighted) {
-    opacity: 0.28;
-}
-.connections-layer.quiet-isolate .directory-conduit:not(.conduit-lit) {
-    opacity: 0;
-}
-:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit):not(.hop-trail-card),
-:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .local-directory-closed:not(.flow-lit) { opacity: var(--hover-dim-symbols, 0.5); }
+.hover-wire { fill: none; opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit):not(.hop-trail-card),
+.flow-hover:not(.symbol-hover-active) .local-directory-closed:not(.flow-lit) { opacity: var(--hover-dim-symbols, 0.5); }
 .flow-hover:not(.symbol-hover-active) .node-card.hop-trail-card { opacity: 0.72; }
 /* Subtle ring marking a card whose body was clicked to hold hop-by-hop connection focus (distinct from .file-pinned). */
 .node-card.hop-focused:not(.file-pinned) {
@@ -1434,11 +1432,11 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    tests' ring on ::before and the documentation's mark on ::after, the card's own edge under Edge and Ring and the outer
    ring under Rings, each fade out by its opacity alone, so that it fades as it comes back. The border's colour, which
    only Rings gives a card of one backing, goes back to a card's own. */
-:is(:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
+:is(.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)):is(.test-backed, .doc-backed) { border-color: var(--line-interactive); }
-:is(:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
+:is(.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)).test-backed::before,
-:is(:is(.flow-hover, .structure-pins):not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
+:is(.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit), .connections-lit.symbol-hover-active .node-card:not(.card-highlighted),
     .symbol-hover-active .local-column:is([data-position="left"], [data-position="right"]) .node-card:not(.card-highlighted)).doc-backed::after { opacity: 0; }
 /* The room between two cards through which threaded wires pass; the router reads its place from the page. */
 .local-pass-through { flex: none; width: 100%; pointer-events: none; }
@@ -1447,8 +1445,7 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
     stroke-width: var(--wire-width, 2px);
 }
 .flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit):not(.bundle-run):not(.self-loop):not(.returning),
-.symbol-hover-active .connection-path:not(.connection-highlighted):not(.bundle-run):not(.self-loop):not(.returning),
-.connections-layer.quiet-isolate .connection-path.hop-trail:not(.quiet-revealed):not(.connection-highlighted) {
+.symbol-hover-active .connection-path:not(.connection-highlighted):not(.bundle-run):not(.self-loop):not(.returning) {
     stroke-width: var(--wire-width, 1.5px);
 }
 /* A reference that reads against the columns shows as laces at its pins; its route appears while a hover keeps it. */
@@ -1464,8 +1461,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .connections-layer .connection-path.back-route.connection-highlighted {
     stroke-width: max(var(--wire-width, 2px), calc(var(--wire-band, 12px) / 6));
 }
-[data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover) :is(.connection-path[data-path-wire="true"], .connection-path.quiet-revealed, .connection-path.structure-hover-wire:not(.structure-resting-wire)):not(.bundle-run):not(.returning),
-[data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover):not(.quiet-isolate) .connection-path.doubling:not(.bundle-run):not(.returning),
+[data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover) :is(.connection-path[data-path-wire="true"], .connection-path.hover-wire):not(.bundle-run):not(.returning),
+[data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover) .connection-path.doubling:not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer.symbol-hover-active .connection-path.connection-highlighted:not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer.flow-hover:not(.symbol-hover-active) .connection-path.flow-lit:not(.bundle-run):not(.returning) {
     stroke-width: max(var(--wire-width, 2px), calc(var(--wire-band, 12px) / 7.5));

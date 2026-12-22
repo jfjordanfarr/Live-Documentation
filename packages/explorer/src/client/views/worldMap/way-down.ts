@@ -406,7 +406,7 @@ export function resolveDoorTarget(
 /** Local Map perspective chosen by World Map entry routing. */
 export type EntryPerspective = "2d" | "3d";
 
-/** Local Map arrangement chosen by World Map entry routing. */
+/** 3D Local Map arrangement kept by World Map entry routing. */
 export type EntryLocalLayout = "structure" | "flow";
 
 /** Inputs to {@link resolveWorldThingEntry}. */
@@ -417,16 +417,12 @@ export interface WorldThingEntryInput {
   currentPerspective: EntryPerspective;
   /** The viewer's current 3D Local Map layout. */
   currentSpatialLayout: EntryLocalLayout;
-  /** The viewer's 2D directory layout preference (Tuning → Opened Directory). */
-  directoryLayout: EntryLocalLayout;
 }
 
 /** The Local Map destination chosen when entering a World Map system tile (not through a door). */
 export interface WorldThingEntryPlan {
   /** Requested perspective (`"3d"` degrades to `"2d"` automatically where WebGL is unavailable). */
   perspective: EntryPerspective;
-  /** Effective 2D Local Map layout (`"flow"` for wire-bearing questions; `directoryLayout` otherwise). */
-  localLayout: EntryLocalLayout;
   /** Effective 3D Local Map layout (preserves `currentSpatialLayout`). */
   spatialLayout: EntryLocalLayout;
 }
@@ -436,22 +432,20 @@ export interface WorldThingEntryPlan {
  * whether World Map resting roads are toggled On or Off:
  *
  * - **Wire-bearing question (`wireFilesCount > 0`, Tuning's Way Down = Carries The Question)**:
- *   Always lands in **2D Flow** so the pinned doorway files and their neighbours' wires draw and frame together.
+ *   Always lands in **2D**, where the pinned doorway files and their neighbours draw and frame together.
  * - **Folder Alone / no wire files**:
  *   Preserves the viewer's remembered Local Map perspective (`2D` by default, or `3D` when explicitly chosen via
- *   `mode=3d` / prior navigation) and layout preferences (`directoryLayout` in 2D, `currentSpatialLayout` in 3D).
+ *   `mode=3d` / prior navigation) and `currentSpatialLayout` in 3D.
  */
 export function resolveWorldThingEntry(input: WorldThingEntryInput): WorldThingEntryPlan {
   if (input.wireFilesCount > 0) {
     return {
       perspective: "2d",
-      localLayout: "flow",
       spatialLayout: input.currentSpatialLayout
     };
   }
   return {
     perspective: input.currentPerspective,
-    localLayout: input.directoryLayout,
     spatialLayout: input.currentSpatialLayout
   };
 }

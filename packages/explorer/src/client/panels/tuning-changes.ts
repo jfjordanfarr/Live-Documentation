@@ -21,18 +21,15 @@ export interface ChangedSetting {
 export function changedSettings(tuning: TuningConfig, defaults: TuningConfig): ChangedSetting[] {
   const changed = changedTuningFromDefaults(tuning, defaults) ?? {};
   // Palette (Appearance inside Key) and reading direction (Mirror on the toolbar) are viewer-owned preferences rather
-  // than Tuning levers: neither is counted as a changed Tuning setting nor overwritten by Tuning Reset. The 2D
-  // Structure/Flow layout toggle lives on the main map toolbar and is likewise excluded from Tuning.
+  // than Tuning levers: neither is counted as a changed Tuning setting nor overwritten by Tuning Reset.
   return (Object.keys(changed) as Array<keyof TuningConfig>).flatMap(group =>
     Object.keys(changed[group] ?? {})
-      .filter(key => !(group === "appearance" && VIEWERS_OWN.has(key)) && !(group === "localMap" && TOOLBAR_LOCAL_MAP.has(key)))
+      .filter(key => !(group === "appearance" && VIEWERS_OWN.has(key)))
       .map(key => ({ group, key })));
 }
 
 /** The appearance settings that are the viewer's own and no lever of Tuning's: neither counted nor reset. */
 const VIEWERS_OWN: ReadonlySet<string> = new Set<keyof TuningConfig["appearance"]>(["palette", "reads"]);
-/** The 2D layout toggle owned by the main toolbar (retired from Tuning): neither counted nor reset by Tuning. */
-const TOOLBAR_LOCAL_MAP: ReadonlySet<string> = new Set<keyof TuningConfig["localMap"]>(["directoryLayout"]);
 
 /**
  * Writes `next` into the tuning the views hold, group by group, so that no view keeps a stale record; what is the
@@ -40,10 +37,8 @@ const TOOLBAR_LOCAL_MAP: ReadonlySet<string> = new Set<keyof TuningConfig["local
  */
 export function takeTuning(into: TuningConfig, next: TuningConfig): void {
   const { palette, reads } = into.appearance;
-  const { directoryLayout } = into.localMap;
   for (const group of Object.keys(next) as Array<keyof TuningConfig>) Object.assign(into[group], next[group]);
   Object.assign(into.appearance, { palette, reads });
-  into.localMap.directoryLayout = directoryLayout;
 }
 
 /** The prefix of a group's controls' ids in the template: the 3D map's and the history's levers name their group. */

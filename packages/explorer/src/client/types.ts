@@ -24,10 +24,9 @@ export type LocalMapPerspective = "2d" | "3d";
 /**
  * How the 3D Local Map places its files: by their declared directories ("structure"), the emergent tree of what the file
  * system says, or by their analyzed references ("flow"), the emergent network of what the code does (the owner's
- * distinction, 2026-10-14). The 2D map's {@link DirectoryLayout} is the same pair of arrangements, under the same names
- * and icons since 2026-12-04 (the owner: "call them "Structure" and "Flow", with "Structure" as the default"); until
- * that day this one was "connections" and "structure", and an address or saved place that says "connections" reads as
- * "flow" (`readSpatialLayout`).
+ * distinction, 2026-10-14). Until 2026-12-04 it was "connections" and "structure", and an
+ * address or saved place that says "connections" reads as "flow" (`readSpatialLayout`). The 2D cards choose between the
+ * same two by themselves ({@link CardArrangement}).
  */
 export type SpatialLayout = "structure" | "flow";
 
@@ -153,14 +152,6 @@ export interface LocalMapTuning {
    * (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md). Carried by a link.
    */
   searchLeastGain: number;
-  /**
-   * How an opened directory stands: "structure" (Structure; "grid" and Folder Grid until 2026-12-04), the default since
-   * 2026-11-25, its files about as wide as tall with no pair lines until a file is pinned (the calm design from
-   * 2026-10-07 to 2026-11-13, restored as default); or "flow" (Flow), its files in the order the code flows, a file left of the files that use it, one line for each pair of
-   * cards where one uses the other, and how its boxes, its files no line joins and its tall ranks stand chosen by the
-   * picture's price.
-   */
-  directoryLayout: DirectoryLayout;
   /**
    * How the camera meets a fresh subject (a link, a search choice, the first open): "then-neighbours" (the default),
    * arriving at reading size and easing back to the neighbours once settled and rested; "reading", staying at reading
@@ -404,40 +395,26 @@ export type ScanPace = "measured" | "slower";
 export const SCAN_PACES: readonly ScanPace[] = ["measured", "slower"];
 
 /**
- * How an opened directory stands in the 2D map: by its folder, a grid with no line at rest ("structure"), or in the flow
- * order and pair lines first tried on 2026-11-12 ("flow"); the same two arrangements as the 3D map's
- * {@link SpatialLayout}. A saved "grid" was the default and is read as the default.
+ * How the 2D cards stand, which nobody chooses: by their folder while nothing is asked ("structure"), and in reading
+ * order, what offers before what uses, once a file is pinned or every connection is asked for ("flow").
  */
-export type DirectoryLayout = "structure" | "flow";
+export type CardArrangement = "structure" | "flow";
 
 /**
- * Every Opened Directory choice, in the order the control offers them, the default first: Structure since 2026-11-25,
- * keeping opened directories calm with no resting pair lines; Flow one choice away.
+ * The surfaces that each remember their own `Show Connections`. On the 2D cards it is "see everything": every connection
+ * among the files of the opened folders. All rest off, and pins and the pointer bring connections in one hop at a time.
  */
-export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["structure", "flow"];
-
-/**
- * The five independent view × arrangement surfaces for resting connection visibility (`Show Connections`, updated 2026-12-18):
- * 2D Flow (Isolate) defaults `true` (on); World Map, 3D Flow (`C`), 3D Structure, and 2D Structure default `false`
- * (quiet rest with hop-by-hop hover/pin reveal and honest hidden count).
- */
-export type ConnectionSurface = "world" | "3d-flow" | "3d-structure" | "2d-flow" | "2d-structure";
+export type ConnectionSurface = "world" | "3d-flow" | "3d-structure" | "2d";
 
 /** All valid connection-visibility surface keys. */
-export const CONNECTION_SURFACES: readonly ConnectionSurface[] = ["world", "3d-flow", "3d-structure", "2d-flow", "2d-structure"];
+export const CONNECTION_SURFACES: readonly ConnectionSurface[] = ["world", "3d-flow", "3d-structure", "2d"];
 
-/** Per-surface explicit overrides of `Show Connections`; omitted entries inherit {@link defaultShowConnections}. */
+/** What a person chose for `Show Connections` on each surface; a surface left out rests with them off. */
 export type ShowConnectionsMap = Partial<Record<ConnectionSurface, boolean>>;
 
-/** Canonical resting default for `Show Connections` on each view × arrangement surface (zero hidden thresholds). */
-export function defaultShowConnections(surface: ConnectionSurface): boolean {
-  return surface === "2d-flow";
-}
-
-/** Resolve whether resting connections are enabled on `surface`, falling back to {@link defaultShowConnections}. */
+/** Whether every connection is drawn at rest on `surface`. */
 export function isShowConnectionsEnabled(overrides: ShowConnectionsMap | undefined, surface: ConnectionSurface): boolean {
-  const value = overrides?.[surface];
-  return typeof value === "boolean" ? value : defaultShowConnections(surface);
+  return overrides?.[surface] === true;
 }
 
 /**
@@ -773,7 +750,7 @@ export interface ExplorerState {
   showDescriptions?: boolean;
   /**
    * Per-surface explicit overrides for resting connection visibility (`Show Connections`, 2026-12-15).
-   * Omitted entries use {@link defaultShowConnections}.
+   * Omitted entries rest with them off.
    */
   showConnections?: ShowConnectionsMap;
   /** Deliberate reading overrides, shared independently of pinning; temporary hover is view-local. */
@@ -796,6 +773,8 @@ export interface ExplorerState {
   showAuthors?: boolean;
   /** Read-only opened-folders projection derived from {@link held} via `drawnFrom`. */
   readonly openDirectories?: ReadonlySet<string>;
+  /** The opened folders the 2D cards draw whole: those opened since the newest pin (`drawnFrom`). */
+  readonly standingDirectories?: ReadonlySet<string>;
   /** The directories whose files joined to a pin are shown, not the whole directory (the hub trial's Open Connected, 2026-12-03). */
   openConnected?: ReadonlySet<string>;
   view: ViewName;

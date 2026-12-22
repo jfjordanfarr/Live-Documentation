@@ -150,9 +150,9 @@ export const SCENARIOS: Scenario[] = [
     act: { kind: "press", selector: MEMBER_PIN }, tracked: TRACKED, step: 32
   },
   {
-    name: "close-directory", did: "Pressed Close on live-docs, opened and with one member pinned.",
-    bundle: "", address: RETAINED, tuning: READING,
-    prepare: [{ kind: "press", selector: OPEN(LIVE_DOCS) }, { kind: "press", selector: MEMBER_PIN }],
+    // A pin steps the folder opened before it back, so the folder is opened after the two pins and stands beside them.
+    name: "close-directory", did: "Pressed Close on live-docs, opened beside graph.ts and staticBuilder.ts retained.",
+    bundle: "", address: RETAINED, tuning: READING, prepare: [{ kind: "press", selector: OPEN(LIVE_DOCS) }],
     act: { kind: "press", selector: CLOSE(LIVE_DOCS) }, tracked: TRACKED, step: 32
   },
   {
