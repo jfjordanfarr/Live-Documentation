@@ -1,4 +1,4 @@
-# Working notes while getting my bearings (Opus 5.6, one agent, no subagents)
+# Working notes while getting my bearings (Opus 5.6, one agent; one helper from 02:59 UTC)
 
 Working notes for my own use across compactions. Not a summary of the project. Delete or fold into the day's record once the questions have been put to the owner.
 
@@ -192,4 +192,29 @@ Read: every December turn, 1 through 19. Turn numbers are in the day's record.
 - **May a pin rearrange cards?** Yes, to remove what does not take part: the owner asked for this on December 17, 2025, and March 23 and 27. What hurt was cards appearing and everything shrinking (November 22 T12, December 19). The owner said again on December 22 that they are open to it.
 - **Colleague time and reading exercises.** Not available, and unwelcome. The owner looks at work themself, sooner and more often.
 
-The words before September were found by keyword, not read whole.
+## The owner's first seven months (October 2025 to April 2026)
+
+Read as a selection: 502 messages picked by words about needs, pictures and latitude, long ones shortened. December 2025 was cut again to 110 of its 204. Not read whole. Line numbers are in the day's file.
+
+**The need, unchanged since the third day**
+- October 19, 2025, line 2140: "What files will be impacted by this change?" The same day the owner fixed the artifact: "determine how each file talks to each other file".
+- December 5, 2025, line 1808 on: "how do I, the user, know that I am looking at a public symbol which is an *alchemy* of other public symbols".
+- December 16, 2025, line 1195: from the payment page's script to the connection string in `Web.config`. Turn software that is "bad-because-it's-too-complex" into "something _genuinely understandable_".
+- November 24, 2025, line 490: the page "should know as much as the Live Docs do. No more, and no less."
+
+**Today's ideas, asked for before**
+
+| Idea | Earlier asks |
+| --- | --- |
+| A pin removes what does not take part | Dec 17 2025 (line 613, "MAJOR GOAL 1"); Mar 23 2026 (line 1343); Mar 27 (line 1442, "monumentally space-saving"); Oct 3 T2; Oct 31 T3-7; Nov 27 T5; Dec 7 T6; Dec 11 T4 |
+| A symbol opens into the types it is made of | Dec 4 2025 (line 43, "alchemy" pins); Dec 5 2025 (line 256); Dec 6 2025 (.2, line 3303, each class its own node, perhaps inside the file's); Mar 22 2026 (line 983, "recursive card rendering"); Dec 22 |
+| Depth behind a card carries meaning | Nov 24 2025 (line 926, a file's test "rests _behind_" it); Dec 7 2025 (wires round the back, "French Corset"); Dec 16 T18 (replicated systems as a stack); Dec 22 |
+| Keep landmarks, move the world round the reader | Mar 17 2026 (line 2419, "All prior landmarks disappear"); Mar 23 (line 4637, "the universe moving around the user"); Mar 26 (line 514, movement you can follow); Oct 2 T7; Sep 30 T16; Nov 22 T12; Dec 19 |
+
+**What the owner lets an agent do, and where it stops**
+- *Do.* "You are the lead developer" (Oct 25 2025, line 4230). Shoot for the moon, stop only for "a roadblock, design decision that you would need a PM for". "Prototype" and "minimal" "aren't quite the way we do things here. We reason it out, deeply and fully, conclude on a path with open eyes, and implement the real thing" (Dec 16 2025, line 1195). "doing it right, once ... follow that instinct" (Dec 9 2025, .1, line 391). "code removal is a joy" (Feb 16, line 282). Phase out whole views once a better one is stable (Mar 22, line 1062). Drop a layout method that does not serve (Mar 30, line 990). Later: retire a setting its better choice has beaten (Dec 7 T2), "Write the correct thing and remove the incorrect" (Dec 8 T9), a wrecking ball to tests that guard a dead design (Dec 10).
+- *Stop.* Quietly building something other than what was agreed: "Assumption. This is a no-go. You should have paused right there and discussed" (Mar 23, .1, line 6930). Hiding an ugly truth in the code (Dec 6 2025, .1, line 1928). Weakening a check. Pushing. Colleagues' time. Cost or data leaving the machine.
+- *The test for "obvious".* Asked for more than once, months apart, in different words; nothing later withdrew it; it serves the need above; it can be undone. Then build it whole and show it early.
+- *Not obvious, so ask or show.* Anything where only the owner's eye can choose, or where two of their own requests pull apart.
+
+Before September the words were read as this selection. From September 26 on they were read whole.

@@ -41,9 +41,9 @@ Every note of this turn that was stored had at most 187 characters. The three th
 
 [The tests](../../../../../../scripts/claude-code-transcript.test.mjs) hold each of these, and that a failure is one line on the screen that never stops a session.
 
-## Not proved here
+## Claude Code starts it
 
-These checks ran the hook's own command by hand. Whether Claude Code starts it is seen only when a reply ends.
+The checks above ran the hook's command by hand. Later the same day Claude Code ran it at the end of a reply and before each compaction, and the conversation file grew without anyone touching it.
 
 ## How far to go
 

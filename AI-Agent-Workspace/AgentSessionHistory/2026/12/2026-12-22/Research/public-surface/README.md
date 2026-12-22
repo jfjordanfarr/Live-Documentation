@@ -45,4 +45,6 @@ Scans saved between December 17 and 19. "Used" means the scan saw another file u
 
 "Not used" is not "unused". In the six C# codebases, 68,026 of 75,928 connections between C# files (90%) end at a type and not at the member called. Only 3,305 (4%) say which member of the calling file they start from. [Reads of static properties](../../../../../../../docs/architecture/polyglot-adapters.md#which-c-method-reads-a-setting) are the documented exception. So pinning a C# method will usually light nothing, even when it is called.
 
+[December 13](../../../2026-12-13/Research/csharp-members/README.md) had already measured one part of this, reads of properties, against the C# compiler: the link named the property in none of 479 reads. That is what the documented exception repaired.
+
 No ruling on any of these stops was found in Memory or the design documents. The archive was searched by keyword for them, not read whole.
