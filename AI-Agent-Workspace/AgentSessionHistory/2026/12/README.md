@@ -135,5 +135,10 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 
 ## December 19, session 1 — Codex
 
-- [Root record](2026-12-19/2026-12-19.1.record.md) opened at 01:08 UTC on `day/2026-12-19` from `7fd5d4e01`. Session in progress.
+- [Root record](2026-12-19/2026-12-19.1.record.md) and [daily summary](Summarized/2026-12-19.1.SUMMARIZED.md). Opened at 01:08 UTC on `day/2026-12-19` from `7fd5d4e01`; four owner turns; closed on December 22.
 - [Replaying the closed-folder trial](2026-12-19/Probes/closed-folder-trial/README.md) and [screenshots](2026-12-19/Screenshots/README.md).
+
+## December 22, session 1 — Claude Code
+
+- [Notes](2026-12-22/2026-12-22.1.record.md) and [transcript](2026-12-22/2026-12-22.1.md), kept apart: software writes the transcript, the agent writes the notes.
+- [What the archive and the pictures say](2026-12-22/Research/hydration/notes.md), with [two drawings](2026-12-22/Research/hydration/drawings/README.md).
