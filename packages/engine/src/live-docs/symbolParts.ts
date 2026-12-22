@@ -2,10 +2,16 @@
  * What every reader shares when it says what a symbol is made of ({@link SymbolPart}): what a type says of the thing
  * that has it, the keys a list of alike things has between them, and an author's words cut to one paragraph.
  */
+import { UNSPELLED_TYPE } from "./address";
 import type { SymbolPart, TypeReference } from "./coreTypes";
 
 /** What a type says of the thing that has it. */
 export type PartShape = Pick<SymbolPart, "type" | "many" | "optional" | "references" | "parts">;
+
+/** A type to show, or nothing where a reader had to write {@link UNSPELLED_TYPE} for some of it: a mark is not a name. */
+export function spelled(type: string): Pick<PartShape, "type"> {
+  return type.split(/[^\p{ID_Continue}$]+/u).includes(UNSPELLED_TYPE) ? {} : { type };
+}
 
 /** A shape, marked as one the source lets be left out where it does. */
 export function optionally(optional: boolean, shape: PartShape): PartShape {

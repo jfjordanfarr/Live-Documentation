@@ -5,9 +5,8 @@
  * Read from the syntax: the names in each type are bound later, with the rest of the file's (`toSymbols`, `csharp.ts`).
  * Values and defaults are never read.
  */
-import { UNSPELLED_TYPE } from "../address";
 import type { SymbolDocumentation, SymbolPart, TypeReference } from "../coreTypes";
-import { optionally, paragraph, type PartShape } from "../symbolParts";
+import { optionally, paragraph, spelled, type PartShape } from "../symbolParts";
 import { reducedType, typeReferencesOf, writtenParameters } from "./csharp.types";
 import type { SyntaxNode } from "./treeSitter";
 
@@ -71,8 +70,7 @@ function genericOf(node: SyntaxNode): { name: string; arguments: SyntaxNode[] } 
 }
 
 function typed(node: SyntaxNode): PartShape {
-  const type = reducedType(node);
-  return type.includes(UNSPELLED_TYPE) ? {} : { type };
+  return spelled(reducedType(node));
 }
 
 function linked(node: SyntaxNode): PartShape {

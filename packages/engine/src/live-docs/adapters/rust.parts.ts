@@ -5,7 +5,7 @@
  */
 import { UNSPELLED_TYPE } from "../address";
 import type { SymbolPart, TypeReference } from "../coreTypes";
-import { optionally, type PartShape } from "../symbolParts";
+import { optionally, spelled, type PartShape } from "../symbolParts";
 import type { SyntaxNode } from "./treeSitter";
 
 /** The library's types that hold many of their last argument. */
@@ -55,7 +55,7 @@ function argumentsOf(node: SyntaxNode): SyntaxNode[] {
 export function shapeOfType(node: SyntaxNode | null | undefined, names: NamesInType): PartShape {
   if (!node) return {};
   const type = reducedType(node);
-  const typed = type.includes(UNSPELLED_TYPE) ? {} : { type };
+  const typed = spelled(type);
   const holding = (each: PartShape): PartShape => ({ ...typed, many: true, ...(each.parts ? { parts: each.parts } : linked(node, names)) });
   switch (node.type) {
     case "reference_type":

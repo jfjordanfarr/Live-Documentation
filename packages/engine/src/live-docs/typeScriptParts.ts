@@ -10,10 +10,9 @@
 
 import ts from "typescript";
 
-import { UNSPELLED_TYPE } from "./address";
 import type { SymbolPart } from "./coreTypes";
 import { extractJsDocDocumentation } from "./jsDoc";
-import { listOfType, optionally, paragraph, unionOfParts, unionOfTypes, type PartShape } from "./symbolParts";
+import { listOfType, optionally, paragraph, spelled, unionOfParts, unionOfTypes, type PartShape } from "./symbolParts";
 import { declares, deduplicateTypeReferences, extractTypeReferencesFromTypeNode, reducedTypeOf, type TypeBindingResolver } from "./typeScriptTypes";
 
 /** The language's own types that hold many of their last argument. */
@@ -210,10 +209,6 @@ function isNothing(node: ts.TypeNode): boolean {
 
 function typed(node: ts.TypeNode): PartShape {
   return spelled(reducedTypeOf(node));
-}
-
-function spelled(type: string): PartShape {
-  return type === UNSPELLED_TYPE ? {} : { type };
 }
 
 function linked(node: ts.TypeNode, bindingOf: TypeBindingResolver): PartShape {

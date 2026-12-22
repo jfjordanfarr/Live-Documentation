@@ -5,7 +5,7 @@
  */
 import { UNSPELLED_TYPE } from "../address";
 import type { SymbolPart, TypeReference } from "../coreTypes";
-import type { PartShape } from "../symbolParts";
+import { spelled, type PartShape } from "../symbolParts";
 import type { SyntaxNode } from "./treeSitter";
 
 /** Reads the names a type mentions, each where the workspace could declare it. */
@@ -46,7 +46,7 @@ function reducedType(node: SyntaxNode | null | undefined): string {
 export function shapeOfType(node: SyntaxNode | null | undefined, names: NamesInType): PartShape {
   if (!node) return {};
   const type = reducedType(node);
-  const typed = type.includes(UNSPELLED_TYPE) ? {} : { type };
+  const typed = spelled(type);
   switch (node.type) {
     case "slice_type":
     case "array_type":

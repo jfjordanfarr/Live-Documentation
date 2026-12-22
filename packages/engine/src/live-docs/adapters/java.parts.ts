@@ -5,7 +5,7 @@
  */
 import { UNSPELLED_TYPE } from "../address";
 import type { SymbolDocumentation, SymbolPart, TypeReference } from "../coreTypes";
-import { optionally, paragraph, type PartShape } from "../symbolParts";
+import { optionally, paragraph, spelled, type PartShape } from "../symbolParts";
 import type { SyntaxNode } from "./treeSitter";
 
 /** The library's types that hold many of their last argument. */
@@ -29,7 +29,7 @@ export type NamesInType = (type: SyntaxNode) => TypeReference[];
 export function shapeOfType(node: SyntaxNode | null | undefined, names: NamesInType, dimensions?: SyntaxNode | null): PartShape {
   if (!node) return {};
   const type = `${reducedType(node)}${(dimensions?.text ?? "").replace(/[^[\]]/gu, "")}`;
-  const typed = type.includes(UNSPELLED_TYPE) ? {} : { type };
+  const typed = spelled(type);
   const references = names(node);
   const linked = { ...typed, ...(references.length > 0 ? { references } : {}) };
   if (node.type === "array_type" || dimensions) return { ...linked, many: true };

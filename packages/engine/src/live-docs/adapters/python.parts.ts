@@ -6,7 +6,7 @@
  */
 import { UNSPELLED_TYPE } from "../address";
 import type { SymbolDocumentation, SymbolPart, TypeReference } from "../coreTypes";
-import { optionally, paragraph, type PartShape } from "../symbolParts";
+import { optionally, paragraph, spelled, type PartShape } from "../symbolParts";
 import type { SyntaxNode } from "./treeSitter";
 
 /** The types that hold many of their last argument. */
@@ -29,20 +29,20 @@ export function shapeOfType(annotation: SyntaxNode | null | undefined, names: Na
     const held = members.filter((member) => member.type !== "none");
     const optional = held.length < members.length;
     if (held.length === 1) return optionally(optional, shapeOfType(held[0], names));
-    return optionally(optional, { ...typed(held.map(reducedType).join("|")), parts: held.map((member) => ({ name: "", role: "choice", ...shapeOfType(member, names) })) });
+    return optionally(optional, { ...spelled(held.map(reducedType).join("|")), parts: held.map((member) => ({ name: "", role: "choice", ...shapeOfType(member, names) })) });
   }
   const generic = genericOf(node);
   const last = generic?.arguments.at(-1);
   if (generic && last) {
     if (generic.name === "Optional") return optionally(true, shapeOfType(last, names));
-    if (generic.name === "Literal") return { ...typed(reducedType(node)), parts: generic.arguments.flatMap((argument) => choiceOf(bare(argument))) };
+    if (generic.name === "Literal") return { ...spelled(reducedType(node)), parts: generic.arguments.flatMap((argument) => choiceOf(bare(argument))) };
     if (HOLDS_MANY.has(generic.name)) {
       const each = shapeOfType(last, names);
-      return { ...typed(reducedType(node)), many: true, ...(each.parts ? { parts: each.parts } : linked(node, names)) };
+      return { ...spelled(reducedType(node)), many: true, ...(each.parts ? { parts: each.parts } : linked(node, names)) };
     }
     if (STANDS_FOR.has(generic.name)) return shapeOfType(generic.name === "Coroutine" ? last : generic.arguments[0], names);
   }
-  return node.type === "none" ? {} : { ...typed(reducedType(node)), ...linked(node, names) };
+  return node.type === "none" ? {} : { ...spelled(reducedType(node)), ...linked(node, names) };
 }
 
 /** One word or number a `Literal[...]` allows. */
@@ -103,10 +103,6 @@ function reducedType(annotation: SyntaxNode): string {
 }
 
 const LITERAL_TYPES: Readonly<Record<string, string>> = { string: "str", integer: "int", true: "bool", false: "bool", none: "None" };
-
-function typed(type: string): PartShape {
-  return type.split(/[^\p{ID_Continue}]+/u).includes(UNSPELLED_TYPE) ? {} : { type };
-}
 
 function linked(node: SyntaxNode, names: NamesInType): PartShape {
   const references = names(node);

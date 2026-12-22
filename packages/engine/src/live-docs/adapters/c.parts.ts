@@ -3,9 +3,8 @@
  * function takes and gives, and the type an alias stands for. Read from the syntax alone. Values, defaults and the
  * length of an array are never read.
  */
-import { UNSPELLED_TYPE } from "../address";
 import type { SymbolPart, TypeReference } from "../coreTypes";
-import { optionally, type PartShape } from "../symbolParts";
+import { optionally, spelled, type PartShape } from "../symbolParts";
 import { declaredName, functionDeclaratorOf, reducedDeclared, reducedSpecifier, TYPE_SPECIFIER_KINDS } from "./c.types";
 import type { SyntaxNode } from "./treeSitter";
 
@@ -28,7 +27,7 @@ export function shapeOfDeclared(node: SyntaxNode | null, declarator = node?.chil
   const type = reducedDeclared(node, declarator);
   return {
     ...shape,
-    ...(type.includes(UNSPELLED_TYPE) || shape.optional ? {} : { type }),
+    ...(shape.optional ? {} : spelled(type)),
     ...(declarator && holdsArray(declarator) ? { many: true } : {})
   };
 }

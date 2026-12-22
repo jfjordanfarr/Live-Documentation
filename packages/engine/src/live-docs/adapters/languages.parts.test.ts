@@ -510,7 +510,7 @@ using Lines = std::vector<Money>;
           "name: string # "Its name."",
           "prices: vector<Money> many => Money #",
           "by: map<string,vector<Money>> many => Money #",
-          "one: Money => Money #",
+          "one: unique_ptr<Money> => Money #",
           "maybe?: int #",
           "Kind #",
           "does Shop #",
