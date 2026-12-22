@@ -6,8 +6,7 @@ import { localMapSettled, panIntoView } from "./still-picture";
 
 const FIXTURE_DIR = "packages/engine/src";
 const FIXTURE_SUBDIR = `${FIXTURE_DIR}/config`;
-const FIXTURE_FILE = `${FIXTURE_SUBDIR}/liveDocumentationConfig.ts`;
-/** Another file of the folder, which the first one's answer holds too. */
+/** A file of the folder. */
 const OTHER_FILE = `${FIXTURE_SUBDIR}/readConfiguration.ts`;
 
 /**
@@ -46,25 +45,20 @@ test.describe("Back and Forward", () => {
   });
 
   test("an opened folder is a step back, and pins made in it are not", async ({ page }) => {
-    await page.goto(`/?view=local&node=${FIXTURE_FILE}&dir=${FIXTURE_DIR}`);
+    await page.goto(`/?view=local&dir=${FIXTURE_DIR}`);
     const open = page.getByRole("button", { name: `Open ${FIXTURE_SUBDIR}`, exact: true });
     await panIntoView(page, open);
     await open.click();
     await localMapSettled(page);
-    // Opening the full subdir auto-fits to k ≈ 0.44, inside the 0.62 schematic LOD that hides inline card More buttons;
-    // zoom back to reading size (replaceState, no new history entry) to open the card's menu.
-    await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
-    await localMapSettled(page);
     const folderUrl = page.url();
 
-    // The file arrived at was pinned by the opening, so that the folder stands beside its answer: one pin and two folders.
-    await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
+    await expect(page.locator(".pin-tray-toggle")).toHaveText("2 folders");
     const card = page.locator(`.node-card[data-id="${OTHER_FILE}"]`);
     const more = card.getByRole("button", { name: "More actions for readConfiguration.ts", exact: true });
     await panIntoView(page, more);
     await more.click();
     await page.getByRole("menuitem", { name: "Pin file", exact: true }).click();
-    await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
+    await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
     expect(linkOf(page).read, "an explicit pin does not create an evidence-history step").toBeNull();
     await page.getByRole("button", { name: "Show pins", exact: true }).click();
     await expect(page.getByRole("button", { name: `Release ${OTHER_FILE}`, exact: true })).toBeVisible();

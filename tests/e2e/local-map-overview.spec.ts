@@ -1,30 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { LAST_STEP, STEP_RATIO } from "../../packages/explorer/src/client/views/localView/zoom-limits";
-import { linkCode } from "./link-state";
-import { AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
+import { folderAddress, type LinkAsk, linkCode } from "./link-state";
+import { localMapStill } from "./still-picture";
 
 /**
  * Farthest zoom limits in the 2D Local Map: zooming out stops at the last step (`STEP_RATIO ** -LAST_STEP`), or where
  * the whole map stands inside the frame with a margin when that is farther, and the Zoom Out button reflects the limit.
  */
-const stillPicture = "tests/e2e/still-picture.ts";
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
-const url = (subject: string): string => `/?s=${linkCode({ start: "cards", subject })}`;
+const client = "packages/explorer/src/client";
+/** Every card at its own size is the scale of 1, and the last step is ten steps of a fifth out from it. */
+const lastStep = STEP_RATIO ** -LAST_STEP;
 
 test.use({ viewport: { width: 1440, height: 960 } });
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
-  });
-});
-
-async function open(page: Page, subject: string): Promise<void> {
-  await page.goto(url(subject));
-  await page.locator(`.node-card[data-id="${subject}"]`).waitFor();
+async function open(page: Page, ask: LinkAsk): Promise<void> {
+  await page.goto(`/?s=${linkCode({ start: "cards", ...ask })}`);
+  await page.locator("#map-container .node-card").first().waitFor();
   await localMapStill(page);
 }
 
@@ -44,15 +37,17 @@ async function walkToFarthest(page: Page): Promise<number[]> {
 
 test("zooming out stops where the whole of a large map stands in the frame, beyond the last step, and Zoom Out says so", async ({ page }) => {
   test.setTimeout(120_000);
-  await open(page, stillPicture);
-  const scales = await walkToFarthest(page);
-  const farthest = scales.at(-1)!, lastStep = scales[0] * STEP_RATIO ** -LAST_STEP;
+  await open(page, { held: [client, `${client}/views`, `${client}/views/localView`].map(folderAddress), connections: true });
+  const farthest = (await walkToFarthest(page)).at(-1)!;
   expect(farthest).toBeLessThan(lastStep);
-  const inFrame = await page.evaluate(() => {
-    const picture = document.querySelector("#map-container .local-placed")!.getBoundingClientRect(), view = document.querySelector("#view-map")!.getBoundingClientRect();
-    return picture.top >= view.top && picture.bottom <= view.bottom && picture.left >= view.left && picture.right <= view.right;
+  const outside = await page.evaluate(() => {
+    const view = document.querySelector("#view-map")!.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>("#map-container :is(.node-card, .local-directory-closed)")].filter(card => {
+      const box = card.getBoundingClientRect();
+      return box.width > 0 && (box.top < view.top - 1 || box.bottom > view.bottom + 1 || box.left < view.left - 1 || box.right > view.right + 1);
+    }).map(card => card.dataset.id ?? card.dataset.directory);
   });
-  expect(inFrame).toBe(true);
+  expect(outside, "cards and folders outside the frame").toEqual([]);
   const view = (await page.locator("#view-map").boundingBox())!;
   await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
   for (let index = 0; index < 5; index += 1) await page.mouse.wheel(0, 400);
@@ -66,11 +61,8 @@ test("zooming out stops where the whole of a large map stands in the frame, beyo
 
 test("zooming out a small map stops cleanly at the last zoom step", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
-  });
-  await open(page, payment);
+  await open(page, { held: [payment] });
   const scales = await walkToFarthest(page);
-  expect(Math.abs(scales.at(-1)! / (scales[0] * STEP_RATIO ** -LAST_STEP) - 1)).toBeLessThan(1e-5);
-  expect(scales).toHaveLength(LAST_STEP + 1);
+  expect(Math.abs(scales.at(-1)! / lastStep - 1)).toBeLessThan(1e-5);
+  expect(scales, "no press after the last step does anything").toHaveLength(1 + Math.ceil(Math.log(scales[0] / lastStep) / Math.log(STEP_RATIO) - 1e-6));
 });

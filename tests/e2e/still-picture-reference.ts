@@ -66,6 +66,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
       const scale = cameraEl ? new DOMMatrix(getComputedStyle(cameraEl).transform).a || 1 : 1;
 
       const cards = [...document.querySelectorAll<HTMLElement>(view.card)];
+      const idOf = (card: HTMLElement): string => card.dataset.id ?? card.dataset.directory ?? card.dataset.sheet ?? "";
       // A card's hull: its box and its parts' boxes, since a part may stand out of the card (an anchor on its edge), a
       // few pixels wider for strokes and glyphs. The page's hit test can name a card at a point only within its hull.
       const hulls = cards.map(card => {
@@ -77,7 +78,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
           hull.left = Math.min(hull.left, b.left); hull.right = Math.max(hull.right, b.right);
           hull.top = Math.min(hull.top, b.top); hull.bottom = Math.max(hull.bottom, b.bottom);
         }
-        return { id: card.dataset.id ?? "", bounds: grown(hull, 8) };
+        return { id: idOf(card), bounds: grown(hull, 8) };
       });
       let cardsInFrame = 0;
       let cardsPartlyInFrame = 0;
@@ -86,7 +87,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
         const r = card.getBoundingClientRect();
         if (inside(r)) cardsInFrame += 1;
         else if (meets(r)) cardsPartlyInFrame += 1;
-        const id = card.dataset.id ?? "";
+        const id = idOf(card);
         const folder = folderOf(id);
         const legibleSymbols = new Set<string>();
         for (const row of card.querySelectorAll<HTMLElement>(view.row)) {
@@ -123,7 +124,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
 
       /** The row of a symbol on a file's card, by the display name the DOM carries, or the file's internals row, or the card. */
       const endpointTexts = (file: string, symbol: string): Element[] | null => {
-        const fileCards = cards.filter(card => card.dataset.id === file);
+        const fileCards = cards.filter(card => idOf(card) === file);
         if (fileCards.length === 0) return null;
         const display = symbol === "" ? "__internals__" : names[file]?.[symbol];
         for (const card of fileCards) {
@@ -193,7 +194,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
             if (hulls.some(hull => hull.id !== consumer && hull.id !== provider && within(hull.bounds, point.x, point.y))) {
               const top = drawnAt(point.x, point.y);
               const card = top?.closest<HTMLElement>(view.card);
-              if (card && card.dataset.id !== consumer && card.dataset.id !== provider) occludedSamples += 1;
+              if (card && idOf(card) !== consumer && idOf(card) !== provider) occludedSamples += 1;
             }
           }
           const end = sample(length);
@@ -206,7 +207,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
           const gapTo = (id: string, x: number, y: number): number => {
             let nearest = Infinity;
             for (const card of cards) {
-              if (card.dataset.id !== id) continue;
+              if (idOf(card) !== id) continue;
               const r = card.getBoundingClientRect();
               const gap = Math.hypot(Math.max(0, r.left - x, x - r.right), Math.max(0, r.top - y, y - r.bottom));
               if (gap < nearest) nearest = gap;

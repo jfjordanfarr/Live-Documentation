@@ -47,7 +47,7 @@ import { NO_REST, onTheWay, restAt, restedOn, restsAt, type PointerRest } from "
 import { panelBeside, type Avoid, type ScreenBox } from "../worldMap/layout";
 import type { FramePlace } from "./edge-signs";
 import { layoutEndAt, READS_ATTRIBUTE, type LayoutEnd } from "./reading-direction";
-import { clearSymbolHighlightDOM, lightConnections } from "./symbol-highlight";
+import { clearSymbolHighlightDOM, lightConnections, syncWireFlowPulses } from "./symbol-highlight";
 import type { LocalEdge, LocalViewOptions } from "./types";
 import { memberAt } from "./wire-gathering";
 import { remainderWidth, splitLane } from "./wire-peel";
@@ -67,8 +67,11 @@ export const WIRE_LIT = "wire-lit";
 /** How far a press may travel and still be a press (the 2D map's slop, controller.ts). */
 const PRESS_SLOP = 6;
 
+/** What a line's end names a card by: its file, or its folder. */
+const idOfCard = (card: HTMLElement): string | undefined => card.dataset.id ?? (card.classList.contains("thing-folder") ? card.dataset.directory : undefined);
+
 /** What takes the pointer before a wire's reach does: everything of a card, any closed folder or Show/Fold control, any control, and a returning lace. */
-const BEFORE_A_WIRE = ".node-card, .local-directory-closed, .local-directory-joined, button, a[href], input, select, textarea, summary, [role='button'], .connection-path.returning";
+const BEFORE_A_WIRE = ".node-card, .thing-card, .local-directory-closed, .local-directory-joined, button, a[href], input, select, textarea, summary, [role='button'], .connection-path.returning";
 /** A wire's reach on the screen, in pixels (local.css, `.wire-band`), and what a wire's own width adds where it is wider. */
 const REACH_PX = 12, REACH_OVER_WIRE = 6;
 
@@ -224,6 +227,9 @@ export function wirePanelRoom(room: ScreenBox, lane: ScreenBox, size: { width: n
   }
   return room;
 }
+
+/** The card a line ends at: a file's, or a folder's. */
+export const thingCard = (id: string): string => `:is(.node-card[data-id="${CSS.escape(id)}"], .thing-folder[data-directory="${CSS.escape(id)}"])`;
 
 const strokes = new WeakMap<SVGElement, SVGElement>();
 const answers = new WeakMap<Element, WireAnswer>();
@@ -408,6 +414,12 @@ export class WireAnswers {
     const selected = this.chosen && this.shown ? this.panel.querySelector("select") : undefined;
     const edge = selected ? memberAt(answer.carries, selected.selectedIndex - 1) : undefined;
     lightConnections(container, overlay, edge ? [edge] : answer.carries);
+    // One line can stand for many references, between cards that are folders: the line and its two cards are lit themselves.
+    for (const band of overlay.querySelectorAll<SVGElement>(".wire-band")) if (answers.get(band) === answer) {
+      strokes.get(band)?.classList.add("connection-highlighted");
+      for (const id of [band.dataset.sourceId, band.dataset.targetId]) if (id) container.querySelector(thingCard(id))?.classList.add("card-highlighted");
+    }
+    syncWireFlowPulses(overlay);
     container.classList.add(WIRE_LIT);
   }
 
@@ -535,8 +547,9 @@ export class WireAnswers {
     const matrix = svg?.getScreenCTM()?.inverse();
     if (!svg || !member || !matrix || this.isMoving()) return;
     const obstacles = [];
-    for (const card of container.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed")) {
-      if (card.dataset.id === edge.sourceId || card.dataset.id === edge.targetId) continue;
+    for (const card of container.querySelectorAll<HTMLElement>(".node-card, .thing-card, .local-directory-closed")) {
+      const id = idOfCard(card);
+      if (id === edge.sourceId || id === edge.targetId) continue;
       const box = card.getBoundingClientRect();
       const a = new DOMPoint(box.left, box.top).matrixTransform(matrix);
       const b = new DOMPoint(box.right, box.bottom).matrixTransform(matrix);
@@ -720,11 +733,11 @@ export class WireAnswers {
       const ends = new Set([shown.band.dataset.sourceId, shown.band.dataset.targetId]);
       const avoid: Avoid[] = [];
       const inView = (box: DOMRect) => ({ left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top });
-      for (const element of this.host.container.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-joined")) {
+      for (const element of this.host.container.querySelectorAll<HTMLElement>(".node-card, .thing-card, .local-directory-closed, .local-directory-joined")) {
         const box = element.getBoundingClientRect();
         if (box.width <= 0 || box.height <= 0 || box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom) continue;
-        const endpoint = ends.has(element.dataset.id);
-        const title = endpoint && element.querySelector(".node-title");
+        const endpoint = ends.has(idOfCard(element));
+        const title = endpoint && element.querySelector(".node-title, .thing-head");
         if (title) avoid.push({ box: inView(title.getBoundingClientRect()), weight: 1, priority: true });
         const weight = element.classList.contains("local-directory-joined")
           ? 4
@@ -906,7 +919,7 @@ export class WireAnswers {
   }
 
   private cardOf(id: string | undefined): HTMLElement | null {
-    return id ? this.host.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"]`) : null;
+    return id ? this.host.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"], .thing-folder[data-directory="${CSS.escape(id)}"]`) : null;
   }
 
   private readonly keyDown = (event: KeyboardEvent): void => {
@@ -914,9 +927,9 @@ export class WireAnswers {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     const band = this.bandAt(target);
-    if (!band && target.matches(".node-card") && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+    if (!band && target.matches(".node-card, .thing-folder") && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
       const side = this.toward(event.key);
-      const first = this.bandsOf((target as HTMLElement).dataset.id ?? "", side)[0];
+      const first = this.bandsOf(idOfCard(target as HTMLElement) ?? "", side)[0];
       if (!first) return;
       event.preventDefault();
       this.walkFrom = target as HTMLElement;

@@ -302,17 +302,17 @@ test("proseHygieneViolations catches raw JSDoc tags, literal four-dot truncation
       .clamped { width: 320px; font: 13px/18px sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; }
     </style>
     <div id="map-container">
-      <div class="node-card" data-id="export.ts">
-        <div class="local-reading-prose" data-symbol="write">Writes {@link StoredFile} under location....</div>
-        <div class="local-reading-prose clamped" data-symbol="clamped">First line of prose here.
+      <div class="node-card thing-card" data-id="export.ts">
+        <div class="thing-about" data-symbol="write">Writes {@link StoredFile} under location....</div>
+        <div class="thing-about clamped" data-symbol="clamped">First line of prose here.
 Second line ends under location.
 Third line pushed below clamp.</div>
       </div>
-      <div class="node-card" data-id="clean.ts">
-        <div class="local-reading-prose" data-symbol="ok">Clean summary ending cleanly…</div>
+      <div class="node-card thing-card" data-id="clean.ts">
+        <div class="thing-about" data-symbol="ok">Clean summary ending cleanly…</div>
       </div>
-      <div class="node-card" data-id="hidden.ts" style="display:none">
-        <div class="local-reading-prose">{@link IgnoredWhenHidden}....</div>
+      <div class="node-card thing-card" data-id="hidden.ts" style="display:none">
+        <div class="thing-about">{@link IgnoredWhenHidden}....</div>
       </div>
     </div>
   `);

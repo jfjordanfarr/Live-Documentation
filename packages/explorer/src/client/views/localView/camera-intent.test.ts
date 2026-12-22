@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT_RANGES } from "../../layout-presets";
 import { getDefaultTuning } from "../../persistence/local-storage";
 import { ARRIVAL_WAITS } from "../../types";
-import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, comparisonFrame, comparisonPanel, rowComparisonFrame, cutByEdge, cutPan, expandedCardsFrame, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
+import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, comparisonFrame, comparisonPanel, rowComparisonFrame, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
 import { framePadding, type Bounds } from "./layout-measure";
 import { STEP_RATIO } from "./zoom-limits";
 
@@ -11,31 +11,6 @@ const box = (left: number, top: number, width: number, height: number): Bounds =
 const frame = { width: 1200, height: 800 };
 const onScreen = (bounds: Bounds, camera: { x: number; y: number; k: number }) =>
   ({ left: camera.x + bounds.left * camera.k, top: camera.y + bounds.top * camera.k, right: camera.x + bounds.right * camera.k, bottom: camera.y + bounds.bottom * camera.k });
-
-describe("a restored folder with revealed rows", () => {
-  const content = box(0, 0, 640, 820);
-  const cards = box(14, 54, 244, 702);
-  const usable = { width: 1280, height: 730 - 99 };
-
-  it("fits both payment cards in the space between the two-row header and the dock", () => {
-    const camera = expandedCardsFrame(content, cards, usable, 2);
-    const { vertical } = framePadding(usable);
-    const visible = onScreen(cards, camera);
-    expect(visible.top).toBeCloseTo(vertical);
-    expect(visible.bottom).toBeCloseTo(usable.height - vertical);
-    expect(camera.k).toBeGreaterThan(1 / STEP_RATIO);
-    expect(expandedCardsFrame(content, cards, frame, 2).k).toBe(1);
-  });
-
-  it("starts at the title for one tall card or a group too large to read together", () => {
-    for (const [count, height] of [[1, 702], [2, 1600]]) {
-      const union = box(14, 54, 244, height);
-      const camera = expandedCardsFrame(box(0, 0, 640, height + 110), union, usable, count);
-      expect(camera.k).toBe(1);
-      expect(onScreen(union, camera).top).toBeCloseTo(framePadding(usable).vertical);
-    }
-  });
-});
 
 describe("an arrival's end frame", () => {
   it("frames the whole picture, centred inside the padding, as Fit does, where it fits between the floor and reading scale", () => {

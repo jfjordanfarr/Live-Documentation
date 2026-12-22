@@ -1,6 +1,6 @@
 # Explorer Shell, State, Search, and Bundle
 
-_Current as of 2026-12-18. This specification covers the Explorer's single-frame application shell, bootstrap, URL and View Code sharing, printing, browser state, Knowledge Center overlay, Search and Path bar, Evidence reader, segmented Key (Appearance, Show, Legend), surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
+_Current as of 2026-12-22. This specification covers the Explorer's single-frame application shell, bootstrap, URL and View Code sharing, printing, browser state, Knowledge Center overlay, Search and Path bar, Evidence reader, segmented Key (Appearance, Show, Legend), surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
 
 ## 1. Views, Navigation, and Bootstrap
 
@@ -55,6 +55,7 @@ On a published map the `lz-string` compressed `?s=` query parameter carries a Fo
 | `ask.found` | Last discovered `file` or `folder` (independent of reader open state). |
 | `ask.reachFrom` | Knowledge Center `"Reachable from"` walk start (`file`, `row`, or `folder`). |
 | `ask.group` | `true` to expand indirect neighbours of what is held in 3D Flow (omitted when off). |
+| `ask.open` | Names opened into what they are made of: `{ of, way? }[]`, a `row` address and the parts gone into from it, by name or by place in the list. Written by `link --made-of`. Links made before 2026-12-22 may carry `look.rows`, `look.described` or `look.unfolded` instead, which are read and passed over. |
 | `ask.when` | Historical commit SHA (`7` to `64` lower-case hexadecimal characters). |
 | `ask.hidden` | Hidden file kinds, strictly in canonical order `["code", "tests", "assets", "docs", "unsupported"]` without duplicates (omitted when all five are shown). |
 | `ask.builtOn` | `true` when the World Map `Built on` layer is active. |
@@ -66,11 +67,8 @@ On a published map the `lz-string` compressed `?s=` query parameter carries a Fo
 | `look.room` | The 3D layout (`"structure"` or `"flow"`) when the link opens elsewhere. `look.cards`, its 2D twin in links made before 2026-12-22, is read and ignored. |
 | `look.picture` | Local Map perspective (`"room"` or `"cards"`) kept behind `"world"` or `"center"` (only when `start.picture` is `"world"` or `"center"`). |
 | `look.dialog` | `true` when the open reader stands as a reading dialog over 2D cards. |
-| `look.rows` | Cards with revealed rows: `{ of, show: "connected" \| "all" }[]` (`file` address). Retained through 3D; does not pin a file. |
-| `look.unfolded` | Closed `folder` addresses explicitly unfolded in 2D via hub-folding pills (`link --open-connected`). |
 | `look.popped` | `folder` addresses whose 3D Flow `Directory Skin`s stand popped open (`link --pop`). Emergent community shells in unscoped 3D Flow are excluded from `look.popped` and persisted only in `window.history.state` because they are not directory addresses. |
 | `look.descriptions` | `false` when inline descriptions are folded globally (omitted when shown). |
-| `look.described` | Per-item reading-disclosure overrides: `{ of, open: boolean }[]` (`file`, `row`, or `internals`). |
 | `look.connections` | `{ world?: boolean, map?: boolean }` carries the board and active Local Map picture’s **Show connections** choices, even at their defaults. An omitted field leaves that choice to the recipient. |
 | `look.authors` | `true` when the history step panel displays commit authors. |
 | `look.settings` | Layout settings from Tuning (`LayoutSettings`). Omitted with `link --without-tuning` or when the sender unchecks **Include how I arranged it**. |
@@ -128,10 +126,10 @@ Opened upward from the bottom dock on Local Map (all three visually separated se
 ### Surviving Tuning Panel (`#frame-sheet`, `shared/template.html`, `panels/tuning.ts`)
 Changed settings are badged on the Tuning header (`panels/tuning-changes.ts`) and reversed via **Reset to defaults** with one-click undo (`panels/tuning-reset.ts`), preserving viewer-owned `palette` and `reads`. `Export layout settings` (`#export-layout-settings`) downloads current values as JSON.
 
-The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, **20 settled Bucket A controls** were removed on 2026-12-06, `Text Resistance`, `Name Growth`, and `Control Resistance` left on 2026-12-11, `Structure Lines` left on 2026-12-15, and `Colour` / `Page` (`Frame`) left on 2026-12-16 (with `Palette` moving to Key → Appearance and `Marbles` moving into `3D Layout → Appearance`). The surviving controls are:
+The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, **20 settled Bucket A controls** were removed on 2026-12-06, `Text Resistance`, `Name Growth`, and `Control Resistance` left on 2026-12-11, `Structure Lines` left on 2026-12-15, six 2D controls that no longer changed anything (`Arrival`, `Arrival Waits`, `Arrival Rest`, `Framing`, `Pin That Many Use`, `Slot Lines`) left on 2026-12-22 with the new held picture, and `Colour` / `Page` (`Frame`) left on 2026-12-16 (with `Palette` moving to Key → Appearance and `Marbles` moving into `3D Layout → Appearance`). The surviving controls are:
 
 - **2D Wires:** `Stub Factor` (`0.8`), `Stub Min` (`8`), `Stub Max Offset` (`40`), `Vertical Offset` (`0`), `Direction Marks` (`None` default / `Along` / `Against`).
-- **2D Layout:** `Column Gap` (`100`), `Membrane Evenness` (`2`), `Card Gap` (`24`), `Directory Gap` (`28`), `Height Cost` (`5`), `Width Cost` (`5`), `Return Cost` (`1500`), `Membrane Simplicity` (`200`), `Row Levelness` (`2`), `Hover Dim (Symbols)` (`0.5`), `Hover Dim (Lines)` (`0.1`), `Lace Reach` (`18`), `Lace Curl` (`12`), `Lace Width` (`2.5`), `Lace Taper` (`0.5`), `Symbol Order` (`Layout` / `Alphabetical` / `Order of appearance`), `Move` (`450 ms`), `Way Down` (`Folder Alone` / `Carries The Question`), `Arrival` (`Reading, Then Neighbours` default / `Reading` / `Neighbours`), `Arrival Waits` (`While Pointed At Or Focused` default), `Arrival Rest` (`1.5 s`), `Framing` (`By Hand` default / `Follows Pins` / `Follows Pins, Out To Files`), `Step` (`With Its Lines` default / `Whole` / `Least Pan`), `Pin That Many Use` (`Folders` default / `Every connected file a card`), `Slot Lines` (`2`), `Starts Before The Picture` (`8`), `Search Starts` (`32`), `Search Patience` (`8`), `Least Gain` (`0.1`), `Churn Cost` (`100`).
+- **2D Layout:** `Column Gap` (`100`), `Membrane Evenness` (`2`), `Card Gap` (`24`), `Directory Gap` (`28`), `Height Cost` (`5`), `Width Cost` (`5`), `Return Cost` (`1500`), `Membrane Simplicity` (`200`), `Row Levelness` (`2`), `Hover Dim (Symbols)` (`0.5`), `Hover Dim (Lines)` (`0.1`), `Lace Reach` (`18`), `Lace Curl` (`12`), `Lace Width` (`2.5`), `Lace Taper` (`0.5`), `Symbol Order` (`Layout` / `Alphabetical` / `Order of appearance`), `Move` (`450 ms`), `Way Down` (`Folder Alone` / `Carries The Question`), `Step` (`With Its Lines` default / `Whole` / `Least Pan`), `Starts Before The Picture` (`8`), `Search Starts` (`32`), `Search Patience` (`8`), `Least Gain` (`0.1`), `Churn Cost` (`100`).
 - **3D Layout:**
   - *Discovery:* `Group Wrappers` (`Skin` default / `Off`), `Shell Depth` (`2`), `Reveal Frames` (`60`), `Scan Growth` (`Off` / `Path order` / `First-commit order`), `Scan Pace` (`As measured` / `Four times slower`).
   - *Forces:* `Repulsion` (`160`), `Spring Strength` (`0.3`), `Flow Polarity` (`Hyphae` default / `Gentle` / `Outward` / `Off`), `Door Pull` (`4`), `Gravity` (`0.015`), `Group Separation` (`0.2`), `Tether` (`0.02`), `Settle Hold` (`0.02`), `Citing Pull` (`1`), `Repulsion Reach` (`0`), `Update Energy` (`1`), `Approximation` (`0.3`).
@@ -150,5 +148,5 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, *
 
 - **Bootstrap & Core:** `client/index.ts`, `client/types.ts`, `client/root-name.ts`, `client/dom.ts`, `client/errors.ts`, `client/announce.ts`, `client/palette.ts`, `client/layout-presets.ts`, `client/graph-helpers.ts`, `client/pathfind.ts`, `client/reference.ts`, `client/bootstrap/{index,landing,entry-heuristics}.ts`.
 - **Copy-paste (`Ctrl+C` without selecting):** `client/copy/{subject,keyboard,clipboard}.ts`.
-- **Search & Reader:** `client/search/{graph-search,search-field,search-bar,path-hops}.ts`, `client/detailPanel.ts`, `client/reader-links.ts`, `client/reader-sections.ts`, `client/markdown.ts`, `client/reading-state.ts`.
+- **Search & Reader:** `client/search/{graph-search,search-field,search-bar,path-hops}.ts`, `client/detailPanel.ts`, `client/reader-links.ts`, `client/reader-sections.ts`, `client/markdown.ts`.
 - **Panels & Persistence:** `client/panels/{arrival-bar,sources-facts,sources-view,share-popover,print-map,tuning,tuning-changes,tuning-levers,tuning-reset,frame,frame-crumbs,pin-tray,item-menu,icon-button,spatial-legend,stats-line}.ts`, `client/persistence/{link-format,link-resolve,link-summary,plain-address,lz-bound,view-code,local-storage,storage-scope,own-settings,place,history,navigation}.ts`, `client/download.ts`.

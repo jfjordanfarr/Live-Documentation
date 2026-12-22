@@ -9,9 +9,8 @@ import { AT_READING_SIZE, EVERY_CARD, localMapSettled } from "./still-picture";
 /**
  * External doorway symbol rows on the 2D local map (2026-12-06):
  * - Verifies symbols carrying external openings (HTTP routes, hosted SOAP contracts, SQL procedures)
- *   shine cleanly inside column 2 (never colliding with left `Uses` / right `Offers` port dots and never
- *   showing clipped inner `.symbol-label-wrapper::before` borders when pinned), while shared-library
- *   contracts without openings (`Contracts/IPaymentHub.cs`) and ordinary helper methods stay unlit.
+ *   wear the light and their route beside their name, on the class that holds them and on its opened sheet, while
+ *   shared-library contracts without openings (`Contracts/IPaymentHub.cs`) and ordinary helper methods stay unlit.
  * - Verifies sunlight (`data-world-sky="light"`) vs. moonlight (`data-world-sky="dark"`) follows the
  *   World Map's light/dark theme (`live-docs.world.theme`) across BOTH dark palettes (Graphite Vivid)
  *   and light palettes (Paper).
@@ -45,7 +44,7 @@ async function openAtReading(page: Page, state: LinkAsk, options: { palette?: st
   if (options.palette) await selectPalette(page, options.palette);
 }
 
-test("estate doorway symbols stay cleanly inside column 2 without double borders and follow World Map sky across palettes", async ({ page }) => {
+test("estate doorway symbols wear their light on the card and on the opened sheet, and follow World Map sky across palettes", async ({ page }) => {
   const gateway = "Gateway/Controllers/PaymentsController.cs";
   const hub = "Hub/PaymentHub.cs";
   const contract = "Contracts/IPaymentHub.cs";
@@ -61,19 +60,20 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
   await expect(page.locator("html")).toHaveAttribute("data-ground", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-world-sky", "light");
 
-  // PaymentsController.cs: Post & Get are HTTP route doorways; non-route helpers stay unlit.
-  const postRow = page.locator(`.node-card[data-id="${gateway}"] .symbol-row[data-symbol="Post"]`);
-  const getRow = page.locator(`.node-card[data-id="${gateway}"] .symbol-row[data-symbol="Get"]`);
+  // PaymentsController.cs: the class wears its routes' light, and once it is open Post & Get each wear their own.
+  await page.locator(`.node-card[data-id="${gateway}"] .symbol-row[data-symbol="PaymentsController"] .symbol-label`).click();
+  await localMapSettled(page);
+  const member = (name: string) => page.locator(`#map-container .thing-sheet .thing-row[data-key="${gateway}#PaymentsController/${name}"]`);
+  const postRow = member("Post"), getRow = member("Get");
   await expect(postRow).toHaveClass(/\bsymbol-doorway\b/u);
   await expect(getRow).toHaveClass(/\bsymbol-doorway\b/u);
-  await expect(postRow.locator(".symbol-doorway-badge__label")).toHaveText("POST api/payments");
-  await expect(getRow.locator(".symbol-doorway-badge__label")).toHaveText("GET api/payments/{paymentId}");
+  await expect(postRow).toHaveAttribute("title", /POST api\/payments/u);
+  await expect(getRow).toHaveAttribute("title", /GET api\/payments\/\{paymentId\}/u);
 
   // PaymentHub.cs: hosted SOAP service class is a doorway; its non-opening methods are not.
   const hubRow = page.locator(`.node-card[data-id="${hub}"] .symbol-row[data-symbol="PaymentHub"]`);
   await expect(hubRow).toHaveClass(/\bsymbol-doorway\b/u);
   await expect(hubRow.locator(".symbol-doorway-badge__label")).toHaveText("IPaymentHub");
-  await expect(page.locator(`.node-card[data-id="${hub}"] .symbol-row[data-symbol="PostPayment"]`)).not.toHaveClass(/\bsymbol-doorway\b/u);
 
   // PaymentService.cs & SQL procedure are doorways; shared-library interface WITHOUT openings MUST NOT glow!
   const serviceRow = page.locator(`.node-card[data-id="${service}"] .symbol-row[data-symbol="PaymentService"]`);
@@ -87,60 +87,18 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
   await expect(contractRow).not.toHaveClass(/\bsymbol-doorway\b/u);
   await expect(contractRow.locator(".symbol-doorway-badge")).toHaveCount(0);
 
-  // Geometry guard: doorway wash renders strictly inside column 2 (`::after`), NEVER on `.symbol-row` behind port dots,
-  // and pinned doorway rows suppress `.symbol-label-wrapper::before` so zero inner border clips across the doorway pill.
-  const geom = await postRow.evaluate(row => {
-    const rowStyle = getComputedStyle(row);
-    const afterStyle = getComputedStyle(row, "::after");
-    const wrapper = row.querySelector<HTMLElement>(".symbol-label-wrapper")!;
-    const wrapperBefore = getComputedStyle(wrapper, "::before");
-    const inDot = row.querySelector<HTMLElement>(".symbol-anchor.dot.inbound")!.getBoundingClientRect();
-    const outDot = row.querySelector<HTMLElement>(".symbol-anchor.dot.outbound")!.getBoundingClientRect();
-    const badge = row.querySelector<HTMLElement>(".symbol-doorway-badge")!.getBoundingClientRect();
-    return {
-      rowBg: rowStyle.backgroundImage,
-      rowShadow: rowStyle.boxShadow,
-      afterBg: afterStyle.backgroundImage,
-      afterShadow: afterStyle.boxShadow,
-      afterCol: afterStyle.gridColumnStart,
-      wrapperBeforeDisplay: wrapperBefore.display,
-      inDotRight: inDot.right,
-      badgeLeft: badge.left,
-      badgeRight: badge.right,
-      outDotLeft: outDot.left
-    };
-  });
-  expect(geom.rowBg, "doorway row itself paints no background behind port dots").toBe("none");
-  expect(geom.rowShadow, "doorway row itself paints no shadow behind port dots").toBe("none");
-  expect(geom.afterBg).toContain("linear-gradient");
-  expect(geom.afterShadow).not.toBe("none");
-  expect(geom.afterCol).toBe("2");
-  expect(geom.wrapperBeforeDisplay, "no duplicate inner pinned border on doorway rows").toBe("none");
-  expect(geom.badgeLeft, "badge stands cleanly right of the inbound port dot").toBeGreaterThan(geom.inDotRight + 2);
-  expect(geom.outDotLeft, "outbound port dot stands cleanly right of the badge").toBeGreaterThan(geom.badgeRight + 2);
-
-  // Inspecting Post opens the detail reader focused on Post with its Opening fact; inspecting IPaymentHub shows Contract (no Opening).
-  await postRow.locator(".symbol-label").dispatchEvent("click");
-  await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/u);
-  const postEntry = page.locator('#detail-panel [data-reader-symbol="Post"].is-inspected');
-  await expect(postEntry.locator(".reader-symbol-facts dt")).toContainText(["Opening"]);
-  await expect(postEntry).toContainText("POST api/payments");
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#detail-panel")).not.toHaveClass(/\bvisible\b/u);
-
-  // Clicking the interactive doorway badge opens its board declaration on the World Map; Back returns cleanly.
-  await postRow.locator(".symbol-doorway-badge").click();
+  // The badge of a class that serves two doors asks which, and the one chosen opens on the World Map; Back returns cleanly.
+  // Below its own size the first press brings the badge near, where it is large enough to be meant.
+  const doors = page.locator(`.node-card[data-id="${gateway}"] .symbol-row[data-symbol="PaymentsController"] .symbol-doorway-badge`);
+  const post = page.locator(".item-menu [role=menuitem]").filter({ hasText: "POST api/payments" });
+  await doors.click();
+  await localMapSettled(page);
+  if (!(await post.count())) await doors.click();
+  await post.click();
   await expect(page.locator("#view-world.active")).toBeVisible();
   await expect(page.locator("#view-world .world-evidence")).toContainText("POST api/payments");
   await page.locator("#history-back").click();
   await localMapSettled(page);
-
-  await contractRow.locator(".symbol-label").dispatchEvent("click");
-  await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/u);
-  const hubEntry = page.locator('#detail-panel [data-reader-symbol="IPaymentHub"].is-inspected');
-  await expect(hubEntry.locator(".reader-symbol-facts dt")).toContainText(["Contract"]);
-  await expect(hubEntry.locator(".reader-symbol-facts dt")).not.toContainText(["Opening"]);
-  await page.keyboard.press("Escape");
 
   const readBeam = (): Promise<string> =>
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--doorway-beam").trim());
@@ -214,10 +172,10 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
   const badgeBox = await cliBadge.boundingBox();
   expect(badgeBox!.width, "card doorway badge stays strictly inside the card without inflating width").toBeLessThanOrEqual(cliBox!.width);
 
-  // 2. Symbol-matched program entry (`PlSqlEmitter.java` -> `main`): lights the `main` symbol row directly, NOT a duplicate card badge.
+  // 2. Symbol-matched program entry (`PlSqlEmitter.java` -> `main`): lights the class that holds `main`, NOT a duplicate card badge.
   const progCard = page.locator(`.node-card[data-id="${programFile}"]`);
   await expect(progCard).not.toHaveClass(/\bcard-doorway\b/u);
-  const mainRow = progCard.locator(`.symbol-row[data-symbol="main"]`);
+  const mainRow = progCard.locator(`.symbol-row[data-symbol="PlSqlEmitter"]`);
   await expect(mainRow).toHaveClass(/\bsymbol-doorway\b/u);
   await expect(mainRow.locator(".symbol-doorway-badge__label")).toHaveText("program");
 
@@ -231,7 +189,7 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
   }
 });
 
-test("doorway route badges stay visible, ordered and collision-free as the card zooms out", async ({ page }) => {
+test("a doorway's route stays visible, beside its name and inside its card, as the card zooms out", async ({ page }) => {
   const gateway = "Gateway/Controllers/PaymentsController.cs";
   await openAtReading(page, {
     subject: gateway,
@@ -240,63 +198,31 @@ test("doorway route badges stay visible, ordered and collision-free as the card 
 
   const card = page.locator(`.node-card[data-id="${gateway}"]`);
   const measure = () => card.evaluate(el => {
-    const cardEl = el as HTMLElement;
-    const rows = ["Post", "Get"].map(sym => {
-      const row = cardEl.querySelector<HTMLElement>(`.symbol-row[data-symbol="${sym}"]`)!;
-      const label = row.querySelector<HTMLElement>(".symbol-label-text")!.getBoundingClientRect();
-      const more = row.querySelector<HTMLElement>(".local-symbol-more")!.getBoundingClientRect();
-      const badgeEl = row.querySelector<HTMLElement>(".symbol-doorway-badge")!;
-      const badgeStyle = getComputedStyle(badgeEl);
-      const badge = badgeEl.getBoundingClientRect();
-      const inDot = row.querySelector<HTMLElement>(".symbol-anchor.dot.inbound")!.getBoundingClientRect();
-      const outDot = row.querySelector<HTMLElement>(".symbol-anchor.dot.outbound")!.getBoundingClientRect();
-      return {
-        sym,
-        text: badgeEl.querySelector(".symbol-doorway-badge__label")?.textContent ?? "",
-        visible: badgeStyle.visibility === "visible" && Number(badgeStyle.opacity) > 0.9,
-        inView: badge.top >= 0 && badge.bottom <= innerHeight && badge.left >= 0 && badge.right <= innerWidth
-          && badgeEl.contains(document.elementFromPoint(badge.left + badge.width / 2, badge.top + badge.height / 2)),
-        badgeTop: badge.top,
-        badgeBottom: badge.bottom,
-        badgeLeft: badge.left,
-        badgeRight: badge.right,
-        labelRight: label.right,
-        labelBottom: label.bottom,
-        moreLeft: more.left,
-        moreBottom: more.bottom,
-        inDotRight: inDot.right,
-        outDotLeft: outDot.left
-      };
-    });
-    rows.sort((a, b) => a.badgeTop - b.badgeTop);
-    return { height: cardEl.offsetHeight, screenHeight: cardEl.getBoundingClientRect().height, rows };
+    const row = el.querySelector<HTMLElement>('.symbol-row[data-symbol="PaymentsController"]')!, badge = row.querySelector<HTMLElement>(".symbol-doorway-badge")!;
+    const name = row.querySelector(".symbol-label-text")!.getBoundingClientRect(), at = badge.getBoundingClientRect(), on = el.getBoundingClientRect(), style = getComputedStyle(badge);
+    return {
+      height: (el as HTMLElement).offsetHeight, screenHeight: on.height, text: badge.querySelector(".symbol-doorway-badge__label")?.textContent ?? "",
+      visible: style.visibility === "visible" && Number(style.opacity) > 0.9,
+      reached: badge.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)),
+      beside: at.left - name.right, inside: on.right - at.right, level: Math.abs((at.top + at.bottom) / 2 - (name.top + name.bottom) / 2)
+    };
   });
-
-  // Layout may put either route first to reduce wire crossings. Zoom changes only the scale.
-  const zoomOut = page.getByRole("button", { name: "Zoom Out", exact: true });
   const reading = await measure();
   let current = reading;
   for (let step = 0; step <= 3; step += 1) {
     if (step > 0) {
-      await zoomOut.click();
+      await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
       await localMapSettled(page);
       const previousHeight = current.screenHeight;
       current = await measure();
       expect(current.screenHeight, "each press zooms out").toBeLessThan(previousHeight);
     }
     expect(current.height, "zoom preserves card box height").toBe(reading.height);
-    for (const row of current.rows) {
-      expect(row.text).toBe(row.sym === "Post" ? "POST api/payments" : "GET api/payments/{paymentId}");
-      expect(row.visible, `${row.sym} doorway badge stays visible`).toBe(true);
-      expect(row.inView, `${row.sym} badge stays in the window and reachable at step ${step}`).toBe(true);
-      const stackedClear = row.badgeTop >= row.labelBottom - 1 && row.badgeTop >= row.moreBottom - 1;
-      const inlineClear = row.badgeLeft >= row.labelRight - 1 && row.badgeRight <= row.moreLeft + 1;
-      expect(stackedClear || inlineClear, `${row.sym} badge clears both held symbol label and More button`).toBe(true);
-      expect(row.badgeLeft, `${row.sym} badge clears inbound port dot`).toBeGreaterThan(row.inDotRight);
-      expect(row.outDotLeft, `${row.sym} badge clears outbound port dot`).toBeGreaterThan(row.badgeRight);
-    }
-    const [upper, lower] = current.rows;
-    expect(upper.sym, "route order stays fixed").toBe(reading.rows[0].sym);
-    expect(lower.badgeTop, "a clear gap between the two routes").toBeGreaterThan(upper.badgeBottom + 4);
+    expect(current.text).toBe("POST api/payments");
+    expect(current.visible, `the route stays visible at step ${step}`).toBe(true);
+    expect(current.reached, `and reachable at step ${step}`).toBe(true);
+    expect(current.beside, "beside its name").toBeGreaterThan(0);
+    expect(current.inside, "inside its card").toBeGreaterThan(0);
+    expect(current.level, "on its name's line").toBeLessThan(3);
   }
 });

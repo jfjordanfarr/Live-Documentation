@@ -33,7 +33,7 @@ export const OFFLINE_VIEW_CODE_HINT = "Send this code to a colleague with a copy
 
 /** Accessible description for the `"Include how I arranged it"` toggle. */
 export const ARRANGE_TOGGLE_HELP =
-  "Includes open rows, popped folders, descriptions, connections, and layout settings. Off shares only the question and starting view.";
+  "Includes popped folders, descriptions, connections, and layout settings. Off shares only the question and starting view.";
 
 /** Axis-aligned rectangle matching `DOMRectReadOnly` for viewport-clamped placement calculations. */
 export interface RectLike {
@@ -59,7 +59,7 @@ export interface PopoverPlacement {
 
 /** Options passed to `getShareValues` when regenerating the outgoing link and view code. */
 export interface ShareRequestOptions {
-  /** True to include Format 4 `look` (arrangement, open rows, popped shells, layout settings); false omits all `look`. */
+  /** True to include Format 4 `look` (arrangement, popped shells, layout settings); false omits all `look`. */
   includeLook: boolean;
   /** True when the sender clicked `"Leave them out"` to drop forwarded names missing from this scan. */
   omitAbsent: boolean;

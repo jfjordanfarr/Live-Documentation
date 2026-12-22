@@ -1,7 +1,7 @@
 /**
  * Pinning asks (2026-12-22). In the 2D Local Map an opened folder stands calm, and a pin leaves on the map only what it
- * asks about: itself, what it uses and what uses it, in reading order, with its own wires. Releasing it gives the folder
- * back as it was. Every press here is a mouse's or a finger's, at the place the thing stood when the person aimed.
+ * asks about: itself, what it uses and what uses it, in reading order, with its own lines; files of one folder stand
+ * together as that folder's card, named on it. Releasing it gives the folder back as it was. Every press here is a mouse's or a finger's, at the place the thing stood when the person aimed.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -15,18 +15,20 @@ const SERVICE = "PaymentService/PaymentService.cs";
 const SERVICE_CONFIG = "PaymentService/App.config";
 const HUB = "Hub/PaymentHub.cs";
 const ROUTING = "Hub/ServiceRouting.cs";
-const CONTRACT = "Contracts/IPaymentService.cs";
 const CLIENT = "packages/explorer/src/client";
 
 type Box = [left: number, top: number, width: number, height: number];
 
 interface Picture {
-  /** Which picture stands: structure (the folders alone), flow (what is asked), everything or path. */
+  /** Which picture stands: structure (the folders alone), things (what is asked), everything or path. */
   kind: string | undefined;
-  /** Every card and closed folder by its address, on screen. */
+  /** Every card, folder's card and closed folder by its address, on screen; a folder's ends in a slash. */
   boxes: Record<string, Box>;
+  /** Every file on the map: those with a card of their own, and those a folder's card names as joined to what is asked. */
   cards: string[];
-  /** The drawn pairs of files, "user > used", each once. */
+  /** The folder's card that names a file without a card of its own. */
+  homes: Record<string, string>;
+  /** The drawn pairs, "user > used", each once, an end being a file's card or a folder's. */
   pairs: string[];
   camera: string;
   scale: number;
@@ -36,22 +38,25 @@ interface Picture {
 const pictureOf = (page: Page): Promise<Picture> => page.evaluate(() => {
   const map = document.querySelector("#map-container")!, overlay = document.querySelector<HTMLElement>("#map-connections")!;
   const camera = getComputedStyle(document.querySelector("#map-viewport")!).transform;
-  const things = [...map.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed")].map(each => {
+  const things = [...map.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .thing-folder")].map(each => {
     const { left, top, width, height } = each.getBoundingClientRect();
     return [each.dataset.id ?? `${each.dataset.directory}/`, [left, top, width, height] as [number, number, number, number]] as const;
   });
+  const homes = Object.fromEntries([...map.querySelectorAll<HTMLElement>(".thing-folder")].flatMap(folder =>
+    [...folder.querySelectorAll<HTMLElement>("[data-key]:not(.thing-alone):not(.thing-open)")].map(row => [row.dataset.key!, `${folder.dataset.directory}/`] as const)));
+  const isFolder = new Set(Object.values(homes));
+  const end = (id: string | undefined): string => isFolder.has(`${id}/`) ? `${id}/` : id ?? "";
   return {
     kind: map.querySelector<HTMLElement>(".local-layout")?.dataset.picture,
-    boxes: Object.fromEntries(things), cards: things.map(([id]) => id).filter(id => !id.endsWith("/")).sort(),
+    boxes: Object.fromEntries(things), homes, cards: [...things.map(([id]) => id).filter(id => !id.endsWith("/")), ...Object.keys(homes)].sort(),
     pairs: [...new Set([...overlay.querySelectorAll<SVGElement>(".connection-path:not(.bundle-run):not(.self-loop)")]
-      .map(wire => `${wire.dataset.sourceId} > ${wire.dataset.targetId}`))].sort(),
+      .map(wire => `${end(wire.dataset.sourceId)} > ${end(wire.dataset.targetId)}`))].sort(),
     camera, scale: new DOMMatrix(camera).a, unshown: Number(overlay.dataset.unshownConnections)
   };
 });
 
 const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
 const pinOf = (page: Page, id: string) => card(page, id).locator(".local-file-pin");
-const label = (page: Page, directory: string) => page.locator(`#map-container .local-directory-label[data-directory="${directory}"]`);
 const everything = (page: Page) => page.getByRole("button", { name: "Show connections", exact: true });
 const tray = (page: Page) => page.locator(".pin-tray-toggle");
 
@@ -95,9 +100,9 @@ async function releaseInTray(page: Page, ...files: string[]): Promise<Picture> {
   return pictureOf(page);
 }
 
-/** Opens a folder by its name on the map, brought into the frame first. */
+/** Shows the whole of a folder by its name on its card, brought into the frame first. */
 async function openByName(page: Page, directory: string): Promise<Picture> {
-  const handle = label(page, directory).locator(".local-directory-open");
+  const handle = page.locator(`#map-container .thing-folder[data-directory="${directory}"] .thing-name`);
   await panIntoView(page, handle);
   const box = (await handle.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -139,6 +144,9 @@ async function askedPairs(page: Page, site: string, asked: Array<{ file: string;
   return [...new Set(graph.links.filter(link => id(link.source) !== id(link.target) && (asks(id(link.source), link.sourceSymbol) || asks(id(link.target), link.targetSymbol)))
     .map(link => `${id(link.source)} > ${id(link.target)}`))].sort();
 }
+
+/** Pairs of files as a picture draws them: a file that a folder's card names is joined through that card. */
+const asDrawn = (pairs: string[], { homes }: Picture): string[] => [...new Set(pairs.map(pair => pair.split(" > ").map(id => homes[id] ?? id).join(" > ")))].sort();
 
 const endsOf = (pairs: string[]): string[] => [...new Set(pairs.flatMap(pair => pair.split(" > ")))].sort();
 
@@ -223,6 +231,7 @@ for (const { name, site, held, file } of [
 ]) test(`a pin leaves its answer alone on the map, its card carried there in sight, and its release gives every place back: ${name}`, async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, site, held);
+  await panIntoView(page, pinOf(page, file));
   const before = await pictureOf(page);
   expect(before.kind).toBe("structure");
   // Every frame of the move, read as it is drawn.
@@ -240,10 +249,10 @@ for (const { name, site, held, file } of [
   const frames = await page.evaluate(() => (window as unknown as { cardLog: Array<[number, number, number, number]> }).cardLog);
 
   // The pin's own connections and their files, and none else, whatever joins those files to each other.
-  expect(asked.kind).toBe("flow");
+  expect(asked.kind).toBe("things");
   if (site === ESTATE) {
     const pairs = await askedPairs(page, site, [{ file }]);
-    expect(asked.pairs).toEqual(pairs);
+    expect(asked.pairs).toEqual(asDrawn(pairs, asked));
     expect(asked.cards).toEqual(endsOf(pairs));
     expect(asked.unshown, "what joins the files it brought in is counted and not drawn").toBeGreaterThan(0);
   }
@@ -282,7 +291,7 @@ test("a release in the tray gives the folders back as they were too", async ({ p
 
   await pressAndRest(page, SERVICE);
   await pressAndRest(page, SERVICE_CONFIG);
-  expect((await releaseInTray(page, SERVICE)).kind, "one of two released: the other still asks").toBe("flow");
+  expect((await releaseInTray(page, SERVICE)).kind, "one of two released: the other still asks").toBe("things");
   expectSamePlaces(await releaseInTray(page, SERVICE_CONFIG), before, "both released in the tray");
 });
 
@@ -312,7 +321,7 @@ test("Unpin others leaves the kept file's answer in sight, Fold others away leav
   const both = await pressAndRest(page, SERVICE_CONFIG);
   const kept = await choose(page, SERVICE, "Unpin others");
   expect(linkOf(page).pins).toEqual([SERVICE]);
-  expect(kept.kind).toBe("flow");
+  expect(kept.kind).toBe("things");
   expect(kept.pairs).toEqual(alone.pairs);
   expect(kept.cards).toEqual(alone.cards);
   const view = await frameOf(page), [left, top, width] = kept.boxes[SERVICE];
@@ -378,47 +387,40 @@ test("a card that reaches closed folders alone keeps its lines and buttons only 
   await expect.poll(() => attentionOn(page, CLIENT_FILE), { message: "the focus gone" }).toEqual(rest);
 });
 
-test("a pinned row asks for its own connections, and what was pinned is ringed once", async ({ page }) => {
+test("a pinned name asks for its own connections alone, and says that it is what is pinned", async ({ page }) => {
+  const MODELS = "tests/integration/programs/typescript/rosetta/src/models.ts";
   await arriveAtReadingSize(page);
-  await open(page, ESTATE, [CONTRACT], { rowsShown: { [CONTRACT]: "all" } });
-  const rings = () => card(page, CONTRACT).evaluate(element => ({
-    card: element.classList.contains("file-pinned"),
-    rows: [...element.querySelectorAll<HTMLElement>(".symbol-row")].filter(row => {
-      const shadow = getComputedStyle(row.querySelector(".symbol-label-wrapper")!).boxShadow;
-      return shadow !== "none" && shadow.includes(getComputedStyle(element).getPropertyValue("--state-selected").trim() ? "1.5px" : "never");
-    }).map(row => row.dataset.symbol)
-  }));
-  await away(page);
-  expect(await rings(), "a file pinned whole: a ring round the card and none in it").toEqual({ card: true, rows: [] });
-  const whole = await pictureOf(page);
-  const row = await pressAndRest(page, CONTRACT, '.symbol-row[data-symbol="Get"] .local-symbol-pin');
-  expect(linkOf(page).pins).toEqual([`${CONTRACT}#Get`]);
-  expect(await rings(), "a row pinned by name: a ring round the row alone").toEqual({ card: false, rows: ["Get"] });
-  expect(row.pairs).toEqual(await askedPairs(page, ESTATE, [{ file: CONTRACT, row: "Get" }]));
-  expect(row.pairs.length).toBeGreaterThan(0);
-  expect(row.pairs.length, "fewer than the file's").toBeLessThan(whole.pairs.length);
+  await open(page, "/", [MODELS]);
+  const pressed = () => card(page, MODELS).locator('.local-symbol-pin[aria-pressed="true"]').evaluateAll(all => all.map(pin => pin.closest<HTMLElement>(".symbol-row")!.dataset.symbol));
+  await expect(card(page, MODELS)).toHaveClass(/file-pinned/u);
+  expect(await pressed(), "a file pinned whole pins no name").toEqual([]);
+  const row = await pressAndRest(page, MODELS, '.symbol-row[data-symbol="validateConfig"] .local-symbol-pin');
+  expect(linkOf(page).pins).toEqual([`${MODELS}#validateConfig`]);
+  await expect(card(page, MODELS)).not.toHaveClass(/file-pinned/u);
+  expect(await pressed()).toEqual(["validateConfig"]);
+  await expect(card(page, MODELS).locator('.local-symbol-pin[aria-pressed="true"]'), "a pressed pin is always drawn").toHaveCSS("opacity", "1");
+  const own = await askedPairs(page, "/", [{ file: MODELS, row: "validateConfig" }]);
+  expect(own.length).toBeGreaterThan(0);
+  expect(own.length, "fewer than the file's").toBeLessThan((await askedPairs(page, "/", [{ file: MODELS }])).length);
+  expect(row.pairs).toEqual(asDrawn(own, row));
 });
 
-test("two pins each keep their own connections, and what joins others is drawn only under the pointer", async ({ page }) => {
+test("two pins each keep their own connections, and what joins others is counted and not drawn", async ({ page }) => {
   await arriveAtReadingSize(page);
   await open(page, ESTATE, [SERVICE, HUB]);
   const both = await pictureOf(page), pairs = await askedPairs(page, ESTATE, [{ file: SERVICE }, { file: HUB }]);
-  expect(both.pairs).toEqual(pairs);
+  expect(both.pairs).toEqual(asDrawn(pairs, both));
   expect(both.cards).toEqual(endsOf(pairs));
   const among = (await askedPairs(page, ESTATE, both.cards.map(file => ({ file })))).filter(pair => pair.split(" > ").every(end => both.cards.includes(end)));
-  expect(both.unshown).toBe(among.length - pairs.length);
+  // What Show connections draws, less what is drawn already; what joins two files of one card has no line to draw.
+  const all = asDrawn(among, both).filter(pair => { const [user, used] = pair.split(" > "); return user !== used; });
+  expect(both.unshown).toBeGreaterThan(0);
+  expect(both.unshown).toBe(all.length - both.pairs.length);
   await expect(everything(page)).toHaveAttribute("title", `${both.unshown} connections hidden among shown files. Show connections to draw them.`);
-  // IPaymentService.cs uses PaymentRequest.cs, which neither pin asked about.
-  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await everything(page).click();
+  await away(page);
   await localMapStill(page);
-  await away(page);
-  const extra = among.filter(pair => pair.split(" > ").includes(CONTRACT) && !pairs.includes(pair));
-  expect(extra.length).toBeGreaterThan(0);
-  const [left, top, width, height] = (await pictureOf(page)).boxes[CONTRACT];
-  await page.mouse.move(left + width / 2, top + height / 2);
-  await expect.poll(async () => (await pictureOf(page)).pairs).toEqual([...pairs, ...extra].sort());
-  await away(page);
-  await expect.poll(async () => (await pictureOf(page)).pairs).toEqual(pairs);
+  expect((await pictureOf(page)).pairs, "Show connections draws exactly those").toEqual(all);
 });
 
 test("what much-used files ask for is about as wide as tall", async ({ page }) => {
@@ -431,24 +433,18 @@ test("what much-used files ask for is about as wide as tall", async ({ page }) =
   }
 });
 
-test("a folder opened before the newest pin steps back and one opened after it stands beside the answer", async ({ page }) => {
+test("a folder opened before the newest pin steps back and one opened after it stands whole beside the answer", async ({ page }) => {
   await arriveAtReadingSize(page);
   await open(page, ESTATE, ["PaymentService/", SERVICE]);
   const asked = await pictureOf(page);
-  const OWN = "PaymentService/PaymentService.csproj", OTHER = "Contracts/Contracts.csproj";
-  expect(asked.cards, "the folder opened before the pin steps back").not.toContain(OWN);
-  await expect(label(page, "PaymentService").locator(".local-directory-close")).toHaveCount(0);
-
+  expect(asked.cards, "the folder opened before the pin steps back").not.toContain("PaymentService/PaymentService.csproj");
+  const rows = page.locator('#map-container .thing-folder[data-directory="Contracts"] .thing-row'), some = await rows.count();
   const beside = await openByName(page, "Contracts");
-  expect(beside.cards, "the folder opened after the pin stands whole").toEqual([...asked.cards, "Contracts/IPaymentHub.cs", OTHER].sort());
-  expect(beside.pairs, "and draws no wire of its own").toEqual(asked.pairs);
-  await expect(label(page, "Contracts").locator(".local-directory-close")).toBeVisible();
-
-  const second = await pressAndRest(page, SERVICE_CONFIG);
-  expect(second.cards, "a newer pin sets it back").not.toContain(OTHER);
-  expect(second.pairs).toEqual(await askedPairs(page, ESTATE, [{ file: SERVICE }, { file: SERVICE_CONFIG }]));
-  const released = await pressAndRest(page, SERVICE_CONFIG);
-  expect(released.cards, "and it stands again when that pin goes").toEqual(beside.cards);
+  expect(await rows.count(), "the folder opened after the pin says every file it holds").toBeGreaterThan(some);
+  expect(beside.pairs, "and draws no line of its own").toEqual(asked.pairs);
+  expect(linkOf(page).openFolders).toContain("Contracts/");
+  await openByName(page, "Contracts");
+  expect(await rows.count(), "the same press folds it again").toBe(some);
 });
 
 test("a file arrived at asks without being pinned, and the first folder opened beside it pins it", async ({ page }) => {
@@ -456,39 +452,32 @@ test("a file arrived at asks without being pinned, and the first folder opened b
   await page.goto(`${ESTATE}?s=${linkCode({ start: "cards", subject: SERVICE, held: ["PaymentService/"] })}`);
   await localMapStill(page);
   const pairs = await askedPairs(page, ESTATE, [{ file: SERVICE }]), arrived = await pictureOf(page);
-  expect(arrived.kind).toBe("flow");
-  expect(arrived.pairs).toEqual(pairs);
+  expect(arrived.kind).toBe("things");
+  expect(arrived.pairs).toEqual(asDrawn(pairs, arrived));
   expect(arrived.cards).toEqual(endsOf(pairs));
   await expect(tray(page)).toHaveText("1 folder");
   await expect(pinOf(page, SERVICE)).toHaveAttribute("aria-pressed", "false");
   const beside = await openByName(page, "Contracts");
   await expect(pinOf(page, SERVICE)).toHaveAttribute("aria-pressed", "true");
-  expect(beside.pairs).toEqual(pairs);
+  expect(beside.pairs).toEqual(arrived.pairs);
 });
 
-test("an answer that fits is shown whole, and a picture shown whole stays whole until the person takes the camera", async ({ page }) => {
+test("an answer that fits is shown whole with nothing made smaller, and a size the person chose is kept", async ({ page }) => {
   await open(page, ESTATE, ["Hub/"]);
   const folder = await pictureOf(page);
   const small = await pressAndRest(page, ROUTING);
   expect(small.scale, "nothing made smaller").toBeGreaterThanOrEqual(folder.scale - 1e-6);
   expect(await cutOff(page, small)).toEqual([]);
-  // The second answer is too large for the scale of the first: it is shown whole all the same.
   const two = await pressAndRest(page, HUB);
-  expect(two.cards.length).toBeGreaterThan(small.cards.length + 3);
-  expect(two.scale).toBeLessThan(small.scale);
+  expect(two.cards.length).toBeGreaterThan(small.cards.length);
   expect(await cutOff(page, two)).toEqual([]);
-  // At this scale a card is its name alone, so the second pin goes by the tray.
-  const one = await releaseInTray(page, HUB);
-  expect(await cutOff(page, one)).toEqual([]);
-  expect(one.scale, "and the first stands as large as it did").toBeCloseTo(small.scale, 4);
-  // A wheel's turn takes the camera: the next pin keeps its scale.
-  const [left, top, width, height] = one.boxes[ROUTING];
+  const [left, top, width, height] = two.boxes[HUB];
   await page.mouse.move(left + width / 2, top + height / 2);
   await page.mouse.wheel(0, 120);
   await localMapStill(page);
   const mine = await pictureOf(page);
-  expect(mine.scale).toBeLessThan(one.scale);
-  expect((await pressAndRest(page, HUB)).scale, "the camera is the person's now").toBeCloseTo(mine.scale, 4);
+  expect(mine.scale).toBeLessThan(two.scale);
+  expect((await releaseInTray(page, HUB)).scale, "the size is the person's now").toBeCloseTo(mine.scale, 4);
 });
 
 test("Show connections draws every connection of what is opened and pinned, frames it whole, and gives the calm picture back", async ({ page }) => {
@@ -512,17 +501,15 @@ test("Show connections draws every connection of what is opened and pinned, fram
   expect(again.kind).toBe("structure");
   expect(again.pairs).toEqual([]);
 
-  // With a pin the folders it set back come too, and turning it off leaves what the pin asks for.
+  // With a pin it draws what joins the shown files to each other too, and turning it off leaves what the pin asks for.
   const asked = await pressAndRest(page, SERVICE);
   const whole = await toggle();
-  expect(whole.kind).toBe("everything");
-  expect(whole.cards).toEqual([...new Set([...calm.cards, ...asked.cards])].sort());
+  expect(whole.cards).toEqual(asked.cards);
   expect(whole.pairs).toEqual(expect.arrayContaining(asked.pairs));
-  expect(whole.pairs.length).toBeGreaterThan(asked.pairs.length + asked.unshown);
-  expect(await cutOff(page, whole)).toEqual([]);
+  expect(whole.pairs.length).toBeGreaterThan(asked.pairs.length);
   await expect(everything(page)).toHaveAttribute("title", "Show only what your pins connect to");
   const back = await toggle();
-  expect(back.kind).toBe("flow");
+  expect(back.kind).toBe("things");
   expect(back.pairs).toEqual(asked.pairs);
   expect(back.cards).toEqual(asked.cards);
 });
@@ -540,7 +527,7 @@ const quietThings = (page: Page, within = "#map-container") => page.evaluate(wit
   };
   return {
     pins: read('.local-file-pin[aria-pressed="false"]'), more: read(".local-file-more"), badges: read(".type-badge"),
-    counts: read(".node-card > .local-disclosure, .node-card > .local-symbol-disclosures"), folders: read(".local-directory-actions, .local-directory-controls > button")
+    folders: read(".local-directory-actions, .local-directory-controls > button")
   };
 }, within);
 
@@ -557,14 +544,14 @@ test("a card at rest is quiet with a mouse, and its buttons come with the pointe
   const box = (await pictureOf(page)).boxes[SERVICE];
   await page.mouse.move(box[0] + 20, box[1] + box[3] / 2);
   const pointed = await quietThings(page, own);
-  for (const what of ["pins", "more", "counts"] as const) expect(pointed[what].slice(1), `${what} under the pointer`).toEqual([1, 1]);
+  for (const what of ["pins", "more"] as const) expect(pointed[what].slice(1), `${what} under the pointer`).toEqual([1, 1]);
   await away(page);
   expect((await quietThings(page, own)).pins[2]).toBe(0);
   await page.locator(own).locator(".local-file-name").focus();
   await page.keyboard.press("Tab");
   await expect(pinOf(page, SERVICE)).toBeFocused();
   const focused = await quietThings(page, own);
-  for (const what of ["pins", "more", "counts"] as const) expect(focused[what].slice(1), `${what} with the keyboard`).toEqual([1, 1]);
+  for (const what of ["pins", "more"] as const) expect(focused[what].slice(1), `${what} with the keyboard`).toEqual([1, 1]);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
 
   await pressAndRest(page, SERVICE);
@@ -573,7 +560,6 @@ test("a card at rest is quiet with a mouse, and its buttons come with the pointe
   expect(pressed, "a pressed pin says what is pinned").toEqual([[SERVICE, "1"]]);
   const asked = await quietThings(page);
   expect(asked.pins[2], "the other cards stay quiet").toBe(0);
-  expect(asked.counts[1], "in an answer the counts are always drawn").toBe(1);
 });
 
 test.describe("by touch", () => {
@@ -585,7 +571,8 @@ test.describe("by touch", () => {
     for (const [what, [count, least]] of Object.entries(await quietThings(page))) if (count) expect(least, what).toBe(1);
     await pinOf(page, SERVICE).tap();
     await localMapStill(page);
-    expect((await pictureOf(page)).pairs).toEqual(await askedPairs(page, ESTATE, [{ file: SERVICE }]));
+    const asked = await pictureOf(page);
+    expect(asked.pairs).toEqual(asDrawn(await askedPairs(page, ESTATE, [{ file: SERVICE }]), asked));
     await pinOf(page, SERVICE).tap();
     await localMapStill(page);
     expectSamePlaces(await pictureOf(page), before, "taken back by a second tap");

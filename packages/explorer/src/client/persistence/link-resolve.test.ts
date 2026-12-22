@@ -142,6 +142,7 @@ describe("resolveLink full field resolution and recipient spelling", () => {
         read: { of: "board.md", as: "document", section: "overview" },
         found: "src/",
         reachFrom: "src/Orders.cs#Post",
+        open: [{ of: "src/Orders.cs#Orders.Get~method(string)", way: ["key"] }],
         group: true,
         when: "f00d123",
         hidden: ["tests", "docs"],
@@ -151,15 +152,9 @@ describe("resolveLink full field resolution and recipient spelling", () => {
       look: {
         room: "structure",
         dialog: true,
-        rows: [{ of: "src/Orders.cs", show: "all" }],
         unfolded: ["src/"],
         popped: ["."],
         descriptions: false,
-        described: [
-          { of: "src/Orders.cs", open: true },
-          { of: "src/Orders.cs#Orders.Get~method(string)", open: false },
-          { of: "internals:src/Orders.cs", open: true }
-        ],
         connections: { world: false, map: true },
         authors: true,
         settings: { localMap: { columnGap: 96 } }
@@ -204,6 +199,7 @@ describe("resolveLink full field resolution and recipient spelling", () => {
     expect(result.state.read).toEqual({ of: { kind: "file", path: "board.md" }, as: "document", section: "overview" });
     expect(result.state.found).toEqual({ kind: "folder", path: "src" });
     expect(result.state.reachFrom).toEqual({ kind: "row", path: "src/Orders.cs", row: "Post" });
+    expect(result.state.open).toEqual([{ of: { kind: "row", path: "src/Orders.cs", row: "Get(string)" }, way: ["key"] }]);
     expect(result.state.group).toBe(true);
     expect(result.state.when).toBe("f00d1234567890abcdef1234567890abcdef1234");
     expect([...result.state.hidden]).toEqual(["tests", "docs"]);
@@ -216,14 +212,8 @@ describe("resolveLink full field resolution and recipient spelling", () => {
       connections: { world: false, map: true },
       authors: true,
       settings: { localMap: { columnGap: 96 } },
-      rows: [{ of: { kind: "file", path: "src/Orders.cs" }, show: "all" }],
       unfolded: [{ kind: "folder", path: "src" }],
-      popped: [{ kind: "folder", path: "" }],
-      described: [
-        { of: { kind: "file", path: "src/Orders.cs" }, open: true },
-        { of: { kind: "row", path: "src/Orders.cs", row: "Get(string)" }, open: false },
-        { of: { kind: "internals", path: "src/Orders.cs" }, open: true }
-      ]
+      popped: [{ kind: "folder", path: "" }]
     });
   });
 

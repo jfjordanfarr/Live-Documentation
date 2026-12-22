@@ -80,12 +80,13 @@ function usage(): string {
     `  --open <directory>       Open a directory (. for the scan root); counted among the held items, as the page counts it.\n` +
     `                           Repeat for more, in order with the pins.\n` +
     `  --open-connected <directory>  Show a directory's files connected to the pins, not the whole directory. Repeat for more.\n` +
+    `  --made-of <path>#<Symbol>[/part/part]  Open a symbol into what it is made of, or go on into a part of it, as far\n` +
+    `                           as the scan goes. Its file is pinned where it is not. Repeat for more. inspect --made-of\n` +
+    `                           prints the parts there are.\n` +
     `  --subject <path>       The map's subject (default: the newest pinned file). A subject alone is not pinned.\n` +
     `  --to <path>[#Symbol]     The end of a path from the newest pin or opened directory: a file, a symbol or a\n` +
     `                           directory.\n` +
     `  --step <n>               With --to, open at step n of the path. The start is 1.\n` +
-    `  --show-symbols <connected|all> <file>  Expand connected rows or all rows when this 2D card is shown.\n` +
-    `                           Repeat for other cards. Use --pin to put a file on the map.\n` +
     `How it is drawn:\n` +
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
     `  --layout <layout>        With --3d: structure (by folder, the default) or flow (by the connections among the\n` +
@@ -128,6 +129,7 @@ function usage(): string {
     `  ${cmd} --pin src/app.ts --view-code\n` +
     `  ${cmd} --pin src/app.ts --3d --layout flow\n` +
     `  ${cmd} --pin src/model.ts#Order --open src/shared\n` +
+    `  ${cmd} --made-of src/model.ts#Order/customer/address\n` +
     `  ${cmd} --pin src/cli.ts --to src/core.ts --json\n`;
 }
 

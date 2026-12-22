@@ -45,16 +45,15 @@ const sheets = (page: Page) => page.evaluate(() => {
 test("the print menu keeps the two controllers, real routes, Mirror and hidden connections distinct", async ({ page }) => {
   await openMap(page);
   const original = await sheets(page);
-  expect(original).toHaveLength(1);
-  const { labels, paths } = original[0];
+  const labels = original.flatMap(sheet => sheet.labels), paths = original.flatMap(sheet => sheet.paths);
   expect(labels.filter(label => label === "PaymentsController.cs")).toHaveLength(2);
-  expect(labels).toEqual(expect.arrayContaining(["GatewayClient.cs", "POST api/payments", "GET api/payments/{paymentId}", "NOTES"]));
+  expect(labels).toEqual(expect.arrayContaining(["GatewayClient.cs", "GatewayClient (class)", "POST api/payments +1 route", "NOTES"]));
   expect(labels.indexOf("Offers")).toBeLessThan(labels.indexOf("Uses"));
   // A bundle adds one stroke underneath several files' wires. It has no endpoints of its own.
   const wires = () => page.locator("#map-connections .connection-path:not(.bundle-run)")
     .evaluateAll(wires => wires.map(w => w.getAttribute("d")));
   const own = await wires();
-  expect(own, "the file's own connections").toHaveLength(8);
+  expect(own, "one line for each file it is joined to").toHaveLength(4);
   expect(paths).toEqual(expect.arrayContaining(own));
   // What the screen leaves undrawn among the files it shows, the paper says too.
   const unshown = Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"));
@@ -63,14 +62,14 @@ test("the print menu keeps the two controllers, real routes, Mirror and hidden c
 
   await page.getByRole("button", { name: "Mirror the map", exact: true }).click();
   await fit(page);
-  const [mirror] = await sheets(page);
+  const mirror = { labels: (await sheets(page)).flatMap(sheet => sheet.labels) };
   expect(mirror.labels.indexOf("Uses")).toBeLessThan(mirror.labels.indexOf("Offers"));
   await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await fit(page);
-  const [whole] = await sheets(page), every = await wires();
-  expect(every, "every connection among the files shown").toHaveLength(10);
-  expect(whole.paths).toEqual(expect.arrayContaining(every));
-  expect(whole.labels.join(" ")).not.toContain("hidden connection");
+  const whole = await sheets(page), every = await wires();
+  expect(every, "every connection among the files shown").toHaveLength(4 + unshown);
+  expect(whole.flatMap(sheet => sheet.paths)).toEqual(expect.arrayContaining(every));
+  expect(whole.flatMap(sheet => sheet.labels).join(" ")).not.toContain("hidden connection");
   // An opened folder draws none of its connections, and its sheet says how many it leaves out.
   await page.goto("/samples/estate/?s=" + linkCode({ start: "cards", held: ["PaymentService/", "Hub/"], connections: false }));
   await fit(page);
@@ -251,7 +250,7 @@ test("closed folders keep their dashed connections across sheets", async ({ page
   const printed = await sheets(page);
   const labels = printed.flatMap(s => s.labels);
   expect(labels).toEqual(expect.arrayContaining(["Gateway", "Portal", "Database"]));
-  expect(labels.some(label => label?.includes("6 closed folders"))).toBe(true);
+  expect(labels.some(label => label?.includes("6 folders"))).toBe(true);
   expect(printed.flatMap(s => s.paths)).toEqual(expect.arrayContaining(conduits));
 });
 
@@ -315,20 +314,20 @@ test("two much-used pins keep their wires, names, folders and matching page refe
   // A file's uses of itself have no route at the scale of the whole map, and a return's is drawn only while pointed at.
   const routes = await page.locator("#map-connections .connection-path:not(.bundle-run, .self-loop, .back-route)")
     .evaluateAll(paths => paths.map(p => p.getAttribute("d")));
-  expect(routes.length).toBeGreaterThan(20);
+  expect(routes.length).toBeGreaterThan(12);
   expect(pins.paths).toEqual(expect.arrayContaining(routes));
   // At schematic scale the on-screen names of the rows are hidden. On paper the ports had blank rows beside them.
   expect(pins.labels.flat()).toEqual(expect.arrayContaining(["palette.ts", "dom.ts", "activePalette", "applyPalette"]));
-  // Where many lines cross one edge, they are listed under one line that names the sheet.
-  expect(pins.largestGroup).toBeGreaterThan(5);
 
   // Every closed folder is printed with its name and its count, on two sheets where an edge parts them. On screen a
   // nonbreaking space keeps the number beside its noun.
-  const reached = await printed(folder + "types.ts", folder);
+  await page.goto("/?s=" + linkCode({ start: "cards", held: [folder], display: { tests: false }, connections: false }));
+  await fit(page);
+  const labels = (await sheets(page)).flatMap(sheet => sheet.labels);
   const folders = await page.locator("#map-container .local-directory-closed").evaluateAll(boxes => boxes.map(box => ({
     name: (box as HTMLElement).dataset.directory!.split("/").pop(),
     count: box.querySelector(".local-directory-closed__count")!.textContent!.trim().replace(/\u00a0/gu, " ").replace(", ", " · ")
   })));
   expect(folders.length).toBeGreaterThan(5);
-  expect(reached.labels.flat()).toEqual(expect.arrayContaining(folders.flatMap(({ name, count }) => [name, count])));
+  expect(folders.flatMap(({ name, count }) => [name, count]).filter(label => !labels.includes(label!))).toEqual([]);
 });

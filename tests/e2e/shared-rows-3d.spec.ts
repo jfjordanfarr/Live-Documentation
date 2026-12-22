@@ -1,32 +1,28 @@
-/** A colleague comparing what a payment stores and what posting returns needs the same card rows on arrival. */
+/** A colleague comparing what a payment stores and what posting returns needs both names open on arrival. */
 import { expect, test, type Page } from "@playwright/test";
 
-import { folderAddress, linkCode, linkOf } from "./link-state";
-import { localMapStill, showEveryConnection } from "./still-picture";
+import { linkCode, linkOf, rowAddress } from "./link-state";
+import { localMapStill, panIntoView } from "./still-picture";
 
-const directory = "PaymentService/Data";
-const folded = linkCode({ held: [folderAddress(directory)] });
-const both = linkCode({
-  held: [folderAddress(directory)],
-  rowsShown: { [`${directory}/Payment.cs`]: "all", [`${directory}/PostPaymentRow.cs`]: "all" }
-});
-const folder = `/samples/estate/?s=${folded}`;
-const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${directory}/${file}.cs"]`);
+const PAYMENT = "PaymentService/Data/Payment.cs", ROW = "PaymentService/Data/PostPaymentRow.cs";
+const ESTATE = "/samples/estate/";
+const held = linkCode({ held: [PAYMENT, ROW] });
+const both = linkCode({ held: [PAYMENT, ROW], open: [{ of: rowAddress(PAYMENT, "Payment") }, { of: rowAddress(ROW, "PostPaymentRow") }] });
+const name = (page: Page, file: string, symbol: string) => page.locator(`#map-container .node-card[data-id="${file}"] .symbol-row[data-symbol="${symbol}"] .symbol-label`);
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-async function show(page: Page, file: string, level: "connected" | "all" | "collapsed"): Promise<void> {
+/** What an open name says it is made of; nothing while it is closed. */
+async function parts(page: Page, file: string, symbol: string): Promise<string[]> {
+  await page.locator(`#map-container .node-card[data-id="${file}"]`).waitFor();
   await localMapStill(page);
-  await card(page, file).locator(`[data-disclosure-target="${level}"]`).click();
-  await localMapStill(page);
+  return page.locator(`#map-container .thing-sheet[data-sheet="${file}#${symbol}"] .thing-part`).evaluateAll(all => all.map(part => part.textContent!.replace(/\u200b/gu, "")).sort());
 }
 
-async function symbols(page: Page, file: string): Promise<string[]> {
-  await card(page, file).waitFor();
+async function press(page: Page, file: string, symbol: string): Promise<void> {
+  await panIntoView(page, name(page, file, symbol));
+  await name(page, file, symbol).click();
   await localMapStill(page);
-  return card(page, file).locator(".symbol-row:not(.internals-row):visible").evaluateAll(rows =>
-    rows.map(row => row.getAttribute("data-symbol")!).sort()
-  );
 }
 
 async function paste(page: Page, code: string): Promise<void> {
@@ -36,49 +32,37 @@ async function paste(page: Page, code: string): Promise<void> {
   await expect(page.locator(".share-popover")).toBeHidden();
 }
 
-test("both opened cards travel when arrangement is included, and omitting arrangement folds them", async ({ page }) => {
-  await page.goto(folder);
-  await card(page, "Payment").waitFor();
-  const historyLength = await page.evaluate(() => history.length);
-  await show(page, "Payment", "all");
-  await show(page, "PostPaymentRow", "all");
-  expect(await page.evaluate(() => history.length)).toBe(historyLength);
-
+test("both open names travel in a link and in a view code, and one closed again stays closed", async ({ page }) => {
+  await page.goto(ESTATE + "?s=" + held);
   // The two classes in the estate fixture. Only the second carries a balance.
   const compare = async () => {
-    expect(await symbols(page, "Payment")).toEqual(["AccountNumber", "Amount", "Payment", "PaymentId", "PostedAt", "Status"]);
-    expect(await symbols(page, "PostPaymentRow")).toEqual(["AccountBalance", "PaymentId", "PostPaymentRow", "Status"]);
-    expect(await symbols(page, "PaymentsContext")).toEqual([]);
+    expect(await parts(page, PAYMENT, "Payment")).toEqual(["AccountNumber", "Amount", "PaymentId", "PostedAt", "Status"]);
+    expect(await parts(page, ROW, "PostPaymentRow")).toEqual(["AccountBalance", "PaymentId", "Status"]);
   };
+  expect(await parts(page, PAYMENT, "Payment")).toEqual([]);
+  await press(page, PAYMENT, "Payment");
+  await press(page, ROW, "PostPaymentRow");
   await compare();
   await page.locator("#share-view-btn").click();
-  const includeArrangement = page.getByLabel("Include how I arranged it");
-  await expect(includeArrangement).toBeChecked();
   const link = await page.getByLabel("Share link", { exact: true }).inputValue();
   const code = await page.getByLabel("View code", { exact: true }).inputValue();
-  await includeArrangement.uncheck();
-  const questionOnly = await page.getByLabel("Share link", { exact: true }).inputValue();
   await page.goto(link);
   await compare();
-  await page.goto(questionOnly);
-  expect(await symbols(page, "Payment")).toEqual([]);
-  expect(await symbols(page, "PostPaymentRow")).toEqual([]);
-  await paste(page, `ld:${folded}`);
-  expect(await symbols(page, "Payment")).toEqual([]);
-  expect(await symbols(page, "PostPaymentRow")).toEqual([]);
+  await paste(page, `ld:${held}`);
+  expect(await parts(page, PAYMENT, "Payment")).toEqual([]);
+  expect(await parts(page, ROW, "PostPaymentRow")).toEqual([]);
   await paste(page, code);
   await compare();
-  await show(page, "PostPaymentRow", "collapsed");
+  await press(page, ROW, "PostPaymentRow");
   await page.reload();
-  expect(await symbols(page, "Payment")).toContain("PostedAt");
-  expect(await symbols(page, "PostPaymentRow")).toEqual([]);
+  expect(await parts(page, PAYMENT, "Payment")).toContain("PostedAt");
+  expect(await parts(page, ROW, "PostPaymentRow")).toEqual([]);
 });
 
-test("Connected survives reopening in 3D and returning to the card, even after Back", async ({ page }) => {
-  await page.goto(folder);
-  await card(page, "Payment").waitFor();
-  await show(page, "Payment", "connected");
-  expect(await symbols(page, "Payment")).toEqual(["Payment"]);
+test("an open name survives reopening in 3D and returning to the cards, even after Back", async ({ page }) => {
+  await page.goto(ESTATE + "?s=" + held);
+  expect(await parts(page, PAYMENT, "Payment")).toEqual([]);
+  await press(page, PAYMENT, "Payment");
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.locator("#view-graph.active")).toBeVisible();
   await page.reload();
@@ -86,48 +70,48 @@ test("Connected survives reopening in 3D and returning to the card, even after B
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator("#view-map.active")).toBeVisible();
   await expect(page.locator(".perspective-transition")).toHaveCount(0);
-  expect(await symbols(page, "Payment")).toEqual(["Payment"]);
-  await page.getByRole("button", { name: `Close ${directory}`, exact: true }).click();
-  await expect(card(page, "Payment")).toHaveCount(0);
-  expect(linkOf(page).rowsShown?.size ?? 0).toBe(0);
+  await expect.poll(() => parts(page, PAYMENT, "Payment")).toContain("PostedAt");
+  await press(page, PAYMENT, "Payment");
+  expect(await parts(page, PAYMENT, "Payment")).toEqual([]);
+  expect(linkOf(page).open ?? []).toEqual([]);
+  // Back is the 3D view as it was left, with the name still open in it.
   await page.goBack();
-  expect(await symbols(page, "Payment")).toEqual(["Payment"]);
+  await expect(page.locator("#view-graph.active")).toBeVisible();
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await expect.poll(() => parts(page, PAYMENT, "Payment")).toContain("PostedAt");
 });
 
-test("the two file names and every revealed field fit above the controls on open and paste", async ({ page }) => {
+test("the two file names and every field fit above the controls on open and paste", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const check = async (how: string) => {
-    await card(page, "Payment").locator('.symbol-row[data-symbol="PostedAt"]').waitFor();
+    await page.locator(`#map-container .thing-sheet[data-sheet="${ROW}#PostPaymentRow"]`).waitFor();
     await localMapStill(page);
     const hidden = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       const bottom = Math.min(rect(".perspective-controls").top, rect("#controls").top);
       const top = rect("#view-map").top;
-      return [...document.querySelectorAll(".node-card .local-file-name, .symbol-row .symbol-label")].filter(label => {
+      return [...document.querySelectorAll(".thing-held .local-file-name, .thing-sheet .thing-part")].filter(label => {
         const r = label.getBoundingClientRect();
         return r.height && (r.top < top || r.bottom > bottom);
       }).map(label => label.textContent);
     });
     expect.soft(hidden, how).toEqual([]);
   };
-  await page.goto(`/samples/estate/?s=${both}`);
+  await page.goto(ESTATE + "?s=" + both);
   await check("open");
-  await page.goto(folder);
-  await card(page, "Payment").waitFor();
-  await localMapStill(page);
+  await page.goto(ESTATE + "?s=" + held);
+  await parts(page, PAYMENT, "Payment");
   await paste(page, `ld:${both}`);
   await check("paste");
 });
 
-test("a shared comparison under a still pointer waits for movement, even inside the same row", async ({ page }) => {
-  // A row under the pointer keeps the wires drawn for it, and a folder draws wires at rest only when everything is asked for.
-  await showEveryConnection(page);
+test("a shared comparison under a still pointer waits for movement, even inside the same name", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/samples/estate/?s=${both}`);
-  const map = page.locator("#map-container");
-  const row = card(page, "PostPaymentRow").locator('.symbol-row[data-symbol="PostPaymentRow"] .symbol-label');
+  await page.goto(ESTATE + "?s=" + held);
+  const row = name(page, ROW, "PostPaymentRow");
   await row.waitFor();
   await localMapStill(page);
+  const threads = page.locator("#map-connections .thing-thread");
   const box = (await row.boundingBox())!;
   const x = Math.floor(box.x + box.width / 2), y = Math.floor(box.y + box.height / 2);
   // A real navigation leaves the pointer in place while cards move under it.
@@ -136,12 +120,9 @@ test("a shared comparison under a still pointer waits for movement, even inside 
   await row.waitFor();
   await localMapStill(page);
   expect(await row.evaluate(el => el.matches(":hover"))).toBe(true);
-  await expect(map).not.toHaveClass(/flow-hover|symbol-hover-active/u);
+  await expect(threads).toHaveCount(0);
   await page.mouse.move(x + 1, y);
-  await expect(map).toHaveClass(/flow-hover/u);
-  await expect(map).toHaveClass(/symbol-hover-active/u);
-  await expect(card(page, "PostPaymentRow")).toHaveClass(/flow-lit/u);
-  await expect(card(page, "Payment")).not.toHaveClass(/flow-lit/u);
-  await page.mouse.move(10, 10);
-  await expect(map).not.toHaveClass(/flow-hover|symbol-hover-active/u);
+  await expect(threads).not.toHaveCount(0);
+  await page.mouse.move(10, 60);
+  await expect(threads).toHaveCount(0);
 });

@@ -67,6 +67,7 @@ describe("link format 4 constants and canonical round-trip", () => {
         read: { of: "docs/guide.md", as: "document", section: "getting-started" },
         found: "src/",
         reachFrom: "src/Orders.cs#Post(int)",
+        open: [{ of: "src/Orders.cs#Post(int)", way: ["request", "0"] }, { of: "src/GatewayClient.cs#Send" }],
         group: true,
         when: "a1b2c3d4e5f607",
         hidden: ["tests", "docs", "unsupported"],
@@ -76,18 +77,9 @@ describe("link format 4 constants and canonical round-trip", () => {
       look: {
         room: "structure",
         dialog: true,
-        rows: [
-          { of: "src/Orders.cs", show: "connected" },
-          { of: "src/GatewayClient.cs", show: "all" }
-        ],
         unfolded: ["src/"],
         popped: ["."],
         descriptions: false,
-        described: [
-          { of: "src/Orders.cs", open: true },
-          { of: "src/Orders.cs#Post(int)", open: false },
-          { of: "internals:src/Orders.cs", open: true }
-        ],
         connections: { world: false, map: true },
         authors: true,
         settings: {
@@ -175,6 +167,12 @@ describe("link format 4 constants and canonical round-trip", () => {
     // A word that never was an arrangement is still refused, as in any other field.
     expect(read({ picture: "cards", arranged: "spiral" }).ok).toBe(false);
     expect(read({ picture: "room", arranged: "flow" })).toMatchObject({ ok: true, payload: { start: { picture: "room", arranged: "flow" } } });
+  });
+
+  it("opens a link made before 2026-12-22 whose cards had rows and descriptions unfolded in place, and passes those over", () => {
+    const read = readLinkText(packRaw({ v: 4, ask: { held: ["src/a.ts"] }, start: { picture: "cards" },
+      look: { rows: [{ of: "src/a.ts", show: "all" }], described: [{ of: "src/a.ts", open: true }], unfolded: ["src/"] } }));
+    expect(read.ok && read.payload.look).toEqual({ unfolded: ["src/"] });
   });
 
   it("omits an empty look object when every look field is empty or default", () => {
@@ -538,9 +536,14 @@ describe("strict shape, name-count ceiling, and address safety", () => {
       { v: 4, ask: { subject: "../outside.ts" }, start: { picture: "cards" } },
       { v: 4, ask: { subject: "src/" }, start: { picture: "cards" } },
       { v: 4, ask: { subject: "src/a.ts#Row" }, start: { picture: "cards" } },
-      { v: 4, ask: {}, start: { picture: "cards" }, look: { rows: [{ of: "src/", show: "all" }] } },
+      { v: 4, ask: {}, start: { picture: "cards" }, look: { popped: ["src/a.ts"] } },
       { v: 4, ask: {}, start: { picture: "cards" }, look: { unfolded: ["src/a.ts"] } },
-      { v: 4, ask: {}, start: { picture: "cards" }, look: { described: [{ of: "src/", open: true }] } },
+      // An open name is a row, and each step of its way one part's name or place
+      { v: 4, ask: { open: [{ of: "src/a.ts" }] }, start: { picture: "cards" } },
+      { v: 4, ask: { open: [{ of: "src/a.ts#Row", way: ["a/b"] }] }, start: { picture: "cards" } },
+      { v: 4, ask: { open: [{ of: "src/a.ts#Row", way: ["a#b"] }] }, start: { picture: "cards" } },
+      { v: 4, ask: { open: [{ of: "src/a.ts#Row", way: ["\u202e"] }] }, start: { picture: "cards" } },
+      { v: 4, ask: { open: [{ of: "src/a.ts#Row", way: Array.from({ length: 65 }, () => "next") }] }, start: { picture: "cards" } },
       // Invalid `ask.slice` shapes, seed kinds, or show modes
       { v: 4, ask: { slice: { of: [], show: "only" } }, start: { picture: "world" } },
       { v: 4, ask: { slice: { of: ["src/a.ts"], show: "only" } }, start: { picture: "world" } },

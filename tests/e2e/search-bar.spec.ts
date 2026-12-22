@@ -45,14 +45,15 @@ for (const width of [952, 1280]) {
     await choose(page, "subject", "Neighbours", {file:pathfind,symbol:"Neighbours"});
     await localMapSettled(page);
     const row=page.locator(`.node-card[data-id="${pathfind}"] .symbol-row[data-symbol="Neighbours"]`);
-    await expect(row.locator(".symbol-label-wrapper")).toBeInViewport({ratio:1});
-    await expect(row.locator(".local-symbol-pin")).toBeInViewport({ratio:1});
+    // A scaled box's ratio can round to 0.999999.
+    await expect(row.locator(".symbol-label-wrapper")).toBeInViewport({ratio:0.999});
+    await expect(row.locator(".local-symbol-pin")).toBeInViewport({ratio:0.999});
     // A trial click also checks occlusion by the bottom controls; mere DOM visibility would miss the original failure.
     await row.locator(".local-symbol-pin").click({trial:true});
     expect(linkOf(page).pins).toContainEqual(config);
     expect(linkOf(page).pins).toContainEqual(rowAddress(pathfind, "Neighbours"));
     await row.locator(".symbol-label").hover();
-    const highlighted=page.locator(`.node-card[data-id="${pathfind}"] .symbol-highlighted`);
+    const highlighted=page.locator(`.node-card[data-id="${pathfind}"] .symbol-row.thing-lit`);
     expect(await highlighted.evaluateAll(rows=>rows.map(row=>row.getAttribute("data-symbol"))).then(names=>names.sort()))
       .toEqual(["Neighbours","components","neighboursOf","reachFrom","walk (function)","walkBetween"].sort());
   });
@@ -350,11 +351,12 @@ test("a folder is reached by its path, and the files its list leaves out are cou
   await expect(active).toHaveClass(/search-row--file/u);
   await expect(active).toHaveAttribute("aria-selected", "true");
 
-  // Pressing the folder's row opens it in the Local Map, its label in view (camera-intent.spec.ts holds how it is framed)
+  // Pressing the folder's row opens it in the Local Map, its name in view (camera-intent.spec.ts holds how it is framed)
   await folder.click();
   await localMapSettled(page);
   expect(linkOf(page).openFolders.includes(folderAddress(HISTORY))).toBe(true);
-  await expect(page.locator(`#map-container .local-directory-label[data-directory="${HISTORY}"]`)).toBeInViewport();
+  // Beside the file that is held it stands as a card, whole.
+  await expect(page.locator(`#map-container .thing-folder[data-directory="${HISTORY}"] .thing-name[aria-expanded="true"]`)).toBeInViewport();
 });
 
 test("the bar stands in every view, a file chosen on the World Map opens the Local Map pinned, and its words are never cut", async ({ page }) => {

@@ -240,6 +240,7 @@ export function summarizeLinkPayload(
   }
   if (ask.found !== undefined) countEntry(ask.found);
   if (ask.reachFrom !== undefined) countEntry(ask.reachFrom);
+  for (const { of } of ask.open ?? []) countEntry(of);
   if (ask.when !== undefined) {
     if (absentKeys.has(ask.when)) matchedAbsent.add(ask.when);
     else commits.add(ask.when);
@@ -247,10 +248,8 @@ export function summarizeLinkPayload(
   for (const seed of ask.slice?.of ?? []) countEntry(seed);
 
   if (look !== undefined) {
-    for (const entry of look.rows ?? []) countEntry(entry.of);
     for (const folder of look.unfolded ?? []) countEntry(folder);
     for (const folder of look.popped ?? []) countEntry(folder);
-    for (const entry of look.described ?? []) countEntry(entry.of);
   }
 
   const includesLook = look !== undefined;

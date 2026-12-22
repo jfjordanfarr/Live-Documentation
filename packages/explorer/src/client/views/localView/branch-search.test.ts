@@ -144,7 +144,7 @@ describe("the continuing search", () => {
 });
 
 describe("a card's rows measured once", () => {
-  // Header 50, rows A (20 tall, pins at 10), B (30 tall, inbound 15, no outbound), a second a (duplicate name), Internals (18, inbound 9); gap 6.
+  // Header 50, rows A (20 tall, pins at 10), B (30 tall, inbound 15, no outbound), a second a (duplicate name), a row not named by the order (18, inbound 9); gap 6.
   const card: CardRows = {
     header: 50, gap: 6,
     rows: [
@@ -153,7 +153,6 @@ describe("a card's rows measured once", () => {
       { key: "a\u00001", height: 22 },
       { key: "__internals__\u00000", height: 18 }
     ],
-    internals: "__internals__\u00000",
     endpoints: new Map<string, ResolvedPin | null>([
       [endpointKey("inbound", "a"), { row: "a\u00000", offset: 10 }],
       [endpointKey("inbound", "b"), { row: "b\u00000", offset: 15 }],
@@ -165,10 +164,9 @@ describe("a card's rows measured once", () => {
     ])
   };
 
-  it("stands the named rows first, a row per mention, the rest after in their order, Internals last", () => {
+  it("stands the named rows first, a row per mention, the rest after in their order", () => {
     expect(orderedRows(card, ["b", "a"]).map(row => row.key)).toEqual(["b\u00000", "a\u00000", "a\u00001", "__internals__\u00000"]);
     expect(orderedRows(card, ["a", "a", "b"]).map(row => row.key)).toEqual(["a\u00000", "a\u00001", "b\u00000", "__internals__\u00000"]);
-    expect(orderedRows(card, ["__internals__", "b"]).map(row => row.key)).toEqual(["b\u00000", "a\u00000", "a\u00001", "__internals__\u00000"]);
     expect(orderedRows(card, undefined).map(row => row.key)).toEqual(card.rows.map(row => row.key));
   });
 
@@ -187,14 +185,14 @@ describe("a card's rows measured once", () => {
   });
 
   it("rounds as the page's measurement does, half pixels up", () => {
-    const halves: CardRows = { header: 10.5, gap: 6, rows: [{ key: "a\u00000", height: 19 }], internals: null,
+    const halves: CardRows = { header: 10.5, gap: 6, rows: [{ key: "a\u00000", height: 19 }],
       endpoints: new Map([[endpointKey("inbound", "a"), { row: "a\u00000", offset: 9 }]]) };
     expect(pinFor(halves, undefined, "inbound", "a")).toBe(20);
   });
 
   it("keeps exact-case and normalized aliases attached to the duplicate row the runtime resolved", () => {
     const duplicates: CardRows = {
-      header: 50, gap: 6, internals: null,
+      header: 50, gap: 6,
       rows: [{ key: "item\u00000", height: 14 }, { key: "item\u00001", height: 14 }, { key: "other\u00000", height: 14 }],
       // Raw item resolves its exact first row; Item and the normalized ITEM alias resolve the last registered row.
       endpoints: new Map([
@@ -212,7 +210,7 @@ describe("a card's rows measured once", () => {
 
   it("retains file-level and no-row asset hubs, while explicitly hidden endpoints remain absent", () => {
     const asset: CardRows = {
-      header: 0, gap: 0, rows: [], internals: null,
+      header: 0, gap: 0, rows: [],
       endpoints: new Map<string, ResolvedPin | null>([
         [endpointKey("inbound", undefined), { row: null, offset: 103.5 }],
         [endpointKey("outbound", undefined), { row: null, offset: 103.5 }],
@@ -240,35 +238,12 @@ describe("a card's rows measured once", () => {
     expect(rowBounds([])).toBeNull();
     const names = ["add", "report", "builder", "build", "lines", "__internals__"];
     const report: CardRows = {
-      header: 56, gap: 6, internals: "__internals__\u00000",
+      header: 56, gap: 6,
       rows: names.map(name => ({ key: `${name}\u00000`, height: name === "__internals__" ? 18 : 14 })),
       endpoints: new Map(names.map(name => [endpointKey("inbound", name), { row: `${name}\u00000`, offset: name === "__internals__" ? 11 : 7 }]))
     };
     expect(names.map(name => pinFor(report, undefined, "inbound", name))).toEqual([63, 83, 103, 123, 143, 167]);
     expect(pinFor(report, ["lines", "add", "report", "builder", "build"], "inbound", "lines")).toBe(63);
     expect(pinFor(report, ["lines", "add", "report", "builder", "build"], "inbound", "__internals__")).toBe(167);
-  });
-
-  it("measures expanded unconnected rows in their secondary grid without displacing Internals", () => {
-    const expanded: CardRows = {
-      header: 56, gap: 6, internals: "__internals__\u00000",
-      rows: [{ key: "run\u00000", height: 20 }, { key: "__internals__\u00000", height: 18 }],
-      unconnected: {
-        header: 140, gap: 6,
-        rows: [{ key: "alpha\u00000", height: 20 }, { key: "summarize\u00000", height: 20 }]
-      },
-      endpoints: new Map([
-        [endpointKey("outbound", "run"), { row: "run\u00000", offset: 10 }],
-        [endpointKey("inbound", undefined), { row: "__internals__\u00000", offset: 11 }],
-        [endpointKey("outbound", "summarize"), { row: "summarize\u00000", offset: 10 }]
-      ])
-    };
-    expect(pinFor(expanded, undefined, "outbound", "run")).toBe(66);
-    expect(pinFor(expanded, undefined, "inbound", undefined)).toBe(93);
-    expect(pinFor(expanded, undefined, "outbound", "summarize")).toBe(176);
-    // Reordering rows keeps Internals at the end of the primary grid and reorders unconnected rows inside their own grid.
-    expect(pinFor(expanded, ["summarize", "run", "alpha"], "outbound", "run")).toBe(66);
-    expect(pinFor(expanded, ["summarize", "run", "alpha"], "inbound", undefined)).toBe(93);
-    expect(pinFor(expanded, ["summarize", "run", "alpha"], "outbound", "summarize")).toBe(150);
   });
 });

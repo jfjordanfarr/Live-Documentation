@@ -16,7 +16,6 @@ import type {
 import { requireElement } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
-import { readingFiles } from "../../reading-state";
 import { fileAllowedByFilters, isShowConnectionsEnabled, type CardArrangement, type InspectionTarget } from "../../types";
 import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
 import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, retainFile, type PinSet } from "../pin-state";
@@ -25,11 +24,11 @@ import {
   tryBuildNormalizedKeyFromAnchorKey
 } from "../symbolAnchors";
 import { easeInOutCubic, gapBetween, type Pose, type PosedItem } from "./branch-motion";
-import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, pauseStageSearch, refreshReadingGeometry, refreshReadingPresentation, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
+import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, pauseStageSearch, refreshReadingGeometry, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, rowComparisonFrame, expandedCardsFrame, FILES_FLOOR_RATIO, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, rowComparisonFrame, FILES_FLOOR_RATIO, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
-import { CardReading, type ReadingTarget } from "./card-reading";
+import { CardReading } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshHoverWires } from "./connections";
 import { createCutSigns, type CutCard, type CutSigns } from "./cut-signs";
 import { flowNeighbours } from "./directory-flow";
@@ -43,7 +42,6 @@ import {
   type FocusedWireEndpoint,
   type PortalRect
 } from "./exit-portals";
-import { FarZoomOverlay, nextSchematicLod, PIN_PILL_THRESHOLD } from "./far-zoom-overlay";
 import {
   computeLayoutExtents,
   computeFitTransform,
@@ -84,6 +82,7 @@ import {
   getAnchor as fetchAnchor,
   registerAnchor as storeAnchor
 } from "./runtime";
+import { alreadyOpen, sheetFile, sheetsAbove, wayTo } from "./sheets";
 import {
   type StateStore,
   type LocalMapState,
@@ -100,17 +99,18 @@ import {
   onHighlightChange,
   syncWireFlowPulses
 } from "./symbol-highlight";
+import { drawPicture, flashLine, flashThing, nameHere, renderThings, thingOf, toggled, type Press } from "./thing-renderer";
+import type { Attention } from "./thing-wires";
+import { FAR, READ_SCALE } from "./things";
 import type {
   ColumnRole,
   LocalViewApi,
   LocalExplorationFrame,
   LocalViewOptions,
   LocalSubgraph,
-  MapTransform,
-  ReadingControl
+  MapTransform
 } from "./types";
-import type { CardExpansionLevel, StoredExpansionLevel } from "./unconnected-symbols";
-import { WireAnswers } from "./wire-answers";
+import { thingCard, WireAnswers } from "./wire-answers";
 import { wireNames } from "./wire-words";
 import { atScale, CLOSEST_SCALE, farthestScale } from "./zoom-limits";
 
@@ -193,7 +193,8 @@ export class LocalViewController implements LocalViewApi {
   /** The directory whose handle's cell a pin is being pressed from, until the pin is captured ({@link pinFromHandle}). */
   private pinHeldDirectory: string | null = null;
   /** Cards whose hidden symbols the person has explicitly disclosed (`"connected"` = L1, `"all"` = L2; absent = collapsed L0). */
-  get expandedCards(): Map<string, StoredExpansionLevel> { return this.options.expandedCards; }
+  /** The names that are open, each by the way to it, in the order they were opened. */
+  get openSheets(): Set<string> { return this.options.openSheets; }
   /** The card under the pointer or holding the keyboard's focus while opened directories stand in flow order; null otherwise. */
   private flowHover: string | null = null;
   /** The card whose body was clicked (or activated via keyboard) to hold hop-by-hop connection focus; null when none. */
@@ -212,8 +213,6 @@ export class LocalViewController implements LocalViewApi {
   private pendingFit = false;
   /** The exact frame set by an explicit Fit. Other arrivals and camera gestures supersede it. */
   private wholeFitPose: MapTransform | null = null;
-  /** Screen-space far-zoom HUD (pin pills, hover filename pill, monotonic collision-culled directory handles). */
-  private readonly farZoomOverlay: FarZoomOverlay;
   /** Cached count of nodes sharing each case-insensitive bare filename across the graph, for test badge disambiguation. */
   private bareNameCountsCache: Map<string, number> | null = null;
   /** Where the pointer last stood over the map, in the page's pixels; null once it has left. */
@@ -223,8 +222,6 @@ export class LocalViewController implements LocalViewApi {
   private lastPointerType = "mouse";
   /** Stable card text and temporary attention, with deliberate choices owned by the application. */
   readonly reading: CardReading | null;
-  /** A reading change holds the card's name through its move. */
-  readingHold = false;
   /** Whether a gesture, inertia or an animation moves the camera, as the container's `data-camera` last said. */
   private cameraMoving = false;
   /** The frame at which the camera's motion is looked at again while it moves; 0 at rest. */
@@ -242,7 +239,7 @@ export class LocalViewController implements LocalViewApi {
   /** Which of the Zoom limits the camera stood at when last said, so that they are said only when they change. */
   private zoomLimitsSaid = "";
   private readingViewportSize: { width: number; windowHeight: number } | null = null;
-  private readingFrameTarget: ReadingTarget | null = null;
+  private readingFrameTarget: { nodeId: string; symbol?: string } | null = null;
   private keyboardFocusTarget: HTMLElement | null = null;
   /** Whether the card attended to is the keyboard's ({@link handleCardAttention}). */
   private focusAttended = false;
@@ -250,9 +247,9 @@ export class LocalViewController implements LocalViewApi {
   readonly cardContext: CardContext = {
     presentation: node => ({
       subject: this.subject?.id === node.id,
-      retained: this.pins.entries.some(pin => pin.nodeId === node.id) || this.readingFiles.has(node.id),
+      retained: this.pins.entries.some(pin => pin.nodeId === node.id),
       filePinned: this.pins.entries.some(pin => pin.nodeId === node.id && pin.symbol === "*"),
-      expanded: this.expandedCards.has(node.id),
+      expanded: [...this.openSheets].some(key => sheetFile(key) === node.id),
       showTests: this.options.state.filters.showTests,
       symbolOrder: this.options.state.tuning.localMap.symbolOrder,
       testBacking: (this.moment ? this.moment.testCoverage : this.options.testCoverage).get(node.id) ?? [],
@@ -288,7 +285,6 @@ export class LocalViewController implements LocalViewApi {
     },
     // Both maps draw a past moment from its shape alone. A tap on the name opens the reader, which says
     // whether it shows today's text or that moment's structure.
-    attachReading: (card, node) => this.moment ? undefined : this.reading?.attach(card, node)
   };
   private renderedPath = false;
   private pathFramePending = false;
@@ -364,7 +360,7 @@ export class LocalViewController implements LocalViewApi {
   };
   /** The requested identity is measured after its layout move, never from a transient pose. */
   private focusRequest: string | null = null;
-  private explorationCamera: { transform: MapTransform; initial: MapTransform | null; userAdjusted: boolean; layerTop: number } | null = null;
+  private explorationCamera: { transform: MapTransform; initial: MapTransform | null; userAdjusted: boolean; layerTop: number; things: BranchStage["things"] } | null = null;
   /**
    * The moment of the history the picture shows, or null for today (2026-11-19, the history in 2D, its first rung):
    * the moment's files-only graph in place of today's, and today's pins, subject and opened directories read at the
@@ -501,7 +497,6 @@ export class LocalViewController implements LocalViewApi {
     else delete this.container.dataset.historyVisibleChanges;
   }
   /** Files kept available only to read; they add no neighborhood pin. */
-  get readingFiles(): ReadonlySet<string> { return readingFiles(this.options.state.reading ?? []); }
   /** Screen position of a file's readable identity, shared across perspectives. */
   getSubjectAnchor(nodeId: string): { x: number; y: number } | null {
     const title = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(nodeId)}"] .node-title`);
@@ -573,8 +568,6 @@ export class LocalViewController implements LocalViewApi {
   }
   /** The width of a wire's band last written, in the map's units: twelve of the screen's pixels at the camera's scale. */
   private wireBand = 0;
-  private viewportWireBand = 0;
-  private schematicLod = false;
   /** The band's width is owed but held back two frames after the camera stopped, clear of the frame a look changes in. */
   private bandWaits = false;
 
@@ -700,12 +693,9 @@ export class LocalViewController implements LocalViewApi {
     this.options = options;
     this.cardContext.rootName = options.rootName || ".";
     this.cardContext.onOpenDeclaration = options.onOpenDeclaration;
-    this.reading = options.readingLinks ? new CardReading(this.container, {
+    this.reading = options.readingLinks ? new CardReading({
       links: options.readingLinks,
-      choices: () => options.state.reading ?? [],
-      defaultOpen: () => options.state.showDescriptions !== false,
-      change: (nodeId, symbol, open, control) => options.onReadingChange?.(nodeId, symbol, open, control),
-      inspect: (target, fragment) => options.onReadTarget?.(target, fragment),
+      inspect: target => options.onReadTarget?.(target),
       navigate: node => { void this.recenterNode(node); }
     }) : null;
     this.localMapState = createStateStore(createInitialState());
@@ -722,20 +712,6 @@ export class LocalViewController implements LocalViewApi {
       this.easeFollowing(this.fromInsetFrame(cutPan(cards, edge, this.toInsetFrame(this.mapTransform, frame), frame), frame), frame);
     });
     this.exitPortals = createExitPortals(this.viewport, portal => this.navigateToExitPortal(portal));
-    const hud = document.getElementById("map-hud") ?? (() => {
-      const el = document.createElement("div");
-      el.id = "map-hud";
-      el.className = "local-hud";
-      this.viewport.appendChild(el);
-      return el;
-    })();
-    this.farZoomOverlay = new FarZoomOverlay({
-      hud,
-      viewport: this.viewport,
-      container: this.container,
-      onActivatePin: nodeId => this.focusNode(nodeId),
-      onActivateDirectory: directory => this.focusDirectory(directory)
-    });
     onHighlightChange(this.overlay, () => this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch"));
     this.wireAnswers = new WireAnswers({
       view: this.viewport,
@@ -842,14 +818,14 @@ export class LocalViewController implements LocalViewApi {
       // A path/status strip moves the layer but is not a window resize. Keep that picture put, including its text.
       if (view.width !== before.width || window.innerHeight !== before.windowHeight) {
         const frame = this.frameRect(), target = this.readingFrameTarget;
-        const subject = target?.nodeId ?? this.subject?.id ?? this.pins.entries.at(-1)?.nodeId ?? [...this.readingFiles].at(-1);
+        const subject = target?.nodeId ?? this.subject?.id ?? this.pins.entries.at(-1)?.nodeId;
         const card = subject ? `.node-card[data-id="${CSS.escape(subject)}"]` : null;
-        const selector = target?.symbol && card ? `${card} .symbol-row[data-symbol="${CSS.escape(target.symbol)}"]` : card;
+        const selector = target?.symbol ? this.lineOf(target.nodeId, target.symbol) : card;
         // A layout improvement can move the camera to keep its subject still. Remember who owns the reading frame;
         // neither the responsive rectangle nor the old transform can reliably reconstruct that intent afterwards.
         const centered = !!target;
         this.configureReadingFrame(frame);
-        refreshReadingGeometry(this, this.stage, () => this.reading!.updatePresentation());
+        refreshReadingGeometry(this, this.stage, () => undefined);
         if (this.getActivePath() && !this.mapUserAdjusted) this.fitMapToPath();
         else if (this.arrivalPins && "rows" in this.arrivalPins) this.settleArrival();
         else if (centered && selector) { this.focusRequest = selector; this.settleArrival(); }
@@ -887,7 +863,6 @@ export class LocalViewController implements LocalViewApi {
     this.cachedViewOrigin = null;
     this.owed?.cancel();
     this.owed = null;
-    this.farZoomOverlay.clear();
     this.reading?.dispose();
     cancelAnimationFrame(this.pendingRender);
     cancelAnimationFrame(this.connectionRedrawFrame);
@@ -983,7 +958,6 @@ export class LocalViewController implements LocalViewApi {
     this.mapTransform = { ...this.mapTransform, x: this.mapTransform.x + dx, y: this.mapTransform.y + dy };
     this.updateMapTransform();
     this.drawConnections();
-    this.syncFarZoomOverlay();
   }
 
   /** Zoom the 2D viewport by `factor` around the unobstructed frame center (keyboard / gamepad navigation). */
@@ -1005,7 +979,6 @@ export class LocalViewController implements LocalViewApi {
     this.mapTransform = { x: cx - (cx - x) * ratio, y: cy - (cy - y) * ratio, k: nextK };
     this.updateMapTransform();
     this.drawConnections();
-    this.syncFarZoomOverlay();
   }
 
   /**
@@ -1085,13 +1058,6 @@ export class LocalViewController implements LocalViewApi {
     const changedSubject = !!id && !!this.lastCenteredNodeId && id !== this.lastCenteredNodeId;
     const anchor = id && this.stage && !this.renderedPath && !this.runtime.mapAnimationTarget ? this.getSubjectAnchor(id) : null;
     this.drawScene();
-    // Only the current 2D map can tell which cards remain. Hidden views owe a render, and historical
-    // files carry counts without symbol rows. Keep today's choices until the actual cards return.
-    if (this.expandedCards.size && !this.moment && !this.options.state.historyCommit) {
-      const before = this.expandedCards.size;
-      for (const id of this.expandedCards.keys()) if (!this.branches?.rows.has(id)) this.expandedCards.delete(id);
-      if (before !== this.expandedCards.size) this.options.onExpansionChange();
-    }
     if (!path && this.explorationCamera) {
       this.arrivalPins = null;
       cancelAnimationFrame(this.runtime.mapAnimationFrame);
@@ -1099,6 +1065,13 @@ export class LocalViewController implements LocalViewApi {
       this.mapTransform = { ...this.explorationCamera.transform };
       const layerTop = this.measureLayerTop();
       this.mapTransform.y += this.explorationCamera.layerTop - layerTop;
+      const before = this.explorationCamera.things, now = this.stage?.things;
+      if (before && now) {
+        // Things stand where they stood; one that came or went on the way moved only the corner they are counted from.
+        this.mapTransform.x += (now.origin.left - before.origin.left) * this.mapTransform.k * (now.mirrored ? -1 : 1);
+        this.mapTransform.y += (now.origin.top - before.origin.top) * this.mapTransform.k;
+        now.camera = { ...this.mapTransform };
+      }
       this.mapInitialTransform = this.explorationCamera.initial;
       this.mapUserAdjusted = this.explorationCamera.userAdjusted;
       this.mapHasInitialFit = true;
@@ -1192,7 +1165,6 @@ export class LocalViewController implements LocalViewApi {
     }
     this.contentRoot = root;
     this.container.style.setProperty("--slot-lines", String(Math.max(1, Math.round(this.options.state.tuning.localMap.slotLines))));
-    this.reading?.updatePresentation();
     const stage = this.stage ?? (this.stage = createStage(root, refining => this.options.onRefiningChange?.(refining)));
     // Every full render applies the effective reading direction synchronously before branches and fit measure the page;
     // Mirror Turn animations run only on in-place applyReads() calls when the scene itself stays put.
@@ -1201,7 +1173,10 @@ export class LocalViewController implements LocalViewApi {
       this.mirrorMotion?.end();
       writeReads(layer, effectiveReads(this.options.state));
     }
-    if (!renderBranches(this, stage)) {
+    // What was held before a path stands where it stood when the path is left.
+    if (!keepStage && !path && this.explorationCamera) stage.things = this.explorationCamera.things;
+    if (!this.holdsThings) this.openedHere.clear();
+    if (!(this.holdsThings ? renderThings(this, stage) : renderBranches(this, stage))) {
       this.dropStage();
       this.previousTops = null;
       this.contentRoot = null;
@@ -1213,7 +1188,7 @@ export class LocalViewController implements LocalViewApi {
     // items immediately advertise their edge cut count (`> N`) and let the reader pan directly to them (2026-12-01).
     if (path) {
       this.cutStep = null;
-    } else if (!this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size <= 1 && !this.cutStep && !this.stage?.move) {
+    } else if (!this.subject && this.pins.entries.length === 0 && this.openDirectories.size <= 1 && !this.cutStep && !this.stage?.move) {
       const initialDir = this.openDirectories.size === 1 ? [...this.openDirectories][0] : "";
       const opened = this.stepProduced({ directory: initialDir });
       if (opened) this.cutStep = { step: { directory: initialDir }, cards: opened.cards };
@@ -1240,6 +1215,113 @@ export class LocalViewController implements LocalViewApi {
     return this.askedWith.asked;
   }
   private askedWith: { pins: PinSet; subject: string; asked: PinSet } | null = null;
+
+  /** Whether something is held, so that the picture is what it touches: a file pinned or arrived at, or a name open. */
+  get holdsThings(): boolean {
+    return !this.getActivePath() && (this.asked.entries.length > 0 || this.openSheets.size > 0);
+  }
+
+  /** The folders shown whole beside what is held: those opened since the newest pin, or, where nothing is pinned, since something was held. */
+  get openFolders(): OpenDirectories {
+    const standing = this.options.state.standingDirectories ?? NO_OPEN_DIRECTORIES;
+    return this.pins.entries.length ? standing : new Set([...standing].filter(directory => this.openedHere.has(directory)));
+  }
+  private readonly openedHere = new Set<string>();
+
+  /** The scan's own name, for the folder that has no path. */
+  get rootLabel(): string {
+    return this.options.rootName || ".";
+  }
+
+  /** Open a name into what it is made of, or close it with everything opened from it. */
+  toggleSheet(key: string): void {
+    const fileOf = (id: string): ExplorerNodePayload | undefined => this.graph.nodes.find(node => node.id === id);
+    const above = this.openSheets.has(key) ? null : alreadyOpen(key, fileOf);
+    if (above !== null) { flashThing(this, above); return; }
+    this.endArrivalByHand();
+    const next = toggled(this.openSheets, key);
+    this.openSheets.clear();
+    for (const each of next) this.openSheets.add(each);
+    const change = this.captureHeldChange();
+    this.render();
+    change.afterRender();
+    this.options.onSheetsChange();
+  }
+
+  /** The way to the line a member stands on, in the sheet of the name that holds it; null for a name on the card itself. */
+  private wayTo(nodeId: string, symbol: string | undefined): string | null {
+    const node = this.options.nodesById.get(nodeId);
+    return node && symbol !== undefined ? wayTo(node, symbol, id => this.options.nodesById.get(id)) : null;
+  }
+
+  /** Count as open the sheets a member stands in, for the next drawing. */
+  openWayTo(nodeId: string, symbol: string | undefined): void {
+    const way = this.wayTo(nodeId, symbol);
+    if (way !== null) for (const key of sheetsAbove(way)) this.openSheets.add(key);
+  }
+
+  /** Where a symbol is read on the map: its line in the sheet it stands in where that is open, else the name on its card. */
+  private lineOf(nodeId: string, symbol: string): string {
+    const way = this.wayTo(nodeId, symbol);
+    return way !== null && this.openSheets.has(sheetsAbove(way).at(-1)!) ? `.thing-sheet [data-key="${CSS.escape(way)}"]`
+      : `.node-card[data-id="${CSS.escape(nodeId)}"] [data-key="${CSS.escape(nameHere(this.options.nodesById.get(nodeId), symbol) ?? symbol)}"]`;
+  }
+
+  /** Show everything in a folder, or only what is touched again. */
+  toggleFolder(directory: string): void {
+    const open = this.openFolders.has(directory);
+    this.openedHere.add(directory);
+    this.requestDirectoryToggle(directory, () => open ? this.options.onCloseDirectory(directory) : this.options.onOpenDirectory(directory));
+  }
+
+  /** What the last press on the map landed on, for the picture it brings about; taken once. */
+  private press: { press: Press; at: number } | null = null;
+  /** Take the press that brought about the picture now drawn, if one did. */
+  takePress(): Press | null {
+    const last = this.press;
+    this.press = null;
+    return last && performance.now() - last.at < 1000 ? last.press : null;
+  }
+
+  /** The open part of the window for the map, in screen pixels, and where the camera's own (0, 0) lies in it. */
+  screenFrame(): { left: number; top: number; width: number; height: number; originX: number; originY: number } {
+    const place = this.framePlace(), view = this.viewport.getBoundingClientRect();
+    return { left: view.left + place.left, top: view.top + place.top, width: place.width, height: place.height, originX: view.left + place.left, originY: view.top + place.top };
+  }
+
+  /** Put the camera where the held picture needs it; that picture frames itself, so nothing else does. */
+  placeCamera(camera: MapTransform): void {
+    this.cancelInertia();
+    this.cancelArrival();
+    cancelAnimationFrame(this.runtime.mapAnimationFrame);
+    this.runtime.mapAnimationTarget = null;
+    this.mapTransform = { ...camera };
+    this.mapInitialTransform = { ...camera };
+    this.mapHasInitialFit = true;
+    this.mapUserAdjusted = true;
+    this.arrivalPending = false;
+    this.updateMapTransform();
+  }
+
+  /** The element a thing of the picture stands in. */
+  stageWrapper(id: string): HTMLElement | undefined {
+    return this.stage?.wrappers.get(id);
+  }
+
+  /** One kind of picture gives way to the other: what was lit and drawn for the pointer goes with it. */
+  forgetHover(): void {
+    this.flowHover = this.closedDirectoryHover = this.activeHopId = this.attention = null;
+    this.applyFlowHover(false);
+    clearConnections(this.runtime);
+  }
+
+  /** What the pointer or the keyboard is on in the held picture. */
+  attention: Attention | null = null;
+  private attend(next: Attention | null): void {
+    if (next?.thing === this.attention?.thing && next?.key === this.attention?.key) return;
+    this.attention = next;
+    this.drawConnections();
+  }
 
   /** How the cards stand: by folder while nothing is asked, in reading order once a file, a path or everything is. */
   get arrangement(): CardArrangement {
@@ -1278,6 +1360,14 @@ export class LocalViewController implements LocalViewApi {
    */
   private readonly handleCardAttention = (event: Event): void => {
     if (event.type === "pointerover" && !this.lastPointerMove) return;
+    if (this.stage?.things) {
+      const leaves = event.type === "pointerleave" || event.type === "focusout";
+      const over = leaves ? (event as FocusEvent).relatedTarget : event.target;
+      const on = over instanceof Element && this.container.contains(over) ? over : null, thing = on && thingOf(on);
+      if (event.type === "focusin" && !(on)?.matches(":focus-visible")) return;
+      this.attend(thing === null ? null : { thing, key: on!.closest<HTMLElement>("[data-key]")?.dataset.key ?? null });
+      return;
+    }
     if (event.type === "focusin" || event.type === "focusout") {
       const attended = this.focusAttended;
       this.focusAttended = event.type === "focusin" && (event.target as Element).matches(":focus-visible");
@@ -1288,11 +1378,6 @@ export class LocalViewController implements LocalViewApi {
     const inside = target instanceof Element && this.container.contains(target) ? target : null;
     const card = inside?.closest<HTMLElement>(".node-card");
     const closedBox = inside?.closest<HTMLElement>(".local-directory-closed[data-directory]");
-    const focused = inside instanceof HTMLElement && inside.matches(":focus-visible") ? inside : null;
-    const command = focused?.matches(".local-file-name, .local-directory-closed__name") ? null
-      : focused?.matches('.local-file-pin[aria-pressed="true"]') ? focused.title
-      : focused?.getAttribute("aria-label") || focused?.title || focused?.textContent?.trim();
-    this.farZoomOverlay.setHoveredTile(card?.dataset.id ?? closedBox?.dataset.directory ?? null, command);
     const id = this.branches && !this.getActivePath() ? card?.dataset.id ?? null : null;
     const closedDir = !this.getActivePath() ? closedBox?.dataset.directory ?? null : null;
     const changedFolder = closedDir !== this.closedDirectoryHover;
@@ -1313,9 +1398,9 @@ export class LocalViewController implements LocalViewApi {
   private leavePointer(): void {
     this.lastPointerMove = null;
     if (this.focusAttended) return;
+    this.attention = null;
     this.flowHover = null;
     this.closedDirectoryHover = null;
-    this.farZoomOverlay.setHoveredTile(null);
     this.applyFlowHover(true);
   }
 
@@ -1325,6 +1410,7 @@ export class LocalViewController implements LocalViewApi {
    * faint trail. Nothing moves. A hovered symbol row's own highlight outranks it.
    */
   private applyFlowHover(refreshWires = true): void {
+    if (this.stage?.things) return;
     const branches = this.branches;
     if (this.activeHopId && (!branches || this.getActivePath() || !branches.subgraph.nodes.some(node => node.id === this.activeHopId))) {
       this.activeHopId = null;
@@ -1432,6 +1518,16 @@ export class LocalViewController implements LocalViewApi {
     this.layouts++;
     // While the picture's plane turns, a measurement of the page is not the layout's: the wires wait for its rest.
     if (this.mirrorMotion?.holdsWires) return;
+    const { things, pose } = this.stage ?? {};
+    if (things && pose) {
+      drawPicture(this, this.stage!);
+      this.applyLayoutExtents({ content: this.pictureBounds(pose), focus: null });
+      if (!this.stage!.move) this.options.onUnshownConnections?.(Number(this.overlay.dataset.unshownConnections ?? "0"));
+      this.wireAnswers.redrawn();
+      // Held a moment after the pointer leaves a card, so that it can reach the button at the edge.
+      this.refreshExitPortals(this.lastPointerType !== "touch");
+      return;
+    }
     const backward = drawConnections(this.connectionsContext());
     // A transient crossing during rearrangement is not a reason to leave 2D, nor a move a reason to let the cue go out and
     // light again: the frames of a move report nothing, and its final frame reports the picture it arrived at (2026-11-15).
@@ -1462,7 +1558,8 @@ export class LocalViewController implements LocalViewApi {
     // FROM/TO path portal is never cleared mid-tap by a stale mouse hover left behind on a symbol or card (2026-12-15).
     const allowHover = this.lastPointerType !== "touch";
     const hasSymbolHover = allowHover && this.overlay.classList.contains("symbol-hover-active");
-    const hasFlowHover = allowHover && this.overlay.classList.contains("flow-hover") && !!this.activeCardFocus();
+    const things = this.stage?.things, pointed = things && this.attention && !things.sheets.has(this.attention.thing) ? this.attention.thing : null;
+    const hasFlowHover = allowHover && (pointed !== null || this.overlay.classList.contains("flow-hover") && !!this.activeCardFocus());
     const activePath = this.getActivePath();
     const hasPath = !!activePath && activePath.nodeIds.length >= 2;
     // Fast exit before touching layout (`getBoundingClientRect` / `framePlace`) when nothing is focused.
@@ -1478,7 +1575,7 @@ export class LocalViewController implements LocalViewApi {
     const cardBoundsCache = new Map<string, Bounds | null>();
     const boundsOf = (id: string): Bounds | null => {
       if (cardBoundsCache.has(id)) return cardBoundsCache.get(id)!;
-      const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"]`);
+      const card = this.container.querySelector<HTMLElement>(thingCard(id));
       if (!card) { cardBoundsCache.set(id, null); return null; }
       const rect = card.getBoundingClientRect();
       if (!rect.width && !rect.height) { cardBoundsCache.set(id, null); return null; }
@@ -1547,9 +1644,9 @@ export class LocalViewController implements LocalViewApi {
 
     // 2. Flow / Structure card hover, keyboard focus, or card-body hop focus
     if (hasFlowHover) {
-      const focusedId = this.activeCardFocus()!;
+      const focusedId = pointed ?? this.activeCardFocus()!;
       const seen = new Set<string>();
-      const hoverLinks = branches.unshownPairs.length
+      const hoverLinks = things ? things.lines.flatMap(({ from, to }) => this.stage!.wrappers.get(from === pointed ? to : from)?.classList.contains("thing--reached") ? [{ sourceId: to, targetId: from }] : []) : branches.unshownPairs.length
         ? [...branches.subgraph.links, ...branches.unshownPairs]
         : branches.subgraph.links;
       for (const edge of hoverLinks) {
@@ -1692,7 +1789,7 @@ export class LocalViewController implements LocalViewApi {
     this.setFollowing(false);
     this.exitPortals.clear();
     if (this.getActivePath() && this.options.onPathPortal(portal.partnerId)) return;
-    const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(portal.partnerId)}"]`);
+    const card = this.container.querySelector<HTMLElement>(thingCard(portal.partnerId));
     let bounds = portal.partnerBounds;
     if (card) {
       const viewRect = this.viewport.getBoundingClientRect();
@@ -1764,14 +1861,13 @@ export class LocalViewController implements LocalViewApi {
    */
   highlightSymbolConnections(nodeId: string, symbol: string, fromPin = false): void {
     const { currentSubgraph, options } = this;
-    if (!currentSubgraph || this.branches?.structure) return;
+    if (!currentSubgraph || this.branches?.structure || this.stage?.things) return;
 
     clearSymbolHighlightDOM(this.container, this.overlay, () => this.drawConnections());
 
     // Update hover state in the state store (for reactive updates)
     if (!fromPin) {
       this.localMapState.update(s => setHoveredSymbol(s, { nodeId, symbol }));
-      if (!this.stage?.move) this.readingHold = false;
     }
 
     // Compute the highlight using pure function
@@ -1800,6 +1896,7 @@ export class LocalViewController implements LocalViewApi {
    * Persistent pins remain; only transient attention is cleared.
    */
   clearSymbolHighlight(_force = false): void {
+    if (this.stage?.things) return;
     // Clear hover state in the state store
     this.localMapState.update(s => setHoveredSymbol(s, null));
 
@@ -1814,8 +1911,7 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /** Capture a 2D pin action's screen anchor and keyboard focus; shared pin policy belongs to the application. */
-  capturePinChange(nodeId: string, symbol: string, nextSubjectId: string | null, closeExpansion = false): LocalExplorationFrame {
-    if (closeExpansion) this.expandedCards.delete(nodeId);
+  capturePinChange(nodeId: string, symbol: string, nextSubjectId: string | null): LocalExplorationFrame {
     this.followDirectory = null;
     const directory = this.pinHeldDirectory;
     this.pinHeldDirectory = null;
@@ -1847,7 +1943,7 @@ export class LocalViewController implements LocalViewApi {
     this.lastCenteredNodeId = nextSubjectId;
     const selector = symbol === "*"
       ? `.node-card[data-id="${CSS.escape(nodeId)}"] .node-title`
-      : `.symbol-row[data-node-id="${CSS.escape(nodeId)}"][data-symbol="${CSS.escape(symbol)}"] .symbol-label-wrapper`;
+      : this.lineOf(nodeId, symbol);
     const focusSelector = symbol === "*"
       ? `.node-card[data-id="${CSS.escape(nodeId)}"] .local-file-pin`
       : `${selector} .local-symbol-pin`;
@@ -1862,6 +1958,7 @@ export class LocalViewController implements LocalViewApi {
     const frame = this.captureExplorationFrame(selector, focusSelector, ".local-file-name, .local-directory-closed__name, .empty-hint");
     return { ...frame, afterRender: () => {
       const framed = frame.afterRender();
+      if (this.stage?.things) return framed;
       if (seen && subjectWasVisible && subjectSelector && this.isShown()) {
         const view = this.viewport.getBoundingClientRect();
         const place = this.framePlace();
@@ -1906,7 +2003,7 @@ export class LocalViewController implements LocalViewApi {
 
   /** Whether `directory` is currently the sole opened directory on the canvas (no subject, pins, or reading files). */
   private isSoleOpenedDirectory(directory: string): boolean {
-    return !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0
+    return !this.subject && this.pins.entries.length === 0
       && this.openDirectories.size === 1 && this.openDirectories.has(directory);
   }
 
@@ -1915,7 +2012,7 @@ export class LocalViewController implements LocalViewApi {
     this.lastInteracted = directory;
     this.lastInteractedSymbol = null;
     const wasRootLanding = this.isShown() && !this.getActivePath() && !this.subject && this.pins.entries.length === 0
-      && this.openDirectories.size === 0 && this.readingFiles.size === 0;
+      && this.openDirectories.size === 0;
     const label = `.local-directory-label[data-directory="${CSS.escape(directory)}"]`;
     const closed = `.local-directory-closed[data-directory="${CSS.escape(directory)}"]`;
     // Priority-ordered selectors: prefer the new membrane label over any fading closed box in document order.
@@ -1963,60 +2060,6 @@ export class LocalViewController implements LocalViewApi {
     } };
   }
 
-  /** Keep fixed-slot text changes inside an unchanged scene, preserving its DOM, focus and continuing search. */
-  tryRefreshReading(): boolean {
-    if (!this.isShown() || this.renderOwed || this.pendingRender || !this.stage) return false;
-    const refreshed = refreshReadingPresentation(this, this.stage);
-    if (refreshed) this.readingHold = false;
-    return refreshed;
-  }
-
-  /**
-   * Deliberate reading changes share the native anchor/focus transaction, without changing the pin set. The card
-   * being read is what the eye is on, so its name is held still and the card grows downward from the tapped row;
-   * holding the row itself let the re-solved layout seat the taller card higher and leap its name upward
-   * (measured at 103 px on the payment service, 2026-11-05). Focus returns to the control used.
-   */
-  captureReadingChange(nodeId: string, symbol?: string, control: ReadingControl = "more"): LocalExplorationFrame {
-    this.lastInteracted = nodeId;
-    this.lastInteractedSymbol = null;
-    this.readingHold = true;
-    const card = `.node-card[data-id="${CSS.escape(nodeId)}"]`;
-    const row = symbol ? `${card} .symbol-row[data-symbol="${CSS.escape(symbol)}"]` : card;
-    const focus = control === "name" ? (symbol ? `${row} .symbol-label` : `${card} .local-file-name`)
-      : `${row} ${symbol ? ".local-symbol-more" : ".local-file-more"}`;
-    return this.captureExplorationFrame(`${card} .node-title`, focus, ".local-file-name");
-  }
-
-  /**
-   * Expand or fold symbol rows in place. Hold the title at the current scale and return keyboard
-   * focus to the control that reverses the choice.
-   */
-  toggleCardExpansion(nodeId: string, target: CardExpansionLevel): void {
-    const previous: CardExpansionLevel = this.expandedCards.get(nodeId) ?? "collapsed";
-    this.endArrivalByHand();
-    this.lastInteracted = nodeId;
-    this.lastInteractedSymbol = null;
-    this.readingHold = true;
-    if (this.isShown() && this.stage) {
-      this.focusRequest = null;
-      this.mapHasInitialFit = true;
-      this.mapUserAdjusted = true;
-    }
-    const card = `.node-card[data-id="${CSS.escape(nodeId)}"]`;
-    const frame = this.captureExplorationFrame(
-      `${card} .node-title`,
-      [`${card} [data-disclosure-target="${previous}"]`, `${card} [data-symbol-disclosure]`],
-      ".local-file-name"
-    );
-    if (target === "collapsed") this.expandedCards.delete(nodeId);
-    else this.expandedCards.set(nodeId, target);
-    this.render();
-    frame.afterRender();
-    this.options.onExpansionChange();
-    if (!this.stage?.move) this.readingHold = false;
-  }
-
   private configureReadingFrame(frame: Frame): void {
     const view = this.viewport.getBoundingClientRect();
     this.readingViewportSize = { width: view.width, windowHeight: window.innerHeight };
@@ -2037,6 +2080,16 @@ export class LocalViewController implements LocalViewApi {
     this.moveFramePlace = null;
     if (this.stage?.move || !this.isShown()) return;
     if (this.comparison?.reframe()) return;
+    if (this.stage?.things) {
+      // The held picture framed itself as it moved: only a request made of it from outside is owed.
+      const element = this.focusRequest ? this.container.querySelector<HTMLElement>(this.focusRequest) : null;
+      this.focusRequest = null;
+      this.stepNewcomer = null;
+      this.directoryArrivalPending = false;
+      this.cutStep = null;
+      if (element) this.showLine(element);
+      return;
+    }
     if (this.pathFramePending) {
       this.fitMapToPath();
       return;
@@ -2064,7 +2117,7 @@ export class LocalViewController implements LocalViewApi {
     // What the last step opened, measured again once the picture has settled, since the layout may have moved it.
     const cut = step ?? this.cutStep?.step;
     let opened = cut ? this.stepProduced(cut) : null;
-    if (!opened && !this.getActivePath() && !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size <= 1) {
+    if (!opened && !this.getActivePath() && !this.subject && this.pins.entries.length === 0 && this.openDirectories.size <= 1) {
       const initialDir = this.openDirectories.size === 1 ? [...this.openDirectories][0] : "";
       opened = this.stepProduced({ directory: initialDir });
       this.cutStep = opened ? { step: { directory: initialDir }, cards: opened.cards } : null;
@@ -2199,7 +2252,7 @@ export class LocalViewController implements LocalViewApi {
           found.push({ key: pin.nodeId, bounds: local(card), card: true, ...(title ? { brief: local(title) } : null) });
           continue;
         }
-        const row = card.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(pin.symbol)}"]`);
+        const row = this.container.querySelector<HTMLElement>(this.lineOf(pin.nodeId, pin.symbol));
         const title = card.querySelector<HTMLElement>(".node-title") ?? card;
         const line = row?.getClientRects().length ? local(row) : undefined;
         const name = local(title);
@@ -2215,7 +2268,7 @@ export class LocalViewController implements LocalViewApi {
   /** The names stop being readable where the map switches to floating file labels. */
   private frameComparison(frame: Frame & { insetLeft: number; insetTop: number }, previous?: MapTransform): MapTransform | null {
     const targets = this.framingTargets();
-    const result = comparisonFrame(targets, frame, this.readingReferenceScale, PIN_PILL_THRESHOLD, previous);
+    const result = comparisonFrame(targets, frame, this.readingReferenceScale, FAR.titlesGrow, previous);
     if (!result) return null;
     this.arrivalPins = { rows: frame, targets };
     this.readingFrameTarget = null;
@@ -2382,7 +2435,8 @@ export class LocalViewController implements LocalViewApi {
     return {
       afterRender: () => {
         const framed = !!this.stage?.framed && this.isShown();
-        if (framed) this.frameTurnedPicture(folders);
+        if (framed && this.stage?.things) this.leftFolders = folders ?? this.leftFolders;
+        else if (framed) this.frameTurnedPicture(folders);
         return framed;
       }
     };
@@ -2482,7 +2536,7 @@ export class LocalViewController implements LocalViewApi {
   private actedOnElement(): HTMLElement | null {
     if (!this.lastInteracted) return null;
     const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(this.lastInteracted)}"]`);
-    return (this.lastInteractedSymbol ? card?.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(this.lastInteractedSymbol)}"] .symbol-label-wrapper`) : null)
+    return (this.lastInteractedSymbol ? this.container.querySelector<HTMLElement>(this.lineOf(this.lastInteracted, this.lastInteractedSymbol)) : null)
       ?? card?.querySelector<HTMLElement>(".node-title") ?? null;
   }
 
@@ -2508,7 +2562,8 @@ export class LocalViewController implements LocalViewApi {
         transform: { ...(this.runtime.mapAnimationTarget ?? this.mapTransform) },
         initial: this.mapInitialTransform ? { ...this.mapInitialTransform } : null,
         userAdjusted: this.mapUserAdjusted,
-        layerTop: this.layerTop ?? this.measureLayerTop()
+        layerTop: this.layerTop ?? this.measureLayerTop(),
+        things: this.stage.things
       };
     }
     if (previous !== path) this.wireAnswers.close();
@@ -2535,8 +2590,9 @@ export class LocalViewController implements LocalViewApi {
   focusNode(nodeId: string, symbol?: string): void {
     this.lastInteracted = nodeId;
     this.lastInteractedSymbol = symbol ?? null;
-    const card = `.node-card[data-id="${CSS.escape(nodeId)}"]`;
-    this.focusRequest = symbol ? `${card} .symbol-row[data-symbol="${CSS.escape(symbol)}"]` : card;
+    this.openWayTo(nodeId, symbol);
+    this.focusRequest = symbol ? this.lineOf(nodeId, symbol) : `.node-card[data-id="${CSS.escape(nodeId)}"]`;
+    if (this.stage?.things && [...this.openSheets].some(key => sheetFile(key) === nodeId && !this.stage!.things!.sheets.has(key))) this.render();
     this.settleArrival();
   }
 
@@ -2582,6 +2638,12 @@ export class LocalViewController implements LocalViewApi {
       this.settleArrival();
     }
     else if (directory === "") this.fitMapToContent();
+  }
+
+  /** Lead the eye to a thing or a line asked for from outside the map: the least slide that shows it, at a size that reads. */
+  private showLine(element: HTMLElement): void {
+    if (this.mapTransform.k < READ_SCALE) this.focusElement(element);
+    else flashLine(this, element);
   }
 
   private focusElement(element: HTMLElement): void {
@@ -2682,7 +2744,9 @@ export class LocalViewController implements LocalViewApi {
     if (!this.runtime.contentRoot) {
       return;
     }
+    const things = this.stage?.things;
     if (this.getActivePath()) this.fitMapToPath();
+    else if (things) this.animateCamera(things.arrival());
     else this.fitMapToContent();
   }
 
@@ -2775,7 +2839,6 @@ export class LocalViewController implements LocalViewApi {
         }
         this.updateMapTransform();
         this.drawConnections();
-        this.syncFarZoomOverlay();
         if (this.pathFramePending) this.fitMapToPath();
       },
       done: () => { this.mirrorMotion = null; }
@@ -2981,7 +3044,6 @@ export class LocalViewController implements LocalViewApi {
   /** Clear the map surface cleanly and show a status message when no files can be drawn. */
   private renderEmpty(message: string): void {
     clearConnections(this.runtime);
-    this.farZoomOverlay.clear();
     this.portalWires = [];
     this.portalSource = "none";
     this.exitPortals.clear();
@@ -3025,7 +3087,7 @@ export class LocalViewController implements LocalViewApi {
 
   /** A name's tap opens or folds what it names; a card with nothing to open inspects instead. */
   async readNode(node: ExplorerNodePayload, symbol?: string): Promise<void> {
-    if (this.reading?.toggle(node.id, symbol, "name")) return;
+    if (!this.moment && this.reading?.open(node, symbol)) return;
     await this.focusSidebar(node, symbol);
   }
 
@@ -3040,8 +3102,7 @@ export class LocalViewController implements LocalViewApi {
   async showNodeActions(node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }): Promise<void> {
     this.lastInteracted = node.id;
     this.lastInteractedSymbol = symbol ?? null;
-    const description = this.moment ? null : this.reading?.descriptionState(node.id, symbol) ?? null;
-    await this.options.onShowNodeActions(node, symbol, anchor, description);
+    await this.options.onShowNodeActions(node, symbol, anchor);
   }
 
   /** Open the same directory commands from its visible More control or a context gesture. */
@@ -3152,14 +3213,6 @@ export class LocalViewController implements LocalViewApi {
    * on a wire that is moving, so the band is brought to its width once the camera has stopped, two frames after
    * (watchCamera).
    */
-  private syncSchematicWireBand(viewport: HTMLElement | null, band: number): void {
-    if (!viewport || !this.schematicLod) return;
-    if (Math.abs(band - this.viewportWireBand) > band * 0.01) {
-      this.viewportWireBand = band;
-      viewport.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
-    }
-  }
-
   private answerWires(): void {
     const band = 12 / (this.mapTransform.k || 1);
     if (!this.cameraMoving && !this.bandWaits) {
@@ -3167,25 +3220,8 @@ export class LocalViewController implements LocalViewApi {
         this.wireBand = band;
         this.overlay.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
       }
-      this.syncSchematicWireBand(this.runtime.container.parentElement, band);
     }
     this.wireAnswers.follow();
-  }
-
-  /**
-   * Snapshot unscaled card and directory-handle coordinates for the pure-GPU far-zoom HUD and immediately project
-   * them for the current camera transform. Called after layout, moves, and mirror flips — never during wheel/drag frames.
-   */
-  syncFarZoomOverlay(): void {
-    const pinnedIds = new Set(this.pins.entries.filter(entry => entry.symbol === "*").map(entry => entry.nodeId));
-    this.farZoomOverlay.syncFromDom(this.subject?.id ?? null, pinnedIds);
-    const place = this.framePlaceForFrame();
-    this.farZoomOverlay.update(
-      { x: this.mapTransform.x + place.left, y: this.mapTransform.y + place.top, k: this.mapTransform.k },
-      { width: place.left + place.width, height: place.top + place.height },
-      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height },
-      this.schematicLod
-    );
   }
 
   /** Applies the current {@link mapTransform} to the viewport's GPU CSS `transform`, keeping HUD and overlays in sync with zero layout reflow. */
@@ -3193,18 +3229,9 @@ export class LocalViewController implements LocalViewApi {
     const viewport = this.runtime.container.parentElement;
     if (viewport) {
       viewport.toggleAttribute("data-below-reading", this.mapTransform.k < 1);
-      const nextSchematic = nextSchematicLod(this.mapTransform.k, this.schematicLod);
-      if (nextSchematic !== this.schematicLod) {
-        this.schematicLod = nextSchematic;
-        if (nextSchematic) {
-          viewport.setAttribute("data-card-lod", "schematic");
-          this.syncSchematicWireBand(viewport, 12 / (this.mapTransform.k || 1));
-        } else {
-          viewport.removeAttribute("data-card-lod");
-          viewport.style.removeProperty("--wire-band");
-          this.viewportWireBand = 0;
-        }
-      }
+      viewport.style.setProperty("--k", this.mapTransform.k.toFixed(3));
+      if (this.mapTransform.k >= FAR.titlesGrow) delete viewport.dataset.far;
+      else viewport.dataset.far = this.mapTransform.k >= FAR.namesGo ? "names" : "titles";
       viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
       if (this.revealKeyboardFocus()) {
         viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
@@ -3216,12 +3243,6 @@ export class LocalViewController implements LocalViewApi {
     this.updateExitPortalsForCamera(place);
     this.answerWires();
     if (!this.runtime.mapAnimationTarget && !this.stage?.move && !this.isArrivalEasing()) this.stage?.search?.resume();
-    this.farZoomOverlay.update(
-      { x: this.mapTransform.x + place.left, y: this.mapTransform.y + place.top, k: this.mapTransform.k },
-      { width: place.left + place.width, height: place.top + place.height },
-      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height },
-      this.schematicLod
-    );
     this.reportZoomLimits();
     this.watchCamera();
   }
@@ -3715,7 +3736,7 @@ export class LocalViewController implements LocalViewApi {
     if (!card) return [];
     const symbol = (this.lastInteracted === subject ? this.lastInteractedSymbol : null)
       ?? [...this.pins.entries].reverse().find(entry => entry.nodeId === subject && entry.symbol !== "*")?.symbol ?? null;
-    const parts = [card.querySelector<HTMLElement>(".node-title"), symbol ? card.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(symbol)}"]`) : null];
+    const parts = [card.querySelector<HTMLElement>(".node-title"), symbol ? this.container.querySelector<HTMLElement>(this.lineOf(subject, symbol)) : null];
     return withTransformReset(this.container, origin => parts.flatMap(part => {
       const rect = part?.getBoundingClientRect();
       return rect && rect.width > 0 && rect.height > 0
@@ -3831,7 +3852,7 @@ export class LocalViewController implements LocalViewApi {
     let timer = 0;
     let multiPointerGesture = false;
     const pressed = new Set<number>();
-    const entitySelector = ".node-card, .local-directory-label, .local-directory-closed";
+    const entitySelector = ".node-card, .thing-card, .local-directory-label, .local-directory-closed";
     const htmlTarget = (target: EventTarget | null): HTMLElement | null => {
       for (let element = target instanceof Element ? target : null; element; element = element.parentElement) {
         if (element instanceof HTMLElement) return element;
@@ -3847,9 +3868,24 @@ export class LocalViewController implements LocalViewApi {
         void this.showNodeActions(node, target.closest<HTMLElement>(".symbol-row")?.dataset.symbol, anchor);
         return true;
       }
-      const directory = target.closest<HTMLElement>(".local-directory-label, .local-directory-closed")?.dataset.directory;
+      const directory = target.closest<HTMLElement>(".thing-folder, .local-directory-label, .local-directory-closed")?.dataset.directory;
       if (directory !== undefined) { void this.showDirectoryActions(directory, anchor); return true; }
       return false;
+    };
+    const middleOf = (pin: DOMRect, card: DOMRect, k: number): { x: number; y: number; in: number; down: number } => {
+      const x = (pin.left + pin.right) / 2, y = (pin.top + pin.bottom) / 2;
+      return { x, y, in: (card.right - x) / k, down: (y - card.top) / k };
+    };
+    // Where what is pressed stands on the screen, for the picture the press brings about to keep it there.
+    const notePress = (event: MouseEvent): void => {
+      const target = htmlTarget(event.target), thing = target && this.container.contains(target) ? thingOf(target) : null;
+      if (thing === null) return;
+      const line = target!.closest<HTMLElement>("[data-key], .symbol-row[data-symbol]"), key = line?.dataset.key ?? line?.dataset.symbol ?? null;
+      const box = (line ?? target!.closest<HTMLElement>(".node-title, .thing-head") ?? target!).getBoundingClientRect();
+      const control = target!.closest(".local-file-pin, .local-symbol-pin, .local-file-close, .local-file-recentre");
+      const pin = control?.getBoundingClientRect(), card = target!.closest(".thing")?.getBoundingClientRect(), { k } = this.mapTransform;
+      this.press = { press: { thing, key, control: control?.className ?? "", left: box.left, top: box.top,
+        ...(pin && card ? { pin: middleOf(pin, card, k) } : {}) }, at: performance.now() };
     };
     const pointerDown = (event: PointerEvent): void => {
       this.keyboardFocusTarget = null;
@@ -3863,7 +3899,7 @@ export class LocalViewController implements LocalViewApi {
       if (!target.closest(entitySelector)) return;
       press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, target, cancelled: false, held: false };
       // The primary action of a visible command remains that command; only entity surfaces have a held gesture.
-      if (target.closest("button:not(.local-file-name):not(.symbol-label):not(.local-directory-handle), a, input, select")) return;
+      if (target.closest(".thing-sheet, button:not(.local-file-name):not(.symbol-label):not(.local-directory-handle), a, input, select")) return;
       const pending = press;
       timer = window.setTimeout(() => {
         timer = 0;
@@ -3898,6 +3934,7 @@ export class LocalViewController implements LocalViewApi {
       clearTimer();
       press = null;
       if (suppress) { event.preventDefault(); event.stopImmediatePropagation(); }
+      else notePress(event);
     };
     const contextMenu = (event: MouseEvent): void => {
       const target = htmlTarget(event.target);
@@ -4014,7 +4051,7 @@ export class LocalViewController implements LocalViewApi {
     };
     const focusIn = (event: FocusEvent): void => {
       const target = htmlTarget(event.target);
-      this.keyboardFocusTarget = target?.closest(".node-card, .local-directory-closed, .local-directory-label") && target.matches(":focus-visible") ? target : null;
+      this.keyboardFocusTarget = target?.closest(".node-card, .thing-card, .local-directory-closed, .local-directory-label") && target.matches(":focus-visible") ? target : null;
       if (this.keyboardFocusTarget && this.isShown()) {
         this.cancelInertia();
         this.updateMapTransform();
@@ -4126,7 +4163,7 @@ export class LocalViewController implements LocalViewApi {
       // the subject back into the frame (measured 3,846 px off, 2026-10-01).
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (target?.closest?.(".pathfind-toolbar, button, [role=button], input, select, textarea, a")
-        || (event.pointerType !== "touch" && target?.closest?.(".node-card"))) {
+        || (event.pointerType !== "touch" && target?.closest?.(".node-card, .thing-card"))) {
         return;
       }
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -4139,7 +4176,7 @@ export class LocalViewController implements LocalViewApi {
         return;
       }
       if (this.pointers.size > 2) return;
-      if (event.pointerType === "touch" && target?.closest?.(".node-card")) {
+      if (event.pointerType === "touch" && target?.closest?.(".node-card, .thing-card")) {
         this.pendingCardTouch = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
         return;
       }
@@ -4173,8 +4210,8 @@ export class LocalViewController implements LocalViewApi {
    */
   private beginSelectionPress(event: PointerEvent, target: HTMLElement | null): void {
     this.endSelectionPress();
-    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label), [role=button], a, input, select, textarea")) return;
-    const card = target?.closest?.<HTMLElement>(".node-card");
+    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label):not(.thing-name):not(.thing-row), [role=button], a, input, select, textarea")) return;
+    const card = target?.closest?.<HTMLElement>(".node-card, .thing-card");
     if (!card || !this.container.contains(card)) return;
     if (event.shiftKey) {
       const selection = getSelection();
@@ -4270,7 +4307,7 @@ export class LocalViewController implements LocalViewApi {
   fitMapToContent(): void {
     this.arrivalPins = null;
     this.sayLeftOut([]);
-    const subject = this.subject?.id ?? this.pins.entries.at(-1)?.nodeId ?? [...this.readingFiles].at(-1);
+    const subject = this.subject?.id ?? this.pins.entries.at(-1)?.nodeId;
     const card = subject ? this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`) : null;
     if (this.reading && card) {
       this.readingFrameTarget = subject ? { nodeId: subject } : null;
@@ -4294,18 +4331,7 @@ export class LocalViewController implements LocalViewApi {
     // Directory and path-free root arrivals still frame their disclosed contents.
     this.arrivalPending = false;
     this.readingAsked = false;
-    const revealed = this.expandedCards.size && !this.moment;
-    if (revealed && this.stage?.move) {
-      this.pendingFit = true;
-      return;
-    }
-    this.fitMap((extents, frame) => {
-      const next = computeFitTransform(extents, frame, this.branches ? { minScale: 1 } : undefined);
-      const cards = revealed && this.measureCardsBounds(this.expandedCards.keys());
-      return cards && !boundsInsideFrame(cards, next, frame)
-        ? expandedCardsFrame(extents.content, cards, frame, this.expandedCards.size)
-        : next;
-    });
+    this.fitMap((extents, frame) => computeFitTransform(extents, frame, this.branches ? { minScale: 1 } : undefined));
   }
 
   /** One frame for opening, stepping, sharing and returning, in the order shown in the strip. */
@@ -4324,7 +4350,7 @@ export class LocalViewController implements LocalViewApi {
     const cardAt = (i: number): HTMLElement | null => hops[i]
       ? this.contentRoot?.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(hops[i].nodeId)}"]`) ?? null : null;
     const card = cardAt(index);
-    const row = card && hop.symbol ? card.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(hop.symbol)}"] .symbol-label`) : null;
+    const row = card && hop.symbol ? this.contentRoot!.querySelector<HTMLElement>(this.lineOf(hop.nodeId, hop.symbol)) : null;
     this.contentRoot?.querySelector('[aria-current="step"]')?.removeAttribute("aria-current");
     (row ?? card?.querySelector(".local-file-name"))?.setAttribute("aria-current", "step");
     this.pathFramePending = !!(this.mirrorMotion?.holdsWires || this.stage?.move);

@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
+import { routesForward } from "./scenarios/judgments";
+import type { Reading } from "./scenarios/reading";
 import { DECK_SCOPES, type DeckScope } from "./scopes";
 import {
   LOCAL_MAP,
@@ -345,8 +347,6 @@ test.describe("still-picture scoreboard", () => {
       await shot(page, run, "Local Map retained", "state");
       const picture = await readPicture(page, LOCAL_MAP, names);
       const still = await stillMeasures(page, LOCAL_MAP, graph, facts, names, picture);
-      // The deck counts a back reference's stubs as backward, the rule here is for routes.
-      const routesOnly = scoreExpanded({ ...picture, wires: picture.wires.filter(wire => !wire.stub) }, symbolCounts(graph));
       expect(still.foreign!.foreignLaneSamples, "no lane lies in a directory that holds neither end of its wires").toBe(0);
       const tour = await runTour(page, LOCAL_MAP, facts, names);
       const routes = await scoreRoutes(page, LOCAL_MAP);
@@ -372,7 +372,10 @@ test.describe("still-picture scoreboard", () => {
       expect(routes.changed, routes.examples.join("\n")).toBe(0);
       expect(routes.countChanges, "panning neither adds nor removes wires").toBe(0);
       expect(still.occlusion!.occludedWires, "a retained exploration keeps every wire out of every card it does not end at").toBe(0);
-      expect(routesOnly.flow.backward, "every route a retained exploration draws reads forward; a cycle's feedback is stubs").toBe(0);
+      // Between two held files, which stand in one column, a line goes up or down; and a card that both uses held files and
+      // is used by them stands once, so its lines one way come back. The scenarios' law says so, and every other line reads forward.
+      const read = { mirrored: picture.mirrored, cards: picture.cards.map(card => ({ ...card, pinned: run.scope.includes(card.id), subject: false })), wires: picture.wires.map(wire => ({ ...wire, points: wire.points.flatMap((x, i, all) => i % 2 ? [] : [[x, all[i + 1]]]) })) };
+      expect(routesForward(read as unknown as Reading)).toMatchObject({ outcome: "kept", findings: [] });
     });
   });
   }

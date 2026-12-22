@@ -167,11 +167,11 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination">
 const snapshotIn = (address: string): LinkRead => linkIn(address);
 
 /**
- * What a link carries as plain data, so that two compare field by field. Revealed rows, popped shells and unfolded
+ * What a link carries as plain data, so that two compare field by field. Popped shells and unfolded
  * folders compare only by whether the link names any, as this comparison always has.
  */
 const comparable = (link: LinkRead): Record<string, unknown> => JSON.parse(JSON.stringify({
-  ...link, rowsShown: link.rowsShown && {}, popped: link.popped && [], unfolded: link.unfolded && []
+  ...link, popped: link.popped && [], unfolded: link.unfolded && []
 })) as Record<string, unknown>;
 
 /** The destination field's words for a destination: its name, and where it stands. */
@@ -260,24 +260,18 @@ for (const [start, from, to, step, file, symbol] of [
   });
 }
 
-test("a link that starts in 3D keeps both choices of rows for the 2D cards", async ({ page }) => {
+test("a link opens a name and goes on into its parts, each on a sheet of its own", async ({ page }) => {
   test.setTimeout(180_000);
-  const directory = `${ESTATE}/PaymentService/Data`;
-  const payment = `${directory}/Payment.cs`;
-  const posted = `${directory}/PostPaymentRow.cs`;
-  const answer = link(["--open", directory, "--3d", "--layout", "flow", "--show-symbols", "all", posted, "--show-symbols", "connected", payment]);
+  const file = "packages/explorer/src/shared/types.ts";
+  const answer = link(["--made-of", `${file}#ExplorerGraphPayload/nodes/entries`]);
   await page.goto(answer.address);
-  await expect(page.locator("#view-graph.active")).toBeVisible();
-  await page.getByRole("button", { name: "2D", exact: true }).click();
   await atRest(page);
-  const rows = (file: string) => page.locator(`.node-card[data-id="${file}"] .symbol-row:not(.internals-row):visible`)
-    .evaluateAll(elements => elements.map(row => row.getAttribute("data-symbol")).sort());
-  expect(await rows(payment)).toEqual(["Payment"]);
-  expect(await rows(posted)).toEqual(["AccountBalance", "PaymentId", "PostPaymentRow", "Status"]);
-  expect(answer.state.look?.rows).toEqual([
-    { of: payment, show: "connected" },
-    { of: posted, show: "all" }
-  ]);
+  const sheets = page.locator(".thing-sheet:visible");
+  await expect(sheets).toHaveCount(3);
+  expect(await sheets.evaluateAll(cards => cards.map(card => card.getAttribute("aria-label")).sort()))
+    .toEqual(["ExplorerEntryPoint", "ExplorerGraphPayload", "ExplorerNodePayload"]);
+  expect((await readPage(page)).tray, "the file the name stands in is held").toEqual([file]);
+  expect(answer.state.ask.open).toEqual([{ of: rowAddress(file, "ExplorerGraphPayload"), way: ["nodes", "entries"] }]);
 });
 
 test("the plain address with a file opens it as the subject with no pin, today's form", async ({ page }) => {

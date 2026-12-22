@@ -276,9 +276,9 @@ test("a reset on a link's view taken back gives the reader their own Tuning agai
 
 test("Back to an entry whose address carries other settings shows them, and the next act saves only what it changes", async ({ browser, baseURL }) => {
   const { page, close } = await reader(browser, baseURL);
-  const directory = "packages/engine/src", folder = `${directory}/config`, file = `${folder}/liveDocumentationConfig.ts`;
+  const directory = "packages/engine/src", folder = `${directory}/config`;
   try {
-    await opened(page, linkTo({ subject: file, held: [folderAddress(directory)] }));
+    await opened(page, linkTo({ subject: undefined, held: [folderAddress(directory)] }));
     // Opening a folder is a step Back returns from; the new entry carries the settings shown, the link's.
     const open = page.getByRole("button", { name: `Open ${folder}`, exact: true });
     await panIntoView(page, open);

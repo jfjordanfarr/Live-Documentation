@@ -31,7 +31,6 @@ import {
 } from "../../packages/explorer/src/client/persistence/link-format";
 import { VIEW_CODE_PREFIX } from "../../packages/explorer/src/client/persistence/view-code";
 import { describeHeld, isBoardHeld } from "../../packages/explorer/src/client/views/held-list";
-import type { StoredExpansionLevel } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { focusHeld, type WorldFocus } from "../../packages/explorer/src/client/views/worldMap/model";
 
 // ─── Addresses ─────────────────────────────────────────────────────
@@ -199,16 +198,14 @@ export interface LinkAsk {
 
   /** Layout settings the sender chose to carry; the reader's own apply to whatever is not named. */
   settings?: LayoutSettings;
-  /** Cards whose rows stand revealed, by file, and how many: the connected rows or all of them. */
-  rowsShown?: Readonly<Record<string, StoredExpansionLevel>>;
+  /** The names that stand open into what they are made of: a file's row, and the parts gone into from it. */
+  open?: ReadonlyArray<{ of: string; way?: readonly string[] }>;
   /** Folders whose shells stand popped open in the room. */
   popped?: readonly string[];
   /** Folders shown only through the files joined to what is held. */
   unfolded?: readonly string[];
   /** Whether cards show their descriptions; left unsaid, they do. */
   descriptions?: boolean;
-  /** Descriptions opened or folded one by one, for a whole file, a single row, or Internals. */
-  described?: ReadonlyArray<{ of: string; open: boolean }>;
   /** Whether Show connections is on: on the cards, every connection of the opened folders and pins; in the room, every resting one. */
   connections?: boolean;
   /** Whether the history's step panel names each commit's author. */
@@ -357,9 +354,12 @@ export function payloadOf(ask: LinkAsk): Omit<Format4Payload, "v"> {
   if (startPicture === "world" || startPicture === "center") {
     look.picture = ask.picture ?? "cards";
   }
-  if (ask.rowsShown !== undefined) {
-    const rows = Object.entries(ask.rowsShown).map(([card, show]) => ({ of: fileOnly(card, "A card"), show }));
-    if (rows.length > 0) look.rows = rows;
+  if (ask.open !== undefined && ask.open.length > 0) {
+    linkAsk.open = ask.open.map(({ of, way }) => {
+      const named = mustAddress(of);
+      if (named.kind !== "row") throw new Error(`An open name is a file's row: ${of}`);
+      return { of: formatAddress(named), ...(way?.length ? { way: [...way] } : {}) };
+    });
   }
   if (ask.unfolded !== undefined && ask.unfolded.length > 0) {
     look.unfolded = ask.unfolded.map(address => folderOnly(address, "An unfolded folder"));
@@ -369,15 +369,6 @@ export function payloadOf(ask: LinkAsk): Omit<Format4Payload, "v"> {
   }
   if (ask.descriptions === false) {
     look.descriptions = false;
-  }
-  if (ask.described !== undefined && ask.described.length > 0) {
-    look.described = ask.described.map(({ of, open }) => {
-      const named = mustAddress(of);
-      if (named.kind !== "file" && named.kind !== "row" && named.kind !== "internals") {
-        throw new Error(`A description belongs to a file, a row or Internals: ${of}`);
-      }
-      return { of: formatAddress(named), open };
-    });
   }
   if (ask.connections !== undefined || ask.board?.connections !== undefined) {
     look.connections = {
@@ -474,6 +465,7 @@ export function askOf(payload: Format4Payload): LinkRead {
     ...(ask.found !== undefined ? { found: ask.found } : {}),
     reachFrom: ask.reachFrom ?? null,
     ...(ask.group ? { group: true } : {}),
+    ...(ask.open !== undefined ? { open: ask.open } : {}),
     when: ask.when ?? null,
     display,
     ...(Object.keys(board).length > 0 ? { board } : {}),
@@ -481,11 +473,9 @@ export function askOf(payload: Format4Payload): LinkRead {
     picture,
     ...(room !== undefined ? { room } : {}),
     ...(look?.settings !== undefined ? { settings: look.settings } : {}),
-    ...(look?.rows !== undefined ? { rowsShown: Object.fromEntries(look.rows.map(entry => [entry.of, entry.show])) } : {}),
     ...(look?.popped !== undefined ? { popped: [...look.popped] } : {}),
     ...(look?.unfolded !== undefined ? { unfolded: [...look.unfolded] } : {}),
     ...(look?.descriptions === false ? { descriptions: false } : {}),
-    ...(look?.described !== undefined ? { described: look.described.map(choice => ({ of: choice.of, open: choice.open })) } : {}),
     ...(look?.connections?.map !== undefined ? { connections: look.connections.map } : {}),
     authors: look?.authors ?? false,
     place,

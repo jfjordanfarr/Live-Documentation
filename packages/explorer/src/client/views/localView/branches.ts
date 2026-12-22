@@ -12,7 +12,6 @@ import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDoc
 
 import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
 import { filePathOf } from "../../graph-helpers";
-import { readingFiles, type ReadingChoice } from "../../reading-state";
 import type { SymbolOrder } from "../../types";
 import { fileShares, marbleCounts } from "../forceGraphAppearance";
 import { getVisibleConnections, retainFile, type PinSet } from "../pin-state";
@@ -135,8 +134,6 @@ export interface BranchOptions {
    * (the owner's grammar, 2026-10-08).
    */
   openDirectories?: OpenDirectories;
-  /** Explicit reading keeps those files available without disclosing their neighbors or changing pins. */
-  reading?: readonly ReadingChoice[];
   /**
    * The directory flow trial (2026-11-12), beside the grid: given, every pair of file cards on screen where one uses the
    * other, and which no wire between symbols joins, is joined by one line between their hubs; the files of an opened
@@ -876,23 +873,22 @@ export function exploreBranches(
   graph: ExplorerGraphPayload,
   pins: PinSet,
   include: (node: ExplorerNodePayload) => boolean,
-  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "onlyPinned" | "structure" | "hub"> = {}
+  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "directoryFlow" | "onlyPinned" | "structure" | "hub"> = {}
 ): Exploration {
   const symbolOrder = options.symbolOrder ?? "layout";
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
   const byId = new Map(graph.nodes.map(node => [node.id, node]));
   const path = options.path;
-  const readFiles = readingFiles(options.reading ?? []);
   const steps = path ? pathSteps(path, byId) : null;
   // An empty exploration is a browseable scan root, not a hidden directory pin.
-  const rootLanding = !path && !center && !pins.entries.length && !options.openDirectories?.size && !readFiles.size;
+  const rootLanding = !path && !center && !pins.entries.length && !options.openDirectories?.size;
   const opened = path ? NO_OPEN_DIRECTORIES : rootLanding ? new Set([""]) : options.openDirectories ?? NO_OPEN_DIRECTORIES;
   // A direct file link discloses its neighborhood without manufacturing persistent pins, and keeps it while pins
   // elsewhere grow the picture; the center's own pins, once it has any, say what of it is disclosed.
   const centerPinned = !!center && pins.entries.some(pin => pin.nodeId === center.id);
   const disclosure = path ? { entries: [] } : center && !centerPinned ? retainFile(pins, center.id) : pins;
   const retained = path ? new Set(steps ? path.nodeIds : [])
-    : new Set([...(center ? [center.id] : []), ...pins.entries.map(pin => pin.nodeId), ...readFiles]);
+    : new Set([...(center ? [center.id] : []), ...pins.entries.map(pin => pin.nodeId)]);
   const relevantSymbols = new Map<string, Set<string>>();
   const remember = (nodeId: string, symbol?: string): void => {
     const rows = relevantSymbols.get(nodeId) ?? new Set<string>();
@@ -936,7 +932,7 @@ export function exploreBranches(
   };
   // A pin on a file that many use (the hub trial): past N joined files, what a file explorer collapsed around the pin
   // shows; the joined files folded away leave the retained set for a closed directory's count or their directory's cells.
-  const pinnedFiles = new Set([...(center ? [center.id] : []), ...pins.entries.map(pin => pin.nodeId), ...readFiles]);
+  const pinnedFiles = new Set([...(center ? [center.id] : []), ...pins.entries.map(pin => pin.nodeId)]);
   const fold = options.hub && !path
     ? foldHub({ retained, pinned: pinnedFiles, links: graph.links.map(link => ({ source: id(link.source), target: id(link.target) })), opened,
       limit: options.hub.limit ?? HUB_LIMIT, openConnected: options.hub.openConnected ?? new Set(), directoryOf: file => parentDirectory(byId.get(file)?.codeRelativePath ?? file) })
@@ -1171,14 +1167,7 @@ export function exploreBranches(
     : null;
   if (path?.fromSymbol && steps) remember(path.nodeIds[0], path.fromSymbol);
   if (path?.toSymbol && steps) remember(path.nodeIds[path.nodeIds.length - 1], path.toSymbol);
-  // Reading adds rows to the order, without describing them as a pinned connection or extending their neighborhood.
-  const shownRows = new Map([...relevantSymbols].map(([id, rows]) => [id, new Set(rows)]));
-  if (!path) for (const choice of options.reading ?? []) if (choice.open) {
-    const rows = shownRows.get(choice.nodeId) ?? new Set<string>();
-    rows.add(choice.symbol ?? "*");
-    shownRows.set(choice.nodeId, rows);
-  }
-  const rows = visibleRows(files, path ? null : center?.id ?? null, shownRows, symbolOrder);
+  const rows = visibleRows(files, path ? null : center?.id ?? null, relevantSymbols, symbolOrder);
   for (const box of [...boxes, ...rootPlace]) rows.set(box.id, []);
   const columns = arrangement
     ? flowColumns(arrangement)

@@ -376,7 +376,7 @@
    hover they are always drawn. While only folders stand, no card draws a connection, so none counts what it leaves out. */
 @media (hover: hover) {
     .node-card:not(:hover, :has(:focus-visible)) :is(.local-card-actions button, .local-symbol-pin, .local-symbol-more, .type-badge, .local-reveal-connections > svg):not([aria-pressed="true"]),
-    .local-placed[data-picture="structure"] .node-card:not(:hover, :has(:focus-visible)) > :is(.local-disclosure, .local-symbol-disclosures),
+    .local-placed[data-picture="structure"] .node-card:not(:hover, :has(:focus-visible)) > :is(.local-disclosure),
     :is(.local-directory-label, .local-directory-closed):not(:hover, :has(:focus-visible)) :is(.local-directory-controls > button, .local-directory-actions) { opacity: 0; }
 }
 .local-placed[data-picture="structure"] .node-symbols:not(:has(.symbol-row, .node-meta)) { display: none; }
@@ -395,15 +395,8 @@
 .local-file-name:focus-visible .local-file-name-text { text-decoration: underline; text-underline-offset: 2px; }
 /* A file's and a symbol's names are buttons that are also text, selected by a drag from their first letter as a page's
    words are, which a button by itself never begins (measured 2026-11-30; the owner copies names to spare typos). */
-.node-card :is(.local-file-name, .symbol-label) { user-select: text; }
-.node-symbols:has(~ :is(.local-disclosure, .local-symbol-disclosures)) {
-    padding-bottom: 8px;
-    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--line-border) 55%, transparent);
-}
+:is(.node-card :is(.local-file-name, .symbol-label), .thing-card :is(.thing-name, .thing-row)) { user-select: text; }
 .local-disclosure { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--text-panel-subtle); cursor: pointer; text-align: left; font: inherit; font-size: 12px; line-height: 16px; }
-.local-symbol-disclosures { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
-.local-symbol-disclosures > .local-disclosure { margin-top: 0; }
-.local-slot-card > .local-symbol-disclosures.local-refold-symbols { margin-top: 8px; }
 button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 0; color: var(--text-panel-muted); white-space: nowrap; }
 button.local-disclosure:not(.local-reveal-connections)::before { content: ""; position: absolute; inset: -2px -5px; border: 1px solid transparent; border-radius: 4px; background: transparent; pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
 :where(.node-card:is(:hover, :has(:focus-visible), .file-pinned)) button.local-disclosure:not(.local-reveal-connections)::before { border-color: rgba(var(--ground-sheen-rgb), 0.14); background: rgba(var(--ground-sheen-rgb), 0.03); }
@@ -434,8 +427,6 @@ span.local-disclosure { cursor: default; }
 .node-card.local-file-unsupported--compact > .node-symbols { margin-top: 2px; padding-bottom: 0; box-shadow: none; }
 .node-card.local-file-unsupported--compact > .node-symbols > .node-meta { margin: 0; }
 .node-card.local-file-unsupported--compact > .local-disclosure { margin-top: 4px; }
-/* Disambiguated test-backing badges (e.g. tests/tsconfig.json) wrap cleanly inside narrow cards without horizontal clipping. */
-.local-slot-card .node-tests__item { max-width: 100%; overflow-wrap: anywhere; }
 /* Partly-read and whole-file parse-error note on a 2D card (2026-12-08): carries `.local-unsupported` so it stays at
    full opacity while the rest of the card recedes, and `.node-meta` so middle/far/overview looks hide it cleanly;
    `contain: inline-size` keeps card width and layout-lab geometry unchanged even on long line-span lists. */
@@ -492,7 +483,6 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .local-reveal-connections:hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
 .local-reveal-connections:focus-visible { outline: none; }
 .local-reveal-connections:focus-visible::before { inset: -4px -6px; border: 2px solid var(--state-selected); border-radius: 5px; transition: none; }
-.branch-symbol-hidden > * { display: none; }
 .branch-mode .local-column-label:empty { min-height: 13px; }
 .local-file-name:focus-visible, .local-column .symbol-label:focus-visible, .local-column .type-badge:focus-visible, .local-card-actions button:focus-visible, .local-symbol-pin:focus-visible, .local-symbol-more:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; border-radius: 3px; }
 
@@ -774,10 +764,10 @@ html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membran
 .local-directory-parent { flex: 0 0 auto; white-space: nowrap; text-align: left; font-weight: 400; color: var(--text-panel-muted); }
 .local-directory-leaf { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 16px); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; color: var(--text-card-file-name); font-weight: 650; }
 .local-directory-label { --dir-controls: 54; }
-.local-directory-label[data-far-handles="true"] { --dir-controls: 28; }
+#map-viewport[data-far] .local-directory-label { --dir-controls: 28; }
 /* Hub folding's Show/Fold connected pill control on an expanded/encasing folder header:
    - At reading zoom, sits on a dedicated sub-line inside the 60 px header strip (`top: 20px`) with full wording.
-   - At far zoom (`[data-far-handles="true"]`), moves inline in compact badge form (`--dir-scale` up to 3.8x) and yields
+   - Far out (`[data-far]`), moves inline in compact badge form (`--dir-scale` up to 3.8x) and yields
      whole if the folder strip is too narrow. */
 .local-directory-row > .local-directory-joined--handle {
     position: absolute;
@@ -806,7 +796,7 @@ html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membran
     visibility: hidden;
     pointer-events: none;
 }
-.local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle {
+#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle {
     position: static;
     top: auto;
     left: auto;
@@ -819,7 +809,7 @@ html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membran
     margin-left: calc((var(--joined-fits) - 1) * 4px);
     opacity: var(--joined-fits);
 }
-.local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle > .local-disclosure {
+#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle > .local-disclosure {
     min-height: 0;
     height: calc(var(--dir-line, 20) * 1px);
     font-size: 15px;
@@ -828,12 +818,12 @@ html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membran
     gap: 3px;
     opacity: inherit;
 }
-.local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle .local-directory-joined__icon { width: 10px; height: 10px; }
-.local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle .local-directory-joined__count { gap: 2px; }
-.local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle .local-directory-joined__dot { width: 5px; height: 5px; }
-.local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle > .local-disclosure::before { inset: 0; }
-.local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle > button.local-disclosure::after { top: calc(50% - var(--dir-hit-h, 24px) / 2); height: var(--dir-hit-h, 24px); }
-.local-directory-label[data-far-handles="true"] .local-directory-joined__noun { display: none; }
+#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle .local-directory-joined__icon { width: 10px; height: 10px; }
+#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle .local-directory-joined__count { gap: 2px; }
+#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle .local-directory-joined__dot { width: 5px; height: 5px; }
+#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle > .local-disclosure::before { inset: 0; }
+#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle > button.local-disclosure::after { top: calc(50% - var(--dir-hit-h, 24px) / 2); height: var(--dir-hit-h, 24px); }
+#map-viewport[data-far] .local-directory-label .local-directory-joined__noun { display: none; }
 /* Hidden Files' cells (a trial, 2026-11-17): in place of the count, a mark for each file and directory the handle's
    directory does not draw, beside the handle and before More (card-factory.ts's createHiddenCells). The marks stand in
    the count's room (the root's rule of 2026-11-17): the handle asks first for the chevron and the directory's own name
@@ -859,8 +849,8 @@ html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membran
    so 3 of the 6 units of air above the first card remain where every row of the field is in use. */
 .local-directory-field { position: absolute; left: 0; right: 0; top: calc((var(--dir-line, 20) + 3) * 1px); height: calc((var(--dir-strip, 60) - var(--dir-line, 20) - var(--dir-air, 6)) * 1px); pointer-events: none; --cells-quiet: .5; }
 .local-directory-label[data-hidden-look="under"] .local-directory-row > .local-directory-cells { display: none; }
-.local-directory-label[data-far-handles="true"][data-hidden-look="under"] .local-directory-row > .local-directory-cells { display: block; }
-.local-directory-label[data-far-handles="true"] > .local-directory-field { display: none; }
+#map-viewport[data-far] .local-directory-label[data-hidden-look="under"] .local-directory-row > .local-directory-cells { display: block; }
+#map-viewport[data-far] .local-directory-label > .local-directory-field { display: none; }
 .local-handle-cells { position: absolute; left: 4px; top: 0; overflow: visible; pointer-events: none; }
 .local-handle-cells [data-mark] { opacity: var(--cells-quiet); transition: opacity 120ms ease-out; }
 .local-handle-cells [data-mark].is-lit { opacity: 1; }
@@ -1013,90 +1003,11 @@ html[data-world-sky="dark"] {
     --doorway-text: var(--doorway-moon-text);
     --doorway-text-rgb: var(--doorway-moon-text-rgb);
 }
-.local-slot-card .symbol-row.symbol-doorway {
-    position: relative;
-    isolation: isolate;
-}
-.local-slot-card .symbol-row.symbol-doorway::after {
-    content: "";
-    position: absolute;
-    grid-column: 2 / 3;
-    grid-row: 1 / -1;
-    left: -6px;
-    right: -6px;
-    top: -2px;
-    bottom: 2px;
-    z-index: -1;
-    border-radius: 5px;
-    pointer-events: none;
-    background: linear-gradient(
-        102deg,
-        rgba(var(--doorway-beam-rgb), 0.32) 0%,
-        rgba(var(--doorway-wash-rgb), 0.20) 44%,
-        rgba(var(--doorway-wash-rgb), 0.07) 84%,
-        transparent 100%
-    );
-    box-shadow:
-        inset 3.5px 0 0 var(--doorway-beam),
-        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.36),
-        inset 10px 0 14px -8px rgba(var(--doorway-beam-rgb), 0.48);
-}
-.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short)::after {
-    bottom: 1px;
-}
-html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway::after {
-    background: linear-gradient(
-        102deg,
-        rgba(var(--doorway-wash-rgb), 0.58) 0%,
-        rgba(var(--doorway-wash-rgb), 0.32) 48%,
-        rgba(var(--doorway-wash-rgb), 0.11) 86%,
-        transparent 100%
-    );
-    box-shadow:
-        inset 3.5px 0 0 var(--doorway-beam),
-        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.46);
-}
-.local-slot-card .symbol-row.symbol-doorway .symbol-label-wrapper:hover {
-    background: transparent;
-}
-.local-slot-card .symbol-row.symbol-doorway.symbol-pinned .symbol-label-wrapper {
-    background: none;
-    box-shadow: none;
-}
-.local-slot-card .symbol-row.symbol-doorway.symbol-pinned .symbol-label-wrapper::before {
-    display: none;
-}
-.local-slot-card .symbol-row.symbol-doorway:hover::after {
-    box-shadow:
-        inset 3.5px 0 0 var(--doorway-beam),
-        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.62),
-        inset 10px 0 14px -8px rgba(var(--doorway-beam-rgb), 0.58);
-}
-.local-slot-card:not(.file-pinned) .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
-.local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
-    box-shadow:
-        inset 3.5px 0 0 var(--doorway-beam),
-        0 0 0 1.5px var(--state-selected);
-}
-html[data-ground="light"] .local-slot-card:not(.file-pinned) .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
-html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
-    box-shadow:
-        inset 3.5px 0 0 var(--doorway-beam),
-        0 0 0 1.5px var(--state-selected);
-}
-html .symbol-hover-active .local-slot-card .symbol-row.symbol-doorway:not(.symbol-highlighted)::after {
-    box-shadow: inset 3px 0 0 rgba(var(--doorway-beam-rgb), 0.35);
-    background: linear-gradient(102deg, rgba(var(--doorway-wash-rgb), 0.08) 0%, transparent 70%);
-}
 .symbol-doorway-badge {
-    grid-column: 2;
-    contain: inline-size;
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-width: 0;
-    width: 100%;
-    max-width: 100%;
     min-height: 24px;
     line-height: 17px;
     box-sizing: border-box;
@@ -1123,9 +1034,10 @@ html[data-ground="light"] .symbol-doorway-badge__icon {
     color: var(--doorway-text);
 }
 .symbol-doorway-badge__label {
-    min-width: 0;
-    overflow-wrap: break-word;
-    white-space: normal;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     text-align: start;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
@@ -1310,13 +1222,13 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 #local-legend-kinds .spatial-legend-sample--node::before { box-sizing: border-box; background: color-mix(in srgb, var(--legend-color) 42%, transparent); border: 0.8px solid color-mix(in srgb, var(--legend-color) 75%, transparent); }
 /* A file no reader read: its cell hollow, in no kind's colour, as `.local-cell[data-kind="unsupported"]` draws it (2026-12-03). */
 #local-legend-kinds .spatial-legend-sample--unsupported::before { background: transparent; border-color: rgba(var(--ground-sheen-rgb), 0.4); }
-/* Far-zoom directory handle chrome: FarZoomOverlay writes `--dir-scale` (1..3.8) and `[data-far-handles="true"]`
-   directly on each contained `.local-directory-label`, hiding the ancestry trigger so the handle keeps room and
+/* Far out a directory's handle grows to keep about 11 px on the screen, as far as its strip has room, hiding the ancestry trigger so the handle keeps room and
    expanding `--dir-hit-h` up to 34 handle-px (still strictly inside the strip) so screen hit targets stay >= 20 px. */
-.local-directory-label[data-far-handles="true"] {
+#map-viewport[data-far] .local-directory-label {
+    --dir-scale: min(2.9, max(1, 0.73 / var(--k)));
     --dir-hit-h: min(34px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 20) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 20) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale)));
 }
-.local-directory-label[data-far-handles="true"] .local-directory-ancestors { display: none; }
+#map-viewport[data-far] .local-directory-label .local-directory-ancestors { display: none; }
 /* A closed directory's whole box opens it; its name, after a disclosure chevron pointing right, is the handle that says so. */
 .local-directory-closed { box-sizing: border-box; width: 100%; min-width: 160px; position: relative; padding: 10px 12px; border: 1px solid var(--line-border); border-radius: 12px; background: rgba(var(--ground-sheen-rgb), 0.019608); color: var(--text-panel-muted); cursor: pointer; box-shadow: 4px 4px 0 -1px var(--ground-deep), 4px 4px 0 0 var(--line-border); }
 .local-directory-closed[data-nested-repo] { outline: 1px solid var(--line-border); outline-offset: -4px; }
@@ -1324,7 +1236,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 /* A counted closed box reserves its bottom band for Show ● N so `.local-closed-cells` stay cleanly above it across all zoom scales. */
 .local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: 84px; padding-bottom: 36px; }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }
-.local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 24px; font-size: 15px; line-height: 20px; font-weight: 650; text-align: left; color: var(--text-card-file-name); }
+/* The room after the name is More's, and the step down from the folder's tab to its body. */
+.local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 46px; font-size: 15px; line-height: 20px; font-weight: 650; text-align: left; color: var(--text-card-file-name); }
 .local-directory-closed__name > .local-directory-chevron { margin-top: 1.5px; color: var(--text-panel-muted); }
 .local-directory-closed:hover .local-directory-closed__name > .local-directory-chevron { color: var(--state-selected); }
 .local-directory-closed__text { min-width: 0; overflow-wrap: break-word; }
@@ -1384,35 +1297,6 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .local-directory-band .local-column-label { display: none; }
 /* History 2D cards carry .node-path and their directory membrane; hide the redundant italic footer as slot cards do. */
 #map-container:is(.history-dims, .history-glows) .node-directory { display: none; }
-/* Accessible dimming for globally unconnected rows (.branch-symbol-unconnected) and non-joined rows on unpinned
-   cards (.branch-symbol-muted) (2026-11-25): uses WCAG AA text color (--text-card-unconnected, falling back to
-   --text-panel-muted) rather than opacity: 0.5, lifting to --text-card-symbol-name on hover/focus-within; their
-   prose/kept lines step one tone quieter (--text-subtle, >= 4.5:1 AA) so symbol names always lead their prose.
-   Globally unconnected rows also quiet their unwired anchor dots and drop the whole-file pin outline unless pinned. */
-#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted):not(.symbol-doorway) .symbol-label {
-    color: var(--text-card-unconnected, var(--text-panel-muted));
-}
-#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted):not(.symbol-doorway) .local-reading-block {
-    color: var(--text-subtle);
-}
-#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) .symbol-label-wrapper:is(:hover, :focus-within) .symbol-label {
-    color: var(--text-card-symbol-name);
-}
-#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected .symbol-anchor.dot {
-    opacity: 0.25;
-    box-shadow: none;
-}
-#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected:not(.symbol-pinned-named) .symbol-label-wrapper {
-    background: none;
-    box-shadow: none;
-}
-#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected:not(.symbol-pinned-named) .symbol-label-wrapper:hover {
-    background: var(--selected-muted);
-}
-#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected:not(.symbol-pinned-named) .symbol-label-wrapper::before {
-    background: none;
-    box-shadow: none;
-}
 /* While a card is pointed at or holds the keyboard's focus (2026-11-12), its lines and the cards at their far ends keep their look and everything else
    is faded, by the dims a hovered symbol uses. Nothing is boosted, moved or added. A hovered symbol's own highlight
    outranks it. */
@@ -1748,452 +1632,6 @@ html[data-ground="light"] .directory-conduit {
 /* `#map-viewport` uses GPU `translate3d(...) scale(...)` directly; avoid toggling `will-change: transform` on/off
    during rapid wheel zooms, which forced compositor tile flushes and 250+ ms checkerboard gaps mid-sweep. */
 
-/* Screen-space far-zoom HUD layer (`#map-hud`, sibling of `#map-viewport`): holds crisp constant-size pin pills below
-   `k = 0.65`, quiet directory pills when in-DOM handles drop below the `8.4 px` / `9.2 px` hysteresis cliff, and
-   unpinned hover filename pills below `k = 0.65`, updated purely via GPU `translate3d` with zero DOM layout reads on
-   wheel/pan/zoom frames. */
-.local-hud {
-    position: absolute;
-    inset: 0;
-    z-index: 25;
-    pointer-events: none;
-    overflow: hidden;
-}
-.local-pin-pill {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 24px;
-    max-width: 240px;
-    box-sizing: border-box;
-    padding: 0 7px 0 6px;
-    border: 1.5px solid var(--state-selected);
-    border-radius: 999px;
-    background: var(--ground-surface);
-    color: var(--scene-chip-text);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    box-shadow: 0 2px 10px rgba(var(--ground-shade-rgb), 0.36);
-    cursor: pointer;
-    pointer-events: auto;
-    will-change: transform;
-}
-.local-pin-pill[hidden] { display: none; }
-.local-pin-pill svg { flex: none; color: var(--state-selected); }
-.local-pin-pill__name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.local-pin-pill:hover {
-    background: var(--selected-subtle);
-    border-color: var(--state-selected-hover);
-}
-.local-pin-pill--primary {
-    background: var(--ground-raised);
-    color: var(--text-strong);
-    border-color: var(--state-selected);
-}
-.local-pin-pill--primary svg { color: var(--state-selected); }
-.local-pin-pill--subject {
-    padding: 0 8px;
-    border-width: 1px;
-    border-radius: 5px;
-    background: var(--ground-card);
-    box-shadow: none;
-}
-/* Compact inside-card variant while schematic LOD hides card titles: drops the redundant pin icon (the card's own
-   2 px pinned outline already marks it pinned; `aria-label` stays intact) and keeps the 11 px font size unchanged. */
-.local-pin-pill[data-internal="true"]:not(.local-pin-pill--subject) {
-    padding: 0 3px;
-    gap: 0;
-    border-width: 1px;
-    border-radius: 4px;
-    background: var(--ground-card);
-    box-shadow: none;
-}
-.local-pin-pill[data-internal="true"] .local-pin-pill__icon {
-    display: none;
-}
-.local-pin-pill--primary:hover {
-    background: var(--selected-subtle);
-    border-color: var(--state-selected-hover);
-}
-.local-pin-pill:focus-visible {
-    outline: 2px solid var(--state-selected);
-    outline-offset: 2px;
-}
-.local-dir-pill {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    height: 20px;
-    max-width: 180px;
-    box-sizing: border-box;
-    padding: 0 7px 0 5px;
-    border: 1px solid var(--scene-chip-line);
-    border-radius: 4px;
-    background: var(--ground-surface);
-    color: var(--text-panel-muted);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    box-shadow: 0 1px 6px rgba(var(--ground-shade-rgb), 0.24);
-    cursor: pointer;
-    pointer-events: auto;
-    will-change: transform;
-}
-.local-dir-pill[hidden] { display: none; }
-.local-dir-pill svg { flex: none; opacity: 0.72; }
-.local-dir-pill__name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.local-dir-pill:hover {
-    color: var(--text-normal);
-    border-color: var(--line-hover);
-    background: var(--ground-surface);
-}
-.local-dir-pill:focus-visible {
-    outline: 2px solid var(--state-selected);
-    outline-offset: 2px;
-}
-html[data-ground="light"] .local-dir-pill {
-    background: var(--ground-card);
-    border-color: var(--line-hover);
-    color: var(--text-secondary);
-    box-shadow: 0 1px 4px rgba(var(--ground-shade-rgb), 0.18);
-}
-html[data-ground="light"] .local-dir-pill:hover {
-    color: var(--text-strong);
-    border-color: var(--state-selected);
-    background: var(--ground-card);
-}
-.far-dir-tethers {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    pointer-events: none;
-    overflow: visible;
-}
-.far-dir-tethers[hidden],
-.far-dir-tethers [hidden] { display: none; }
-.far-dir-tethers__line {
-    stroke: var(--text-panel-muted);
-    stroke-width: 1px;
-    stroke-opacity: 0.48;
-    vector-effect: non-scaling-stroke;
-}
-.far-dir-tethers__dot {
-    fill: var(--text-panel-muted);
-    fill-opacity: 0.54;
-}
-html[data-ground="light"] .far-dir-tethers__line {
-    stroke: var(--line-hover);
-    stroke-opacity: 0.52;
-}
-html[data-ground="light"] .far-dir-tethers__dot {
-    fill: var(--line-hover);
-    fill-opacity: 0.58;
-}
-.local-hover-pill {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    max-width: 220px;
-    box-sizing: border-box;
-    padding: 0 8px;
-    border: 1px solid var(--scene-chip-line);
-    border-radius: 4px;
-    background: var(--ground-surface);
-    color: var(--scene-chip-text);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    box-shadow: 0 2px 8px rgba(var(--ground-shade-rgb), 0.34);
-    pointer-events: none;
-    will-change: transform;
-}
-.local-hover-pill[hidden] { display: none; }
-
-/* One label inside its own silhouette, following the card's moves and dimming. As with an open
-   directory handle, only the label scales against the camera. Contain its ellipsis layout so it
-   can never change the measured card, a socket, the selection or the accessible name. */
-.local-schematic-name {
-    position: absolute;
-    left: 0;
-    top: 0;
-    box-sizing: border-box;
-    height: 18px;
-    padding: 2px 4px;
-    contain: strict;
-    transform-origin: left top;
-    color: var(--text-card-file-name);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 14px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    pointer-events: none;
-    user-select: none;
-}
-.local-directory-closed > .local-schematic-name {
-    height: 20px;
-    top: auto;
-    bottom: 0;
-    transform-origin: left bottom;
-    padding-block: 2px 4px;
-}
-.local-directory-closed > .local-schematic-name--compact {
-    height: 13px;
-    line-height: 12px;
-    padding-block: 0 1px;
-}
-.local-schematic-name::before { content: attr(data-name); }
-.local-schematic-name--wrap {
-    height: 34px;
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-.local-schematic-name[hidden] { display: none; }
-#map-viewport:not([data-card-lod="schematic"]) .local-schematic-name { visibility: hidden; }
-
-/* A change in wire width need not restyle the text of every card. Keep the width
-   on the cards, highlighted rows and focused symbol controls that use it. */
-.node-card > .node-title,
-.node-card .local-reading-block:not(:focus-within),
-.node-card .symbol-label-wrapper > :not(:focus-within) { --wire-band: initial; }
-
-/* Paint-only quiet schematic card mode (`k < 0.65` enter, `k > 0.67` exit, zero layout reflow): preserves exact card,
-   title, row, and wire-socket geometry while silencing unreadable micro-text (no per-symbol barcode stripes), holding
-   a minimum screen-space stroke via `--wire-band` (`12 / k`, updated at camera rest), keeping active/pinned rows and
-   connected sockets readable, and removing hidden micro-controls from tab order via `visibility: hidden`. */
-#map-viewport[data-card-lod="schematic"] .local-membrane-shape,
-#map-viewport[data-card-lod="schematic"] .local-membrane-inner {
-    stroke-width: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px);
-}
-#map-viewport[data-card-lod="schematic"] .local-membrane-corner {
-    opacity: 0;
-}
-#map-viewport[data-card-lod="schematic"] .node-card:not(.local-step-mark) {
-    outline: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px) solid var(--line-interactive);
-    outline-offset: 0;
-    box-shadow: none;
-}
-#map-viewport[data-card-lod="schematic"] .node-card.card-doorway:not(.file-pinned):not(.local-file-document):not(.local-step-mark) {
-    box-shadow: inset 0 clamp(3.5px, calc(var(--wire-band, 12px) / 4), 16px) 0 var(--doorway-beam);
-}
-#map-viewport[data-card-lod="schematic"] .node-card.local-file-document:not(.file-pinned):not(.local-focus):not(.local-step-mark) {
-    outline-color: color-mix(in srgb, var(--kind-document) 72%, var(--line-border));
-    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document);
-}
-#map-viewport[data-card-lod="schematic"] .node-card.local-file-document.card-doorway:not(.file-pinned):not(.local-focus):not(.local-step-mark) {
-    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document), inset 0 clamp(3.5px, calc(var(--wire-band, 12px) / 4), 16px) 0 var(--doorway-beam);
-}
-#map-viewport[data-card-lod="schematic"] .node-card.local-file-unsupported:not(.file-pinned):not(.local-focus):not(.local-step-mark) {
-    outline-color: color-mix(in srgb, var(--line-border) 58%, transparent);
-}
-#map-viewport[data-card-lod="schematic"] .node-card.test-backed::before {
-    box-shadow: none;
-}
-#map-viewport[data-card-lod="schematic"] .node-card.local-focus:not(.file-pinned):not(.local-step-mark) {
-    outline: clamp(2px, calc(var(--wire-band, 12px) / 6.5), 12px) solid var(--state-selected);
-}
-#map-viewport[data-card-lod="schematic"] .node-card.file-pinned:not(.local-step-mark) {
-    outline: clamp(2px, calc(var(--wire-band, 12px) / 5.5), 14px) solid var(--state-selected);
-    box-shadow: none;
-}
-#map-viewport[data-card-lod="schematic"] .node-card.local-file-document.file-pinned:not(.local-step-mark) {
-    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document);
-}
-#map-viewport[data-card-lod="schematic"] #map-container.history-dims .node-card.is-history-changed:not(.local-step-mark) {
-    box-shadow: 0 0 0 clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) var(--history-changed);
-}
-#map-viewport[data-card-lod="schematic"] #map-container.history-glows .node-card.is-history-changed:not(.local-step-mark) {
-    box-shadow: 0 0 0 clamp(2.5px, calc(var(--wire-band, 12px) / 5), 14px) var(--history-changed);
-}
-#map-viewport[data-card-lod="schematic"] .node-card:focus-within:not(.local-step-mark) {
-    outline: clamp(2px, calc(var(--wire-band, 12px) / 5), 14px) solid var(--state-selected);
-}
-#map-viewport[data-card-lod="schematic"] .node-title {
-    background: color-mix(in srgb, var(--text-panel-muted) 20%, var(--ground-card));
-    border-radius: 3px;
-}
-#map-viewport[data-card-lod="schematic"] .node-card.file-pinned > .node-title {
-    background: color-mix(in srgb, var(--state-selected) 34%, var(--ground-card));
-}
-#map-viewport[data-card-lod="schematic"] .node-card:has(> .local-schematic-name:not([hidden])) > .node-title {
-    background: transparent;
-}
-/* A schematic file is one target. A transparent title, excerpt, row or disclosure must never
-   steal a press from the card. Retain keyboard operation and the visible focus treatments below. */
-#map-viewport[data-card-lod="schematic"] .node-card {
-    cursor: pointer;
-}
-#map-viewport[data-card-lod="schematic"] .node-card * {
-    pointer-events: none;
-    user-select: none;
-}
-#map-viewport[data-card-lod="schematic"] .node-title,
-#map-viewport[data-card-lod="schematic"] .node-title .local-file-name,
-#map-viewport[data-card-lod="schematic"] .node-title .local-file-name .local-file-name-text,
-#map-viewport[data-card-lod="schematic"] .node-title .local-file-name-held {
-    color: transparent;
-    text-decoration: none;
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card :is(.node-path, .node-meta, .node-directory, .node-tests, .node-tests__label, .node-tests__item, .node-tests__more, .local-file-kept, .local-file-unsupported-note, .local-symbol-disclosures, .local-refold-symbols, .local-reading-block, .local-reading-slot, .local-reading-purpose, .local-reading-prose, .local-reading-types, .local-reading-role, .local-back-references, .symbol-label-text),
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card :is(.local-reading-prose, .local-back-references) * {
-    color: transparent;
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-}
-#map-viewport[data-card-lod="schematic"] .node-symbols {
-    box-shadow: none;
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure,
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure * {
-    color: transparent;
-    background: transparent;
-    border-color: transparent;
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure::before {
-    background: transparent;
-    border-color: transparent;
-    transition: none;
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure svg {
-    opacity: 0;
-}
-/* Remove suppressed micro-controls from keyboard tab order without shifting layout; preserve/reveal focused stops. */
-/* Tab keeps the file controls. The tile's outline and the focused command's screen-size caption
-   take the place of unreadable miniature labels, icons and individual outlines. */
-#map-viewport[data-card-lod="schematic"] #map-container .node-card .local-card-actions button,
-#map-viewport[data-card-lod="schematic"] #map-container .node-card .local-disclosure,
-#map-viewport[data-card-lod="schematic"] #map-container .node-card .local-file-name,
-#map-viewport[data-card-lod="schematic"] #map-container .local-directory-closed .local-directory-closed__name {
-    background: transparent;
-    color: transparent;
-    border-color: transparent;
-    outline: none;
-    transition: none;
-}
-#map-viewport[data-card-lod="schematic"] .node-card .local-card-actions button > svg { visibility: hidden; }
-#map-viewport[data-card-lod="schematic"] .node-card :is(.local-symbol-pin, .local-symbol-more, .type-badge, .local-reading-more, .symbol-doorway-badge, .card-doorway-badge, .local-back-references button, .local-reading-prose a, .symbol-label):not(:focus):not(:focus-visible) {
-    visibility: hidden;
-}
-#map-viewport[data-card-lod="schematic"] .node-card :is(.symbol-label, .local-symbol-pin, .local-symbol-more, .type-badge:is(button), .local-reading-more, .symbol-doorway-badge):focus-visible {
-    visibility: visible;
-    color: var(--text-strong);
-    background: var(--ground-surface);
-    outline: clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) solid var(--state-selected);
-    outline-offset: clamp(2px, calc(var(--wire-band, 12px) / 8), 8px);
-}
-/* Quiet symbol rows (no per-symbol barcode stripes); mark directly pinned, hovered, and doorway rows cleanly. */
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row .symbol-label-wrapper {
-    background: transparent;
-    box-shadow: none;
-    border-color: transparent;
-    transition: none;
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row .symbol-label-wrapper::before,
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row .symbol-label-wrapper::after,
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row.symbol-doorway::after {
-    background: none;
-    box-shadow: none;
-    opacity: 0;
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row.symbol-pinned:not(.branch-symbol-unconnected):not(.branch-symbol-muted):not(.symbol-pinned-named):not(.symbol-highlighted) .symbol-label-wrapper {
-    background: color-mix(in srgb, var(--state-selected) 9%, var(--ground-card));
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row.symbol-doorway:not(.symbol-pinned-named):not(.symbol-highlighted) .symbol-label-wrapper {
-    background: color-mix(in srgb, var(--doorway-beam) 32%, var(--ground-card));
-}
-#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row:is(.symbol-pinned-named, .symbol-highlighted) .symbol-label-wrapper {
-    background: color-mix(in srgb, var(--state-selected) 72%, var(--ground-card));
-    box-shadow: 0 0 0 clamp(1px, calc(var(--wire-band, 12px) / 9), 6px) color-mix(in srgb, var(--state-selected) 52%, transparent);
-}
-#map-viewport[data-card-lod="schematic"] .symbol-anchor.dot {
-    box-shadow: none;
-}
-#map-viewport[data-card-lod="schematic"] .symbol-row.branch-symbol-unconnected .symbol-anchor.dot {
-    opacity: 0.08;
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed:not(.local-closed-shape--tab) {
-    outline: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px) solid var(--line-interactive);
-    outline-offset: 0;
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed:not(.local-closed-shape--tab):not(.is-history-changed) {
-    box-shadow: none;
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed:not(.is-history-changed) .local-closed-outline__look {
-    stroke: var(--line-interactive);
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-closed-outline__look {
-    stroke-width: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px);
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed :is(.local-directory-closed__name, .local-directory-closed__name *, .local-directory-closed__text, .local-directory-closed__count) {
-    color: transparent;
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-chevron,
-#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-closed-cells {
-    opacity: 0;
-    pointer-events: none;
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed :is(.local-directory-actions, .local-directory-joined):not(:focus-within),
-#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-cells-trigger:not(:focus-visible) {
-    visibility: hidden;
-}
-#map-viewport[data-card-lod="schematic"] .local-directory-closed:focus-within {
-    outline: clamp(2px, calc(var(--wire-band, 12px) / 5), 14px) solid var(--state-selected);
-    outline-offset: 2px;
-}
-/* Suppress sub-pixel hidden-file cell smears on directory handles (keeping readable >= 8.4 px captions and Show/Fold
-   controls intact) and on the unscaled scan-root line. Mirror `.local-closed-cells`: fade the cell container with
-   `opacity: 0` so the kind legend still sees present `.local-cell` marks, and set `visibility: hidden` only on
-   unfocused triggers so they leave tab order. */
-#map-viewport[data-card-lod="schematic"] .local-directory-label .local-directory-cells:not(:focus-within),
-#map-viewport[data-card-lod="schematic"] .local-unsupported-place .local-directory-cells:not(:focus-within) {
-    opacity: 0;
-    pointer-events: none;
-}
-#map-viewport[data-card-lod="schematic"] :is(.local-directory-label, .local-unsupported-place) .local-directory-cells-trigger:not(:focus-visible) {
-    visibility: hidden;
-}
-#map-viewport[data-card-lod="schematic"] .local-unsupported-place :is(.local-unsupported-place__name, .local-unsupported-place__count),
-#map-viewport[data-card-lod="schematic"] .local-nested-empty {
-    color: transparent;
-}
-#map-viewport[data-card-lod="schematic"] .local-nested-empty svg {
-    opacity: 0;
-}
-
 /* The step of the history on the 2D map (2026-11-19; legible Dim & golden outer rim/glow 2026-11-24), by Tuning's
    Changed Files as in 3D: each card keeps its own border and backing marks inside an outer `box-shadow` in
    `var(--history-changed)` — crisp 1.5 px under Dim, 2 px plus a soft outer glow under Glow/Both; unchanged non-asked
@@ -2238,8 +1676,6 @@ html[data-ground="light"] .far-dir-tethers__dot {
 #map-viewport[data-reads="usesFirst"] .symbol-anchor.hub.outbound { right: auto; left: -6px; }
 #map-viewport[data-reads="usesFirst"] .local-directory-closed > .symbol-anchor.hub.folder-hip-pin.inbound { left: auto; right: -6px; }
 #map-viewport[data-reads="usesFirst"] .local-directory-closed > .symbol-anchor.hub.folder-hip-pin.outbound { right: auto; left: -6px; }
-#map-viewport[data-reads="usesFirst"] .local-slot-card .symbol-anchor.dot.inbound { transform-origin: left center; }
-#map-viewport[data-reads="usesFirst"] .local-slot-card .symbol-anchor.dot.outbound { transform-origin: right center; }
 /* A row's two type badges are arrows that borrow the map's rule, in the offering colour toward what uses and in the using colour toward what is used:
    each points the other way in a mirrored picture, and the pair changes order with them, as its reflection would. */
 #map-viewport[data-reads="usesFirst"] .type-refs-indicator { flex-direction: row-reverse; }
@@ -2351,8 +1787,7 @@ html[data-ground="light"] .far-dir-tethers__dot {
     .row-comparison-lines path { transition: opacity 70ms; }
     .row-comparison-lines path.active { transition-delay: 70ms; }
 }
-#map-viewport[data-comparing] #map-connections,
-#map-viewport[data-comparing] ~ #map-hud :is(.local-pin-pill, .local-dir-pill, .far-dir-tethers) { visibility: hidden; }
+#map-viewport[data-comparing] #map-connections { visibility: hidden; }
 #map-viewport[data-comparing] #map-container .symbol-anchor[data-comparison-port] { visibility: visible; opacity: 1; }
 [data-comparison-active] .symbol-label-wrapper { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 
@@ -2659,7 +2094,6 @@ body.local-map-active .local-help.on {
 @media print {
     .empty-board-add-lot,
     .portal-crossing,
-    .far-dir-tethers,
     .local-help-btn,
     .local-help { display: none !important; }
 }

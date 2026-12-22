@@ -65,11 +65,9 @@ export interface LinkGround {
 }
 
 /** Resolved arrangement state in the recipient scan's own spelling. */
-export type ResolvedLook = Omit<LinkLook, "rows" | "unfolded" | "popped" | "described"> & {
-  rows: Array<{ of: Address & { kind: "file" }; show: "connected" | "all" }>;
+export type ResolvedLook = Omit<LinkLook, "unfolded" | "popped"> & {
   unfolded: Array<Address & { kind: "folder" }>;
   popped: Array<Address & { kind: "folder" }>;
-  described: Array<{ of: Address & { kind: "file" | "row" | "internals" }; open: boolean }>;
 };
 
 /** Resolved World Map subset in recipient scan spellings, strictly containing uniquely resolved systems and regions. */
@@ -93,6 +91,8 @@ export interface ResolvedLink {
   read: { of: Address & { kind: "file" | "row" | "internals" | "folder" }; as?: "document"; section?: string } | null;
   found: (Address & { kind: "file" | "folder" }) | null;
   reachFrom: (Address & { kind: "file" | "row" | "folder" }) | null;
+  /** The names that stand open, each with the way of parts gone into from it. */
+  open: Array<{ of: Address & { kind: "row" }; way: string[] }>;
   group: boolean;
   when: string | null;
   hidden: ReadonlySet<FileKind>;
@@ -134,10 +134,6 @@ function isPathStartAddress(address: Address): address is Address & { kind: "fil
 
 function isReadableAddress(address: Address): address is Address & { kind: "file" | "row" | "internals" | "folder" } {
   return address.kind === "file" || address.kind === "row" || address.kind === "internals" || address.kind === "folder";
-}
-
-function isDescribedAddress(address: Address): address is Address & { kind: "file" | "row" | "internals" } {
-  return address.kind === "file" || address.kind === "row" || address.kind === "internals";
 }
 
 function thingToAddress(thing: AddressedThing, allowDocument: boolean): Address | null {
@@ -486,6 +482,18 @@ export function resolveLink(
     }
   }
 
+  // 9b. `open` (rows only; how far its way still leads is for the picture to find)
+  const open: ResolvedLink["open"] = [];
+  for (const entry of ask.open ?? []) {
+    const parsed = parseAddress(entry.of);
+    if (!parsed.ok || parsed.value.kind !== "row") {
+      notFound.push({ field: "open", text: entry.of, why: "not in this scan" });
+      continue;
+    }
+    const resolved = resolveAddr(parsed.value, entry.of, "open", { allowPast: true, allowDocument: false });
+    if (resolved?.kind === "row") open.push({ of: resolved, way: [...entry.way ?? []] });
+  }
+
   // 10. `when` (commit check when `past.commit` or `commits` is provided)
   let when: string | null = null;
   if (ask.when !== undefined) {
@@ -539,28 +547,10 @@ export function resolveLink(
     }
   }
 
-  // 11. `look` (optional as a whole; resolves rows, unfolded, popped, described)
+  // 11. `look` (optional as a whole; resolves unfolded, popped)
   let look: ResolvedLook | null = null;
   if (payload.look !== undefined) {
     const rawLook = payload.look;
-    const rows: ResolvedLook["rows"] = [];
-    const seenRows = new Set<string>();
-    for (const entry of rawLook.rows ?? []) {
-      const parsed = parseAddress(entry.of);
-      if (!parsed.ok || parsed.value.kind !== "file") {
-        notFound.push({ field: "rows", text: entry.of, why: "not in this scan" });
-        continue;
-      }
-      const resolved = resolveAddr(parsed.value, entry.of, "rows", { allowPast: true, allowDocument: false });
-      if (resolved?.kind === "file") {
-        const key = formatAddress(resolved);
-        if (!seenRows.has(key)) {
-          seenRows.add(key);
-          rows.push({ of: resolved, show: entry.show });
-        }
-      }
-    }
-
     const resolveFolders = (list: readonly string[] | undefined, field: "unfolded" | "popped"): Array<Address & { kind: "folder" }> => {
       const out: Array<Address & { kind: "folder" }> = [];
       const seen = new Set<string>();
@@ -585,24 +575,6 @@ export function resolveLink(
     const unfolded = resolveFolders(rawLook.unfolded, "unfolded");
     const popped = resolveFolders(rawLook.popped, "popped");
 
-    const described: ResolvedLook["described"] = [];
-    const seenDescribed = new Set<string>();
-    for (const entry of rawLook.described ?? []) {
-      const parsed = parseAddress(entry.of);
-      if (!parsed.ok || !isDescribedAddress(parsed.value)) {
-        notFound.push({ field: "described", text: entry.of, why: "not in this scan" });
-        continue;
-      }
-      const resolved = resolveAddr(parsed.value, entry.of, "described", { allowPast: true, allowDocument: false });
-      if (resolved && isDescribedAddress(resolved)) {
-        const key = formatAddress(resolved);
-        if (!seenDescribed.has(key)) {
-          seenDescribed.add(key);
-          described.push({ of: resolved, open: entry.open });
-        }
-      }
-    }
-
     look = {
       ...(rawLook.room !== undefined ? { room: rawLook.room } : {}),
       ...(rawLook.picture !== undefined ? { picture: rawLook.picture } : {}),
@@ -611,10 +583,8 @@ export function resolveLink(
       ...(rawLook.connections !== undefined ? { connections: { ...rawLook.connections } } : {}),
       ...(rawLook.authors !== undefined ? { authors: rawLook.authors } : {}),
       ...(rawLook.settings !== undefined ? { settings: rawLook.settings } : {}),
-      rows,
       unfolded,
-      popped,
-      described
+      popped
     };
   }
 
@@ -629,6 +599,7 @@ export function resolveLink(
       read,
       found,
       reachFrom,
+      open,
       group: ask.group === true,
       when,
       hidden: new Set(ask.hidden ?? []),

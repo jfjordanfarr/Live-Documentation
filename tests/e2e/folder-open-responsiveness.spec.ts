@@ -4,7 +4,7 @@ import { folderAddress, linkCode } from "./link-state";
 import { localMapSettled, localMapStill } from "./still-picture";
 
 /**
- * Folder-open responsiveness, lazy compact DOM omission, card DOM reuse, the one-pass folder grid,
+ * Folder-open responsiveness, compact DOM, card DOM reuse, the one-pass folder grid,
  * and refinement of a folder drawn with every connection in an inline Blob Worker (2026-12-11).
  */
 
@@ -18,7 +18,7 @@ const box = (page: Page, directory: string) =>
 const label = (page: Page, directory: string) =>
   page.locator(`#map-container .local-directory-label[data-directory="${directory}"]`);
 
-test("a folder opened with nothing pinned settles in one deterministic pass with lazy compact DOM and zero hidden symbol rows", async ({ page }) => {
+test("a folder opened with nothing pinned settles in one deterministic pass, keeps no row it does not show, and has every name on its card in view or a press away", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(openedUrl("packages/explorer/src/client/views"));
   await localMapStill(page);
@@ -44,28 +44,24 @@ test("a folder opened with nothing pinned settles in one deterministic pass with
   });
 
   expect(metrics.cardCount).toBeGreaterThan(35);
-  expect(metrics.hiddenRows, "compact cards mount zero hidden .symbol-row DOM subtrees").toBe(0);
+  expect(metrics.hiddenRows, "a card mounts no hidden row").toBe(0);
   expect(metrics.totalDom, "DOM stays compact without hidden symbol row explosion").toBeLessThan(12_000);
   expect(metrics.wires, "nothing pinned, no wire at rest").toBe(0);
   expect(metrics.orderStarts, "the grid runs one deterministic pass").toBe(1);
   expect(metrics.searchStatus).not.toBe("running");
   expect(metrics.settled).toBe("true");
 
-  // Lazy symbol expansion materializes rows on demand and refolds cleanly.
-  const expandable = page.locator("#map-container .node-card:has([data-symbol-disclosure])").first();
-  const cardId = await expandable.getAttribute("data-id");
-  const expectedPublic = Number(await expandable.getAttribute("data-public-symbols"));
-  expect(expectedPublic).toBeGreaterThan(0);
-  await expect(expandable.locator(".symbol-row")).toHaveCount(0);
-
-  await expandable.locator("[data-symbol-disclosure]").last().evaluate(button => (button as HTMLElement).click());
-  await localMapStill(page);
-  const expandedCard = page.locator(`#map-container .node-card[data-id="${cardId}"]`);
-  expect(await expandedCard.locator(".symbol-row:not(.internals-row)").count()).toBe(expectedPublic);
-
-  await expandedCard.locator("[data-symbol-disclosure]").last().evaluate(button => (button as HTMLElement).click());
-  await localMapStill(page);
-  await expect(expandedCard.locator(".symbol-row")).toHaveCount(0);
+  // Each public name is on its file's card once: said, kept as a cell, or inside the name that holds it.
+  const lost = await page.evaluate(async () => {
+    const { graph } = await (await fetch("/explorer-data.json")).json() as { graph: { files: Record<string, { symbols: Array<{ name: string }> }> } };
+    return [...document.querySelectorAll<HTMLElement>("#map-container .node-card")].flatMap(card => {
+      const keys = [...card.querySelectorAll<HTMLElement>("[data-key]")].map(element => element.dataset.key);
+      const twice = keys.filter((key, at) => keys.indexOf(key) !== at);
+      const known = new Set((graph.files[card.dataset.id!]?.symbols ?? []).map(symbol => symbol.name));
+      return known.size && !keys.length ? [`${card.dataset.id} says none of its ${known.size} names`] : twice.map(key => `${card.dataset.id} says ${key} twice`);
+    });
+  });
+  expect(lost).toEqual([]);
 });
 
 test("toggling a sibling folder reuses unchanged mounted .node-card DOM nodes in place", async ({ page }) => {

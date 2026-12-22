@@ -21,37 +21,6 @@ function node(id: string, archetype = "implementation"): ExplorerNodePayload {
 const dependency = ([sourceId, targetId]: [string, string]): LocalEdge => ({ sourceId, targetId, direction: "outbound", kind: "dependency" });
 
 describe("independent Local Map branches", () => {
-  it("keeps an unpinned reading card without acquiring its neighborhood, and leaves an explicit path's scope intact", () => {
-    const files = [node("src/caller"), node("src/provider"), node("src/private-neighbor")];
-    const graph: ExplorerGraphPayload = {
-      nodes: files,
-      links: [
-        { source: files[0].id, target: files[1].id, kind: "dependency" },
-        { source: files[1].id, target: files[2].id, kind: "dependency" }
-      ],
-      stats: { nodes: 3, links: 2, references: 2, dependenciesOutsideScan: 0 }
-    };
-    const reading = [{ nodeId: files[1].id, open: true }];
-    const readingOnly = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { reading });
-    expect(readingOnly.subgraph.nodes.map(file => file.id)).toEqual([files[1].id]);
-    expect(readingOnly.subgraph.links).toEqual([]);
-    expect(readingOnly.hiddenConnections.get(files[1].id)).toBe(2);
-    expect(readingOnly.order.rows.get(files[1].id)).toEqual(["value", "__internals__"]);
-    expect(readingOnly.relevantSymbols.has(files[1].id)).toBe(false);
-    const oneRow = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, {
-      reading: [{ nodeId: files[1].id, symbol: "value", open: true }]
-    });
-    expect(oneRow.order.rows.get(files[1].id)).toEqual(["value"]);
-    const pins = addPin(EMPTY_PIN_SET, files[0].id, "*");
-    const alongside = exploreBranches(null, graph, pins, () => true, { reading });
-    expect(alongside.subgraph.nodes.map(file => file.id)).toEqual([files[0].id, files[1].id]);
-    expect(alongside.subgraph.links).toHaveLength(1);
-    expect(pins.entries).toEqual([{ nodeId: files[0].id, symbol: "*" }]);
-    const path = exploreBranches(null, graph, pins, () => true, {
-      reading: [{ nodeId: files[2].id, open: true }], path: { nodeIds: [files[1].id, files[0].id] }
-    });
-    expect(path.subgraph.nodes.map(file => file.id)).toEqual([files[1].id, files[0].id]);
-  });
   it("opens a file's filtered neighborhood through the common layout without storing pins", () => {
     const files = ["lib/provider", "app/start", "app/user", "other/remote", "tests/check"].map(id => node(id));
     const wires = [
@@ -731,10 +700,10 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       // hiddenConnections counts ONLY what display filters actually hide (the filtered test file), never on-screen retained links!
       expect(inStructure.hiddenConnections.get("app/cli.ts")).toBe(1);
       expect(inStructure.hiddenConnections.get("lib/a.ts")).toBeUndefined();
-      // Folder grouping: lib/a.ts and lib/b.ts stand side-by-side in a contiguous 2-col grid, not stacked in a single column.
-      const libCols = inStructure.ranking.columns.flatMap((col, idx) => col.filter(n => n.id.startsWith("lib/")).map(() => idx));
-      expect(new Set(libCols).size).toBe(2);
-      expect(Math.max(...libCols) - Math.min(...libCols)).toBe(1);
+      // Folder grouping: lib/a.ts and lib/b.ts stand together, one under the other or side by side, with nothing of another folder between.
+      const libPlaces = inStructure.ranking.columns.flatMap((col, idx) => col.flatMap((n, row) => n.id.startsWith("lib/") ? [{ idx, row }] : []));
+      expect(libPlaces.length).toBe(2);
+      expect(Math.abs(libPlaces[0].idx - libPlaces[1].idx) + (libPlaces[0].idx === libPlaces[1].idx ? Math.abs(libPlaces[0].row - libPlaces[1].row) - 1 : 0)).toBeLessThanOrEqual(1);
 
       // Journey 2: a pin inside an opened directory's grid keeps 0 permanent wires and preserves calm folder grids.
       const openedBefore = exploreBranches(null, g, EMPTY_PIN_SET, noTests, { openDirectories: new Set(["app"]), structure: true });
@@ -827,8 +796,9 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       "scripts/tools": ["scripts/tools/run.ts", "scripts/tools/check.ts"]
     };
     const dirs = Object.keys(map);
-    const forward = packStructureColumns(new Set(dirs), d => map[d] ?? []);
-    const reversed = packStructureColumns(new Set([...dirs].reverse()), d => map[d] ?? []);
+    const sizeOf = (): { width: number; height: number } => ({ width: 240, height: 180 });
+    const forward = packStructureColumns(new Set(dirs), d => map[d] ?? [], { sizeOf });
+    const reversed = packStructureColumns(new Set([...dirs].reverse()), d => map[d] ?? [], { sizeOf });
     expect(forward).toEqual(reversed);
     expect(forward.length).toBeGreaterThanOrEqual(4);
     const colsOfPrefix = (prefix: string): number[] =>

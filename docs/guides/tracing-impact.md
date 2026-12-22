@@ -134,7 +134,7 @@ Choose a file, symbol or directory, then ask **Path to** for a destination. The 
 
 Both 2D and 3D tell the story from your start, using the words **uses** or **is used by**. In 2D the cards turn to read in that direction for this path. **Clear** restores your usual orientation and keeps your pins.
 
-- **Follow a reference.** In 2D, look for the wire on its actual rows. At an end with only file evidence the wire meets Internals. In 3D several references between the same files can share a line. Return to 2D for individual rows.
+- **Follow a reference.** In 2D, look for the wire on its actual rows. Where the scan knows only the file, the wire ends at the card itself. In 3D several references between the same files can share a line. Return to 2D for individual rows.
 - **Check the claim.** If you see **File path only**, the search fields still tell you what you asked. The steps show only what the scan supports. A commit in history can show which files were joined at the time.
 - **Send a step.** Use the arrows beside the counter to move along the path. Select a step to read its evidence. Open any extra symbol rows you want the recipient to see. Share the link or View Code. Clear **Include how I arranged it** for a shorter code that keeps the step and leaves the arrangement to your colleague. If you followed a World Map reference, your colleague can also return to that connection. If the reference is missing from their scan, the map says so.
 

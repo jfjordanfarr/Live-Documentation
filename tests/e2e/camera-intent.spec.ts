@@ -29,7 +29,7 @@ import { askEveryCard, AT_READING_SIZE, EVERY_CARD, EVERY_CONNECTION, loadGraph,
 test.beforeEach(async ({ page }) => { await askEveryCard(page); });
 
 const SUBJECT = "packages/engine/src/live-docs/pathfind.ts";
-const HISTORY = "packages/engine/src/live-docs/history";
+const LIVE_DOCS = "packages/engine/src/live-docs", HISTORY = `${LIVE_DOCS}/history`;
 const ESTATE = "/samples/estate/";
 const PAYMENTS = "PaymentService/Data/PaymentsContext.cs";
 
@@ -107,35 +107,6 @@ async function openHistoryFiles(page: Page) {
   await expect(picker).toBeVisible();
   return picker.locator(".local-cells-picker__item--file");
 }
-
-test("a cell's press brings its new card wholly into view at the same scale under Least Pan, or its top where it is taller than the view, and marks it", async ({ browser }) => {
-  test.setTimeout(120_000);
-  // The owner's case: the reading look at pathfind.ts, a file under live-docs/history picked from its bundled cell cluster.
-  // Its first file's card was placed past the view's right edge; its sixteenth file's card is taller than the view at this scale.
-  for (const index of [0, 15]) {
-    // Least Pan is the subject here, taken from reading size as the owner took it: the arrival is held there.
-    const { context, page } = await visitStep(browser, "least");
-    const item = (await openHistoryFiles(page)).nth(index);
-    const path = (await item.getAttribute("data-path"))!;
-    const before = await cameraOf(page);
-    await item.click();
-    // The newcomer's outline is drawn emphasised for about a second once the picture has settled.
-    await expect(page.locator(`${card(path)}.local-step-mark`)).toHaveCount(1, { timeout: 10_000 });
-    await still(page);
-    await expect(page.locator(`${card(path)}.local-step-mark`)).toHaveCount(0);
-    const after = await cameraOf(page);
-    expect(after.k, "a step keeps the camera's scale").toBeCloseTo(before.k, 6);
-    const frame = await frameOf(page), drawn = (await boxOf(page, card(path)))!, title = (await boxOf(page, `${card(path)} .node-title`))!;
-    if (drawn.bottom - drawn.top <= frame.bottom - frame.top) {
-      expect(inside(drawn, frame), `${path}'s card ${JSON.stringify(drawn)} wholly inside ${JSON.stringify(frame)}`).toBe(true);
-    } else {
-      expect(inside(title, frame), `${path}'s name row ${JSON.stringify(title)} inside ${JSON.stringify(frame)}`).toBe(true);
-      expect(drawn.top, `${path}'s card entered at its top`).toBeGreaterThanOrEqual(frame.top - 1);
-      expect(drawn.top, `${path}'s card entered at its top`).toBeLessThan(frame.top + 80);
-    }
-    await context.close();
-  }
-});
 
 test("Reading Size, the default until 2026-11-22, rests on the subject's card at reading size and stays there", async ({ browser }) => {
   const { context, page } = await visit(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, "reading");
@@ -739,7 +710,7 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
 
 /**
  * What a step frames (Tuning → 2D Layout → Step; a trial of 2026-11-21, the root's brief after blind testers answered
- * from a cut-off view). Opening `live-docs/history` from pathfind.ts at reading size, a directory too large to stand
+ * from a cut-off view). Opening `live-docs/history` in its folder with nothing pinned, a directory too large to stand
  * whole at that scale. Least Pan, the default, is the case above; these are the trial's other camera values.
  */
 async function visitStep(browser: Browser, step: StepFraming, connections = false) {
@@ -748,8 +719,8 @@ async function visitStep(browser: Browser, step: StepFraming, connections = fals
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, step } }, ...(connections ? EVERY_CONNECTION : {}) })
   });
   const page = await context.newPage();
-  await page.goto(`/?view=local&node=${encodeURIComponent(SUBJECT)}`);
-  await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
+  await page.goto(`/?view=local&dir=${encodeURIComponent(LIVE_DOCS)}`);
+  await page.waitForSelector(band(LIVE_DOCS), { timeout: 20_000 });
   await still(page);
   return { context, page };
 }
@@ -931,8 +902,8 @@ test("a folder chosen in the search that no frame holds is entered at its label 
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   const page = await context.newPage();
-  await page.goto(`/?view=local&mode=2d&node=${encodeURIComponent(SUBJECT)}`);
-  await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
+  await page.goto(`/?view=local&dir=${encodeURIComponent(LIVE_DOCS)}`);
+  await page.waitForSelector(band(LIVE_DOCS), { timeout: 20_000 });
   await still(page);
   await choose(page, "subject", "live-docs/history", { directory: HISTORY });
   await expect(page.locator(band(HISTORY))).toHaveCount(1, { timeout: 15_000 });

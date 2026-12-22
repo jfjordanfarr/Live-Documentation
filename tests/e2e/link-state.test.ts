@@ -127,12 +127,11 @@ const SAME: ReadonlyArray<readonly [string, LinkAsk, Omit<Format4Payload, "v">]>
   ["today, said", { when: null }, built()],
   ["settings carried", { settings: { forceGraph: { groupWrappers: "off" }, localMap: { step: "whole" } } },
     built({ look: { settings: { forceGraph: { groupWrappers: "off" }, localMap: { step: "whole" } } } })],
-  ["rows revealed on cards", { rowsShown: { [A]: "all", [B]: "connected" } },
-    built({ look: { rows: [{ of: A, show: "all" }, { of: B, show: "connected" }] } })],
+  ["names open into what they are made of", { open: [{ of: rowAddress(A, "Payment"), way: ["amount", "currency"] }, { of: rowAddress(B, "run") }] },
+    built({ ask: { open: [{ of: "src/a.ts#Payment", way: ["amount", "currency"] }, { of: "src/lib/b.ts#run" }] } })],
   ["shells popped and folders unfolded", { start: "room", popped: [folderAddress(DIR)], unfolded: [folderAddress("src")] },
     built({ start: { picture: "room", arranged: "flow" }, look: { popped: ["src/lib/"], unfolded: ["src/"] } })],
-  ["descriptions folded, and two chosen one by one", { descriptions: false, described: [{ of: A, open: true }, { of: rowAddress(B, "run"), open: false }] },
-    built({ look: { descriptions: false, described: [{ of: A, open: true }, { of: "src/lib/b.ts#run", open: false }] } })],
+  ["descriptions folded", { descriptions: false }, built({ look: { descriptions: false } })],
   ["connections hidden, authors named", { start: "room", connections: false, authors: true },
     built({ start: { picture: "room", arranged: "flow" }, look: { connections: { map: false }, authors: true } })],
   ["everything connected, and a walk from one file", { start: "room", group: true, reachFrom: A },
@@ -249,10 +248,6 @@ function anyPayload(seed: number): Format4Payload {
   if (picture !== "room" && chance(0.3)) look.room = one(["structure", "flow"] as const);
   if (read !== undefined && chance(0.4)) look.dialog = true;
   if (chance(0.3)) {
-    const rows = some(FILES).map(of => ({ of, show: one(["connected", "all"] as const) }));
-    if (rows.length > 0) look.rows = rows;
-  }
-  if (chance(0.3)) {
     const popped = some(FOLDERS);
     if (popped.length > 0) look.popped = popped;
   }
@@ -261,12 +256,6 @@ function anyPayload(seed: number): Format4Payload {
     if (unfolded.length > 0) look.unfolded = unfolded;
   }
   if (chance(0.3)) look.descriptions = false;
-  if (chance(0.3)) {
-    look.described = [
-      { of: one(FILES), open: chance() },
-      { of: rowAddress(fileIn(one(FILES))!, one(ROWS)), open: chance() }
-    ];
-  }
   if (chance(0.3)) {
     const worldConn = chance() ? chance() : undefined;
     const mapConn = chance() ? chance() : undefined;
@@ -297,6 +286,7 @@ function anyPayload(seed: number): Format4Payload {
       ...(read !== undefined ? { read } : {}),
       ...(chance(0.3) ? { found: chance() ? one(FILES) : one(FOLDERS) } : {}),
       ...(chance(0.3) ? { reachFrom: one(pathEnds) } : {}),
+      ...(chance(0.3) ? { open: [{ of: rowAddress(fileIn(one(FILES))!, one(ROWS)), ...(chance() ? { way: ["amount", "a%2Fb", "0"] } : {}) }] } : {}),
       ...(chance(0.3) ? { group: true as const } : {}),
       ...(chance(0.3) ? { when: "0123abc" } : {}),
       ...(hidden.length > 0 ? { hidden } : {}),

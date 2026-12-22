@@ -41,7 +41,7 @@ export function clamp(value: number, min: number, max: number): number {
  * Reserve the full CSS inset of `.test-backed::before` in unscaled map pixels.
  * Its stroke sits inside that box, measured from the card's padding edge.
  */
-export const TEST_BACKED_RING_PAD = 8;
+export const TEST_BACKED_RING_PAD = 5;
 
 /** External padding (in unscaled map px) worn outside a `.file-pinned` card's border box by its selection ring. */
 export const PINNED_RING_PAD = 4;
@@ -174,7 +174,7 @@ export function computeLayoutExtents(
     // layer's transform puts the origin, so nothing is subtracted from them: the host's padding was, once, and every
     // fit landed 12 px right and down.
     const trackedElements = contentRoot.querySelectorAll<HTMLElement>(
-      ".layout-node, .layout-box, .node-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label, .local-nested-empty-root"
+      ".layout-node, .layout-box, .node-card, .thing-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label, .local-nested-empty-root"
     );
     const content = measureElementsBounds(trackedElements, containerRect);
     if (!content) {

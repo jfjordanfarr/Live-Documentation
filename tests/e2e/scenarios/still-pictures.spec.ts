@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { readOracleEdges } from "../../../scripts/oracle/files";
-import { displayNames, loadGraph, localMapStill, localRetainUrl } from "../still-picture";
+import { displayNames, loadGraph, localMapStill, localRetainUrl, showEveryConnection } from "../still-picture";
 import { readSettled, watchPage } from "./instrument";
 import { judgeFloor, LAWS, samePicture, tonesHeld, wiresMatchData, wiresMatchOracle, type Floor, type OracleEdge, type Verdict } from "./judgments";
 import type { Reading } from "./reading";
@@ -88,6 +88,7 @@ for (const map of MAPS) {
         const names = displayNames(graph, graph.nodes.map(node => node.id));
         await page.setViewportSize(scenario.viewport);
         const watch = watchPage(page, baseURL!);
+        if (scenario.everyConnection) await showEveryConnection(page);
         await page.goto(address);
         const context = { scenario: scenario.name, map: map.base, watch, names };
         // A scenario farther out is read at reading size first, so that what the presses change can be judged.

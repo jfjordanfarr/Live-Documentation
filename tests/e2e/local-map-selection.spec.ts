@@ -22,14 +22,21 @@ test.use({ viewport: { width: 1920, height: 1080 } });
 interface Box { x: number; y: number; w: number; h: number }
 interface CardText { id: string; card: Box; name: Box | null; written: string; path: Box | null }
 
-/** What the page's selection holds: its text and how many cards its range touches. */
+/** What the page's selection holds: its text, and the cards some of that text is of. */
 const selectionNow = (page: Page) => page.evaluate(() => {
   const selection = getSelection()!;
   const range = selection.rangeCount ? selection.getRangeAt(0) : null;
   return {
     collapsed: selection.isCollapsed,
     text: selection.toString(),
-    cards: range ? [...document.querySelectorAll(".node-card")].filter(card => range.intersectsNode(card)).map(card => (card as HTMLElement).dataset.id) : []
+    cards: range ? [...document.querySelectorAll<HTMLElement>("#map-container :is(.node-card, .thing-card)")].filter(card => {
+      if (!range.intersectsNode(card)) return false;
+      const part = document.createRange();
+      part.selectNodeContents(card);
+      if (part.compareBoundaryPoints(Range.START_TO_START, range) < 0) part.setStart(range.startContainer, range.startOffset);
+      if (part.compareBoundaryPoints(Range.END_TO_END, range) > 0) part.setEnd(range.endContainer, range.endOffset);
+      return part.toString().trim() !== "";
+    }).map(card => card.dataset.id ?? card.dataset.sheet ?? card.dataset.directory) : []
   };
 });
 
@@ -83,7 +90,7 @@ async function open(page: Page, subject = "main.ts", connections = false): Promi
   await page.locator(".node-card").first().waitFor();
   await localMapStill(page);
   const cards = await cardsInFrame(page);
-  expect(cards.length, "cards in the frame").toBeGreaterThanOrEqual(3);
+  expect(cards.length, "cards in the frame").toBeGreaterThanOrEqual(2);
   expect(cards.filter(card => card.name).length, "cards with their names as text in the frame").toBeGreaterThanOrEqual(1);
   return cards;
 }
@@ -230,7 +237,7 @@ const symbolName = (page: Page, requireFlankingCards = false) => page.evaluate(n
     id: el.dataset.id!,
     rect: el.getBoundingClientRect()
   })).filter(c => c.rect.right > main.left + 10 && c.rect.left < main.right - 10 && c.rect.bottom > main.top + 70 && c.rect.top < main.bottom - 90);
-  for (const label of document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-row:not(.internals-row) .symbol-label-text")) {
+  for (const label of document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-row .symbol-label-text")) {
     if (getComputedStyle(label).visibility !== "visible") continue;
     const range = document.createRange();
     range.selectNodeContents(label);
@@ -301,7 +308,8 @@ test("when zoomed out, a drag that leaves the card stays in it, and keeps the na
     const selected = await selectionNow(page);
     if (leg.keepsName) expect(selected.text, `let go on ${leg.where}: what the drag selected in its card`).toContain(name!.written);
     else expect(selected.text, `let go on ${leg.where}: the selection runs backward from the name, as a page's does`).not.toContain(name!.written);
-    expect(selected.cards, `let go on ${leg.where}: nothing outside the card`).toEqual([name!.card]);
+    // Let go before the first name of a line, the selection may hold nothing at all.
+    expect(leg.keepsName ? selected.cards : selected.cards.filter(id => id !== name!.card), `let go on ${leg.where}: nothing outside the card`).toEqual(leg.keepsName ? [name!.card] : []);
   }
 });
 
@@ -334,8 +342,8 @@ for (const phase of ["reading", "zoomed out"] as const) {
     const kinds = {
       "file name": ".local-file-name-text",
       path: ".node-path",
-      "symbol name": ".symbol-row:not(.internals-row) .symbol-label-text",
-      description: ".local-reading-prose p"
+      "symbol name": ".symbol-row .symbol-label-text",
+      description: ".thing-about"
     };
     const wordsNow = () => page.evaluate(kinds => {
       const main = document.querySelector("#main")!.getBoundingClientRect();

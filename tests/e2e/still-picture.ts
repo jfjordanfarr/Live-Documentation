@@ -322,16 +322,20 @@ export interface ViewReading {
 
 export const LOCAL_MAP: ViewReading = {
   wires: "#map-connections .connection-path",
-  card: "#map-container .node-card",
+  // A file, a folder that stands for the files it names, or an open name: each is a card a line can end at.
+  card: "#map-container :is(.node-card, .thing-folder, .thing-sheet)",
   row: ".symbol-row",
   rowLabel: ".symbol-label",
-  name: ".node-title",
+  name: ".node-title, .thing-name",
   camera: "#map-viewport",
   pannable: "#map-viewport",
   sourceIs: "consumer",
   text: [
-    "#view-map .node-title",
+    "#view-map .local-file-name",
     "#view-map .node-path",
+    "#view-map .thing-name",
+    "#view-map .thing-home",
+    "#view-map .thing-row",
     "#view-map .symbol-label",
     "#view-map .local-column-label",
     "#view-map .local-stack-group__label",
@@ -495,6 +499,8 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
       const scale = cameraEl ? new DOMMatrix(getComputedStyle(cameraEl).transform).a || 1 : 1;
 
       const cards = [...document.querySelectorAll<HTMLElement>(view.card)];
+      /** What a card stands for, as a line's ends name it: a file, a folder, or an open name. */
+      const idOf = (card: HTMLElement): string => card.dataset.id ?? card.dataset.directory ?? card.dataset.sheet ?? "";
       // A card's hull: its box and its parts' boxes, since a part may stand out of the card (an anchor on its edge), a
       // few pixels wider for strokes and glyphs. The page's hit test can name a card at a point only within its hull.
       const hulls = cards.map(card => {
@@ -506,13 +512,13 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
           hull.left = Math.min(hull.left, b.left); hull.right = Math.max(hull.right, b.right);
           hull.top = Math.min(hull.top, b.top); hull.bottom = Math.max(hull.bottom, b.bottom);
         }
-        return { id: card.dataset.id ?? "", bounds: grown(hull, 8) };
+        return { id: idOf(card), bounds: grown(hull, 8) };
       });
       // Each card's box, read once, and the cards of each file, in the page's order: a wire asks for its two files'
       // cards, and nothing moves while the picture is read.
       const cardBoxes = cards.map(card => card.getBoundingClientRect());
       const cardsOf = new Map<string, number[]>();
-      cards.forEach((card, at) => { const id = card.dataset.id ?? ""; const list = cardsOf.get(id); if (list) list.push(at); else cardsOf.set(id, [at]); });
+      cards.forEach((card, at) => { const id = idOf(card); const list = cardsOf.get(id); if (list) list.push(at); else cardsOf.set(id, [at]); });
       let cardsInFrame = 0;
       let cardsPartlyInFrame = 0;
       const cardReadings: CardReading[] = [];
@@ -520,7 +526,7 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
         const r = cardBoxes[at];
         if (inside(r)) cardsInFrame += 1;
         else if (meets(r)) cardsPartlyInFrame += 1;
-        const id = card.dataset.id ?? "";
+        const id = idOf(card);
         const folder = folderOf(id);
         const legibleSymbols = new Set<string>();
         for (const row of card.querySelectorAll<HTMLElement>(view.row)) {
@@ -707,7 +713,7 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
             if (hullsNear.some(hull => within(hull.bounds, x, y))) {
               const over = drawnAt(x, y);
               const card = over?.closest<HTMLElement>(view.card);
-              if (card && card.dataset.id !== consumer && card.dataset.id !== provider) occludedSamples += 1;
+              if (card && idOf(card) !== consumer && idOf(card) !== provider) occludedSamples += 1;
             }
           }
           const end = sample(length);

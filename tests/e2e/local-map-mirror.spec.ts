@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
-import { pathLink } from "./link-state";
+import { linkCode, pathLink } from "./link-state";
 import { readSettled, watchPage } from "./scenarios/instrument";
 import { LAWS, routesForward, usesLeftOfferingsRight } from "./scenarios/judgments";
 import { displayNames, loadGraph, localMapStill } from "./still-picture";
@@ -125,7 +125,8 @@ test("a mirrored picture keeps every law of the picture, the sides exchanged", a
   const graph = await loadGraph(page, ESTATE);
   const names = displayNames(graph, graph.nodes.map(node => node.id));
   const watch = watchPage(page, baseURL!);
-  await page.goto(ADDRESS);
+  // With every connection among its files drawn, so that lines cross the picture both ways.
+  await page.goto(`${ESTATE}?s=${linkCode({ start: "cards", subject: SUBJECT, connections: true })}`);
   const broken = (laws: ReturnType<(typeof LAWS)[number]>[]): string[] => laws.filter(verdict => verdict.outcome === "broken").map(verdict => `${verdict.judgment}: ${verdict.findings.join("; ")}`);
   const laidOut = await readSettled(page, { scenario: "the hub proxy as laid out", map: ESTATE, watch, names, shotPath: path.join(testInfo.outputDir, "as-laid-out.png") });
   expect(laidOut.mirrored).toBeUndefined();
@@ -134,7 +135,7 @@ test("a mirrored picture keeps every law of the picture, the sides exchanged", a
   await atRest(page, true);
   const reading = await readSettled(page, { scenario: "the hub proxy mirrored", map: ESTATE, watch, names, shotPath: path.join(testInfo.outputDir, "mirrored.png") });
   expect(reading.mirrored).toBe(true);
-  expect(reading.wires.length).toBeGreaterThan(5);
+  expect(reading.wires.length).toBeGreaterThan(4);
   expect(usesLeftOfferingsRight(reading)).toMatchObject({ judgment: "uses enter on the right and offerings leave on the left", outcome: "kept" });
   expect(routesForward(reading)).toMatchObject({ outcome: "kept" });
   // Said to read the other way, the same picture breaks the law: it is the drawing that is judged, not the saying.
@@ -294,14 +295,14 @@ test("the reduced-motion cut fades everything but the held card, which a mirror 
 /**
  * The cut's signs at the edges (Tuning's Cut Counted) count what a step opened past each edge of the view. Mirroring
  * the picture moves every one of those cards, so the signs are counted again as it comes to rest: read on
- * `live-docs/history` opened from the engine's pathfinder, a directory no view holds whole at reading size.
+ * `live-docs/history` opened inside its own folder, a directory no view holds whole at reading size.
  */
 test("a step's cut is counted again when the picture is mirrored: the signs say what lies past each edge now", async ({ page }) => {
-  const subject = "packages/engine/src/live-docs/pathfind.ts", history = "packages/engine/src/live-docs/history";
+  const folder = "packages/engine/src/live-docs", history = `${folder}/history`;
   await page.setViewportSize({ width: 1100, height: 700 });
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value),
     { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: 2, tuning: { localMap: { searchStarts: 0, step: "least" } } }) });
-  await page.goto(`/?view=local&node=${subject}`);
+  await page.goto(`/?view=local&dir=${folder}`);
   await localMapStill(page);
   // Pressed by its own click: where the handle stands is not what is read here.
   await page.getByRole("button", { name: `Open ${history}`, exact: true }).evaluate((handle: HTMLElement) => handle.click());

@@ -222,37 +222,27 @@
     right: -6px;
 }
 
-/* The square offers and the circle uses, including after Mirror. The key shares the same shapes. */
-.symbol-anchor.inbound,
-.legend-symbol--inbound {
+/* A closed folder's two pins: the square offers and the circle uses, including after Mirror. */
+.symbol-anchor.inbound {
     border-radius: 50%;
     background: rgba(var(--second-values-uses-pin-rgb), 0.45);
     border: 1px solid rgba(var(--second-values-uses-pin-rgb), 0.65);
-    box-shadow: none;
 }
 
-.symbol-anchor.outbound,
-.legend-symbol--outbound {
+.symbol-anchor.outbound {
     border-radius: 0;
     background: rgba(var(--second-values-offers-pin-rgb), 0.45);
     border: 1px solid rgba(var(--second-values-offers-pin-rgb), 0.68);
-    box-shadow: none;
 }
 
-/* On a light ground (Paper, 2026-12-02; the page's root says which, dom.ts) a dot is printed, not lit: its own colour,
-   whole, with no glow. On a dark ground the translucent fill and its glow read as a small light, brighter than the card
-   it stands on; on paper the same fill read as a pale pastel, weaker than the wire that ends at it, and the glow as a
-   smudge. */
-html[data-ground="light"] .symbol-anchor { box-shadow: none; }
-html[data-ground="light"] :is(.symbol-anchor.inbound, .legend-symbol--inbound) {
+/* On a light ground (Paper, 2026-12-02; the page's root says which, dom.ts) a pin is printed, not lit: its own colour, whole. */
+html[data-ground="light"] .symbol-anchor.inbound {
     background: rgb(var(--second-values-uses-pin-rgb));
     border-color: rgb(var(--second-values-uses-pin-rgb));
-    box-shadow: none;
 }
-html[data-ground="light"] :is(.symbol-anchor.outbound, .legend-symbol--outbound) {
+html[data-ground="light"] .symbol-anchor.outbound {
     background: rgb(var(--second-values-offers-pin-rgb));
     border-color: rgb(var(--second-values-offers-pin-rgb));
-    box-shadow: none;
 }
 
 .node-meta {
@@ -265,7 +255,7 @@ html[data-ground="light"] :is(.symbol-anchor.outbound, .legend-symbol--outbound)
     flex-wrap: wrap;
 }
 
-/* "No public symbols" stands directly above .symbol-grid (whose .internals-label uses a -2px top margin), so keep clear air below it. */
+/* "No public symbols" stands directly above the names, so keep clear air below it. */
 .node-symbols > .node-meta {
     margin-bottom: 8px;
 }
@@ -335,13 +325,13 @@ body.zoom-controls-active #controls {
 }
 
 /* The 2D legend's samples draw the marks of the picture as the picture draws them (2026-11-15; until then a wire's
-   sample was another blue and green than a wire's and glowed, a dot's was smaller than a dot, and a test-backed card's
+   sample was another blue and green than a wire's and glowed, and a test-backed card's
    was a gold glow where the card has a purple border and halo). A wire's two ends in the wire's own colours, at a
-   wire's own opacity and without a glow, as thick as a wire; a row's dots by the dots' own declarations (above);
+   wire's own opacity and without a glow, as thick as a wire;
    a test-backed card as a small card inside its halo, both in the card's own colours. Each sample takes the 20 px
    column the 3D legend's samples take.
    Since 2026-11-16 the two roles are one drawing, where they were four rows: a wire as the picture draws one, from
-   the offering end's colour to the using end's, between an offering square and a using circle. Mirror reverses the
+   the offering end's colour to the using end's. Mirror reverses the
    roles in the key and on the map together. */
 .legend-row {
     display: flex;
@@ -352,7 +342,6 @@ body.zoom-controls-active #controls {
 }
 
 .legend-swatch,
-.legend-symbol,
 .legend-shadow {
     flex-shrink: 0;
     display: inline-block;
@@ -370,11 +359,6 @@ body.zoom-controls-active #controls {
     height: 2px;
     background: linear-gradient(to right, var(--role-offers), var(--role-uses));
     opacity: var(--wire-opacity);
-}
-
-.legend-symbol {
-    width: 12px;
-    height: 12px;
 }
 
 /* A reference read at either scale. The small wire is on the last line of each row even for a long address. */
@@ -462,9 +446,7 @@ body.zoom-controls-active #controls {
     width: 20px;
     height: 14px;
     border-radius: 4px;
-    background: var(--has-tests-wash);
     border: 2px solid var(--has-tests-line);
-    box-shadow: 0 3px 6px var(--has-tests-glow);
 }
 
 .legend-shadow::after {
@@ -680,32 +662,3 @@ button.action-btn:focus-visible,
     box-shadow: 0 0 6px currentColor;
 }
 
-/* Internals pseudo-symbol — represents private implementation black box */
-.internals-label {
-    background: rgba(var(--internals-ground-rgb), 0.6);
-    border-radius: 4px;
-    padding: 4px 6px;
-    margin-top: 4px;
-    border: 1px dashed rgba(var(--internals-line-rgb), 0.5);
-}
-
-.internals-text {
-    font-size: 11px;
-    color: rgba(var(--internals-text-rgb), 0.95);
-    font-style: italic;
-    letter-spacing: 0.3px;
-}
-
-.internals-anchor {
-    background: rgba(var(--internals-pin-rgb), 0.5) !important;
-    border: 1px dashed rgba(var(--internals-pin-line-rgb), 0.6) !important;
-    box-shadow: 0 0 4px rgba(var(--internals-pin-rgb), 0.4) !important;
-    margin-top: 4px;
-}
-
-.symbol-anchor-placeholder {
-    width: 12px;
-    height: 12px;
-    margin-top: 4px;
-    /* Empty space where outbound anchor would be */
-}

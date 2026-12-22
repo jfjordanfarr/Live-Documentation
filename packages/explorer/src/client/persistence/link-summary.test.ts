@@ -101,27 +101,20 @@ describe("summarizeLinkPayload", () => {
         read: { of: "docs/guide.md", as: "document", section: "intro" },
         found: "src/",
         reachFrom: "src/Entry.cs",
+        open: [{ of: "src/Money.cs#Money", way: ["currency"] }],
         when: "a1b2c3d"
       },
       start: { picture: "cards", arranged: "flow" },
       look: {
-        rows: [
-          { of: "src/Orders.cs", show: "all" },
-          { of: "src/ExtraLook.cs", show: "connected" }
-        ],
         unfolded: ["src/", "lib/"],
         popped: ["."],
-        described: [
-          { of: "src/Orders.cs#Post(int)", open: true },
-          { of: "internals:src/Client.cs", open: false }
-        ],
         authors: true
       }
     };
 
     const withLook = summarizeLinkPayload(payload);
-    // Distinct files: Orders.cs, Client.cs, docs/guide.md, Entry.cs, ExtraLook.cs = 5
-    // Distinct rows: Orders.cs#Post(int), Orders.cs#Run(), internals:Orders.cs, Client.cs#Send(string), internals:Client.cs = 5
+    // Distinct files: Orders.cs, Client.cs, docs/guide.md, Entry.cs, Money.cs = 5
+    // Distinct rows: Orders.cs#Post(int), Orders.cs#Run(), internals:Orders.cs, Client.cs#Send(string), Money.cs#Money = 5
     // Rows with parameter types: Orders.cs#Post(int), Client.cs#Send(string) = 2 (Run() and internals = 0)
     // Distinct folders: src/, ., lib/ = 3
     // Distinct board items: system:portal, door:gateway.POST api/payments = 2
@@ -144,12 +137,12 @@ describe("summarizeLinkPayload", () => {
       "Names 5 files \u00b7 5 rows (2 with parameter types) \u00b7 3 folders \u00b7 2 board items \u00b7 1 commit \u00b7 Show authors"
     );
 
-    // Dropping `look` removes names that only appeared in `look` (`src/ExtraLook.cs`, `lib/`, `internals:src/Client.cs`) and turns off authors.
+    // Dropping `look` removes names that only appeared in `look` (`lib/`) and turns off authors.
     const { look: _look, ...withoutLookPayload } = payload;
     const withoutLook = summarizeLinkPayload(withoutLookPayload);
     expect(withoutLook).toEqual({
-      files: 4,
-      rows: 4,
+      files: 5,
+      rows: 5,
       rowsWithParameters: 2,
       folders: 2,
       boardItems: 2,

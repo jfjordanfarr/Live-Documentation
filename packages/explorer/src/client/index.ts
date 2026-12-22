@@ -88,7 +88,8 @@ import {
   type Format4Payload,
   type LinkAsk,
   type LinkLook,
-  type LinkStart
+  type LinkStart,
+  type LinkOpening
 } from "./persistence/link-format";
 import {
   resolveLink,
@@ -103,7 +104,6 @@ import { createOwnSettings, sharedDisplayChanges } from "./persistence/own-setti
 import { placeOf } from "./persistence/place";
 import { readPlainAddress } from "./persistence/plain-address";
 import { extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
-import { chooseReading, releaseReading, type ReadingChoice } from "./reading-state";
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
@@ -157,7 +157,9 @@ import { effectiveReads, isMirrored } from "./views/localView/reading-direction"
 import { BACKWARD_STRENGTHS, backwardStrength, type BackwardStrength } from "./views/localView/returning-connections";
 import type { ComparisonHandle, ShowComparison } from "./views/localView/row-comparison";
 import { findComparablePairs, resolveComparisonFromAsk } from "./views/localView/row-comparison-model";
-import type { LocalExplorationFrame, ReadingControl } from "./views/localView/types";
+import { isUnder, sheetFile, sheetKey, sheetsAbove, sheetSymbol, wayTo } from "./views/localView/sheets";
+import { nameHere } from "./views/localView/thing-renderer";
+import type { LocalExplorationFrame } from "./views/localView/types";
 import { animatePerspective, captureLocalScene, holdPerspective } from "./views/perspectiveTransition";
 import { addPin, EMPTY_PIN_SET, INTERNAL_SYMBOL, isSymbolPinned, type PinSet } from "./views/pin-state";
 import { birthSteps } from "./views/scanGrowth";
@@ -231,8 +233,7 @@ function linkPastCandidatePaths(payload: Format4Payload): { files: string[]; fol
   if (ask.read && ask.read.as !== "document") collect(ask.read.of);
   collect(ask.found);
   collect(ask.reachFrom);
-  for (const r of look?.rows ?? []) collect(r.of);
-  for (const d of look?.described ?? []) collect(d.of);
+  for (const { of } of ask.open ?? []) collect(of);
   for (const f of look?.unfolded ?? []) collect(f);
   for (const f of look?.popped ?? []) collect(f);
   return { files, folders, commit: ask.when !== undefined };
@@ -386,10 +387,9 @@ interface ArrivalForward {
   found?: string;
   reachFrom?: string;
   when?: string;
-  rows: Array<{ of: string; show: "connected" | "all" }>;
+  open: LinkOpening[];
   unfolded: string[];
   popped: string[];
-  described: Array<{ of: string; open: boolean }>;
 }
 
 const SCAN_TAG_PATTERN = /^[0-9a-f]{8}$/u;
@@ -589,22 +589,23 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return nodesById.has(found.path) ? { kind: "file", nodeId: found.path } : null;
   };
 
-  const readingFromResolved = (described: NonNullable<ResolvedLink["look"]>["described"] | undefined): ReadingChoice[] | undefined => {
-    if (!described || described.length === 0) return undefined;
-    const out: ReadingChoice[] = [];
-    for (const entry of described) {
-      if (!nodesById.has(entry.of.path)) continue;
-      if (entry.of.kind === "file") {
-        out.push({ nodeId: entry.of.path, open: entry.open });
-      } else if (entry.of.kind === "internals") {
-        out.push({ nodeId: entry.of.path, symbol: INTERNAL_SYMBOL, open: entry.open });
-      } else {
-        const heading = rowHeadingOf(entry.of);
-        if (heading) out.push({ nodeId: entry.of.path, symbol: heading, open: entry.open });
-      }
-    }
-    return out;
-  };
+  /** Every name a link has open, by the way to it, each after the name it came out of. */
+  const sheetsFromResolved = (open: ResolvedLink["open"]): string[] => [...new Set(open.flatMap(({ of, way }) => {
+    const heading = rowHeadingOf(of);
+    if (!heading) return [];
+    const keys = [sheetKey(of.path, heading)];
+    for (const part of way) keys.push(`${keys.at(-1)!}/${part}`);
+    return keys;
+  }))];
+
+  /** The names a link opens. One that holds a member and says no name open shows it where it stands, in the names that hold it. */
+  const sheetsOf = (link: Pick<ResolvedLink, "open" | "held"> | null): Set<string> => new Set(link?.open.length ? sheetsFromResolved(link.open)
+    : (link?.held ?? []).flatMap(thing => {
+      if (thing.kind !== "row" || !("path" in thing)) return [];
+      const node = nodesById.get(thing.path), row = rowHeadingOf(thing);
+      const way = node && row ? wayTo(node, row, id => nodesById.get(id)) : null;
+      return way === null ? [] : sheetsAbove(way);
+    }));
 
   const pathStepFromResolved = (at: ResolvedLink["at"]): { index: number; nodeId: string; symbol?: string } | undefined => {
     if (!at || !nodesById.has(at.of.path)) return undefined;
@@ -694,10 +695,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       ...(result.state.found === null && payload.ask.found !== undefined ? { found: payload.ask.found } : {}),
       ...(result.state.reachFrom === null && payload.ask.reachFrom !== undefined ? { reachFrom: payload.ask.reachFrom } : {}),
       ...(result.state.when === null && payload.ask.when !== undefined ? { when: payload.ask.when } : {}),
-      rows: (payload.look?.rows ?? []).filter(entry => failedByField.get("rows")?.has(entry.of)),
+      open: (payload.ask.open ?? []).filter(entry => failedByField.get("open")?.has(entry.of)),
       unfolded: (payload.look?.unfolded ?? []).filter(text => failedByField.get("unfolded")?.has(text)),
-      popped: (payload.look?.popped ?? []).filter(text => failedByField.get("popped")?.has(text)),
-      described: (payload.look?.described ?? []).filter(entry => failedByField.get("described")?.has(entry.of))
+      popped: (payload.look?.popped ?? []).filter(text => failedByField.get("popped")?.has(text))
     } : null;
 
     return {
@@ -961,7 +961,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     tuning: initialTuning,
     showDescriptions: initialShowDescriptions,
     showConnections: initialShowConnections,
-    reading: readingFromResolved(initialLook?.described),
     openConnected: new Set((initialLook?.unfolded ?? []).map(folder => folder.path)),
     destination: initialResolved?.to ? addressToDestination(initialResolved.to) : null,
     reachFrom: initialResolved?.reachFrom ? addressToDestination(initialResolved.reachFrom) : null,
@@ -1007,7 +1006,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let pathReference: string | undefined = initialViaResolved?.outcome === "one" ? referenceKey(initialViaResolved.line) : undefined;
   let pathReferenceValue: Reference | null = initialViaResolved?.outcome === "one" ? initialViaResolved.reference : null;
   let pathReferenceMissing = initialRead.kind === "ok" && initialRead.payload.ask.via !== undefined && pathReference === undefined;
-  const expandedCards = new Map((initialLook?.rows ?? []).map(entry => [entry.of.path, entry.show] as const));
+  const openSheets = sheetsOf(initialResolved);
 
   const persistNav = hosted ? createPersistNavScheduler(hosted.key, () => ({
     view: state.view,
@@ -1018,7 +1017,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     openDirectories: state.openDirectories ?? new Set(),
     selectedNodeId: state.selectedNode?.id ?? null,
     inspection: state.inspection,
-    reading: state.reading,
     discovery: state.discovery
   })) : null;
   const schedulePersistNav = (): void => { if (!usesLocalNavigation()) persistNav?.schedule(); };
@@ -1274,12 +1272,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       return true;
     },
     state,
-    expandedCards,
-    onExpansionChange: () => persistExploration(),
+    openSheets,
+    onSheetsChange: () => persistExploration(),
     readingLinks: { files, nodesById, bundledMarkdown },
     referencesFor: link => references.forLink(link, pathReference),
     onOpenReference: line => openReference(line),
-    onReadingChange: changeReading,
     onReadTarget: (target, fragment) => {
       openInspection(target);
       if (fragment) detailPanel.scrollToFragment(fragment);
@@ -1308,7 +1305,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onSelectNode: node => handleNodeClick(todayNode(node)),
     onRecenterNode: node => recentreOn(todayNode(node)),
     onFocusSidebar: (node, symbol) => focusSidebar(todayNode(node), symbol),
-    onShowNodeActions: (node, symbol, anchor, description) => showNodeActions(todayNode(node), symbol, anchor, undefined, description),
+    onShowNodeActions: (node, symbol, anchor) => showNodeActions(todayNode(node), symbol, anchor),
     onShowDirectoryActions: (directory, anchor) => showDirectoryActions(shownMoment?.directoryToday(directory) ?? directory, anchor),
     onBackwardConnections: count => {
       const folded = readFoldedCycles();
@@ -1752,7 +1749,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const card = surfaceEl.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(nodeId)}"]`);
       if (card) {
         const side = role === "offers" ? "outbound" : "inbound";
-        const row = symbol ? card.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(symbol)}"]`) : null;
+        const name = nameHere(nodesById.get(nodeId), symbol);
+        const row = name ? card.querySelector<HTMLElement>(`[data-key="${CSS.escape(name)}"]`) : null;
         const targetEl = row?.querySelector<HTMLElement>(`.symbol-anchor.dot.${side}`)
           ?? row
           ?? card.querySelector<HTMLElement>(`.symbol-anchor.hub.${side}`)
@@ -2864,7 +2862,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }));
   }
 
-  /** A reversible change of display. Keep the current question, open rows, reading choices and camera. */
+  /** A reversible change of display. Keep the current question, open names, reading choices and camera. */
   function useOwnSettings(): void {
     stepWithinPlace();
     const own = ownSettings.own();
@@ -2999,17 +2997,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       case "when":
         if (arrivalForward.when === rawText) delete arrivalForward.when;
         break;
-      case "rows":
-        arrivalForward.rows = arrivalForward.rows.filter(entry => entry.of !== rawText);
+      case "open":
+        arrivalForward.open = arrivalForward.open.filter(entry => entry.of !== rawText);
         break;
       case "unfolded":
         arrivalForward.unfolded = arrivalForward.unfolded.filter(entry => entry !== rawText);
         break;
       case "popped":
         arrivalForward.popped = arrivalForward.popped.filter(entry => entry !== rawText);
-        break;
-      case "described":
-        arrivalForward.described = arrivalForward.described.filter(entry => entry.of !== rawText);
         break;
       case "compare":
         delete arrivalForward.compare;
@@ -3113,10 +3108,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
                 }
               }
               break;
-            case "rows":
-              if (canonicalAddr.kind === "file") {
-                const show = arrivalForward?.rows.find(row => row.of === entry.text)?.show ?? "connected";
-                expandedCards.set(canonicalAddr.path, show);
+            case "open":
+              if (canonicalAddr.kind === "row") {
+                const way = arrivalForward?.open.find(item => item.of === entry.text)?.way ?? [];
+                for (const key of sheetsFromResolved([{ of: canonicalAddr, way }])) openSheets.add(key);
                 applied = true;
               }
               break;
@@ -3132,18 +3127,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
                 popped.add(canonicalAddr.path);
                 forceGraphView.setPoppedGroups(popped);
                 applied = true;
-              }
-              break;
-            case "described":
-              if (canonicalAddr.kind === "file" || canonicalAddr.kind === "row" || canonicalAddr.kind === "internals") {
-                const open = arrivalForward?.described.find(item => item.of === entry.text)?.open ?? true;
-                const symbol = canonicalAddr.kind === "row"
-                  ? rowHeadingOf(canonicalAddr)
-                  : canonicalAddr.kind === "internals" ? INTERNAL_SYMBOL : undefined;
-                if (canonicalAddr.kind === "file" || symbol !== undefined) {
-                  state.reading = chooseReading(state.reading ?? [], canonicalAddr.path, symbol, open);
-                  applied = true;
-                }
               }
               break;
           }
@@ -3463,10 +3446,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   /** Apply a card, search, 3D or history pin with one policy; the 2D view only keeps its visual anchor. */
-  function changeHeldPin(nodeId: string, symbol: string, nextHeld: HeldList, closeExpansion = false, keepSubject = false): void {
+  function changeHeldPin(nodeId: string, symbol: string, nextHeld: HeldList, closes = false, keepSubject = false): void {
     const previousHeld = state.held;
     let previousSelected = state.selectedNode;
-    if (closeExpansion && previousSelected?.id === nodeId) {
+    if (closes && previousSelected?.id === nodeId) {
       const next = projectDrawn(nextHeld).pins.entries.at(-1);
       previousSelected = next ? nodesById.get(next.nodeId) ?? null : null;
     }
@@ -3474,7 +3457,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       ? keepSubject ? previousSelected.id : subjectAfterRelease(previousHeld, nextHeld, previousSelected.id)
       : null;
     const selected = selectedId ? nodesById.get(selectedId) ?? null : null;
-    const frame = localView.capturePinChange(nodeId, symbol, selected?.id ?? null, closeExpansion);
+    const frame = localView.capturePinChange(nodeId, symbol, selected?.id ?? null);
     state.selectedNode = selected;
     state.held = nextHeld;
     localView.clearPathForExploration();
@@ -3505,33 +3488,21 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     changeHeldPin(nodeId, symbol, next);
   }
 
-  /** The card's X releases all its pins and its 2D expansion, preserving any other retained file. */
+  /** The card's X releases all its pins and closes its names, preserving any other retained file. */
   function closePinnedNode(nodeId: string): void {
-    state.reading = releaseReading(state.reading ?? [], nodeId);
+    for (const key of openSheets) if (sheetFile(key) === nodeId) openSheets.delete(key);
     if (state.discovery?.kind === "file" && state.discovery.nodeId === nodeId) state.discovery = null;
     changeHeldPin(nodeId, "*", releaseFile(state.held, nodeId), true);
   }
 
   /**
-   * A pressed Pin pressed again undoes itself: the file's pins go, and the subject and the card's expansion stay, so
+   * A pressed Pin pressed again undoes itself: the file's pins go, and the subject and the card's open names stay, so
    * Pin then Unpin leaves the map as it was. Releasing a file together with the subject is the close's and the tray's.
    */
   function unpinNode(nodeId: string): void {
     if (state.discovery?.kind === "file" && state.discovery.nodeId === nodeId) state.discovery = null;
     const next = releaseFile(state.held, nodeId);
     if (next !== state.held) changeHeldPin(nodeId, "*", next, false, true);
-  }
-
-  /** Keep or fold explanations independently of connections, retaining a readable unpinned file on restoration. */
-  function changeReading(nodeId: string, symbol: string | undefined, open: boolean, control?: ReadingControl): void {
-    if (!nodesById.has(nodeId)) return;
-    const frame = localView.captureReadingChange(nodeId, symbol, control);
-    state.reading = chooseReading(state.reading ?? [], nodeId, symbol, open);
-    if (!localView.tryRefreshReading()) {
-      localView.render();
-      frame.afterRender();
-    }
-    persistExploration();
   }
 
   /** Active 2D/3D connection surface whose Show Connections default and preference apply right now. */
@@ -3563,17 +3534,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     persistExploration();
   }
 
-  /** Flip scene-wide inline descriptions on or off, clearing prior per-item overrides so the toggle applies cleanly. */
+  /** Flip the descriptions on the cards on or off. */
   function toggleDescriptions(): void {
     const next = state.showDescriptions === false;
     state.showDescriptions = next;
     ownShowDescriptions = next;
-    state.reading = [];
     schedulePersistUi();
     if (state.view === "map" && state.perspective === "2d") {
-      if (!localView.tryRefreshReading()) {
-        localView.render();
-      }
+      localView.render();
     }
     persistExploration();
   }
@@ -3911,6 +3879,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       // From another view the Local Map opens on it; inside the map it becomes the subject and the view brings it to the eye.
       if (state.view !== "map") changePerspective(state.perspective, hit.node);
       else if (state.selectedNode?.id !== hit.node.id) markSelected(hit.node);
+      if (hit.kind === "symbol" && state.perspective === "2d") localView.openWayTo(hit.node.id, hit.symbol);
       if (hit.kind === "file") retainNode(hit.node.id);
       else retainSymbol(hit.node.id, hit.symbol);
       const targetHeld: Held = hit.kind === "file"
@@ -4975,8 +4944,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
           : nextInspection?.kind === "directory" ? nextInspection : null)
         : null);
     const nextReachFrom = resolved.reachFrom ? addressToDestination(resolved.reachFrom) : null;
-    const nextReading = readingFromResolved(look?.described);
-    const nextExpanded = new Map((look?.rows ?? []).map(entry => [entry.of.path, entry.show] as const));
+    const nextOpenSheets = sheetsOf(resolved);
     const nextOpenConnected = new Set((look?.unfolded ?? []).map(folder => folder.path));
     const nextPopped = new Set((look?.popped ?? []).map(folder => folder.path));
     if (options.expectedAddress !== undefined && isUnscopedFlowOverview({
@@ -5024,11 +4992,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       historyCommit: nextCommit,
       filters: nextFilters,
       builtOn: nextBuiltOn,
-      expandedCards: nextExpanded,
+      openSheets: nextOpenSheets,
       openConnected: nextOpenConnected,
       popped: nextPerspective === "3d" ? nextPopped : new Set(),
       showDescriptions: nextShowDescriptions,
-      reading: nextReading,
       showConnections: nextShowConnectionsMap,
       worldConnections: nextWorldConn,
       showAuthors: nextAuthors,
@@ -5067,9 +5034,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.inspection = nextInspection;
     state.showDescriptions = nextShowDescriptions;
     state.showConnections = nextShowConnectionsMap;
-    state.reading = nextReading;
-    expandedCards.clear();
-    for (const [id, level] of nextExpanded) expandedCards.set(id, level);
+    openSheets.clear();
+    for (const key of nextOpenSheets) openSheets.add(key);
     state.discovery = nextDiscovery;
     state.tuning = nextTuning;
     state.filters = nextFilters;
@@ -5114,10 +5080,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       restoringPath = true;
       try { runPath(); } finally { restoringPath = false; }
     }
-    // Opening another view code starts where its link would. Back and Forward can return to the camera
-    // borrowed by a path, but a folder with newly disclosed cards needs its own fit there too.
-    const disclosedFolder = expandedCards.size > 0 && !nextNode && (state.pins?.entries.length ?? 0) === 0 && !localView.getActivePath();
-    if (localView.isShown() && (options.expectedAddress === undefined || disclosedFolder)) localView.prepareArrival();
+    // Opening another view code starts where its link would. Back and Forward can return to the camera borrowed by a path.
+    if (localView.isShown() && options.expectedAddress === undefined) localView.prepareArrival();
     renderRestoredView();
     if (state.compare && !state.destination) {
       const incomingCompare = state.compare;
@@ -5463,7 +5427,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     symbol: string | undefined,
     anchor: { x: number; y: number },
     onClose?: () => void,
-    description?: { shown: boolean } | null
   ): void {
     // Fold others away and Unpin others stand beside the thing's own Pin, as an editor's Close Others stands beside Close
     // in the tab's menu; Wrap this group again beside them, an act on what holds the thing.
@@ -5474,10 +5437,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       ...othersCommands(heldOfPress(scanAddressGround, node.id, symbol ?? "*")),
       ...wrapGroupCommand(node),
       ...rest,
-      ...(description ? [{
-        label: description.shown ? "Hide description" : "Show description",
-        run: () => changeReading(node.id, symbol, !description.shown, "more")
-      }] : []),
       ...copyMenuCommands(symbol
         ? { kind: "symbol", path: shownFilePath(node), symbol }
         : { kind: "file", path: shownFilePath(node) }, anchor)
@@ -5593,11 +5552,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     historyCommit: string | null;
     filters: ExplorerFilters;
     builtOn: boolean | undefined;
-    expandedCards: ReadonlyMap<string, "connected" | "all">;
+    openSheets: ReadonlySet<string>;
     openConnected: ReadonlySet<string>;
     popped: ReadonlySet<string>;
     showDescriptions: boolean;
-    reading: readonly ReadingChoice[] | undefined;
     showConnections: ShowConnectionsMap;
     worldConnections: boolean | undefined;
     showAuthors: boolean;
@@ -5735,6 +5693,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       ask.when = forward.when;
     }
 
+    // A name that something was opened from is said by what was opened from it.
+    const opened = [...source.openSheets], open: LinkOpening[] = [
+      ...(forward?.open ?? []),
+      ...opened.filter(key => !opened.some(other => other !== key && isUnder(other, key))).map(key => {
+        const way = key.slice(sheetFile(key).length + 1).split("/").slice(1);
+        return { of: formatAddress(heldOfPress(scanAddressGround, sheetFile(key), sheetSymbol(key))), ...(way.length > 0 ? { way } : {}) };
+      })
+    ];
+    if (open.length > 0) ask.open = open;
+
     const hidden = hiddenFromFilters(source.filters);
     if (hidden.length > 0) ask.hidden = hidden;
 
@@ -5746,12 +5714,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (picture !== "room" && source.spatialLayout !== "structure") builtLook.room = source.spatialLayout;
       if (picture === "world" || picture === "center") builtLook.picture = source.perspective === "3d" ? "room" : "cards";
       if (source.inspection?.presentation === "reading") builtLook.dialog = true;
-
-      const rows: Array<{ of: string; show: "connected" | "all" }> = [
-        ...(forward?.rows ?? []),
-        ...[...source.expandedCards.entries()].map(([id, show]) => ({ of: formatAddress({ kind: "file", path: id }), show }))
-      ];
-      if (rows.length > 0) builtLook.rows = rows;
 
       const unfolded: string[] = [
         ...(forward?.unfolded ?? []),
@@ -5766,17 +5728,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (popped.length > 0) builtLook.popped = popped;
 
       if (!source.showDescriptions) builtLook.descriptions = false;
-
-      const described: Array<{ of: string; open: boolean }> = [
-        ...(forward?.described ?? []),
-        ...(source.reading ?? []).map(choice => {
-          const addr = choice.symbol !== undefined
-            ? heldOfPress(scanAddressGround, choice.nodeId, choice.symbol)
-            : { kind: "file" as const, path: choice.nodeId };
-          return { of: formatAddress(addr), open: choice.open };
-        })
-      ];
-      if (described.length > 0) builtLook.described = described;
 
       const connections: { world?: boolean; map?: boolean } = {};
       // The recipient may have saved the opposite choice, even when the sender is at the factory default.
@@ -5829,11 +5780,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       historyCommit: state.historyCommit ?? null,
       filters: state.filters,
       builtOn: builtOn || undefined,
-      expandedCards,
+      openSheets,
       openConnected: state.openConnected ?? new Set(),
       popped: state.perspective === "3d" ? forceGraphView.poppedGroups() : new Set(),
       showDescriptions: state.showDescriptions !== false,
-      reading: state.reading,
       showConnections: state.showConnections ?? {},
       worldConnections: worldConn,
       showAuthors: state.showAuthors === true,

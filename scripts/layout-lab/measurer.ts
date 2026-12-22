@@ -12,13 +12,12 @@ import { unsupportedReason } from "../../packages/explorer/src/client/panels/sou
 import type { SymbolOrder } from "../../packages/explorer/src/client/types";
 import type { SceneMeasurer } from "../../packages/explorer/src/client/views/localView/branch-scene";
 import { compareSymbolNames, edgeKey, isClosedDirectory, type BranchGraph } from "../../packages/explorer/src/client/views/localView/branches";
-import { partitionRuntimeEntries } from "../../packages/explorer/src/client/views/localView/card-factory";
 import { HANDLE_STRIP } from "../../packages/explorer/src/client/views/localView/directory-handle";
 import { connectionCount, returningConnections } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import type { LocalEdge } from "../../packages/explorer/src/client/views/localView/types";
-import { symbolDisclosurePlan, unconnectedRow, type UnconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
+import type { UnconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { countOf } from "../../packages/explorer/src/client/views/localView/word-seams";
-import { isSymbolPinned, type PinSet } from "../../packages/explorer/src/client/views/pin-state";
+import type { PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import type { Capture, CaptureUnconnected, CardCapture, RowCapture } from "./capture";
 import { cardMetrics, pinOffset, synthesizedHeight, textHeight, type CardFootNote, type CardMetrics, type CardView } from "./card-model";
@@ -43,7 +42,7 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
   const pinnedWhole = new Set(options.pins.entries.filter(pin => pin.symbol === "*").map(pin => pin.nodeId));
   // Every card's rows are disclosed or hidden before any card counts its returns, as `dressCards` does since 2026-11-15:
   // a card's foot counts the returning references the picture draws at it, both rows shown, by the page's own function.
-  const dressed: Array<{ card: CardCapture; registration: Array<Pick<RowCapture, "symbol">>; shown: RowCapture[]; hiddenConnected: number; hiddenUnconnected: number }> = [];
+  const dressed: Array<{ card: CardCapture; registration: Array<Pick<RowCapture, "symbol">>; shown: RowCapture[] }> = [];
   /** Each card's rows by name, with whether the page would show them: a reference's end is drawn at a row shown. */
   const rowShown = new Map<string, Map<string, boolean>>();
   const views = new Map<string, CardView>();
@@ -95,33 +94,15 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
     const internals = ordered.filter(row => row.symbol === "__internals__");
     const rows = [...ordered.filter(row => row.symbol !== "__internals__"), ...internals];
     const all = pinnedWhole.has(card.id) || card.id === options.selected;
-    const choice = options.unconnected?.choice ?? "shown";
-    const alone = options.unconnected?.alone ?? null;
-    const runtimeEntrySymbols = node ? partitionRuntimeEntries(node).bySymbol : undefined;
-    const isUnconnectedName = (symbol: string): boolean => {
-      const name = normalizeSymbolIdentifier(symbol);
-      return symbol !== "__internals__" && !!name && !!alone?.get(card.id)?.has(name);
-    };
     const visibleName = (symbol: string): boolean => {
       if (symbol === "__internals__") {
         return all || !options.collapseOnPin || connected.has(key(card.id, symbol));
       }
-      const asked = isSymbolPinned(options.pins, card.id, symbol) || Boolean(runtimeEntrySymbols?.has(symbol));
-      const folded = choice === "folded" && unconnectedRow({ unconnected: isUnconnectedName(symbol), wholeCard: all, asked, revealed: false }) === "folded";
-      return !folded && (all || !options.collapseOnPin || connected.has(key(card.id, symbol)));
+      return all || !options.collapseOnPin || connected.has(key(card.id, symbol));
     };
     const shown = rows.filter(row => visibleName(row.symbol));
-    // Mirror `branch-renderer.ts` (`dressCards`): count hidden public symbols from canonical `node.publicSymbols`
-    // because collapsed cards omit hidden `.symbol-row` DOM subtrees (excluding Internals).
     const publicSymbols = symbols.length > 0 ? symbols : rows.filter(row => row.symbol !== "__internals__").map(row => row.symbol);
-    let hiddenConnected = 0;
-    let hiddenUnconnected = 0;
-    for (const symbol of publicSymbols) {
-      if (visibleName(symbol)) continue;
-      if (isUnconnectedName(symbol)) hiddenUnconnected++;
-      else hiddenConnected++;
-    }
-    dressed.push({ card, registration, shown, hiddenConnected, hiddenUnconnected });
+    dressed.push({ card, registration, shown });
     const cardShown = new Map<string, boolean>();
     for (const symbol of publicSymbols) {
       const norm = normalizeSymbolIdentifier(symbol) ?? "__internals__";
@@ -145,37 +126,11 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
   };
   const returning = returningConnections(branches.subgraph.links, edge => branches.back.has(edgeKey(edge)),
     (edge: LocalEdge) => endShown(edge.targetId, edge.targetSymbol, "offers") && endShown(edge.sourceId, edge.sourceSymbol, "uses"));
-  for (const { card, registration, shown, hiddenConnected, hiddenUnconnected } of dressed) {
+  for (const { card, registration, shown } of dressed) {
     const c = card.constants ?? capture.constants;
     const noteFont = c?.disclosureFont ?? card.notes[0]?.font ?? card.directory.font;
     const notes: Array<(width: number) => number> = [];
     const footNotes: CardFootNote[] = [];
-    // Symbol disclosure pills match `symbolDisclosurePlan` (2026-11-25): single nowrap pill or flex-wrapped two-pill group.
-    const plan = symbolDisclosurePlan({ hiddenConnected, hiddenUnconnected, expandedConnected: 0, expandedUnconnected: 0, level: "collapsed" });
-    if (plan.pills.length === 1) {
-      const font = capture.fonts[noteFont];
-      const pad = c?.disclosurePillPad ?? 10;
-      const w = Math.round([...plan.pills[0].label].reduce((sum, glyph) => sum + (font.glyphs[glyph] ?? font.glyphs[glyph === "\u00a0" ? " " : "a"] ?? 0), 0) + pad);
-      notes.push(() => font.lineHeight);
-      footNotes.push({ kind: "single-pill", width: w });
-    } else if (plan.pills.length > 1) {
-      const font = capture.fonts[noteFont];
-      const pad = c?.disclosurePillPad ?? 10;
-      const gapX = c?.disclosureGapX ?? 6;
-      const gapY = c?.disclosureGapY ?? 4;
-      const widths = plan.pills.map(pill =>
-        [...pill.label].reduce((sum, glyph) => sum + (font.glyphs[glyph] ?? font.glyphs[glyph === "\u00a0" ? " " : "a"] ?? 0), 0) + pad
-      );
-      notes.push(width => {
-        let lines = 1, x = 0;
-        for (const w of widths) {
-          if (x > 0 && x + gapX + w > width + 1 / 64) { lines++; x = w; }
-          else x += (x > 0 ? gapX : 0) + w;
-        }
-        return lines * font.lineHeight + Math.max(0, lines - 1) * gapY;
-      });
-      footNotes.push({ kind: "pill-group", widths: widths.map(w => Math.round(w)), lineHeight: font.lineHeight, gapX, gapY });
-    }
     const back = connectionCount(returning.byFile.get(card.id) ?? []);
     if (back) {
       notes.push(synthesizedHeight(capture, noteFont, `${countOf(back, "connection returns", "connections return")} in a cycle`));

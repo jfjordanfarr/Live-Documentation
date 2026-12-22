@@ -117,7 +117,7 @@ function cardEdgesOf(provider: AnchorMeasurement, consumer: AnchorMeasurement, b
 function measureExtentsInReset(contentRoot: HTMLElement | null, containerRect: DOMRect): LayoutExtents | null {
   if (!contentRoot) return null;
   const trackedElements = contentRoot.querySelectorAll<HTMLElement>(
-    ".layout-node, .layout-box, .node-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label"
+    ".layout-node, .layout-box, .node-card, .thing-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label"
   );
   const content = measureElementsBounds(trackedElements, containerRect);
   if (!content) return null;
@@ -433,14 +433,9 @@ function activePathPairs(path: PathResult | null | undefined): Set<string> | nul
   return pairs;
 }
 
-/**
- * Whether the picture draws a reference: both of its rows disclosed, neither hidden by the picture's disclosure. A row
- * keeps its disclosure at every look, laid out or not, so the answer is the same at reading, connections and overview,
- * and with files only (2026-11-15). The card's foot asks it before the picture is placed, the drawing at every frame.
- */
+/** Whether the picture draws a reference: both of its ends stand on it, a row or the card itself. */
 export function drawsReference(getAnchor: ConnectionsContext["getAnchor"], edge: LocalEdge): boolean {
-  const disclosed = (anchor: HTMLElement | null): boolean => !!anchor && !anchor.closest(".symbol-row.branch-symbol-hidden");
-  return disclosed(getAnchor(edge.targetId, "center", "outbound", edge.targetSymbol)) && disclosed(getAnchor(edge.sourceId, "center", "inbound", edge.sourceSymbol));
+  return !!getAnchor(edge.targetId, "center", "outbound", edge.targetSymbol) && !!getAnchor(edge.sourceId, "center", "inbound", edge.sourceSymbol);
 }
 
 /**
@@ -464,7 +459,7 @@ function presenceOf(element: HTMLElement | null, container: HTMLElement): number
 }
 
 /** The overlay's one SVG, with the wires' elements by key, made at the first drawing and kept until the overlay is cleared. */
-function layerOf(runtime: LocalViewRuntime, svgNamespace: string): WireLayer {
+export function layerOf(runtime: LocalViewRuntime, svgNamespace: string): WireLayer {
   const existing = runtime.wires;
   if (existing && existing.svg.parentNode === runtime.overlay) return existing;
   const svg = document.createElementNS(svgNamespace, "svg") as SVGSVGElement;
@@ -511,7 +506,7 @@ export function clearConnections(runtime: LocalViewRuntime): void {
  * file wires (after the macro-conduits group) when `beneath`; an element the layer has keeps its place and whatever
  * classes a hover gave it.
  */
-function elementFor<T extends SVGElement>(layer: WireLayer, seen: Set<string>, key: string, create: () => T, beneath = false): T {
+export function elementFor<T extends SVGElement>(layer: WireLayer, seen: Set<string>, key: string, create: () => T, beneath = false): T {
   let element = layer.elements.get(key) as T | undefined;
   if (!element) {
     element = create();
@@ -626,7 +621,7 @@ function pictureReading(runtime: LocalViewRuntime, reads: MapReads, containerRec
 }
 
 /** Sizes and places the layer's SVG over the content bounds. */
-function placeOverlay(layer: WireLayer, bounds: { left: number; top: number; width: number; height: number }): void {
+export function placeOverlay(layer: WireLayer, bounds: { left: number; top: number; width: number; height: number }): void {
   const width = Math.max(bounds.width, 1);
   const height = Math.max(bounds.height, 1);
   const { svg } = layer;
@@ -696,7 +691,7 @@ function drawWire(
  * its answer and its spoken name (wire-answers.ts); and under Direction Marks, its chevrons, written into its own path
  * after the band has its route, so that they take its colour at their point, its opacity and its fading.
  */
-function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: { providerId: string; consumerId?: string; from: Point; to: Point },
+export function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: { providerId: string; consumerId?: string; from: Point; to: Point },
   answer: WireAnswer | null, marks: DirectionMarks, svgNamespace: string, bandClass?: string, moving = false): void {
   const wire = layer.elements.get(wireKey) as SVGPathElement | undefined;
   if (!wire) return;
@@ -738,7 +733,7 @@ function markWire(path: SVGPathElement, marks: Exclude<DirectionMarks, "none">):
  * own coordinates: the first and last tenth pure, the transition between. The colours are the palette's two roles, which
  * the legend's sample reads too. Kept with the wire by its key; each drawing moves it to the wire's ends.
  */
-function gradientFor(layer: WireLayer, key: string, source: Point, target: Point, svgNamespace: string): string {
+export function gradientFor(layer: WireLayer, key: string, source: Point, target: Point, svgNamespace: string): string {
   let gradient = layer.gradients.get(key);
   if (!gradient) {
     gradient = document.createElementNS(svgNamespace, "linearGradient") as SVGLinearGradientElement;

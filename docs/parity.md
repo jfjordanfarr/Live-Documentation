@@ -36,6 +36,7 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | Which rows carry each reference between two files | `inspect --from A --to B --json` lists each hop's `references` with the anchors and parameters the scan recorded | yes, as JSON only |
 | A folder opened: its files and how they connect inside and out | `inspect --held <directory>/` lists every reference among its files, and counts the other files they use and are used by; `--beyond` lists those references | yes |
 | Several pinned files with every reference among them | `inspect --held A --held B --held C#Symbol` lists every reference among the held files and symbols, and counts for each what joins it to other files. A held symbol also shows its file's references that name no symbol, each printed as the file; `--held internals:A` holds only those | yes |
+| A name opened into what it is made of: its fields with their types, then theirs, down to plain types | `inspect --made-of <file#Symbol>` (or a file, for each of its symbols; `--json`); `link --made-of <file#Symbol/part/part>` hands over the map with it open | yes |
 | **Search and the path** | | |
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
 | The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
@@ -54,13 +55,12 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A path at a moment | `inspect --at <commit> --from A --to B` gives the links between the two, not a path | no: lacks part |
 | Who made a step (the authors toggle) | none | no: no command |
 | **Links** | | |
-| Share a Local Map view with or without layout settings | `link --pin <file>` accepts pins, folders, subject, perspective, the 3D layout, Display switches, a destination and `--step`, and opened rows with `--show-symbols`. Add `--without-tuning` to use the recipient’s settings. | yes |
+| Share a Local Map view with or without layout settings | `link --pin <file>` accepts pins, folders, subject, perspective, the 3D layout, Display switches, a destination and `--step`, and with `--made-of <file#Symbol/part/part>` the names that stand open. Add `--without-tuning` to use the recipient’s settings. | yes |
 | Open or inspect a shared view link, `ld:` view code, or plain address against this scan | `inspect --view <link>` (or pipe via stdin; `--json`) decodes Format 4 links and plain addresses through the page's own gate, exiting 0 when complete, 5 when names are missing or ambiguous, and 1 on refusal | yes |
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
-| (not drawn yet) What a symbol is made of: its fields with their types, then theirs, down to plain types | `inspect --made-of <file#Symbol>` (or a file, for each of its symbols; `--json`) | the command line's own |
 
-**29 of 37 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 2 more.
+**30 of 37 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 

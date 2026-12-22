@@ -85,7 +85,6 @@ function buildRequest(jobId: number): LayoutWorkerRequest {
       header: 40,
       gap: 4,
       rows: [],
-      internals: null,
       endpoints: new Map([
         [endpointKey("inbound", NODE_HUB), { row: null, offset: 20 }],
         [endpointKey("outbound", NODE_HUB), { row: null, offset: 20 }],

@@ -322,7 +322,7 @@ describe("unsupported and partly-read 2D card rendering", () => {
     ...overrides
   });
 
-  it("renders a crisp parse-error note while preserving validly parsed symbols and Internals on partly-read cards", () => {
+  it("renders a crisp parse-error note while preserving validly parsed symbols on partly-read cards", () => {
     const card = buildCard(baseNode({
       unreadLines: "12",
       publicSymbols: ["LineSeparatorDirective", "Run"]
@@ -338,7 +338,7 @@ describe("unsupported and partly-read 2D card rendering", () => {
     expect(card.textContent).not.toContain("Not supported yet");
     expect(card.textContent).not.toContain("No public symbols");
     const rows = card.findAll(el => el.classList.contains("symbol-row")).map(el => el.dataset.symbol);
-    expect(rows).toEqual(["LineSeparatorDirective", "Run", "__internals__"]);
+    expect(rows).toEqual(["LineSeparatorDirective", "Run"]);
   });
 
   it("renders a whole-file parse-error note without Not supported yet or No public symbols", () => {

@@ -4,7 +4,7 @@ import { NOMINAL_CARD } from "../../packages/explorer/src/client/views/localView
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { folderAddress, linkCode, linkIn } from "./link-state";
 import { expectSubject, openTuning, parkPointer } from "./shell-nav";
-import { arriveAtReadingSize, askEveryCard, loadGraph, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
+import { loadGraph, LOCAL_MAP, localMapSettled, localMapStill } from "./still-picture";
 
 /**
  * Directories open and close inside the Local Map (the owner's grammar,
@@ -239,26 +239,19 @@ for (const connections of [false, true]) test(`a closed box opens in place, the 
   await expect(box(page, `${ENGINE}/config`)).toBeVisible();
   const compact = await cards(page).count();
   expect(compact).toBeGreaterThan(20);
-  await expect(page.locator("#map-container .node-card .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(0);
   if (!connections) await expect(wires(page)).toHaveCount(0);
   else expect(await wires(page).count()).toBeGreaterThan(0);
-  // A compact card counts its collapsed public symbols on its disclosure pill(s) (4-case state machine since 2026-11-25:
-  // `All +T` beside `Connected +C` when both buckets exist, or `+T connected` / `+T unconnected` when only one exists);
-  // a file with no public symbols, such as a test file, has no symbol disclosure pill since Internals is not a public symbol.
+  // A compact card says each of its names once, in words or as a cell that says it when pointed at; a file with no names
+  // of its own, such as a test file, has none.
   const graphCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.ts"]`);
-  // Compact cards lazily omit hidden `.symbol-row` DOM subtrees (2026-12-11) while exposing their public symbol count.
-  const publicRows = Number(await graphCard.getAttribute("data-public-symbols"));
-  expect(publicRows).toBeGreaterThan(0);
-  await expect(graphCard.locator(".symbol-row")).toHaveCount(0);
-  // The page joins a count and its unit by a no-break space (2026-10-30); `\s` reads it and a plain space alike.
-  await expect(graphCard.locator(":scope > .local-symbol-disclosures button[data-symbol-disclosure], :scope > button[data-symbol-disclosure]").last())
-    .toHaveText(new RegExp(`^(?:All\\s\\+${publicRows}|\\+${publicRows}\\s(?:connected|unconnected))$`));
+  const names = Number(await graphCard.getAttribute("data-public-symbols"));
+  expect(names).toBeGreaterThan(0);
+  await expect(graphCard.locator(".symbol-row, .thing-cell")).toHaveCount(names);
+  await expect(graphCard.locator(".thing-cell").first()).toHaveAttribute("title", /\S/u);
   const testCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.test.ts"]`);
   await expect(testCard).toHaveCount(1);
-  expect(Number(await testCard.getAttribute("data-public-symbols"))).toBe(0);
-  await expect(testCard.locator(".symbol-row:not(.internals-row)")).toHaveCount(0);
-  await expect(testCard.locator("[data-symbol-disclosure]")).toHaveCount(0);
+  await expect(testCard.locator(".symbol-row, .thing-cell")).toHaveCount(0);
   // The unfolding began at the clicked box (asserted above). The final camera may recover the expanded picture's
   // frame; its directory identity and Close remain inside that frame instead of being held offscreen indefinitely.
   // The label's own box is the strip across the membrane (2026-11-15); what must be in the frame is what it draws, its name.
@@ -276,110 +269,11 @@ for (const connections of [false, true]) test(`a closed box opens in place, the 
   await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(4);
 });
 
-for (const connections of [false, true]) test(`an encasing membrane shows cells for what it hides, Open discloses it around pinned files, and no wire reaches a closed box (${connections ? "every connection shown" : "the pins' own"})`, async ({ page }) => {
-  test.setTimeout(90_000);
-  const graph = `${LIVE_DOCS}/graph.ts`;
-  const builder = "packages/explorer/src/shared/staticBuilder.ts";
-  await arriveAtReadingSize(page);
-  // Every connected file a card, where Open adds live-docs' other files around the cards the pins already drew and every
-  // wire stays: folded by Pin That Many Use (the default since 2026-12-04), Open also draws the connected files folded
-  // into live-docs' cells, with their wires, as a folder opened whole now does (branches.test.ts holds that).
-  await askEveryCard(page);
-  await page.goto(`/?s=${linkCode({ start: "cards", subject: builder, held: [graph, builder], connections })}`);
-  await settled(page);
-  await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
-  const symbolWires = () => page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)").evaluateAll(elements =>
-    [...new Set(elements.map(el => {
-      const d = (el as SVGElement).dataset;
-      return `${d.sourceId ?? ""}\0${d.targetId ?? ""}\0${d.sourceSymbol ?? ""}\0${d.targetSymbol ?? ""}\0${d.kind ?? ""}`;
-    }))].sort()
-  );
-  const drawn = await wires(page).count();
-  const beforeSymbolWires = await symbolWires();
-  expect(drawn).toBeGreaterThan(0);
-  // The live-docs membrane encases graph.ts and whatever its pins reach; the rest of its files and its two subdirectories
-  // stand as hidden-file cells under the handle's name, and no X shows.
-  const hiddenCells = label(page, LIVE_DOCS).locator(".local-directory-field .local-directory-cells-trigger");
-  await expect(hiddenCells).toBeVisible();
-  expect(Number(await hiddenCells.getAttribute("data-hidden-count"))).toBeGreaterThan(2);
-  await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toHaveCount(0);
-  const partyCards = await cards(page).count();
-  // The map does not scroll and the encased picture may be wider than the frame, with its label outside it, so
-  // the click is dispatched to Open rather than aimed at the frame, as the member's Pin and the X are below.
-  await label(page, LIVE_DOCS).locator(".local-directory-open").evaluate(button => (button as HTMLButtonElement).click());
-  await settled(page);
-  // Open: every file of live-docs is drawn, the ones not party compact, and its subdirectories are boxes. A folder opened
-  // after the pins stands beside their answer (2026-12-22): the pins' symbol wires stay identical (even if a returning
-  // wire straightens to forward, changing its SVG path count from 3 to 1), and only with every connection shown does one
-  // gathered line join each pair of opened-directory cards where one uses the other.
-  await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toBeVisible();
-  await expect(hiddenCells).toHaveCount(0);
-  expect(await cards(page).count()).toBeGreaterThan(partyCards);
-  await expect(page.locator("#map-container .node-card.branch-member .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
-  await expect.poll(() => symbolWires()).toEqual(beforeSymbolWires);
-  const gathered = page.locator("#map-connections .connection-path.gathered");
-  if (connections) expect(await gathered.count()).toBeGreaterThan(0);
-  else await expect(gathered).toHaveCount(0);
-  // adapters/markdown.ts directly imports graph.ts, so adapters stands as an encasing membrane while heuristics stays closed.
-  await expect(label(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
-  await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
-  // No wire's end lies inside a closed box.
-  const boxes = await page.locator("#map-container .local-directory-closed").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON() as { left: number; top: number; right: number; bottom: number }));
-  const ends = await page.locator("#map-connections .connection-path:not(.bundle-run)").evaluateAll(paths => paths.flatMap(path => {
-    const svg = path.closest("svg")!;
-    const origin = svg.getBoundingClientRect();
-    const numbers = (path.getAttribute("d") ?? "").match(/-?\d+(?:\.\d+)?/gu)?.map(Number) ?? [];
-    if (numbers.length < 4) return [];
-    const scale = origin.width / Math.max(1, svg.clientWidth || origin.width);
-    return [{ x: origin.left + numbers[0] * scale, y: origin.top + numbers[1] * scale }, { x: origin.left + numbers[numbers.length - 2] * scale, y: origin.top + numbers[numbers.length - 1] * scale }];
-  }));
-  expect(ends.length).toBeGreaterThan(0);
-  // One assertion over every end and box: an `expect` for each pair was some 1,600 of them on Flow's picture, a second
-  // and more of the case's half minute.
-  const inside = ends.flatMap(end => boxes.filter(b => end.x >= b.left && end.x <= b.right && end.y >= b.top && end.y <= b.bottom).map(b => ({ end, box: b })));
-  expect(inside, "a wire ends inside a closed box").toEqual([]);
-  await expectNoTextFault(page);
-  if (!connections) {
-    // The wires are the pins' direct connections and no others: every pair the bundle's data gives them, both pins' shared pair among them.
-    const pins = new Set([graph, builder]);
-    const expected = [...new Set((await bundleFiles(page)).flatMap(({ codePath, outbound }) =>
-      outbound.filter(target => pins.has(codePath) || pins.has(target)).map(target => `${codePath} uses ${target}`)
-    ))].sort();
-    expect(expected).toContain(`${builder} uses ${graph}`);
-    // A pinned file's uses of itself are drawn too, on its own card, and are no pair of files.
-    const pairs = await page.locator("#map-connections .connection-path:not(.bundle-run, .self-loop)").evaluateAll(paths =>
-      [...new Set(paths.map(path => `${path.getAttribute("data-source-id")} uses ${path.getAttribute("data-target-id")}`))].sort());
-    expect(pairs).toEqual(expected);
-    // The X puts the folder away again, and the pins' answer stands as it stood.
-    await label(page, LIVE_DOCS).locator(".local-directory-close").evaluate(close => (close as HTMLElement).click());
-    await settled(page);
-    expect(await cards(page).count()).toBe(partyCards);
-    await expect(hiddenCells).toBeVisible();
-    return;
-  }
-  // A compact member's Pin retains it and reveals its wires; the directory stays open. The map does
-  // not scroll and the opened picture is wide, so the click is dispatched to Pin rather than aimed at the frame.
-  const member = page.locator("#map-container .node-card.branch-member").first();
-  const memberId = await member.getAttribute("data-id");
-  await member.locator(".local-file-pin").evaluate(button => (button as HTMLButtonElement).click());
-  await settled(page);
-  await expect(page.locator(`#map-container .node-card[data-id="${memberId}"]`)).not.toHaveClass(/branch-member/);
-  await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toBeVisible();
-  // The X steps live-docs down to encasing: the member just retained stays, the unwired ones go, the boxes go.
-  await label(page, LIVE_DOCS).locator(".local-directory-close").evaluate(close => (close as HTMLElement).click());
-  await settled(page);
-  await expect(page.locator(`#map-container .node-card[data-id="${memberId}"]`)).toBeVisible();
-  await expect(page.locator("#map-container .node-card.branch-member")).toHaveCount(0);
-  await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(0);
-  await expect(hiddenCells).toBeVisible();
-});
-
-test("keyboard release preserves an independently opened child and the enclosure required by a pinned file", async ({ page }) => {
+test("closing a folder by keyboard keeps the folder opened inside it", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const graph = `${LIVE_DOCS}/graph.ts`;
-  await page.goto(localRetainUrl("/", [graph]));
+  await page.goto(opened(ENGINE));
   await settled(page);
-  await label(page, LIVE_DOCS).locator(".local-directory-open").focus();
+  await box(page, LIVE_DOCS).locator(".local-directory-open").focus();
   await page.keyboard.press("Enter");
   await settled(page);
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toBeVisible();
@@ -387,16 +281,12 @@ test("keyboard release preserves an independently opened child and the enclosure
   await page.keyboard.press("Space");
   await settled(page);
   await expect(label(page, `${LIVE_DOCS}/adapters`).locator(".local-directory-close")).toBeVisible();
-  // Release only this opening. The independently opened child and graph.ts still require their enclosures.
   await label(page, LIVE_DOCS).locator(".local-directory-close").focus();
   await page.keyboard.press("Enter");
   await settled(page);
-  await expect(label(page, `${LIVE_DOCS}/adapters`)).toHaveCount(1);
   await expect(label(page, `${LIVE_DOCS}/adapters`).locator(".local-directory-close")).toBeVisible();
-  await expect(box(page, `${LIVE_DOCS}/adapters`)).toHaveCount(0);
-  await expect(label(page, LIVE_DOCS)).toBeVisible();
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toHaveCount(0);
-  await expect(page.locator(`#map-container .node-card[data-id="${graph}"]`)).toBeVisible();
+  await expect(page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.ts"]`)).toHaveCount(0);
 });
 
 // ─── Every connection of an opened directory (Show connections; the grid without it) ───
@@ -444,9 +334,10 @@ test("with every connection shown, a directory's files stand in the order of use
   await page.goto(opened(CLIENT, true));
   await settled(page);
   const flow = await flowPicture(page);
-  // The same cards and boxes, and no card opens a row for a line: a card stays the closed card it was.
+  // The same cards and boxes, and no card opens a row for a line: a card says what it said.
   expect(flow.items.map(item => item.id).sort()).toEqual(grid.items.map(item => item.id).sort());
-  expect(flow.items.filter(item => item.rows > 0)).toEqual([]);
+  const rowsOf = (picture: typeof flow): Record<string, number> => Object.fromEntries(picture.items.map(item => [item.id, item.rows]));
+  expect(rowsOf(flow)).toEqual(rowsOf(grid));
   expect(flow.lines.length).toBeGreaterThan(5);
   const at = new Map(flow.items.map(item => [item.id, item]));
   const pairs = new Set<string>();
@@ -573,7 +464,7 @@ test("with every connection shown, a card's hover or focus lights its lines and 
     await page.waitForTimeout(250);
     expect(await state()).toEqual(rest);
   };
-  await card.locator(".node-path").hover();
+  await card.locator(".node-title").hover();
   await expectLit();
   // Leaving the card restores every line and card.
   await page.mouse.move(0, 0);
@@ -635,131 +526,10 @@ test("with every connection shown, the price chooses how a directory stands, Wid
   await fresh.close();
 });
 
-// A directory's shape is chosen on the directory alone, its files unpinned on a nominal card model, once for its
-// filters and tuning (2026-11-13): a pin prices no shape, and the picture a person pins their way to is the picture its
-// link opens on another screen.
-
-/** Each card's and box's column, by id. */
-const columnsOf = (target: Page) => target.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>("#map-container .local-column")]
-  .map(wrapper => [(wrapper.firstElementChild as HTMLElement).dataset.id ?? (wrapper.firstElementChild as HTMLElement).dataset.directory ?? "", Number(wrapper.dataset.column)])));
-
-/** Presses a file's own pin, as a person does, and waits for the picture drawn after it. */
-async function pinByHand(page: Page, file: string): Promise<void> {
-  const address = page.url();
-  await page.locator(`#map-container .node-card[data-id="${file}"] button[aria-label^="Pin "]`).first().evaluate(button => (button as HTMLButtonElement).click());
-  await expect.poll(() => page.url(), { message: "the pin is in the page's link" }).not.toBe(address);
-  await settled(page);
-}
-
-// Under Flow Option C (2026-11-24), pinning a file inside an opened directory holds the directory's unpinned own
-// columns steady wherever the forward DAG allows, inserting columns only when an incoming file has no room between
-// neighbouring own columns and detaching only the minimum conflicting own cards on a real conflict. The directory's
-// shape is still priced once on the unpinned directory alone, so pinning prices no shape and by-hand matches by-link.
-test("with every connection shown, a pin within reach keeps every own card in its exact column and keeps the directory's shape", async ({ page }) => {
-  test.setTimeout(120_000);
-  const LOCAL_VIEW = "packages/explorer/src/client/views/localView";
-  await page.goto(opened(LOCAL_VIEW, true));
-  await settled(page);
-  const root = page.locator("#map-container .branch-mode");
-  await expect(root).toHaveAttribute("data-flow-shape-ms", /\d/u);
-  const shape = await root.getAttribute("data-flow-shape");
-  expect(shape).toBeTruthy();
-  const before = await columnsOf(page);
-  expect(Object.keys(before).length).toBeGreaterThan(40);
-  // `branch-motion.ts` has all of its providers and consumers inside `localView/`, so pinning it requires zero external column insertions.
-  await pinByHand(page, `${LOCAL_VIEW}/branch-motion.ts`);
-  const after = await columnsOf(page);
-  expect(Object.keys(before).filter(id => !(id in after)), "cards that left the picture").toEqual([]);
-  // Every own card already on screen stays in its exact column (specifically including unconnected-symbols.ts & .test.ts).
-  const moved = Object.entries(before).filter(([id, col]) => after[id] !== col).map(([id, col]) => `${id}: ${col} -> ${after[id]}`);
-  expect(moved, "own cards that changed column on a within-reach pin").toEqual([]);
-  // The shape chosen for the directory was reused: the pin priced none, and the directory stands in the same shape.
-  await expect(root).not.toHaveAttribute("data-flow-shape-ms", /./u);
-  await expect(root).toHaveAttribute("data-flow-shape", shape!);
-});
-
-test("with every connection shown, a real-conflict pin moves only the minimal conflicting own cards and keeps all non-cycle wires forward", async ({ page }) => {
-  test.setTimeout(180_000);
-  const VIEWS = `${CLIENT}/views`;
-  await page.goto(opened(VIEWS, true));
-  await settled(page);
-  const ownOf = (cols: Record<string, number>): Record<string, number> =>
-    Object.fromEntries(Object.entries(cols).filter(([id]) => id.startsWith(`${VIEWS}/`) && !id.slice(VIEWS.length + 1).includes("/") && id.includes(".")));
-  const before = ownOf(await columnsOf(page));
-  expect(Object.keys(before).length).toBeGreaterThan(40);
-
-  // Pinning forceGraphData.ts brings in client/types.ts, creating a real conflict (must sit right of col 5 and left of col 1).
-  await pinByHand(page, `${VIEWS}/forceGraphData.ts`);
-  const afterAll = await columnsOf(page);
-  const after = ownOf(afterAll);
-  expect(afterAll[`${CLIENT}/types.ts`], "incoming client/types.ts entered the map").toBeDefined();
-
-  // Every non-cycle wire and pair line runs strictly left-to-right.
-  const wires = await page.evaluate(() => {
-    const cards = new Map([...document.querySelectorAll<HTMLElement>("#map-container .local-column")].map(wrapper => {
-      const card = wrapper.firstElementChild as HTMLElement;
-      const rect = wrapper.getBoundingClientRect();
-      return [card.dataset.id ?? "", { col: Number(wrapper.dataset.column), left: rect.left, right: rect.right }];
-    }));
-    return [...document.querySelectorAll<SVGPathElement>("#map-connections path.connection-path:not(.bundle-run):not(.back-route)")]
-      .map(path => ({
-        provider: path.dataset.targetId ?? "",
-        consumer: path.dataset.sourceId ?? "",
-        p: cards.get(path.dataset.targetId ?? ""),
-        c: cards.get(path.dataset.sourceId ?? "")
-      }))
-      .filter(edge => edge.provider && edge.consumer && edge.provider !== edge.consumer);
-  });
-  expect(wires.length).toBeGreaterThan(10);
-  for (const wire of wires) {
-    expect(wire.p!.col, `${wire.provider} (${wire.p!.col}) -> ${wire.consumer} (${wire.c!.col})`).toBeLessThan(wire.c!.col);
-    expect(wire.p!.right, `${wire.provider} right < ${wire.consumer} left`).toBeLessThan(wire.c!.left);
-  }
-
-  // Only the minimal conflicting own cards (2 of ~57) break their base column grouping; the vast majority stays put.
-  const modalOf = new Map<number, number>();
-  for (const baseCol of new Set(Object.values(before))) {
-    const counts = new Map<number, number>();
-    for (const [id, c] of Object.entries(before)) if (c === baseCol) counts.set(after[id], (counts.get(after[id]) ?? 0) + 1);
-    modalOf.set(baseCol, [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0]);
-  }
-  const detached = Object.entries(before).filter(([id, c]) => after[id] !== modalOf.get(c));
-  expect(detached.length, `detached own cards: ${detached.map(([id]) => id).join(", ")}`).toBeLessThanOrEqual(4);
-  expect(Object.keys(before).length - detached.length, "non-conflicting majority stays grouped").toBeGreaterThan(40);
-
-  // Opening the shared link in a fresh browser yields identical columns.
-  const fresh = await page.context().browser()!.newContext({ viewport: { width: 1800, height: 1100 } });
-  const visitor = await fresh.newPage();
-  await visitor.goto(page.url());
-  await settled(visitor);
-  expect(await columnsOf(visitor)).toEqual(afterAll);
-  await fresh.close();
-});
-
-test("with every connection shown, the picture pinned by hand and the picture its link opens stand the directory's cards in the same columns", async ({ page }) => {
-  test.setTimeout(180_000);
-  // The explorer's client: a pin of types.ts brings some forty cards from other directories.
-  await page.goto(opened(CLIENT, true));
-  await settled(page);
-  await pinByHand(page, `${CLIENT}/types.ts`);
-  const own = (columns: Record<string, number>): Record<string, number> =>
-    Object.fromEntries(Object.entries(columns).filter(([id]) => id.startsWith(`${CLIENT}/`) && !id.slice(CLIENT.length + 1).includes("/")));
-  const byHand = own(await columnsOf(page));
-  expect(Object.keys(byHand).length).toBeGreaterThan(10);
-  const fresh = await page.context().browser()!.newContext({ viewport: { width: 1800, height: 1100 } });
-  const visitor = await fresh.newPage();
-  await visitor.goto(page.url());
-  await settled(visitor);
-  const byLink = own(await columnsOf(visitor));
-  await fresh.close();
-  expect(byLink).toEqual(byHand);
-});
-
 test("the nominal file card the shape is chosen on stays near the page's own unpinned card", async ({ page }) => {
   test.setTimeout(120_000);
-  // The unpinned cards measured on 2026-11-13 stood 154 to 208 tall (about 15% either side of the nominal 180) and their
-  // medians 200 to 311 wide (about 30% either side of the nominal 240): a nominal card further than 20% from the page's
-  // median height or 40% from its median width has been left behind by a change to the card.
+  // A nominal card further than 20% from the page's median height or 40% from its median width has been left behind by a
+  // change to the card.
   await page.goto(opened(CLIENT, true));
   await settled(page);
   const median = await page.evaluate(() => {

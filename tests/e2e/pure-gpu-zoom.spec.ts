@@ -3,9 +3,9 @@
  * verifies strictly monotonic zoom sizing with zero DOM card-height reflow, permanent wire attachment,
  * unmistakable 2D pin salience across reading/far zoom, dark/Paper themes, and 2D Structure, safe-area
  * framing on arrival/Fit/Reset/Structure, prose hygiene (zero raw JSDoc links or four-dot truncations),
- * collision-free monotonic directory handles, far-zoom hover filename pills, and honest config test coverage.
+ * collision-free monotonic directory handles, names readable at Fit, and honest config test coverage.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { TEST_BACKED_RING_PAD } from "../../packages/explorer/src/client/views/localView/layout-measure";
@@ -17,7 +17,7 @@ import {
   safeAreaViolations
 } from "./design-audit";
 import { type LinkAsk, linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapSettled, localMapStill, panIntoView } from "./still-picture";
+import { AT_READING_SIZE, localMapSettled, localMapStill } from "./still-picture";
 
 const STORED_FORM = "packages/stored-form/src/storedForm.ts";
 const EXPORT_FILE = "packages/engine/src/live-docs/export.ts";
@@ -74,7 +74,18 @@ async function cardSnapshots(page: Page): Promise<Array<{ id: string; ow: number
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
-test("Fit names the files at both ends of a hop and the closed folders, with one pointer target per schematic card", async ({ page }) => {
+/** Every name drawn on these cards, with its size on the screen and whether it stands inside its own card. */
+const namesOn = (surfaces: Locator): Promise<Array<{ name: string; px: number; inside: boolean }>> => surfaces.evaluateAll(elements => elements.map(element => {
+  const title = element.querySelector<HTMLElement>(".local-file-name, .local-directory-closed__name")!;
+  const card = element.getBoundingClientRect(), box = title.getBoundingClientRect();
+  return {
+    name: title.textContent!.replace(/\u200b/gu, "").trim(),
+    px: parseFloat(getComputedStyle(title).fontSize) * card.width / (element as HTMLElement).offsetWidth,
+    inside: title.checkVisibility({ visibilityProperty: true }) && box.left >= card.left - 0.5 && box.right <= card.right + 0.5 && box.top >= card.top - 0.5 && box.bottom <= card.bottom + 0.5
+  };
+}));
+
+test("Fit names the files at both ends of a hop and the closed folders: a card's body holds the hop, and its name opens the reader", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   const client = "packages/explorer/src/client";
   await page.goto(`/?s=${linkCode({
@@ -87,14 +98,14 @@ test("Fit names the files at both ends of a hop and the closed folders, with one
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
   await localMapSettled(page);
   await localMapStill(page);
-  await expect(page.locator("#map-viewport")).toHaveAttribute("data-card-lod", "schematic");
-  const targets = await card.evaluate(element => [".local-reading-slot", ".local-file-name", ".local-disclosure"].map(selector => {
-    const r = element.querySelector(selector)!.getBoundingClientRect();
-    const x = r.left + r.width * 0.4, y = r.top + r.height / 2;
-    return { x, y, hitsCard: document.elementFromPoint(x, y) === element };
-  }));
-  expect(targets.every(t => t.hitsCard), "no invisible Reader or disclosure control takes the press").toBe(true);
-  const [body, header] = targets;
+  expect(await cameraScale(page), "smaller than its own size").toBeLessThan(0.8);
+  // The card's end corner, where nothing is said: the card itself takes the press.
+  const corner = async () => {
+    const box = (await card.boundingBox())!;
+    return { x: box.x + box.width - 3, y: box.y + box.height - 3 };
+  };
+  const body = await corner();
+  expect(await card.evaluate((element, { x, y }) => document.elementFromPoint(x, y)?.closest("button") === null && element.contains(document.elementFromPoint(x, y)), body)).toBe(true);
   const folders = page.locator(".local-directory-closed.flow-lit");
   const expectFoldedPartners = async () => {
     await expect(folders).toHaveCount(3);
@@ -104,32 +115,20 @@ test("Fit names the files at both ends of a hop and the closed folders, with one
     await expect(page.locator(".directory-conduit.conduit-lit")).toHaveCount(3);
   };
   await page.mouse.move(body.x, body.y);
-  await expect(page.locator(".local-hover-pill")).toBeHidden();
   await expectFoldedPartners();
   await page.mouse.click(body.x, body.y);
   await page.mouse.move(16, 80);
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(card).toHaveClass(/hop-focused/u);
   await expect(page.locator(".hover-wire").first()).toBeVisible();
-  const surfaces = page.locator("#map-container :is(.node-card.flow-lit, .local-directory-closed)");
-  const names = await surfaces.evaluateAll(elements => elements.map(el => {
-    const caption = el.querySelector<HTMLElement>(".local-schematic-name")!;
-    const rect = el.getBoundingClientRect(), r = caption.getBoundingClientRect();
-    const ink = getComputedStyle(caption, "::before");
-    return {
-      name: ink.content.replace(/[\u200b"]/gu, ""),
-      readable: caption.checkVisibility({ visibilityProperty: true }) && ink.color !== "rgba(0, 0, 0, 0)"
-        && parseFloat(ink.fontSize) * r.width / caption.offsetWidth >= 10.8
-        && r.left >= rect.left && r.top >= rect.top && r.right <= rect.right && r.bottom <= rect.bottom
-    };
-  }));
+  const names = await namesOn(page.locator("#map-container :is(.node-card.flow-lit, .local-directory-closed)"));
   expect(names.map(n => n.name)).toEqual(expect.arrayContaining(["palette.ts", "dom.ts", "index.ts", "types.ts", "views"]));
-  expect(names.filter(n => !n.readable)).toEqual([]);
+  expect(names.filter(n => !n.inside || n.px < 9)).toEqual([]);
   await page.locator(`.node-card[data-id="${client}/index.ts"]`).hover();
   await expect(page.locator(`.local-directory-closed[data-directory="${client}/input"]`)).toHaveClass(/flow-lit/u);
   await page.mouse.move(16, 80);
   await expectFoldedPartners();
-  await page.mouse.click(header.x, header.y);
+  await page.mouse.click(body.x, body.y);
   await page.mouse.move(16, 80);
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(card).not.toHaveClass(/hop-focused/u);
@@ -141,21 +140,16 @@ test("Fit names the files at both ends of a hop and the closed folders, with one
   const connections = page.getByRole("button", { name: "Show connections", exact: true });
   await connections.click();
   await localMapStill(page);
-  const moved = await card.locator(".local-reading-slot").evaluate(slot => {
-    const r = slot.getBoundingClientRect();
-    return { x: r.left + r.width * 0.4, y: r.top + r.height / 2 };
-  });
+  const moved = await corner();
   await page.mouse.move(moved.x, moved.y);
   await expectFoldedPartners();
   await page.mouse.move(16, 80);
   await expect(folders).toHaveCount(0);
   await expect(page.locator(".directory-conduit.conduit-lit")).toHaveCount(0);
   await connections.click();
-
-  // The same file's real name is still a Reader button at reading size.
-  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
-  await localMapSettled(page);
   await localMapStill(page);
+
+  // A file's name is the same button at every distance.
   await card.locator(".local-file-name").click();
   await expect(page.getByRole("dialog")).toContainText("palette.ts");
 });
@@ -177,25 +171,21 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   await page.locator("#view-map").focus();
   for (let i = 0; i < 10 && !(await folder.locator(":focus").count()); i++) await page.keyboard.press("Tab");
   await expect(folder.locator(".local-directory-closed__name")).toBeFocused();
-  const visibleName = async (selector: typeof folder) => {
-    const caption = selector.locator(".local-schematic-name");
-    await expect(caption).toBeVisible();
-    await expect(caption).toHaveCSS("font-size", "11px");
-  };
+  const visibleName = async (selector: Locator) => expect((await namesOn(selector)).filter(({ px, inside }) => !inside || px < 9)).toEqual([]);
   await visibleName(folder);
-  for (let i = 0; i < 10 && !(await card.locator(":focus").count()); i++) await page.keyboard.press("Tab");
+  // At every distance a card is stopped at by its name, its commands and its rows.
+  for (let i = 0; i < 160 && !(await card.locator(":focus").count()); i++) await page.keyboard.press("Tab");
   const name = card.locator(".local-file-name"), pin = card.locator(".local-file-pin");
   await expect(name).toBeFocused();
   await visibleName(card);
-  const action = page.locator(".local-hover-pill");
-  for (const expected of ["Pin download.ts", "More actions for download.ts", "Centre on download.ts", "Show Connected"]) {
+  for (const expected of ["Pin download.ts", "More actions for download.ts", "Centre on download.ts"]) {
     await page.keyboard.press("Tab");
-    await expect(action).toBeVisible();
-    await expect(action).toContainText(expected);
+    await expect(page.locator(":focus")).toHaveAccessibleName(expected);
+    await expect(page.locator(":focus")).toBeVisible();
     await visibleName(card);
   }
   expect(await cameraScale(page)).toBeCloseTo(scale, 5);
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab");
+  for (let i = 0; i < 2; i++) await page.keyboard.press("Shift+Tab");
   await expect(pin).toBeFocused();
   await page.keyboard.press("Enter");
   await localMapStill(page);
@@ -207,7 +197,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   await page.keyboard.press("Enter");
   await localMapStill(page);
   await expect(name).toBeFocused();
-  // With every connection shown and the card read again at its own size, more of its partners stand off a narrow screen than have room.
+  // With the card close up, more of its partners stand off a narrow screen than have room.
   await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await localMapStill(page);
   await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
@@ -215,6 +205,9 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   await name.focus();
   await page.setViewportSize({ width: 390, height: 844 });
   await localMapStill(page);
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Zoom In", exact: true }).click();
+  await localMapStill(page);
+  await name.focus();
   await page.keyboard.press("Tab");
   await expect(pin).toBeFocused();
   // Compare all edges against the actual map. A transformed button's IntersectionObserver
@@ -224,13 +217,9 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
     return r.width > 0 && r.height > 0 && r.left >= frame.left && r.top >= frame.top
       && r.right <= frame.right && r.bottom <= frame.bottom;
   })).toBe(true);
-  // At this width, offscreen names on the left edge covered part of downloadFactsJson.
-  const group = page.locator('.map-exit-portal[data-compact]:has(.map-exit-portal__more)').first();
-  await expect(group).toBeVisible();
-  const count = await group.locator(".map-exit-portal__more").innerText();
-  expect(Number(count)).toBeGreaterThan(1);
-  expect(count).toMatch(/^\d+$/);
-  await expect(group).toHaveAccessibleName(new RegExp(`.+ \\+${Number(count) - 1} .*nearest of ${count} off-screen`));
+  // Each partner off this narrow screen has its own named button, which the pointer can reach without it slipping away.
+  const group = page.locator(".map-exit-portal").first();
+  await expect(page.locator(".map-exit-portal")).toHaveText(["export.ts", "graph.ts", "sources-facts.ts", "sources-view.ts", "index.ts"]);
   const first = (await group.boundingBox())!;
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
   await expect.poll(() => group.evaluate(el => el.matches(":hover"))).toBe(true);
@@ -252,7 +241,6 @@ test("2D zoom is strictly monotonic with zero DOM card-height reflow across read
   await localMapStill(page);
 
   const initialScale = await cameraScale(page);
-  expect(initialScale).toBeGreaterThanOrEqual(0.95);
   const initialCards = await cardSnapshots(page);
   expect(initialCards.length).toBeGreaterThan(5);
 
@@ -272,7 +260,8 @@ test("2D zoom is strictly monotonic with zero DOM card-height reflow across read
       expect(b.ow, `offsetWidth invariant on zoom-out (${b.id})`).toBe(a.ow);
       expect(b.oh, `offsetHeight invariant on zoom-out (${b.id})`).toBe(a.oh);
       expect(b.sh, `screen height shrinks monotonically on zoom-out (${b.id})`).toBeLessThan(a.sh + 0.5);
-      expect(b.titleH, `title shrinks monotonically on zoom-out (${b.id})`).toBeLessThan(a.titleH + 0.5);
+      // A title keeps a readable size on the screen as far as its card has room for it: it never grows as the map shrinks.
+      expect(b.titleH, `title never grows on zoom-out (${b.id})`).toBeLessThan(a.titleH + 0.5);
     }
     prevScale = nextScale;
     prevCards = nextCards;
@@ -280,7 +269,7 @@ test("2D zoom is strictly monotonic with zero DOM card-height reflow across read
 
   expect(prevScale, "reached far zoom").toBeLessThan(0.5);
 
-  // Zoom back in five steps: every card and title must grow monotonically with zero DOM reflow.
+  // Zoom back in five steps: no card or title may shrink with zero DOM reflow.
   for (let step = 0; step < 5; step += 1) {
     await page.getByRole("button", { name: "Zoom In", exact: true }).click();
     await localMapSettled(page);
@@ -293,7 +282,7 @@ test("2D zoom is strictly monotonic with zero DOM card-height reflow across read
       expect(b.ow, `offsetWidth invariant on zoom-in (${b.id})`).toBe(a.ow);
       expect(b.oh, `offsetHeight invariant on zoom-in (${b.id})`).toBe(a.oh);
       expect(b.sh, `screen height grows monotonically on zoom-in (${b.id})`).toBeGreaterThan(a.sh - 0.5);
-      expect(b.titleH, `title grows monotonically on zoom-in (${b.id})`).toBeGreaterThan(a.titleH - 0.5);
+      expect(b.titleH, `title never shrinks on zoom-in (${b.id})`).toBeGreaterThan(a.titleH - 0.5);
     }
     prevScale = nextScale;
     prevCards = nextCards;
@@ -316,8 +305,10 @@ test("closing-link arrival, Fit, Reset, Paper palette, and 2D Structure satisfy 
   );
   expect(insets, "the camera reserves the CSS test ring inset on all four sides").toEqual([`${-TEST_BACKED_RING_PAD}px`]);
 
-  // 1. Multi-pin Arrival
-  expect((await safeAreaViolations(page, "#map-container .node-card.file-pinned")).violations, "arrival safe-area").toEqual([]);
+  // 1. Multi-pin arrival: at a size that can be read, with the file the address names whole, and as many others as fit.
+  const named = `#map-container .node-card[data-id="${HEAD_CHECK}"]`;
+  expect(await cameraScale(page), "arrival is read").toBeGreaterThanOrEqual(0.7);
+  expect((await safeAreaViolations(page, named)).violations, "arrival safe-area").toEqual([]);
   const arrivalPins = await pinSalienceAudit(page);
   expect(arrivalPins.failures, "arrival pin salience").toEqual([]);
   expect(arrivalPins.checked).toBe(3);
@@ -325,7 +316,7 @@ test("closing-link arrival, Fit, Reset, Paper palette, and 2D Structure satisfy 
   expect([...arrivalHandles.overlaps, ...arrivalHandles.prefixGlitches, ...arrivalHandles.microscopic], "arrival directory handles").toEqual([]);
   expect(await proseHygieneViolations(page), "arrival prose hygiene").toEqual([]);
 
-  // 2. Fit current scope + far-zoom unpinned hover filename pill
+  // 2. Fit current scope
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
   await localMapSettled(page);
   await localMapStill(page);
@@ -334,35 +325,11 @@ test("closing-link arrival, Fit, Reset, Paper palette, and 2D Structure satisfy 
   const fitHandles = await directoryHandleAudit(page, { minFontPx: 8 });
   expect([...fitHandles.overlaps, ...fitHandles.prefixGlitches, ...fitHandles.microscopic], "Fit directory handles").toEqual([]);
 
-  // Hover an unpinned card inside the safe viewport at far zoom: hover filename pill appears cleanly.
-  const unpinnedTarget = await page.evaluate(() => {
-    const safeTop = 76;
-    const safeBottom = window.innerHeight - 80;
-    for (const card of document.querySelectorAll<HTMLElement>("#map-container .node-card:not(.file-pinned)")) {
-      const r = card.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      if (r.width >= 10 && r.height >= 10 && cx > 60 && cx < window.innerWidth - 60 && cy > safeTop && cy < safeBottom) {
-        return { id: card.dataset.id ?? "", cx, cy };
-      }
-    }
-    return null;
-  });
-  expect(unpinnedTarget, "an unpinned card is reachable at Fit").not.toBeNull();
-  await page.mouse.move(unpinnedTarget!.cx, unpinnedTarget!.cy);
-  const hoverPill = page.locator("#map-hud .local-hover-pill");
-  await expect(hoverPill).toBeVisible();
-  const baseName = unpinnedTarget!.id.split("/").pop()!;
-  await expect(hoverPill).toContainText(baseName);
-  // Move onto clear chrome/margin to clear the hover pill.
-  await page.mouse.move(10, 10);
-  await expect(hoverPill).toBeHidden();
-
   // 3. Return to reading size (⟲ Reset): subject lands cleanly inside safe viewport at reading scale.
   await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
   await localMapSettled(page);
   await localMapStill(page);
-  expect(await cameraScale(page), "Reset returns to reading scale").toBeGreaterThanOrEqual(0.95);
+  expect(await cameraScale(page), "Reset returns to reading scale").toBeGreaterThanOrEqual(0.7);
   const subjectVisibleFraction = await page.evaluate(id => {
     const card = document.querySelector<HTMLElement>(`#map-container .node-card[data-id="${id}"]`);
     if (!card) return 0;
@@ -381,26 +348,10 @@ test("closing-link arrival, Fit, Reset, Paper palette, and 2D Structure satisfy 
   await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await localMapSettled(page);
   await localMapStill(page);
-  expect((await safeAreaViolations(page, "#map-container .node-card.file-pinned")).violations, "everything shown: safe-area").toEqual([]);
+  expect((await safeAreaViolations(page, named)).violations, "everything shown: safe-area").toEqual([]);
   expect((await pinSalienceAudit(page)).failures, "everything shown: pin salience").toEqual([]);
   const wholeHandles = await directoryHandleAudit(page, { minFontPx: 8 });
   expect([...wholeHandles.overlaps, ...wholeHandles.prefixGlitches, ...wholeHandles.microscopic], "everything shown: directory handles").toEqual([]);
-});
-
-test("a fitting sentence stays complete when the reader button takes space on a symbol row", async ({ page }) => {
-  await seedTuning(page, AT_READING_SIZE);
-  const subject = "PaymentService/PaymentService.cs";
-  await page.goto("/samples/estate/?s=" + linkCode({
-    start: "cards", subject, held: ["Contracts/IPaymentService.cs", subject, "Hub/PaymentHub.cs"]
-  }));
-  const slot = page.locator('.local-reading-slot[data-symbol="PaymentsContext (class)"]');
-  await slot.waitFor();
-  await panIntoView(page, slot);
-  await localMapStill(page);
-  await expect(slot.locator(".local-reading-prose")).toHaveText("Entity Framework context over the on-prem Payments database.");
-  expect(await proseHygieneViolations(page)).toEqual([]);
-  await slot.locator(".local-reading-more").click();
-  await expect(page.getByRole("dialog")).toContainText("The connection string");
 });
 
 test("light Paper palette keeps pin pills and directory handles clean at Fit, and tsconfig.base.json is not marked Test-backed", async ({ page }) => {

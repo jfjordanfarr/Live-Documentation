@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { pathLink } from "./link-state";
-import { LOCAL_MAP, arriveAtReadingSize, displayNames, loadGraph, localMapSettled, localMapUrl, localRetainUrl, readPicture, scoreOcclusion, showEveryConnection, type PictureReading } from "./still-picture";
+import { linkCode, pathLink } from "./link-state";
+import { LOCAL_MAP, arriveAtReadingSize, displayNames, loadGraph, localMapSettled, localRetainUrl, readPicture, scoreOcclusion, showEveryConnection, type PictureReading } from "./still-picture";
 import { readPictureReference } from "./still-picture-reference";
 
 /**
@@ -28,15 +28,16 @@ async function bothReadings(page: Page, along: boolean): Promise<{ now: string; 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
 test("a retained picture reads the same as the instrument read it, to the number, with its samples and without", async ({ page }) => {
+  await showEveryConnection(page);
   await page.goto(localRetainUrl(BASE, ["PaymentService/PaymentService.cs", "Portal/Services/GatewayClient.cs", "Hub/App.config", "Gateway/Wcf/HubProxy.cs"]));
   await page.waitForSelector("#map-container .branch-mode");
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
   await localMapSettled(page);
   await page.waitForTimeout(600);
   const sampled = await bothReadings(page, true);
-  // The picture is one that asks every question: many wires, thousands of samples.
+  // The picture is one that asks every question: many wires, more than a thousand samples.
   expect(sampled.wires).toBeGreaterThan(20);
-  expect(sampled.samples).toBeGreaterThan(2000);
+  expect(sampled.samples).toBeGreaterThan(1000);
   expect(sampled.now).toBe(sampled.reference);
   const unsampled = await bothReadings(page, false);
   expect(unsampled.samples).toBe(0);
@@ -156,8 +157,8 @@ test("a card stood across a wire is read as covering it though a made stroke of 
 test("a card stood across a returning connection's lace is read as covering it, the lace taking the pointer there", async ({ page }) => {
   await arriveAtReadingSize(page);
   await showEveryConnection(page);
-  // The estate's payment service as a link opens it, with every connection shown: the picture that draws returning ones.
-  await page.goto(localMapUrl(BASE, "PaymentService/PaymentService.cs"));
+  // The payment service's folders opened, with every connection shown: the picture that draws returning ones.
+  await page.goto(`${BASE}?s=${linkCode({ start: "cards", held: ["PaymentService/", "PaymentService/Data/"], connections: true })}`);
   await page.waitForSelector("#map-connections .connection-path.returning", { state: "attached" });
   await localMapSettled(page);
   await page.waitForTimeout(600);

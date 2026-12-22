@@ -31,14 +31,14 @@ const laidOut = (page: Page) => page.evaluate(() => {
   }));
 });
 
-const firstRow = (page: Page) => page.locator(`.node-card[data-id="${stillPicture}"] .symbol-row:not(.internals-row)`).first();
+const firstRow = (page: Page) => page.locator(`.node-card[data-id="${stillPicture}"] .symbol-row`).first();
 const pinBy = {
   rowPin: async (page: Page) => firstRow(page).locator(".local-symbol-pin").click(),
   rowMore: async (page: Page) => {
     await firstRow(page).locator(".local-symbol-more").click();
     await page.getByRole("menu").getByRole("menuitem", { name: "Pin symbol", exact: true }).click();
   },
-  // At 3+ presses out (1.2^-3 ≈ 0.579 < 0.62), card micro-controls intentionally hide in schematic mode; search stays reachable.
+  // Far out only the titles are drawn, and a name is reached by the search.
   rowSearch: async (page: Page) => {
     await choose(page, "subject", searchSymbol, { file: stillPicture, symbol: searchSymbol });
   }
@@ -57,7 +57,6 @@ async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Prom
     await zoomOut.click();
     await localMapStill(page);
   }
-  if (presses >= 3) await expect(page.locator("#map-viewport")).toHaveAttribute("data-card-lod", "schematic");
   await pin(page);
   await localMapStill(page);
   return { layout: await laidOut(page) };

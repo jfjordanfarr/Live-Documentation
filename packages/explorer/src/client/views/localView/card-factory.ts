@@ -23,6 +23,7 @@ import { compareSymbolNames, EXPLICIT_UNFOLD_DIRECT_LIMIT, UNSUPPORTED_KIND, typ
 import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
+import { ownersIn } from "./sheets";
 import type { ColumnRole, LocalViewOptions } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
@@ -96,7 +97,7 @@ export function displaySymbolLabel(symbol: string, bareCounts: ReadonlyMap<strin
   return symbol;
 }
 
-/** A card can close its own retention, subject or locally expanded symbol list. */
+/** A card can close its own retention, subject or open names. */
 export function hasCloseAction(presentation: Pick<CardPresentation, "retained" | "subject" | "expanded">): boolean {
   return presentation.retained || presentation.subject || presentation.expanded;
 }
@@ -126,8 +127,6 @@ export interface CardContext {
   clearSymbolHighlight(): void;
   /** Inspect the file a type badge leads to, at the row that declares the type when the scan names one by its anchor. */
   focusTypeTarget(targetId: string, anchor?: string): void | Promise<void>;
-  /** The reading surface receives canonical documentation separately from the graph's render projection. */
-  attachReading?(card: HTMLElement, node: ExplorerNodePayload): void;
 }
 
 /**
@@ -299,13 +298,11 @@ export function createNodeCard(
   card.classList.toggle("file-pinned", presentation.filePinned);
   const archetype = (node.archetype || "").toLowerCase();
   const hasPublicSymbols = Boolean(node.publicSymbols && node.publicSymbols.length > 0);
-  const isAsset = archetype === "asset";
   const isDocument = archetype === "related-doc" || archetype === "document";
   const isUnsupported = unsupportedReason(node) !== null;
-  const isNoSymbolKind = isAsset || ((isDocument || isUnsupported) && !hasPublicSymbols);
 
   // A file no reader read, which the card says (`notSupported`) and draws standing back (local.css).
-  // Symbol-less unsupported cards use node-wide hubs and compact vertical padding instead of an empty Internals box.
+  // Symbol-less unsupported cards use node-wide hubs and compact vertical padding instead of rows.
   card.classList.toggle("local-file-unsupported", isUnsupported);
   card.classList.toggle("local-file-unsupported--compact", isUnsupported && !hasPublicSymbols);
   // A hand-authored documentation card, styled via `palette.ts` `kind.document` tokens (local.css).
@@ -315,41 +312,13 @@ export function createNodeCard(
 
   registerAnchor("card", card);
 
-  // For assets and documents: add node-wide inbound AND outbound hubs since they have no symbol rows or Internals row.
-  if (isNoSymbolKind) {
-    const inboundHub = document.createElement("div");
-    inboundHub.className = "symbol-anchor hub inbound";
-    card.appendChild(inboundHub);
-    registerAnchor("inbound:*", inboundHub);
-    registerAnchor(`inbound:${NODE_HUB}`, inboundHub);
-
-    const outboundHub = document.createElement("div");
-    outboundHub.className = "symbol-anchor hub outbound";
-    card.appendChild(outboundHub);
-    registerAnchor("outbound:*", outboundHub);
-    registerAnchor(`outbound:${NODE_HUB}`, outboundHub);
-  }
-
-  // For center and upstream columns: add outbound hub for file-level connections
-  // - Center: for connections to dependents when symbol resolution isn't available
-  // - Upstream (dependencies): for file-level dependency edges (e.g., require_relative)
-  // This ensures connections anchor at the card edge, not the card center.
-  if ((columnRole === "center" || columnRole === "upstream") && !isNoSymbolKind) {
-    const outboundHub = document.createElement("div");
-    outboundHub.className = "symbol-anchor hub outbound" + (columnRole === "center" ? " center-hub" : "");
-    card.appendChild(outboundHub);
-    registerAnchor("outbound:*", outboundHub);
-    registerAnchor(`outbound:${NODE_HUB}`, outboundHub);
-  }
-  // The other side's node-level hub, where the overview band's gathered wires arrive (2026-11-06): the same part at the
-  // card's left edge, at the existing hub's height. A file-level wire at the closer bands still arrives at Internals'
-  // dot (`inbound:*`, below), so this hub has a key of its own, and a class that says so to a reader of the page, such
-  // as the layout lab's capture, which reads every other hub as its side's `*` pin.
-  if (!isNoSymbolKind) {
-    const inboundHub = document.createElement("div");
-    inboundHub.className = "symbol-anchor hub inbound overview-hub";
-    card.appendChild(inboundHub);
-    registerAnchor(`inbound:${NODE_HUB}`, inboundHub);
+  // Where a line ends that names no symbol said on the card: at the card's own edge, on each side.
+  for (const side of ["inbound", "outbound"] as const) {
+    const hub = document.createElement("div");
+    hub.className = `symbol-anchor hub ${side}`;
+    card.appendChild(hub);
+    registerAnchor(`${side}:*`, hub);
+    registerAnchor(`${side}:${NODE_HUB}`, hub);
   }
 
   const header = document.createElement("div");
@@ -507,7 +476,6 @@ export function createNodeCard(
   // `Enter`/`Space` on `.node-card`, while `.local-file-name` opens the Reader); stop bubbling clicks to empty canvas.
   card.addEventListener("click", event => event.stopPropagation());
 
-  context.attachReading?.(card, node);
   return card;
 }
 
@@ -536,6 +504,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   text.className = "local-directory-closed__text";
   setSeamedText(text, closed.name);
   name.append(text);
+  name.style.setProperty("--name-letters", String(closed.name.length));
   name.setAttribute("aria-label", `Open ${closed.path}`);
   name.setAttribute("aria-expanded", "false");
   name.title = `Open ${closed.path}: show the files and subdirectories inside`;
@@ -866,12 +835,9 @@ interface MeasuredClosedSkin {
   cells: { left: number; top: number; width: number; height: number } | null;
 }
 
-/** Read layout geometry for one closed directory skin without mutating the DOM; returns null if unchanged or disconnected. */
-function measureClosedSkin(box: HTMLElement): MeasuredClosedSkin | null {
-  const skin = SKINS.get(box);
-  if (!skin || !box.isConnected) return null;
-  const width = box.offsetWidth, height = box.offsetHeight;
-  if (!width || (width === skin.width && height === skin.height)) return null;
+/** Read layout geometry for one closed directory skin without mutating the DOM. */
+function measureClosedSkin(box: HTMLElement): MeasuredClosedSkin {
+  const skin = SKINS.get(box)!, width = box.offsetWidth, height = box.offsetHeight;
   const style = getComputedStyle(box);
   const name = box.querySelector<HTMLElement>(".local-directory-closed__name");
   const text = box.querySelector<HTMLElement>(".local-directory-closed__text");
@@ -926,11 +892,16 @@ function applyClosedSkin(measured: MeasuredClosedSkin): void {
  * incur a single layout pass instead of N interleaved reflows.
  */
 export function drawClosedSkins(boxes: Iterable<HTMLElement>): void {
-  const measured: MeasuredClosedSkin[] = [];
-  for (const box of boxes) {
-    const item = measureClosedSkin(box);
-    if (item) measured.push(item);
-  }
+  const changed = [...boxes].filter(box => {
+    const skin = SKINS.get(box);
+    return skin && box.isConnected && box.offsetWidth > 0 && (box.offsetWidth !== skin.width || box.offsetHeight !== skin.height);
+  });
+  if (!changed.length) return;
+  // The tab is drawn round the name at its reading size. Far out the stylesheet grows the name alone, and the box keeps its size.
+  const far = changed[0].closest<HTMLElement>("[data-far]"), look = far?.dataset.far;
+  if (far) delete far.dataset.far;
+  const measured = changed.map(measureClosedSkin);
+  if (far) far.dataset.far = look;
   for (const item of measured) applyClosedSkin(item);
 }
 
@@ -940,8 +911,7 @@ export function drawClosedSkins(boxes: Iterable<HTMLElement>): void {
  * initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
  */
 export function drawClosedSkin(box: HTMLElement): void {
-  const item = measureClosedSkin(box);
-  if (item) applyClosedSkin(item);
+  drawClosedSkins([box]);
 }
 
 /** How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells. */
@@ -1524,10 +1494,8 @@ function createSymbolSection(
   const unkept = hasPublicSymbols ? 0 : node.symbolCount ?? 0;
 
   const archetype = (node.archetype || "").toLowerCase();
-  const isAsset = archetype === "asset";
   const isDocument = archetype === "related-doc" || archetype === "document";
   const unsupported = unsupportedReason(node);
-  const isNoSymbolKind = isAsset || ((isDocument || unsupported !== null) && !hasPublicSymbols);
 
   const parseErrorLabel = parseErrorCardLabel(node.unreadLines);
   if (unkept > 0) {
@@ -1543,7 +1511,6 @@ function createSymbolSection(
     empty.className = "node-meta";
     empty.textContent = "No public symbols";
     wrapper.appendChild(empty);
-    // Fall through to add the Internals row as the fallback anchor
   }
 
   const grid = document.createElement("div");
@@ -1566,17 +1533,18 @@ function createSymbolSection(
   }
   symbols.forEach(symbol => {
     if (shouldRenderSymbol && !shouldRenderSymbol(symbol)) {
-      // Register explicit null anchors so hidden symbols never fall back to card/wildcard anchors (`runtime.ts`).
-      registerAnchor(`inbound:${symbol}`, null);
-      registerAnchor(`outbound:${symbol}`, null);
       return;
     }
     const displayLabel = displaySymbolLabel(symbol, bareCounts);
     const extended = extendedByName.get(symbol);
     const typeRefs = extended?.typeReferences;
     const hasTypeRefs = typeRefs && typeRefs.length > 0;
-    const openingDoorway = formatOpeningBadge(extended);
-    const entryDoorway = formatRuntimeEntryBadge(symbolEntries?.get(symbol), true);
+    // A name wears the light of every door into it: its own, and those of the members it stands for on the card.
+    const inside = [symbol, ...symbols.filter(each => ownersIn(node).get(each) === symbol)];
+    const served = inside.flatMap(name => (extendedByName.get(name)?.openings ?? []).map(binding => ({ name, binding })));
+    const openingDoorway = formatOpeningBadge({ kind: extended?.kind, openings: served.map(({ binding }) => binding) })
+      ?? inside.map(name => formatOpeningBadge(extendedByName.get(name))).find(Boolean);
+    const entryDoorway = formatRuntimeEntryBadge(inside.flatMap(name => symbolEntries?.get(name) ?? []), true);
     const doorwayInfo = openingDoorway
       ? (entryDoorway
         ? { ...openingDoorway, tooltip: `${openingDoorway.tooltip}\n${entryDoorway.tooltip}` }
@@ -1652,8 +1620,7 @@ function createSymbolSection(
       const badge = document.createElement("button");
       badge.type = "button";
       badge.className = "symbol-doorway-badge";
-      const openings = extended?.openings ?? [];
-      if (openings.length > 1) badge.setAttribute("aria-haspopup", "menu");
+      if (served.length > 1) badge.setAttribute("aria-haspopup", "menu");
       badge.setAttribute("aria-label", [doorwayInfo.primary, doorwayInfo.extraLabel, symbol, node.codeRelativePath].filter(Boolean).join(" · "));
       badge.addEventListener("pointerdown", event => event.stopPropagation());
       badge.addEventListener("keydown", event => {
@@ -1666,14 +1633,14 @@ function createSymbolSection(
           context.focusDoorway(badge);
           return;
         }
-        const open = (binding?: ExplorerSymbolBinding): void => {
-          if (binding && context.onOpenDeclaration?.(node, symbol, binding)) return;
-          void context.inspectNode(node, symbol);
+        const open = (door?: { name: string; binding: ExplorerSymbolBinding }): void => {
+          if (door && context.onOpenDeclaration?.(node, door.name, door.binding)) return;
+          void context.inspectNode(node, door?.name ?? symbol);
         };
-        if (openings.length <= 1) return open(openings[0]);
+        if (served.length <= 1) return open(served[0]);
         badgeMenu ??= createItemMenu();
-        badgeMenu.show(actionAnchor(badge), openings.map(binding => ({
-          label: binding.name, detail: node.codeRelativePath, run: () => open(binding)
+        badgeMenu.show(actionAnchor(badge), served.map(door => ({
+          label: door.binding.name, detail: door.name, run: () => open(door)
         })), undefined, symbol);
       });
       badge.title = doorwayInfo.tooltip;
@@ -1693,66 +1660,6 @@ function createSymbolSection(
 
     grid.appendChild(symbolRow);
   });
-
-  // Internals receives references without a named consuming row, even in a file with public symbols.
-  // Files without symbol rows of any kind use the two file-level hubs instead.
-  if (!isNoSymbolKind) {
-    if (shouldRenderSymbol && !shouldRenderSymbol("__internals__")) {
-      registerAnchor("inbound:__internals__", null);
-      registerAnchor("inbound:*", null);
-    } else {
-      // Wrapper element for hover targeting (uses display: contents to preserve grid layout)
-      const internalsRow = document.createElement("div");
-      internalsRow.className = "symbol-row internals-row";
-      internalsRow.dataset.nodeId = node.id;
-      internalsRow.dataset.symbol = "__internals__";
-      internalsRow.classList.toggle("symbol-pinned", presentation.isPinned("__internals__"));
-      internalsRow.classList.toggle("symbol-pinned-named", presentation.isDirectlyPinned("__internals__"));
-
-      // Add hover handlers for connection highlighting
-      internalsRow.addEventListener("mouseenter", () => {
-        context.highlightSymbolConnections(node.id, "__internals__");
-      });
-      internalsRow.addEventListener("mouseleave", () => {
-        context.clearSymbolHighlight();
-      });
-      // Internals is inspectable like a public row, with a separate pin action.
-      internalsRow.addEventListener("click", (event) => {
-        event.stopPropagation();
-        void context.inspectNode(node, "__internals__");
-      });
-      const internalsInbound = document.createElement("div");
-      internalsInbound.className = "symbol-anchor dot inbound internals-anchor";
-      internalsInbound.dataset.symbol = "__internals__";
-      internalsRow.appendChild(internalsInbound);
-      registerAnchor("inbound:__internals__", internalsInbound);
-      registerAnchor("inbound:*", internalsInbound);
-
-      const internalsLabel = document.createElement("div");
-      internalsLabel.className = "symbol-label-wrapper internals-label";
-      const internalsName = document.createElement("button");
-      internalsName.type = "button";
-      internalsName.className = "symbol-label internals-text";
-      const internalsText = document.createElement("span");
-      internalsText.className = "symbol-label-text";
-      internalsText.textContent = "Internals";
-      internalsName.append(internalsText);
-      internalsName.setAttribute("aria-label", `Inspect Internals in ${node.name}`);
-      internalsName.addEventListener("click", event => { event.stopPropagation(); void context.inspectNode(node, "__internals__"); });
-      internalsLabel.append(internalsName);
-      internalsLabel.title = "References the scan can't assign to a named row in this file";
-      internalsName.setAttribute("aria-description", internalsLabel.title);
-      appendSymbolActions(context, presentation, node, "__internals__", internalsLabel);
-      internalsRow.appendChild(internalsLabel);
-
-      // Empty placeholder for the outbound column (internals don't have outbound connections)
-      const internalsOutboundPlaceholder = document.createElement("div");
-      internalsOutboundPlaceholder.className = "symbol-anchor-placeholder";
-      internalsRow.appendChild(internalsOutboundPlaceholder);
-
-      grid.appendChild(internalsRow);
-    }
-  }
 
   wrapper.appendChild(grid);
   return wrapper;

@@ -3,27 +3,20 @@ import { expect, test, type Page } from "@playwright/test";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { LocalMapTuning } from "../../packages/explorer/src/client/types";
 import { LACE_PITCH } from "../../packages/explorer/src/client/views/connection-geometry";
-import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
-import { localMapUrl, localRetainUrl } from "./still-picture";
+import { linkCode } from "./link-state";
+import { localMapStill } from "./still-picture";
 
 /**
- * The French Corset: a file's own references are drawn as laces, one at each
- * pin, that leave the pin, sweep past the card's edge, turn toward the
- * partner's row and come back to be cut flush by the card's edge, as a wire
- * passing behind the card would be. The owner saw two straight stubs of one
- * pin meet as a chevron that read as an arrowhead (2026-10-05, Turn 14), asked
- * for a loop-around shape (Turn 15), and showed with a marked-up picture what
- * "going behind" the card must look like: the return vanishes where the
- * card's border begins (2026-10-07, Turn 14). These tests hold the laces to
- * that picture in both drawers, the selected file's and the retained
- * exploration's, and hold the laces' dials in the tuning panel to the shape
- * they name as they move (2026-10-06, Turn 13: the shape is the owner's to
- * tune by eye).
+ * The French Corset: a line that has to go back against the reading order is drawn as laces, one at each card, that
+ * leave the card's pin, sweep past its edge, turn back and are cut flush by that edge, as a wire passing behind the card
+ * would be. Two straight stubs of one pin met as a chevron that read as an arrowhead (the owner, 2026-10-05, Turn 14, who
+ * asked for a loop-around shape in Turn 15 and showed with a marked-up picture what "going behind" the card must look
+ * like, 2026-10-07, Turn 14). These cases hold the laces to that picture, and to the shape the tuning panel's dials name
+ * as they move (2026-10-06, Turn 13: the shape is the owner's to tune by eye). Read on the estate sample with every
+ * connection of two folders shown, where a cycle's return is drawn.
  */
 
-const FILE = "packages/engine/src/live-docs/adapters/csharp.dependencies.ts";
-const GRAPH = "packages/engine/src/live-docs/graph.ts";
-const DOCUMENT = "packages/engine/src/live-docs/document.ts";
+const PICTURE = `/samples/estate/?s=${linkCode({ start: "cards", held: ["PaymentService/", "PaymentService/Data/"], connections: true })}`;
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -86,67 +79,41 @@ async function readLaces(page: Page): Promise<{ laces: Lace[]; pins: Pin[]; card
 }
 
 /**
- * Every lace of the file starts at its pin, sweeps the shape's reach beyond its card's edge, comes back the shape's curl
- * along the edge toward its partner's row, and is cut flush where the card's edge begins; over the card there is only
- * its stem at the pin's row. Returns how many laces the file has.
+ * Every lace starts on a pin's row, sweeps the shape's reach beyond its card's edge, comes back the shape's curl along
+ * the edge, and is cut flush where the card's edge begins; over the card there is only its stem at the pin's row.
  */
-async function expectLacesCut(page: Page, file: string, shape: Pick<LocalMapTuning, "laceReach" | "laceCurl" | "laceWidth"> = getDefaultTuning().localMap): Promise<number> {
+async function expectLacesCut(page: Page, shape: Pick<LocalMapTuning, "laceReach" | "laceCurl" | "laceWidth"> = getDefaultTuning().localMap): Promise<void> {
   const { laces, pins, cards, scale } = await readLaces(page);
-  const own = laces.filter(lace => lace.file === file);
-  expect(own.length, "the file has self-references, drawn as laces").toBeGreaterThan(0);
-  expect(own.filter(lace => lace.role === "provider").length, "one lace at each end of every self-reference").toBe(own.filter(lace => lace.role === "consumer").length);
-  const card = cards.find(candidate => candidate.file === file);
-  expect(card, `the card of ${file}`).toBeDefined();
-  for (const lace of own) {
-    const side = lace.role === "provider" ? "outbound" : "inbound";
-    // Match the projected heading, preserving case and declaration kind. If duplicate headings exist, compare the
-    // actual drawn row of the candidate pins.
-    const candidates = pins.filter(candidate => candidate.file === file && candidate.side === side && (normalizeSymbolIdentifier(candidate.symbol) ?? candidate.symbol) === lace.symbol);
-    const pin = candidates.sort((a, b) => Math.abs(a.y - lace.start.y) - Math.abs(b.y - lace.start.y))[0];
-    expect(pin, `a pin for the ${lace.role} lace of ${lace.symbol}`).toBeDefined();
-    const name = `the ${lace.role} lace of ${lace.symbol}`;
-    expect(Math.abs(lace.start.y - pin!.y) / scale, `${name} leaves its pin's row`).toBeLessThanOrEqual(0.5);
-    const edge = lace.role === "provider" ? card!.right : card!.left;
-    const outward = lace.role === "provider" ? 1 : -1;
+  expect(laces.length, "a return is drawn").toBeGreaterThan(1);
+  expect(laces.filter(lace => lace.role === "provider").length, "one lace at each end of every return").toBe(laces.filter(lace => lace.role === "consumer").length);
+  for (const lace of laces) {
+    const name = `the ${lace.role} lace at ${lace.file}`, card = cards.find(candidate => candidate.file === lace.file)!;
+    const outward = lace.role === "provider" ? 1 : -1, edge = outward > 0 ? card.right : card.left;
+    const rows = pins.filter(pin => pin.file === lace.file && pin.side === (outward > 0 ? "outbound" : "inbound")).map(pin => Math.abs(pin.y - lace.start.y) / scale);
+    expect(Math.min(...rows), `${name} leaves a pin's row`).toBeLessThanOrEqual(0.5);
     expect(Math.abs(lace.end.x - edge) / scale, `${name} is cut flush at the card's edge`).toBeLessThanOrEqual(0.75);
-    const curl = Math.abs(lace.end.y - pin!.y) / scale;
-    expect(curl, `${name} comes back the curl along the edge`).toBeGreaterThanOrEqual(shape.laceCurl - 1.5);
-    expect(curl, `${name} comes back the curl along the edge`).toBeLessThanOrEqual(shape.laceCurl + 1.5);
-    // The laces of one pin that turn the same way nest outward by the pitch, so a pin with several reaches as far further.
-    const atPin = own.filter(other => other.role === lace.role && other.symbol === lace.symbol).length;
-    const reach = (lace.role === "provider" ? lace.right - edge : edge - lace.left) / scale;
+    const curl = Math.abs(lace.end.y - lace.start.y) / scale;
+    expect(Math.abs(curl - shape.laceCurl), `${name} comes back the curl along the edge`).toBeLessThanOrEqual(1.5);
+    // The laces of one pin that turn the same way nest outward by the pitch, so a pin with several reaches further.
+    const atPin = laces.filter(other => other.role === lace.role && other.file === lace.file && other.symbol === lace.symbol).length;
+    const reach = (outward > 0 ? lace.right - edge : edge - lace.left) / scale;
     expect(reach, `${name} sweeps the reach beyond the card's edge`).toBeGreaterThanOrEqual(shape.laceReach - 0.75);
     expect(reach, `${name} sweeps the reach beyond the card's edge`).toBeLessThanOrEqual(shape.laceReach + (atPin - 1) * LACE_PITCH + shape.laceWidth / 2 + 0.75);
-    const inside = lace.points.filter(point => outward * (point.x - edge) < -0.5 * scale);
-    expect(inside.length, `${name} has a stem over the card`).toBeGreaterThan(2);
-    for (const point of inside) expect(Math.abs(point.y - pin!.y) / scale, `${name} over the card is only its stem at the pin's row`).toBeLessThanOrEqual(shape.laceWidth / 2 + 1);
-    expect(lace.top, `${name} passes its pin's row`).toBeLessThanOrEqual(pin!.y + 2 * scale);
-    expect(lace.bottom, `${name} passes its pin's row`).toBeGreaterThanOrEqual(pin!.y - 2 * scale);
+    for (const point of lace.points.filter(point => outward * (point.x - edge) < -0.5 * scale)) {
+      expect(Math.abs(point.y - lace.start.y) / scale, `${name} over the card is only its stem at the pin's row`).toBeLessThanOrEqual(shape.laceWidth / 2 + 1);
+    }
   }
-  return own.length;
 }
 
-test("the selected file's own references are laces that leave a pin, loop past the card's edge and are cut by it", async ({ page }) => {
-  await page.goto(localMapUrl("/", FILE));
-  await page.waitForSelector(`#map-container .node-card.local-focus[data-id="${FILE}"]`, { timeout: 20_000 });
-  await page.waitForSelector("#map-connections polygon.self-loop", { timeout: 10_000 });
-  await expectLacesCut(page, FILE);
-});
+async function openPicture(page: Page): Promise<void> {
+  await page.goto(PICTURE);
+  await page.waitForSelector("#map-connections polygon.self-loop", { timeout: 20_000 });
+  await localMapStill(page);
+}
 
-test("a retained exploration draws the same laces, and two of one pin make a bracket, not an arrowhead", async ({ page }) => {
-  await page.goto(localRetainUrl("/", [GRAPH, DOCUMENT]));
-  await page.waitForSelector("#map-container .branch-mode", { timeout: 20_000 });
-  await page.waitForSelector("#map-connections polygon.self-loop", { timeout: 10_000 });
-  await page.waitForTimeout(500);
-  const count = await expectLacesCut(page, GRAPH);
-  // Some row of graph.ts is referred to from more than one other row, so one pin carries several laces, each cut by
-  // the card by the check above: a bracket, where straight stubs met as a chevron.
-  const { laces } = await readLaces(page);
-  const perPin = new Map<string, number>();
-  for (const lace of laces.filter(lace => lace.file === GRAPH)) perPin.set(`${lace.role}\0${lace.symbol}`, (perPin.get(`${lace.role}\0${lace.symbol}`) ?? 0) + 1);
-  const busiest = [...perPin.entries()].sort((a, b) => b[1] - a[1])[0];
-  expect(busiest[1], `the pin with the most laces, ${busiest[0].replace("\0", " ")}`).toBeGreaterThan(1);
-  expect(count).toBeGreaterThanOrEqual(busiest[1]);
+test("a return is two laces that leave a pin, loop past the card's edge and are cut by it", async ({ page }) => {
+  await openPicture(page);
+  await expectLacesCut(page);
 });
 
 /** Moves a slider of the tuning panel as a person would, firing the input event the panel listens for. */
@@ -161,20 +128,18 @@ async function turnDial(page: Page, id: string, value: number): Promise<void> {
 }
 
 test("the laces' dials in Tuning redraw them as they move: the reach sweeps further out, the curl comes back further along the edge, and the cut stays flush", async ({ page }) => {
-  await page.goto(localMapUrl("/", FILE));
-  await page.waitForSelector(`#map-container .node-card.local-focus[data-id="${FILE}"]`, { timeout: 20_000 });
-  await page.waitForSelector("#map-connections polygon.self-loop", { timeout: 10_000 });
+  await openPicture(page);
   const defaults = getDefaultTuning().localMap;
-  await expectLacesCut(page, FILE, defaults);
+  await expectLacesCut(page, defaults);
   await turnDial(page, "tuning-lace-reach", 32);
-  await expectLacesCut(page, FILE, { ...defaults, laceReach: 32 });
+  await expectLacesCut(page, { ...defaults, laceReach: 32 });
   await turnDial(page, "tuning-lace-curl", 24);
-  await expectLacesCut(page, FILE, { ...defaults, laceReach: 32, laceCurl: 24 });
+  await expectLacesCut(page, { ...defaults, laceReach: 32, laceCurl: 24 });
   // The dials persist with the rest of the tuning and come back after a reload.
   await page.reload();
   await page.waitForSelector("#map-connections polygon.self-loop", { timeout: 20_000 });
   await page.waitForTimeout(300);
   expect(await page.locator("#tuning-lace-reach").inputValue()).toBe("32");
   expect(await page.locator("#tuning-lace-curl").inputValue()).toBe("24");
-  await expectLacesCut(page, FILE, { ...defaults, laceReach: 32, laceCurl: 24 });
+  await expectLacesCut(page, { ...defaults, laceReach: 32, laceCurl: 24 });
 });

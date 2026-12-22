@@ -12,7 +12,6 @@ import type { Held } from "@live-documentation/engine/live-docs/address";
 
 import type { ExplorerNodePayload } from "../shared/types";
 import type { PaletteName } from "./palette";
-import type { ReadingChoice } from "./reading-state";
 import type { PinSet } from "./views/pin-state";
 
 /** The three navigable Explorer views. Local Map has two representations. */
@@ -664,10 +663,9 @@ export type LinkField =
   | "found"
   | "reachFrom"
   | "when"
-  | "rows"
+  | "open"
   | "unfolded"
-  | "popped"
-  | "described";
+  | "popped";
 
 /** Why a link entry did not enter resolved link state. */
 export type LinkIssueReason =
@@ -744,8 +742,7 @@ export interface ExplorerState {
   builtOn?: boolean;
   /**
    * Whether inline file and symbol descriptions are shown by default on map cards (`true` when absent).
-   * Stored as a map-level boolean so it carries cleanly into unified map docks; individual cards or
-   * symbols may still override it via `reading`.
+   * Stored as a map-level boolean so it carries cleanly into unified map docks.
    */
   showDescriptions?: boolean;
   /**
@@ -753,8 +750,6 @@ export interface ExplorerState {
    * Omitted entries rest with them off.
    */
   showConnections?: ShowConnectionsMap;
-  /** Deliberate reading overrides, shared independently of pinning; temporary hover is view-local. */
-  reading?: readonly ReadingChoice[];
   /** Read-only card-drawing pin projection derived from {@link held} via `drawnFrom`. */
   readonly pins?: PinSet;
   /**

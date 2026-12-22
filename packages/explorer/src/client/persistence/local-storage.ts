@@ -10,7 +10,6 @@
 
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, readPaletteName } from "../palette";
-import { readReadingChoices, type ReadingChoice } from "../reading-state";
 import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { DEFAULT_DOOR_PULL } from "../views/forceGraphPolarity";
 import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
@@ -423,7 +422,6 @@ export type PersistedNavV1 = {
   /** Explicitly open evidence, separate from the remembered map subject. */
   inspection?: InspectionTarget | null;
   discovery?: DiscoveryTarget | null;
-  reading?: readonly ReadingChoice[];
 };
 
 /** Validate stored target syntax here; the application checks its membership against the current bundle. */
@@ -501,7 +499,6 @@ export const readPersistedNav = (key: string): PersistedNavV1 | null => {
       openDirectories,
       inspection: readPersistedInspection(parsed.inspection),
       ...(parsed.discovery !== undefined ? { discovery: readPersistedDiscovery(parsed.discovery) } : {}),
-      ...(parsed.reading !== undefined ? { reading: readReadingChoices(parsed.reading) } : {}),
       ...(nodeId !== undefined ? { nodeId } : null)
     };
   } catch {
@@ -611,7 +608,7 @@ export const createPersistUiScheduler = (
  */
 export const createPersistNavScheduler = (
   key: string,
-  getState: () => { view: ViewName; perspective: LocalMapPerspective; spatialLayout: SpatialLayout; openDirectories: ReadonlySet<string>; selectedNodeId: string | null; inspection: InspectionTarget | null; discovery?: DiscoveryTarget | null; reading?: readonly ReadingChoice[] }
+  getState: () => { view: ViewName; perspective: LocalMapPerspective; spatialLayout: SpatialLayout; openDirectories: ReadonlySet<string>; selectedNodeId: string | null; inspection: InspectionTarget | null; discovery?: DiscoveryTarget | null }
 ): PersistNavScheduler => delayedWrite(() => {
   try {
     const state = getState();
@@ -624,7 +621,6 @@ export const createPersistNavScheduler = (
       nodeId: state.selectedNodeId,
       inspection: readPersistedInspection(state.inspection),
       ...(state.discovery !== undefined ? { discovery: readPersistedDiscovery(state.discovery) } : {}),
-      ...(state.reading !== undefined ? { reading: readReadingChoices(state.reading) } : {})
     };
     window.localStorage.setItem(key, JSON.stringify(payload));
   } catch {

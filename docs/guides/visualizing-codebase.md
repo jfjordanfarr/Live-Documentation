@@ -61,14 +61,15 @@ One view with two explicit representations, **2D** and **3D** (remembered locall
 
 #### 2D Local Map
 
-Files appear as cards with public symbol rows inside directory membranes. By default, providers stand on the left and consumers on the right, with pins and wires in the palette's offering and using colours.
+A folder opens as a quiet grid of cards, one for each file, with no wires until you ask.
 
 - **Open a folder** to see its files side by side. Point to a file to see who uses it and what it uses. Dashed wires reach closed folders that hold other partners. Click the body of a card to hold that preview.
-- **Pin a file** to see only what it touches. The other cards step aside, and the file, what it uses and what uses it stand in a row with their wires. Pin a second file to add its connections. Release the pins and the folder comes back as you left it. You can also pin a single row of a card.
+- **Pin a file** to see only what it touches: what it uses on the left, what uses it on the right, and one line to each. When there are many, they are gathered into their folders. Press a file named in a folder to bring it out. Pin a second file to add its connections. Release the pins and the folder comes back as you left it. You can also pin a single row of a card.
+- **Press a name to see what it is made of.** A name with small marks beside it holds something. Its fields, arguments or keys come out beside the card, and any of those that holds something opens the same way, down to the last plain type. A sheet with two more behind it stands for a list. Press the name again to put it all back.
 - **Open a folder after pinning** to put it beside your pins. **Show connections** draws everything at once. A dot on it means some connections among the files you see are hidden.
 - **Mirror and route direction:** **Mirror** exchanges left and right sides while preserving offering/using colours. When you trace a path starting from a consuming file, 2D **transiently mirrors** so the route reads left-to-right from your chosen start without overwriting your saved Mirror setting.
-- **Read a file.** At reading size, click its name to open the reader. **Pin** keeps a file on the map. **Centre** moves it into view. Open a folder to look inside. Use **Connected** or **All** on a card to reveal symbol rows, where available. Hover over a wire or click it to see which files and symbols it connects.
-- **Framing and arrival:** opening a subject arrives at reading scale, rests briefly (waiting while your pointer or keyboard focus remains on the card), and eases back to show its neighbourhood. **Fit current scope** frames everything shown; **Return to reading size** (bottom left) returns to reading scale. When backward or cyclic connections exist, the **3D** button lights amber with their count without switching automatically.
+- **Read a file.** Click its name to open the reader. **Pin** keeps a file on the map. **Centre** moves it into view. Open a folder to look inside. Hover over a wire or click it to see which files and symbols it connects.
+- **Where the picture stands:** a pinned file and its neighbours open whole where they fit at a size you can read. Otherwise the pinned file is shown first, from its title. What you press stays under your pointer while the rest makes room. **Fit current scope** frames everything shown; **Return to reading size** (bottom left) returns to reading scale. When backward or cyclic connections exist, the **3D** button lights amber with their count without switching automatically.
 
 #### 3D Local Map
 

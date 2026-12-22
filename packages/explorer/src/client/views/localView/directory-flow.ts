@@ -279,12 +279,11 @@ export function flowColumns(input: FlowInput, shape: FlowShape = NARROW_SHAPE): 
  * directory's structure with every unpinned file card at one size and every closed box at another, so that no font,
  * screen, pin or path the person took enters it: two people opening the same link are shown the same shape. The picture
  * itself is still drawn from the page's own measurements. The numbers are the page's unpinned cards at their natural
- * sizes on 2026-11-13, at 1440 by 900 in this container's fonts, on `scripts`, `scripts/live-docs`, the explorer's
- * `client` and `localView` and the estate sample's `Contracts`: file cards 200 to 491 wide (medians 200 to 311) and 154
- * to 208 tall (medians 154 to 183); every closed box 160 by 81; a directory's label 30 tall, 42 where it wraps. A browser
- * case holds the file card to the page's median unpinned card, so that a change to the card does not leave it behind.
+ * sizes at 1440 by 900 in this container's fonts: a file card with its names in short columns (2026-12-22), a closed box
+ * 160 by 81 and a directory's label 30 tall, 42 where it wraps (2026-11-13). A browser case holds the file card to the
+ * page's median unpinned card, so that a change to the card does not leave it behind.
  */
-export const NOMINAL_CARD = { width: 240, height: 180 } as const;
+export const NOMINAL_CARD = { width: 190, height: 92 } as const;
 /** A closed directory's box on the nominal model: every box the page drew on 2026-11-13. */
 export const NOMINAL_BOX = { width: 160, height: 81 } as const;
 /** A directory's label on the nominal model: the strip the layout keeps for its handle, the page's own constant since 2026-11-15 (one line, 30, before). */

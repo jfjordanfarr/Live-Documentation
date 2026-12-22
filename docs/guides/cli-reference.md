@@ -366,7 +366,7 @@ live-documentation link --pin packages/explorer/src/client/palette.ts --base htt
 live-documentation link --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
 live-documentation link --pin packages/explorer/src/client/palette.ts --3d --docs hidden
 live-documentation link --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --step 2 --json
-live-documentation link --open packages/stored-form/src --show-symbols all packages/stored-form/src/historyPack.ts
+live-documentation link --made-of packages/explorer/src/shared/types.ts#ExplorerGraphPayload/nodes/entries
 live-documentation link --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow --without-tuning
 live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layout flow --connected
 ```
@@ -376,14 +376,13 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--root`) |
 | `--pin <path[#symbol]>` | Pin a file, an exposed symbol (`path#Symbol`), or file internals (`internals:path`); repeatable (last given is newest pin). Cannot pin both a file and its own symbol or internals |
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
-| `--open-connected <directory>` | Show a directory's files connected to the pins rather than the whole directory (repeatable) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
 | `--to <path[#symbol]>` | Path destination from the last `--pin` or `--open`. Name a different endpoint. The link carries the question even if the scan can establish only a file path |
 | `--step <n>` | With `--to`, start at a particular step. Count from 1 in the order asked. The command checks the path and position. The Explorer opens at the start if that file or symbol no longer matches that step |
-| `--show-symbols <connected\|all> <file>` | Show connected rows or all rows when this file’s card appears in 2D. Repeat for other files. A link opening in 3D retains the choice for 2D. Use `--pin` to bring a file onto the map |
+| `--made-of <path#symbol[/part/part]>` | Open a name into what it is made of, or go on into a part of it, as far down as the scan goes (repeatable). Its file is pinned where it is not. `inspect --made-of` prints the parts there are, and a part that opens into nothing is refused with those that do. For the 2D map only |
 | `--3d` | Open in 3D Local Map (default: 2D) |
 | `--layout <structure\|flow>` | With `--3d`, arrange the map by folder (`structure`, the default) or by connections (`flow`). The 2D map arranges itself by what is pinned, so the command refuses this option without `--3d` |
-| `--without-tuning` | Omit `look.settings` (Tuning layout settings) so the recipient keeps their own layout settings for this visit. The link always keeps the asked question (`ask`), opening picture (`start`), and explicit view choices such as revealed rows, popped folders, or connection overrides |
+| `--without-tuning` | Omit `look.settings` (Tuning layout settings) so the recipient keeps their own layout settings for this visit. The link always keeps the asked question (`ask`), opening picture (`start`), and explicit view choices such as popped folders or connection overrides |
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
 | `--connections <shown\|hidden>` | Set **Show connections** for the opening map. In 2D, `shown` draws every connection of the opened folders and pins; `hidden` draws only the pins’ own. Omit this option to use the recipient’s setting. An explicit choice always travels with the link, even with `--without-tuning` |

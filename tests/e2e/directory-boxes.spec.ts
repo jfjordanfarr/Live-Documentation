@@ -7,8 +7,8 @@ import { AT_READING_SIZE, localMapStill } from "./still-picture";
 /**
  * A directory's boxes never change size with the zoom (Visual Foundations: "a box never changes size with the zoom"),
  * read in layout pixels, which no GPU compositor transform touches, across reading zoom, mid zoom (3 presses out) and
- * far zoom (7 presses out). For a closed directory: its box, its name's box and the room across the name keeps for its
- * text, and its More. For an opened directory's label: the label's strip, its line, its handle, and each of its
+ * far zoom (7 presses out). For a closed directory: its box and its More; its name keeps its size on the screen, so it
+ * is read as standing inside its box at each of them. For an opened directory's label: the label's strip, its line, its handle, and each of its
  * controls; and the room the stylesheet keeps for the controls (`--dir-controls`) is what they take, More and the
  * ancestry control with their gaps, More alone at far zoom (`data-far-handles="true"`), where the ancestry control
  * yields by design. A control that yields at far zoom is compared where it stands.
@@ -32,9 +32,8 @@ const read = (page: Page) => page.evaluate(() => {
     out[`${at}: box`] = size(box);
     const name = box.querySelector<HTMLElement>(".local-directory-closed__name");
     if (shown(name)) {
-      const style = getComputedStyle(name);
-      out[`${at}: name`] = size(name);
-      out[`${at}: name's room across`] = (name.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)).toFixed(1);
+      const on = box.getBoundingClientRect(), its = name.getBoundingClientRect();
+      if (its.left < on.left - 1 || its.right > on.right + 1 || its.bottom > on.bottom + 1) out[`${at}: name stands outside its box`] = "differs";
     }
     const more = box.querySelector<HTMLElement>(".local-directory-actions");
     if (shown(more)) out[`${at}: More`] = size(more);
