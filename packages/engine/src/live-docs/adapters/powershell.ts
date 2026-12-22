@@ -108,11 +108,12 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { resolveArchetype } from "../archetype";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
-import type { DeclaredEntry, LineSpan, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
+import type { DeclaredEntry, LineSpan, ReExportedSymbolInfo, SourceNotice, SymbolPart, WorkspaceSymbolIndex } from "../coreTypes";
 import { procedureByName, procedureCreatedBySeveral, procedureNameKept, sqlSeveralNotice, sqlStringObjects } from "../openings";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
+import { functionParts, typeParts } from "./powershell.parts";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
@@ -136,6 +137,8 @@ interface FunctionFact {
   help?:     CommentHelp;
   /** The parameters it declares, in its header or its `param()` block, as spelled there. */
   declared:  string[];
+  /** What those parameters take, and what the function says it gives. */
+  parts:     SymbolPart[];
   /** Whether it stands at the file's own level, inside no function and no script block, where whoever loads the file sees it. */
   fileScope: boolean;
   /** The functions it is declared inside ({@link holderOf}); empty when none is. */
@@ -148,6 +151,7 @@ interface TypeFact {
   kind:      "class" | "enum";
   line:      number;
   character: number;
+  parts:     SymbolPart[];
 }
 
 /** A path or module name as written, `undefined` where the text is not a string written out. */
@@ -1554,17 +1558,16 @@ function helpOf(node: SyntaxNode, comments: Comment[], source: string): CommentH
   return parseHelp(precedingBlock(comments, source, close.startIndex, 0));
 }
 
-/** The parameters a function declares in its header and in its body's `param()` block, without their `$`. */
-function declaredParameters(node: SyntaxNode): string[] {
-  const lists = node.namedChildren.flatMap((child) => {
-    if (child.type === "function_parameter_declaration") return child.namedChildren.filter((list) => list.type === "parameter_list");
-    if (child.type === "script_block") return child.namedChildren.filter((block) => block.type === "param_block").flatMap((block) => block.namedChildren.filter((list) => list.type === "parameter_list"));
-    return [];
-  });
-  return lists.flatMap((list) => list.namedChildren
-    .filter((parameter) => parameter.type === "script_parameter")
-    .map((parameter) => parameter.namedChildren.find((part) => part.type === "variable")?.text.replace(/^\$\{?|\}$/g, "") ?? "")
-    .filter((name) => name.length > 0));
+/** The `param()` block in a function's body. */
+function paramBlock(node: SyntaxNode): SyntaxNode | undefined {
+  return node.namedChildren.find((child) => child.type === "script_block")?.namedChildren.find((block) => block.type === "param_block");
+}
+
+/** The parameters a function declares in its header and in its body's `param()` block. */
+function declaredParameters(node: SyntaxNode): SyntaxNode[] {
+  return [node.namedChildren.find((child) => child.type === "function_parameter_declaration"), paramBlock(node)]
+    .flatMap((holder) => holder?.namedChildren.filter((list) => list.type === "parameter_list") ?? [])
+    .flatMap((list) => list.namedChildren.filter((parameter) => parameter.type === "script_parameter"));
 }
 
 // ---------------------------------------------------------------------------
@@ -1598,23 +1601,27 @@ async function extractFacts(content: string): Promise<FileFacts> {
     const unfixed = (command: SyntaxNode): void => {
       if (!looped.has(command.startIndex)) facts.unfixed.push({ subject: `line ${command.startPosition.row + 1}: ${briefly(command.text)}`, text: command.text });
     };
+    const typeName = (node: SyntaxNode): string | undefined => node.namedChildren.find((child) => child.type === "simple_name")?.text;
+    const ownTypes = new Set(types.flatMap((node) => typeName(node) ?? []));
     for (const node of functions) {
       const name = node.namedChildren.find((child) => child.type === "function_name")?.text;
       if (!name) continue;
+      const parts = functionParts(declaredParameters(node), paramBlock(node), ownTypes);
       facts.functions.push({
         name,
         line:      node.startPosition.row + 1,
         character: node.startPosition.column + 1,
         help:      helpOf(node, comments, content),
-        declared:  declaredParameters(node),
+        declared:  parts.flatMap(({ name, role }) => (role === "takes" && name ? [name] : [])),
+        parts,
         fileScope: !inNestedScope(node),
         holder:    holderOf(node)
       });
     }
     for (const node of types) {
-      const name = node.namedChildren.find((child) => child.type === "simple_name")?.text;
+      const name = typeName(node);
       if (!name) continue;
-      facts.types.push({ name, kind: node.type === "enum_statement" ? "enum" : "class", line: node.startPosition.row + 1, character: node.startPosition.column + 1 });
+      facts.types.push({ name, kind: node.type === "enum_statement" ? "enum" : "class", line: node.startPosition.row + 1, character: node.startPosition.column + 1, parts: typeParts(node, ownTypes) });
     }
 
     const calls = new Set<string>();
@@ -1808,8 +1815,8 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
   const patterns  = facts.exports?.map(wildcard);
   const published = patterns ? facts.functions.filter((fact) => patterns.some((pattern) => pattern.test(fact.name))) : facts.functions;
   const placed    = [
-    ...published.map((fact) => ({ fact, entry: { name: fact.name, kind: "function", location: { line: fact.line, character: fact.character }, documentation: toDocumentation(fact), owner: fact.holder } })),
-    ...facts.types.map((fact) => ({ fact, entry: { name: fact.name, kind: fact.kind, location: { line: fact.line, character: fact.character } } }))
+    ...published.map((fact) => ({ fact, entry: { name: fact.name, kind: "function", location: { line: fact.line, character: fact.character }, documentation: toDocumentation(fact), owner: fact.holder, parts: fact.parts } })),
+    ...facts.types.map((fact) => ({ fact, entry: { name: fact.name, kind: fact.kind, location: { line: fact.line, character: fact.character }, parts: fact.parts } }))
   ];
   return placed
     .sort((left, right) => left.fact.line - right.fact.line || left.fact.character - right.fact.character)

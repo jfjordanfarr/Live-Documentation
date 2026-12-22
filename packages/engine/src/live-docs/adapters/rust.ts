@@ -31,9 +31,11 @@ import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText"
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
-import type { LineSpan, ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SymbolPart } from "../coreTypes";
+import { paragraph, type PartShape } from "../symbolParts";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { readToml, stringOf, tableOf } from "./manifest";
+import { formParts, positionalParts, shapeOfType, signatureParts, type NamesInType } from "./rust.parts";
 import { parseRustDocumentation } from "./rust.rustdoc";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
@@ -76,6 +78,10 @@ interface Declared {
   documentation?: SymbolDocumentation;
   typeReferences: TypeReference[];
   published:      boolean;
+  /** What it is made of by itself; the members declared apart from a type join it in {@link toSymbols}. */
+  parts?:         SymbolPart[];
+  /** What a field's type says of it; it stands in its structure's parts. */
+  shape?:         PartShape;
 }
 
 interface FileFacts {
@@ -246,9 +252,11 @@ class FileExtractor {
     const isPub    = published && isPublic(node);
     const declared = this.declare(node, name, kind, scope, isPub);
     const typeParameters = this.typeParameterNames(node);
+    const names    = this.namesIn(typeParameters, module);
 
     switch (node.type) {
       case "function_item":
+        declared.parts = signatureParts(node, names);
         declared.typeReferences = this.signatureReferences(node, typeParameters, module);
         this.visit(node.childForFieldName("body"), module);
         break;
@@ -262,8 +270,9 @@ class FileExtractor {
           const type      = field.childForFieldName("type");
           const references: TypeReference[] = [];
           if (type) this.collectTypeNames(type, "property", references, typeParameters, module);
-          this.declare(field, fieldName.text, "field", [...scope, name], isPub && isPublic(field), { typeReferences: references, documentation: docOf(field) });
+          this.declare(field, fieldName.text, "field", [...scope, name], isPub && isPublic(field), { typeReferences: references, documentation: docOf(field), shape: shapeOfType(type, names) });
         }
+        declared.parts = positionalParts(body, (visibility) => visibility !== undefined, names);
         if (body?.type === "ordered_field_declaration_list") this.visit(body, module);
         break;
       }
@@ -272,7 +281,7 @@ class FileExtractor {
         for (const variant of node.childForFieldName("body")?.namedChildren ?? []) {
           if (variant.type !== "enum_variant") continue;
           const variantName = variant.childForFieldName("name")!;
-          this.declare(variant, variantName.text, "variant", [...scope, name], isPub, { documentation: docOf(variant) });
+          this.declare(variant, variantName.text, "variant", [...scope, name], isPub, { documentation: docOf(variant), parts: formParts(variant.childForFieldName("body"), names) });
           this.visit(variant.childForFieldName("body"), module);
         }
         break;
@@ -282,8 +291,9 @@ class FileExtractor {
         for (const member of node.childForFieldName("body")?.namedChildren ?? []) {
           if (member.type !== "function_signature_item" && member.type !== "function_item") continue;
           const memberName = member.childForFieldName("name")!;
-          const references = this.signatureReferences(member, [...typeParameters, ...this.typeParameterNames(member)], module);
-          this.declare(member, memberName.text, "method", [...scope, name], isPub, { typeReferences: references });
+          const memberTypeParameters = [...typeParameters, ...this.typeParameterNames(member)];
+          const references = this.signatureReferences(member, memberTypeParameters, module);
+          this.declare(member, memberName.text, "method", [...scope, name], isPub, { typeReferences: references, parts: signatureParts(member, this.namesIn(memberTypeParameters, module)) });
           this.visit(member.childForFieldName("body"), module);
         }
         for (const child of node.namedChildren) {
@@ -294,12 +304,14 @@ class FileExtractor {
       case "type_item": {
         const type = node.childForFieldName("type");
         if (type) this.collectTypeNames(type, "extends", declared.typeReferences, typeParameters, module);
+        declared.parts = type ? [{ name: "", ...shapeOfType(type, names) }] : [];
         break;
       }
       case "const_item":
       case "static_item": {
         const type = node.childForFieldName("type");
         if (type) this.collectTypeNames(type, "property", declared.typeReferences, [], module);
+        declared.parts = type ? [{ name: "", ...shapeOfType(type, names) }] : [];
         this.visit(node.childForFieldName("value"), module);
         break;
       }
@@ -330,11 +342,23 @@ class FileExtractor {
         continue;
       }
       const memberName = member.childForFieldName("name")!;
-      const references = this.signatureReferences(member, [...typeParameters, ...this.typeParameterNames(member)], module);
+      const memberTypeParameters = [...typeParameters, ...this.typeParameterNames(member)];
+      const references = this.signatureReferences(member, memberTypeParameters, module);
       const isPub = published && (traitNode ? (owner?.published ?? true) : isPublic(member));
-      this.declare(member, memberName.text, "method", typeName ? [...scope, typeName] : scope, isPub, { typeReferences: references });
+      this.declare(member, memberName.text, "method", typeName ? [...scope, typeName] : scope, isPub, { typeReferences: references, parts: signatureParts(member, this.namesIn(memberTypeParameters, module)) });
       this.visit(member.childForFieldName("body"), module);
     }
+  }
+
+  /** Reads the names in a type for a part, whose uses the declaration's own reading has recorded already. */
+  private namesIn(typeParameters: string[], module: ModuleFacts): NamesInType {
+    return (type) => {
+      const paths = module.paths.length;
+      const names: TypeReference[] = [];
+      this.collectTypeNames(type, "property", names, typeParameters, module);
+      module.paths.length = paths;
+      return names;
+    };
   }
 
   private typeParameterNames(node: SyntaxNode): string[] {
@@ -906,16 +930,31 @@ function resolvePath(segments: string[], from: Module, table: ModuleTable, seen 
 // Adapter output
 // ---------------------------------------------------------------------------
 
+/** The kinds that belong to a type, and what each is to it. */
+const MEMBER_ROLES: Readonly<Record<string, Pick<SymbolPart, "role">>> = { field: {}, variant: { role: "choice" }, method: { role: "does" } };
+
 function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
-  return facts.declarations
-    .filter((declared) => declared.published)
+  const published = facts.declarations.filter((declared) => declared.published);
+  // A field, a form and a method are symbols of their own here; each is also a part of the type that has it.
+  const members = new Map<string, SymbolPart[]>();
+  for (const { kind, name, line, qualifiedName, documentation, shape } of published) {
+    if (!qualifiedName || !(kind in MEMBER_ROLES)) continue;
+    const owner = qualifiedName.slice(0, -name.length - 1);
+    const part: SymbolPart = { name, ...MEMBER_ROLES[kind], ...shape, ...paragraph(documentation?.summary), symbol: { name, line } };
+    const known = members.get(owner);
+    if (known) known.push(part);
+    else members.set(owner, [part]);
+  }
+  const partsOf = (declared: Declared): SymbolPart[] => [...(declared.parts ?? []), ...(declared.kind in MEMBER_ROLES ? [] : members.get(declared.qualifiedName ?? declared.name) ?? [])];
+  return published
     .map((declared) => ({
       name:           declared.name,
       kind:           declared.kind,
       qualifiedName:  declared.qualifiedName,
       location:       { line: declared.line, character: declared.character },
       documentation:  declared.documentation,
-      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined
+      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined,
+      parts:          partsOf(declared)
     }))
     .sort((left, right) =>
       (left.location.line - right.location.line) ||

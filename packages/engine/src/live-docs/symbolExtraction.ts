@@ -76,17 +76,18 @@ export function inferScriptKind(extension: string): ts.ScriptKind {
  */
 export function collectExportedSymbols(sourceFile: ts.SourceFile): PublicSymbolEntry[] {
   // A classic script exports nothing; what it offers the page is what it declares at its own level (2026-12-04).
+  const bindingOf = typeBindings(sourceFile);
   if (isClassicScript(sourceFile, path.extname(sourceFile.fileName).toLowerCase())) {
     return scriptGlobals(sourceFile).map((global) => ({
       name: global.name,
       kind: global.kind,
       isGlobal: true,
       documentation: extractJsDocDocumentation(global.statement),
-      location: global.location
+      location: global.location,
+      parts: global.declaration && partsOfDeclaration(global.declaration, bindingOf)
     }));
   }
   const collected: PublicSymbolEntry[] = [];
-  const bindingOf = typeBindings(sourceFile);
 
   const record = (entry: PublicSymbolEntry): void => {
     if (!entry.name) return;

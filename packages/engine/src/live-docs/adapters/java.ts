@@ -24,11 +24,13 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
-import { reducedParameterList, UNSPELLED_TYPE } from "../address";
+import { reducedParameterList } from "../address";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
-import type { LineSpan, ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SymbolPart } from "../coreTypes";
+import { paragraph, withReferences } from "../symbolParts";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { parseJavaDoc } from "./java.javadoc";
+import { reducedParameter, shapeOfType, signatureParts, type NamesInType } from "./java.parts";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
@@ -55,6 +57,8 @@ interface DeclaredMember {
   published:      boolean;
   /** A method's or constructor's parameter list reduced to type names and their shape ({@link reducedType}), which tells one overload's row from another's. */
   reducedParameters?: string;
+  /** What a method or a constructor takes and gives. A field's own type stands in its type's {@link DeclaredType.parts}. */
+  parts?: SymbolPart[];
 }
 
 interface DeclaredType {
@@ -70,6 +74,8 @@ interface DeclaredType {
   typeReferences: JavaTypeRef[];
   members:        DeclaredMember[];
   nested:         DeclaredType[];
+  /** What a user of the type can name in it, in source order. */
+  parts:          SymbolPart[];
 }
 
 /** A type name used somewhere in the file, with the types it is written inside, innermost first. */
@@ -285,7 +291,8 @@ class FileExtractor {
       documentation: javadocOf(node),
       typeReferences,
       members: [],
-      nested:  []
+      nested:  [],
+      parts:   []
     };
 
     const container: Container = {
@@ -295,7 +302,9 @@ class FileExtractor {
     };
     for (const parameter of node.childForFieldName("parameters")?.namedChildren ?? []) {
       const member = this.readParameterAsField(parameter, typeParameters, scope);
-      if (member) declared.members.push(member);
+      if (!member) continue;
+      declared.members.push(member);
+      declared.parts.push({ name: member.name, ...shapeOfType(parameter.childForFieldName("type"), this.namesIn(typeParameters, scope)), symbol: { name: member.name, line: member.line } });
     }
     const body = node.childForFieldName("body");
     for (const child of body?.namedChildren ?? []) {
@@ -306,7 +315,9 @@ class FileExtractor {
 
   private readMember(node: SyntaxNode, owner: DeclaredType, scope: string[], typeParameters: string[], container: Container): void {
     if (node.type in TYPE_DECLARATIONS) {
-      owner.nested.push(this.readType(node, scope, typeParameters, owner.kind));
+      const nested = this.readType(node, scope, typeParameters, owner.kind);
+      owner.nested.push(nested);
+      owner.parts.push({ name: nested.name, symbol: { name: nested.name, line: nested.line } });
       return;
     }
     if (node.type === "enum_body_declarations") {
@@ -316,6 +327,7 @@ class FileExtractor {
     if (node.type === "enum_constant") {
       const nameNode = node.childForFieldName("name")!;
       owner.members.push({ name: nameNode.text, kind: "field", ...position(nameNode), documentation: javadocOf(node), typeReferences: [], published: true });
+      owner.parts.push({ name: nameNode.text, role: "choice", ...paragraph(javadocOf(node)?.summary), symbol: { name: nameNode.text, line: position(nameNode).line } });
       this.visitExpressions(node, scope);
       return;
     }
@@ -342,13 +354,25 @@ class FileExtractor {
         for (const child of node.namedChildren) {
           if (child.type === "throws") this.visitTypes(child, scope, ownTypeParameters);
         }
+        const documentation = javadocOf(node);
+        const element = node.type === "annotation_type_element_declaration";
+        const parts = element ? [] : signatureParts(formalParameters(node), returnType, documentation, this.namesIn(ownTypeParameters, scope));
+        if (published) {
+          owner.parts.push({
+            name: nameNode.text,
+            ...(element ? shapeOfType(returnType, this.namesIn(ownTypeParameters, scope)) : { role: "does" as const }),
+            ...paragraph(documentation?.summary),
+            symbol: { name: nameNode.text, line: position(nameNode).line }
+          });
+        }
         owner.members.push({
           name:          nameNode.text,
           kind:          node.type === "constructor_declaration" ? "constructor" : "method",
           ...position(nameNode),
-          documentation: javadocOf(node),
+          documentation,
           typeReferences,
           published,
+          ...(parts.length > 0 ? { parts } : {}),
           reducedParameters: reducedParameterList(formalParameters(node).map(reducedParameter), this.typeParameterNames(node))
         });
         const body = node.childForFieldName("body");
@@ -363,6 +387,7 @@ class FileExtractor {
         for (const declarator of node.namedChildren.filter((child) => child.type === "variable_declarator")) {
           const nameNode = declarator.childForFieldName("name")!;
           owner.members.push({ name: nameNode.text, kind: "field", ...position(nameNode), documentation: javadocOf(node), typeReferences, published });
+          if (published) owner.parts.push({ name: nameNode.text, ...shapeOfType(type, this.namesIn(typeParameters, scope), declarator.childForFieldName("dimensions")), ...paragraph(javadocOf(node)?.summary), symbol: { name: nameNode.text, line: position(nameNode).line } });
           const value = declarator.childForFieldName("value");
           if (value) this.visitExpressions(value, scope, typeParameters);
         }
@@ -380,6 +405,17 @@ class FileExtractor {
     const typeReferences: JavaTypeRef[] = [];
     if (type) this.collectTypeNames(type, "property", typeReferences, typeParameters, scope);
     return { name: nameNode.text, kind: "field", ...position(nameNode), typeReferences, published: true };
+  }
+
+  /** Reads the names in a type for a part, whose uses the declaration's own reading has recorded already. */
+  private namesIn(typeParameters: string[], scope: string[]): NamesInType {
+    return (type) => {
+      const uses = this.facts.typeUses.length;
+      const names: JavaTypeRef[] = [];
+      this.collectTypeNames(type, "property", names, typeParameters, scope);
+      this.facts.typeUses.length = uses;
+      return names;
+    };
   }
 
   private typeParameterNames(node: SyntaxNode): string[] {
@@ -635,43 +671,6 @@ function resolveChain(chain: string[], enclosing: string[], facts: FileFacts, ta
   return records;
 }
 
-/**
- * A type as a row's address may hold it: names and shape, never the text as written. A qualified name is its last
- * segment, so that no package, and with it no folder's name, is kept (`com.acme.billing.Invoice` is `Invoice`); a
- * wildcard is `?` whatever bounds it; an annotation on a type is not read.
- */
-function reducedType(node: SyntaxNode | null | undefined): string {
-  switch (node?.type) {
-    case "type_identifier":
-    case "integral_type":
-    case "floating_point_type":
-    case "boolean_type":
-    case "void_type":
-      return node.text;
-    case "scoped_type_identifier":
-      return reducedType(node.namedChildren.filter((child) => child.type === "type_identifier").pop());
-    case "generic_type": {
-      const named = node.namedChildren.find((child) => child.type === "type_identifier" || child.type === "scoped_type_identifier");
-      const list = node.namedChildren.find((child) => child.type === "type_arguments");
-      return `${reducedType(named)}<${(list?.namedChildren ?? []).map((argument) => reducedType(argument)).join(",")}>`;
-    }
-    case "array_type":
-      return `${reducedType(node.childForFieldName("element"))}${(node.childForFieldName("dimensions")?.text ?? "[]").replace(/[^[\]]/gu, "")}`;
-    case "annotated_type":
-      return reducedType(node.namedChildren.filter((child) => child.type !== "annotation" && child.type !== "marker_annotation").pop());
-    case "wildcard":
-      return "?";
-    default:
-      return UNSPELLED_TYPE;
-  }
-}
-
-/** One declared parameter's reduced type; a variable-arity parameter keeps its `...`. Its name and annotations are not read. */
-function reducedParameter(parameter: SyntaxNode): string {
-  const type = parameter.childForFieldName("type") ?? parameter.namedChildren.find((child) => child.type.endsWith("type") || child.type === "type_identifier" || child.type === "scoped_type_identifier");
-  return `${reducedType(type)}${parameter.type === "spread_parameter" ? "..." : ""}`;
-}
-
 // ---------------------------------------------------------------------------
 // Adapter output
 // ---------------------------------------------------------------------------
@@ -707,6 +706,8 @@ function toSymbols(facts: FileFacts, thisFile: string, table: TypeTable): Public
   const entries: PublicSymbolEntry[] = [];
   const add = (type: DeclaredType, enclosing: string[]): void => {
     const scope = [type.qualifiedName, ...enclosing];
+    const madeOf = (parts: SymbolPart[] | undefined): Pick<PublicSymbolEntry, "parts"> =>
+      parts?.length ? { parts: withReferences(parts, (references) => bindTypeReferences(references, scope, facts, thisFile, table)) } : {};
     // What holds a row is types only: the type with the types it is nested in, its package left off.
     const chain = facts.package && type.qualifiedName.startsWith(`${facts.package}.`) ? type.qualifiedName.slice(facts.package.length + 1) : type.qualifiedName;
     entries.push({
@@ -717,7 +718,8 @@ function toSymbols(facts: FileFacts, thisFile: string, table: TypeTable): Public
       documentation:  type.documentation,
       typeReferences: bindTypeReferences(type.typeReferences, scope, facts, thisFile, table),
       owner:          chain.includes(".") ? chain.slice(0, chain.lastIndexOf(".")) : "",
-      reducedParameters: reducedParameterList(undefined, type.typeParameters)
+      reducedParameters: reducedParameterList(undefined, type.typeParameters),
+      ...madeOf(type.parts)
     });
     for (const member of type.members) {
       if (!member.published) continue;
@@ -728,7 +730,8 @@ function toSymbols(facts: FileFacts, thisFile: string, table: TypeTable): Public
         documentation:  member.documentation,
         typeReferences: bindTypeReferences(member.typeReferences, scope, facts, thisFile, table),
         owner:          chain,
-        reducedParameters: member.reducedParameters
+        reducedParameters: member.reducedParameters,
+        ...madeOf(member.parts)
       });
     }
     for (const nested of type.nested) add(nested, scope);

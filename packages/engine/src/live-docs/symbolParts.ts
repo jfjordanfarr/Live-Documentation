@@ -2,7 +2,7 @@
  * What every reader shares when it says what a symbol is made of ({@link SymbolPart}): what a type says of the thing
  * that has it, the keys a list of alike things has between them, and an author's words cut to one paragraph.
  */
-import type { SymbolPart } from "./coreTypes";
+import type { SymbolPart, TypeReference } from "./coreTypes";
 
 /** What a type says of the thing that has it. */
 export type PartShape = Pick<SymbolPart, "type" | "many" | "optional" | "references" | "parts">;
@@ -58,4 +58,12 @@ export function listOfType(type: string): string {
 export function paragraph(words: string | undefined): Pick<SymbolPart, "summary"> {
   const first = words?.trim().split(/\n\s*\n/u)[0]?.replace(/\{@link(?:code|plain)?\s+([^}|\s]+)(?:[\s|]+([^}]+))?\}/gu, (_, target: string, label?: string) => label?.trim() || target).replace(/\s+/gu, " ").trim();
   return first ? { summary: first } : {};
+}
+
+/** Parts with the names in their types resolved by `bind`, all the way down. */
+export function withReferences(parts: readonly SymbolPart[], bind: (references: TypeReference[]) => TypeReference[] | undefined): SymbolPart[] {
+  return parts.map(({ references, parts: inner, ...part }) => {
+    const bound = references && bind(references);
+    return { ...part, ...(bound ? { references: bound } : {}), ...(inner ? { parts: withReferences(inner, bind) } : {}) };
+  });
 }

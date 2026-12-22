@@ -62,6 +62,8 @@ export interface ScriptGlobal {
   kind: "function" | "class" | "var" | "let" | "const";
   /** The declaration's statement, for its documentation. */
   statement: ts.Statement;
+  /** What to read its parts from; absent for a name a destructuring pattern binds, of which the pattern says nothing. */
+  declaration?: ts.Node;
   location: LocationInfo;
 }
 
@@ -75,15 +77,15 @@ export function scriptGlobals(sourceFile: ts.SourceFile): ScriptGlobal[] {
   const globals: ScriptGlobal[] = [];
   for (const statement of sourceFile.statements) {
     if (ts.isFunctionDeclaration(statement) && statement.name) {
-      globals.push({ name: statement.name.text, kind: "function", statement, location: getNodeLocation(statement.name, sourceFile) });
+      globals.push({ name: statement.name.text, kind: "function", statement, declaration: statement, location: getNodeLocation(statement.name, sourceFile) });
     } else if (ts.isClassDeclaration(statement) && statement.name) {
-      globals.push({ name: statement.name.text, kind: "class", statement, location: getNodeLocation(statement.name, sourceFile) });
+      globals.push({ name: statement.name.text, kind: "class", statement, declaration: statement, location: getNodeLocation(statement.name, sourceFile) });
     } else if (ts.isVariableStatement(statement)) {
       const flags = statement.declarationList.flags;
       const kind = flags & ts.NodeFlags.Const ? "const" : flags & ts.NodeFlags.Let ? "let" : "var";
       for (const declaration of statement.declarationList.declarations) {
         for (const name of boundNames(declaration.name)) {
-          globals.push({ name: name.text, kind, statement, location: getNodeLocation(name, sourceFile) });
+          globals.push({ name: name.text, kind, statement, ...(ts.isIdentifier(declaration.name) ? { declaration } : {}), location: getNodeLocation(name, sourceFile) });
         }
       }
     }

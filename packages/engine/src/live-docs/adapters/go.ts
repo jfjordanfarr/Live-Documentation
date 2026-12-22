@@ -30,7 +30,9 @@ import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../t
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
-import type { LineSpan, ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SymbolPart } from "../coreTypes";
+import { paragraph } from "../symbolParts";
+import { shapeOfType, signatureParts, type NamesInType } from "./go.parts";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
@@ -55,6 +57,8 @@ interface Declared {
   character:      number;
   documentation?: SymbolDocumentation;
   typeReferences: TypeReference[];
+  /** What it is made of; a method stands beneath its type too, where the type is this file's ({@link toSymbols}). */
+  parts:          SymbolPart[];
 }
 
 /** `pkg.Name` or a bare `Name`, with the names the enclosing function declares. */
@@ -161,7 +165,7 @@ class FileExtractor {
     else this.facts.declaredNames.add(name);
     const typeParameters = this.typeParameterNames(node);
     const typeReferences = this.signatureReferences(node, typeParameters);
-    this.facts.declarations.push({ name, kind: "function", ...position(nameNode), documentation: docCommentOf(node), typeReferences });
+    this.facts.declarations.push({ name, kind: "function", ...position(nameNode), documentation: docCommentOf(node), typeReferences, parts: signatureParts(node, this.namesIn(typeParameters)) });
     this.visitFunction(node, typeParameters);
   }
 
@@ -177,7 +181,8 @@ class FileExtractor {
       kind:          "method",
       ...position(nameNode),
       documentation: docCommentOf(node),
-      typeReferences
+      typeReferences,
+      parts:         signatureParts(node, this.namesIn(typeParameters))
     });
     if (receiverType) this.facts.uses.push({ name: receiverType, locals: NO_LOCALS });
     this.visitFunction(node, typeParameters);
@@ -192,21 +197,24 @@ class FileExtractor {
     this.facts.declaredNames.add(name);
     const declaration = spec.parent?.type === "type_declaration" && spec.parent.namedChildren.length === 1 ? spec.parent : spec;
     const typeReferences: TypeReference[] = [];
+    const names = this.namesIn(typeParameters);
+    let parts: SymbolPart[] = [];
     let kind = "type";
     if (type?.type === "struct_type") {
       kind = "struct";
       for (const field of type.namedChildren.flatMap((list) => list.namedChildren)) {
         if (field.type !== "field_declaration") continue;
         const fieldType = field.childForFieldName("type");
-        const names = field.namedChildren.filter((child) => child.type === "field_identifier");
-        if (names.length === 0 && fieldType) {
+        const fieldNames = field.namedChildren.filter((child) => child.type === "field_identifier");
+        if (fieldNames.length === 0 && fieldType) {
           this.collectTypeNames(fieldType, "extends", typeReferences, typeParameters);
           continue;
         }
         const fieldReferences: TypeReference[] = [];
         if (fieldType) this.collectTypeNames(fieldType, "property", fieldReferences, typeParameters);
-        for (const fieldName of names) {
-          this.facts.declarations.push({ name: fieldName.text, qualifiedName: `${name}.${fieldName.text}`, kind: "field", ...position(fieldName), documentation: docCommentOf(field), typeReferences: fieldReferences });
+        for (const fieldName of fieldNames) {
+          if (isExported(fieldName.text)) parts.push({ name: fieldName.text, ...shapeOfType(fieldType, names), ...paragraph(docCommentOf(field)?.summary), symbol: { name: fieldName.text, line: position(fieldName).line } });
+          this.facts.declarations.push({ name: fieldName.text, qualifiedName: `${name}.${fieldName.text}`, kind: "field", ...position(fieldName), documentation: docCommentOf(field), typeReferences: fieldReferences, parts: [] });
         }
       }
     } else if (type?.type === "interface_type") {
@@ -215,7 +223,8 @@ class FileExtractor {
         if (element.type === "method_elem") {
           const methodName = element.childForFieldName("name")!;
           const methodReferences = this.signatureReferences(element, typeParameters);
-          this.facts.declarations.push({ name: methodName.text, qualifiedName: `${name}.${methodName.text}`, kind: "method", ...position(methodName), documentation: docCommentOf(element), typeReferences: methodReferences });
+          this.facts.declarations.push({ name: methodName.text, qualifiedName: `${name}.${methodName.text}`, kind: "method", ...position(methodName), documentation: docCommentOf(element), typeReferences: methodReferences, parts: signatureParts(element, names) });
+          if (isExported(methodName.text)) parts.push({ name: methodName.text, role: "does", ...paragraph(docCommentOf(element)?.summary), symbol: { name: methodName.text, line: position(methodName).line } });
         } else {
           this.collectTypeNames(element, "extends", typeReferences, typeParameters);
         }
@@ -226,8 +235,9 @@ class FileExtractor {
       } else {
         this.collectTypeNames(type, "extends", typeReferences, typeParameters);
       }
+      parts = type.type === "function_type" ? signatureParts(type, names) : [{ name: "", ...shapeOfType(type, names) }];
     }
-    this.facts.declarations.push({ name, kind, ...position(nameNode), documentation: docCommentOf(declaration), typeReferences });
+    this.facts.declarations.push({ name, kind, ...position(nameNode), documentation: docCommentOf(declaration), typeReferences, parts });
   }
 
   private readValues(node: SyntaxNode, kind: string): void {
@@ -243,9 +253,20 @@ class FileExtractor {
       for (const nameNode of spec.namedChildren.filter((child) => child.type === "identifier")) {
         if (nameNode.text === "_") continue;
         this.facts.declaredNames.add(nameNode.text);
-        this.facts.declarations.push({ name: nameNode.text, kind, ...position(nameNode), documentation: docCommentOf(declaration), typeReferences });
+        this.facts.declarations.push({ name: nameNode.text, kind, ...position(nameNode), documentation: docCommentOf(declaration), typeReferences, parts: type ? [{ name: "", ...shapeOfType(type, this.namesIn([])) }] : [] });
       }
     }
+  }
+
+  /** Reads the names in a type for a part, whose uses the declaration's own reading has recorded already. */
+  private namesIn(typeParameters: string[]): NamesInType {
+    return (type) => {
+      const uses = this.facts.uses.length;
+      const names: TypeReference[] = [];
+      this.collectTypeNames(type, "property", names, typeParameters);
+      this.facts.uses.length = uses;
+      return names;
+    };
   }
 
   private typeParameterNames(node: SyntaxNode): string[] {
@@ -603,6 +624,9 @@ function importableFiles(table: PackageTable, directory: string): PackageFile[] 
 // Adapter output
 // ---------------------------------------------------------------------------
 
+/** The kinds a type is declared as here; an interface lists its own methods. */
+const TYPE_KINDS: ReadonlySet<string> = new Set(["type", "struct", "interface"]);
+
 /** Every package-level declaration is visible to the package's other files, so all are published; members only when exported. */
 function published(declared: Declared): boolean {
   if (!declared.qualifiedName) return true;
@@ -610,15 +634,23 @@ function published(declared: Declared): boolean {
 }
 
 function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
-  return facts.declarations
-    .filter(published)
+  const shown = facts.declarations.filter(published);
+  // A method is written apart from its type; beside the fields it is what the type does.
+  const methods = new Map<string, SymbolPart[]>();
+  for (const { kind, name, qualifiedName, documentation, line } of shown) {
+    if (kind !== "method" || !qualifiedName) continue;
+    const type = qualifiedName.slice(0, -name.length - 1);
+    methods.set(type, [...(methods.get(type) ?? []), { name, role: "does", ...paragraph(documentation?.summary), symbol: { name, line } }]);
+  }
+  return shown
     .map((declared) => ({
       name:           declared.name,
       kind:           declared.kind,
       qualifiedName:  declared.qualifiedName,
       location:       { line: declared.line, character: declared.character },
       documentation:  declared.documentation,
-      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined
+      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined,
+      parts:          declared.kind === "interface" || declared.qualifiedName || !TYPE_KINDS.has(declared.kind) ? declared.parts : [...declared.parts, ...(methods.get(declared.name) ?? [])]
     }))
     .sort((left, right) =>
       (left.location.line - right.location.line) ||

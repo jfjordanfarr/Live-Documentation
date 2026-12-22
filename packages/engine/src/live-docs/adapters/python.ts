@@ -35,9 +35,11 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads } from "../../tooling/sourceText";
 import { folderChildren, type ListedFiles } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
-import type { LineSpan } from "../coreTypes";
+import type { LineSpan, SymbolPart } from "../coreTypes";
+import { paragraph, type PartShape } from "../symbolParts";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { parseDocstring } from "./python.docstring";
+import { shapeOfType, signatureParts } from "./python.parts";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
@@ -69,6 +71,10 @@ interface Declared {
   documentation?: SymbolDocumentation;
   typeReferences: TypeReference[];
   members:        Declared[];
+  /** What it is made of: a class's attributes and what it does, what a function takes and gives. */
+  parts:          SymbolPart[];
+  /** What an annotation says of an attribute or a variable; it stands in its class's {@link parts}. */
+  shape?:         PartShape;
 }
 
 interface ModuleFacts {
@@ -248,6 +254,11 @@ function decoratorNames(node: SyntaxNode): string[] {
     .map((expression) => (expression?.type === "call" ? expression.childForFieldName("function")?.text : expression?.text) ?? "");
 }
 
+const namesInType = (type: SyntaxNode): TypeReference[] => typeNames(type, "property");
+
+/** The library's classes whose subclasses list values by name. */
+const ENUMERATIONS: ReadonlySet<string> = new Set(["Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "TextChoices", "IntegerChoices"]);
+
 /** Reads a class or function definition, with its members when it is a class. */
 function readDefinition(statement: SyntaxNode, scope: string[], insideClass: boolean): Declared | undefined {
   let node       = statement;
@@ -277,7 +288,19 @@ function readDefinition(statement: SyntaxNode, scope: string[], insideClass: boo
       const member = readMember(child, [...scope, name]);
       if (member && !members.some((existing) => existing.name === member.name)) members.push(member);
     }
-    return { name, qualifiedName, kind: "class", line, character, documentation: docstringOf(body), typeReferences, members };
+    const enumerates = typeReferences.some((base) => ENUMERATIONS.has(base.name));
+    const parts = members.filter(published).map((member): SymbolPart => ({
+      name: member.name,
+      ...(member.kind === "method" ? { role: "does" as const } : enumerates && member.kind === "field" ? { role: "choice" as const } : member.shape ?? {}),
+      ...paragraph(member.documentation?.summary),
+      symbol: { name: member.name, line: member.line }
+    }));
+    const documentation = docstringOf(body);
+    // What making one takes: most classes name what they hold nowhere else.
+    const maker = (body?.namedChildren ?? []).map((child) => (child.type === "decorated_definition" ? child.childForFieldName("definition") : child))
+      .find((child) => child?.type === "function_definition" && child.childForFieldName("name")?.text === "__init__");
+    if (maker) parts.unshift(...signatureParts(maker, docstringOf(maker.childForFieldName("body")) ?? documentation, true, namesInType).filter((part) => part.role === "takes"));
+    return { name, qualifiedName, kind: "class", line, character, documentation, typeReferences, members, parts };
   }
 
   const kind = decorators.includes("property") ? "property" : insideClass ? "method" : "function";
@@ -290,7 +313,13 @@ function readDefinition(statement: SyntaxNode, scope: string[], insideClass: boo
   }
   const returnType = node.childForFieldName("return_type");
   if (returnType) typeNames(returnType, "return", undefined, typeReferences);
-  return { name, qualifiedName, kind, line, character, documentation: docstringOf(body), typeReferences, members: [] };
+  const documentation = docstringOf(body);
+  const property = kind === "property";
+  return {
+    name, qualifiedName, kind, line, character, documentation, typeReferences, members: [],
+    parts: property ? [] : signatureParts(node, documentation, insideClass, namesInType),
+    ...(property ? { shape: shapeOfType(returnType, namesInType) } : {})
+  };
 }
 
 function readMember(statement: SyntaxNode, scope: string[]): Declared | undefined {
@@ -313,7 +342,10 @@ function readAssignment(statement: SyntaxNode, scope: string[], kind: string): D
     line,
     character,
     typeReferences: type ? typeNames(type, "property") : [],
-    members:        []
+    members:        [],
+    // A module's own variable says what it is by itself; a class's attribute says it in the class.
+    parts:          type && scope.length === 0 ? [{ name: "", ...shapeOfType(type, namesInType) }] : [],
+    ...(type ? { shape: shapeOfType(type, namesInType) } : {})
   };
 }
 
@@ -593,7 +625,8 @@ function toSymbols(facts: ModuleFacts): PublicSymbolEntry[] {
       qualifiedName:  declared.qualifiedName !== declared.name ? declared.qualifiedName : undefined,
       location:       { line: declared.line, character: declared.character },
       documentation:  declared.documentation,
-      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined
+      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined,
+      ...(declared.parts.length > 0 ? { parts: declared.parts } : {})
     });
     for (const member of declared.members) add(member);
   };

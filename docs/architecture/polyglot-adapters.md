@@ -98,7 +98,12 @@ A person opens a data model to see what is in it, then opens what that is made o
 | C# | properties, fields, methods with what they take and give, a record's positions, an enumeration's names, nested types |
 | SQL | a table's columns with their types, each foreign key leading to the other table; what a procedure or a function takes and gives; a view's named columns; the fields of a type and the words an enumeration allows |
 | JSON | each key and the kind of its value; a list's entries together as one thing, a key that only some of them have as optional |
-| Java, Go, Python, Rust, C and C++, Ruby, PowerShell | none yet |
+| Java, Go, Python, Rust, C++ | the fields, choices and methods a type shows other files, what a function or a method takes and gives, the type an alias stands for |
+| C | a structure's fields, an enumeration's choices, what a function takes and gives, the type an alias stands for |
+| PowerShell | each parameter with its type, the words a `ValidateSet` allows, optional unless marked mandatory; what `OutputType` says a function gives; a class's properties and methods |
+| Ruby | what a method takes, a `Struct`'s fields, what a class or a module holds; names only, since Ruby writes no types |
+
+Not read yet: the base a C++ or a PowerShell class builds on, and the variables a page's own markup declares.
 
 Three rules hold for every reader. It keeps names and shapes and never a value, a default or a line of source. What a type is made of stands once, on the symbol that declares it, and every other place names that symbol. A type the source leaves to be inferred is left unsaid, never guessed. One rule says where a part leads, for the maps and for `live-documentation inspect --made-of` alike ([madeOf.ts](../../packages/engine/src/live-docs/madeOf.ts)).
 
