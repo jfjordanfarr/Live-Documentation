@@ -92,7 +92,7 @@ describe("live-documentation:inspect, a route between two files", () => {
     assert.strictEqual(result.status, 0, result.stderr);
     const lines = result.stdout.replace(/ \[[^\]]+\]/g, "").split("\n");
     assert.strictEqual(lines[0], "Path from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx, 11 hop(s): each file is used by the next.");
-    assert.strictEqual(lines[1], "  1. Database/SqlServer/dbo.Payment.sql is used by PaymentService/Data/Payment.cs");
+    assert.strictEqual(lines[1], "  1. Database/SqlServer/dbo.Payment.sql is used by PaymentService/Data/Payment.cs: dbo.Payment", "a step says which names join it");
     assert.strictEqual(lines[11], "  11. Portal/Scripts/portal.js is used by Portal/Pages/Default.aspx");
     const json = JSON.parse(cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx", "--json"]).stdout) as { direction: string; each: string };
     assert.deepStrictEqual([json.direction, json.each], ["inbound", "is used by"]);
@@ -105,9 +105,9 @@ describe("live-documentation:inspect, a route between two files", () => {
     const back = cli("inspect.ts", webforms, ["--from", "src/Scripts/appConfig.js", "--to", "src/Web.config#ClientConfig"]);
     assert.strictEqual(back.status, 2, "a file path: no single row runs through the page's code");
     assert.deepStrictEqual(back.stdout.split("\n").filter((line) => /^ +\d+\./u.test(line)), [
-      "  1. src/Scripts/appConfig.js uses src/Pages/Default.aspx",
+      "  1. src/Scripts/appConfig.js uses src/Pages/Default.aspx: ClientConfigHidden, WidgetToggleHidden",
       "  2. src/Pages/Default.aspx uses src/Pages/Default.aspx.cs",
-      "  3. src/Pages/Default.aspx.cs uses src/App_Code/Globals.cs",
+      "  3. src/Pages/Default.aspx.cs uses src/App_Code/Globals.cs: Globals",
       "  4. src/App_Code/Globals.cs uses src/Web.config#ClientConfig"
     ]);
     const changed = cli("inspect.ts", webforms, ["--from", "src/Web.config", "--reachable", "--direction", "inbound"]);
@@ -227,7 +227,7 @@ describe("live-documentation:inspect, a directory as an end", () => {
     for (const typed of ["PaymentService", "PaymentService/", "paymentservice"]) {
       const result = cli("inspect.ts", estate, ["--from", typed, "--to", "Hub/App.config"]);
       assert.strictEqual(result.status, 0, `${typed}: ${result.stderr}`);
-      assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from PaymentService\/App\.config to Hub\/App\.config, 1 hop\(s\): each file is used by the next; asked from PaymentService\/\.\n {2}1\. PaymentService\/App\.config is used by Hub\/App\.config\n$/u, typed);
+      assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from PaymentService\/App\.config to Hub\/App\.config, 1 hop\(s\): each file is used by the next; asked from PaymentService\/\.\n {2}1\. PaymentService\/App\.config is used by Hub\/App\.config: net\.tcp:\/\/payments\.onprem\.example:8732\/PaymentService\n$/u, typed);
     }
   });
 
@@ -271,7 +271,7 @@ describe("live-documentation:inspect, two ends that share files", () => {
   it("runs from the rest of an outer directory to a file it holds, and says the outer was taken without the inner", () => {
     const result = cli("inspect.ts", nested, ["--from", "src/", "--to", "src/b.ts"]);
     assert.strictEqual(result.status, 0, result.stderr);
-    assert.strictEqual(result.stdout.replace(/ \[[^\]]+\]/g, ""), "Path from src/a.ts to src/b.ts, 1 hop(s): each file uses the next; asked from src/ without src/b.ts.\n  1. src/a.ts uses src/b.ts\n");
+    assert.strictEqual(result.stdout.replace(/ \[[^\]]+\]/g, ""), "Path from src/a.ts to src/b.ts, 1 hop(s): each file uses the next; asked from src/ without src/b.ts.\n  1. src/a.ts uses src/b.ts: b\n");
     const json = JSON.parse(cli("inspect.ts", nested, ["--from", "src/", "--to", "src/b.ts", "--json"]).stdout) as { kind: string; asked: unknown };
     assert.deepStrictEqual([json.kind, json.asked], ["path", { from: "src/", to: "src/b.ts", narrowed: "from" }]);
   });
