@@ -1203,8 +1203,8 @@ export class LocalViewController implements LocalViewApi {
 
   /** Bring out the folder a card says beside its title; where it is out already, from elsewhere, lead the eye there. */
   toggleFolderAbove(thing: string, directory: string): void {
-    const things = this.stage?.things;
-    if (this.openFolders.has(directory) && things?.places.has(directory) && things.out.get(directory)?.thing !== thing) flashThing(this, directory);
+    const from = this.stage?.things?.out.get(directory);
+    if (from && from.thing !== thing && this.openFolders.has(directory)) flashThing(this, directory);
     else this.toggleFolder(directory);
   }
 

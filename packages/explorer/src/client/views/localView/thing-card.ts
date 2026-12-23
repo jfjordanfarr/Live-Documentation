@@ -227,6 +227,8 @@ export interface FolderLook {
   whole: boolean;
   /** Whether something held touches files in it, so that it stands, with those, when it is not whole. */
   gathered: boolean;
+  /** How many columns of names it has room for. */
+  columns: number;
   /** The folder above it, and whether it came out of this card. */
   above: { open: boolean; press: () => void };
   entries: readonly FolderEntry[];
@@ -277,7 +279,7 @@ export function createFolderThing(context: CardContext, look: FolderLook): HTMLE
   if (said.length) {
     const list = document.createElement("div");
     list.className = "thing-names";
-    inColumns(list, said.length);
+    inColumns(list, said.length, nameColumns(said.length, look.columns));
     for (const entry of said) {
       const row = document.createElement("button");
       row.type = "button";

@@ -238,6 +238,28 @@ test("every line of a gathered folder holds its file and, pressed again in the s
   }
 });
 
+// Each of these once slid 227 to 618 px from the pointer (2026-12-23), so that the same press fell on something else.
+for (const [held, pressed] of [
+  [["packages/engine/src/tooling/nodeGrammars.ts"], "packages/engine/src/tooling/cliBundle.ts"],
+  [["packages/engine/src/live-docs/processMark.ts"], "packages/engine/src/tooling/extractionCache.ts"],
+  [["packages/explorer/src/shared/template.html"], "packages/explorer/src/client/index.ts"],
+  [["packages/engine/src/live-docs/heuristics/dom.ts", "packages/engine/src/tooling/workspaceProbes.ts"], "packages/engine/src/tooling/pathUtils.ts"]
+] as const) test(`${pressed.split("/").pop()}, held beside ${held.map(file => file.split("/").pop()).join(" and ")}, comes out in view and leaves its line under the hand`, async ({ page }) => {
+  await open(page, { held: [...held] });
+  const before = await standing(page), row = page.locator(`#map-container .thing-folder .thing-row[data-key="${pressed}"]`).first(), box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  expect(linkOf(page).pins).toHaveLength(held.length + 1);
+  const now = (await row.boundingBox())!, came = (await card(page, pressed).boundingBox())!;
+  expect(at.x > now.x && at.x < now.x + now.width && at.y > now.y && at.y < now.y + now.height, "its line is under the hand").toBe(true);
+  expect(came.x >= 0 && came.y >= 48 && came.x + came.width <= 1440 && came.y + came.height <= 832, `in view: ${JSON.stringify(came)}`).toBe(true);
+  await expectNoOverlap(page);
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  expect(linkOf(page).pins, "the same press lets it go").toHaveLength(held.length);
+  expectSame(await standing(page), before, "after the same press");
+});
+
 test("leaving a path puts back every thing and open name exactly where it stood", async ({ page }) => {
   await open(page, { held: [REQUEST] }, ESTATE);
   await press(page, nameOn(page, REQUEST, "PaymentRequest"));
@@ -343,6 +365,29 @@ test("the folder beside a card's title comes out below it, and stays while a fil
   await press(page, above);
   await expect(folder).toHaveCount(0);
   expectSame(await standing(page), before, "after the same presses");
+});
+
+test("the folder beside a card's title, where it stands already among what the file touches, opens there, and the same press puts it back", async ({ page }) => {
+  await open(page, { held: [PATHFIND] });
+  const above = card(page, PATHFIND).locator(".thing-above"), folder = page.locator('#map-container .thing-folder[data-directory="packages/explorer/src/client"]');
+  const before = await standing(page), few = await folder.locator(".thing-row").count();
+  await press(page, above);
+  expect(await folder.locator(".thing-row").count(), "all that is in it").toBeGreaterThan(few);
+  await expect(above).toHaveAttribute("aria-expanded", "true");
+  await press(page, above);
+  await expect(folder.locator(".thing-row")).toHaveCount(few);
+  await expect(above).toHaveAttribute("aria-expanded", "false");
+  expectSame(await standing(page), before, "after the same press");
+});
+
+test("a folder of many files comes out as a table, whole in view with the card it came out of", async ({ page }) => {
+  const FEW = "tests/e2e/browser-launch.ts";
+  await open(page, { held: [FEW] });
+  await press(page, card(page, FEW).locator(".thing-above"));
+  const folder = page.locator('#map-container .thing-folder[data-directory="tests/e2e"]'), all = (await folder.boundingBox())!, from = (await card(page, FEW).boundingBox())!;
+  expect(await folder.locator(".thing-row").count()).toBeGreaterThan(100);
+  expect(all.width, "wider than it is high").toBeGreaterThan(all.height);
+  for (const box of [all, from]) expect(box.x >= 0 && box.y >= 48 && box.x + box.width <= 1440 && box.y + box.height <= 832, JSON.stringify(box)).toBe(true);
 });
 
 test("a folder in a folder comes out in view, tied to its line, and goes back in with the one it came out of", async ({ page }) => {

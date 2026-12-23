@@ -15,13 +15,44 @@ _December 23, 2026. One of [seven questions](../the-year-again/README.md#what-no
 | A press on a thing | holds it | holds it | on a file's line in a folder: holds it. On a card's title: opens the reader. On the rest of a card: nothing |
 | The same press again | lets it go | **opened the reader; lets it go since tonight** | on the line: **the line was gone; lets it go since tonight** |
 | Two presses close together | opens the system | opens the reader | — |
-| How far the pressed thing ends from the hand | 150 to 405 px (six presses) | 255 and 549 px (two presses) | 0 px (two presses) |
+| How far the pressed thing ends from the hand | 150 to 405 px (six presses) | 255 and 549 px (two presses) | none on two presses, up to 618 px on others: [counted below](#how-often-the-pressed-thing-left-the-hand-in-2d) |
 
 **In 3D agents had changed the second press.** From November 27 it took back the pin, as the owner asked. On December 17 an agent that had not seen the map before pressed a held sphere, expected it to open, and lost the pin; reading a file took it three clicks. The rule was turned round that morning ([56677f2e5](https://github.com/jfjordanfarr/Live-Documentation/commit/56677f2e5)). The day's replies named it to the owner in two words among other fixes, "explicit unpinning" ([here](../../../2026-12-17/2026-12-17.1.record.md#L658)). None said that it would undo the rule of November 27, and our design rules went on describing the old one. The old rule is back, since the owner has asked for it at every turn. What that first reader needed is kept: two presses close together open the file, and leave it held just as it was.
 
 **In 2D a file pressed on a folder's line could take the line away with it.** The folder was gathered afresh after every press. It now stays.
 
+## How often the pressed thing left the hand in 2D
+
+This page first said that in 2D the pressed thing stays under the pointer. That was measured on two presses, and it was wrong. The second agent, using the finished map cold, found that a press on a line, a name or a pin often slid it away, so that the same press again did something else. It called this the worst fault of the night: "let the hand always win, and place newcomers where there is room."
+
+So we counted. Files are taken by a fixed shuffle, each is held, something on the map is pressed once, and the same spot is pressed again, in a window of 1440 by 900. **Before** is commit [f2f44f49a](https://github.com/jfjordanfarr/Live-Documentation/commit/f2f44f49a).
+
+| Pressed | Presses | The same press took it back: before → now | Of the cards it brought, whole in view: before → now |
+| --- | --- | --- | --- |
+| A file's line in a folder, one file held | 11 | 3 → 10 | 47 of 55 → 54 of 55 |
+| The same, two files held | 11 | 4 → 10 | 39 of 56 → 36 of 46 |
+| A name, on a card not held | 33 | 27 → 33 | 119 → 145 of 176 |
+| A card's pin | 37 | 35 → 35 | 90 → 121 of 164 |
+| The folder beside a title | 40 | 31 → 30 | 32 → 36 of 36 |
+| A folder's own name | 11 | 8 → 8 | |
+| The payments sample, a card's pin | 38 | 38 → 38 | 48 → 65 of 75 |
+| The payments sample, a name or a line | 50 | 50 → 50 | 96 → 101 of 104 |
+
+![Two presses: the picture before each, what it gave before the mend, and what it gives now](before-and-now.png)
+
+_Left, the picture as it was pressed; middle, what the press gave before; right, what it gives now. Above, a file pressed on its line in a folder: the line went 419 px from the hand, and now stays. Below, the folder beside a card's title: its 163 files ran off the page with the card they came out of out of sight, and now stand as a table with the card in view. The dot is the pointer._
+
+What was changed:
+
+1. A newly held file had two places it could stand in. It may now stand on any side of the folder or of what is held already, and takes a place that leaves the pressed line where it is.
+2. What it brings moves up or down, and closer to it, to stay in the window. It used to stand where it would in a window without edges.
+3. The pressed card itself need no longer be whole in view when something else came out. Asking for that is what slid the picture most often: the hand is on the card already.
+4. A long folder is a table of up to seven columns, wider than it is high. It was four columns at most.
+5. The folder beside a card's title closes by the same press where it had been standing on the map already.
+
+What still slides: a card larger than the room there is on every side of the hand (`architectural-decisions.md`, `forceGraphShells.ts`), and a folder opened whole near the foot of the window. The longest time the page is busy after a press is unchanged, 78 to 235 ms on the eight heaviest of these presses, before and now. Mirror, touch and other window sizes were not counted.
+
 ## What is left
 
-1. **The pressed thing leaves the hand on the World Map and in 3D.** The camera frames what was pressed with its neighbours, so a person who wants to take a press back has to look for the thing first. In 2D it stays under the pointer, and the same place can be pressed again. The owner wrote of 2D on December 22: "I can follow the movement of the thing I have just pinned, but the universe shifts around me" ([their words](../../../2026-12-22/2026-12-22.1.md#L784)). The smallest thing to try: on both, keep the pressed thing where it is, and step back only as far as its neighbours need. That is the rule 2D has followed since then.
+1. **The pressed thing leaves the hand on the World Map and in 3D.** The camera frames what was pressed with its neighbours, so a person who wants to take a press back has to look for the thing first. The owner wrote of 2D on December 22: "I can follow the movement of the thing I have just pinned, but the universe shifts around me" ([their words](../../../2026-12-22/2026-12-22.1.md#L784)). The smallest thing to try: on both, keep the pressed thing where it is, and step back only as far as its neighbours need, as 2D now does.
 2. **The rest of a card beside what is held does nothing in 2D.** On October 14 it pinned the file. On October 20 looking, pinning and moving became three acts of their own, and in a folder's grid the press now holds a file's lines without pinning it. Three choices: it pins, as on the other two maps; it holds the lines, as in the grid; or it goes on doing nothing. The first makes a press on a thing mean one thing everywhere, with a card's title kept for reading. It is our proposal, and a change in what a press means, so it waits for the owner.
