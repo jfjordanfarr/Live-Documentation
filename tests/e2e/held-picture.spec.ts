@@ -151,7 +151,7 @@ test("the map names every file that the held one uses or is used by, and no othe
   const touched = new Set([PATHFIND, ...own.outbound, ...files.filter(file => file.outbound.includes(PATHFIND)).map(file => file.codePath)]);
   const named = await things(page).evaluateAll(all => all.flatMap(thing => [
     ...[...thing.querySelectorAll<HTMLElement>(".node-card[data-id]")].map(card => card.dataset.id!),
-    ...[...thing.querySelectorAll<HTMLElement>(".thing-folder [data-key]:not(.thing-alone)")].map(row => row.dataset.key!)
+    ...[...thing.querySelectorAll<HTMLElement>(".thing-folder :is(.thing-row, .thing-cell):not(.thing-alone)")].map(row => row.dataset.key!)
   ]));
   expect([...named].sort()).toEqual([...touched].sort());
 });
@@ -303,6 +303,59 @@ test("the picture never makes a name too small to read by itself, and far out a 
   await expect(page.locator("#map-container .symbol-row").first()).toBeHidden();
   await expect(card(page, SHARED).locator(".local-file-name")).toBeVisible();
   expect(await size("#map-container .thing--held .local-file-name"), "the titles stay").toBeGreaterThanOrEqual(8);
+});
+
+test("the folder beside a card's title comes out below it, and stays while a file in it is held; the same press puts both back as they stood", async ({ page }) => {
+  await open(page, { held: [REQUEST] }, ESTATE);
+  const above = card(page, REQUEST).locator(".thing-above"), folder = page.locator('#map-container .thing-folder[data-directory="Contracts"]');
+  const before = await standing(page);
+  await expect(above).toHaveAttribute("aria-expanded", "false");
+  const slid = await press(page, above);
+  expect(Math.abs(slid.x) + Math.abs(slid.y), "the pressed name keeps its place").toBeLessThanOrEqual(2);
+  await expect(folder).toBeInViewport({ ratio: 0.99 });
+  await expect(above).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#map-connections .thing-tie--folder"), "tied to the name it came out of").toHaveCount(1);
+  await expectNoOverlap(page);
+  await press(page, folder.locator('.thing-row[data-key="Contracts/PaymentQuery.cs"]'));
+  expect(linkOf(page).pins).toEqual([REQUEST, "Contracts/PaymentQuery.cs"]);
+  await expect(folder, "what was asked for stays as more is held").toBeVisible();
+  await press(page, folder.locator('.thing-row[data-key="Contracts/PaymentQuery.cs"]'));
+  await press(page, above);
+  await expect(folder).toHaveCount(0);
+  expectSame(await standing(page), before, "after the same presses");
+});
+
+test("a folder in a folder comes out in view, tied to its line, and goes back in with the one it came out of", async ({ page }) => {
+  await open(page, { held: [PATHFIND] });
+  const CLIENT_FOLDER = "packages/explorer/src/client", INNER = `${CLIENT_FOLDER}/bootstrap`;
+  const folder = page.locator(`#map-container .thing-folder[data-directory="${CLIENT_FOLDER}"]`), inner = page.locator(`#map-container .thing-folder[data-directory="${INNER}"]`);
+  const before = await standing(page);
+  await press(page, folder.locator(".thing-name"));
+  await press(page, folder.locator(`.thing-row[data-key="${INNER}"]`));
+  await expect(inner).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator("#map-connections .thing-tie--folder")).toHaveCount(1);
+  await expectNoOverlap(page);
+  await inner.hover();
+  await inner.locator(".local-file-close").click();
+  await localMapStill(page);
+  await expect(inner).toHaveCount(0);
+  await press(page, folder.locator(`.thing-row[data-key="${INNER}"]`));
+  await press(page, folder.locator(".thing-name"));
+  await expect(inner, "what came out of a folder goes back in with it").toHaveCount(0);
+  expect(Object.keys(await standing(page)).sort()).toEqual(Object.keys(before).sort());
+});
+
+test("an open name says how it closes: a sign beside its title and where it was pressed, and a cross at its corner", async ({ page }) => {
+  await open(page, { held: [REQUEST] }, ESTATE);
+  const name = nameOn(page, REQUEST, "PaymentRequest"), opened = sheet(page, `${REQUEST}#PaymentRequest`), row = card(page, REQUEST).locator('.symbol-row[data-symbol="PaymentRequest"]');
+  await expect(row.locator(".thing-holds"), "closed, it says how much it holds").toBeVisible();
+  await press(page, name);
+  await expect(row.locator(".thing-sign")).toBeVisible();
+  await expect(row.locator(".thing-holds")).toHaveCount(0);
+  await expect(opened.locator(".thing-name .thing-sign")).toBeVisible();
+  await opened.hover();
+  await opened.getByRole("button", { name: "Close PaymentRequest", exact: true }).last().click();
+  await expect(opened).toHaveCount(0);
 });
 
 test("a folder opened beside what is held shows its files without letting go of it", async ({ page }) => {

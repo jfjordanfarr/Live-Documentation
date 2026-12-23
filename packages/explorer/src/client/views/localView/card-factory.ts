@@ -28,6 +28,9 @@ import type { ColumnRole, LocalViewOptions } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
 
+/** The cross that closes a card, wherever one stands. */
+export const CLOSE_MARKUP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+
 /** The values a fresh card reads while it is built. The wrapper may survive a render, but its card is rebuilt. */
 export interface CardPresentation {
   subject: boolean;
@@ -368,7 +371,7 @@ export function createNodeCard(
   close.className = "local-file-close";
   close.title = "Close this expansion; keep symbols needed by other pins";
   close.setAttribute("aria-label", `Close ${node.name}`);
-  close.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+  close.innerHTML = CLOSE_MARKUP;
   close.addEventListener("click", event => { event.stopPropagation(); context.closeNode(node.id); });
   const { subject } = presentation;
   // Every card but the subject's can be made the subject: the one visible way to go there, since a double-click

@@ -50,7 +50,8 @@ export interface LocalViewOptions {
   onUnpinNode: (nodeId: string) => void;
   onCloseNode: (nodeId: string) => void;
   onOpenDirectory: (directory: string) => void;
-  onCloseDirectory: (directory: string) => void;
+  /** Close a folder, and in the same step the folders that were opened out of it. */
+  onCloseDirectory: (...directories: string[]) => void;
   graphData: ExplorerGraphPayload;
   resolveLinkEndpoint: (endpoint: ExplorerLinkPayload["source"]) => string;
   onSelectNode: (node: ExplorerNodePayload) => void | Promise<void>;

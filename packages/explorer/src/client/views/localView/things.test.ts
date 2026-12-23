@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parentDirectory } from "./directory-bands";
-import { firstView, gather, meet, nameColumns, nearestFree, READ_SCALE, standThings, stepBack, THING_GAP, type Place, type Room, type Standing, type Touch } from "./things";
+import { ABOVE, firstView, foldersOut, gather, meet, nameColumns, nearestFree, READ_SCALE, standThings, stepBack, THING_GAP, withThoseOut, type CameOut, type Place, type Room, type Standing, type Touch } from "./things";
 
 /** The same numbers on every run, so that a failure can be found again. */
 function dice(seed: number): (below: number) => number {
@@ -14,6 +14,36 @@ function dice(seed: number): (below: number) => number {
 const uses = (source: string, ...targets: string[]): Touch[] => targets.map(target => ({ source, target }));
 const usedBy = (target: string, ...sources: string[]): Touch[] => sources.map(source => ({ source, target }));
 const files = (directory: string, count: number): string[] => Array.from({ length: count }, (_, index) => `${directory}/${index}.ts`);
+
+describe("what an opened folder came out of", () => {
+  const out = (opened: string[], standing: string[], gathered: string[] = [], kept: Array<[string, CameOut]> = []) => foldersOut(opened, standing, new Set(gathered), parentDirectory, new Map(kept));
+
+  it("comes out of the first standing file that says it, or of the one that was pressed", () => {
+    expect([...out(["src"], ["src/a.ts", "src/b.ts"])]).toEqual([["src", { thing: "src/a.ts", key: ABOVE }]]);
+    const pressed: CameOut = { thing: "src/b.ts", key: ABOVE };
+    expect(out(["src"], ["src/a.ts", "src/b.ts"], [], [["src", pressed]]).get("src")).toEqual(pressed);
+    expect(out(["src"], ["src/a.ts"], [], [["src", pressed]]).get("src"), "what was pressed is gone").toEqual({ thing: "src/a.ts", key: ABOVE });
+  });
+
+  it("comes out of a folder's own line, and the folder above out of the folder below, each after what it came out of", () => {
+    expect([...out(["src/deep", "src/deep/er", "src"], ["src/deep/a.ts"])]).toEqual([
+      ["src/deep", { thing: "src/deep/a.ts", key: ABOVE }],
+      ["src/deep/er", { thing: "src/deep", key: "src/deep/er" }],
+      ["src", { thing: "src/deep", key: ABOVE }]
+    ]);
+  });
+
+  it("leaves a folder that gathers what is touched where that stands, and says a line of it only once it is whole", () => {
+    expect([...out(["src", "src/deep"], ["a.ts"], ["src"])]).toEqual([["src/deep", { thing: "src", key: "src/deep" }]]);
+    expect([...out(["src/deep"], ["a.ts"], ["src"])], "a folder not shown whole has no line for the folders in it").toEqual([]);
+  });
+
+  it("puts back with a folder every folder that came out of it, and no other", () => {
+    const all = out(["src/deep", "src/deep/er", "src", "lib"], ["src/deep/a.ts", "lib/b.ts"]);
+    expect(withThoseOut(all, "src/deep")).toEqual(["src/deep", "src/deep/er", "src"]);
+    expect(withThoseOut(all, "src")).toEqual(["src"]);
+  });
+});
 
 describe("what stands beside a held file", () => {
   it("puts what it uses on the left and what uses it on the right", () => {

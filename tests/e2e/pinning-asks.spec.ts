@@ -43,7 +43,7 @@ const pictureOf = (page: Page): Promise<Picture> => page.evaluate(() => {
     return [each.dataset.id ?? `${each.dataset.directory}/`, [left, top, width, height] as [number, number, number, number]] as const;
   });
   const homes = Object.fromEntries([...map.querySelectorAll<HTMLElement>(".thing-folder")].flatMap(folder =>
-    [...folder.querySelectorAll<HTMLElement>("[data-key]:not(.thing-alone):not(.thing-open)")].map(row => [row.dataset.key!, `${folder.dataset.directory}/`] as const)));
+    [...folder.querySelectorAll<HTMLElement>(":is(.thing-row, .thing-cell):not(.thing-alone, .thing-open)")].map(row => [row.dataset.key!, `${folder.dataset.directory}/`] as const)));
   const isFolder = new Set(Object.values(homes));
   const end = (id: string | undefined): string => isFolder.has(`${id}/`) ? `${id}/` : id ?? "";
   return {

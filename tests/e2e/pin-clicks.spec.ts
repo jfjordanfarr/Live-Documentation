@@ -92,7 +92,7 @@ test("Centre makes a neighbour the subject without a pin; double-clicking a file
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
   await expect(card(page, MODELS).getByRole("button", { name: "Centre on models.ts", exact: true })).toHaveCount(0);
   await panIntoView(page, card(page, MODELS));
-  await card(page, MODELS).locator(".node-title").dblclick();
+  await card(page, MODELS).locator(".node-title .local-file-name").dblclick();
   await localMapSettled(page);
   expect(pins(page), "reading never adds a pin").toEqual([]);
   expect(await subject(page), "and nothing recentres").toBe(MODELS);

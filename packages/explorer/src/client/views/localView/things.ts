@@ -85,6 +85,43 @@ export function gather(held: readonly string[], touches: readonly Touch[], direc
   return { standsIn, folders, beside };
 }
 
+/** What a card came out of when it was opened, and the line of that one that was pressed. */
+export interface CameOut {
+  thing: string;
+  key: string;
+}
+
+/** The line that says, beside a card's title, the folder it lies in. No name and no path is spelt so. */
+export const ABOVE = "../";
+
+/**
+ * What each opened folder came out of: a file or a folder that says it beside its title, or the folder it is a line of.
+ * What stands is asked in the order given, so what is held first; `kept` is where the last picture had it come out of,
+ * and what was pressed since, and wins while that still stands. A folder that nothing standing leads to has no entry.
+ */
+export function foldersOut(opened: Iterable<string>, files: readonly string[], gathered: ReadonlySet<string>, directoryOf: (file: string) => string, kept: ReadonlyMap<string, CameOut>): Map<string, CameOut> {
+  const out = new Map<string, CameOut>(), folders = new Set(opened), waiting = new Set([...folders].filter(folder => !gathered.has(folder)));
+  const standing: Array<{ id: string; folder: boolean }> = [...files.map(id => ({ id, folder: false })), ...[...gathered].map(id => ({ id, folder: true }))];
+  for (const honoured of [true, false]) for (let at = 0; at < standing.length; at++) {
+    const { id, folder } = standing[at], above = folder ? id === "" ? null : parentDirectory(id) : directoryOf(id);
+    for (const each of waiting) {
+      const key = each === above ? ABOVE : folder && folders.has(id) && each !== "" && parentDirectory(each) === id ? each : null;
+      if (key === null || honoured && kept.has(each) && kept.get(each)!.thing !== id) continue;
+      out.set(each, { thing: id, key });
+      waiting.delete(each);
+      standing.push({ id: each, folder: true });
+    }
+  }
+  return out;
+}
+
+/** A folder and every folder opened out of it, itself first. */
+export function withThoseOut(out: ReadonlyMap<string, CameOut>, folder: string): string[] {
+  const all = [folder];
+  for (const each of all) for (const [id, from] of out) if (from.thing === each && !all.includes(id)) all.push(id);
+  return all;
+}
+
 /** How many columns a list of names stands in, so that no card becomes a pillar. */
 export const nameColumns = (count: number): number => count > 45 ? 4 : count > 26 ? 3 : count > 13 ? 2 : 1;
 
@@ -106,7 +143,7 @@ export interface Standing {
   held: boolean;
   /** What it stands beside, and how far down that thing the names it touches are, on average. */
   beside?: { of: string; side: Side; reach: number };
-  /** The name it was opened from: a sheet stands below a file's card, and beside another sheet. */
+  /** The line it was opened from: what comes out of a file's card stands below it, and what comes out of that, beside. */
   from?: { thing: string; below: boolean; left: number; bottom: number };
 }
 

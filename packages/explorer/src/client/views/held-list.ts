@@ -392,8 +392,8 @@ export interface Drawn {
   pins: PinSet;
   openDirectories: ReadonlySet<string>;
   /**
-   * The opened folders the 2D cards draw whole: those opened since the newest pin. A pin leaves only what takes part,
-   * so a folder opened before it steps back, and comes back when that pin is released.
+   * The opened folders the 2D cards draw whole. The first pin leaves only what takes part, so the folders opened before
+   * it step back until nothing is pinned; one opened beside something held was asked for there, and stays as more is held.
    */
   standingDirectories: ReadonlySet<string>;
   /** Local Map items in `list` that did not resolve on `ground` (for example, files absent at a historical commit). */
@@ -408,12 +408,7 @@ export interface Drawn {
 export function drawnFrom<R extends AddressRow = GraphSymbol>(list: HeldList, ground: AddressGround<R>): Drawn {
   let pins: PinSet = EMPTY_PIN_SET;
   const openDirectories = new Set<string>();
-  const standingDirectories = new Set<string>();
-  let pinsBefore = pins;
-  const stepBack = (): void => {
-    if (pins !== pinsBefore) standingDirectories.clear();
-    pinsBefore = pins;
-  };
+  const openedBeside = new Set<string>();
   const missing: Held[] = [];
   const filesOnly = !ground.files && ground.paths !== undefined;
 
@@ -422,9 +417,8 @@ export function drawnFrom<R extends AddressRow = GraphSymbol>(list: HeldList, gr
     const resolved = resolveAddress(ground, thing, "link");
     if (thing.kind === "folder") {
       if (resolved.outcome === "one" && resolved.thing.kind === "folder") {
-        stepBack();
         openDirectories.add(resolved.thing.path);
-        standingDirectories.add(resolved.thing.path);
+        if (pins.entries.length) openedBeside.add(resolved.thing.path);
       } else {
         missing.push(thing);
       }
@@ -464,8 +458,7 @@ export function drawnFrom<R extends AddressRow = GraphSymbol>(list: HeldList, gr
     }
   }
 
-  stepBack();
-  return { pins, openDirectories, standingDirectories, missing };
+  return { pins, openDirectories, standingDirectories: pins.entries.length ? openedBeside : new Set(openDirectories), missing };
 }
 
 /**

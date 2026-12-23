@@ -322,12 +322,13 @@ describe("describing held things, drawing card pins, and translating card presse
     });
   });
 
-  it("sets back the folders opened before the newest pin, and stands them again when it goes or they are opened again", () => {
+  it("sets back the folders opened before anything was pinned until nothing is, and keeps those opened beside a pin as more is pinned", () => {
     const pin = fileAddr("src/Orders.cs"), src = folderAddr("src"), db = folderAddr("db");
     const standing = (...things: Held[]) => [...drawnFrom({ things }, ground).standingDirectories];
     expect(standing(src, db)).toEqual(["src", "db"]);
     expect(standing(src, pin)).toEqual([]);
     expect(standing(src, pin, db)).toEqual(["db"]);
+    expect(standing(src, pin, db, fileAddr("db/setup.sql"))).toEqual(["db"]);
     expect([...drawnFrom({ things: [src, pin] }, ground).openDirectories]).toEqual(["src"]);
     expect(standing(...release({ things: [src, pin] }, pin).things)).toEqual(["src"]);
     expect(standing(...openFolder({ things: [src, pin] }, "src").things)).toEqual(["src"]);

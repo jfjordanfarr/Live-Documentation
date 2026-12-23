@@ -13,11 +13,18 @@
 /* Many of a thing: two more sheets behind it. */
 .local-column .thing-sheet--many { box-shadow: 4px 4px 0 -1px var(--ground-card), 4px 4px 0 0 color-mix(in srgb, var(--link-file) 38%, transparent), 8px 8px 0 -1px var(--ground-card), 8px 8px 0 0 color-mix(in srgb, var(--link-file) 24%, transparent); }
 
-.local-column button:is(.thing-name, .thing-home, .thing-row, .thing-cells) { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.local-column button:is(.thing-name, .thing-home, .thing-above, .thing-row, .thing-cells) { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .local-column :is(.thing-head, .thing-file .node-title) { display: flex; align-items: baseline; gap: 9px; height: 20px; white-space: nowrap; }
 .thing-name { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 0; font-size: 15px !important; font-weight: 650 !important; color: var(--text-card-file-name) !important; }
 .thing-home { padding: 0; font-size: 11.5px !important; color: var(--text-muted) !important; }
-.thing-home:hover { color: var(--link-file) !important; text-decoration: underline; }
+.thing-home:hover, #map-container .local-column .thing-above:hover { color: var(--link-file) !important; text-decoration: underline; }
+#map-container .local-column .thing-card .thing-above.node-path { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; margin: 0 -4px; border-radius: 4px; }
+#map-container .local-column .thing-card .thing-above.thing-open { background: color-mix(in srgb, var(--link-file) 24%, transparent); color: var(--text-normal); }
+/* What is open says so where it was pressed, by the sign an opened folder has. */
+.thing-sign { display: inline-flex; flex: none; color: var(--text-normal); }
+/* A sign before a name leaves the name on the line of the words beside it. */
+:is(.thing-name, .thing-above) > span:last-child { align-self: baseline; }
+:is(button, .symbol-row):hover > .thing-sign, .symbol-row:hover .thing-sign { color: var(--state-selected); }
 .thing-folder .local-directory-actions { margin-inline-start: auto; opacity: 0; }
 .thing-folder:is(:hover, :focus-within) .local-directory-actions { opacity: 1; }
 .local-column .thing-about { margin: 5px 0 2px; width: 0; min-width: min(100%, 300px); max-width: 420px; color: var(--text-panel-muted); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
@@ -27,8 +34,10 @@
 #map-container .local-column .local-file-name { width: auto; flex: none; line-height: 20px; }
 #map-container .local-column .thing-card .node-path { margin: 0; font-size: 11.5px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
 /* A card's buttons stand on its top edge, so that they never cover its name. */
-.local-column .thing-file .local-card-actions { flex-direction: row-reverse; inset: -21px -4px auto auto; }
-.local-column .thing-file .local-card-actions button { background: var(--ground-surface) !important; }
+.local-column .thing-card .local-card-actions { flex-direction: row-reverse; inset: -21px -4px auto auto; }
+.local-column .thing-card .local-card-actions button { background: var(--ground-surface) !important; }
+.local-column :is(.thing-sheet, .thing-folder) .thing-head { position: relative; }
+@media (hover: hover) { .local-column :is(.thing-sheet, .thing-folder):not(:hover, :has(:focus-visible)) .local-card-actions { opacity: 0; } }
 .local-column .thing-file { --backing-ring: -5px; }
 /* Tested and documented are told by the card's own two edges, as quiet as its border until the card is looked at: where
    most cards are both, a loud ring says nothing and draws the eye from what was pressed. */
@@ -56,7 +65,7 @@
 #map-container .local-column .thing-file .symbol-label-wrapper { position: static; display: flex; align-items: center; gap: 7px; flex: 1 0 auto; min-width: max-content; padding: 0; margin: 0; border: 0; outline: none; background: none; box-shadow: none; }
 #map-container .local-column .thing-file .symbol-label-wrapper::before { content: none; }
 #map-container .local-column .thing-file .symbol-label { flex: none; white-space: nowrap; padding: 0; }
-.local-column :is(.thing-row, .thing-name, .thing-home, .thing-cells):focus-visible { outline: 2px solid var(--state-selected) !important; outline-offset: 1px; }
+.local-column :is(.thing-row, .thing-name, .thing-home, .thing-above, .thing-cells):focus-visible { outline: 2px solid var(--state-selected) !important; outline-offset: 1px; }
 .local-column .thing-row { display: flex; align-items: center; gap: 7px; min-height: 24px; padding: 0 6px !important; border-radius: 4px; white-space: nowrap; font-size: 13px !important; color: var(--text-card-symbol-name) !important; }
 .local-column :is(.thing-row:is(button), .symbol-row):is(:hover, :focus-visible) { background: rgba(var(--ground-sheen-rgb), 0.08) !important; }
 .local-column :is(.thing-row, .symbol-row).thing-alone, .local-column .thing-alone .symbol-label { color: var(--text-muted) !important; }
@@ -96,7 +105,9 @@
 .connections-layer .connection-path.thing-thread { opacity: 1; }
 .connections-layer.symbol-hover-active .connection-path:is(.thing-line, .thing-thread):not(.connection-highlighted) { opacity: 0.1; }
 .connections-lit.symbol-hover-active .thing-folder:not(.card-highlighted) { opacity: var(--hover-dim-symbols, 0.5); }
-.thing-tie { fill: color-mix(in srgb, var(--link-file) 11%, transparent); stroke: color-mix(in srgb, var(--link-file) 28%, transparent); stroke-width: 1px; }
+/* A folder that came out is tied in the folders' own grey, an open name in blue. */
+.thing-tie--folder { fill: rgba(var(--ground-sheen-rgb), 0.05); stroke: var(--line-interactive); stroke-width: 1px; }
+.thing-tie:not(.thing-tie--folder) { fill: color-mix(in srgb, var(--link-file) 11%, transparent); stroke: color-mix(in srgb, var(--link-file) 28%, transparent); stroke-width: 1px; }
 .local-column > .thing { transition: opacity 120ms ease-out; }
 .things.things--attended > .thing:not(.thing--reached) { opacity: 0.35 !important; }
 

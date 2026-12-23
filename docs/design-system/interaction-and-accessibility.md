@@ -73,6 +73,12 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 - Checked by: `views/localView/sheets.test.ts`, `things.test.ts`; `tests/e2e/link-command.spec.ts`.
 - Status: holds since 2026-12-22.
 
+**A folder comes out by the same press, wherever it is named on a card.** Beside a card's title, or as a line of another folder's card. What a person brought out stays while they hold more, and goes back in by the press that brought it, by its own title or by the cross at its corner.
+- Why: one press means one thing. Before, the folder beside a title was only words, and a folder opened from another's card came out past the window's edge.
+- Where: `views/localView/things.ts` (`foldersOut`), `thing-card.ts` (`folderAbove`).
+- Checked by: `views/localView/things.test.ts`; `tests/e2e/held-picture.spec.ts`.
+- Status: holds since 2026-12-23. Not yet seen by the owner.
+
 A pointer or keyboard preview temporarily shows one file’s connections. Leaving it returns to the file held by a click, or to all the pins if none is held. **Show connections** draws the rest. See [the map's specification](../architecture/explorer-2d-local-map.md#1-what-you-pin-is-what-you-see) and `tests/e2e/pinning-asks.spec.ts`.
 
 **Hover indicates; it never rearranges.** A hover may light, dim or name; it never opens text, moves a card or changes the layout.
