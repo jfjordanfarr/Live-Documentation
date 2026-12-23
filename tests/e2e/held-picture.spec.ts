@@ -232,6 +232,37 @@ test("leaving a path puts back every thing and open name exactly where it stood"
   expectSame(await standing(page), before, "after the path");
 });
 
+for (const flipped of [false, true]) test(`a neighbour pinned on the left never shows an empty card while it grows${flipped ? ", mirrored too" : ""}`, async ({ page }) => {
+  await open(page, { held: [PATHFIND] });
+  if (flipped) { await page.getByRole("button", { name: /^Mirror/u }).click(); await localMapStill(page); }
+  const middle = (await card(page, PATHFIND).boundingBox())!, left = await things(page).evaluateAll((all, before) => all.map(thing => ({ id: (thing.firstElementChild as HTMLElement).dataset.id, box: thing.getBoundingClientRect(), names: thing.querySelectorAll(".thing-cell").length }))
+    .filter(({ id, box, names }) => id && box.right < before && names > 3).map(({ id }) => id!), middle.x);
+  expect(left.length, "a file on the left that keeps names back").toBeGreaterThan(0);
+  const file = left[0], before = (await card(page, file).boundingBox())!;
+  await page.evaluate(id => {
+    const seen: number[] = [];
+    (window as unknown as { empty: number[] }).empty = seen;
+    // How much of the card's title lies in the part of the card that is uncovered, on every frame.
+    const look = (): void => {
+      const card = document.querySelector<HTMLElement>(`#map-container .thing .node-card[data-id="${id}"]`), name = card?.querySelector(".local-file-name");
+      if (card && name) {
+        const [, , , inset = "0"] = /inset\(([^ ]+) ([^ ]+) ([^ ]+) ([^ )]+)/.exec(getComputedStyle(card).clipPath)?.slice(1) ?? [], box = card.getBoundingClientRect(), text = name.getBoundingClientRect();
+        const open = { left: box.left + parseFloat(inset) * box.width / card.offsetWidth, right: box.right };
+        seen.push((Math.min(text.right, open.right) - Math.max(text.left, open.left)) / text.width);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, file);
+  await card(page, file).hover();
+  await card(page, file).locator(".local-card-actions .pin-toggle, .local-card-actions button[aria-pressed]").first().click();
+  await localMapStill(page);
+  expect((await card(page, file).boundingBox())!.width, "it grew").toBeGreaterThan(before.width * 1.1);
+  const shown = await page.evaluate(() => (window as unknown as { empty: number[] }).empty);
+  expect(shown.length).toBeGreaterThan(10);
+  expect(Math.min(...shown), "the least of its name in sight on any frame").toBeGreaterThan(0.95);
+});
+
 test("mirrored, uses and users change sides, and a pressed name still keeps its place", async ({ page }) => {
   await open(page, { held: [GATEWAY] }, ESTATE);
   const sides = async () => { const all = await standing(page), at = (id: string) => all[id][0]; return at(REQUEST) < at(GATEWAY); };

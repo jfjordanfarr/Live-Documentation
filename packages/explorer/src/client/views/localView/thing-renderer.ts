@@ -384,7 +384,14 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const startCamera = cameraOf(view, origin);
   for (const [id, item] of items) {
     const before = from.items.get(id), wrapper = stage.wrappers.get(id)!;
-    if (before) { revealFrom(wrapper, before, item, mirrored, moveMs); before.width = item.width; before.left = places.get(id)!.side < 0 ? before.left + (previousPose.items.get(id)!.width - item.width) : before.left; slideNames(wrapper, boxesBefore.get(id), names.get(id)!, mirrored, moveMs); continue; }
+    if (before) {
+      const grew = item.width - before.width, inward = places.get(id)!.side < 0, leftward = inward !== mirrored;
+      revealFrom(wrapper, before, item, leftward, moveMs);
+      slideNames(wrapper, boxesBefore.get(id), names.get(id)!, leftward ? grew : 0, mirrored ? grew : null, moveMs);
+      before.width = item.width;
+      if (inward) before.left -= grew;
+      continue;
+    }
     const sheet = sheets.get(id), source = from.items.get(sheet?.from ?? press?.thing ?? beside.get(id)?.of ?? "") ?? items.get(sheet?.from ?? "");
     const line = source && names.get(source.id)?.get(sheet ? (sheets.has(sheet.from) ? id : sheetSymbol(id)) : press?.key ?? "");
     if (source) from.items.set(id, { ...item, left: source.left + (line?.left ?? Math.max(0, (source.width - item.width) / 2)), top: source.top + (line?.top ?? 0) });
@@ -464,24 +471,28 @@ function namesIn(wrapper: HTMLElement, mirrored: boolean): Map<string, NameBox> 
 
 const EASE = "cubic-bezier(.65,0,.35,1)";
 
-/** Uncover a card that grew from the size it had, or cover it down to the size it now has. */
-function revealFrom(wrapper: HTMLElement, before: PosedItem, now: PosedItem, mirrored: boolean, duration: number): void {
+/** Uncover a card that grew from the size it had, to the left on the screen or to the right. */
+function revealFrom(wrapper: HTMLElement, before: PosedItem, now: PosedItem, leftward: boolean, duration: number): void {
   const card = wrapper.firstElementChild as HTMLElement | null, right = now.width - before.width, bottom = now.height - before.height;
   if (!card || right < 1 && bottom < 1) return;
-  const side = before.left - now.left > 1 !== mirrored ? `0 0 ${Math.max(0, bottom)}px ${Math.max(0, right)}px` : `0 ${Math.max(0, right)}px ${Math.max(0, bottom)}px 0`;
+  const side = leftward ? `0 0 ${Math.max(0, bottom)}px ${Math.max(0, right)}px` : `0 ${Math.max(0, right)}px ${Math.max(0, bottom)}px 0`;
   card.animate([{ clipPath: `inset(${side} round 8px)` }, { clipPath: "inset(0 0 0 0 round 8px)" }], { duration, easing: EASE });
 }
 
-/** Slide each name a card kept from where it stood to where it stands. */
-function slideNames(wrapper: HTMLElement, before: ReadonlyMap<string, NameBox> | undefined, now: ReadonlyMap<string, NameBox>, mirrored: boolean, duration: number): void {
+/**
+ * Slide each name a card kept, its title first, from where it stood to where it stands. A card that grew to the left has
+ * its new left edge `moved` further off than the one its names stood by; boxes read from a mirrored picture count from
+ * the right, so there `mirrored` says how much the card grew.
+ */
+function slideNames(wrapper: HTMLElement, before: ReadonlyMap<string, NameBox> | undefined, now: ReadonlyMap<string, NameBox>, moved: number, mirrored: number | null, duration: number): void {
+  const slide = (element: HTMLElement, x: number, y: number): void => { if (Math.abs(x) >= 1 || Math.abs(y) >= 1) element.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration, easing: EASE }); };
+  for (const title of wrapper.querySelectorAll<HTMLElement>(":is(.node-title, .thing-head) > :is(.local-file-name, .node-path, .thing-name, .thing-home)")) slide(title, moved, 0);
   if (!before) return;
   for (const element of wrapper.querySelectorAll<HTMLElement>("[data-key]")) {
     const key = element.dataset.key!, was = before.get(key), is = now.get(key);
     if (!is) continue;
     if (!was) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: EASE });
-    else if (Math.abs(was.left - is.left) >= 1 || Math.abs(was.top - is.top) >= 1) {
-      element.animate([{ transform: `translate(${mirrored ? is.left - was.left : was.left - is.left}px, ${was.top - is.top}px)` }, { transform: "none" }], { duration, easing: EASE });
-    }
+    else slide(element, moved + (mirrored === null ? was.left - is.left : is.left + is.width - was.left - was.width - mirrored), was.top - is.top);
   }
 }
 
