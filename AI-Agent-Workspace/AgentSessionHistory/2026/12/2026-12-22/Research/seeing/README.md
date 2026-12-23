@@ -171,6 +171,8 @@ These are the makers' own statements, read through search results rather than wh
 
 **What would settle it.** On the next day led by Astra or Neon: run [draw.mjs](draw.mjs) and [motion.mjs](motion.mjs) before reading this page, then give the model one real film of a pin and ask what moved. It takes one sitting each, and the answers are sealed in the scripts.
 
+**One more case, December 23.** Two agents of this model looked at stills of [wires joined into roads](../roads/README.md) and called one form "clearly better". The owner followed a connection in the running page and found it harder than before. A still shows how calm a picture is. It does not show whether a line can be followed, so that has to be tried by following one.
+
 ### What I did not read
 
 I searched the year's owner messages by words rather than reading them all. No sessions exist from late April to September 2026. I read no paper cover to cover, and found no study of a page like ours, with panning, pinning and wires. Older human studies cited elsewhere in this repository were not re-read.

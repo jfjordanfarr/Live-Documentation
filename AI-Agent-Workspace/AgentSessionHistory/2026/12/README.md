@@ -140,5 +140,6 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 
 ## December 22, session 1 — Claude Code
 
-- [Notes](2026-12-22/2026-12-22.1.record.md) and [transcript](2026-12-22/2026-12-22.1.md), kept apart: software writes the transcript, the agent writes the notes.
-- [What the archive and the pictures say](2026-12-22/Research/hydration/notes.md), with [two drawings](2026-12-22/Research/hydration/drawings/README.md).
+- [Transcript](2026-12-22/2026-12-22.1.md), written by software from Claude Code's log, [work notes](2026-12-22/2026-12-22.1.record.md) by the agent, and the [daily summary](Summarized/2026-12-22.1.SUMMARIZED.md). Opened at 02:05 UTC on `day/2026-12-22`; five prompts and 15 messages sent while the agent worked; closed on December 23. One Opus 5.6 root and, from 03:11 UTC, one Opus 5.6 peer.
+- [Pictures and films](2026-12-22/Screenshots/README.md).
+- Studies: [what the archive and the pictures say](2026-12-22/Research/hydration/notes.md) with [two drawings](2026-12-22/Research/hydration/drawings/README.md) · [what a scan calls the public surface](2026-12-22/Research/public-surface/README.md) · [the transcript program](2026-12-22/Research/transcript-hook/README.md) · [how models and people see](2026-12-22/Research/seeing/README.md) · [the owner's year](2026-12-22/Research/the-year/README.md) · [work and context size](2026-12-22/Research/context-size/README.md) · [does anything repeat in 3D](2026-12-22/Research/rhythm/README.md) · [wires as roads](2026-12-22/Research/roads/README.md).
