@@ -63,7 +63,7 @@ All paths in expectation files are relative to the JSON file itself and translat
 
 ## The WebForms fixture
 
-`csharp/webforms` exercises the chain `Web.config → Globals.cs → Default.aspx.cs → Default.aspx → appConfig.js`, covering constant-key `ConfigurationManager.AppSettings[key]`, designer partial controls, and a script that reads its hidden fields through a function of its own, `readHidden('ClientConfigHidden')` ([how a script's page is found](polyglot-adapters.md#which-page-does-a-script-read), since 2026-12-23). It is the owner's first test of the tool ([November 17, 2025](../../AI-Agent-Workspace/AgentSessionHistory/2025/11/2025-11-17/2025-11-17.md#L493)), held in [cli-answers.test.ts](../../tests/integration/live-docs/cli-answers.test.ts). A literal-key variant lives in `tests/integration/fixtures/webforms-appsettings`.
+`csharp/webforms` exercises the chain `Web.config → Globals.cs → Default.aspx.cs → Default.aspx → appConfig.js`, covering constant-key `ConfigurationManager.AppSettings[key]`, designer partial controls, and a script that reads its hidden fields through a function of its own, `readHidden('ClientConfigHidden')` ([how a script's page is found](polyglot-adapters.md#which-page-does-a-script-read), since 2026-12-23). It is the test the owner set for the tool on [November 6](../../AI-Agent-Workspace/AgentSessionHistory/2025/11/2025-11-06/2025-11-06.md#L3996) and [17](../../AI-Agent-Workspace/AgentSessionHistory/2025/11/2025-11-17/2025-11-17.md#L493), 2025, held in [cli-answers.test.ts](../../tests/integration/live-docs/cli-answers.test.ts). A literal-key variant lives in `tests/integration/fixtures/webforms-appsettings`.
 
 ## Rules
 

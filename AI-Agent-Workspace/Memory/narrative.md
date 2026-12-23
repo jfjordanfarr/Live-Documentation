@@ -190,6 +190,8 @@ The agent answered with measurements, and was twice told to zoom out. The first 
 
 The last lesson came at the close. Both agents had judged wires joined into roads to be clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and found it harder: *“less real estate usage but substantially more cognitive load overall”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
 
+On December 23 the owner had the year read again, for what agents may do unasked and for [what nobody knows yet](../AgentSessionHistory/2026/12/2026-12-23/Research/the-year-again/README.md). Two finds were old. The test the owner set in November 2025, a value on a page traced back to `Web.config`, was met that month on one sample; tried on four, it failed on two. And a rule they had asked for three times, that a second click undoes the first, [had been turned round in 3D](../AgentSessionHistory/2026/12/2026-12-23/Research/one-press/README.md), and named to them in two words. Both were mended that night.
+
 ## Harnesses and models
 
 Most transcripts name no model; see [collaboration.md](evidence/collaboration.md) for per-era model lessons.
@@ -209,7 +211,7 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 | 2026-12-16 | Antigravity + Codex + Claude Code | 7-agent cross-model team (Gemini 4 Neon XHigh root/historian/pedagogy, GPT-6.3 Astra XHigh visual lead/sign-off, 3 Claude Fable 5.2 XHigh code/security/premise peers + Neon handoff after Fable 429) + 3 zero-bleed blind dreamers & 26 zero-context visual blind probes |
 | 2026-12-17 | Antigravity + Codex | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers, persistent GPT-6.3 Astra (Codex CLI) visual peer, disposable blind Neon verifiers |
 | 2026-12-18 | Antigravity + Codex + Claude Code | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers; GPT-6.3 Astra XHigh (Codex CLI) visual direction; Claude Fable 5.2 & Opus 5.5 XHigh audits; blind Neon verifiers |
-| 2026-12-22 | Claude Code | Claude Opus 5.6 root and one Opus 5.6 peer of equal standing |
+| 2026-12-22 to 12-23 | Claude Code | Claude Opus 5.6 root and one Opus 5.6 peer of equal standing |
 
 ## Where the rules came from
 
