@@ -1,6 +1,6 @@
 # Following one line from name to name: a trial for the owner's eye
 
-_December 23, 2026. Not in the product. [lines-to-names.patch](lines-to-names.patch) applies to the commit before this folder._
+_December 23, 2026. Not in the product, and withdrawn that evening, when [lines ran from pin to pin again](../pin-to-pin/README.md). [lines-to-names.patch](lines-to-names.patch) applies to the commit before this folder._
 
 On December 22 lines that ran side by side were joined into roads, and the owner found it "a fair bit more difficult for me to understand what's happening as I follow a connection" ([their words](../../../2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc)). [We had tested that trial](../../../2026-12-22/Research/roads/README.md) by what can be read at a glance. This one starts from the other end: a person puts a finger on a name and follows its line to the name it reaches.
 
