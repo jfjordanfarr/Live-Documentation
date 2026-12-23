@@ -57,13 +57,9 @@ test("whole overview finds isolated files and returns to the independent directo
   await page.reload();
   await settled(page);
   expect(linkOf(page).openFolders).toEqual([folderAddress(LONE_DIRECTORY)]);
-  // The pinned file is named at rest; pressing its name opens the reader without silently dropping the pin, and explicit Unpin releases it (2026-12-17).
+  // The pinned file is named at rest, and pressing its name lets it go.
   await expect(orphan).toBeVisible();
   await orphan.click();
-  const reader = page.locator("#detail-panel");
-  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
-  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
-  await reader.getByRole("button", { name: "Close details", exact: true }).click();
   await settled(page);
   expect(linkOf(page).pins).toEqual([]);
   expect((await renderedNodes(page)).map(node => node.id).sort()).toEqual(local);
@@ -137,9 +133,9 @@ test("a lone file settles, small body jitter pins it, and a moving name releases
   // Reproduce a layout moving the name between the user's press and release, through real pointer capture.
   await pressed!.evaluate(element => { (element as HTMLElement).style.translate = "80px 0"; });
   await page.mouse.up();
-  // Pointer capture delivers the second click on the moving active pinned label: it opens the reader without silently dropping the pin.
-  await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
-  expect(linkOf(page).pins).toEqual([LONE]);
+  // Pointer capture delivers the press on the moving label. It comes after the first press's half second, and takes back
+  // that pin alone: the file the link selected stays the subject.
+  await expect.poll(() => linkOf(page).pins).toEqual([]);
   expect(linkOf(page).subject).toBe(LONE);
 });
 

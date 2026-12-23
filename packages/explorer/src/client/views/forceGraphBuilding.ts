@@ -60,13 +60,13 @@ export function nodePointer({ building, movedSinceBuilding }: { building: boolea
   return { hover: !building && movedSinceBuilding, press: !building };
 }
 
-/** Maximum interval (ms) between pinning an unpinned file and a second primary click that inspects it instead of being dropped while building. */
+/** Maximum interval (ms) between a click on a file and a second that reads it instead of being dropped while building. */
 export const RAPID_INSPECT_MS = 450;
 
-/** Maximum pointer travel (CSS px) tolerated between the pinning click and the rapid inspect second click. */
+/** Maximum pointer travel (CSS px) tolerated between those two clicks. */
 export const RAPID_INSPECT_PX = 5;
 
-/** The unpinned file most recently pinned by a direct primary click on the canvas or its label. */
+/** The file most recently pinned, or let go, by a direct primary click on the canvas or its label. */
 export interface LastPinnedFile {
   readonly id: string;
   readonly x: number;
@@ -74,6 +74,8 @@ export interface LastPinnedFile {
   readonly at: number;
   /** Serialized pin set right after the pinning click so deferred packing renders for the same pin do not clear it. */
   readonly pinsKey?: string;
+  /** Present when that click let the file go: holds it again exactly as it was. */
+  readonly holdAgain?: () => void;
 }
 
 /**
@@ -93,8 +95,8 @@ export function isInterveningPinChange(last: LastPinnedFile | null, pinsChanged:
 
 /**
  * Returns `last.id` when `click` is a second primary click within {@link RAPID_INSPECT_MS} and
- * {@link RAPID_INSPECT_PX} of `last`; otherwise `null`. Allows rapid pin-then-inspect double-clicks on a just-pinned
- * file to open the reader even while building or camera flight is underway, while every other moving target stays dropped.
+ * {@link RAPID_INSPECT_PX} of `last`; otherwise `null`. Two clicks close together on a file
+ * open the reader even while building or camera flight is underway, while every other moving target stays dropped.
  */
 export function matchesRapidInspect(
   last: LastPinnedFile | null,

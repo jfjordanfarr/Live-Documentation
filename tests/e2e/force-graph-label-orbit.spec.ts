@@ -113,18 +113,13 @@ test("right-dragging starting on a .force-graph-label or .force-graph-focus orbi
   expect(linkOf(page).pins, "orbiting from .force-graph-focus does not pin the subject").toEqual(pinsBefore);
   await expect(focus).toHaveAttribute("aria-pressed", "false");
 
-  // 4. Clicking that same active pinned .force-graph-label without dragging opens the reader without dropping its pin; explicit Unpin releases it.
-  const reader = page.locator("#detail-panel");
+  // 4. Clicking that same active pinned .force-graph-label without dragging lets the file go.
   const clickPt = await labelCenter(page, label);
   await page.mouse.click(clickPt.x, clickPt.y);
-  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
-  expect(linkOf(page).pins).toEqual(pinsBefore);
-  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
-  await reader.getByRole("button", { name: "Close details", exact: true }).click();
   await expect.poll(() => linkOf(page).pins).toEqual([]);
   await waitSpatialAtRest(page);
 
-  // 5. Clicking .force-graph-focus without dragging still pins the subject; Enter on the active pinned focus opens the reader without unpinning.
+  // 5. Clicking .force-graph-focus without dragging still pins the subject, and Enter on it takes that pin back.
   const focusClickPt = await labelCenter(page, focus);
   await page.mouse.click(focusClickPt.x, focusClickPt.y);
   await expect.poll(() => linkOf(page).pins).toEqual([SUBJECT]);
@@ -132,9 +127,8 @@ test("right-dragging starting on a .force-graph-label or .force-graph-focus orbi
   await waitSpatialAtRest(page);
   await focus.focus();
   await page.keyboard.press("Enter");
-  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
-  expect(linkOf(page).pins).toEqual([SUBJECT]);
-  await expect(focus).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => linkOf(page).pins).toEqual([]);
+  await expect(focus).toHaveAttribute("aria-pressed", "false");
 
   expect(errors).toEqual([]);
 });
