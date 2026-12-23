@@ -25,7 +25,7 @@ _December 23, 2026. One of [seven questions](../the-year-again/README.md#what-no
 
 This page first said that in 2D the pressed thing stays under the pointer. That was measured on two presses, and it was wrong. The second agent, using the finished map cold, found that a press on a line, a name or a pin often slid it away, so that the same press again did something else. It called this the worst fault of the night: "let the hand always win, and place newcomers where there is room."
 
-So we counted. Files are taken by a fixed shuffle, each is held, something on the map is pressed once, and the same spot is pressed again. **Before** is commit [f2f44f49a](https://github.com/jfjordanfarr/Live-Documentation/commit/f2f44f49a), on the same scan.
+So we counted, with [a script that can be run again](press-twice.mts). Files are taken by a fixed shuffle, each is held, something on the map is pressed once, and the same spot is pressed again. **Before** is commit [f2f44f49a](https://github.com/jfjordanfarr/Live-Documentation/commit/f2f44f49a), on the same scan.
 
 | Pressed, in a window of 1440 by 900 | Presses | The same press took it back: before → now | Of the cards it brought, whole in view: before → now |
 | --- | --- | --- | --- |
