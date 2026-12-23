@@ -32,6 +32,12 @@ A second agent has a price too: it must load the project before it can start (**
 
 The equation is ruled by W, and W is a setting. Opus 5.6 can hold a million tokens. This computer's Claude Code settings allow the full million for ten other models and say nothing for Opus 5.6, so it falls back to a smaller default. At a million, today's work would have been cut about 6 times rather than 20.
 
+## Corrected on December 23
+
+The paragraph above is right that W is a setting. The replies to the owner on December 22 said it wrongly, as if Opus 5.6 lacked the million-token window. It has one. What the settings name for ten other models is **how full the context may get before it is cut**. With nothing said, Claude Code picks 400,000 and cuts about 33,000 before that, which is the 360,000 to 370,000 measured here ([Claude Code's own page](https://code.claude.com/docs/en/model-config.md#context-window-and-auto-compaction)).
+
+The owner [decided against a million](../../../2026-12-23/2026-12-23.1.md#owner--2026-12-23-0149-utc): "context rot" seems to them to begin at around 400,000, and compaction has become a virtuous cycle. Opus 5.6 is now set to 500,000, so it is cut near 467,000. With the numbers above that gives 5,360 ÷ (467 − 90) ≈ 14 cuts for that day's work in place of 20. Whether answers get better or worse is what the owner will judge.
+
 ## Limits
 
 One day, one model, one program. It counts how often memory is lost, not how much that loss hurts, nor how well a model uses a very full context, which would need its own test.

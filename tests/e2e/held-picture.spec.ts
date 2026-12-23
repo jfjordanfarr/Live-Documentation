@@ -151,7 +151,7 @@ test("the map names every file that the held one uses or is used by, and no othe
   const touched = new Set([PATHFIND, ...own.outbound, ...files.filter(file => file.outbound.includes(PATHFIND)).map(file => file.codePath)]);
   const named = await things(page).evaluateAll(all => all.flatMap(thing => [
     ...[...thing.querySelectorAll<HTMLElement>(".node-card[data-id]")].map(card => card.dataset.id!),
-    ...[...thing.querySelectorAll<HTMLElement>(".thing-folder [data-key]:not(.thing-alone)")].map(row => row.dataset.key!)
+    ...[...thing.querySelectorAll<HTMLElement>(".thing-folder :is(.thing-row, .thing-cell):not(.thing-alone)")].map(row => row.dataset.key!)
   ]));
   expect([...named].sort()).toEqual([...touched].sort());
 });
@@ -218,6 +218,48 @@ test("a file in a folder's card comes out beside it, and the same press takes it
   expectSame(await standing(page), before, "after folding the folder");
 });
 
+test("every line of a gathered folder holds its file and, pressed again in the same place, lets it go", async ({ page }) => {
+  await open(page, { held: [REQUEST] }, ESTATE);
+  const before = await standing(page), rows = page.locator("#map-container .thing-folder .thing-row"), count = await rows.count();
+  expect(count).toBeGreaterThan(2);
+  for (let index = 0; index < count; index++) {
+    // Holding one of the four once left too few to gather, and the folder went from under the pointer.
+    const file = (await rows.nth(index).getAttribute("data-key"))!, row = page.locator(`#map-container .thing-folder .thing-row[data-key="${file}"]`).first();
+    const box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };
+    await page.mouse.click(at.x, at.y);
+    await localMapStill(page);
+    expect(linkOf(page).pins, file).toHaveLength(2);
+    await expect(row, `${file} is still named where it was pressed`).toHaveClass(/thing-open/);
+    await expectNoOverlap(page);
+    await page.mouse.click(at.x, at.y);
+    await localMapStill(page);
+    expect(linkOf(page).pins, `${file} let go`).toHaveLength(1);
+    expectSame(await standing(page), before, `after ${file}`);
+  }
+});
+
+// Each of these once slid 227 to 618 px from the pointer (2026-12-23), so that the same press fell on something else.
+for (const [held, pressed] of [
+  [["packages/engine/src/tooling/nodeGrammars.ts"], "packages/engine/src/tooling/cliBundle.ts"],
+  [["packages/engine/src/live-docs/processMark.ts"], "packages/engine/src/tooling/extractionCache.ts"],
+  [["packages/explorer/src/shared/template.html"], "packages/explorer/src/client/index.ts"],
+  [["packages/engine/src/live-docs/heuristics/dom.ts", "packages/engine/src/tooling/workspaceProbes.ts"], "packages/engine/src/tooling/pathUtils.ts"]
+] as const) test(`${pressed.split("/").pop()}, held beside ${held.map(file => file.split("/").pop()).join(" and ")}, comes out in view and leaves its line under the hand`, async ({ page }) => {
+  await open(page, { held: [...held] });
+  const before = await standing(page), row = page.locator(`#map-container .thing-folder .thing-row[data-key="${pressed}"]`).first(), box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  expect(linkOf(page).pins).toHaveLength(held.length + 1);
+  const now = (await row.boundingBox())!, came = (await card(page, pressed).boundingBox())!;
+  expect(at.x > now.x && at.x < now.x + now.width && at.y > now.y && at.y < now.y + now.height, "its line is under the hand").toBe(true);
+  expect(came.x >= 0 && came.y >= 48 && came.x + came.width <= 1440 && came.y + came.height <= 832, `in view: ${JSON.stringify(came)}`).toBe(true);
+  await expectNoOverlap(page);
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  expect(linkOf(page).pins, "the same press lets it go").toHaveLength(held.length);
+  expectSame(await standing(page), before, "after the same press");
+});
+
 test("leaving a path puts back every thing and open name exactly where it stood", async ({ page }) => {
   await open(page, { held: [REQUEST] }, ESTATE);
   await press(page, nameOn(page, REQUEST, "PaymentRequest"));
@@ -263,6 +305,24 @@ for (const flipped of [false, true]) test(`a neighbour pinned on the left never 
   expect(Math.min(...shown), "the least of its name in sight on any frame").toBeGreaterThan(0.95);
 });
 
+test("mirrored, a pin stays under the hand though its card grows away from it, and the same press lets it go", async ({ page }) => {
+  const STORED = "packages/stored-form/src/storedForm.ts";
+  await open(page, { held: ["tests/e2e/blank-scanner-download.spec.ts"] });
+  await page.getByRole("button", { name: /^Mirror/u }).click();
+  await localMapStill(page);
+  const before = await standing(page), pin = card(page, STORED).locator(".local-file-pin"), box = (await pin.boundingBox())!, at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  const now = (await pin.boundingBox())!;
+  expect(linkOf(page).pins).toHaveLength(2);
+  expect((await standing(page))[STORED][2], "a card that grew").toBeGreaterThan(before[STORED][2] + 100);
+  expect(at.x > now.x && at.x < now.x + now.width && at.y > now.y && at.y < now.y + now.height, "its pin is under the hand").toBe(true);
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  expect(linkOf(page).pins).toHaveLength(1);
+  expectSame(await standing(page), before, "after the same press");
+});
+
 test("mirrored, uses and users change sides, and a pressed name still keeps its place", async ({ page }) => {
   await open(page, { held: [GATEWAY] }, ESTATE);
   const sides = async () => { const all = await standing(page), at = (id: string) => all[id][0]; return at(REQUEST) < at(GATEWAY); };
@@ -303,6 +363,82 @@ test("the picture never makes a name too small to read by itself, and far out a 
   await expect(page.locator("#map-container .symbol-row").first()).toBeHidden();
   await expect(card(page, SHARED).locator(".local-file-name")).toBeVisible();
   expect(await size("#map-container .thing--held .local-file-name"), "the titles stay").toBeGreaterThanOrEqual(8);
+});
+
+test("the folder beside a card's title comes out below it, and stays while a file in it is held; the same press puts both back as they stood", async ({ page }) => {
+  await open(page, { held: [REQUEST] }, ESTATE);
+  const above = card(page, REQUEST).locator(".thing-above"), folder = page.locator('#map-container .thing-folder[data-directory="Contracts"]');
+  const before = await standing(page);
+  await expect(above).toHaveAttribute("aria-expanded", "false");
+  const slid = await press(page, above);
+  expect(Math.abs(slid.x) + Math.abs(slid.y), "the pressed name keeps its place").toBeLessThanOrEqual(2);
+  await expect(folder).toBeInViewport({ ratio: 0.99 });
+  await expect(above).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#map-connections .thing-tie--folder"), "tied to the name it came out of").toHaveCount(1);
+  await expectNoOverlap(page);
+  await press(page, folder.locator('.thing-row[data-key="Contracts/PaymentQuery.cs"]'));
+  expect(linkOf(page).pins).toEqual([REQUEST, "Contracts/PaymentQuery.cs"]);
+  await expect(folder, "what was asked for stays as more is held").toBeVisible();
+  await press(page, folder.locator('.thing-row[data-key="Contracts/PaymentQuery.cs"]'));
+  await press(page, above);
+  await expect(folder).toHaveCount(0);
+  expectSame(await standing(page), before, "after the same presses");
+});
+
+test("the folder beside a card's title, where it stands already among what the file touches, opens there, and the same press puts it back", async ({ page }) => {
+  await open(page, { held: [PATHFIND] });
+  const above = card(page, PATHFIND).locator(".thing-above"), folder = page.locator('#map-container .thing-folder[data-directory="packages/explorer/src/client"]');
+  const before = await standing(page), few = await folder.locator(".thing-row").count();
+  await press(page, above);
+  expect(await folder.locator(".thing-row").count(), "all that is in it").toBeGreaterThan(few);
+  await expect(above).toHaveAttribute("aria-expanded", "true");
+  await press(page, above);
+  await expect(folder.locator(".thing-row")).toHaveCount(few);
+  await expect(above).toHaveAttribute("aria-expanded", "false");
+  expectSame(await standing(page), before, "after the same press");
+});
+
+test("a folder of many files comes out as a table, whole in view with the card it came out of", async ({ page }) => {
+  const FEW = "tests/e2e/browser-launch.ts";
+  await open(page, { held: [FEW] });
+  await press(page, card(page, FEW).locator(".thing-above"));
+  const folder = page.locator('#map-container .thing-folder[data-directory="tests/e2e"]'), all = (await folder.boundingBox())!, from = (await card(page, FEW).boundingBox())!;
+  expect(await folder.locator(".thing-row").count()).toBeGreaterThan(100);
+  expect(all.width, "wider than it is high").toBeGreaterThan(all.height);
+  for (const box of [all, from]) expect(box.x >= 0 && box.y >= 48 && box.x + box.width <= 1440 && box.y + box.height <= 832, JSON.stringify(box)).toBe(true);
+});
+
+test("a folder in a folder comes out in view, tied to its line, and goes back in with the one it came out of", async ({ page }) => {
+  await open(page, { held: [PATHFIND] });
+  const CLIENT_FOLDER = "packages/explorer/src/client", INNER = `${CLIENT_FOLDER}/bootstrap`;
+  const folder = page.locator(`#map-container .thing-folder[data-directory="${CLIENT_FOLDER}"]`), inner = page.locator(`#map-container .thing-folder[data-directory="${INNER}"]`);
+  const before = await standing(page);
+  await press(page, folder.locator(".thing-name"));
+  await press(page, folder.locator(`.thing-row[data-key="${INNER}"]`));
+  await expect(inner).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator("#map-connections .thing-tie--folder")).toHaveCount(1);
+  await expectNoOverlap(page);
+  await inner.hover();
+  await inner.locator(".local-file-close").click();
+  await localMapStill(page);
+  await expect(inner).toHaveCount(0);
+  await press(page, folder.locator(`.thing-row[data-key="${INNER}"]`));
+  await press(page, folder.locator(".thing-name"));
+  await expect(inner, "what came out of a folder goes back in with it").toHaveCount(0);
+  expect(Object.keys(await standing(page)).sort()).toEqual(Object.keys(before).sort());
+});
+
+test("an open name says how it closes: a sign beside its title and where it was pressed, and a cross at its corner", async ({ page }) => {
+  await open(page, { held: [REQUEST] }, ESTATE);
+  const name = nameOn(page, REQUEST, "PaymentRequest"), opened = sheet(page, `${REQUEST}#PaymentRequest`), row = card(page, REQUEST).locator('.symbol-row[data-symbol="PaymentRequest"]');
+  await expect(row.locator(".thing-holds"), "closed, it says how much it holds").toBeVisible();
+  await press(page, name);
+  await expect(row.locator(".thing-sign")).toBeVisible();
+  await expect(row.locator(".thing-holds")).toHaveCount(0);
+  await expect(opened.locator(".thing-name .thing-sign")).toBeVisible();
+  await opened.hover();
+  await opened.getByRole("button", { name: "Close PaymentRequest", exact: true }).last().click();
+  await expect(opened).toHaveCount(0);
 });
 
 test("a folder opened beside what is held shows its files without letting go of it", async ({ page }) => {

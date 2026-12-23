@@ -10,11 +10,11 @@ import { symbolName } from "@live-documentation/engine/live-docs/document";
 
 import type { ExplorerNodePayload } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
-import { createNodeCard, formatOpeningBadge, type CardContext } from "./card-factory";
+import { CLOSE_MARKUP, createNodeCard, formatOpeningBadge, type CardContext } from "./card-factory";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup } from "./directory-handle";
 import { holdsOf, ownersIn, type Sheet } from "./sheets";
-import { nameColumns } from "./things";
+import { ABOVE, nameColumns } from "./things";
 import { countOf } from "./word-seams";
 
 /** At most this many cells are drawn for what a name holds; the last ones fade where it holds more. */
@@ -38,6 +38,44 @@ function cellsOf(count: number): HTMLElement {
   cells.setAttribute("aria-hidden", "true");
   for (let i = 0; i < Math.min(count, MOST_CELLS); i++) cells.append(document.createElement("i"));
   return cells;
+}
+
+/** The sign of what is open: the chevron that points down on an opened folder. Pressed again, it goes back in. */
+function openSign(size = 11): HTMLElement {
+  const sign = document.createElement("span");
+  sign.className = "thing-sign";
+  sign.innerHTML = chevronMarkup(true, size);
+  return sign;
+}
+
+/** The cross a file's card has at its upper corner, for what came out of another card: the second way to put it back. */
+function closeButton(name: string, press: () => void): HTMLElement {
+  const actions = document.createElement("div"), close = document.createElement("button");
+  actions.className = "local-card-actions";
+  close.type = "button";
+  close.className = "local-file-close";
+  close.title = `Close ${name}`;
+  close.setAttribute("aria-label", close.title);
+  close.innerHTML = CLOSE_MARKUP;
+  close.addEventListener("click", event => { event.stopPropagation(); press(); });
+  actions.append(close);
+  return actions;
+}
+
+/** The folder a card lies in, beside its title: a press brings that folder out, and the same press puts it back. */
+function folderAbove(folder: string, open: boolean, press: () => void): HTMLButtonElement {
+  const button = document.createElement("button"), text = document.createElement("span");
+  button.type = "button";
+  button.className = "node-path thing-above";
+  button.dataset.key = ABOVE;
+  button.dataset.copyDirectory = folder;
+  button.classList.toggle("thing-open", open);
+  button.setAttribute("aria-expanded", String(open));
+  button.title = `${open ? "Close" : "Open"} ${folder}`;
+  setSeamedText(text, folder);
+  button.append(...open ? [openSign()] : [], text);
+  button.addEventListener("click", event => { event.stopPropagation(); press(); });
+  return button;
 }
 
 /** Stand a list's lines in columns, read down and then across. */
@@ -68,6 +106,8 @@ export interface FileLook {
   /** How many of its references the display filters keep off the map, the file at the other end being hidden by them. */
   filtered?: number;
   toggleSheet(symbol: string): void;
+  /** The folder it lies in, where a press can bring that out, and whether it came out of this card. */
+  above?: { open: boolean; press: () => void };
 }
 
 /** A file's card. A name that holds something opens it; one that holds nothing opens its description. */
@@ -89,9 +129,14 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
   sayTitleWidth(card, node.name);
   // The folder stands beside the name it belongs to, on one line; the whole path is the card's tooltip.
   const path = card.querySelector<HTMLElement>(".node-path")!, folder = parentDirectory(node.codeRelativePath);
-  setSeamedText(path, folder);
-  path.hidden = folder === "";
-  card.querySelector(".local-file-name")!.after(path);
+  if (look.above && folder !== "") {
+    path.remove();
+    card.querySelector(".local-file-name")!.after(folderAbove(folder, look.above.open, look.above.press));
+  } else {
+    setSeamedText(path, folder);
+    path.hidden = folder === "";
+    card.querySelector(".local-file-name")!.after(path);
+  }
   card.querySelector(".local-file-name-room")?.remove();
   if (look.about) card.querySelector(".node-title")?.after(aboutOf(look.about, () => context.readNode(node)));
   if (look.filtered) {
@@ -111,7 +156,7 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
     if (!label || !holds) continue;
     label.setAttribute("aria-expanded", String(look.open.has(symbol)));
     label.title = `${look.open.has(symbol) ? "Close" : "Open"} ${symbolName({ name: symbol })}`;
-    label.after(cellsOf(holds));
+    label.after(look.open.has(symbol) ? openSign() : cellsOf(holds));
   }
   inColumns(grid, said.size);
   if (!said.size) grid.remove();
@@ -180,9 +225,15 @@ export interface FolderLook {
   name: string;
   /** Whether it shows everything in it, not only what is touched. */
   whole: boolean;
+  /** Whether something held touches files in it, so that it stands, with those, when it is not whole. */
+  gathered: boolean;
+  /** How many columns of names it has room for. */
+  columns: number;
+  /** The folder above it, and whether it came out of this card. */
+  above: { open: boolean; press: () => void };
   entries: readonly FolderEntry[];
-  press(entry: FolderEntry): void;
-  toggle(): void;
+  press: (entry: FolderEntry) => void;
+  toggle: () => void;
 }
 
 /** A folder's card: the files in it that matter here by name, the others as cells. */
@@ -204,7 +255,7 @@ export function createFolderThing(context: CardContext, look: FolderLook): HTMLE
   setSeamedText(text, look.name);
   name.append(text);
   name.setAttribute("aria-expanded", String(look.whole));
-  name.title = look.whole ? `Show only what is connected in ${look.name}` : `Show everything in ${look.name}`;
+  name.title = !look.whole ? `Show everything in ${look.name}` : look.gathered ? `Show only what is connected in ${look.name}` : `Close ${look.name}`;
   name.addEventListener("click", event => { event.stopPropagation(); look.toggle(); });
   const more = document.createElement("button");
   more.type = "button";
@@ -220,25 +271,22 @@ export function createFolderThing(context: CardContext, look: FolderLook): HTMLE
   });
   head.append(name, more);
   card.append(head);
+  if (look.whole && !look.gathered) head.append(closeButton(look.name, look.toggle));
   sayTitleWidth(card, look.name, 15);
   const above = parentDirectory(look.path);
-  if (above) {
-    const path = document.createElement("div");
-    path.className = "node-path";
-    setSeamedText(path, above);
-    name.after(path);
-  }
+  if (above) name.after(folderAbove(above, look.above.open, look.above.press));
   const said = look.entries.filter(entry => entry.said), rest = look.entries.filter(entry => !entry.said);
   if (said.length) {
     const list = document.createElement("div");
     list.className = "thing-names";
-    inColumns(list, said.length);
+    inColumns(list, said.length, nameColumns(said.length, look.columns));
     for (const entry of said) {
       const row = document.createElement("button");
       row.type = "button";
       row.className = "thing-row";
       row.dataset.key = entry.id;
       row.dataset.kind = entry.kind;
+      row.dataset[entry.folder ? "copyDirectory" : "copyFile"] = entry.path;
       row.classList.toggle("thing-open", entry.out);
       row.classList.toggle("thing-alone", !entry.touched && !entry.out);
       row.setAttribute("aria-pressed", String(entry.out));
@@ -248,7 +296,8 @@ export function createFolderThing(context: CardContext, look: FolderLook): HTMLE
       const label = document.createElement("span");
       setSeamedText(label, entry.name);
       row.append(dot, label);
-      if (entry.folder && entry.holds) row.append(cellsOf(entry.holds));
+      if (entry.folder && entry.out) row.append(openSign());
+      else if (entry.folder && entry.holds) row.append(cellsOf(entry.holds));
       row.addEventListener("click", event => { event.stopPropagation(); look.press(entry); });
       list.append(row);
     }
@@ -296,14 +345,16 @@ export function createSheet(sheet: Sheet, about: string | undefined, actions: Sh
   card.classList.toggle("thing-sheet--many", sheet.many);
   card.dataset.sheet = sheet.key;
   const title = symbolName({ name: sheet.title });
-  sayTitleWidth(card, title);
+  sayTitleWidth(card, title, 17);
   card.setAttribute("aria-label", title);
   const head = document.createElement("div");
   head.className = "thing-head";
   const name = document.createElement("button");
   name.type = "button";
   name.className = "thing-name";
-  setSeamedText(name, title);
+  const text = document.createElement("span");
+  setSeamedText(text, title);
+  name.append(openSign(12), text);
   name.title = `Close ${title}`;
   name.setAttribute("aria-expanded", "true");
   name.addEventListener("click", event => { event.stopPropagation(); actions.close(); });
@@ -316,7 +367,7 @@ export function createSheet(sheet: Sheet, about: string | undefined, actions: Sh
   head.append(name);
   card.append(head);
   card.addEventListener("click", event => event.stopPropagation());
-  head.append(home);
+  head.append(home, closeButton(title, actions.close));
   if (about) card.append(aboutOf(about, actions.read));
   const list = document.createElement("div");
   list.className = "thing-names thing-parts";
@@ -351,7 +402,7 @@ export function createSheet(sheet: Sheet, about: string | undefined, actions: Sh
       setSeamedText(type, gives ?? part.type!);
       row.append(type);
     }
-    if (holds) row.append(cellsOf(holds));
+    if (holds) row.append(actions.open.has(key) ? openSign() : cellsOf(holds));
     list.append(row);
   }
   card.append(list);

@@ -463,7 +463,7 @@ export function withholdLeftOutPaths(
 
 /** Object keys in cached per-file facts holding prose or runtime URLs/selectors rather than workspace paths or module names. */
 const SKIP_FACT_KEYS: ReadonlySet<string> = new Set([
-  "documentation", "description", "unreadLines", "unreadReason", "reason", "routeCalls", "domSelectors"
+  "documentation", "description", "unreadLines", "unreadReason", "reason", "routeCalls", "domSelectors", "unfixedIds"
 ]);
 
 /** Object keys in cached per-file facts whose string arrays represent ordered qualified-name chains (not unrelated identifier sets). */

@@ -475,10 +475,11 @@ export interface ForceGraphViewOptions {
   hasBundledDoc?: (docPath: string) => boolean;
   onShowBundledDoc: (docPath: string) => void;
   /**
-   * A press on an unpinned file pins it; on an already-active pinned file, `activateNode` opens the reader without
-   * dropping the pin so unpinning happens only via an explicit Unpin action, the Pin Tray, or the action menu.
+   * A press on a file: pin it, or on a pinned file take back that pin alone, so that a second press returns to what the
+   * first found (2026-11-27); on a file discovered and not pinned, let the discovery go. What it let go of can be held
+   * again as it was, a row's pin as that row's, by the function it returns.
    */
-  onToggleNode: (nodeId: string) => void;
+  onToggleNode: (nodeId: string) => (() => void) | undefined;
   /** Explicit Pin retains even a file already discovered through inspection; Unpin takes back that pin alone. */
   onTogglePin: (nodeId: string) => void;
   /** Open the Evidence Reader for a file inspected in place (optionally preserving its pinned symbol) without altering pins. */
@@ -839,22 +840,6 @@ export function computeInspectionShiftPx(
     return { kind: "shift", dx, dy };
   }
   return { kind: "fit" };
-}
-
-/**
- * Decides what activating an already-retained 3D file sphere does: earlier hops promote to active hop, while the
- * already-active hop opens in the reader with its newest pinned symbol intact instead of silently unpinning.
- */
-export function planRetainedFileActivation(
-  entries: ReadonlyArray<{ nodeId: string; symbol: string }>,
-  nodeId: string,
-  primaryPinnedId: string | null
-): { kind: "promote"; nodeId: string } | { kind: "inspect"; nodeId: string; symbol?: string } {
-  if (primaryPinnedId !== nodeId) {
-    return { kind: "promote", nodeId };
-  }
-  const symbol = [...entries].reverse().find(pin => pin.nodeId === nodeId && pin.symbol !== "*")?.symbol;
-  return symbol !== undefined ? { kind: "inspect", nodeId, symbol } : { kind: "inspect", nodeId };
 }
 
 /** Saved camera pose paired with the layout-independent scope key it belongs to. */
@@ -1954,7 +1939,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   let afterAct = false, lastFrameAt = 0, drawingMs = 40, physicsMs = 0;
   let draggingCamera = false;
-  /** Most recent unpinned file pinned by a direct primary click; allows rapid second click to inspect while building. */
+  /** The file a direct primary click last pinned or let go; a second click close on it reads that file, even while building. */
   let lastPinnedFile: LastPinnedFile | null = null;
   let lastReleasedPointerId: number | null = null;
   let forwardingLabelOrbit = false;
@@ -4738,26 +4723,20 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       else if (action?.kind === "directory") options.onToggleDirectory(action.directory);
       else if (action?.kind === "file") {
         const nodeId = action.node.id;
-        if (isRetainedFile(nodeId)) {
-          const plan = planRetainedFileActivation((state.pins ?? EMPTY_PIN_SET).entries, nodeId, currentPrimaryPinnedFile());
-          if (plan.kind === "promote") {
-            // Clicking an earlier pinned sphere promotes it to the active hop (refocusing its direct wires and dimming
-            // older hops) instead of unpinning it, matching World Map multi-pin hop semantics (2026-12-15).
-            activeHopId = nodeId;
-            updateAttention();
-          } else {
-            // Clicking the already-active pinned sphere keeps its exact pin (including any symbol-level pin) and opens
-            // it in the reader; releasing a pin happens only via explicit Unpin, the Pin Tray, or the action menu.
-            (options.onInspectNode ?? options.onSelectNode)?.(action.node, plan.symbol);
-          }
+        if (isRetainedFile(nodeId) && currentPrimaryPinnedFile() !== nodeId) {
+          // Clicking an earlier pinned sphere promotes it to the active hop (refocusing its direct wires and dimming
+          // older hops) instead of unpinning it, matching World Map multi-pin hop semantics (2026-12-15).
+          activeHopId = nodeId;
+          updateAttention();
         } else {
+          // A press holds the file, and a press on the active one lets it go: attention falls back to the newest pin left.
           const wasDiscovered = state.discovery?.kind === "file" && state.discovery.nodeId === nodeId;
           lastPinnedFile = null;
-          activeHopId = nodeId;
-          options.onToggleNode(nodeId);
-          if (!wasDiscovered && clickPoint && nodeCache.has(nodeId) && isRetainedFile(nodeId)) {
+          activeHopId = isRetainedFile(nodeId) ? null : nodeId;
+          const holdAgain = options.onToggleNode(nodeId);
+          if (!wasDiscovered && clickPoint && nodeCache.has(nodeId)) {
             const pinsKey = JSON.stringify((state.pins ?? EMPTY_PIN_SET).entries.map(pin => [pin.nodeId, pin.symbol]));
-            nextPinnedFile = { id: nodeId, x: clickPoint.x, y: clickPoint.y, at: performance.now(), pinsKey };
+            nextPinnedFile = { id: nodeId, x: clickPoint.x, y: clickPoint.y, at: performance.now(), pinsKey, ...(holdAgain ? { holdAgain } : {}) };
           }
         }
       }
@@ -7440,7 +7419,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const pressedId = peekHit ? undefined : (may ? nodeAt(event.clientX, event.clientY) : undefined);
       const rapidCandidate = matchesRapidInspect(lastPinnedFile, { x: event.clientX, y: event.clientY, at: performance.now(), button: event.button });
       if (!rapidCandidate) lastPinnedFile = null;
-      const rapidInspectId = rapidCandidate && nodeCache.has(rapidCandidate) && isRetainedFile(rapidCandidate)
+      const rapidInspectId = rapidCandidate && nodeCache.has(rapidCandidate) && (isRetainedFile(rapidCandidate) || lastPinnedFile?.holdAgain)
         && (!may || following || !pressedId || pressedId === rapidCandidate)
         ? rapidCandidate
         : undefined;
@@ -7514,10 +7493,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         || event.button !== press.button || event.target !== forceGraphInstance?.renderer().domElement) return;
       if (press.rapidInspectId && press.button === 0) {
         const rapidId = matchesRapidInspect(lastPinnedFile, { x: event.clientX, y: event.clientY, at: performance.now(), button: 0 });
+        const holdAgain = lastPinnedFile?.holdAgain;
         lastPinnedFile = null;
-        if (rapidId === press.rapidInspectId && isRetainedFile(rapidId)) {
+        if (rapidId === press.rapidInspectId && (holdAgain || isRetainedFile(rapidId))) {
           const rapidNode = nodeCache.get(rapidId);
           if (rapidNode) {
+            // The first of the two presses let this file go. They were meant as one, so it is held again as it was.
+            if (holdAgain) { activeHopId = rapidId; holdAgain(); }
             (options.onInspectNode ?? options.onSelectNode)?.(rapidNode);
             syncInspectionAction();
             placedNames = "";

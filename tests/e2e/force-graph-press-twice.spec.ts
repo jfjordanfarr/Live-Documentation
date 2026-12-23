@@ -1,15 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { RAPID_INSPECT_MS } from "../../packages/explorer/src/client/views/forceGraphBuilding";
 import { cameToRest, observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
 import { filesHeld, type LinkAsk, linkCode, linkOf } from "./link-state";
 
 /**
- * Pressing an unpinned 3D sphere pins it; pressing the already-active pinned sphere again keeps its pin intact (including
- * any symbol-level pin) and opens the Evidence Reader instead of silently unpinning (2026-12-17, superseding the
- * 2026-11-27 toggle-off rule so users cannot accidentally downgrade or drop pins). Explicit `Unpin file` in the reader
- * (or the Pin Tray / action menu) takes back that pin alone, preserving the subject. A press on a file discovered through
- * Inspect, not pinned, still lets the discovery go and keeps the subject and pins. Each state is read from the address
- * and from what the page drew.
+ * A second press on a sphere takes back exactly what the first did. The owner's reason for every rule about clicks
+ * (2026-10-08) was that "a second click performs the semantic reverse of the first click", and on 2026-11-27 they met a
+ * sphere that did more: "clicking again to unpin makes it all disappear". From 2026-12-17 to 2026-12-23 the second press
+ * opened the reader instead. Two presses close together still open it, and leave the file
+ * held as it was. A press on a file discovered through Inspect, not pinned, lets the discovery go and keeps the subject.
+ * Each state is read from the address and from what the page drew.
  */
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -38,6 +39,8 @@ async function press(page: Page, id: string, label: string): Promise<void> {
   await page.mouse.move(sphere!.x, sphere!.y);
   await page.mouse.click(sphere!.x, sphere!.y);
   await settled(page, label);
+  // Two presses closer together than this are one double press, which reads the file.
+  await page.waitForTimeout(RAPID_INSPECT_MS + 50);
   await page.mouse.move(5, 5);
 }
 
@@ -48,17 +51,7 @@ async function arrive(page: Page, state: LinkAsk, label: string): Promise<void> 
   await page.mouse.move(5, 5);
 }
 
-async function unpinViaReader(page: Page, label: string): Promise<void> {
-  const reader = page.locator("#detail-panel");
-  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
-  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
-  await reader.getByRole("button", { name: "Close details", exact: true }).click();
-  await expect(reader).not.toHaveClass(/\bvisible\b/, { timeout: 10_000 });
-  await settled(page, label);
-  await page.mouse.move(5, 5);
-}
-
-test("from the subject not pinned, a press pins it, a second press inspects without dropping the pin, and Unpin returns to the start", async ({ page }) => {
+test("from the subject not pinned, a press pins it and a second press returns to the subject not pinned, the picture as it was", async ({ page }) => {
   test.setTimeout(120_000);
   await arrive(page, { subject: PALETTE }, "palette.ts selected, not pinned");
   const before = { asked: asked(page), drawn: await drawn(page) };
@@ -66,14 +59,12 @@ test("from the subject not pinned, a press pins it, a second press inspects with
   await press(page, PALETTE, "after one press");
   expect(asked(page), "one press pins the subject and keeps it the subject").toMatchObject({ subject: PALETTE, pins: [PALETTE] });
   await press(page, PALETTE, "after a second press");
-  expect(asked(page), "a second press keeps the pin intact and opens the reader").toMatchObject({ subject: PALETTE, pins: [PALETTE] });
-  await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/);
-  await unpinViaReader(page, "after explicit Unpin");
-  expect(asked(page), "explicit Unpin takes back the pin and nothing else").toEqual(before.asked);
+  expect(asked(page), "a second press takes back the pin and nothing else").toEqual(before.asked);
+  await expect(page.locator("#detail-panel"), "and reads nothing").not.toHaveClass(/\bvisible\b/);
   expect(await drawn(page), "the picture is the one the link drew").toEqual(before.drawn);
 });
 
-test("from nothing asked about, a press on a seed pins it, a second press opens the reader, and Unpin returns to the start", async ({ page }) => {
+test("from nothing asked about, a press on a seed pins it and a second press returns to the start", async ({ page }) => {
   test.setTimeout(150_000);
   await arrive(page, {}, "the Connections start");
   const before = { asked: asked(page), drawn: await drawn(page) };
@@ -94,24 +85,18 @@ test("from nothing asked about, a press on a seed pins it, a second press opens 
   await press(page, seed!, "a seed pressed");
   expect(asked(page)).toMatchObject({ subject: null, pins: [seed] });
   await press(page, seed!, "the seed pressed again");
-  expect(asked(page)).toMatchObject({ subject: null, pins: [seed] });
-  await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/);
-  await unpinViaReader(page, "the seed unpinned via reader");
   expect(asked(page)).toEqual(before.asked);
   expect(await drawn(page), "the start again").toEqual(before.drawn);
 });
 
-test("from the subject pinned, a press opens the reader while keeping the pin, explicit Unpin releases it, and a press pins it again", async ({ page }) => {
+test("from the subject pinned, a press takes back the pin and keeps the subject, and a second press pins it again", async ({ page }) => {
   test.setTimeout(120_000);
   await arrive(page, { subject: PALETTE, held: [PALETTE] }, "palette.ts selected and pinned");
   const before = { asked: asked(page), drawn: await drawn(page) };
   await press(page, PALETTE, "after one press");
-  expect(asked(page)).toMatchObject({ subject: PALETTE, pins: [PALETTE] });
-  await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/);
-  await unpinViaReader(page, "after explicit Unpin");
   expect(asked(page)).toMatchObject({ subject: PALETTE, pins: [] });
   expect(await drawn(page), "still the subject: the picture stands").toEqual(before.drawn);
-  await press(page, PALETTE, "after re-pin press");
+  await press(page, PALETTE, "after a second press again");
   expect(asked(page)).toEqual(before.asked);
 });
 
@@ -127,7 +112,7 @@ const nameOf = (page: Page, id: string) => page.evaluate(id => {
     colour: glyph ? getComputedStyle(glyph).color : null, selected: getComputedStyle(document.documentElement).getPropertyValue("--state-selected").trim() };
 }, id);
 
-test("a pinned sphere's name carries the pin's glyph after its words, a second press keeps it and opens the reader, and Unpin takes it away", async ({ page }) => {
+test("a pinned sphere's name carries the pin's glyph after its words, the subject's only while it is pinned, and a second press takes it away", async ({ page }) => {
   test.setTimeout(120_000);
   const TYPES = "packages/explorer/src/client/types.ts";
   // palette.ts the subject and not pinned; types.ts pinned beside it: the subject's name and a pin's name side by side.
@@ -141,11 +126,21 @@ test("a pinned sphere's name carries the pin's glyph after its words, a second p
   await press(page, PALETTE, "the subject pressed");
   expect(await nameOf(page, PALETTE), "pinned, the subject's name carries the glyph too").toMatchObject({ text: "client/palette.ts", subject: true, glyph: true, after: true, pressed: "true" });
   await press(page, PALETTE, "the subject pressed again");
-  expect(await nameOf(page, PALETTE), "a second press keeps the glyph and pin while opening the reader").toMatchObject({ text: "client/palette.ts", subject: true, glyph: true, pressed: "true" });
-  await unpinViaReader(page, "the subject unpinned via reader");
-  expect(await nameOf(page, PALETTE), "explicit Unpin takes the glyph away with the pin").toMatchObject({ text: "client/palette.ts", subject: true, glyph: false, pressed: "false" });
+  expect(await nameOf(page, PALETTE), "a second press takes the glyph away with the pin").toMatchObject({ text: "client/palette.ts", subject: true, glyph: false, pressed: "false" });
   expect(await nameOf(page, TYPES), "and leaves the other pin's").toMatchObject({ glyph: true });
 });
+
+for (const [way, held] of [["not held", []], ["held", [PALETTE]], ["held by one row", [`${PALETTE}#DEFAULT_PALETTE`]]] as const) {
+  test(`two presses close together on a file ${way} open the reader and leave it held`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await arrive(page, { subject: PALETTE, held: [...held] }, "palette.ts selected");
+    const sphere = (await renderedNodes(page)).find(node => node.id === PALETTE)!;
+    await page.mouse.dblclick(sphere.x, sphere.y);
+    await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+    await settled(page, "after two presses close together");
+    expect(linkOf(page)).toMatchObject({ subject: PALETTE, pins: held.length ? held : [PALETTE] });
+  });
+}
 
 test("a press on a file discovered through Inspect, not pinned, lets the discovery go and keeps the subject and the pins", async ({ page }) => {
   test.setTimeout(120_000);

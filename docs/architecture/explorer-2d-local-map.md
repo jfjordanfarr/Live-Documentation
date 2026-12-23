@@ -1,6 +1,6 @@
 # Explorer 2D Local Map
 
-_Current as of 2026-12-22. How the 2D Local Map chooses what to draw, how a name opens into what it is made of, where things stand, and how the picture moves. The [Explorer Shell](explorer-shell.md) covers the page around it and the [3D Local Map](explorer-3d-local-map.md) the room beside it. Standing visual rules live in [Visual Foundations](../design-system/visual-foundations.md) and [Interaction and Accessibility](../design-system/interaction-and-accessibility.md)._
+_Current as of 2026-12-23. How the 2D Local Map chooses what to draw, how a name opens into what it is made of, where things stand, and how the picture moves. The [Explorer Shell](explorer-shell.md) covers the page around it and the [3D Local Map](explorer-3d-local-map.md) the room beside it. Standing visual rules live in [Visual Foundations](../design-system/visual-foundations.md) and [Interaction and Accessibility](../design-system/interaction-and-accessibility.md)._
 
 ## 1. What You Pin Is What You See
 
@@ -17,12 +17,13 @@ The [3D map](explorer-3d-local-map.md#2-layouts-structure-and-flow) keeps its St
 
 ### What is held
 
-- **Beside it.** What a held file uses stands on its left and what uses it on its right. When more than five things would stand on one side, the smallest folders are gathered into their parents until five or fewer do. One or two files of a folder stand as files, and more stand as their folder (`gather` in `things.ts`).
+- **Beside it.** What a held file uses stands on its left and what uses it on its right. When more than five things would stand on one side, the smallest folders are gathered into their parents until five or fewer do. One or two files of a folder stand as files, and more stand as their folder. How a file's neighbours are gathered is settled when it is held, and nothing held after it changes that (`gather` in `things.ts`).
 - **Only its own references.** `askedByPins` in `pin-state.ts` decides which references belong to a pin, for the map and for the command line's `inspect` alike: every reference of a whole file, or a row's own. A reference that its file cannot give to a named row may be any row's, so every pin of the file asks about it. It ends at the card's title. References that a display filter keeps off the map are counted at the foot of the held card.
 - **One line between two things.** It stands for everything the two share, is as wide as the count, and leaves each card on the side that faces the other. A line goes round a card that stands in its way (`line-ways.ts`). Pointing at a name, or opening it, draws that name's own lines to the names they end at, and what they do not reach steps back.
 - **Every name, in short columns.** A held card says all its public names, read down and then across, so that a file of sixty names is a block and never a pillar. Any other card says the names that are touched. The rest are cells, which say their name to the pointer and open like it.
 - **A class once.** A method that its class lists as its part is inside the class, so the card names the class alone. Search, links and pins still find the method: they open the class to its line (`wayTo` in `sheets.ts`).
-- **A folder's card** names the files in it that are touched: all of them up to nine, else the six touched most, with a cell for each of the others. Pressing its name shows everything in it, and pressing a file in it pins that file.
+- **A folder's card** names the files in it that are touched: all of them up to nine, else the six touched most, with a cell for each of the others. Pressing its name shows everything in it, a long folder as a table of up to seven columns, wider than it is high as a window is. Pressing a file in it pins that file, and the folder stays and still names it, so the same press in the same place lets it go. While the pointer is on that line, the file's own card and its lines are lit.
+- **A folder comes out by the same press.** The folder a card says beside its title, and a folder named in another's card, are pressable. The press brings that folder out whole beside what was pressed, tied to it by a grey ribbon as an open name is by a blue one (`foldersOut`). It stays while more is pinned, so a person can go from file to file in it. The same press, its own title or the cross at its corner puts it back, with every folder that came out of it.
 
 ### A name opens into what it is made of
 
@@ -39,12 +40,13 @@ The marks beside a name say how much it holds. Pressing the name brings that out
 `standThings` in `things.ts` places cards in the map's own units, with no page to read.
 
 1. What is held keeps its place. A newcomer takes the nearest free place, and what is in the way and not held steps aside. No two cards ever overlap.
-2. A sheet stands below a file's card. Another sheet stands to its right, level with it at the top or at the foot, or below it: the first of these that needs no step back. The ribbon that ties a sheet to its line passes over no other held card while a clear place exists (`nearestFree`).
-3. The pressed name stays under the pointer. When what came out needs room, the picture rises into the empty room above it first, then the view steps back, and only after that does it slide, by the least that shows it. The picture never steps back past the size at which a name is 9 px high. Only a person does that.
-4. The same press again puts everything back exactly as it stood. A press on a card of a path leaves the path and keeps that card under the pointer.
-5. A picture opened from a link, from search or by Back stands high on the page, since what opens grows down and to the right. Until someone moves or presses in it, a window that changes size frames it afresh. After that its camera is theirs, and only the shaded edges follow the window.
+2. A file held from a folder's line may stand on any side of the folder, or of what is held already (`placesNear`). The picture tries each place that is clear and takes one that leaves the pressed line under the hand with the file in view; of these, the one that shows more of what the file brings, larger. What the file brings then moves up or down, and closer to it, as far as the window has room for it.
+3. What comes out of a file's card stands below it: a name's sheet, or the card's folder. What comes out of one of those stands to its right, level with it at the top or at the foot, or below it: the first of these that needs no step back. A folder shown whole where it stood keeps its place, and what is under it steps aside; the folder beside a card's title opens there too, where it stands already among what the file touches. The ribbon that ties it to its line passes over no other held card while a clear place exists (`nearestFree`).
+4. The pressed name, line or pin stays under the pointer, so that the same press can take it back. When what came out needs room, the picture rises into the empty room above it first, then the view steps back, and only after that does it slide, by the least that shows it: for a card, or a whole folder, larger than the room there is on any side of the hand. The picture never steps back past the size at which a name is 9 px high. Only a person does that. [How often it slides](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-23/Research/one-press/README.md#how-often-the-pressed-thing-left-the-hand-in-2d).
+5. The same press again puts everything back exactly as it stood. A press on a card of a path leaves the path and keeps that card under the pointer.
+6. A picture opened from a link, from search or by Back stands high on the page, since what opens grows down and to the right. Until someone moves or presses in it, a window that changes size frames it afresh. After that its camera is theirs, and only the shaded edges follow the window.
 
-The tray counts pins, and counts folders only when nothing is pinned. A folder opened before the newest pin steps back and returns when that pin is released (`drawnFrom` in `held-list.ts`).
+The tray counts pins, and counts folders only when nothing is pinned. The first pin sets back the folders opened before it until nothing is pinned. One opened beside something held stays (`drawnFrom` in `held-list.ts`).
 
 ### Far away
 

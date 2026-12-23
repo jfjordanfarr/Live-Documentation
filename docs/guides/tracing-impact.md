@@ -18,9 +18,11 @@ live-documentation inspect --from scripts/live-documentation/generate.ts --to pa
 
 ```text
 Path from scripts/live-documentation/generate.ts to packages/engine/src/live-docs/core.ts, 2 hop(s): each file uses the next.
-  1. scripts/live-documentation/generate.ts uses packages/generator/src/generator.ts
-  2. packages/generator/src/generator.ts uses packages/engine/src/live-docs/core.ts
+  1. scripts/live-documentation/generate.ts uses packages/generator/src/generator.ts: LiveDocGeneratorResult, generateLiveDocs
+  2. packages/generator/src/generator.ts uses packages/engine/src/live-docs/core.ts: analyzeSourceFile
 ```
+
+After the colon stand the names the first file uses in the second, or in an answer told the other way, those of the first that the second uses. They say what kind of path you were given. In our payments sample a script reaches `Web.config` through the request it sends, and the names `Post` and `Get` show that it is not the value on its page.
 
 With no direction specified, both the Explorer and `inspect` look for what the start uses first. If that fails, they look for its users. You get a shortest route in the first direction that succeeds.
 

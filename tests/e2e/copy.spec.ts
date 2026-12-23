@@ -36,7 +36,7 @@ async function openRosetta(page: Page, file = `${ROOT}main.ts`): Promise<void> {
 const clipboard = (page: Page): Promise<string> => page.evaluate(() => navigator.clipboard.readText());
 
 /** A point on the text of the first element matching `selector` whose text stands wholly in the window, and what it lies in. */
-interface Pointed { x: number; y: number; card: string | null; symbol: string | null; directory: string | null }
+interface Pointed { x: number; y: number; card: string | null; symbol: string | null; directory: string | null; file: string | null }
 
 async function pointAt(page: Page, selector: string): Promise<Pointed> {
   const point = await page.evaluate(selector => {
@@ -51,7 +51,8 @@ async function pointAt(page: Page, selector: string): Promise<Pointed> {
         x, y,
         card: element.closest<HTMLElement>(".node-card")?.dataset.id ?? null,
         symbol: element.closest<HTMLElement>(".symbol-row")?.dataset.symbol ?? null,
-        directory: element.closest<HTMLElement>("[data-directory]")?.dataset.directory ?? null
+        directory: element.closest<HTMLElement>("[data-directory]")?.dataset.directory ?? null,
+        file: element.closest<HTMLElement>("[data-copy-file]")?.dataset.copyFile ?? null
       };
     }
     return null;
@@ -103,6 +104,15 @@ test("Ctrl+C with the pointer on a directory copies the directory's path", async
   const point = await pointAt(page, "#map-container .thing-folder[data-directory] .thing-name span");
   expect(point.directory, "a directory drawn in the window").not.toBeNull();
   expect(await copyAt(page, point)).toBe(point.directory || ".");
+});
+
+test("Ctrl+C on a folder's line copies the file it names, and beside a card's title the folder", async ({ page }) => {
+  await openRosetta(page, "packages/explorer/src/client/types.ts");
+  const row = await pointAt(page, "#map-container .thing-folder .thing-row[data-copy-file] span");
+  expect(row.file, "a file named on a folder's line").not.toBeNull();
+  expect(await copyAt(page, row)).toBe(row.file);
+  const above = await pointAt(page, "#map-container .thing--held .thing-above");
+  expect(await copyAt(page, above)).toBe("packages/explorer/src/client");
 });
 
 test("with text selected, the browser's own copy stands and the page adds nothing", async ({ page }) => {

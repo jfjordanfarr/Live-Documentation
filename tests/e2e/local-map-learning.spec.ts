@@ -194,9 +194,13 @@ test.describe("phone reading", () => {
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[role='menu']")), { message: "the menu keeps the focus after the finger lifts" }).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
-    // Its folder is no control. Pressed as a mouse does: a tap this near the explanation is given to it by the browser.
-    await subject.locator(".node-path").click();
-    await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+    // Its folder brings the folder out, and opens nothing to read; the same press puts it back (2026-12-23).
+    const above = subject.locator(".thing-above");
+    for (const open of ["true", "false"]) {
+      await above.click();
+      await expect(above).toHaveAttribute("aria-expanded", open);
+      await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+    }
     await name.tap();
     await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
     await page.keyboard.press("Escape");

@@ -4,8 +4,9 @@
  * TypeScript/JavaScript analysis with DOM, route, and `export *` expansion.
  *
  * Attaches extracted file descriptions (reusing the extraction cache when
- * available), records notices for unresolved relative imports, and returns an
- * empty result for file extensions no adapter or script parser handles.
+ * available), records notices for unresolved relative imports and for element
+ * ids it cannot link, and returns an empty result for file extensions no
+ * adapter or script parser handles.
  */
 
 import { compareText } from "../tooling/compareText";
@@ -25,7 +26,8 @@ import {
   getTsFileFacts,
   resolveDomDependenciesFromSelectors,
   resolveRouteDependenciesFromCalls,
-  resolveTsDependencies
+  resolveTsDependencies,
+  elementIdNotices
 } from "./tsFileFacts";
 
 // ============================================================================
@@ -116,14 +118,16 @@ export async function analyzeSourceFile(
     fileIndex
   );
 
+  let severalPages: string[] = [];
   if (shouldInferDomDependencies(extension)) {
     if (facts.domSelectors && facts.domSelectors.length > 0) {
-      const domDependencies = await resolveDomDependenciesFromSelectors({
+      const { dependencies: domDependencies, several } = await resolveDomDependenciesFromSelectors({
         selectors: facts.domSelectors,
         absolutePath,
         workspaceRoot,
         fileIndex
       });
+      severalPages = several;
       if (domDependencies.length > 0) {
         dependencies = mergeDependencyEntries(dependencies, domDependencies);
       }
@@ -151,7 +155,7 @@ export async function analyzeSourceFile(
   });
 
   const description = facts.description;
-  const notices = unreadPathNotices(dependencies);
+  const notices = [...unreadPathNotices(dependencies), ...elementIdNotices(facts.unfixedIds ?? [], severalPages)];
   return {
     ...(description !== undefined ? { description } : {}),
     symbols: sortSymbolsByLocation(symbols),

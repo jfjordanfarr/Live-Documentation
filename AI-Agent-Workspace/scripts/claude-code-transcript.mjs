@@ -318,13 +318,15 @@ function quotesIn(text) {
  * the description of each tool call as well, and the owner quotes those, and quotes the pages
  * Claude wrote; the transcript says where such a quote came from. The editor also shows lines the
  * log holds only as reasoning, which this script does not read, so a quote found nowhere else is
- * said to be from the editor and no more.
+ * said to be from the editor and no more. A day often opens with an answer to the last reply of the
+ * session before, so that session's transcript is looked in first.
  */
-function traceQuotes(events, unseen) {
+function traceQuotes(events, unseen, before) {
   const readable   = (passage) => ({ ...passage, plain: plain(passage.text) });
   const shown      = events.filter((event) => ["say", "notice"].includes(event.kind)).map(readable);
   const notShown   = unseen.map(readable);
   const unresolved = [];
+  const earlier    = before && { ...before, plain: plain(readFileSync(before.path, "utf8")) };
 
   for (const prompt of events.filter((event) => event.kind === "prompt")) {
     const origins = new Map();
@@ -338,7 +340,10 @@ function traceQuotes(events, unseen) {
         .map((what) => notShown.findLast((passage) => passage.what === what && holds(passage)))
         .find(Boolean);
       const when  = origin && under(prompt.time, origin.time);
-      if (!origin) {
+      if (!origin && earlier && ends.some((end) => earlier.plain.includes(end))) {
+        origins.set(earlier.path, `words from the session before this one, in [its transcript](${earlier.link})`);
+      }
+      else if (!origin) {
         unresolved.push({ time: prompt.time, quote });
         origins.set("editor", "words the editor showed while Claude worked, which this record does not keep");
       }
@@ -607,6 +612,21 @@ function numberOf(folder, session) {
   return waiting ?? highest + 1;
 }
 
+/** The newest transcript older than the one at `own`, and a link to it from there. */
+function transcriptBefore(own, out) {
+  const newestFirst = (folder, shape) => readdirSync(folder).filter((name) => shape.test(name))
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  for (const year of newestFirst(out, /^\d{4}$/))
+    for (const month of newestFirst(path.join(out, year), /^\d{2}$/))
+      for (const date of newestFirst(path.join(out, year, month), /^\d{4}-\d{2}-\d{2}$/))
+        for (const name of newestFirst(path.join(out, year, month, date), /^\d{4}-\d{2}-\d{2}\.\d+\.md$/)) {
+          if (name.localeCompare(path.basename(own), undefined, { numeric: true }) >= 0) continue;
+          const found = path.join(out, year, month, date, name);
+          return { path: found, link: path.relative(path.dirname(own), found).split(path.sep).join("/") };
+        }
+  return null;
+}
+
 /** Reads a session's log and writes its transcript, or returns null when the owner never spoke in it. */
 async function writeTranscript(logPath, out) {
   const session = await readLog(logPath);
@@ -624,10 +644,10 @@ async function writeTranscript(logPath, out) {
   session.events       = [...session.events, ...commitsBetween(session.start, session.end)]
     .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.at - b.at));
 
-  const unresolved           = traceQuotes(session.events, session.unseen);
+  mkdirSync(folder, { recursive: true });
+  const unresolved           = traceQuotes(session.events, session.unseen, transcriptBefore(transcriptPath, out));
   const { markdown, images } = render(session, transcriptPath);
 
-  mkdirSync(folder, { recursive: true });
   if (images.length) mkdirSync(session.imageFolder, { recursive: true });
   for (const image of images) writeFileSync(path.join(session.imageFolder, image.name), image.data);
   // Written beside and moved into place, so that a run cut short leaves the last whole transcript standing.

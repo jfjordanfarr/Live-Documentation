@@ -12,7 +12,7 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 
 | Adapter | Module(s) | Extensions / Files | Parsing & Extraction |
 | --- | --- | --- | --- |
-| **TypeScript / JavaScript** | `tsFileFacts.ts`, `dependencies.ts`, `tsConfig.ts`, `heuristics/routes.ts`, `heuristics/dom.ts` | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | TypeScript compiler API, JSDoc, imports, re-exports, literal `import()`, script HTTP route calls, DOM links |
+| **TypeScript / JavaScript** | `tsFileFacts.ts`, `dependencies.ts`, `tsConfig.ts`, `heuristics/routes.ts`, `heuristics/dom.ts`, `heuristics/writtenText.ts` | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | TypeScript compiler API, JSDoc, imports, re-exports, literal `import()`, script HTTP route calls, DOM links |
 | **C#** | `csharp.ts`, `csharp.dependencies.ts`, `csharp.minimalApis.ts`, `csharp.xmldoc.ts` | `.cs` | `web-tree-sitter`; compiler-order type/inheritance/alias resolution, XML docs & compiler-verified `cref` doc references, config/WCF/reflection/Hangfire links, Web API / MVC / Minimal API / SignalR endpoints, LINQ to SQL & EF attributes, SQL string & bare stored-procedure bindings |
 | **ASP.NET Markup & Services** | `aspnet.ts` | `.aspx`, `.ascx`, `.master`, `.cshtml`, `.razor`, `.asmx`, `.svc` | Code-behind (`CodeBehind` / `CodeFile`), `<script src>` (`~/` from project root or ASP.NET Core `wwwroot`), element IDs, ASMX `[WebService]` bindings, `.svc` `Service=` / `Factory=` WCF host resolution, comment stripping |
 | **.NET Config** | `dotnetConfig.ts` | `.config` | `appSettings` keys, connection strings, EF `.edmx` metadata links, WCF service/client endpoints (including IIS empty-address bindings), `packages.config` |
@@ -35,6 +35,20 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 For a bare import such as `@app/model`, the scanner asks TypeScript to resolve the name if the nearest visible `tsconfig.json` supplies `paths` or `baseUrl`. TypeScript follows `extends` and chooses between exact names, wildcards and ordered alternatives. The same reader supplies compiler options to the package manifest adapter. Only files kept in the scan can answer these queries. A later scan resolves imports again even when it reuses a source file's cached syntax.
 
 The scanner does not infer aliases from common folder names or run bundler configuration. A project selected only through a custom build command may differ from the nearest visible configuration. Relative imports still use the scanner's filename and index-file rules.
+
+## Which page does a script read?
+
+A script names an element of its page by id: `document.getElementById("Total")`, `document.querySelector("#Total")`, or jQuery's `$("#Total")`. The scan links the script to the page near it that holds the id, on the row of that element.
+
+Old pages rarely write the id in that call. In the [WebForms sample](../../tests/integration/programs/csharp/webforms/src/Scripts/appConfig.js), a function `readHidden(id)` makes the call and the script writes `readHidden('ClientConfigHidden')`. [writtenText.ts](../../packages/engine/src/live-docs/heuristics/writtenText.ts) follows the string back inside the file, through a function's parameter, a name never written again, text put before it (`"#" + id`), and a choice between two strings. Where the text leaves a choice open, the reader stops and names what stands there under "ids of page elements the script's text does not fix". That covers a computed id, a parameter written again, and a function another file can call.
+
+Several pages can hold the same id. Then the link goes to those that load the script by name, in a `src` or a `ScriptReference`'s `Path`. If none does, the id is listed under "ids of page elements several pages hold" and no line is drawn. Before 2026-12-23 a line went to every holder, so the script of one dialog was drawn to all its neighbours. [The count over ten real sites](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-23/Research/the-year-again/peer-notes.md#reading-an-id-through-a-helper-what-changed-on-real-sites) has the lines gained and lost.
+
+Not followed yet:
+
+- A function kept in another file. An imported one is listed as unread in its own file. One shared by classic scripts through the page is listed there too, but a path from the calling script does not mention it, because [the scan draws no lines between classic scripts](../../tests/integration/live-docs/classic-scripts-oracle.test.ts).
+- An id ASP.NET rewrites as it renders the page (`ctl00_Main_Total`), and the script inside a page, including one that loads other scripts with a function call.
+- An id that no nearby page holds. Nothing is said, since scripts often make such elements themselves.
 
 ## Which C# method reads a setting?
 

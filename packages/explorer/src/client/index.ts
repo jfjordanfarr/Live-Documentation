@@ -1292,7 +1292,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onUnpinNode: nodeId => unpinNode(todayFile(nodeId)),
     onCloseNode: nodeId => closePinnedNode(todayFile(nodeId)),
     onOpenDirectory: directory => openRetainedDirectory(shownMoment?.directoryToday(directory) ?? directory),
-    onCloseDirectory: directory => closeRetainedDirectory(shownMoment?.directoryToday(directory) ?? directory),
+    onCloseDirectory: (...directories) => closeRetainedDirectories(directories.map(directory => shownMoment?.directoryToday(directory) ?? directory)),
     graphData,
     resolveLinkEndpoint,
     onSelectNode: node => handleNodeClick(todayNode(node)),
@@ -1373,7 +1373,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       openRetainedDirectory(directory);
       forceGraphView.focusDirectory(directory);
     },
-    onCloseDirectory: closeRetainedDirectory,
+    onCloseDirectory: directory => closeRetainedDirectories([directory]),
     onShown: (shown, total, groups, alone, kind = "files") => {
       if (shownFiles?.shown === shown && shownFiles.total === total && shownFiles.groups === groups && shownFiles.alone === alone && shownFiles.kind === kind) return;
       shownFiles = { shown, total, groups, alone, kind };
@@ -2535,7 +2535,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
   wholeButton.addEventListener("click", () => {
     historyControl.pause();
-    if (state.openDirectories?.has("")) closeRetainedDirectory("");
+    if (state.openDirectories?.has("")) closeRetainedDirectories([""]);
     else openRetainedDirectory("");
     if (state.perspective === "3d") forceGraphView.fit();
   });
@@ -3519,16 +3519,21 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   /**
    * A 3D press pins a file; on a pinned file it takes back exactly that pin, as the 2D card's Pin pressed again does, so
-   * the subject, a discovery and the reader stay (2026-11-27: from a file that was the subject and not pinned, a press and
+   * the subject and the reader stay (2026-11-27: from a file that was the subject and not pinned, a press and
    * a second press dropped the subject too and left the Flow start). On a file discovered through Inspect and not
-   * pinned, a press releases that discovery, the file's own contribution (2026-11-01), and the subject stays.
+   * pinned, a press releases that discovery, the file's own contribution (2026-11-01), and the subject stays. A pin
+   * taken back can be put back as it was, by the function returned.
    */
-  function toggleSpatialNode(nodeId: string): void {
+  function toggleSpatialNode(nodeId: string): (() => void) | undefined {
     historyControl.pause();
     const retained = (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === nodeId);
     const discovered = state.discovery?.kind === "file" && state.discovery.nodeId === nodeId;
-    if (retained) unpinNode(nodeId);
-    else if (discovered) releaseSpatialDiscovery(nodeId);
+    if (retained) {
+      const held = state.held;
+      unpinNode(nodeId);
+      return () => changeHeldPin(nodeId, "*", held, false, true);
+    }
+    if (discovered) releaseSpatialDiscovery(nodeId);
     else {
       // Leaving the unscoped 3D overview by pinning the first file collapses the whole-repo picture to that file's
       // neighbourhood; record a history step so Back returns to the current 3D arrangement (e.g. Flow) instead of
@@ -3539,6 +3544,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (leavingOverview) stepWithinPlace();
       retainNode(nodeId);
     }
+    return undefined;
   }
 
   /** The explicit Pin button retains an inspected file; Unpin takes back that pin alone, as the sphere's press does. */
@@ -3586,7 +3592,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.view === "map" && state.perspective === "3d") forceGraphView.render();
   }
 
-  /** A folder opens beside what is asked, and stands until the next pin; a file only arrived at is kept by pinning it. */
+  /** A folder opens beside what is asked, and stands until it is closed; a file only arrived at is kept by pinning it. */
   function openRetainedDirectory(directory: string): void {
     const next = openFolder(keepSubject(state.held), directory);
     if (next !== state.held || localView.getActivePath()) changeHeldDirectory(directory, next);
@@ -3597,9 +3603,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return id === undefined || state.pins?.entries.some(pin => pin.nodeId === id) ? list : holdFile(list, id);
   }
 
-  function closeRetainedDirectory(directory: string): void {
-    const next = release(state.held, { kind: "folder", path: directory });
-    if (next !== state.held) changeHeldDirectory(directory, next);
+  /** Close folders in one step, the first the one that was pressed. */
+  function closeRetainedDirectories(directories: readonly string[]): void {
+    const next = directories.reduce((held, path) => release(held, { kind: "folder", path }), state.held);
+    if (next !== state.held) changeHeldDirectory(directories[0], next);
   }
 
   /**
@@ -5212,7 +5219,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         {
           label: opened ? "Close directory" : "Open directory",
           pressed: opened,
-          run: () => opened ? closeRetainedDirectory(target.directory) : openRetainedDirectory(target.directory)
+          run: () => opened ? closeRetainedDirectories([target.directory]) : openRetainedDirectory(target.directory)
         },
         { label: "Centre on directory", text: "Centre", run: () => centreOnDirectory(target.directory) }
       ]);
@@ -5440,7 +5447,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const opened = state.openDirectories?.has(directory) ?? false;
     itemMenu.show(anchor, [
       { label: "Inspect directory", run: () => openInspection({ kind: "directory", directory }) },
-      { label: opened ? "Close directory" : "Open directory", run: () => opened ? closeRetainedDirectory(directory) : openRetainedDirectory(directory) },
+      { label: opened ? "Close directory" : "Open directory", run: () => opened ? closeRetainedDirectories([directory]) : openRetainedDirectory(directory) },
       // An opened directory is a pin and keeps itself; a closed one has no pin of its own to keep, so it offers none.
       ...opened ? othersCommands({ kind: "folder", path: directory }) : [],
       { label: "Centre on directory", run: () => centreOnDirectory(directory) },

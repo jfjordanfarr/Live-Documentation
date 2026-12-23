@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parentDirectory } from "./directory-bands";
-import { firstView, gather, meet, nameColumns, nearestFree, READ_SCALE, standThings, stepBack, THING_GAP, type Place, type Room, type Standing, type Touch } from "./things";
+import { ABOVE, firstView, foldersOut, gather, meet, nameColumns, nearestFree, placesNear, READ_SCALE, standThings, stepBack, THING_GAP, withThoseOut, type CameOut, type Place, type Room, type Standing, type Touch } from "./things";
 
 /** The same numbers on every run, so that a failure can be found again. */
 function dice(seed: number): (below: number) => number {
@@ -14,6 +14,36 @@ function dice(seed: number): (below: number) => number {
 const uses = (source: string, ...targets: string[]): Touch[] => targets.map(target => ({ source, target }));
 const usedBy = (target: string, ...sources: string[]): Touch[] => sources.map(source => ({ source, target }));
 const files = (directory: string, count: number): string[] => Array.from({ length: count }, (_, index) => `${directory}/${index}.ts`);
+
+describe("what an opened folder came out of", () => {
+  const out = (opened: string[], standing: string[], gathered: string[] = [], kept: Array<[string, CameOut]> = []) => foldersOut(opened, standing, new Set(gathered), parentDirectory, new Map(kept));
+
+  it("comes out of the first standing file that says it, or of the one that was pressed", () => {
+    expect([...out(["src"], ["src/a.ts", "src/b.ts"])]).toEqual([["src", { thing: "src/a.ts", key: ABOVE }]]);
+    const pressed: CameOut = { thing: "src/b.ts", key: ABOVE };
+    expect(out(["src"], ["src/a.ts", "src/b.ts"], [], [["src", pressed]]).get("src")).toEqual(pressed);
+    expect(out(["src"], ["src/a.ts"], [], [["src", pressed]]).get("src"), "what was pressed is gone").toEqual({ thing: "src/a.ts", key: ABOVE });
+  });
+
+  it("comes out of a folder's own line, and the folder above out of the folder below, each after what it came out of", () => {
+    expect([...out(["src/deep", "src/deep/er", "src"], ["src/deep/a.ts"])]).toEqual([
+      ["src/deep", { thing: "src/deep/a.ts", key: ABOVE }],
+      ["src/deep/er", { thing: "src/deep", key: "src/deep/er" }],
+      ["src", { thing: "src/deep", key: ABOVE }]
+    ]);
+  });
+
+  it("leaves a folder that gathers what is touched where that stands, and says a line of it only once it is whole", () => {
+    expect([...out(["src", "src/deep"], ["a.ts"], ["src"])]).toEqual([["src/deep", { thing: "src", key: "src/deep" }]]);
+    expect([...out(["src/deep"], ["a.ts"], ["src"])], "a folder not shown whole has no line for the folders in it").toEqual([]);
+  });
+
+  it("puts back with a folder every folder that came out of it, and no other", () => {
+    const all = out(["src/deep", "src/deep/er", "src", "lib"], ["src/deep/a.ts", "lib/b.ts"]);
+    expect(withThoseOut(all, "src/deep")).toEqual(["src/deep", "src/deep/er", "src"]);
+    expect(withThoseOut(all, "src")).toEqual(["src"]);
+  });
+});
 
 describe("what stands beside a held file", () => {
   it("puts what it uses on the left and what uses it on the right", () => {
@@ -53,12 +83,31 @@ describe("what stands beside a held file", () => {
     expect(standsIn.get("x/1.ts")).toBe("x/1.ts");
   });
 
+  it("keeps each folder that a file was pressed in, over 300 pictures, so that the same press lets it go", () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const roll = dice(seed), all = Array.from({ length: 4 }, (_, index) => files(`src/part${index}`, 1 + roll(4))).flat();
+      const touches = Array.from({ length: 60 }, () => ({ source: all[roll(all.length)], target: all[roll(all.length)] }));
+      const held = [all[0]];
+      let before = gather(held, touches, parentDirectory);
+      while (before.beside.size && held.length < 5) {
+        const pressed = [...before.standsIn.keys()].filter(each => !held.includes(each));
+        held.push(pressed[roll(pressed.length)]);
+        const now = gather(held, touches, parentDirectory);
+        for (const [folder, named] of before.folders) for (const each of named) expect(now.folders.get(folder), `seed ${seed}: ${folder} names ${each}`).toContain(each);
+        for (const [file, at] of before.standsIn) expect(now.standsIn.get(file), `seed ${seed}: ${file}`).toBe(held.includes(file) ? file : at);
+        before = now;
+      }
+    }
+  });
+
   it("asks nothing of a file that touches only itself", () => {
     expect(gather(["a.ts"], uses("a.ts", "a.ts"), parentDirectory).beside.size).toBe(0);
   });
 
   it("says names in more columns as they grow, so that no card is a pillar", () => {
-    expect([13, 14, 26, 27, 45, 46].map(nameColumns)).toEqual([1, 2, 2, 3, 3, 4]);
+    expect([13, 14, 26, 27, 45, 46, 163].map(count => nameColumns(count))).toEqual([1, 2, 2, 3, 3, 4, 4]);
+    expect([46, 90, 163].map(count => nameColumns(count, 7)), "a card with the room for them takes more").toEqual([4, 5, 7]);
+    expect(nameColumns(163, 3), "and one without it no fewer than before").toBe(4);
   });
 });
 
@@ -90,7 +139,7 @@ describe("where things stand", () => {
   it("opens a sheet below another where the window has no room to the right", () => {
     const things = [file("held"), sheet("held#A", "held", true), sheet("held#A/b", "held#A", false)];
     const narrow = (box: { left: number; width: number }): { still: number; risen: number } => box.left + box.width > 500 ? { still: 0.2, risen: 0.2 } : { still: 1, risen: 1 };
-    const places = standThings(things, new Map(), null, narrow);
+    const places = standThings(things, new Map(), null, { seen: narrow });
     expect(places.get("held#A/b")!.top).toBeGreaterThanOrEqual(places.get("held#A")!.top + places.get("held#A")!.height + THING_GAP);
   });
 
@@ -137,6 +186,38 @@ describe("where things stand", () => {
     expect(nearestFree(want, taken, -1).left).toBeLessThanOrEqual(want.left);
     expect(nearestFree(want, taken, "below").top).toBeGreaterThanOrEqual(want.top);
     expect(nearestFree({ ...want, left: 400 }, taken, 1)).toEqual({ left: 400, top: 50 });
+  });
+
+  it("steps to a place on the screen before a nearer one off it", () => {
+    const taken = [{ left: 0, top: 100, width: 100, height: 300 }], want = { left: 0, top: 120, width: 100, height: 60 };
+    expect(nearestFree(want, taken, 1).top, "above is nearer").toBeLessThan(100);
+    const { left, top } = nearestFree(want, taken, 1, { band: { left: 0, top: 90, right: 600, bottom: 600 } });
+    expect(left >= 0 && left + 100 <= 600 && top >= 90 && top + 60 <= 600, `${left}, ${top}`).toBe(true);
+  });
+
+  it("offers a newly held file a place on every side of what it is pressed in, and none over anything held, over 200 pictures", () => {
+    const alone = placesNear(file("new"), ["held"], standThings([file("held")], new Map(), null)), held = { left: 0, top: 0, width: 280, height: 200 };
+    const sides = [alone.some(place => place.left >= held.width), alone.some(place => place.left + place.width <= 0), alone.some(place => place.top >= held.height), alone.some(place => place.top + place.height <= 0)];
+    expect(sides).toEqual([true, true, true, true]);
+    for (let seed = 1; seed <= 200; seed++) {
+      const roll = dice(seed), all = Array.from({ length: 2 + roll(4) }, (_, index) => file(`f${index}`, 80 + roll(500), 150 + roll(500)));
+      const places = standThings(all, new Map(), null), fresh = file("new", 80 + roll(500), 150 + roll(500));
+      for (const place of placesNear(fresh, all.map(({ id }) => id), places)) {
+        expect([...places.values()].filter(other => meet(place, other)), `seed ${seed}`).toEqual([]);
+        expect(standThings([...all, fresh], places, null, { at: place }).get("new"), "it stands where it is told").toEqual(place);
+      }
+    }
+  });
+
+  it("stands what a file brings on the screen where the screen has room for it", () => {
+    const things = [file("held"), near("a", "held", 1, 10, 200), near("b", "held", 1, 20, 200), near("c", "held", 1, 30, 200), near("d", "held", -1)];
+    const was = new Map([["held", { left: 0, top: 0, width: 280, height: 200, side: 1 as const }]]);
+    const loose = standThings(things, was, "held"), band = { left: -310, top: 0, right: 590, bottom: 700 }, kept = standThings(things, was, "held", { band });
+    const off = (places: ReadonlyMap<string, Place>): string[] => [...places].filter(([, { left, top, width, height }]) => left < band.left || top < band.top || left + width > band.right || top + height > band.bottom).map(([id]) => id);
+    expect(off(loose).length, "as it would stand in an endless window").toBeGreaterThan(0);
+    expect(off(kept)).toEqual([]);
+    expect(kept.get("held")).toEqual(was.get("held"));
+    expect(overlaps(kept)).toEqual([]);
   });
 });
 

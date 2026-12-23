@@ -208,6 +208,9 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Zoom In", exact: true }).click();
   await localMapStill(page);
   await name.focus();
+  // Beside a held card's title stands the folder it lies in, which opens by a press too.
+  await page.keyboard.press("Tab");
+  await expect(card.locator(".thing-above")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(pin).toBeFocused();
   // Compare all edges against the actual map. A transformed button's IntersectionObserver

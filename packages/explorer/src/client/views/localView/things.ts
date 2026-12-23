@@ -36,24 +36,27 @@ export interface Gathering {
 }
 
 /**
- * Gather what the held files touch. A thing stands once, beside the first held file that touches it. A held file is
- * also named inside a folder that gathers its neighbours, since a name pressed there stays where it was pressed.
+ * Gather what the held files touch. A thing stands once, beside the first held file that touches it. How a held file's
+ * neighbours are gathered is settled when it is held, and nothing held after it changes that: a file pressed in a folder
+ * is held, and the folder still stands and names it, so that the same press in the same place lets it go.
  */
 export function gather(held: readonly string[], touches: readonly Touch[], directoryOf: (file: string) => string): Gathering {
   const standsIn = new Map(held.map(file => [file, file]));
   const folders = new Map<string, Set<string>>(), beside: Gathering["beside"] = new Map();
-  const isHeld = new Set(held);
-  for (const file of held) for (const side of [-1, 1] as const) {
+  const isHeld = new Set(held), taken = new Set<string>();
+  for (const [index, file] of held.entries()) for (const side of [-1, 1] as const) {
+    const earlier = new Set(held.slice(0, index));
     const groups = new Map<string, Set<string>>();
     const seen = new Set<string>();
     for (const { source, target } of touches) {
       const other = side < 0 ? (source === file ? target : null) : target === file ? source : null;
-      if (other === null || other === file || seen.has(other) || (standsIn.has(other) && !isHeld.has(other))) continue;
+      if (other === null || other === file || seen.has(other) || (taken.has(other) && !earlier.has(other))) continue;
       seen.add(other);
+      taken.add(other);
       const directory = directoryOf(other);
       (groups.get(directory) ?? groups.set(directory, new Set()).get(directory)!).add(other);
     }
-    const newcomers = (group: ReadonlySet<string>): string[] => [...group].filter(each => !isHeld.has(each));
+    const newcomers = (group: ReadonlySet<string>): string[] => [...group].filter(each => !earlier.has(each));
     const count = (): number => [...groups.values()].reduce((sum, group) => {
       const fresh = newcomers(group).length;
       return sum + (fresh <= AS_FILES ? fresh : 1);
@@ -72,7 +75,7 @@ export function gather(held: readonly string[], touches: readonly Touch[], direc
     for (const [directory, group] of groups) {
       const fresh = newcomers(group);
       if (fresh.length <= AS_FILES) {
-        for (const each of fresh) { standsIn.set(each, each); beside.set(each, { of: file, side }); }
+        for (const each of fresh) if (!isHeld.has(each)) { standsIn.set(each, each); beside.set(each, { of: file, side }); }
         continue;
       }
       if (!folders.has(directory)) { folders.set(directory, new Set()); beside.set(directory, { of: file, side }); }
@@ -85,8 +88,45 @@ export function gather(held: readonly string[], touches: readonly Touch[], direc
   return { standsIn, folders, beside };
 }
 
-/** How many columns a list of names stands in, so that no card becomes a pillar. */
-export const nameColumns = (count: number): number => count > 45 ? 4 : count > 26 ? 3 : count > 13 ? 2 : 1;
+/** What a card came out of when it was opened, and the line of that one that was pressed. */
+export interface CameOut {
+  thing: string;
+  key: string;
+}
+
+/** The line that says, beside a card's title, the folder it lies in. No name and no path is spelt so. */
+export const ABOVE = "../";
+
+/**
+ * What each opened folder came out of: a file or a folder that says it beside its title, or the folder it is a line of.
+ * What stands is asked in the order given, so what is held first; `kept` is where the last picture had it come out of,
+ * and what was pressed since, and wins while that still stands. A folder that nothing standing leads to has no entry.
+ */
+export function foldersOut(opened: Iterable<string>, files: readonly string[], gathered: ReadonlySet<string>, directoryOf: (file: string) => string, kept: ReadonlyMap<string, CameOut>): Map<string, CameOut> {
+  const out = new Map<string, CameOut>(), folders = new Set(opened), waiting = new Set([...folders].filter(folder => !gathered.has(folder)));
+  const standing: Array<{ id: string; folder: boolean }> = [...files.map(id => ({ id, folder: false })), ...[...gathered].map(id => ({ id, folder: true }))];
+  for (const honoured of [true, false]) for (let at = 0; at < standing.length; at++) {
+    const { id, folder } = standing[at], above = folder ? id === "" ? null : parentDirectory(id) : directoryOf(id);
+    for (const each of waiting) {
+      const key = each === above ? ABOVE : folder && folders.has(id) && each !== "" && parentDirectory(each) === id ? each : null;
+      if (key === null || honoured && kept.has(each) && kept.get(each)!.thing !== id) continue;
+      out.set(each, { thing: id, key });
+      waiting.delete(each);
+      standing.push({ id: each, folder: true });
+    }
+  }
+  return out;
+}
+
+/** A folder and every folder opened out of it, itself first. */
+export function withThoseOut(out: ReadonlyMap<string, CameOut>, folder: string): string[] {
+  const all = [folder];
+  for (const each of all) for (const [id, from] of out) if (from.thing === each && !all.includes(id)) all.push(id);
+  return all;
+}
+
+/** How many columns a list of names stands in, so that no card becomes a pillar: four, or as many more as a card has room for. */
+export const nameColumns = (count: number, room = 4): number => count > 45 ? Math.max(4, Math.min(room, Math.ceil(count / 18))) : count > 26 ? 3 : count > 13 ? 2 : 1;
 
 /** A thing's box on the map. `side` is the way it grows: a thing on the left keeps its right edge. */
 export interface Place {
@@ -106,7 +146,7 @@ export interface Standing {
   held: boolean;
   /** What it stands beside, and how far down that thing the names it touches are, on average. */
   beside?: { of: string; side: Side; reach: number };
-  /** The name it was opened from: a sheet stands below a file's card, and beside another sheet. */
+  /** The line it was opened from: what comes out of a file's card stands below it, and what comes out of that, beside. */
   from?: { thing: string; below: boolean; left: number; bottom: number };
 }
 
@@ -118,10 +158,17 @@ const LINE_ROOM = 120;
 const SHEET_ROOM = 40;
 /** How far a sheet below another stands in from its edge. */
 const INDENT = 14;
+/** The least of that room, where the window has no more. */
+const LINE_ROOM_LEAST = 60;
 /** What standing past another thing costs a sheet: more than any way round. */
 const PAST = 1e6;
+/** What standing off the screen costs: more than any way round on it. */
+const OFF = 1e4;
 
 type Box = Pick<Place, "left" | "top" | "width" | "height">;
+
+/** The part of the map that will be on the screen. */
+export interface Band { left: number; top: number; right: number; bottom: number }
 
 /** Whether two boxes come closer than the gap. */
 export const meet = (a: Box, b: Box): boolean => a.left < b.left + b.width + THING_GAP - 0.01 && b.left < a.left + a.width + THING_GAP - 0.01
@@ -131,9 +178,9 @@ export const meet = (a: Box, b: Box): boolean => a.left < b.left + b.width + THI
  * The nearest place to the one wanted that meets none of the others, looking up, down and outward, never back inward; or,
  * for what comes out below, looking down and to both sides, never back up over what it came out of. What is `tied` to where
  * it came from by a ribbon stands past none of the others while it can stand clear of them: a ribbon drawn over a card says
- * that the card came out too.
+ * that the card came out too. A place on the screen (`band`) comes before any that is off it.
  */
-export function nearestFree(want: Box, others: readonly Box[], side: Side | "below", tied = false): { left: number; top: number } {
+export function nearestFree(want: Box, others: readonly Box[], side: Side | "below", { tied = false, band }: { tied?: boolean; band?: Band } = {}): { left: number; top: number } {
   if (!others.some(other => meet(want, other))) return { left: want.left, top: want.top };
   let best = { left: want.left, top: want.top }, cost = Infinity;
   const lefts = [want.left, ...others.flatMap(other => [...side === -1 ? [] : [other.left + other.width + THING_GAP], ...side === 1 ? [] : [other.left - want.width - THING_GAP]])];
@@ -149,11 +196,26 @@ export function nearestFree(want: Box, others: readonly Box[], side: Side | "bel
     if (across < 0) continue;
     for (const top of tops) {
       if (side === "below" && top < want.top) continue;
-      const price = Math.abs(top - want.top) + across * 1.4 + (tied && past(left, top) ? PAST : 0);
+      const off = band && (left < band.left - 1 || top < band.top - 1 || left + want.width > band.right + 1 || top + want.height > band.bottom + 1);
+      const price = Math.abs(top - want.top) + across * 1.4 + (tied && past(left, top) ? PAST : 0) + (off ? OFF : 0);
       if (price < cost && !others.some(other => meet({ ...want, left, top }, other))) { best = { left, top }; cost = price; }
     }
   }
   return best;
+}
+
+/** The places a newly held file may stand at round the things named, clear of what stands there held: past either side, above or below. */
+export function placesNear({ width, height }: Standing, round: readonly string[], places: ReadonlyMap<string, Place>): Place[] {
+  const all = [...new Set(round)].flatMap(id => places.get(id) ?? []), found: Place[] = [], down = 2 * THING_GAP;
+  for (const { left, top, width: wide, height: high } of all) {
+    const tops = [top, top + high - height, top + (high - height) / 2], lefts = [left, left + wide - width];
+    for (const at of [...tops.flatMap(top => [{ left: left + wide + LINE_ROOM, top, side: 1 as const }, { left: left - LINE_ROOM - width, top, side: -1 as const }]),
+      ...lefts.flatMap(left => [{ left, top: top + high + down, side: 1 as const }, { left, top: top - down - height, side: 1 as const }])]) {
+      const place = { ...at, width, height };
+      if (!all.some(other => meet(place, other))) found.push(place);
+    }
+  }
+  return found;
 }
 
 /**
@@ -163,7 +225,7 @@ export function nearestFree(want: Box, others: readonly Box[], side: Side | "bel
  * steps to the nearest free place.
  */
 export function standThings(things: readonly Standing[], was: ReadonlyMap<string, Place>, pressedIn: string | null,
-  seen: (box: Box) => { still: number; risen: number } = () => ({ still: Infinity, risen: Infinity })): Map<string, Place> {
+  { seen = () => ({ still: Infinity, risen: Infinity }), at, band }: { seen?: (box: Box) => { still: number; risen: number }; at?: Place; band?: Band } = {}): Map<string, Place> {
   const places = new Map<string, Place>(), fresh = new Set<string>(), grown = new Set<string>();
   for (const { id, width, height } of things) {
     const before = was.get(id);
@@ -173,12 +235,13 @@ export function standThings(things: readonly Standing[], was: ReadonlyMap<string
   }
   const held = things.filter(thing => thing.held), others = things.filter(thing => !thing.held);
   const heldPlaces = (except: string): Place[] => held.flatMap(({ id }) => id === except ? [] : places.get(id) ?? []);
-  const stand = (id: string, want: Place, clearOf: readonly Box[]): void => { places.set(id, { ...want, ...nearestFree(want, clearOf, want.side) }); };
+  const stand = (id: string, want: Place, clearOf: readonly Box[], band?: Band): void => { places.set(id, { ...want, ...nearestFree(want, clearOf, want.side, { band }) }); };
 
   // A held file that grew against another held one finds room before it grows.
   for (const { id, from } of held) if (!from && grown.has(id)) stand(id, places.get(id)!, heldPlaces(id).filter(place => place !== places.get(id)));
   for (const { id, from, width, height } of held) {
     if (from || !fresh.has(id)) continue;
+    if (at) { places.set(id, at); continue; }
     const source = pressedIn !== null && pressedIn !== id ? places.get(pressedIn) : undefined;
     if (source) {
       // What it will have between itself and where it was pressed needs its room too.
@@ -215,7 +278,7 @@ export function standThings(things: readonly Standing[], was: ReadonlyMap<string
     const ways: Array<{ left: number; top: number; to?: 1 }> = from!.below ? [{ left: parent.left + from!.left, top: under }]
       : [{ left: right, top: Math.max(parent.top, parent.top + from!.bottom - height), to: 1 }, { left: right, top: parent.top + parent.height - height, to: 1 },
         { left: parent.left + INDENT, top: under }, { left: parent.left + parent.width - width, top: under }];
-    const spots = ways.map(({ to, left, top }) => ({ ...nearestFree({ left, top, width, height }, clearOf, to ?? "below", true), width, height, side: 1 as const }));
+    const spots = ways.map(({ to, left, top }) => ({ ...nearestFree({ left, top, width, height }, clearOf, to ?? "below", { tied: true }), width, height, side: 1 as const }));
     const shown = spots.map(spot => ({ spot, ...seen(spot) }));
     places.set(id, (shown.find(({ still }) => still >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= READ_SCALE)
       ?? shown.reduce((best, each) => each.risen > best.risen ? each : best)).spot);
@@ -240,9 +303,14 @@ export function standThings(things: readonly Standing[], was: ReadonlyMap<string
     const over = held.flatMap(({ id, from }) => from ? [] : places.get(id) ?? []).filter(place => place.left < by.left + by.width && by.left < place.left + place.width);
     const near = side < 0 ? Math.min(by.left, ...over.map(place => place.left)) : Math.max(by.left + by.width, ...over.map(place => place.left + place.width));
     stack.sort((a, b) => (a.beside?.reach ?? 0) - (b.beside?.reach ?? 0));
-    let top = by.top + by.height / 2 - (stack.reduce((sum, thing) => sum + thing.height + THING_GAP, 0) - THING_GAP) / 2;
+    const high = stack.reduce((sum, thing) => sum + thing.height + THING_GAP, 0) - THING_GAP, wide = Math.max(...stack.map(thing => thing.width));
+    let top = by.top + by.height / 2 - high / 2, away = LINE_ROOM;
+    if (band) {
+      top = Math.max(band.top, Math.min(top, band.bottom - high));
+      away = Math.max(LINE_ROOM_LEAST, Math.min(away, side < 0 ? near - wide - band.left : band.right - wide - near));
+    }
     for (const { id, width, height } of stack) {
-      stand(id, { left: side < 0 ? near - LINE_ROOM - width : near + LINE_ROOM, top, width, height, side }, settled);
+      stand(id, { left: side < 0 ? near - away - width : near + away, top, width, height, side }, settled, band);
       settled.push(places.get(id)!);
       top += height + THING_GAP;
     }
@@ -274,6 +342,11 @@ const extent = (boxes: readonly Box[]): { left: number; top: number; right: numb
   left: Math.min(...boxes.map(box => box.left)), top: Math.min(...boxes.map(box => box.top)),
   right: Math.max(...boxes.map(box => box.left + box.width)), bottom: Math.max(...boxes.map(box => box.top + box.height))
 });
+
+/** Whether all of a box is inside the room. */
+export function inView({ left, top, width, height }: Box, { k, dx, dy }: View, room: Room): boolean {
+  return left * k + dx >= room.left - 1 && (left + width) * k + dx <= room.left + room.width + 1 && top * k + dy >= room.top - 1 && (top + height) * k + dy <= room.top + room.height + 1;
+}
 
 /** A point of the map and where on the screen it is to stay. */
 export interface Pressed { x: number; y: number; screenX: number; screenY: number }

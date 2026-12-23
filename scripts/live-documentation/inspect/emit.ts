@@ -193,7 +193,30 @@ export function emitPathResult(
   }
   const each = direction === "inbound" ? "is used by" : "uses";
   console.log(`Path from ${clean(pathNodes[0])} to ${clean(pathNodes[pathNodes.length - 1])}, ${pathNodes.length - 1} hop(s): each file ${each} the next${askedClause(asked, pathNodes[0], pathNodes[pathNodes.length - 1])}.`);
-  for (let i = 1; i < pathNodes.length; i++) console.log(`  ${i}. ${clean(pathNodes[i - 1])} ${each} ${clean(pathNodes[i])}`);
+  for (const line of stepLines(graph, direction, pathNodes)) console.log(`  ${line}`);
+}
+
+/** The steps of a file path, one line each. */
+function stepLines(graph: LiveDocGraph, direction: OneWay, path: string[]): string[] {
+  const each = direction === "inbound" ? "is used by" : "uses";
+  return path.slice(1).map((to, i) => `${i + 1}. ${clean(path[i])} ${each} ${clean(to)}${joinedBy(graph, direction, path[i], to)}`);
+}
+
+/** The most names a step of a path lists before it counts the rest. */
+const NAMES_A_STEP = 6;
+
+/**
+ * What joins one step of a path: the names of the used file that its user refers to, in that file's order. Two true paths
+ * can run between the same two files, and only this tells a person which one they were given: whether a script reached a
+ * setting through the value on its page, or through the request it sends. Nothing, where no reference names a symbol.
+ */
+function joinedBy(graph: LiveDocGraph, direction: OneWay, from: string, to: string): string {
+  const provider = graph.files[direction === "outbound" ? to : from];
+  const used = new Set(references(graph, direction, { path: from }, { path: to }).map(edge => edge.toSymbol));
+  const names = [...new Set(provider.symbols.filter(symbol => used.has(symbol.slug)).map(symbol => clean(symbolName(symbol))))];
+  if (!names.length) return "";
+  const more = names.length - NAMES_A_STEP;
+  return `: ${names.slice(0, NAMES_A_STEP).join(", ")}${more > 0 ? ` and ${more.toLocaleString("en-US")} more` : ""}`;
 }
 
 /** File routes always carry their scan references in JSON, including when both directions were requested. */
@@ -732,9 +755,7 @@ export function emitDualDirectionResult(
   if (outboundResult.path) {
     const pathNodes = outboundResult.path;
     console.log(`  FORWARD PATH (outbound, ${pathNodes.length - 1} hop(s)): each file uses the next.`);
-    for (let i = 0; i < pathNodes.length - 1; i++) {
-      console.log(`    ${i + 1}. ${clean(pathNodes[i])} uses ${clean(pathNodes[i + 1])}`);
-    }
+    for (const line of stepLines(graph, "outbound", pathNodes)) console.log(`    ${line}`);
     console.log();
   } else {
     // The walk ran from --from along scanned references and did not meet --to.
@@ -747,9 +768,7 @@ export function emitDualDirectionResult(
   if (inboundResult.path) {
     const pathNodes = inboundResult.path;
     console.log(`  REVERSE PATH (inbound, ${pathNodes.length - 1} hop(s)): each file is used by the next.`);
-    for (let i = 0; i < pathNodes.length - 1; i++) {
-      console.log(`    ${i + 1}. ${clean(pathNodes[i])} is used by ${clean(pathNodes[i + 1])}`);
-    }
+    for (const line of stepLines(graph, "inbound", pathNodes)) console.log(`    ${line}`);
     console.log();
   } else {
     // The walk ran from --from along scanned inbound references and did not meet --to.
@@ -855,7 +874,10 @@ export function emitSymbolRoutes(
       } else {
         console.log(`No path found from ${first} to ${last} (${result.direction})${depthLimit(maxDepth)}.`);
       }
-      hops.forEach((hop, i) => console.log(`  ${i + 1}. ${said(hop.from)} ${each} ${said(hop.to)}`));
+      hops.forEach((hop, i) => {
+        const names = steps[route.direction === "outbound" ? i + 1 : i].row ? "" : joinedBy(graph, route.direction, steps[i].path, steps[i + 1].path);
+        console.log(`  ${i + 1}. ${said(hop.from)} ${each} ${said(hop.to)}${names}`);
+      });
       if (!found) for (const line of notReadLines(route.notRead, match === "files" ? "of this route" : "a path could pass through")) console.log(line);
       if (back) console.log(`The requested rows connect in reverse. ${clean(back.command)}`);
     }

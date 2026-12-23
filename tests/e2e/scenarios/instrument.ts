@@ -72,7 +72,7 @@ async function readExtras(page: Page): Promise<Extras> {
       pinned: card.querySelector('.local-file-pin[aria-pressed="true"]') !== null || card.querySelector(".symbol-row.symbol-pinned") !== null,
       directory: card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? null,
       // A folder's card says which of its files its lines are for: a row each, one that no line is for in the muted look.
-      ...(card.classList.contains("thing-folder") ? { standsFor: [...card.querySelectorAll<HTMLElement>("[data-key]:not(.thing-alone, .thing-open)")].map(row => row.dataset.key!) } : null)
+      ...(card.classList.contains("thing-folder") ? { standsFor: [...card.querySelectorAll<HTMLElement>(":is(.thing-row, .thing-cell):not(.thing-alone, .thing-open)")].map(row => row.dataset.key!) } : null)
     }));
     const anchors = [...document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-anchor.dot")].flatMap(el => {
       const r = el.getBoundingClientRect();

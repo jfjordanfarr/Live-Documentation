@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatDirectoryHubCount, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, partitionPoppedEntries, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatDirectoryHubCount, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, partitionPoppedEntries, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -181,20 +181,6 @@ describe("In-Place Interior Peek click continuity", () => {
     });
     expect(pictureAfter.shells).toHaveLength(1);
     expect(pictureAfter.shells[0].files).toEqual(pictureBefore.shells[0].files);
-  });
-
-  it("promotes earlier pinned spheres and inspects the active pinned sphere without dropping its symbol pin", () => {
-    const entries = [
-      { nodeId: "Portal/Program.cs", symbol: "*" },
-      { nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Get" },
-      { nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" }
-    ];
-    expect(planRetainedFileActivation(entries, "Portal/Program.cs", "Gateway/Controllers/PaymentsController.cs"))
-      .toEqual({ kind: "promote", nodeId: "Portal/Program.cs" });
-    expect(planRetainedFileActivation(entries, "Gateway/Controllers/PaymentsController.cs", "Gateway/Controllers/PaymentsController.cs"))
-      .toEqual({ kind: "inspect", nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" });
-    expect(planRetainedFileActivation(entries, "Portal/Program.cs", "Portal/Program.cs"))
-      .toEqual({ kind: "inspect", nodeId: "Portal/Program.cs" });
   });
 
   it("caps peripheral speck gravity so massive isolate belts never invert buoyancy over main communities", () => {

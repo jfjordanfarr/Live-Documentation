@@ -1,7 +1,7 @@
 /**
  * Draws what joins the things of a held picture: one line between any two, from the side of one that faces the other,
  * spread along that side in the order of the far ends so that no two lie on each other. A name that is pointed at, or
- * open, draws its own lines in place of its pair's. A sheet is tied to the name it came out of.
+ * open, draws its own lines in place of its pair's. What was opened is tied to the line it came out of.
  *
  * Every place comes from the picture's pose, so a moving frame reads nothing from the page.
  */
@@ -238,13 +238,13 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
 
   drawApart(waiting);
 
-  for (const sheet of picture.sheets.values()) {
-    const parent = items.get(sheet.from), item = items.get(sheet.key), nested = picture.sheets.has(sheet.from);
-    const line = picture.names.get(sheet.from)?.get(nested ? sheet.key : sheetSymbol(sheet.key));
+  for (const [id, from] of picture.out) {
+    const parent = items.get(from.thing), item = items.get(id), line = picture.names.get(from.thing)?.get(from.key);
     if (!parent || !item) continue;
-    const tie = elementFor(layer, seen, JSON.stringify(["tie", sheet.key]), () => {
+    const tie = elementFor(layer, seen, JSON.stringify(["tie", id]), () => {
       const made = document.createElementNS(SVG, "path");
       made.classList.add("thing-tie");
+      made.classList.toggle("thing-tie--folder", !picture.sheets.has(id));
       return made;
     }, true);
     tie.setAttribute("d", tieShape(parent, line ?? { left: 0, top: 0, width: parent.width, height: parent.height }, item));
@@ -259,7 +259,7 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
     layer.gradients.delete(key);
   }
   layer.fileWiresDrawn = drawn.length;
-  runtime.overlay.dataset.active = String(drawn.length > 0 || picture.sheets.size > 0);
+  runtime.overlay.dataset.active = String(drawn.length > 0 || picture.out.size > 0);
   runtime.overlay.dataset.backwardConnections = String(back.size);
   runtime.overlay.dataset.foldedCycleConnections = "0";
   runtime.overlay.dataset.unshownConnections = String(everything ? 0 : picture.lines.filter(line => !line.asked).length);

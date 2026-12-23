@@ -270,10 +270,6 @@ test("hovering a peripheral wrapper names its group; a click pops it open into i
   await expect(name).toBeVisible();
   await name.focus();
   await page.keyboard.press("Enter");
-  const reader = page.locator("#detail-panel");
-  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
-  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
-  await reader.getByRole("button", { name: "Close details", exact: true }).click();
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
   await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 10_000 }).toEqual(wrapped);
 });

@@ -1,7 +1,10 @@
 /**
- * Links scripts that call `document.getElementById` or
- * `document.querySelector("#...")` with literal IDs to nearby HTML, Web Forms,
- * and Razor files that declare those IDs.
+ * Links scripts that ask the page for an element by its id (`getElementById`,
+ * `querySelector("#...")`, jQuery's `$("#...")`) to nearby HTML, Web Forms, and
+ * Razor files that declare those ids. An id handed through a function or a
+ * constant of the script is read as if written in the call (`writtenText.ts`).
+ * An id the text does not fix, or that several pages hold and none of them loads
+ * the script, is said and never guessed.
  *
  * Reads calls from the TypeScript AST and strips comments from candidate markup
  * so commented-out examples never emit edges. Search stays bounded to nearby
@@ -17,6 +20,8 @@ import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../t
 import { folderChildren, type ListedFiles } from "../../tooling/workspaceProbes";
 import { markupWithoutComments } from "../adapters/aspnet";
 import type { DependencyEntry } from "../core";
+import type { SourceNotice } from "../coreTypes";
+import { ScriptText } from "./writtenText";
 
 interface DomDependencyParams {
   absolutePath: string;
@@ -27,7 +32,7 @@ interface DomDependencyParams {
   fileIndex?: ReadonlySet<string> & SourceReads & ListedFiles;
 }
 
-const CANDIDATE_EXTENSIONS = [".aspx", ".ascx", ".cshtml", ".razor", ".html"] as const;
+const CANDIDATE_EXTENSIONS = [".aspx", ".ascx", ".master", ".cshtml", ".razor", ".html", ".htm"] as const;
 const MAX_PARENT_ASCENT = 3;
 const MAX_DIRECTORY_SCAN_DEPTH = 2;
 const DESCENDABLE_DIRECTORY_NAMES = new Set([
@@ -56,25 +61,33 @@ type FileContentCache = Map<string, string | null>;
  * the raw text).
  */
 export async function inferDomDependencies(params: DomDependencyParams): Promise<DependencyEntry[]> {
-  return resolveDomDependenciesFromSelectors({
-    selectors: collectDomSelectors(params.sourceFile),
+  const { dependencies } = await resolveDomDependenciesFromSelectors({
+    selectors: collectDomSelectors(params.sourceFile).ids,
     absolutePath: params.absolutePath,
     workspaceRoot: params.workspaceRoot,
     fileIndex: params.fileIndex
   });
+  return dependencies;
 }
 
 /**
  * Resolves previously extracted DOM ID selectors against nearby markup files in the current workspace.
+ *
+ * @remarks
+ * An id one page holds is that page's. An id several hold is linked to those of them that load the script; when none
+ * does, which page the script runs in is not in the text, so the id is returned in `several` and linked to none. Until
+ * 2026-12-23 it was linked to all: FCKeditor's `fck_link.js` was drawn to the dialogs for images and for Flash, and
+ * each controller of BlogEngine would have been drawn to the nine views that hold a `form`.
  */
 export async function resolveDomDependenciesFromSelectors(params: {
   selectors: readonly string[];
   absolutePath: string;
   workspaceRoot: string;
   fileIndex?: ReadonlySet<string> & SourceReads & ListedFiles;
-}): Promise<DependencyEntry[]> {
+}): Promise<{ dependencies: DependencyEntry[]; several: string[] }> {
+  const several: string[] = [];
   if (params.selectors.length === 0) {
-    return [];
+    return { dependencies: [], several };
   }
 
   const fileCache: FileContentCache = new Map();
@@ -86,15 +99,18 @@ export async function resolveDomDependenciesFromSelectors(params: {
   const discovered = new Map<string, { entry: DependencyEntry; symbols: Set<string> }>();
 
   for (const elementId of params.selectors) {
-    const targets = await locateMarkupFilesForId({
+    const holders = await locateMarkupFilesForId({
       elementId,
+      scriptName: path.basename(params.absolutePath),
       candidateFiles,
       workspaceRoot: params.workspaceRoot,
       fileCache,
       reads: fileIndex
     });
+    const targets = holders.length > 1 ? holders.filter((holder) => holder.loadsScript) : holders;
+    if (targets.length === 0 && holders.length > 0) several.push(elementId);
 
-    for (const resolvedPath of targets) {
+    for (const { page: resolvedPath } of targets) {
       const key = `${resolvedPath}`;
       const dependency: DependencyEntry = {
         specifier: resolvedPath,
@@ -109,10 +125,6 @@ export async function resolveDomDependenciesFromSelectors(params: {
     }
   }
 
-  if (discovered.size === 0) {
-    return [];
-  }
-
   const dependencies: DependencyEntry[] = [];
   for (const bucket of discovered.values()) {
     if (bucket.symbols.size > 0) {
@@ -121,33 +133,79 @@ export async function resolveDomDependenciesFromSelectors(params: {
     dependencies.push(bucket.entry);
   }
 
-  return dependencies;
+  return { dependencies, several };
+}
+
+/** Why an id has no link: what the script asks for is known only as it runs, or in another file. */
+export const UNFIXED_ELEMENT_ID = "ids of page elements the script's text does not fix, left unlinked";
+
+/** Why an id has no link: several pages near the script hold an element of that id, and none of them loads the script. */
+export const SEVERAL_PAGES_HOLD_ID = "ids of page elements several pages hold, left unlinked";
+
+/** The ids a script asks the page for, and what stands in the script where the text does not fix one. */
+export interface DomSelectors {
+  ids: string[];
+  unfixed: string[];
+}
+
+/** The notices of the ids a script asks for that have no link. */
+export function elementIdNotices(unfixed: readonly string[], several: readonly string[]): SourceNotice[] {
+  return [
+    ...unfixed.map((subject) => ({ reason: UNFIXED_ELEMENT_ID, subject })),
+    ...several.map((subject) => ({ reason: SEVERAL_PAGES_HOLD_ID, subject }))
+  ];
 }
 
 /**
- * The ids the script asks the document for: the argument of each `document.getElementById(…)`, and of each
- * `document.querySelector("#…")` after its `#`, where the argument is a string written out (a literal, or a template
- * with no substitution), `document` being the name itself or a property of that name (`window.document`).
+ * The ids the script asks the page for: what each `document.getElementById(…)` is given, and each
+ * `document.querySelector(…)` and `$(…)` whose text begins with `#`, after its `#`; `document` being the name itself or
+ * a property of that name (`window.document`). A selector that is not yet known to begin with `#` may ask for anything
+ * and says nothing.
  */
-export function collectDomSelectors(sourceFile: ts.SourceFile): string[] {
+export function collectDomSelectors(sourceFile: ts.SourceFile): DomSelectors {
   const ids = new Set<string>();
+  const unfixed = new Set<string>();
+  const script = new ScriptText(sourceFile);
+  const jquery = new Map<ts.Node | undefined, boolean>([[undefined, true]]);
+  /** `$` is jQuery unless the script makes its own: `const $ = cheerio.load(page)`, `function $(id) { … }`. */
+  const isJquery = (name: ts.Identifier): boolean => {
+    const made = script.declarationOf(name);
+    if (!jquery.has(made)) jquery.set(made, ts.isParameter(made!) || /jquery/iu.test((ts.findAncestor(made, ts.isImportDeclaration) ?? made!).getText()));
+    return jquery.get(made)!;
+  };
+  /** What a called function takes to find an element: its id, or a selector. */
+  const asksFor = (callee: ts.Expression): "id" | "selector" | undefined => {
+    if (ts.isIdentifier(callee)) return (callee.text === "$" || callee.text === "jQuery") && isJquery(callee) ? "selector" : undefined;
+    if (!ts.isPropertyAccessExpression(callee) || !isDocument(callee.expression)) return undefined;
+    return callee.name.text === "getElementById" ? "id" : callee.name.text === "querySelector" ? "selector" : undefined;
+  };
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && isDocument(node.expression.expression)) {
-      const method = node.expression.name.text;
-      const [argument] = node.arguments;
-      const written = argument && ts.isStringLiteralLike(argument) ? argument.text : undefined;
-      const candidate = written === undefined ? undefined
-        : method === "getElementById" ? sanitiseId(written)
-        : method === "querySelector" && written.startsWith("#") ? sanitiseId(written.slice(1))
-        : undefined;
-      if (candidate) {
-        ids.add(candidate);
+    const asks = ts.isCallExpression(node) ? asksFor(node.expression) : undefined;
+    const [argument] = asks ? (node as ts.CallExpression).arguments : [];
+    if (argument && !ts.isSpreadElement(argument)) {
+      const { texts, open } = script.writtenFor(argument);
+      for (const text of texts) {
+        const id = asks === "id" ? sanitiseId(text) : text.startsWith("#") ? sanitiseId(text.slice(1)) : undefined;
+        if (id) ids.add(id);
       }
+      for (const { at, before } of open) if (asks === "id" || before.startsWith("#")) unfixed.add(standsAt(at));
     }
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
-  return Array.from(ids);
+  return { ids: [...ids], unfixed: [...unfixed] };
+}
+
+/** What stands where the text stops saying an id: a parameter with its function, `readHidden(id)`, or the expression as written, at most 80 characters. */
+function standsAt(node: ts.Node): string {
+  let text = node.getText();
+  if (ts.isParameter(node)) {
+    const holder = node.parent;
+    const named = holder.name ?? (ts.isVariableDeclaration(holder.parent) ? holder.parent.name : undefined);
+    text = named ? `${named.getText()}(${node.name.getText()})` : node.name.getText();
+  }
+  const line = text.replace(/\s+/gu, " ").trim();
+  return line.length > 80 ? `${line.slice(0, 79)}…` : line;
 }
 
 function isDocument(node: ts.Expression): boolean {
@@ -162,16 +220,20 @@ function sanitiseId(raw: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
+/** The near pages that hold an element of the id, in the order given, and whether each loads the script by its file's name. */
 async function locateMarkupFilesForId(args: {
   elementId: string;
+  scriptName: string;
   candidateFiles: string[];
   workspaceRoot: string;
   fileCache: FileContentCache;
   reads: SourceReads | undefined;
-}): Promise<string[]> {
-  const matches: string[] = [];
+}): Promise<Array<{ page: string; loadsScript: boolean }>> {
+  const matches: Array<{ page: string; loadsScript: boolean }> = [];
 
   const searchPattern = buildAttributePattern(args.elementId);
+  // `<script src="…/portal.js?v=2">`, and Web Forms' `<asp:ScriptReference Path="~/Scripts/portal.js">`.
+  const loadPattern = new RegExp(`\\b(?:src|path)\\s*=\\s*["'](?:[^"']*[\\\\/])?${escapeRegex(args.scriptName)}["'?#]`, "iu");
 
   for (const absoluteFile of args.candidateFiles) {
     const content = await readFileCached(absoluteFile, args.fileCache, args.reads);
@@ -180,14 +242,11 @@ async function locateMarkupFilesForId(args: {
     }
 
     if (!searchPattern.test(content)) {
-      searchPattern.lastIndex = 0;
       continue;
     }
 
-    searchPattern.lastIndex = 0;
-
-    const relative = normalizeWorkspacePath(path.relative(args.workspaceRoot, absoluteFile));
-    matches.push(relative);
+    const page = normalizeWorkspacePath(path.relative(args.workspaceRoot, absoluteFile));
+    matches.push({ page, loadsScript: loadPattern.test(content) });
   }
 
   return matches;
@@ -276,9 +335,9 @@ function gatherCandidateDirectories(sourceFile: string, workspaceRoot: string): 
   return candidates;
 }
 
+/** The attribute that gives an element its id: `id="x"` or `ID='x'`, never `data-id="x"`, with the value's case as written. */
 function buildAttributePattern(elementId: string): RegExp {
-  const escaped = escapeRegex(elementId);
-  return new RegExp(`\\b(?:id|ID)\\s*=\\s*"${escaped}"`, "i");
+  return new RegExp(`(?<![\\w:.-])[iI][dD]\\s*=\\s*(["'])${escapeRegex(elementId)}\\1`, "u");
 }
 
 function escapeRegex(value: string): string {

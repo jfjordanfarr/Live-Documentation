@@ -21,11 +21,12 @@ describe("local map help controls copy", () => {
     expect(html2d).toContain("<h3>2D Local Map</h3>");
     expect(html2d).toContain("pan");
     expect(html2d).not.toContain("orbits");
+    expect(html2d, "2D has had no Structure and Flow since 2026-12-22").not.toContain("Flow");
 
     const html3dOrbit = localMapHelpHtml("3d", "orbit");
     expect(html3dOrbit).toContain("<h3>3D Local Map</h3>");
     expect(html3dOrbit).toContain("<b>Drag</b> orbits");
-    expect(html3dOrbit).toContain("open it in the reader");
+    expect(html3dOrbit).toContain("again to let it go");
 
     const html3dPan = localMapHelpHtml("3d");
     expect(html3dPan).toContain("<b>Drag</b> pans");

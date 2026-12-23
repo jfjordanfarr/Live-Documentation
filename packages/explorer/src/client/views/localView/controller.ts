@@ -98,7 +98,7 @@ import {
 } from "./symbol-highlight";
 import { drawPicture, flashLine, flashThing, nameHere, renderThings, thingOf, toggled, type Press } from "./thing-renderer";
 import type { Attention } from "./thing-wires";
-import { FAR, READ_SCALE } from "./things";
+import { ABOVE, FAR, READ_SCALE, withThoseOut } from "./things";
 import type {
   ColumnRole,
   LocalViewApi,
@@ -1148,7 +1148,7 @@ export class LocalViewController implements LocalViewApi {
     return !this.getActivePath() && (this.asked.entries.length > 0 || this.openSheets.size > 0);
   }
 
-  /** The folders shown whole beside what is held: those opened since the newest pin, or, where nothing is pinned, since something was held. */
+  /** The folders shown whole beside what is held: those opened there, once something was. */
   get openFolders(): OpenDirectories {
     const standing = this.options.state.standingDirectories ?? NO_OPEN_DIRECTORIES;
     return this.pins.entries.length ? standing : new Set([...standing].filter(directory => this.openedHere.has(directory)));
@@ -1194,11 +1194,18 @@ export class LocalViewController implements LocalViewApi {
       : `.node-card[data-id="${CSS.escape(nodeId)}"] [data-key="${CSS.escape(nameHere(this.options.nodesById.get(nodeId), symbol) ?? symbol)}"]`;
   }
 
-  /** Show everything in a folder, or only what is touched again. */
+  /** Bring a folder out whole, or put it back with every folder opened out of it. */
   toggleFolder(directory: string): void {
-    const open = this.openFolders.has(directory);
+    const open = this.openFolders.has(directory), out = this.stage?.things?.out;
     this.openedHere.add(directory);
-    this.requestDirectoryToggle(directory, () => open ? this.options.onCloseDirectory(directory) : this.options.onOpenDirectory(directory));
+    this.requestDirectoryToggle(directory, () => open ? this.options.onCloseDirectory(...out ? withThoseOut(out, directory) : [directory]) : this.options.onOpenDirectory(directory));
+  }
+
+  /** Bring out the folder a card says beside its title; where it is out already, from elsewhere, lead the eye there. */
+  toggleFolderAbove(thing: string, directory: string): void {
+    const from = this.stage?.things?.out.get(directory);
+    if (from && from.thing !== thing && this.openFolders.has(directory)) flashThing(this, directory);
+    else this.toggleFolder(directory);
   }
 
   /** What the last press on the map landed on, for the picture it brings about; taken once. */
@@ -1305,7 +1312,8 @@ export class LocalViewController implements LocalViewApi {
       const over = leaves ? (event as FocusEvent).relatedTarget : event.target;
       const on = over instanceof Element && this.container.contains(over) ? over : null, thing = on && thingOf(on);
       if (event.type === "focusin" && !(on)?.matches(":focus-visible")) return;
-      this.attend(thing === null ? null : { thing, key: on!.closest<HTMLElement>("[data-key]")?.dataset.key ?? null });
+      const key = on?.closest<HTMLElement>("[data-key]")?.dataset.key ?? null;
+      this.attend(thing === null ? null : { thing, key: key === ABOVE ? null : key });
       return;
     }
     if (event.type === "focusin" || event.type === "focusout") {
@@ -3605,7 +3613,7 @@ export class LocalViewController implements LocalViewApi {
    */
   private beginSelectionPress(event: PointerEvent, target: HTMLElement | null): void {
     this.endSelectionPress();
-    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label):not(.thing-name):not(.thing-row), [role=button], a, input, select, textarea")) return;
+    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label):not(.thing-name):not(.thing-row):not(.thing-above):not(.thing-home), [role=button], a, input, select, textarea")) return;
     const card = target?.closest?.<HTMLElement>(".node-card, .thing-card");
     if (!card || !this.container.contains(card)) return;
     if (event.shiftKey) {
