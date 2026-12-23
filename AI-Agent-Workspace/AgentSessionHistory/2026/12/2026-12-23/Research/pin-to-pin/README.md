@@ -31,8 +31,9 @@ Each of the four is true of the code. The third is also exactly what the dots we
 | A class's methods and routes | lines of their own | folded into the class | lines of their own |
 | A press on a name | pins it | opened its parts | pins it; a small chevron opens its parts |
 | Everything the file touches in one window | no | yes | yes |
+| An outline round the files of one folder | yes | no | no |
 
-The last line is what the evening's map was made for, and it is the only thing of it that this form keeps, with the quiet board and the rule that nothing is drawn until it is asked for.
+One window for everything is what the evening's map was made for, and it is the only thing of it that this form keeps, with the quiet board and the rule that nothing is drawn until it is asked for.
 
 ![The payment service of the sample estate](the-payments-sample.png)
 
@@ -56,3 +57,17 @@ Two rules follow. **What a card shows, and where a line ends, changes only after
 - A file that much of the program uses still gathers its neighbours into folders, and there a line ends at a file's name, not at a symbol's. With five such files held at once ([`graph.ts` and four others](../../../../../../../tests/e2e/scopes.ts)) the lines between them are a thick rope.
 - Lines that only *may* belong to a pinned name are drawn faint, and nothing says why except a rest of the pointer on them.
 - The wire itself does not say when it means being something and not calling it. The badge does, at its end.
+
+## What had still not come back
+
+The owner, that night, of the form in the third column: "YES! This is soooooo much better than the result of the past dev day! And significantly more aligned with how it used to work" ([whole](../../2026-12-23.1.md#owner--2026-12-23-2322-utc)). And then: "Noticeable to me, however, is the absence of the hard-fought-for 'membranes' ('membrane map unification') which demarcate common directory boundaries."
+
+The last row of the table above was added after that. The outlines went in the same commit as the pins, and we listed what was missing without naming them. What the owner has said of them:
+
+- [March 22](../../../../03/2026-03-22/2026-03-22.1.md#L344): where two files "share some common directory is the point at which a single membrane engulfs the two files whose connectivity is being examined, connections between those nodes piercing various layers of membrane to reach one another as needed".
+- [October 2](../../../../10/2026-10-02/2026-10-02.1.record.md#L911), with pictures of both maps: "it is extremely obvious which things are within similar directory parentage. The membrane map, [to] me, is unbeaten for multi-hop understanding".
+- [December 14](../../../2026-12-14/2026-12-14.1.record.md#L328): the 2D map "is best when the membranes are the directories".
+
+Today a file's folder is said only in grey beside its title, so two files of one folder look no closer than two strangers. A folder that stands for many files is a list with a frame, which is neither an open folder nor a closed one.
+
+**What to draw next, as pictures first.** The same picture with one outline round the files of a folder, and round the folders of a folder where two of them meet, no further out than what is held and touched needs. A folder with too many files to show is then that same outline, closed. The things to weigh against it: the room an outline takes on each side, and whether files of one folder can stand together without the lines crossing more.
