@@ -212,7 +212,7 @@ describe("where things stand", () => {
   it("stands what a file brings on the screen where the screen has room for it", () => {
     const things = [file("held"), near("a", "held", 1, 10, 200), near("b", "held", 1, 20, 200), near("c", "held", 1, 30, 200), near("d", "held", -1)];
     const was = new Map([["held", { left: 0, top: 0, width: 280, height: 200, side: 1 as const }]]);
-    const loose = standThings(things, was, "held"), band = { left: -270, top: 0, right: 560, bottom: 700 }, kept = standThings(things, was, "held", { band });
+    const loose = standThings(things, was, "held"), band = { left: -310, top: 0, right: 590, bottom: 700 }, kept = standThings(things, was, "held", { band });
     const off = (places: ReadonlyMap<string, Place>): string[] => [...places].filter(([, { left, top, width, height }]) => left < band.left || top < band.top || left + width > band.right || top + height > band.bottom).map(([id]) => id);
     expect(off(loose).length, "as it would stand in an endless window").toBeGreaterThan(0);
     expect(off(kept)).toEqual([]);

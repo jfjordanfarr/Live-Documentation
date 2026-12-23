@@ -1,8 +1,8 @@
 diff --git a/packages/explorer/src/client/styles/things.css b/packages/explorer/src/client/styles/things.css
-index 5fac61638..f8927bc4e 100644
+index 5dcdd6b81..a51e1af63 100644
 --- a/packages/explorer/src/client/styles/things.css
 +++ b/packages/explorer/src/client/styles/things.css
-@@ -102,8 +102,11 @@
+@@ -104,8 +104,11 @@
  .connections-layer .connection-path.thing-line--faint { opacity: 0.1; }
  /* The way back of two files that use each other, in the colour of the 3D button, which counts it. */
  .connections-layer .connection-path.thing-line--back { stroke: var(--signal-cue); }
@@ -18,10 +18,10 @@ index 5fac61638..f8927bc4e 100644
  .thing-tie--folder { fill: rgba(var(--ground-sheen-rgb), 0.05); stroke: var(--line-interactive); stroke-width: 1px; }
 diff --git a/packages/explorer/src/client/views/localView/line-bundles.test.ts b/packages/explorer/src/client/views/localView/line-bundles.test.ts
 new file mode 100644
-index 000000000..71e7a1da6
+index 000000000..0e3fff3fe
 --- /dev/null
 +++ b/packages/explorer/src/client/views/localView/line-bundles.test.ts
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,49 @@
 +import { describe, expect, it } from "vitest";
 +
 +import { bundlesOf, levelsOf, type Thread } from "./line-bundles";
@@ -62,15 +62,21 @@ index 000000000..71e7a1da6
 +    const levels = levelsOf([[36], [36, 60, 84], [60]]);
 +    expect(levels[0]).toBe(36);
 +    expect(levels[2]).toBe(60);
-+    for (const other of [levels[0], levels[2]]) expect(Math.abs(levels[1] - other)).toBeGreaterThanOrEqual(9);
++    for (const other of [levels[0], levels[2]]) expect(Math.abs(levels[1] - other)).toBeGreaterThanOrEqual(12);
++  });
++
++  it("two lines of several names gather more than a row apart, though their names are nearly the same", () => {
++    const levels = levelsOf([[36, 60, 84, 108], [36, 60, 84, 108, 132], [36, 108]]).sort((a, b) => a - b);
++    expect(levels[1] - levels[0]).toBeGreaterThan(24);
++    expect(levels[2] - levels[1]).toBeGreaterThan(24);
 +  });
 +});
 diff --git a/packages/explorer/src/client/views/localView/line-bundles.ts b/packages/explorer/src/client/views/localView/line-bundles.ts
 new file mode 100644
-index 000000000..540b7e7be
+index 000000000..2a0e0835b
 --- /dev/null
 +++ b/packages/explorer/src/client/views/localView/line-bundles.ts
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,68 @@
 +/**
 + * Says which connections between two cards may be drawn as one line, and where such a line meets the names it belongs to.
 + *
@@ -114,21 +120,27 @@ index 000000000..540b7e7be
 +  return Math.min(...costs) === Infinity ? null : costs[0] <= costs[1] ? one : other;
 +}
 +
-+/** The least room between two lines beside a card, so that two that do not join do not look joined. */
-+const APART = 9;
++/** The least room beside a card between a line of one name and where a line of several gathers, so that they do not look joined. */
++const APART = 12;
++/** The least room between two such gatherings: more than a row, so that each short end can be told to lead to one and not the other. */
++const GATHERINGS_APART = 26;
++
++/** Where lines stand beside one side of a card: those of one name, and those of several. */
++export interface Taken { lines: number[]; gatherings: number[] }
 +
 +/**
 + * The levels at which lines stand beside one side of a card. A line of one name is level with it. A line of several
 + * gathers level with their middle, or as near to it as leaves room to every other line there, those `taken` before too.
 + */
-+export function levelsOf(ends: ReadonlyArray<readonly number[]>, taken: number[] = []): number[] {
-+  const levels = new Array<number>(ends.length);
-+  ends.forEach((rows, index) => { if (rows.length === 1) { levels[index] = rows[0]; if (!taken.includes(rows[0])) taken.push(rows[0]); } });
++export function levelsOf(ends: ReadonlyArray<readonly number[]>, taken: Taken = { lines: [], gatherings: [] }): number[] {
++  const levels = new Array<number>(ends.length), { lines, gatherings } = taken;
++  ends.forEach((rows, index) => { if (rows.length === 1) { levels[index] = rows[0]; if (!lines.includes(rows[0])) lines.push(rows[0]); } });
 +  ends.map((rows, index) => ({ rows, index, middle: rows.reduce((sum, row) => sum + row, 0) / rows.length })).filter(({ rows }) => rows.length > 1)
 +    .sort((a, b) => a.middle - b.middle || a.index - b.index).forEach(({ index, middle }) => {
-+      const free = (at: number): boolean => taken.every(each => Math.abs(each - at) >= APART - 0.01);
-+      const best = [middle, ...taken.flatMap(each => [each - APART, each + APART])].filter(free).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle;
-+      taken.push(best);
++      const free = (at: number): boolean => lines.every(each => Math.abs(each - at) >= APART - 0.01) && gatherings.every(each => Math.abs(each - at) >= GATHERINGS_APART - 0.01);
++      const places = [middle, ...lines.flatMap(each => [each - APART, each + APART]), ...gatherings.flatMap(each => [each - GATHERINGS_APART, each + GATHERINGS_APART])];
++      const best = places.filter(free).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle;
++      gatherings.push(best);
 +      levels[index] = best;
 +    });
 +  return levels;
@@ -167,7 +179,7 @@ index 184f8941b..b92dcee9f 100644
    if (lane.by === "to") return upright ? to.x : to.y;
    const card = items.get(lane.by), shift = lane.shift ?? 0;
 diff --git a/packages/explorer/src/client/views/localView/thing-wires.ts b/packages/explorer/src/client/views/localView/thing-wires.ts
-index cdd3e9ca1..974604359 100644
+index cdd3e9ca1..c49cdb32a 100644
 --- a/packages/explorer/src/client/views/localView/thing-wires.ts
 +++ b/packages/explorer/src/client/views/localView/thing-wires.ts
 @@ -8,7 +8,8 @@
@@ -175,7 +187,7 @@ index cdd3e9ca1..974604359 100644
  import type { PosedItem } from "./branch-motion";
  import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
 -import { across, drawWay, findWay, isClear, type Edge, type Port, type Way } from "./line-ways";
-+import { bundlesOf, levelsOf, type Bundle } from "./line-bundles";
++import { bundlesOf, levelsOf, type Bundle, type Taken } from "./line-bundles";
 +import { across, drawWay, findWay, isClear, LANE, laneAt, outward, type Edge, type Port, type Way } from "./line-ways";
  import { returningReferences } from "./returning-connections";
  import type { LocalViewRuntime } from "./runtime";
@@ -287,11 +299,11 @@ index cdd3e9ca1..974604359 100644
 +    }
 +  });
 +  // What was asked for takes its places first, so that a line shown for a moment moves none of it.
-+  const taken = new Map<string, number[]>();
++  const taken = new Map<string, Taken>();
 +  for (const passing of [false, true]) {
 +    const sides = new Map<string, StrandEnd[]>();
 +    for (const strand of strands) if (strand.passing === passing) for (const each of strand.ends) { const key = JSON.stringify([each.thing, each.edge]); (sides.get(key) ?? sides.set(key, []).get(key)!).push(each); }
-+    for (const [key, list] of sides) levelsOf(list.map(each => [...new Set(each.names.map(({ level }) => level))]), taken.get(key) ?? taken.set(key, []).get(key)!).forEach((level, at) => { list[at].level = level; });
++    for (const [key, list] of sides) levelsOf(list.map(each => [...new Set(each.names.map(({ level }) => level))]), taken.get(key) ?? taken.set(key, { lines: [], gatherings: [] }).get(key)!).forEach((level, at) => { list[at].level = level; });
 +  }
 +  return strands;
 +}
@@ -458,10 +470,10 @@ index cdd3e9ca1..974604359 100644
  function tieShape(parent: PosedItem, line: NameBox, sheet: PosedItem): string {
    const bottom = parent.top + parent.height;
 diff --git a/packages/explorer/src/client/views/localView/things.ts b/packages/explorer/src/client/views/localView/things.ts
-index 6970aa060..5df744469 100644
+index 17db18e00..ee10c37ed 100644
 --- a/packages/explorer/src/client/views/localView/things.ts
 +++ b/packages/explorer/src/client/views/localView/things.ts
-@@ -150,7 +150,7 @@ export interface Standing {
+@@ -153,13 +153,13 @@ export interface Standing {
  /** The clear room kept round every thing. */
  export const THING_GAP = 22;
  /** The room between a held file and what stands beside it, for their lines to turn in. */
@@ -470,6 +482,13 @@ index 6970aa060..5df744469 100644
  /** The room between a sheet and what it came out of. */
  const SHEET_ROOM = 40;
  /** How far a sheet below another stands in from its edge. */
+ const INDENT = 14;
+ /** The least of that room, where the window has no more. */
+-const LINE_ROOM_LEAST = 60;
++const LINE_ROOM_LEAST = 100;
+ /** What standing past another thing costs a sheet: more than any way round. */
+ const PAST = 1e6;
+ /** What standing off the screen costs: more than any way round on it. */
 diff --git a/packages/explorer/src/client/views/localView/wire-answers.ts b/packages/explorer/src/client/views/localView/wire-answers.ts
 index a7f1eaf2e..47c5813be 100644
 --- a/packages/explorer/src/client/views/localView/wire-answers.ts

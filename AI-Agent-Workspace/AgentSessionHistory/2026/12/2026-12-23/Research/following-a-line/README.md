@@ -42,7 +42,7 @@ What the root saw, first in stills and then in [a film of a hand using it](lines
 
 ## What is known to be wrong with it
 
-1. Where two lines gather close together, about 9 px apart, their short ends cross and take a second look.
+1. Where many names of a card lead to several others in sets that overlap, their short ends cross beside the card and take a second look. The second agent, following five connections in stills, got four right and one wrong here: two lines gathered 6 px apart on the screen, and it took the other one, which is the one thing a map must not make a person do. They now gather more than a row apart (`GATHERINGS_APART`). It has not followed them again since, and the pictures and the film above are from before. In the payments sample it followed five of five; on today's map, in either scan, none of five without pointing.
 2. Lines from the title all start at one point, so with every connection shown several leave it together.
 3. Cards stand 30 px further apart, to give the short ends room, which makes the whole picture a little smaller.
 4. Print, other palettes and paths have not been looked at. The browser tests have not been run on it, and those that count lines will need rewriting.
