@@ -48,6 +48,8 @@ So we counted. Files are taken by a fixed shuffle, each is held, something on th
 
 _Left, the picture as it was pressed; middle, what the press gave before; right, what it gives now. Above, a file pressed on its line in a folder: the line went 419 px from the hand, and now stays. Below, the folder beside a card's title: its 163 files ran off the page with the card they came out of out of sight, and now stand as a table with the card in view. The dot is the pointer._
 
+The second agent's own count, on files of its own choosing, agrees: of 27 presses on a file's line with one file held, 27 are now taken back, where 15 of 29 were. In the payments sample, 5 presses on a pin in 21 still bring a card that the window's edge cuts, though everything would fit; it was 13. They are pins that stand near the edge already, and there the hand wins.
+
 What was changed:
 
 1. A newly held file had two places it could stand in. It may now stand on any side of the folder or of what is held already, and takes a place that leaves the pressed line where it is.
