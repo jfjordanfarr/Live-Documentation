@@ -218,6 +218,26 @@ test("a file in a folder's card comes out beside it, and the same press takes it
   expectSame(await standing(page), before, "after folding the folder");
 });
 
+test("every line of a gathered folder holds its file and, pressed again in the same place, lets it go", async ({ page }) => {
+  await open(page, { held: [REQUEST] }, ESTATE);
+  const before = await standing(page), rows = page.locator("#map-container .thing-folder .thing-row"), count = await rows.count();
+  expect(count).toBeGreaterThan(2);
+  for (let index = 0; index < count; index++) {
+    // Holding one of the four once left too few to gather, and the folder went from under the pointer.
+    const file = (await rows.nth(index).getAttribute("data-key"))!, row = page.locator(`#map-container .thing-folder .thing-row[data-key="${file}"]`).first();
+    const box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };
+    await page.mouse.click(at.x, at.y);
+    await localMapStill(page);
+    expect(linkOf(page).pins, file).toHaveLength(2);
+    await expect(row, `${file} is still named where it was pressed`).toHaveClass(/thing-open/);
+    await expectNoOverlap(page);
+    await page.mouse.click(at.x, at.y);
+    await localMapStill(page);
+    expect(linkOf(page).pins, `${file} let go`).toHaveLength(1);
+    expectSame(await standing(page), before, `after ${file}`);
+  }
+});
+
 test("leaving a path puts back every thing and open name exactly where it stood", async ({ page }) => {
   await open(page, { held: [REQUEST] }, ESTATE);
   await press(page, nameOn(page, REQUEST, "PaymentRequest"));

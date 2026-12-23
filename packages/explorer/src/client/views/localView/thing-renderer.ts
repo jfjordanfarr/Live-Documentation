@@ -321,7 +321,22 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
       places = standThings(without(unopened).filter(thing => thing.held ? files.has(thing.id)
         : !thing.beside || files.has(thing.beside.of) || !isHeld.has(thing.beside.of) && count === held.length), places, null);
     }
-  } else if (unopened.length !== 1 || !press) places = standThings(without(unopened), places, press && was.has(press.thing) ? press.thing : null);
+  } else if (unopened.length !== 1 || !press) {
+    const pressedIn = press && was.has(press.thing) ? press.thing : null, things = without(unopened);
+    const ways = [standThings(things, places, pressedIn)], came = things.filter(thing => thing.held && !thing.from && !was.has(thing.id)).map(({ id }) => id);
+    // A file held from a folder's line stands beyond the folder, with room between for what it uses, or below what is
+    // held already, whose columns it then shares: whichever shows the more of what it brings, and shows it larger.
+    if (pressedIn !== null && came.length) ways.push(standThings(things, places, null));
+    const shows = ways.map(way => {
+      const brought = [...way.keys()].filter(id => !was.has(id)), place = way.get(press?.thing ?? "");
+      if (ways.length < 2 || !press || !place) return 0;
+      const line = names.get(press.thing)?.get(press.key ?? ""), point = { x: place.left + (line?.left ?? 0), y: place.top + (line?.top ?? 0), screenX: press.left, screenY: press.top };
+      const { k, dx, dy } = stepBack(view, point, came.flatMap(id => way.get(id) ?? []), nearestFirst(press.thing, way, out, all, held), [place], room);
+      const seen = brought.filter(id => { const { left, top, width, height } = way.get(id)!; return left * k + dx >= room.left - 1 && (left + width) * k + dx <= room.left + room.width + 1 && top * k + dy >= room.top - 1 && (top + height) * k + dy <= room.top + room.height + 1; });
+      return seen.length / Math.max(1, brought.length) + k;
+    });
+    places = ways[shows.length > 1 && shows[1] > shows[0] + 0.01 ? 1 : 0];
+  }
   unopened.forEach((id, index) => {
     const from = standing.find(thing => thing.id === id)!.from!, parent = places.get(from.thing);
     const now = previousPose ? view : firstView([...places.values()], heldNow(), room);
@@ -559,13 +574,17 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
   facePicture(things, isMirrored(effectiveReads(controller.options.state)));
   const files = controller.options.nodesById, bare = (id: string): string => files.get(id)?.name ?? (id.split("/").pop() || controller.rootLabel);
   const name = (id: string): string => { const folder = things.apart.get(id); return folder === undefined ? bare(id) : `${folder === "/" ? "" : folder}/${bare(id)}`; };
-  const attention = controller.attention && things.places.has(controller.attention.thing) ? controller.attention : null;
+  const pointed = controller.attention && things.places.has(controller.attention.thing) ? controller.attention : null;
+  // A folder's line whose file or folder stands on its own is about that one, wherever it stands.
+  const stands = pointed?.key != null && !files.has(pointed.thing) && !things.sheets.has(pointed.thing) && things.places.has(pointed.key);
+  const attention = stands ? { thing: pointed.key!, key: null } : pointed;
   const reached = drawThingWires({
     runtime: controller.runtime, picture: things, items: pose.items, standing: stage.move?.to.items ?? pose.items, offset: { left: root.offsetLeft, top: root.offsetTop },
     size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, mirrorAxis: things.mirrored ? root.offsetLeft : null,
     presence: id => { const opacity = stage.wrappers.get(id)?.style.opacity; return opacity ? Number(opacity) : 1; },
     answer: carries => ({ words: wireWords(carries, name), carries: [...carries], names: new Map(carries.flatMap(edge => [[edge.sourceId, name(edge.sourceId)], [edge.targetId, name(edge.targetId)]] as const)) })
   });
+  if (stands) reached.things.add(pointed.thing);
   // The names of the same file that use the one pointed at, or that it uses, are lit beside it.
   const own = attention?.key != null && !stage.move && !things.sheets.has(attention.thing) ? files.get(attention.thing) : undefined;
   if (own) for (const { sourceSymbol, targetSymbol } of buildSelfLoopEdges(own)) {

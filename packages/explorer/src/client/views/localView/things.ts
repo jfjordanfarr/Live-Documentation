@@ -36,24 +36,27 @@ export interface Gathering {
 }
 
 /**
- * Gather what the held files touch. A thing stands once, beside the first held file that touches it. A held file is
- * also named inside a folder that gathers its neighbours, since a name pressed there stays where it was pressed.
+ * Gather what the held files touch. A thing stands once, beside the first held file that touches it. How a held file's
+ * neighbours are gathered is settled when it is held, and nothing held after it changes that: a file pressed in a folder
+ * is held, and the folder still stands and names it, so that the same press in the same place lets it go.
  */
 export function gather(held: readonly string[], touches: readonly Touch[], directoryOf: (file: string) => string): Gathering {
   const standsIn = new Map(held.map(file => [file, file]));
   const folders = new Map<string, Set<string>>(), beside: Gathering["beside"] = new Map();
-  const isHeld = new Set(held);
-  for (const file of held) for (const side of [-1, 1] as const) {
+  const isHeld = new Set(held), taken = new Set<string>();
+  for (const [index, file] of held.entries()) for (const side of [-1, 1] as const) {
+    const earlier = new Set(held.slice(0, index));
     const groups = new Map<string, Set<string>>();
     const seen = new Set<string>();
     for (const { source, target } of touches) {
       const other = side < 0 ? (source === file ? target : null) : target === file ? source : null;
-      if (other === null || other === file || seen.has(other) || (standsIn.has(other) && !isHeld.has(other))) continue;
+      if (other === null || other === file || seen.has(other) || (taken.has(other) && !earlier.has(other))) continue;
       seen.add(other);
+      taken.add(other);
       const directory = directoryOf(other);
       (groups.get(directory) ?? groups.set(directory, new Set()).get(directory)!).add(other);
     }
-    const newcomers = (group: ReadonlySet<string>): string[] => [...group].filter(each => !isHeld.has(each));
+    const newcomers = (group: ReadonlySet<string>): string[] => [...group].filter(each => !earlier.has(each));
     const count = (): number => [...groups.values()].reduce((sum, group) => {
       const fresh = newcomers(group).length;
       return sum + (fresh <= AS_FILES ? fresh : 1);
@@ -72,7 +75,7 @@ export function gather(held: readonly string[], touches: readonly Touch[], direc
     for (const [directory, group] of groups) {
       const fresh = newcomers(group);
       if (fresh.length <= AS_FILES) {
-        for (const each of fresh) { standsIn.set(each, each); beside.set(each, { of: file, side }); }
+        for (const each of fresh) if (!isHeld.has(each)) { standsIn.set(each, each); beside.set(each, { of: file, side }); }
         continue;
       }
       if (!folders.has(directory)) { folders.set(directory, new Set()); beside.set(directory, { of: file, side }); }

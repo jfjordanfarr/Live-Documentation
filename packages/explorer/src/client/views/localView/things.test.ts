@@ -83,6 +83,23 @@ describe("what stands beside a held file", () => {
     expect(standsIn.get("x/1.ts")).toBe("x/1.ts");
   });
 
+  it("keeps each folder that a file was pressed in, over 300 pictures, so that the same press lets it go", () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const roll = dice(seed), all = Array.from({ length: 4 }, (_, index) => files(`src/part${index}`, 1 + roll(4))).flat();
+      const touches = Array.from({ length: 60 }, () => ({ source: all[roll(all.length)], target: all[roll(all.length)] }));
+      const held = [all[0]];
+      let before = gather(held, touches, parentDirectory);
+      while (before.beside.size && held.length < 5) {
+        const pressed = [...before.standsIn.keys()].filter(each => !held.includes(each));
+        held.push(pressed[roll(pressed.length)]);
+        const now = gather(held, touches, parentDirectory);
+        for (const [folder, named] of before.folders) for (const each of named) expect(now.folders.get(folder), `seed ${seed}: ${folder} names ${each}`).toContain(each);
+        for (const [file, at] of before.standsIn) expect(now.standsIn.get(file), `seed ${seed}: ${file}`).toBe(held.includes(file) ? file : at);
+        before = now;
+      }
+    }
+  });
+
   it("asks nothing of a file that touches only itself", () => {
     expect(gather(["a.ts"], uses("a.ts", "a.ts"), parentDirectory).beside.size).toBe(0);
   });

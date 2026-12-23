@@ -70,6 +70,8 @@
 .local-column :is(.thing-row:is(button), .symbol-row):is(:hover, :focus-visible) { background: rgba(var(--ground-sheen-rgb), 0.08) !important; }
 .local-column :is(.thing-row, .symbol-row).thing-alone, .local-column .thing-alone .symbol-label { color: var(--text-muted) !important; }
 .local-column :is(.thing-row, .symbol-row).thing-open { background: color-mix(in srgb, var(--link-file) 24%, transparent) !important; }
+/* The pointer is on the line it has just pressed: that one must show what the press did. */
+.local-column :is(.thing-row:is(button), .symbol-row).thing-open:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--link-file) 34%, transparent) !important; }
 
 .local-column :is(.thing-row, .symbol-row).thing-lit { background: color-mix(in srgb, var(--role-uses) 20%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role-uses) 55%, transparent); }
 /* A name the outside comes in by, or the name such a one stands inside: light falls on it from its start edge. */
