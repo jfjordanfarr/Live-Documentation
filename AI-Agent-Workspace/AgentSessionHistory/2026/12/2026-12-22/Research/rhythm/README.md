@@ -33,7 +33,15 @@ Two further forms were drawn and set aside:
 - **Distances in whole steps** (one, two or three units by how much two files use each other). [The picture](whole-steps.png). The spread was 0.14, 0.19, 0.08 and 0.20: hardly evener than now, and the open triangles closed again.
 - **Spheres in two or three sizes** in place of eight to thirteen. At the size these are seen, the difference hardly shows.
 
-## What follows
+## The owner's answer, and a fault in this study
+
+On [December 23](../../../2026-12-23/2026-12-23.1.md#owner--2026-12-23-0149-utc) the owner answered: "Quantization does not mean the complete loss of all granularity." Steps are "a potentially useful middleground". They also "had a blast with the biological-looking view of the very-very-measured 3D local map", and may be "entirely wrong" that it needs a rhythm.
+
+So the question put to them, measured distances or one equal distance, left out what they had meant. The form that comes nearest, whole steps, had been set aside above on the wrong evidence. *Spread* is 0 only when every distance is the same. Three perfect steps of one, two and three units, shared evenly, would score 0.41, worse than any of the four programs as they are now. The score could not have chosen steps, however good they looked. Nobody checked whether the drawn distances stood on their steps, and the code of that trial was not kept.
+
+A fair trial asks whether each drawn distance can be told to belong to one step, whether a person finds a file again, and whether the picture still looks alive. Measured distances stay the default meanwhile.
+
+## What followed from it on December 22
 
 1. Even distances first. It is one setting, and a person can try it today.
 2. A common way up second, so that the same body is not met lying on its side. Nothing does this yet.

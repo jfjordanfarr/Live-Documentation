@@ -26,8 +26,9 @@ Use **`Propose → Consensus → Build`** before major changes or scope expansio
 - **Card hygiene (`tests/e2e/design-audit.ts` `cardLayoutHygiene`):** keep cards readable and unclipped; preserve live selectable DOM text (or update `interaction-and-accessibility.md` deliberately) and never hide focusable controls with `opacity` alone (invisible keyboard stops).
 - **Palette discipline:** no raw CSS color literals outside `palette.ts`; `palette.test.ts` rejects hex/`rgb(` literals inside comments too.
 - **Facade seam (`LocalViewApi`):** pass any new 2D controller capability through `localView/types.ts` and `localView/index.ts`.
-- **Wire thickness (`--wire-band`):** reuse `--wire-band` (`12 / k`, set in `localView/controller.ts`) instead of ad-hoc inverse-scale stroke math; keep CSS and `far-zoom-overlay.ts` thresholds aligned.
-- **Visibility, hit targets & print traps:** `spatial-legend.ts:192` uses `checkVisibility({ visibilityProperty: true })` (ignores `opacity`) while Tab skips `visibility: hidden` — scope `visibility: hidden` to focusable descendants only. Use `overflow-x: clip; overflow-y: visible` for `24 px` `::after` hit targets, match `toggleAttribute("data-x", true)` with `[data-x]`, call `host.remove()` in `beforeprint` before `getBBox()`, cancel `restTimer` on `wheel`, and note `ARRIVAL_FLOOR_RATIO` (`≈ 0.335`) sits below `SCHEMATIC_LOD_ENTER_SCALE` (`0.38`) and stepped membranes' `bandRect.top` sits above column 0's `metric.top`.
+- **Two renderers in 2D, until the folder and the path join the new form:** `thing-renderer.ts` draws what is held and `branch-renderer.ts` the rest. A change to cards or wires usually needs both.
+- **Wire thickness (`--wire-band`):** reuse `--wire-band` (`12 / k`, set in `localView/controller.ts` once the camera stops) instead of ad-hoc inverse-scale stroke math.
+- **Visibility, hit targets & print traps:** `panels/spatial-legend.ts` uses `checkVisibility({ visibilityProperty: true })` (ignores `opacity`) while Tab skips `visibility: hidden` — scope `visibility: hidden` to focusable descendants only. Use `overflow-x: clip; overflow-y: visible` for `24 px` `::after` hit targets, match `toggleAttribute("data-x", true)` with `[data-x]`, call `host.remove()` in `beforeprint` before `getBBox()`, and cancel `restTimer` on `wheel`.
 
 ## Handback & verification
 

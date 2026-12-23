@@ -78,7 +78,7 @@ Trades already made, each naming the value that paid:
 
 | Between | What happened | Which paid |
 | --- | --- | --- |
-| A person can see it, and the map does not lie | Dense wires overwhelm an unfamiliar folder; hiding them silently would lie. Structure holds files calm at rest with an indicator counting undrawn connections, Flow draws all real wires and narrows by pinning, and 3D opens at 0 hops with veiled wrappers. | Immediate completeness at rest |
+| A person can see it, and the map does not lie | Dense wires overwhelm an unfamiliar folder; hiding them silently would lie. An open folder in 2D is calm, with no wires until something is pointed at or pinned, and a dot on **Show connections** says that some are not drawn. 3D opens at 0 hops with veiled wrappers. | Immediate completeness at rest |
 | A person can see it, and almost no words of ours | Testers ask for more labels. Interface prose waits behind hover/focus tooltips, descriptions open on tap, and guarantees stand only where a person decides to trust. | On-screen explanation |
 | It is yours, and it meets you where you are | An installed web app would remember folders and open files by a double click, but stays tied to a remote origin. The owner refused it; the single local HTML file stays the product. | Convenience |
 | It meets you where you are, and simple | Two surfaces invite two implementations. One engine reads through `FileHost` across Node and browser hosts with zero stand-ins. | Speed of delivery |

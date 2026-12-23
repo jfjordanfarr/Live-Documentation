@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through December 22. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through the morning of December 23. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -188,7 +188,7 @@ On December 19 a release candidate passed everything. Then the owner pinned two 
 
 The agent answered with measurements, and was twice told to zoom out. The first time it found the wish of December 18, already a year old, and built it: a pin leaves only what it touches. The second time (*“Read the year’s prompts”*) two agents of equal standing read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md). By night a name on a card opened into what it is made of, down to plain types; a cloud in 3D said how much uses a file; the camera could ride along a wire; about 11,000 lines of the older form were gone.
 
-The last lesson came at the close. Both agents had judged wires joined into roads to be clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and lost it: *“less real estate usage but substantially more cognitive load”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
+The last lesson came at the close. Both agents had judged wires joined into roads to be clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and found it harder: *“less real estate usage but substantially more cognitive load overall”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
 
 ## Harnesses and models
 

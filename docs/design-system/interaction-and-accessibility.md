@@ -177,8 +177,8 @@ A pointer or keyboard preview temporarily shows one file’s connections. Leavin
 
 **What releases the others stands in the menu of the thing that stays** (the editor's *Close Others* convention): Fold others away (what is open elsewhere closes, pins stay), then Unpin others (every other pin goes too), beside the thing's own Pin. An item is present only when it would release something, never greyed out; each is one step Back takes back, is said once in the page's status region, and leaves the focus on the control it was chosen from.
 - Why: the owner, 2026-11-19: "release everything _except_ what I'm interacting with now"; two strengths of one gesture approved the same night. A step that releases many selections at once must be reversible (*user control and freedom*), and a change made away from the focus is told (WCAG 2.2 SC 4.1.3).
-- Where: `views/retained-state.ts` (`releaseOthers`, both strengths); `index.ts` (`othersCommands`, `releaseOthersOf`); `persistence/history.ts` (`stepWithinPlace`, the one entry within a place); `panels/pin-tray.ts` (an entry's More, shown only when it has something to offer).
-- Checked by: `views/retained-state.test.ts`, `persistence/history.test.ts`, `tests/e2e/others.spec.ts`.
+- Where: `views/held-list.ts` (`releaseOthers`, both strengths); `index.ts` (`othersCommands`, `releaseOthersOf`); `persistence/history.ts` (`stepWithinPlace`, the one entry within a place); `panels/pin-tray.ts` (an entry's More, shown only when it has something to offer).
+- Checked by: `views/held-list.test.ts`, `persistence/history.test.ts`, `tests/e2e/others.spec.ts`.
 - Status: Back restores the retained selection. Shared views also carry the opened 3D directory bubbles (10.4).
 
 **Double activation is never the only route.**
@@ -221,7 +221,7 @@ A pointer or keyboard preview temporarily shows one file’s connections. Leavin
 - Open a shared 2D comparison on the pinned rows at a readable size. If they cannot all fit, favour the newest and let the reader reach the others from the pin tray. The tray marks which pins are outside the frame as the reader moves between them.
 - When a later layout improvement rearranges pinned cards, keep the camera still if the group still fits. Otherwise bring the group back into view unless the person has taken control.
 - Why: owner, 2026-11-05 ("I really would prefer that the cards don't _themselves_ resize when we zoom out") and 2026-11-16 ("I see the quick initial rearrangement and... no problem!").
-- **Checked by** — `tests/e2e/zoom-looks.spec.ts`, `held-picture.spec.ts`, `pure-gpu-zoom.spec.ts` and `shared-comparison.spec.ts`.
+- **Checked by** — `tests/e2e/held-picture.spec.ts`, `pure-gpu-zoom.spec.ts` and `shared-comparison.spec.ts`.
 - Status: holds.
 
 **A step from inside the map frames what it brought into view** (*visual momentum*: each new view carries the eye from the last, so the person never has to search for what they just asked for).
@@ -439,7 +439,7 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 | Copied as a declaration | `aria-live="polite"` (`panels/sources-view.ts:198`) | holds |
 | Tuning reset to defaults, and put back | "Tuning reset to defaults" and "Tuning put back as you had it", each said once in `#page-status` (`panels/tuning-reset.ts`); checked by `tests/e2e/tuning-reset.spec.ts` | holds since 2026-11-19 |
 | No search results | "Nothing found", said once in the page's one polite status region, `#page-status` (`announce.ts`, `search/search-field.ts`); checked by `tests/e2e/shell-accessibility.spec.ts` | holds since 2026-11-19 |
-| Others folded or unpinned | What went, counted, said once in `#page-status` ("Unpinned 4 others, folded 2 directories away"; `views/retained-state.ts` `othersReleasedWords`); checked by `tests/e2e/others.spec.ts` | holds since 2026-11-19 |
+| Others folded or unpinned | What went, counted, said once in `#page-status` ("Unpinned 4 others, folded 2 directories away"; `views/held-list.ts` `othersReleasedWords`); checked by `tests/e2e/others.spec.ts` | holds since 2026-11-19 |
 | A pinned file absent at a historical moment | `aria-describedby` on the field; spoken only on focus | partial |
 | The 3D map is building and refuses clicks | `aria-busy` covers layout and settling. No status message announces when input becomes available. | gap (SC 4.1.3) |
 | The walkthrough's next step | `role="status"` in the World Map's own markup (`views/worldMap/controller.ts:318`, `:2154`); checked by `world-map.spec.ts` ("the walkthrough says each step …") | holds |

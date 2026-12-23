@@ -18,7 +18,7 @@ That distinction should survive every step of the journey, all the way to the co
 
 ## Moving through the map
 
-**Open a folder.** The Local Map starts with the files as it finds them. Structure shows what contains what. Flow shows how things connect. In [3D](architecture/explorer-3d-local-map.md) you can turn a cluster to see what lies behind it, look inside a folder and recognize larger patterns. In [2D](architecture/explorer-2d-local-map.md) you can read file cards, pin a symbol and follow a wire to the exact row at the other end when the scan identifies it. Fade unrelated detail. Show where more is hidden.
+**Open a folder.** The Local Map starts with the files as it finds them. In [3D](architecture/explorer-3d-local-map.md) Structure shows what contains what and Flow shows how things connect. You can turn a cluster to see what lies behind it, look inside a folder and recognize larger patterns. In [2D](architecture/explorer-2d-local-map.md) what you pin is what you see. You can read file cards, open a name into what it is made of, down to its last plain types, and follow a wire to the exact row at the other end when the scan identifies it. Fade unrelated detail. Show where more is hidden.
 
 **Make or open a board.** The [World Map](architecture/world-map.md) shows an estate from the outside. Its author chooses the systems, names, regions, positions and connections that matter to the story. The [board](architecture/boards.md) can include a database outside our reach or a service that is still a proposal. Wherever it points into a scan, the files supply evidence that can change as the software changes. The author should be able to keep the arrangement and revisit what needs confirming.
 
