@@ -121,10 +121,12 @@ export const READER_REASON_ENTRIES: ReadonlyArray<readonly [string, StopReasonCo
   ["assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked", "ambiguous"],
   ["names several scripts create, left unlinked", "ambiguous"],
   ["ASMX services whose code-behind declares two classes of the name, left without a door", "ambiguous"],
+  ["ids of page elements several pages hold, left unlinked", "ambiguous"],
 
   // 3. Runtime value — fixed at runtime or where installed
   ["dot-sources and imports whose path the text does not fix, left unlinked", "runtime-value"],
   ["paths from the site's root, left unlinked", "runtime-value"],
+  ["ids of page elements the script's text does not fix, left unlinked", "runtime-value"],
 
   // 7. Left out — excluded by the leave-out list (count only, never a name)
   ["connections to files the scan left out, counted and not named", "left-out"],

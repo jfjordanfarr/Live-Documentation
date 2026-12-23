@@ -505,12 +505,13 @@ describe("generateLiveDocs DOM targets", () => {
       await fs.mkdir(path.join(workspaceRoot, "src"));
       await fs.writeFile(path.join(workspaceRoot, ".gitignore"), `${config.root}/\nignored.html\n`);
       await fs.writeFile(path.join(workspaceRoot, "src", "app.ts"), "export const target = document.getElementById('x');\n");
-      await fs.writeFile(path.join(workspaceRoot, "visible.html"), '<main id="x"></main>\n');
-      await fs.writeFile(path.join(workspaceRoot, "excluded.html"), '<main id="x"></main>\n');
+      // Every page loads the script, so that only the scan's own list keeps the excluded and the ignored one out.
+      await fs.writeFile(path.join(workspaceRoot, "visible.html"), '<main id="x"></main><script src="src/app.ts"></script>\n');
+      await fs.writeFile(path.join(workspaceRoot, "excluded.html"), '<main id="x"></main><script src="src/app.ts"></script>\n');
       runGit("init", "-q");
       runGit("-c", "core.autocrlf=false", "add", ".gitignore", "src", "visible.html", "excluded.html");
       runGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial");
-      await fs.writeFile(path.join(workspaceRoot, "ignored.html"), '<main id="x"></main>\n');
+      await fs.writeFile(path.join(workspaceRoot, "ignored.html"), '<main id="x"></main><script src="src/app.ts"></script>\n');
       expect(runGit("status", "--porcelain")).toBe("");
       const standalone = await analyzeSourceFile(path.join(workspaceRoot, "src", "app.ts"), workspaceRoot);
       expect(standalone.dependencies.map((entry) => entry.resolvedPath).sort()).toEqual(["excluded.html", "ignored.html", "visible.html"]);

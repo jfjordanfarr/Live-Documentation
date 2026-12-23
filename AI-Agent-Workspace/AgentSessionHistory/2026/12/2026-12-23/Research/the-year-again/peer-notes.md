@@ -509,23 +509,24 @@ I had written that the night of December 13 "went well: landed, films". I opened
 
 **What changed on 2026-12-23.** The reader follows an id back through the script's own functions and constants. It reads jQuery's `$("#id")`, `.master` and `.htm` pages, and both kinds of quote. It matches the id's case, and `data-id` no longer counts as an id. An id several pages hold goes to the ones that load the script, or to none and is said.
 
-Script and page pairs over the pinned public sites in `~/.cache/live-documentation/real-repositories`, old reader against new, nearby pages found on disk:
+Script and page pairs over the pinned public sites in `~/.cache/live-documentation/real-repositories`, old reader against new. The pairs come from a walk over every script of each checkout, with nearby pages found on disk. The last two columns are what the strict scan of the same site said afterwards; a scan can leave out files that the walk read.
 
-| Site | Scripts | Pairs before | Pairs now | Gained | Lost | Ids not fixed by the text | Ids several pages hold |
+| Site | Scripts | Pairs before | Pairs now | Gained | Lost | Scan: ids not fixed by the text | Scan: ids several pages hold |
 | --- | --: | --: | --: | --: | --: | --: | --: |
 | DNN Platform | 1,983 | 4 | 15 | 11 | 0 | 129 | 2 |
 | mojoPortal | 1,138 | 0 | 4 | 4 | 0 | 113 | 0 |
 | BlogEngine | 954 | 2 | 30 | 28 | 0 | 35 | 20 |
 | BugNET | 226 | 0 | 0 | 0 | 0 | 43 | 0 |
-| WebsitePanel (trunk) | 70 | 0 | 0 | 0 | 0 | 44 | 0 |
-| Subtext | 111 | 16 | 5 | 0 | 11 | 35 | 6 |
+| WebsitePanel (whole checkout) | 70 | 0 | 0 | 0 | 0 | 44 | 0 |
+| Subtext | 111 | 16 | 5 | 0 | 11 | 27 | 6 |
 | eShop (modernizing) | 195 | 0 | 0 | 0 | 0 | 92 | 0 |
-| WCF samples | 31 | 0 | 1 | 1 | 0 | 5 | 0 |
+| .NET samples (the scan takes only the WCF part) | 31 | 0 | 1 | 1 | 0 | 0 | 0 |
 | News Articles | 9 | 0 | 0 | 0 | 0 | 18 | 0 |
-| Appleseed | 822 | 19 | 7 | 3 | 15 | 176 | 10 |
+| Appleseed | 822 | 19 | 7 | 3 | 15 | 192 | 10 |
 
 - I read every gained and lost pair by the names of its files and ids, not by opening each script. The 47 gained read as a script and its own page, such as DNN's `Subscription.js` and `Subscriptions.ascx`.
 - Of the 26 lost, 18 were false and 8 were true. FCKeditor's `fck_link.js` and `fck_select.js` account for 12 false ones: they were drawn to the dialogs for images, Flash and buttons. The other 14 join seven scripts to `fckeditor.html` and to `fckeditor.original.html`, a variant of it. Six of those scripts are loaded by one of the two pages, and `fckadobeair.js` by both. The pages load them with a function call, `LoadScript( 'js/fckadobeair.js' )`, which the reader does not follow, so it cannot tell the pages apart. These ids are now said as "several pages hold" instead of drawn.
+- `npm run proof:real-repositories -- --strict` on all 20 sites ended with exit code 0. Against the December 22 run, every checked line stands as it did, no false line is drawn, and the only new notices are the two in this table.
 - Reading jQuery with the old rule would have drawn each BlogEngine controller to up to nine views, since every view holds an element `form`.
 
 ## A design question left open: which way did the path follow?

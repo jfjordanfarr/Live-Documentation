@@ -26,6 +26,7 @@ const estateSource = path.join(repoRoot, "tests", "integration", "programs", "cs
 const folders: string[] = [];
 let estate = "";
 let names = "";
+let webforms = "";
 
 function cli(script: string, workspace: string, args: string[]): { status: number; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", script), "--workspace", workspace, ...args],
@@ -51,6 +52,7 @@ beforeAll(async () => {
   estate = await estateCopy({});
   // The names sample: App/Documented.cs names six files of the program only in its documentation.
   names = await estateCopy({}, path.join(repoRoot, "tests", "integration", "programs", "csharp", "names"));
+  webforms = await estateCopy({}, path.join(repoRoot, "tests", "integration", "programs", "csharp", "webforms"));
 });
 
 afterAll(() => {
@@ -94,6 +96,24 @@ describe("live-documentation:inspect, a route between two files", () => {
     assert.strictEqual(lines[11], "  11. Portal/Scripts/portal.js is used by Portal/Pages/Default.aspx");
     const json = JSON.parse(cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx", "--json"]).stdout) as { direction: string; each: string };
     assert.deepStrictEqual([json.direction, json.each], ["inbound", "is used by"]);
+  });
+
+  // The owner's own test, 2025-11-17: "point our CLI tool at a javascript variable which consumes that server-rendered-to-client
+  // hidden field value and locate its original true plain string value all the way back from the Web.config file". The script
+  // reads the field through a function of its own; until 2026-12-23 the answer was "No path found".
+  it("leads from a script that reads a hidden field through its own helper back to the setting in Web.config, and back again", () => {
+    const back = cli("inspect.ts", webforms, ["--from", "src/Scripts/appConfig.js", "--to", "src/Web.config#ClientConfig"]);
+    assert.strictEqual(back.status, 2, "a file path: no single row runs through the page's code");
+    assert.deepStrictEqual(back.stdout.split("\n").filter((line) => /^ +\d+\./u.test(line)), [
+      "  1. src/Scripts/appConfig.js uses src/Pages/Default.aspx",
+      "  2. src/Pages/Default.aspx uses src/Pages/Default.aspx.cs",
+      "  3. src/Pages/Default.aspx.cs uses src/App_Code/Globals.cs",
+      "  4. src/App_Code/Globals.cs uses src/Web.config#ClientConfig"
+    ]);
+    const changed = cli("inspect.ts", webforms, ["--from", "src/Web.config", "--reachable", "--direction", "inbound"]);
+    assert.match(changed.stdout, /src\/Scripts\/appConfig\.js/u, "what a change to Web.config can reach");
+    const held = cli("inspect.ts", estate, ["--held", "Portal/Scripts/portal.js", "--held", "Portal/Pages/Default.aspx"]);
+    for (const field of ["GatewayBaseUrlHidden", "PaymentsEnabledHidden", "paymentForm"]) assert.ok(held.stdout.includes(`Portal/Pages/Default.aspx#${field}`), held.stdout);
   });
 
   it("is told with each file using the next when the dependency runs as asked", () => {

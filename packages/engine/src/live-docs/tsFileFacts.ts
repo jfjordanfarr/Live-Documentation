@@ -27,12 +27,12 @@ import {
   type RawTsDependency
 } from "./dependencies";
 import { extractTsFileDescription } from "./fileDescription";
-import { collectDomSelectors, resolveDomDependenciesFromSelectors } from "./heuristics/dom";
+import { collectDomSelectors, resolveDomDependenciesFromSelectors, elementIdNotices } from "./heuristics/dom";
 import { collectRouteCalls, resolveRouteDependenciesFromCalls, type RouteCall } from "./heuristics/routes";
 import { collectExportedSymbols, inferScriptKind } from "./symbolExtraction";
 import { typeScriptBeyondDepth } from "./typeScriptDepth";
 
-export { resolveTsDependencies, resolveDomDependenciesFromSelectors, resolveRouteDependenciesFromCalls };
+export { resolveTsDependencies, resolveDomDependenciesFromSelectors, elementIdNotices, resolveRouteDependenciesFromCalls };
 
 /** Pure JSON-serializable syntax facts extracted from a single TypeScript or JavaScript file. */
 export interface TsFileFacts {
@@ -41,6 +41,8 @@ export interface TsFileFacts {
   rawDependencies: RawTsDependency[];
   hasExportWithSpecifier: boolean;
   domSelectors?: string[];
+  /** What stands where the script asks for an element whose id its text does not fix. */
+  unfixedIds?: string[];
   routeCalls?: RouteCall[];
   beyondDepth?: true;
 }
@@ -68,10 +70,12 @@ export function extractTsFileFacts(absolutePath: string, content: string): TsFil
   );
 
   let domSelectors: string[] | undefined;
+  let unfixedIds: string[] | undefined;
   let routeCalls: RouteCall[] | undefined;
   if (shouldInferDomDependencies(ext)) {
-    const selectors = collectDomSelectors(sourceFile);
-    if (selectors.length > 0) domSelectors = selectors;
+    const { ids, unfixed } = collectDomSelectors(sourceFile);
+    if (ids.length > 0) domSelectors = ids;
+    if (unfixed.length > 0) unfixedIds = unfixed;
     const calls = collectRouteCalls(sourceFile);
     if (calls.length > 0) routeCalls = calls;
   }
@@ -82,6 +86,7 @@ export function extractTsFileFacts(absolutePath: string, content: string): TsFil
     rawDependencies,
     hasExportWithSpecifier,
     ...(domSelectors !== undefined ? { domSelectors } : {}),
+    ...(unfixedIds !== undefined ? { unfixedIds } : {}),
     ...(routeCalls !== undefined ? { routeCalls } : {}),
     ...(beyondDepth ? { beyondDepth: true as const } : {})
   };
