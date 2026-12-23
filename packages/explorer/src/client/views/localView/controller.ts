@@ -24,7 +24,7 @@ import {
   tryBuildNormalizedKeyFromAnchorKey
 } from "../symbolAnchors";
 import { easeInOutCubic, gapBetween, type Pose, type PosedItem } from "./branch-motion";
-import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, pauseStageSearch, refreshReadingGeometry, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
+import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, pauseStageSearch, refreshReadingGeometry, renderBranches, resumeStageSearch, syncHandleParents, type BranchStage } from "./branch-renderer";
 import { type BranchGraph } from "./branches";
 import { boundsInsideFrame, cameraEaseMs, cutPan, holdAsked, HANDS_ON, poseBetween, revealPan, rowComparisonFrame, sameCamera, STEP_FLOOR_RATIO, STEP_MARK_MS, stepLinesFrame, stepWholeFrame, takesTheView, unionOf } from "./camera-intent";
 import { type CardContext } from "./card-factory";
@@ -79,7 +79,7 @@ import {
   getAnchor as fetchAnchor,
   registerAnchor as storeAnchor
 } from "./runtime";
-import { alreadyOpen, sheetFile, sheetsAbove, wayTo } from "./sheets";
+import { alreadyOpen, sheetFile } from "./sheets";
 import {
   type StateStore,
   type LocalMapState,
@@ -166,6 +166,8 @@ export class LocalViewController implements LocalViewApi {
    * arrangement is clearly cheaper. Null until a branch picture has been drawn, and again when the branches are left.
    */
   previousTops: ReadonlyMap<string, number> | null = null;
+  /** The files held when the last picture was drawn, whichever picture it was. */
+  heldBefore: ReadonlySet<string> | null = null;
   /**
    * The branch picture's elements, kept across renders so that a change of picture moves them rather than redrawing
    * them; null until a branch picture is drawn, and again when the branches are left.
@@ -1001,6 +1003,7 @@ export class LocalViewController implements LocalViewApi {
       return;
     }
     this.renderOwed = false;
+    this.leaveFolders();
     // Apply pending toolbar displacement before capturing the visible subject.
     this.keepContentPutWhenLayerMoves();
     const path = this.localMapState.getState().activePath, pressed = this.freshPress()?.thing;
@@ -1110,6 +1113,7 @@ export class LocalViewController implements LocalViewApi {
       this.renderEmpty("No files match the current filters.");
       return;
     }
+    this.heldBefore = new Set(this.asked.entries.map(pin => pin.nodeId));
     this.applyHistoryEmphasis();
     // On an initial root or single-directory landing (no subject, pins, or path), populate `cutStep` so off-screen
     // items immediately advertise their edge cut count (`> N`) and let the reader pan directly to them (2026-12-01).
@@ -1121,8 +1125,9 @@ export class LocalViewController implements LocalViewApi {
       if (opened) this.cutStep = { step: initialDir, cards: opened.cards };
     }
     if (path) this.fitMapToPath();
-    else if (!this.mapHasInitialFit && !this.explorationCamera) this.fitMapToContent();
-    else this.updateMapTransform();
+    else if (this.mapHasInitialFit || this.explorationCamera) this.updateMapTransform();
+    else if (this.stage?.turned && this.foldersAsLeft()) this.frameTurnedPicture();
+    else this.fitMapToContent();
     this.sayCut();
     this.scheduleConnectionRedraw();
   }
@@ -1175,23 +1180,21 @@ export class LocalViewController implements LocalViewApi {
     this.options.onSheetsChange();
   }
 
-  /** The way to the line a member stands on, in the sheet of the name that holds it; null for a name on the card itself. */
-  private wayTo(nodeId: string, symbol: string | undefined): string | null {
-    const node = this.options.nodesById.get(nodeId);
-    return node && symbol !== undefined ? wayTo(node, symbol, id => this.options.nodesById.get(id)) : null;
+  /** The held files whose many quiet names, which nothing uses, were asked for. */
+  readonly quietShown = new Set<string>();
+
+  /** Bring a held file's quiet names out in columns, or put them back to their count. */
+  toggleQuiet(file: string): void {
+    this.takeTheView();
+    if (!this.quietShown.delete(file)) this.quietShown.add(file);
+    const change = this.captureHeldChange();
+    this.render();
+    change.afterRender();
   }
 
-  /** Count as open the sheets a member stands in, for the next drawing. */
-  openWayTo(nodeId: string, symbol: string | undefined): void {
-    const way = this.wayTo(nodeId, symbol);
-    if (way !== null) for (const key of sheetsAbove(way)) this.openSheets.add(key);
-  }
-
-  /** Where a symbol is read on the map: its line in the sheet it stands in where that is open, else the name on its card. */
+  /** Where a symbol is read on the map: its row on its file's card. */
   private lineOf(nodeId: string, symbol: string): string {
-    const way = this.wayTo(nodeId, symbol);
-    return way !== null && this.openSheets.has(sheetsAbove(way).at(-1)!) ? `.thing-sheet [data-key="${CSS.escape(way)}"]`
-      : `.node-card[data-id="${CSS.escape(nodeId)}"] [data-key="${CSS.escape(nameHere(this.options.nodesById.get(nodeId), symbol) ?? symbol)}"]`;
+    return `.node-card[data-id="${CSS.escape(nodeId)}"] [data-key="${CSS.escape(nameHere(this.options.nodesById.get(nodeId), symbol) ?? symbol)}"]`;
   }
 
   /** Bring a folder out whole, or put it back with every folder opened out of it. */
@@ -2098,7 +2101,9 @@ export class LocalViewController implements LocalViewApi {
           this.updateMapTransform();
           this.drawConnections();
         }
-        if (keyboardFocus) {
+        // A picture that gave the focus back to the very button pressed is not overruled; what is on its way out has it no longer.
+        const kept = [...this.stage?.wrappers.values() ?? []].some(wrapper => wrapper.contains(document.activeElement));
+        if (keyboardFocus && !kept) {
           // Several selectors are tried in the order given; one selector takes its first match in the document.
           const element = [focusSelector].flat().map(each => this.container.querySelector<HTMLElement>(each)).find(found => found)
             ?? this.container.querySelector<HTMLElement>(fallbackSelector);
@@ -2114,23 +2119,37 @@ export class LocalViewController implements LocalViewApi {
    * or stood whole is framed, and the answer says so, since nothing in it is then held still.
    */
   captureHeldChange(): Pick<LocalExplorationFrame, "afterRender"> {
-    const folders = this.isShown() && this.arrangement === "structure" ? this.folderPicture() : null;
     return {
       afterRender: () => {
         const framed = !!this.stage?.framed && this.isShown();
-        if (framed && this.stage?.things) this.leftFolders = folders ?? this.leftFolders;
-        else if (framed) this.frameTurnedPicture(folders);
+        if (framed && !this.stage?.things) this.frameTurnedPicture();
         return framed;
       }
     };
   }
 
-  /** The folder picture as it stands, so that releasing the last pin can bring it back exactly. */
-  private folderPicture(): { folders: string; camera: MapTransform; width: number; height: number } {
-    const { width, height } = this.framePlace();
-    return { folders: [...this.openDirectories].sort().join("\0"), camera: { ...(this.runtime.mapAnimationTarget ?? this.mapTransform) }, width, height };
+  /** The folders now open, and how they are arranged; null where the picture is of what is held, or a path. */
+  private get foldersOpen(): string | null {
+    return this.holdsThings || this.getActivePath() ? null : [this.arrangement, ...[...this.openDirectories].sort()].join("\0");
   }
-  private leftFolders: ReturnType<LocalViewController["folderPicture"]> | null = null;
+  /** The folders last drawn, and the camera each picture of folders had when it was left, so that it comes back as it was. */
+  private foldersDrawn: string | null = null;
+  private readonly foldersLeft = new Map<string, { camera: MapTransform; width: number; height: number }>();
+
+  /** Keep the camera of the folder picture that gives way to another. */
+  private leaveFolders(): void {
+    const drawn = this.foldersDrawn;
+    this.foldersDrawn = this.foldersOpen;
+    if (drawn === null || drawn === this.foldersDrawn || !this.isShown()) return;
+    const { width, height } = this.framePlace();
+    this.foldersLeft.set(drawn, { camera: { ...(this.runtime.mapAnimationTarget ?? this.mapTransform) }, width, height });
+  }
+
+  /** The camera of the folders now open as it was when they were last left; null in another window, or for others. */
+  private foldersAsLeft(): MapTransform | null {
+    const left = this.foldersLeft.get(this.foldersOpen ?? ""), { width, height } = this.framePlace();
+    return left && left.width === width && left.height === height ? left.camera : null;
+  }
 
   /**
    * The first pin puts its answer in the place of the folders, and the last release brings the folders back. Each is a
@@ -2138,21 +2157,16 @@ export class LocalViewController implements LocalViewApi {
    * fits, never smaller than the scale the person was at, and the folders exactly as they were left. A picture that
    * already stood whole stays whole ({@link keepWhole}).
    */
-  private frameTurnedPicture(left: ReturnType<LocalViewController["folderPicture"]> | null): void {
+  private frameTurnedPicture(): void {
     const camera = this.mapTransform, frame = this.frameRect(), move = this.stage?.move;
     this.leavePointer();
     this.focusRequest = null;
     this.readingFrameTarget = null;
     this.mapHasInitialFit = true;
     this.mapUserAdjusted = true;
-    this.directoryArrivalPending = true;
-    let target: MapTransform | null = null, stands = false;
-    if (left) {
-      this.leftFolders = left;
-    } else if (this.arrangement === "structure" && this.leftFolders) {
-      const now = this.folderPicture(), was = this.leftFolders;
-      if (was.folders === now.folders && was.width === now.width && was.height === now.height) target = was.camera;
-    }
+    let target = this.foldersAsLeft(), stands = false;
+    // Folders given back stand where they were left; nothing in them is slid into view after.
+    this.directoryArrivalPending = target === null;
     if (!target) {
       if (!this.stage?.turned || this.isWholeFitted()) return;
       const content = move ? this.pictureBounds(move.to) : this.measureLayoutExtents()?.content;
@@ -2273,9 +2287,7 @@ export class LocalViewController implements LocalViewApi {
   focusNode(nodeId: string, symbol?: string): void {
     this.lastInteracted = nodeId;
     this.lastInteractedSymbol = symbol ?? null;
-    this.openWayTo(nodeId, symbol);
     this.focusRequest = symbol ? this.lineOf(nodeId, symbol) : `.node-card[data-id="${CSS.escape(nodeId)}"]`;
-    if (this.stage?.things && [...this.openSheets].some(key => sheetFile(key) === nodeId && !this.stage!.things!.sheets.has(key))) this.render();
     this.settleArrival();
   }
 
@@ -2831,6 +2843,8 @@ export class LocalViewController implements LocalViewApi {
       if (Math.abs(band - this.wireBand) > band * 0.01) {
         this.wireBand = band;
         this.overlay.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
+        // A folder's name grows as the view steps back, and its parents' path gives it the room.
+        if (this.stage) syncHandleParents(this.stage);
       }
     }
     this.wireAnswers.follow();
@@ -2882,7 +2896,10 @@ export class LocalViewController implements LocalViewApi {
         // During the move we skipped measuring the fixed controls at the edges.
         this.updateExitPortalsForCamera();
         this.bandWaits = true;
-        requestAnimationFrame(() => requestAnimationFrame(() => { this.bandWaits = false; if (!this.cameraMoving) this.answerWires(); }));
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          this.bandWaits = false;
+          if (!this.cameraMoving) this.answerWires();
+        }));
       }
       this.container.parentElement?.classList.toggle("camera-moving", moving);
     }
@@ -3292,7 +3309,9 @@ export class LocalViewController implements LocalViewApi {
       const box = (line ?? target!.closest<HTMLElement>(".node-title, .thing-head") ?? target!).getBoundingClientRect();
       const control = target!.closest(".local-file-pin, .local-symbol-pin, .local-file-close, .local-file-recentre");
       const pin = control?.getBoundingClientRect(), card = target!.closest(".thing")?.getBoundingClientRect(), { k } = this.mapTransform;
-      this.press = { press: { thing, key, control: control?.className ?? "", left: box.left, top: box.top,
+      // A key pressed has no place of its own: its line is held by the line's corner.
+      const at = event.detail === 0 ? { x: box.left, y: box.top } : { x: event.clientX, y: event.clientY };
+      this.press = { press: { thing, key, control: control?.className ?? "", left: at.x, top: at.y, across: (at.x - box.left) / k, down: (at.y - box.top) / k,
         ...(pin && card ? { pin: middleOf(pin, card, k) } : {}) }, at: performance.now() };
     };
     const pointerDown = (event: PointerEvent): void => {
@@ -3750,6 +3769,9 @@ export class LocalViewController implements LocalViewApi {
         const name = measureElementBounds(row, origin);
         if (name && name.bottom - target.top > room) target = { ...target, top: name.top, bottom: name.bottom, height: name.height };
       }
+      // On a narrow map a card wider than it is entered at the step's own name, where that would not fit otherwise.
+      const words = row ? measureElementBounds(row.querySelector<HTMLElement>(".symbol-label"), origin) : null, wide = frame.width - 2 * framePadding(frame).horizontal;
+      if (target && words && target.width > wide && words.right - target.left > wide) target = { ...target, left: words.left, right: words.right, width: words.width };
       const near = [index - 1, index + 1].flatMap(i => measureElementBounds(cardAt(i), origin) ?? []);
       return computePathFitTransform(extents.content, frame, target, near);
     }));
@@ -3762,7 +3784,9 @@ export class LocalViewController implements LocalViewApi {
    */
   private fitMap(target: (extents: LayoutExtents, frame: CornerInsetFrame) => MapTransform): void {
     cancelInertiaFn(this.runtime);
-    const extents = this.measureLayoutExtents();
+    const measured = this.measureLayoutExtents(), move = this.stage?.move, focus = move?.to.items.get(this.subject?.id ?? "");
+    // A picture on its way is framed as it will stand: what the page holds meanwhile is partly the picture it leaves.
+    const extents = measured && move ? { content: this.pictureBounds(move.to), focus: focus ? this.itemBounds(focus) : null } : measured;
     const frame = this.frameRect();
 
     if (!extents) {

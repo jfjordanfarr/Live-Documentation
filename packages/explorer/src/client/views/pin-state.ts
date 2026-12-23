@@ -94,28 +94,33 @@ export function isSymbolPinned(set: PinSet, nodeId: string, symbol: string): boo
 // ─── Connection Visibility ─────────────────────────────────────────
 
 // A pin set never changes in place, so its rule is made once.
-const rules = new WeakMap<PinSet, (link: ExplorerLinkPayload) => boolean>();
+const rules = new WeakMap<PinSet, (link: ExplorerLinkPayload) => Asked>();
+
+/** Whether the pins ask about a reference: surely, or only maybe, or not at all. */
+export type Asked = "surely" | "maybe" | null;
 
 /**
  * Whether a reference is one the pins ask about: every reference of a file pinned whole, and those of a pinned row. A
- * reference its file cannot give to a named row may be any row's, so each pin of the file asks about it, and the map
- * draws it to Internals. The command line answers by the same rule (`held-parity.test.ts`).
+ * reference its file cannot give to a named row may be any row's, so each pin of the file asks about it, but only maybe:
+ * the map draws it to Internals, and fainter. The command line answers by the same rule (`held-parity.test.ts`).
  */
-export function askedByPins(set: PinSet): (link: ExplorerLinkPayload) => boolean {
+export function askedByPins(set: PinSet): (link: ExplorerLinkPayload) => Asked {
   const known = rules.get(set);
   if (known) return known;
   const rowsOf = new Map<string, Set<string>>();
   for (const { nodeId, symbol } of set.entries) {
     (rowsOf.get(nodeId) ?? rowsOf.set(nodeId, new Set()).get(nodeId)!).add(symbol === "*" ? "*" : normalizeSymbolIdentifier(symbol) ?? symbol);
   }
-  const asks = (endpoint: string | { id: string }, symbol: string | undefined): boolean => {
+  const asks = (endpoint: string | { id: string }, symbol: string | undefined): Asked => {
     const rows = rowsOf.get(typeof endpoint === "string" ? endpoint : endpoint.id);
-    if (!rows) return false;
-    if (!symbol || rows.has("*")) return true;
-    const row = normalizeSymbolIdentifier(symbol);
-    return !!row && rows.has(row);
+    if (!rows) return null;
+    if (rows.has("*") || rows.has(symbol ? normalizeSymbolIdentifier(symbol) ?? "" : INTERNAL_SYMBOL)) return "surely";
+    return symbol ? null : "maybe";
   };
-  const rule = (link: ExplorerLinkPayload): boolean => asks(link.source, link.sourceSymbol) || asks(link.target, link.targetSymbol);
+  const rule = (link: ExplorerLinkPayload): Asked => {
+    const ends = [asks(link.source, link.sourceSymbol), asks(link.target, link.targetSymbol)];
+    return ends.includes("surely") ? "surely" : ends[0] ?? ends[1];
+  };
   rules.set(set, rule);
   return rule;
 }

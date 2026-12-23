@@ -260,7 +260,9 @@ export function lanesAtHome(reading: Reading): Verdict {
   return verdict("no lane lies in a stranger's directory", "law", findings, reading.lanes.length > 0, "no lane is reserved");
 }
 
-/** Nothing is drawn over the top of the picture: no route rises above the highest card or lane. */
+/** How far above the highest card the lane beside it reaches, by which a line from a card's pin goes round that card. */
+const LANE_ABOVE = 18;
+/** Nothing is drawn over the top of the picture: no route rises above the lane beside the highest card. */
 export function nothingOverTheTop(reading: Reading): Verdict {
   const tops = [...reading.cards.map(card => card.box.y), ...reading.lanes.map(lane => lane.box.y)];
   const lines = routes(reading);
@@ -268,7 +270,7 @@ export function nothingOverTheTop(reading: Reading): Verdict {
   const top = Math.min(...tops);
   const findings = lines.flatMap(wire => {
     const highest = Math.min(...wire.points.map(point => point[1]));
-    return highest < top - 1 ? [`${short(wire.provider)} to ${short(wire.consumer)} rises ${px(top - highest)} above the picture`] : [];
+    return highest < top - LANE_ABOVE ? [`${short(wire.provider)} to ${short(wire.consumer)} rises ${px(top - highest)} above the picture`] : [];
   });
   return verdict("no route rises above the picture", "law", findings);
 }

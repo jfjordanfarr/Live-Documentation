@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ExplorerLinkPayload } from "../../shared/types";
 import {
+  askedByPins,
+  INTERNAL_SYMBOL,
   EMPTY_PIN_SET,
   addPin,
   removePin,
@@ -164,6 +166,10 @@ describe("getVisibleConnections", () => {
     // Wildcard pin also matches
     const wildcardSet = addPin(EMPTY_PIN_SET, "a.ts", "*");
     expect(getVisibleConnections(wildcardSet, bareLinks)).toHaveLength(1);
+
+    // It may belong to another name of the file, so a pinned name asks about it only maybe
+    const asked = (symbol: string) => askedByPins(addPin(EMPTY_PIN_SET, "a.ts", symbol))(bareLinks[0]);
+    expect([asked("fnA"), asked("*"), asked(INTERNAL_SYMBOL)]).toEqual(["maybe", "surely", "surely"]);
 
     // Pin on a different node should NOT match
     const otherSet = addPin(EMPTY_PIN_SET, "c.ts", "fnC");

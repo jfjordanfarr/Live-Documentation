@@ -1,21 +1,21 @@
 /**
- * Draws what joins the things of a held picture: one line between any two, from the side of one that faces the other,
- * spread along that side in the order of the far ends so that no two lie on each other. A name that is pointed at, or
- * open, draws its own lines in place of its pair's. What was opened is tied to the line it came out of.
+ * Draws what joins the things of a held picture: a line for each two names that are joined, from the pin at the right of
+ * the one that offers to the pin at the left of the one that uses. Nothing is drawn that does not begin and end at a
+ * name, at Internals, or at the title of a file that is used as a whole. A name that is pointed at lights its own lines.
+ * What was opened is tied to the line it came out of.
  *
  * Every place comes from the picture's pose, so a moving frame reads nothing from the page.
  */
 
 import type { PosedItem } from "./branch-motion";
 import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
-import { across, drawWay, findWay, isClear, type Edge, type Port, type Way } from "./line-ways";
+import { drawWay, findWay, isClear, type Port, type Way } from "./line-ways";
 import { returningReferences } from "./returning-connections";
 import type { LocalViewRuntime } from "./runtime";
-import { sheetSymbol } from "./sheets";
 import type { NameBox, PairLine, ThingsPicture } from "./thing-renderer";
 import type { LocalEdge } from "./types";
 import type { WireAnswer } from "./wire-answers";
-import { gatheredWidth, referencesOf } from "./wire-gathering";
+import { referencesOf } from "./wire-gathering";
 
 /** What is pointed at or has the keyboard: a thing, and the line of it. */
 export interface Attention { thing: string; key: string | null }
@@ -44,50 +44,20 @@ export interface ThingWires {
   answer(carries: readonly LocalEdge[]): WireAnswer | null;
 }
 
-/** The room between two lines' ends on one side, and between the outermost ends and a card's corners. */
-const PORT = 12;
-/** Up to this many of a name's own lines are drawn to one card, each to the name it ends at. */
-const MOST_THREADS = 3;
+/** How far inside its card's edge a line meets its pin, and how far down its card that of the file as a whole. */
+const PIN = 9, TITLE = 20;
 const SVG = "http://www.w3.org/2000/svg";
 
-const facing = (a: PosedItem, b: PosedItem): [Edge, Edge] => a.left + a.width <= b.left + 8 ? ["right", "left"]
-  : b.left + b.width <= a.left + 8 ? ["left", "right"]
-    : a.top + a.height <= b.top ? ["bottom", "top"] : b.top + b.height <= a.top ? ["top", "bottom"] : ["right", "left"];
-
-/** What it costs a line to leave what offers other than on its right, or to reach what uses it other than on its left. */
-const AGAINST = 260;
-type Ends = readonly [Edge, Edge];
-/** What has been worked out for a still picture: which sides each pair's line leaves from, each line's way, and which references lead back. */
-interface Worked { sides: Map<string, Ends>; ways: Map<string, Way | null>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
+/** What has been worked out for a still picture: each line's way, and which references lead back. */
+interface Worked { ways: Map<string, Way | null>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
 const workedOut = new WeakMap<ReadonlyMap<string, PosedItem>, Worked>();
 const workOf = (standing: ReadonlyMap<string, PosedItem>): Worked => {
   const kept = workedOut.get(standing);
   if (kept) return kept;
-  const made: Worked = { sides: new Map(), ways: new Map(), back: new Map() };
+  const made: Worked = { ways: new Map(), back: new Map() };
   workedOut.set(standing, made);
   return made;
 };
-
-const sidePort = (item: PosedItem, edge: Edge): Port => across(edge) ? { edge, x: item.left + (edge === "right" ? item.width : 0), y: item.top + Math.min(24, item.height / 2) }
-  : { edge, x: item.left + item.width / 2, y: item.top + (edge === "bottom" ? item.height : 0) };
-
-/** The sides a pair's line leaves from: those that face each other, or, where cards stand between, those its shortest way round leaves from. */
-function sidesOf(line: Pick<PairLine, "from" | "to">, standing: ReadonlyMap<string, PosedItem>): Ends | null {
-  const { sides } = workOf(standing), key = JSON.stringify([line.from, line.to]), a = standing.get(line.from), b = standing.get(line.to);
-  if (!a || !b) return null;
-  const known = sides.get(key);
-  if (known) return known;
-  let best: Ends = facing(a, b);
-  if (!isClear(sidePort(a, best[0]), sidePort(b, best[1]), [line.from, line.to], standing)) {
-    let least = Infinity;
-    for (const ends of [best, ["right", "left"], ["left", "right"], ["right", "right"], ["left", "left"]] as Ends[]) {
-      const cost = (findWay(sidePort(a, ends[0]), sidePort(b, ends[1]), standing)?.cost ?? Infinity) + (ends[0] === "right" && ends[1] === "left" ? 0 : AGAINST);
-      if (cost < least) { least = cost; best = ends; }
-    }
-  }
-  sides.set(key, best);
-  return best;
-}
 
 /** A line's way between two ports of a still picture; null where one plain curve is clear. */
 function wayOf(line: Pick<PairLine, "from" | "to">, from: Port, to: Port, standing: ReadonlyMap<string, PosedItem>): Way | null {
@@ -106,135 +76,91 @@ function backOf(picture: ThingsPicture, everything: boolean, standing: ReadonlyM
   return made;
 }
 
-/** Each line's two ends, spread along the sides they leave from. */
-export function portsOf(lines: readonly Pick<PairLine, "from" | "to">[], items: ReadonlyMap<string, PosedItem>, standing: ReadonlyMap<string, PosedItem> = items): Map<number, { from: Port; to: Port }> {
-  const ends = new Map<string, Array<{ line: number; end: "from" | "to"; item: PosedItem; other: PosedItem; edge: Edge }>>();
-  lines.forEach((line, index) => {
-    const a = items.get(line.from), b = items.get(line.to);
-    if (!a || !b) return;
-    const [edgeA, edgeB] = sidesOf(line, standing) ?? facing(a, b);
-    for (const [end, item, other, edge] of [["from", a, b, edgeA], ["to", b, a, edgeB]] as const) {
-      const key = JSON.stringify([item.id, edge]);
-      (ends.get(key) ?? ends.set(key, []).get(key)!).push({ line: index, end, item, other, edge });
-    }
-  });
-  const ports = new Map<number, { from: Port; to: Port }>();
-  for (const list of ends.values()) {
-    const { item, edge } = list[0], side = across(edge);
-    const middle = (other: PosedItem): number => side ? other.top + other.height / 2 : other.left + other.width / 2;
-    list.sort((a, b) => middle(a.other) - middle(b.other) || a.line - b.line);
-    const length = side ? item.height : item.width, step = Math.min(PORT, (length - 2 * PORT) / Math.max(1, list.length));
-    const aim = side ? 24 : length / 2, spread = step * (list.length - 1);
-    const start = Math.max(PORT, Math.min(length - PORT - spread, aim - spread / 2));
-    list.forEach(({ line, end }, index) => {
-      const at = start + step * index;
-      const port: Port = side ? { edge, x: item.left + (edge === "right" ? item.width : 0), y: item.top + at } : { edge, x: item.left + at, y: item.top + (edge === "bottom" ? item.height : 0) };
-      const both = ports.get(line) ?? { from: port, to: port };
-      both[end] = port;
-      ports.set(line, both);
-    });
-  }
-  return ports;
-}
-
 /** A line's references by the files they join, whatever cards those files stand in. */
 const carried = (links: PairLine["links"]): LocalEdge[] => links.map(link => ({ sourceId: idOf(link.source), targetId: idOf(link.target), direction: "inbound", kind: link.kind,
   sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol, referenceCount: link.referenceCount }));
 
-const edgeOf = (line: PairLine, link?: PairLine["links"][number]): LocalEdge => link
-  ? { sourceId: line.to, targetId: line.from, direction: "inbound", kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol, referenceCount: link.referenceCount }
-  : { sourceId: line.to, targetId: line.from, direction: "inbound", kind: line.links[0].kind, gathered: line.links.length,
-    standsFor: line.links.map(({ sourceSymbol, targetSymbol, referenceCount, kind }) => ({ sourceSymbol, targetSymbol, referenceCount, kind })) };
+/** The connections of one pair of names. */
+interface Thread { key: string; line: PairLine; a: string | null; b: string | null; links: PairLine["links"]; edge: LocalEdge }
 
-const pairKey = (line: Pick<PairLine, "from" | "to">): string => JSON.stringify([line.from, line.to]);
+/** The lines of a pair of things, one for each two of their names that are joined. */
+function threadsOf(line: PairLine, picture: ThingsPicture): Thread[] {
+  const threads = new Map<string, Thread>();
+  for (const link of line.links) {
+    const a = picture.nameAt(line.from, idOf(link.target), link.targetSymbol, false), b = picture.nameAt(line.to, idOf(link.source), link.sourceSymbol, true);
+    const key = JSON.stringify([line.from, a, line.to, b]), kept = threads.get(key);
+    if (kept) kept.links.push(link);
+    else threads.set(key, { key, line, a, b, links: [link], edge: { sourceId: line.to, targetId: line.from, direction: "inbound", kind: link.kind } });
+  }
+  for (const { edge, links } of threads.values()) {
+    if (links.length === 1) Object.assign(edge, { sourceSymbol: links[0].sourceSymbol, targetSymbol: links[0].targetSymbol, referenceCount: links[0].referenceCount });
+    else Object.assign(edge, { gathered: links.length, standsFor: links.map(({ sourceSymbol, targetSymbol, referenceCount, kind }) => ({ sourceSymbol, targetSymbol, referenceCount, kind })) });
+  }
+  return [...threads.values()];
+}
+
+/** What a drawing of the lines found: the things and names that an attended line reaches, and the pins lines end at. */
+export interface Reached {
+  things: Set<string>;
+  names: Array<{ thing: string; key: string }>;
+  ends: Set<string>;
+}
+/** How a pin is named among the ends: its thing, its line, and its side. */
+export const endKey = (thing: string, name: string | null, side: "inbound" | "outbound"): string => JSON.stringify([thing, name, side]);
 
 /** Draw every line of the picture; returns the things and names a line that is attended to reaches. */
-export function drawThingWires(wires: ThingWires): { things: Set<string>; names: Array<{ thing: string; key: string }> } {
+export function drawThingWires(wires: ThingWires): Reached {
   const { runtime, picture, items, offset, size, attention, everything, held, moving } = wires;
   const presenceOf = (thing: string): number => moving ? wires.presence(thing) : 1;
   const layer = layerOf(runtime, SVG), seen = new Set<string>();
   runtime.overlay.style.transformOrigin = wires.mirrorAxis === null ? "" : `${wires.mirrorAxis}px 0`;
   placeOverlay(layer, { left: offset.left, top: offset.top, width: size.width, height: size.height });
-  const reached = { things: new Set<string>(), names: [] as Array<{ thing: string; key: string }> };
+  const reached: Reached = { things: new Set(), names: [], ends: new Set() };
   if (attention) reached.things.add(attention.thing);
 
   const at = attention && !attention.thing.includes("#") ? attention : null;
   const touches = (line: PairLine): boolean => !!at && (line.from === at.thing || line.to === at.thing);
-  const drawn = picture.lines.filter(line => line.asked || everything || touches(line) || pairKey(line) === held);
+  const kept = held === null ? null : JSON.parse(held) as [string, string | null, string, string | null];
+  const drawn = picture.lines.filter(line => line.asked || everything || touches(line) || kept !== null && line.from === kept[0] && line.to === kept[2]);
   const back = backOf(picture, everything, wires.standing);
-  const ports = portsOf(drawn, items, wires.standing), final = moving ? portsOf(drawn, wires.standing) : ports;
-  const waiting: Array<{ way: Way | null; draw: (way: Way | null) => void }> = [];
-  // The names whose own lines are drawn: the one pointed at, and every open one.
-  const hot = new Map<string, Set<string>>();
-  const heat = (thing: string, key: string): void => { (hot.get(thing) ?? hot.set(thing, new Set()).get(thing)!).add(key); };
-  for (const sheet of picture.sheets.values()) if (!picture.sheets.has(sheet.from)) heat(sheet.from, sheetSymbol(sheet.key));
-  if (at?.key) { if (held === null) hot.clear(); heat(at.thing, at.key); }
+  const waiting: Waiting[] = [];
+  const isOn = ({ line, a, b }: Thread): boolean => !!at && (at.key === null ? touches(line) : line.from === at.thing && a === at.key || line.to === at.thing && b === at.key);
 
-  const path = (key: string, kind: string, edge: LocalEdge, index: number, width: number, from: Port, to: Port, faint: boolean, presence: number, links: PairLine["links"]): void => {
-    const gradient = gradientFor(layer, key, from, to, SVG);
-    const element = elementFor(layer, seen, key, () => {
-      const made = document.createElementNS(SVG, "path");
-      made.classList.add("connection-path", kind);
-      made.setAttribute("stroke", `url(#${gradient})`);
-      Object.assign(made.dataset, { kind: edge.kind, sourceId: edge.sourceId, targetId: edge.targetId, sourceSymbol: edge.sourceSymbol ?? "", targetSymbol: edge.targetSymbol ?? "" });
-      return made;
-    });
-    const line = drawn[index], ends = final.get(index);
-    // On a moving frame a name's own line borrows its pair's way.
-    waiting.push({ way: ends ? moving ? wayOf(line, ends.from, ends.to, wires.standing) : wayOf(line, from, to, wires.standing) : null, draw: way => element.setAttribute("d", drawWay(from, to, way, items)) });
-    element.dataset.references = String(referencesOf(edge));
-    element.style.setProperty("--wire-width", `${width.toFixed(2)}px`);
-    element.style.strokeOpacity = String(presence);
-    element.classList.toggle("thing-line--faint", faint);
-    element.classList.toggle("thing-line--back", links.some(link => back.has(link)));
-    const answer = moving ? null : wires.answer(carried(links));
-    attendWire(layer, seen, key, { providerId: edge.targetId, consumerId: edge.sourceId, from, to }, answer, "none", SVG, undefined, moving);
-  };
-
-  drawn.forEach((line, index) => {
-    const ends = ports.get(index);
-    if (!ends) return;
-    const mine = !at || touches(line), presence = Math.min(presenceOf(line.from), presenceOf(line.to));
-    if (at && mine && at.key === null) { reached.things.add(line.from); reached.things.add(line.to); }
-    const own = pairKey(line) === held ? [] : line.links.flatMap(link => {
-      const a = picture.nameAt(line.from, idOf(link.target), link.targetSymbol), b = picture.nameAt(line.to, idOf(link.source), link.sourceSymbol);
-      return a !== null && hot.get(line.from)?.has(a) || b !== null && hot.get(line.to)?.has(b) ? [{ link, a, b }] : [];
-    });
-    if (!own.length) {
-      const edge = edgeOf(line);
-      path(pairKey(line), "thing-line", edge, index, gatheredWidth(line.count), ends.from, ends.to, !mine || !!at?.key, presence, line.links);
-      return;
-    }
-    // A reference that names no symbol at one end says nothing that a named one between the same two does not.
-    const whole = own.filter(({ a, b }) => a !== null && b !== null), told = whole.length ? whole : own;
-    const threads = new Map<string, { a: string | null; b: string | null; links: PairLine["links"]; count: number }>();
-    for (const { link, a, b } of told) {
-      const key = JSON.stringify([line.from, a, line.to, b]), kept = threads.get(key);
-      if (kept) { kept.count += referencesOf(link); kept.links.push(link); }
-      else threads.set(key, { a, b, links: [link], count: referencesOf(link) });
-    }
-    // Many names at the far end are one line to their card, and the names themselves are lit.
-    const names = new Set(told.flatMap(({ a, b }) => [a !== null && hot.get(line.from)?.has(a) ? null : `a${a}`, b !== null && hot.get(line.to)?.has(b) ? null : `b${b}`]).filter(Boolean));
-    if (names.size > MOST_THREADS) {
-      const kept = [...threads.values()];
-      threads.clear();
-      for (const { a, b, links, count } of kept) {
-        if (at?.key) for (const [thing, name] of [[line.from, a], [line.to, b]] as const) if (name !== null) reached.names.push({ thing, key: name });
-        const from = a !== null && hot.get(line.from)?.has(a) ? a : null, to = b !== null && hot.get(line.to)?.has(b) ? b : null, key = JSON.stringify([line.from, from, line.to, to]);
-        const same = threads.get(key);
-        if (same) { same.count += count; same.links.push(...links); }
-        else threads.set(key, { a: from, b: to, links: [...links], count });
-      }
-    }
-    for (const [key, { a, b, links, count }] of threads) {
-      const from = nameEnd(items.get(line.from)!, a === null ? undefined : picture.names.get(line.from)?.get(a), ends.from);
-      const to = nameEnd(items.get(line.to)!, b === null ? undefined : picture.names.get(line.to)?.get(b), ends.to);
-      path(key, "thing-thread", links.length === 1 ? edgeOf(line, links[0]) : edgeOf({ ...line, links }), index, Math.min(4, gatheredWidth(count)), from, to, false, presence, links);
+  for (const line of drawn) {
+    const from = items.get(line.from), to = items.get(line.to), last = [wires.standing.get(line.from) ?? from, wires.standing.get(line.to) ?? to] as const;
+    if (!from || !to || !last[0] || !last[1]) continue;
+    const presence = Math.min(presenceOf(line.from), presenceOf(line.to));
+    for (const thread of threadsOf(line, picture)) {
+      const { key, a, b, edge, links } = thread, on = isOn(thread);
+      // Of what nobody asked for, a name draws its own lines and a card all of its lines.
+      if (!line.asked && !everything && !on && key !== held) continue;
+      const boxes = [picture.names.get(line.from)?.get(a ?? ""), picture.names.get(line.to)?.get(b ?? "")] as const;
+      const start = pinAt(from, boxes[0], "right", a === null), finish = pinAt(to, boxes[1], "left", b === null);
+      const gradient = gradientFor(layer, key, start.port, finish.port, SVG);
+      const element = elementFor(layer, seen, key, () => {
+        const made = document.createElementNS(SVG, "path");
+        made.classList.add("connection-path", "thing-line");
+        made.setAttribute("stroke", `url(#${gradient})`);
+        Object.assign(made.dataset, { kind: edge.kind, sourceId: edge.sourceId, targetId: edge.targetId, sourceSymbol: b ?? "", targetSymbol: a ?? "" });
+        return made;
+      });
+      const standing = [pinAt(last[0], boxes[0], "right", a === null).port, pinAt(last[1], boxes[1], "left", b === null).port] as const;
+      waiting.push({ from: JSON.stringify([line.from, a]), way: wayOf(line, standing[0], standing[1], wires.standing),
+        draw: way => element.setAttribute("d", `M ${start.x} ${start.port.y} L ${drawWay(start.port, finish.port, way, items).slice(2)} L ${finish.x} ${finish.port.y}`) });
+      element.dataset.references = String(referencesOf(edge));
+      element.style.strokeOpacity = String(presence);
+      element.classList.toggle("thing-line--faint", at !== null ? !on : false);
+      element.classList.toggle("thing-line--maybe", line.asked && links.every(link => picture.isMaybe(link)));
+      element.classList.toggle("thing-line--bright", on && at?.key !== null);
+      element.classList.toggle("thing-line--back", links.some(link => back.has(link)));
+      attendWire(layer, seen, key, { providerId: edge.targetId, consumerId: edge.sourceId, from: start.port, to: finish.port }, moving ? null : wires.answer(carried(links)), "none", SVG, undefined, moving);
+      reached.ends.add(endKey(line.from, a, "outbound")).add(endKey(line.to, b, "inbound"));
+      if (!on) continue;
       reached.things.add(line.from).add(line.to);
       if (at?.key && a !== null) reached.names.push({ thing: line.from, key: a });
       if (at?.key && b !== null) reached.names.push({ thing: line.to, key: b });
     }
-  });
+  }
 
   drawApart(waiting);
 
@@ -266,31 +192,34 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
   return reached;
 }
 
-/** Draw the lines, those that share a lane a little apart in it. */
-function drawApart(lines: ReadonlyArray<{ way: Way | null; draw: (way: Way | null) => void }>): void {
-  const lanes = new Map<string, number[]>(), legs = (way: Way): Array<[string, "x" | "y", number]> => way.slice(1).flatMap((point, index): Array<[string, "x" | "y", number]> => {
+/** A line still to be drawn: the name it leaves, and its way. */
+interface Waiting { from: string; way: Way | null; draw: (way: Way | null) => void }
+
+/** Draw the lines, those that share a lane a little apart in it. Lines of one name are one line for as long as they go the same way. */
+function drawApart(lines: readonly Waiting[]): void {
+  const lanes = new Map<string, string[]>(), legs = (way: Way): Array<[string, "x" | "y", number]> => way.slice(1).flatMap((point, index): Array<[string, "x" | "y", number]> => {
     const last = way[index], upright = last.x.by === point.x.by && last.x.edge === point.x.edge, lane = upright ? point.x : point.y;
     return lane.edge ? [[JSON.stringify([lane.by, lane.edge]), upright ? "x" : "y", index]] : [];
   });
-  lines.forEach(({ way }, index) => { for (const [lane] of way ? legs(way) : []) { const list = lanes.get(lane) ?? lanes.set(lane, []).get(lane)!; if (!list.includes(index)) list.push(index); } });
-  lines.forEach(({ way, draw }, index) => {
-    if (!way) { draw(null); return; }
+  for (const { from, way } of lines) for (const [lane] of way ? legs(way) : []) { const list = lanes.get(lane) ?? lanes.set(lane, []).get(lane)!; if (!list.includes(from)) list.push(from); }
+  for (const { from, way, draw } of lines) {
+    if (!way) { draw(null); continue; }
     const apart = way.map(point => ({ ...point }));
     for (const [lane, axis, at] of legs(way)) {
-      const sharing = lanes.get(lane)!, shift = (sharing.indexOf(index) - (sharing.length - 1) / 2) * Math.min(5, 12 / sharing.length);
+      const sharing = lanes.get(lane)!, shift = (sharing.indexOf(from) - (sharing.length - 1) / 2) * Math.min(5, 9 / sharing.length);
       for (const point of [apart[at], apart[at + 1]]) point[axis] = { ...point[axis], shift };
     }
     draw(apart);
-  });
+  }
 }
 
 const idOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
 
-/** Where a name's own line leaves its card: level with the name, on its pair's side, or on the left between two that stand over one another. */
-function nameEnd(item: PosedItem, line: NameBox | undefined, port: Port): Port {
-  const edge: Edge = across(port.edge) ? port.edge : "left";
-  if (!line || line.top + line.height > item.height + 2) return across(port.edge) ? port : sidePort(item, edge);
-  return { edge, x: item.left + (edge === "right" ? item.width : 0), y: item.top + line.top + line.height / 2 };
+/** Where a line meets its pin, and where it crosses the edge of the card, level with the name. The file as a whole has its pins on the edge, beside its title. */
+function pinAt(item: PosedItem, name: NameBox | undefined, edge: "left" | "right", whole: boolean): { x: number; port: Port } {
+  const side = item.left + (edge === "right" ? item.width : 0), inward = edge === "right" ? -1 : 1;
+  const y = item.top + (whole || !name || name.top + name.height > item.height + 2 ? Math.min(TITLE, item.height / 2) : name.top + name.height / 2);
+  return { x: whole || !name ? side : item.left + name.left + (edge === "right" ? name.width : 0) + inward * PIN, port: { edge, x: side, y } };
 }
 
 /** The soft shape between a name's card and its sheet: down from a file's card under the name, across from another sheet. */

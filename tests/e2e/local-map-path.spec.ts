@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
@@ -654,16 +654,18 @@ test("pinning a path symbol opens branches, clears the old path status and keeps
   await page.locator("#view-map.has-path").waitFor();
   await page.waitForTimeout(800);
   const label = page.locator(".path-origin .symbol-row:not(.internals-row) .symbol-label-wrapper").first();
-  // What is held still is the line pressed: where it begins, and its height on the screen.
-  const before = (await label.locator("xpath=..").boundingBox())!;
+  // What is held still is the pin pressed, so that the same press can take it back, whatever width its card has in the new picture.
+  const middle = async (pin: Locator) => { const box = (await pin.boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+  await label.hover();
+  const before = await middle(label.locator(".local-symbol-pin"));
   const symbol = await label.evaluate(element => element.parentElement!.dataset.symbol!);
   await label.locator(".local-symbol-pin").click();
   await expect(page.locator("#view-map")).not.toHaveClass(/has-path/);
   await expect(page.locator("#pathfind-status")).toBeHidden();
   await expect(page.locator(".branch-mode")).toBeVisible();
-  await page.waitForTimeout(100);
-  const after = (await page.locator(`.node-card[data-id="${DEPENDENCY}"] .symbol-row[data-symbol="${symbol}"]`).boundingBox())!;
-  expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1);
+  await localMapSettled(page);
+  const after = await middle(page.locator(`.node-card[data-id="${DEPENDENCY}"] .symbol-row[data-symbol="${symbol}"] .local-symbol-pin`));
+  expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(2);
   expect(linkOf(page).to, "leaving the path by the picture forgets the question").toBeNull();
   await expect(page.locator("#search-destination")).toHaveValue("");
   // The origin was pinned whole, so the click narrowed its pin to the symbol clicked (2026-10-15); the field shows it, the newest

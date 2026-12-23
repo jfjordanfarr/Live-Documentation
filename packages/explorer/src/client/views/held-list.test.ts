@@ -92,6 +92,15 @@ describe("held list core operations", () => {
     expect(newestOf({ things: [internalsAddr("a.ts")] }, "board")).toBeNull();
   });
 
+  it("puts back, when a file's last row is let go, what stood before the first was pressed", () => {
+    const beside: HeldList = { things: [{ kind: "file", path: "held.ts" }] };
+    const pressed = pressRow(beside, rowAddr("a.ts", "Post"));
+    expect(pressRow(pressed, rowAddr("a.ts", "Post"), true), "a file that a press on its row brought is let go").toEqual(beside);
+    expect(pressRow(pressed, rowAddr("a.ts", "Post")).things, "any other is whole again").toContainEqual({ kind: "file", path: "a.ts" });
+    const alone = pressRow(NOTHING_HELD, rowAddr("a.ts", "Post"));
+    expect(pressRow(alone, rowAddr("a.ts", "Post"), true).things, "and so the map is as it was").toEqual([]);
+  });
+
   it("holds a file whole in place of its rows and internals, and applies pressRow rules faithfully", () => {
     // Pressing a row on an unpinned file holds that row.
     let list = pressRow(NOTHING_HELD, rowAddr("a.ts", "Post"));
@@ -118,7 +127,7 @@ describe("held list core operations", () => {
     list = pressRow(list, internalsAddr("a.ts"));
     expect(texts(list)).toEqual(["b.ts", "a.ts#Post"]);
 
-    // Releasing the last held row of a file reverts to holding the file whole rather than dropping it.
+    // The file was whole before its rows were pressed, so letting the last of them go makes it whole again.
     list = pressRow(list, rowAddr("a.ts", "Post"));
     expect(texts(list)).toEqual(["b.ts", "a.ts"]);
 

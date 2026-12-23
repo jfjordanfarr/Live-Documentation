@@ -287,7 +287,10 @@ test.describe("phone reading", () => {
       await localMapSettled(page);
     };
     const bottom = async (): Promise<number> => { const box = (await last.boundingBox())!; return box.y + box.height; };
-    await swipe(frame.y + frame.height + 20 - await bottom());
+    // As many swipes as a thumb needs: a long card's end lies further off than one finger travels.
+    // The last of the way is left as it is, since a finger that moves by a few pixels is a tap.
+    const under = async (): Promise<number> => frame.y + frame.height + 40 - await bottom();
+    for (let left = await under(); Math.abs(left) > 30; left = await under()) await swipe(Math.max(-250, Math.min(250, left)));
     expect(await bottom(), "the last name is out of sight under the controls").toBeGreaterThan(frame.y + frame.height);
     for (let attempt = 0; attempt < 6 && await bottom() > frame.y + frame.height - 40; attempt += 1) await swipe(-180);
     expect(await bottom()).toBeLessThan(frame.y + frame.height);

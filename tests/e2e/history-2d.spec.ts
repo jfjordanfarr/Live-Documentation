@@ -86,8 +86,9 @@ test("the scrubber stands over the 2D map, and a past moment's card counts its s
   // Historical backing marks ARE shown honestly from step 3's own edges and docLinks!
   await expect(card(page, MAIN)).toHaveClass(/test-backed/u);
   await expect(card(page, MAIN)).toHaveClass(/doc-backed/u);
-  // A file that had no symbols then is said to have none, and a test file is never test-backed.
-  await expect(card(page, "tests/main.test.ts")).toContainText("No public symbols");
+  // A file that had no symbols then says and counts none, only the Internals that use this one; a test file is never test-backed.
+  await expect(card(page, "tests/main.test.ts").locator(".symbol-row")).toHaveText(["Internals"]);
+  await expect(card(page, "tests/main.test.ts").locator(".thing-more")).toHaveCount(0);
   await expect(card(page, "tests/main.test.ts").locator(".local-symbols-unkept")).toHaveCount(0);
   await expect(card(page, "tests/main.test.ts")).not.toHaveClass(/test-backed/u);
 

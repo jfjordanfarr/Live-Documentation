@@ -252,17 +252,15 @@ export function printLayout(
   bounds: PrintBox,
   cards: readonly PrintBox[],
   zoom: number,
-  hasBadges = false,
   wires = false,
   drawing: PrintBox = DRAWING
 ) {
   if (![bounds.x, bounds.y, bounds.w, bounds.h, zoom].every(Number.isFinite)
     || !(bounds.w > 0 && bounds.h > 0 && zoom > 0)
     || !(drawing.w > 0 && drawing.h > 0)) return null;
-  // A 232px card leaves at least 150 units for a name. A 34px row must hold one line,
-  // and a 47px doorway row needs two lines where an operation is printed underneath.
+  // A 232px card leaves at least 150 units for a name, and a 24px row holds one line.
   const scaleX = Math.min(1.22, Math.max(0.74, drawing.w * zoom / bounds.w)) / zoom;
-  const scaleY = Math.min(1.22, Math.max(hasBadges ? 0.65 : 0.55, drawing.h * zoom / bounds.h)) / zoom;
+  const scaleY = Math.min(1.22, Math.max(0.55, drawing.h * zoom / bounds.h)) / zoom;
   const spans = (axis: "x" | "y", size: "w" | "h"): [number, number][] =>
     cards.map((b): [number, number] => [b[axis] - zoom, b[axis] + b[size] + zoom]).sort((a, b) => b[1] - a[1]);
   // Reserve a separate strip only along edges with neighbours. Never put paper labels over a card.

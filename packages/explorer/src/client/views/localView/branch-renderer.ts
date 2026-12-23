@@ -10,7 +10,7 @@
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { assignEmptyNestedReposToContainers, formatNestedRepoStatus, indexNestedReposByPath, nestedRepoGlyphMarkup, type HostedEmptyNestedRepo, type NestedRepository } from "../../nested-repos";
 import { fileAllowedByFilters, type LocalMapTuning } from "../../types";
-import { EMPTY_PIN_SET } from "../pin-state";
+import { EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../pin-state";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { alignmentCandidates } from "./branch-alignments";
 import { boxKeyOf, easeInOutCubic, scenePose, tweenPose, type Pose } from "./branch-motion";
@@ -37,7 +37,7 @@ import { connectionCount, returningConnections } from "./returning-connections";
 import { sheetKey } from "./sheets";
 import { attendConnections, releaseConnections } from "./symbol-highlight";
 import { createFileThing } from "./thing-card";
-import { aloneOn, nameHere } from "./thing-renderer";
+import { aloneOn, hasInternals, nameHere } from "./thing-renderer";
 import type { ThingsPicture } from "./thing-renderer";
 import type { LocalEdge, MapTransform } from "./types";
 import { unconnectedSymbols, type UnconnectedSymbols } from "./unconnected-symbols";
@@ -584,10 +584,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
     return undefined;
   };
 
-  /** The names the path itself starts, ends or steps at in a file, said on its card even where they stand inside another. */
-  const stepsOn = (node: ExplorerNodePayload): ReadonlySet<string> => path?.nodeIds.includes(node.id) ? new Set([...explored.relevantSymbols.get(node.id) ?? [], pathEndSymbolOf(node.id) ?? []].flat()) : NONE;
-  /** The names a file's card says here, by the name they are found under on it: those the picture's lines reach. */
-  const saidOn = (node: ExplorerNodePayload): Set<string> => new Set([...explored.relevantSymbols.get(node.id) ?? [], pathEndSymbolOf(node.id)].flatMap(symbol => nameHere(node, symbol) ?? []));
+  /** The names a file's card says here: those the picture's lines reach, and Internals where one ends that names none. */
+  const usesUnnamed = new Set(explored.subgraph.links.flatMap(link => link.sourceSymbol ? [] : [link.sourceId]));
+  const saidOn = (node: ExplorerNodePayload): Set<string> => new Set([...[...explored.relevantSymbols.get(node.id) ?? [], pathEndSymbolOf(node.id)].flatMap(symbol => nameHere(node, symbol) ?? []),
+    ...usesUnnamed.has(node.id) && hasInternals(node) ? [INTERNAL_SYMBOL] : []]);
   const aboutOf = (node: ExplorerNodePayload): string | undefined => explored.structure && state.showDescriptions !== false ? controller.aboutOf(node) : undefined;
   // First pass: decide which mounted cards/boxes can be reused in place.
   const reusePlan = new Map<string, { reuse: boolean; signature: string }>();
@@ -600,7 +600,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       const reuse = Boolean(wrapper?.firstElementChild?.classList.contains("local-directory-closed") && cached?.kind === "closed" && cached.signature === sig);
       reusePlan.set(node.id, { reuse, signature: sig });
     } else {
-      const sig = fileCardSignature(controller, node, explored, pathEndSymbolOf(node.id), new Set([...saidOn(node), ...stepsOn(node)]), aboutOf(node));
+      const sig = fileCardSignature(controller, node, explored, pathEndSymbolOf(node.id), saidOn(node), aboutOf(node));
       const existing = wrapper?.firstElementChild as HTMLElement | null;
       const reuse = Boolean(
         existing?.classList.contains("node-card")
@@ -664,8 +664,8 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       } else {
         const anchors: Array<[string, HTMLElement | null]> = [];
         const recording = recordingCardContext(controller, anchors);
-        // In a folder a file is the same card as beside something held: a few names, else a cell for each.
-        const card = createFileThing(recording, node, { held: false, touched: saidOn(node), members: stepsOn(node), open: NONE, alone: aloneOn(node, unconnectedOf(controller.graph).get(node.id)),
+        // In a folder a file is the same card as beside something held: all its names where they are few, else those used here, and how many more.
+        const card = createFileThing(recording, node, { held: false, small: true, touched: saidOn(node), open: NONE, alone: aloneOn(node, unconnectedOf(controller.graph).get(node.id)),
           about: aboutOf(node), toggleSheet: symbol => controller.toggleSheet(sheetKey(node.id, symbol)) });
         card.classList.add("focus-node");
         card.classList.toggle("branch-member", explored.members.has(node.id));

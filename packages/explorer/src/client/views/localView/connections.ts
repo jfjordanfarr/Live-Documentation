@@ -870,15 +870,15 @@ function drawBranchWires(
   let drawn = 0, doubling = 0;
   const laceRanks = new Map<string, number>();
   const shape = laceShape(state.tuning.localMap);
-  // The node-level hubs a wire of the band shown ends on, the only hubs drawn (2026-11-06): a hub counts only once both
-  // of its wire's ends have a box, the wire then being drawn.
-  const hubsEnding = new Set<HTMLElement>();
+  // The pins a wire of the band shown ends on: a pin counts only once both of its wire's ends have a box, the wire then
+  // being drawn.
+  const pinsEnding = new Set<Element>();
   const wireEnds: WireEnds = (providerId, providerSymbol, consumerId, consumerSymbol) => {
     const providerAnchor = context.getAnchor(providerId, "center", "outbound", providerSymbol);
     const consumerAnchor = context.getAnchor(consumerId, "center", "inbound", consumerSymbol);
     const provider = measure(providerAnchor), consumer = measure(consumerAnchor);
     if (!provider || !consumer) return null;
-    for (const anchor of [providerAnchor!, consumerAnchor!]) if (anchor.classList.contains("hub")) hubsEnding.add(anchor);
+    pinsEnding.add(providerAnchor!).add(consumerAnchor!);
     return { provider, consumer };
   };
   // While cards travel from one arrangement (such as a folder's grid) into another (`data-moving="true"`),
@@ -1011,7 +1011,7 @@ function drawBranchWires(
         { words, carries: members, names }, "none", context.svgNamespace, "run-band", moving);
     }
   }
-  markHubs(runtime.container, hubsEnding);
+  fillPins(runtime.container, pinsEnding);
   return { drawn, doubling };
 }
 
@@ -1344,6 +1344,20 @@ function routeHoverWire(
   return { d, from, to };
 }
 
+/** The two pins a pointed card's lines end at, the square that offers and the circle that uses, drawn with the line: these go by the nearest sides of their cards, where no pin of a card stands. */
+function endMarks(layer: WireLayer, svgNamespace: string): void {
+  if (layer.defs.querySelector("marker")) return;
+  for (const [role, shape, box] of [["offers", "rect", { x: -5, y: -5, width: 10, height: 10 }], ["uses", "circle", { r: 5.5 }]] as const) {
+    const marker = document.createElementNS(svgNamespace, "marker"), mark = document.createElementNS(svgNamespace, shape);
+    marker.id = `line-end-${role}`;
+    for (const [name, value] of Object.entries({ viewBox: "-6 -6 12 12", markerWidth: 12, markerHeight: 12, markerUnits: "userSpaceOnUse" })) marker.setAttribute(name, String(value));
+    for (const [name, value] of Object.entries(box)) mark.setAttribute(name, String(value));
+    mark.setAttribute("class", `line-end line-end--${role}`);
+    marker.append(mark);
+    layer.defs.append(marker);
+  }
+}
+
 function writeHoverWires(
   context: ConnectionsContext,
   layer: WireLayer,
@@ -1354,6 +1368,7 @@ function writeHoverWires(
 ): number {
   const { state, svgNamespace } = context;
   const own = hoverLayerOf(layer, svgNamespace);
+  endMarks(layer, svgNamespace);
   const rectByCard = new Map<string, { rect: { left: number; top: number; right: number; bottom: number }; presence: number }>();
   for (const [id, m] of measuredCards) {
     rectByCard.set(id, {
@@ -1394,6 +1409,8 @@ function writeHoverWires(
       path.dataset.kind = edge.kind;
       path.dataset.sourceId = edge.sourceId;
       path.dataset.targetId = edge.targetId;
+      path.setAttribute("marker-start", "url(#line-end-offers)");
+      path.setAttribute("marker-end", "url(#line-end-uses)");
       own.group.appendChild(path);
       own.elements.set(key, path);
     }
@@ -1683,17 +1700,21 @@ function dressGathered(path: SVGElement | undefined, count: number, description:
 
 /**
  * A wire's two ends measured, the provider's outbound anchor and the consumer's inbound one, by node and symbol; null when
- * either has no box, and the wire is not drawn. A hub among the ends is marked as ending a drawn wire.
+ * either has no box, and the wire is not drawn. Both pins are marked as ending a drawn wire.
  */
 type WireEnds = (providerId: string, providerSymbol: string | undefined, consumerId: string, consumerSymbol: string | undefined)
   => { provider: AnchorMeasurement; consumer: AnchorMeasurement } | null;
 
+/** The pins that are filled now, by the map they stand in. */
+const filled = new WeakMap<HTMLElement, ReadonlySet<Element>>();
 /**
- * Draws a node-level hub only where a wire of the band shown ends on it (2026-11-06): a hub with no wire said nothing,
- * and at the overview band the hubs are where the gathered wires end. The class changes only when its state does.
+ * Fills each pin a drawn wire ends at. One without a wire stays hollow, and a file's own pins, beside its title, are
+ * not drawn at all.
  */
-function markHubs(container: HTMLElement, ending: ReadonlySet<HTMLElement>): void {
-  for (const hub of container.querySelectorAll<HTMLElement>(".symbol-anchor.hub")) hub.classList.toggle("hub-ends-wire", ending.has(hub));
+export function fillPins(container: HTMLElement, ending: ReadonlySet<Element>): void {
+  for (const pin of filled.get(container) ?? []) if (!ending.has(pin)) pin.classList.remove("ends-wire");
+  for (const pin of ending) pin.classList.add("ends-wire");
+  filled.set(container, ending);
 }
 
 /**

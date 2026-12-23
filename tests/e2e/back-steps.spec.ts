@@ -121,7 +121,7 @@ const ACTS: readonly Act[] = [
     act: page => pressOnCard(page, CONFIG, ".local-file-pin"),
     done: now => !now.pins.includes(CONFIG) },
   { name: "opening a name into what it is made of", step: false, from: CARDS,
-    act: page => pressOnCard(page, SERVICE, '.symbol-row[data-symbol="PaymentService"] .symbol-label'),
+    act: page => pressOnCard(page, SERVICE, '.symbol-row[data-symbol="PaymentService"] .thing-opens'),
     done: now => now.open?.length === 1 },
   { name: "folding the descriptions", step: false, from: CARDS,
     act: page => button(page, "Descriptions").click(),

@@ -343,8 +343,10 @@ test.describe("Wire Answers", () => {
     await page.mouse.click(under!.x, under!.y);
     expect(await page.evaluate(() => (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire === true), `the press on "${under!.control}" is the control's own`).toBe(true);
     expect((await answer(page))?.pinned ?? false, "and pins no wire's words").toBe(false);
-    await page.keyboard.press("Escape");
-    await page.mouse.move(under!.x - 60, under!.y + 60);
+    // What that press did, a name pinned or a file read, is not this case's subject: the picture is opened afresh.
+    await page.reload();
+    await page.locator(".local-placed").waitFor();
+    await still(page);
 
     // The hand: over a wire's reach on the map's ground, and not on ground no wire reaches.
     const cursorAt = (x: number, y: number) => page.evaluate(({ x, y }) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, { x, y });
@@ -615,9 +617,6 @@ test.describe("Wire Answers", () => {
     // dependencies.ts declares mergeDependencyEntries(base: DependencyEntry[], extras: DependencyEntry[]): DependencyEntry[].
     const file = "packages/engine/src/live-docs/dependencies.ts";
     await fittedFile(page, file);
-    // A name says its own lines while it is open; closed, its file has one line to each file it touches.
-    await page.locator(`.node-card[data-id="${file}"] .symbol-row[data-symbol="mergeDependencyEntries"] .symbol-label`).press("Enter");
-    await localMapStill(page);
     const band = page.locator('.wire-band:not(.run-band)[aria-label*="mergeDependencyEntries uses coreTypes.ts: DependencyEntry"]');
     await band.focus();
     await expect(page.locator(".wire-answer")).toContainText("3 references");
@@ -776,7 +775,7 @@ test.describe("Wire Answers", () => {
     // Where they stood, so that the way back is under the same hand, unless they would cover the name arrived at.
     const panel = (await page.locator(".wire-answer").boundingBox())!, title = (await card.locator(":is(.node-title, .thing-head)").first().boundingBox())!;
     const wouldCover = title.x < stood.x + stood.width && title.x + title.width > stood.x && title.y < stood.y + stood.height && title.y + title.height > stood.y;
-    if (!wouldCover) expect(Math.hypot(panel.x - stood.x, panel.y - stood.y), "the words keep their place").toBeLessThan(2);
+    if (!wouldCover) expect(Math.hypot(panel.x - stood.x, panel.y + panel.height - stood.y - stood.height), "the two ends keep their place, the words above them folded away").toBeLessThan(2);
     // A name pointed at has lines of its own; the pinned wire stays the one that was pressed.
     const name = card.locator("[data-key]").first();
     if (await name.count()) { await name.hover(); await page.waitForTimeout(250); expect((await answer(page))?.pinned, "a name crossed on the way").toBe(true); }
@@ -878,7 +877,7 @@ test.describe("the design audit with both levers on", () => {
     await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
     await still(page);
     // In the narrow window the neighbours still look in at its edges: a little to the left, and those on the left are out of view.
-    if (width === 760) await dragBy(page, LOCAL_MAP, -70, 0);
+    if (width === 760) await dragBy(page, LOCAL_MAP, -135, 0);
     await still(page);
     await audit(page, width === 760);
     await context.close();

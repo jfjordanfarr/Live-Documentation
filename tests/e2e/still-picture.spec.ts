@@ -369,7 +369,7 @@ test.describe("still-picture scoreboard", () => {
       expect(still.text!.cutOffs, still.text!.faults).toBe(0);
       expect(routes.changed, routes.examples.join("\n")).toBe(0);
       expect(routes.countChanges, "panning neither adds nor removes wires").toBe(0);
-      expect(still.occlusion!.occludedWires, "a retained exploration keeps every wire out of every card it does not end at").toBe(0);
+      expect(picture.wires.filter(wire => wire.occludedSamples > 0).map(wire => wire.key), "a retained exploration keeps every wire out of every card it does not end at").toEqual([]);
       // Between two held files, which stand in one column, a line goes up or down; and a card that both uses held files and
       // is used by them stands once, so its lines one way come back. The scenarios' law says so, and every other line reads forward.
       const read = { mirrored: picture.mirrored, cards: picture.cards.map(card => ({ ...card, pinned: run.scope.includes(card.id), subject: false })), wires: picture.wires.map(wire => ({ ...wire, points: wire.points.flatMap((x, i, all) => i % 2 ? [] : [[x, all[i + 1]]]) })) };

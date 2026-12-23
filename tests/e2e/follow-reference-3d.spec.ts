@@ -94,9 +94,10 @@ for (const [start, end, unproved] of [[lookup, enabled, "Start"], [enabled, look
     for (const symbol of ["Get", "Post", "PaymentsEnabled"]) {
       await expect(cards.locator(`.symbol-row[data-symbol="${symbol}"] .symbol-label-text`)).toBeInViewport({ ratio: 1 });
     }
-    // Beside them stand only the two classes that hold them: no other member of either file.
+    // Beside them stands only the third name of a file that has three. The other file counts the four it does not say.
     expect((await cards.locator(".symbol-row:visible").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol))).sort())
-      .toEqual(["Get", "Globals", "PaymentsController", "PaymentsEnabled", "Post"]);
+      .toEqual(["Get", "PaymentsController", "PaymentsEnabled", "Post"]);
+    await expect(cards.locator(".thing-more")).toHaveText(["+4 symbols"]);
     expect(linkOf(page).pins).toEqual([rowAddress(start.file, start.row)]);
   });
 }

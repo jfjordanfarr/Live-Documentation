@@ -51,14 +51,15 @@ test("a folder opened with nothing pinned settles in one deterministic pass, kee
   expect(metrics.searchStatus).not.toBe("running");
   expect(metrics.settled).toBe("true");
 
-  // Each public name is on its file's card once: said, kept as a cell, or inside the name that holds it.
+  // Each public name is on its file's card once: said, or counted among those a press brings out.
   const lost = await page.evaluate(async () => {
     const { graph } = await (await fetch("/explorer-data.json")).json() as { graph: { files: Record<string, { symbols: Array<{ name: string }> }> } };
     return [...document.querySelectorAll<HTMLElement>("#map-container .node-card")].flatMap(card => {
       const keys = [...card.querySelectorAll<HTMLElement>("[data-key]")].map(element => element.dataset.key);
       const twice = keys.filter((key, at) => keys.indexOf(key) !== at);
       const known = new Set((graph.files[card.dataset.id!]?.symbols ?? []).map(symbol => symbol.name));
-      return known.size && !keys.length ? [`${card.dataset.id} says none of its ${known.size} names`] : twice.map(key => `${card.dataset.id} says ${key} twice`);
+      const said = keys.filter(key => known.has(key!)).length, counted = parseInt(card.querySelector(".thing-more")?.textContent ?? "0", 10);
+      return said + counted !== known.size ? [`${card.dataset.id} says ${said} and counts ${counted} of its ${known.size} names`] : twice.map(key => `${card.dataset.id} says ${key} twice`);
     });
   });
   expect(lost).toEqual([]);

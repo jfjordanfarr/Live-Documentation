@@ -54,18 +54,26 @@ describe("what stands beside a held file", () => {
     expect(folders.size).toBe(0);
   });
 
-  it("stands two files of a folder as files and three as their folder", () => {
-    const { standsIn, folders } = gather(["held.ts"], usedBy("held.ts", ...files("two", 2), ...files("three", 3)), parentDirectory);
-    expect([standsIn.get("two/0.ts"), standsIn.get("two/1.ts")]).toEqual(["two/0.ts", "two/1.ts"]);
-    expect([...folders.keys()]).toEqual(["three"]);
-    expect(folders.get("three")).toEqual(new Set(files("three", 3)));
-    expect(standsIn.get("three/2.ts")).toBe("three");
+  it("shows every file with its own names while there is room for them, and only then a folder", () => {
+    const few = gather(["held.ts"], usedBy("held.ts", ...files("two", 2), ...files("three", 3)), parentDirectory);
+    expect(few.folders.size).toBe(0);
+    expect(few.beside.size).toBe(5);
+    const many = gather(["held.ts"], usedBy("held.ts", ...files("two", 2), ...files("three", 3), ...files("twenty", 20)), parentDirectory);
+    expect([...many.folders.keys()], "the folder with the most in it is gathered, and the rest still stand as files").toEqual(["twenty"]);
+    expect(many.folders.get("twenty")).toEqual(new Set(files("twenty", 20)));
+    expect([many.standsIn.get("two/0.ts"), many.standsIn.get("three/2.ts"), many.standsIn.get("twenty/7.ts")]).toEqual(["two/0.ts", "three/2.ts", "twenty"]);
   });
 
-  it("gathers small folders into their parents until five things or fewer stand on a side", () => {
-    const users = Array.from({ length: 9 }, (_, index) => files(`src/part${index}`, 3)).flat();
+  it("counts the names a card will say: files of many touched names need more room", () => {
+    const names = (count: number): Touch[] => files("few", 4).flatMap(target => Array.from({ length: count }, (_, index) => ({ source: "held.ts", target, targetName: `name${index}` })));
+    expect(gather(["held.ts"], names(2), parentDirectory).folders.size).toBe(0);
+    expect([...gather(["held.ts"], names(12), parentDirectory).folders.keys()]).toEqual(["few"]);
+  });
+
+  it("gathers small folders into their parents where even folders are too many for one side", () => {
+    const users = Array.from({ length: 30 }, (_, index) => files(`src/part${index}`, 3)).flat();
     const { standsIn, beside } = gather(["held.ts"], usedBy("held.ts", ...users), parentDirectory);
-    expect(beside.size).toBeLessThanOrEqual(5);
+    expect(beside.size).toBeLessThanOrEqual(8);
     for (const user of users) expect(user.startsWith(`${standsIn.get(user)}`), user).toBe(true);
   });
 
@@ -78,15 +86,15 @@ describe("what stands beside a held file", () => {
   });
 
   it("still names a held file inside the folder it was pressed in", () => {
-    const { standsIn, folders } = gather(["held.ts", "x/1.ts"], usedBy("held.ts", ...files("x", 5)), parentDirectory);
+    const { standsIn, folders } = gather(["held.ts", "x/1.ts"], usedBy("held.ts", ...files("x", 20)), parentDirectory);
     expect(folders.get("x")).toContain("x/1.ts");
     expect(standsIn.get("x/1.ts")).toBe("x/1.ts");
   });
 
   it("keeps each folder that a file was pressed in, over 300 pictures, so that the same press lets it go", () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const roll = dice(seed), all = Array.from({ length: 4 }, (_, index) => files(`src/part${index}`, 1 + roll(4))).flat();
-      const touches = Array.from({ length: 60 }, () => ({ source: all[roll(all.length)], target: all[roll(all.length)] }));
+      const roll = dice(seed), all = Array.from({ length: 4 }, (_, index) => files(`src/part${index}`, 1 + roll(9))).flat();
+      const touches = Array.from({ length: 160 }, () => ({ source: all[roll(all.length)], target: all[roll(all.length)], sourceName: `s${roll(9)}`, targetName: `t${roll(9)}` }));
       const held = [all[0]];
       let before = gather(held, touches, parentDirectory);
       while (before.beside.size && held.length < 5) {
@@ -136,9 +144,20 @@ describe("where things stand", () => {
     expect(second.left).toBeGreaterThanOrEqual(first.left + first.width + THING_GAP);
   });
 
+  it("opens a sheet beside its line where the card is higher than the window and the room below it is out of reach", () => {
+    const high = { id: "a", width: 300, height: 1500, held: true }, parts = { ...sheet("s", "a", true), from: { thing: "a", below: true, left: 6, bottom: 200 } };
+    const far = { seen: (box: { top: number }) => box.top > 900 ? { still: 0.1, risen: 0.1, slid: 0.1 } : { still: 1, risen: 1, slid: 1 } };
+    const place = standThings([high, parts], new Map(), null, far).get("s")!;
+    expect(place.left).toBeGreaterThan(300);
+    expect(place.top).toBe(170);
+    const neither = { seen: (box: { top: number }) => ({ still: 0.1, risen: 0.1, slid: box.top > 900 ? 0.4 : 0.8 }) };
+    expect(standThings([high, parts], new Map(), null, neither).get("s")!.top, "and where the hand can stay in neither, the place that keeps the line in view").toBe(170);
+    expect(standThings([high, parts], new Map(), null).get("s")!.top, "and below it where that is in reach").toBeGreaterThan(1500);
+  });
+
   it("opens a sheet below another where the window has no room to the right", () => {
     const things = [file("held"), sheet("held#A", "held", true), sheet("held#A/b", "held#A", false)];
-    const narrow = (box: { left: number; width: number }): { still: number; risen: number } => box.left + box.width > 500 ? { still: 0.2, risen: 0.2 } : { still: 1, risen: 1 };
+    const narrow = (box: { left: number; width: number }): { still: number; risen: number; slid: number } => box.left + box.width > 500 ? { still: 0.2, risen: 0.2, slid: 0.2 } : { still: 1, risen: 1, slid: 1 };
     const places = standThings(things, new Map(), null, { seen: narrow });
     expect(places.get("held#A/b")!.top).toBeGreaterThanOrEqual(places.get("held#A")!.top + places.get("held#A")!.height + THING_GAP);
   });

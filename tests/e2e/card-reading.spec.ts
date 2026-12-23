@@ -93,19 +93,20 @@ test("a file's name opens the whole of its purpose, which the card cuts at a few
   samePicture(before, await geometry(page));
 });
 
-test("a name that holds nothing more opens at its own words in the reader, by mouse and by keyboard, and moves nothing", async ({ page }) => {
+test("a name's own menu opens the reader at its words, by mouse and by keyboard, and moves nothing", async ({ page }) => {
   await open(page, { held: [logging] }, logging);
-  const name = row(page, logging, "script:Get-LogPrefix").locator(".symbol-label");
-  expect(await name.getAttribute("aria-expanded"), "nothing here opens on the map").toBeNull();
+  const line = row(page, logging, "script:Get-LogPrefix"), more = line.locator(".local-symbol-more");
+  await expect(line.locator(".thing-opens"), "a name made of nothing more has no sign that it opens").toHaveCount(0);
   const before = await geometry(page), inspected = reader(page).locator("[data-reader-symbol].is-inspected a.reader-symbol-name");
-  for (const press of [() => name.click(), async () => { await name.focus(); await page.keyboard.press("Enter"); }]) {
+  for (const press of [async () => { await line.hover(); await more.click(); }, async () => { await more.focus(); await page.keyboard.press("Enter"); }]) {
     await press();
+    await page.getByRole("menuitem", { name: /^Inspect /u }).press("Enter");
     await expect(inspected).toHaveText("script:Get-LogPrefix");
     samePicture(before, await geometry(page));
     await page.keyboard.press("Escape");
     await expect(reader(page)).not.toHaveClass(/visible/u);
-    await expect(name).toBeFocused();
   }
+  expect(state(page).pins).toEqual([logging]);
 });
 
 test("zooming changes no card's box, and what a card's name opens is the same at any size", async ({ page }) => {

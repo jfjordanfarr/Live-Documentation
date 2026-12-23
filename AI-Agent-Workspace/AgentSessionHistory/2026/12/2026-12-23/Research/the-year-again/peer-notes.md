@@ -449,7 +449,7 @@ Notes taken while reading, in order. `date Lnn` is the line in that day's sessio
 
 - 12-15.1 L1678: offers/uses marks: "generally underwhelmed with all options"; wants an equivalent "at many scales of the map(s)". L1977 come out of 2D back into the world map?; pinned panel text should carry you. L1994 connectors only on hover/click.
 - 12-15.1 L2134 ***: "making connectors more like first-class citizens"; "most text is a claim of fact and most claims of fact must lead somewhere".
-- 12-15.1 L2386: connection type: "a big difference between *being* something and *calling* something. But right now, there's no way for the eye to see that intuitively." L2466 "Pushing back is **awesome.**!"
+- 12-15.1 L2398: connection type: "a big difference between *being* something and *calling* something. But right now, there's no way for the eye to see that intuitively." L2466 "Pushing back is **awesome.**!"
 - 12-15.1 L2514, L2744, L2771: Internals: "underwhelmed"; expanding internals = confusion with symbol pills; matrix views "extremely pleasant to the LLMs!"; "what *isn't* our app?" ignored.
 - 12-15.1 L3179: wants larger team (5-10?). L3234 "not able to get quite enough *proactive* subagent activity". L3276 bottleneck = safe-commit.
 - 12-16.1 L12: wide mixed team, theme "grand unification", ingredients. L161 full permissions. L368 *** NIGHT permission: "continue to hillclimb and goal-seek this thing as you see fit"; caution: LLMs hype one another; "I, the user, rejected _profound_ amounts of work outputs"; "To get this done to my standards is different than getting this done to the root agent's typical standards."

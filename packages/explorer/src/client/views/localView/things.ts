@@ -11,18 +11,24 @@ import { parentDirectory } from "./directory-bands";
 /** The left of a held file is what it uses; the right is what uses it. */
 export type Side = -1 | 1;
 
-/** At most this many things stand on one side of a held file before its smaller folders are gathered into larger ones. */
-const SIDE_ROOM = 5;
-/** So few files of one folder stand as files; more stand as their folder. */
+/** As high as this, in the map's own units, what stands on one side of a held file can still be read in one window: about 36 lines. */
+const SIDE_HIGH = 900;
+/** So few files of one folder always stand as files; more stand as their folder where the side has no room for them. */
 const AS_FILES = 2;
+/** At most this many lines a folder's card has: its files by name, and one for the rest. */
+const FOLDER_LINES = 9;
+/** About how high a card of so many lines is, with the room below it. */
+const highOf = (lines: number): number => 46 + 24 * lines + THING_GAP;
 
 /** The scales at which a card's title starts to keep its size on the screen, and its names, too small to tell as text, go. */
 export const FAR = { titlesGrow: 0.63, namesGo: 0.3 } as const;
 
-/** One reference between two files, whichever end is held. */
+/** One reference between two files, whichever end is held, and the line of each one's card that it ends at. */
 export interface Touch {
   source: string;
   target: string;
+  sourceName?: string | null;
+  targetName?: string | null;
 }
 
 /** What stands beside the held files, before anything is measured. */
@@ -47,34 +53,43 @@ export function gather(held: readonly string[], touches: readonly Touch[], direc
   for (const [index, file] of held.entries()) for (const side of [-1, 1] as const) {
     const earlier = new Set(held.slice(0, index));
     const groups = new Map<string, Set<string>>();
-    const seen = new Set<string>();
-    for (const { source, target } of touches) {
+    const seen = new Map<string, Set<string>>();
+    for (const { source, target, sourceName, targetName } of touches) {
       const other = side < 0 ? (source === file ? target : null) : target === file ? source : null;
-      if (other === null || other === file || seen.has(other) || (taken.has(other) && !earlier.has(other))) continue;
-      seen.add(other);
+      if (other === null || other === file) continue;
+      const name = side < 0 ? targetName : sourceName, names = seen.get(other);
+      if (names) { if (name) names.add(name); continue; }
+      if (taken.has(other) && !earlier.has(other)) continue;
+      seen.set(other, new Set(name ? [name] : []));
       taken.add(other);
       const directory = directoryOf(other);
       (groups.get(directory) ?? groups.set(directory, new Set()).get(directory)!).add(other);
     }
     const newcomers = (group: ReadonlySet<string>): string[] => [...group].filter(each => !earlier.has(each));
-    const count = (): number => [...groups.values()].reduce((sum, group) => {
-      const fresh = newcomers(group).length;
-      return sum + (fresh <= AS_FILES ? fresh : 1);
-    }, 0);
+    // A file is shown with its own names wherever there is room for it. Only then are files gathered into their folder,
+    // the most of one folder first, and only then small folders into those above them.
+    const folded = new Set<string>();
+    const asFiles = (directory: string): number => newcomers(groups.get(directory)!).reduce((sum, file) => sum + highOf(seen.get(file)!.size), 0);
+    const asFolder = (directory: string): number => highOf(Math.min(FOLDER_LINES, newcomers(groups.get(directory)!).length));
+    const high = (): number => [...groups.keys()].reduce((sum, directory) => sum + (folded.has(directory) ? asFolder(directory) : asFiles(directory)), 0);
     const depth = (directory: string): number => directory === "" ? 0 : directory.split("/").length;
-    while (count() > SIDE_ROOM && groups.size > 1) {
+    while (high() > SIDE_HIGH) {
+      const most = [...groups.keys()].filter(directory => !folded.has(directory) && newcomers(groups.get(directory)!).length > AS_FILES)
+        .sort((a, b) => asFiles(b) - asFolder(b) - asFiles(a) + asFolder(a) || (a < b ? -1 : 1))[0];
+      if (most !== undefined) { folded.add(most); continue; }
       const deepest = [...groups.keys()].filter(directory => directory !== "")
         .sort((a, b) => depth(b) - depth(a) || groups.get(a)!.size - groups.get(b)!.size || (a < b ? -1 : 1))[0];
-      if (deepest === undefined) break;
+      if (deepest === undefined || groups.size === 1) break;
       const parent = parentDirectory(deepest);
       const into = groups.get(parent) ?? new Set<string>();
       for (const each of groups.get(deepest)!) into.add(each);
       groups.delete(deepest);
       groups.set(parent, into);
+      if (folded.delete(deepest)) folded.add(parent);
     }
     for (const [directory, group] of groups) {
       const fresh = newcomers(group);
-      if (fresh.length <= AS_FILES) {
+      if (!folded.has(directory)) {
         for (const each of fresh) if (!isHeld.has(each)) { standsIn.set(each, each); beside.set(each, { of: file, side }); }
         continue;
       }
@@ -146,7 +161,7 @@ export interface Standing {
   held: boolean;
   /** What it stands beside, and how far down that thing the names it touches are, on average. */
   beside?: { of: string; side: Side; reach: number };
-  /** The line it was opened from: what comes out of a file's card stands below it, and what comes out of that, beside. */
+  /** The line it was opened from: what comes out of a file's card stands below it, or beside its line where the window has no room for both; and what comes out of that, beside. */
   from?: { thing: string; below: boolean; left: number; bottom: number };
 }
 
@@ -225,7 +240,7 @@ export function placesNear({ width, height }: Standing, round: readonly string[]
  * steps to the nearest free place.
  */
 export function standThings(things: readonly Standing[], was: ReadonlyMap<string, Place>, pressedIn: string | null,
-  { seen = () => ({ still: Infinity, risen: Infinity }), at, band }: { seen?: (box: Box) => { still: number; risen: number }; at?: Place; band?: Band } = {}): Map<string, Place> {
+  { seen = () => ({ still: Infinity, risen: Infinity, slid: Infinity }), at, band }: { seen?: (box: Box) => Reach; at?: Place; band?: Band } = {}): Map<string, Place> {
   const places = new Map<string, Place>(), fresh = new Set<string>(), grown = new Set<string>();
   for (const { id, width, height } of things) {
     const before = was.get(id);
@@ -275,13 +290,14 @@ export function standThings(things: readonly Standing[], was: ReadonlyMap<string
     // Beside the sheet it came out of, or below it once the window has no more room to the right, so that the start of a
     // long way down stays in view and the pressed name under the pointer.
     const right = parent.left + parent.width + SHEET_ROOM, under = parent.top + parent.height + SHEET_ROOM;
-    const ways: Array<{ left: number; top: number; to?: 1 }> = from!.below ? [{ left: parent.left + from!.left, top: under }]
+    const ways: Array<{ left: number; top: number; to?: 1 }> = from!.below ? [{ left: parent.left + from!.left, top: under }, { left: right, top: Math.max(parent.top, parent.top + from!.bottom - 30), to: 1 }]
       : [{ left: right, top: Math.max(parent.top, parent.top + from!.bottom - height), to: 1 }, { left: right, top: parent.top + parent.height - height, to: 1 },
         { left: parent.left + INDENT, top: under }, { left: parent.left + parent.width - width, top: under }];
     const spots = ways.map(({ to, left, top }) => ({ ...nearestFree({ left, top, width, height }, clearOf, to ?? "below", { tied: true }), width, height, side: 1 as const }));
     const shown = spots.map(spot => ({ spot, ...seen(spot) }));
-    places.set(id, (shown.find(({ still }) => still >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= READ_SCALE)
-      ?? shown.reduce((best, each) => each.risen > best.risen ? each : best)).spot);
+    // What comes out of a file's card stands under it as long as both can be read there, and beside its line after that.
+    places.set(id, (from!.below && shown[0].risen >= READ_SCALE ? shown[0] : shown.find(({ still }) => still >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= READ_SCALE)
+      ?? shown.find(({ slid }) => slid >= READ_SCALE) ?? shown.reduce((best, each) => each.risen > best.risen ? each : best)).spot);
   }
 
   // The rest: each side of each held file as one stack, centred on it, in the order of the names it touches.
@@ -360,12 +376,22 @@ function stillScale(pressed: Pressed, boxes: readonly Box[], room: Room): number
   );
 }
 
+/** The largest scale at which the room holds all the boxes, wherever they stand. */
+const fitting = (boxes: readonly Box[], room: Room): number => {
+  const { left, top, right, bottom } = extent(boxes);
+  return Math.min(room.width / Math.max(1, right - left), room.height / Math.max(1, bottom - top));
+};
+
+/** How large what came out can be shown: with the line pressed held still, with it free to rise, and with the view free to slide while that line stays in it. */
+export interface Reach { still: number; risen: number; slid: number }
+
 /** How large the boxes can be shown with the pressed point held still, and with it free to rise as far as `keep` stays in view. */
-export function roomFor(pressed: Pressed, boxes: readonly Box[], keep: readonly Box[], room: Room): { still: number; risen: number } {
+export function roomFor(pressed: Pressed, boxes: readonly Box[], keep: readonly Box[], room: Room): Reach {
   const { left, right, bottom } = extent(boxes), top = extent([...boxes, ...keep]).top;
   return {
     still: stillScale(pressed, boxes, room),
-    risen: Math.min((room.left + room.width - pressed.screenX) / Math.max(1, right - pressed.x), (pressed.screenX - room.left) / Math.max(1, pressed.x - left), room.height / Math.max(1, bottom - top))
+    risen: Math.min((room.left + room.width - pressed.screenX) / Math.max(1, right - pressed.x), (pressed.screenX - room.left) / Math.max(1, pressed.x - left), room.height / Math.max(1, bottom - top)),
+    slid: fitting([...boxes.slice(-1), { left: pressed.x, top: pressed.y, width: 0, height: 0 }], room)
   };
 }
 
@@ -377,7 +403,7 @@ export function roomFor(pressed: Pressed, boxes: readonly Box[], keep: readonly 
  */
 export function firstView(boxes: readonly Box[], first: readonly Box[], room: Room): View {
   const { left, top, right, bottom } = extent(boxes);
-  const k = Math.min(1, Math.max(READ_SCALE, Math.min(room.width / Math.max(1, right - left), room.height / Math.max(1, bottom - top))));
+  const k = Math.min(1, Math.max(READ_SCALE, fitting(boxes, room)));
   const entered = first.slice(0, 1);
   for (const box of first.slice(1)) {
     const joined = extent([...entered, box]);
@@ -401,10 +427,7 @@ export function firstView(boxes: readonly Box[], first: readonly Box[], room: Ro
  */
 export function stepBack(from: View, pressed: Pressed | null, must: readonly Box[], near: readonly Box[], keep: readonly Box[], room: Room): View {
   const seen = [...must];
-  const scaleOf = (boxes: readonly Box[]): number => {
-    const { left, top, right, bottom } = extent(boxes);
-    return Math.min(room.width / Math.max(1, right - left), room.height / Math.max(1, bottom - top));
-  };
+  const scaleOf = (boxes: readonly Box[]): number => fitting(boxes, room);
   const least = Math.min(READ_SCALE, from.k);
   for (const box of near) if (scaleOf([...seen, box]) >= least) seen.push(box);
   if (!pressed && !seen.length) return from;

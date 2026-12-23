@@ -453,8 +453,8 @@ test.describe("The estate on the World Map", () => {
     expect(snapshot.subject).toBe("Gateway/Controllers/PaymentsController.cs");
     expect([...snapshot.openFolders]).toEqual([]);
     expect(snapshot.pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
-    // The class that holds it is open, and the door's own line on it is marked as pinned.
-    await expect(page.locator('#view-map .thing-sheet[aria-label="PaymentsController"] .thing-row.thing-pinned')).toHaveText(/^Post/u);
+    // The door's own line is marked as pinned.
+    await expect(page.locator('#view-map .node-card[data-id="Gateway/Controllers/PaymentsController.cs"] .symbol-pinned-named .symbol-label')).toHaveText("Post");
     // The caller, and the contract type Post takes, stand beside it.
     await expect(page.locator('#view-map .node-card[data-id="Portal/Services/GatewayClient.cs"]')).toHaveCount(1);
     await expect(page.locator('#view-map .node-card[data-id="Contracts/PaymentRequest.cs"]')).toHaveCount(1);
@@ -642,7 +642,7 @@ test.describe("The estate on the World Map", () => {
     const postSnap = linkOf(page);
     expect(postSnap.subject).toBe("Portal/Controllers/PaymentsController.cs");
     expect(postSnap.pins).toEqual(["Portal/Controllers/PaymentsController.cs#Post"]);
-    await expect(page.locator('#view-map .thing-sheet[aria-label="PaymentsController"] .thing-row.thing-pinned')).toHaveText(/^Post/u);
+    await expect(page.locator('#view-map .node-card[data-id="Portal/Controllers/PaymentsController.cs"] .symbol-pinned-named .symbol-label')).toHaveText("Post");
 
     // Returning to World Map and clicking "Get" (on the same file!) still refreshes and pins Get cleanly.
     await page.goBack();

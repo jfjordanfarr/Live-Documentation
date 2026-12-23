@@ -48,6 +48,16 @@ describe("a line's way between two cards", () => {
     expect(crossed(drawWay(on(a, "right"), on(b, "left"), way, items), items.values())).toEqual([]);
   });
 
+  it("passes over what stands on a card's top edge, and not behind it", () => {
+    const a = card("a", 0, 0), b = card("b", 300, 0), plain = card("wall", 160, -10, 60, 400), pinned = { ...plain, above: 13 };
+    const highest = (wall: PosedItem): number => {
+      const items = board(a, b, wall), from = on(a, "right"), to = on(b, "left");
+      return Math.min(...walk(drawWay(from, to, findWay(from, to, items)!.way, items)).map(([, y]) => y));
+    };
+    expect(highest(plain)).toBeCloseTo(plain.top - THING_GAP / 2);
+    expect(highest(pinned)).toBeCloseTo(plain.top - 13 - THING_GAP / 2);
+  });
+
   it("follows the cards it runs beside when they move", () => {
     const a = card("a", 0, 0), b = card("b", 600, 0), wall = card("wall", 250, -200, 100, 500), items = board(a, b, wall);
     const { way } = findWay(on(a, "right"), on(b, "left"), items)!;

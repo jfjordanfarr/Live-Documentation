@@ -242,16 +242,16 @@ for (const connections of [false, true]) test(`a closed box opens in place, the 
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(0);
   if (!connections) await expect(wires(page)).toHaveCount(0);
   else expect(await wires(page).count()).toBeGreaterThan(0);
-  // A compact card says each of its names once, in words or as a cell that says it when pointed at; a file with no names
-  // of its own, such as a test file, has none.
+  // A compact card of few names says them, and one of more counts them; a file with no names of its own, such as a test
+  // file, does neither.
   const graphCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.ts"]`);
   const names = Number(await graphCard.getAttribute("data-public-symbols"));
-  expect(names).toBeGreaterThan(0);
-  await expect(graphCard.locator(".symbol-row, .thing-cell")).toHaveCount(names);
-  await expect(graphCard.locator(".thing-cell").first()).toHaveAttribute("title", /\S/u);
+  expect(names).toBeGreaterThan(4);
+  await expect(graphCard.locator(".symbol-row:not(.internals-row)")).toHaveCount(0);
+  await expect(graphCard.locator(".thing-more")).toHaveText(`+${names} symbols`);
   const testCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.test.ts"]`);
   await expect(testCard).toHaveCount(1);
-  await expect(testCard.locator(".symbol-row, .thing-cell")).toHaveCount(0);
+  await expect(testCard.locator(".symbol-row:not(.internals-row), .thing-more")).toHaveCount(0);
   // The unfolding began at the clicked box (asserted above). The final camera may recover the expanded picture's
   // frame; its directory identity and Close remain inside that frame instead of being held offscreen indefinitely.
   // The label's own box is the strip across the membrane (2026-11-15); what must be in the frame is what it draws, its name.

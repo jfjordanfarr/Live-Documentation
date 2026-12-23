@@ -19,11 +19,11 @@ import { createItemMenu } from "../../panels/item-menu";
 import { NOT_SUPPORTED_YET, parseErrorCardLabel, parseErrorDetailText, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
 import type { DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
+import { INTERNAL_SYMBOL } from "../pin-state";
 import { compareSymbolNames, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
-import { ownersIn } from "./sheets";
 import type { ColumnRole, LocalViewOptions } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
@@ -1185,20 +1185,18 @@ function createSymbolSection(
     const key = symbolName({ name: sym }).toLowerCase();
     bareCounts.set(key, (bareCounts.get(key) ?? 0) + 1);
   }
-  symbols.forEach(symbol => {
+  // Internals, last, is where a reference ends that the scan can give to none of the file's names.
+  const rows = shouldRenderSymbol?.(INTERNAL_SYMBOL) ? [...symbols, INTERNAL_SYMBOL] : symbols;
+  rows.forEach(symbol => {
     if (shouldRenderSymbol && !shouldRenderSymbol(symbol)) {
       return;
     }
-    const displayLabel = displaySymbolLabel(symbol, bareCounts);
+    const isInternals = symbol === INTERNAL_SYMBOL, displayLabel = isInternals ? "Internals" : displaySymbolLabel(symbol, bareCounts);
     const extended = extendedByName.get(symbol);
     const typeRefs = extended?.typeReferences;
     const hasTypeRefs = typeRefs && typeRefs.length > 0;
-    // A name wears the light of every door into it: its own, and those of the members it stands for on the card.
-    const inside = [symbol, ...symbols.filter(each => ownersIn(node).get(each) === symbol)];
-    const served = inside.flatMap(name => (extendedByName.get(name)?.openings ?? []).map(binding => ({ name, binding })));
-    const openingDoorway = formatOpeningBadge({ kind: extended?.kind, openings: served.map(({ binding }) => binding) })
-      ?? inside.map(name => formatOpeningBadge(extendedByName.get(name))).find(Boolean);
-    const entryDoorway = formatRuntimeEntryBadge(inside.flatMap(name => symbolEntries?.get(name) ?? []), true);
+    const openingDoorway = formatOpeningBadge(extended);
+    const entryDoorway = formatRuntimeEntryBadge(symbolEntries?.get(symbol), true);
     const doorwayInfo = openingDoorway
       ? (entryDoorway
         ? { ...openingDoorway, tooltip: `${openingDoorway.tooltip}\n${entryDoorway.tooltip}` }
@@ -1207,7 +1205,7 @@ function createSymbolSection(
 
     // Wrapper element for hover targeting (uses display: contents to preserve grid layout)
     const symbolRow = document.createElement("div");
-    symbolRow.className = "symbol-row";
+    symbolRow.className = isInternals ? "symbol-row internals-row" : "symbol-row";
     symbolRow.dataset.nodeId = node.id;
     symbolRow.dataset.symbol = symbol;
     symbolRow.classList.toggle("symbol-pinned", presentation.isPinned(symbol));
@@ -1237,6 +1235,7 @@ function createSymbolSection(
     inboundAnchor.dataset.symbol = symbol;
     symbolRow.appendChild(inboundAnchor);
     registerAnchor(`inbound:${symbol}`, inboundAnchor);
+    if (isInternals) registerAnchor("inbound:*", inboundAnchor);
 
     const labelWrapper = document.createElement("div");
     labelWrapper.className = "symbol-label-wrapper";
@@ -1251,6 +1250,7 @@ function createSymbolSection(
     label.setAttribute("aria-label", `${displayLabel} in ${node.name}`);
     label.title = `Open ${displayLabel} in Reader`;
     if (doorwayInfo) label.setAttribute("aria-description", doorwayInfo.tooltip.replace(/\n/gu, "; "));
+    if (isInternals) label.setAttribute("aria-description", labelWrapper.title = "References the scan can't assign to a named row in this file");
     label.addEventListener("click", event => { event.stopPropagation(); void context.readNode(node, symbol); });
     labelWrapper.appendChild(label);
 
@@ -1264,17 +1264,20 @@ function createSymbolSection(
 
     symbolRow.appendChild(labelWrapper);
 
-    const outboundAnchor = document.createElement("div");
-    outboundAnchor.className = "symbol-anchor dot outbound";
-    outboundAnchor.dataset.symbol = symbol;
-    symbolRow.appendChild(outboundAnchor);
-    registerAnchor(`outbound:${symbol}`, outboundAnchor);
+    if (!isInternals) {
+      const outboundAnchor = document.createElement("div");
+      outboundAnchor.className = "symbol-anchor dot outbound";
+      outboundAnchor.dataset.symbol = symbol;
+      symbolRow.appendChild(outboundAnchor);
+      registerAnchor(`outbound:${symbol}`, outboundAnchor);
+    }
 
     if (doorwayInfo) {
       const badge = document.createElement("button");
       badge.type = "button";
       badge.className = "symbol-doorway-badge";
-      if (served.length > 1) badge.setAttribute("aria-haspopup", "menu");
+      const openings = extended?.openings ?? [];
+      if (openings.length > 1) badge.setAttribute("aria-haspopup", "menu");
       badge.setAttribute("aria-label", [doorwayInfo.primary, doorwayInfo.extraLabel, symbol, node.codeRelativePath].filter(Boolean).join(" · "));
       badge.addEventListener("pointerdown", event => event.stopPropagation());
       badge.addEventListener("keydown", event => {
@@ -1287,14 +1290,14 @@ function createSymbolSection(
           context.focusDoorway(badge);
           return;
         }
-        const open = (door?: { name: string; binding: ExplorerSymbolBinding }): void => {
-          if (door && context.onOpenDeclaration?.(node, door.name, door.binding)) return;
-          void context.inspectNode(node, door?.name ?? symbol);
+        const open = (binding?: ExplorerSymbolBinding): void => {
+          if (binding && context.onOpenDeclaration?.(node, symbol, binding)) return;
+          void context.inspectNode(node, symbol);
         };
-        if (served.length <= 1) return open(served[0]);
+        if (openings.length <= 1) return open(openings[0]);
         badgeMenu ??= createItemMenu();
-        badgeMenu.show(actionAnchor(badge), served.map(door => ({
-          label: door.binding.name, detail: door.name, run: () => open(door)
+        badgeMenu.show(actionAnchor(badge), openings.map(binding => ({
+          label: binding.name, detail: node.codeRelativePath, run: () => open(binding)
         })), undefined, symbol);
       });
       badge.title = doorwayInfo.tooltip;

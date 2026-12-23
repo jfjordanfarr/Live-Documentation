@@ -138,7 +138,7 @@
 /* The name's larger hit area lies under its text, in the name's own stacking context: laid over the text (as it was
    from 2026-12-01 to 2026-12-02) a drag begun on a letter began on this empty box, and selected nothing. */
 .local-column .symbol-label { isolation: isolate; }
-.local-column .symbol-label::after { content: ""; position: absolute; inset: -5px 0; z-index: -1; }
+.local-column .symbol-label::after { content: ""; position: absolute; inset: -3px 0; z-index: -1; }
 .local-column .symbol-label:hover,
 .local-column .symbol-label:focus-visible { color: var(--link-file); }
 .local-column .symbol-label:hover .symbol-label-text,
@@ -266,11 +266,11 @@
    pointer or the keyboard's focus, as the World Map's names do; a pressed Pin is a state and stays. Where nothing can
    hover they are always drawn. While only folders stand, no card draws a connection, so none counts what it leaves out. */
 @media (hover: hover) {
-    .node-card:not(:hover, :has(:focus-visible)) :is(.local-card-actions button, .local-symbol-pin, .local-symbol-more, .type-badge, .local-reveal-connections > svg):not([aria-pressed="true"]),
-    .local-placed[data-picture="structure"] .node-card:not(:hover, :has(:focus-visible)) > :is(.local-disclosure),
+    .node-card:not(:hover, :has(:focus-visible)) :is(.local-card-actions button, .local-symbol-pin, .local-symbol-more, .local-reveal-connections > svg):not([aria-pressed="true"]),
+    .local-placed[data-picture="structure"] .node-card:not(:hover, :has(:focus-visible)) > .local-disclosure,
     :is(.local-directory-label, .local-directory-closed):not(:hover, :has(:focus-visible)) :is(.local-directory-controls > button, .local-directory-actions) { opacity: 0; }
 }
-.local-placed[data-picture="structure"] .node-symbols:not(:has(.symbol-row, .node-meta)) { display: none; }
+.local-placed[data-picture="structure"] .node-symbols:not(:has(.symbol-row, .node-meta, .thing-more)) { display: none; }
 /* The card the person pressed travels over the others while the picture changes round it. */
 .local-placed[data-moving] .local-column:has(> .node-card.file-pinned) { z-index: 2; }
 .local-column .node-title { font-size: 17px; position: relative; --action-size: 20px; --actions-count: 1; }
@@ -919,7 +919,7 @@ html[data-ground="light"] .card-doorway-badge__more {
 .local-directory-closed:has(.local-directory-closed__name:focus-visible) { outline: 2px solid var(--state-selected); outline-offset: 3px; }
 /* A card's node-level hub (or closed folder's hip pin) is drawn only where a wire or conduit ends on it (2026-11-06;
    closed-folder hip pins, 2026-12-06): the wires' and conduits' drawing marks them. */
-#map-container .symbol-anchor.hub:not(.hub-ends-wire):not(.conduit-ends-pin) { visibility: hidden; }
+#map-container .symbol-anchor.hub:not(.ends-wire):not(.conduit-ends-pin) { visibility: hidden; }
 /* Closed-folder hip pins (2026-12-06): real palette-coloured Uses (left hip) and Offers (right hip) anchor pins
    docking closed-folder Flow conduits squarely onto the folder body, matching card pins and scaling across LODs. */
 .local-directory-closed > .symbol-anchor.hub.folder-hip-pin {
@@ -1028,6 +1028,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    outranks it. */
 .flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit):not(.hop-trail) { opacity: var(--hover-dim-connections, 0.1); }
 .flow-hover:not(.symbol-hover-active) .connection-path.hop-trail { opacity: 0.28; }
+.line-end--offers { fill: rgb(var(--second-values-offers-pin-rgb)); }
+.line-end--uses { fill: rgb(var(--second-values-uses-pin-rgb)); }
 .hover-wire { fill: none; opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit):not(.hop-trail-card),
 .flow-hover:not(.symbol-hover-active) .local-directory-closed:not(.flow-lit) { opacity: var(--hover-dim-symbols, 0.5); }

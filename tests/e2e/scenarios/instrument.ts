@@ -72,7 +72,7 @@ async function readExtras(page: Page): Promise<Extras> {
       pinned: card.querySelector('.local-file-pin[aria-pressed="true"]') !== null || card.querySelector(".symbol-row.symbol-pinned") !== null,
       directory: card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? null,
       // A folder's card says which of its files its lines are for: a row each, one that no line is for in the muted look.
-      ...(card.classList.contains("thing-folder") ? { standsFor: [...card.querySelectorAll<HTMLElement>(":is(.thing-row, .thing-cell):not(.thing-alone, .thing-open)")].map(row => row.dataset.key!) } : null)
+      ...(card.classList.contains("thing-folder") ? { standsFor: [...card.querySelectorAll<HTMLElement>(".thing-row:not(.thing-alone, .thing-open)")].map(row => row.dataset.key!) } : null)
     }));
     const anchors = [...document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-anchor.dot")].flatMap(el => {
       const r = el.getBoundingClientRect();
@@ -163,8 +163,8 @@ async function readExtras(page: Page): Promise<Extras> {
       if (r.width === 0) continue;
       rootColumns.set(Math.round(r.left), Math.min(rootColumns.get(Math.round(r.left)) ?? Infinity, r.top));
     }
-    // Active (visible, undimmed) symbol labels lead prose; unconnected/muted non-doorway rows deliberately sit at the WCAG AA floor.
-    const activeSymbol = `${subject} .symbol-row:not(.thing-alone):is(:not(.branch-symbol-unconnected):not(.branch-symbol-muted), .symbol-doorway) .symbol-label-text`;
+    // Active (visible, undimmed) symbol labels lead prose; unconnected/muted non-doorway rows and Internals, in its italic quiet, deliberately sit at the WCAG AA floor.
+    const activeSymbol = `${subject} .symbol-row:not(.thing-alone, .internals-row):is(:not(.branch-symbol-unconnected):not(.branch-symbol-muted), .symbol-doorway) .symbol-label-text`;
     return {
       rootColumns: [...rootColumns].map(([x, top]) => ({ x, top })),
       names,

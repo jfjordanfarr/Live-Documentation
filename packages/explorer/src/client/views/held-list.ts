@@ -103,10 +103,11 @@ export function holdFile(list: HeldList, path: string): HeldList {
 /**
  * Updates the held list after a row or the Internals row of a file is pressed:
  * a file held whole narrows to that row; an unheld row is added beside the file's
- * other held rows; a held row is released; and releasing the file's last held row
- * leaves the file held whole so a card leaves the picture only by its close or the tray.
+ * other held rows; and a held row is released. Releasing the file's last held row puts back what stood before the first
+ * was pressed: nothing of a file that came by that press (`cameByName`), else the file whole, since a card leaves the
+ * picture only by its close, by the tray or by the press that brought it.
  */
-export function pressRow(list: HeldList, row: Extract<Address, { kind: "row" | "internals" }>): HeldList {
+export function pressRow(list: HeldList, row: Extract<Address, { kind: "row" | "internals" }>, cameByName = false): HeldList {
   const hasWhole = list.things.some((thing) => !isReference(thing) && thing.kind === "file" && thing.path === row.path);
   if (hasWhole) {
     const withoutFile = list.things.filter((thing) => !(isMapPin(thing) && thing.path === row.path));
@@ -117,8 +118,7 @@ export function pressRow(list: HeldList, row: Extract<Address, { kind: "row" | "
     return { things: [...list.things, row] };
   }
   const withoutRow = list.things.filter((thing) => formatHeld(thing) !== key);
-  const hasOtherRow = withoutRow.some((thing) => isMapPin(thing) && thing.path === row.path);
-  return hasOtherRow ? { things: withoutRow } : { things: [...withoutRow, { kind: "file", path: row.path }] };
+  return { things: cameByName || withoutRow.some((thing) => isMapPin(thing) && thing.path === row.path) ? withoutRow : [...withoutRow, { kind: "file", path: row.path }] };
 }
 
 /** Releases a file and every held row or internals of that file; returns the list unchanged if none were held. */

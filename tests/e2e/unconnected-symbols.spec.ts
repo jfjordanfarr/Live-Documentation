@@ -57,7 +57,7 @@ async function oracle(page: Page): Promise<{ connected: string[]; unconnected: s
 test("the names nothing touches are quieter than the rest, readable, and exactly those the scan says", async ({ page }) => {
   await open(page, FILE);
   const { connected, unconnected } = await oracle(page);
-  const rows = await card(page, FILE).evaluate(element => [...element.querySelectorAll<HTMLElement>(".symbol-row")].map(row => {
+  const rows = await card(page, FILE).evaluate(element => [...element.querySelectorAll<HTMLElement>(".symbol-row:not(.internals-row)")].map(row => {
     const label = row.querySelector<HTMLElement>(".symbol-label")!, layers: string[] = [];
     let opacity = 1;
     for (let layer: Element | null = label; layer; layer = layer.parentElement) {
@@ -76,23 +76,39 @@ test("the names nothing touches are quieter than the rest, readable, and exactly
   expect(Math.min(...contrast(true)), "and still meets WCAG AA").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
 });
 
-test("the owner's file of 138 names opens a level at a time, with no text that collides or is cut", async ({ page }) => {
+test("the owner's file of 138 names that nothing uses counts them, and says them in columns when asked, with no text that collides or is cut", async ({ page }) => {
   await open(page, OWNERS);
   const audit = async (): Promise<string[]> => {
     const texts = await textBoxes(page, LOCAL_MAP.text), overlaps = overlapsAmong(texts), cut = await truncations(page, LOCAL_MAP.text);
     return overlaps.length + cut.length ? describeFaults(overlaps, cut).split("\n").sort() : [];
   };
-  const names = card(page, OWNERS).locator(".symbol-row");
-  expect(await names.count(), "the file says its own keys, not the 138 names beneath them").toBeLessThan(8);
+  const names = card(page, OWNERS).locator(".symbol-row:not(.internals-row)"), count = card(page, OWNERS).locator(".thing-more");
+  await expect(names).toHaveCount(0);
+  await expect(count).toHaveText("+138 symbols");
   expect(await audit(), "as it opens").toEqual([]);
-  await card(page, OWNERS).locator('.symbol-row[data-symbol="files"] .symbol-label').click();
+  // By the pointer alone: the count brings them, stays under the hand, and the same press puts them back.
+  const at = (await count.boundingBox())!, press = async (): Promise<void> => { await page.mouse.click(at.x + 20, at.y + at.height / 2); await localMapStill(page); };
+  await press();
+  await expect(names).toHaveCount(138);
+  await expect(count).toHaveText("\u2212138 symbols");
+  await press();
+  await expect(names, "the same press puts them back").toHaveCount(0);
+  await press();
+  await expect(names).toHaveCount(138);
+  const box = (await card(page, OWNERS).boundingBox())!;
+  expect(box.height / box.width, "a block, and never a pillar").toBeLessThan(3);
+  expect(await audit(), "with its names out").toEqual([]);
+  // What one of them is made of still comes out beside the card, a level at a time.
+  const files = card(page, OWNERS).locator('.symbol-row[data-symbol="files"]'), sheet = page.locator("#map-container .thing-sheet");
+  await files.hover();
+  await files.locator(".thing-opens").click();
   await localMapStill(page);
-  const sheet = page.locator("#map-container .thing-sheet");
   await expect(sheet).toHaveCount(1);
   await expect(sheet).toContainText("Rollout.Steps.psm1");
   expect(await audit(), "with its files open").toEqual([]);
-  await sheet.locator(".thing-row[data-key]").first().click();
+  await card(page, OWNERS).locator('.symbol-row[data-symbol="files"] .thing-opens').click();
   await localMapStill(page);
-  await expect(sheet).toHaveCount(2);
-  expect(await audit(), "with one of them open").toEqual([]);
+  await count.click();
+  await localMapStill(page);
+  await expect(names, "and the same press puts them back").toHaveCount(0);
 });

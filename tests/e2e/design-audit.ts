@@ -1295,7 +1295,7 @@ export async function cardLayoutHygiene(
       const id = card.dataset.id ?? "?";
       // Measure visible painted descendant boxes inside the card (excluding anchors on edges).
       let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
-      for (const child of card.querySelectorAll<HTMLElement>(".local-file-name-text, .local-file-name-held, .node-path, .local-reading-prose, .local-file-kept, .symbol-row, .thing-row, .thing-cells, .thing-about, .node-meta, .local-disclosure, .local-file-unsupported-note")) {
+      for (const child of card.querySelectorAll<HTMLElement>(".local-file-name-text, .local-file-name-held, .node-path, .local-reading-prose, .local-file-kept, .symbol-row, .thing-row, .thing-about, .node-meta, .local-disclosure, .local-file-unsupported-note")) {
         if (!isShown(child)) continue;
         const r = child.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;

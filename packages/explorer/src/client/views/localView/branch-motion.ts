@@ -37,6 +37,8 @@ export interface PosedItem {
   top: number;
   width: number;
   height: number;
+  /** How far something of its own stands above its top edge, as a held file's pressed pin does; a line passes over that too. */
+  above?: number;
 }
 
 /** The clear distance between two items, 0 where they touch. */

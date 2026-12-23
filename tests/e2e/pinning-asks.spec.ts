@@ -43,7 +43,7 @@ const pictureOf = (page: Page): Promise<Picture> => page.evaluate(() => {
     return [each.dataset.id ?? `${each.dataset.directory}/`, [left, top, width, height] as [number, number, number, number]] as const;
   });
   const homes = Object.fromEntries([...map.querySelectorAll<HTMLElement>(".thing-folder")].flatMap(folder =>
-    [...folder.querySelectorAll<HTMLElement>(":is(.thing-row, .thing-cell):not(.thing-alone, .thing-open)")].map(row => [row.dataset.key!, `${folder.dataset.directory}/`] as const)));
+    [...folder.querySelectorAll<HTMLElement>(".thing-row:not(.thing-alone, .thing-open)")].map(row => [row.dataset.key!, `${folder.dataset.directory}/`] as const)));
   const isFolder = new Set(Object.values(homes));
   const end = (id: string | undefined): string => isFolder.has(`${id}/`) ? `${id}/` : id ?? "";
   return {
@@ -100,9 +100,9 @@ async function releaseInTray(page: Page, ...files: string[]): Promise<Picture> {
   return pictureOf(page);
 }
 
-/** Shows the whole of a folder by its name on its card, brought into the frame first. */
+/** Shows the whole of a folder by its name beside the title of one of its files, or on its own card, brought into the frame first. */
 async function openByName(page: Page, directory: string): Promise<Picture> {
-  const handle = page.locator(`#map-container .thing-folder[data-directory="${directory}"] .thing-name`);
+  const handle = page.locator(`#map-container :is(.thing-folder[data-directory="${directory}"] .thing-name, .thing-above[data-copy-directory="${directory}"])`).first();
   await panIntoView(page, handle);
   const box = (await handle.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -426,7 +426,8 @@ test("what much-used files ask for is about as wide as tall", async ({ page }) =
   for (const held of [["pathfind.ts", "graph-helpers.ts"], ["palette.ts", "dom.ts"]]) {
     await open(page, "/", held.map(file => `${CLIENT}/${file}`), { display: { tests: false } });
     const shape = await page.locator("#map-container .local-placed").evaluate(({ style }) => parseFloat(style.width) / parseFloat(style.height));
-    expect(shape, held.join(" and ")).toBeGreaterThan(0.75);
+    // Two held files stand over one another, each with every name it has, so a picture is as high as their names ask.
+    expect(shape, held.join(" and ")).toBeGreaterThan(0.5);
     expect(shape, held.join(" and ")).toBeLessThan(2);
   }
 });
@@ -435,13 +436,14 @@ test("a folder opened before the newest pin steps back and one opened after it s
   await open(page, ESTATE, ["PaymentService/", SERVICE]);
   const asked = await pictureOf(page);
   expect(asked.cards, "the folder opened before the pin steps back").not.toContain("PaymentService/PaymentService.csproj");
-  const rows = page.locator('#map-container .thing-folder[data-directory="Contracts"] .thing-row'), some = await rows.count();
+  const rows = page.locator('#map-container .thing-folder[data-directory="Contracts"] .thing-row');
+  await expect(rows).toHaveCount(0);
   const beside = await openByName(page, "Contracts");
-  expect(await rows.count(), "the folder opened after the pin says every file it holds").toBeGreaterThan(some);
+  expect(await rows.count(), "the folder opened after the pin says every file it holds").toBeGreaterThan(asked.cards.filter(file => file.startsWith("Contracts/")).length);
   expect(beside.pairs, "and draws no line of its own").toEqual(asked.pairs);
   expect(linkOf(page).openFolders).toContain("Contracts/");
   await openByName(page, "Contracts");
-  expect(await rows.count(), "the same press folds it again").toBe(some);
+  await expect(rows, "the same press folds it again").toHaveCount(0);
 });
 
 test("a file arrived at asks without being pinned, and the first folder opened beside it pins it", async ({ page }) => {
@@ -535,7 +537,8 @@ test("a card at rest is quiet with a mouse, and its buttons come with the pointe
     expect(count, what).toBeGreaterThan(0);
     expect(most, `${what} at rest`).toBe(0);
   }
-  expect(rest.badges[2] === -Infinity || rest.badges[2] === 0, "type badges at rest").toBe(true);
+  expect(rest.badges[0], "badges of what a name takes, gives, extends or implements").toBeGreaterThan(0);
+  expect(rest.badges.slice(1), "stay at rest: a wire does not say them").toEqual([1, 1]);
   const own = `#map-container .node-card[data-id="${SERVICE}"]`;
   const box = (await pictureOf(page)).boxes[SERVICE];
   await page.mouse.move(box[0] + 20, box[1] + box[3] / 2);
@@ -590,7 +593,7 @@ test("an opened folder is a folder in the tray's words, and the pins are counted
 });
 
 test("a press on a card's body holds its connections without pinning or opening it, by the mouse and by the keyboard", async ({ page }) => {
-  const file = "packages/engine/src/live-docs/history/git.ts";
+  const file = "packages/engine/src/live-docs/history/sequence.ts";
   await open(page, "/", ["packages/engine/src/live-docs/history/"]);
   const calm = await pictureOf(page), subject = card(page, file), reader = page.locator("#detail-panel");
   expect(calm.pairs).toEqual([]);
