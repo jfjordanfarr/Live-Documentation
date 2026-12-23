@@ -25,18 +25,24 @@ _December 23, 2026. One of [seven questions](../the-year-again/README.md#what-no
 
 This page first said that in 2D the pressed thing stays under the pointer. That was measured on two presses, and it was wrong. The second agent, using the finished map cold, found that a press on a line, a name or a pin often slid it away, so that the same press again did something else. It called this the worst fault of the night: "let the hand always win, and place newcomers where there is room."
 
-So we counted. Files are taken by a fixed shuffle, each is held, something on the map is pressed once, and the same spot is pressed again, in a window of 1440 by 900. **Before** is commit [f2f44f49a](https://github.com/jfjordanfarr/Live-Documentation/commit/f2f44f49a).
+So we counted. Files are taken by a fixed shuffle, each is held, something on the map is pressed once, and the same spot is pressed again. **Before** is commit [f2f44f49a](https://github.com/jfjordanfarr/Live-Documentation/commit/f2f44f49a), on the same scan.
 
-| Pressed | Presses | The same press took it back: before → now | Of the cards it brought, whole in view: before → now |
+| Pressed, in a window of 1440 by 900 | Presses | The same press took it back: before → now | Of the cards it brought, whole in view: before → now |
 | --- | --- | --- | --- |
-| A file's line in a folder, one file held | 11 | 3 → 10 | 47 of 55 → 54 of 55 |
-| The same, two files held | 11 | 4 → 10 | 39 of 56 → 36 of 46 |
-| A name, on a card not held | 33 | 27 → 33 | 119 → 145 of 176 |
-| A card's pin | 37 | 35 → 35 | 90 → 121 of 164 |
-| The folder beside a title | 40 | 31 → 30 | 32 → 36 of 36 |
-| A folder's own name | 11 | 8 → 8 | |
-| The payments sample, a card's pin | 38 | 38 → 38 | 48 → 65 of 75 |
-| The payments sample, a name or a line | 50 | 50 → 50 | 96 → 101 of 104 |
+| A file's line in a folder, one file held | 15 | 5 → 13 | 56 of 65 → 61 of 65 |
+| The same, two files held | 15 | 5 → 12 | 42 of 58 → 44 of 53 |
+| A name, on a card not held | 31 | 23 → 30 | 95 → 116 of 143 |
+| A card's pin | 35 | 32 → 33 | 87 → 118 of 161 |
+| The folder beside a title | 40 | 32 → 34 | 35 → 36 of 36 |
+| A folder's own name | 15 | 12 → 12 | |
+| **All** | **151** | **109 → 134** | **315 of 463 → 375 of 458** |
+
+| The same, elsewhere | Presses | The same press took it back: before → now |
+| --- | --- | --- |
+| Mirrored: lines, names and pins | 81 | 47 → 74 |
+| 1920 by 1080: lines and pins | 50 | 39 → 48 |
+| 1100 by 760: lines and pins | 50 | 28 → 35 |
+| The payments sample: lines, names and pins | 88 | 88 → 88 |
 
 ![Two presses: the picture before each, what it gave before the mend, and what it gives now](before-and-now.png)
 
@@ -49,8 +55,9 @@ What was changed:
 3. The pressed card itself need no longer be whole in view when something else came out. Asking for that is what slid the picture most often: the hand is on the card already.
 4. A long folder is a table of up to seven columns, wider than it is high. It was four columns at most.
 5. The folder beside a card's title closes by the same press where it had been standing on the map already.
+6. A pin is held by itself. A card that grows away from the hand took its pin along, which mirrored was the usual case.
 
-What still slides: a card larger than the room there is on every side of the hand (`architectural-decisions.md`, `forceGraphShells.ts`), and a folder opened whole near the foot of the window. The longest time the page is busy after a press is unchanged, 78 to 235 ms on the eight heaviest of these presses, before and now. Mirror, touch and other window sizes were not counted.
+What still slides: a card larger than the room there is on every side of the hand (`architectural-decisions.md`, `forceGraphShells.ts`), and a folder opened whole near the foot of the window. The longest time the page is busy after a press is unchanged, 78 to 235 ms on the eight heaviest of these presses, before and now. Touch was not counted.
 
 ## What is left
 

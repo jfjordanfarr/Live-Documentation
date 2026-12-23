@@ -305,6 +305,24 @@ for (const flipped of [false, true]) test(`a neighbour pinned on the left never 
   expect(Math.min(...shown), "the least of its name in sight on any frame").toBeGreaterThan(0.95);
 });
 
+test("mirrored, a pin stays under the hand though its card grows away from it, and the same press lets it go", async ({ page }) => {
+  const STORED = "packages/stored-form/src/storedForm.ts";
+  await open(page, { held: ["tests/e2e/blank-scanner-download.spec.ts"] });
+  await page.getByRole("button", { name: /^Mirror/u }).click();
+  await localMapStill(page);
+  const before = await standing(page), pin = card(page, STORED).locator(".local-file-pin"), box = (await pin.boundingBox())!, at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  const now = (await pin.boundingBox())!;
+  expect(linkOf(page).pins).toHaveLength(2);
+  expect((await standing(page))[STORED][2], "a card that grew").toBeGreaterThan(before[STORED][2] + 100);
+  expect(at.x > now.x && at.x < now.x + now.width && at.y > now.y && at.y < now.y + now.height, "its pin is under the hand").toBe(true);
+  await page.mouse.click(at.x, at.y);
+  await localMapStill(page);
+  expect(linkOf(page).pins).toHaveLength(1);
+  expectSame(await standing(page), before, "after the same press");
+});
+
 test("mirrored, uses and users change sides, and a pressed name still keeps its place", async ({ page }) => {
   await open(page, { held: [GATEWAY] }, ESTATE);
   const sides = async () => { const all = await standing(page), at = (id: string) => all[id][0]; return at(REQUEST) < at(GATEWAY); };

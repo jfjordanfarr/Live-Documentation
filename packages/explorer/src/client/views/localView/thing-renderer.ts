@@ -316,12 +316,11 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const brought = (id: string): boolean => isHeld.has(id) || out.has(id) || opened.has(id);
   /** What is under the hand, on the map and on the screen, were things to stand so. */
   const underHand = (places: ReadonlyMap<string, Place>): Pressed => {
-    const { thing, key, pin, left, top } = press!, place = places.get(thing)!, line = key !== null ? names.get(thing)?.get(key) : undefined, before = was.get(thing);
-    // A press is held by where its line begins, or, for a pin, by the end it stands at where the card has not grown past it.
-    const end = pin !== undefined && before !== undefined && (mirrored ? Math.abs(before.left - place.left) < 1 : Math.abs(before.left + before.width - place.left - place.width) < 1);
-    const screenX = end ? pin.x : left;
-    const inside = end ? mirrored ? pin.in : place.width - pin.in : mirrored ? line ? line.left + line.width : place.width - 14 : line?.left ?? 14;
-    return { y: place.top + (end ? pin.down : line?.top ?? 12), screenY: end ? pin.y : top, x: place.left + inside, screenX: mirrored ? middle - screenX : screenX };
+    const { thing, key, left, top } = press!, place = places.get(thing)!, line = key !== null ? names.get(thing)?.get(key) : undefined;
+    // A press is held by where its line begins; a pin by itself, which stands at its card's corner however the card grows.
+    const pin = was.has(thing) ? press!.pin : undefined, screenX = pin?.x ?? left;
+    const inside = pin ? mirrored ? pin.in : place.width - pin.in : mirrored ? line ? line.left + line.width : place.width - 14 : line?.left ?? 14;
+    return { y: place.top + (pin?.down ?? line?.top ?? 12), screenY: pin?.y ?? top, x: place.left + inside, screenX: mirrored ? middle - screenX : screenX };
   };
   /** The view after a press, were things to stand so, and whether the pressed name leaves the hand in it. */
   const viewAfter = (places: ReadonlyMap<string, Place>): { goal: View; moved: boolean } => {
