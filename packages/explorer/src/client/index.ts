@@ -157,7 +157,7 @@ import { effectiveReads, isMirrored } from "./views/localView/reading-direction"
 import { BACKWARD_STRENGTHS, backwardStrength, type BackwardStrength } from "./views/localView/returning-connections";
 import type { ComparisonHandle, ShowComparison } from "./views/localView/row-comparison";
 import { findComparablePairs, resolveComparisonFromAsk } from "./views/localView/row-comparison-model";
-import { isUnder, sheetFile, sheetKey, sheetsAbove, sheetSymbol, wayTo } from "./views/localView/sheets";
+import { isUnder, sheetFile, sheetKey, sheetSymbol } from "./views/localView/sheets";
 import { nameHere } from "./views/localView/thing-renderer";
 import type { LocalExplorationFrame } from "./views/localView/types";
 import { animatePerspective, captureLocalScene, holdPerspective } from "./views/perspectiveTransition";
@@ -596,15 +596,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return keys;
   }))];
 
-  /** The names a link opens. One that holds a member and says no name open shows it where it stands, in the names that hold it. */
-  const sheetsOf = (link: Pick<ResolvedLink, "open" | "held"> | null): Set<string> => new Set(link?.open.length ? sheetsFromResolved(link.open)
-    : (link?.held ?? []).flatMap(thing => {
-      if (thing.kind !== "row" || !("path" in thing)) return [];
-      const node = nodesById.get(thing.path), row = rowHeadingOf(thing);
-      const way = node && row ? wayTo(node, row, id => nodesById.get(id)) : null;
-      return way === null ? [] : sheetsAbove(way);
-    }));
-
   const pathStepFromResolved = (at: ResolvedLink["at"]): { index: number; nodeId: string; symbol?: string } | undefined => {
     if (!at || !nodesById.has(at.of.path)) return undefined;
     if (at.of.kind === "file") return { index: at.step, nodeId: at.of.path };
@@ -1002,7 +993,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let pathReference: string | undefined = initialViaResolved?.outcome === "one" ? referenceKey(initialViaResolved.line) : undefined;
   let pathReferenceValue: Reference | null = initialViaResolved?.outcome === "one" ? initialViaResolved.reference : null;
   let pathReferenceMissing = initialRead.kind === "ok" && initialRead.payload.ask.via !== undefined && pathReference === undefined;
-  const openSheets = sheetsOf(initialResolved);
+  const openSheets = new Set(sheetsFromResolved(initialResolved?.open ?? []));
 
   const persistNav = hosted ? createPersistNavScheduler(hosted.key, () => ({
     view: state.view,
@@ -3450,13 +3441,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     pressPin(nodeId, symbol);
   }
 
-  /** A card press narrows, adds, releases or falls back through the single held-list grammar. */
+  /** The files that a press on one of their names brought here to be held: its last name let go, such a file goes too. */
+  const cameByName = new Set<string>();
+  /** A card press narrows, adds or releases through the single held-list grammar, so that the same press undoes itself. */
   function pressPin(nodeId: string, symbol: string): void {
     if (!nodesById.has(nodeId)) return;
+    const pins = state.pins ?? EMPTY_PIN_SET;
+    if (symbol === "*" || isSymbolPinned(pins, nodeId, "*")) cameByName.delete(nodeId);
+    else if (!pins.entries.some(pin => pin.nodeId === nodeId)) cameByName.add(nodeId);
     const target = heldOfPress(scanAddressGround, nodeId, symbol);
-    const next = target.kind === "file" ? holdFile(state.held, target.path) : pressRow(state.held, target);
+    const next = target.kind === "file" ? holdFile(state.held, target.path) : pressRow(state.held, target, cameByName.has(nodeId));
     if (next === state.held && !localView.getActivePath()) return;
-    changeHeldPin(nodeId, symbol, next);
+    const gone = !next.things.some(thing => "path" in thing && thing.path === nodeId);
+    changeHeldPin(nodeId, symbol, next, false, gone);
   }
 
   /** The card's X releases all its pins and closes its names, preserving any other retained file. */
@@ -3857,7 +3854,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       // From another view the Local Map opens on it; inside the map it becomes the subject and the view brings it to the eye.
       if (state.view !== "map") changePerspective(state.perspective, hit.node);
       else if (state.selectedNode?.id !== hit.node.id) markSelected(hit.node);
-      if (hit.kind === "symbol" && state.perspective === "2d") localView.openWayTo(hit.node.id, hit.symbol);
       if (hit.kind === "file") retainNode(hit.node.id);
       else retainSymbol(hit.node.id, hit.symbol);
       const targetHeld: Held = hit.kind === "file"
@@ -4894,7 +4890,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
           : nextInspection?.kind === "directory" ? nextInspection : null)
         : null);
     const nextReachFrom = resolved.reachFrom ? addressToDestination(resolved.reachFrom) : null;
-    const nextOpenSheets = sheetsOf(resolved);
+    const nextOpenSheets = new Set(sheetsFromResolved(resolved?.open ?? []));
     const nextPopped = new Set((look?.popped ?? []).map(folder => folder.path));
     if (options.expectedAddress !== undefined && isUnscopedFlowOverview({
       view: nextView,

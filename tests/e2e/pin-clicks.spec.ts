@@ -132,7 +132,7 @@ for (const gesture of [
       await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
       await expect(page.locator("#detail-title")).toHaveText("PaymentResultModel.cs");
     } else {
-      // The first press opens the name into what it is made of, and the second closes it: two presses leave the map as it was.
+      // The first press pins the name and the second lets it go: two presses leave the map as it was.
       await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
       await expect(page.locator("#map-container .thing-sheet")).toHaveCount(0);
       expect(linkOf(page).open ?? []).toEqual([]);

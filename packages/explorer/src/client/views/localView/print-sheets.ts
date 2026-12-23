@@ -133,6 +133,11 @@ export interface PrintSheetOptions {
   ink?: PrintInkMode;
 }
 
+/** What the pin at the end of a line needs, on paper. */
+const PIN_ROOM = 18;
+/** From one line of a card's counts to the next, on paper. */
+const COUNT_LINE = 13;
+
 function box(element: Element): PrintBox {
   const { x, y, width: w, height: h } = element.getBoundingClientRect();
   return { x, y, w, h };
@@ -163,8 +168,8 @@ function readCard(element: HTMLElement, comparison?: Reading) {
   const far = !!element.closest("[data-far]");
   const printable = (caption: Element) => caption.checkVisibility({ opacityProperty: true, visibilityProperty: !far });
   const badge = (parent: Element, selector: string) => Array.from(Array.from(parent.querySelectorAll(selector)).find(printable)?.querySelectorAll("span") ?? [], words).join(" ");
-  const rows = Array.from(element.querySelectorAll(".symbol-row, .thing-row")).flatMap(row => {
-    const name = row.querySelector(".symbol-label") ?? row.querySelector(".thing-part") ?? row.querySelector("span:not(.thing-type, .thing-holds)") ?? row;
+  const rows = Array.from(element.querySelectorAll(".symbol-row, .thing-row:not(.thing-rest)")).flatMap(row => {
+    const name = row.querySelector(".symbol-label") ?? row.querySelector(".thing-part") ?? row.querySelector("span:not(.thing-type)") ?? row;
     if (!printable(name)) return [];
     const line = box(row), type = words(row.querySelector(".thing-type"));
     return [{
@@ -174,9 +179,9 @@ function readCard(element: HTMLElement, comparison?: Reading) {
       open: row.classList.contains("thing-open"), badge: badge(row, ".symbol-doorway-badge")
     }];
   });
-  const about = element.querySelector(".thing-about"), cells = Array.from(element.querySelectorAll(".thing-cell"), box);
+  const about = element.querySelector(".thing-about");
   const pins = Array.from(element.querySelectorAll<HTMLElement>(".symbol-anchor")).filter(a => {
-    if (!comparison) return visible(a);
+    if (!comparison) return visible(a) && a.matches(".ends-wire, .conduit-ends-pin");
     if (!ends || (!controller && !provider) || a.classList.contains("inbound") !== controller) return false;
     const symbol = controller ? ends.uses : ends.offers;
     return symbol ? a.closest<HTMLElement>(".symbol-row")?.dataset.symbol === symbol : a.classList.contains("hub");
@@ -191,7 +196,7 @@ function readCard(element: HTMLElement, comparison?: Reading) {
   return {
     ...box(element), folder, file: element.classList.contains("node-card"), sheet: element.classList.contains("thing-sheet"), title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
     directory: words(shown(element, ".node-path")[0]).split("/").join(" / "), about: about && printable(about) ? { ...box(about), text: words(about) } : null,
-    badge: badge(element, ".card-doorway-badge"), rows, cells, pins, spacingPins: pins, counts
+    badge: badge(element, ".card-doorway-badge"), rows, pins, spacingPins: pins, counts
   };
 }
 
@@ -204,8 +209,6 @@ function geometry(path: SVGPathElement, comparing = false) {
   return [{ ...bounds, w: Math.max(1, bounds.w), h: Math.max(1, bounds.h), d, m,
     ordinal: Number(path.dataset.ordinal),
     conduit: path.classList.contains("directory-conduit"),
-    // The two ends of a line between cards, the offering one first: paper has no colour to tell them by.
-    ends: path.matches(".thing-line, .thing-thread") ? ((points: Array<{ x: number; y: number }>) => [points[0], points[points.length - 1]].map(({ x, y }) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f })))(pathPoints(d)) : [],
     selected: comparing || path.dataset.pathWire === "true" || path.classList.contains("peeled-wire") }];
 }
 
@@ -385,8 +388,6 @@ export function renderLocalPrintSheets(
     extent(scenes.map(s => s.bounds)),
     scene.cards,
     scene.zoom,
-    // A file-level entry badge has space in its header. Only a doorway under a symbol needs two lines per row.
-    scene.cards.some(card => card.rows.some(row => row.badge)),
     scenes.some(s => s.wires.length > 0),
     geometry.drawing
   );
@@ -608,7 +609,6 @@ function drawPage(
   }
   for (const wire of scene.wires.filter(w => intersects(w, tile))) {
     trace(wire, false);
-    wire.ends.forEach((end, i) => mark(x(end.x), y(end.y), i === 0));
   }
   for (const card of cards) {
     const b = project(card);
@@ -648,32 +648,39 @@ function drawPage(
       const right = row.type ? Math.min(b.x + b.w - 8, x(row.x + row.w) - 2) : Math.min(b.x + b.w - 8, ...beside);
       if (row.badge && tokens.doorwayFill !== "none") {
         draw("rect", {
-          x: b.x + 4, y: cy - 11, width: Math.max(0, b.w - 8), height: 35, rx: 2,
+          x: b.x + 4, y: cy - 11, width: Math.max(0, b.w - 8), height: 22, rx: 2,
           fill: tokens.doorwayFill
         });
         draw("line", {
-          x1: b.x + 5, y1: cy - 10, x2: b.x + 5, y2: cy + 23,
+          x1: b.x + 5, y1: cy - 10, x2: b.x + 5, y2: cy + 10,
           stroke: tokens.doorwayStroke, "stroke-width": 2.4
         });
       }
       if (question && row.selected) draw("rect", { x: b.x + 5, y: cy - 11, width: b.w - 10,
-        height: row.badge ? 36 : 22, rx: 2, fill: tokens.selectedRowFill, stroke: tokens.selectedRowStroke, "stroke-width": 2 });
+        height: 22, rx: 2, fill: tokens.selectedRowFill, stroke: tokens.selectedRowStroke, "stroke-width": 2 });
       const weight = (row.selected || row.open) && !partner ? 700 : 400;
       ruler.font = `${weight} 13.2px Arial, sans-serif`;
       const said = Math.min(right - left, ruler.measureText(row.title).width + 1);
       label(left, cy + 4, row.title, right - left, 13.2, weight, tokens.ink);
       if (row.type) label(right, cy + 4, row.type, right - left - said - 10, 12, 400, tokens.secondary, true);
-      if (row.badge) label(left, cy + 20, row.badge, right - left, 12.5, 700, tokens.doorwayText);
-      bottom = cy + (row.badge ? 20 : 4);
+      // What the outside calls a name stands at the end of its line, clear of the pin there, as on the screen.
+      if (row.badge) label(right - PIN_ROOM, cy + 4, row.badge, right - left - said - PIN_ROOM - 10, 12.5, 700, tokens.doorwayText, true);
+      bottom = cy + 4;
     }
-    // A name is larger on paper than on the screen, so the cells right below one stand a little lower.
-    const lower = first || !card.cells.length ? 0 : Math.max(0, titleY + 6 - y(Math.min(...card.cells.map(cell => cell.y))));
-    for (const cell of card.cells.filter(c => intersects(c, tile))) draw("circle", { cx: x(cell.x + cell.w / 2), cy: y(cell.y + cell.h / 2) + lower, r: 3, fill: tokens.rule });
     for (const pin of card.pins) mark(x(pin.x + pin.w / 2), y(pin.y + pin.h / 2), pin.offers);
-    const lines = card.counts.length > 1 && b.y + b.h - bottom >= 38
+    let lines = card.counts.length > 1 && b.y + b.h - bottom >= 8 + 2 * COUNT_LINE
       ? [card.counts.slice(0, -1).join(" · "), card.counts[card.counts.length - 1]] : [card.counts.join(" · ")];
+    if (card.folder && lines.length < card.counts.length) {
+      // A low, narrow box has room for one line under its name: what does not fit there stands at the end of the name's own.
+      const long = (text: string, font: string): number => { ruler.font = font; return ruler.measureText(text).width; };
+      const [first, ...others] = card.counts, room = b.w - pad * 2, small = "400 12.6px Arial, sans-serif";
+      if (long(lines[0], small) > b.w - 20 && long(card.title, "700 15.4px Arial, sans-serif") + 8 + long(first, small) <= room) {
+        label(b.x + b.w - pad, titleY, first, room, 12.6, 400, tokens.secondary, true);
+        lines = [others.join(" · ")];
+      }
+    }
     if (b.y + b.h - bottom >= 21) {
-      lines.forEach((value, i) => label(b.x + 10, b.y + b.h - 8 - 15 * (lines.length - 1 - i), value, b.w - 20, 12.6, 400, tokens.secondary));
+      lines.forEach((value, i) => label(b.x + 10, b.y + b.h - 8 - COUNT_LINE * (lines.length - 1 - i), value, b.w - 20, 12.6, 400, tokens.secondary));
     }
   }
   parent = page;

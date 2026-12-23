@@ -103,8 +103,7 @@ test("no wire glows, and a hovered row's own wires stand out by the others' fadi
   const own = hovered.filter(kept), dimmed = hovered.filter(wire => !kept(wire));
   expect(own.length).toBeGreaterThan(0);
   expect(dimmed.length, "the row's wires are some of the picture's, not all").toBeGreaterThan(0);
-  // The hover draws the name's own lines, each to the name it reaches, over the pair lines that step back.
-  expect(own.every(wire => wire.classes.includes("thing-thread")), "what is kept is the name's own").toBe(true);
+  expect(own.every(wire => wire.classes.includes("thing-line--bright")), "what is kept is the name's own").toBe(true);
   expect.soft(own.filter(wire => wire.filter !== "none").length, "no kept wire glows").toBe(0);
   expect.soft(dimmed.filter(wire => wire.filter !== "none").length, "no dimmed wire glows").toBe(0);
 });
@@ -116,7 +115,8 @@ test("zoomed far out, wires keep their resting opacity without any glow", async 
   });
   await open(page, estate({ held: [rowAddress(payment, "PaymentService")] }), payment);
   await zoomOut(page, 7);
-  const drawn = (await wires(page)).filter(wire => !wire.classes.includes("bundle-run"));
+  // A line that may not belong to what is pinned is faint on purpose, at every distance.
+  const drawn = (await wires(page)).filter(wire => !wire.classes.some(name => ["bundle-run", "thing-line--maybe"].includes(name)));
   expect(drawn.length, "wires remain drawn at far zoom").toBeGreaterThan(0);
   expect.soft([...new Set(drawn.map(wire => wire.opacity))], "every wire is drawn at one opacity").toEqual([WIRE]);
   expect.soft(drawn.filter(wire => wire.filter !== "none").length, "no wire glows at far zoom").toBe(0);

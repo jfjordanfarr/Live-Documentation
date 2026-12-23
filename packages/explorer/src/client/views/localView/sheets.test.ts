@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExplorerNodePayload, ExplorerPart, ExplorerPublicSymbol } from "../../../shared/types";
-import { alreadyOpen, holdsOf, isUnder, nameOnCard, ownersIn, sheetFile, sheetKey, sheetOf, sheetsAbove, sheetSymbol, wayTo } from "./sheets";
+import { alreadyOpen, holdsOf, isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol } from "./sheets";
 
 const file = (id: string, ...publicSymbolsExtended: ExplorerPublicSymbol[]): ExplorerNodePayload => ({
   id, name: id.split("/").at(-1)!, codePath: id, codeRelativePath: id, archetype: "implementation",
@@ -89,34 +89,5 @@ describe("the way that names a sheet", () => {
 
   it("knows what is under a sheet, and not what only starts alike", () => {
     expect([isUnder("a#B/c", "a#B"), isUnder("a#B", "a#B"), isUnder("a#Bc", "a#B")]).toEqual([true, true, false]);
-    expect(sheetsAbove("a#B/c/d")).toEqual(["a#B", "a#B/c"]);
-  });
-});
-
-describe("a class once on its card", () => {
-  const method = (name: string): ExplorerPart => ({ name, role: "does", anchor: `cart.${name}` });
-  const cart = file("cart.ts", symbol("Cart", [plain("id"), method("add"), method("clear")]), symbol("Cart.add", [plain("item")], { anchor: "cart.add" }), symbol("Cart.clear", [], { anchor: "cart.clear" }), symbol("emptyCart"));
-
-  it("finds a method under the class that lists it, and leaves the rest", () => {
-    expect([...ownersIn(cart)]).toEqual([["Cart.add", "Cart"], ["Cart.clear", "Cart"]]);
-    expect([nameOnCard(cart, "Cart.add"), nameOnCard(cart, "emptyCart")]).toEqual(["Cart", "emptyCart"]);
-  });
-
-  it("still leads search and links to the method's line", () => {
-    expect(wayTo(cart, "Cart.clear", among(cart))).toBe("cart.ts#Cart/clear");
-    expect(wayTo(cart, "emptyCart", among(cart))).toBeNull();
-    expect(wayTo(cart, "gone", among(cart))).toBeNull();
-  });
-
-  it("goes through a class inside a class", () => {
-    const nested = file("n.ts", symbol("Outer", [{ name: "Inner", anchor: "outer.inner" }]), symbol("Outer.Inner", [{ name: "run", anchor: "outer.inner.run" }], { anchor: "outer.inner" }), symbol("Outer.Inner.run", [], { anchor: "outer.inner.run" }));
-    expect(nameOnCard(nested, "Outer.Inner.run")).toBe("Outer");
-    expect(wayTo(nested, "Outer.Inner.run", among(nested))).toBe("n.ts#Outer/Inner/run");
-  });
-
-  it("loses neither of two names that each list the other", () => {
-    const pair = file("p.ts", symbol("A", [{ name: "b", anchor: "b" }]), symbol("B", [{ name: "a", anchor: "a" }]));
-    const hidden = ["A", "B"].filter(name => nameOnCard(pair, name) !== name);
-    expect(hidden.length).toBeLessThan(2);
   });
 });

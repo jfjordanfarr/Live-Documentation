@@ -412,7 +412,9 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
       // a card (for a view that draws both in one).
       const wireDrawings = new Set([...document.querySelectorAll<SVGElement>(view.wires)].map(wire => wire.ownerSVGElement).filter(Boolean));
       const drawnAt = (x: number, y: number): Element | null =>
-        document.elementsFromPoint(x, y).find(element => !(element instanceof SVGElement && wireDrawings.has(element.ownerSVGElement) && !element.closest(view.card))) ?? null;
+        document.elementsFromPoint(x, y).find(element => !(element instanceof SVGElement && wireDrawings.has(element.ownerSVGElement) && !element.closest(view.card))
+          // Nor are a card's buttons drawn while they wait for the pointer, nor ever the strip that holds them.
+          && !element.matches(".local-card-actions") && element.checkVisibility({ opacityProperty: true })) ?? null;
       const uncovered = (el: Element): boolean => {
         const r = el.getBoundingClientRect();
         const top = drawnAt((r.left + r.right) / 2, (r.top + r.bottom) / 2);

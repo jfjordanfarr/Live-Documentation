@@ -47,13 +47,16 @@ test("the print menu keeps the two controllers, real routes, Mirror and hidden c
   const original = await sheets(page);
   const labels = original.flatMap(sheet => sheet.labels), paths = original.flatMap(sheet => sheet.paths);
   expect(labels.filter(label => label === "PaymentsController.cs")).toHaveLength(2);
-  expect(labels).toEqual(expect.arrayContaining(["GatewayClient.cs", "GatewayClient (class)", "POST api/payments +1 route", "NOTES"]));
+  expect(labels).toEqual(expect.arrayContaining(["GatewayClient.cs", "GatewayClient (class)", "POST api/payments", "GET api/payments/{paymentId}", "NOTES"]));
   expect(labels.indexOf("Offers")).toBeLessThan(labels.indexOf("Uses"));
   // A bundle adds one stroke underneath several files' wires. It has no endpoints of its own.
   const wires = () => page.locator("#map-connections .connection-path:not(.bundle-run)")
     .evaluateAll(wires => wires.map(w => w.getAttribute("d")));
-  const own = await wires();
-  expect(own, "one line for each file it is joined to").toHaveLength(4);
+  // A line joins two names; what is left undrawn is counted by the files it would join.
+  const joined = async () => new Set(await page.locator("#map-connections .connection-path:not(.bundle-run)")
+    .evaluateAll(wires => wires.map(w => `${(w as SVGElement).dataset.sourceId} ${(w as SVGElement).dataset.targetId}`))).size;
+  const own = await wires(), pairs = await joined();
+  expect(own, "one line for each two names that are joined").toHaveLength(8);
   expect(paths).toEqual(expect.arrayContaining(own));
   // What the screen leaves undrawn among the files it shows, the paper says too.
   const unshown = Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"));
@@ -67,7 +70,8 @@ test("the print menu keeps the two controllers, real routes, Mirror and hidden c
   await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await fit(page);
   const whole = await sheets(page), every = await wires();
-  expect(every, "every connection among the files shown").toHaveLength(4 + unshown);
+  expect(every.length).toBeGreaterThan(own.length);
+  expect(await joined(), "every connection among the files shown").toBe(pairs + unshown);
   expect(whole.flatMap(sheet => sheet.paths)).toEqual(expect.arrayContaining(every));
   expect(whole.flatMap(sheet => sheet.labels).join(" ")).not.toContain("hidden connection");
   // An opened folder draws none of its connections, and its sheet says how many it leaves out.
@@ -329,5 +333,6 @@ test("two much-used pins keep their wires, names, folders and matching page refe
     count: box.querySelector(".local-directory-closed__count")!.textContent!.trim().replace(/\u00a0/gu, " ").replace(", ", " · ")
   })));
   expect(folders.length).toBeGreaterThan(5);
-  expect(folders.flatMap(({ name, count }) => [name, count]).filter(label => !labels.includes(label!))).toEqual([]);
+  // In a narrow box the count of files and that of directories stand on two lines.
+  expect(folders.flatMap(({ name, count }) => labels.includes(count) ? [name] : [name, ...count.split(" · ")]).filter(label => !labels.includes(label!))).toEqual([]);
 });

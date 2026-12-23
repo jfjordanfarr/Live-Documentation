@@ -60,15 +60,14 @@ test("estate doorway symbols wear their light on the card and on the opened shee
   await expect(page.locator("html")).toHaveAttribute("data-ground", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-world-sky", "light");
 
-  // PaymentsController.cs: the class wears its routes' light, and once it is open Post & Get each wear their own.
-  await page.locator(`.node-card[data-id="${gateway}"] .symbol-row[data-symbol="PaymentsController"] .symbol-label`).click();
-  await localMapSettled(page);
-  const member = (name: string) => page.locator(`#map-container .thing-sheet .thing-row[data-key="${gateway}#PaymentsController/${name}"]`);
+  // PaymentsController.cs: Post & Get each wear the light of the route they serve, and the class that holds them does not.
+  const member = (name: string) => page.locator(`.node-card[data-id="${gateway}"] .symbol-row[data-symbol="${name}"]`);
   const postRow = member("Post"), getRow = member("Get");
+  await expect(member("PaymentsController")).not.toHaveClass(/\bsymbol-doorway\b/u);
   await expect(postRow).toHaveClass(/\bsymbol-doorway\b/u);
   await expect(getRow).toHaveClass(/\bsymbol-doorway\b/u);
-  await expect(postRow).toHaveAttribute("title", /POST api\/payments/u);
-  await expect(getRow).toHaveAttribute("title", /GET api\/payments\/\{paymentId\}/u);
+  await expect(postRow.locator(".symbol-doorway-badge__label")).toHaveText("POST api/payments");
+  await expect(getRow.locator(".symbol-doorway-badge__label")).toHaveText("GET api/payments/{paymentId}");
 
   // PaymentHub.cs: hosted SOAP service class is a doorway; its non-opening methods are not.
   const hubRow = page.locator(`.node-card[data-id="${hub}"] .symbol-row[data-symbol="PaymentHub"]`);
@@ -87,14 +86,11 @@ test("estate doorway symbols wear their light on the card and on the opened shee
   await expect(contractRow).not.toHaveClass(/\bsymbol-doorway\b/u);
   await expect(contractRow.locator(".symbol-doorway-badge")).toHaveCount(0);
 
-  // The badge of a class that serves two doors asks which, and the one chosen opens on the World Map; Back returns cleanly.
+  // A route's badge opens it on the World Map; Back returns cleanly.
   // Below its own size the first press brings the badge near, where it is large enough to be meant.
-  const doors = page.locator(`.node-card[data-id="${gateway}"] .symbol-row[data-symbol="PaymentsController"] .symbol-doorway-badge`);
-  const post = page.locator(".item-menu [role=menuitem]").filter({ hasText: "POST api/payments" });
-  await doors.click();
+  await postRow.locator(".symbol-doorway-badge").click();
   await localMapSettled(page);
-  if (!(await post.count())) await doors.click();
-  await post.click();
+  if (!(await page.locator("#view-world.active").count())) await postRow.locator(".symbol-doorway-badge").click();
   await expect(page.locator("#view-world.active")).toBeVisible();
   await expect(page.locator("#view-world .world-evidence")).toContainText("POST api/payments");
   await page.locator("#history-back").click();
@@ -172,10 +168,10 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
   const badgeBox = await cliBadge.boundingBox();
   expect(badgeBox!.width, "card doorway badge stays strictly inside the card without inflating width").toBeLessThanOrEqual(cliBox!.width);
 
-  // 2. Symbol-matched program entry (`PlSqlEmitter.java` -> `main`): lights the class that holds `main`, NOT a duplicate card badge.
+  // 2. Symbol-matched program entry (`PlSqlEmitter.java` -> `main`): lights the `main` line itself, NOT a duplicate card badge.
   const progCard = page.locator(`.node-card[data-id="${programFile}"]`);
   await expect(progCard).not.toHaveClass(/\bcard-doorway\b/u);
-  const mainRow = progCard.locator(`.symbol-row[data-symbol="PlSqlEmitter"]`);
+  const mainRow = progCard.locator(`.symbol-row[data-symbol="main"]`);
   await expect(mainRow).toHaveClass(/\bsymbol-doorway\b/u);
   await expect(mainRow.locator(".symbol-doorway-badge__label")).toHaveText("program");
 
@@ -198,7 +194,7 @@ test("a doorway's route stays visible, beside its name and inside its card, as t
 
   const card = page.locator(`.node-card[data-id="${gateway}"]`);
   const measure = () => card.evaluate(el => {
-    const row = el.querySelector<HTMLElement>('.symbol-row[data-symbol="PaymentsController"]')!, badge = row.querySelector<HTMLElement>(".symbol-doorway-badge")!;
+    const row = el.querySelector<HTMLElement>('.symbol-row[data-symbol="Post"]')!, badge = row.querySelector<HTMLElement>(".symbol-doorway-badge")!;
     const name = row.querySelector(".symbol-label-text")!.getBoundingClientRect(), at = badge.getBoundingClientRect(), on = el.getBoundingClientRect(), style = getComputedStyle(badge);
     return {
       height: (el as HTMLElement).offsetHeight, screenHeight: on.height, text: badge.querySelector(".symbol-doorway-badge__label")?.textContent ?? "",

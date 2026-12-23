@@ -30,9 +30,9 @@ async function settled(page: Page) {
   await localMapStill(page);
 }
 
-/** A pinned name where it is read: on its file's card, or on its line in the open name that holds it. */
+/** A pinned name where it is read: on its file's card. */
 const pinnedLine = ({ nodeId, symbol }: { nodeId: string; symbol: string }): string =>
-  `:is(.node-card[data-id="${nodeId}"] .symbol-row.symbol-pinned[data-symbol="${symbol}"], .thing-sheet .thing-row.thing-pinned[data-key^="${nodeId}#"][data-key$="/${symbol}"])`;
+  `.node-card[data-id="${nodeId}"] .symbol-row.symbol-pinned[data-symbol="${symbol}"]`;
 
 /** Check the names themselves, including their size on screen after the camera's transform. */
 async function checkFrame(page: Page, expected = rows) {

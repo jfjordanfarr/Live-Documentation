@@ -252,7 +252,7 @@ const hubs = (page: Page) => page.evaluate(() => {
       const m = lace.getScreenCTM()!, first = lace.points.getItem(0), last = lace.points.getItem(lace.points.numberOfItems - 1);
       return { x: (first.x + last.x) / 2 * m.a + m.e, y: (first.y + last.y) / 2 * m.d + m.f };
     }));
-  return [...map.querySelectorAll<HTMLElement>(".node-card .symbol-anchor.hub.hub-ends-wire")].map(hub => {
+  return [...map.querySelectorAll<HTMLElement>(".node-card .symbol-anchor.hub.ends-wire")].map(hub => {
     const card = hub.closest<HTMLElement>(".node-card")!, box = hub.getBoundingClientRect(), cardBox = card.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(card.querySelector(".local-file-name-text")!);

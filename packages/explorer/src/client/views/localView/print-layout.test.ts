@@ -51,14 +51,14 @@ describe("Local Map on paper", () => {
     expect(pages[1].x + pages[1].w).toBe(1400);
   });
 
-  it("keeps the address line under a doorway legible and avoids a sheet for just the lower margin", () => {
+  it("keeps a line for every row and avoids a sheet for just the lower margin", () => {
     const narrow = { x: 0, y: 0, w: 1092, h: 819 };
-    const one = printLayout(narrow, [], 1, true)!;
+    const one = printLayout(narrow, [], 1)!;
     expect(one.tiles).toHaveLength(1);
-    expect(one.scaleY * 47).toBeGreaterThan(30);
+    expect(one.scaleY * 24, "the pitch of two rows on paper").toBeGreaterThan(13);
     const tall = { ...narrow, h: 1410 };
     const controller = { x: 13, y: 639, w: 237, h: 209 };
-    const two = printLayout(tall, [controller], 1, true)!;
+    const two = printLayout(tall, [controller], 1)!;
     expect(two.tiles).toHaveLength(2);
     expect(intersects(two.tiles[0], controller)).toBe(false);
     expect(two.tiles[1].y).toBeLessThan(controller.y);
@@ -168,7 +168,7 @@ describe("continuations between sheets", () => {
     expect(locatorPositions([95, 98, 98], 100, [44, 18, 36])).toEqual([24, 55, 82]);
     expect(locatorPositions([2, 2, 2], 100, [44, 18, 36])).toEqual([22, 53, 80]);
     expect(locatorPositions([2, 2, 2], 97, [44, 18, 36])).toBeNull();
-    const result = printLayout({ ...DRAWING, w: 1600 }, [], 1, false, true)!;
+    const result = printLayout({ ...DRAWING, w: 1600 }, [], 1, true)!;
     expect(result.gutterX).toBeGreaterThan(0);
     expect(result.gutterY).toBe(0);
     expect(result.tiles[0].w * result.scaleX + result.gutterX).toBeCloseTo(DRAWING.w);
@@ -176,7 +176,7 @@ describe("continuations between sheets", () => {
 
   it("uses the outside margins for the map and reserves room for references on all shared edges", () => {
     const bounds = { x: -31, y: 78, w: 4250, h: 4790 };
-    const grid = printLayout(bounds, [], 1, false, true)!;
+    const grid = printLayout(bounds, [], 1, true)!;
     expect([grid.columns, grid.rows]).toEqual([4, 6]);
     expect(extent(grid.tiles)).toEqual(bounds);
     for (const t of grid.tiles) {
@@ -221,14 +221,14 @@ describe("poster and office paper presets", () => {
 
     // A wide map that tiles onto multiple Letter sheets fits on a single Arch D sheet at readable wall scale.
     const wide = { x: 0, y: 0, w: 1700, h: 900 };
-    const onAuto = printLayout(wide, [], 1, false, true, DRAWING)!;
-    const onArchD = printLayout(wide, [], 1, false, true, archD.drawing)!;
+    const onAuto = printLayout(wide, [], 1, true, DRAWING)!;
+    const onArchD = printLayout(wide, [], 1, true, archD.drawing)!;
     expect(onAuto.tiles.length).toBeGreaterThan(1);
     expect(onArchD.tiles).toHaveLength(1);
 
     // An even larger map still tiles across Arch D sheets with seam gutters instead of shrinking below legibility.
     const huge = { x: 0, y: 0, w: 3600, h: 2000 };
-    const tiledArchD = printLayout(huge, [], 1, false, true, archD.drawing)!;
+    const tiledArchD = printLayout(huge, [], 1, true, archD.drawing)!;
     expect(tiledArchD.tiles.length).toBeGreaterThan(1);
     expect(tiledArchD.gutterX).toBeGreaterThan(0);
   });

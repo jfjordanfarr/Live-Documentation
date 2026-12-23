@@ -43,12 +43,15 @@ function reach(port: Port, other: Point): Point {
 
 const straight = (from: Port, to: Port): Curve => [from, reach(from, to), reach(to, from), to];
 
+/** The top of a card with what stands on it. */
+const topOf = (card: PosedItem): number => card.top - (card.above ?? 0);
+
 const laneAt = (lane: Lane, upright: boolean, from: Port, to: Port, items: Items): number => {
   if (lane.by === "from") return upright ? from.x : from.y;
   if (lane.by === "to") return upright ? to.x : to.y;
   const card = items.get(lane.by), shift = lane.shift ?? 0;
   if (!card) return upright ? to.x : to.y;
-  return shift + (lane.edge === "left" ? card.left - LANE : lane.edge === "right" ? card.left + card.width + LANE : lane.edge === "top" ? card.top - LANE : card.top + card.height + LANE);
+  return shift + (lane.edge === "left" ? card.left - LANE : lane.edge === "right" ? card.left + card.width + LANE : lane.edge === "top" ? topOf(card) - LANE : card.top + card.height + LANE);
 };
 
 /** The path of a line along its way, with its corners rounded. */
@@ -77,7 +80,7 @@ export function isClear(from: Port, to: Port, own: readonly string[], items: Ite
     const x = u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x, y = u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y;
     for (const card of items.values()) {
       const room = own.includes(card.id) ? -3 : 3;
-      if (x > card.left - room && x < card.left + card.width + room && y > card.top - room && y < card.top + card.height + room) return false;
+      if (x > card.left - room && x < card.left + card.width + room && y > (own.includes(card.id) ? card.top : topOf(card)) - room && y < card.top + card.height + room) return false;
     }
   }
   return true;
@@ -103,7 +106,7 @@ export function findWay(from: Port, to: Port, items: Items): { way: Way; cost: n
   const grid: Grid = {
     xs: [...cards.flatMap(card => [{ at: card.left - LANE, lane: { by: card.id, edge: "left" as const } }, { at: card.left + card.width + LANE, lane: { by: card.id, edge: "right" as const } }]),
       { at: first.x, lane: across(from.edge) ? owner(from, "from") : { by: "from", edge: null } }, { at: last.x, lane: across(to.edge) ? owner(to, "to") : { by: "to", edge: null } }],
-    ys: [...cards.flatMap(card => [{ at: card.top - LANE, lane: { by: card.id, edge: "top" as const } }, { at: card.top + card.height + LANE, lane: { by: card.id, edge: "bottom" as const } }]),
+    ys: [...cards.flatMap(card => [{ at: topOf(card) - LANE, lane: { by: card.id, edge: "top" as const } }, { at: card.top + card.height + LANE, lane: { by: card.id, edge: "bottom" as const } }]),
       { at: first.y, lane: across(from.edge) ? { by: "from", edge: null } : owner(from, "from") }, { at: last.y, lane: across(to.edge) ? { by: "to", edge: null } : owner(to, "to") }]
   };
   for (const lanes of [grid.xs, grid.ys]) {
@@ -117,7 +120,7 @@ export function findWay(from: Port, to: Port, items: Items): { way: Way; cost: n
   // Which steps between neighbouring lanes are blocked by a card.
   const level = new Uint8Array(wide * high), upright = new Uint8Array(wide * high);
   for (const card of cards) {
-    const left = card.left - CLEAR, right = card.left + card.width + CLEAR, top = card.top - CLEAR, bottom = card.top + card.height + CLEAR;
+    const left = card.left - CLEAR, right = card.left + card.width + CLEAR, top = topOf(card) - CLEAR, bottom = card.top + card.height + CLEAR;
     const x0 = firstNotBelow(xs, left), x1 = firstNotBelow(xs, right), y0 = firstNotBelow(ys, top), y1 = firstNotBelow(ys, bottom);
     for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0 - 1); x < x1; x++) level[y * wide + x] = 1;
     for (let x = x0; x < x1; x++) for (let y = Math.max(0, y0 - 1); y < y1; y++) upright[y * wide + x] = 1;

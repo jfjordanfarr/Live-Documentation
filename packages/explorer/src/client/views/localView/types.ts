@@ -130,8 +130,6 @@ export interface LocalViewApi {
   captureHeldChange(): Pick<LocalExplorationFrame, "afterRender">;
   /** Clear a path for a new exploration action without restoring its old camera. */
   clearPathForExploration(): void;
-  /** Count as open the sheets a member stands in, for the next drawing. */
-  openWayTo(nodeId: string, symbol?: string): void;
   focusNode(nodeId: string, symbol?: string): void;
   focusDirectory(directory: string): void;
   getSubjectAnchor(nodeId: string): { x: number; y: number } | null;

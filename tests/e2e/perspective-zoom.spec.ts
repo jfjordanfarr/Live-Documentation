@@ -210,9 +210,9 @@ test("a thirteen-file path keeps its ordered steps and what each card says throu
   const before = await ids();
   expect(before).toHaveLength(13);
   expect(before[0]).toBe(from); expect(before[12]).toBe(to);
-  // The names each card says, and how many more it keeps as small cells.
+  // The names each card says, and how many more it counts.
   const said = () => page.locator("#map-container .path-node .node-card").evaluateAll(cards => cards.map(card => [
-    (card as HTMLElement).dataset.id, ...[...card.querySelectorAll<HTMLElement>(".symbol-row")].map(row => row.dataset.symbol), card.querySelectorAll(".thing-cell").length
+    (card as HTMLElement).dataset.id, ...[...card.querySelectorAll<HTMLElement>(".symbol-row")].map(row => row.dataset.symbol), card.querySelector(".thing-more")?.textContent ?? ""
   ]));
   const saidBefore = await said();
   await page.getByRole("button", { name: "3D", exact: true }).click();

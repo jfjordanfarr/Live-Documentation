@@ -596,7 +596,7 @@ button.action-btn:focus-visible,
 
 .type-refs-indicator {
     display: inline-flex;
-    gap: 3px;
+    gap: 5px;
     flex-shrink: 0;
 }
 

@@ -21,7 +21,6 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     capturePinChange: (nodeId, symbol, nextSubjectId) => controller.capturePinChange(nodeId, symbol, nextSubjectId),
     captureDirectoryChange: directory => controller.captureDirectoryChange(directory),
     clearPathForExploration: () => controller.clearPathForExploration(),
-    openWayTo: (nodeId, symbol) => controller.openWayTo(nodeId, symbol),
     focusNode: (nodeId, symbol) => controller.focusNode(nodeId, symbol),
     focusDirectory: directory => controller.focusDirectory(directory),
     getSubjectAnchor: nodeId => controller.getSubjectAnchor(nodeId),

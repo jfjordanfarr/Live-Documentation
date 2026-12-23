@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { pathLink, rowAddress } from "./link-state";
-import { localMapStill } from "./still-picture";
+import { localMapStill, panIntoView } from "./still-picture";
 
 /**
  * Path Next/Back stepping (`‹ 1 / N ›`), canvas-scoped keyboard controls (WCAG 2.1.1 & 2.1.4),
@@ -188,7 +188,10 @@ test.describe("a step on a narrow map", () => {
     await localMapStill(page);
     await expect(here).toContainText(address);
     expect((await mapTransform(page)).k).toBe(1);
-    await here.tap();
+    // A press on a name pins it, on a path too; its words are read from its own menu.
+    await panIntoView(page, here.locator(".local-symbol-more"));
+    await here.locator(".local-symbol-more").tap();
+    await page.getByRole("menuitem", { name: /^Inspect /u }).tap();
     await expect(page.locator("#detail-panel.visible")).toContainText(address);
     await page.locator("#detail-close").tap();
     await page.locator('.map-exit-portal[data-partner-id="Gateway/Web.config"]').tap();

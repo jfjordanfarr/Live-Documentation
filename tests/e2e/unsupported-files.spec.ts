@@ -298,7 +298,7 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
     // The names that were read are said, and the procedure the file calls stands beside it.
     await expect(card).toHaveAttribute("data-public-symbols", "2");
     await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"]')).toBeVisible();
-    await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"] .thing-holds'), "and what is inside the class is shown to be there").toHaveCount(1);
+    await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"] .thing-opens'), "and what is inside the class can be brought out").toHaveCount(1);
     await expect(page.locator('#map-container .node-card[data-id="tests/integration/programs/csharp/procedures-review-2/Database/dbo.LineSeparatorRun.sql"]')).toHaveCount(1);
 
     // Detail panel surfaces archetype unsupported and crisp parse-error callout with >= 4.5:1 AA contrast.

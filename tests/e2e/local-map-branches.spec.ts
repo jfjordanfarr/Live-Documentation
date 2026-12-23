@@ -32,6 +32,11 @@ async function start(page: Page): Promise<void> {
 async function branches(page: Page): Promise<void> {
   await panIntoView(page, pin(page, "helpers.ts", "format"));
   await pin(page, "helpers.ts", "format").click();
+  // What uses it there belongs to none of the file's public names: they are counted, and the count brings them.
+  await localMapSettled(page);
+  await panIntoView(page, card(page, "processor.ts").locator(".thing-more"));
+  await card(page, "processor.ts").locator(".thing-more").click();
+  await localMapSettled(page);
   await panIntoView(page, pin(page, "processor.ts", "run"));
   await pin(page, "processor.ts", "run").click();
   // Each pin moves the picture to its next arrangement; the measurements below are of the picture at rest.
@@ -285,7 +290,7 @@ test("closing a held file leaves it beside what uses it, saying only the names t
   await page.setViewportSize({ width: 1600, height: 1000 });
   const PAGE = "Portal/Pages/Default.aspx", SCRIPT = "Portal/Scripts/portal.js";
   const file = (id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
-  const said = (id: string) => file(id).locator(".symbol-row").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!));
+  const said = (id: string) => file(id).locator(".symbol-row:not(.internals-row)").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!));
   const graph = await loadGraph(page, "/samples/estate/"), end = (node: string | { id: string }): string => typeof node === "string" ? node : node.id;
   const joined = (id: string) => new Set(graph.links.flatMap(link => end(link.source) === id ? [end(link.target)] : end(link.target) === id ? [end(link.source)] : []));
   const used = new Set(graph.links.filter(link => end(link.source) === SCRIPT && end(link.target) === PAGE).map(link => link.targetSymbol));
@@ -303,7 +308,7 @@ test("closing a held file leaves it beside what uses it, saying only the names t
   expect(left.length).toBeGreaterThan(0);
   expect(left.length).toBeLessThan(every.length);
   expect(left.filter(name => !used.has(name)), "names of the closed file that the one still held does not use").toEqual([]);
-  await expect(file(PAGE).locator(".thing-cell"), "and the rest are kept as cells").toHaveCount(every.length - left.length);
+  await expect(file(PAGE).locator(".thing-more"), "and the rest are counted").toHaveText(new RegExp(`^\\+${every.length - left.length}\\ssymbols?$`, "u"));
   for (const id of own) await expect(file(id), `${id}, which only the closed file joined, is gone`).toHaveCount(0);
   await expect(file(SCRIPT).locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
   await file(PAGE).locator(".local-file-pin").click();

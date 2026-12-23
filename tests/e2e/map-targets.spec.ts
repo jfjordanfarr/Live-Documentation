@@ -21,7 +21,8 @@ import { localMapStill } from "./still-picture";
  * and a closed directory's box, which a press anywhere on opens (card-factory.ts's createClosedDirectory); the box's
  * name, which opens it too, is pressed through the box.
  */
-test.use({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
+// High enough that the pinned file's picture stands at its own size: from there on a person has stepped back.
+test.use({ viewport: { width: 1440, height: 1040 }, deviceScaleFactor: 1 });
 
 const MIN = 24;
 const payment = "PaymentService/PaymentService.cs";

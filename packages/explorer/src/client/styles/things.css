@@ -1,6 +1,6 @@
 /*
- * The 2D map while something is held: files, folders and open names as cards of one kind, their names in short columns,
- * and the lines between them. What is held stands forward, what it touches stands back a step, and a name that is
+ * The 2D map while something is held: files, folders and open names as cards of one kind, each name on a line of its own
+ * between its two pins, and the lines from pin to pin. What is held stands forward, what it touches stands back a step, and a name that is
  * pointed at, or open, is lit with everything its own lines reach. Text never turns into bars: far out the titles keep
  * their size on the screen, and the names stay as they are.
  */
@@ -13,7 +13,7 @@
 /* Many of a thing: two more sheets behind it. */
 .local-column .thing-sheet--many { box-shadow: 4px 4px 0 -1px var(--ground-card), 4px 4px 0 0 color-mix(in srgb, var(--link-file) 38%, transparent), 8px 8px 0 -1px var(--ground-card), 8px 8px 0 0 color-mix(in srgb, var(--link-file) 24%, transparent); }
 
-.local-column button:is(.thing-name, .thing-home, .thing-above, .thing-row, .thing-cells) { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.local-column button:is(.thing-name, .thing-home, .thing-above, .thing-row) { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .local-column :is(.thing-head, .thing-file .node-title) { display: flex; align-items: baseline; gap: 9px; height: 20px; white-space: nowrap; }
 .thing-name { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 0; font-size: 15px !important; font-weight: 650 !important; color: var(--text-card-file-name) !important; }
 .thing-home { padding: 0; font-size: 11.5px !important; color: var(--text-muted) !important; }
@@ -34,11 +34,13 @@
 #map-container .local-column .local-file-name { width: auto; flex: none; line-height: 20px; }
 #map-container .local-column .thing-card .node-path { margin: 0; font-size: 11.5px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
 /* A card's buttons stand on its top edge, so that they never cover its name. */
-.local-column .thing-card .local-card-actions { flex-direction: row-reverse; inset: -21px -4px auto auto; }
+.local-column .thing-card .local-card-actions { flex-direction: row-reverse; inset: -24px -4px auto auto; }
 .local-column .thing-card .local-card-actions button { background: var(--ground-surface) !important; }
 .local-column :is(.thing-sheet, .thing-folder) .thing-head { position: relative; }
 @media (hover: hover) { .local-column :is(.thing-sheet, .thing-folder):not(:hover, :has(:focus-visible)) .local-card-actions { opacity: 0; } }
 .local-column .thing-file { --backing-ring: -5px; }
+/* In a folder's outline a card is at least as wide as the folder's own name and its buttons need. */
+.local-placed:not(.things) .local-column .thing-file { min-width: 168px; }
 /* Tested and documented are told by the card's own two edges, as quiet as its border until the card is looked at: where
    most cards are both, a loud ring says nothing and draws the eye from what was pressed. */
 .local-column .thing-file.test-backed::before { box-shadow: none; background: none; }
@@ -47,25 +49,52 @@
 
 /* A reflected picture changes where its cards stand, and nothing inside them. */
 #map-viewport[data-reads] .local-column .thing-file .symbol-grid { direction: ltr; }
-/* Names: read down, then across, so that a long list makes a short block and never a pillar. */
-#map-container .local-column :is(.thing-file .symbol-grid, .thing-names) { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-template-rows: repeat(var(--name-rows, 1), auto); justify-content: start; align-items: stretch; column-gap: 14px; row-gap: 0; margin: 6px -6px 0; }
-.local-column .thing-parts { justify-content: stretch !important; }
-#map-container .local-column .thing-file .node-symbols { margin-top: 0; padding: 0; box-shadow: none; }
-#map-container .local-column .thing-file .symbol-row { display: flex; align-items: center; gap: 7px; min-height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+/* The names of a file stand under one another, so that each has both its pins at the card's edges. */
+#map-container .local-column .thing-file .symbol-grid { display: grid; grid-template-columns: minmax(max-content, 1fr); gap: 0; margin: 6px 0 0; }
+/* A folder shown whole, or an open name with many parts, is read down and then across, so that it is a block and never a pillar. */
+#map-container .local-column .thing-names { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--name-rows, 1), auto); justify-content: stretch; align-items: stretch; column-gap: 14px; row-gap: 0; margin: 6px 0 0; }
+#map-container .local-column .thing-file .node-symbols { margin: 0 -12px; padding: 0; box-shadow: none; }
+#map-container .local-column .thing-file .node-symbols > :is(.node-meta, .local-disclosure) { margin-inline: 12px; }
+#map-container .local-column .thing-file .symbol-row { display: flex; align-items: center; gap: 9px; min-height: 24px; padding: 0 7px; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+.local-column .thing-folder :is(.thing-names, .thing-rest) { margin-inline: -12px !important; }
+.local-column .thing-folder .thing-row { gap: 6px; padding: 0 7px !important; }
+#map-container .local-column .thing-folder .thing-names { column-gap: 2px; }
+.local-column .thing-folder .thing-row > span:not(.thing-sign) { flex: 1; }
+.local-column .thing-folder .thing-row > .thing-sign { width: 12px; justify-content: center; }
+.local-column .thing-row .thing-more { flex: 1; margin: 0; }
+/* Internals gathers what no public name owns, in the dashed, italic quiet the owner chose for it. It has no square, since
+   nothing outside can use it, and keeps the room of one. */
+#map-container .local-column .thing-file .internals-row .symbol-label-wrapper { padding: 0 7px; margin-inline-start: -8px; border: 1px dashed rgba(var(--internals-line-rgb), 0.5); border-radius: 4px; background: rgba(var(--internals-ground-rgb), 0.6); }
+.local-column .internals-row .symbol-label-text { color: rgba(var(--internals-text-rgb), 0.72); font-size: 12px; font-style: italic; }
+.local-column .internals-row::after { content: ""; flex: none; order: 1; width: 12px; }
 /* A name's own buttons come with the pointer, at the end of its line and in room kept for them. */
-.local-column .thing-file .symbol-label-wrapper > :is(.local-symbol-pin, .local-symbol-more) { position: relative !important; inset: auto; opacity: 0; }
-.local-column .thing-file .symbol-label-wrapper > .local-symbol-pin { margin-inline-start: auto; }
-.local-column .symbol-label-wrapper > .local-symbol-pin[aria-pressed="true"], .local-column .symbol-row:is(:hover, :has(:focus-visible)) .symbol-label-wrapper > button { opacity: 1; }
-/* Where a line ends at a name: level with the name, at the card's own edge. */
-.local-column .thing-file .symbol-row > .symbol-anchor { position: absolute; visibility: hidden; top: auto; right: auto; left: -4px; margin: 0; }
-.local-column .thing-file .symbol-row > .symbol-anchor.outbound { left: auto; right: -4px; }
-#map-viewport[data-reads] .thing-file .symbol-row > .symbol-anchor.inbound { left: auto; right: -4px; }
-#map-viewport[data-reads] .thing-file .symbol-row > .symbol-anchor.outbound { right: auto; left: -4px; }
-.local-column .thing-file > .symbol-anchor.hub { visibility: hidden; --hub-y: 20px; }
+.local-column .thing-file .symbol-label-wrapper > :is(.local-symbol-pin, .local-symbol-more, .thing-opens) { position: relative !important; inset: auto; opacity: 0; }
+.local-column .thing-file .symbol-label-wrapper > .type-refs-indicator + * , .local-column .thing-file .symbol-label-wrapper > .symbol-label + button { margin-inline-start: auto; }
+.local-column .symbol-label-wrapper > :is(.local-symbol-pin[aria-pressed="true"], .thing-opens[aria-expanded="true"]), .local-column .symbol-row:is(:hover, :has(:focus-visible)) .symbol-label-wrapper > button { opacity: 1; }
+@media (hover: none) { .local-column .thing-file .symbol-label-wrapper > button { opacity: 1; } }
+/* What a name is made of comes out by a press on this sign, and not by one on the name. */
+.thing-opens { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--text-panel-muted); cursor: pointer; }
+.thing-opens:hover { border-color: var(--state-selected); }
+/* A name's two pins, a circle where what it uses comes in and a square where what it offers goes out. A line ends at a pin
+   and nowhere else, and nothing else here is a dot. A pin with no line is hollow. */
+.local-column :is(.symbol-row, .thing-row) > .symbol-anchor.dot { flex: none; position: relative; display: block; opacity: 1; }
+#map-container .local-column .symbol-anchor.dot:not(.ends-wire) { background: none; opacity: 0.32; }
+.local-column .thing-folder .thing-alone > .symbol-anchor:not(.ends-wire) { visibility: hidden; }
+/* The names nothing uses, once asked for: no line can end at them, so they stand in columns and wear no pins. */
+#map-container .local-column .thing-file .thing-names { margin: 2px 6px 0; }
+.local-column .thing-file .thing-names .symbol-anchor { display: none !important; }
+.local-column .symbol-anchor.outbound { order: 1; }
+#map-container .local-column .symbol-anchor.inbound.ends-wire { background: rgb(var(--second-values-uses-pin-rgb)); border-color: rgb(var(--second-values-uses-pin-rgb)); }
+#map-container .local-column .symbol-anchor.outbound.ends-wire { background: rgb(var(--second-values-offers-pin-rgb)); border-color: rgb(var(--second-values-offers-pin-rgb)); }
+#map-container .local-column .internals-row > .symbol-anchor.dot.ends-wire { background: rgb(var(--internals-pin-rgb)); border: 1px dashed rgb(var(--second-values-uses-pin-rgb)); }
+#map-viewport[data-reads] .local-column :is(.symbol-row, .thing-row):has(> .symbol-anchor) { flex-direction: row-reverse; }
+#map-viewport[data-reads] .local-column .thing-row > span { text-align: start; }
+/* The file as a whole has its pins at its card's edge, beside its title. */
+.local-column .thing-card > .symbol-anchor.hub { opacity: 1; --hub-y: 20px; top: 14px; }
 #map-container .local-column .thing-file .symbol-label-wrapper { position: static; display: flex; align-items: center; gap: 7px; flex: 1 0 auto; min-width: max-content; padding: 0; margin: 0; border: 0; outline: none; background: none; box-shadow: none; }
 #map-container .local-column .thing-file .symbol-label-wrapper::before { content: none; }
 #map-container .local-column .thing-file .symbol-label { flex: none; white-space: nowrap; padding: 0; }
-.local-column :is(.thing-row, .thing-name, .thing-home, .thing-above, .thing-cells):focus-visible { outline: 2px solid var(--state-selected) !important; outline-offset: 1px; }
+.local-column :is(.thing-row, .thing-name, .thing-home, .thing-above):focus-visible { outline: 2px solid var(--state-selected) !important; outline-offset: 1px; }
 .local-column .thing-row { display: flex; align-items: center; gap: 7px; min-height: 24px; padding: 0 6px !important; border-radius: 4px; white-space: nowrap; font-size: 13px !important; color: var(--text-card-symbol-name) !important; }
 .local-column :is(.thing-row:is(button), .symbol-row):is(:hover, :focus-visible) { background: rgba(var(--ground-sheen-rgb), 0.08) !important; }
 .local-column :is(.thing-row, .symbol-row).thing-alone, .local-column .thing-alone .symbol-label { color: var(--text-muted) !important; }
@@ -76,36 +105,23 @@
 .local-column :is(.thing-row, .symbol-row).thing-lit { background: color-mix(in srgb, var(--role-uses) 20%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role-uses) 55%, transparent); }
 /* A name the outside comes in by, or the name such a one stands inside: light falls on it from its start edge. */
 #map-container .local-column .thing-card .symbol-doorway { background: linear-gradient(102deg, rgba(var(--doorway-beam-rgb), 0.26), rgba(var(--doorway-wash-rgb), 0.16) 44%, transparent) !important; box-shadow: inset 3px 0 0 var(--doorway-beam); }
-/* A pinned part says so whatever else it wears. */
-#map-container .local-column .thing-row.thing-pinned { box-shadow: 0 0 0 1.5px var(--state-selected) !important; }
+/* A pinned name or part says so whatever else it wears. */
+#map-container .local-column :is(.thing-row.thing-pinned, .symbol-row.symbol-pinned-named) { box-shadow: inset 0 0 0 1.5px var(--state-selected) !important; }
+#map-container .local-column .symbol-row.symbol-pinned-named { background: var(--selected-subtle) !important; }
 .thing-type { margin-inline-start: auto; padding-inline-start: 16px; color: var(--text-muted); font-size: 12px; max-width: 400px; overflow: hidden; text-overflow: ellipsis; }
 .thing-part em { color: var(--text-muted); font-style: normal; }
 .thing-row[data-role="gives"]::before { content: "\2192"; color: var(--text-muted); }
 .thing-gives::before { content: "\2192\00a0"; color: var(--text-muted); }
-.thing-kind { flex: none; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--swatch, var(--kind-implementation)) 65%, transparent); }
-.thing-kind--folder { border-radius: 2.5px; background: none; box-shadow: inset 0 0 0 1.2px var(--text-muted); }
-:is(.thing-row, .thing-cell)[data-kind="test"] { --swatch: var(--kind-test); }
-:is(.thing-row, .thing-cell)[data-kind="asset"] { --swatch: var(--kind-asset); }
-:is(.thing-row, .thing-cell)[data-kind="document"] { --swatch: var(--kind-document); }
-:is(.thing-row, .thing-cell)[data-kind="other"] { --swatch: var(--kind-other); }
-:is(.thing-row, .thing-cell)[data-kind="unsupported"] { --swatch: transparent; }
 
-/* What a name holds, and the names not said here: the closed folder's cells, small. */
-.thing-holds { display: inline-grid; grid-auto-flow: column; grid-template-rows: repeat(3, 3px); grid-auto-columns: 3px; gap: 1.5px; flex: none; }
-.thing-holds i { width: 3px; height: 3px; border-radius: 50%; background: var(--text-muted); }
-.thing-holds--more { mask-image: linear-gradient(90deg, var(--text-muted) 35%, transparent 130%); }
-.thing-cells { display: flex; flex-wrap: wrap; align-content: center; gap: 3px; width: 0; min-width: 100%; min-height: 24px; margin: 0 0 -5px !important; padding: 7px 0 5px !important; border-radius: 4px; }
-.thing-cell { flex: none; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--swatch, var(--kind-implementation)) 55%, transparent); }
-.thing-cell.thing-alone { background: rgba(var(--ground-sheen-rgb), 0.16); }
-.thing-cell:is(:hover, .thing-lit) { outline: 2px solid var(--state-selected); outline-offset: 1px; }
-
-/* Lines: one between two things; a name's own while it is pointed at or open. */
-.connections-layer .connection-path.thing-line { opacity: 0.7; transition: opacity 120ms ease-out; }
+/* Lines, from pin to pin; those of a name are lit while it is pointed at. */
+.connections-layer .connection-path.thing-line { opacity: var(--wire-opacity); transition: opacity 120ms ease-out; }
+/* What may belong to a name that is pinned, and may not: the scan cannot say which name of its file uses it. */
+.connections-layer .connection-path.thing-line--maybe { opacity: 0.26; }
+.connections-layer .connection-path.thing-line--bright { opacity: 1; }
 .connections-layer .connection-path.thing-line--faint { opacity: 0.1; }
 /* The way back of two files that use each other, in the colour of the 3D button, which counts it. */
 .connections-layer .connection-path.thing-line--back { stroke: var(--signal-cue); }
-.connections-layer .connection-path.thing-thread { opacity: 1; }
-.connections-layer.symbol-hover-active .connection-path:is(.thing-line, .thing-thread):not(.connection-highlighted) { opacity: 0.1; }
+.connections-layer.symbol-hover-active .connection-path.thing-line:not(.connection-highlighted) { opacity: 0.1; }
 .connections-lit.symbol-hover-active .thing-folder:not(.card-highlighted) { opacity: var(--hover-dim-symbols, 0.5); }
 /* A folder that came out is tied in the folders' own grey, an open name in blue. */
 .thing-tie--folder { fill: rgba(var(--ground-sheen-rgb), 0.05); stroke: var(--line-interactive); stroke-width: 1px; }
@@ -120,6 +136,7 @@
 /* What is held is told from the rest at every distance: its ring keeps its width on the screen. */
 [data-far] .local-placed :is(.thing-held, .file-pinned):not(:focus-visible) { outline: calc(2px / var(--k, 1) + 1px) solid var(--text-muted); }
 [data-far="titles"] .things:not(.things--measuring) :is(.symbol-row, .thing-row, .node-tests, .thing-about) { visibility: hidden; }
+[data-far="titles"] .things .symbol-anchor.dot.ends-wire { visibility: visible; }
 [data-far] .local-placed .local-directory-closed__name { font-size: min(9.5px / var(--k, 1), 30px, max(15px, 210px / var(--name-letters, 10))); white-space: nowrap; }
 /* The cards of a folder's grid say no folder: the box they stand in does. */
 .local-placed:not(.things) .thing-file .node-path { display: none; }

@@ -5,25 +5,27 @@
  */
 
 import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
+import { unsupportedReason } from "../../panels/sources-facts";
 import { disambiguateHopContexts } from "../../search/path-hops";
-import { getVisibleConnections, retainFile, type PinSet } from "../pin-state";
+import { askedByPins, getVisibleConnections, INTERNAL_SYMBOL, retainFile, type PinSet } from "../pin-state";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import type { Pose, PosedItem } from "./branch-motion";
 import { applyPose, quietStage, startMove, unconnectedOf, type BranchStage } from "./branch-renderer";
 import { directoryIndex, type BranchGraph } from "./branches";
+import { fillPins } from "./connections";
 import type { LocalViewController } from "./controller";
 import { parentDirectory } from "./directory-bands";
 import { effectiveReads, isMirrored } from "./reading-direction";
-import { isUnder, nameOnCard, ownersIn, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
+import { isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
 import { buildSelfLoopEdges } from "./subgraph-builder";
-import { createFileThing, createFolderThing, createSheet, fitColumns, type FolderEntry } from "./thing-card";
+import { createFileThing, createFolderThing, createSheet, fitColumns, REST, type FolderEntry } from "./thing-card";
 import { drawThingWires } from "./thing-wires";
 import { ABOVE, firstView, foldersOut, gather, inView, placesNear, READ_SCALE, roomFor, standThings, stepBack, type Band, type CameOut, type Place, type Pressed, type Room, type Standing, type View } from "./things";
 import type { LocalEdge, MapTransform } from "./types";
 import { referencesOf } from "./wire-gathering";
 import { wireWords } from "./wire-words";
 
-/** Everything two standing things share, drawn as one line until one of its names is pointed at or open. */
+/** Everything one standing thing offers another, which is drawn from name to name. */
 export interface PairLine {
   /** The thing that offers. */
   from: string;
@@ -39,13 +41,15 @@ export interface PairLine {
 /** A line of a card, from the card's own corner. */
 export interface NameBox { left: number; top: number; width: number; height: number }
 
-/** What a press landed on: a thing, the line of it pressed, and where that line was on the screen. */
+/** What a press landed on: a thing, the line of it pressed, and the point pressed, on the screen and from the line's own corner in the map's units. */
 export interface Press {
   thing: string;
   key: string | null;
   control: string;
   left: number;
   top: number;
+  across: number;
+  down: number;
   /** The pin or other control pressed: where its middle stands on the screen, and how far in from its card's upper right corner, in the map's units. */
   pin?: { x: number; y: number; in: number; down: number };
 }
@@ -61,11 +65,13 @@ export interface ThingsPicture {
   out: Map<string, CameOut>;
   /** The folders that stand whole. */
   opened: ReadonlySet<string>;
-  /** The files behind a line's end in a folder's card or a file's own card, for finding the name a thread ends at. */
-  nameAt(thing: string, file: string, symbol: string | undefined): string | null;
+  /** The line of a thing that a reference begins or ends at: a name, a file in a folder, Internals; null for the thing as a whole. */
+  nameAt(thing: string, file: string, symbol: string | undefined, uses: boolean): string | null;
   /** The folders that tell two files of one name apart, where the picture has both. */
   apart: ReadonlyMap<string, string>;
   held: Set<string>;
+  /** Whether a reference is only maybe one of those held: a name of its file is pinned, and the scan cannot say which name it belongs to. */
+  isMaybe(link: ExplorerLinkPayload): boolean;
   camera: MapTransform | null;
   /** Whether this is the first view of a place, in which nothing has been pressed. */
   first: boolean;
@@ -73,8 +79,10 @@ export interface ThingsPicture {
   arrival(): MapTransform;
   /** Whether the picture is drawn reflected. Every box here is in the layout's own across, so a reflected card's lines are measured from its other edge. */
   mirrored: boolean;
-  /** Each press and what stood before it, so that the same press again puts everything back. */
-  trail: Array<{ press: string; view: View; places: Map<string, Place> }>;
+  /** What is asked for: what is held, and what is open. */
+  asks: string;
+  /** Each change and what stood before it, so that the same press again, or Back, puts everything back. */
+  trail: Array<{ press: string | null; asks: string; view: View; places: Map<string, Place> }>;
 }
 
 const end = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
@@ -82,8 +90,13 @@ const end = (endpoint: string | { id: string }): string => typeof endpoint === "
 const NAMED = { all: 9, most: 6 } as const;
 /** The clear room kept inside the window, in screen pixels; less at the sides of a narrow one. */
 const EDGE = 24;
+/** How much of a high card is its beginning: its title, its author's words and about seven names. */
+const BEGINNING = 260;
+const beginning = (place: Place): Place => ({ ...place, height: Math.min(place.height, BEGINNING) });
+/** How far a held card's pressed pin stands above its top edge. */
+const PRESSED_PIN = 13;
 /** How wide a card may be; a folder that shows all its files is the table of a whole folder, and may be wider. */
-const WIDEST = 900, WIDEST_FOLDER = 1300, COLUMN = 180;
+const WIDEST = 900, WIDEST_FOLDER = 1440, COLUMN = 180;
 
 /** The window's clear part, and the room a picture is framed in: at most three hundredths of a narrow one is kept clear at each side. */
 function screenOf(controller: LocalViewController): { frame: ReturnType<LocalViewController["screenFrame"]>; room: Room } {
@@ -113,7 +126,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   // What the held files touch. A file held by an open name alone is asked about whole.
   let asked: PinSet = controller.asked;
   for (const file of held) if (!asked.entries.some(pin => pin.nodeId === file)) asked = retainFile(asked, file);
-  const isHeld = new Set(held), mirrored = isMirrored(effectiveReads(state));
+  const asks = askedByPins(asked), isHeld = new Set(held), mirrored = isMirrored(effectiveReads(state));
   if (old) facePicture(old, mirrored);
   // What the display filters hide is not drawn, and is counted on the held card that it joins.
   const filtered = new Map<string, number>();
@@ -124,7 +137,18 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     if (hidden !== null && isHeld.has(hidden)) filtered.set(hidden, (filtered.get(hidden) ?? 0) + referencesOf(link));
     return hidden === null;
   });
-  const { standsIn, folders, beside } = gather(held, touching.map(link => ({ source: end(link.source), target: end(link.target) })), directoryOf);
+  // The names touched on each file, and Internals where it uses something and the scan cannot say which of its names does.
+  const touched = new Map<string, Set<string>>();
+  const touch = (file: string, symbol: string | undefined, uses: boolean): string | null => {
+    const node = files.get(file), name = nameHere(node, symbol) ?? (uses && node && hasInternals(node) ? INTERNAL_SYMBOL : null);
+    if (name !== null) (touched.get(file) ?? touched.set(file, new Set()).get(file)!).add(name);
+    return name;
+  };
+  const touches = touching.map(link => {
+    const source = end(link.source), target = end(link.target);
+    return { source, target, sourceName: touch(source, link.sourceSymbol, true), targetName: touch(target, link.targetSymbol, false) };
+  });
+  const { standsIn, folders, beside } = gather(held, touches, directoryOf);
   const opened = controller.openFolders;
   // What was opened, and the line it came out of: the one just pressed, else the one the last picture had it come out of.
   const cameFrom = new Map(old?.out), pressed = press === null ? null : press.key === ABOVE ? files.has(press.thing) ? directoryOf(press.thing) : parentDirectory(press.thing) : press.key;
@@ -139,14 +163,23 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     out.set(key, { thing: sheet.from, key: sheets.has(sheet.from) ? key : sheetSymbol(key) });
   }
 
-  const touched = new Map<string, Set<string>>();
-  const touch = (file: string, symbol: string | undefined): void => {
-    const name = nameHere(files.get(file), symbol);
-    if (name) (touched.get(file) ?? touched.set(file, new Set()).get(file)!).add(name);
+  /** A neighbour's touched names, in the order of the rows they join on the held card it stands beside, so that fewer lines cross. */
+  const orderOf = (id: string): string[] | undefined => {
+    const by = files.get(beside.get(id)?.of ?? "");
+    if (!by || context.presentation(by).symbolOrder !== "layout") return undefined;
+    const rows = by.publicSymbols ?? [], reach = new Map<string, number[]>();
+    const note = (own: string | null, other: string | null): void => {
+      if (own !== null) (reach.get(own) ?? reach.set(own, []).get(own)!).push(other === null ? -1 : other === INTERNAL_SYMBOL ? rows.length : rows.indexOf(other));
+    };
+    for (const { source, target, sourceName, targetName } of touches) {
+      if (source === id && target === by.id) note(sourceName, targetName);
+      else if (target === id && source === by.id) note(targetName, sourceName);
+    }
+    const mean = (all: readonly number[]): number => all.reduce((sum, each) => sum + each, 0) / all.length;
+    return [...reach].map(([name, all]) => ({ name, at: name === INTERNAL_SYMBOL ? Infinity : mean(all) })).sort((a, b) => a.at === b.at ? 0 : a.at - b.at).map(({ name }) => name);
   };
-  for (const link of touching) { touch(end(link.source), link.sourceSymbol); touch(end(link.target), link.targetSymbol); }
 
-  // The lines: one between any two things. The ones nobody asked about are kept for the pointer and for Show connections.
+  // What joins each two things, which is drawn from name to name. What nobody asked about is kept for the pointer and for Show connections.
   const isAsked = new Set(touching), lines = new Map<string, PairLine>();
   for (const link of graph.links) {
     const from = standsIn.get(end(link.target)), to = standsIn.get(end(link.source));
@@ -179,12 +212,14 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     const node = files.get(id)!, standsHeld = isHeld.has(id), names = touched.get(id) ?? new Set<string>(), open = openNames(id);
     const unconnected = aloneOn(node, alone.get(id));
     const above = aboveOf(id, directoryOf(id));
+    const order = standsHeld ? undefined : orderOf(id);
     const presentation = context.presentation(node), about = standsHeld && state.showDescriptions !== false ? controller.aboutOf(node) : undefined;
     wanted.set(id, {
       kind: "file",
-      signature: JSON.stringify([standsHeld, [...names].sort(), [...open], above.open, about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
+      signature: JSON.stringify([standsHeld, [...names].sort(), order, [...open], controller.quietShown.has(id), above.open, about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
         presentation.testBacking.map(test => test.id), presentation.docBacking.length, presentation.symbolOrder, (node.publicSymbols ?? []).filter(symbol => presentation.isDirectlyPinned(symbol))]),
-      build: () => createFileThing(context, node, { held: standsHeld, touched: names, open, alone: unconnected, about, filtered: filtered.get(id), above, toggleSheet: symbol => controller.toggleSheet(sheetKey(id, symbol)) })
+      build: () => createFileThing(context, node, { held: standsHeld, touched: names, order, open, alone: unconnected, about, filtered: filtered.get(id), above, toggleSheet: symbol => controller.toggleSheet(sheetKey(id, symbol)),
+        quiet: { shown: controller.quietShown.has(id), toggle: () => controller.toggleQuiet(id) } })
     });
   }
   const directories = new Set([...folders.keys(), ...opened]);
@@ -250,7 +285,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   // Measure every card once at the width its content asks for, whatever the zoom does to its title meanwhile.
   root.classList.add("things--measuring");
   const sizes = new Map<string, { width: number; height: number }>(), names = new Map<string, Map<string, NameBox>>();
-  for (const [id, { kind }] of wanted) Object.assign(stage.wrappers.get(id)!.style, { width: "max-content", maxWidth: `${kind === "folder" ? widestFolder : widest}px`, height: "" });
+  for (const [id, { kind }] of wanted) Object.assign(stage.wrappers.get(id)!.style, { width: "max-content", maxWidth: `${kind === "folder" || controller.quietShown.has(id) ? widestFolder : widest}px`, height: "" });
   for (const id of rebuilt) fitColumns(stage.wrappers.get(id)!);
   for (const id of wanted.keys()) {
     const wrapper = stage.wrappers.get(id)!;
@@ -260,15 +295,17 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   }
   root.classList.remove("things--measuring");
 
-  const nameAt: ThingsPicture["nameAt"] = (thing, file, symbol) => {
+  const nameAt: ThingsPicture["nameAt"] = (thing, file, symbol, uses) => {
     const here = names.get(thing);
     if (!here) return null;
-    if (thing === file) { const name = nameHere(files.get(file), symbol); return name && here.has(name) ? name : null; }
+    if (thing === file) { const name = nameHere(files.get(file), symbol) ?? (uses ? INTERNAL_SYMBOL : null); return name && here.has(name) ? name : null; }
     if (here.has(file)) return file;
     for (let up = directoryOf(file); up !== ""; up = parentDirectory(up)) if (here.has(up)) return up;
-    return null;
+    return here.has(REST) ? REST : null;
   };
   const all = [...lines.values()];
+  /** A file's card that no window this high shows whole. */
+  const isHigh = (id: string): boolean => files.has(id) && sizes.get(id)!.height * READ_SCALE > room.height;
   const standing: Standing[] = [...wanted].map(([id, { kind }]) => {
     const size = sizes.get(id)!, from = out.get(id);
     if (from) {
@@ -278,8 +315,8 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     // A folder opened where it stood keeps its place while it grows, as what is held does.
     if (isHeld.has(id) || kind === "folder" && opened.has(id) && old?.places.has(id)) return { id, ...size, held: true };
     const by = beside.get(id) ?? { of: held[0], side: 1 as const };
-    const ends = all.flatMap(line => line.from === id && line.to === by.of ? line.links.map(link => nameAt(by.of, end(link.source), link.sourceSymbol))
-      : line.to === id && line.from === by.of ? line.links.map(link => nameAt(by.of, end(link.target), link.targetSymbol)) : []);
+    const ends = all.flatMap(line => line.from === id && line.to === by.of ? line.links.map(link => nameAt(by.of, end(link.source), link.sourceSymbol, true))
+      : line.to === id && line.from === by.of ? line.links.map(link => nameAt(by.of, end(link.target), link.targetSymbol, false)) : []);
     const tops = ends.map(name => name === null ? 30 : names.get(by.of)?.get(name)?.top ?? 30);
     return { id, ...size, held: false, beside: { ...by, reach: tops.length ? tops.reduce((sum, top) => sum + top, 0) / tops.length : 0 } };
   });
@@ -302,39 +339,49 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const camera = { ...controller.mapTransform }, view = viewOf(camera, fromOrigin);
   let trail = old && old.camera && sameView(old.camera, camera) ? old.trail : [];
   const pressName = press ? JSON.stringify([press.thing, press.key, press.control]) : null;
-  const undo = pressName !== null && trail.at(-1)?.press === pressName ? trail.at(-1)! : null;
+  const asksNow = JSON.stringify([held, controller.pins.entries.map(pin => [pin.nodeId, pin.symbol]), [...opened], [...sheets.keys()], [...controller.quietShown]]);
+  const last = trail.at(-1), undo = last && (pressName === null ? last.asks === asksNow && old!.asks !== asksNow : last.press === pressName) ? last : null;
   // Each thing opened since stands where it is in view with the line pressed held still; one opened from elsewhere, as if it had been pressed.
   const unopened = standing.filter(thing => thing.from && !was.has(thing.id)).map(thing => thing.id);
   const without = (rest: readonly string[], list = standing): Standing[] => list.filter(thing => !rest.includes(thing.id));
   let places = new Map(was);
+  /** What of a thing is in view while something comes out of its line: all of it, or that line where its card is higher than the window. */
+  const about = (thing: string, key: string | null): Place[] => {
+    const place = places.get(thing), line = key !== null && isHigh(thing) ? names.get(thing)?.get(key) : undefined;
+    return !place ? [] : [line ? { ...place, top: place.top + line.top, height: line.height } : place];
+  };
   /** A thing and all it came out of, up to the file the way begins in. */
-  const wayDown = (thing: string): Place[] => {
-    const way: Place[] = [];
-    for (let at: string | undefined = thing; at !== undefined; at = out.get(at)?.thing) way.push(...[places.get(at) ?? []].flat());
-    return way;
+  const wayDown = (thing: string, key: string | null): Place[] => {
+    const from = out.get(thing);
+    return [...about(thing, key), ...from ? wayDown(from.thing, from.key) : []];
   };
   const brought = (id: string): boolean => isHeld.has(id) || out.has(id) || opened.has(id);
   /** What is under the hand, on the map and on the screen, were things to stand so. */
   const underHand = (places: ReadonlyMap<string, Place>): Pressed => {
-    const { thing, key, left, top } = press!, place = places.get(thing)!, line = key !== null ? names.get(thing)?.get(key) : undefined;
-    // A press is held by where its line begins; a pin by itself, which stands at its card's corner however the card grows.
-    const pin = was.has(thing) ? press!.pin : undefined, screenX = pin?.x ?? left;
-    const inside = pin ? mirrored ? pin.in : place.width - pin.in : mirrored ? line ? line.left + line.width : place.width - 14 : line?.left ?? 14;
-    return { y: place.top + (pin?.down ?? line?.top ?? 12), screenY: pin?.y ?? top, x: place.left + inside, screenX: mirrored ? middle - screenX : screenX };
+    const { thing, key, left, top, across, down } = press!, place = places.get(thing)!, line = key !== null ? names.get(thing)?.get(key) : undefined;
+    // A press on a line is held at the very letter pressed, whatever the scale does to it; a pin by itself, which stands as far
+    // from its card's end however wide the card gets, level with its line, or at the card's corner.
+    const pin = was.has(thing) || line ? press!.pin : undefined, screenX = pin?.x ?? left;
+    const into = Math.min(across, line?.width ?? across);
+    const inside = pin ? mirrored ? pin.in : place.width - pin.in : mirrored ? (line ? line.left + line.width : place.width - 14) - into : (line?.left ?? 14) + into;
+    return { ...line || !pin ? { y: place.top + (line?.top ?? 12) + down, screenY: top } : { y: place.top + pin.down, screenY: pin.y }, x: place.left + inside, screenX: mirrored ? middle - screenX : screenX };
   };
+  /** What of a thing that came out must be seen: all of it, or its beginning where it is a file's card higher than the window. */
+  const toShow = (id: string, at: Place): Place => isHigh(id) ? beginning(at) : at;
   /** The view after a press, were things to stand so, and whether the pressed name leaves the hand in it. */
   const viewAfter = (places: ReadonlyMap<string, Place>): { goal: View; moved: boolean } => {
     const { thing } = press!, place = places.get(thing)!, point = underHand(places);
     const fresh = [...places.keys()].filter(id => !was.has(id)), grew = place.height !== was.get(thing)?.height;
     const came = [...fresh.filter(brought), ...[...opened].filter(id => id !== thing && old?.places.has(id) && !old.opened.has(id))];
     // A pin pressed on a path leaves it for a picture that is new as a whole: of that, only the pressed card must be seen.
-    // The line pressed is in view already, under the hand; the rest of its card need not be, where something came out.
-    const must = !previousPose ? [place] : came.length ? came.flatMap(id => places.get(id) ?? []) : fresh.length || grew ? [place] : [];
-    const goal = stepBack(view, point, must, fresh.some(id => !out.has(id)) ? nearestFirst(thing, places, out, all, held) : [], wayDown(thing), room);
+    // A line pressed is in view already, under the hand; the rest of its card need not be.
+    const must = !previousPose ? press!.key === null ? [place] : [] : came.length ? came.flatMap(id => { const at = places.get(id); return at ? [toShow(id, at)] : []; }) : press!.key === null && (fresh.length || grew) ? [old ? beginning(place) : toShow(thing, place)] : [];
+    const goal = stepBack(view, point, must, fresh.some(id => !out.has(id)) ? nearestFirst(thing, places, out, all, held) : [], wayDown(thing, press!.key), room);
     return { goal, moved: Math.hypot(point.x * goal.k + goal.dx - point.screenX, point.y * goal.k + goal.dy - point.screenY) > 4 };
   };
-  /** The held files, the one the address names first. */
-  const heldNow = (): Place[] => [...held].sort((a, b) => Number(b === controller.subject?.id) - Number(a === controller.subject?.id)).flatMap(id => places.get(id) ?? []);
+  // A new picture is entered at the file that was just held, as from a folder on a path; else at the one the address names.
+  const heldSince = controller.heldBefore ? held.filter(id => !controller.heldBefore!.has(id)) : [], entry = heldSince.length === 1 ? heldSince[0] : controller.subject?.id;
+  const heldNow = (): Place[] => [...held].sort((a, b) => Number(b === entry) - Number(a === entry)).flatMap(id => places.get(id) ?? []);
   const standAll = (band?: Band): void => {
     places = new Map(was);
     if (!was.size && held.length > 1) {
@@ -352,10 +399,10 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
         // A file held from a folder's line may stand on any side of the folder or of what is held already. Of those places, the
         // one that leaves the pressed line under the hand and the file in view; of these, the one that shows more, larger.
         const [{ id }] = came, point = underHand(places);
-        const near = placesNear(came[0], [pressedIn, ...things.flatMap(thing => thing.held ? [thing.id] : [])], places).filter(at => roomFor(point, [at], [], room).still >= READ_SCALE);
+        const near = placesNear(came[0], [pressedIn, ...things.flatMap(thing => thing.held ? [thing.id] : [])], places).filter(at => roomFor(point, [toShow(id, at)], [], room).still >= READ_SCALE);
         const stood = [first, standThings(things, places, null, { band }), ...near.map(at => standThings(things, places, pressedIn, { at, band }))];
         const worth = stood.map((way, index) => {
-          const { goal, moved } = viewAfter(way), isSeen = (each: string): boolean => inView(way.get(each)!, goal, room), brought = [...way.keys()].filter(each => !was.has(each));
+          const { goal, moved } = viewAfter(way), isSeen = (each: string): boolean => inView(toShow(each, way.get(each)!), goal, room), brought = [...way.keys()].filter(each => !was.has(each));
           return (moved ? 0 : 3) + (isSeen(id) ? 2 : 0) + brought.filter(isSeen).length / brought.length + goal.k + (index < 2 ? 0.1 : 0);
         });
         places = stood[worth.indexOf(Math.max(...worth))];
@@ -367,7 +414,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
       const at = parent && { x: parent.left + from.left, y: parent.top + from.bottom };
       const point = at && { ...at, screenX: at.x * now.k + now.dx, screenY: at.y * now.k + now.dy };
       places = standThings(without(unopened.slice(index + 1)), places, press && was.has(press.thing) ? press.thing : null,
-        { band, seen: box => point && parent ? roomFor(point, [parent, box], wayDown(from.thing), room) : { still: Infinity, risen: Infinity } });
+        { band, seen: box => point && parent ? roomFor(point, [...about(from.thing, out.get(id)!.key), box], wayDown(from.thing, out.get(id)!.key), room) : { still: Infinity, risen: Infinity, slid: Infinity } });
     });
   };
   standAll();
@@ -379,11 +426,11 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   if (undo) for (const [id, place] of undo.places) { const now = places.get(id); if (now) places.set(id, { ...place, width: now.width, height: now.height }); }
 
   const origin = { left: Math.min(...[...places.values()].map(place => place.left)), top: Math.min(...[...places.values()].map(place => place.top)) };
-  const items = new Map<string, PosedItem>([...places].map(([id, place]) => [id, { id, host: "", left: place.left - origin.left, top: place.top - origin.top, width: place.width, height: place.height }]));
+  const items = new Map<string, PosedItem>([...places].map(([id, place]) => [id, { id, host: "", left: place.left - origin.left, top: place.top - origin.top, width: place.width, height: place.height, ...(isHeld.has(id) ? { above: PRESSED_PIN } : {}) }]));
   const pose: Pose = { items, boxes: new Map(), pictureWidth: Math.max(...[...items.values()].map(item => item.left + item.width)), pictureHeight: Math.max(...[...items.values()].map(item => item.top + item.height)) };
 
   // The camera: the pressed name stays under the pointer while the view steps back only as far as what came out needs.
-  const fresh = [...places.keys()].filter(id => !was.has(id)), boxes = [...places.values()];
+  const boxes = [...places.values()];
   let goal: View;
   if (undo) goal = undo.view;
   // A press on another picture's card, a path's, brings this one about round the same card under the same pointer.
@@ -391,13 +438,14 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   else if (!previousPose) goal = firstView(boxes, heldNow(), room);
   else {
     // Held from outside the map: slide, or step back, the least that shows it. The pointer is on nothing here.
-    const must = fresh.filter(brought).map(id => places.get(id)!);
-    goal = stepBack(view, null, must, must.length ? nearestFirst(fresh[0], places, out, all, held) : [], [], room);
+    // Where not all of it fits, the file the person asked for last is what must be seen, whether or not it stood here before.
+    const came = [...places.keys()].filter(id => brought(id) && (!was.has(id) || isHeld.has(id) && !old?.held.has(id))).sort((a, b) => held.indexOf(b) - held.indexOf(a)), must = came.map(id => toShow(id, places.get(id)!));
+    goal = stepBack(view, null, must, must.length ? nearestFirst(came[0], places, out, all, held) : [], [], room);
   }
-  trail = undo ? trail.slice(0, -1) : pressName !== null && old ? [...trail, { press: pressName, view, places: old.places }].slice(-40) : trail;
+  trail = undo ? trail.slice(0, -1) : old && (pressName !== null || old.asks !== asksNow) ? [...trail, { press: pressName, asks: old.asks, view, places: old.places }].slice(-40) : trail;
   const goalCamera = cameraOf(goal, origin);
 
-  const things: ThingsPicture = { places, origin, lines: all, names, sheets, out, opened: new Set(opened), nameAt, apart: disambiguateHopContexts([...standsIn.keys()]), held: isHeld, camera: goalCamera, first: !previousPose && !press, mirrored, trail,
+  const things: ThingsPicture = { places, origin, lines: all, names, sheets, out, opened: new Set(opened), nameAt, apart: disambiguateHopContexts([...standsIn.keys()]), held: isHeld, isMaybe: link => asks(link) === "maybe", camera: goalCamera, first: !previousPose && !press, mirrored, asks: asksNow, trail,
     arrival: () => { const now = screenOf(controller); return cameraOf(firstView(boxes, heldNow(), now.room), origin, now); } };
   stage.things = things;
   stage.turned = previousPose !== null && stage.picture !== null && stage.picture !== "things";
@@ -410,10 +458,11 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   controller.currentSubgraph = controller.branches.subgraph;
   controller.previousTops = null;
   // What is closed from the keyboard gives the focus back to the line it came out of.
-  for (let from = focus && old?.out.get(focus.thing); focus && from && !stage.wrappers.has(focus.thing); from = old?.out.get(focus.thing)) Object.assign(focus, from);
+  for (let from = focus && old?.out.get(focus.thing); focus && from && !stage.wrappers.has(focus.thing); from = old?.out.get(focus.thing)) Object.assign(focus, from, { button: "thing-opens" });
   if (focus) {
-    const line = stage.wrappers.get(focus.thing)?.querySelector<HTMLElement>(focus.key === null ? "button" : `[data-key="${CSS.escape(focus.key)}"]`);
-    (line?.querySelector<HTMLElement>(".symbol-label") ?? line)?.focus({ preventScroll: true });
+    const thing = stage.wrappers.get(focus.thing), line = focus.key === null ? thing : thing?.querySelector<HTMLElement>(`[data-key="${CSS.escape(focus.key)}"]`);
+    const same = focus.button ? line?.querySelector<HTMLElement>(`.${CSS.escape(focus.button)}`) : null;
+    (same ?? line?.querySelector<HTMLElement>(focus.key === null ? "button" : ".symbol-label") ?? line)?.focus({ preventScroll: true });
   }
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -467,17 +516,16 @@ function nearestFirst(thing: string, places: ReadonlyMap<string, Place>, out: Re
 export function nameHere(node: ExplorerNodePayload | undefined, symbol: string | undefined): string | null {
   if (!node || symbol === undefined) return null;
   const symbols = node.publicSymbols ?? [];
-  const exact = symbols.includes(symbol) ? symbol : symbols.find(each => normalizeSymbolIdentifier(each) === normalizeSymbolIdentifier(symbol));
-  return exact === undefined ? null : nameOnCard(node, exact);
+  return symbols.includes(symbol) ? symbol : symbols.find(each => normalizeSymbolIdentifier(each) === normalizeSymbolIdentifier(symbol)) ?? null;
 }
 
-/** The names of a card none of whose symbols, its members' included, is touched by any reference of the scan. */
+/** The names of a card that no reference of the scan touches. */
 export function aloneOn(node: ExplorerNodePayload, unconnected: ReadonlySet<string> | undefined): Set<string> {
-  if (!unconnected) return new Set();
-  const isAlone = (symbol: string): boolean => unconnected.has(normalizeSymbolIdentifier(symbol) ?? "");
-  const reached = new Set([...ownersIn(node)].flatMap(([member, owner]) => isAlone(member) ? [] : [owner]));
-  return new Set((node.publicSymbols ?? []).filter(symbol => isAlone(symbol) && !reached.has(symbol)));
+  return new Set(unconnected ? (node.publicSymbols ?? []).filter(symbol => unconnected.has(normalizeSymbolIdentifier(symbol) ?? "")) : []);
 }
+
+/** Whether a file has insides that can use something unnamed: a document, a picture or a file nobody read is used and uses as a whole. */
+export const hasInternals = (node: ExplorerNodePayload): boolean => unsupportedReason(node) === null && !["related-doc", "document", "asset"].includes((node.archetype ?? "").toLowerCase());
 
 const kindOf = (node: ExplorerNodePayload): string => {
   const kind = (node.archetype ?? "").toLowerCase();
@@ -516,8 +564,6 @@ function namesIn(wrapper: HTMLElement, mirrored: boolean): Map<string, NameBox> 
   return found;
 }
 
-/** No wider than this, a name's box is its cell. */
-const CELL = 14;
 /** One part of a card that is on its way: stand it with this much of its way still to go, 1 to 0; at 0 it stands plain. */
 type Part = (toGo: number) => void;
 
@@ -531,8 +577,8 @@ function uncovering(wrapper: HTMLElement, before: PosedItem, now: PosedItem, lef
 /**
  * Slide each name a card kept, its title first, from where it stood to where it stands. A card that grew to the left has
  * its new left edge `moved` further off than the one its names stood by; boxes read from a mirrored picture count from
- * the right, so there `mirrored` says how much the card grew. A name that was a cell, or was not there, comes by degrees
- * in the second half of the way: before that such names stand in a heap, and are read by nobody.
+ * the right, so there `mirrored` says how much the card grew. A name that was not there comes by degrees in the second
+ * half of the way, when the others have left the place it takes.
  */
 function slidingNames(wrapper: HTMLElement, before: ReadonlyMap<string, NameBox> | undefined, now: ReadonlyMap<string, NameBox>, moved: number, mirrored: number | null): Part[] {
   const parts: Part[] = [];
@@ -544,17 +590,17 @@ function slidingNames(wrapper: HTMLElement, before: ReadonlyMap<string, NameBox>
   if (before) for (const element of wrapper.querySelectorAll<HTMLElement>("[data-key]")) {
     const was = before.get(element.dataset.key!), is = now.get(element.dataset.key!);
     if (is && !was) slide(element, 0, 0, true);
-    else if (is && was) slide(element, moved + (mirrored === null ? was.left - is.left : is.left + is.width - was.left - was.width - mirrored), was.top - is.top, was.width <= CELL && is.width > CELL);
+    else if (is && was) slide(element, moved + (mirrored === null ? was.left - is.left : is.left + is.width - was.left - was.width - mirrored), was.top - is.top);
   }
   return parts;
 }
 
-/** The line of a card the keyboard is on, so that a rebuilt card gives it back. */
-function focusedLine(root: HTMLElement): { thing: string; key: string | null } | null {
+/** The line of a card the keyboard is on, and the button in it, so that a rebuilt card gives them back. */
+function focusedLine(root: HTMLElement): { thing: string; key: string | null; button?: string } | null {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || !root.contains(active)) return null;
   const thing = thingOf(active);
-  return thing === null ? null : { thing, key: active.closest<HTMLElement>("[data-key]")?.dataset.key ?? null };
+  return thing === null ? null : { thing, key: active.closest<HTMLElement>("[data-key]")?.dataset.key ?? null, button: active.classList[0] };
 }
 
 /** The thing an element belongs to: a file, a folder or an open name's sheet. */
@@ -586,7 +632,6 @@ export function toggled(open: ReadonlySet<string>, key: string): Set<string> {
   return open.has(key) ? new Set([...open].filter(each => !isUnder(each, key))) : new Set([...open, key]);
 }
 
-
 /** Draw the lines of the picture as it stands on this frame, and light what the attended line reaches. */
 export function drawPicture(controller: LocalViewController, stage: BranchStage): void {
   const { things, pose, root } = stage;
@@ -608,7 +653,7 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
   // The names of the same file that use the one pointed at, or that it uses, are lit beside it.
   const own = attention?.key != null && !stage.move && !things.sheets.has(attention.thing) ? files.get(attention.thing) : undefined;
   if (own) for (const { sourceSymbol, targetSymbol } of buildSelfLoopEdges(own)) {
-    const ends = [sourceSymbol, targetSymbol].map(symbol => things.nameAt(own.id, own.id, symbol));
+    const ends = [sourceSymbol, targetSymbol].map(symbol => things.nameAt(own.id, own.id, symbol, false));
     if (ends.includes(attention!.key) && ends[0] !== ends[1]) for (const key of ends) if (key !== null) reached.names.push({ thing: own.id, key });
   }
   // Pointing at a sheet's own line changes nothing beyond the sheet. What was opened, and what it came out of, never steps back.
@@ -619,6 +664,15 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
   const lit = new Set(reached.names.flatMap(({ thing, key }) => stage.wrappers.get(thing)?.querySelector(`[data-key="${CSS.escape(key)}"]`) ?? []));
   for (const element of root.querySelectorAll(".thing-lit")) if (!lit.has(element)) element.classList.remove("thing-lit");
   for (const element of lit) element.classList.add("thing-lit");
+  fillPins(controller.runtime.container, pinsAt(stage, reached.ends));
+}
+
+/** The pins that lines end at, by the ends the drawing named. */
+function pinsAt(stage: BranchStage, ends: ReadonlySet<string>): Set<Element> {
+  return new Set([...ends].flatMap(end => {
+    const [thing, name, side] = JSON.parse(end) as [string, string | null, string], wrapper = stage.wrappers.get(thing);
+    return wrapper?.querySelector(name === null ? `.symbol-anchor.hub.${side}` : `[data-key="${CSS.escape(name)}"] > .symbol-anchor.${side}`) ?? [];
+  }));
 }
 
 /** Lead the eye back to a thing that is already open, instead of opening it a second time. */
@@ -629,8 +683,10 @@ export function flashThing(controller: LocalViewController, id: string): void {
 
 /** Bring a card, or one line of one, into view by the least slide, and light it for a moment. */
 export function flashLine(controller: LocalViewController, element: Element): void {
-  const box = element.getBoundingClientRect(), frame = controller.screenFrame();
-  const slide = (low: number, high: number, near: number, far: number): number => low < near + EDGE ? near + EDGE - low : high > far - EDGE && high - low < far - near - 2 * EDGE ? far - EDGE - high : 0;
-  controller.panBy(slide(box.left, box.right, frame.left, frame.left + frame.width), slide(box.top, box.bottom, frame.top, frame.top + frame.height));
+  const box = element.getBoundingClientRect(), { room } = screenOf(controller), things = controller.stage?.things, stood = !!things?.camera && sameView(things.camera, controller.mapTransform);
+  const slide = (low: number, high: number, near: number, size: number): number => low < near ? near - low : high > near + size && high - low < size ? near + size - high : 0;
+  controller.panBy(slide(box.left, box.right, room.left, room.width), slide(box.top, box.bottom, room.top, room.height));
+  // The slide is the map's own, not the person's: the way back from here still leads to what stood before.
+  if (stood) things.camera = { ...controller.mapTransform };
   element.animate([{ filter: "none" }, { filter: "brightness(1.9)" }, { filter: "none" }], { duration: 900, easing: "ease-out" });
 }

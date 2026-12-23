@@ -19,9 +19,12 @@ async function parts(page: Page, file: string, symbol: string): Promise<string[]
   return page.locator(`#map-container .thing-sheet[data-sheet="${file}#${symbol}"] .thing-part`).evaluateAll(all => all.map(part => part.textContent!.replace(/\u200b/gu, "")).sort());
 }
 
+/** Opens a name into what it is made of, or closes it, by the sign at the end of its line. */
 async function press(page: Page, file: string, symbol: string): Promise<void> {
+  const line = page.locator(`#map-container .node-card[data-id="${file}"] .symbol-row[data-symbol="${symbol}"]`);
   await panIntoView(page, name(page, file, symbol));
-  await name(page, file, symbol).click();
+  await line.hover();
+  await line.locator(".thing-opens").click();
   await localMapStill(page);
 }
 
@@ -111,7 +114,7 @@ test("a shared comparison under a still pointer waits for movement, even inside 
   const row = name(page, ROW, "PostPaymentRow");
   await row.waitFor();
   await localMapStill(page);
-  const threads = page.locator("#map-connections .thing-thread");
+  const threads = page.locator("#map-connections .thing-line--bright");
   const box = (await row.boundingBox())!;
   const x = Math.floor(box.x + box.width / 2), y = Math.floor(box.y + box.height / 2);
   // A real navigation leaves the pointer in place while cards move under it.

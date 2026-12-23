@@ -61,6 +61,21 @@ What was changed:
 
 What still slides: a card larger than the room there is on every side of the hand (`architectural-decisions.md`, `forceGraphShells.ts`), and a folder opened whole near the foot of the window. The longest time the page is busy after a press is unchanged, 78 to 235 ms on the eight heaviest of these presses, before and now. Touch was not counted.
 
+### Counted again, with the names back
+
+Later on December 23 the cards got all their names and pins back ([why](../pin-to-pin/README.md)) and grew higher. The same script, the same window and the same shuffle, on that map:
+
+| Pressed | Presses | The same press took it back | Of the cards it brought, whole in view |
+| --- | --- | --- | --- |
+| A file's line in a folder, one file held, then two | 12 | 11 | 54 of 62 |
+| A name, on a card not held | 29 | 29 | 107 of 124 |
+| A card's pin | 33 | 32 | 157 of 165 |
+| The folder beside a title | 40 | 31 | 39 of 39 |
+| A folder's own name | 6 | 4 | |
+| **All** | **120** | **107**, 89% as before | **357 of 390**, 92% where it was 82% |
+
+There are fewer lines and folders to press than before, since a file with its names takes less gathering. What still leaves the hand is nearly always a whole folder: it is now a table of up to eight columns, and where it does not fit beside the hand the view slides. Mirrored maps, other windows and the payments sample were not counted again.
+
 ## What is left
 
 1. **The pressed thing leaves the hand on the World Map and in 3D.** The camera frames what was pressed with its neighbours, so a person who wants to take a press back has to look for the thing first. The owner wrote of 2D on December 22: "I can follow the movement of the thing I have just pinned, but the universe shifts around me" ([their words](../../../2026-12-22/2026-12-22.1.md#L784)). The smallest thing to try: on both, keep the pressed thing where it is, and step back only as far as its neighbours need, as 2D now does.
