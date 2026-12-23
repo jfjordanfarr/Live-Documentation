@@ -198,7 +198,8 @@ test("a thirteen-file path keeps its ordered steps and what each card says throu
   const from = `${root}Database/Oracle/CENTRAL.ACCOUNT.sql`, to = `${root}Portal/Pages/Default.aspx`;
   await page.goto(pathLink("/", from, to));
   await expect(page.locator("#pathfind-status")).toContainText("Path found: 13 files");
-  await expect(page.locator("#pathfind-status")).toContainText("3 references between these files run the other way and are not drawn in 2D");
+  // Two of the five are the page's hidden fields, which portal.js reads through its own serverValue().
+  await expect(page.locator("#pathfind-status")).toContainText("5 references between these files run the other way and are not drawn in 2D");
   const ids = () => page.locator("#map-container .path-node .node-card").evaluateAll(cards => cards
     .sort((a, b) => Number((a.closest(".local-column") as HTMLElement).dataset.column) - Number((b.closest(".local-column") as HTMLElement).dataset.column))
     .map(card => {
