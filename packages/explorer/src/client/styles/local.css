@@ -1139,26 +1139,39 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .wire-answer .close:hover, .wire-answer .close:focus-visible { color: var(--state-selected); }
 .wire-answer .close:focus-visible { outline: 2px solid var(--state-selected); }
 .wire-answer .reference-pair + .reference-pair { margin-top: 10px; border-top: 1px solid var(--line-interactive); padding-top: 10px; }
-.wire-answer .follow {
+/* Beside each reference, the path it makes by itself. */
+.wire-answer .follow { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 4px; border: 0; border-radius: 4px; background: none; color: var(--text-muted); cursor: pointer; }
+.wire-answer .follow:hover, .wire-answer .follow:focus-visible { color: var(--state-selected); }
+.wire-answer .follow:focus-visible { outline: 2px solid var(--state-selected); }
+/* The cards at a pinned wire's two ends, each on its own side of the words: a press goes there along the wire. */
+.wire-ends { display: flex; flex: none; justify-content: space-between; gap: 8px; margin: 10px -18px 0 0; }
+.wire-end {
     display: inline-flex;
     flex: 0 1 auto;
-    gap: 5px;
+    gap: 6px;
     align-items: center;
+    min-width: 0;
     min-height: 30px;
-    max-width: 100%;
-    padding: 3px 10px;
+    padding: 3px 12px;
     background: var(--ground-card);
     border: 1px solid var(--line-interactive);
-    border-radius: 5px;
+    border-radius: 15px;
     color: var(--text-normal);
     font: inherit;
-    text-align: left;
+    font-size: 13px;
     cursor: pointer;
 }
-.wire-answer .follow svg { flex: none; }
-.wire-answer .follow span { overflow-wrap: anywhere; }
-.wire-answer .follow:hover { border-color: var(--state-selected); }
-.wire-answer .follow:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+.wire-end svg { flex: none; }
+.wire-end span { overflow-wrap: anywhere; text-align: start; }
+.wire-end:hover { border-color: var(--state-selected); }
+.wire-end:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+/* After a ride only the ends stand, and between them how many references they stand for: a press gives the words back. */
+.wire-answer.folded { padding-block: 6px; }
+.wire-answer.folded :is(.wire-answer-content, .close), .wire-answer:not(.folded) .wire-words { display: none; }
+.wire-answer.folded .wire-ends { margin-top: 0; }
+.wire-words { flex: none; min-height: 30px; padding: 3px 8px; background: none; border: 0; border-radius: 15px; color: var(--text-muted); font: inherit; cursor: pointer; }
+.wire-words:hover { color: var(--state-selected); }
+.wire-words:focus-visible { outline: 2px solid var(--state-selected); }
 /* The shared run of a bundle beneath its wires, as wide as their number; it carries no reference and never highlights. */
 .connection-path.bundle-run { opacity: .45; stroke-linecap: butt; }
 /* Under a hover the run dims with every wire it carries; without this rule its own opacity above outranked the hover's
@@ -1457,7 +1470,7 @@ html[data-ground="light"] .directory-conduit {
 .wire-choices button:disabled { color: var(--text-muted); cursor: default; }
 .wire-choices :focus-visible { outline: 2px solid var(--state-selected); }
 @media (any-pointer: coarse) {
-    .wire-choices :is(select, button), .wire-answer .follow { min-height: 44px; }
+    .wire-choices :is(select, button), .wire-end, .wire-words, .wire-answer .follow { min-height: 44px; }
     .wire-choices .wire-choices-step { min-width: 44px; }
 }
 #map-connections .connection-path[data-remainder] {

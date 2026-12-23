@@ -107,7 +107,8 @@ import type {
   LocalSubgraph,
   MapTransform
 } from "./types";
-import { thingCard, WireAnswers } from "./wire-answers";
+import { isLit, thingCard, WireAnswers } from "./wire-answers";
+import { lineOf, rideAlong } from "./wire-ride";
 import { wireNames } from "./wire-words";
 import { atScale, CLOSEST_SCALE, farthestScale } from "./zoom-limits";
 
@@ -295,6 +296,8 @@ export class LocalViewController implements LocalViewApi {
   private cutMeasuredAt = -1;
   /** The camera's ease in progress, by a token that a newer ease or the person's input replaces; 0 when none. */
   private cameraEase = 0;
+  /** The ease that is a ride along a wire: while it is under way, the card it goes to is not brought into view another way. */
+  private riding = 0;
   /** The person takes the camera: an ease ends where it stands, and a path's frame still owed is no longer. */
   private readonly takeTheView = (): void => {
     this.pathFramePending = false;
@@ -645,6 +648,7 @@ export class LocalViewController implements LocalViewApi {
       referencesFor: link => this.moment ? [] : options.referencesFor?.(link) ?? [],
       onOpenReference: options.onOpenReference,
       following: () => !!this.getActivePath()?.exact,
+      ride: (band, id, unseen) => this.goTo(id, band, unseen),
       room: () => this.framePlaceForFrame(),
       layer: () => this.container.parentElement,
       container: this.container,
@@ -889,6 +893,24 @@ export class LocalViewController implements LocalViewApi {
     this.mapTransform = { ...this.mapTransform, x: this.mapTransform.x + dx, y: this.mapTransform.y + dy };
     this.updateMapTransform();
     this.drawConnections();
+  }
+
+  /**
+   * One step of a gamepad's cross, the arrow keys' own walk: from a card to a wire, from a wire along it to the card at
+   * its end (wire-answers.ts). With nothing of the picture focused the first step only takes up the walk, at the file
+   * last asked about. False when there is no walk to take, or none that way.
+   */
+  walk(dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean {
+    if (!this.isShown()) return false;
+    const at = document.activeElement;
+    if (at && this.viewport.contains(at) && at.matches(".node-card, .thing-folder, .wire-band")) {
+      const key = dx ? (dx > 0 ? "ArrowRight" : "ArrowLeft") : dy > 0 ? "ArrowDown" : "ArrowUp";
+      return !at.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    }
+    const asked = this.pins.entries.at(-1)?.nodeId ?? this.subject?.id;
+    const card = asked ? this.container.querySelector<HTMLElement>(thingCard(asked)) : null;
+    card?.focus({ preventScroll: true });
+    return !!card;
   }
 
   /** Zoom the 2D viewport by `factor` around the unobstructed frame center (keyboard / gamepad navigation). */
@@ -1234,6 +1256,11 @@ export class LocalViewController implements LocalViewApi {
     if (next?.thing === this.attention?.thing && next?.key === this.attention?.key) return;
     this.attention = next;
     this.drawConnections();
+  }
+
+  /** The line whose words are pinned open. */
+  get heldLine(): string | null {
+    return this.wireAnswers.held;
   }
 
   /** How the cards stand: by folder while nothing is asked, in reading order once a file, a path or everything is. */
@@ -1698,42 +1725,16 @@ export class LocalViewController implements LocalViewApi {
     this.exitPortals.update(portals, place, { sticky: false });
   }
 
-  /** Smoothly pans to bring the off-screen partner card named by an exit portal cleanly into view. */
+  /** Take the camera to the card a wire leaves the frame for, along that wire. */
   private navigateToExitPortal(portal: ExitPortal): void {
     this.takeTheView();
     this.wholeFitPose = null;
     this.exitPortals.clear();
     if (this.getActivePath() && this.options.onPathPortal(portal.partnerId)) return;
+    // The wire that leaves the frame here, lit where several reach the same card.
+    const bands = [...this.overlay.querySelectorAll<SVGElement>(".wire-band:not(.run-band)")].filter(band => [band.dataset.sourceId, band.dataset.targetId].includes(portal.partnerId));
+    this.goTo(portal.partnerId, bands.find(isLit) ?? bands[0]);
     const card = this.container.querySelector<HTMLElement>(thingCard(portal.partnerId));
-    let bounds = portal.partnerBounds;
-    if (card) {
-      const viewRect = this.viewport.getBoundingClientRect();
-      const place = this.framePlace();
-      const rect = card.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const scale = this.mapTransform.k || 1;
-        const left = (rect.left - (viewRect.left + place.left) - this.mapTransform.x) / scale;
-        const top = (rect.top - (viewRect.top + place.top) - this.mapTransform.y) / scale;
-        const width = rect.width / scale;
-        const height = rect.height / scale;
-        bounds = { left, top, right: left + width, bottom: top + height, width, height };
-      }
-    }
-    const frame = this.frameRect();
-    const { horizontal, vertical } = framePadding(frame);
-    const k = this.mapTransform.k;
-    const next: MapTransform = this.fromInsetFrame({
-      x: bounds.width * k > frame.width - 2 * horizontal
-        ? horizontal - bounds.left * k
-        : frame.width / 2 - (bounds.left + bounds.width / 2) * k,
-      y: bounds.height * k > frame.height - 2 * vertical
-        ? vertical - bounds.top * k
-        : frame.height / 2 - (bounds.top + bounds.height / 2) * k,
-      k
-    }, frame);
-    this.mapHasInitialFit = true;
-    this.mapUserAdjusted = true;
-    this.easeCamera(next, frame);
     if (card) this.markNewcomer(card);
   }
 
@@ -1973,7 +1974,7 @@ export class LocalViewController implements LocalViewApi {
    * cut where the person prefers reduced motion. It moves as the camera's other animations do, through the runtime's
    * target, so that the person's input or another move ends it where it stands.
    */
-  private easeCamera(next: MapTransform, frame: Frame): void {
+  private easeCamera(next: MapTransform, frame: Frame, ride?: { ms: number; at: (moment: number) => MapTransform }): void {
     const runtime = this.runtime;
     if (sameCamera(runtime.mapAnimationTarget ?? this.mapTransform, next)) return;
     this.cancelInertia();
@@ -1981,18 +1982,20 @@ export class LocalViewController implements LocalViewApi {
     if (prefersReducedMotion()) {
       runtime.mapAnimationTarget = null;
       this.mapTransform = { ...next };
+      ride?.at(1);
       this.updateMapTransform();
       this.drawConnections();
       return;
     }
-    const start = { ...this.mapTransform }, began = performance.now(), duration = cameraEaseMs(start, next, frame);
+    const start = { ...this.mapTransform }, began = performance.now(), duration = ride?.ms ?? cameraEaseMs(start, next, frame);
     const token = ++this.cameraEase;
+    this.riding = ride ? token : 0;
     runtime.mapAnimationTarget = { ...next };
     const tick = (now: number): void => {
       const to = runtime.mapAnimationTarget;
       if (this.cameraEase !== token || !to) return;
       const t = Math.min(1, (now - began) / duration);
-      this.mapTransform = t >= 1 ? { ...to } : poseBetween(start, to, easeInOutCubic(t), frame);
+      this.mapTransform = ride && (t < 1 || sameCamera(to, next)) ? ride.at(t) : t >= 1 ? { ...to } : poseBetween(start, to, easeInOutCubic(t), frame);
       if (t >= 1) { runtime.mapAnimationTarget = null; this.cameraEase = 0; }
       this.updateMapTransform();
       if (t < 1) runtime.mapAnimationFrame = requestAnimationFrame(tick);
@@ -2000,6 +2003,43 @@ export class LocalViewController implements LocalViewApi {
     };
     runtime.mapAnimationFrame = requestAnimationFrame(tick);
     this.watchCamera();
+  }
+
+  /**
+   * Take the camera to a card along one of its wires, as the wire is drawn (wire-ride.ts), or straight there where no
+   * wire is given, at the person's own zoom. The card ends in the middle of the frame; one taller than the frame is
+   * entered at its top, as a page is, unless the wire meets it further down. With `unseen`, a card wholly in view
+   * already moves nothing.
+   */
+  private goTo(id: string, band?: SVGElement, unseen = false): void {
+    const layer = this.container.parentElement, card = this.container.querySelector<HTMLElement>(thingCard(id));
+    if (!layer || !card) return;
+    const frame = this.frameRect(), start = this.toInsetFrame(this.mapTransform, frame), k = start.k || 1;
+    const origin = layer.getBoundingClientRect(), box = card.getBoundingClientRect();
+    const onMap = ({ x, y }: { x: number; y: number }): { x: number; y: number } => ({ x: (x - origin.left) / k, y: (y - origin.top) / k });
+    const { x: left, y: top } = onMap(box), width = box.width / k, height = box.height / k;
+    if (unseen && boundsInsideFrame({ left, top, right: left + width, bottom: top + height, width, height }, start, frame)) return;
+    // The wire is read once: the picture may draw it again while the camera is on its way.
+    const path = band as unknown as SVGGeometryElement | undefined, matrix = path?.getScreenCTM(), toEnd = id === band?.dataset.sourceId;
+    const line = path && matrix ? lineOf(path.getTotalLength(), along => onMap(path.getPointAtLength(along).matrixTransform(matrix))) : null;
+    const meets = line?.at(toEnd ? line.length : 0);
+    const { horizontal, vertical } = framePadding(frame), tall = height * k > frame.height - 2 * vertical, entered = vertical - top * k;
+    const end = {
+      x: width * k > frame.width - 2 * horizontal ? horizontal - left * k : frame.width / 2 - (left + width / 2) * k,
+      y: !tall ? frame.height / 2 - (top + height / 2) * k
+        : meets && entered + meets.y * k > frame.height - vertical ? frame.height / 2 - meets.y * k : entered,
+      k
+    };
+    const ride = line && rideAlong(line, toEnd, start, end, frame);
+    this.wholeFitPose = null;
+    this.mapHasInitialFit = true;
+    this.mapUserAdjusted = true;
+    this.easeCamera(this.fromInsetFrame(end, frame), frame, ride ? { ms: ride.ms, at: moment => {
+      const { camera, point } = ride.at(moment);
+      this.wireAnswers.standAt(point, moment >= 1);
+      if (moment >= 1) this.keyboardFocusTarget = null;
+      return this.fromInsetFrame(camera, frame);
+    } } : undefined);
   }
 
   /** End the camera's ease where it stands. */
@@ -2848,6 +2888,7 @@ export class LocalViewController implements LocalViewApi {
   private revealKeyboardFocus(): boolean {
     const target = this.keyboardFocusTarget;
     if (!this.isShown() || !target?.isConnected || target !== document.activeElement) return false;
+    if (this.cameraEase && this.riding === this.cameraEase) return false;
     const box = target.getBoundingClientRect();
     if (!box.width || !box.height) return false;
     const place = this.framePlace(), view = this.viewport.getBoundingClientRect();

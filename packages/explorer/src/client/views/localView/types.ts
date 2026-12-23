@@ -172,6 +172,8 @@ export interface LocalViewApi {
 
   /** Smoothly pan the 2D camera by screen-pixel deltas (used by canvas keyboard and Gamepad controls). */
   panBy(dx: number, dy: number): void;
+  /** One step of a gamepad's cross along the cards and wires, as the arrow keys take it; false when there is none to take. */
+  walk(dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean;
 
   /** Smoothly zoom the 2D camera by a relative scale multiplier centered on the unobstructed viewport. */
   zoomByFactor(factor: number): void;

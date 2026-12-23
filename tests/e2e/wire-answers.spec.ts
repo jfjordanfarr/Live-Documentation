@@ -647,7 +647,7 @@ test.describe("Wire Answers", () => {
     expect(linkOf(page).pins).toEqual([file]);
   });
 
-  test("the default path import reaches the offering file and a documentation citation offers no Follow", async ({ page }) => {
+  test("the default path import reaches the offering file and a documentation citation offers no path of its own", async ({ page }) => {
     // generatorCore.ts imports path as the default from enginePath. There is no named offering row. Both are held, so the line between them is theirs alone.
     await fittedFile(page, "packages/generator/src/generatorCore.ts", "/", ["packages/engine/src/tooling/enginePath.ts"]);
     const wire = page.locator('.wire-band:not(.run-band)[aria-label^="generatorCore.ts uses enginePath.ts"]');
@@ -664,14 +664,16 @@ test.describe("Wire Answers", () => {
     await citation.focus();
     await page.keyboard.press("Enter");
     await expect(page.locator(".wire-answer .follow")).toHaveCount(0);
-    await page.keyboard.press("Tab");
-    await expect(page.locator(".wire-answer .close")).toBeFocused();
+    for (const control of [".wire-end >> nth=0", ".wire-end >> nth=1", ".wire-answer .close"]) {
+      await page.keyboard.press("Tab");
+      await expect(page.locator(control)).toBeFocused();
+    }
     await page.keyboard.press("Escape");
     await expect(citation).toBeFocused();
     expect((await answer(page))?.pinned).toBe(false);
   });
 
-  test("the narrowest phone keeps the complete configuration address and Follow above its toolbar", async ({ browser }) => {
+  test("the narrowest phone keeps the complete configuration address and its path above its toolbar", async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 844 }, hasTouch: true });
     await fittedFile(page, "Gateway/Web.config", ESTATE);
     const band = page.locator('.wire-band:not(.run-band)[aria-label*="Web.config · PaymentHub uses App.config"]');
@@ -721,6 +723,80 @@ test.describe("Wire Answers", () => {
     }
   });
 
+  test("a press on a card's name at a wire's end rides the wire there at the same zoom, back again, and stops at a hand", async ({ page }) => {
+    const file = "packages/explorer/src/client/pathfind.ts";
+    await fittedFile(page, file);
+    const held = page.locator(`.node-card[data-id="${file}"]`), box = (await held.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 12);
+    for (let turn = 0; turn < 8; turn++) await page.mouse.wheel(0, -160);
+    await localMapStill(page);
+    const camera = () => page.evaluate(() => { const { a: k, e: x, f: y } = new DOMMatrix(getComputedStyle(document.querySelector("#map-container")!.parentElement!).transform); return { k, x, y }; });
+    // The longest wire of the held file: its far card is out of view at this zoom.
+    const far = await page.evaluate(file => [...document.querySelectorAll<SVGPathElement>(".wire-band:not(.run-band)")]
+      .filter(band => [band.dataset.sourceId, band.dataset.targetId].includes(file)).sort((a, b) => b.getTotalLength() - a.getTotalLength())
+      .map(band => ({ key: band.dataset.connectionKey!, id: band.dataset.sourceId === file ? band.dataset.targetId! : band.dataset.sourceId! }))[0], file);
+    const card = page.locator(`:is(.node-card[data-id="${far.id}"], .thing-folder[data-directory="${far.id}"])`);
+    const middle = page.viewportSize()!.width / 2;
+    const band = page.locator(`.wire-band[data-connection-key="${far.key.replace(/["\\]/g, "\\$&")}"]`);
+    await band.focus();
+    await page.keyboard.press("Enter");
+    const start = await camera();
+    const ends = page.locator(".wire-end");
+    await expect(ends).toHaveCount(2);
+    const there = ends.and(page.locator(`[title="Go to ${far.id}"]`)), back = ends.and(page.locator(`[title="Go to ${file}"]`));
+
+    // Every frame of the ride: the point of the wire nearest the middle of the map, in the screen's pixels.
+    await page.evaluate(key => {
+      const seen: number[] = [], view = document.querySelector("#view-map")!.getBoundingClientRect();
+      (window as unknown as { ridden: number[] }).ridden = seen;
+      const look = (): void => {
+        const wire = [...document.querySelectorAll<SVGPathElement>(".wire-band")].find(band => band.dataset.connectionKey === key);
+        const matrix = wire?.getScreenCTM();
+        if (wire && matrix && document.querySelector("#map-container")!.hasAttribute("data-camera")) {
+          let least = Infinity;
+          for (let along = 0; along <= wire.getTotalLength(); along += 10) { const point = wire.getPointAtLength(along).matrixTransform(matrix); least = Math.min(least, Math.hypot(point.x - view.left - view.width / 2, point.y - view.top - view.height / 2)); }
+          seen.push(least);
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }, far.key);
+    const stood = (await page.locator(".wire-answer").boundingBox())!;
+    await there.click();
+    await expect.poll(() => page.evaluate(() => document.querySelector("#map-container")!.hasAttribute("data-camera"))).toBe(true);
+    await localMapStill(page);
+    const arrived = await camera();
+    expect(arrived.k, "the zoom is the person's").toBeCloseTo(start.k, 6);
+    const at = (await card.boundingBox())!;
+    expect(Math.abs(at.x + at.width / 2 - middle), "the card stands in the middle").toBeLessThan(2);
+    const ridden = await page.evaluate(() => (window as unknown as { ridden: number[] }).ridden);
+    expect(ridden.length).toBeGreaterThan(5);
+    expect(Math.max(...ridden), `the wire is never further from the middle than where the ride began or ended: ${ridden.map(Math.round).join(" ")}`).toBeLessThan(Math.max(ridden[0], ridden.at(-1)!) + 24);
+    expect((await answer(page))?.pinned, "the words stay, to ride back by").toBe(true);
+    // Where they stood, so that the way back is under the same hand, unless they would cover the name arrived at.
+    const panel = (await page.locator(".wire-answer").boundingBox())!, title = (await card.locator(":is(.node-title, .thing-head)").first().boundingBox())!;
+    const wouldCover = title.x < stood.x + stood.width && title.x + title.width > stood.x && title.y < stood.y + stood.height && title.y + title.height > stood.y;
+    if (!wouldCover) expect(Math.hypot(panel.x - stood.x, panel.y - stood.y), "the words keep their place").toBeLessThan(2);
+    // A name pointed at has lines of its own; the pinned wire stays the one that was pressed.
+    const name = card.locator("[data-key]").first();
+    if (await name.count()) { await name.hover(); await page.waitForTimeout(250); expect((await answer(page))?.pinned, "a name crossed on the way").toBe(true); }
+    await expect(page.locator(".wire-answer")).toBeInViewport({ ratio: 0.99 });
+
+    // Back again, and a wheel's turn on the way leaves the map where it is.
+    await back.click();
+    await page.waitForTimeout(250);
+    await page.mouse.move(middle, 300);
+    await page.mouse.wheel(0, 60);
+    await localMapStill(page);
+    const stopped = await camera();
+    await page.waitForTimeout(600);
+    expect(await camera(), "nothing goes on after a hand").toEqual(stopped);
+    await back.click();
+    await localMapStill(page);
+    await expect(held).toBeInViewport();
+    expect(linkOf(page).pins, "the pins are untouched").toEqual([file]);
+  });
+
   test("a gathered wire's band speaks the user-as-subject sentence in place of the wire's own name", async ({ browser }) => {
     test.setTimeout(90_000);
     const { context, page } = await visit(browser, {});
@@ -756,7 +832,7 @@ test.describe("the design audit with both levers on", () => {
     await page.mouse.up();
     expect((await answer(page))?.pinned).toBe(true);
     const labels = [".wire-answer .h", ".wire-answer .via", ".wire-answer .reference-pair-row",
-      ".wire-answer .reference-pair-end > span", ".wire-answer .reference-pair-label", ".wire-answer .follow"];
+      ".wire-answer .reference-pair-end > span", ".wire-answer .reference-pair-label", ".wire-end span"];
     expect((await textBoxes(page, labels)).length).toBeGreaterThan(0);
     const panelCut = await truncations(page, labels);
     expect(panelCut.length, describeFaults([], panelCut)).toBe(0);

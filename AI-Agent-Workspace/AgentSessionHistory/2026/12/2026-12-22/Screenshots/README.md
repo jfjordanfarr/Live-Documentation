@@ -10,6 +10,7 @@ The files are Bitwarden's server, a public C# project of 8,813 files.
 
 - [A payment request opened down to its last plain types, and put back](payment-opened.webm)
 - [A subscription's cart, the same way](cart-opened.webm)
+- [Riding along a wire](ride-along-a-wire.webm), in `pathfind.ts` of this repository: the wire pressed, the camera taken to the other file and back, then the same by the arrow keys
 
 | Pressed once | Pressed down to the end |
 | --- | --- |

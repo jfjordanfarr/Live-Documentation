@@ -5935,13 +5935,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (activePathHops.length > 0 && dx !== 0) {
         stepActivePath(dx > 0 ? 1 : -1);
       } else if (state.perspective === "2d") {
-        localView.panBy(-dx * 160, -dy * 160);
+        if (!localView.walk(dx, dy)) localView.panBy(-dx * 160, -dy * 160);
       } else if (state.perspective === "3d") {
         forceGraphView.orbitBy(dx * 0.2, dy * 0.2);
       }
     },
     onPrimary: () => {
       const focused = document.activeElement;
+      if (focused instanceof SVGElement) {
+        focused.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+        return;
+      }
       if (focused instanceof HTMLElement && focused !== document.body && focused.matches("button, a, [role='button']")) {
         focused.click();
         return;
@@ -5956,7 +5960,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
     },
     onBack: () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      (document.activeElement ?? window).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     },
     onFit: () => {
       if (state.perspective === "2d") localView.fitWhole();

@@ -549,7 +549,7 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
   const attention = controller.attention && things.places.has(controller.attention.thing) ? controller.attention : null;
   const reached = drawThingWires({
     runtime: controller.runtime, picture: things, items: pose.items, standing: stage.move?.to.items ?? pose.items, offset: { left: root.offsetLeft, top: root.offsetTop },
-    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, moving: stage.move !== null, mirrorAxis: things.mirrored ? root.offsetLeft : null,
+    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, mirrorAxis: things.mirrored ? root.offsetLeft : null,
     presence: id => { const opacity = stage.wrappers.get(id)?.style.opacity; return opacity ? Number(opacity) : 1; },
     answer: carries => ({ words: wireWords(carries, name), carries: [...carries], names: new Map(carries.flatMap(edge => [[edge.sourceId, name(edge.sourceId)], [edge.targetId, name(edge.targetId)]] as const)) })
   });

@@ -46,6 +46,7 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     fitMapToPath: () => controller.fitMapToPath(),
     get arrangement() { return controller.arrangement; },
     panBy: (dx, dy) => controller.panBy(dx, dy),
+    walk: (dx, dy) => controller.walk(dx, dy),
     zoomByFactor: factor => controller.zoomByFactor(factor),
     dispose: () => controller.dispose()
   };

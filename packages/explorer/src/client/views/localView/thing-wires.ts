@@ -34,6 +34,8 @@ export interface ThingWires {
   attention: Attention | null;
   /** Whether the lines nobody asked for are drawn too (Show connections). */
   everything: boolean;
+  /** The line whose words a press pinned: it stays drawn as it was pressed while they stand. */
+  held: string | null;
   moving: boolean;
   mirrorAxis: number | null;
   /** How present a thing is while it fades in, from 0 to 1. */
@@ -144,9 +146,11 @@ const edgeOf = (line: PairLine, link?: PairLine["links"][number]): LocalEdge => 
   : { sourceId: line.to, targetId: line.from, direction: "inbound", kind: line.links[0].kind, gathered: line.links.length,
     standsFor: line.links.map(({ sourceSymbol, targetSymbol, referenceCount, kind }) => ({ sourceSymbol, targetSymbol, referenceCount, kind })) };
 
+const pairKey = (line: Pick<PairLine, "from" | "to">): string => JSON.stringify([line.from, line.to]);
+
 /** Draw every line of the picture; returns the things and names a line that is attended to reaches. */
 export function drawThingWires(wires: ThingWires): { things: Set<string>; names: Array<{ thing: string; key: string }> } {
-  const { runtime, picture, items, offset, size, attention, everything, moving } = wires;
+  const { runtime, picture, items, offset, size, attention, everything, held, moving } = wires;
   const presenceOf = (thing: string): number => moving ? wires.presence(thing) : 1;
   const layer = layerOf(runtime, SVG), seen = new Set<string>();
   runtime.overlay.style.transformOrigin = wires.mirrorAxis === null ? "" : `${wires.mirrorAxis}px 0`;
@@ -156,7 +160,7 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
 
   const at = attention && !attention.thing.includes("#") ? attention : null;
   const touches = (line: PairLine): boolean => !!at && (line.from === at.thing || line.to === at.thing);
-  const drawn = picture.lines.filter(line => line.asked || everything || touches(line));
+  const drawn = picture.lines.filter(line => line.asked || everything || touches(line) || pairKey(line) === held);
   const back = backOf(picture, everything, wires.standing);
   const ports = portsOf(drawn, items, wires.standing), final = moving ? portsOf(drawn, wires.standing) : ports;
   const waiting: Array<{ way: Way | null; draw: (way: Way | null) => void }> = [];
@@ -164,7 +168,7 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
   const hot = new Map<string, Set<string>>();
   const heat = (thing: string, key: string): void => { (hot.get(thing) ?? hot.set(thing, new Set()).get(thing)!).add(key); };
   for (const sheet of picture.sheets.values()) if (!picture.sheets.has(sheet.from)) heat(sheet.from, sheetSymbol(sheet.key));
-  if (at?.key) { hot.clear(); heat(at.thing, at.key); }
+  if (at?.key) { if (held === null) hot.clear(); heat(at.thing, at.key); }
 
   const path = (key: string, kind: string, edge: LocalEdge, index: number, width: number, from: Port, to: Port, faint: boolean, presence: number, links: PairLine["links"]): void => {
     const gradient = gradientFor(layer, key, from, to, SVG);
@@ -192,13 +196,13 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
     if (!ends) return;
     const mine = !at || touches(line), presence = Math.min(presenceOf(line.from), presenceOf(line.to));
     if (at && mine && at.key === null) { reached.things.add(line.from); reached.things.add(line.to); }
-    const own = line.links.flatMap(link => {
+    const own = pairKey(line) === held ? [] : line.links.flatMap(link => {
       const a = picture.nameAt(line.from, idOf(link.target), link.targetSymbol), b = picture.nameAt(line.to, idOf(link.source), link.sourceSymbol);
       return a !== null && hot.get(line.from)?.has(a) || b !== null && hot.get(line.to)?.has(b) ? [{ link, a, b }] : [];
     });
     if (!own.length) {
       const edge = edgeOf(line);
-      path(JSON.stringify([line.from, line.to]), "thing-line", edge, index, gatheredWidth(line.count), ends.from, ends.to, !mine || !!at?.key, presence, line.links);
+      path(pairKey(line), "thing-line", edge, index, gatheredWidth(line.count), ends.from, ends.to, !mine || !!at?.key, presence, line.links);
       return;
     }
     // A reference that names no symbol at one end says nothing that a named one between the same two does not.
