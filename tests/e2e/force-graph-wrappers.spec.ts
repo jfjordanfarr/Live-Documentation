@@ -26,10 +26,10 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const entry = (): string => `/?s=${linkCode({ start: "room", room: "flow", display: { assets: false, docs: false } })}`;
 
-/** Choose the wrappers before the page starts, as a saved Tuning choice, keeping the suite's still Local Map search and its arrival at reading size (still-picture.ts, AT_READING_SIZE, written out here because the page runs this). */
+/** Choose the wrappers before the page starts, as a saved Tuning choice, keeping the suite's still Local Map search. */
 async function chooseWrappers(page: Page, look: GroupWrappers): Promise<void> {
   await page.addInitScript(([key, version, choice]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: choice } } }));
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0 }, forceGraph: { groupWrappers: choice } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, look] as const);
 }
 

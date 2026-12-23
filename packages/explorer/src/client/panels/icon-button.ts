@@ -34,14 +34,14 @@ export const PIN_ICON = '<path d="M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6ZM12 14v7"/>';
 export const CENTRE_ICON = '<circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>';
 
 /**
- * Structure, how a picture is arranged by its folders, in the 2D map and the 3D map alike (2026-12-05, owner Turn 5):
+ * Structure, how the 3D map is arranged by its folders (2026-12-05, owner Turn 5; the 2D map until 2026-12-22):
  * a calm 2×2 grid of rounded squares.
  */
 export const STRUCTURE_ICON = '<rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>';
 
 /**
- * Flow, how a picture is arranged by the connections among its files, in the 2D map and the 3D map alike (2026-12-05,
- * owner Turn 5, Candidate 3): two open-ring pins joined by a horizontal-tangent S-curve Bézier wire.
+ * Flow, how the 3D map is arranged by the connections among its files (2026-12-05, owner Turn 5, Candidate 3; the 2D
+ * map until 2026-12-22): two open-ring pins joined by a horizontal-tangent S-curve Bézier wire.
  */
 export const FLOW_ICON = '<circle cx="5.5" cy="6.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 6.5c5.5 0 2.5 11 8 11"/>';
 

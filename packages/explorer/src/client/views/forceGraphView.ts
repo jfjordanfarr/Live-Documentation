@@ -95,6 +95,7 @@ import {
   type SightlineBody,
   type SightlineEdge
 } from "./forceGraphCamera";
+import { cloudDensity, usersOf, type Leaning } from "./forceGraphClouds";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
@@ -1567,8 +1568,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     fromTarget: CameraPoint;
     to: CameraPoint;
     toTarget: CameraPoint;
+    /** How long it takes, in milliseconds; a turn of the wheel's when it says nothing. */
+    lasts?: number;
     cursor?: { x: number; y: number; anchor: CameraPoint };
   } | null = null;
+  /** The camera a person had set when they left for 2D, and the picture it looked at: coming back to that picture gives it back. */
+  let leftCamera: { position: CameraPoint; target: CameraPoint; tracking: boolean; scope: string } | null = null;
   let leaders: SVGSVGElement;
   let actionBody: SpatialLabelBody | undefined;
   let focusLabel: HTMLButtonElement | null = null;
@@ -1852,6 +1857,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const isWrapped = (id: string): boolean => wrapping() && wrapped.has(id) && !!bodies.get(wrapped.get(id)!)?.hull;
   /** A ring marks connections beyond the picture, the sign of more only while no wrapper is drawn (`ringedSpheres`). */
   const hasRing = (id: string): boolean => ringed.has(id);
+  /** How many files use each file, today or at the moment shown. */
+  const usersByGraph = new WeakMap<ExplorerGraphPayload, Map<string, number>>();
+  const usersNow = (): Map<string, number> => {
+    const graph = moment?.graph ?? graphData;
+    let users = usersByGraph.get(graph);
+    if (!users) {
+      const documents = new Set(graph.nodes.filter(node => isDocumentArchetypeLike(node.archetype)).map(node => node.id));
+      usersByGraph.set(graph, users = usersOf(graph.links, id => documents.has(id)));
+    }
+    return users;
+  };
   const noCoverage = new Map<never, never>();
   /**
    * The marks of its backing a sphere wears (the trial of 2026-11-27, historical parity 2026-12-12): the 2D cards'
@@ -2828,6 +2844,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /**
    * Release a 2D -> 3D transition screen anchor and smoothly frame the 3D subject and neighborhood in the viewport,
    * symmetric with `localView.settleIntoFrame()` on 3D -> 2D so off-center 2D cards never strand the 3D graph in a corner.
+   * A picture a person had moved before they left for 2D goes back to where they had it.
    */
   function settleIntoFrame(): void {
     subjectAnchor = null;
@@ -2840,6 +2857,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     trackingLocked = true;
     trackingAnchor = null;
     wheelTracksFocus = focusedId !== null;
+    if (leftCamera && leftCamera.scope === lastScopeKey) {
+      const { x, y, z } = (forceGraphInstance.controls() as { target: CameraPoint }).target;
+      following = false;
+      trackingLocked = leftCamera.tracking;
+      zoomMotion = { started: performance.now(), lasts: 650, from: { ...forceGraphInstance.cameraPosition() }, fromTarget: { x, y, z }, to: leftCamera.position, toTarget: leftCamera.target };
+    }
     if (active) updateFocus(performance.now());
   }
 
@@ -3105,6 +3128,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Shown again after a perspective change has played: its spheres enter now, and the building goes on with them.
     if (value && !active) transitioning = false;
     if (!value && active) {
+      if (forceGraphInstance && !transitioning) {
+        const { x, y, z } = (forceGraphInstance.controls() as { target: CameraPoint }).target;
+        leftCamera = userNavigatedCamera ? { position: { ...forceGraphInstance.cameraPosition() }, target: { x, y, z }, tracking: trackingLocked, scope: lastScopeKey } : null;
+      }
       leaders?.replaceChildren();
       placedNames = "";
       lastFocusedEndpointsSig = "";
@@ -3197,7 +3224,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (syncInspectionAction() || (inspectedActionId && !actionTargetId)) refreshActionStrip();
     if (zoomMotion && advanceCamera) {
       const motion = zoomMotion;
-      const t = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - motion.started) / 180);
+      const t = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - motion.started) / (motion.lasts ?? 180));
       const k = 1 - Math.pow(1 - t, 3);
       const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
       forceGraphInstance.cameraPosition(mix(motion.from, motion.to), mix(motion.fromTarget, motion.toTarget));
@@ -6260,7 +6287,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     }
     const retained = new Set(pins.entries.map(pin => pin.nodeId));
-    for (const { link } of getVisibleConnections(pins, source.links)) {
+    for (const link of getVisibleConnections(pins, source.links)) {
       retained.add(resolveLinkEndpoint(link.source)); retained.add(resolveLinkEndpoint(link.target));
     }
     for (const node of filteredNodes) if (directories.some(directory => under(node.id, directory))) retained.add(node.id);
@@ -6269,7 +6296,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const retainedFiles = [...retained];
     /** The pins, what they retain and the subject: the files whose references the structure layout draws at rest. */
     const pinnedScope = new Set<string>(pins.entries.map(pin => pin.nodeId));
-    for (const { link } of getVisibleConnections(pins, source.links)) { pinnedScope.add(resolveLinkEndpoint(link.source)); pinnedScope.add(resolveLinkEndpoint(link.target)); }
+    for (const link of getVisibleConnections(pins, source.links)) { pinnedScope.add(resolveLinkEndpoint(link.source)); pinnedScope.add(resolveLinkEndpoint(link.target)); }
     if (selectedAt) pinnedScope.add(selectedAt);
     retainedScope = pins.entries.length || directories.length || path?.length ? retained : new Set();
     pathScope = path ?? [];
@@ -6682,6 +6709,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     drawLegend = (): void => renderSpatialLegend(keyed, state.tuning.forceGraph.symbolScale, { references: opaqueReferences > 0,
       // The backing marks the spheres of the picture wear, in the shapes they wear them (the trial of 2026-11-27).
       ...legendBacking(keyed.nodes.map(node => backingOf(node, false))),
+      clouds: keyed.nodes.some(node => cloudDensity(usersNow().get(node.id) ?? 0) > 0),
       path: !!path?.length, frontier: hasFrontier, rings: ringed.size > 0,
       wrapped: [...wrapped.keys()].some(id => !shells.has(id) && !communityShells.has(id) && !cells.has(id) && isWrapped(id)), shells: [...shells.keys(), ...communityShells.keys(), ...cells.keys()].some(isWrapped),
       // The files a skin draws within it, as cells, are files of the picture too, and their kinds are keyed with the spheres'.
@@ -6847,6 +6875,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // The marks of a sphere's backing (the trial of 2026-11-27), facts and never doors: drawn by a batch that takes no
       // pointer, fading as their sphere fades.
       forceGraphInstance?.nodeBacking((node: ForceGraphNode) => backingOf(node, rimmed(changedNodes.has(node.id), emphasis)));
+      const users = usersNow(), read = new Map<string, Leaning | undefined>();
+      forceGraphInstance?.leaning((id: string) => {
+        if (!read.has(id)) {
+          const file = dataById.get(id);
+          read.set(id, file && { users: users.get(id) ?? 0, radius: spatialNodeRadius(file, state.tuning.forceGraph) });
+        }
+        return read.get(id);
+      });
       /** Whether a wire has the picture's attention, whether it is a step of the drawn path, whether it reaches the frontier, and whether the step changed it. */
       const regard = (link: ForceGraphLink): { visible: boolean; onPath: boolean; dimmed: boolean; changed: boolean } => {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);

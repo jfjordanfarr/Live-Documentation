@@ -430,6 +430,7 @@ export function createFrame(config: FrameConfig): Frame {
       list.replaceChildren(...crumbs.map(crumb => {
         const item = document.createElement("li");
         item.className = "frame-crumb-item";
+        item.classList.toggle("frame-crumb-item--short", crumb.kind === "directory" && crumb.path !== "" && crumb.name.length <= 8);
         item.append(buttonOf(crumb));
         return item;
       }));

@@ -1,0 +1,416 @@
+browser-lane: waiting behind print-flow
+browser-lane: print-flow holds the lane (waited 56.2 s, cap 210 s)
+comparison {
+  label: 'arrival',
+  scale: 0.879996,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 8,
+  paths: 11
+}
+comparison {
+  label: 'print',
+  scale: 0.879996,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 8,
+  paths: 11
+}
+Target comparison Export 1334 24
+comparison letter 2 facing sheets · Letter (11×8.5") · ~10 pt · Monochrome
+comparison a3 2 facing sheets · A3 (420×297 mm) · ~12 pt · Monochrome
+comparison arch-d 2 facing sheets · Arch D (36×24") · ~18 pt · Monochrome
+comparison a0 2 facing sheets · A0 (1189×841 mm) · ~20 pt · Monochrome
+comparison arch-d bytes 33645
+comparison letter bytes 30930
+gateway {
+  label: 'arrival',
+  scale: 1.41241,
+  flow: 'true',
+  connections: 'true',
+  count: '0 pins',
+  files: 5,
+  paths: 10
+}
+Target gateway Fit 470 728
+gateway {
+  label: 'print',
+  scale: 0.743976,
+  flow: 'true',
+  connections: 'true',
+  count: '0 pins',
+  files: 5,
+  paths: 10
+}
+Target gateway Export 1334 24
+gateway letter 1 sheet · Letter (11×8.5") · ~10 pt · Monochrome
+gateway a3 1 sheet · A3 (420×297 mm) · ~12 pt · Monochrome
+gateway arch-d 1 sheet · Arch D (36×24") · ~18 pt · Monochrome
+gateway a0 1 sheet · A0 (1189×841 mm) · ~20 pt · Monochrome
+gateway letter bytes 158656
+gateway arch-d bytes 163926
+gateway a4 bytes 158772
+browser-lane: released after 12.8 s, exit 0
+browser-lane: waiting behind print-flow
+browser-lane: print-flow holds the lane (waited 3.8 s, cap 210 s)
+switched {
+  label: 'arrival',
+  scale: 0.186669,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 40
+}
+Target switched Fit 470 728
+switched {
+  label: 'print',
+  scale: 0.139674,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 40
+}
+Target switched Flow 846 728
+switched {
+  label: 'switch',
+  scale: 0.120841,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target switched Fit again 470 728
+switched {
+  label: 'refit',
+  scale: 0.123352,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target switched Export 1334 24
+switched letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched arch-d portrait Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched a0 portrait 10 sheets · A0 (841×1189 mm) · ~20 pt · Color
+switched Landscape auto This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Landscape letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Landscape a4 This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Landscape a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Landscape tabloid This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Landscape arch-c Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Landscape arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Landscape arch-e 6 sheets · Arch E (48×36") · ~20 pt · Color
+switched Landscape a2 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Landscape a1 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Landscape a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Portrait auto This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Portrait letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Portrait a4 This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Portrait a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Portrait tabloid This view needs more than 24 sheets. Zoom in to print a smaller area.
+switched Portrait arch-c Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Portrait arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Portrait arch-e 8 sheets · Arch E (36×48") · ~20 pt · Color
+switched Portrait a2 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Portrait a1 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+switched Portrait a0 10 sheets · A0 (841×1189 mm) · ~20 pt · Color
+switched portrait a0 bytes 15851614
+switched arch-e bytes 11982896
+switched a0 bytes 8953
+previousFlow {
+  label: 'arrival',
+  scale: 0.289498,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target previousFlow Fit 470 728
+previousFlow {
+  label: 'print',
+  scale: 0.119996,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target previousFlow Export 1298 24
+previousFlow letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow arch-d portrait Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow a0 portrait Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Landscape auto This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Landscape letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Landscape a4 This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Landscape a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Landscape tabloid This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Landscape arch-c Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Landscape arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Landscape arch-e Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Landscape a2 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Landscape a1 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Landscape a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Portrait auto This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Portrait letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Portrait a4 This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Portrait a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Portrait tabloid This view needs more than 24 sheets. Zoom in to print a smaller area.
+previousFlow Portrait arch-c Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Portrait arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Portrait arch-e Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Portrait a2 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Portrait a1 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow Portrait a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+previousFlow portrait a0 bytes 8952
+previousFlow arch-e bytes 8930
+previousFlow a0 bytes 8953
+screenshot {
+  label: 'arrival',
+  scale: 0.186669,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 40
+}
+Target screenshot Fit 470 728
+screenshot {
+  label: 'print',
+  scale: 0.139674,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 40
+}
+Target screenshot Flow 846 728
+screenshot {
+  label: 'switch',
+  scale: 0.120841,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target screenshot Fit again 470 728
+screenshot {
+  label: 'refit',
+  scale: 0.123352,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target screenshot Structure 808 728
+Target screenshot Fit 470 728
+screenshot {
+  label: 'return',
+  scale: 0.139674,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 40
+}
+Target screenshot Export 1334 24
+screenshot letter 24 sheets · Letter (11×8.5") · ~10 pt · Monochrome
+screenshot a3 20 sheets · A3 (420×297 mm) · ~12 pt · Monochrome
+screenshot arch-d 6 sheets · Arch D (36×24") · ~18 pt · Monochrome
+screenshot a0 4 sheets · A0 (1189×841 mm) · ~20 pt · Monochrome
+screenshot a0 bytes 2995784
+browser-lane: released after 56.4 s, exit 0
+one {
+  label: 'arrival',
+  scale: 1,
+  flow: 'true',
+  connections: 'true',
+  count: '1 pin',
+  files: 2,
+  paths: 5
+}
+Target one Fit 470 728
+one {
+  label: 'print',
+  scale: 0.842628,
+  flow: 'true',
+  connections: 'true',
+  count: '1 pin',
+  files: 2,
+  paths: 5
+}
+Target one Export 1334 24
+one letter 1 sheet · Letter (11×8.5") · ~10 pt · Monochrome
+one a3 1 sheet · A3 (420×297 mm) · ~12 pt · Monochrome
+one arch-d 1 sheet · Arch D (36×24") · ~18 pt · Monochrome
+one a0 1 sheet · A0 (1189×841 mm) · ~20 pt · Monochrome
+one arch-d bytes 69216
+one letter bytes 65715
+previous {
+  label: 'arrival',
+  scale: 0.186669,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 0
+}
+Target previous Fit 470 728
+previous {
+  label: 'print',
+  scale: 0.139674,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 0
+}
+Target previous Export 1298 24
+previous letter 20 sheets · Letter (11×8.5") · ~10 pt · Monochrome
+previous a3 12 sheets · A3 (420×297 mm) · ~12 pt · Monochrome
+previous arch-d 6 sheets · Arch D (36×24") · ~18 pt · Monochrome
+previous a0 4 sheets · A0 (1189×841 mm) · ~20 pt · Monochrome
+previous a0 bytes 2953246
+files {
+  label: 'arrival',
+  scale: 0.278781,
+  flow: 'true',
+  connections: 'true',
+  count: '2 pins',
+  files: 33,
+  paths: 188
+}
+Target files Fit 470 728
+files {
+  label: 'print',
+  scale: 0.138515,
+  flow: 'true',
+  connections: 'true',
+  count: '2 pins',
+  files: 33,
+  paths: 188
+}
+Target files Export 1334 24
+files letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+files a3 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+files arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+files a0 6 sheets · A0 (1189×841 mm) · ~20 pt · Monochrome
+files arch-d portrait Too many wires cross one sheet edge. Zoom in to print a smaller area.
+files a0 portrait 6 sheets · A0 (841×1189 mm) · ~20 pt · Color
+files arch-d bytes 8930
+files a0 bytes 4617143
+browser-lane: print-flow holds the lane (waited 0.0 s, cap 210 s)
+priorSwitch {
+  label: 'arrival',
+  scale: 0.186669,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 0
+}
+Target priorSwitch Fit 470 728
+priorSwitch {
+  label: 'print',
+  scale: 0.139674,
+  flow: 'false',
+  connections: 'false',
+  count: '3 pins',
+  files: 54,
+  paths: 0
+}
+Target priorSwitch Flow 846 728
+priorSwitch {
+  label: 'switch',
+  scale: 0.120841,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target priorSwitch Fit again 470 728
+priorSwitch {
+  label: 'refit',
+  scale: 0.123352,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target priorSwitch Export 1298 24
+priorSwitch letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch arch-d portrait Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch a0 portrait Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Landscape auto This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Landscape letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Landscape a4 This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Landscape a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Landscape tabloid This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Landscape arch-c Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Landscape arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Landscape arch-e Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Landscape a2 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Landscape a1 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Landscape a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Portrait auto This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Portrait letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Portrait a4 This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Portrait a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Portrait tabloid This view needs more than 24 sheets. Zoom in to print a smaller area.
+priorSwitch Portrait arch-c Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Portrait arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Portrait arch-e Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Portrait a2 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Portrait a1 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch Portrait a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+priorSwitch portrait a0 bytes 8952
+priorSwitch arch-e bytes 8930
+priorSwitch a0 bytes 8953
+flow {
+  label: 'arrival',
+  scale: 0.289498,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target flow Fit 470 728
+flow {
+  label: 'print',
+  scale: 0.119996,
+  flow: 'true',
+  connections: 'true',
+  count: '3 pins',
+  files: 54,
+  paths: 250
+}
+Target flow Export 1334 24
+flow letter This view needs more than 24 sheets. Zoom in to print a smaller area.
+flow a3 This view needs more than 24 sheets. Zoom in to print a smaller area.
+flow arch-d Too many wires cross one sheet edge. Zoom in to print a smaller area.
+flow a0 Too many wires cross one sheet edge. Zoom in to print a smaller area.
+flow arch-d portrait Too many wires cross one sheet edge. Zoom in to print a smaller area.
+flow a0 portrait 10 sheets · A0 (841×1189 mm) · ~20 pt · Color
+flow arch-e bytes 11981865
+flow a0 bytes 8953
+browser-lane: released after 29.6 s, exit 0

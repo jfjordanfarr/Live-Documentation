@@ -23,7 +23,7 @@ Use the board to see several systems at once. A cube represents a service, a til
 
 - **Show connections** toggles the roads between pieces. The pieces stay in place.
 - **Dark board** switches between day and night independently of your colour palette.
-- **Move around.** Drag the background to pan, right-drag or Shift-drag to orbit, and scroll to zoom. Drag a piece to move it. Hover to peek or click to pin its details. Double-click a system or choose **Open** in its panel to enter its Local Map. Double-click a door to follow its symbol into 2D Flow.
+- **Move around.** Drag the background to pan, right-drag or Shift-drag to orbit, and scroll to zoom. Drag a piece to move it. Hover to peek or click to pin its details. Double-click a system or choose **Open** in its panel to enter its Local Map. Double-click a door to follow its symbol into the 2D map.
 - **Save board** downloads a new board file with the positions you chose. This command is absent in read-only copies.
 
 Try this two-system `board.md` after adapting the folder paths to your project. The last line declares a connection. You can inspect its evidence separately from what the scan finds.
@@ -61,14 +61,15 @@ One view with two explicit representations, **2D** and **3D** (remembered locall
 
 #### 2D Local Map
 
-Files appear as cards with public symbol rows inside directory membranes. By default, providers stand on the left and consumers on the right, with pins and wires in the palette's offering and using colours.
+A folder opens as a quiet grid of cards, one for each file, with no wires until you ask.
 
-- **Structure** arranges files by folder. Point to a file to see who uses it and what it uses. Dashed wires reach closed folders containing other partners. Click the body of a card to hold that preview. At Fit, when only the name is visible, the whole card works this way.
-- **Follow more than one file.** Zoom in to pin a file in its header. You can also pin a single row. With **Show connections** off, Structure keeps the direct wires of your pins. A row pin keeps only the references the scan can tie to that row. Click empty space and move off the cards to see all your pins together. Release individual pins in the tray.
-- **Flow** groups files in columns from provider to consumer. Turn on **Show connections** in either layout to see the remaining wires. A dot on that control means some connections are hidden.
+- **Open a folder** to see its files side by side. Point to a file to see who uses it and what it uses. Dashed wires reach closed folders that hold other partners. Click the body of a card to hold that preview.
+- **Pin a file** to see only what it touches: what it uses on the left, what uses it on the right, and one line to each. When there are many, they are gathered into their folders. Press a file named in a folder to bring it out. Pin a second file to add its connections. Release the pins and the folder comes back as you left it. You can also pin a single row of a card.
+- **Press a name to see what it is made of.** A name with small marks beside it holds something. Its fields, arguments or keys come out beside the card, and any of those that holds something opens the same way, down to the last plain type. A sheet with two more behind it stands for a list. Press the name again to put it all back.
+- **Open a folder after pinning** to put it beside your pins. **Show connections** draws everything at once. A dot on it means some connections among the files you see are hidden.
 - **Mirror and route direction:** **Mirror** exchanges left and right sides while preserving offering/using colours. When you trace a path starting from a consuming file, 2D **transiently mirrors** so the route reads left-to-right from your chosen start without overwriting your saved Mirror setting.
-- **Read a file.** At reading size, click its name to open the reader. **Pin** keeps a file on the map. **Centre** moves it into view. Open a folder to look inside. Use **Connected** or **All** on a card to reveal symbol rows, where available. In Flow, hover over a wire or click it to see which files and symbols it connects.
-- **Framing and arrival:** opening a subject arrives at reading scale, rests briefly (waiting while your pointer or keyboard focus remains on the card), and eases back to show its neighbourhood. **Fit current scope** frames everything shown; **Return to reading size** (bottom left) returns to reading scale. When backward or cyclic connections exist, the **3D** button lights amber with their count without switching automatically.
+- **Read a file.** Click its name to open the reader. **Pin** keeps a file on the map. **Centre** moves it into view. Open a folder to look inside. Hover over a wire or click it to see which files and symbols it connects.
+- **Where the picture stands:** a pinned file and its neighbours open whole where they fit at a size you can read. Otherwise the pinned file is shown first, from its title. What you press stays under your pointer while the rest makes room. **Fit current scope** frames everything shown; **Return to reading size** (bottom left) returns to reading scale. When backward or cyclic connections exist, the **3D** button lights amber with their count without switching automatically.
 
 #### 3D Local Map
 
@@ -107,14 +108,14 @@ When a bundle includes generated history (`live-documentation scan history`) or 
 Choose what you want a colleague to receive.
 
 - **A picture.** On the 2D Local Map or World Map, choose **Export to PDF**. Choose the paper, ink and orientation. Check the sheet count before you export, then choose **Save as PDF** in the browser’s print dialog. To include the whole 2D map, use **Fit current scope** first. The map can span several sheets. Match the same wire number across an edge. A crowded row lists the next sheet once for the whole row. If the map needs more than 24 sheets or the wire numbers cannot fit, choose larger paper or zoom in on a smaller area.
-- **A place on a map you both have.** Choose **Share view** beside search. A colleague can paste the view code into **Open shared view**. A hosted map also offers a link when the site can reopen that view. If you pick a local folder, scan or history file, you can retrace your steps with Back and Forward in this tab. The site cannot reopen those files from a bookmark. A code can include paths, symbol names, pins, a selected connection and a commit ID. Clear **Include how I arranged it** to send the question and starting picture without layout settings, open rows, descriptions or connection switches. File filters travel either way. The [link command](cli-reference.md#live-documentation-link) lets you omit just the layout settings with `--without-tuning`.
+- **A place on a map you both have.** Choose **Share view** beside search. A colleague can paste the view code into **Open shared view**. A hosted map also offers a link when the site can reopen that view. If you pick a local folder, scan or history file, you can retrace your steps with Back and Forward in this tab. The site cannot reopen those files from a bookmark. A code can include paths, symbol names, pins, a selected connection and a commit ID. Clear **Include how I arranged it** to send the question and starting picture without layout settings, descriptions or connection switches. Names you opened and file filters travel either way. The [link command](cli-reference.md#live-documentation-link) lets you omit just the layout settings with `--without-tuning`.
 - **A copy to explore.** **Save Copy** includes the entire scan in both **Lightweight Share** and **Portable Workbench**. The lighter file omits the scanner. A recipient can still explore files outside your current view. Check paths, service addresses, comments, documentation and any included board or history before sharing. **Blank Copy** gives someone an empty scanner.
 - **A smaller scan.** Start a new scan and use **Leave Out** before scanning. Check the resulting map and the text in the files you kept. A comment in a kept file can mention another system. Folding rows, hiding connections or switching off a Display filter affects only the picture.
 - **Graph data and exports:** `<root>/scan.fpk` holds the derived scan; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of exported Live Docs and related Markdown.
 
 ### Return to your own settings
 
-A dot on **Share view** means a link, view code or history entry changed how the page looks. Hover over the button or open it to see which settings differ. Choose **Use my settings** to restore your own filters, layout settings, descriptions and connections. Your pins, path, open rows and choice of Structure or Flow stay in place. **Back** brings the shared display back. Opening a link leaves your preferences saved, and a control you change updates just that preference.
+A dot on **Share view** means a link, view code or history entry changed how the page looks. Hover over the button or open it to see which settings differ. Choose **Use my settings** to restore your own filters, layout settings, descriptions and connections. Your pins, path, open rows and 3D layout stay in place. **Back** brings the shared display back. Opening a link leaves your preferences saved, and a control you change updates just that preference.
 
 ### Share a map from CI
 

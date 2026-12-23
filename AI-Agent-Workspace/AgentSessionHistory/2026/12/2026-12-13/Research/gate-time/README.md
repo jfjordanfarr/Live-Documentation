@@ -38,7 +38,7 @@ From starting the local checks to releasing the browser lane took 37m00s, includ
 
 The [step timings](widths.tsv) come from the DOM report before the retry. The five-file repository baseline took 25.7 seconds from navigation through the page evaluation. The width prediction test took the same picture again in 23.1 seconds. The narrower page started 36.2 seconds after the first navigation and the final measurement was still running at the 60-second limit. The case overlapped 33 others, including 40.8 and 37.6 seconds with two other layout cases. The unchanged test passed alone in 23.4 seconds on the same bundles. Both failures under load were before today's change to this test.
 
-[The revised tests](../../../../../../../tests/e2e/layout-lab.spec.ts) take the original browser measurements once, saving a separate copy before the lab uses them. The second test still checks the prediction against a fresh page at the narrower width. Run it alone and it measures both widths. The one-minute limit holds either way.
+[The revised tests](https://github.com/jfjordanfarr/Live-Documentation/blob/7fd5d4e01/tests/e2e/layout-lab.spec.ts) take the original browser measurements once, saving a separate copy before the lab uses them. The second test still checks the prediction against a fresh page at the narrower width. Run it alone and it measures both widths. The one-minute limit holds either way.
 
 In the [six-worker repeat](paired.tsv) with the directory cases, the two tests made one visit each. All 29 cases passed in 91.5 seconds, including the narrower page in 37.8. Alone it passed in 26.9 seconds. The first attempt stopped with exit 143 after 27 passes.
 

@@ -123,10 +123,10 @@ test("plain links select each perspective and shared views keep valid folders an
   const s = linkCode({
     subject: "gone.ts",
     held: [
-      folderAddress("packages/explorer/src/client/persistence"),
       folderAddress("gone"),
       rowAddress(PROVIDER, "explorerGraphOf"),
-      rowAddress("gone.ts", "x")
+      rowAddress("gone.ts", "x"),
+      folderAddress("packages/explorer/src/client/persistence")
     ],
     display: { tests: false }
   });
@@ -135,9 +135,10 @@ test("plain links select each perspective and shared views keep valid folders an
   await expect(page.locator("#arrival-bar")).toBeVisible();
   await expect(page.locator("#arrival-bar")).toContainText("3 not in this scan");
   expect(linkOf(page).display.tests).toBe(false);
-  await expect(page.locator('#map-container .local-directory-label[data-directory="packages/explorer/src/client/persistence"]')).toHaveCount(1);
+  // The folder that is there stands beside the file that is held, with every file in it.
+  await expect(page.locator('#map-container .thing-folder[data-directory="packages/explorer/src/client/persistence"]')).toHaveCount(1);
   await expect(page.locator(`#map-container .node-card[data-id="${PROVIDER}"]`)).toHaveCount(1);
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   await page.getByRole("button", { name: "Show pins", exact: true }).click();
   await expect(page.getByRole("button", { name: `Release explorerGraphOf in ${PROVIDER}`, exact: true })).toBeVisible();
 });

@@ -6,7 +6,7 @@ Orchestrates the dev day, talks with the owner, curates subagent context windows
 
 ## Owns
 
-- **Active session record:** `<day>.1.record.md` (verbatim owner messages and root replies via [historian-tools.mts](../scripts/historian-tools.mts) `sync`, plus trailing `## Resumption`).
+- **Active session record:** `<day>.<n>.record.md`, with a trailing `## Resumption`. Claude Code's conversation is written beside it by a hook; Codex and Antigravity messages come in through [historian-tools.mts](../scripts/historian-tools.mts) `sync`.
 - **Top-level Memory:** [owner.md](../Memory/owner.md), [direction.md](../Memory/direction.md), [ideas.md](../Memory/ideas.md), [narrative.md](../Memory/narrative.md), and finishing each session summary.
 - **Dispatch & context curation:** decides what enters and stays out of every subagent's context window as the main owner-alignment lever; runs real-fork experiments and logs outcomes. Only Root dispatches agents.
 - **Review, full gates & git:** broad architectural/visual review, the single authoritative `safe:commit` and 3-pass browser gate (`scripts/browser-lane.mjs`), commits on `day/<date>`, and ordinary non-squashed, non-rebased merges to `main`. Never runs `git push` (owner pushes).

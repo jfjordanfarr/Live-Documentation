@@ -18,10 +18,9 @@ import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import type { NestedRepository } from "../../nested-repos";
 import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
-import type { DirectoryLayout, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
+import type { CardArrangement, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
 import type { ShowComparison } from "./row-comparison";
 import type { LocalMapState, PathResult, StateStore } from "./state";
-import type { StoredExpansionLevel } from "./unconnected-symbols";
 
 /**
  * Dependency-injection options for constructing a Local Map view.
@@ -42,29 +41,28 @@ export interface LocalViewOptions {
   /** Resolve the exact file, row and opening against the board. Return false to read the local declaration. */
   onOpenDeclaration?: (node: ExplorerNodePayload, symbol: string, binding: ExplorerSymbolBinding) => boolean;
   state: ExplorerState;
-  /** Explicit symbol disclosures travel with the map but never retain a file. */
-  expandedCards: Map<string, StoredExpansionLevel>;
-  onExpansionChange: () => void;
+  /** The names that are open, each by the way to it (sheets.ts), in the order they were opened. */
+  openSheets: Set<string>;
+  /** The open names changed. */
+  onSheetsChange: () => void;
   /** Shared exploration actions are owned by the application; this view supplies only their 2D presentation. */
   onPressPin: (nodeId: string, symbol: string) => void;
   onUnpinNode: (nodeId: string) => void;
   onCloseNode: (nodeId: string) => void;
   onOpenDirectory: (directory: string) => void;
   onCloseDirectory: (directory: string) => void;
-  /** A closed directory's joined counts pressed (the hub trial): show its files joined to the pins, or stop showing them. */
-  onToggleOpenConnected: (directory: string) => void;
   graphData: ExplorerGraphPayload;
   resolveLinkEndpoint: (endpoint: ExplorerLinkPayload["source"]) => string;
   onSelectNode: (node: ExplorerNodePayload) => void | Promise<void>;
   onRecenterNode: (node: ExplorerNodePayload) => void | Promise<void>;
   onFocusSidebar: (node: ExplorerNodePayload, symbol?: string) => void | Promise<void>;
-  onShowNodeActions: (node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }, description?: { shown: boolean } | null) => void | Promise<void>;
+  onShowNodeActions: (node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }) => void | Promise<void>;
   onShowDirectoryActions: (directory: string, anchor: { x: number; y: number }) => void | Promise<void>;
   /** How many connections the 2D picture draws against its left-to-right order: a cycle's returning references, once each, and a forward wire whose route doubles back; never a file's own (2026-11-15). */
   onBackwardConnections?: (count: number) => void;
-  /** How many distinct inter-file pair connections exist among shown file cards while 2D Structure (grid) suppresses Flow lines (2026-11-24). */
+  /** How many pairs of shown files are joined by a connection the picture does not draw. */
   onUnshownConnections?: (count: number) => void;
-  /** Whether the off-thread Flow layout worker is currently refining the active 2D picture. */
+  /** Whether the off-thread layout worker is currently refining the active 2D picture. */
   onRefiningChange?: (refining: boolean) => void;
   /** Step along an active FROM/TO path from keyboard or gamepad input (`-1` = previous hop, `1` = next hop). */
   onStepPath?: (delta: -1 | 1) => void;
@@ -77,10 +75,6 @@ export interface LocalViewOptions {
   onOpenReference?: (line: WireLine) => void;
   /** Whether the camera stands at its farthest or its closest zoom, said when either changes, for the Zoom buttons. */
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
-  /** Whether the camera follows the pins (Tuning's Framing, Follows Pins), said when it changes, for Fit's pressed state. */
-  onFollowing?: (following: boolean) => void;
-  /** The set of pins left out of an automatic frame changed. */
-  onFramingLeftOut?: () => void;
   testCoverage: TestCoverageMap;
   /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */
   docCoverage?: DocCoverageMap;
@@ -94,20 +88,16 @@ export interface LocalViewOptions {
   nodesById: Map<string, ExplorerNodePayload>;
   /** Canonical text and link destinations, shared with the full reader. */
   readingLinks?: ReaderLinkContext;
-  /** A deliberate reading change, with the control the person used so that focus returns to it after the render. */
-  onReadingChange?: (nodeId: string, symbol: string | undefined, open: boolean, control?: ReadingControl) => void;
   onReadTarget?: (target: InspectionTarget, fragment?: string) => void;
   /** Separately versioned submodules and nested repositories recorded in the scan (omitted when empty). */
   nestedRepositories?: readonly NestedRepository[];
 }
 
-/** The control a person used to act on a description: the item's name (opens reader) or its More menu (toggles inline description). */
-export type ReadingControl = "name" | "more";
-
 /** The view's before/after presentation work around one application-owned exploration action. */
 export interface LocalExplorationFrame {
   leavingPath: boolean;
-  afterRender(): void;
+  /** Finishes the change once it is drawn, and says whether the 2D camera was set by it, so that nothing else sets it. */
+  afterRender(): boolean;
 }
 
 /**
@@ -127,25 +117,24 @@ export interface LocalViewApi {
   setMoment(moment: HistoryMoment | null, changes: HistoryChanges | null, settle: boolean): void;
   /** The thumb let go on the moment already shown: the picture drawn at it, settling with the map's own move. */
   settle(): void;
-  /** Refresh unchanged fixed-slot reading in place; false when a structural render is required. */
-  tryRefreshReading(): boolean;
   /** Whether the Local Map is the view the page shows: the map view in its 2D perspective. */
   isShown(): boolean;
   /** The map shown again: an owed render runs; else the picture stands and its search resumes. */
   show(): void;
   /** Pause or resume background layout work when the 2D Local Map leaves or returns to the screen. */
   setVisible(visible: boolean): void;
-  capturePinChange(nodeId: string, symbol: string, nextSubjectId: string | null, closeExpansion?: boolean): LocalExplorationFrame;
+  capturePinChange(nodeId: string, symbol: string, nextSubjectId: string | null): LocalExplorationFrame;
   captureDirectoryChange(directory: string): LocalExplorationFrame;
-  captureReadingChange(nodeId: string, symbol?: string, control?: ReadingControl): LocalExplorationFrame;
+  /** A change of what is held made off the map: in the tray, a menu or the frame. */
+  captureHeldChange(): Pick<LocalExplorationFrame, "afterRender">;
   /** Clear a path for a new exploration action without restoring its old camera. */
   clearPathForExploration(): void;
+  /** Count as open the sheets a member stands in, for the next drawing. */
+  openWayTo(nodeId: string, symbol?: string): void;
   focusNode(nodeId: string, symbol?: string): void;
   focusDirectory(directory: string): void;
   getSubjectAnchor(nodeId: string): { x: number; y: number } | null;
   placeSubjectAnchor(nodeId: string, anchor: { x: number; y: number }): void;
-  /** Put the subject back where it stood in the other perspective: a return, which begins no arrival and ends one begun. */
-  placeReturnedSubject(nodeId: string, anchor: { x: number; y: number }): void;
   /** After a hold, slide the picture the least that brings it into the frame at its scale (optionally zooming out to fit a newly shrunk dock frame). */
   settleIntoFrame(options?: { zoomOutToFit?: boolean }): void;
   /** Keep a newly opened side reader drawer from covering the inspected 2D file card or directory handle. */
@@ -156,20 +145,14 @@ export interface LocalViewApi {
   highlightSelection(): void;
   zoomIn(): void;
   zoomOut(): void;
-  /** Return to reading size, framed as on arrival: the subject or the newest pin, a path at its current step, or the picture's start. */
+  /** Return to reading size: the file arrived at or the newest pin, a path at its current step, or the picture's start. */
   resetZoom(): void;
-  /** Frame the current picture. Only an explicit Fit can carry through a tray release. */
-  fitWhole(source?: "layout"): void;
-  /** Has the reader kept the whole picture fitted by hand? */
-  isWholeFitted(): boolean;
-  /** Frame what a way down from the World Map brought, an opened directory or a file's card, with the cards its lines reach (a trial, 2026-11-22). */
-  arriveWithLines(target: { card: string } | { directory: string }): void;
+  /** Show the whole picture. It then stays whole as pins come and go, until the person moves the camera. */
+  fitWhole(): void;
+  /** Frame a folder arrived at from the World Map with the cards its lines reach (a trial, 2026-11-22). */
+  arriveWithLines(directory: string): void;
   /** Draw the picture the way the person's setting says it reads, holding the focused card where it stands (2026-11-22). */
   applyReads(): void;
-  /** Whether the camera follows the pins, which only Tuning's Framing at Follows Pins acts on (2026-11-19). */
-  isFollowing(): boolean;
-  /** What the automatic frame leaves out, a file by its path, a symbol as `path#symbol`, a directory as `path/`. */
-  framingLeftOut(): readonly string[];
   
   /** Observable state store for hover and explicit paths. */
   readonly localMapState: StateStore<LocalMapState>;
@@ -184,21 +167,13 @@ export interface LocalViewApi {
   getActivePath(): PathResult | null;
   fitMapToPath(): void;
 
-  /** Effective 2D arrangement (`"structure"` or `"flow"`) for the current scope. */
-  getEffectiveLayout(): DirectoryLayout;
-  getExplicitLayout(): DirectoryLayout | null;
-
-  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
-  setEffectiveLayout(layout: DirectoryLayout | null): void;
-
-  /** Whether off-thread Flow layout refinement is currently active. */
-  isRefiningFlow(): boolean;
-
-  /** Stop further off-thread Flow refinement while keeping the currently displayed layout. */
-  cancelFlowRefinement(): void;
+  /** How the cards stand: by folder while nothing is asked, in reading order once something is. */
+  readonly arrangement: CardArrangement;
 
   /** Smoothly pan the 2D camera by screen-pixel deltas (used by canvas keyboard and Gamepad controls). */
   panBy(dx: number, dy: number): void;
+  /** One step of a gamepad's cross along the cards and wires, as the arrow keys take it; false when there is none to take. */
+  walk(dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean;
 
   /** Smoothly zoom the 2D camera by a relative scale multiplier centered on the unobstructed viewport. */
   zoomByFactor(factor: number): void;

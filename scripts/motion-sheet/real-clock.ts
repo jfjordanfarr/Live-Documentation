@@ -16,7 +16,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { addressOf, awayOf, mapStill, openPage, prepare, readFrameTelemetry, viewportOf, type CaptureOptions } from "./browser";
+import { addressOf, mapStill, openPage, prepare, readFrameTelemetry, viewportOf, type CaptureOptions } from "./browser";
 import { checkRealClockBudget, activeWheelGap, checkScaleMonotonicity, checkSubjectContinuity, summarizeOracles, type FrameTelemetry, type OracleReport, type OracleVerdict } from "./oracles";
 import type { Act, Scenario } from "./scenarios";
 
@@ -46,7 +46,6 @@ export interface LoggedFrame {
   cameraScale?: number;
   /** Exact camera pose after rendering at a physical zoom limit, while no animation is active. */
   idleAtLimit?: string;
-  arrival: string | null;
   fading: boolean;
   search: string | null;
   /** When the frame's rendering was done on the page's thread, in ms from the act; its picture is presented after it. */
@@ -158,7 +157,7 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
     if (vp) {
       const transform = getComputedStyle(vp).transform;
       const m = new DOMMatrix(transform);
-      if (!entry.camera && !entry.moving && !entry.fading && !entry.arrival && entry.search !== 'running'
+      if (!entry.camera && !entry.moving && !entry.fading && entry.search !== 'running'
         && document.querySelector('#controls [data-zoom="out"]:disabled, #controls [data-zoom="in"]:disabled')) {
         entry.idleAtLimit = transform;
       }
@@ -217,7 +216,6 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
       moving: !!root && root.dataset.moving === 'true',
       layoutMs: root && root.dataset.layoutMs ? Number(root.dataset.layoutMs) : null,
       camera: (map && map.dataset.camera) || null,
-      arrival: (map && map.dataset.arrival) || null,
       fading: !!map && map.classList.contains('local-look-fading'),
       search: (root && root.dataset.searchStatus) || null,
       look: (map && map.dataset.look) || null
@@ -275,28 +273,17 @@ interface PageLog {
 /** Whether the page's last logged frame says the picture is at rest. */
 async function atRest(page: Page, search: boolean): Promise<boolean> {
   return page.evaluate(search => {
-    const M = (window as unknown as { __motion: { frames: { moving: boolean; camera: string | null; arrival: string | null; fading: boolean; search: string | null }[] } }).__motion;
+    const M = (window as unknown as { __motion: { frames: { moving: boolean; camera: string | null; fading: boolean; search: string | null }[] } }).__motion;
     const last = M.frames[M.frames.length - 1];
     if (!last || !document.querySelector("#map-container .local-placed")) return false;
-    return !last.moving && last.camera !== "moving" && !last.arrival && !last.fading && (!search || last.search !== "running");
+    return !last.moving && last.camera !== "moving" && !last.fading && (!search || last.search !== "running");
   }, search);
 }
 
-/** Does the act inside the page (a press) or on it (a load, the pointer leaving, or a continuous wheel sweep). */
+/** Does the act inside the page (a press) or on it (a load or a continuous wheel sweep). */
 async function act(page: Page, scenario: Scenario, address: string, the: Act): Promise<void> {
   if (the.kind === "load") {
     await page.goto(address);
-    return;
-  }
-  if (the.kind === "leave") {
-    await page.evaluate(() => {
-      const M = (window as unknown as { __motion: { begin(): void; snapshot(): void; act: number | null } }).__motion;
-      M.snapshot();
-      M.begin();
-      M.act = performance.now();
-    });
-    const away = awayOf(scenario);
-    await page.mouse.move(away.x, away.y);
     return;
   }
   if (the.kind === "wheel-sweep") {

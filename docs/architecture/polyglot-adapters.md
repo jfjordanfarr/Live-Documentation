@@ -1,6 +1,6 @@
 # Polyglot Language Adapters
 
-_Current as of 2026-12-14. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
+_Current as of 2026-12-22. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
 
 ## Purpose
 
@@ -87,6 +87,27 @@ Rows that nothing recorded tells apart have no address of their own and are name
 - 102 PowerShell functions defined again inside a test's script blocks, which have no name to hold them.
 - 47 C# members: 21 declared twice in the branches of an `#if`, 11 in types of one name in two namespaces of one file (the holder leaves the namespace off), 11 with a parameter list longer than the 160 characters kept, and 4 overloads whose parameter types differ only by a qualifier (`Stripe.Customer`, `Braintree.Customer`), which is never kept.
 - 46 SQL objects created twice in one script, and 23 JavaScript names assigned again in one file.
+
+## What a symbol is made of
+
+A person opens a data model to see what is in it, then opens what that is made of, down to the last plain type. For that a reader gives each public symbol its **parts** ([the stored form](stored-form.md), section 4.3): a name, the type in names and shape, whether it may be missing, whether it holds many, and the symbol of the scan that declares the type. Until 2026-12-22 a field's type was kept nowhere: of this repository's 2,093 fields the scan knew one.
+
+| Reader | What it gives |
+| --- | --- |
+| TypeScript and JavaScript | the members of an interface or a class, an object type's fields, the choices of a union or an enumeration, what a function or a method takes and gives, the keys of an exported object |
+| C# | properties, fields, methods with what they take and give, a record's positions, an enumeration's names, nested types |
+| SQL | a table's columns with their types, each foreign key leading to the other table; what a procedure or a function takes and gives; a view's named columns; the fields of a type and the words an enumeration allows |
+| JSON | each key and the kind of its value; a list's entries together as one thing, a key that only some of them have as optional |
+| Java, Go, Python, Rust, C++ | the fields, choices and methods a type shows other files, what a function or a method takes and gives, the type an alias stands for |
+| C | a structure's fields, an enumeration's choices, what a function takes and gives, the type an alias stands for |
+| PowerShell | each parameter with its type, the words a `ValidateSet` allows, optional unless marked mandatory; what `OutputType` says a function gives; a class's properties and methods |
+| Ruby | what a method takes, a `Struct`'s fields, what a class or a module holds; names only, since Ruby writes no types |
+
+Not read yet: the base a C++ or a PowerShell class builds on, and the variables a page's own markup declares.
+
+Four rules hold for every reader. It keeps names and shapes and never a value, a default or a line of source. What a type is made of stands once, on the symbol that declares it, and every other place names that symbol. A type the source leaves to be inferred is left unsaid, never guessed. A type's name leads only to a type the file declares, or to one in a file it uses by that name: `time.Time` leads nowhere when no file scanned declares it, whatever else is called `Time` ([compose.ts](../../packages/engine/src/live-docs/compose.ts)). One rule says where a part leads, for the maps and for `live-documentation inspect --made-of` alike ([madeOf.ts](../../packages/engine/src/live-docs/madeOf.ts)).
+
+The TypeScript reader sees one file's syntax and the TypeScript checker binds every name in the program, so the two agree only where each is right: [parts.oracle.test.ts](../../tests/integration/live-docs/parts.oracle.test.ts) holds the reader to the checker over the engine and stored-form packages, for 1,562 members and 1,067 things functions take.
 
 ## Known Blind Spots and Open Reader Work
 

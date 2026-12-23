@@ -10,7 +10,7 @@
 
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { isPairLine } from "./directory-flow";
-import type { LocalViewOptions, LocalSubgraph, LocalSubgraphLink } from "./types";
+import type { LocalSubgraph, LocalSubgraphLink } from "./types";
 
 /**
  * Describes the result of computing related symbols from a hover.
@@ -22,10 +22,6 @@ export interface SymbolHighlightResult {
   relatedNodeIds: Set<string>;
   /** Edges that should be highlighted */
   relatedEdges: LocalSubgraphLink[];
-  /** Whether to enable collapsing of unrelated symbols */
-  shouldCollapse: boolean;
-  /** Set of node IDs that are "node-wide exporters" (barrel files, assets) */
-  nodeWideExporterIds: Set<string>;
 }
 
 /**
@@ -61,19 +57,16 @@ function addRows(rows: Set<string>, edge: LocalSubgraphLink, link: LinkEnds): vo
 
 /**
  * Computes which symbols, edges, and nodes should be highlighted
- * when a symbol is hovered or pinned.
+ * when a symbol is hovered.
  *
  * This is a pure function that performs all the computation without
  * touching the DOM, making it testable.
  */
 export function computeSymbolHighlight(
   subgraph: LocalSubgraph,
-  options: LocalViewOptions,
   nodeId: string,
-  symbol: string,
-  fromPin: boolean
+  symbol: string
 ): SymbolHighlightResult {
-
   // Normalize the hovered symbol for matching
   const isInternalsHover = symbol === "__internals__";
   const normalizedHoverSymbol = isInternalsHover
@@ -106,49 +99,10 @@ export function computeSymbolHighlight(
     relatedNodeIds.add(edge.targetId);
   });
 
-  // Determine if collapse mode is enabled
-  const shouldCollapse = fromPin
-    ? options.state.tuning.localMap?.collapseOnPin ?? false
-    : options.state.tuning.localMap?.collapseOnHover ?? false;
-
-  // Identify node-wide exporters
-  const nodeWideExporterIds = new Set<string>();
-  if (shouldCollapse) {
-    const edgesByNode = new Map<string, LocalSubgraphLink[]>();
-    subgraph.links.forEach(edge => {
-      if (!edgesByNode.has(edge.sourceId)) edgesByNode.set(edge.sourceId, []);
-      if (!edgesByNode.has(edge.targetId)) edgesByNode.set(edge.targetId, []);
-      edgesByNode.get(edge.sourceId)!.push(edge);
-      edgesByNode.get(edge.targetId)!.push(edge);
-    });
-
-    edgesByNode.forEach((edges, nodeIdToCheck) => {
-      const allEdgesLackSymbol = edges.every(edge => {
-        const isSource = edge.sourceId === nodeIdToCheck;
-        const symbolOnThisSide = isSource ? edge.sourceSymbol : edge.targetSymbol;
-        return !symbolOnThisSide || symbolOnThisSide === "";
-      });
-      if (allEdgesLackSymbol && edges.length > 0) {
-        nodeWideExporterIds.add(nodeIdToCheck);
-      }
-    });
-
-    // Also treat assets and symbolless documents as node-wide exporters (they have hubs, not symbol rows)
-    subgraph.nodes.forEach(n => {
-      const kind = (n.archetype || "").toLowerCase();
-      const hasSymbolRows = Boolean(n.publicSymbols && n.publicSymbols.length > 0);
-      if (kind === "asset" || ((kind === "related-doc" || kind === "document") && !hasSymbolRows)) {
-        nodeWideExporterIds.add(n.id);
-      }
-    });
-  }
-
   return {
     relatedSymbols,
     relatedNodeIds,
-    relatedEdges,
-    shouldCollapse,
-    nodeWideExporterIds
+    relatedEdges
   };
 }
 
@@ -255,11 +209,8 @@ export function applySymbolHighlight(
   container: HTMLElement,
   overlay: HTMLElement,
   highlight: SymbolHighlightResult,
-  centerId: string,
   dimSymbols: number,
-  dimConnections: number,
-  drawConnections: () => void,
-  reapplyCentering?: () => void
+  dimConnections: number
 ): void {
   // Apply CSS custom properties for dimming only when changed so hover never invalidates the entire subtree redundantly.
   const dimSymStr = String(dimSymbols);
@@ -271,12 +222,7 @@ export function applySymbolHighlight(
     container.style.setProperty("--hover-dim-connections", dimConnStr);
   }
 
-  // If we collapsed any symbols, reapply centering first, then redraw connections
-  // (centering changes element positions, so connectors must be drawn after)
-  if (markHighlight(container, overlay, highlight, centerId)) {
-    reapplyCentering?.();
-    drawConnections();
-  }
+  markHighlight(container, overlay, highlight);
   markConnections(overlay, highlight.relatedEdges);
   syncWireFlowPulses(overlay);
   highlightListeners.get(overlay)?.();
@@ -294,7 +240,7 @@ export function connectionsHighlight(edges: readonly LocalSubgraphLink[]): Symbo
     relatedNodeIds.add(edge.sourceId);
     relatedNodeIds.add(edge.targetId);
   }
-  return { relatedSymbols, relatedNodeIds, relatedEdges: [...edges], shouldCollapse: false, nodeWideExporterIds: new Set() };
+  return { relatedSymbols, relatedNodeIds, relatedEdges: [...edges] };
 }
 
 /**
@@ -302,9 +248,9 @@ export function connectionsHighlight(edges: readonly LocalSubgraphLink[]): Symbo
  * pointer or the keyboard on a lace or a foot (2026-11-19). Nothing is moved or added.
  */
 export function lightConnections(container: HTMLElement, overlay: HTMLElement, edges: readonly LocalSubgraphLink[]): void {
-  clearHighlightInternal(container, overlay, () => {}, undefined, false);
+  clearHighlightInternal(container, overlay, false);
   const highlight = connectionsHighlight(edges);
-  markHighlight(container, overlay, highlight, "");
+  markHighlight(container, overlay, highlight);
   markConnections(overlay, highlight.relatedEdges);
   // The cards the connections join stay as they are and every other card fades, as a card's hover in Flow fades them:
   // a lace says nothing of its far card, which the eye finds by the cards left standing (local.css).
@@ -335,17 +281,14 @@ export function attendConnections(element: Element, container: HTMLElement, over
 export function releaseConnections(container: HTMLElement, overlay: HTMLElement, leaving?: Element): void {
   if (!container.classList.contains("connections-lit")) return;
   if (leaving && !leaving.matches(":hover") && leaving !== document.activeElement) return;
-  clearSymbolHighlightDOM(container, overlay, () => {});
+  clearSymbolHighlightDOM(container, overlay);
 }
 
-/** Marks the hover's rows and cards and turns its fading on; whether any row was collapsed. */
-function markHighlight(container: HTMLElement, overlay: HTMLElement, highlight: SymbolHighlightResult, centerId: string): boolean {
+/** Marks the hover's rows and cards and turns its fading on. */
+function markHighlight(container: HTMLElement, overlay: HTMLElement, highlight: SymbolHighlightResult): void {
   // Add class to container AND overlay to enable dimming mode
   container.classList.add("symbol-hover-active");
   overlay.classList.add("symbol-hover-active");
-
-  // Track whether we collapsed anything
-  let didCollapse = false;
 
   // Mark related symbols as highlighted
   container.querySelectorAll<HTMLElement>(".symbol-row").forEach(row => {
@@ -360,9 +303,6 @@ function markHighlight(container: HTMLElement, overlay: HTMLElement, highlight: 
 
       if (isRelated) {
         row.classList.add("symbol-highlighted");
-      } else if (highlight.shouldCollapse && rowNodeId !== centerId) {
-        row.classList.add("symbol-collapsed");
-        didCollapse = true;
       }
     }
   });
@@ -374,8 +314,6 @@ function markHighlight(container: HTMLElement, overlay: HTMLElement, highlight: 
       card.classList.add("card-highlighted");
     }
   });
-
-  return didCollapse;
 }
 
 /** Marks the drawn things of the given edges as kept. */
@@ -395,36 +333,18 @@ function markConnections(overlay: HTMLElement, edges: readonly LocalSubgraphLink
   });
 }
 
-/**
- * Clears all symbol highlighting from the DOM.
- */
-export function clearSymbolHighlightDOM(
-  container: HTMLElement,
-  overlay: HTMLElement,
-  drawConnections: () => void,
-  reapplyCentering?: () => void
-): void {
-  clearHighlightInternal(container, overlay, drawConnections, reapplyCentering, true);
+/** Clears all symbol highlighting from the DOM. */
+export function clearSymbolHighlightDOM(container: HTMLElement, overlay: HTMLElement): void {
+  clearHighlightInternal(container, overlay, true);
 }
 
-function clearHighlightInternal(
-  container: HTMLElement,
-  overlay: HTMLElement,
-  drawConnections: () => void,
-  reapplyCentering: (() => void) | undefined,
-  notify: boolean
-): void {
-  const hadCollapsed = container.querySelector(".symbol-collapsed") !== null;
-
+function clearHighlightInternal(container: HTMLElement, overlay: HTMLElement, notify: boolean): void {
   // A wire answer's mark goes with the highlight it marked (wire-answers.ts), whoever clears it.
   container.classList.remove("symbol-hover-active", "connections-lit", "wire-lit");
   overlay.classList.remove("symbol-hover-active");
 
   container.querySelectorAll<HTMLElement>(".symbol-highlighted").forEach(el => {
     el.classList.remove("symbol-highlighted");
-  });
-  container.querySelectorAll<HTMLElement>(".symbol-collapsed").forEach(el => {
-    el.classList.remove("symbol-collapsed");
   });
   container.querySelectorAll<HTMLElement>(".card-highlighted").forEach(el => {
     el.classList.remove("card-highlighted");
@@ -433,12 +353,6 @@ function clearHighlightInternal(
     path.classList.remove("connection-highlighted");
   });
 
-  // If we had collapsed symbols, reapply centering first, then redraw connections
-  // (centering changes element positions, so connectors must be drawn after)
-  if (hadCollapsed) {
-    reapplyCentering?.();
-    drawConnections();
-  }
   if (notify) {
     syncWireFlowPulses(overlay);
     highlightListeners.get(overlay)?.();

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import type { BezierTuning } from "../../types";
-import { EMPTY_PIN_SET, retainFile } from "../pin-state";
+import { EMPTY_PIN_SET } from "../pin-state";
 import { exploreBranches, orderExploration } from "./branches";
 import {
   conduitKey,
@@ -202,7 +202,7 @@ describe("closed-folder Flow column ranking", () => {
     expect(ordered.order.passages.has(`${contractsToGateway}\0${colOf.get("PaymentService")!}`)).toBe(true);
   });
 
-  it("places provider closed folders left of a pinned file and consumer closed folders right of it, breaking cycles cleanly", () => {
+  it("places provider closed folders left of a file and consumer closed folders right of it, breaking cycles cleanly", () => {
     const graph = makeGraph(
       [
         "pkg/engine/core.ts",
@@ -222,10 +222,9 @@ describe("closed-folder Flow column ranking", () => {
         ["scripts/cli.ts", "pkg/client/views/view.ts", 12]
       ]
     );
-    const center = graph.nodes.find(n => n.id === "pkg/client/types.ts")!;
-    const explored = exploreBranches(center, graph, retainFile(EMPTY_PIN_SET, center.id), () => true, {
-      directoryFlow: true,
-      hub: { limit: 0 }
+    const explored = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, {
+      openDirectories: new Set(["", "pkg", "pkg/client"]),
+      directoryFlow: true
     });
     const colOf = new Map(explored.ranking.columns.flatMap((col, idx) => col.map(n => [n.id, idx] as const)));
     expect(colOf.get("pkg/engine")!).toBeLessThan(colOf.get("pkg/client/types.ts")!);

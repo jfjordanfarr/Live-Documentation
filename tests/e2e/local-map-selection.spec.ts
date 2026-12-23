@@ -1,6 +1,6 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
-import { arriveAtReadingSize, localMapStill, localRetainUrl } from "./still-picture";
+import { localMapStill, localRetainUrl, showEveryConnection } from "./still-picture";
 
 /**
  * Selecting text on the 2D Local Map, with the page's own mouse, wheel and keyboard. The owner, 2026-11-30, after
@@ -22,14 +22,21 @@ test.use({ viewport: { width: 1920, height: 1080 } });
 interface Box { x: number; y: number; w: number; h: number }
 interface CardText { id: string; card: Box; name: Box | null; written: string; path: Box | null }
 
-/** What the page's selection holds: its text and how many cards its range touches. */
+/** What the page's selection holds: its text, and the cards some of that text is of. */
 const selectionNow = (page: Page) => page.evaluate(() => {
   const selection = getSelection()!;
   const range = selection.rangeCount ? selection.getRangeAt(0) : null;
   return {
     collapsed: selection.isCollapsed,
     text: selection.toString(),
-    cards: range ? [...document.querySelectorAll(".node-card")].filter(card => range.intersectsNode(card)).map(card => (card as HTMLElement).dataset.id) : []
+    cards: range ? [...document.querySelectorAll<HTMLElement>("#map-container :is(.node-card, .thing-card)")].filter(card => {
+      if (!range.intersectsNode(card)) return false;
+      const part = document.createRange();
+      part.selectNodeContents(card);
+      if (part.compareBoundaryPoints(Range.START_TO_START, range) < 0) part.setStart(range.startContainer, range.startOffset);
+      if (part.compareBoundaryPoints(Range.END_TO_END, range) > 0) part.setEnd(range.endContainer, range.endOffset);
+      return part.toString().trim() !== "";
+    }).map(card => card.dataset.id ?? card.dataset.sheet ?? card.dataset.directory) : []
   };
 });
 
@@ -75,14 +82,14 @@ const groundSpot = (page: Page) => page.evaluate(() => {
   throw new Error("no bare ground in the frame");
 });
 
-async function open(page: Page, subject = "main.ts"): Promise<CardText[]> {
+async function open(page: Page, subject = "main.ts", connections = false): Promise<CardText[]> {
   // The names and descriptions are text only at reading size: farther out the card draws its name as a held copy.
-  await arriveAtReadingSize(page);
+  if (connections) await showEveryConnection(page);
   await page.goto(localRetainUrl("/", [`${ROOT}${subject}`]));
   await page.locator(".node-card").first().waitFor();
   await localMapStill(page);
   const cards = await cardsInFrame(page);
-  expect(cards.length, "cards in the frame").toBeGreaterThanOrEqual(3);
+  expect(cards.length, "cards in the frame").toBeGreaterThanOrEqual(2);
   expect(cards.filter(card => card.name).length, "cards with their names as text in the frame").toBeGreaterThanOrEqual(1);
   return cards;
 }
@@ -205,8 +212,8 @@ test("a press held on a card is let go when the window loses focus, its release 
 });
 
 /** Stop between reading size and the schematic overview, where the actual row names are still selectable. */
-async function zoomedOut(page: Page, subject = "main.ts"): Promise<void> {
-  await open(page, subject);
+async function zoomedOut(page: Page, subject = "main.ts", connections = false): Promise<void> {
+  await open(page, subject, connections);
   const frame = (await page.locator("#main").boundingBox())!;
   const scale = () => page.locator("#map-viewport").evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a);
   await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
@@ -229,7 +236,7 @@ const symbolName = (page: Page, requireFlankingCards = false) => page.evaluate(n
     id: el.dataset.id!,
     rect: el.getBoundingClientRect()
   })).filter(c => c.rect.right > main.left + 10 && c.rect.left < main.right - 10 && c.rect.bottom > main.top + 70 && c.rect.top < main.bottom - 90);
-  for (const label of document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-row:not(.internals-row) .symbol-label-text")) {
+  for (const label of document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-row .symbol-label-text")) {
     if (getComputedStyle(label).visibility !== "visible") continue;
     const range = document.createRange();
     range.selectNodeContents(label);
@@ -273,7 +280,8 @@ test("when zoomed out, a symbol's name dragged across inside its card reads back
  * for on 2026-11-30 holds in every direction: the selection stays in the card it began in.
  */
 test("when zoomed out, a drag that leaves the card stays in it, and keeps the name when let go after it, onto the ground or over another card", async ({ page }) => {
-  await zoomedOut(page);
+  // With every connection shown the cards between other cards keep the rows whose names are dragged here.
+  await zoomedOut(page, "main.ts", true);
   const name = await symbolName(page, true);
   expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
   const ground = await groundSpot(page);
@@ -299,7 +307,8 @@ test("when zoomed out, a drag that leaves the card stays in it, and keeps the na
     const selected = await selectionNow(page);
     if (leg.keepsName) expect(selected.text, `let go on ${leg.where}: what the drag selected in its card`).toContain(name!.written);
     else expect(selected.text, `let go on ${leg.where}: the selection runs backward from the name, as a page's does`).not.toContain(name!.written);
-    expect(selected.cards, `let go on ${leg.where}: nothing outside the card`).toEqual([name!.card]);
+    // Let go before the first name of a line, the selection may hold nothing at all.
+    expect(leg.keepsName ? selected.cards : selected.cards.filter(id => id !== name!.card), `let go on ${leg.where}: nothing outside the card`).toEqual(leg.keepsName ? [name!.card] : []);
   }
 });
 
@@ -332,8 +341,8 @@ for (const phase of ["reading", "zoomed out"] as const) {
     const kinds = {
       "file name": ".local-file-name-text",
       path: ".node-path",
-      "symbol name": ".symbol-row:not(.internals-row) .symbol-label-text",
-      description: ".local-reading-prose p"
+      "symbol name": ".symbol-row .symbol-label-text",
+      description: ".thing-about"
     };
     const wordsNow = () => page.evaluate(kinds => {
       const main = document.querySelector("#main")!.getBoundingClientRect();

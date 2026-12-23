@@ -116,8 +116,8 @@ const SAME: ReadonlyArray<readonly [string, LinkAsk, Omit<Format4Payload, "v">]>
     built({ ask: { subject: A }, start: { picture: "room", arranged: "structure" } })],
   ["the cards, with the room's arrangement carried for a later visit", { room: "structure", held: [folderAddress("Portal")] },
     built({ ask: { held: ["Portal/"] }, start: { picture: "cards" }, look: { room: "structure" } })],
-  ["the cards in Flow", { cards: "flow", held: [folderAddress(DIR)] },
-    built({ ask: { held: ["src/lib/"] }, start: { picture: "cards", arranged: "flow" } })],
+  ["the cards with every connection drawn", { connections: true, held: [folderAddress(DIR)] },
+    built({ ask: { held: ["src/lib/"] }, start: { picture: "cards" }, look: { connections: { map: true } } })],
   ["file kinds hidden", { display: { assets: false, docs: false } },
     built({ ask: { hidden: ["assets", "docs"] } })],
   ["file kinds named one by one", { display: { code: true, tests: false, assets: false, unsupported: false } },
@@ -125,14 +125,13 @@ const SAME: ReadonlyArray<readonly [string, LinkAsk, Omit<Format4Payload, "v">]>
   ["a past moment", { start: "room", when: "0123abc" },
     built({ ask: { when: "0123abc" }, start: { picture: "room", arranged: "flow" } })],
   ["today, said", { when: null }, built()],
-  ["settings carried", { settings: { forceGraph: { groupWrappers: "off" }, localMap: { directoryLayout: "flow" } } },
-    built({ look: { settings: { forceGraph: { groupWrappers: "off" }, localMap: { directoryLayout: "flow" } } } })],
-  ["rows revealed on cards", { rowsShown: { [A]: "all", [B]: "connected" } },
-    built({ look: { rows: [{ of: A, show: "all" }, { of: B, show: "connected" }] } })],
-  ["shells popped and folders unfolded", { start: "room", popped: [folderAddress(DIR)], unfolded: [folderAddress("src")] },
-    built({ start: { picture: "room", arranged: "flow" }, look: { popped: ["src/lib/"], unfolded: ["src/"] } })],
-  ["descriptions folded, and two chosen one by one", { descriptions: false, described: [{ of: A, open: true }, { of: rowAddress(B, "run"), open: false }] },
-    built({ look: { descriptions: false, described: [{ of: A, open: true }, { of: "src/lib/b.ts#run", open: false }] } })],
+  ["settings carried", { settings: { forceGraph: { groupWrappers: "off" }, localMap: { step: "whole" } } },
+    built({ look: { settings: { forceGraph: { groupWrappers: "off" }, localMap: { step: "whole" } } } })],
+  ["names open into what they are made of", { open: [{ of: rowAddress(A, "Payment"), way: ["amount", "currency"] }, { of: rowAddress(B, "run") }] },
+    built({ ask: { open: [{ of: "src/a.ts#Payment", way: ["amount", "currency"] }, { of: "src/lib/b.ts#run" }] } })],
+  ["shells popped", { start: "room", popped: [folderAddress(DIR)] },
+    built({ start: { picture: "room", arranged: "flow" }, look: { popped: ["src/lib/"] } })],
+  ["descriptions folded", { descriptions: false }, built({ look: { descriptions: false } })],
   ["connections hidden, authors named", { start: "room", connections: false, authors: true },
     built({ start: { picture: "room", arranged: "flow" }, look: { connections: { map: false }, authors: true } })],
   ["everything connected, and a walk from one file", { start: "room", group: true, reachFrom: A },
@@ -242,34 +241,17 @@ function anyPayload(seed: number): Format4Payload {
   const picture = one(["cards", "room", "world", "center"] as const);
   const start: Format4Payload["start"] = picture === "room"
     ? { picture: "room", arranged: one(["structure", "flow"] as const) }
-    : picture === "cards"
-      ? { picture: "cards", ...(chance() ? { arranged: one(["structure", "flow"] as const) } : {}) }
-      : { picture };
+    : { picture };
 
   const look: NonNullable<Format4Payload["look"]> = {};
   if (picture === "world" || picture === "center") look.picture = one(["cards", "room"] as const);
   if (picture !== "room" && chance(0.3)) look.room = one(["structure", "flow"] as const);
-  if (picture !== "cards" && chance(0.3)) look.cards = one(["structure", "flow"] as const);
   if (read !== undefined && chance(0.4)) look.dialog = true;
-  if (chance(0.3)) {
-    const rows = some(FILES).map(of => ({ of, show: one(["connected", "all"] as const) }));
-    if (rows.length > 0) look.rows = rows;
-  }
   if (chance(0.3)) {
     const popped = some(FOLDERS);
     if (popped.length > 0) look.popped = popped;
   }
-  if (chance(0.3)) {
-    const unfolded = some(FOLDERS);
-    if (unfolded.length > 0) look.unfolded = unfolded;
-  }
   if (chance(0.3)) look.descriptions = false;
-  if (chance(0.3)) {
-    look.described = [
-      { of: one(FILES), open: chance() },
-      { of: rowAddress(fileIn(one(FILES))!, one(ROWS)), open: chance() }
-    ];
-  }
   if (chance(0.3)) {
     const worldConn = chance() ? chance() : undefined;
     const mapConn = chance() ? chance() : undefined;
@@ -284,7 +266,7 @@ function anyPayload(seed: number): Format4Payload {
   if (chance(0.4)) {
     look.settings = one([
       { forceGraph: { groupWrappers: "off" as const } },
-      { localMap: { directoryLayout: "flow" as const } }
+      { localMap: { step: "whole" as const } }
     ]);
   }
 
@@ -300,6 +282,7 @@ function anyPayload(seed: number): Format4Payload {
       ...(read !== undefined ? { read } : {}),
       ...(chance(0.3) ? { found: chance() ? one(FILES) : one(FOLDERS) } : {}),
       ...(chance(0.3) ? { reachFrom: one(pathEnds) } : {}),
+      ...(chance(0.3) ? { open: [{ of: rowAddress(fileIn(one(FILES))!, one(ROWS)), ...(chance() ? { way: ["amount", "a%2Fb", "0"] } : {}) }] } : {}),
       ...(chance(0.3) ? { group: true as const } : {}),
       ...(chance(0.3) ? { when: "0123abc" } : {}),
       ...(hidden.length > 0 ? { hidden } : {}),
@@ -344,7 +327,6 @@ describe("what a link is found to carry", () => {
       display: { code: true, tests: true, assets: true, docs: true, unsupported: true }
     });
     expect(fresh.order).toBeUndefined();
-    expect(fresh.cards).toBeUndefined();
     expect(fresh.room).toBeUndefined();
     expect(linkIn("http://localhost:4173/")).toEqual(fresh);
     expect(codeIn("http://localhost:4173/")).toBeNull();

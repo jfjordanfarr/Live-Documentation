@@ -18,7 +18,7 @@ const entry = (): string => `${ESTATE}?s=${linkCode({ start: "room", room: "stru
 /** The suite's still Local Map search and its arrival at reading size, and the wrappers' skin, as saved Tuning choices. */
 async function choose(page: Page): Promise<void> {
   await page.addInitScript(([key, version]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin" } } }));
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0 }, forceGraph: { groupWrappers: "skin" } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
 }
 

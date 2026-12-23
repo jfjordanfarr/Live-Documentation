@@ -343,7 +343,8 @@ test("deleted and created files are actionable at their own moments without inve
   await hugeRow.locator("button").click();
   await expect(dialog(page)).toBeHidden();
   // The whole the control opened is retained beside it (2026-11-02): the root's row and the file's, in the tray's order.
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
+  // Only the file is counted, for beside a pin an opened directory is not.
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   await page.getByRole("button", { name: "Show pins", exact: true }).click();
   await expect(page.locator(".pin-tray-name")).toHaveCount(2);
   expect((await page.locator(".pin-tray-name").allTextContents()).sort()).toEqual([await rootNameOf(page), "huge.ts"].sort());
@@ -514,8 +515,8 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
   await page.reload();
   await settled(page);
   await page.getByRole("button", { name: "Back", exact: true }).first().click();
-  // The place returned to holds the whole the control opened beside the file (2026-11-02).
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
+  // The place returned to holds the whole the control opened beside the file (2026-11-02), and the file alone is counted.
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   expect(filesHeld(address())[0]).toBe(id);
   await expect(page.locator("#search-subject-absence")).toHaveText(`deleted at ${commits[4].id.slice(0, 8)}`);
 });

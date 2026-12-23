@@ -9,7 +9,7 @@ import { localMapStill } from "./still-picture";
 
 /**
  * A cycle's returning connection on the 2D Local Map, in the picture the owner sent on 2026-11-19 (Turn 23 of the
- * November 18 record): the estate sample with the directories PaymentService and PaymentService/Data opened, in Flow,
+ * November 18 record): the estate sample with the directories PaymentService and PaymentService/Data opened, every connection shown,
  * the cards' rows shown. The cycle is PaymentService.cs to PaymentsContext.cs to App.config and back; its return,
  * App.config's use of PaymentService.cs, runs against the left-to-right order and is drawn as two laces. Half of ten
  * blind testers read each lace as a file linking to itself, and the owner, pointing at a row, found that its wires did
@@ -24,7 +24,7 @@ const CONFIG = "PaymentService/App.config";
 const OWNER = `/samples/estate/?s=${linkCode({
   start: "cards",
   held: ["PaymentService/", "PaymentService/Data/"],
-  settings: { localMap: { directoryLayout: "flow" } }
+  connections: true
 })}`;
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
@@ -41,18 +41,11 @@ function estateLinks(): Array<{ source: string; target: string; sourceSymbol: st
   }));
 }
 
-/** Opens the owner's picture at rest, with its two cycle cards' rows shown as the owner had them, or as it arrives. */
-async function ownerPicture(page: Page, rows = true): Promise<void> {
+/** Opens the owner's picture at rest. */
+async function ownerPicture(page: Page): Promise<void> {
   await page.goto(OWNER);
   await page.locator(`.node-card[data-id="${SERVICE}"]`).waitFor();
   await localMapStill(page);
-  for (const file of rows ? [CONFIG, SERVICE] : []) {
-    const more = page.locator(`.node-card[data-id="${file}"] button[data-symbol-disclosure][data-disclosure-target="all"], .node-card[data-id="${file}"] button[data-symbol-disclosure][data-disclosure-target="connected"]`).last();
-    if (await more.count()) {
-      await more.evaluate(element => (element as HTMLElement).click());
-      await localMapStill(page);
-    }
-  }
   await page.mouse.move(1430, 890);
 }
 
@@ -114,9 +107,8 @@ test("in the owner's picture a hovered row keeps every drawn thing that carries 
   expect(rest.length, "the picture draws its lines").toBeGreaterThan(3);
   expect(rest.filter(each => each.what === "lace").map(each => each.pair), "the cycle's return is two laces")
     .toEqual([`${CONFIG} uses ${SERVICE}`, `${CONFIG} uses ${SERVICE}`]);
-  // PaymentService.cs's row PaymentService is what App.config's return reaches; App.config's Internals is where it
-  // leaves; PaymentsDb is used by PaymentsContext.cs; Estate.Payments.PaymentService carries no link at all.
-  for (const [file, symbol] of [[SERVICE, "PaymentService"], [CONFIG, "__internals__"], [CONFIG, "PaymentsDb"], [CONFIG, "Estate.Payments.PaymentService"]]) {
+  // PaymentService.cs's row PaymentService is what App.config's return reaches; PaymentsDb is used by PaymentsContext.cs.
+  for (const [file, symbol] of [[SERVICE, "PaymentService"], [CONFIG, "PaymentsDb"]]) {
     const own = new Set(links.filter(link => (link.source === file && link.sourceSymbol === symbol) || (link.target === file && link.targetSymbol === symbol))
       .map(link => `${link.source} uses ${link.target}`));
     const label = page.locator(`.node-card[data-id="${file}"] .symbol-row[data-symbol="${symbol}"] .symbol-label`);
@@ -171,7 +163,7 @@ const parts = (page: Page) => page.locator("#map-connections .connection-path:no
 test("a returning connection's laces wear the cue's colour, are named by their two ends, and a lace or a foot keeps the whole connection", async ({ page }) => {
   test.setTimeout(90_000);
   // As it arrives, both laces in the frame.
-  await ownerPicture(page, false);
+  await ownerPicture(page);
   const rest = await parts(page);
   const laces = rest.filter(part => part.what === "lace");
   expect(laces).toHaveLength(2);

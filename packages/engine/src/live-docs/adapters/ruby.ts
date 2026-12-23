@@ -25,7 +25,10 @@ import type {
   SymbolDocumentationParameter,
   TypeReference
 } from "../core";
+import type { SymbolPart } from "../coreTypes";
+import { paragraph } from "../symbolParts";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
+import { declaredParts, placeOf } from "./ruby.parts";
 import { COMMENT_NODES, rangesOf, readTree, writtenOver } from "./treeSitter";
 
 interface PendingDocBlock {
@@ -89,10 +92,10 @@ const rubyRunCache = new WeakMap<WorkspaceFileIndex, Map<string, Promise<RubyFil
 
 async function extractRubyFacts(absolutePath: string, fileIndex: WorkspaceFileIndex | undefined): Promise<RubyFileFacts> {
   const content = await readSourceText(absolutePath, fileIndex);
-  const { unrun, data } = await readTree("ruby", content, (root) => ({ unrun: rangesOf(root, UNRUN_NODES), data: rangesOf(root, DATA_NODES) }));
+  const { unrun, data, parts } = await readTree("ruby", content, (root) => ({ unrun: rangesOf(root, UNRUN_NODES), data: rangesOf(root, DATA_NODES), parts: declaredParts(root) }));
   const code = writtenOver(content, unrun);
   return {
-    symbols: extractSymbols(writtenOver(content, data)),
+    symbols: withParts(extractSymbols(writtenOver(content, data)), parts),
     rawDependencies: extractRawDependencies(code),
     hasMainGuard: hasMainGuard(code)
   };
@@ -148,6 +151,23 @@ export const rubyAdapter: LanguageAdapter = {
     return facts.hasMainGuard ? { symbols, dependencies, program: {} } : { symbols, dependencies };
   }
 };
+
+/** The symbols with what each is made of: what it takes or names itself, then, for a class or a module, what stands in it. */
+function withParts(symbols: PublicSymbolEntry[], declared: Map<string, SymbolPart[]>): PublicSymbolEntry[] {
+  return symbols.map((symbol) => {
+    const { name, kind, location, owner } = symbol;
+    const own = (location && declared.get(placeOf(location.line, location.character))) ?? [];
+    if (kind !== "class" && kind !== "module") return { ...symbol, parts: own };
+    const path = owner ? `${owner}.${name}` : name;
+    const held = symbols.filter((member) => member.owner === path && member.location).map((member): SymbolPart => ({
+      name: member.name,
+      ...(member.kind === "method" ? { role: "does" } : {}),
+      ...paragraph(member.documentation?.summary),
+      symbol: { name: member.name, line: member.location!.line }
+    }));
+    return { ...symbol, parts: [...own, ...held] };
+  });
+}
 
 function extractSymbols(content: string): PublicSymbolEntry[] {
   const lines = content.split(/\r?\n/);

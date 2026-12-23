@@ -26,10 +26,10 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const ESTATE = "/samples/estate/";
 const entry = (base = "/"): string => `${base}?s=${linkCode({ start: "room", room: "structure", display: { assets: false, docs: false } })}`;
 
-/** Choose the wrappers and the hops before the page starts, as saved Tuning choices, keeping the suite's still Local Map search and its arrival at reading size (still-picture.ts, AT_READING_SIZE, written out here because the page runs this). */
+/** Choose the wrappers and the hops before the page starts, as saved Tuning choices, keeping the suite's still Local Map search. */
 async function choose(page: Page, look: GroupWrappers, hops: number): Promise<void> {
   await page.addInitScript(([key, version, wrappers, hopsShown]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: wrappers, hops: hopsShown } } }));
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0 }, forceGraph: { groupWrappers: wrappers, hops: hopsShown } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, look, hops] as const);
 }
 
@@ -166,7 +166,7 @@ test("a click on a bubble opens its directory: its hub stands with its files and
   }
   // The opened set is the shared one, the address's, and nothing was pinned.
   expect([...linkOf(page).openFolders]).toEqual(["Portal/"]);
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("1 folder");
   const popped = await drawn(page);
   expect(popped.bubbles[id], "the hub stands open, a hub again").toBeUndefined();
   expect(popped.nodes.has(id)).toBe(true);

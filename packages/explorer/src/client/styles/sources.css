@@ -260,16 +260,11 @@
   font-size: 13px;
 }
 
-.sources-note,
-.sources-panel-desc {
+.sources-note {
   font-size: 12px;
   color: var(--text-muted);
   margin: 12px 0 0 0;
   line-height: 1.5;
-}
-
-.sources-panel-desc {
-  margin: 0 0 12px 0;
 }
 
 /* Export */
@@ -519,18 +514,6 @@
 .sources-declare-status {
   font-size: 12px;
   color: var(--text-muted);
-}
-
-/* The command to compute a history the bundle lacks, with its copy beside it in the row's value */
-.sources-command {
-  font-family: "Fira Code", "Consolas", monospace;
-  font-size: 12px;
-  color: var(--text-strong);
-  background: rgba(var(--ground-shade-rgb), 0.2);
-  border: 1px solid var(--line-subtle);
-  border-radius: 6px;
-  padding: 2px 8px;
-  user-select: all;
 }
 
 .sources-row--history {

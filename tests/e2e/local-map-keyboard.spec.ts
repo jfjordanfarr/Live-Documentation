@@ -3,45 +3,53 @@ import { expect, test } from "@playwright/test";
 import { linkCode, linkOf } from "./link-state";
 import { localMapStill } from "./still-picture";
 
-test("Tab keeps each native map command in the unobstructed frame without changing exploration", async ({ page }) => {
+test("Tab brings each command of the map into the clear part of the frame, and changes neither the scale nor what is held", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 960 });
-  const nodeId = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
-  await page.goto(`/?s=${linkCode({ start: "cards", subject: nodeId })}`);
-  await page.locator(`.node-card[data-id="${nodeId}"]`).waitFor();
-  // The camera's fit eases on after the branch move ends; the scale is read once the picture stands still (2026-11-06,
-  // when a gate read 1.374 here and 1.45, the fit, at the end).
+  const file = "packages/engine/src/live-docs/pathfind.ts";
+  await page.goto(`/?s=${linkCode({ start: "cards", held: [file] })}`);
+  await page.locator(`.node-card[data-id="${file}"]`).waitFor();
+  await localMapStill(page);
+  // Closer than the arrival, so that most of the picture's commands begin outside the frame.
+  for (let press = 0; press < 5; press += 1) await page.getByRole("button", { name: "Zoom In", exact: true }).click();
   await localMapStill(page);
   await page.mouse.move(280, 55);
   const scale = () => page.locator("#map-viewport").evaluate(element => new DOMMatrix(getComputedStyle(element).transform).a);
-  const initialScale = await scale();
-  const snapshot = () => linkOf(page);
-  const before = snapshot();
-  // Start at a native name, then use actual browser Tab navigation through rows and neighboring cards.
-  await page.locator(`.node-card[data-id="${nodeId}"] .local-file-name`).focus();
-  let commands = 0;
-  for (let index = 0; index < 100; index++) {
+  const initialScale = await scale(), before = linkOf(page);
+  const outside = await page.evaluate(() => {
+    const main = document.querySelector("#main")!.getBoundingClientRect();
+    return [...document.querySelectorAll("#map-container .thing button")].filter(button => {
+      const box = button.getBoundingClientRect();
+      return box.right > main.right || box.left < main.left || box.bottom > main.bottom || box.top < main.top;
+    }).length;
+  });
+  expect(outside, "commands that Tab has to bring into the frame").toBeGreaterThan(20);
+  // Start near the foot of the held card, and go on with the browser's own Tab through its last names and the cards beside it.
+  await page.locator(`.node-card[data-id="${file}"] .symbol-label`).nth(-12).focus();
+  let commands = 0, cards = 0, last = "";
+  for (let index = 0; index < 90; index++) {
     await page.keyboard.press("Tab");
     await page.waitForTimeout(180);
     const focused = await page.evaluate(() => {
-      const element = document.activeElement;
-      if (!(element instanceof HTMLElement) || !element.closest(".node-card")) return null;
+      const element = document.activeElement, thing = element?.closest<HTMLElement>(".thing");
+      if (!(element instanceof HTMLElement) || !thing) return null;
       const rect = element.getBoundingClientRect();
       const main = document.querySelector("#main")!.getBoundingClientRect();
       const controls = document.querySelector(".perspective-controls")!.getBoundingClientRect();
-      return { name: element.getAttribute("aria-label") ?? element.textContent, left: rect.left, right: rect.right,
+      return { thing: thing.innerText.split("\n")[0], name: element.getAttribute("aria-label") ?? element.textContent, left: rect.left, right: rect.right,
         top: rect.top, bottom: rect.bottom, frame: { left: main.left, right: main.right, top: main.top, bottom: controls.top } };
     });
     if (!focused) continue;
     commands++;
+    if (focused.thing !== last) { cards++; last = focused.thing; }
     expect(focused.left, focused.name ?? "command").toBeGreaterThanOrEqual(focused.frame.left);
     expect(focused.right, focused.name ?? "command").toBeLessThanOrEqual(focused.frame.right);
     expect(focused.top, focused.name ?? "command").toBeGreaterThanOrEqual(focused.frame.top);
     expect(focused.bottom, focused.name ?? "command").toBeLessThanOrEqual(focused.frame.bottom);
   }
-  expect(commands).toBeGreaterThan(20);
-  expect(snapshot().subject).toEqual(before.subject);
-  expect(snapshot().pins).toEqual(before.pins);
-  expect(snapshot().described).toEqual(before.described);
+  expect(commands).toBeGreaterThan(60);
+  expect(cards, "Tab goes on from the held card to the ones beside it").toBeGreaterThan(1);
+  expect(linkOf(page).subject).toEqual(before.subject);
+  expect(linkOf(page).pins).toEqual(before.pins);
   expect(await scale()).toBeCloseTo(initialScale, 5);
 });

@@ -915,7 +915,7 @@ export interface WorldMapOptions {
    */
   onOpenThing?: (thing: OpenedThing) => void;
   /**
-   * Opens a World Map door directly in the 2D Local Map in Flow layout, pinned and focused on its declaring file and
+   * Opens a World Map door directly in the 2D Local Map, pinned and focused on its declaring file and
    * real symbol (or primary calling file for a `uses` door): double-click a door ring, follow `open` in a pinned
    * door's panel, or follow a served door in a pinned piece's `offers` list.
    */
@@ -1206,7 +1206,7 @@ export class WorldMapController {
   private under = false;
   private snap = false;
   private theme: "light" | "dark" = "light";
-  /** Whether resting connections between things are drawn (`false` by default, matching `defaultShowConnections("world")`). */
+  /** Whether resting connections between things are drawn (`false` by default, as on every map). */
   private showConnections = false;
   /**
    * The roads and crossings Show Connections (Off) leaves undrawn at this moment: every one but those of any active or
@@ -6119,7 +6119,7 @@ export class WorldMapController {
   }
 
   /**
-   * Enters a door by its board key, drifting into the 2D Local Map in Flow layout pinned to its declaring symbol
+   * Enters a door by its board key, drifting into the 2D Local Map pinned to its declaring symbol
    * (or primary calling file for a `uses` door); if nothing in the graph backs it (a ghost or declared-only door),
    * pins the door instead so its panel says why.
    */
@@ -7427,7 +7427,7 @@ export interface WorldMapApi {
   /** Whether an SVG-local point `(sx, sy)` lies inside a piece's top lid polygon. */
   pointInLid: (name: string, sx: number, sy: number) => boolean;
   enter: (name: string) => void;
-  /** Enters a door by its key into the 2D Local Map in Flow layout, pinned to its symbol. */
+  /** Enters a door by its key into the 2D Local Map, pinned to its symbol. */
   enterDoor: (key: string) => void;
 }
 

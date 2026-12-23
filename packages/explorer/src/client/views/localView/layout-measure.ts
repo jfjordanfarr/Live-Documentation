@@ -41,10 +41,19 @@ export function clamp(value: number, min: number, max: number): number {
  * Reserve the full CSS inset of `.test-backed::before` in unscaled map pixels.
  * Its stroke sits inside that box, measured from the card's padding edge.
  */
-export const TEST_BACKED_RING_PAD = 8;
+export const TEST_BACKED_RING_PAD = 5;
 
 /** External padding (in unscaled map px) worn outside a `.file-pinned` card's border box by its selection ring. */
 export const PINNED_RING_PAD = 4;
+
+/** How far the ring round a card reaches past its box, for the backing or the pin it wears; 0 for anything without one. */
+export function ringPad(element: Element): number {
+  return element.classList.contains("test-backed")
+    ? TEST_BACKED_RING_PAD
+    : element.classList.contains("file-pinned")
+      ? PINNED_RING_PAD
+      : 0;
+}
 
 /**
  * Measures the combined bounds of multiple elements, including external backing/pin rings when present.
@@ -64,11 +73,7 @@ export function measureElementsBounds(
     if (!Number.isFinite(rect.left) || !Number.isFinite(rect.top)) {
       continue;
     }
-    const pad = element.classList.contains("test-backed")
-      ? TEST_BACKED_RING_PAD
-      : element.classList.contains("file-pinned")
-        ? PINNED_RING_PAD
-        : 0;
+    const pad = ringPad(element);
     hasElement = true;
     minLeft = Math.min(minLeft, rect.left - pad);
     minTop = Math.min(minTop, rect.top - pad);
@@ -132,26 +137,6 @@ export function withTransformReset<T>(
 }
 
 /**
- * Runs `callback` once, in the next frame the browser renders, after that frame's own style and layout and before its
- * paint (2026-11-30): a ResizeObserver delivers its first observation of an element there, whatever its size. Script
- * that reads the page there reads the layout the browser has just made, and forces no style or layout of its own; what
- * it writes is laid out again in the same frame and painted with it. Returns a function that cancels the callback.
- * Without ResizeObserver, the next animation frame stands in.
- */
-export function afterLayout(element: Element, callback: () => void): () => void {
-  if (typeof ResizeObserver === "undefined") {
-    const frame = requestAnimationFrame(() => callback());
-    return () => cancelAnimationFrame(frame);
-  }
-  const observer = new ResizeObserver(() => {
-    observer.disconnect();
-    callback();
-  });
-  observer.observe(element);
-  return () => observer.disconnect();
-}
-
-/**
  * Computes layout extents for the content and focus element.
  */
 export function computeLayoutExtents(
@@ -169,7 +154,7 @@ export function computeLayoutExtents(
     // layer's transform puts the origin, so nothing is subtracted from them: the host's padding was, once, and every
     // fit landed 12 px right and down.
     const trackedElements = contentRoot.querySelectorAll<HTMLElement>(
-      ".layout-node, .layout-box, .node-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label, .local-nested-empty-root"
+      ".layout-node, .layout-box, .node-card, .thing-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label, .local-nested-empty-root"
     );
     const content = measureElementsBounds(trackedElements, containerRect);
     if (!content) {

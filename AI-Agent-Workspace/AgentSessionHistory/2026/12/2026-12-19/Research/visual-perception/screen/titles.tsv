@@ -1,0 +1,214 @@
+view	path	status	evidence	matches	source	title x y w h	peak RGB change	glyph heights
+one-19	docs/design-system/design-system.md	partial	design-syste	1	tile	324.93 125.48 51.39 34	197	8 6 6 8 8 6 3 6 8 6 8 6 0 0 0 0
+one-19	docs/design-system/visual-foundations.md	partial	visual-founda	1	tile	393.89 125.48 58.08 34	197	6 8 6 6 6 8 3 8 6 6 6 8 6 0 0 0 0 0 0 0 0
+one-19	packages/explorer/src/client/panels/spatial-legend.ts	full	spatial-legend.ts	1	tile	474.97 125.48 64.14 34	204	6 8 6 8 8 6 8 3 8 6 8 6 6 8 2 8 6
+one-19	packages/explorer/src/client/panels/tuning.ts	full	tuning.ts	1	tile	567.55 125.48 57.25 34	204	8 6 6 8 6 8 2 8 6
+one-19	packages/explorer/src/client/persistence/local-storage.ts	full	local-storage.ts	1	tile	653.22 125.48 68.33 34	204	8 6 6 6 8 3 6 8 6 6 6 8 6 2 8 6
+one-19	packages/explorer/src/client/views/localView/card-factory.ts	full	card-factory.ts	1	tile	752.69 125.48 71.67 34	204	6 6 6 8 3 8 6 6 8 6 6 8 2 8 6
+one-19	packages/explorer/src/client/views/localView/print-sheets.ts	full	print-sheets.ts	1	tile	858.22 125.48 71.67 34	204	8 6 8 6 8 3 6 8 6 6 8 6 2 8 6
+one-19	packages/explorer/src/client/views/worldMap/controller.ts	partial	controller	1	tile	963.75 125.48 69.16 34	204	6 6 6 8 6 6 8 8 6 6 0 0 0
+one-19	packages/explorer/src/client/views/forceGraphAppearance.ts	partial	forceGraphAppearanc	1	tile	749.97 176.88 77.09 34	204	8 6 6 6 6 8 6 6 8 8 8 8 8 6 6 6 6 6 6 0 0 0 0
+one-19	packages/explorer/src/client/views/forceGraphRenderer.ts	full	forceGraphRenderer.ts	1	tile	749.97 279.9 77.09 34	204	8 6 6 6 6 8 6 6 8 8 8 6 6 8 6 6 6 6 2 8 6
+one-19	packages/explorer/src/client/views/perspectiveTransition.ts	full	perspectiveTransition.ts	1	tile	749.97 327.76 77.09 34	204	8 6 6 6 8 6 6 8 8 6 6 8 6 6 6 6 8 8 8 6 6 2 8 6
+one-19	packages/explorer/src/client/views/forceGraphBatches.ts	full	forceGraphBatches.ts	1	tile	855.5 190.68 77.09 34	204	8 6 6 6 6 8 6 6 8 8 8 6 8 6 8 6 6 2 8 6
+one-19	packages/explorer/src/client/views/forceGraphEmphasis.ts	full	forceGraphEmphasis.ts	1	tile	855.5 238.53 77.09 34	204	8 6 6 6 6 8 6 6 8 8 8 6 8 8 6 6 8 6 2 8 6
+one-19	packages/explorer/src/client/views/forceGraphMembranes.ts	partial	forceGraphMembrane	1	tile	855.5 286.38 77.09 34	204	8 6 6 6 6 8 6 6 8 8 8 6 6 8 6 6 6 6 0 0 0 0
+one-19	packages/explorer/src/client/views/forceGraphChamber.ts	full	forceGraphChamber.ts	1	tile	961.03 173.33 74.59 34	204	8 6 6 6 6 8 6 6 8 8 8 8 6 6 8 6 6 2 8 6
+one-19	packages/explorer/src/client/views/forceGraphLighting.ts	full	forceGraphLighting.ts	1	tile	961.03 234.98 74.59 34	204	8 6 6 6 6 8 6 6 8 8 8 8 8 8 8 8 6 8 2 8 6
+one-19	packages/explorer/src/client/views/forceGraphView.ts	full	forceGraphView.ts	1	tile	961.03 320.65 74.59 34	204	8 6 6 6 6 8 6 6 8 8 8 8 6 6 2 8 6
+one-19	packages/explorer/src/client/announce.ts	partial	announc	1	tile	472.26 200.08 69.58 34	102	6 6 6 6 6 6 6 0 0 0 0
+one-19	packages/explorer/src/client/index.ts	full	index.ts	1	tile	472.26 243.75 69.58 34	204	8 6 8 6 6 2 8 6
+one-19	packages/explorer/src/client/reference.ts	partial	reference	1	tile	472.26 296.41 69.58 34	102	6 6 8 6 6 6 6 6 6 0 0 0
+one-19	packages/explorer/src/client/scanner-ui.ts	full	scanner-ui.ts	1	tile	472.26 340.09 69.58 34	102	6 6 6 6 6 6 6 3 6 8 2 8 6
+one-19	packages/explorer/src/client/worker-block.ts	full	worker-block.ts	1	tile	472.26 383.76 69.58 34	102	6 6 6 8 6 6 3 8 8 6 6 8 2 8 6
+one-19	packages/explorer/src/client/detailPanel.ts	full	detailPanel.ts	1	tile	564.83 196.53 62.69 34	103	8 6 8 6 8 8 8 6 6 6 8 2 8 6
+one-19	packages/explorer/src/client/large-folder-warning.ts	partial	large-folder-	1	tile	564.83 240.2 62.69 34	103	8 6 6 8 6 3 8 6 8 8 6 6 3 0 0 0 0 2 0 0 0 0 0
+one-19	packages/explorer/src/client/pathfind.ts	partial	pathfind	1	tile	564.83 283.88 62.69 34	103	8 6 8 8 8 8 6 8 0 0 0
+one-19	packages/explorer/src/client/root-name.ts	full	root-name.ts	1	tile	564.83 327.55 62.69 34	103	6 6 6 8 3 6 6 6 6 2 8 6
+one-19	packages/explorer/src/client/stored-scan.ts	full	stored-scan.ts	1	tile	564.83 371.22 62.69 34	103	6 8 6 6 6 8 3 6 6 6 6 2 8 6
+one-19	packages/explorer/src/client/dom.ts	full	dom.ts	1	tile	650.51 200.08 73.77 34	204	8 6 6 2 8 6
+one-19	packages/explorer/src/client/palette.ts	full	palette.ts	1	internal	663.2 260.2 48.3 11	211	9 7 9 7 9 9 7 3 9 7
+one-19	packages/explorer/src/client/download.ts	full	download.ts	1	tile	747.26 402.36 82.53 34	102	8 6 6 6 8 6 6 8 2 8 6
+one-19	packages/explorer/src/client/layout-presets.ts	full	layout-presets.ts	1	tile	747.26 446.03 82.53 34	103	8 6 8 6 6 8 3 8 6 6 6 6 8 6 2 8 6
+one-19	packages/explorer/src/client/reader-links.ts	full	reader-links.ts	1	tile	747.26 489.71 82.53 34	103	6 6 6 8 6 6 3 8 8 6 8 6 2 8 6
+one-19	packages/explorer/src/client/scan-worker-entry.ts	full	scan-worker-entry.ts	1	tile	747.26 533.38 82.53 34	102	6 6 6 6 3 6 6 6 8 6 6 3 6 6 8 6 8 2 8 6
+one-19	packages/explorer/src/client/types.ts	full	types.ts	1	tile	747.26 581.65 82.53 34	204	8 8 8 6 6 2 8 6
+one-19	packages/explorer/src/client/errors.ts	full	errors.ts	1	tile	852.79 374.78 82.53 34	103	6 6 6 6 6 6 2 8 6
+one-19	packages/explorer/src/client/markdown.ts	full	markdown.ts	1	tile	852.79 418.45 82.53 34	103	6 6 6 8 8 6 6 6 2 8 6
+one-19	packages/explorer/src/client/reader-sections.ts	full	reader-sections.ts	1	tile	852.79 462.12 82.53 34	103	6 6 6 8 6 6 3 6 6 6 8 8 6 6 6 2 8 6
+one-19	packages/explorer/src/client/scan-worker.ts	full	scan-worker.ts	1	tile	852.79 505.8 82.53 34	103	6 6 6 6 3 6 6 6 8 6 6 2 8 6
+one-19	packages/explorer/src/client/styles.css	full	styles.css	1	tile	852.79 549.47 82.53 34	102	6 8 8 8 6 6 2 6 6 6
+one-19	packages/explorer/src/client/graph-helpers.ts	full	graph-helpers.ts	1	tile	958.32 391.7 80.03 34	103	8 6 6 8 8 3 8 6 8 8 6 6 6 2 8 6
+one-19	packages/explorer/src/client/nested-repos.ts	full	nested-repos.ts	1	tile	958.32 435.38 80.03 34	103	6 6 6 8 6 8 3 6 6 8 6 6 2 8 6
+one-19	packages/explorer/src/client/reading-state.ts	full	reading-state.ts	1	tile	958.32 479.05 80.03 34	103	6 6 6 8 8 6 8 3 6 8 6 8 6 2 8 6
+one-19	packages/explorer/src/client/scanner-entry.ts	full	scanner-entry.ts	1	tile	958.32 522.73 80.03 34	102	6 6 6 6 6 6 6 3 6 6 8 6 8 2 8 6
+one-19	packages/explorer/src/client/tsconfig.json	ambiguous	tsconfig.json	2	tile	958.32 567.44 80.03 18	102	8 6 6 6 6 8 8 8 2 10 6 6 6
+one-19	packages/explorer/tsconfig.json	ambiguous	tsconfig.json	2	tile	955.6 604.43 85.45 18	204	8 6 6 6 6 8 8 8 2 10 6 6 6
+one-19	scripts/contact-sheet/contact-sheet.ts	full	contact-sheet.ts	1	tile	393.89 192.14 58.08 34	204	6 6 6 8 6 6 8 3 6 8 6 6 8 2 8 6
+two-19	docs/design-system/design-system.md	absent	-		-	-	-	-
+two-19	docs/design-system/visual-foundations.md	partial	vis	1	tile	446.39 105.17 38.83 18	197	6 8 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/persistence/local-storage.ts	partial	local-	1	tile	632.58 105.17 51.53 18	204	8 6 6 6 8 3 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/search/search-bar.ts	ambiguous	searc	2	tile	706.74 105.17 51.95 18	204	6 6 6 6 6 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/search/search-field.ts	ambiguous	searc	2	tile	781.33 105.17 50.14 18	204	6 6 6 6 6 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/panels/frame.ts	partial	fra	1	tile	502.4 105.17 42.03 18	204	8 6 6 0 0 0 0 0
+two-19	packages/explorer/src/client/panels/sources-view.ts	partial	sou	1	tile	502.4 137.16 42.03 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/panels/tuning.ts	partial	tuni	1	tile	502.4 169.15 42.03 18	204	8 6 6 8 0 0 0 0 0
+two-19	packages/explorer/src/client/panels/pin-tray.ts	partial	pin-t	1	tile	567.07 105.17 42.88 18	204	8 8 6 3 8 0 0 0 0 0 0
+two-19	packages/explorer/src/client/panels/spatial-legend.ts	partial	spat	1	tile	567.07 137.16 42.88 18	204	6 8 6 8 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/worldMap/controller.ts	ambiguous	contr	2	tile	783.15 151.55 46.5 18	204	6 6 6 8 6 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/localView/card-factory.ts	partial	card-	1	tile	634.39 159.93 47.91 18	204	6 6 6 8 3 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/localView/print-sheets.ts	partial	print-sheet	1	tile	634.39 191.91 47.91 34	204	8 6 8 6 8 3 6 8 6 6 8 0 0 0 0
+two-19	packages/explorer/src/client/views/localView/controller.ts	ambiguous	contr	2	tile	708.56 143.17 48.31 18	204	6 6 6 8 6 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/localView/word-seams.ts	partial	word	1	tile	708.56 175.15 48.31 18	204	6 6 6 8 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphAppearance.ts	ambiguous	forceGraph	8	tile	706.74 215.1 51.95 34	204	8 6 6 6 6 8 6 6 8 8 1 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphRenderer.ts	ambiguous	force	8	tile	706.74 283.96 51.95 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/perspectiveTransition.ts	partial	persp	1	tile	706.74 315.94 51.95 18	204	8 6 6 6 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphBatches.ts	ambiguous	force	8	tile	781.33 183.53 50.14 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphEmphasis.ts	ambiguous	force	8	tile	781.33 215.52 50.14 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphMembranes.ts	ambiguous	forceGrap	8	tile	781.33 247.5 50.14 34	204	8 6 6 6 6 8 6 6 8 0 1 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphChamber.ts	ambiguous	forceGrap	8	tile	854.1 105.17 48.59 34	204	8 6 6 6 6 8 6 6 8 0 2 2 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphLighting.ts	ambiguous	forceGrap	8	tile	854.1 146.38 48.59 34	204	8 6 6 6 6 8 6 6 8 0 2 2 0 2 2 0 0 0 0 0 0
+two-19	packages/explorer/src/client/views/forceGraphView.ts	ambiguous	force	8	tile	854.1 203.64 48.59 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/dom.ts	full	dom.ts	1	outside	448.2 195 36.06 11	219	9 7 7 3 9 7
+two-19	packages/explorer/src/client/download.ts	partial	dow	1	tile	565.25 187.02 46.5 18	102	8 6 6 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/markdown.ts	partial	mark	1	tile	565.25 216.22 46.5 18	102	6 6 6 8 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/reading-state.ts	partial	readi	1	tile	565.25 245.41 46.5 18	102	6 6 6 8 8 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/scanner-entry.ts	ambiguous	scan	4	tile	565.25 274.6 46.5 18	102	6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/types.ts	partial	type	1	tile	565.25 304.49 46.5 34	204	8 8 8 6 0 0 0 0
+two-19	packages/explorer/src/client/errors.ts	full	errors.ts	1	tile	630.76 252.81 55.16 18	102	6 6 6 6 6 6 2 8 6
+two-19	packages/explorer/src/client/nested-repos.ts	partial	nested	1	tile	630.76 282 55.16 18	102	6 6 6 8 6 8 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/reference.ts	partial	refere	1	tile	630.76 311.19 55.16 18	102	6 6 8 6 6 6 0 0 0 0 0 0
+two-19	packages/explorer/src/client/scanner-ui.ts	ambiguous	scann	2	tile	630.76 340.39 55.16 18	204	6 6 6 6 6 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/worker-block.ts	partial	worker	1	tile	630.76 372.37 55.16 18	102	6 6 6 8 6 6 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/graph-helpers.ts	partial	graph-	1	tile	704.93 365.81 55.58 18	102	8 6 6 8 8 3 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/palette.ts	full	palette.ts	1	outside	791.8 530.1 48.3 11	204	9 7 9 7 9 9 7 3 9 7
+two-19	packages/explorer/src/client/index.ts	full	index.ts	1	tile	779.51 306.58 53.77 18	204	8 6 8 6 6 2 8 6
+two-19	packages/explorer/src/client/pathfind.ts	partial	pathfi	1	tile	779.51 341.78 53.77 18	102	8 6 8 8 8 8 0 0 0 0 0
+two-19	packages/explorer/src/client/root-name.ts	partial	root-n	1	tile	779.51 370.97 53.77 18	102	6 6 6 8 3 6 0 0 0 0 0 0
+two-19	packages/explorer/src/client/stored-scan.ts	partial	stored	1	tile	779.51 400.17 53.77 18	102	6 8 6 6 6 8 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/announce.ts	partial	annou	1	tile	852.29 235.63 52.23 18	102	6 6 6 6 6 0 0 0 0 0 0
+two-19	packages/explorer/src/client/large-folder-warning.ts	partial	large-	1	tile	852.29 264.82 52.23 18	102	8 6 6 8 6 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/reader-links.ts	ambiguous	reade	2	tile	852.29 294.01 52.23 18	102	6 6 6 8 6 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/scan-worker-entry.ts	ambiguous	scan-	2	tile	852.29 323.21 52.23 18	102	6 6 6 6 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/tsconfig.json	absent	-		-	-	-	-
+two-19	packages/explorer/src/client/detailPanel.ts	partial	det	1	tile	923.52 105.17 38.55 18	204	8 6 8 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/layout-presets.ts	partial	lay	1	tile	923.52 137.16 38.55 18	102	8 6 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/reader-sections.ts	ambiguous	rea	3	tile	923.52 166.35 38.55 18	102	6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/scan-worker.ts	ambiguous	sca	4	tile	923.52 195.54 38.55 18	102	6 6 6 0 0 0 0 0 0 0 0 0 0 0
+two-19	packages/explorer/src/client/styles.css	partial	styl	1	tile	923.52 224.74 38.55 18	102	6 8 8 8 0 0 0 0 0 0
+two-19	packages/explorer/src/shared/template.html	unknown	gap		tile	779.51 441.93 53.77 34	204	8 6 6 8 8 0 0 0 0 8 8 6 8
+two-19	packages/explorer/tsconfig.json	ambiguous	tsconfi	2	tile	848.65 382.01 59.5 18	204	8 6 6 6 6 8 8 0 0 0 0 0 0
+two-19	scripts/contact-sheet/contact-sheet.ts	ambiguous	con	3	tile	446.39 149.73 38.83 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	docs/design-system/visual-foundations.md	partial	visual-	1	tile	308.2 74.12 55.13 18	197	6 8 6 6 6 8 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	docs/design-system/design-system.md	partial	des	1	tile	1020.92 74.12 39.22 18	197	8 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/persistence/local-storage.ts	partial	local	1	tile	455.23 270.99 44.28 18	204	8 6 6 6 8 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/search/search-field.ts	ambiguous	sear	2	tile	524.92 270.99 45.52 18	204	6 6 6 6 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/search/search-bar.ts	absent	-		-	-	-	-
+flow-19	packages/explorer/src/client/panels/frame.ts	partial	fram	1	tile	524.92 532.62 45.52 18	204	8 6 6 6 0 0 0 0
+flow-19	packages/explorer/src/client/panels/tuning.ts	partial	tuni	1	tile	524.92 560.87 45.52 18	204	8 6 6 8 0 0 0 0 0
+flow-19	packages/explorer/src/client/panels/spatial-legend.ts	partial	spati	1	tile	524.92 504.37 45.52 18	204	6 8 6 8 8 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/panels/sources-view.ts	partial	so	1	tile	851.81 224.11 37.13 18	204	6 6 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/panels/pin-tray.ts	absent	-		-	-	-	-
+flow-19	packages/explorer/src/client/views/worldMap/controller.ts	ambiguous	con	3	tile	597.46 206.23 40.83 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/localView/print-sheets.ts	partial	prin	1	tile	314.61 157.38 42.3 18	204	8 6 8 6 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/localView/word-seams.ts	ambiguous	wor	2	tile	385.54 139.86 42.67 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/localView/card-factory.ts	partial	card	1	tile	526.53 187.97 42.3 18	204	6 6 6 8 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/localView/controller.ts	ambiguous	con	3	tile	723.15 157.63 40.58 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphLighting.ts	ambiguous	forceGrap	8	tile	383.93 87.19 45.88 34	204	8 6 6 6 6 8 6 6 8 0 2 2 0 2 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphEmphasis.ts	ambiguous	forc	8	tile	455.23 220.78 44.28 18	204	8 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphAppearance.ts	ambiguous	forceGra	8	tile	455.23 123.58 44.28 34	204	8 6 6 6 6 8 6 6 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphChamber.ts	ambiguous	forc	8	tile	455.23 87.19 44.28 18	204	8 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphMembranes.ts	ambiguous	forc	8	tile	455.23 184.39 44.28 18	204	8 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/perspectiveTransition.ts	partial	pers	1	tile	524.92 157.63 45.52 18	204	8 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphBatches.ts	ambiguous	forc	8	tile	524.92 129.38 45.52 18	204	8 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphRenderer.ts	ambiguous	forc	8	tile	595.85 129.38 44.03 18	204	8 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/views/forceGraphView.ts	ambiguous	forc	8	tile	721.55 129.38 43.78 18	204	8 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/reading-state.ts	absent	-		-	-	-	-
+flow-19	packages/explorer/src/client/palette.ts	full	palette.ts	1	outside	190 432 48.3 11	202	9 7 9 7 9 9 7 3 9 7
+flow-19	packages/explorer/src/client/styles.css	partial	style	1	tile	311.4 261.98 48.72 18	204	6 8 8 8 6 0 0 0 0 0
+flow-19	packages/explorer/src/client/types.ts	partial	types	1	tile	311.4 315.64 48.72 34	204	8 8 8 6 6 0 0 0
+flow-19	packages/explorer/src/client/worker-block.ts	partial	work	1	tile	382.33 360.54 49.09 18	204	6 6 6 8 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/layout-presets.ts	partial	layou	1	tile	382.33 289.74 49.09 18	204	8 6 8 6 6 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/announce.ts	partial	anno	1	tile	453.63 574.68 47.48 18	204	6 6 6 6 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/root-name.ts	partial	root-	1	tile	453.63 538.42 47.48 18	204	6 6 6 8 3 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/dom.ts	full	dom.ts	1	outside	399.4 425.3 36.06 11	216	9 7 7 3 9 7
+flow-19	packages/explorer/src/client/graph-helpers.ts	partial	grap	1	tile	453.63 353.26 47.48 18	204	8 6 6 8 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/reference.ts	partial	refer	1	tile	523.32 392.12 48.72 18	204	6 6 8 6 6 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/nested-repos.ts	partial	neste	1	tile	523.32 356.72 48.72 18	204	6 6 6 8 6 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/markdown.ts	partial	mark	1	tile	594.25 361.03 47.23 18	204	6 6 6 8 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/errors.ts	partial	error	1	tile	594.25 426.66 47.23 18	204	6 6 6 6 6 0 0 0 0
+flow-19	packages/explorer/src/client/reader-links.ts	absent	-		-	-	-	-
+flow-19	packages/explorer/src/client/reader-sections.ts	absent	-		-	-	-	-
+flow-19	packages/explorer/src/client/pathfind.ts	partial	pathf	1	tile	719.94 310.09 46.98 18	204	8 6 8 8 8 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/scan-worker.ts	ambiguous	scan	4	tile	719.94 365.35 46.98 18	204	6 6 6 6 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/large-folder-warning.ts	partial	large	1	tile	719.94 266.92 46.98 18	204	8 6 6 8 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/stored-scan.ts	partial	store	1	tile	719.94 398.16 46.98 18	204	6 8 6 6 6 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/scan-worker-entry.ts	ambiguous	sca	4	tile	789.14 373.86 38.84 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/detailPanel.ts	partial	det	1	tile	789.14 322.18 38.84 18	204	8 6 8 0 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/scanner-ui.ts	ambiguous	sca	4	tile	789.14 402.36 38.84 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/download.ts	ambiguous	do	2	tile	912.74 221.15 36.63 18	204	8 6 0 0 0 0 0 0 0 0 0
+flow-19	packages/explorer/src/client/index.ts	absent	-		-	-	-	-
+flow-19	packages/explorer/src/client/scanner-entry.ts	absent	-		-	-	-	-
+flow-19	packages/explorer/src/client/tsconfig.json	absent	-		-	-	-	-
+flow-19	packages/explorer/src/shared/template.html	unknown	gap		tile	382.33 461.44 49.09 34	204	8 6 6 8 8 0 0 0 0 8 8 6 8
+flow-19	packages/explorer/tsconfig.json	ambiguous	tsconfi	2	tile	308.2 106.07 55.13 18	204	8 6 6 6 6 8 8 0 0 0 0 0 0
+flow-19	scripts/contact-sheet/contact-sheet.ts	partial	contac	1	tile	520.11 89.78 55.13 18	204	6 6 6 8 6 6 0 0 0 0 0 0 0 0 0 0
+walk	docs/design-system/design-system.md	absent	-		-	-	-	-
+walk	docs/design-system/visual-foundations.md	partial	vis	1	tile	446.39 105.17 38.83 18	197	6 8 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/panels/frame.ts	partial	fra	1	tile	502.4 105.17 42.03 18	204	8 6 6 0 0 0 0 0
+walk	packages/explorer/src/client/panels/sources-view.ts	partial	sou	1	tile	502.4 137.16 42.03 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/panels/tuning.ts	partial	tuni	1	tile	502.4 169.15 42.03 18	204	8 6 6 8 0 0 0 0 0
+walk	packages/explorer/src/client/panels/pin-tray.ts	partial	pin-t	1	tile	567.07 105.17 42.88 18	204	8 8 6 3 8 0 0 0 0 0 0
+walk	packages/explorer/src/client/panels/spatial-legend.ts	partial	spat	1	tile	567.07 137.16 42.88 18	204	6 8 6 8 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/persistence/local-storage.ts	partial	local-	1	tile	632.58 105.17 51.53 18	204	8 6 6 6 8 3 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/localView/card-factory.ts	partial	card-	1	tile	634.39 159.93 47.91 18	204	6 6 6 8 3 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/localView/print-sheets.ts	partial	print-sheet	1	tile	634.39 191.91 47.91 34	204	8 6 8 6 8 3 6 8 6 6 8 0 0 0 0
+walk	packages/explorer/src/client/views/localView/controller.ts	ambiguous	contr	2	tile	708.56 143.17 48.31 18	204	6 6 6 8 6 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/localView/word-seams.ts	partial	word	1	tile	708.56 175.15 48.31 18	204	6 6 6 8 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/worldMap/controller.ts	ambiguous	contr	2	tile	783.15 151.55 46.5 18	204	6 6 6 8 6 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphAppearance.ts	ambiguous	forceGraph	8	tile	706.74 215.1 51.95 34	204	8 6 6 6 6 8 6 6 8 8 1 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphRenderer.ts	ambiguous	force	8	tile	706.74 283.96 51.95 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/perspectiveTransition.ts	partial	persp	1	tile	706.74 315.94 51.95 18	204	8 6 6 6 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphBatches.ts	ambiguous	force	8	tile	781.33 183.53 50.14 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphEmphasis.ts	ambiguous	force	8	tile	781.33 215.52 50.14 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphMembranes.ts	ambiguous	forceGrap	8	tile	781.33 247.5 50.14 34	204	8 6 6 6 6 8 6 6 8 0 1 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphChamber.ts	ambiguous	forceGrap	8	tile	854.1 105.17 48.59 34	204	8 6 6 6 6 8 6 6 8 0 2 2 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphLighting.ts	ambiguous	forceGrap	8	tile	854.1 146.38 48.59 34	204	8 6 6 6 6 8 6 6 8 0 2 2 0 2 2 0 0 0 0 0 0
+walk	packages/explorer/src/client/views/forceGraphView.ts	ambiguous	force	8	tile	854.1 203.64 48.59 18	204	8 6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/search/search-bar.ts	ambiguous	searc	2	tile	706.74 105.17 51.95 18	204	6 6 6 6 6 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/search/search-field.ts	ambiguous	searc	2	tile	781.33 105.17 50.14 18	204	6 6 6 6 6 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/dom.ts	full	dom.ts	1	outside	512.9 362.9 36.06 11	182	9 7 7 3 9 7
+walk	packages/explorer/src/client/download.ts	partial	dow	1	tile	565.25 187.02 46.5 18	102	8 6 6 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/markdown.ts	partial	mark	1	tile	565.25 216.22 46.5 18	102	6 6 6 8 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/reading-state.ts	partial	readi	1	tile	565.25 245.41 46.5 18	102	6 6 6 8 8 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/scanner-entry.ts	ambiguous	scan	4	tile	565.25 274.6 46.5 18	102	6 6 6 6 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/types.ts	partial	type	1	tile	565.25 304.49 46.5 34	204	8 8 8 6 0 0 0 0
+walk	packages/explorer/src/client/errors.ts	full	errors.ts	1	tile	630.76 252.81 55.16 18	102	6 6 6 6 6 6 2 8 6
+walk	packages/explorer/src/client/nested-repos.ts	partial	nested	1	tile	630.76 282 55.16 18	102	6 6 6 8 6 8 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/reference.ts	partial	refere	1	tile	630.76 311.19 55.16 18	102	6 6 8 6 6 6 0 0 0 0 0 0
+walk	packages/explorer/src/client/scanner-ui.ts	ambiguous	scann	2	tile	630.76 340.39 55.16 18	204	6 6 6 6 6 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/worker-block.ts	partial	worker	1	tile	630.76 372.37 55.16 18	102	6 6 6 8 6 6 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/graph-helpers.ts	partial	graph-	1	tile	704.93 365.81 55.58 18	102	8 6 6 8 8 3 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/palette.ts	full	palette.ts	1	outside	793.7 672.5 48.3 11	208	8 6 8 6 8 8 6 2 8 6
+walk	packages/explorer/src/client/index.ts	full	index.ts	1	tile	779.51 306.58 53.77 18	204	8 6 8 6 6 2 8 6
+walk	packages/explorer/src/client/pathfind.ts	partial	pathfi	1	tile	779.51 341.78 53.77 18	102	8 6 8 8 8 8 0 0 0 0 0
+walk	packages/explorer/src/client/root-name.ts	partial	root-n	1	tile	779.51 370.97 53.77 18	102	6 6 6 8 3 6 0 0 0 0 0 0
+walk	packages/explorer/src/client/stored-scan.ts	partial	stored	1	tile	779.51 400.17 53.77 18	102	6 8 6 6 6 8 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/announce.ts	partial	annou	1	tile	852.29 235.63 52.23 18	102	6 6 6 6 6 0 0 0 0 0 0
+walk	packages/explorer/src/client/large-folder-warning.ts	partial	large-	1	tile	852.29 264.82 52.23 18	102	8 6 6 8 6 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/reader-links.ts	ambiguous	reade	2	tile	852.29 294.01 52.23 18	102	6 6 6 8 6 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/scan-worker-entry.ts	ambiguous	scan-	2	tile	852.29 323.21 52.23 18	102	6 6 6 6 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/tsconfig.json	absent	-		-	-	-	-
+walk	packages/explorer/src/client/detailPanel.ts	partial	det	1	tile	923.52 105.17 38.55 18	204	8 6 8 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/layout-presets.ts	partial	lay	1	tile	923.52 137.16 38.55 18	102	8 6 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/reader-sections.ts	ambiguous	rea	3	tile	923.52 166.35 38.55 18	102	6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/scan-worker.ts	ambiguous	sca	4	tile	923.52 195.54 38.55 18	102	6 6 6 0 0 0 0 0 0 0 0 0 0 0
+walk	packages/explorer/src/client/styles.css	partial	styl	1	tile	923.52 224.74 38.55 18	102	6 8 8 8 0 0 0 0 0 0
+walk	packages/explorer/src/shared/template.html	unknown	gap		tile	779.51 441.93 53.77 34	204	8 6 6 8 8 0 0 0 0 8 8 6 8
+walk	packages/explorer/tsconfig.json	ambiguous	tsconfi	2	tile	848.65 382.01 59.5 18	204	8 6 6 6 6 8 8 0 0 0 0 0 0
+walk	scripts/contact-sheet/contact-sheet.ts	ambiguous	con	3	tile	446.39 149.73 38.83 18	204	6 6 6 0 0 0 0 0 0 0 0 0 0 0 0 0
+gateway	Portal/Controllers/PaymentsController.cs	ambiguous	PaymentsController.cs	2	title	918.84 198.17 137.08 14.14	204	9 7 10 7 7 7 9 7 9 7 7 9 7 7 9 9 7 7 2 7 7
+gateway	Portal/Models/PaymentResultModel.cs	full	PaymentResultModel.cs	1	title	258.93 184.03 145.52 14.14	204	9 7 10 7 7 7 9 9 7 7 7 9 9 9 7 9 7 9 2 7 7
+gateway	Portal/Models/PaymentRequestModel.cs	full	PaymentRequestModel.cs	1	title	258.93 306.04 156.76 14.14	204	9 7 10 7 7 7 9 9 7 10 7 7 7 9 9 7 9 7 9 2 7 7
+gateway	Portal/Services/GatewayClient.cs	full	GatewayClient.cs	1	title	602.65 200.4 104.75 14.14	204	9 7 9 7 7 7 10 9 9 9 7 7 9 2 7 7
+gateway	Gateway/Controllers/PaymentsController.cs	ambiguous	PaymentsController.cs	2	title	249.26 504.68 137.08 14.14	204	9 7 10 7 7 7 9 7 9 7 7 9 7 7 9 9 7 7 2 7 7

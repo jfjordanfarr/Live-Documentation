@@ -137,7 +137,7 @@ describe("live-documentation:link", () => {
     const run = link(["--help"]);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]");
-    for (const flag of ["--pin", "--open", "--subject", "--to", "--step", "--show-symbols", "--3d", "--layout", "--connections", "--without-tuning", "--code", "--tests", "--assets", "--docs", "--unsupported", "--base", "--view-code", "--json"]) {
+    for (const flag of ["--pin", "--open", "--subject", "--to", "--step", "--made-of", "--3d", "--layout", "--connections", "--without-tuning", "--code", "--tests", "--assets", "--docs", "--unsupported", "--base", "--view-code", "--json"]) {
       expect(run.stdout).toContain(flag);
     }
   }, 60_000);

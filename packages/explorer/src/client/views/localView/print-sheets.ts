@@ -28,6 +28,8 @@ import { comparedRows, comparisonEnds, comparisonVerdict } from "./row-compariso
 import { pathPoints } from "./wire-marks";
 
 const NS = "http://www.w3.org/2000/svg";
+/** The width a wire prints at, in page units. */
+const WIRE_WIDTH = 1.6;
 // Keep all channels equal on a monochrome printer, including fine rules and the notes area.
 const paperWhite = PAPER.line.flow;
 const grey = (colour: string) => "#" + colour.slice(3, 5).repeat(3);
@@ -52,7 +54,6 @@ export interface PrintInkTokens {
   readonly offersMarkFill: string;
   readonly usesMarkStroke: string;
   readonly usesMarkFill: string;
-  readonly internalsMarkStroke: string;
   readonly doorwayText: string;
   readonly doorwayFill: string;
   readonly doorwayStroke: string;
@@ -87,7 +88,6 @@ export function printInkTokens(mode: PrintInkMode = "monochrome", palette: Palet
       offersMarkFill: mix(light.offers, paperWhite, 0.82),
       usesMarkStroke: light.uses,
       usesMarkFill: mix(light.uses, paperWhite, 0.82),
-      internalsMarkStroke: PAPER.internals.pinLine,
       doorwayText: PAPER.doorway.sun.text,
       doorwayFill: mix(PAPER.doorway.sun.wash, paperWhite, 0.84),
       doorwayStroke: PAPER.doorway.sun.beam,
@@ -117,7 +117,6 @@ export function printInkTokens(mode: PrintInkMode = "monochrome", palette: Palet
     offersMarkFill: paperWhite,
     usesMarkStroke: ink,
     usesMarkFill: paperWhite,
-    internalsMarkStroke: secondary,
     doorwayText: secondary,
     doorwayFill: "none",
     doorwayStroke: secondary,
@@ -158,39 +157,41 @@ function readCard(element: HTMLElement, comparison?: Reading) {
   const provider = comparison && element.dataset.id === comparison.targetId;
   const ends = comparison && comparisonEnds(comparison.answer);
   const folder = element.classList.contains("local-directory-closed");
-  const title = element.querySelector(folder ? ".local-directory-closed__text" : ".local-file-name-text");
+  const title = element.querySelector(folder ? ".local-directory-closed__text" : ".local-file-name-text, .thing-name");
   // At Fit the screen can hide tiny text while keeping the rows, badges and ports in
   // the layout. Paper has its own readable scale. Still exclude folded and faded rows.
-  const schematic = !!element.closest('[data-card-lod="schematic"]');
-  const printable = (caption: Element) => caption.checkVisibility({ opacityProperty: true, visibilityProperty: !schematic });
-  const badge = (parent: Element, selector: string) => words(Array.from(parent.querySelectorAll(selector)).find(printable) ?? null);
-  const rows = Array.from(element.querySelectorAll(".symbol-row")).flatMap(row => {
-    const name = row.querySelector(".symbol-label");
-    if (!name || !printable(name)) return [];
-    const caption = row.querySelector(".symbol-label-text");
+  const far = !!element.closest("[data-far]");
+  const printable = (caption: Element) => caption.checkVisibility({ opacityProperty: true, visibilityProperty: !far });
+  const badge = (parent: Element, selector: string) => Array.from(Array.from(parent.querySelectorAll(selector)).find(printable)?.querySelectorAll("span") ?? [], words).join(" ");
+  const rows = Array.from(element.querySelectorAll(".symbol-row, .thing-row")).flatMap(row => {
+    const name = row.querySelector(".symbol-label") ?? row.querySelector(".thing-part") ?? row.querySelector("span:not(.thing-type, .thing-holds)") ?? row;
+    if (!printable(name)) return [];
+    const line = box(row), type = words(row.querySelector(".thing-type"));
     return [{
-      ...box(name), title: words(caption ?? name), selected: comparison ? !!controller && row.getAttribute("data-symbol") === comparison.answer.symbol
-        : row.classList.contains("symbol-pinned-named"),
-      badge: badge(row, ".symbol-doorway-badge")
+      x: box(name).x, y: line.y, w: line.x + line.w - box(name).x, h: line.h, title: words(name.querySelector(".symbol-label-text") ?? name),
+      type: type && row.querySelector(".thing-gives") ? `→ ${type}` : type,
+      selected: comparison ? !!controller && row.getAttribute("data-symbol") === comparison.answer.symbol : row.matches(".symbol-pinned-named, .thing-pinned"),
+      open: row.classList.contains("thing-open"), badge: badge(row, ".symbol-doorway-badge")
     }];
   });
+  const about = element.querySelector(".thing-about"), cells = Array.from(element.querySelectorAll(".thing-cell"), box);
   const pins = Array.from(element.querySelectorAll<HTMLElement>(".symbol-anchor")).filter(a => {
     if (!comparison) return visible(a);
     if (!ends || (!controller && !provider) || a.classList.contains("inbound") !== controller) return false;
     const symbol = controller ? ends.uses : ends.offers;
     return symbol ? a.closest<HTMLElement>(".symbol-row")?.dataset.symbol === symbol : a.classList.contains("hub");
   }).map(a => ({
-    ...box(a), offers: a.classList.contains("outbound"), internals: a.classList.contains("internals-anchor")
+    ...box(a), offers: a.classList.contains("outbound")
   }));
   const counts = folder
     ? words(element.querySelector(".local-directory-closed__count")).split(", ").filter(Boolean)
     : shown(element, ".local-disclosure")
-      .filter(n => n.dataset.symbolDisclosure !== "fold" && !n.closest(".local-cells-picker"))
+      .filter(n => !n.closest(".local-cells-picker"))
       .map(words).filter(Boolean);
   return {
-    ...box(element), folder, title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
-    directory: words(shown(element, ".node-path")[0]).split("/").slice(0, -1).join(" / "),
-    badge: badge(element, ".card-doorway-badge"), rows, pins, spacingPins: pins, counts
+    ...box(element), folder, file: element.classList.contains("node-card"), sheet: element.classList.contains("thing-sheet"), title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
+    directory: words(shown(element, ".node-path")[0]).split("/").join(" / "), about: about && printable(about) ? { ...box(about), text: words(about) } : null,
+    badge: badge(element, ".card-doorway-badge"), rows, cells, pins, spacingPins: pins, counts
   };
 }
 
@@ -203,6 +204,8 @@ function geometry(path: SVGPathElement, comparing = false) {
   return [{ ...bounds, w: Math.max(1, bounds.w), h: Math.max(1, bounds.h), d, m,
     ordinal: Number(path.dataset.ordinal),
     conduit: path.classList.contains("directory-conduit"),
+    // The two ends of a line between cards, the offering one first: paper has no colour to tell them by.
+    ends: path.matches(".thing-line, .thing-thread") ? ((points: Array<{ x: number; y: number }>) => [points[0], points[points.length - 1]].map(({ x, y }) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f })))(pathPoints(d)) : [],
     selected: comparing || path.dataset.pathWire === "true" || path.classList.contains("peeled-wire") }];
 }
 
@@ -212,7 +215,7 @@ function snapshot(view: HTMLElement, layer: HTMLElement, comparison?: Reading) {
   if (reader) viewport.w = Math.min(viewport.w, box(reader).x - viewport.x);
   const zoom = layer.getBoundingClientRect().width / layer.offsetWidth;
   const mirrored = layer.getAttribute(READS_ATTRIBUTE) === "usesFirst";
-  const all = shown(layer, ".node-card, .local-directory-closed");
+  const all = shown(layer, ".node-card, .local-directory-closed, .thing-folder, .thing-sheet");
   const selected = all.filter(e => comparison ? e.dataset.id === comparison.sourceId || e.dataset.id === comparison.targetId : intersects(viewport, box(e)));
   const cards = selected.map(e => readCard(e, comparison));
   const groups = comparison ? [] : shown(layer, ".local-directory-band:not(.local-directory-root)").flatMap(element => {
@@ -227,6 +230,8 @@ function snapshot(view: HTMLElement, layer: HTMLElement, comparison?: Reading) {
       "#map-connections path:is(.connection-path:not(.bundle-run), .directory-conduit, .peeled-wire)"))
       .filter(p => p.dataset.remainder !== "0" && Number(getComputedStyle(p).strokeOpacity) > 0)
       .flatMap(p => geometry(p));
+  // What ties an open name to its sheet.
+  const ties = comparison ? [] : Array.from(layer.querySelectorAll<SVGPathElement>("#map-connections .thing-tie")).flatMap(p => geometry(p));
   const bounds = extent([...cards, ...groups, ...wires]);
   const partial = !comparison && cards.length < all.length;
   if (partial) {
@@ -244,7 +249,7 @@ function snapshot(view: HTMLElement, layer: HTMLElement, comparison?: Reading) {
   const peeled = layer.querySelector<SVGPathElement>(".peeled-wire")?.dataset.ordinal;
   const remaining = view.querySelector<HTMLElement>(".wire-choices [role=status]")?.textContent;
   const selectedPair = peeled && view.querySelector<HTMLSelectElement>(".wire-choices select")?.selectedOptions[0]?.text;
-  return { comparison, scanFiles, selectedPair, peel: peeled && remaining ? "R" + peeled + " · " + remaining : "", cards, groups, wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
+  return { comparison, scanFiles, selectedPair, peel: peeled && remaining ? "R" + peeled + " · " + remaining : "", cards, groups, ties, wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
 }
 
 type MapReading = ReturnType<typeof snapshot>;
@@ -398,7 +403,7 @@ export function renderLocalPrintSheets(
       return { peeled: !!w.ordinal, number: w.ordinal || next, points: pathPoints(w.d).map(({ x, y }) => ({
         x: a * x + c * y + e, y: b * x + d * y + f
       })) };
-    }), sheet) : [];
+    }), sheet, { x: WIRE_WIDTH / layout.scaleX, y: WIRE_WIDTH / layout.scaleY }) : [];
   });
   const drawNotes = shouldDrawPrintNotes(geometry.preset);
   const pages: SVGSVGElement[] = [];
@@ -499,7 +504,7 @@ function drawPage(
   function line(x1: number, y1: number, x2: number, y2: number, stroke: string = tokens.ink, width = 1): void {
     draw("line", { x1, y1, x2, y2, stroke, "stroke-width": width });
   }
-  function mark(cx: number, cy: number, offers: boolean, internals = false): void {
+  function mark(cx: number, cy: number, offers: boolean): void {
     if (offers) {
       draw("rect", {
         x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 0.5,
@@ -508,15 +513,14 @@ function drawPage(
     } else {
       draw("circle", {
         cx, cy, r: 5,
-        fill: internals ? tokens.paper : tokens.usesMarkFill,
-        stroke: internals ? tokens.internalsMarkStroke : tokens.usesMarkStroke,
-        "stroke-width": 1.8,
-        "stroke-dasharray": internals ? "3 1.5" : "none"
+        fill: tokens.usesMarkFill,
+        stroke: tokens.usesMarkStroke,
+        "stroke-width": 1.8
       });
     }
   }
   function trace({ d, m, conduit, selected }: MapReading["wires"][number], folder: boolean): void {
-    const weight = folder ? 1 : conduit ? 3.2 : selected ? 2.5 : 1.6;
+    const weight = folder ? 1 : conduit ? 3.2 : selected ? 2.5 : WIRE_WIDTH;
     const ctmScale = Math.hypot(m.a * sx, m.b * sy) || 1;
     const stroke = folder ? tokens.folderStroke : conduit ? tokens.wireConduit : selected ? tokens.wireSelected : tokens.wire;
     draw("path", {
@@ -531,12 +535,12 @@ function drawPage(
     });
   }
 
-  const files = scene.cards.filter(c => !c.folder);
+  const files = scene.cards.filter(c => c.file);
   const focus = files.find(c => c.focus) ?? (files.length === 1 ? files[0] : undefined);
-  const folders = scene.cards.length - files.length;
+  const folders = scene.cards.filter(c => !c.file && !c.sheet).length;
   const count = [
     files.length && (files.length === 1 ? "1 file" : `${files.length} files`),
-    folders && (folders === 1 ? "1 closed folder" : `${folders} closed folders`)
+    folders && (folders === 1 ? "1 folder" : `${folders} folders`)
   ].filter(Boolean).join(", ");
   const question = scene.comparison;
   const title = question ? question.sourceId + " · " + question.answer.symbol
@@ -590,6 +594,7 @@ function drawPage(
       }
     }
   }
+  for (const tie of scene.ties.filter(t => intersects(t, tile))) trace(tie, true);
   const cards = scene.cards.filter(c => intersects(c, tile));
   for (const card of cards) {
     const b = project(card);
@@ -603,12 +608,13 @@ function drawPage(
   }
   for (const wire of scene.wires.filter(w => intersects(w, tile))) {
     trace(wire, false);
+    wire.ends.forEach((end, i) => mark(x(end.x), y(end.y), i === 0));
   }
   for (const card of cards) {
     const b = project(card);
     const first = card.rows[0];
-    const header = Math.min(31, first ? y(first.y + first.h / 2) - b.y - 12 : b.h - 4);
-    const { pad, inset } = printCardInsets(b, header, card.spacingPins.map(project));
+    const header = Math.min(31, first ? y(first.y) - b.y - 2 : b.h - 4);
+    const { pad } = printCardInsets(b, header, card.spacingPins.map(project));
     const titleY = b.y + Math.min(header - 6, 22);
     label(b.x + pad, titleY, card.title, b.w - pad * 2, 15.4, 700, tokens.ink);
     if (first) line(b.x + 1, b.y + header, b.x + b.w - 1, b.y + header, tokens.rule);
@@ -618,11 +624,28 @@ function drawPage(
       }
       label(b.x + 10, b.y + header + 15, card.badge, b.w - 20, 12.6, 700, tokens.doorwayText);
     }
+    if (card.about) {
+      const room = b.w - 2 * pad, end = first ? y(first.y) : b.y + b.h - 4;
+      let top = b.y + header + 15, line = "";
+      ruler.font = "400 12px Arial, sans-serif";
+      for (const word of `${card.about.text} `.split(" ")) {
+        const longer = line ? `${line} ${word}` : word;
+        if (word && ruler.measureText(longer).width <= room) { line = longer; continue; }
+        // The last line there is room for says that more follows.
+        const last = top + 14 > end - 3 && !!word;
+        if (top > end - 3) break;
+        label(b.x + pad, top, last ? `${line} …` : line, room, 12, 400, tokens.secondary);
+        if (last) break;
+        top += 14;
+        line = word;
+      }
+    }
     // A closed folder has no rule below its name. Its count fits under the letters themselves.
     let bottom = card.folder ? titleY + 4 : b.y + header + (card.badge ? 15 : 0);
     for (const row of card.rows) {
       const cy = y(row.y + row.h / 2);
-      const left = mirrored ? b.x + b.w - inset : b.x + inset;
+      const left = x(row.x), beside = card.rows.filter(other => other.x > row.x + 1).map(other => x(other.x) - 10);
+      const right = row.type ? Math.min(b.x + b.w - 8, x(row.x + row.w) - 2) : Math.min(b.x + b.w - 8, ...beside);
       if (row.badge && tokens.doorwayFill !== "none") {
         draw("rect", {
           x: b.x + 4, y: cy - 11, width: Math.max(0, b.w - 8), height: 35, rx: 2,
@@ -635,11 +658,18 @@ function drawPage(
       }
       if (question && row.selected) draw("rect", { x: b.x + 5, y: cy - 11, width: b.w - 10,
         height: row.badge ? 36 : 22, rx: 2, fill: tokens.selectedRowFill, stroke: tokens.selectedRowStroke, "stroke-width": 2 });
-      label(left, cy + 4, row.title, b.w - 2 * inset, 13.2, row.selected && !partner ? 700 : 400, tokens.ink, mirrored);
-      if (row.badge) label(left, cy + 20, row.badge, b.w - inset - 8, 12.5, 700, tokens.doorwayText, mirrored);
+      const weight = (row.selected || row.open) && !partner ? 700 : 400;
+      ruler.font = `${weight} 13.2px Arial, sans-serif`;
+      const said = Math.min(right - left, ruler.measureText(row.title).width + 1);
+      label(left, cy + 4, row.title, right - left, 13.2, weight, tokens.ink);
+      if (row.type) label(right, cy + 4, row.type, right - left - said - 10, 12, 400, tokens.secondary, true);
+      if (row.badge) label(left, cy + 20, row.badge, right - left, 12.5, 700, tokens.doorwayText);
       bottom = cy + (row.badge ? 20 : 4);
     }
-    for (const pin of card.pins) mark(x(pin.x + pin.w / 2), y(pin.y + pin.h / 2), pin.offers, pin.internals);
+    // A name is larger on paper than on the screen, so the cells right below one stand a little lower.
+    const lower = first || !card.cells.length ? 0 : Math.max(0, titleY + 6 - y(Math.min(...card.cells.map(cell => cell.y))));
+    for (const cell of card.cells.filter(c => intersects(c, tile))) draw("circle", { cx: x(cell.x + cell.w / 2), cy: y(cell.y + cell.h / 2) + lower, r: 3, fill: tokens.rule });
+    for (const pin of card.pins) mark(x(pin.x + pin.w / 2), y(pin.y + pin.h / 2), pin.offers);
     const lines = card.counts.length > 1 && b.y + b.h - bottom >= 38
       ? [card.counts.slice(0, -1).join(" · "), card.counts[card.counts.length - 1]] : [card.counts.join(" · ")];
     if (b.y + b.h - bottom >= 21) {
@@ -673,7 +703,6 @@ function drawPage(
     scene.peel,
     scene.scanFiles ? scene.scanFiles + " files in scan" : "",
     scene.hidden ? `${scene.hidden} hidden connection${scene.hidden === 1 ? "" : "s"}` : "",
-    files.some(c => c.counts.length) ? "Folded rows omitted" : "",
     shortened ? "Labels shortened" : ""
   ];
   const coordinates = layout.tiles.length > 1 ? `Row ${tile.row} of ${layout.rows}   /   Column ${tile.column} of ${layout.columns}` : "";

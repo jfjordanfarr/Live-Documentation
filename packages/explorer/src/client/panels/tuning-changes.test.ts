@@ -26,10 +26,10 @@ describe("the Tuning settings that differ from the defaults", () => {
     tuning.bezier.stubMin = 20;
     tuning.appearance.marbles = "on";
     tuning.forceGraph.groupWrappers = "off";
-    tuning.localMap.hubPins = "cards";
+    tuning.localMap.step = "whole";
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([
       { group: "bezier", key: "stubMin" },
-      { group: "localMap", key: "hubPins" },
+      { group: "localMap", key: "step" },
       { group: "forceGraph", key: "groupWrappers" },
       { group: "appearance", key: "marbles" }
     ]);
@@ -47,22 +47,14 @@ describe("the Tuning settings that differ from the defaults", () => {
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([]);
   });
 
-  it("leave out the 2D Structure/Flow toggle, which lives on the toolbar and no longer in Tuning", () => {
-    const tuning = getDefaultTuning();
-    tuning.localMap.directoryLayout = "flow";
-    expect(changedSettings(tuning, getDefaultTuning())).toEqual([]);
-  });
-
-  it("are not taken by a reset where they are the viewer's own: palette, reading and toolbar layout stay, every lever goes", () => {
+  it("are not taken by a reset where they are the viewer's own: palette and reading stay, every lever goes", () => {
     const tuning = getDefaultTuning();
     tuning.appearance.reads = "usesFirst";
     tuning.appearance.palette = "slateStructure";
     tuning.appearance.marbles = "on";
-    tuning.localMap.directoryLayout = "flow";
     tuning.localMap.columnGap = 140;
     takeTuning(tuning, getDefaultTuning());
     expect(tuning.appearance).toEqual({ ...getDefaultTuning().appearance, palette: "slateStructure", reads: "usesFirst" });
-    expect(tuning.localMap.directoryLayout).toBe("flow");
     expect(tuning.localMap.columnGap).toBe(getDefaultTuning().localMap.columnGap);
   });
 
@@ -92,7 +84,7 @@ describe("the control that shows a setting", () => {
     expect(tuningControlId({ group: "history", key: "changeEmphasis" })).toBe("tuning-history-change-emphasis");
     expect(tuningControlId({ group: "appearance", key: "palette" })).toBe("tuning-palette");
     expect(tuningControlId({ group: "bezier", key: "stubMaxOffset" })).toBe("tuning-stub-max-offset");
-    expect(tuningControlId({ group: "localMap", key: "hubPins" })).toBe("tuning-hub-pins");
+    expect(tuningControlId({ group: "localMap", key: "step" })).toBe("tuning-step");
     expect(tuningControlId({ group: "forceGraph", key: "flowPolarity" })).toBe("tuning-force-flow-polarity");
   });
 

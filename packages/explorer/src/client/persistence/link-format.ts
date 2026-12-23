@@ -18,8 +18,14 @@ import { BOARD_KINDS, formatAddress, formatReference, parseAddress, parseReferen
 
 import { LAYOUT_RANGES, readLayoutSettings, type LayoutSettings } from "../layout-presets";
 import {
-  ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, DIRECTORY_LAYOUTS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS,
-  SCAN_PACES, STEPS, WAY_DOWNS
+  CHAMBER_STYLE_CHOICES,
+  DIRECTION_MARKS,
+  FLOW_POLARITIES,
+  GROUP_WRAPPERS,
+  SCAN_GROWTHS,
+  SCAN_PACES,
+  STEPS,
+  WAY_DOWNS
 } from "../types";
 import { MAX_VIEW_STATE_CHARACTERS, unpacksWithin } from "./lz-bound";
 
@@ -43,7 +49,7 @@ export const FILE_KINDS = ["code", "tests", "assets", "docs", "unsupported"] as 
 /** One kind of file a Display switch shows or hides. */
 export type FileKind = typeof FILE_KINDS[number];
 
-/** How a Local Map picture is arranged. */
+/** How the 3D room is arranged. */
 export type Arrangement = "structure" | "flow";
 
 /** How a derived World Map slice expands from its seeded systems or regions. */
@@ -59,6 +65,9 @@ export interface LinkSlice {
   /** Strictly the seeds (`only`), downstream (`uses`), upstream (`usedBy`), or directed both (`both`). */
   show: SliceShow;
 }
+
+/** One open name: a row, and each part gone into from it, by its name or its place in the list. */
+export interface LinkOpening { of: string; way?: string[] }
 
 /** What is held and what is asked. Each text is an address unless said otherwise. */
 export interface LinkAsk {
@@ -80,6 +89,8 @@ export interface LinkAsk {
   found?: string;
   /** Where the Knowledge Center's walk starts: a file, a row or a folder. */
   reachFrom?: string;
+  /** The names that stand open into what they are made of: a file's row, and the way of parts down from it. A name on the way is open too. */
+  open?: LinkOpening[];
   /** Everything connected to what is held, not only what it reaches. */
   group?: true;
   /** The commit whose moment the map shows: 7 to 64 hexadecimal characters. */
@@ -96,7 +107,7 @@ export interface LinkAsk {
 export interface LinkStart {
   /** The board, the 3D room, the 2D cards, or the Knowledge Center. */
   picture: "world" | "room" | "cards" | "center";
-  /** The arrangement of the room or the cards the link opens in; unsaid, the reader's own. */
+  /** The arrangement of the room the link opens in; unsaid, the reader's own. */
   arranged?: Arrangement;
 }
 
@@ -104,22 +115,14 @@ export interface LinkStart {
 export interface LinkLook {
   /** The room's arrangement, when the link does not open in the room. */
   room?: Arrangement;
-  /** The cards' arrangement, when the link does not open in the cards. */
-  cards?: Arrangement;
   /** The Local Map picture behind the board or the Knowledge Center. */
   picture?: "room" | "cards";
   /** What is read stands as the reading dialog over the cards. */
   dialog?: true;
-  /** Cards whose rows stand revealed, by file. */
-  rows?: Array<{ of: string; show: "connected" | "all" }>;
-  /** Closed folders whose files joined to what is held are shown. */
-  unfolded?: string[];
   /** Folders whose shells stand popped open in the room. */
   popped?: string[];
   /** Descriptions folded everywhere. */
   descriptions?: false;
-  /** Descriptions opened or folded one by one, for a file, a row or a file's internals. */
-  described?: Array<{ of: string; open: boolean }>;
   /** Resting connections shown or hidden where the sender changed it: on the board, and on the Local Map picture the link opens. */
   connections?: { world?: boolean; map?: boolean };
   /** The history's step panel names each commit's author. */
@@ -158,7 +161,6 @@ const FOLDER: readonly Kind[] = ["folder"];
 const ROW: readonly Kind[] = ["row"];
 const PATH_END: readonly Kind[] = ["file", "row", "folder"];
 const READABLE: readonly Kind[] = ["file", "row", "internals", "folder"];
-const DESCRIBED: readonly Kind[] = ["file", "row", "internals"];
 const SLICE_SEED: readonly Kind[] = ["system", "region"];
 const ANYTHING: readonly Kind[] = ["file", "folder", "row", "internals", ...BOARD_KINDS];
 const ARROW = " -> ";
@@ -167,13 +169,15 @@ const ARROW = " -> ";
 const NEVER_IN_AN_ANCHOR = /[\p{Cc}\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
 const MAX_ANCHOR = 512;
 const MAX_STEP = 100_000;
+/** The longest way of parts, and the longest name on it, that a link may carry. */
+const MAX_WAY = 64;
+const MAX_PART = 256;
 const SETTING_NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/u;
 
 /** The named choices a link may carry, each with what it may say: the same table `readLayoutSettings` reads by. */
 const CHOICES = {
   localMap: {
-    directoryLayout: DIRECTORY_LAYOUTS, arrival: ARRIVALS, arrivalWaits: ARRIVAL_WAITS, framing: FRAMINGS, step: STEPS,
-    directionMarks: DIRECTION_MARKS, wayDown: WAY_DOWNS, hubPins: HUB_PINS
+    step: STEPS, directionMarks: DIRECTION_MARKS, wayDown: WAY_DOWNS
   },
   forceGraph: {
     groupWrappers: GROUP_WRAPPERS, scanGrowth: SCAN_GROWTHS, scanPace: SCAN_PACES, flowPolarity: FLOW_POLARITIES, chamberStyle: CHAMBER_STYLE_CHOICES
@@ -272,7 +276,7 @@ function settings(value: unknown): { kept?: LayoutSettings; dropped: string[] } 
 }
 
 function askOf(value: unknown, names: Names): LinkAsk {
-  const given = group(value, "what is asked", ["subject", "held", "to", "via", "at", "compare", "read", "found", "reachFrom", "group", "when", "hidden", "builtOn", "slice"]);
+  const given = group(value, "what is asked", ["subject", "held", "to", "via", "at", "compare", "read", "found", "reachFrom", "open", "group", "when", "hidden", "builtOn", "slice"]);
   const ask: LinkAsk = {};
   if (given.subject !== undefined) ask.subject = address(given.subject, "the subject", FILE, names);
   if (given.held !== undefined) {
@@ -323,6 +327,20 @@ function askOf(value: unknown, names: Names): LinkAsk {
   }
   if (given.found !== undefined) ask.found = address(given.found, "what was last read", ["file", "folder"], names);
   if (given.reachFrom !== undefined) ask.reachFrom = address(given.reachFrom, "where the walk starts", PATH_END, names);
+  if (given.open !== undefined) {
+    const open = list(given.open, "the names opened").map(each => {
+      const one = group(each, "a name opened", ["of", "way"]);
+      const way = one.way === undefined ? [] : list(one.way, "the way to an open part");
+      if (way.length > MAX_WAY) refuse("the way to an open part is longer than a link may say");
+      const parts = way.map(part => {
+        if (typeof part !== "string" || part === "" || part.length > MAX_PART || /[/#]/u.test(part) || NEVER_IN_AN_ANCHOR.test(part)) refuse("the way to an open part does not read");
+        return part;
+      });
+      named(names, parts.length);
+      return { of: address(one.of, "a name opened", ROW, names), ...(parts.length > 0 ? { way: parts } : {}) };
+    });
+    if (open.length > 0) ask.open = open;
+  }
   if (given.group !== undefined) ask.group = only(given.group, "the connected group", true);
   if (given.when !== undefined) {
     if (typeof given.when !== "string" || !/^[0-9a-f]{7,64}$/u.test(given.when)) refuse("the commit is not 7 to 64 hexadecimal characters");
@@ -349,12 +367,16 @@ function startOf(value: unknown): LinkStart {
   const picture = word(given.picture, "the picture it opens in", ["world", "room", "cards", "center"] as const);
   if (given.arranged === undefined) return { picture };
   if (picture !== "room" && picture !== "cards") refuse("only the room and the cards are arranged");
-  return { picture, arranged: word(given.arranged, "the arrangement", ["structure", "flow"] as const) };
+  const arranged = word(given.arranged, "the arrangement", ["structure", "flow"] as const);
+  // A link made before the cards arranged themselves by what is pinned (2026-12-22) names an arrangement for them too.
+  return picture === "room" ? { picture, arranged } : { picture };
 }
 
 function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[]): LinkLook | undefined {
   const given = group(value, "how it was looked at", ["room", "cards", "picture", "dialog", "rows", "unfolded", "popped", "descriptions", "described", "connections", "authors", "settings"]);
   const look: LinkLook = {};
+  // "rows", "described" and "unfolded" are read and passed over: until 2026-12-22 cards unfolded their rows and
+  // descriptions in place, and a closed folder those of its files that joined a pin.
   const arrangements = ["structure", "flow"] as const;
   if (given.room !== undefined) {
     if (start.picture === "room") refuse("the room's arrangement is said where the link opens");
@@ -362,34 +384,18 @@ function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[
   }
   if (given.cards !== undefined) {
     if (start.picture === "cards") refuse("the cards' arrangement is said where the link opens");
-    look.cards = word(given.cards, "the cards' arrangement", arrangements);
+    word(given.cards, "the cards' arrangement", arrangements);
   }
   if (given.picture !== undefined) {
     if (start.picture !== "world" && start.picture !== "center") refuse("a picture kept for later is said only behind the board or the Knowledge Center");
     look.picture = word(given.picture, "the picture kept for later", ["room", "cards"] as const);
   }
   if (given.dialog !== undefined) look.dialog = only(given.dialog, "the reading dialog", true);
-  if (given.rows !== undefined) {
-    const rows = list(given.rows, "the rows revealed").map(each => {
-      const row = group(each, "a card's revealed rows", ["of", "show"]);
-      return { of: address(row.of, "a card with rows revealed", FILE, names), show: word(row.show, "how many rows are revealed", ["connected", "all"] as const) };
-    });
-    if (rows.length > 0) look.rows = rows;
-  }
-  for (const part of ["unfolded", "popped"] as const) {
-    if (given[part] === undefined) continue;
-    const folders = list(given[part], "the folders opened on the picture").map(each => address(each, "a folder opened on the picture", FOLDER, names));
-    if (folders.length > 0) look[part] = folders;
+  if (given.popped !== undefined) {
+    const folders = list(given.popped, "the folders opened on the picture").map(each => address(each, "a folder opened on the picture", FOLDER, names));
+    if (folders.length > 0) look.popped = folders;
   }
   if (given.descriptions !== undefined) look.descriptions = only(given.descriptions, "the descriptions", false);
-  if (given.described !== undefined) {
-    const described = list(given.described, "the descriptions opened or folded").map(each => {
-      const one = group(each, "a description opened or folded", ["of", "open"]);
-      if (typeof one.open !== "boolean") refuse("a description is open or it is not");
-      return { of: address(one.of, "a described thing", DESCRIBED, names), open: one.open };
-    });
-    if (described.length > 0) look.described = described;
-  }
   if (given.connections !== undefined) {
     const connections = group(given.connections, "the connections shown", ["world", "map"]);
     const shown: { world?: boolean; map?: boolean } = {};

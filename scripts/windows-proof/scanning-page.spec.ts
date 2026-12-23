@@ -293,7 +293,7 @@ async function runIsolatedScan(
         if (errorText) return { kind: "error" as const, text: errorText, detail: errorEl?.getAttribute("data-detail")?.trim() ?? "" };
         return null;
       }, undefined, { timeout: timeouts.walkMs });
-      walkOutcome = await handle.jsonValue();
+      walkOutcome = (await handle.jsonValue())!;
     } catch (error) {
       const summary = await readPageStateSummary(page);
       const dropDiag = road === "dropped"
@@ -333,7 +333,7 @@ async function runIsolatedScan(
       if (errorText) return { kind: "error" as const, text: errorText };
       return null;
     }, undefined, { timeout: timeouts.scanMs });
-    const scanState = await scanHandle.jsonValue();
+    const scanState = (await scanHandle.jsonValue())!;
     if (scanState.kind === "error") {
       await captureFailure();
       return { status: "scan-failed", detail: scanState.text, seconds: elapsed(), pageErrors };

@@ -5,13 +5,13 @@
  * step of its own. Each act is its own case, on the estate sample, which does not grow with this repository: the case
  * counts the browser's history entries before and after the act, and for a step goes Back and reads the address.
  * The last two cases hold the owner's defect of 2026-11-18: after Clear all pins, Back restores what was held, the
- * rows revealed and the shells popped.
+ * names standing open and the shells popped.
  *
  * Not recorded here: choosing one reference among several, and popping a shell by a press on the canvas.
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { folderAddress, type LinkAsk, linkCode, linkOf, type LinkRead } from "./link-state";
+import { folderAddress, type LinkAsk, linkCode, linkOf, type LinkRead, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
 import { closeKnowledgeCenter, goToWorldMap, openKnowledgeCenter, setDisplay } from "./shell-nav";
 import { localMapSettled, panIntoView } from "./still-picture";
@@ -35,6 +35,13 @@ const ROOM: LinkAsk = { start: "room", room: "structure", subject: SERVICE, held
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${file}"]`);
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+/** Presses something on a folder's card, brought into the frame first. */
+async function pressInFolder(page: Page, folder: string, selector: string): Promise<void> {
+  const control = page.locator(`#map-container .thing-folder[data-directory="${folder}"] ${selector}`);
+  await panIntoView(page, control);
+  await control.click();
+}
+
 /** Presses something on a card, brought into the frame first. */
 async function pressOnCard(page: Page, file: string, selector: string): Promise<void> {
   const control = card(page, file).locator(selector);
@@ -55,10 +62,10 @@ interface Act {
 const ACTS: readonly Act[] = [
   // A move to another place.
   { name: "opening a folder", step: true, from: CARDS,
-    act: page => button(page, `Open ${INNER}`).click(),
+    act: page => pressInFolder(page, FOLDER, `.thing-row[data-key="${INNER}"]`),
     done: now => now.openFolders.includes(folderAddress(INNER)) },
   { name: "closing a folder", step: true, from: CARDS,
-    act: page => button(page, `Close ${FOLDER}`).click(),
+    act: page => pressInFolder(page, FOLDER, ".thing-name"),
     done: now => !now.openFolders.includes(folderAddress(FOLDER)) },
   { name: "centring on another file", step: true, from: CARDS,
     act: page => pressOnCard(page, CONFIG, '[aria-label="Centre on App.config"]'),
@@ -113,13 +120,9 @@ const ACTS: readonly Act[] = [
   { name: "unpinning a file that is not the subject", step: false, from: TWO_HELD,
     act: page => pressOnCard(page, CONFIG, ".local-file-pin"),
     done: now => !now.pins.includes(CONFIG) },
-  { name: "revealing a card's rows", step: false, from: CARDS,
-    act: async page => {
-      const reveal = page.locator("#map-container .node-card [data-symbol-disclosure]").first();
-      await panIntoView(page, reveal);
-      await reveal.click();
-    },
-    done: (now, before) => JSON.stringify(now.rowsShown ?? {}) !== JSON.stringify(before.rowsShown ?? {}) },
+  { name: "opening a name into what it is made of", step: false, from: CARDS,
+    act: page => pressOnCard(page, SERVICE, '.symbol-row[data-symbol="PaymentService"] .symbol-label'),
+    done: now => now.open?.length === 1 },
   { name: "folding the descriptions", step: false, from: CARDS,
     act: page => button(page, "Descriptions").click(),
     done: now => now.descriptions === false },
@@ -129,9 +132,6 @@ const ACTS: readonly Act[] = [
   { name: "showing or hiding the resting connections", step: false, from: CARDS,
     act: page => button(page, "Show connections").click(),
     done: (now, before) => now.connections !== before.connections },
-  { name: "arranging the cards by Flow", step: false, from: CARDS,
-    act: page => button(page, "Flow").click(),
-    done: now => now.cards === "flow" },
   { name: "zooming out", step: false, from: CARDS,
     act: page => button(page, "Zoom Out").click(),
     done: () => true }
@@ -155,7 +155,7 @@ const entries = (page: Page): Promise<number> => page.evaluate(() => window.hist
 /** What Back must bring back: the place, what the map is about, what is held and asked, and what was opened on it. */
 const kept = (link: LinkRead) => ({
   place: link.place, picture: link.picture, subject: link.subject, pins: link.pins, openFolders: [...link.openFolders].sort(),
-  to: link.to, read: link.readTarget, rowsShown: link.rowsShown ?? {}, popped: [...link.popped ?? []].sort()
+  to: link.to, read: link.readTarget, open: link.open ?? [], popped: [...link.popped ?? []].sort()
 });
 
 async function open(page: Page, from: LinkAsk): Promise<LinkRead> {
@@ -167,6 +167,7 @@ async function open(page: Page, from: LinkAsk): Promise<LinkRead> {
 for (const { name, step, from, act, done } of ACTS) {
   test(`${name} is ${step ? "a step that Back takes back" : "no step of its own"}`, async ({ page }) => {
     test.setTimeout(90_000);
+    // What a card holds is pressed at reading size: farther out a press means the card, and the card's name covers it.
     const before = await open(page, from);
     const count = await entries(page);
     await act(page);
@@ -190,15 +191,16 @@ async function clearAll(page: Page): Promise<void> {
   await rested(page);
 }
 
-test("after Clear all pins, Back restores what was held and the rows revealed on its cards", async ({ page }) => {
+test("after Clear all pins, Back restores what was held and the name standing open", async ({ page }) => {
   test.setTimeout(90_000);
-  const before = await open(page, { ...CARDS, rowsShown: { [SERVICE]: "all" } });
-  expect(before.rowsShown, "the service's rows stand revealed before the press").toEqual({ [SERVICE]: "all" });
+  const before = await open(page, { ...CARDS, open: [{ of: rowAddress(SERVICE, "PaymentService") }] });
+  expect(before.open, "the service's name stands open before the press").toHaveLength(1);
   await clearAll(page);
   await page.goBack();
-  await expect.poll(() => kept(linkOf(page)), { message: "Back restores the pins, the folder and the revealed rows" }).toEqual(kept(before));
+  await expect.poll(() => kept(linkOf(page)), { message: "Back restores the pins, the folder and the open name" }).toEqual(kept(before));
   await rested(page);
   await expect(card(page, SERVICE), "the service's card stands again").toBeVisible();
+  await expect(page.locator("#map-container .thing-sheet"), "with its name open").toHaveCount(1);
 });
 
 test("after Clear all pins in the room, Back restores what was held and the shells popped", async ({ page }) => {

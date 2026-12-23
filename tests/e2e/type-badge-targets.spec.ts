@@ -16,11 +16,8 @@ const PROCESSOR = `${SRC}/processor.ts`;
 test.use({ viewport: { width: 1600, height: 1000 } });
 
 test("a parameters badge whose types live in two files lists both and opens only the row chosen", async ({ page }) => {
-  const state = linkCode({ subject: PROCESSOR, held: [PROCESSOR], rowsShown: { [PROCESSOR]: "all" } });
+  const state = linkCode({ subject: PROCESSOR, held: [PROCESSOR] });
   await page.goto(`/?s=${state}`);
-  await localMapSettled(page);
-  // The 8-card arrival auto-fits to k ≈ 0.619, just inside the 0.62 schematic LOD that hides inline card micro-buttons.
-  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
   await localMapSettled(page);
 
   const badge = page.locator('[data-symbol="run"] .type-badge-param');

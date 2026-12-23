@@ -492,12 +492,12 @@ export function encodeLinkPath(path: string): string {
 }
 
 /** A name as the doc writes it. */
-function name(value: string): string {
+export function name(value: string): string {
   return writeValue(NAME, value);
 }
 
 /** A name linked to a target: `[name](target)`. */
-function linked(label: string, target: string): string {
+export function linked(label: string, target: string): string {
   return `[${name(label)}](${writeValue(LINK, target)})`;
 }
 

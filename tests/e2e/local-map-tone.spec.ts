@@ -4,12 +4,12 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { type LinkAsk, linkCode, rowAddress } from "./link-state";
 import { openKey } from "./shell-nav";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 /**
  * Tone on the 2D Local Map (2026-11-15; the owner's "font hierarchy" and "more little nits than we can count"). Read
- * from the page as drawn, with the colours the browser computed: a card's text stands in three tones, the file's name
- * and a symbol's name leading the prose that describes them, each legible against the card; no wire glows, at rest,
+ * from the page as drawn, with the colours the browser computed: a card's names lead the prose that describes it, each
+ * legible against the card; no wire glows, at rest,
  * kept by a hover or dimmed by one, and a wire a hover keeps is drawn exactly as a wire at rest, since a hover fades
  * the irrelevant and boosts nothing; an opened directory's outline can be seen against the map and is no stronger than
  * a card's border; and each sample of the 2D legend is drawn in the colours and at the strength of the mark it names.
@@ -55,26 +55,22 @@ const wires = (page: Page) => page.locator("#map-connections .connection-path").
     return { classes: [...path.classList], opacity: Number(style.opacity), filter: style.filter };
   }));
 
-test("a card's text stands in three tones, names leading the prose, each legible against the card", async ({ page }) => {
+test("a card's names lead the prose that describes it, each legible against the card", async ({ page }) => {
   // Its subject is the tones at reading size and three presses out, not the arrival: it begins at reading size, where
   // the arrival that ships (2026-11-22) would have pulled back already and three presses would be the overview.
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
-  // Use an annotated file (word-seams.ts) that has both authored Purpose prose and described symbols; unannotated
-  // estate files omit the empty .local-reading-purpose block (2026-11-24).
   await open(page, `/?s=${linkCode({ start: "cards", subject: wordSeams })}`, wordSeams);
   const card = `.node-card[data-id="${wordSeams}"]`;
   const tones = {
     file: await toneOf(page, `${card} .local-file-name-text`),
-    symbol: await toneOf(page, `${card} .symbol-row:not(.internals-row) .symbol-label-text`),
-    purpose: await toneOf(page, `${card} .local-reading-purpose .local-reading-prose`),
-    description: await toneOf(page, `${card} .symbol-row .local-reading-slot[data-reading-open="true"] .local-reading-prose`)
+    symbol: await toneOf(page, `${card} .symbol-row .symbol-label-text`),
+    purpose: await toneOf(page, `${card} .thing-about`)
   };
-  const ratios = { file: ratio(tones.file), symbol: ratio(tones.symbol), purpose: ratio(tones.purpose), description: ratio(tones.description) };
+  const ratios = { file: ratio(tones.file), symbol: ratio(tones.symbol), purpose: ratio(tones.purpose) };
   test.info().annotations.push({ type: "contrast", description: JSON.stringify(Object.fromEntries(Object.entries(ratios).map(([name, value]) => [name, value.toFixed(2)]))) });
   for (const [name, value] of Object.entries(ratios)) expect(value, `${name} is legible small text`).toBeGreaterThanOrEqual(AA_SMALL_TEXT);
-  expect(tones.description.colour, "the Purpose and a description are one tone").toBe(tones.purpose.colour);
   expect(ratios.file, "the file's name leads its symbols' names, or equals them").toBeGreaterThanOrEqual(ratios.symbol);
   // The sizes are fixed by the fits, so the hierarchy is one of value: a name has half again the prose's contrast.
   expect(ratios.symbol / ratios.purpose, "a symbol's name leads the prose that describes it").toBeGreaterThanOrEqual(1.5);
@@ -82,13 +78,14 @@ test("a card's text stands in three tones, names leading the prose, each legible
   // Zoomed out, file and symbol names keep the exact same two tones.
   await zoomOut(page, 3);
   expect((await toneOf(page, `${card} .local-file-name-text`)).colour, "the file name").toBe(tones.file.colour);
-  expect((await toneOf(page, `${card} .symbol-row:not(.internals-row) .symbol-label-text`)).colour, "a symbol name").toBe(tones.symbol.colour);
+  expect((await toneOf(page, `${card} .symbol-row .symbol-label-text`)).colour, "a symbol name").toBe(tones.symbol.colour);
 });
 
 /** The opacity of a wire at rest: the stylesheet's 0.7, which the hovers leave to the wires they keep. */
 const WIRE = 0.7;
 
-test("no wire glows, and a hovered row's wires are drawn as a wire at rest while the others fade", async ({ page }) => {
+test("no wire glows, and a hovered row's own wires stand out by the others' fading", async ({ page }) => {
+  // At reading size, where the row stands to be pointed at.
   await open(page, estate(), payment);
   const rest = await wires(page);
   const plain = rest.filter(wire => !wire.classes.includes("bundle-run"));
@@ -98,7 +95,7 @@ test("no wire glows, and a hovered row's wires are drawn as a wire at rest while
   expect.soft([...new Set(plain.map(wire => wire.opacity))], "every wire at rest is drawn at one opacity").toEqual([WIRE]);
   const row = page.locator(`.node-card[data-id="${payment}"] .symbol-row[data-symbol="PaymentService"] .symbol-label`);
   await row.hover();
-  const kept = (wire: { classes: string[] }): boolean => wire.classes.includes("connection-highlighted");
+  const kept = (wire: { classes: string[] }): boolean => !wire.classes.includes("thing-line--faint");
   // The fade is a 150 ms transition: wait for it to end, then read.
   await expect.poll(async () => Math.max(...(await wires(page)).filter(wire => !kept(wire)).map(wire => wire.opacity))).toBeLessThanOrEqual(0.1);
   await page.waitForTimeout(250);
@@ -106,7 +103,8 @@ test("no wire glows, and a hovered row's wires are drawn as a wire at rest while
   const own = hovered.filter(kept), dimmed = hovered.filter(wire => !kept(wire));
   expect(own.length).toBeGreaterThan(0);
   expect(dimmed.length, "the row's wires are some of the picture's, not all").toBeGreaterThan(0);
-  expect.soft([...new Set(own.map(wire => wire.opacity))], "a wire the hover keeps is drawn as a wire at rest, not above it").toEqual([WIRE]);
+  // The hover draws the name's own lines, each to the name it reaches, over the pair lines that step back.
+  expect(own.every(wire => wire.classes.includes("thing-thread")), "what is kept is the name's own").toBe(true);
   expect.soft(own.filter(wire => wire.filter !== "none").length, "no kept wire glows").toBe(0);
   expect.soft(dimmed.filter(wire => wire.filter !== "none").length, "no dimmed wire glows").toBe(0);
 });
@@ -114,7 +112,7 @@ test("no wire glows, and a hovered row's wires are drawn as a wire at rest while
 test("zoomed far out, wires keep their resting opacity without any glow", async ({ page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await open(page, estate({ held: [rowAddress(payment, "PaymentService")] }), payment);
   await zoomOut(page, 7);
@@ -125,7 +123,7 @@ test("zoomed far out, wires keep their resting opacity without any glow", async 
 });
 
 test("an opened directory's outline can be seen against the map, is no stronger than a card's border, and is no filled box", async ({ page }) => {
-  await open(page, estate(), payment);
+  await openClientGrid(page);
   const read = await page.evaluate(() => {
     const shape = document.querySelector<SVGPathElement>("#map-container .local-membrane-shape")!;
     const layers: string[] = [];
@@ -200,16 +198,13 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
       if (!element) throw new Error(`Nothing matches ${selector}`);
       return getComputedStyle(element, pseudo);
     };
-    const box = (declared: CSSStyleDeclaration) => ({ background: declared.backgroundColor, border: declared.borderTopColor, radius: declared.borderRadius, width: declared.width, height: declared.height, shadow: declared.boxShadow });
     const stops = [...document.querySelectorAll("#map-connections linearGradient")[0].querySelectorAll("stop")].map(stop => getComputedStyle(stop).stopColor);
     const wire = style("#map-connections path.connection-path:not(.bundle-run):not(.back-route)");
     // The sample is one wire (2026-11-16; until then a row for each end): its two ends are its gradient's first and last colours.
     const sample = (selector: string) => { const declared = style(selector); return { ends: declared.backgroundImage.match(/rgba?\([^)]+\)/gu) ?? [], opacity: declared.opacity, glow: declared.boxShadow, height: parseFloat(declared.height) }; };
     return {
       wire: { offers: stops[0], uses: stops[stops.length - 1], opacity: wire.opacity, glows: wire.filter !== "none", width: parseFloat(wire.strokeWidth) },
-      sample: sample("#local-legend .legend-swatch"),
-      dots: { offers: box(style("#map-container .symbol-anchor.dot.outbound:not(.internals-anchor)")), uses: box(style("#map-container .symbol-anchor.dot.inbound:not(.internals-anchor)")) },
-      dotSamples: { offers: box(style("#local-legend .legend-symbol--outbound")), uses: box(style("#local-legend .legend-symbol--inbound")) }
+      sample: sample("#local-legend .legend-swatch")
     };
   });
   // The backing samples beside cards of each kind that are not the subject, whose own border is the selection's.
@@ -221,9 +216,6 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
   expect.soft(read.sample.opacity, "the wire, at a wire's own opacity").toBe(read.wire.opacity);
   expect.soft(read.sample.glow !== "none", "the wire glows only if a wire does").toBe(read.wire.glows);
   expect.soft(Math.abs(read.sample.height - read.wire.width), "the wire is as thick as a wire, to half a pixel").toBeLessThanOrEqual(0.5);
-  for (const end of ["offers", "uses"] as const) expect.soft(read.dotSamples[end], `the ${end} port`).toEqual(read.dots[end]);
-  expect(read.dots.offers.radius).toBe("0px");
-  expect(read.dots.uses.radius).toBe("50%");
   // Backing Marks' default (2026-11-27): the tests' ring round a card whose border is a card's, and the documentation's
   // edge on a card with no ring.
   expect.soft(backing.cardSample, "a test-backed card: the card in its own border, inside the test ring").toEqual(backing.card);

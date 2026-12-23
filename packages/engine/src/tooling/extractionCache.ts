@@ -23,7 +23,7 @@ import type { FileHost, SourceReadingMeta, WorkspaceReads } from "./workspaceFil
 export { sha256Hex };
 
 /** Current schema version for serialized per-file extraction caches. */
-export const EXTRACTION_CACHE_FORMAT_VERSION = 1 as const;
+export const EXTRACTION_CACHE_FORMAT_VERSION = 2 as const;
 
 /**
  * Guard window (ms) for fast `stat` validation: a cached `mtimeMs` is trusted without reading bytes only when it is

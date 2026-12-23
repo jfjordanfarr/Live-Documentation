@@ -367,10 +367,18 @@ function passages(points: readonly Point[], axis: "x" | "y", low: number, high: 
   return hits;
 }
 
-/** Pair facing edges once, even when the path runs backwards or the comparison interleaves two sets of tiles. */
+/**
+ * Pair facing edges once, even when the path runs backwards or the comparison interleaves two sets of tiles.
+ *
+ * The wires of one symbol run together as one line until they part, and where that line crosses an edge it has one
+ * reference, the first wire's: forty uses of one symbol used to ask for forty names at a single stroke, and the page
+ * refused to print. `stroke` is the width of a printed line across each axis; wires less than that apart on both facing
+ * sheets are one line there. A wire picked out of a bundle keeps its own name.
+ */
 export function seamLocators(tiles: readonly PrintTile[], wires: readonly { number: number; peeled?: boolean; points: readonly Point[] }[],
-  sheet: (index: number) => number = index => index + 1): SeamLocator[][] {
+  sheet: (index: number) => number = index => index + 1, stroke: Point = { x: 0, y: 0 }): SeamLocator[][] {
   const result: SeamLocator[][] = tiles.map(() => []);
+  const lines = new Map<string, { a: number; b: number }[]>();
   for (const { number, points, peeled } of wires) {
     for (const [i, tile] of tiles.entries()) {
       for (const axis of ["x", "y"] as const) {
@@ -393,6 +401,11 @@ export function seamLocators(tiles: readonly PrintTile[], wires: readonly { numb
           const middle = (a + b) / 2;
           const earlier = horizontal || a < b;
           if (middle < low || middle > high || (prev && earlier && middle === low) || (next && !earlier && middle === high)) continue;
+          if (!peeled) {
+            const edge = `${i} ${axis}`, drawn = lines.get(edge) ?? lines.set(edge, []).get(edge)!;
+            if (drawn.some(line => Math.abs(line.a - a) < stroke[across] && Math.abs(line.b - b) < stroke[across])) continue;
+            drawn.push({ a, b });
+          }
           const name = "R" + number + (++visit > 1 ? "." + visit : "");
           result[i].push({ edge: horizontal ? "right" : "bottom", at: a, route: name, sheet: sheet(j) });
           result[j].push({ edge: horizontal ? "left" : "top", at: b, route: name, sheet: sheet(i) });

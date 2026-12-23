@@ -1,16 +1,32 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { inDialog, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { setDisplay } from "./shell-nav";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
+/**
+ * What a card on the 2D map says of itself, and the reader that holds the whole of it. A card shows its file's purpose in
+ * a few lines and never grows with what is read: pressing the file's name, or a name that holds nothing more, opens the
+ * full text in the reader, and the map, its pins and its camera stand as they stood once the reader is closed.
+ */
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
-const card = (page: Page, id: string) => page.locator(`.node-card[data-id="${id}"]`);
+const pathfind = "packages/engine/src/live-docs/pathfind.ts";
+const logging = "tests/integration/programs/powershell/rollout/lib/Logging.ps1";
+const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
+const row = (page: Page, id: string, symbol: string) => card(page, id).locator(`.symbol-row[data-symbol="${symbol}"]`);
+const reader = (page: Page) => page.locator("#detail-panel");
 const url = (state: LinkAsk): string => `/?s=${linkCode({ start: "cards", ...state })}`;
 const state = (page: Page) => linkOf(page);
 
-const geometry = (page: Page) => page.locator(".node-card").evaluateAll(elements => elements.map(element => {
+async function open(page: Page, ask: LinkAsk, file: string, base = ""): Promise<void> {
+  await page.goto(`${base}${url(ask)}`);
+  await card(page, file).waitFor();
+  await localMapStill(page);
+}
+
+const geometry = (page: Page) => page.locator("#map-container .node-card").evaluateAll(elements => elements.map(element => {
   const rect = element.getBoundingClientRect();
   return { id: (element as HTMLElement).dataset.id!, box: [rect.x, rect.y, rect.width, rect.height] };
 }));
@@ -23,18 +39,17 @@ function samePicture(before: Picture, after: Picture): void {
   }
 }
 
+/** Every card's box in the map's own pixels, which no zoom changes. */
+const layoutBoxes = (page: Page) => page.locator("#map-container .node-card").evaluateAll(elements => elements.map(element => ({
+  id: (element as HTMLElement).dataset.id!, width: (element as HTMLElement).offsetWidth, height: (element as HTMLElement).offsetHeight
+})).sort((a, b) => a.id.localeCompare(b.id)));
+
 test.use({ viewport: { width: 1440, height: 960 } });
 
 test("full reading keeps map and pins, traps keyboard focus, and restores the opener on Close and Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(url({ subject: payment }));
-  const subject = card(page, payment), opener = subject.locator(".local-file-name");
-  await opener.waitFor();
-  await localMapStill(page);
-  await expect(page.locator("#tuning-hold-still")).toHaveCount(0);
-  // The phone's fitted card is a single pointer target. Restore separate title and body targets before opening Reader.
-  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
-  await localMapStill(page);
+  await open(page, { subject: payment }, payment);
+  const opener = card(page, payment).locator(".local-file-name");
   await expect(opener).toBeInViewport();
   const before = await geometry(page);
   await opener.click();
@@ -53,128 +68,167 @@ test("full reading keeps map and pins, traps keyboard focus, and restores the op
   samePicture(before, await geometry(page));
   await opener.click();
   await page.goBack();
-  await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+  await expect(reader(page)).not.toHaveClass(/visible/u);
   expect(state(page).pins).toEqual([]);
   samePicture(before, await geometry(page));
 });
 
-test("an explicit fold through More stays folded while More keeps keyboard focus, and cards carry no book buttons", async ({ page }) => {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
-  });
-  await page.goto(url({ subject: payment }));
-  const subject = card(page, payment), more = subject.locator(".local-file-more");
-  await more.waitFor();
-  await localMapStill(page);
-  await expect(page.locator(".local-file-read, .local-symbol-read")).toHaveCount(0);
-  await page.keyboard.press("Tab");
-  await more.focus();
-  await page.keyboard.press("Enter");
-  const hideItem = page.getByRole("menu").getByRole("menuitem", { name: "Hide description", exact: true });
-  await expect(hideItem).toBeVisible();
-  await hideItem.focus();
-  await page.keyboard.press("Enter");
-  await expect(more).toBeFocused();
-  await expect(subject.locator(".local-reading-purpose")).toBeHidden();
-  expect(state(page).described).toEqual([{ of: payment, open: false }]);
-  // Reopening More now offers the inverse action.
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("menu").getByRole("menuitem", { name: "Show description", exact: true })).toBeVisible();
-  await page.keyboard.press("Escape");
+test("a file's name opens the whole of its purpose, which the card cuts at a few lines, and moves nothing", async ({ page }) => {
+  await open(page, { held: [payment] }, payment);
+  // The scan is asked for again, by a request of the test's own: the body of the page's own response can be gone from
+  // the browser's inspector by the time it is read ("evicted from inspector cache", the gate of 2026-12-16).
+  const { graph } = await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData;
+  const description = graph.files[payment].description?.trim() ?? "";
+  expect(description.length, "the scan has a long purpose for the file").toBeGreaterThan(160);
+  const about = card(page, payment).locator(".thing-about");
+  await expect(about).toHaveText(description);
+  expect(await about.evaluate(element => element.scrollHeight > element.clientHeight + 1), "the card cuts it").toBe(true);
+  const before = await geometry(page);
+  await card(page, payment).locator(".local-file-name").click();
+  await expect(reader(page)).toHaveClass(/reading-dialog/u);
+  const title = reader(page).locator("#detail-title");
+  await expect(title).toHaveAttribute("data-copy-file", payment);
+  await expect(title).not.toHaveAttribute("data-copy-symbol");
+  await expect(reader(page).locator('[data-reader-section="description"]')).toHaveText(`Description ${description}`, { useInnerText: true });
+  samePicture(before, await geometry(page));
 });
 
-test("bottom-dock Descriptions toggle folds and restores summaries globally, persists via URL and localStorage, and leaves a link recipient's preference untouched", async ({ page, browser }) => {
-  await page.addInitScript(({ key, seed }) => {
-    const existing = JSON.parse(localStorage.getItem(key) ?? "null");
-    const merged = existing && typeof existing === "object"
-      ? { ...existing, version: seed.version, tuning: { ...(existing.tuning ?? {}), localMap: { ...(existing.tuning?.localMap ?? {}), ...seed.tuning.localMap } } }
-      : seed;
-    localStorage.setItem(key, JSON.stringify(merged));
-  }, {
-    key: PERSISTED_UI_KEY,
-    seed: { version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } }
-  });
-  await page.goto(url({ subject: payment, held: [payment] }));
-  const subject = card(page, payment);
-  const descriptionsButton = page.getByRole("button", { name: "Descriptions", exact: true });
-  await subject.waitFor();
-  await localMapStill(page);
+test("a name that holds nothing more opens at its own words in the reader, by mouse and by keyboard, and moves nothing", async ({ page }) => {
+  await open(page, { held: [logging] }, logging);
+  const name = row(page, logging, "script:Get-LogPrefix").locator(".symbol-label");
+  expect(await name.getAttribute("aria-expanded"), "nothing here opens on the map").toBeNull();
+  const before = await geometry(page), inspected = reader(page).locator("[data-reader-symbol].is-inspected a.reader-symbol-name");
+  for (const press of [() => name.click(), async () => { await name.focus(); await page.keyboard.press("Enter"); }]) {
+    await press();
+    await expect(inspected).toHaveText("script:Get-LogPrefix");
+    samePicture(before, await geometry(page));
+    await page.keyboard.press("Escape");
+    await expect(reader(page)).not.toHaveClass(/visible/u);
+    await expect(name).toBeFocused();
+  }
+});
 
-  await expect(descriptionsButton).toBeVisible();
-  await expect(descriptionsButton).toHaveAttribute("aria-pressed", "true");
-  await expect(descriptionsButton).toHaveAttribute("title", "Descriptions: show or hide inline summaries on cards");
-  await expect(subject.locator(".local-reading-purpose")).toBeVisible();
-  const describedRow = subject.locator('.symbol-row[data-symbol="PaymentService"]');
-  await expect(describedRow).not.toHaveClass(/local-row-short/u);
-  const openHeight = await subject.evaluate(el => (el as HTMLElement).offsetHeight);
+test("zooming changes no card's box, and what a card's name opens is the same at any size", async ({ page }) => {
+  await open(page, { held: [payment] }, payment);
+  const layout = await layoutBoxes(page), button = (name: string) => page.getByRole("button", { name, exact: true });
+  for (const presses of [["Zoom Out", 3], ["Zoom In", 5]] as const) {
+    for (let press = 0; press < presses[1]; press += 1) await button(presses[0]).click();
+    await localMapStill(page);
+    expect(await layoutBoxes(page), `after ${presses[0]}`).toEqual(layout);
+    const before = await geometry(page), name = card(page, payment).locator(".local-file-name-text");
+    const box = (await name.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(reader(page)).toContainText("Posting goes through a stored procedure");
+    samePicture(before, await geometry(page));
+    await page.keyboard.press("Escape");
+    await expect(reader(page)).not.toHaveClass(/visible/u);
+  }
+});
+
+test("the Descriptions button hides and shows every purpose at once, is kept, travels in the link, and leaves a recipient's own choice alone", async ({ page, browser }) => {
+  await open(page, { held: [payment] }, payment);
+  const button = page.getByRole("button", { name: "Descriptions", exact: true }), purposes = page.locator("#map-container .thing-about");
+  const kept = (on: Page) => on.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null")?.showDescriptions, PERSISTED_UI_KEY);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  const shown = await purposes.count(), height = await card(page, payment).evaluate(element => (element as HTMLElement).offsetHeight);
+  expect(shown).toBeGreaterThan(0);
   expect(state(page).descriptions).toBeUndefined();
 
-  // Fold descriptions globally via the bottom-dock toggle.
-  await descriptionsButton.click();
+  await button.click();
   await localMapStill(page);
-  await expect(descriptionsButton).toHaveAttribute("aria-pressed", "false");
-  await expect(subject.locator(".local-reading-purpose")).toBeHidden();
-  await expect(describedRow).toHaveClass(/local-row-short/u);
-  // The doorway short row: the name track, the doorway badge and the gaps. The badge is a button of the least target
-  // height, 24 px, and 12 px type since 2026-12-16 (an 18 px mark before, the row 41 px; 48 px with 17 px name track),
-  // and 49 px since 2026-12-18 when the symbol label rose to 13/18 px.
-  expect(await describedRow.evaluate(el => (el as HTMLElement).offsetHeight)).toBe(49);
-  expect(await subject.evaluate(el => (el as HTMLElement).offsetHeight)).toBeLessThan(openHeight);
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(purposes.filter({ visible: true })).toHaveCount(0);
+  expect(await card(page, payment).evaluate(element => (element as HTMLElement).offsetHeight), "the card gives the room back").toBeLessThan(height);
   expect(state(page).descriptions).toBe(false);
-  expect(state(page).described ?? []).toEqual([]);
+  await expect.poll(() => kept(page)).toBe(false);
 
-  // Saved in localStorage so opening a fresh bare link honors the saved preference.
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null")?.showDescriptions, PERSISTED_UI_KEY)).toBe(false);
-
-  // Override one symbol back open via More while global Descriptions is OFF.
-  await describedRow.locator(".local-symbol-more").click();
-  await page.getByRole("menu").getByRole("menuitem", { name: "Show description", exact: true }).click();
-  await localMapStill(page);
-  await expect(subject.locator(".local-reading-purpose")).toBeHidden();
-  await expect(describedRow).not.toHaveClass(/local-row-short/u);
-  await expect(describedRow.locator(".local-reading-slot")).toBeVisible();
-  expect(state(page).descriptions).toBe(false);
-  expect(state(page).described).toEqual([{ of: rowAddress(payment, "PaymentService"), open: true }]);
-
-  const sharedUrl = page.url();
-
-  // Opening the shared link in a fresh recipient context honors D: false + symbol override WITHOUT mutating recipient localStorage.
-  const recipientContext = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
   try {
-    const recipient = await recipientContext.newPage();
-    await recipient.goto(sharedUrl);
-    const recipientCard = card(recipient, payment);
-    await recipientCard.waitFor();
+    const recipient = await context.newPage();
+    await recipient.goto(page.url());
+    await card(recipient, payment).waitFor();
     await localMapStill(recipient);
     await expect(recipient.getByRole("button", { name: "Descriptions", exact: true })).toHaveAttribute("aria-pressed", "false");
-    await expect(recipientCard.locator(".local-reading-purpose")).toHaveAttribute("data-reading-open", "false");
-    await expect(recipientCard.locator(".local-reading-purpose")).toBeHidden();
-    const recipientRow = recipientCard.locator('.symbol-row[data-symbol="PaymentService"]');
-    await expect(recipientRow).not.toHaveClass(/local-row-short/u);
-    await expect(recipientRow.locator(".local-reading-slot")).toHaveAttribute("data-reading-open", "true");
-    // Acting on another control (Display filter) still leaves the recipient's own showDescriptions untouched.
+    await expect(recipient.locator("#map-container .thing-about").filter({ visible: true })).toHaveCount(0);
+    // Another control's own choice is stored, and the link's is still not taken for the recipient's.
     await setDisplay(recipient, "assets", false);
     await recipient.waitForTimeout(250);
-    const recipientUi = await recipient.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null"), PERSISTED_UI_KEY);
-    expect(recipientUi?.showDescriptions).toBeUndefined();
+    expect(await kept(recipient)).toBeUndefined();
   } finally {
-    await recipientContext.close();
+    await context.close();
   }
 
-  // Flipping the global toggle back ON clears per-item overrides, restores all descriptions, and omits D from URL.
-  await descriptionsButton.click();
+  await button.click();
   await localMapStill(page);
-  await expect(descriptionsButton).toHaveAttribute("aria-pressed", "true");
-  await expect(subject.locator(".local-reading-purpose")).toBeVisible();
-  await expect(describedRow).not.toHaveClass(/local-row-short/u);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(purposes.filter({ visible: true })).toHaveCount(shown);
+  expect(await card(page, payment).evaluate(element => (element as HTMLElement).offsetHeight)).toBe(height);
   expect(state(page).descriptions).toBeUndefined();
-  expect(state(page).described ?? []).toEqual([]);
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null")?.showDescriptions, PERSISTED_UI_KEY)).toBeUndefined();
-
-  // Hidden in 3D Local Map, just like Mirror.
+  await expect.poll(() => kept(page)).toBeUndefined();
   await page.getByRole("button", { name: "3D", exact: true }).click();
-  await expect(descriptionsButton).toBeHidden();
+  await expect(button, "the 3D map has no card to say a purpose on").toBeHidden();
+});
+
+test("a file with no purpose has no empty place for one", async ({ page }) => {
+  const context = "PaymentService/Data/PaymentsContext.cs";
+  await open(page, { held: [context] }, context, "/samples/estate");
+  await expect(card(page, context).locator(".thing-about")).toHaveCount(0);
+  const gap = await card(page, context).evaluate(element => element.querySelector(".symbol-row")!.getBoundingClientRect().top - element.querySelector(".node-title")!.getBoundingClientRect().bottom);
+  expect(gap).toBeLessThan(12);
+});
+
+test("a symbol opened in the reader stands at its heading, an intentional scroll survives a pin, and Back and Forward return to it", async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, { subject: pathfind }, pathfind);
+  const body = page.locator("#detail-body");
+  const inspect = async (symbol: string): Promise<void> => {
+    const at = row(page, pathfind, symbol);
+    await at.hover();
+    await at.locator(".local-symbol-more").click();
+    await page.getByRole("menuitem", { name: `Inspect ${symbol}`, exact: true }).click();
+  };
+  const atHeading = async (symbol: string): Promise<void> => {
+    const entry = body.locator("[data-reader-symbol].is-inspected");
+    const heading = entry.locator("a.reader-symbol-name");
+    await expect(reader(page)).toHaveClass(/visible/u);
+    await expect(entry).toHaveAttribute("aria-current", "true");
+    await expect(heading).toHaveText(symbol);
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    // A short document may reach its end before the entry can reach the visible top (directly below sticky `.reader-jumps`).
+    await expect.poll(() => entry.evaluate(element => {
+      const scroller = document.querySelector<HTMLElement>("#detail-body")!;
+      const jumps = scroller.querySelector<HTMLElement>(".reader-jumps:not([hidden])");
+      const visibleTop = jumps ? jumps.getBoundingClientRect().bottom : scroller.getBoundingClientRect().top;
+      const top = Math.max(0, element.getBoundingClientRect().top - visibleTop + scroller.scrollTop);
+      return Math.abs(scroller.scrollTop - Math.min(top, scroller.scrollHeight - scroller.clientHeight));
+    }), `${symbol} stands below the section jumps`).toBeLessThan(2);
+  };
+  await inspect("reachability (function)");
+  await atHeading("reachability (function)");
+  await body.evaluate(element => { element.scrollTop = 200; });
+  const scroll = await body.evaluate(element => element.scrollTop);
+  expect(scroll).toBeGreaterThan(0);
+  await reader(page).getByRole("button", { name: "Pin symbol", exact: true }).click();
+  await expect(reader(page).getByRole("button", { name: "Unpin symbol", exact: true })).toBeVisible();
+  await expect.poll(() => state(page).pins).toContain(rowAddress(pathfind, "reachability"));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await body.evaluate(element => element.scrollTop)).toBe(scroll);
+  const pins = state(page).pins;
+
+  // Another symbol of the same file, chosen inside the reader, moves no pin.
+  await body.locator('[data-reader-symbol="Walk (interface)"] a.reader-symbol-name').click();
+  await atHeading("Walk (interface)");
+  expect(state(page).pins).toEqual(pins);
+  await page.keyboard.press("Escape");
+  await expect(reader(page)).not.toHaveClass(/visible/u);
+  await localMapStill(page);
+  await inspect("walk (function)");
+  await atHeading("walk (function)");
+  expect(state(page).pins).toEqual(pins);
+  await page.goBack();
+  await expect(reader(page)).not.toHaveClass(/visible/u);
+  await page.goForward();
+  await atHeading("walk (function)");
 });
 
 test("restoring a full reader in 3D keeps its evidence out of the discovered neighborhood", async ({ page }) => {
@@ -182,10 +236,31 @@ test("restoring a full reader in 3D keeps its evidence out of the discovered nei
   await page.goto(`/samples/estate${url({ start: "room", subject: selectedNodeId, read: inDialog("PaymentService/PaymentService.cs") })}`);
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+  await expect(reader(page)).not.toHaveClass(/visible/u);
   expect(state(page)).toMatchObject({ subject: selectedNodeId, pins: [] });
   expect(state(page).found ?? null).toBeNull();
   await page.reload();
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   expect(state(page).found ?? null).toBeNull();
+});
+
+test("the Reader drawer keeps the zoom controls and the pins clear of it, in the bottom bar when wide and lifted above it when narrow", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const file = "packages/engine/src/live-docs/archetype.ts";
+  await page.goto(url({ subject: file, read: file }));
+  await page.locator("#detail-panel.visible").waitFor();
+  await localMapStill(page);
+  const boxes = () => page.evaluate(() => {
+    const box = (selector: string) => { const { left, right, top, bottom } = document.querySelector(selector)!.getBoundingClientRect(); return { left, right, top, bottom }; };
+    return { controls: box("#controls"), toolbar: box(".perspective-controls"), tray: box(".pin-tray-toggle"), reader: box("#detail-panel") };
+  });
+  const wide = await boxes();
+  expect(Math.abs(wide.controls.bottom - wide.toolbar.bottom), "controls align on the bottom bar").toBeLessThanOrEqual(6);
+  expect(wide.controls.right, "controls clear of toolbar").toBeLessThan(wide.toolbar.left - 8);
+  expect(wide.toolbar.right, "toolbar clear of pin tray").toBeLessThan(wide.tray.left - 8);
+  expect(wide.tray.right, "pin tray clear of reader").toBeLessThan(wide.reader.left - 4);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const narrow = await boxes();
+  expect(narrow.controls.bottom, "controls lifted above toolbar when narrow").toBeLessThan(narrow.toolbar.top);
+  expect(narrow.tray.bottom, "pin tray lifted above toolbar when narrow").toBeLessThan(narrow.toolbar.top);
 });

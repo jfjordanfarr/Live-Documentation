@@ -1,19 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
-import { persistedNavKey, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { persistedNavKey } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { linkCode, linkOf } from "./link-state";
-import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill, localRetainUrl } from "./still-picture";
+import { loadGraph, localMapStill, showEveryConnection } from "./still-picture";
 
 /**
  * The 3D button's cue (2026-11-15): it lights while the 2D picture draws connections against its left-to-right order,
- * the returning references of a cycle above all, counted once each, as the cards' feet count them at either end; the
- * forward wire whose route doubles back counts too, and has its own case in `local-map-branches.spec.ts`. The owner had
- * pinned branch-renderer.ts, seen many connections leave the right of a card and travel leftward, and the button stayed
- * dark: the cue of November 2 counted only the doubling forward wire. Read in the default looks, nothing remembered but
- * the suite's stilled search.
+ * because the files use one another. The owner had pinned branch-renderer.ts, seen many connections leave the right of a
+ * card and travel leftward, and the button stayed dark. Each connection it counts is drawn in its colour, so that the
+ * button and the map cannot disagree ("We should probably use that alert color to call attention to the specific wires
+ * which are violating the left/right arrangement rule", 2026-11-19). What is held draws a whole line for each way of two
+ * files that use each other; Everything and a path draw the way back as laces.
  */
 const renderer = "packages/explorer/src/client/views/localView/branch-renderer.ts";
 const local = (node: string, site = "/"): string => `${site}?view=local&node=${node}`;
@@ -21,23 +21,11 @@ const button = (page: Page) => page.getByRole("button", { name: "3D", exact: tru
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-// The pictures here are about returning references among the cards a pin draws: branch-renderer.ts's with every
-// connected file a card, as the owner met it. Pin That Many Use, the default since 2026-12-04, folds that picture to
-// its own folder and closed folders, where no reference returns; so every case asks for every card by name.
-test.beforeEach(async ({ page }) => { await askEveryCard(page); });
-
 /** The picture at rest, its move and any look's fade ended. */
 async function still(page: Page): Promise<void> {
   await localMapStill(page);
   await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== "running"
     || !(animation.effect instanceof KeyframeEffect && animation.effect.target instanceof Element && animation.effect.target.closest("#map-container"))));
-}
-
-/** Seeds the remembered tuning before the page loads: the suite's stilled search, and whatever the case adds. */
-async function tuning(page: Page, localMap: Record<string, unknown>): Promise<void> {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, ...localMap } } })
-  });
 }
 
 /** Counts the cue's pulses as they start, and any that would repeat. */
@@ -51,18 +39,29 @@ async function countPulses(page: Page): Promise<void> {
 }
 const pulses = (page: Page) => page.evaluate(() => (window as unknown as { cuePulses: { started: number; repeated: number } }).cuePulses);
 
-/** What the picture draws against its order: the returning routes' references, the overlay's count and the cards' feet. */
+/** What the picture says of its order: the number the button counts, the lines drawn in its colour, and which two things each joins. */
 const drawnAgainst = (page: Page) => page.evaluate(() => {
-  const routes = [...document.querySelectorAll<SVGElement>('#map-connections path.back-route:not([data-kind="related-doc"]):not([data-kind="cited-by"])')];
-  const feet = [...document.querySelectorAll<HTMLElement>(".node-card .local-back-references")]
-    .map(note => Number(/^\d+/u.exec(note.textContent ?? "")?.[0] ?? Number.NaN));
+  const amber = [...document.querySelectorAll<SVGElement>("#map-connections path.thing-line--back")];
+  const probe = document.createElement("i");
+  probe.style.color = "var(--signal-cue)";
+  document.body.append(probe);
+  const cue = getComputedStyle(probe).color;
+  probe.remove();
   return {
-    look: document.querySelector<HTMLElement>("#map-container")?.dataset.look,
-    routes: routes.reduce((sum, route) => sum + Number(route.dataset.references ?? 1), 0),
-    overlay: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.backwardConnections),
-    feet: feet.reduce((sum, count) => sum + count, 0)
+    total: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.backwardConnections),
+    lines: amber.map(line => `${line.dataset.sourceId} uses ${line.dataset.targetId}`),
+    amber: amber.every(line => getComputedStyle(line).stroke === cue)
   };
 });
+
+/** From the scan alone: the references to `file` from the files that it uses in turn, documents' citations apart. */
+async function waysBack(page: Page, base: string, file: string): Promise<number> {
+  const { links } = await loadGraph(page, base);
+  const end = (at: string | { id: string }): string => typeof at === "string" ? at : at.id;
+  const code = links.filter(link => link.kind !== "related-doc" && link.kind !== "cited-by" && end(link.source) !== end(link.target));
+  const used = new Set(code.filter(link => end(link.source) === file).map(link => end(link.target)));
+  return code.filter(link => end(link.target) === file && used.has(end(link.source))).length;
+}
 
 /** A Zoom button pressed as a click that leaves the pointer where it stands over the map. */
 async function zoomOut(page: Page, presses: number): Promise<void> {
@@ -72,21 +71,21 @@ async function zoomOut(page: Page, presses: number): Promise<void> {
   }
 }
 
-test("branch-renderer.ts alone lights the 3D cue with the number of returning references it draws, counted once each", async ({ page }) => {
+test("branch-renderer.ts held alone lights the 3D cue with the number of references that come back to it from what it uses", async ({ page }) => {
   await countPulses(page);
   await page.goto(local(renderer));
   await still(page);
-  const drawn = await drawnAgainst(page);
-  expect(drawn.routes, "the picture returns connections in a cycle").toBeGreaterThan(0);
-  expect(drawn.overlay, "the picture's number is the returning references drawn").toBe(drawn.routes);
-  expect(drawn.feet, "each card's foot counts the returns at it, so every return is told at both its ends").toBe(2 * drawn.routes);
+  const drawn = await drawnAgainst(page), scanned = await waysBack(page, "/", renderer);
+  expect(scanned, "it and a file it uses use each other").toBeGreaterThan(0);
+  expect(drawn.total, "the picture's number is the scan's").toBe(scanned);
+  expect(drawn.lines.length, "the lines counted are drawn in the cue's colour").toBeGreaterThan(0);
+  expect(drawn.amber).toBe(true);
+  for (const line of drawn.lines) expect(line, "each leads back to what is held").toMatch(new RegExp(` uses ${renderer.replace(/[.]/gu, "\\.")}$`, "u"));
   await expect(button(page)).toHaveClass(/has-backward-wires/);
-  // The strength is the one the count's rule gives (its boundary has a unit case). On November 15, 2026 this picture drew
-  // eight, among the most strained of 161 measured; the case does not hold the repository to staying that cyclic.
-  await expect(button(page)).toHaveAttribute("data-backward", backwardStrength(drawn.routes));
+  await expect(button(page)).toHaveAttribute("data-backward", backwardStrength(scanned));
   // The name stays what the toolbar's text buttons are named by, their label; the count is the description.
   await expect(button(page)).toHaveAccessibleName("3D");
-  await expect(button(page)).toHaveAccessibleDescription(`${drawn.routes} ${drawn.routes === 1 ? "connection runs" : "connections run"} backward in 2D. Explore this scope in 3D.`);
+  await expect(button(page)).toHaveAccessibleDescription(`${scanned} ${scanned === 1 ? "connection runs" : "connections run"} backward in 2D. Explore this scope in 3D.`);
   await expect(button(page)).toHaveText("3D");
   // Amber, not the pressed blue, and the label keeps its contrast on the toolbar.
   const look = await button(page).evaluate(element => {
@@ -103,37 +102,53 @@ test("branch-renderer.ts alone lights the 3D cue with the number of returning re
   await expect.poll(() => pulses(page), { message: "one slow pulse as the cue lit, never a loop" }).toEqual({ started: 1, repeated: 0 });
 });
 
-test("the estate's ring of three files lights the cue, and a picture with no returning connection puts it out", async ({ page }) => {
+test("the estate's ring of three files lights the cue once all three of its lines are drawn, and a picture without one puts it out", async ({ page }) => {
+  // PaymentService uses Hub uses Gateway uses PaymentService's contract. Held alone, it draws its own two lines, which
+  // run left to right; the third, between its two neighbours, closes the ring.
   await page.goto(local("PaymentService/PaymentService.cs", "/samples/estate/"));
   await still(page);
-  // PaymentService uses Hub uses Gateway uses PaymentService's contract: the ring is broken at one returning reference.
-  expect(await drawnAgainst(page)).toMatchObject({ routes: 1, overlay: 1, feet: 2 });
+  expect(await drawnAgainst(page)).toMatchObject({ total: 0, lines: [] });
+  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
+  await still(page);
+  const drawn = await drawnAgainst(page);
+  expect(drawn.lines).toHaveLength(1);
+  expect(drawn).toMatchObject({ total: 1, amber: true });
   await expect(button(page)).toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("data-backward", "some");
   await expect(button(page)).toHaveAttribute("title", "1 connection runs backward in 2D. Explore this scope in 3D.");
-  // GatewayClient.cs stands in no cycle: every wire of its picture runs left to right, and the cue goes out.
+  // GatewayClient.cs stands in no ring: every line of its picture runs left to right, and the cue goes out.
   await page.goto(local("Portal/Services/GatewayClient.cs", "/samples/estate/"));
   await still(page);
-  expect(await drawnAgainst(page)).toMatchObject({ routes: 0, overlay: 0, feet: 0 });
+  expect(await drawnAgainst(page)).toMatchObject({ total: 0, lines: [] });
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
   await expect(button(page)).not.toHaveAttribute("data-backward", /./u);
   await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
 });
 
+test("letting go of a file that is used by what it uses puts the cue out with its picture", async ({ page }) => {
+  await page.goto(local(renderer));
+  await still(page);
+  await expect(button(page)).toHaveClass(/has-backward-wires/);
+  await page.getByRole("button", { name: "Show pins", exact: true }).click();
+  await page.getByRole("button", { name: "Clear all pins", exact: true }).click();
+  await still(page);
+  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
+});
+
 test("the backward connection count stays unchanged across zoom levels without pulsing again", async ({ page }) => {
   test.setTimeout(90_000);
-  await tuning(page, {});
   await countPulses(page);
   await page.goto(local(renderer));
   await still(page);
   const reading = await drawnAgainst(page);
-  expect(reading.overlay).toBeGreaterThan(0);
+  expect(reading.total).toBeGreaterThan(0);
   const title = await button(page).getAttribute("title");
   await zoomOut(page, 3);
-  expect((await drawnAgainst(page)).overlay).toBe(reading.overlay);
+  expect((await drawnAgainst(page)).total).toBe(reading.total);
   await expect(button(page)).toHaveAttribute("title", title!);
   await zoomOut(page, 4);
-  expect((await drawnAgainst(page)).overlay).toBe(reading.overlay);
+  expect((await drawnAgainst(page)).total).toBe(reading.total);
   await expect(button(page)).toHaveAttribute("title", title!);
   expect(await pulses(page), "zooming out without changing the count does not pulse again").toEqual({ started: 1, repeated: 0 });
 });
@@ -149,6 +164,7 @@ test("the cue does not pulse under reduced motion", async ({ page }) => {
 });
 
 test("in 3D the cue is off, and back in 2D it lights again", async ({ page }) => {
+  await showEveryConnection(page);
   test.setTimeout(90_000);
   await page.goto(local("PaymentService/PaymentService.cs", "/samples/estate/"));
   await still(page);
@@ -171,6 +187,7 @@ test("in 3D the cue is off, and back in 2D it lights again", async ({ page }) =>
  * subject kept; a press of the dark button keeps Structure.
  */
 test("the lit 3D button pressed with Structure chosen opens Flow, chosen and remembered; the dark one keeps Structure", async ({ page }) => {
+  await showEveryConnection(page);
   test.setTimeout(90_000);
   const flow = page.getByRole("button", { name: "Flow", exact: true });
   const structure = page.getByRole("button", { name: "Structure", exact: true });
@@ -201,8 +218,7 @@ test("the lit 3D button pressed with Structure chosen opens Flow, chosen and rem
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-spatial-layout", "structure");
 });
 
-test("switching 2D Structure to Flow on a cycle-free folder produces zero transient amber flash on wires or the 3D button (2026-12-05)", async ({ page }) => {
-  await tuning(page, { directoryLayout: "structure" });
+test("showing every connection of a cycle-free folder produces zero transient amber flash on wires or the 3D button (2026-12-05)", async ({ page }) => {
   const snapshot = linkCode({
     start: "cards",
     held: ["packages/explorer/src/client/panels/"]
@@ -211,7 +227,7 @@ test("switching 2D Structure to Flow on a cycle-free folder produces zero transi
   await still(page);
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
 
-  // Sample every animation frame through the Structure -> Flow move to prove no mid-flight doubling flash occurs.
+  // Sample every animation frame through the move from the folder grid to every connection to prove no mid-flight doubling flash occurs.
   await page.evaluate(`(() => {
     const log = { maxDoubling: 0, maxBackwardAttr: 0, cueLitFrames: 0, pulses: 0 };
     window.__flashProbe = log;
@@ -230,13 +246,13 @@ test("switching 2D Structure to Flow on a cycle-free folder produces zero transi
     requestAnimationFrame(sample);
   })()`);
 
-  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await still(page);
   const probe = await page.evaluate(() => {
     (window as unknown as { __flashRunning?: boolean }).__flashRunning = false;
     return (window as unknown as { __flashProbe: { maxDoubling: number; maxBackwardAttr: number; cueLitFrames: number; pulses: number } }).__flashProbe;
   });
-  expect(probe, "no transient amber wires, backward count spikes, or 3D cue flashes during Structure -> Flow").toEqual({
+  expect(probe, "no transient amber wires, backward count spikes, or 3D cue flashes as every connection is shown").toEqual({
     maxDoubling: 0,
     maxBackwardAttr: 0,
     cueLitFrames: 0,
@@ -245,15 +261,14 @@ test("switching 2D Structure to Flow on a cycle-free folder produces zero transi
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
 });
 
-test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cleanly in 2D Flow without mid-move doubling spikes, and clears immediately back in Structure (2026-12-05)", async ({ page }) => {
-  await tuning(page, { directoryLayout: "structure" });
+test("the amber 3D cue stays dark on a cyclic folder's grid, lights cleanly with every connection shown without mid-move doubling spikes, and clears immediately back in the grid (2026-12-05)", async ({ page }) => {
   const snapshot = linkCode({
     start: "cards",
     held: ["packages/explorer/src/client/views/localView/"]
   });
   await page.goto(`/?s=${snapshot}`);
   await still(page);
-  await expect(button(page), "2D Structure is a folder grid, not left-to-right flow").not.toHaveClass(/has-backward-wires/);
+  await expect(button(page), "a folder grid does not read left to right").not.toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
 
   await page.evaluate(`(() => {
@@ -268,7 +283,7 @@ test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cle
     requestAnimationFrame(sample);
   })()`);
 
-  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await still(page);
   const maxDoubling = await page.evaluate(() => {
     (window as unknown as { __cyclicRunning?: boolean }).__cyclicRunning = false;
@@ -278,36 +293,8 @@ test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cle
   await expect(button(page)).toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", /backward in 2D/u);
 
-  // Returning to 2D Structure turns the cue off immediately without waiting for the move animation to finish.
-  await page.getByRole("button", { name: "Structure", exact: true }).click();
-  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
-  await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
-});
-
-test("with default hub folding, a cyclic folded pin lights the 3D cue honestly while a leaf hub stays dark (2026-12-05)", async ({ page }) => {
-  await tuning(page, { hubPins: "folders" });
-  // With HUB_LIMIT = 48 (2026-12-06), pinning branches.ts + controller.ts + connections.ts exceeds the 48-card
-  // own-folder budget (with an acyclic pin DAG) and folds their cyclic localView neighbors into cells/closed folders
-  // while leaving 0 drawn backward wires.
-  const cyclicHubs = [
-    "packages/explorer/src/client/views/localView/branches.ts",
-    "packages/explorer/src/client/views/localView/controller.ts",
-    "packages/explorer/src/client/views/localView/connections.ts"
-  ];
-  await page.goto(localRetainUrl("/", cyclicHubs));
-  await still(page);
-  const foldedState = await page.evaluate(() => ({
-    backward: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.backwardConnections ?? 0),
-    folded: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.foldedCycleConnections ?? 0)
-  }));
-  expect(foldedState.backward, "hub folding hides the returning wires inside closed folders/cells").toBe(0);
-  expect(foldedState.folded, "branches.ts + controller.ts participate in a cycle with folded neighbors").toBeGreaterThan(0);
-  await expect(button(page)).toHaveClass(/has-backward-wires/);
-  await expect(button(page)).toHaveAttribute("title", `${foldedState.folded} ${foldedState.folded === 1 ? "connection" : "connections"} in folded folders return in a cycle. Explore this scope in 3D.`);
-
-  // A pure leaf/type hub (types.ts) whose consumers cycle only among themselves never triggers a false alarm.
-  await page.goto(local("packages/explorer/src/client/types.ts"));
-  await still(page);
+  // Returning to the folder grid turns the cue off immediately without waiting for the move animation to finish.
+  await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
 });

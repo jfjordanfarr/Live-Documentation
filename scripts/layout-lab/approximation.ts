@@ -26,8 +26,7 @@ import { diagonalOf, SpatialField } from "../../packages/explorer/src/client/vie
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
-import { includeNode, scopePins } from "./evaluate";
-import { retainedSubject, type ScopeRun } from "./scopes";
+import { includeNode, retainedSubject, scopePins, type ScopeRun } from "./scopes";
 import { spatialReport } from "./spatial";
 
 /** A picture of a large bundle as a saved address shows it in 3D: every sphere it simulates, the links, and the forces. */

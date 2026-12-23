@@ -8,14 +8,8 @@
 /** A line of the handle at reading size, in the map's own units. */
 export const HANDLE_LINE = 20;
 
-/** Base font size of a directory handle at reading size, in CSS px. */
-export const HANDLE_BASE_FONT_PX = 15;
-
 /** The air between a directory handle strip and the first card below it, in the map's own units. */
 export const HANDLE_AIR = 6;
-
-/** Maximum scale factor applied to an opened directory's handle so it remains inside its strip (`20 * 3 = 60`). */
-export const HANDLE_MAX_SCALE = 3;
 
 /**
  * The height of the strip a drawn directory keeps above its cards, a constant of the layout (`60` map units): tall

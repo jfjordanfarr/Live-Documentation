@@ -38,6 +38,8 @@ export interface SpatialLegendDrawn {
   /** Whether a sphere wears the tests' ring, and whether a documented sphere wears its rim. */
   tested?: boolean;
   documented?: "rim" | null;
+  /** Whether any sphere stands in a cloud: many files use it. */
+  clouds?: boolean;
 }
 
 /** A sample of the key and the words beside it, two at most. */
@@ -55,7 +57,7 @@ export interface SpatialLegendMark {
  * with its one word.
  */
 export interface SpatialLegendRow {
-  shape: "node" | "veins" | "tested" | "documented" | "size" | "width" | "wire" | "arrow" | "path" | "frontier" | "ring" | "wrapped" | "shell";
+  shape: "node" | "veins" | "tested" | "documented" | "size" | "cloud" | "width" | "wire" | "arrow" | "path" | "frontier" | "ring" | "wrapped" | "shell";
   marks: SpatialLegendMark[];
   description: string;
 }
@@ -83,8 +85,9 @@ export function spatialLegendRows(graph: SpatialGraphData, symbolScale: number, 
     // Folders and documents offer no symbols and are drawn at one size, the same for both (2026-11-27); the sentence names those drawn.
     const folders = styles.has(spatialNodeStyles().directory), documents = styles.has(spatialNodeStyles().document);
     const fixed = folders && documents ? " Folders and documents are all one size." : folders ? " Folders are all one size." : documents ? " Documents are all one size." : "";
-    row("size", "Symbols", grey, `Size: the number of public symbols a file offers.${fixed}`);
+    row("size", "Size", grey, `Size: how much is in a file, by its public symbols and its bytes.${fixed}`);
   }
+  if (drawn.clouds) row("cloud", "Most used", grey, "Haze: how many files use this one. The thicker it is, the more do; a bare sphere has two users at most.");
   const references = [...kinds].some(kind => kind !== "containment" && kind !== "related-doc" && kind !== "cited-by");
   if (references && drawn.references) row("width", "References", scene.wire, "Width: the number of references between two files.");
   if (drawn.path) row("path", "Path", scene.wire, "The path asked for, wide and bright. What is not on it is faded.");

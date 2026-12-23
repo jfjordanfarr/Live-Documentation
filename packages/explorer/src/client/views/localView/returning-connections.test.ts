@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { ExplorerNodePayload } from "../../../shared/types";
+import type { ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
 import { edgeKey, rankBranches } from "./branches";
-import { BACKWARD_STRENGTHS, backwardStrength, connectionCount, foldedCycleConnections, MANY_BACKWARD, RETURN_CLEARANCE, returnRoute, returningConnections } from "./returning-connections";
+import { BACKWARD_STRENGTHS, backwardStrength, connectionCount, MANY_BACKWARD, RETURN_CLEARANCE, returnRoute, returningConnections, returningReferences } from "./returning-connections";
 import type { LocalEdge } from "./types";
 
 function node(id: string): ExplorerNodePayload {
@@ -14,6 +14,41 @@ function node(id: string): ExplorerNodePayload {
 const uses = (user: string, userRow: string, offers: string, offersRow: string, gathered?: number): LocalEdge => ({
   sourceId: user, targetId: offers, sourceSymbol: userRow, targetSymbol: offersRow, direction: "outbound", kind: "dependency",
   ...(gathered === undefined ? null : { gathered })
+});
+
+describe("the references that lead back among what is held", () => {
+  const link = (user: string, offers: string, kind = "dependency"): ExplorerLinkPayload => ({ source: user, target: offers, kind } as ExplorerLinkPayload);
+  const line = (from: string, to: string, ...links: ExplorerLinkPayload[]) => ({ from, to, links });
+  const at = (left: number, top = 0) => ({ left, top, width: 100, height: 40 });
+
+  it("are the way back of two files that use each other, whichever side each stands on", () => {
+    const there = line("b", "a", link("a", "b")), back = line("a", "b", link("b", "a"), link("b", "a"));
+    expect([...returningReferences([there, back], new Map([["b", at(0)], ["a", at(300)]]))]).toEqual(back.links);
+    expect([...returningReferences([there, back], new Map([["a", at(0)], ["b", at(300)]]))]).toEqual(there.links);
+    // In one column the picture reads down.
+    expect([...returningReferences([there, back], new Map([["a", at(0, 0)], ["b", at(20, 200)]]))]).toEqual(there.links);
+  });
+
+  it("are never a line that only leads leftward because of where a person put its two ends", () => {
+    expect(returningReferences([line("b", "a", link("a", "b"))], new Map([["a", at(0)], ["b", at(300)]])).size).toBe(0);
+  });
+
+  it("close a longer circle once, and leave out what stands beside it", () => {
+    // a uses b, b uses c, c uses a; c also offers d, which uses nothing back.
+    const lines = [line("b", "a", link("a", "b")), line("c", "b", link("b", "c")), line("a", "c", link("c", "a")), line("c", "d", link("d", "c"))];
+    const boxes = new Map([["c", at(0)], ["b", at(300)], ["a", at(600)], ["d", at(-300)]]);
+    expect([...returningReferences(lines, boxes)]).toEqual(lines[2].links);
+  });
+
+  it("tell a folder's files apart: one that is used and another that uses make no circle", () => {
+    const lines = [line("lib", "a", link("a", "lib/x")), line("a", "lib", link("lib/y", "a"), link("lib/x", "a"))];
+    expect([...returningReferences(lines, new Map([["lib", at(0)], ["a", at(300)]]))]).toEqual([lines[1].links[1]]);
+  });
+
+  it("are never two documents that cite each other", () => {
+    const lines = [line("b.md", "a.md", link("a.md", "b.md", "related-doc")), line("a.md", "b.md", link("b.md", "a.md", "related-doc"))];
+    expect(returningReferences(lines, new Map([["b.md", at(0)], ["a.md", at(300)]])).size).toBe(0);
+  });
 });
 
 describe("the connections a picture draws against its left-to-right order", () => {
@@ -93,73 +128,8 @@ describe("a returning connection's route", () => {
   });
 });
 
-describe("cycles hidden inside folded hub folders (2026-12-05)", () => {
-  const link = (source: string, target: string) => ({ source, target });
-
-  it("counts returning references when a folded pin itself participates in a cycle with a folded neighbor", () => {
-    // Direct mutual cycle: branch-renderer <-> controller (3 refs one way, 2 the other), plus unrelated folded neighbors.
-    const links = [
-      link("branch-renderer", "controller"), link("branch-renderer", "controller"), link("branch-renderer", "controller"),
-      link("controller", "branch-renderer"), link("controller", "branch-renderer"),
-      link("branch-renderer", "leafA"), link("leafB", "branch-renderer"),
-      link("branch-renderer", "branch-renderer")
-    ];
-    expect(foldedCycleConnections({
-      foldedAround: new Set(["branch-renderer"]),
-      drawnFiles: new Set(["branch-renderer"]),
-      links
-    })).toBe(2);
-  });
-
-  it("detects a folded 3-file ring around the pinned file", () => {
-    const links = [link("a", "b"), link("b", "c"), link("c", "a"), link("c", "a")];
-    expect(foldedCycleConnections({
-      foldedAround: new Set(["a"]),
-      drawnFiles: new Set(["a", "b"]),
-      links
-    })).toBe(1);
-  });
-
-  it("returns 0 for a pure leaf/type hub even when its folded consumers cycle among themselves", () => {
-    // types.ts only offers to consumers; branch-renderer and controller cycle with each other, not with types.ts.
-    const links = [
-      link("branch-renderer", "types"), link("controller", "types"),
-      link("branch-renderer", "controller"), link("controller", "branch-renderer")
-    ];
-    expect(foldedCycleConnections({
-      foldedAround: new Set(["types"]),
-      drawnFiles: new Set(["types"]),
-      links
-    })).toBe(0);
-  });
-
-  it("returns 0 when every member of the cycle is already drawn as a card or filtered out", () => {
-    const links = [link("a", "b"), link("b", "a"), link("c", "a")];
-    expect(foldedCycleConnections({
-      foldedAround: new Set(["a"]),
-      drawnFiles: new Set(["a", "b"]),
-      links
-    }), "cycle partner b is already drawn, not folded").toBe(0);
-    expect(foldedCycleConnections({
-      foldedAround: new Set(["a"]),
-      drawnFiles: new Set(["a"]),
-      links,
-      include: id => id !== "b"
-    }), "filtered-out cycle partner is ignored").toBe(0);
-    expect(foldedCycleConnections({ foldedAround: new Set(), drawnFiles: new Set(["a"]), links })).toBe(0);
-  });
-
-  it("ignores mutual documentation citations in both returningConnections and foldedCycleConnections", () => {
-    const docCites: LocalEdge = { sourceId: "related:adr.md", targetId: "types.ts", kind: "cited-by", direction: "inbound" };
-    const codeCites: LocalEdge = { sourceId: "types.ts", targetId: "related:adr.md", kind: "related-doc", direction: "outbound" };
-    expect(returningConnections([docCites, codeCites], () => true).total).toBe(0);
-    expect(foldedCycleConnections({
-      foldedAround: new Set(["types.ts"]),
-      drawnFiles: new Set(["types.ts"]),
-      links: [
-        { source: "related:adr.md", target: "types.ts", kind: "cited-by" },
-        { source: "types.ts", target: "related:adr.md", kind: "related-doc" }
-      ]
-    })).toBe(0);
-  });
+it("ignores mutual documentation citations", () => {
+  const docCites: LocalEdge = { sourceId: "related:adr.md", targetId: "types.ts", kind: "cited-by", direction: "inbound" };
+  const codeCites: LocalEdge = { sourceId: "types.ts", targetId: "related:adr.md", kind: "related-doc", direction: "outbound" };
+  expect(returningConnections([docCites, codeCites], () => true).total).toBe(0);
 });

@@ -7,7 +7,7 @@ import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-
 import { linkCode, linkOf } from "./link-state";
 import { choose } from "./search-bar";
 import { parkPointer } from "./shell-nav";
-import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, panIntoView, SHELF, SHELF_HUB } from "./still-picture";
+import { dragBy, EVERY_CONNECTION, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The two wire trials of 2026-11-21, on strangers' top-ranked stumble, which way a line runs (the probe
@@ -27,7 +27,7 @@ async function visit(browser: Browser, { reads, ...localMap }: { directionMarks?
   // The way the picture reads is a choice of Appearance since the mirror's button (2026-11-22): it is stored there,
   // not among the Local Map's levers, where this visit first wrote it and the product no longer looks.
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", ...localMap }, ...(reads ? { appearance: { reads } } : {}) } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, ...localMap }, ...(reads ? { appearance: { reads } } : {}) }, ...EVERY_CONNECTION })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -54,13 +54,18 @@ interface BandPoint { x: number; y: number; key: string; name: string; sourceId:
  * the view, on the map's ground (nothing of a card, no control and no other line stands there) and in no other wire's
  * reach. A band takes no pointer since 2026-11-22, so the page's own word for what stands at a point is never the band:
  * the wire under the pointer is found by its route (wire-reach.ts), and a case points at a wire by a point on it.
+ * `offscreen` asks for a wire of the subject's whose other card stands wholly out of view, whichever file that is.
  */
-const bandPoint = (page: Page, offscreen?: string): Promise<BandPoint | null> => page.evaluate(offscreen => {
+const bandPoint = (page: Page, offscreen = false): Promise<BandPoint | null> => page.evaluate(offscreen => {
   const view = document.querySelector("#view-map")!.getBoundingClientRect();
   const subject = document.querySelector<HTMLElement>(".node-card.local-focus")?.dataset.id;
   const bands = [...document.querySelectorAll<SVGPathElement>(".wire-band")];
   for (const band of document.querySelectorAll<SVGPathElement>(".wire-band:not(.run-band)")) {
-    if (offscreen && (band.dataset.sourceId !== subject || band.dataset.targetId !== offscreen)) continue;
+    if (offscreen) {
+      const ends = [band.dataset.sourceId, band.dataset.targetId], far = ends.find(id => id !== subject) ?? "";
+      const other = document.querySelector(`#map-container :is(.node-card[data-id="${CSS.escape(far)}"], .thing-folder[data-directory="${CSS.escape(far)}"])`)?.getBoundingClientRect();
+      if (!subject || !ends.includes(subject) || !other || (other.right > view.left && other.left < view.right && other.bottom > view.top && other.top < view.bottom)) continue;
+    }
     // A long wire can leave less than its last tenth in view. Walk it from the middle towards both ends
     // in steps of at most half the 12 px reach, still requiring a clear point away from every other wire.
     const length = band.getTotalLength(), half = Math.ceil(length / 12), matrix = band.getScreenCTM()!;
@@ -68,7 +73,7 @@ const bandPoint = (page: Page, offscreen?: string): Promise<BandPoint | null> =>
       const offset = (i % 2 ? -1 : 1) * Math.ceil(i / 2);
       const local = band.getPointAtLength(length * (half + offset) / (2 * half)), point = local.matrixTransform(matrix);
       const hit = document.elementFromPoint(point.x, point.y);
-      const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
+      const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .thing-card, .local-directory-closed, button, a, input, select, .connection-path");
       if (point.x > view.left + 40 && point.x < view.right - 340 && point.y > view.top + 60 && point.y < view.bottom - 160
         && ground && !bands.some(other => other !== band && other.isPointInStroke(local))) {
         return { x: point.x, y: point.y, key: band.dataset.connectionKey!, name: band.getAttribute("aria-label") ?? "", sourceId: band.dataset.sourceId ?? "", targetId: band.dataset.targetId ?? "" };
@@ -199,7 +204,7 @@ test.describe("Wire Answers", () => {
     expect(wire, "a wire in view").not.toBeNull();
     // The user is the subject of its sentence, and the sentence is its spoken name.
     const names = await page.evaluate(({ sourceId, targetId }) => {
-      const name = (id: string) => document.querySelector(`#map-container .node-card[data-id="${CSS.escape(id)}"] .local-file-name`)?.textContent?.trim() ?? "";
+      const name = (id: string) => document.querySelector(`#map-container :is(.node-card[data-id="${CSS.escape(id)}"] .local-file-name, .thing-folder[data-directory="${CSS.escape(id)}"] .thing-name)`)?.textContent?.trim() ?? "";
       return { user: name(sourceId), provider: name(targetId) };
     }, wire!);
     expect(wire!.name.startsWith(`${names.user} uses ${names.provider}`), wire!.name).toBe(true);
@@ -256,16 +261,16 @@ test.describe("Wire Answers", () => {
     await page.mouse.down();
     await page.mouse.up();
     expect((await answer(page))?.pinned).toBe(true);
-    // A press elsewhere: on a card's path line, which is no control and no wire.
+    // A press elsewhere: on a card's own end corner, which is no control and no wire.
     const elsewhere = await page.evaluate(() => {
       const view = document.querySelector("#view-map")!.getBoundingClientRect();
-      for (const line of document.querySelectorAll("#map-container .node-card .node-path")) {
-        const box = line.getBoundingClientRect(), x = box.left + 4, y = box.top + box.height / 2;
-        if (box.width > 8 && x > view.left && x < view.right && y > view.top + 60 && y < view.bottom - 80 && line.contains(document.elementFromPoint(x, y))) return { x, y };
+      for (const card of document.querySelectorAll("#map-container .node-card")) {
+        const box = card.getBoundingClientRect(), x = box.right - 4, y = box.bottom - 4, hit = document.elementFromPoint(x, y);
+        if (box.width > 8 && x > view.left && x < view.right && y > view.top + 60 && y < view.bottom - 80 && hit?.closest(".node-card") === card && !hit.closest("button")) return { x, y };
       }
       return null;
     });
-    expect(elsewhere, "a card's path line in view").not.toBeNull();
+    expect(elsewhere, "a card's corner in view").not.toBeNull();
     await page.mouse.move(elsewhere!.x, elsewhere!.y);
     await page.mouse.down();
     await page.mouse.up();
@@ -282,12 +287,11 @@ test.describe("Wire Answers", () => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
     });
     const page = await context.newPage();
-    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by
-    // default since 2026-12-04. On the shelf sample's registry since that day, thirty-two cards wired to one, which does
-    // not grow: on this repository's `still-picture.ts` the case's points moved whenever the repository did.
+    // On the shelf sample's registry, thirty-two files joined to one, which does not grow: on this repository's
+    // `still-picture.ts` the case's points moved whenever the repository did.
     await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
     await page.locator(".local-placed").waitFor();
     await still(page);
@@ -350,7 +354,7 @@ test.describe("Wire Answers", () => {
       for (const band of document.querySelectorAll<SVGPathElement>(".wire-band")) for (const at of [0.5, 0.35, 0.65, 0.2, 0.8]) {
         const point = band.getPointAtLength(band.getTotalLength() * at).matrixTransform(band.getScreenCTM()!);
         const hit = document.elementsFromPoint(point.x, point.y).find(element => !element.classList.contains("wire-hand"));
-        const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
+        const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .thing-card, .local-directory-closed, button, a, input, select, .connection-path");
         if (ground && point.x > view.left + 40 && point.x < view.right - 40 && point.y > view.top + 70 && point.y < view.bottom - 100) return { x: point.x, y: point.y };
       }
       return null;
@@ -364,7 +368,7 @@ test.describe("Wire Answers", () => {
       const bands = [...document.querySelectorAll<SVGPathElement>(".wire-band")], inverse = bands[0].getScreenCTM()!.inverse();
       for (let y = view.top + 80; y < view.bottom - 100; y += 24) for (let x = view.left + 30; x < view.right - 30; x += 24) {
         const hit = document.elementFromPoint(x, y), local = new DOMPoint(x, y).matrixTransform(inverse);
-        const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
+        const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .thing-card, .local-directory-closed, button, a, input, select, .connection-path");
         // Clear of every wire by more than twice its reach, so that a move to it leaves every reach behind.
         if (ground && !bands.some(band => band.isPointInStroke(local))
           && [[-14, 0], [14, 0], [0, -14], [0, 14]].every(([dx, dy]) => !bands.some(band => band.isPointInStroke(new DOMPoint(x + dx, y + dy).matrixTransform(inverse))))) return { x, y };
@@ -375,6 +379,10 @@ test.describe("Wire Answers", () => {
     await page.mouse.move(bare!.x, bare!.y, { steps: 3 });
     expect(await cursorAt(bare!.x, bare!.y), "no hand where no wire reaches").not.toBe("pointer");
 
+    // The densest picture a person asks for: a folder with everything among its files drawn.
+    await page.goto(`/?s=${linkCode({ start: "cards", held: ["packages/engine/src/live-docs/history/"], connections: true })}`);
+    await page.locator(".local-placed").waitFor();
+    await still(page);
     // Two wires whose reaches both hold a point that lies on the earlier of them in the document: the nearer answers.
     // Until 2026-11-22 the browser gave the point to the later band, however near the earlier wire ran. Each wire's whole
     // route is walked, a point every two of the screen's pixels (2026-11-29): five fixed fractions of each route found
@@ -428,7 +436,7 @@ test.describe("Wire Answers", () => {
             const later = holders.filter(other => bands.indexOf(other) > index);
             if (!later.length || holders.some(other => within(other, nearWidth, local))) continue;
             const hit = document.elementFromPoint(sx, sy);
-            const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
+            const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .thing-card, .local-directory-closed, button, a, input, select, .connection-path");
             if (ground) return { x: sx, y: sy, key: band.dataset.connectionKey!, later: later.length };
           }
         }
@@ -445,105 +453,13 @@ test.describe("Wire Answers", () => {
     await context.close();
   });
 
-  // The same rule for the folded picture a person meets first (Pin That Many Use, the default since 2026-12-04): a press
-  // meant for a folder's count that a wire took would open no connected files and pin a wire's words instead, the fold's
-  // worst possible fault. As drawn on the shelf sample no count stands in a wire's reach: what joins the pin to a closed
-  // folder is a conduit (directory-conduits.ts), which takes no pointer, and the few wires between cards keep to the pin's
-  // folder; with three more of its files pinned and `tests`' count pressed, the More of `tests/commands` did stand in one
-  // (measured 2026-12-04). So the case lays a wire's route over the count itself, the band's route the reach is found by
-  // (wire-reach.ts), as a picture denser than this one would: through the count and on to the map's ground beside it,
-  // where the wire then answers, so that the reach is shown to hold the count. First a closed box's count, Open
-  // Connected; then the count its press left on the folder's line, the press that folds it back.
-  test("on the folded picture, a folder's count under a wire's reach takes the pointer before the wire does, opening and folding back", async ({ browser }) => {
-    test.setTimeout(120_000);
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-    await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
-    });
-    const page = await context.newPage();
-    await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
-    await page.locator(".local-placed").waitFor();
-    await still(page);
-    // The folded shelf arrival auto-fits to k ≈ 0.528, inside the schematic overview that hides closed-folder Show pills;
-    // zoom in two steps (k ≈ 0.76, above the 0.67 exit scale) while keeping the folded picture framed in view.
-    for (let press = 0; press < 2; press += 1) {
-      await page.getByRole("button", { name: "Zoom In", exact: true }).click();
-      await still(page);
-    }
-    await expect(page.locator("#tuning-hub-pins"), "the product's default picture, folded").toHaveValue("folders");
-    /**
-     * A wire's route laid through the first count of the given selector in view and on across the map's ground beside
-     * it, on one line; the count's middle, a point of the ground on the route, and the route as laid. The press on the
-     * count is heard on its own element before anything it does.
-     */
-    const laid = (count: string) => page.evaluate(count => {
-      const view = document.querySelector("#view-map")!.getBoundingClientRect();
-      const button = [...document.querySelectorAll<HTMLElement>(count)].find(each => {
-        const box = each.getBoundingClientRect();
-        return box.width > 4 && each.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && box.left > view.left + 20 && box.right < view.right - 20 && box.top > view.top + 16 && box.bottom < view.bottom - 16;
-      });
-      const band = document.querySelector<SVGPathElement>(".wire-band:not(.run-band)");
-      if (!button || !band) return null;
-      const box = button.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
-      const approachY = y - 40 > view.top + 8 ? y - 40 : y + 40;
-      const ground = (at: number): boolean => {
-        const hit = document.elementsFromPoint(at, y).find(element => !element.classList.contains("wire-band") && !element.classList.contains("wire-hand"));
-        return !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, .local-directory-label, button, a, input, select, .connection-path");
-      };
-      // Ground on the count's line, at least 40 px clear of it, to either side.
-      let free: number | null = null;
-      for (let step = 40; free === null && step < 600; step += 4) for (const at of [x - step, x + step]) if (free === null && at > view.left + 20 && at < view.right - 20 && ground(at)) free = at;
-      if (free === null) return null;
-      // In the picture's own units, as the page reads a route (wire-answers.ts's bandUnder): its drawing's, not the band's.
-      const inverse = band.ownerSVGElement!.getScreenCTM()!.inverse(), from = new DOMPoint(free, y).matrixTransform(inverse), to = new DOMPoint(x + Math.sign(x - free) * 20, y).matrixTransform(inverse);
-      band.setAttribute("d", `M ${from.x} ${from.y} L ${to.x} ${to.y}`);
-      button.addEventListener("click", () => { (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire = true; }, { once: true, capture: true });
-      return { x, y, approachY, ground: free, route: band.getAttribute("d")!, key: band.dataset.connectionKey!, what: button.getAttribute("aria-label") ?? "" };
-    }, count);
-    const route = (key: string) => page.evaluate(key => document.querySelector<SVGElement>(`.wire-band[data-connection-key="${CSS.escape(key)}"]`)?.getAttribute("d") ?? null, key);
-    // `src/cli`'s: its two files drawn, its line has room for its name and the count that folds them back.
-    for (const [count, what] of [['.local-directory-closed[data-directory="src/cli"] .local-directory-joined button', "a closed box's count"], ['.local-directory-label[data-directory="src/cli"] .local-directory-joined button[aria-pressed="true"]', "the count its press left on the folder's line"]] as const) {
-      await panIntoView(page, page.locator(count).first());
-      await parkPointer(page);
-      await still(page);
-      const under = await laid(count);
-      expect(under, `${what} in view, with ground beside it for a wire's route`).not.toBeNull();
-      // On the ground, the laid wire answers: the reach is its route's.
-      await page.mouse.move(under!.ground, under!.approachY);
-      await page.mouse.move(under!.ground, under!.y, { steps: 3 });
-      await page.waitForTimeout(REST_DWELL + 150);
-      expect(await answer(page), `the laid wire answers on the ground beside ${what}`).not.toBeNull();
-      expect(await page.evaluate(() => document.querySelector<SVGElement>(".wire-band.wire-shown")?.dataset.connectionKey ?? null), "and the wire answering is the laid one").toBe(under!.key);
-      // On the count, under the same reach: no wire's words, and the press its own.
-      await page.mouse.move(under!.x, under!.y, { steps: 6 });
-      await page.waitForTimeout(REST_DWELL + 150);
-      expect(await route(under!.key), "the route still as laid").toBe(under!.route);
-      expect(await answer(page), `no wire's words while the pointer rests on ${what}, "${under!.what}"`).toBeNull();
-      await page.evaluate(() => { (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire = false; });
-      await page.mouse.down();
-      expect(await route(under!.key), "the route still as laid at the press").toBe(under!.route);
-      await page.mouse.up();
-      expect(await page.evaluate(() => (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire === true), `the press on ${what} is its own`).toBe(true);
-      expect((await answer(page))?.pinned ?? false, "and pins no wire's words").toBe(false);
-      await still(page);
-    }
-    // Opened, then folded back: no count stands pressed.
-    await expect(page.locator(".local-directory-joined button[aria-pressed='true']")).toHaveCount(0);
-    await context.close();
-  });
-
-  // The hand over a wire's reach is a spot that stands under the pointer (wire-answers.ts, `.wire-hand`). The one way it
-  // could cost a reader a control: the pointer rests in a wire's reach on the ground, the picture moves under it without
-  // the pointer moving, a card's control comes to stand under the pointer, and the reader presses without moving. The
-  // spot is taken away whenever the picture moves or is drawn again, and this case does exactly that.
   test("the hand's spot is gone when the picture moves under a resting pointer: a control brought under the pointer by a zoom takes the press", async ({ browser }) => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
     });
     const page = await context.newPage();
-    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by default since 2026-12-04.
     await page.goto(`/?view=local&node=${encodeURIComponent("tests/e2e/still-picture.ts")}`);
     await page.locator(".local-placed").waitFor();
     await still(page);
@@ -581,7 +497,7 @@ test.describe("Wire Answers", () => {
           const then = { x: origin.x + target.x + (now.x - origin.x - before.x) * target.k / before.k, y: origin.y + target.y + (now.y - origin.y - before.y) * target.k / before.k };
           if (then.x < view.left + 30 || then.x > view.right - 30 || then.y < view.top + 80 || then.y > view.bottom - 100) continue;
           const hit = document.elementFromPoint(then.x, then.y);
-          const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
+          const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .thing-card, .local-directory-closed, button, a, input, select, .connection-path");
           if (!ground || !bands.some(band => band.isPointInStroke(new DOMPoint(then.x, then.y).matrixTransform(inverse)))) continue;
           control.dataset.broughtUnder = "true";
           control.addEventListener("click", () => { (window as unknown as { pressedAfterTheMove?: boolean }).pressedAfterTheMove = true; }, { once: true, capture: true });
@@ -686,8 +602,8 @@ test.describe("Wire Answers", () => {
     expect(await transformOf(page)).not.toBe(fitted);
   });
 
-  async function fittedFile(page: Page, nodeId: string, site = "/"): Promise<void> {
-    const state = linkCode({ subject: nodeId, held: [nodeId], cards: "flow" });
+  async function fittedFile(page: Page, nodeId: string, site = "/", beside: readonly string[] = []): Promise<void> {
+    const state = linkCode({ subject: nodeId, held: [nodeId, ...beside] });
     await page.goto(`${site}?s=${state}`);
     await page.locator(`.node-card[data-id="${nodeId}"]`).waitFor();
     await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -699,6 +615,9 @@ test.describe("Wire Answers", () => {
     // dependencies.ts declares mergeDependencyEntries(base: DependencyEntry[], extras: DependencyEntry[]): DependencyEntry[].
     const file = "packages/engine/src/live-docs/dependencies.ts";
     await fittedFile(page, file);
+    // A name says its own lines while it is open; closed, its file has one line to each file it touches.
+    await page.locator(`.node-card[data-id="${file}"] .symbol-row[data-symbol="mergeDependencyEntries"] .symbol-label`).press("Enter");
+    await localMapStill(page);
     const band = page.locator('.wire-band:not(.run-band)[aria-label*="mergeDependencyEntries uses coreTypes.ts: DependencyEntry"]');
     await band.focus();
     await expect(page.locator(".wire-answer")).toContainText("3 references");
@@ -728,16 +647,16 @@ test.describe("Wire Answers", () => {
     expect(linkOf(page).pins).toEqual([file]);
   });
 
-  test("the default path import reaches the offering file and a documentation citation offers no Follow", async ({ page }) => {
-    // generatorCore.ts imports path as the default from enginePath. There is no named offering row.
-    await fittedFile(page, "packages/generator/src/generatorCore.ts");
+  test("the default path import reaches the offering file and a documentation citation offers no path of its own", async ({ page }) => {
+    // generatorCore.ts imports path as the default from enginePath. There is no named offering row. Both are held, so the line between them is theirs alone.
+    await fittedFile(page, "packages/generator/src/generatorCore.ts", "/", ["packages/engine/src/tooling/enginePath.ts"]);
     const wire = page.locator('.wire-band:not(.run-band)[aria-label^="generatorCore.ts uses enginePath.ts"]');
     await expect(wire).toHaveAccessibleName("generatorCore.ts uses enginePath.ts, 1 reference");
     await wire.focus();
     await page.keyboard.press("Enter");
     await expect(page.locator(".wire-answer .reference-pair-end:first-child")).toHaveText("enginePath.ts");
     await expect(page.locator(".wire-answer .follow")).toHaveAccessibleName(/→ enginePath\.ts \(Import/u);
-    await fittedFile(page, "packages/explorer/src/client/pathfind.ts");
+    await fittedFile(page, "packages/explorer/src/client/pathfind.ts", "/", ["packages/engine/src/live-docs/pathfind.ts", "docs/architecture/architectural-decisions.md"]);
     // The same document cites both files named pathfind.ts. The two controls must sound different.
     const citations = page.locator('.wire-band:not(.run-band)[aria-label*="architectural-decisions.md cites "]');
     await expect(citations.and(page.locator('[aria-label*="live-docs/pathfind.ts"]'))).toHaveCount(1);
@@ -745,14 +664,16 @@ test.describe("Wire Answers", () => {
     await citation.focus();
     await page.keyboard.press("Enter");
     await expect(page.locator(".wire-answer .follow")).toHaveCount(0);
-    await page.keyboard.press("Tab");
-    await expect(page.locator(".wire-answer .close")).toBeFocused();
+    for (const control of [".wire-end >> nth=0", ".wire-end >> nth=1", ".wire-answer .close"]) {
+      await page.keyboard.press("Tab");
+      await expect(page.locator(control)).toBeFocused();
+    }
     await page.keyboard.press("Escape");
     await expect(citation).toBeFocused();
     expect((await answer(page))?.pinned).toBe(false);
   });
 
-  test("the narrowest phone keeps the complete configuration address and Follow above its toolbar", async ({ browser }) => {
+  test("the narrowest phone keeps the complete configuration address and its path above its toolbar", async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 844 }, hasTouch: true });
     await fittedFile(page, "Gateway/Web.config", ESTATE);
     const band = page.locator('.wire-band:not(.run-band)[aria-label*="Web.config · PaymentHub uses App.config"]');
@@ -802,6 +723,80 @@ test.describe("Wire Answers", () => {
     }
   });
 
+  test("a press on a card's name at a wire's end rides the wire there at the same zoom, back again, and stops at a hand", async ({ page }) => {
+    const file = "packages/explorer/src/client/pathfind.ts";
+    await fittedFile(page, file);
+    const held = page.locator(`.node-card[data-id="${file}"]`), box = (await held.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 12);
+    for (let turn = 0; turn < 8; turn++) await page.mouse.wheel(0, -160);
+    await localMapStill(page);
+    const camera = () => page.evaluate(() => { const { a: k, e: x, f: y } = new DOMMatrix(getComputedStyle(document.querySelector("#map-container")!.parentElement!).transform); return { k, x, y }; });
+    // The longest wire of the held file: its far card is out of view at this zoom.
+    const far = await page.evaluate(file => [...document.querySelectorAll<SVGPathElement>(".wire-band:not(.run-band)")]
+      .filter(band => [band.dataset.sourceId, band.dataset.targetId].includes(file)).sort((a, b) => b.getTotalLength() - a.getTotalLength())
+      .map(band => ({ key: band.dataset.connectionKey!, id: band.dataset.sourceId === file ? band.dataset.targetId! : band.dataset.sourceId! }))[0], file);
+    const card = page.locator(`:is(.node-card[data-id="${far.id}"], .thing-folder[data-directory="${far.id}"])`);
+    const middle = page.viewportSize()!.width / 2;
+    const band = page.locator(`.wire-band[data-connection-key="${far.key.replace(/["\\]/g, "\\$&")}"]`);
+    await band.focus();
+    await page.keyboard.press("Enter");
+    const start = await camera();
+    const ends = page.locator(".wire-end");
+    await expect(ends).toHaveCount(2);
+    const there = ends.and(page.locator(`[title="Go to ${far.id}"]`)), back = ends.and(page.locator(`[title="Go to ${file}"]`));
+
+    // Every frame of the ride: the point of the wire nearest the middle of the map, in the screen's pixels.
+    await page.evaluate(key => {
+      const seen: number[] = [], view = document.querySelector("#view-map")!.getBoundingClientRect();
+      (window as unknown as { ridden: number[] }).ridden = seen;
+      const look = (): void => {
+        const wire = [...document.querySelectorAll<SVGPathElement>(".wire-band")].find(band => band.dataset.connectionKey === key);
+        const matrix = wire?.getScreenCTM();
+        if (wire && matrix && document.querySelector("#map-container")!.hasAttribute("data-camera")) {
+          let least = Infinity;
+          for (let along = 0; along <= wire.getTotalLength(); along += 10) { const point = wire.getPointAtLength(along).matrixTransform(matrix); least = Math.min(least, Math.hypot(point.x - view.left - view.width / 2, point.y - view.top - view.height / 2)); }
+          seen.push(least);
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }, far.key);
+    const stood = (await page.locator(".wire-answer").boundingBox())!;
+    await there.click();
+    await expect.poll(() => page.evaluate(() => document.querySelector("#map-container")!.hasAttribute("data-camera"))).toBe(true);
+    await localMapStill(page);
+    const arrived = await camera();
+    expect(arrived.k, "the zoom is the person's").toBeCloseTo(start.k, 6);
+    const at = (await card.boundingBox())!;
+    expect(Math.abs(at.x + at.width / 2 - middle), "the card stands in the middle").toBeLessThan(2);
+    const ridden = await page.evaluate(() => (window as unknown as { ridden: number[] }).ridden);
+    expect(ridden.length).toBeGreaterThan(5);
+    expect(Math.max(...ridden), `the wire is never further from the middle than where the ride began or ended: ${ridden.map(Math.round).join(" ")}`).toBeLessThan(Math.max(ridden[0], ridden.at(-1)!) + 24);
+    expect((await answer(page))?.pinned, "the words stay, to ride back by").toBe(true);
+    // Where they stood, so that the way back is under the same hand, unless they would cover the name arrived at.
+    const panel = (await page.locator(".wire-answer").boundingBox())!, title = (await card.locator(":is(.node-title, .thing-head)").first().boundingBox())!;
+    const wouldCover = title.x < stood.x + stood.width && title.x + title.width > stood.x && title.y < stood.y + stood.height && title.y + title.height > stood.y;
+    if (!wouldCover) expect(Math.hypot(panel.x - stood.x, panel.y - stood.y), "the words keep their place").toBeLessThan(2);
+    // A name pointed at has lines of its own; the pinned wire stays the one that was pressed.
+    const name = card.locator("[data-key]").first();
+    if (await name.count()) { await name.hover(); await page.waitForTimeout(250); expect((await answer(page))?.pinned, "a name crossed on the way").toBe(true); }
+    await expect(page.locator(".wire-answer")).toBeInViewport({ ratio: 0.99 });
+
+    // Back again, and a wheel's turn on the way leaves the map where it is.
+    await back.click();
+    await page.waitForTimeout(250);
+    await page.mouse.move(middle, 300);
+    await page.mouse.wheel(0, 60);
+    await localMapStill(page);
+    const stopped = await camera();
+    await page.waitForTimeout(600);
+    expect(await camera(), "nothing goes on after a hand").toEqual(stopped);
+    await back.click();
+    await localMapStill(page);
+    await expect(held).toBeInViewport();
+    expect(linkOf(page).pins, "the pins are untouched").toEqual([file]);
+  });
+
   test("a gathered wire's band speaks the user-as-subject sentence in place of the wire's own name", async ({ browser }) => {
     test.setTimeout(90_000);
     const { context, page } = await visit(browser, {});
@@ -824,7 +819,7 @@ test.describe("the design audit with both levers on", () => {
    * panel's own words are cut, and the panel covers neither of the names it speaks of. The panel floats over the map, as
    * the World Map's does, so what it covers elsewhere is not a collision.
    */
-  async function audit(page: Page, offscreen?: string): Promise<void> {
+  async function audit(page: Page, offscreen = false): Promise<void> {
     const boxes = await textBoxes(page, LOCAL_MAP.text);
     expect(boxes.length).toBeGreaterThan(4);
     const overlaps = overlapsAmong(boxes);
@@ -837,7 +832,7 @@ test.describe("the design audit with both levers on", () => {
     await page.mouse.up();
     expect((await answer(page))?.pinned).toBe(true);
     const labels = [".wire-answer .h", ".wire-answer .via", ".wire-answer .reference-pair-row",
-      ".wire-answer .reference-pair-end > span", ".wire-answer .reference-pair-label", ".wire-answer .follow"];
+      ".wire-answer .reference-pair-end > span", ".wire-answer .reference-pair-label", ".wire-end span"];
     expect((await textBoxes(page, labels)).length).toBeGreaterThan(0);
     const panelCut = await truncations(page, labels);
     expect(panelCut.length, describeFaults([], panelCut)).toBe(0);
@@ -850,7 +845,8 @@ test.describe("the design audit with both levers on", () => {
     }, wire!);
     expect(covered, "the end cards' names stay in sight").toEqual([]);
     if (offscreen) {
-      const portal = page.locator(`.map-exit-portal[data-partner-id="${offscreen}"]`);
+      const partner = await page.evaluate(ends => ends.find(id => id !== document.querySelector<HTMLElement>(".node-card.local-focus")?.dataset.id), [wire!.sourceId, wire!.targetId]);
+      const portal = page.locator(`.map-exit-portal[data-partner-id="${partner}"]`);
       await expect(portal).toBeVisible();
       const button = (await portal.boundingBox())!;
       const answer = (await page.locator(".wire-answer").boundingBox())!;
@@ -859,7 +855,7 @@ test.describe("the design audit with both levers on", () => {
       "the edge control for the other file stays clear of the answer").toBe(true);
       await portal.click();
       await localMapSettled(page);
-      await expect(page.locator(`.node-card[data-id="${offscreen}"] .local-file-name`)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(`:is(.node-card[data-id="${partner}"] .local-file-name, .thing-folder[data-directory="${partner}"] .thing-name)`)).toBeInViewport({ ratio: 0.99 });
     }
   }
 
@@ -870,17 +866,21 @@ test.describe("the design audit with both levers on", () => {
     await context.close();
   });
 
-  for (const width of [1280, 1080]) test(`on this repository's pathfind.ts at reading size (${width})`, async ({ browser }) => {
+  // The wide window reads every connection, the narrow one the file's own, where a wire to a card out of view runs clear.
+  for (const width of [1280, 760]) test(`on this repository's pathfind.ts at reading size (${width})`, async ({ browser }) => {
     test.setTimeout(90_000);
     const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directionMarks: "against" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, directionMarks: "against" } }, ...(width === 760 ? {} : EVERY_CONNECTION) })
     });
     const page = await context.newPage();
     await page.goto(`/?view=local&node=${encodeURIComponent("packages/engine/src/live-docs/pathfind.ts")}`);
     await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
     await still(page);
-    await audit(page, width === 1080 ? "packages/engine/src/live-docs/graph.ts" : undefined);
+    // In the narrow window the neighbours still look in at its edges: a little to the left, and those on the left are out of view.
+    if (width === 760) await dragBy(page, LOCAL_MAP, -70, 0);
+    await still(page);
+    await audit(page, width === 760);
     await context.close();
   });
 });
@@ -922,49 +922,34 @@ test.describe("Direction Marks", () => {
   }
 });
 
-test("Wire Answers stays silent during arrival camera easing and opens cleanly once resting on a still wire", async ({ browser }) => {
+test("a wire says nothing while the camera moves under the pointer, and answers once it rests", async ({ browser }) => {
   test.setTimeout(90_000);
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-  await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, arrivalRest: 0.4 } } })
-  });
-  const page = await context.newPage();
-  await page.goto(`/?view=local&node=${encodeURIComponent("packages/explorer/src/client/pathfind.ts")}`);
-  await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
-  // Wait until the initial settle finishes and arrival enters its reading rest before picking a wire on screen.
-  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>("#map-container")?.dataset.arrival ?? null), { timeout: 10_000, intervals: [20] }).toBe("resting");
-  // Hold the pointer over a wire as the arrival eases out from reading scale to connections look.
-  const wireBefore = await bandPoint(page);
-  expect(wireBefore, "a wire in view before arrival eases").not.toBeNull();
-  await page.mouse.move(wireBefore!.x, wireBefore!.y);
-  let sawEasing = false;
-  let tooltipDuringMotion = false;
-  const deadline = Date.now() + 5000;
-  while (Date.now() < deadline) {
-    const sample = await page.evaluate(() => {
-      const map = document.querySelector<HTMLElement>("#map-container");
-      const panel = document.querySelector<HTMLElement>(".wire-answer");
-      return {
-        arrival: map?.dataset.arrival ?? null,
-        camera: map?.dataset.camera ?? null,
-        shown: !!panel && !panel.hidden
-      };
-    });
-    if (sample.arrival === "easing") sawEasing = true;
-    if ((sample.camera === "moving" || sample.arrival === "easing") && sample.shown) tooltipDuringMotion = true;
-    if (sawEasing && !sample.arrival && !sample.camera) break;
-    await page.waitForTimeout(40);
-  }
-  expect(sawEasing, "observed arrival easing phase").toBe(true);
-  expect(tooltipDuringMotion, "no Wire Answers tooltip spawns while the camera is easing").toBe(false);
-  expect(await answer(page), "no stuck tooltip right as arrival finishes").toBeNull();
-  // Once still, moving onto a wire and resting spawns Wire Answers normally.
+  const { context, page } = await visit(browser, {});
+  await page.getByRole("button", { name: "Zoom In", exact: true }).click();
   await still(page);
-  const wireAfter = await bandPoint(page);
-  expect(wireAfter, "a wire in view after arrival settles").not.toBeNull();
-  await page.mouse.move(wireAfter!.x, wireAfter!.y, { steps: 3 });
+  const before = await bandPoint(page);
+  expect(before, "a wire in view before the camera moves").not.toBeNull();
+  await page.mouse.move(before!.x, before!.y);
+  // Fit by its key, with the pointer left over the wire.
+  const moving = await page.getByRole("button", { name: "Fit current scope", exact: true }).evaluate(async button => {
+    (button as HTMLElement).click();
+    const seen: Array<{ moving: boolean; shown: boolean }> = [];
+    const map = document.querySelector<HTMLElement>("#map-container")!;
+    for (const until = performance.now() + 3000; performance.now() < until;) {
+      await new Promise(requestAnimationFrame);
+      const panel = document.querySelector<HTMLElement>(".wire-answer");
+      seen.push({ moving: map.dataset.camera === "moving", shown: !!panel && !panel.hidden });
+      if (seen.some(each => each.moving) && !seen.at(-1)!.moving) break;
+    }
+    return seen;
+  });
+  expect(moving.filter(each => each.moving).length, "the camera's move was seen").toBeGreaterThan(2);
+  expect(moving.filter(each => each.moving && each.shown), "no words while it moves").toEqual([]);
+  await still(page);
+  const after = await bandPoint(page);
+  expect(after, "a wire in view once it rests").not.toBeNull();
+  await page.mouse.move(after!.x, after!.y, { steps: 3 });
   await page.waitForTimeout(REST_DWELL + 150);
-  expect(await answer(page), "tooltip opens after resting on a still wire").not.toBeNull();
+  expect(await answer(page), "a rested pointer is answered").not.toBeNull();
   await context.close();
 });

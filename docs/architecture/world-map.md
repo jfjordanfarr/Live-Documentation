@@ -31,8 +31,8 @@ What the World Map is for and how it works: the outside of everything, where sys
   - **Entering a door** opens the declaring or primary using file and any documented symbol identified by `symbolDoors`. When several files serve the same opening, `boardGraph` keeps each `(kind, name, file)` in `servedDoors`. The door panel lists the candidates unless scanned wire evidence identifies one (`doorServingCandidates`, `resolveDoorTarget`). Within a file, `resolveDoorSymbol` names a row only when a single row answers and its heading is unique.
   - **Returning from a door** takes one Back step to the original pin. When the departure was a link in a system’s **Offers** list, Back in this tab reopens the list and restores its scroll and the link’s focus. A colleague opening the same address sees the pinned system with the list closed.
   - **Entering a system tile** (`resolveWorldThingEntry`, decoupled from World Map road visibility):
-    - Under Tuning's `Way Down = Carries The Question` when the piece has file-backed wires (budget `WAY_DOWN_CARDS = 24`, prioritizing `call` wires over `stands` so a library is never opened empty-handed), entry lands in **2D Flow** with the wire-carrying files pinned.
-    - Under `Folder Alone` (or when a piece has no file-backed wires), entry preserves the viewer's remembered Local Map perspective and layout preference (`directoryLayout` in 2D, `spatialLayout` in 3D).
+    - Under Tuning's `Way Down = Carries The Question` when the piece has file-backed wires (budget `WAY_DOWN_CARDS = 24`, prioritizing `call` wires over `stands` so a library is never opened empty-handed), entry lands in the **2D** map with the wire-carrying files pinned.
+    - Under `Folder Alone` (or when a piece has no file-backed wires), entry preserves the viewer's remembered Local Map perspective, and in 3D its layout (`spatialLayout`).
   - `Way Down` remains a Tuning lever pending the owner's decision on whether to retire it once entry defaults settle.
 
 ### How held board things are written

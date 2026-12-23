@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Let readers test actual archived diagrams locally with no account, upload or feedback between questions. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Follow a file · Reading study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eeeae2;color:#142b31;font:16px/1.5 system-ui,sans-serif}
+main{width:min(600px,94vw);margin:7vh auto;padding:clamp(20px,4vw,48px);background:white;border-radius:12px}
+h1,h2{font:normal 2.6em/1.1 Georgia,serif;margin:.35em 0}
+h2{font-size:1.62em;letter-spacing:-.015em}
+small{font-weight:bold;letter-spacing:.1em;color:#03645b;text-transform:uppercase}
+p{margin:1em 0}
+button,textarea{font:inherit;border:1px solid #b8c5c7;background:white;color:inherit;padding:9px 13px;border-radius:6px;text-align:left}
+button{cursor:pointer;font-weight:550;line-height:1.25;min-height:42px}
+button:hover{background:#e4f4f1}
+button.primary{background:#075c55;color:white;border-color:#075c55}
+button.primary:hover{background:#103e43}
+:focus-visible{outline:3px solid #c45a00;outline-offset:2px}
+.question{width:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,380px);margin:0;padding:0}
+aside{padding:clamp(16px,2vw,30px);height:100dvh;overflow:auto;overflow-wrap:anywhere}
+#actions{display:grid;gap:8px}
+#stage{height:100dvh;overflow:auto;background:#253539;display:flex}
+#photo{margin:auto;position:relative;flex:none;line-height:0}
+#photo:focus-visible{outline-offset:-3px}
+#photo.aim{cursor:crosshair}
+img{display:block;user-select:none}
+#marker{width:21px;height:21px;position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid white;box-shadow:0 0 0 2px #111;pointer-events:none}
+.foot{display:flex;gap:8px;margin-top:20px}
+.foot button{font-size:.9em;border:0;color:#35585a;text-decoration:underline}
+textarea{resize:vertical;min-height:142px;width:100%}
+details{padding:.8em 0;border-top:1px solid #ccd7d3}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:760px){
+ .question{grid-template-columns:1fr}
+ #stage{height:48dvh}
+ aside{height:52dvh}
+ h2{font-size:1.25em}
+}
+</style>
+<main>
+<small>Reading study &nbsp; / &nbsp; Live Documentation</small>
+<h1>Follow a file</h1>
+<p>A colleague has drawn a few maps of software. What can you tell from the pictures? No coding experience needed.</p>
+<p>Read each question first. Then point to the evidence in the picture, or say if you can’t tell. You can use the mouse or focus the picture and use the arrow keys and Enter. Shift moves faster. The pictures are stills.</p>
+<p>Take your time. This page keeps your answers, timing, marks and display size in this tab. Nothing is sent anywhere. Skip any question, close to stop or save a copy at the end.</p>
+<button class="primary" id="start">Begin</button>
+<noscript>Enable JavaScript to open the pictures.</noscript>
+</main>
+<script src="reader.js"></script>
+</html>

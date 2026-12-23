@@ -48,7 +48,7 @@ export interface WorldMapViewOptions {
   onOpenReference?: WorldMapOptions["onOpenReference"];
   /** Opens a thing's folder in the Local Map, by the wheel, a double-click or the link in its pinned panel. */
   onOpenThing?: WorldMapOptions["onOpenThing"];
-  /** Opens a door directly in the 2D Local Map in Flow layout, pinned and focused on its real symbol. */
+  /** Opens a door directly in the 2D Local Map, pinned and focused on its real symbol. */
   onOpenDoor?: WorldMapOptions["onOpenDoor"];
   /** Whether a way down carries the question asked on the board (Tuning's Way Down, a trial of 2026-11-22). */
   carriesQuestion?: WorldMapOptions["carriesQuestion"];

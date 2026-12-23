@@ -170,6 +170,13 @@ export interface PinTrayOptions {
   rootName?: string;
 }
 
+/** What the tray holds, in two words. An opened folder is listed and is no pin: the pins are counted, or the folders where nothing is pinned. */
+export function heldCountWords(items: ReadonlyArray<{ isDirectory: boolean }>): string {
+  const pins = items.filter(item => !item.isDirectory).length;
+  const [count, noun] = pins || !items.length ? [pins, "pin"] : [items.length, "folder"];
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 /**
  * A newest-first working set with stable row elements and a persistent collapse handle. At a moment of the history a
  * pin whose thing does not stand there is said so on its row, never dropped (the plan's scenario 9, 2026-10-18); `absent`
@@ -456,7 +463,7 @@ export function createPinTray(options: PinTrayOptions): {
         const next = remainingRows[Math.min(oldIndex, remainingRows.length - 1)];
         (next?.querySelector<HTMLButtonElement>(".pin-tray-release") ?? toggle).focus({ preventScroll: true });
       }
-      count.textContent = `${items.length} ${items.length === 1 ? "pin" : "pins"}`;
+      count.textContent = heldCountWords(items);
       currentCompareCandidates = activeScale === "map" ? (options.compareCandidates?.() ?? []) : [];
       const compareMeta = describeCompareControl(currentCompareCandidates);
       if (!compareMeta.visible && compareBtn === document.activeElement) {

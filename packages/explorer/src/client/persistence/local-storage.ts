@@ -10,10 +10,8 @@
 
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, readPaletteName } from "../palette";
-import { readReadingChoices, type ReadingChoice } from "../reading-state";
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, defaultShowConnections, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, DIRECTION_MARKS, FLOW_POLARITIES, HISTORY_GRANULARITIES, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { DEFAULT_DOOR_PULL } from "../views/forceGraphPolarity";
-import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
 
@@ -71,20 +69,11 @@ export const getDefaultTuning = (): TuningConfig => ({
     laceReach: 18,
     laceCurl: 12,
     laceWidth: 2.5,
-    collapseOnHover: false,
-    collapseOnPin: true,
     symbolOrder: "layout",
     moveMs: 450,
-    directoryLayout: DIRECTORY_LAYOUTS[0],
-    arrival: ARRIVALS[0],
-    arrivalWaits: ARRIVAL_WAITS[0],
-    arrivalRest: ARRIVAL_REST_S,
-    framing: FRAMINGS[0],
     step: STEPS[0],
     directionMarks: DIRECTION_MARKS[0],
     wayDown: WAY_DOWNS[0],
-    hubPins: HUB_PINS[0],
-    slotLines: 2,
     searchStarts: 32,
     searchPatience: 8,
     // Least Gain 0.1 and Starts Before The Picture 8 since the owner's decision of 2026-11-30, trials until then at none
@@ -101,7 +90,6 @@ export const getDefaultTuning = (): TuningConfig => ({
     churnCost: 100,
     membraneNeck: 60,
     membranePadding: 12,
-    cardMaxWidth: null,
     membraneDepth: null,
     ...LAYOUT_PRESETS.relaxed.localMap
   },
@@ -231,11 +219,8 @@ export const readPersistedUi = (): PersistedUi | null => {
         const laceReach = readFiniteNumber(localMapRaw.laceReach);
         const laceCurl = readFiniteNumber(localMapRaw.laceCurl);
         const laceWidth = readFiniteNumber(localMapRaw.laceWidth);
-        const collapseOnHover = readBoolean(localMapRaw.collapseOnHover);
-        const collapseOnPin = readBoolean(localMapRaw.collapseOnPin);
         const symbolOrder = readSymbolOrder(localMapRaw.symbolOrder);
         const moveMs = readFiniteNumber(localMapRaw.moveMs);
-        const slotLines = readFiniteNumber(localMapRaw.slotLines);
         const searchStarts = readFiniteNumber(localMapRaw.searchStarts);
         const searchPatience = readFiniteNumber(localMapRaw.searchPatience);
         const searchLeastGain = readFiniteNumber(localMapRaw.searchLeastGain);
@@ -252,7 +237,6 @@ export const readPersistedUi = (): PersistedUi | null => {
         const bandGap = readFiniteNumber(localMapRaw.bandGap);
         const membraneNeck = readFiniteNumber(localMapRaw.membraneNeck);
         const membranePadding = readFiniteNumber(localMapRaw.membranePadding);
-        const cardMaxWidth = readNullableNumber(localMapRaw.cardMaxWidth);
         const membraneEvenness = readFiniteNumber(localMapRaw.membraneEvenness);
         const membraneSimplicity = readFiniteNumber(localMapRaw.membraneSimplicity);
         const rowLevelness = readFiniteNumber(localMapRaw.rowLevelness);
@@ -265,11 +249,8 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(laceReach !== undefined ? { laceReach } : null),
           ...(laceCurl !== undefined ? { laceCurl } : null),
           ...(laceWidth !== undefined ? { laceWidth } : null),
-          ...(collapseOnHover !== undefined ? { collapseOnHover } : null),
-          ...(collapseOnPin !== undefined ? { collapseOnPin } : null),
           ...(symbolOrder !== undefined ? { symbolOrder } : null),
           ...(moveMs !== undefined ? { moveMs } : null),
-          ...(slotLines !== undefined ? { slotLines } : null),
           ...(searchStarts !== undefined ? { searchStarts } : null),
           ...(searchPatience !== undefined ? { searchPatience } : null),
           ...(searchLeastGain !== undefined ? { searchLeastGain } : null),
@@ -286,7 +267,6 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(bandGap !== undefined ? { bandGap } : null),
           ...(membraneNeck !== undefined ? { membraneNeck } : null),
           ...(membranePadding !== undefined ? { membranePadding } : null),
-          ...(cardMaxWidth !== undefined ? { cardMaxWidth } : null),
           ...(membraneEvenness !== undefined ? { membraneEvenness } : null),
           ...(membraneSimplicity !== undefined ? { membraneSimplicity } : null),
           ...(rowLevelness !== undefined ? { rowLevelness } : null),
@@ -335,10 +315,7 @@ export const readPersistedUi = (): PersistedUi | null => {
     if (parsedConnections) {
       const overrides: ShowConnectionsMap = {};
       for (const surface of CONNECTION_SURFACES) {
-        const val = readBoolean(parsedConnections[surface]);
-        if (val !== undefined && val !== defaultShowConnections(surface)) {
-          overrides[surface] = val;
-        }
+        if (readBoolean(parsedConnections[surface])) overrides[surface] = true;
       }
       if (Object.keys(overrides).length > 0) result.showConnections = overrides;
     }
@@ -427,7 +404,6 @@ export type PersistedNavV1 = {
   /** Explicitly open evidence, separate from the remembered map subject. */
   inspection?: InspectionTarget | null;
   discovery?: DiscoveryTarget | null;
-  reading?: readonly ReadingChoice[];
 };
 
 /** Validate stored target syntax here; the application checks its membership against the current bundle. */
@@ -505,7 +481,6 @@ export const readPersistedNav = (key: string): PersistedNavV1 | null => {
       openDirectories,
       inspection: readPersistedInspection(parsed.inspection),
       ...(parsed.discovery !== undefined ? { discovery: readPersistedDiscovery(parsed.discovery) } : {}),
-      ...(parsed.reading !== undefined ? { reading: readReadingChoices(parsed.reading) } : {}),
       ...(nodeId !== undefined ? { nodeId } : null)
     };
   } catch {
@@ -593,8 +568,7 @@ export const createPersistUiScheduler = (
     if (current.showConnections) {
       const nonDefault: ShowConnectionsMap = {};
       for (const surface of CONNECTION_SURFACES) {
-        const val = current.showConnections[surface];
-        if (typeof val === "boolean" && val !== defaultShowConnections(surface)) nonDefault[surface] = val;
+        if (current.showConnections[surface]) nonDefault[surface] = true;
       }
       if (Object.keys(nonDefault).length > 0) showConnections = nonDefault;
     }
@@ -616,7 +590,7 @@ export const createPersistUiScheduler = (
  */
 export const createPersistNavScheduler = (
   key: string,
-  getState: () => { view: ViewName; perspective: LocalMapPerspective; spatialLayout: SpatialLayout; openDirectories: ReadonlySet<string>; selectedNodeId: string | null; inspection: InspectionTarget | null; discovery?: DiscoveryTarget | null; reading?: readonly ReadingChoice[] }
+  getState: () => { view: ViewName; perspective: LocalMapPerspective; spatialLayout: SpatialLayout; openDirectories: ReadonlySet<string>; selectedNodeId: string | null; inspection: InspectionTarget | null; discovery?: DiscoveryTarget | null }
 ): PersistNavScheduler => delayedWrite(() => {
   try {
     const state = getState();
@@ -629,7 +603,6 @@ export const createPersistNavScheduler = (
       nodeId: state.selectedNodeId,
       inspection: readPersistedInspection(state.inspection),
       ...(state.discovery !== undefined ? { discovery: readPersistedDiscovery(state.discovery) } : {}),
-      ...(state.reading !== undefined ? { reading: readReadingChoices(state.reading) } : {})
     };
     window.localStorage.setItem(key, JSON.stringify(payload));
   } catch {

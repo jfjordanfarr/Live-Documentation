@@ -24,7 +24,7 @@ describe("placeOf", () => {
       .toBe(placeOf(cards({ held: ["packages/engine/", "packages/"] })));
   });
 
-  it("treats held files, rows, board items, revealed card rows, filters, and 2D card arrangement as the same place", () => {
+  it("treats held files, rows, board items, open names, filters, and 2D card arrangement as the same place", () => {
     const before = cards({ held: ["packages/", "packages/engine/"] });
     const afterPin = cards({ held: ["packages/", "packages/engine/", "packages/engine/src/a.ts#run", "system:hub"] });
     expect(afterPin).not.toBe(before);
@@ -39,10 +39,10 @@ describe("placeOf", () => {
     const roomFlow = link({ ask: { subject: "src/a.ts" }, start: { picture: "room", arranged: "flow" } });
     expect(placeOf(roomStruct)).not.toBe(placeOf(roomFlow));
 
-    // Display filters, revealed rows, folded descriptions, and resting connections do not create Back steps.
+    // Display filters, open names, folded descriptions, and resting connections do not create Back steps.
     const tweaked = cards(
-      { held: ["packages/", "packages/engine/"], hidden: ["tests"] },
-      { rows: [{ of: "src/a.ts", show: "all" }], descriptions: false, connections: { map: false } }
+      { held: ["packages/", "packages/engine/"], hidden: ["tests"], open: [{ of: "src/a.ts#Payment", way: ["amount"] }] },
+      { descriptions: false, connections: { map: false } }
     );
     expect(placeOf(tweaked)).toBe(placeOf(before));
   });

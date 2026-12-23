@@ -45,8 +45,6 @@ export interface OrderInput {
    * (2026-11-12), which stand as a band above its files. Omitted, no item is held.
    */
   leading?: ReadonlySet<string>;
-  /** Directories drawn as a band of their own even around a single child (computeDirectoryBands' `kept`). Omitted, none. */
-  kept?: ReadonlySet<string>;
   /** How many left-and-right sweeps to try; the best order seen is kept. Zero keeps the starting order. */
   sweeps?: number;
   /** A seed for a shuffled starting order of each column, so that the sweep starts elsewhere; omitted, the columns start as given. */
@@ -160,7 +158,7 @@ export function orderBranches(input: OrderInput): BranchOrder {
     start.set(virtual.id, sum / (virtual.members.length + 1));
   }
   const startKey = (id: string): number => start.get(id) ?? 0;
-  let bands = placeVirtuals(computeDirectoryBands(flow, "", input.kept), virtuals, input.directoryOf);
+  let bands = placeVirtuals(computeDirectoryBands(flow), virtuals, input.directoryOf);
   for (let column = 0; column < columnCount; column++) bands = reorderColumn(bands, column, startKey, input.leading, compareId);
   bands = repackRows(bands, startKey, compareId);
 

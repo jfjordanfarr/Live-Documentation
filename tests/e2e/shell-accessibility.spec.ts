@@ -111,7 +111,7 @@ test("the page has its landmarks, and a skip link that appears on focus and take
 });
 
 test("Tab and Shift+Tab reach every folder behind the ellipsis in Places", async ({ page }) => {
-  await page.goto(linkAt("/", { held: ["packages/explorer/src/client/"], cards: "structure" }));
+  await page.goto(linkAt("/", { held: ["packages/explorer/src/client/"] }));
   await started(page);
   const places = page.getByRole("navigation", { name: "Places" });
   const directories = ["packages", "explorer", "src", "client"];

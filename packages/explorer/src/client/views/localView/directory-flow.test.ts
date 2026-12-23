@@ -233,8 +233,7 @@ describe("the columns of a directory in flow order", () => {
 describe("the nominal model the shape is chosen on", () => {
   it("gives every file card one size and every closed box another, a label one height and a line's end the card's middle", () => {
     const measurer = nominalMeasurer(["d/a", "d/b", "d/box"], id => id === "d/box");
-    expect(measurer.widths(null)).toEqual(new Map([["d/a", NOMINAL_CARD.width], ["d/b", NOMINAL_CARD.width], ["d/box", NOMINAL_BOX.width]]));
-    expect(measurer.widths(200).get("d/a")).toBe(Math.min(200, NOMINAL_CARD.width));
+    expect(measurer.widths()).toEqual(new Map([["d/a", NOMINAL_CARD.width], ["d/b", NOMINAL_CARD.width], ["d/box", NOMINAL_BOX.width]]));
     const measured = measurer.measure(new Map([["d/a", 300], ["d/box", 300]]), new Map([["d label", 300]]));
     expect(measured.heights).toEqual(new Map([["d/a", NOMINAL_CARD.height], ["d/box", NOMINAL_BOX.height]]));
     expect(measured.labelHeights).toEqual(new Map([["d label", NOMINAL_LABEL]]));

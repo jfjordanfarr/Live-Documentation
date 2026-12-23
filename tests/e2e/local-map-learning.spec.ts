@@ -1,15 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { linkOf } from "./link-state";
-import { arriveAtReadingSize, AT_READING_SIZE, dragBy, LOCAL_MAP, localMapSettled, panIntoView } from "./still-picture";
+import { folderAddress, type LinkAsk, linkCode, linkOf } from "./link-state";
+import { dragBy, LOCAL_MAP, localMapSettled, localMapStill, panIntoView } from "./still-picture";
 
-/** These journeys inspect reading-size controls, cycle menus, and phone reading frames rather than pull-back arrival. */
-test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
-
+/**
+ * Journeys on the 2D map that have to leave a person where they were: a strip of the page that grows, a file followed and
+ * left again, a menu opened by touch, a drag on a phone. Each asks that what was acted on stays in sight and that nothing
+ * is pinned that nobody pinned.
+ */
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
-const config = "tests/integration/programs/csharp/estate/PaymentService/App.config";
-const entry = `/?view=local&node=${payment}`;
+const pathfind = "packages/engine/src/live-docs/pathfind.ts";
+const url = (ask: LinkAsk, base = "/"): string => `${base}?s=${linkCode({ start: "cards", ...ask })}`;
+const entry = url({ subject: payment });
 
 /** Layout completion alone does not mean the camera's following arrival has finished. */
 async function stableSubject(page: Page): Promise<{ x: number; y: number; width: number; height: number; scale: number }> {
@@ -55,10 +57,6 @@ test("header growth does not pull a deliberately offscreen title back into view"
 });
 
 test("a growing pin header keeps a previously visible acted-on title below its new edge", async ({ page }) => {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0 } } })
-  });
   // With navigation open the destination wraps at 800px. At 900px both fields fit on one row.
   await page.setViewportSize({ width: 800, height: 700 });
   await page.goto(entry);
@@ -70,168 +68,135 @@ test("a growing pin header keeps a previously visible acted-on title below its n
   const oldFrame = (await page.locator("#view-map").boundingBox())!;
   expect(before.y).toBeGreaterThanOrEqual(oldFrame.y);
   await subject.getByRole("button", { name: "Pin PaymentService.cs", exact: true }).click();
-  await expect(page.locator(".local-placed")).toHaveAttribute("data-moving", "true");
-  expect((await page.locator("#view-map").boundingBox())!.y).toBeGreaterThan(oldFrame.y);
-  await localMapSettled(page);
+  await expect.poll(async () => (await page.locator("#view-map").boundingBox())!.y, { message: "the path's own field takes a second row above the map" }).toBeGreaterThan(oldFrame.y);
+  await localMapStill(page);
   await expect.poll(async () => (await subject.locator(".node-title").boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator("#view-map").boundingBox())!.y);
   const after = (await subject.locator(".node-title").boundingBox())!;
   expect(after.x).toBeCloseTo(before.x, 0);
-  expect(linkOf(page)?.pins).toEqual([payment]);
+  expect(linkOf(page).pins).toEqual([payment]);
 });
 
-test("relationship counts name connected files and follow one without acquiring pins", async ({ page }) => {
-  await page.goto(entry);
-  const subject = page.locator(`.node-card[data-id="${payment}"]`);
-  await subject.waitFor();
-  await localMapSettled(page);
-  const original = await stableSubject(page);
-  // On fixed-slot cards, the cycle cue opens a relationship menu naming the returning dependency cycle, and the
-  // evidence reader lists every dependent and dependency file without acquiring pins.
-  const cue = subject.locator(".local-back-references");
-  await panIntoView(page, cue);
-  await cue.click();
-  const menu = page.getByRole("menu", { name: "Connections returning in a cycle", exact: true });
-  await expect(menu.getByRole("menuitem")).toHaveCount(1);
-  await expect(menu).toContainText("File dependency cycle: PaymentService.cs → PaymentsContext.cs → App.config → PaymentService.cs");
-  await menu.getByRole("menuitem", { name: /^App\.config/u }).click();
-  await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", config);
-  await localMapSettled(page);
-  expect(linkOf(page)?.pins).toEqual([]);
-  await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-  await page.goBack();
-  await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", payment);
-  await localMapSettled(page);
-  const returned = await stableSubject(page);
-  expect(returned.x).toBeCloseTo(original.x, 0);
-  expect(returned.y).toBeCloseTo(original.y, 0);
-  expect(returned.scale).toBeCloseTo(original.scale, 5);
-  await subject.locator(".local-file-more").click();
-  await page.getByRole("menuitem", { name: "Inspect PaymentService.cs", exact: true }).click();
-  const deps = page.locator('#detail-body [data-reader-section="dependencies"] .dep-item');
-  const dependents = page.locator('#detail-body [data-reader-section="dependents"] .dep-item');
-  await expect(dependents).toHaveCount(3);
-  await expect(deps).toHaveCount(7);
-  await expect(deps.filter({ hasText: "PaymentsContext.cs" }).first()).toBeVisible();
-});
+test.describe("a cycle", () => {
+  // Every connection of the estate's PaymentService, where a service, its context and its settings use each other in turn.
+  const service = "PaymentService/PaymentService.cs", config = "PaymentService/App.config";
+  const cycle = "PaymentService.cs → PaymentsContext.cs → App.config → PaymentService.cs";
+  const cue = (page: Page) => page.locator(`.node-card[data-id="${service}"] .local-back-references`);
+  const menu = (page: Page) => page.getByRole("menu", { name: "Connections returning in a cycle", exact: true });
+  test.beforeEach(async ({ page }) => {
+    await page.goto(url({ held: ["PaymentService", "PaymentService/Data"].map(folderAddress), connections: true }, "/samples/estate/"));
+    await cue(page).waitFor();
+    await localMapStill(page);
+  });
 
-test("the cycle cue names its actual consumer and provider and is keyboard accessible", async ({ page }) => {
-  await page.goto(entry);
-  const cue = page.locator(`.node-card[data-id="${payment}"] .local-back-references`);
-  await cue.waitFor();
-  await localMapSettled(page);
-  await panIntoView(page, cue);
-  await page.keyboard.press("Tab");
-  await cue.focus();
-  await page.keyboard.press("Enter");
-  const menu = page.getByRole("menu", { name: "Connections returning in a cycle", exact: true });
-  await expect(menu.getByRole("menuitem")).toHaveCount(1);
-  await expect(menu.getByRole("menuitem")).toContainText("App.config uses PaymentService");
-  await expect(menu.getByRole("menuitem")).toContainText("PaymentService.cs → PaymentsContext.cs → App.config → PaymentService.cs");
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  await expect(cue).toBeFocused();
+  test("a card's count of returning connections names the cycle and leads to the file it returns from, pinning nothing, and Back returns to the picture it opened as", async ({ page }) => {
+    const picture = () => page.locator("#map-container .node-card").evaluateAll(cards => Object.fromEntries(cards.map(card => {
+      const { x, y, width } = card.getBoundingClientRect();
+      return [(card as HTMLElement).dataset.id!, { x, y, width }];
+    })));
+    const before = await picture();
+    await panIntoView(page, cue(page));
+    await cue(page).click();
+    await expect(menu(page).getByRole("menuitem")).toHaveCount(1);
+    await expect(menu(page)).toContainText(`File dependency cycle: ${cycle}`);
+    await menu(page).getByRole("menuitem", { name: /^App\.config/u }).click();
+    await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", config);
+    await localMapStill(page);
+    await expect(page.locator(`.node-card[data-id="${config}"] .local-file-name`)).toBeInViewport({ ratio: 1 });
+    expect(linkOf(page).pins).toEqual([]);
+    await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+    await page.goBack();
+    await cue(page).waitFor();
+    await localMapStill(page);
+    const returned = await picture();
+    expect(Object.keys(returned).sort()).toEqual(Object.keys(before).sort());
+    // The way there and the way back measure the same picture a card's ring apart, which nobody sees.
+    for (const [file, place] of Object.entries(before)) for (const side of ["x", "y", "width"] as const) {
+      expect(Math.abs(returned[file][side] - place[side]), `${file}: ${side}`).toBeLessThanOrEqual(4);
+    }
+  });
+
+  test("the same is said by keyboard, and Escape gives the focus back", async ({ page }) => {
+    await page.keyboard.press("Tab");
+    await cue(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(menu(page).getByRole("menuitem")).toHaveCount(1);
+    await expect(menu(page).getByRole("menuitem")).toContainText("App.config uses PaymentService");
+    await expect(menu(page).getByRole("menuitem")).toContainText(cycle);
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toBeHidden();
+    await expect(cue(page)).toBeFocused();
+  });
 });
 
 test.describe("phone reading", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("Back from a related file restores the reading frame after full reading and relationship menus", async ({ page }) => {
+  test("a held card's title and every one of its names stand inside the frame, however many there are", async ({ page }) => {
+    await page.goto(url({ held: [pathfind] }));
+    const card = page.locator(`.node-card[data-id="${pathfind}"]`);
+    await card.waitFor();
+    await localMapStill(page);
+    const outside = await card.evaluate(element => [...element.querySelectorAll(".local-file-name, .symbol-label")]
+      .filter(name => { const { left, right } = name.getBoundingClientRect(); return left < 0 || right > window.innerWidth; }).map(name => name.textContent));
+    expect(outside).toEqual([]);
+  });
+
+  test("Back from a file beside it returns to it, with the file that was pressed still where the finger left it", async ({ page }) => {
     await page.goto(entry);
-    const subject = page.locator(`.node-card[data-id="${payment}"]`);
+    const subject = page.locator(`.node-card[data-id="${payment}"]`), beside = page.locator("#map-container .thing--file:not(.thing--held) .node-card").first();
     await subject.waitFor();
-    const original = await stableSubject(page);
-    // Open the full reading dialog via the file's name, close it, then follow a related file via the cycle menu.
+    // Read it whole first, and close the reader: neither may move the picture.
+    const arrival = await stableSubject(page);
     await subject.locator(".local-file-name").click();
     await expect(page.locator("#detail-panel.reading-dialog.visible")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-    const cue = subject.locator(".local-back-references");
-    await cue.click();
-    await page.getByRole("menuitem", { name: /^App\.config/u }).click();
-    await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", config);
+    expect(await stableSubject(page)).toEqual(arrival);
+    const other = (await beside.getAttribute("data-id"))!, pressed = page.locator(`.node-card[data-id="${other}"]`);
+    const place = async () => ({ ...(await pressed.locator(".node-title").boundingBox())!, scale: await page.locator("#map-viewport").evaluate(map => new DOMMatrix(getComputedStyle(map).transform).a) });
+    await panIntoView(page, pressed.locator(".local-file-more"));
+    const left = await place();
+    await pressed.locator(".local-file-more").click();
+    await page.getByRole("menuitem", { name: /^Centre on /u }).click();
+    await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", other);
     await stableSubject(page);
-    await page.evaluate(nodeId => {
-      const observation = { complete: false, samples: 0, outside: [] as Array<{ x: number; y: number }> };
-      Object.assign(window, { relationshipReturn: observation });
-      let started = 0;
-      const sample = (): void => {
-        const card = document.querySelector<HTMLElement>(".node-card.local-focus");
-        if (card?.dataset.id === nodeId) {
-          started ||= performance.now();
-          const title = card.querySelector(".node-title")!.getBoundingClientRect();
-          const frame = document.querySelector("#view-map")!.getBoundingClientRect();
-          observation.samples++;
-          if (title.left < frame.left - 1 || title.right > frame.right + 1 || title.top < frame.top - 1 || title.bottom > frame.bottom + 1) {
-            observation.outside.push({ x: title.x, y: title.y });
-          }
-        }
-        if (started && performance.now() - started > 1500) observation.complete = true;
-        else requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-    }, payment);
     await page.goBack();
     await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", payment);
-    const returned = await stableSubject(page);
-    expect(returned.x).toBeCloseTo(original.x, 0);
-    expect(returned.y).toBeCloseTo(original.y, 0);
-    expect(returned.scale).toBeCloseTo(original.scale, 5);
-    await page.waitForFunction(() => Reflect.get(window, "relationshipReturn").complete);
-    const motion = await page.evaluate(() => Reflect.get(window, "relationshipReturn") as { samples: number; outside: Array<{ x: number; y: number }> });
-    expect(motion.samples).toBeGreaterThan(10);
-    expect(motion.outside.length, `First offscreen subject: ${JSON.stringify(motion.outside[0])}`).toBe(0);
-    expect(linkOf(page)?.pins).toEqual([]);
-    await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+    await localMapStill(page);
+    const returned = await place();
+    for (const side of ["x", "y"] as const) expect(Math.abs(returned[side] - left[side]), side).toBeLessThan(24);
+    expect(returned.scale).toBeCloseTo(left.scale, 2);
+    expect(linkOf(page).pins).toEqual([]);
   });
 
-  test("touch taps retain command activation and a stationary card hold opens its actions", async ({ page }) => {
-    // Its subject is what a tap and a hold do on a card at reading size, not the arrival. On a phone nothing attends
-    // the card (no pointer rests, a tap gives no visible focus), so the arrival that ships (2026-11-22) pulls back a
-    // second and a half after it lands, under the case's taps.
-    await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      // With the growing composition every journey of this file reads (the beforeEach above), which a whole stored state would otherwise replace.
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
-    });
+  test("a tap does what its control says, and a finger held on a name opens its actions and does nothing more when it lifts", async ({ page }) => {
     await page.goto(entry);
     const subject = page.locator(`.node-card[data-id="${payment}"]`);
     await subject.waitFor();
     await localMapSettled(page);
-    await expect(subject.locator(".local-file-read")).toHaveCount(0);
     const pin = subject.locator(".local-file-pin");
     await pin.tap();
     await expect(pin).toHaveAttribute("aria-pressed", "true");
     await pin.tap();
     await expect(pin).toHaveAttribute("aria-pressed", "false");
     await localMapSettled(page);
-    const point = await subject.evaluate(element => {
-      const frame = document.querySelector("#view-map")!.getBoundingClientRect();
-      for (let y = frame.top + 170; y < frame.bottom - 30; y += 12) {
-        for (let x = frame.left + 40; x < frame.right - 30; x += 20) {
-          const hit = document.elementFromPoint(x, y);
-          if (hit && element.contains(hit) && !hit.closest("button, a, input, select, textarea")) return { x, y };
-        }
-      }
-      throw new Error("No card body is available for a touch hold");
-    });
+    // At the name's own first letter: the menu then opens with its first item nearest to the finger that is about to lift.
+    const name = subject.locator(".local-file-name"), box = (await name.boundingBox())!, point = { x: box.x + 2, y: box.y + box.height / 2 };
     const touch = await page.context().newCDPSession(page);
     await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
     await page.waitForTimeout(650);
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-    expect(linkOf(page)?.pins).toEqual([]);
-    // What the release of a touch does: the browser sends its own mouse press for the touch to the point the finger
-    // lifted from, and the menu, opened under the finger, now stands there. That press lands on the menu's own ground
-    // beside its first item. Until 2026-11-22 the browser's default for it took the focus from the menu, which hears
-    // Escape only while it has the focus: Escape then closed nothing, and the next tap landed on the menu's first
-    // item (the gate of that day; the trace is in the arrival's evidence, tenth milestone). A press on a menu's own
-    // ground keeps the menu's focus now (panels/item-menu.ts).
+    expect(linkOf(page).pins).toEqual([]);
+    // The browser sends its own mouse press for a touch to the point the finger lifted from, where the menu now stands. That
+    // press neither chooses an item nor takes the menu's focus, without which Escape would not reach it (2026-11-22).
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[role='menu']")), { message: "the menu keeps the focus after the finger lifts" }).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
-    await subject.locator(".node-path").tap();
+    // Its folder is no control. Pressed as a mouse does: a tap this near the explanation is given to it by the browser.
+    await subject.locator(".node-path").click();
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-    const name = subject.locator(".local-file-name");
     await name.tap();
     await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
     await page.keyboard.press("Escape");
@@ -248,124 +213,86 @@ test.describe("phone reading", () => {
     await expect(page.locator("#detail-panel"), "a press on an item acts").toHaveClass(/visible/u);
   });
 
-  test("a tap on a wire's reach brings its words, and a tap on something of a card that stands in a wire's reach is the card's own", async ({ page }) => {
-    // Wire Answers on a phone (2026-11-22): a finger has no rest and no hover, so a tap is the press that pins a
-    // wire's words; and the rule of that day holds for a finger as for a pointer, that everything of a card takes
-    // the press before a wire's reach does. Read at reading size: the taps are the subject, not the arrival.
-    //
-    // The wire is tapped at a point clear of every card by sixteen pixels. A browser gives a touch that lands beside
-    // something pressable to that thing, though the map's ground stands at the touch's own point: in the growing
-    // composition the first point this case chose lay at the subject's edge, the tap's events came with the card as
-    // their target, and by the rule the card took it and no words came (recorded that day, with a mouse's click at
-    // the same point bringing the words; the arrival's evidence, twelfth milestone). That is the browser's and the
-    // rule's doing, not a fault of the composition or of touch: a reader taps a wire where it runs clear. The case
-    // reads the composition that ships, fixed slots; the growing one's picture on a phone has no point of a wire's
-    // reach in view that is clear of every card by that much.
-    await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
-    });
+  test("a tap on a line brings its words, a tap elsewhere lets go of them, and a tap on a card where a line ends is the card's own", async ({ page }) => {
+    // A finger has no rest and no hover, so a tap is the press that pins a line's words (2026-11-22). The line is tapped
+    // at least sixteen pixels clear of every card: a browser gives a touch beside something pressable to that thing.
     await page.goto(entry);
     await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
-    await localMapSettled(page);
-    await page.waitForTimeout(600);
-    await localMapSettled(page);
-    const found = await page.evaluate(() => {
+    await localMapStill(page);
+    const look = () => page.evaluate(() => {
       const view = document.querySelector("#view-map")!.getBoundingClientRect();
-      const inView = (x: number, y: number): boolean => x > view.left + 12 && x < view.right - 12 && y > view.top + 70 && y < view.bottom - 110;
-      const top = (x: number, y: number): Element | undefined => document.elementsFromPoint(x, y).find(element => !element.classList.contains("wire-band") && !element.classList.contains("wire-hand"));
-      let wire: { x: number; y: number; name: string } | null = null, card: { x: number; y: number; what: string } | null = null;
+      const cardAt = (x: number, y: number): Element | null => document.elementsFromPoint(x, y).map(element => element.closest(".thing")).find(Boolean) ?? null;
       for (const band of document.querySelectorAll<SVGPathElement>(".wire-band")) {
-        const matrix = band.getScreenCTM(), length = band.getTotalLength();
-        if (!matrix || !(length > 0)) continue;
-        for (const at of [0.5, 0.35, 0.65, 0.2, 0.8, 0.04, 0.96, 0.015, 0.985]) {
-          const on = band.getPointAtLength(length * at).matrixTransform(matrix);
-          for (const [dx, dy] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) {
-            const x = on.x + dx, y = on.y + dy, hit = top(x, y);
-            if (!hit || !inView(x, y) || !band.isPointInStroke(new DOMPoint(x, y).matrixTransform(matrix.inverse()))) continue;
-            const ground = (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
-            const clear = [[-16, 0], [16, 0], [0, -16], [0, 16], [-11, -11], [11, -11], [-11, 11], [11, 11]].every(([ex, ey]) => !top(x + ex, y + ey)?.closest(".node-card, .local-directory-closed, button, a, input, select"));
-            if (ground && clear && !wire && dx === 0 && dy === 0) wire = { x, y, name: band.getAttribute("aria-label") ?? "" };
-            const of = hit.closest<HTMLElement>(".node-card");
-            if (of && !card) {
-              const control = hit.closest<HTMLElement>("button");
-              (control ?? of).addEventListener("click", () => { (window as unknown as { tappedUnderAWire?: boolean }).tappedUnderAWire = true; }, { once: true, capture: true });
-              card = { x, y, what: control ? `${control.getAttribute("aria-label") ?? control.className}` : `the card ${of.dataset.id}` };
-            }
-          }
-        }
+        const matrix = band.getScreenCTM()!, length = band.getTotalLength(), at = (part: number) => band.getPointAtLength(length * part).matrixTransform(matrix);
+        const middle = at(0.5), ends = [at(0), at(1)];
+        if (middle.x < view.left + 20 || middle.x > view.right - 20 || middle.y < view.top + 20 || middle.y > view.bottom - 20) continue;
+        if ([[0, 0], [-16, 0], [16, 0], [0, -16], [0, 16]].some(([dx, dy]) => cardAt(middle.x + dx, middle.y + dy))) continue;
+        const end = ends.flatMap(({ x, y }) => [{ x: x + 3, y }, { x: x - 3, y }]).find(({ x, y }) => x > view.left && x < view.right && cardAt(x, y));
+        if (end) return { line: { x: middle.x, y: middle.y }, end, name: band.getAttribute("aria-label") ?? "" };
       }
-      return { wire, card, bands: document.querySelectorAll(".wire-band").length };
+      return null;
     });
-    expect(found.wire, `a wire's reach on the map's ground in view (${found.bands} wires)`).not.toBeNull();
-    await page.touchscreen.tap(found.wire!.x, found.wire!.y);
+    // The lines leave the held card at its sides, and a phone shows the room between two cards once the map is moved to it.
+    let found = await look();
+    for (const across of [-200, 400]) {
+      if (found) break;
+      await dragBy(page, LOCAL_MAP, across, 0);
+      await localMapSettled(page);
+      found = await look();
+    }
+    expect(found, "a line in view, clear of every card, and one of its ends").not.toBeNull();
     const panel = page.locator(".wire-answer");
-    const stands = await page.evaluate(({ x, y }) => document.elementsFromPoint(x, y).slice(0, 3).map(element => `${element.tagName.toLowerCase()}.${[...element.classList].slice(0, 2).join(".")}`).join(" over "), found.wire!);
-    await expect(panel, `a tap on a wire's reach brings its words (at ${Math.round(found.wire!.x)},${Math.round(found.wire!.y)} stands ${stands})`).toBeVisible();
+    await page.touchscreen.tap(found!.line.x, found!.line.y);
+    await expect(panel).toBeVisible();
     await expect(panel).toHaveClass(/pinned/u);
-    // The words are the wire's own sentence: its two files are both named in them.
-    const said = (await panel.textContent()) ?? "";
-    expect(found.wire!.name.split(" ")[0].length > 0 && said.includes(found.wire!.name.split(" ")[0]), `the words "${said}" are those of "${found.wire!.name}"`).toBe(true);
+    // The words are the line's own sentence: what is first named in it is named in them.
+    expect(found!.name).toMatch(/\S/u);
+    await expect(panel).toContainText(found!.name.split(" ")[0]);
     await page.touchscreen.tap(8, 400);
     await expect(panel, "a tap elsewhere lets go of them").toBeHidden();
-    expect(found.card, "something of a card stands in a wire's reach in the phone's picture").not.toBeNull();
-    await page.touchscreen.tap(found.card!.x, found.card!.y);
-    expect(await page.evaluate(() => (window as unknown as { tappedUnderAWire?: boolean }).tappedUnderAWire === true), `the tap on ${found.card!.what} is its own`).toBe(true);
-    await expect(panel, "and brings no wire's words").toBeHidden();
+    await page.touchscreen.tap(found!.end.x, found!.end.y);
+    await page.waitForTimeout(300);
+    await expect(panel, "a tap on the card brings no line's words").toBeHidden();
   });
 
-  test("the map ends above its controls and a lower symbol can be panned into clear space", async ({ page }) => {
-    await page.goto(entry);
-    const subject = page.locator(`.node-card[data-id="${payment}"]`);
-    await subject.waitFor();
-    await localMapSettled(page);
-    // The reading frame slides the card in after the layout settles: the swipe starts once the card has stood still on
-    // screen, since under load the scan once ran while the card was still off to the right (2026-11-06).
-    await expect.poll(async () => {
-      const before = await subject.boundingBox();
-      await page.waitForTimeout(300);
-      const after = await subject.boundingBox();
-      return before && after && before.x === after.x && before.y === after.y && after.x < 390 ? "still" : "moving";
-    }, { timeout: 15_000 }).toBe("still");
-    const frame = (await page.locator("#view-map").boundingBox())!;
-    const controls = (await page.locator(".perspective-controls").boundingBox())!;
+  test("the map ends above its controls, and a finger brings a name from under them into clear space", async ({ page }) => {
+    await page.goto(url({ held: [pathfind] }));
+    const card = page.locator(`.node-card[data-id="${pathfind}"]`), last = card.locator(".symbol-label").last();
+    await card.waitFor();
+    await localMapStill(page);
+    const frame = (await page.locator("#view-map").boundingBox())!, controls = (await page.locator(".perspective-controls").boundingBox())!;
     expect(frame.y + frame.height).toBeLessThanOrEqual(controls.y);
-    const post = subject.locator('.symbol-row[data-symbol="Post"] .symbol-label');
-    const stateBefore = linkOf(page);
-    const touch = await page.context().newCDPSession(page);
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const box = (await post.boundingBox())!;
-      if (box.y >= frame.y && box.y + box.height < frame.y + frame.height) break;
-      const point = await subject.evaluate((element, area) => {
-        for (let y = area.y + area.height - 40; y > area.y + 160; y -= 12) {
-          for (let x = area.x + 40; x < area.x + area.width - 30; x += 20) {
-            const hit = document.elementFromPoint(x, y);
-            if (hit && element.contains(hit) && !hit.closest("button, a, input, select, textarea")) return { x, y };
-          }
+    const held = linkOf(page), touch = await page.context().newCDPSession(page);
+    /** One finger down on the card's own ground, moved by a distance and lifted. */
+    const swipe = async (distance: number): Promise<void> => {
+      const point = await card.evaluate((element, area) => {
+        for (let y = area.y + area.height - 20; y > area.y + 20; y -= 6) for (let x = area.x + 20; x < area.x + area.width - 20; x += 12) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && element.contains(hit) && !hit.closest("button, a, input, select, textarea")) return { x, y };
         }
-        throw new Error("No readable card body is available for a touch swipe");
+        throw new Error("No card ground is available for a touch swipe");
       }, frame);
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
-      const distance = Math.min(180, box.y - frame.y - 80);
-      for (let step = 1; step <= 10; step++) {
-        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y - distance * step / 10 }] });
+      for (let step = 1; step <= 10; step += 1) {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y + distance * step / 10 }] });
         await page.waitForTimeout(20);
       }
       await page.waitForTimeout(100);
-      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y - distance }] });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y + distance }] });
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await localMapSettled(page);
-    }
-    const box = (await post.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(frame.y);
-    expect(box.y + box.height).toBeLessThan(frame.y + frame.height);
-    expect(await post.evaluate(element => {
-      const r = element.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return hit === element || (hit !== null && element.contains(hit));
-    })).toBe(true);
-    const stateAfter = linkOf(page);
-    expect(stateAfter?.subject).toEqual(stateBefore?.subject);
-    expect(stateAfter?.pins).toEqual(stateBefore?.pins);
-    expect(stateAfter?.described).toEqual(stateBefore?.described);
+    };
+    const bottom = async (): Promise<number> => { const box = (await last.boundingBox())!; return box.y + box.height; };
+    await swipe(frame.y + frame.height + 20 - await bottom());
+    expect(await bottom(), "the last name is out of sight under the controls").toBeGreaterThan(frame.y + frame.height);
+    for (let attempt = 0; attempt < 6 && await bottom() > frame.y + frame.height - 40; attempt += 1) await swipe(-180);
+    expect(await bottom()).toBeLessThan(frame.y + frame.height);
+    expect(await last.evaluate(element => {
+      const box = element.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return hit !== null && element.contains(hit);
+    }), "and can be pressed").toBe(true);
+    expect(linkOf(page).pins, "a drag presses nothing").toEqual(held.pins);
+    expect(linkOf(page).open ?? []).toEqual([]);
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
   });
 });

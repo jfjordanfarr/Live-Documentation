@@ -67,16 +67,10 @@ interface LeafBandInfo {
  * 3. Collapses single-child chains (e.g. packages → shared → src → packages/engine/src)
  * 4. At branching trie nodes, creates parent bands wrapping child bands
  * 5. Assigns bandRow at each nesting level via greedy interval scheduling
- *
- * A directory in `kept` is never collapsed into its only child and always wraps what it holds in a band of its own:
- * one whose handle carries something of its own, Pin That Many Use's count of its connected files left among its
- * cells or the fold-back of those asked for (2026-12-04). Collapsed, the directory drew nothing, and with it went the
- * only place those files were said.
  */
 export function computeDirectoryBands(
   flowNodes: ReadonlyMap<string, FlowNode>,
   lcaDirectory: string = "",
-  kept: ReadonlySet<string> = new Set(),
 ): DirectoryBand[] {
   if (flowNodes.size === 0) return [];
 
@@ -137,7 +131,7 @@ export function computeDirectoryBands(
   // ── Step 4: Collapse single-child chains ────────────────────────
   function collapse(node: TrieNode): void {
     for (const child of node.children.values()) collapse(child);
-    if (node.children.size === 1 && !node.leaf && !kept.has(node.fullDir)) {
+    if (node.children.size === 1 && !node.leaf) {
       const child = [...node.children.values()][0];
       node.segment = node.segment ? node.segment + "/" + child.segment : child.segment;
       node.fullDir = child.fullDir;
@@ -185,9 +179,9 @@ export function computeDirectoryBands(
         });
       }
 
-      // Only create a parent wrapper when there are 2+ child bands to group, or the directory is kept.
+      // Only create a parent wrapper when there are 2+ child bands to group.
       // A single child doesn't benefit from an extra nesting layer.
-      if (childBands.length >= 2 || (childBands.length === 1 && kept.has(node.fullDir))) {
+      if (childBands.length >= 2) {
         const nested = assignBandRows(childBands);
         let minCol = Infinity, maxCol = -Infinity;
         const allIds: string[] = [];

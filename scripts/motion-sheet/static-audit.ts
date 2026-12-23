@@ -3,7 +3,7 @@
  * @file static-audit.ts
  * @description Live breakpoint-agnostic static & interaction rough-edge audit over the 3-pin closing link at 1440×900,
  * exercising the product-truth visual invariants in `tests/e2e/design-audit.ts` across Arrival, Fit, ⟲ Reset, Reading
- * (Descriptions on), Paper palette, and 2D Structure.
+ * (Descriptions on), Paper palette, and every connection shown.
  */
 import type { Browser } from "@playwright/test";
 import fs from "node:fs";
@@ -73,10 +73,10 @@ export async function runStaticClosingLinkAudit(
   const errors: string[] = [];
   const states: StaticStateAudit[] = [];
 
-  const openClosingLink = async (subject: string, localMapTuning: Record<string, unknown> = {}, palette?: string) => {
+  const openClosingLink = async (subject: string, palette?: string) => {
     const stored: Record<string, unknown> = {
       version: PERSISTED_UI_VERSION,
-      tuning: { localMap: { searchStarts: 0, ...localMapTuning }, ...(palette ? { colour: { palette } } : null) }
+      tuning: { localMap: { searchStarts: 0 }, ...(palette ? { colour: { palette } } : null) }
     };
     const context = await browser.newContext({
       viewport: LAPTOP_VIEWPORT,
@@ -195,7 +195,7 @@ export async function runStaticClosingLinkAudit(
     };
   };
 
-  // 1. Default multi-pin arrival -> 2. Fit -> 3. ⟲ Reset -> 6. 2D Structure
+  // 1. Default multi-pin arrival -> 2. Fit -> 3. ⟲ Reset -> 6. Show connections
   const session1 = await openClosingLink(CLOSING_LINK_HEAD_CHECK);
   try {
     const { page } = session1;
@@ -223,26 +223,23 @@ export async function runStaticClosingLinkAudit(
       checkSubject: CLOSING_LINK_HEAD_CHECK
     }));
 
-    // Switch to 2D Structure from Fit
+    // Ask for everything from Fit
     await fitBtn.click();
     await localMapStill(page);
-    const structureBtn = page.locator('.perspective-controls button[aria-label="Structure"]:visible').first();
-    if (await structureBtn.count()) {
-      await structureBtn.click();
-      await localMapStill(page);
-      states.push(await evaluateMapState(page, "06-structure-2d", "2D Structure on the 3-pin closing link", {
-        safeAreaSelector: "#map-container .node-card.file-pinned",
-        checkAllDirsSafeArea: true,
-        checkPinSalience: true,
-        checkDirectoryHandles: true
-      }));
-    }
+    await page.locator('.perspective-controls button[aria-label="Show connections"]').click();
+    await localMapStill(page);
+    states.push(await evaluateMapState(page, "06-everything-2d", "Show connections on the 3-pin closing link", {
+      safeAreaSelector: "#map-container .node-card.file-pinned",
+      checkAllDirsSafeArea: true,
+      checkPinSalience: true,
+      checkDirectoryHandles: true
+    }));
   } finally {
     await session1.context.close();
   }
 
   // 4. Reading scale on export.ts with Descriptions on
-  const session2 = await openClosingLink(CLOSING_LINK_EXPORT, { arrival: "reading" });
+  const session2 = await openClosingLink(CLOSING_LINK_EXPORT);
   try {
     states.push(await evaluateMapState(session2.page, "04-reading-descriptions", "Reading scale on export.ts with Descriptions on", {
       checkProse: true,
@@ -253,7 +250,7 @@ export async function runStaticClosingLinkAudit(
   }
 
   // 5. Paper palette in Fit
-  const session3 = await openClosingLink(CLOSING_LINK_HEAD_CHECK, {}, "paper");
+  const session3 = await openClosingLink(CLOSING_LINK_HEAD_CHECK, "paper");
   try {
     const { page } = session3;
     // Also ensure Paper palette is active via select control if localStorage schema differs.

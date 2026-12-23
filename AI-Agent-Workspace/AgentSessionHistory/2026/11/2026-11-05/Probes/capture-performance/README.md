@@ -6,7 +6,7 @@ Current verification evidence from the [November 5 reading repair](../../../2026
 
 The broader focused run passed 25 of 26 browser tests. The repository-chain layout comparison exceeded its unchanged 30-second deadline. The [failure trace](repository-chain-timeout.trace.zip) shows 5.90 seconds waiting for the initial scene, 21.17 seconds in the synchronous capture, and roughly 5.43 seconds in subsequent graph/model computation. The captured 93 cards and 15 labels had no text warnings. The geometry and placement-cost assertions eventually passed during teardown, after the deadline; the test still correctly failed.
 
-Profiling the same scope identified repeated stylesheet invalidation. Each card's independent constant probes were appended, read and removed one at a time, making Chromium recompute styles across the large scene. The repair in [capture.ts](../../../../../../../scripts/layout-lab/capture.ts) adds the probes together, reads their computed values together, then removes them. A pre-existing node-meta probe was also removed because its measured result was immediately discarded.
+Profiling the same scope identified repeated stylesheet invalidation. Each card's independent constant probes were appended, read and removed one at a time, making Chromium recompute styles across the large scene. The repair in [capture.ts](https://github.com/jfjordanfarr/Live-Documentation/blob/7fd5d4e01/scripts/layout-lab/capture.ts) adds the probes together, reads their computed values together, then removes them. A pre-existing node-meta probe was also removed because its measured result was immediately discarded.
 
 ## Matched capture
 

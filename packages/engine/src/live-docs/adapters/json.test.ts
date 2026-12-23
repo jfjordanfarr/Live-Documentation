@@ -550,7 +550,18 @@ describe("JSON Adapter on package.json", () => {
 
     const result = await jsonAdapter.analyze({ absolutePath: manifestPath, workspaceRoot: tempDir, fileIndex: new Set(["packages/explorer/src/index.ts"]), symbolIndex });
 
-    expect(result?.symbols).toEqual([{ name: "@live-documentation/explorer", kind: "package", location: { line: 1, character: 1 } }]);
+    expect(result?.symbols).toEqual([{
+      name: "@live-documentation/explorer", kind: "package", location: { line: 1, character: 1 },
+      parts: [
+        { name: "name", type: "string" },
+        { name: "version", type: "string" },
+        { name: "main", type: "string" },
+        { name: "scripts", type: "{}", parts: [{ name: "build", type: "string" }] },
+        { name: "dependencies", type: "{}", parts: [{ name: "@live-documentation/engine", type: "string" }, { name: "d3", type: "string" }] },
+        { name: "devDependencies", type: "{}", parts: [{ name: "vitest", type: "string" }] },
+        { name: "peerDependencies", type: "{}", parts: [{ name: "typescript", type: "string" }] }
+      ]
+    }]);
     expect(result?.dependencies).toEqual([
       { specifier: "packages/engine/package.json", resolvedPath: "packages/engine/package.json", symbols: ["@live-documentation/engine"], kind: "import" },
       { specifier: "d3@^7.9.0",      symbols: [], kind: "import" },

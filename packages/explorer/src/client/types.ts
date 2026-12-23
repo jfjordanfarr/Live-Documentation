@@ -12,7 +12,6 @@ import type { Held } from "@live-documentation/engine/live-docs/address";
 
 import type { ExplorerNodePayload } from "../shared/types";
 import type { PaletteName } from "./palette";
-import type { ReadingChoice } from "./reading-state";
 import type { PinSet } from "./views/pin-state";
 
 /** The three navigable Explorer views. Local Map has two representations. */
@@ -24,10 +23,9 @@ export type LocalMapPerspective = "2d" | "3d";
 /**
  * How the 3D Local Map places its files: by their declared directories ("structure"), the emergent tree of what the file
  * system says, or by their analyzed references ("flow"), the emergent network of what the code does (the owner's
- * distinction, 2026-10-14). The 2D map's {@link DirectoryLayout} is the same pair of arrangements, under the same names
- * and icons since 2026-12-04 (the owner: "call them "Structure" and "Flow", with "Structure" as the default"); until
- * that day this one was "connections" and "structure", and an address or saved place that says "connections" reads as
- * "flow" (`readSpatialLayout`).
+ * distinction, 2026-10-14). Until 2026-12-04 it was "connections" and "structure", and an
+ * address or saved place that says "connections" reads as "flow" (`readSpatialLayout`). The 2D cards choose between the
+ * same two by themselves ({@link CardArrangement}).
  */
 export type SpatialLayout = "structure" | "flow";
 
@@ -123,10 +121,6 @@ export interface LocalMapTuning {
   laceCurl: number;
   /** A lace's width where it leaves the pin. */
   laceWidth: number;
-  /** Collapse (hide) unrelated symbols when hovering a symbol row */
-  collapseOnHover: boolean;
-  /** Collapse (hide) unrelated symbols when a symbol is pinned */
-  collapseOnPin: boolean;
   /** How a card's symbol rows stand (2026-10-05). */
   symbolOrder: SymbolOrder;
   /** How long the picture takes to move from one arrangement to the next, in milliseconds; zero jumps (2026-10-07). */
@@ -154,38 +148,6 @@ export interface LocalMapTuning {
    */
   searchLeastGain: number;
   /**
-   * How an opened directory stands: "structure" (Structure; "grid" and Folder Grid until 2026-12-04), the default since
-   * 2026-11-25, its files about as wide as tall with no pair lines until a file is pinned (the calm design from
-   * 2026-10-07 to 2026-11-13, restored as default); or "flow" (Flow), its files in the order the code flows, a file left of the files that use it, one line for each pair of
-   * cards where one uses the other, and how its boxes, its files no line joins and its tall ranks stand chosen by the
-   * picture's price.
-   */
-  directoryLayout: DirectoryLayout;
-  /**
-   * How the camera meets a fresh subject (a link, a search choice, the first open): "then-neighbours" (the default),
-   * arriving at reading size and easing back to the neighbours once settled and rested; "reading", staying at reading
-   * size; or "neighbours", framing the neighbours at once.
-   */
-  arrival: ArrivalFraming;
-  /**
-   * Whether an arrival's pull-back waits for the person. "attended", the default since 2026-11-22: once the rest has
-   * passed, it goes as soon as neither a pointer brought to the subject's card nor the keyboard's focus is on that card,
-   * and stays for as long as either is. "never": it goes when the rest has passed. "pointed", the trial of 2026-11-21:
-   * the rest starts again at every frame the pointer stands on the card, so the ease begins a whole rest after it left.
-   */
-  arrivalWaits: ArrivalWait;
-  /**
-   * How long, in seconds, an arrival that pulls back stays at reading size once the picture has settled, at the least
-   * (the owner's "minimum of N seconds of reading view size time", 2026-11-22; camera-intent.ts, `ARRIVAL_REST_S`).
-   */
-  arrivalRest: number;
-  /**
-   * Who frames the camera after an arrival (a trial for the owner's eye, 2026-11-19, Turn 37 of the November 18 record):
-   * "hand", the default, the person, with Arrival and the step as they are; "follows", the camera follows the pinned set,
-   * newest first, until the person pans or zooms, and Fit gives the following back (camera-intent.ts's pinsFrame).
-   */
-  framing: CameraFraming;
-  /**
    * What the camera frames after a step opens something inside the map (a cell pressed, a directory opened, a neighbour
    * pinned from a card), a trial for the owner's eye (root's brief, 2026-11-21): "least", the default, the scale kept and
    * the least pan that brings the newcomer's start into view, as since 2026-11-19; "whole", the scale kept where the whole
@@ -207,10 +169,6 @@ export interface LocalMapTuning {
    * with the board's pin kept for the way back (worldMap/way-down.ts).
    */
   wayDown: WayDown;
-  /** What a pin on a file that many use draws: every joined file a card, or folders past a measured number (a trial). */
-  hubPins: HubPins;
-  /** How many lines of inline prose each symbol's slot holds when Descriptions is on (default 2). */
-  slotLines: number;
   /**
    * How strongly the ranking pulls every file toward the last column: zero ranks by the fewest column spans, a weight
    * above every pair's by longest-chain depth, as before 2026-10-06. A lever of the layout lab.
@@ -262,8 +220,6 @@ export interface LocalMapTuning {
   membraneNeck: number;
   /** The room between a membrane's outline and its members, which also rounds its corners. */
   membranePadding: number;
-  /** A card may be no wider than this; null for as wide as its content asks. */
-  cardMaxWidth: number | null;
   /**
    * What a pixel of step between a membrane's neighbouring segments costs the placement, in units of a one-reference
    * wire's pixel: at zero the outline follows its members column by column; higher, it tends to the rectangle around
@@ -404,40 +360,26 @@ export type ScanPace = "measured" | "slower";
 export const SCAN_PACES: readonly ScanPace[] = ["measured", "slower"];
 
 /**
- * How an opened directory stands in the 2D map: by its folder, a grid with no line at rest ("structure"), or in the flow
- * order and pair lines first tried on 2026-11-12 ("flow"); the same two arrangements as the 3D map's
- * {@link SpatialLayout}. A saved "grid" was the default and is read as the default.
+ * How the 2D cards stand, which nobody chooses: by their folder while nothing is asked ("structure"), and in reading
+ * order, what offers before what uses, once a file is pinned or every connection is asked for ("flow").
  */
-export type DirectoryLayout = "structure" | "flow";
+export type CardArrangement = "structure" | "flow";
 
 /**
- * Every Opened Directory choice, in the order the control offers them, the default first: Structure since 2026-11-25,
- * keeping opened directories calm with no resting pair lines; Flow one choice away.
+ * The surfaces that each remember their own `Show Connections`. On the 2D cards it is "see everything": every connection
+ * among the files of the opened folders. All rest off, and pins and the pointer bring connections in one hop at a time.
  */
-export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["structure", "flow"];
-
-/**
- * The five independent view × arrangement surfaces for resting connection visibility (`Show Connections`, updated 2026-12-18):
- * 2D Flow (Isolate) defaults `true` (on); World Map, 3D Flow (`C`), 3D Structure, and 2D Structure default `false`
- * (quiet rest with hop-by-hop hover/pin reveal and honest hidden count).
- */
-export type ConnectionSurface = "world" | "3d-flow" | "3d-structure" | "2d-flow" | "2d-structure";
+export type ConnectionSurface = "world" | "3d-flow" | "3d-structure" | "2d";
 
 /** All valid connection-visibility surface keys. */
-export const CONNECTION_SURFACES: readonly ConnectionSurface[] = ["world", "3d-flow", "3d-structure", "2d-flow", "2d-structure"];
+export const CONNECTION_SURFACES: readonly ConnectionSurface[] = ["world", "3d-flow", "3d-structure", "2d"];
 
-/** Per-surface explicit overrides of `Show Connections`; omitted entries inherit {@link defaultShowConnections}. */
+/** What a person chose for `Show Connections` on each surface; a surface left out rests with them off. */
 export type ShowConnectionsMap = Partial<Record<ConnectionSurface, boolean>>;
 
-/** Canonical resting default for `Show Connections` on each view × arrangement surface (zero hidden thresholds). */
-export function defaultShowConnections(surface: ConnectionSurface): boolean {
-  return surface === "2d-flow";
-}
-
-/** Resolve whether resting connections are enabled on `surface`, falling back to {@link defaultShowConnections}. */
+/** Whether every connection is drawn at rest on `surface`. */
 export function isShowConnectionsEnabled(overrides: ShowConnectionsMap | undefined, surface: ConnectionSurface): boolean {
-  const value = overrides?.[surface];
-  return typeof value === "boolean" ? value : defaultShowConnections(surface);
+  return overrides?.[surface] === true;
 }
 
 /**
@@ -460,41 +402,6 @@ export type ChamberStyleChoice = "terrarium" | "off";
 
 /** Every Chamber choice, the default first, in the order the control offers them. */
 export const CHAMBER_STYLE_CHOICES: readonly ChamberStyleChoice[] = ["terrarium", "off"];
-
-/**
- * How the 2D camera meets a fresh subject: at reading size and then eased back to its neighbours ("then-neighbours",
- * the default), at reading size alone ("reading"), or on the neighbours immediately ("neighbours"). Legacy saved
- * values `"then-neighbours-after"` and `"then-neighbours-before"` normalize to `"then-neighbours"`.
- */
-export type ArrivalFraming = "then-neighbours" | "reading" | "neighbours";
-
-/**
- * Whether an arrival's pull-back waits for the person: "attended", after the rest at reading size (Tuning's Arrival
- * Rest) it goes as soon as neither the pointer nor the keyboard's focus is on the subject's card, and stays while either
- * is; "never", it goes when the rest has passed; "pointed", the trial of 2026-11-21, the rest starts again at every frame
- * the pointer stands on the card (camera-intent.ts, `arrivalReleased`).
- */
-export type ArrivalWait = "attended" | "never" | "pointed";
-
-/**
- * Every Arrival Waits choice, in the order the control offers them; the first is the default: "attended" since
- * 2026-11-22, the owner's "ensure a minimum of N seconds of reading view size time, then permit immediate zoom-out when
- * pointer exits node". Never was the default before.
- */
-export const ARRIVAL_WAITS: readonly ArrivalWait[] = ["attended", "never", "pointed"];
-
-/** Every Arrival choice, in the order the control offers them; the first (`then-neighbours`) is the default. */
-export const ARRIVALS: readonly ArrivalFraming[] = ["then-neighbours", "reading", "neighbours"];
-
-/**
- * Who frames the 2D camera: the person by hand, or the camera following the pins until the person takes it; "follows-files",
- * a matched alternative for the owner's eye (root's ruling, 2026-11-19), follows as far out as the overview look when every
- * target is a whole-file pin.
- */
-export type CameraFraming = "hand" | "follows" | "follows-files";
-
-/** Every Framing choice, in the order the control offers them; the first, by hand, is the default until the owner has seen the other. */
-export const FRAMINGS: readonly CameraFraming[] = ["hand", "follows", "follows-files"];
 
 /**
  * What the 2D camera frames after a step: the newcomer with what its lines reach (default since 2026-11-24), the
@@ -525,19 +432,6 @@ export type MapReads = "offersFirst" | "usesFirst";
 
 /** Both ways a 2D picture reads; the first is the default. */
 export const MAP_READS: readonly MapReads[] = ["offersFirst", "usesFirst"];
-
-/**
- * What a pin on a file that many use draws (the hub trial, 2026-12-03): every file joined to it a card, as before, or,
- * past a measured number of them, the pin's own path in the tree with every directory beside it that holds joined files
- * standing closed and counted (`foldHub` in branches.ts).
- */
-export type HubPins = "cards" | "folders";
-
-/**
- * Every Pin That Many Use choice, in the order the control offers them, the default first: folders since 2026-12-04,
- * the lever kept so that the owner has every card back until they have used folders as the default.
- */
-export const HUB_PINS: readonly HubPins[] = ["folders", "cards"];
 
 /** The 3D Local Map's packing and stable visual encodings, shared with the headless layout lab. */
 export interface ForceGraphTuning {
@@ -687,10 +581,8 @@ export type LinkField =
   | "found"
   | "reachFrom"
   | "when"
-  | "rows"
-  | "unfolded"
-  | "popped"
-  | "described";
+  | "open"
+  | "popped";
 
 /** Why a link entry did not enter resolved link state. */
 export type LinkIssueReason =
@@ -767,17 +659,14 @@ export interface ExplorerState {
   builtOn?: boolean;
   /**
    * Whether inline file and symbol descriptions are shown by default on map cards (`true` when absent).
-   * Stored as a map-level boolean so it carries cleanly into unified map docks; individual cards or
-   * symbols may still override it via `reading`.
+   * Stored as a map-level boolean so it carries cleanly into unified map docks.
    */
   showDescriptions?: boolean;
   /**
    * Per-surface explicit overrides for resting connection visibility (`Show Connections`, 2026-12-15).
-   * Omitted entries use {@link defaultShowConnections}.
+   * Omitted entries rest with them off.
    */
   showConnections?: ShowConnectionsMap;
-  /** Deliberate reading overrides, shared independently of pinning; temporary hover is view-local. */
-  reading?: readonly ReadingChoice[];
   /** Read-only card-drawing pin projection derived from {@link held} via `drawnFrom`. */
   readonly pins?: PinSet;
   /**
@@ -796,8 +685,8 @@ export interface ExplorerState {
   showAuthors?: boolean;
   /** Read-only opened-folders projection derived from {@link held} via `drawnFrom`. */
   readonly openDirectories?: ReadonlySet<string>;
-  /** The directories whose files joined to a pin are shown, not the whole directory (the hub trial's Open Connected, 2026-12-03). */
-  openConnected?: ReadonlySet<string>;
+  /** The opened folders the 2D cards draw whole: those opened since the newest pin (`drawnFrom`). */
+  readonly standingDirectories?: ReadonlySet<string>;
   view: ViewName;
   perspective: LocalMapPerspective;
   /** The 3D Local Map's layout, remembered like the perspective and carried by shared links. */

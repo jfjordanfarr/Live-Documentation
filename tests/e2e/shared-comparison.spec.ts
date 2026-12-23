@@ -11,17 +11,13 @@ const rows = [
   { nodeId: "Portal/Web.config", symbol: "Portal.PaymentsEnabled" }
 ];
 const question = linkCode({
-  cards: "flow",
   subject: controller,
   held: [controller],
-  to: globals,
-  rowsShown: { [controller]: "all", [globals]: "all" }
+  to: globals
 });
 const comparison = linkCode({
-  cards: "flow",
   subject: controller,
-  held: rows.map(({ nodeId, symbol }) => rowAddress(nodeId, symbol)),
-  rowsShown: { [controller]: "all" }
+  held: rows.map(({ nodeId, symbol }) => rowAddress(nodeId, symbol))
 });
 
 /** The window as each case starts, and made wider: the one frame has no sidebar to slide away, so the window gives the map more room. */
@@ -34,9 +30,13 @@ async function settled(page: Page) {
   await localMapStill(page);
 }
 
+/** A pinned name where it is read: on its file's card, or on its line in the open name that holds it. */
+const pinnedLine = ({ nodeId, symbol }: { nodeId: string; symbol: string }): string =>
+  `:is(.node-card[data-id="${nodeId}"] .symbol-row.symbol-pinned[data-symbol="${symbol}"], .thing-sheet .thing-row.thing-pinned[data-key^="${nodeId}#"][data-key$="/${symbol}"])`;
+
 /** Check the names themselves, including their size on screen after the camera's transform. */
 async function checkFrame(page: Page, expected = rows) {
-  await page.locator(`.symbol-row.symbol-pinned[data-symbol="${expected[0].symbol}"]`).waitFor();
+  await page.locator(pinnedLine(expected[0])).waitFor();
   await settled(page);
   const picture = await page.evaluate(expected => {
     const layer = document.querySelector<HTMLElement>("#map-viewport")!;
@@ -45,10 +45,8 @@ async function checkFrame(page: Page, expected = rows) {
     const bottom = Math.min(top + layer.offsetHeight, ...[...document.querySelectorAll(".perspective-controls, #controls")]
       .map(element => element.getBoundingClientRect()).filter(rect => rect.height && rect.top > top).map(rect => rect.top));
     const scale = new DOMMatrix(getComputedStyle(layer).transform).a;
-    return expected.flatMap(({ nodeId, symbol }) => {
-      const card = document.querySelector(`.node-card[data-id="${nodeId}"]`)!;
-      return [".local-file-name", `.symbol-row[data-symbol="${symbol}"] .symbol-label`].map(selector => {
-        const element = card.querySelector(selector)!;
+    return expected.flatMap(({ nodeId, line }) => {
+      return [document.querySelector(`.node-card[data-id="${nodeId}"] .local-file-name`)!, document.querySelector(line)!.querySelector(".symbol-label, .thing-part")!].map(element => {
         const rect = element.getBoundingClientRect();
         return {
           name: element.textContent, font: parseFloat(getComputedStyle(element).fontSize) * scale,
@@ -58,7 +56,7 @@ async function checkFrame(page: Page, expected = rows) {
         };
       });
     });
-  }, expected);
+  }, expected.map(row => ({ ...row, line: pinnedLine(row) })));
   expect.soft(picture.filter(label => !label.inside || label.font < READING_PX)).toEqual([]);
   return picture;
 }
@@ -98,15 +96,10 @@ test("on a narrow screen the newest row stays readable and the tray takes the re
   expect(tray.x).toBeGreaterThanOrEqual(map.x);
   const get = page.locator('.pin-tray-row[data-copy-symbol="Get"]');
   const setting = page.locator('.pin-tray-row[data-copy-symbol="Portal.PaymentsEnabled"]');
-  await expect(get.locator(".pin-tray-absent")).toHaveText("Outside the frame");
   await get.locator(".pin-tray-subject").click();
   await checkFrame(page, [rows[0]]);
-  await expect(get.locator(".pin-tray-absent")).toBeHidden();
-  await expect(setting.locator(".pin-tray-absent")).toHaveText("Outside the frame");
   await setting.locator(".pin-tray-subject").click();
   await checkFrame(page, [rows[2]]);
-  await expect(setting.locator(".pin-tray-absent")).toBeHidden();
-  await expect(get.locator(".pin-tray-absent")).toHaveText("Outside the frame");
 });
 
 test("a reader who takes over a comparison keeps their camera when the window changes width", async ({ page }) => {

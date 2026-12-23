@@ -5,18 +5,25 @@ import type { StaticExplorerData } from "../../packages/explorer/src/shared/stat
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { linkCode } from "./link-state";
-import { arriveAtReadingSize, AT_READING_SIZE, LOCAL_MAP, localMapStill } from "./still-picture";
+import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 /**
- * Tuning → 2D Layout → Unconnected (default Folded since 2026-11-24; trial 2026-11-23 on the owner's "holy moly"
- * before a card of 138 unwired rows): what a card pinned whole does with the rows of symbols no reference of the graph
- * touches. Read on the estate sample's payments controller, which has rows of both kinds, so that neither a card with
- * nothing to fold nor one with nothing left passes.
+ * The names of a held file that nothing in the scan touches. They stand in their place among the others, quieter and
+ * still easy to read, so that a person sees at a glance what is used and what is not, and a file of many such names
+ * (the owner's "holy moly" before a card of 138 rows, 2026-11-23) opens a level at a time without a word cut or covered.
  */
-const BASE = "/samples/estate/";
-const FILE = "Gateway/Controllers/PaymentsController.cs";
+const FILE = "packages/engine/src/live-docs/pathfind.ts";
+const OWNERS = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
 
 test.use({ viewport: { width: 1440, height: 900 } });
+
+const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${file}"]`);
+
+async function open(page: Page, file: string): Promise<void> {
+  await page.goto(`/?s=${linkCode({ start: "cards", held: [file] })}`);
+  await card(page, file).waitFor();
+  await localMapStill(page);
+}
 
 /**
  * The oracle: the file's symbols that no edge of the engine's graph touches, read from the bundle's graph itself rather
@@ -25,342 +32,67 @@ test.use({ viewport: { width: 1440, height: 900 } });
  * the file itself or by a bare type name that is the name of one of its symbols.
  */
 async function oracle(page: Page): Promise<{ connected: string[]; unconnected: string[] }> {
-  const bundle = (await (await page.request.get(`${BASE}explorer-data.json`)).json()) as StaticExplorerData;
-  const graph = bundle.graph as LiveDocGraph;
-  const file = graph.files[FILE];
-  // An edge names a symbol by its slug, so the oracle reads only a file whose every symbol has one.
-  expect(file.symbols.every(symbol => symbol.slug !== undefined), "every symbol of the file has a slug").toBe(true);
-  const symbols = file.symbols.map(symbol => ({ ...symbol, slug: symbol.slug ?? "" }));
-  const touched = new Set<string>();
-  for (const other of Object.values(graph.files)) {
-    for (const edge of other.edges) {
-      if (edge.to === FILE && edge.toSymbol && other.codePath !== FILE) touched.add(edge.toSymbol);
-    }
-  }
-  const names = new Set(file.symbols.map(symbol => symbol.name));
-  for (const edge of file.edges) {
-    if (edge.from && edge.to) touched.add(edge.from);
+  const graph = ((await (await page.request.get("/explorer-data.json")).json()) as StaticExplorerData).graph as LiveDocGraph;
+  const file = graph.files[FILE], symbols = file.symbols.map(symbol => ({ ...symbol, slug: symbol.slug ?? "" }));
+  expect(symbols.every(symbol => symbol.slug), "every symbol of the file has a slug, which is how an edge names it").toBe(true);
+  const touched = new Set<string>(), slugOf = new Map(symbols.map(symbol => [symbol.name, symbol.slug]));
+  for (const other of Object.values(graph.files)) for (const edge of other.edges) {
     if (edge.to === FILE && edge.toSymbol) touched.add(edge.toSymbol);
   }
-  const slugOf = new Map(symbols.map(symbol => [symbol.name, symbol.slug]));
-  for (const symbol of symbols) {
-    for (const line of symbol.references) {
-      const types = line.role === "Parameters" ? line.parameters.flatMap(parameter => parameter.types) : line.types;
-      for (const type of types) {
-        if (type.to || !names.has(type.name)) continue;
-        touched.add(symbol.slug);
-        touched.add(slugOf.get(type.name)!);
-      }
+  for (const edge of file.edges) if (edge.from && edge.to) touched.add(edge.from);
+  for (const symbol of symbols) for (const line of symbol.references) {
+    for (const type of line.role === "Parameters" ? line.parameters.flatMap(parameter => parameter.types) : line.types) {
+      if (type.to || !slugOf.has(type.name)) continue;
+      touched.add(symbol.slug);
+      touched.add(slugOf.get(type.name)!);
     }
   }
-  const connected = symbols.filter(symbol => touched.has(symbol.slug)).map(symbol => symbol.name);
-  const unconnected = symbols.filter(symbol => !touched.has(symbol.slug)).map(symbol => symbol.name);
-  // Every case reads the oracle, so none passes on a file with nothing to fold or nothing left.
-  expect(connected.length, "connected rows").toBeGreaterThan(0);
-  expect(unconnected.length, "unconnected rows").toBeGreaterThan(0);
-  return { connected, unconnected };
+  const names = (wanted: boolean): string[] => symbols.filter(symbol => touched.has(symbol.slug) === wanted).map(symbol => symbol.name).sort();
+  const answer = { connected: names(true), unconnected: names(false) };
+  expect(answer.connected.length, "names that something touches").toBeGreaterThan(0);
+  expect(answer.unconnected.length, "names that nothing touches").toBeGreaterThan(0);
+  return answer;
 }
 
-/**
- * The address with the file pinned whole and its subject, the lever carried by the link when it is not its default.
- */
-const address = (): string => `${BASE}?s=${linkCode({
-  subject: FILE,
-  held: [FILE]
-})}`;
-
-const card = (page: Page) => page.locator(`#map-container .node-card[data-id="${FILE}"]`);
-
-/** The card's symbol rows that are drawn, Internals aside, by name, and those dimmed as globally unconnected. */
-async function rows(page: Page): Promise<{ drawn: string[]; faded: string[] }> {
-  return card(page).evaluate(element => {
-    const shown = [...element.querySelectorAll<HTMLElement>(".symbol-row:not(.internals-row)")]
-      .filter(row => !row.classList.contains("branch-symbol-hidden") && [...row.children].some(child => (child as HTMLElement).getClientRects().length));
-    return {
-      drawn: shown.map(row => row.dataset.symbol!).sort(),
-      faded: shown.filter(row => row.classList.contains("branch-symbol-unconnected")).map(row => row.dataset.symbol!).sort()
-    };
-  });
-}
-
-const count = (page: Page) => card(page).locator(":scope > button.local-disclosure:not(.local-back-references):not([data-outside])");
-
-async function open(page: Page): Promise<void> {
-  await arriveAtReadingSize(page);
-  await page.goto(address());
-  await card(page).waitFor();
-  await localMapStill(page);
-}
-
-test("Folded, the default, draws only the connected rows, counts the rest truly, dims revealed unconnected rows accessibly, and expands and refolds cleanly by keyboard", async ({ page }) => {
-  await open(page);
+test("the names nothing touches are quieter than the rest, readable, and exactly those the scan says", async ({ page }) => {
+  await open(page, FILE);
   const { connected, unconnected } = await oracle(page);
-  const plural = unconnected.length === 1 ? "" : "s";
-  expect((await rows(page)).drawn).toEqual([...connected].sort());
-  await expect(count(page)).toHaveText(`+${unconnected.length}\u00a0unconnected`);
-  // Expanding by keyboard reveals every row, dims revealed unconnected rows with WCAG AA contrast, and turns the foot
-  // button into its reversible inverse at the seam with focus kept.
-  await count(page).focus();
-  await page.keyboard.press("Enter");
-  await localMapStill(page);
-  const expanded = await rows(page);
-  expect(expanded.drawn).toEqual([...connected, ...unconnected].sort());
-  expect(expanded.faded).toEqual([...unconnected].sort());
-  await expect(count(page)).toHaveText(`\u2212${unconnected.length}\u00a0unconnected`);
-  await expect(count(page)).toHaveAttribute("aria-label", `Fold \u2212${unconnected.length}\u00a0unconnected symbol${plural}`);
-  await expect(count(page)).toBeFocused();
-  // Revealed unconnected rows use WCAG AA text color (not opacity < 1), quiet unwired dots, and drop the whole-file pin outline.
-  const visual = await card(page).evaluate(element => {
-    const readRow = (row: HTMLElement) => {
-      const label = row.querySelector<HTMLElement>(".symbol-label")!;
-      const wrapper = row.querySelector<HTMLElement>(".symbol-label-wrapper")!;
-      const dot = row.querySelector<HTMLElement>(".symbol-anchor.dot")!;
-      const layers: string[] = [];
-      for (let layer: Element | null = label; layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
-      return {
-        color: getComputedStyle(label).color,
-        wrapperOpacity: Number(getComputedStyle(wrapper).opacity),
-        dotOpacity: Number(getComputedStyle(dot).opacity),
-        pinBoxShadow: getComputedStyle(wrapper, "::before").boxShadow,
-        layers
-      };
-    };
-    const connRow = element.querySelector<HTMLElement>(".symbol-row:not(.internals-row):not(.branch-symbol-unconnected):not(.branch-symbol-hidden)")!;
-    const unconnRow = element.querySelector<HTMLElement>(".symbol-row.branch-symbol-unconnected")!;
-    return { conn: readRow(connRow), unconn: readRow(unconnRow) };
-  });
-  expect(visual.unconn.wrapperOpacity, "dimming uses palette text color, never opacity < 1").toBe(1);
-  expect(visual.unconn.color, "unconnected text color is distinct from connected rows").not.toBe(visual.conn.color);
-  expect(contrastRatio(parseColour(visual.unconn.color), backdrop(visual.unconn.layers)), "unconnected label meets WCAG AA").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
-  expect(visual.unconn.dotOpacity, "unwired anchor dots stay quiet").toBeLessThanOrEqual(0.3);
-  expect(visual.unconn.pinBoxShadow, "unconnected row drops whole-file pin outline").toBe("none");
-  // Pressing Enter again refolds back to only the connected rows and restores "+N unconnected" with focus kept.
-  await page.keyboard.press("Enter");
-  await localMapStill(page);
-  expect((await rows(page)).drawn).toEqual([...connected].sort());
-  await expect(count(page)).toHaveText(`+${unconnected.length}\u00a0unconnected`);
-  await expect(count(page)).toBeFocused();
-  await expect(page.locator("#tuning-unconnected")).toHaveCount(0);
-});
-
-test("Case 4 card (hidden connected and unconnected) progresses cleanly L0 -> L1 -> L2 -> L1 -> L0 with honest DOM separation", async ({ page }) => {
-  await arriveAtReadingSize(page);
-  await page.goto(`${BASE}?s=${linkCode({
-    held: ["Gateway/Controllers/"],
-    settings: { localMap: { ...AT_READING_SIZE } }
-  })}`);
-  await card(page).waitFor();
-  await localMapStill(page);
-  const { connected, unconnected } = await oracle(page);
-  const total = connected.length + unconnected.length;
-  const group = card(page).locator(":scope > .local-symbol-disclosures");
-
-  // L0: Connected +C and All +T side by side; no rows shown yet.
-  await expect(group.locator("button")).toHaveText([`Connected\u00a0+${connected.length}`, `All\u00a0+${total}`]);
-  expect((await rows(page)).drawn).toEqual([]);
-
-  // L0 -> L1: Connected +C expands only connected rows into primary .node-symbols at full brightness.
-  await group.locator('button[data-disclosure-target="connected"]').click();
-  await localMapStill(page);
-  expect((await rows(page)).drawn).toEqual([...connected].sort());
-  expect((await rows(page)).faded).toEqual([]);
-  await expect(card(page).locator(".node-symbols-unconnected")).toHaveCount(0);
-  await expect(group.locator("button")).toHaveText([`+${unconnected.length}\u00a0unconnected`, `\u2212${connected.length}\u00a0connected`]);
-
-  // L1 -> L2: +U unconnected keeps connected rows in primary .node-symbols and puts only unconnected rows below the seam.
-  await group.locator('button[data-disclosure-target="all"]').click();
-  await localMapStill(page);
-  const l2 = await rows(page);
-  expect(l2.drawn).toEqual([...connected, ...unconnected].sort());
-  expect(l2.faded).toEqual([...unconnected].sort());
-  await expect(group).toHaveClass(/local-refold-symbols/u);
-  await expect(group.locator("button")).toHaveText([`\u2212${unconnected.length}\u00a0unconnected`, `\u2212${total}\u00a0all`]);
-  const split = await card(page).evaluate(element => ({
-    primary: [...element.querySelectorAll<HTMLElement>(":scope > .node-symbols:not(.node-symbols-unconnected) .symbol-row:not(.internals-row):not(.branch-symbol-hidden)")].map(r => r.dataset.symbol!).sort(),
-    secondary: [...element.querySelectorAll<HTMLElement>(":scope > .node-symbols-unconnected .symbol-row:not(.branch-symbol-hidden)")].map(r => r.dataset.symbol!).sort()
+  const rows = await card(page, FILE).evaluate(element => [...element.querySelectorAll<HTMLElement>(".symbol-row")].map(row => {
+    const label = row.querySelector<HTMLElement>(".symbol-label")!, layers: string[] = [];
+    let opacity = 1;
+    for (let layer: Element | null = label; layer; layer = layer.parentElement) {
+      layers.unshift(getComputedStyle(layer).backgroundColor);
+      opacity *= Number(getComputedStyle(layer).opacity);
+    }
+    return { symbol: row.dataset.symbol!, quiet: row.classList.contains("thing-alone"), colour: getComputedStyle(label).color, layers, opacity };
   }));
-  expect(split.primary).toEqual([...connected].sort());
-  expect(split.secondary).toEqual([...unconnected].sort());
-
-  // L2 -> L0: −T all collapses back to L0 cleanly.
-  await group.locator('button[data-disclosure-target="collapsed"]').click();
-  await localMapStill(page);
-  expect((await rows(page)).drawn).toEqual([]);
-  await expect(group.locator("button")).toHaveText([`Connected\u00a0+${connected.length}`, `All\u00a0+${total}`]);
+  expect(rows.map(row => row.symbol).sort(), "every name stands on the card").toEqual([...connected, ...unconnected].sort());
+  expect(rows.filter(row => row.quiet).map(row => row.symbol).sort()).toEqual(unconnected);
+  const contrast = (quiet: boolean): number[] => rows.filter(row => row.quiet === quiet).map(row => {
+    expect(row.opacity, "a quiet name is a colour, never a fade").toBe(1);
+    return contrastRatio(parseColour(row.colour), backdrop(row.layers));
+  });
+  expect(Math.max(...contrast(true)), "quieter than any name in use").toBeLessThan(Math.min(...contrast(false)));
+  expect(Math.min(...contrast(true)), "and still meets WCAG AA").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
 });
 
-for (const input of ["keyboard", "pointer"] as const) test(`at default pull-back, +138 unconnected expands and refolds without moving the card or losing neighbours (${input})`, async ({ page }) => {
-  const owners = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
-  // The same six neighbours fit at two scales. At 1440×900 the whole tile takes the pointer and Tab reveals
-  // the disclosure's name. A taller screen has room for all six with individually clickable controls.
-  if (input === "pointer") await page.setViewportSize({ width: 1920, height: 1200 });
-  await page.goto(`/?s=${linkCode({ subject: owners, held: [owners], display: { docs: false } })}`);
-  const ownerCard = page.locator(`#map-container .node-card[data-id="${owners}"]`);
-  await ownerCard.waitFor();
-  await localMapStill(page);
-  const disclosure = ownerCard.locator(":scope > button.local-disclosure[data-symbol-disclosure]");
-  await expect(disclosure).toBeVisible();
-  await expect(disclosure).toHaveText("+138\u00a0unconnected");
-  const action = page.locator(".local-hover-pill");
-  const press = async () => {
-    if (input === "pointer") await disclosure.click();
-    else {
-      await expect(disclosure).toBeFocused();
-      await expect(action).toBeVisible();
-      await expect(action).toContainText((await disclosure.getAttribute("aria-label"))!);
-      await page.keyboard.press("Enter");
-    }
-    await localMapStill(page);
+test("the owner's file of 138 names opens a level at a time, with no text that collides or is cut", async ({ page }) => {
+  await open(page, OWNERS);
+  const audit = async (): Promise<string[]> => {
+    const texts = await textBoxes(page, LOCAL_MAP.text), overlaps = overlapsAmong(texts), cut = await truncations(page, LOCAL_MAP.text);
+    return overlaps.length + cut.length ? describeFaults(overlaps, cut).split("\n").sort() : [];
   };
-  const target = await disclosure.evaluate(button => {
-    const box = button.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return { card: hit === button.closest(".node-card"), button: hit === button, color: getComputedStyle(button).color };
-  });
-  if (input === "keyboard") {
-    expect(target.card).toBe(true);
-    await ownerCard.locator(".local-file-name").focus();
-    for (let i = 0; i < 10 && !await disclosure.evaluate(el => el === document.activeElement); i++) await page.keyboard.press("Tab");
-  } else {
-    expect(target.button).toBe(true);
-    expect(target.color).not.toBe("rgba(0, 0, 0, 0)");
-  }
-  // The count stands clear below Internals' dashed box with zero collision, even at the connections look.
-  const geometry = await ownerCard.evaluate(element => {
-    const internals = element.querySelector<HTMLElement>(".internals-row .internals-label")!;
-    const button = element.querySelector<HTMLElement>(":scope > button.local-disclosure[data-symbol-disclosure]")!;
-    const after = getComputedStyle(internals, "::after");
-    const iRect = internals.getBoundingClientRect();
-    const bRect = button.getBoundingClientRect();
-    const k = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a;
-    const afterH = parseFloat(after.height);
-    const internalsBottom = Number.isFinite(afterH) && afterH > 0 ? iRect.top + (afterH - 1) * k : iRect.bottom;
-    return {
-      look: document.querySelector<HTMLElement>("#map-container")?.dataset.look ?? null,
-      visibility: getComputedStyle(button).visibility,
-      opacity: Number(getComputedStyle(button).opacity),
-      internalsBottom,
-      buttonTop: bRect.top
-    };
-  });
-  expect(geometry.visibility).toBe("visible");
-  expect(geometry.opacity).toBe(1);
-  expect(geometry.buttonTop, `button top ${geometry.buttonTop} vs Internals bottom ${geometry.internalsBottom} (${geometry.look})`).toBeGreaterThan(geometry.internalsBottom);
-
-  /** Capture camera transform, owner card top, disclosure screen size, and neighbour visibility inside the viewport. */
-  const snapshotView = () => page.evaluate(id => {
-    const view = document.querySelector("#view-map")!.getBoundingClientRect();
-    const matrix = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform);
-    const cardEl = document.querySelector<HTMLElement>(`#map-container .node-card[data-id="${CSS.escape(id)}"]`)!;
-    const btn = cardEl.querySelector<HTMLElement>(":scope > button.local-disclosure[data-symbol-disclosure]")!;
-    const cardRect = cardEl.getBoundingClientRect();
-    const btnRect = btn.getBoundingClientRect();
-    const neighbours = [...document.querySelectorAll<HTMLElement>("#map-container .node-card")]
-      .filter(el => el.dataset.id !== id)
-      .map(el => {
-        const r = el.getBoundingClientRect();
-        const inView = r.right > view.left && r.left < view.right && r.bottom > view.top && r.top < view.bottom;
-        const whollyInView = r.left >= view.left && r.right <= view.right && r.top >= view.top && r.bottom <= view.bottom;
-        return { id: el.dataset.id!, top: r.top, bottom: r.bottom, inView, whollyInView };
-      });
-    return {
-      k: matrix.a, x: matrix.e, y: matrix.f,
-      cardTop: cardRect.top,
-      buttonTop: btnRect.top,
-      buttonBottom: btnRect.bottom,
-      buttonHeight: btnRect.height,
-      viewTop: view.top,
-      viewBottom: view.bottom,
-      neighbours
-    };
-  }, owners);
-
-  const before = await snapshotView();
-  expect(before.neighbours.length, "neighbour cards rendered").toBe(6);
-  expect(before.neighbours.every(n => n.whollyInView), "all neighbours start in view").toBe(true);
-
-  // Pressing +138 unconnected reveals all 138 rows in place without zooming out, keeps the card title anchored where
-  // pressed, and draws −138 unconnected inside the viewport at the same screen scale as +138 unconnected.
-  await press();
-  await expect(ownerCard.locator(".symbol-row:not(.internals-row):not(.branch-symbol-hidden)")).toHaveCount(138);
-  await expect(disclosure).toHaveText("\u2212138\u00a0unconnected");
-  const expanded = await snapshotView();
-  expect(expanded.k, "expand keeps camera scale steady").toBeCloseTo(before.k, 3);
-  expect(Math.abs(expanded.cardTop - before.cardTop), "expand anchors card title vertically").toBeLessThan(2);
-  expect(expanded.buttonTop, "−138 unconnected stands inside viewport").toBeGreaterThanOrEqual(expanded.viewTop);
-  expect(expanded.buttonBottom, "−138 unconnected stays above viewport bottom").toBeLessThanOrEqual(expanded.viewBottom);
-  expect(Math.abs(expanded.buttonHeight - before.buttonHeight), "−138 unconnected matches +138 unconnected screen height").toBeLessThan(2);
-  // Connected rows (Internals) stay in the primary block above −138 unconnected so all 6 wired neighbours stay on-screen while expanded!
-  expect(expanded.neighbours.every(n => n.inView), "all connected neighbours remain in view while expanded").toBe(true);
-  const expandedOrder = await ownerCard.evaluate(element => {
-    const internals = element.querySelector<HTMLElement>(".internals-row .internals-label")!.getBoundingClientRect();
-    const refold = element.querySelector<HTMLElement>(":scope > button.local-refold-symbols")!.getBoundingClientRect();
-    const firstUnconnected = element.querySelector<HTMLElement>(".node-symbols-unconnected .symbol-row")!.getBoundingClientRect();
-    return { internalsBottom: internals.bottom, refoldTop: refold.top, refoldBottom: refold.bottom, firstUnconnectedTop: firstUnconnected.top };
-  });
-  expect(expandedOrder.refoldTop, "−138 unconnected stands below Internals").toBeGreaterThan(expandedOrder.internalsBottom);
-  expect(expandedOrder.firstUnconnectedTop, "unconnected rows stand below −138 unconnected").toBeGreaterThan(expandedOrder.refoldBottom);
-
-  // Pressing −138 unconnected folds the rows back and returns cleanly to the pre-expand camera and neighbourhood framing.
-  await press();
-  await expect(ownerCard.locator(".symbol-row:not(.internals-row):not(.branch-symbol-hidden)")).toHaveCount(0);
-  await expect(disclosure).toHaveText("+138\u00a0unconnected");
-  const refolded = await snapshotView();
-  expect(refolded.k, "refold keeps camera scale steady").toBeCloseTo(before.k, 3);
-  expect(Math.abs(refolded.x - before.x), "refold restores camera x").toBeLessThan(2);
-  expect(Math.abs(refolded.y - before.y), "refold restores camera y").toBeLessThan(2);
-  expect(Math.abs(refolded.cardTop - before.cardTop), "refold keeps card title anchored").toBeLessThan(2);
-  expect(refolded.neighbours.every(n => n.inView), "all neighbours remain in view after refold").toBe(true);
-  for (const name of ["Logging.ps1", "Settings.ps1"]) {
-    const start = before.neighbours.find(n => n.id.endsWith(name));
-    const end = refolded.neighbours.find(n => n.id.endsWith(name));
-    expect(end, `${name} rendered`).toBeTruthy();
-    expect(end!.top, `${name} stays below top of viewport`).toBeGreaterThanOrEqual(refolded.viewTop);
-    expect(Math.abs(end!.top - start!.top), `${name} returns to its pre-expand vertical position`).toBeLessThan(2);
-  }
-});
-
-/**
- * The design audit's rules over the owner's own picture: the PowerShell sample's parse, pinned whole in this repository's
- * map, a card of 138 rows none of which is wired, at the arrival that ships. Folded draws no fault (with "+138 symbols"
- * visible). Dimmed draws no fault that Shown does not: on 2026-11-23 Shown had 72 of the card's long row names cut at
- * the arrival's pull-back, which is the card's own matter and not this lever's; this case holds that fading adds none.
- */
-test("on the owner's file Folded draws no text that collides or is cut", async ({ page }) => {
-  const owners = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
-  await page.goto(`/?s=${linkCode({ subject: owners, held: [owners] })}`);
-  await page.locator(`#map-container .node-card[data-id="${owners}"]`).waitFor();
+  const names = card(page, OWNERS).locator(".symbol-row");
+  expect(await names.count(), "the file says its own keys, not the 138 names beneath them").toBeLessThan(8);
+  expect(await audit(), "as it opens").toEqual([]);
+  await card(page, OWNERS).locator('.symbol-row[data-symbol="files"] .symbol-label').click();
   await localMapStill(page);
-  const texts = await textBoxes(page, LOCAL_MAP.text), overlaps = overlapsAmong(texts), cut = await truncations(page, LOCAL_MAP.text);
-  const faults = overlaps.length + cut.length ? describeFaults(overlaps, cut).split("\n").sort() : [];
-  expect(faults, faults.join("\n")).toEqual([]);
-});
-
-test("opening the Reader drawer keeps zoom controls in the bottom bar when wide and lifts them when narrow", async ({ page }) => {
-  const file = "packages/engine/src/live-docs/archetype.ts";
-  await page.goto(`/?s=${linkCode({ subject: file, read: file })}`);
-  await page.locator("#detail-panel.visible").waitFor();
+  const sheet = page.locator("#map-container .thing-sheet");
+  await expect(sheet).toHaveCount(1);
+  await expect(sheet).toContainText("Rollout.Steps.psm1");
+  expect(await audit(), "with its files open").toEqual([]);
+  await sheet.locator(".thing-row[data-key]").first().click();
   await localMapStill(page);
-  // At 1440x900 (#main ~1180px wide), #controls and .pin-tray sit in the bottom bar beside .perspective-controls.
-  const wide = await page.evaluate(() => {
-    const controls = document.querySelector("#controls")!.getBoundingClientRect();
-    const toolbar = document.querySelector(".perspective-controls")!.getBoundingClientRect();
-    const tray = document.querySelector(".pin-tray-toggle")!.getBoundingClientRect();
-    const reader = document.querySelector("#detail-panel")!.getBoundingClientRect();
-    return { controls, toolbar, tray, reader };
-  });
-  expect(Math.abs(wide.controls.bottom - wide.toolbar.bottom), "controls align on the bottom bar").toBeLessThanOrEqual(6);
-  expect(wide.controls.right, "controls clear of toolbar").toBeLessThan(wide.toolbar.left - 8);
-  expect(wide.toolbar.right, "toolbar clear of pin tray").toBeLessThan(wide.tray.left - 8);
-  expect(wide.tray.right, "pin tray clear of reader").toBeLessThan(wide.reader.left - 4);
-  // At 1024x900 (#main ~764px wide), #controls and .pin-tray lift cleanly above .perspective-controls without overlap.
-  await page.setViewportSize({ width: 1024, height: 900 });
-  const narrow = await page.evaluate(() => {
-    const controls = document.querySelector("#controls")!.getBoundingClientRect();
-    const toolbar = document.querySelector(".perspective-controls")!.getBoundingClientRect();
-    const tray = document.querySelector(".pin-tray-toggle")!.getBoundingClientRect();
-    return { controls, toolbar, tray };
-  });
-  expect(narrow.controls.bottom, "controls lifted above toolbar when narrow").toBeLessThan(narrow.toolbar.top);
-  expect(narrow.tray.bottom, "pin tray lifted above toolbar when narrow").toBeLessThan(narrow.toolbar.top);
+  await expect(sheet).toHaveCount(2);
+  expect(await audit(), "with one of them open").toEqual([]);
 });

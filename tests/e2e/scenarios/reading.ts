@@ -29,6 +29,8 @@ export interface CardRead {
   pinned: boolean;
   /** The directory band the card stands in directly, by its `data-directory`; "" for the root; null outside any band. */
   directory: string | null;
+  /** The files a folder's card says its lines are for, by name; absent on a file's own card. */
+  standsFor?: string[];
 }
 
 /** A symbol's dot on a card's edge, where its wires meet the card. */
@@ -114,7 +116,7 @@ export interface ToneRead {
   /** The alpha of an opened directory's fill. */
   outlineFillAlpha: number | null;
   /** The computed colours themselves, for promises of sameness: the subject's file name as drawn at this look (whole or held), a symbol's name, its Purpose and an open description. */
-  colours: { fileName: string | null; symbolName: string | null; purpose: string | null; description: string | null };
+  colours: { fileName: string | null; symbolName: string | null; purpose: string | null };
 }
 
 /** A name as drawn: its text and the lines it stands on, top to bottom. */

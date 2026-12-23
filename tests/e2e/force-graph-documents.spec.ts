@@ -153,7 +153,7 @@ for (const [hops, groupWrappers] of [[0, "skin"], [1, "off"]] as const) {
     expect(links.some(wire => wire.kind === "related-doc"), "related-doc wires are drawn").toBe(true);
     expect(links.some(wire => wire.kind === "cited-by"), "cited-by wires are drawn").toBe(true);
     // The key says the documents' size rule while a document is drawn.
-    await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Symbols$/ })).toHaveAttribute("title", /Documents are all one size\./);
+    await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Size$/ })).toHaveAttribute("title", /Documents are all one size\./);
 
     await pressDocs(page, false, "Show Docs off again");
     expect(await documentIds(page, facts.isDocId), "with Show Docs off again, no document is drawn").toEqual([]);

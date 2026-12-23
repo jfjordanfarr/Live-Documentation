@@ -1,0 +1,108 @@
+PyMuPDF 2.2
+
+Mirror-Letter.pdf  8e3dd0891e92e4c59aec8fa808fed9516bc1fd1df7c17a2d3daeb69c1b4ebfb5
+50 body words, 10 curved routes.
+Model to action by card and endpoint height: [('Get', 'Result'), ('Post', 'Request'), ('Post', 'Result')]
+3 of 3 expected and 0 of 1 unexpected.
+
+Quiet-Letter.pdf  0e8be788febff02f72997169ed6c2fc1efeff08f9a76cdb44aa81477521d9182
+50 body words, 0 curved routes.
+Model to action by card and endpoint height: []
+0 of 3 expected and 0 of 1 unexpected.
+All 50 body words and coordinates match between Mirror and Quiet.
+
+Dec15-Letter.pdf  b72e97d09d11a41115988991afa34c1a43adeb91c33005ca15af98b8dec58718
+50 body words, 10 curved routes.
+Model to action by card and endpoint height: [('Get', 'Result'), ('Post', 'Request'), ('Post', 'Result')]
+3 of 3 expected and 0 of 1 unexpected.
+
+Dec19-Letter.pdf  77c961f0a0cfbd39cc11f9874c31663babf0507dcb85e0972cdb08831d411e6d
+50 body words, 10 curved routes.
+Model to action by card and endpoint height: [('Get', 'Result'), ('Post', 'Request'), ('Post', 'Result')]
+3 of 3 expected and 0 of 1 unexpected.
+
+pins.pdf  fb3af3ea175e642cf4b5679786c006f79d2373cb998aa39e0487a7fb8b1d7fb6
+Unresolved setSeamedText [9, 13] dom.ts [9]
+Unresolved LocalMapPerspective [10, 14] types.ts [10]
+  MarbleChoice on 14, types.ts on 10
+  MOONLIT_INK on 19, palette.ts on 15
+  SLATE_STRUCTURE on 19, palette.ts on 15
+  AURORA_NIGHT on 19, palette.ts on 15
+  ROSEWOOD_JADE on 19, palette.ts on 15
+  PAPER on 19, palette.ts on 15
+  PALETTES on 19, palette.ts on 15
+  PaletteName on 19, palette.ts on 15
+  DEFAULT_PALETTE on 19, palette.ts on 15
+  isPaletteName on 19, palette.ts on 15
+  readPaletteName on 19, palette.ts on 15
+  MASK_KEEP on 19, palette.ts on 15
+  MASK_FADE on 19, palette.ts on 15
+  activePalette on 19, palette.ts on 15
+  marblesDrawn on 19, palette.ts on 15
+  paletteNamed on 23, palette.ts on 15
+  whenPaletteChanges on 23, palette.ts on 15
+  choosePalette on 23, palette.ts on 15
+  chooseMarbles on 23, palette.ts on 15
+  channels on 23, palette.ts on 15
+  rgba on 23, palette.ts on 15
+  groundKey on 23, palette.ts on 15
+  unitChannels on 23, palette.ts on 15
+  mix on 23, palette.ts on 15
+  customProperties on 23, palette.ts on 15
+  paletteStylesheet on 23, palette.ts on 15
+Unresolved detail-panel [19] template.html [15, 19]
+Unresolved knowledge-center-btn [19] template.html [15, 19]
+Unresolved main [19] template.html [15, 19]
+Unresolved view-sources [19] template.html [15, 19]
+Of 60 named rows, 28 same sheet as title, 26 separate, 6 unresolved.
+  print-sheets.ts 1/1
+  word-seams.ts 1/1
+  forceGraphAppearance.ts 4/4
+  forceGraphMembranes.ts 1/1
+  forceGraphChamber.ts 1/1
+  forceGraphLighting.ts 3/3
+  dom.ts 11/12
+  types.ts 1/3
+  palette.ts 5/30
+  template.html 0/4
+
+poster.pdf  5b7f0f11ee6d3c120bb512fb92ab1e296998424fd4fe3ebd185afaf2ea9f0f56
+Of 60 named rows, 60 same sheet as title, 0 separate, 0 unresolved.
+  print-sheets.ts 1/1
+  word-seams.ts 1/1
+  forceGraphAppearance.ts 4/4
+  forceGraphMembranes.ts 1/1
+  forceGraphChamber.ts 1/1
+  forceGraphLighting.ts 3/3
+  dom.ts 12/12
+  types.ts 3/3
+  palette.ts 30/30
+  template.html 4/4
+
+Flow-Arch-E.pdf  786affe7e060702781ea44cf897ae09adb7e4e2d091887be851620ad7ac29961
+  ROSEWOOD_JADE on 4, palette.ts on 1
+  paletteStylesheet on 4, palette.ts on 1
+Of 60 named rows, 58 same sheet as title, 2 separate, 0 unresolved.
+  print-sheets.ts 1/1
+  word-seams.ts 1/1
+  forceGraphAppearance.ts 4/4
+  forceGraphMembranes.ts 1/1
+  forceGraphChamber.ts 1/1
+  forceGraphLighting.ts 3/3
+  dom.ts 12/12
+  types.ts 3/3
+  palette.ts 28/30
+  template.html 4/4
+
+Flow-A0-portrait.pdf  1946fd45eb8784d75ea8cd8941925279f401fe96c96d1f28b7087a85add1cad6
+Of 60 named rows, 60 same sheet as title, 0 separate, 0 unresolved.
+  print-sheets.ts 1/1
+  word-seams.ts 1/1
+  forceGraphAppearance.ts 4/4
+  forceGraphMembranes.ts 1/1
+  forceGraphChamber.ts 1/1
+  forceGraphLighting.ts 3/3
+  dom.ts 12/12
+  types.ts 3/3
+  palette.ts 30/30
+  template.html 4/4

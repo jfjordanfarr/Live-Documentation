@@ -38,7 +38,13 @@ describe("sqlAdapter", () => {
 
     const result = await sqlAdapter.analyze({ absolutePath: scriptPath, workspaceRoot, symbolIndex });
 
-    expect(result?.symbols).toEqual([{ name: "dbo.usp_PostPayment", kind: "procedure", location: { line: 2, character: 1 } }]);
+    expect(result?.symbols).toEqual([{
+      name: "dbo.usp_PostPayment", kind: "procedure", location: { line: 2, character: 1 },
+      parts: [
+        { name: "@AccountNumber", role: "takes", type: "NVARCHAR(32)" },
+        { name: "@Amount", role: "takes", type: "DECIMAL(18,2)" }
+      ]
+    }]);
     expect(result?.dependencies).toEqual([
       { specifier: "Database/SqlServer/dbo.Payment.sql",  resolvedPath: "Database/SqlServer/dbo.Payment.sql",  symbols: ["dbo.Payment"],     kind: "import" },
       { specifier: "Database/Oracle/CENTRAL.ACCOUNT.sql", resolvedPath: "Database/Oracle/CENTRAL.ACCOUNT.sql", symbols: ["CENTRAL.ACCOUNT"], kind: "import", basis: "contract" }

@@ -94,7 +94,9 @@ for (const [start, end, unproved] of [[lookup, enabled, "Start"], [enabled, look
     for (const symbol of ["Get", "Post", "PaymentsEnabled"]) {
       await expect(cards.locator(`.symbol-row[data-symbol="${symbol}"] .symbol-label-text`)).toBeInViewport({ ratio: 1 });
     }
-    await expect(cards.locator(".symbol-row:visible")).toHaveCount(3);
+    // Beside them stand only the two classes that hold them: no other member of either file.
+    expect((await cards.locator(".symbol-row:visible").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol))).sort())
+      .toEqual(["Get", "Globals", "PaymentsController", "PaymentsEnabled", "Post"]);
     expect(linkOf(page).pins).toEqual([rowAddress(start.file, start.row)]);
   });
 }
@@ -117,7 +119,7 @@ test("a reader can compare both client addresses and follow only the one this sc
   const other = "net.tcp://payments-staging.onprem.example:8732/PaymentService";
   const staging = "PaymentService.Consumer.Staging";
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(pathLink(estate, hub, "PaymentService/App.config", { rowsShown: { [hub]: "all" }, read: rowAddress(hub, staging) }));
+  await page.goto(pathLink(estate, hub, "PaymentService/App.config", { read: rowAddress(hub, staging) }));
   const panel = page.locator("#detail-panel.visible");
   const selected = panel.locator(`[data-reader-symbol="${staging}"].is-inspected`);
   const production = panel.locator('[data-reader-symbol="PaymentService.Consumer.Production"] .reader-symbol-body a');
@@ -179,7 +181,7 @@ test("the return control clears the address and follows the step on a narrow sha
   await page.locator("#share-view-btn").click();
   test.setTimeout(90_000);
   const code = await page.locator('.share-popover [data-section="view-code"] input').inputValue();
-  const colleague = await browser.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true });
+  const colleague = await browser.newPage({ viewport: { width: 320, height: 800 }, hasTouch: true });
   try {
     await colleague.goto(estate);
     await colleague.locator("#share-view-btn").click();
@@ -197,7 +199,7 @@ test("the return control clears the address and follows the step on a narrow sha
     const back = (await control(gateway).boundingBox())!;
     expect(back.y + back.height <= box.y || back.y >= box.y + box.height).toBe(true);
     // A different browser gets the selected step in the camera and the strip, without a new pin.
-    await page.setViewportSize({ width: 390, height: 800 });
+    await page.setViewportSize({ width: 320, height: 800 });
     await observeGraph(page);
     await page.goto(colleague.url());
     await localMapStill(page);

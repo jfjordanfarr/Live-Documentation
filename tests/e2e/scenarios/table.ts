@@ -34,6 +34,8 @@ export interface Scenario {
     | { directory: string }
     | { root: true };
   viewport: { width: number; height: number };
+  /** Show connections is on, so that what joins the drawn files is drawn with nothing chosen. */
+  everyConnection?: boolean;
   /** Presses of Zoom Out before reading, each awaited at rest: the camera's zoom is not in the address. */
   zoomOut?: number;
   /** The floor, in tokens. */
@@ -74,8 +76,7 @@ export const SCENARIOS: Scenario[] = [
     name: "the whole program retained",
     address: { retain: ["{main*}", "{processor*}", "{models*}", "{types*}", "{helpers*}"] },
     viewport: { width: 1600, height: 1000 },
-    // main uses models past processor's column, so the map must reserve a lane: the lanes' law is then never idle.
-    floor: { subject: "{main}", pinned: ["{main*}", "{processor*}", "{models*}", "{types*}", "{helpers*}"], minCards: 2, minWires: 1, lanes: true },
+    floor: { subject: "{main}", pinned: ["{main*}", "{processor*}", "{models*}", "{types*}", "{helpers*}"], minCards: 2, minWires: 1 },
     reload: false,
     replaces: ["local-map-branches.spec.ts:276", "local-map-branches.spec.ts:362", "still-picture.spec.ts:378"]
   },
@@ -86,6 +87,15 @@ export const SCENARIOS: Scenario[] = [
     floor: { drawn: ["{models*}"], minCards: 1 },
     reload: false,
     replaces: ["local-map-framing.spec.ts:46", "local-map-tone.spec.ts:123"]
+  },
+  {
+    name: "a part's own directory opened, with every connection shown",
+    address: { directory: "{models/}" },
+    everyConnection: true,
+    viewport: { width: 1440, height: 900 },
+    floor: { drawn: ["{models*}"], minCards: 1 },
+    reload: false,
+    replaces: []
   },
   {
     name: "the program's root, nothing chosen",

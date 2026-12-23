@@ -7,8 +7,7 @@
  * shared links reproduce the sender's picture instead of inheriting local state.
  */
 
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, DIRECTORY_LAYOUTS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
-import { ARRIVAL_REST_S } from "./views/localView/camera-intent";
+import { CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, FLOW_POLARITIES, GROUP_WRAPPERS, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 
 /** One packing preference interpreted by both Local Map representations. */
 export type LayoutPreset = "compact" | "relaxed";
@@ -18,7 +17,7 @@ type SpatialPacking = Pick<ForceGraphTuning, "linkGap" | "charge" | "collisionGa
 
 /** Portable numeric settings behind the presets and spatial encodings; older URLs may omit them. */
 export interface LayoutSettings {
-  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "arrivalRest" | "directoryLayout" | "arrival" | "arrivalWaits" | "framing" | "step" | "directionMarks" | "wayDown" | "hubPins" | "orderStarts" | "searchLeastGain">>;
+  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "step" | "directionMarks" | "wayDown" | "orderStarts" | "searchLeastGain">>;
   forceGraph?: Partial<ForceGraphTuning>;
 }
 
@@ -38,7 +37,7 @@ export const LAYOUT_RANGES = {
   localMap: {
     columnGap: [24, 160, 4], itemGap: [8, 80, 2], bandGap: [8, 80, 2], heightCost: [0, 40, 1], widthCost: [0, 40, 1],
     membraneEvenness: [0, 5, 0.25], membraneSimplicity: [0, 1000, 10], rowLevelness: [0, 5, 0.25], returnCost: [0, 5000, 25],
-    arrivalRest: [0.5, 6, 0.25], orderStarts: [0, 16, 1], searchLeastGain: [0, 1, 0.05]
+    orderStarts: [0, 16, 1], searchLeastGain: [0, 1, 0.05]
   },
   forceGraph: {
     linkGap: [8, 200, 2], charge: [0, 300, 5], collisionGap: [0, 20, 0.5], coupling: [0, 3, 0.1], nodeSize: [1, 10, 0.25], symbolScale: [0, 2, 0.1],
@@ -89,28 +88,16 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       }
     }
     if (group === "localMap") {
-      // The arrival's rest is a lever of the arrival, not of the packing: like Arrival and Arrival Waits it is carried
-      // only where it is not its default, and its absence reads as the default (2026-11-22; a share had carried 1.5).
-      if (numbers.arrivalRest === ARRIVAL_REST_S) delete numbers.arrivalRest;
-      // Starts Before The Picture and Least Gain (2026-11-30) likewise: carried only where they are not their defaults,
+      // Starts Before The Picture and Least Gain (2026-11-30) are carried only where they are not their defaults,
       // which are eight starts and a least gain of 0.1 since the owner's decision of that evening.
       if (numbers.orderStarts === SEARCH_DEFAULTS.orderStarts) delete numbers.orderStarts;
       if (numbers.searchLeastGain === SEARCH_DEFAULTS.searchLeastGain) delete numbers.searchLeastGain;
-      const directoryLayout = DIRECTORY_LAYOUTS.slice(1).find(choice => choice === (input as Record<string, unknown>).directoryLayout);
-      // Legacy `"then-neighbours-after"` / `"then-neighbours-before"` normalize to the default `"then-neighbours"` (omitted).
-      const rawArrival = (input as Record<string, unknown>).arrival;
-      const normalizedArrival = rawArrival === "then-neighbours-after" || rawArrival === "then-neighbours-before" ? "then-neighbours" : rawArrival;
-      const arrival = ARRIVALS.slice(1).find(choice => choice === normalizedArrival);
-      const arrivalWaits = ARRIVAL_WAITS.slice(1).find(choice => choice === (input as Record<string, unknown>).arrivalWaits);
-      const framing = FRAMINGS.slice(1).find(choice => choice === (input as Record<string, unknown>).framing);
       const step = STEPS.slice(1).find(choice => choice === (input as Record<string, unknown>).step);
       const directionMarks = DIRECTION_MARKS.slice(1).find(choice => choice === (input as Record<string, unknown>).directionMarks);
       const wayDown = WAY_DOWNS.slice(1).find(choice => choice === (input as Record<string, unknown>).wayDown);
-      const hubPins = HUB_PINS.slice(1).find(choice => choice === (input as Record<string, unknown>).hubPins);
-      if (Object.keys(numbers).length || directoryLayout || arrival || arrivalWaits || framing || step || directionMarks || wayDown || hubPins) {
-        result.localMap = { ...numbers, ...(directoryLayout ? { directoryLayout } : null),
-          ...(arrival ? { arrival } : null), ...(arrivalWaits ? { arrivalWaits } : null), ...(framing ? { framing } : null), ...(step ? { step } : null),
-          ...(directionMarks ? { directionMarks } : null), ...(wayDown ? { wayDown } : null), ...(hubPins ? { hubPins } : null) };
+      if (Object.keys(numbers).length || step || directionMarks || wayDown) {
+        result.localMap = { ...numbers, ...(step ? { step } : null),
+          ...(directionMarks ? { directionMarks } : null), ...(wayDown ? { wayDown } : null) };
       }
       continue;
     }
@@ -140,7 +127,7 @@ export function layoutSettingsOf(tuning: TuningConfig): LayoutSettings {
  */
 export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettings | undefined): TuningConfig {
   const localDefaults = settings?.localMap
-    ? { directoryLayout: DIRECTORY_LAYOUTS[0], hubPins: HUB_PINS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], ...SEARCH_DEFAULTS }
+    ? { step: STEPS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], ...SEARCH_DEFAULTS }
     : null;
   const forceDefaults = settings?.forceGraph
     ? { scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], flowPolarity: FLOW_POLARITIES[0], chamberStyle: CHAMBER_STYLE_CHOICES[0] }

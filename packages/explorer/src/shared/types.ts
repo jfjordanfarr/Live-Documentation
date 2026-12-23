@@ -87,6 +87,40 @@ export interface ExplorerSymbolBinding {
     kind: string;
 }
 
+/** A declaration of the scan that a part's type names: the file, and the symbol's anchor there. */
+export interface ExplorerPartTarget {
+    /** The type's name as the part writes it. */
+    name: string;
+    targetId: string;
+    targetAnchor?: string;
+}
+
+/**
+ * One named part of what a public symbol is made of: a field of a type, a column of a table, a key of a JSON file, a
+ * value an enumeration lists, what a type can do, or what a function takes and gives. A part whose type is declared in
+ * the scan says where, so a reader can go on into it, and from there down to the last plain type.
+ */
+export interface ExplorerPart {
+    /** The part's name as the code writes it; empty where it writes none (what a function gives, a type a union names). */
+    name: string;
+    /** What the part is to its symbol: an argument it takes, what it gives, one of the things it can be, something it does. Absent for a thing it holds. */
+    role?: "takes" | "gives" | "choice" | "does";
+    /** The type in the code's own words (`string`, `Dictionary<string,Money>`), or `{}` for one written on the spot; absent where the code spells none. */
+    type?: string;
+    /** Whether the part holds many of its type: an array, a list, a set, a dictionary. */
+    many?: true;
+    /** Whether the code lets the part be left out or hold nothing. */
+    optional?: true;
+    /** The declarations of the scan its type names, in the order written: one for most, several for `Map<OrderId,Order>`. */
+    targets?: ExplorerPartTarget[];
+    /** The parts of a type written on the spot. */
+    parts?: ExplorerPart[];
+    /** What the code's author wrote about the part, on one line. */
+    summary?: string;
+    /** The anchor of the part's own row in its file, where the part is a public symbol too. */
+    anchor?: string;
+}
+
 /**
  * Extended symbol information including kind, external openings/contracts, and type references.
  */
@@ -103,6 +137,8 @@ export interface ExplorerPublicSymbol {
     contracts?: ExplorerSymbolBinding[];
     /** Type references extracted from the symbol's signature. */
     typeReferences?: ExplorerTypeReference[];
+    /** What the symbol is made of, in the order the code writes it; absent where the reader found none. */
+    parts?: ExplorerPart[];
 }
 
 /**

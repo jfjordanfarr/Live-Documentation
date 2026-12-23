@@ -87,7 +87,6 @@ _December 17, 2026. Unchosen ideas, who asked for them, and why others were set 
 
 ### 2D Local Map (agent proposals)
 
-- **Sub-columns for tall ranks** (2026-10-06, [Turn 5](../AgentSessionHistory/2026/10/2026-10-06/2026-10-06.1.record.md#turn-5)). Split tall columns (20+ stacked cards) into two side-by-side sub-columns to trade height for width.
 - **Unbuilt layout levers** (2026-10-07, [Turn 20 of Oct 6](../AgentSessionHistory/2026/10/2026-10-06/2026-10-06.1.record.md#turn-20)). Routing wires behind cards instead of lanes, drawing backward cycle wires full-length, and soft membrane gaps.
 - **`Internals` row summary & wire comb** (2026-11-06 to 11-08, [pictures](../AgentSessionHistory/2026/11/2026-11-08/Screenshots/internals-held/README.md)). Show private symbol counts / incoming-use summary inside the `Internals` row (needs Live Docs to carry private counts first), or land incoming wires side-by-side along its opening as a visual comb.
 - **"Outside the map" wall** (2026-09-29). Dedicated boundary pins for external packages (`node:fs`, NuGet, npm) that currently draw no 2D wire.

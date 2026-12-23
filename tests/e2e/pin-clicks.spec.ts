@@ -1,14 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { codeIn, inDialog, linkOf, readLink, rowAddress } from "./link-state";
+import { codeIn, linkOf, readLink } from "./link-state";
 import { expectSubject, openKnowledgeCenter, subjectPath } from "./shell-nav";
-import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
+import { localMapSettled, panIntoView } from "./still-picture";
 
 /**
  * Direct Pin controls retain what they name while a name's click reads its description (2026-11-05; from 2026-10-19 to
  * then a name inspected, the owner's accepted grammar of Turn 24 that day). A neighbour's symbol remains one pin with the subject drawn whole; whole-file and symbol pins
- * retain the narrow/add/release/fallback rule of 2026-10-15, and a symbol pin discloses the rows its own file's
- * references join to it, with their laces (2026-11-03). Centre changes the subject without pinning; inspection
+ * retain the narrow/add/release/fallback rule of 2026-10-15. Centre changes the subject without pinning; inspection
  * and double-clicks leave the working set alone; the Knowledge Sources journey still reaches a far symbol in five
  * explicit actions; and a finger drags the 2D map. The earlier click-only journey is in the probe record
  * `AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-14/Probes/pin-clicks/`.
@@ -16,8 +15,6 @@ import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-pictu
 const ROSETTA = "tests/integration/programs/typescript/rosetta/src";
 const MAIN = `${ROSETTA}/main.ts`;
 const MODELS = `${ROSETTA}/models.ts`;
-const PY_PROCESSOR = "tests/integration/programs/python/rosetta/src/processor.py";
-const PY_MODELS = "tests/integration/programs/python/rosetta/src/models.py";
 const BRANCHES = "packages/explorer/src/client/views/localView/branches.ts";
 const GATEWAY_CLIENT = "Portal/Services/GatewayClient.cs";
 const PAYMENT_RESULT = "Portal/Models/PaymentResultModel.cs";
@@ -25,7 +22,6 @@ const PAYMENT_RESULT = "Portal/Models/PaymentResultModel.cs";
 test.use({ viewport: { width: 1600, height: 1000 } });
 
 /** These journeys press direct symbol Pin and Centre controls at reading size rather than testing pull-back arrival. */
-test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
 /** The pins the address carries: a whole file by its path, one row as file#Row. */
 const pins = (page: Page): string[] => {
@@ -50,8 +46,7 @@ test("a neighbour's direct symbol Pin retains only that symbol; the subject stay
   expect(await subject(page)).toBe(MAIN);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   await expect(symbolPin(page, MODELS, "Report")).toHaveAttribute("aria-pressed", "true");
-  await expect(row(page, MAIN, "__internals__"), "the subject stays drawn with its connected rows").toBeVisible();
-  await expect(card(page, MAIN).locator(":scope > button.local-disclosure[data-symbol-disclosure]"), "and counts its folded unconnected symbol").toHaveText("+1\u00a0unconnected");
+  await expect(card(page, MAIN).locator(".symbol-row"), "the subject stays drawn with every name").not.toHaveCount(0);
   expect(await page.locator(`#map-connections .connection-path[data-source-id="${MAIN}"]`).count(), "and its wires drawn").toBeGreaterThan(0);
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
 });
@@ -68,12 +63,6 @@ test("a file's direct Pin retains it whole; symbol pins narrow, add, release, an
   await localMapSettled(page);
   expect(pins(page), "narrowed to the symbol pressed").toEqual([`${MODELS}#Report`]);
   await expect(symbolPin(page, MODELS, "Report")).toHaveAttribute("aria-pressed", "true");
-  // The narrowed card folds its other rows away; the reveal shows them without pinning, and then one is added
-  const reveal = card(page, MODELS).locator('button[data-symbol-disclosure][data-disclosure-target="connected"], button[data-symbol-disclosure][data-disclosure-target="all"]').first();
-  await panIntoView(page, reveal);
-  await reveal.click();
-  await localMapSettled(page);
-  expect(pins(page), "the reveal pins nothing").toEqual([`${MODELS}#Report`]);
   await expect(symbolPin(page, MODELS, "Record")).toHaveAttribute("aria-pressed", "false");
   await panIntoView(page, symbolPin(page, MODELS, "Record"));
   await symbolPin(page, MODELS, "Record").click();
@@ -91,38 +80,7 @@ test("a file's direct Pin retains it whole; symbol pins narrow, add, release, an
   await expect(card(page, MODELS).locator(".local-file-close")).toHaveCount(1);
 });
 
-test("a symbol pin discloses the rows its own file's references join to it, with their laces, and folds the rest", async ({ page }) => {
-  // models.py's create_record returns its Record: a reference within the file. processor.py, the subject, uses Record,
-  // Report and validate_config but not create_record, so only the pin can disclose that row (the owner's report, 2026-11-03).
-  await page.goto(`/?view=local&node=${PY_PROCESSOR}`);
-  await localMapSettled(page);
-  await panIntoView(page, card(page, PY_MODELS));
-  await card(page, PY_MODELS).locator(".local-file-pin").click();
-  await localMapSettled(page);
-  expect(pins(page)).toEqual([PY_MODELS]);
-  await panIntoView(page, row(page, PY_MODELS, "Record"));
-  await symbolPin(page, PY_MODELS, "Record").click();
-  await localMapSettled(page);
-  expect(pins(page), "narrowed to the symbol pressed").toEqual([`${PY_MODELS}#Record`]);
-  await expect(symbolPin(page, PY_MODELS, "Record")).toHaveAttribute("aria-pressed", "true");
-  expect(await subject(page), "no pin moved the subject").toBe(PY_PROCESSOR);
-  await expect(row(page, PY_MODELS, "create_record"), "the pinned symbol's user in its own file is disclosed").toBeVisible();
-  await expect(symbolRow(page, PY_MODELS, "create_record"), "connected: neither folded nor muted").not.toHaveClass(/branch-symbol-(hidden|muted)/);
-  await expect(page.locator(`#map-connections .connection-path.self-loop[data-source-id="${PY_MODELS}"][data-source-symbol="create_record"][data-target-symbol="Record"]`),
-    "and both laces of the reference drawn").toHaveCount(2);
-  // A row no pin needs is omitted from the DOM behind the reveal, which counts the six fields of Record and Report.
-  await expect(symbolRow(page, PY_MODELS, "value")).toHaveCount(0);
-  const revealUnconnected = card(page, PY_MODELS).locator('button[data-symbol-disclosure][data-disclosure-target="all"]');
-  await expect(revealUnconnected).toHaveText("+6\u00a0unconnected");
-  expect(await card(page, PY_MODELS).locator(".symbol-row").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!).sort()),
-    "the pin, the rows the subject's links reach, the partner and Internals").toEqual(["Record", "Report", "__internals__", "create_record", "validate_config"]);
-  await panIntoView(page, revealUnconnected);
-  await revealUnconnected.click();
-  await localMapSettled(page);
-  await expect(row(page, PY_MODELS, "value"), "expanding reveals folded rows cleanly").toBeVisible();
-});
-
-test("Centre makes a neighbour the subject without a pin; double-clicking another file only inspects it", async ({ page }) => {
+test("Centre makes a neighbour the subject without a pin; double-clicking a file's name pins and reads nothing", async ({ page }) => {
   await page.goto(`/?view=local&node=${MAIN}`);
   await localMapSettled(page);
   await expect(card(page, MAIN).getByRole("button", { name: "Centre on main.ts", exact: true }), "the subject's card has no recentre control").toHaveCount(0);
@@ -133,10 +91,8 @@ test("Centre makes a neighbour the subject without a pin; double-clicking anothe
   expect(pins(page)).toEqual([]);
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
   await expect(card(page, MODELS).getByRole("button", { name: "Centre on models.ts", exact: true })).toHaveCount(0);
-  await expect(card(page, MAIN).getByRole("button", { name: "Centre on main.ts", exact: true })).toHaveCount(1);
-  // Centred on models.ts, the picture has carried main.ts past the frame's edge; a person pans to it.
-  await panIntoView(page, card(page, MAIN));
-  await card(page, MAIN).locator(".node-title").dblclick();
+  await panIntoView(page, card(page, MODELS));
+  await card(page, MODELS).locator(".node-title").dblclick();
   await localMapSettled(page);
   expect(pins(page), "reading never adds a pin").toEqual([]);
   expect(await subject(page), "and nothing recentres").toBe(MODELS);
@@ -152,12 +108,12 @@ for (const gesture of [
     await localMapSettled(page);
     await expect(page.locator("#map-container .node-card.local-focus")).toHaveAttribute("data-id", GATEWAY_CLIENT);
 
-    const labelWrapper = row(page, GATEWAY_CLIENT, "GetPaymentAsync");
+    const labelWrapper = row(page, GATEWAY_CLIENT, "GatewayClient (class)");
     await panIntoView(page, labelWrapper);
     if (gesture.inspectsType) {
       // On fixed-slot cards, recorded return types live inside the symbol inspector rather than inline on the card.
       await labelWrapper.locator(".local-symbol-more").click();
-      await page.getByRole("menuitem", { name: "Inspect GetPaymentAsync", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Inspect GatewayClient (class)", exact: true }).click();
       const target = page.locator(`#detail-panel .node-link[data-node-id="${PAYMENT_RESULT}"]`).first();
       await expect(target).toBeVisible();
       await target.dblclick();
@@ -176,11 +132,10 @@ for (const gesture of [
       await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
       await expect(page.locator("#detail-title")).toHaveText("PaymentResultModel.cs");
     } else {
-      // On fixed-slot cards, clicking a described symbol name opens its reading dialog without pinning or moving the subject.
-      await expect(page.locator("#detail-panel")).toHaveClass(/reading-dialog/u);
-      await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
-      const snapshot = linkOf(page);
-      expect(snapshot.read).toMatchObject(inDialog(rowAddress(GATEWAY_CLIENT, "GetPaymentAsync")));
+      // The first press opens the name into what it is made of, and the second closes it: two presses leave the map as it was.
+      await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+      await expect(page.locator("#map-container .thing-sheet")).toHaveCount(0);
+      expect(linkOf(page).open ?? []).toEqual([]);
     }
   });
 }

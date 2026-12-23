@@ -423,7 +423,7 @@ test.describe("The estate on the World Map", () => {
   // The owner (2026-12-05 Turn 9): "if a 'door' maps to a symbol, the user should be able to go into that door from
   // the world map, drifting all the way in to the 2D local map, pinned to that symbol (potentially even defaulting to
   // Flow layout?)"
-  test("entering an estate door lands in 2D Flow pinned to its real declaring symbol, with Back returning to the World Map", async ({ page }) => {
+  test("entering an estate door lands on the 2D map with its real declaring symbol pinned, with Back returning to the World Map", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
     const postKey = "offers:gateway:POST api/payments";
@@ -447,29 +447,26 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
     await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Structure", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#map-container .local-layout")).toHaveAttribute("data-picture", "things");
     const snapshot = linkOf(page);
     expect(snapshot.picture).toBe("cards");
-    expect(snapshot.cards).toBe("flow");
     expect(snapshot.subject).toBe("Gateway/Controllers/PaymentsController.cs");
     expect([...snapshot.openFolders]).toEqual([]);
     expect(snapshot.pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
-    const postRow = page.locator('#view-map .node-card[data-id="Gateway/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
-    await expect(postRow).toHaveCount(1);
-    await expect(postRow.getByRole("button", { name: "Pin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
-    // Inbound caller and outbound contract type connected to Post appear immediately in Flow.
+    // The class that holds it is open, and the door's own line on it is marked as pinned.
+    await expect(page.locator('#view-map .thing-sheet[aria-label="PaymentsController"] .thing-row.thing-pinned')).toHaveText(/^Post/u);
+    // The caller, and the contract type Post takes, stand beside it.
     await expect(page.locator('#view-map .node-card[data-id="Portal/Services/GatewayClient.cs"]')).toHaveCount(1);
     await expect(page.locator('#view-map .node-card[data-id="Contracts/PaymentRequest.cs"]')).toHaveCount(1);
 
-    // Back returns cleanly to the World Map; Forward returns to 2D Flow pinned to Post.
+    // Back returns cleanly to the World Map; Forward returns to the map with Post pinned.
     await page.goBack();
     await expect(page.locator("#view-world.active")).toBeVisible();
     await page.goForward();
     await expect(page.locator("#view-map.active")).toBeVisible();
     expect(linkOf(page).pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
 
-    // 2. Double-clicking a standalone SQL procedure door enters 2D Flow pinned to dbo.usp_PostPayment.
+    // 2. Double-clicking a standalone SQL procedure door enters the 2D map with its row pinned: dbo.usp_PostPayment.
     await page.goBack();
     await expect(page.locator("#view-world.active")).toBeVisible();
     // Back restores the gateway close-up. Release it and fit the board before pointing across the estate.
@@ -487,7 +484,6 @@ test.describe("The estate on the World Map", () => {
     await localMapStill(page);
     const procSnapshot = linkOf(page);
     expect(procSnapshot.picture).toBe("cards");
-    expect(procSnapshot.cards).toBe("flow");
     expect(procSnapshot.pins).toEqual(["Database/SqlServer/dbo.usp_PostPayment.sql#dbo.usp_PostPayment"]);
     await expect(page.locator('#view-map .node-card[data-id="PaymentService/Data/PaymentsContext.cs"]')).toHaveCount(1);
 
@@ -626,14 +622,14 @@ test.describe("The estate on the World Map", () => {
     }
   });
 
-  test("clicking doorway symbol links like Post and Get inside portal's pinned panel lands in 2D Flow with 1 pin", async ({ page }) => {
+  test("clicking doorway symbol links like Post and Get inside portal's pinned panel lands on the 2D map with 1 pin", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
     await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
 
-    // Clicking the symbol link "Post" inside portal's pinned panel opens Portal/Controllers/PaymentsController.cs with 1 pin in 2D Flow.
+    // Clicking the symbol link "Post" inside portal's pinned panel opens Portal/Controllers/PaymentsController.cs with 1 pin on the 2D map.
     await evidence.locator("details.offers summary").click();
     const postLink = evidence.locator('a.door-symbol[data-open-served-symbol-name="Post"]');
     await expect(postLink).toHaveText("Post");
@@ -642,12 +638,11 @@ test.describe("The estate on the World Map", () => {
     await localMapStill(page);
     await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
     await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#map-container .local-layout")).toHaveAttribute("data-picture", "things");
     const postSnap = linkOf(page);
     expect(postSnap.subject).toBe("Portal/Controllers/PaymentsController.cs");
     expect(postSnap.pins).toEqual(["Portal/Controllers/PaymentsController.cs#Post"]);
-    const postRow = page.locator('#view-map .node-card[data-id="Portal/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
-    await expect(postRow.getByRole("button", { name: "Pin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('#view-map .thing-sheet[aria-label="PaymentsController"] .thing-row.thing-pinned')).toHaveText(/^Post/u);
 
     // Returning to World Map and clicking "Get" (on the same file!) still refreshes and pins Get cleanly.
     await page.goBack();

@@ -4,14 +4,14 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { backdrop, contrastRatio, parseColour } from "./contrast";
 import { folderAddress, linkCode } from "./link-state";
 import { parkPointer } from "./shell-nav";
-import { AT_READING_SIZE, localMapSettled } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 /**
  * How a 2D card marks its backing (settled on Edge and ring, 2026-12-06). Read from the page as the browser computed it,
  * on this repository's own folder grid of `packages/explorer/src/client`, which holds cards of all four kinds. Each fact
  * has one mark of its own kind: the ring outside the card is the tests', the card's own edge is the documentation's, and
- * a card with both wears both. The subject keeps the selection's edge beside the documentation's mark, a card a hover
- * fades sheds its marks by their opacity, and no card's box changes for a mark.
+ * a card with both wears both. The marks rest quietly and come forward on the card a person looks at, a card a hover
+ * fades sheds them, and no card's box changes for a mark.
  */
 
 test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
@@ -31,7 +31,7 @@ async function openGrid(page: Page): Promise<void> {
 async function seed(page: Page): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, moveMs: 0 } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, moveMs: 0 } } })
   });
 }
 
@@ -114,10 +114,10 @@ test("each fact has one mark: the ring outside the card is the tests', the card'
   // Neither: no ring and no edge of its own, the card's border as any card's.
   expect.soft(card.neither.ring.drawn, "a card with neither wears no ring").toBe(false);
   expect.soft(card.neither.doc.drawn, "a card with neither wears no documented edge").toBe(false);
-  // Test-backed: the ring 7 px out, its line 2 px as the edge is (the root's review, 2026-11-27), and only that; the
-  // card's own edge stays a card's.
+  // Test-backed: the ring a little way out, its line 2 px as the edge is, and only that; the card's own edge stays a
+  // card's.
   for (const which of ["tests", "both"] as const) {
-    expect.soft(card[which].ring, `${which}: the tests' ring`).toMatchObject({ drawn: true, top: "-8px", width: "2px", colour: colours.testsLine });
+    expect.soft(card[which].ring, `${which}: the tests' ring`).toMatchObject({ drawn: true, top: "-5px", width: "2px", colour: colours.testsLine });
     expect.soft(card[which].border, `${which}: the card's own border is not the tests'`).toBe(colours.line);
   }
   expect.soft(card.docs.ring.drawn, "a documented card wears no ring").toBe(false);
@@ -133,20 +133,25 @@ test("each fact has one mark: the ring outside the card is the tests', the card'
   expect.soft([...new Set(cards.filter(one => !one.subject).map(one => one.borderWidth))]).toEqual(["1px"]);
 });
 
-test("the documented subject shows the selection's edge and the documentation's mark, each its own", async ({ page }) => {
+test("a held card wears both marks as any card does, quiet until it is looked at", async ({ page }) => {
   test.setTimeout(90_000);
   await seed(page);
   await page.goto(`/?s=${linkCode({ start: "cards", subject: SUBJECT })}`);
   const subject = page.locator(`#map-container .node-card.local-focus[data-id="${SUBJECT}"]`);
   await subject.waitFor({ timeout: 60_000 });
   await localMapSettled(page);
-  const { cards, colours } = await readMarks(page);
-  const read = cards.find(card => card.subject)!;
-  expect(read.kind, "palette.ts is test-backed and documented").toBe("both");
-  expect.soft(read.borderWidth).toBe("2px");
-  expect.soft(read.border, "the selection's edge is the subject's own").toBe(colours.selected);
-  expect.soft(read.doc).toMatchObject({ drawn: true, top: "0px", width: "2px", colour: colours.docsMark });
-  expect.soft(read.ring.drawn, "and the tests' ring").toBe(true);
+  await parkPointer(page);
+  const marks = async (): Promise<Marks> => (await readMarks(page)).cards.find(card => card.subject)!;
+  const { colours } = await readMarks(page);
+  await expect.poll(async () => Number((await marks()).ring.opacity)).toBeLessThan(0.5);
+  const rest = await marks();
+  expect(rest.kind, "palette.ts is test-backed and documented").toBe("both");
+  expect.soft(rest.borderWidth, "no mark resizes the card").toBe("1px");
+  expect.soft(rest.ring).toMatchObject({ drawn: true, width: "2px", colour: colours.testsLine });
+  expect.soft(rest.doc).toMatchObject({ drawn: true, width: "2px", colour: colours.docsMark });
+  expect.soft(rest.doc.opacity, "both rest alike").toBe(rest.ring.opacity);
+  await subject.locator(".node-title").hover();
+  await expect.poll(async () => { const now = await marks(); return [now.ring.opacity, now.doc.opacity]; }).toEqual(["1", "1"]);
 });
 
 test("a card a hover fades sheds its marks by their opacity", async ({ page }) => {
@@ -228,19 +233,19 @@ test("at far zoom, the tests' ring and documented edge keep equal card-space str
 /**
  * A file's backing marks do not depend on which kinds are switched on (the owner, 2026-11-27: "those rings are exactly
  * what should make the user _want_ to enable 'Show Tests' or other checkboxes. Those should be visible."): with Show Tests
- * off a tested file's card wears its ring and names no test, and switching Show Tests on adds the row naming its tests
+ * off a tested file's card wears its ring and names no test, and switching Show Tests on names its tests on the held card
  * and changes nothing of the ring.
  */
 test("with Show Tests off a tested card wears its ring and no test chips; Show Tests on adds the chips and leaves the ring", async ({ page }) => {
   test.setTimeout(120_000);
   await seed(page);
-  await page.goto(`/?s=${linkCode({ start: "cards", held: [folderAddress(CLIENT)], display: { tests: false, assets: false } })}`);
+  await page.goto(`/?s=${linkCode({ start: "cards", subject: SUBJECT, display: { tests: false, assets: false } })}`);
   const card = page.locator(`#map-container .node-card[data-id="${SUBJECT}"]`);
   await card.waitFor({ timeout: 60_000 });
   await localMapSettled(page);
   await parkPointer(page);
   await expect(page.locator("#filter-toggle-tests")).not.toBeChecked();
-  // No test file's card stands in the grid, and the tested card is ringed with nothing named inside it.
+  // No test file's card stands beside it, and the tested card is ringed with nothing named inside it.
   expect(await page.locator("#map-container .node-card[data-id$='.test.ts']").count(), "Show Tests off hides the test files").toBe(0);
   const ring = (): Promise<{ classes: boolean; count: string | null; drawn: boolean; top: string; width: string; colour: string; chips: number }> => card.evaluate(element => {
     const before = getComputedStyle(element, "::before");
@@ -250,12 +255,15 @@ test("with Show Tests off a tested card wears its ring and no test chips; Show T
   const off = await ring();
   expect(off, "the ring with Show Tests off").toMatchObject({ classes: true, drawn: true, chips: 0 });
   expect(Number(off.count), "the card counts the tests that use it").toBeGreaterThan(0);
-  const { cards } = await readMarks(page);
-  expect(cards.filter(one => one.kind === "tests" || one.kind === "both").length, "other tested cards are ringed too").toBeGreaterThan(1);
   // Show Tests on, as a person presses it in the key.
   await page.locator("#filter-toggle-tests").evaluate((input: HTMLInputElement) => { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect.poll(async () => (await ring()).chips, { timeout: 30_000, message: "the row naming the tests" }).toBe(1);
   await localMapSettled(page);
   const on = await ring();
   expect({ ...on, chips: 0 }, "the ring is the same with Show Tests on").toEqual({ ...off, chips: 0 });
+  // So does every other tested file of its folder, with Show Tests off.
+  await page.goto(`/?s=${linkCode({ start: "cards", held: [`${CLIENT}/`], display: { tests: false, assets: false } })}`);
+  await localMapSettled(page);
+  const { cards } = await readMarks(page);
+  expect(cards.filter(one => one.kind === "tests" || one.kind === "both").length, "other tested cards are ringed too").toBeGreaterThan(1);
 });

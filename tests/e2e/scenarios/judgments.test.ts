@@ -14,7 +14,6 @@ import {
   outlineIsGround,
   outlinesDrawn,
   pageHealthy,
-  proseOneTone,
   rootColumnsAligned,
   routesForward,
   samePicture,
@@ -88,7 +87,7 @@ function good(): Reading {
     textFaults: [],
     tone: {
       fileName: 15, symbolName: 12, prose: 7, outline: 1.8, cardBorder: 2.4, outlineFillAlpha: 0.02,
-      colours: { fileName: "rgb(242, 242, 242)", symbolName: "rgb(220, 220, 220)", purpose: "rgb(160, 160, 160)", description: "rgb(160, 160, 160)" }
+      colours: { fileName: "rgb(242, 242, 242)", symbolName: "rgb(220, 220, 220)", purpose: "rgb(160, 160, 160)" }
     },
     consoleErrors: [],
     offSiteRequests: [],
@@ -273,17 +272,28 @@ describe("laws, each against a picture that breaks it", () => {
     expect(outlinesDrawn(reading).findings).toEqual(["the root draws an outline", "src draws no outline"]);
   });
 
+  it("a second line between two cards that runs back, though only beside one that runs forward", () => {
+    const reading = good();
+    reading.wires.push(wire("src/processor.ts", "src/helpers.ts", [420, 460], [320, 380]));
+    expect(routesForward(reading).findings, "processor.ts and helpers.ts use each other").toEqual([]);
+    expect(usesLeftOfferingsRight(reading).findings).toEqual([]);
+    reading.wires = reading.wires.filter(each => each.provider !== "src/helpers.ts");
+    expect(routesForward(reading).findings).toEqual(["processor.ts to helpers.ts runs backward"]);
+  });
+
+  it("a line between two cards of one column as going up or down, with neither side its own", () => {
+    const reading = good();
+    reading.cards[0].box = { ...reading.cards[0].box, x: 400, y: 60 };
+    reading.wires[0] = wire("src/helpers.ts", "src/processor.ts", [500, 180], [480, 300]);
+    expect(routesForward(reading).findings).toEqual([]);
+    expect(usesLeftOfferingsRight(reading).findings.filter(finding => finding.includes("offers") || finding.includes("takes"))).toEqual([]);
+  });
+
   it("root columns that start at different tops", () => {
     const reading = overview();
     reading.rootColumns[1].top = 312;
     expect(rootColumnsAligned(reading).findings).toEqual(["the root's columns start 12 px apart"]);
     expect(outcome(rootColumnsAligned(good())), "a picture with a subject arranges its columns by its wires").toBe("n/a");
-  });
-
-  it("a description in another tone than the Purpose", () => {
-    const reading = good();
-    reading.tone.colours.description = "rgb(200, 200, 200)";
-    expect(proseOneTone(reading).findings).toEqual(["the Purpose is rgb(160, 160, 160) and a description rgb(200, 200, 200)"]);
   });
 
   it("a name broken inside a word, though one broken at a hump or after a hyphen is whole", () => {
@@ -384,6 +394,18 @@ describe("oracle facts", () => {
     const verdict = wiresMatchData(lost(), "src/processor.ts", oracle);
     expect(verdict.rank).toBe("relation");
     expect(verdict.findings).toEqual(["missing: src/main.ts uses src/processor.ts"]);
+  });
+
+  it("counts what a folder's card names as joined through that card, and nothing it only holds", () => {
+    const reading = good(), folder = reading.cards[0];
+    Object.assign(folder, { id: "src/lib", standsFor: ["src/helpers.ts"] });
+    reading.wires = reading.wires.map(each => (each.provider === "src/helpers.ts" ? { ...each, provider: "src/lib" } : each));
+    const judged = (): string[] => wiresMatchData(reading, "src/processor.ts", oracle).findings;
+    expect(judged()).toEqual([]);
+    folder.standsFor = ["src/helpers.ts", "src/stranger.ts"];
+    expect(judged(), "a file it names that nothing joins").toEqual(["not in the data: src/stranger.ts joined to src/processor.ts"]);
+    folder.standsFor = [];
+    expect(judged(), "a file it holds and does not name").toEqual(["missing: src/processor.ts uses src/helpers.ts", "not in the data: src/processor.ts uses src/lib"]);
   });
 
   it("says so where there is no compiler record, rather than passing", () => {

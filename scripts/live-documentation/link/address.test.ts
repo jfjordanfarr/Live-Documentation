@@ -31,6 +31,7 @@ beforeAll(async () => {
     ".live-documentation.config.json": JSON.stringify(CONFIG),
     "src/a.ts": "export interface Widget { size: number }\nexport function Widget(): Widget { return { size: 1 }; }\nexport function alpha(): number { return 1; }\n",
     "src/b.ts": 'import { alpha } from "./a";\nexport const beta = alpha() + 1;\n',
+    "src/order.ts": "export interface Money { amount: number }\nexport interface Line { price: Money; sku: string }\nexport interface Order { lines: Line[]; note: string }\n",
     "src/quiet.ts": 'import { beta } from "./b";\nconsole.log(beta);\n',
     "lib/d.ts": 'import { beta } from "../src/b";\nexport function delta(): number { return beta; }\n'
   };
@@ -85,7 +86,7 @@ describe("payloadOf", () => {
     expect(made).toEqual({
       scan: scanHash,
       ask: { subject: "src/a.ts", held: ["src/a.ts"] },
-      start: { picture: "cards", arranged: "flow" },
+      start: { picture: "cards" },
       look: { settings: DEFAULT_SETTINGS }
     });
     expect(state("--pin", "src/a.ts")).toEqual({ v: 4, ...made });
@@ -133,7 +134,7 @@ describe("payloadOf", () => {
   });
 
   it("refuses nothing asked, a name given twice, and a file pinned whole beside its own symbol", () => {
-    expect(refusal("--3d")).toBe("Name what the link shows: --pin a file or file#Symbol, --open a directory, or --subject a file.");
+    expect(refusal("--3d")).toBe("Name what the link shows: --pin a file or file#Symbol, --open a directory, --made-of a symbol, or --subject a file.");
     expect(refusal("--pin", "src/a.ts", "--pin", "src/a.ts")).toBe("src/a.ts is named twice; name it once.");
     expect(refusal("--open", "src", "--open", "src/")).toBe("src/ is named twice; name it once.");
     expect(refusal("--pin", "src/a.ts", "--pin", "src/a.ts#alpha")).toContain("src/a.ts is pinned whole and by its symbol alpha");
@@ -152,21 +153,21 @@ describe("payloadOf", () => {
     ]);
   });
 
-  it("in 3D opens in Structure as a fresh page does, and carries explicit --layout in both 2D and 3D", () => {
+  it("in 3D opens in Structure as a fresh page does or in the layout asked, and in 2D names none", () => {
     expect(state("--pin", "src/a.ts", "--3d").start).toEqual({ picture: "room", arranged: "structure" });
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow").start).toEqual({ picture: "room", arranged: "flow" });
     expect(built("--pin", "src/a.ts", "--3d").look?.settings).toEqual(DEFAULT_SETTINGS);
     expect(built("--pin", "src/a.ts", "--3d", "--layout", "flow").look?.settings).toEqual(DEFAULT_SETTINGS);
-    expect(state("--pin", "src/a.ts").start).toEqual({ picture: "cards", arranged: "flow" });
-    expect(state("--pin", "src/a.ts", "--layout", "structure").start).toEqual({ picture: "cards", arranged: "structure" });
-    expect(state("--open", "src").start).toEqual({ picture: "cards", arranged: "structure" });
-    expect(state("--open", "src", "--layout", "flow").start).toEqual({ picture: "cards", arranged: "flow" });
+    expect(state("--pin", "src/a.ts").start).toEqual({ picture: "cards" });
+    expect(state("--open", "src").start).toEqual({ picture: "cards" });
     expect(built("--pin", "src/a.ts", "--3d").look?.settings?.forceGraph?.groupWrappers).toBe("skin");
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure").start).toEqual({ picture: "room", arranged: "structure" });
   });
 
-  it("refuses --layout structure with --to in 2D and encodes hidden file kinds in canonical order", () => {
-    expect(refusal("--pin", "src/a.ts", "--layout", "structure", "--to", "src/b.ts")).toBe("--layout structure is unavailable with --to; paths always stand in flow order.");
+  it("refuses --layout without --3d and encodes hidden file kinds in canonical order", () => {
+    for (const layout of ["structure", "flow"]) {
+      expect(refusal("--open", "src", "--layout", layout)).toBe("--layout arranges the 3D map only; add --3d. The 2D map arranges itself by what is pinned, and --connections shown draws every connection.");
+    }
     expect(state("--pin", "src/a.ts").ask.hidden).toBeUndefined();
     expect(state("--pin", "src/a.ts", "--docs", "shown").ask.hidden).toBeUndefined();
     expect(state("--pin", "src/a.ts", "--docs", "hidden").ask.hidden).toEqual(["docs"]);
@@ -174,13 +175,6 @@ describe("payloadOf", () => {
     expect(refusal("--pin", "src/a.ts", "--docs", "gone")).toBe("--docs takes shown or hidden.");
     expect(state("--pin", "src/a.ts", "--3d", "--unsupported", "hidden", "--code", "hidden", "--tests", "hidden", "--assets", "hidden", "--docs", "hidden").ask.hidden)
       .toEqual(["code", "tests", "assets", "docs", "unsupported"]);
-  });
-
-  it("carries --open-connected as look.unfolded in 2D only, each directory once", () => {
-    expect(state("--pin", "src/a.ts", "--open-connected", "lib").look?.unfolded).toEqual(["lib/"]);
-    expect(state("--pin", "src/a.ts").look?.unfolded).toBeUndefined();
-    expect(refusal("--pin", "src/a.ts", "--3d", "--open-connected", "lib")).toBe("--open-connected shows a directory's connected files in the 2D map only; leave out --3d.");
-    expect(refusal("--pin", "src/a.ts", "--open-connected", "lib", "--open-connected", "lib")).toBe("--open-connected lib is named twice; name it once.");
   });
 
   it("asks a path from the newest pin or opened directory to a file, a symbol or a directory, and refuses invalid combinations", () => {
@@ -223,27 +217,31 @@ describe("payloadOf", () => {
     expect(refusal(...args, "--step", "2", "--step", "1")).toContain("twice");
   });
 
-  it("expands rows on named cards via look.rows without pinning another file", () => {
-    const args = ["--pin", "src/b.ts", "--show-symbols", "connected", "src/b.ts", "--show-symbols", "all", "SRC\\A.ts"];
-    expect(state(...args, "--without-tuning")).toMatchObject({
-      ask: { held: ["src/b.ts"] },
-      look: {
-        rows: [
-          { of: "src/a.ts", show: "all" },
-          { of: "src/b.ts", show: "connected" }
-        ]
-      }
+  it("opens a name, and goes on into its parts, holding the file it stands on", () => {
+    expect(state("--made-of", "src/order.ts#Order/lines/price", "--without-tuning").ask).toEqual({
+      subject: "src/order.ts",
+      held: ["src/order.ts"],
+      open: [{ of: "src/order.ts#Order", way: ["lines", "price"] }]
     });
-    expect(state(...args, "--3d").look?.rows).toEqual(state(...args).look?.rows);
-    expect(refusal(...args, "--show-symbols", "connected", "src/a.ts")).toContain("twice");
-    expect(refusal(...args, "--show-symbols", "some", "lib/d.ts")).toContain("connected or all");
-    expect(refusal(...args, "--show-symbols", "all", "src")).toContain("file");
-    expect(refusal(...args, "--show-symbols", "all", "lib/d.ts#delta")).toContain("file");
-    expect(refusal(...args, "--show-symbols", "all", "src/absent.ts")).toContain("no file");
+    expect(state("--pin", "src/order.ts#Money", "--pin", "src/b.ts", "--made-of", "src/order.ts#Order").ask).toMatchObject({
+      held: ["src/order.ts#Money", "src/b.ts"],
+      open: [{ of: "src/order.ts#Order" }]
+    });
+  });
+
+  it("refuses a way that leads nowhere, naming the parts that do open", () => {
+    expect(refusal("--made-of", "src/order.ts#Order/note")).toContain("a part note that opens into nothing. These open: lines.");
+    expect(refusal("--made-of", "src/order.ts#Order/lines/cost")).toContain("Line has no part cost. These open: price.");
+    expect(refusal("--made-of", "src/order.ts#Order/lines/price/amount")).toContain("None of its parts opens further.");
+    expect(refusal("--made-of", "src/order.ts")).toContain("src/order.ts#Symbol");
+    expect(refusal("--made-of", "src/order.ts#Absent/lines")).toContain("Absent");
+    expect(refusal("--made-of", "src/absent.ts#Order")).toContain("no file");
+    expect(refusal("--made-of", "src/order.ts#Order", "--made-of", "src/order.ts#Order")).toContain("twice");
+    expect(refusal("--made-of", "src/order.ts#Order", "--3d")).toContain("leave out --3d");
   });
 
   it.each([
-    ["--layout", "flow", "--open-connected", "src", "--to", "src/a.ts#alpha"],
+    ["--connections", "shown", "--to", "src/a.ts#alpha"],
     ["--3d", "--layout", "flow", "--pop", "src", "--connected"]
   ])("omits only look.settings with --without-tuning and %s", (...options) => {
     const read = (...flags: string[]) => state("--open", "lib", "--pin", "src/b.ts#beta", "--tests", "hidden", ...options, ...flags);

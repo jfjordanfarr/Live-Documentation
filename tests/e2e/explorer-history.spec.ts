@@ -6,7 +6,8 @@ import { localMapSettled, panIntoView } from "./still-picture";
 
 const FIXTURE_DIR = "packages/engine/src";
 const FIXTURE_SUBDIR = `${FIXTURE_DIR}/config`;
-const FIXTURE_FILE = `${FIXTURE_SUBDIR}/liveDocumentationConfig.ts`;
+/** A file of the folder. */
+const OTHER_FILE = `${FIXTURE_SUBDIR}/readConfiguration.ts`;
 
 /**
  * Back and Forward between places. A move to another view, another file or another folder is an entry in the
@@ -44,37 +45,34 @@ test.describe("Back and Forward", () => {
   });
 
   test("an opened folder is a step back, and pins made in it are not", async ({ page }) => {
-    await page.goto(`/?view=local&node=${FIXTURE_FILE}&dir=${FIXTURE_DIR}`);
+    await page.goto(`/?view=local&dir=${FIXTURE_DIR}`);
     const open = page.getByRole("button", { name: `Open ${FIXTURE_SUBDIR}`, exact: true });
     await panIntoView(page, open);
     await open.click();
     await localMapSettled(page);
-    // Opening the full subdir auto-fits to k ≈ 0.44, inside the 0.62 schematic LOD that hides inline card More buttons;
-    // zoom back to reading size (replaceState, no new history entry) to open the card's menu.
-    await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
-    await localMapSettled(page);
     const folderUrl = page.url();
 
-    const card = page.locator(`.node-card[data-id="${FIXTURE_FILE}"]`);
-    const more = card.getByRole("button", { name: "More actions for liveDocumentationConfig.ts", exact: true });
+    await expect(page.locator(".pin-tray-toggle")).toHaveText("2 folders");
+    const card = page.locator(`.node-card[data-id="${OTHER_FILE}"]`);
+    const more = card.getByRole("button", { name: "More actions for readConfiguration.ts", exact: true });
     await panIntoView(page, more);
     await more.click();
     await page.getByRole("menuitem", { name: "Pin file", exact: true }).click();
-    await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
+    await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
     expect(linkOf(page).read, "an explicit pin does not create an evidence-history step").toBeNull();
     await page.getByRole("button", { name: "Show pins", exact: true }).click();
-    await expect(page.getByRole("button", { name: `Release ${FIXTURE_FILE}`, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Release ${OTHER_FILE}`, exact: true })).toBeVisible();
     expect(page.url(), "a pin changes the address of the place").not.toBe(folderUrl);
 
     await openKnowledgeCenter(page);
     await page.goBack();
     await expectPlace(page, "map");
-    await expect(page.getByRole("button", { name: `Release ${FIXTURE_FILE}`, exact: true }), "the place comes back with its file pin").toBeVisible();
+    await expect(page.getByRole("button", { name: `Release ${OTHER_FILE}`, exact: true }), "the place comes back with its file pin").toBeVisible();
 
     await page.goBack();
     await expectPlace(page, "map");
-    await expect(page.getByRole("button", { name: `Release ${FIXTURE_FILE}`, exact: true }), "Back left the folder, not the pins").toHaveCount(0);
-    await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
+    await expect(page.getByRole("button", { name: `Release ${OTHER_FILE}`, exact: true }), "Back left the folder, not the pins").toHaveCount(0);
+    await expect(page.locator(".pin-tray-toggle")).toHaveText("1 folder");
     await expect(page.getByRole("button", { name: `Open ${FIXTURE_SUBDIR}`, exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: `Close ${FIXTURE_SUBDIR}`, exact: true })).toHaveCount(0);
   });

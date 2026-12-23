@@ -2,9 +2,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { DirectoryLayout, MarbleChoice } from "../../packages/explorer/src/client/types";
+import type { MarbleChoice } from "../../packages/explorer/src/client/types";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { AT_READING_SIZE, LOCAL_MAP, localMapSettled } from "./still-picture";
+import { LOCAL_MAP, localMapSettled } from "./still-picture";
 
 /**
  * A closed directory's looks. The skin with cells is the default since 2026-11-15 (the owner: "Cells is definitely my
@@ -37,14 +37,13 @@ async function still(page: Page): Promise<void> {
  * and whether files are marbles (on by default on 2026-11-18 and 19, off again since), for a case that reads a cell's
  * plain colour.
  */
-interface Style { marbles?: MarbleChoice; directoryLayout?: DirectoryLayout }
+interface Style { marbles?: MarbleChoice }
 
 /** A fresh visitor under this machine's lines or Segoe UI's, at a directory opened by address. */
 async function visit(browser: Browser, style: Style, lines: "fallback" | "segoe", directory = SCRIPTS) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0,
-      ...(style.directoryLayout ? { directoryLayout: style.directoryLayout } : null) },
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 },
       ...(style.marbles ? { appearance: { marbles: style.marbles } } : null) } })
   });
   if (lines === "segoe") await context.addInitScript(css => {

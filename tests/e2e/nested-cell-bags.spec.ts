@@ -51,7 +51,7 @@ test("an over-budget directory shell allocates dots outside-in fairly and render
   await page.addInitScript(([key, version]) => {
     localStorage.setItem(key, JSON.stringify({
       version,
-      tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", hops: 1 } }
+      tuning: { localMap: { searchStarts: 0 }, forceGraph: { groupWrappers: "skin", hops: 1 } }
     }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
 

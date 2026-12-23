@@ -1,5 +1,5 @@
 /**
- * Browser Web Worker entry for off-thread 2D Local Map Flow layout solving.
+ * Browser Web Worker entry for off-thread 2D Local Map layout solving.
  *
  * Bundled once as a tiny minified IIFE string and inlined into the Explorer's
  * main script (`buildAssets.ts` and `scannerBuilder.ts`) so Hosted, Portable

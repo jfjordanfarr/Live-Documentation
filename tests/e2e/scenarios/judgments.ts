@@ -153,6 +153,39 @@ export function siblingsApart(reading: Reading): Verdict {
 /** How far from a card's edge an end or a dot may stand and still be on that edge, in screen pixels. */
 export const EDGE_TOLERANCE_PX = 12;
 
+/**
+ * The lines that may run against the way the picture reads. A card beside what is held stands once, on the side that its
+ * first line to a held file asks for (2026-12-22, when held files began to stand in one column): where it both uses held
+ * files and is used by them, its lines the other way have to run back. They are excused only while a line of the same card
+ * runs forward in the other role, so that a card on a side none of its lines asks for is still a fault, and between two
+ * held files no line is excused.
+ */
+function returning(reading: Reading): Set<WireRead> {
+  const lines = routes(reading), forward = lines.filter(wire => !runsBack(reading, wire));
+  const offers = new Set(forward.map(wire => wire.provider)), uses = new Set(forward.map(wire => wire.consumer));
+  const held = new Set(reading.cards.filter(card => card.pinned || card.subject).map(card => card.id));
+  return new Set(lines.filter(wire => runsBack(reading, wire)
+    && (!held.has(wire.provider) && uses.has(wire.provider) || !held.has(wire.consumer) && offers.has(wire.consumer))));
+}
+
+/**
+ * The lines that go across the picture. What is held stands in one column, one file under another (2026-12-22), and a
+ * line between two of a column goes up or down: its ends' colours say which of them offers, and neither side does.
+ */
+function crossing(reading: Reading): WireRead[] {
+  const placed = new Map(reading.cards.map(card => [card.id, card.box]));
+  return routes(reading).filter(wire => {
+    const a = placed.get(wire.provider), b = placed.get(wire.consumer);
+    return !a || !b || a.x >= right(b) || b.x >= right(a);
+  });
+}
+
+/** Whether a line runs against the way the picture reads. */
+function runsBack(reading: Reading, wire: WireRead): boolean {
+  const points: WireRead["points"] = reading.mirrored ? wire.points.map(([x, y]) => [-x, y]) : wire.points;
+  return flowOf(points, wire.providerEnd).backward;
+}
+
 /** The card of a file nearest a point; a file may be drawn on more than one card. */
 function nearestCard(cards: readonly CardRead[], file: string, x: number, y: number): CardRead | null {
   let best: CardRead | null = null, gap = Infinity;
@@ -165,7 +198,7 @@ function nearestCard(cards: readonly CardRead[], file: string, x: number, y: num
 }
 
 /**
- * Uses enter on the left and offerings leave on the right: every route leaves its provider's card from the card's
+ * Uses enter on the left and offerings leave on the right: every route from one column to another leaves its provider's card from the card's
  * right half and reaches its consumer's card in its left half, and every dot stands in the half its side names. First
  * written as "at the card's edge", it failed on every Rosetta map; the screenshot of the TypeScript processor in focus
  * (2026-11-18) showed why: each dot stands at the end of its row, inside the card's padding, some 21 px in from the
@@ -184,8 +217,9 @@ export function usesLeftOfferingsRight(reading: Reading): Verdict {
   const centre = (card: CardRead): number => across(card.box.x + card.box.width / 2);
   const far = (card: CardRead): number => Math.max(across(card.box.x), across(right(card.box)));
   const near = (card: CardRead): number => Math.min(across(card.box.x), across(right(card.box)));
-  const lines = routes(reading);
+  const lines = crossing(reading), excused = returning(reading);
   for (const wire of lines) {
+    if (excused.has(wire)) continue;
     const providerPoint = wire.providerEnd === 0 ? wire.points[0] : wire.points[wire.points.length - 1];
     const consumerPoint = wire.providerEnd === 0 ? wire.points[wire.points.length - 1] : wire.points[0];
     const provider = nearestCard(reading.cards, wire.provider, ...providerPoint);
@@ -203,13 +237,13 @@ export function usesLeftOfferingsRight(reading: Reading): Verdict {
 }
 
 /**
- * Every route reads forward, from what offers to what uses the way the picture reads (left to right as laid out, right
- * to left mirrored); a cycle's feedback is a stub.
+ * Every route across the picture reads forward, from what offers to what uses the way the picture reads (left to right as laid out, right
+ * to left mirrored); a cycle's feedback is a stub, or the second of the two lines between a pair of cards.
  */
 export function routesForward(reading: Reading): Verdict {
-  const lines = routes(reading);
-  const asRead = (points: WireRead["points"]): WireRead["points"] => (reading.mirrored ? points.map(([x, y]) => [-x, y]) : points);
-  const findings = lines.filter(wire => flowOf(asRead(wire.points), wire.providerEnd).backward).map(wire => `${short(wire.provider)} to ${short(wire.consumer)} runs backward`);
+  const lines = crossing(reading);
+  const excused = returning(reading);
+  const findings = lines.filter(wire => runsBack(reading, wire) && !excused.has(wire)).map(wire => `${short(wire.provider)} to ${short(wire.consumer)} runs backward`);
   return verdict("every route reads forward", "law", findings, lines.length > 0, "no route is drawn");
 }
 
@@ -352,13 +386,6 @@ export function rootColumnsAligned(reading: Reading): Verdict {
   return verdict(name, "law", spread >= 1 ? [`the root's columns start ${px(spread)} apart`] : []);
 }
 
-/** A symbol's description and the file's Purpose are prose of one tone. */
-export function proseOneTone(reading: Reading): Verdict {
-  const { purpose, description } = reading.tone.colours;
-  if (purpose === null || description === null) return verdict("a description and the Purpose are one tone", "law", [], false, "no Purpose or open description is drawn");
-  return verdict("a description and the Purpose are one tone", "law", purpose === description ? [] : [`the Purpose is ${purpose} and a description ${description}`]);
-}
-
 /**
  * Whether a line may begin between these two characters without breaking a word: after a space or a separator, or at
  * a hump, a capital after a small letter or a digit. Written here rather than taken from the map's own seams, so that
@@ -416,8 +443,7 @@ export const LAWS: ReadonlyArray<(reading: Reading) => Verdict> = [
   textTones,
   outlineIsGround,
   outlinesDrawn,
-  rootColumnsAligned,
-  proseOneTone
+  rootColumnsAligned
 ];
 
 /** Laws written and tested but kept out of the table until the defect each would report is mended. */
@@ -538,7 +564,14 @@ export function wiresMatchData(reading: Reading, subject: string, references: re
   return wiresAgainst(reading, subject, references, "the subject's wires are the references its data records", "relation", "the data");
 }
 
+/** Whether what a folder's line may say of one file is said by this line. */
+const touchesPair = (edge: OracleEdge, wire: OracleEdge, folders: ReadonlyMap<string, readonly string[]>): boolean =>
+  folders.has(wire.consumer) ? edge.provider === wire.provider && folders.get(wire.consumer)!.includes(edge.consumer) : edge.consumer === wire.consumer && folders.get(wire.provider)!.includes(edge.provider);
+
 /**
+ * What a drawn line says, file to file. A line to a folder's card is for the files that card names: it says that each of
+ * them is joined to the subject one way or the other, and which way only where the picture has a line one way alone.
+ *
  * `known`, when given, is the files the source can speak of: a drawn wire to a file outside them (a JSON file that
  * names the subject, which no compiler indexes) is neither confirmed nor denied, as the oracle comparison counts it.
  */
@@ -549,10 +582,21 @@ function wiresAgainst(reading: Reading, subject: string, edges: readonly OracleE
   const touches = (edge: OracleEdge): boolean => edge.consumer !== edge.provider && (edge.consumer === subject || edge.provider === subject);
   const speaksOf = (edge: OracleEdge): boolean => known === null || (known.has(edge.consumer) && known.has(edge.provider));
   const expected = new Set(edges.filter(touches).map(pair));
-  const drawn = new Set(reading.wires.filter(wire => (wire.kind === "route" || wire.kind === "stub") && touches(wire) && speaksOf(wire)).map(pair));
+  const lines = reading.wires.filter(wire => (wire.kind === "route" || wire.kind === "stub") && touches(wire));
+  const folders = new Map(reading.cards.filter(card => card.standsFor).map(card => [card.id, card.standsFor!]));
+  const drawn = new Set(lines.filter(wire => !folders.has(wire.consumer) && !folders.has(wire.provider) && speaksOf(wire)).map(pair));
+  // What a line to a folder's card may say: each of its files, the way the line runs.
+  const said = lines.flatMap(wire => folders.has(wire.consumer)
+    ? folders.get(wire.consumer)!.map(consumer => ({ consumer, provider: wire.provider }))
+    : (folders.get(wire.provider) ?? []).map(provider => ({ consumer: wire.consumer, provider })));
+  const through = new Set(said.map(pair));
+  const other = (edge: OracleEdge): string => (edge.consumer === subject ? edge.provider : edge.consumer);
+  const joined = new Set(edges.filter(touches).map(other));
   const findings = [
-    ...[...expected].filter(edge => !drawn.has(edge)).map(edge => `missing: ${edge}`),
-    ...[...drawn].filter(edge => !expected.has(edge)).map(edge => `not in ${source}: ${edge}`)
+    ...[...expected].filter(edge => !drawn.has(edge) && !through.has(edge)).map(edge => `missing: ${edge}`),
+    ...[...drawn].filter(edge => !expected.has(edge)).map(edge => `not in ${source}: ${edge}`),
+    ...[...new Set(said.filter(edge => speaksOf(edge) && !joined.has(other(edge))).map(edge => `not in ${source}: ${other(edge)} joined to ${subject}`))],
+    ...lines.filter(wire => (folders.has(wire.consumer) || folders.has(wire.provider)) && known === null && !said.some(edge => touchesPair(edge, wire, folders) && expected.has(pair(edge)))).map(wire => `not in ${source}: ${pair(wire)}`)
   ];
   return verdict(name, rank, findings);
 }

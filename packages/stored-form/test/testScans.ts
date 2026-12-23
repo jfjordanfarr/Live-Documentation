@@ -8,7 +8,7 @@
  * @module
  */
 
-import type { Scan, StoredFile, StoredType } from "../src/storedForm";
+import type { Scan, StoredFile, StoredPart, StoredType } from "../src/storedForm";
 
 /** A scan of three files that holds every field the layout has, each mark set and unset somewhere. */
 export function everyFact(): Scan {
@@ -26,6 +26,11 @@ export function everyFact(): Scan {
           kind: "function",
           flags: ["default"],
           sourceLine: 3,
+          parts: [
+            { name: "items", role: "takes", type: "Item[]", many: true, types: [{ name: "Item", to: "src/b.ts" }], summary: "What to show, in order." },
+            { name: "options", role: "takes", type: "{}", optional: true, parts: [{ name: "colour", type: "string", parts: [{ name: "red", role: "choice" }, { name: "blue", role: "choice" }] }, { name: "", role: "does" }] },
+            { name: "", role: "gives", type: "Widget", types: [{ name: "Widget", to: "src/b.ts", toSymbol: "widget" }], symbol: "main" }
+          ],
           references: [
             { role: "Returns", types: [{ name: "Widget", to: "src/b.ts", toSymbol: "widget", promise: true }] },
             { role: "Parameters", parameters: [{ name: "items", types: [{ name: "Item", to: "src/b.ts", array: true }, { name: "string" }] }] }
@@ -104,6 +109,17 @@ export function seededScan(seed: number, count: number): Scan {
     if (next() < 0.1) t.promise = true;
     return t;
   };
+  const part = (depth: number): StoredPart => ({
+    name: pick(words),
+    ...(next() < 0.4 ? { role: pick(["takes", "gives", "choice", "does"] as const) } : {}),
+    ...(next() < 0.7 ? { type: pick(["string", "Order[]", "Map<string,Order>"]) } : {}),
+    ...(next() < 0.2 ? { many: true as const } : {}),
+    ...(next() < 0.2 ? { optional: true as const } : {}),
+    ...(next() < 0.3 ? { types: [type()] } : {}),
+    ...(next() < 0.1 ? { symbol: pick(anchors) } : {}),
+    ...(depth < 3 && next() < 0.3 ? { parts: [part(depth + 1), part(depth + 1)] } : {}),
+    ...(next() < 0.2 ? { summary: "What it is for." } : {})
+  });
   const files = paths.map((codePath): StoredFile => {
     const file: StoredFile = {
       codePath,
@@ -115,6 +131,7 @@ export function seededScan(seed: number, count: number): Scan {
         kind: pick(kinds),
         flags: next() < 0.1 ? ["default"] : [],
         ...(next() < 0.5 ? { sourceLine: 1 + Math.floor(next() * 500) } : {}),
+        ...(next() < 0.4 ? { parts: Array.from({ length: 1 + Math.floor(next() * 3) }, () => part(0)) } : {}),
         references: next() < 0.5 ? [{ role: "Returns" as const, types: [type()] }, { role: "Parameters" as const, parameters: [{ name: "p", types: [type(), type()] }] }] : [],
         sections: next() < 0.5 ? [{ title: "Summary", body: [`${pick(words)} ${Math.floor(next() * 1e9)}`] }] : [],
         documentation: next() < 0.2 ? [{ name: pick(words), ...(target() ?? {}), ...(next() < 0.5 ? { element: "exception" } : {}) }] : []

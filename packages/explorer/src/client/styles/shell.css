@@ -212,29 +212,6 @@
     }
 }
 
-.view-toolbar {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    z-index: 160;
-    padding: 12px 16px;
-    background: var(--glass);
-    border: 1px solid var(--line-border);
-    border-radius: 999px;
-    box-shadow: 0 10px 30px rgba(var(--ground-shade-rgb), 0.35);
-    backdrop-filter: blur(14px);
-}
-
-.toolbar-label {
-    font-size: 12px;
-    color: var(--text-panel-muted);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
 .filter-toggle {
     display: inline-flex;
     align-items: center;
@@ -578,13 +555,6 @@
 .fatal-stack {
     white-space: pre-wrap;
     color: var(--signal-error);
-}
-
-/* Markdown rendering styles for detail panel */
-.doc-metadata {
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line-border);
 }
 
 .metadata-row {
@@ -1342,12 +1312,6 @@
     color: var(--text-panel-muted);
 }
 
-.doc-appendix {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line-border);
-}
-
 .loading-indicator {
     color: var(--text-muted);
     font-style: italic;
@@ -1528,45 +1492,6 @@
     color: var(--text-on-selected);
 }
 
-/* Sidebar Details (collapsible) */
-.sidebar-details {
-    position: relative; /* Keep the hidden count and control descriptions inside the sidebar's scroll area. */
-    padding: 0;
-}
-
-.sidebar-details > summary {
-    padding: 12px 16px;
-    list-style: none;
-    cursor: pointer;
-}
-
-.sidebar-details > summary.section-label.clickable {
-    display: flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 8px 16px;
-    box-sizing: border-box;
-}
-
-.sidebar-details > summary::-webkit-details-marker {
-    display: none;
-}
-
-/* The disclosure's triangle is drawn, not said: its empty alternative text keeps it out of the heading's accessible name,
-   which was "▶ Tuning" until 2026-11-19. A browser that cannot read alternative text keeps the first declaration. */
-.sidebar-details > summary::before {
-    content: "▶";
-    content: "▶" / "";
-    display: inline-block;
-    margin-right: 8px;
-    font-size: 8px;
-    transition: transform 0.2s ease;
-}
-
-.sidebar-details[open] > summary::before {
-    transform: rotate(90deg);
-}
-
 .tuning-content {
     padding: 0 16px 12px;
     font-size: 11px;
@@ -1741,6 +1666,8 @@ body.force-graph-active #spatial-legend { display: block; }
 .spatial-legend-sample--size::after { border-radius: 50%; }
 .spatial-legend-sample--size::before { width: 5px; height: 5px; left: 0; top: 7px; }
 .spatial-legend-sample--size::after { width: 11px; height: 11px; right: 0; top: 1px; }
+.spatial-legend-sample--cloud::before { width: 5px; height: 5px; left: 7px; top: 5px; border-radius: 50%; }
+.spatial-legend-sample--cloud::after { width: 20px; height: 16px; left: 0; top: -1px; background: radial-gradient(closest-side, color-mix(in srgb, var(--legend-color) 65%, transparent) 25%, transparent); }
 .spatial-legend-sample--wire::before,
 .spatial-legend-sample--arrow::before { width: 20px; height: 2px; top: 6px; }
 .spatial-legend-sample--width::before { width: 20px; height: 1px; top: 3px; }
@@ -1888,9 +1815,13 @@ body.force-graph-active #spatial-legend { display: block; }
 .frame-crumbs .frame-board-book:hover { color: var(--text-strong); }
 .frame-crumbs .frame-out { flex: none; min-width: 32px; padding: 0 4px; }
 .frame-crumb-list { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
-/* Each crumb keeps its name whole while there is room; outer directories give way first to an ellipsis. */
-.frame-crumb-item { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
-.frame-crumb-item:last-child { flex-shrink: 0; max-width: 100%; }
+/* Each crumb keeps its name whole while there is room; directories give way first to an ellipsis, the one around the
+   place shown no further than its first letters, and then the place shown, whose name stands on its card too. */
+.frame-crumb-item { display: flex; align-items: center; min-width: 0; flex: 0 1000 auto; }
+.frame-crumb-item:has(> .frame-crumb > svg) { min-width: 42px; }
+.frame-crumb-item:nth-last-child(2):not(.frame-crumb-item--short, :has(svg)) { min-width: 78px; }
+.frame-crumb-item--short:nth-last-child(2) { flex-shrink: 0; }
+.frame-crumb-item:last-child { flex-shrink: 1; max-width: 100%; }
 .frame-crumb-item + .frame-crumb-item::before { content: "/" / ""; flex: none; padding: 0 2px; color: var(--text-subtle); }
 .frame-crumb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .frame-crumb-item:has(> .frame-crumb > svg:only-child) { flex-shrink: 0; }

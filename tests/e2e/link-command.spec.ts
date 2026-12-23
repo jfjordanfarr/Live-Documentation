@@ -36,7 +36,8 @@ test.use({ viewport: { width: 1440, height: 900 } });
 /** What a page shows, read back from it; also the table's expectation of each state. */
 interface Shown {
   perspective: "2d" | "3d";
-  layout: "structure" | "flow";
+  /** How the 3D room is arranged; the 2D cards offer no such choice. */
+  layout: "structure" | "flow" | null;
   subject: string | null;
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
   destination: { file: string; symbol?: string } | { directory: string } | null;
@@ -63,29 +64,19 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown; sta
     state: { ask: { subject: MAIN, held: [MAIN] }, start: { picture: "room", arranged: "flow" } }
   },
   {
-    name: "a symbol pinned in 2D Flow", args: ["--pin", `${PROCESSOR}#run`],
-    expected: { perspective: "2d", layout: "flow", subject: PROCESSOR, pins: [{ file: PROCESSOR, symbol: "run" }], destination: null, display: DISPLAY },
-    state: { ask: { subject: PROCESSOR, held: [rowAddress(PROCESSOR, "run")] }, start: { picture: "cards", arranged: "flow" } }
-  },
-  {
-    name: "a file pinned in 2D Structure", args: ["--pin", MAIN, "--layout", "structure"],
-    expected: { perspective: "2d", layout: "structure", subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY },
-    state: { ask: { subject: MAIN, held: [MAIN] }, start: { picture: "cards", arranged: "structure" } }
+    name: "a symbol pinned in 2D", args: ["--pin", `${PROCESSOR}#run`],
+    expected: { perspective: "2d", layout: null, subject: PROCESSOR, pins: [{ file: PROCESSOR, symbol: "run" }], destination: null, display: DISPLAY },
+    state: { ask: { subject: PROCESSOR, held: [rowAddress(PROCESSOR, "run")] }, start: { picture: "cards" } }
   },
   {
     name: "two pins and a destination", args: ["--pin", MAIN, "--pin", `${PROCESSOR}#run`, "--to", TYPES],
-    expected: { perspective: "2d", layout: "flow", subject: PROCESSOR, pins: [{ file: MAIN }, { file: PROCESSOR, symbol: "run" }], destination: { file: TYPES }, display: DISPLAY },
-    state: { ask: { subject: PROCESSOR, held: [MAIN, rowAddress(PROCESSOR, "run")], to: TYPES }, start: { picture: "cards", arranged: "flow" } }
+    expected: { perspective: "2d", layout: null, subject: PROCESSOR, pins: [{ file: MAIN }, { file: PROCESSOR, symbol: "run" }], destination: { file: TYPES }, display: DISPLAY },
+    state: { ask: { subject: PROCESSOR, held: [MAIN, rowAddress(PROCESSOR, "run")], to: TYPES }, start: { picture: "cards" } }
   },
   {
-    name: "an opened directory in 2D Structure", args: ["--open", SRC],
-    expected: { perspective: "2d", layout: "structure", subject: null, pins: [{ directory: SRC }], destination: null, display: DISPLAY },
-    state: { ask: { held: [folderAddress(SRC)] }, start: { picture: "cards", arranged: "structure" } }
-  },
-  {
-    name: "an opened directory in 2D Flow", args: ["--open", SRC, "--layout", "flow"],
-    expected: { perspective: "2d", layout: "flow", subject: null, pins: [{ directory: SRC }], destination: null, display: DISPLAY },
-    state: { ask: { held: [folderAddress(SRC)] }, start: { picture: "cards", arranged: "flow" } }
+    name: "an opened directory in 2D", args: ["--open", SRC],
+    expected: { perspective: "2d", layout: null, subject: null, pins: [{ directory: SRC }], destination: null, display: DISPLAY },
+    state: { ask: { held: [folderAddress(SRC)] }, start: { picture: "cards" } }
   },
   {
     name: "a file pinned in 3D Structure", args: ["--pin", MAIN, "--3d", "--layout", "structure"],
@@ -99,18 +90,18 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown; sta
   },
   {
     name: "documents hidden in 2D", args: ["--pin", MAIN, "--docs", "hidden"],
-    expected: { perspective: "2d", layout: "flow", subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, docs: false } },
-    state: { ask: { subject: MAIN, held: [MAIN], hidden: ["docs"] }, start: { picture: "cards", arranged: "flow" } }
+    expected: { perspective: "2d", layout: null, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, docs: false } },
+    state: { ask: { subject: MAIN, held: [MAIN], hidden: ["docs"] }, start: { picture: "cards" } }
   },
   {
     name: "tests hidden", args: ["--pin", PROCESSOR, "--tests", "hidden"],
-    expected: { perspective: "2d", layout: "flow", subject: PROCESSOR, pins: [{ file: PROCESSOR }], destination: null, display: { ...DISPLAY, tests: false } },
-    state: { ask: { subject: PROCESSOR, held: [PROCESSOR], hidden: ["tests"] }, start: { picture: "cards", arranged: "flow" } }
+    expected: { perspective: "2d", layout: null, subject: PROCESSOR, pins: [{ file: PROCESSOR }], destination: null, display: { ...DISPLAY, tests: false } },
+    state: { ask: { subject: PROCESSOR, held: [PROCESSOR], hidden: ["tests"] }, start: { picture: "cards" } }
   },
   {
     name: "unsupported files hidden", args: ["--open", SRC, "--unsupported", "hidden"],
-    expected: { perspective: "2d", layout: "structure", subject: null, pins: [{ directory: SRC }], destination: null, display: { ...DISPLAY, unsupported: false } },
-    state: { ask: { held: [folderAddress(SRC)], hidden: ["unsupported"] }, start: { picture: "cards", arranged: "structure" } }
+    expected: { perspective: "2d", layout: null, subject: null, pins: [{ directory: SRC }], destination: null, display: { ...DISPLAY, unsupported: false } },
+    state: { ask: { held: [folderAddress(SRC)], hidden: ["unsupported"] }, start: { picture: "cards" } }
   },
   {
     name: "code hidden and unsupported files hidden in 3D", args: ["--open", SRC, "--3d", "--code", "hidden", "--unsupported", "hidden"],
@@ -120,9 +111,11 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown; sta
 ];
 
 /** Runs the command as a process over this repository's scan, as an agent does. */
-function link(args: string[]): { kind: "link"; address: string; state: Format4Payload } {
-  const run = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", "link.ts"),
+const runLink = (args: string[]) => spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", "link.ts"),
     "--workspace", repoRoot, "--json", ...args], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+
+function link(args: string[]): { kind: "link"; address: string; state: Format4Payload } {
+  const run = runLink(args);
   expect(run.status, `live-documentation:link ${args.join(" ")}: ${run.stderr}`).toBe(0);
   return JSON.parse(run.stdout) as { kind: "link"; address: string; state: Format4Payload };
 }
@@ -130,6 +123,13 @@ function link(args: string[]): { kind: "link"; address: string; state: Format4Pa
 /** The pin tray's rows as their keys, newest first, as the tray lists them. */
 const trayKeys = (pins: Shown["pins"]): string[] => pins.map(pin => heldKey("directory" in pin ? folderAddress(pin.directory)
   : pin.symbol === undefined ? pin.file : rowAddress(pin.file, pin.symbol))).reverse();
+
+/** The tray's count: an opened folder is no pin, and is counted only where nothing is pinned. */
+function trayCount(pins: Shown["pins"]): string {
+  const pinned = pins.filter(pin => !("directory" in pin)).length;
+  const [count, noun] = pinned || !pins.length ? [pinned, "pin"] : [pins.length, "folder"];
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
 
 /** Waits for the map the page shows to come to rest, by the suite's own signs. */
 async function atRest(page: Page): Promise<void> {
@@ -139,9 +139,9 @@ async function atRest(page: Page): Promise<void> {
 }
 
 /** What the page shows, read from the page alone. */
-async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination" | "layout"> & { layout: "structure" | "flow" | null; tray: string[]; count: string; destination: { name: string; context: string } | null }> {
+async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination"> & { tray: string[]; count: string; destination: { name: string; context: string } | null }> {
   return page.evaluate(() => {
-    // The shown button of the name: each map has its own Structure and Flow, and the other map's pair stands hidden.
+    // Structure and Flow stand hidden while the 2D cards are shown.
     const pressed = (name: string): boolean => [...document.querySelectorAll<HTMLButtonElement>(`.perspective-controls button[aria-label="${name}"]`)]
       .some(button => !button.hidden && button.getAttribute("aria-pressed") === "true");
     const perspectiveButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>(".perspective-controls button")].find(button => button.textContent === text);
@@ -167,11 +167,11 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination" 
 const snapshotIn = (address: string): LinkRead => linkIn(address);
 
 /**
- * What a link carries as plain data, so that two compare field by field. Revealed rows, popped shells and unfolded
- * folders compare only by whether the link names any, as this comparison always has.
+ * What a link carries as plain data, so that two compare field by field. Popped shells compare only by whether the link
+ * names any, as this comparison always has.
  */
 const comparable = (link: LinkRead): Record<string, unknown> => JSON.parse(JSON.stringify({
-  ...link, rowsShown: link.rowsShown && {}, popped: link.popped && [], unfolded: link.unfolded && []
+  ...link, popped: link.popped && []
 })) as Record<string, unknown>;
 
 /** The destination field's words for a destination: its name, and where it stands. */
@@ -188,7 +188,7 @@ for (const { name, args, expected, state } of STATES) {
     await atRest(page);
     const shown = await readPage(page);
     expect(shown.tray, "the pin tray's rows, newest first").toEqual(trayKeys(expected.pins));
-    expect(shown.count, "the pin tray's count").toBe(`${expected.pins.length} ${expected.pins.length === 1 ? "pin" : "pins"}`);
+    expect(shown.count, "the pin tray's count").toBe(trayCount(expected.pins));
     expect(shown.subject, "the subject").toBe(expected.subject);
     expect(shown.perspective, "the perspective").toBe(expected.perspective);
     expect(shown.layout, "the Structure/Flow layout").toBe(expected.layout);
@@ -198,8 +198,8 @@ for (const { name, args, expected, state } of STATES) {
     // the board and active map carry their actual choices, even a fresh browser's defaults.
     const received = snapshotIn(answer.address);
     expect(answer.state.look?.connections).toBeUndefined();
-    const connections = expected.perspective === "2d" && expected.layout === "flow";
-    await expect(page.locator('.perspective-controls [aria-label="Show connections"]:visible')).toHaveAttribute("aria-pressed", String(connections));
+    const connections = false;
+    await expect(page.locator('.perspective-controls [aria-label="Show connections"]:visible')).toHaveAttribute("aria-pressed", "false");
     await expect.poll(() => new URL(page.url()).searchParams.has("s"), { message: "the page has written its own address" }).toBe(true);
     expect(comparable(snapshotIn(page.url())), "the address the page writes for what it shows").toEqual(
       comparable({ ...received, connections, board: { ...received.board, connections: false } }));
@@ -213,8 +213,8 @@ for (const { name, args, expected, state } of STATES) {
 }
 
 test("a CLI link can leave connections to the reader or send an explicit default without changing the reader's choice", async ({ page }) => {
-  const args = ["--open", SRC, "--layout", "structure", "--without-tuning"];
-  const saved = JSON.stringify({ version: PERSISTED_UI_VERSION, showConnections: { "2d-structure": true } });
+  const args = ["--open", SRC, "--without-tuning"];
+  const saved = JSON.stringify({ version: PERSISTED_UI_VERSION, showConnections: { "2d": true } });
   await page.goto("/");
   await page.evaluate(({ key, saved }) => localStorage.setItem(key, saved), { key: PERSISTED_UI_KEY, saved });
   const toggle = page.locator('.perspective-controls [aria-label="Show connections"]:visible');
@@ -227,6 +227,14 @@ test("a CLI link can leave connections to the reader or send an explicit default
     expect(snapshotIn(page.url()).connections).toBe(choice !== "hidden");
     expect(await page.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY)).toBe(saved);
   }
+});
+
+test("the command refuses to arrange the 2D cards, which arrange themselves by what is pinned", () => {
+  const run = runLink(["--pin", MAIN, "--layout", "flow"]);
+  expect(run.status).not.toBe(0);
+  expect(run.stderr).toContain("--layout");
+  expect(run.stderr).toContain("--3d");
+  expect(run.stdout).toBe("");
 });
 
 const hub = "Hub/PaymentHub.cs#PaymentHub";
@@ -252,24 +260,18 @@ for (const [start, from, to, step, file, symbol] of [
   });
 }
 
-test("a link that starts in 3D keeps both choices of rows for the 2D cards", async ({ page }) => {
+test("a link opens a name and goes on into its parts, each on a sheet of its own", async ({ page }) => {
   test.setTimeout(180_000);
-  const directory = `${ESTATE}/PaymentService/Data`;
-  const payment = `${directory}/Payment.cs`;
-  const posted = `${directory}/PostPaymentRow.cs`;
-  const answer = link(["--open", directory, "--3d", "--layout", "flow", "--show-symbols", "all", posted, "--show-symbols", "connected", payment]);
+  const file = "packages/explorer/src/shared/types.ts";
+  const answer = link(["--made-of", `${file}#ExplorerGraphPayload/nodes/entries`]);
   await page.goto(answer.address);
-  await expect(page.locator("#view-graph.active")).toBeVisible();
-  await page.getByRole("button", { name: "2D", exact: true }).click();
   await atRest(page);
-  const rows = (file: string) => page.locator(`.node-card[data-id="${file}"] .symbol-row:not(.internals-row):visible`)
-    .evaluateAll(elements => elements.map(row => row.getAttribute("data-symbol")).sort());
-  expect(await rows(payment)).toEqual(["Payment"]);
-  expect(await rows(posted)).toEqual(["AccountBalance", "PaymentId", "PostPaymentRow", "Status"]);
-  expect(answer.state.look?.rows).toEqual([
-    { of: payment, show: "connected" },
-    { of: posted, show: "all" }
-  ]);
+  const sheets = page.locator(".thing-sheet:visible");
+  await expect(sheets).toHaveCount(3);
+  expect(await sheets.evaluateAll(cards => cards.map(card => card.getAttribute("aria-label")).sort()))
+    .toEqual(["ExplorerEntryPoint", "ExplorerGraphPayload", "ExplorerNodePayload"]);
+  expect((await readPage(page)).tray, "the file the name stands in is held").toEqual([file]);
+  expect(answer.state.ask.open).toEqual([{ of: rowAddress(file, "ExplorerGraphPayload"), way: ["nodes", "entries"] }]);
 });
 
 test("the plain address with a file opens it as the subject with no pin, today's form", async ({ page }) => {
@@ -287,7 +289,7 @@ test("the plain address with a file opens it as the subject with no pin, today's
  */
 test("a link the command prints opens as it says for a visitor whose own Tuning differs, and leaves their Tuning as it was", async ({ browser, baseURL }) => {
   test.setTimeout(180_000);
-  const seeded = JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "off" } } });
+  const seeded = JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, step: "whole" }, forceGraph: { groupWrappers: "off" } } });
   const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin: new URL(baseURL!).origin, localStorage: [{ name: PERSISTED_UI_KEY, value: seeded }] }] } });
   try {
     const page = await context.newPage();
@@ -295,17 +297,17 @@ test("a link the command prints opens as it says for a visitor whose own Tuning 
     await page.goto(link(["--pin", MAIN, "--3d", "--layout", "flow"]).address);
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers"), "the link's Skin wrappers, not the visitor's Off").toHaveValue("skin");
-    await expect(page.locator("#tuning-arrival"), "the link's default arrival, not the visitor's Reading").toHaveValue("then-neighbours");
+    await expect(page.locator("#tuning-step"), "the link's default step, not the visitor's Whole").toHaveValue("lines");
 
     await page.goto(link(["--pin", MAIN, "--3d", "--layout", "flow", "--without-tuning"]).address);
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers")).toHaveValue("off");
-    await expect(page.locator("#tuning-arrival")).toHaveValue("reading");
+    await expect(page.locator("#tuning-step")).toHaveValue("whole");
 
     await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(MAIN)}`);
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers"), "the visitor's own Off wrappers are back").toHaveValue("off");
-    await expect(page.locator("#tuning-arrival"), "the visitor's own Reading arrival is back").toHaveValue("reading");
+    await expect(page.locator("#tuning-step"), "the visitor's own step is back").toHaveValue("whole");
     expect(await page.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY), "the stored tuning is what was seeded").toBe(seeded);
   } finally {
     await context.close();

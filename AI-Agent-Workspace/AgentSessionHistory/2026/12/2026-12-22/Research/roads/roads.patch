@@ -1,0 +1,569 @@
+--- a/packages/explorer/src/client/views/localView/things.ts
++++ b/packages/explorer/src/client/views/localView/things.ts
+@@ -110,12 +110,14 @@
+   from?: { thing: string; below: boolean; left: number; bottom: number };
+ }
+ 
++/** One vertical unit for the whole picture: a row is one, and every card's height and the room above it is so many of it. */
++export const UNIT = 24;
+ /** The clear room kept round every thing. */
+-export const THING_GAP = 22;
++export const THING_GAP = UNIT;
+ /** The room between a held file and what stands beside it, for their lines to turn in. */
+ const LINE_ROOM = 120;
+ /** The room between a sheet and what it came out of. */
+-const SHEET_ROOM = 40;
++const SHEET_ROOM = 2 * UNIT;
+ /** How far a sheet below another stands in from its edge. */
+ const INDENT = 14;
+ /** What standing past another thing costs a sheet: more than any way round. */
+@@ -159,12 +161,15 @@
+ /**
+  * Stand every thing, given where the last picture stood those it shares. In order: what is held keeps its place; a newly
+  * held file stands beside the thing it was pressed in, else below the rest; a sheet stands by the name it came out of;
+- * the others stand beside what they touch, in the order of the names they touch; and what is not held, and is in the way,
++ * the others stand beside what they touch, in the order of the names they touch, one of them level with it; and what is not held, and is in the way,
+  * steps to the nearest free place.
+  */
+ export function standThings(things: readonly Standing[], was: ReadonlyMap<string, Place>, pressedIn: string | null,
+   seen: (box: Box) => { still: number; risen: number } = () => ({ still: Infinity, risen: Infinity })): Map<string, Place> {
+   const places = new Map<string, Place>(), fresh = new Set<string>(), grown = new Set<string>();
++  // The units begin at the top of the first thing that keeps its place, so that nothing pressed moves to meet them.
++  const begin = things.map(({ id }) => was.get(id)).find(Boolean)?.top ?? 0;
++  const onUnit = (top: number): number => Math.round((top - begin) / UNIT) * UNIT + begin;
+   for (const { id, width, height } of things) {
+     const before = was.get(id);
+     if (!before) { fresh.add(id); continue; }
+@@ -215,7 +220,7 @@
+     const ways: Array<{ left: number; top: number; to?: 1 }> = from!.below ? [{ left: parent.left + from!.left, top: under }]
+       : [{ left: right, top: Math.max(parent.top, parent.top + from!.bottom - height), to: 1 }, { left: right, top: parent.top + parent.height - height, to: 1 },
+         { left: parent.left + INDENT, top: under }, { left: parent.left + parent.width - width, top: under }];
+-    const spots = ways.map(({ to, left, top }) => ({ ...nearestFree({ left, top, width, height }, clearOf, to ?? "below", true), width, height, side: 1 as const }));
++    const spots = ways.map(({ to, left, top }) => ({ ...nearestFree({ left, top: onUnit(top), width, height }, clearOf, to ?? "below", true), width, height, side: 1 as const }));
+     const shown = spots.map(spot => ({ spot, ...seen(spot) }));
+     places.set(id, (shown.find(({ still }) => still >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= READ_SCALE)
+       ?? shown.reduce((best, each) => each.risen > best.risen ? each : best)).spot);
+@@ -240,7 +245,13 @@
+     const over = held.flatMap(({ id, from }) => from ? [] : places.get(id) ?? []).filter(place => place.left < by.left + by.width && by.left < place.left + place.width);
+     const near = side < 0 ? Math.min(by.left, ...over.map(place => place.left)) : Math.max(by.left + by.width, ...over.map(place => place.left + place.width));
+     stack.sort((a, b) => (a.beside?.reach ?? 0) - (b.beside?.reach ?? 0));
+-    let top = by.top + by.height / 2 - (stack.reduce((sum, thing) => sum + thing.height + THING_GAP, 0) - THING_GAP) / 2;
++    // The one nearest to level with what they stand beside is brought level with it, for its line to run straight.
++    let top = onUnit(by.top + by.height / 2 - (stack.reduce((sum, { height }) => sum + height + THING_GAP, 0) - THING_GAP) / 2), off = Infinity;
++    for (const [index] of stack.entries()) {
++      const from = by.top - top - stack.slice(0, index).reduce((sum, { height }) => sum + height + THING_GAP, 0);
++      if (Math.abs(from) < Math.abs(off)) off = from;
++    }
++    top += off;
+     for (const { id, width, height } of stack) {
+       stand(id, { left: side < 0 ? near - LINE_ROOM - width : near + LINE_ROOM, top, width, height, side }, settled);
+       settled.push(places.get(id)!);
+--- a/packages/explorer/src/client/views/localView/thing-renderer.ts
++++ b/packages/explorer/src/client/views/localView/thing-renderer.ts
+@@ -18,7 +18,7 @@
+ import { buildSelfLoopEdges } from "./subgraph-builder";
+ import { createFileThing, createFolderThing, createSheet, fitColumns, type FolderEntry } from "./thing-card";
+ import { drawThingWires } from "./thing-wires";
+-import { firstView, gather, READ_SCALE, roomFor, standThings, stepBack, type Place, type Room, type Standing, type View } from "./things";
++import { firstView, gather, READ_SCALE, roomFor, standThings, stepBack, UNIT, type Place, type Room, type Standing, type View } from "./things";
+ import type { LocalEdge, MapTransform } from "./types";
+ import { referencesOf } from "./wire-gathering";
+ import { wireWords } from "./wire-words";
+@@ -236,9 +236,15 @@
+   const sizes = new Map<string, { width: number; height: number }>(), names = new Map<string, Map<string, NameBox>>();
+   for (const id of wanted.keys()) Object.assign(stage.wrappers.get(id)!.style, { width: "max-content", maxWidth: `${widest}px`, height: "" });
+   for (const id of rebuilt) fitColumns(stage.wrappers.get(id)!);
++  // Whatever is not a row takes whole units too, its own words or dots in the middle of them.
++  for (const id of rebuilt) for (const block of stage.wrappers.get(id)!.querySelectorAll<HTMLElement>(".thing-about, .thing-cells, .node-tests, .thing-card > .node-meta")) {
++    block.style.setProperty("margin", "0", "important");
++    const spare = Math.ceil((block.offsetHeight - 0.5) / UNIT) * UNIT - block.offsetHeight, above = block.matches(".thing-about") ? 0 : Math.floor(spare / 2);
++    block.style.setProperty("margin", `${above}px 0 ${spare - above}px`, "important");
++  }
+   for (const id of wanted.keys()) {
+     const wrapper = stage.wrappers.get(id)!;
+-    sizes.set(id, { width: Math.ceil(wrapper.offsetWidth) + (rebuilt.has(id) ? 1 : 0), height: Math.ceil(wrapper.offsetHeight) });
++    sizes.set(id, { width: Math.ceil(wrapper.offsetWidth) + (rebuilt.has(id) ? 1 : 0), height: Math.ceil((wrapper.offsetHeight - 1) / UNIT) * UNIT });
+     if (!rebuilt.has(id)) { const was = old?.places.get(id); if (was) sizes.set(id, { width: was.width, height: was.height }); }
+     names.set(id, namesIn(wrapper, mirrored));
+   }
+--- a/packages/explorer/src/client/views/localView/thing-wires.ts
++++ b/packages/explorer/src/client/views/localView/thing-wires.ts
+@@ -8,14 +8,14 @@
+ 
+ import type { PosedItem } from "./branch-motion";
+ import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
+-import { across, drawWay, findWay, isClear, type Edge, type Port, type Way } from "./line-ways";
++import { across, drawWay, findWay, isClear, LANE, pointOf, type Edge, type Port, type Used, type Way } from "./line-ways";
+ import { returningReferences } from "./returning-connections";
+ import type { LocalViewRuntime } from "./runtime";
+ import { sheetSymbol } from "./sheets";
+ import type { NameBox, PairLine, ThingsPicture } from "./thing-renderer";
+ import type { LocalEdge } from "./types";
+ import type { WireAnswer } from "./wire-answers";
+-import { gatheredWidth, referencesOf } from "./wire-gathering";
++import { referencesOf } from "./wire-gathering";
+ 
+ /** What is pointed at or has the keyboard: a thing, and the line of it. */
+ export interface Attention { thing: string; key: string | null }
+@@ -44,8 +44,16 @@
+   answer(carries: readonly LocalEdge[]): WireAnswer | null;
+ }
+ 
+-/** The room between two lines' ends on one side, and between the outermost ends and a card's corners. */
++/** The room between the outermost ends on a side and a card's corners. */
+ const PORT = 12;
++/** The widest road at a card's side, the width one name-to-name join has where there are few, and how far a road keeps from a card. */
++const ROAD = { widest: 30, one: 2.2, off: 7 } as const;
++/** Lines whose ends are no further apart than this may cross the room between them in one plain curve; longer ones take the roads. */
++const NEAR = 300;
++/** A way back is never thinner than this, so that its colour can be told inside a road. */
++const BACK = 3;
++/** A line is never thinner than this: below it, width stops being in proportion, since a line has to be seen at all. */
++const THINNEST = 1.6;
+ /** Up to this many of a name's own lines are drawn to one card, each to the name it ends at. */
+ const MOST_THREADS = 3;
+ const SVG = "http://www.w3.org/2000/svg";
+@@ -58,12 +66,12 @@
+ const AGAINST = 260;
+ type Ends = readonly [Edge, Edge];
+ /** What has been worked out for a still picture: which sides each pair's line leaves from, each line's way, and which references lead back. */
+-interface Worked { sides: Map<string, Ends>; ways: Map<string, Way | null>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
++interface Worked { sides: Map<string, Ends>; ways: Map<string, Way | null>; used: Used; turns: Map<string, Map<string, number>>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
+ const workedOut = new WeakMap<ReadonlyMap<string, PosedItem>, Worked>();
+ const workOf = (standing: ReadonlyMap<string, PosedItem>): Worked => {
+   const kept = workedOut.get(standing);
+   if (kept) return kept;
+-  const made: Worked = { sides: new Map(), ways: new Map(), back: new Map() };
++  const made: Worked = { sides: new Map(), ways: new Map(), used: [], turns: new Map(), back: new Map() };
+   workedOut.set(standing, made);
+   return made;
+ };
+@@ -89,11 +97,19 @@
+   return best;
+ }
+ 
+-/** A line's way between two ports of a still picture; null where one plain curve is clear. */
++/** A line's way between two ports of a still picture; null where one plain curve is clear and short. */
+ function wayOf(line: Pick<PairLine, "from" | "to">, from: Port, to: Port, standing: ReadonlyMap<string, PosedItem>): Way | null {
+-  const { ways } = workOf(standing), key = [from.x, from.y, from.edge, to.x, to.y, to.edge].join();
+-  let way = ways.get(key);
+-  if (way === undefined) ways.set(key, way = isClear(from, to, [line.from, line.to], standing) ? null : findWay(from, to, standing)?.way ?? null);
++  const work = workOf(standing), key = [from.x, from.y, from.edge, to.x, to.y, to.edge].join();
++  let way = work.ways.get(key);
++  if (way === undefined) {
++    const near = Math.abs(from.x - to.x) <= NEAR;
++    way = near && isClear(from, to, [line.from, line.to], standing) ? null : findWay(from, to, standing, work.used)?.way ?? null;
++    work.ways.set(key, way);
++    if (way) {
++      const points = [from, ...way.map(point => pointOf(point, from, to, standing)), to];
++      for (let at = 1; at < points.length; at++) work.used.push({ x0: Math.min(points[at - 1].x, points[at].x), x1: Math.max(points[at - 1].x, points[at].x), y0: Math.min(points[at - 1].y, points[at].y), y1: Math.max(points[at - 1].y, points[at].y) });
++    }
++  }
+   return way;
+ }
+ 
+@@ -106,8 +122,48 @@
+   return made;
+ }
+ 
+-/** Each line's two ends, spread along the sides they leave from. */
+-export function portsOf(lines: readonly Pick<PairLine, "from" | "to">[], items: ReadonlyMap<string, PosedItem>, standing: ReadonlyMap<string, PosedItem> = items): Map<number, { from: Port; to: Port }> {
++/** The height each line's end goes to first on its way round, from a first drawing that nobody sees. */
++function turnsOf(lines: readonly PairLine[], standing: ReadonlyMap<string, PosedItem>, widths: readonly number[]): Map<string, number> {
++  const work = workOf(standing), key = lines.map(line => `${line.from} ${line.to}`).join("|"), known = work.turns.get(key);
++  if (known) return known;
++  const turns = new Map<string, number>(), { used, ways } = work;
++  work.used = [];
++  work.ways = new Map();
++  for (const [index, { from, to }] of portsOf(lines, standing, standing, widths)) {
++    const way = wayOf(lines[index], from, to, standing);
++    if (way && way.length > 1) { turns.set(`${index}from`, pointOf(way[1], from, to, standing).y); turns.set(`${index}to`, pointOf(way.at(-2)!, from, to, standing).y); }
++  }
++  work.used = used;
++  work.ways = ways;
++  work.turns.set(key, turns);
++  return turns;
++}
++
++/** How many names join how many others along a line: each pair once, however often it is repeated. */
++const joins = new WeakMap<PairLine, number>();
++function joinsOf(line: PairLine): number {
++  let count = joins.get(line);
++  if (count === undefined) joins.set(line, count = new Set(line.links.map(link => JSON.stringify([idOf(link.source), link.sourceSymbol, idOf(link.target), link.targetSymbol]))).size);
++  return count;
++}
++
++/** The width of one join in this picture: the same for every line, so that the widest road at a card's side has a sensible width. */
++function widthOfOne(lines: readonly PairLine[], standing: ReadonlyMap<string, PosedItem>): number {
++  const sides = new Map<string, number>();
++  let one: number = ROAD.one;
++  for (const line of lines) {
++    const ends = sidesOf(line, standing);
++    if (ends) for (const [thing, edge] of [[line.from, ends[0]], [line.to, ends[1]]] as const) {
++      const key = JSON.stringify([thing, edge]), sum = (sides.get(key) ?? 0) + joinsOf(line), item = standing.get(thing)!;
++      sides.set(key, sum);
++      one = Math.min(one, Math.min(ROAD.widest, (across(edge) ? item.height : item.width) - 2 * PORT) / sum);
++    }
++  }
++  return one;
++}
++
++/** Each line's two ends: shoulder to shoulder along the side they leave from, so that they leave as one road. */
++export function portsOf(lines: readonly Pick<PairLine, "from" | "to">[], items: ReadonlyMap<string, PosedItem>, standing: ReadonlyMap<string, PosedItem> = items, widths: readonly number[] = lines.map(() => PORT), turn: (line: number, end: "from" | "to") => number | undefined = () => undefined): Map<number, { from: Port; to: Port }> {
+   const ends = new Map<string, Array<{ line: number; end: "from" | "to"; item: PosedItem; other: PosedItem; edge: Edge }>>();
+   lines.forEach((line, index) => {
+     const a = items.get(line.from), b = items.get(line.to);
+@@ -122,12 +178,18 @@
+   for (const list of ends.values()) {
+     const { item, edge } = list[0], side = across(edge);
+     const middle = (other: PosedItem): number => side ? other.top + other.height / 2 : other.left + other.width / 2;
+-    list.sort((a, b) => middle(a.other) - middle(b.other) || a.line - b.line);
+-    const length = side ? item.height : item.width, step = Math.min(PORT, (length - 2 * PORT) / Math.max(1, list.length));
+-    const aim = side ? 24 : length / 2, spread = step * (list.length - 1);
+-    const start = Math.max(PORT, Math.min(length - PORT - spread, aim - spread / 2));
+-    list.forEach(({ line, end }, index) => {
+-      const at = start + step * index;
++    // In the order of the heights they go to first, so that they part without crossing.
++    const height = (each: (typeof list)[number]): number => side ? turn(each.line, each.end) ?? middle(each.other) : middle(each.other);
++    list.sort((a, b) => height(a) - height(b) || middle(a.other) - middle(b.other) || a.line - b.line);
++    const length = side ? item.height : item.width, whole = list.reduce((sum, { line }) => sum + widths[line], 0), tight = Math.min(1, (length - PORT) / whole);
++    const aim = side ? 24 : length / 2;
++    // A line between two cards that stand level runs level: the road is set by it, and the others keep to its two sides.
++    const level = side ? list.findIndex(({ other }) => Math.abs(other.top - item.top) < 0.5) : -1;
++    const lead = level < 0 ? whole / 2 : list.slice(0, level).reduce((sum, { line }) => sum + widths[line], 0) + widths[list[level].line] / 2;
++    let next = Math.max(PORT / 2, Math.min(length - PORT / 2 - whole * tight, aim - lead * tight));
++    list.forEach(({ line, end }) => {
++      const at = next + widths[line] * tight / 2;
++      next += widths[line] * tight;
+       const port: Port = side ? { edge, x: item.left + (edge === "right" ? item.width : 0), y: item.top + at } : { edge, x: item.left + at, y: item.top + (edge === "bottom" ? item.height : 0) };
+       const both = ports.get(line) ?? { from: port, to: port };
+       both[end] = port;
+@@ -162,8 +224,11 @@
+   const touches = (line: PairLine): boolean => !!at && (line.from === at.thing || line.to === at.thing);
+   const drawn = picture.lines.filter(line => line.asked || everything || touches(line) || pairKey(line) === held);
+   const back = backOf(picture, everything, wires.standing);
+-  const ports = portsOf(drawn, items, wires.standing), final = moving ? portsOf(drawn, wires.standing) : ports;
+-  const waiting: Array<{ way: Way | null; draw: (way: Way | null) => void }> = [];
++  const one = widthOfOne(picture.lines.filter(line => line.asked || everything), wires.standing);
++  const widthOf = (joined: number): number => Math.max(THINNEST, joined * one), widths = drawn.map(line => Math.max(line.links.some(link => back.has(link)) ? BACK : 0, widthOf(joinsOf(line))));
++  const turns = turnsOf(drawn, wires.standing, widths), turn = (line: number, end: "from" | "to"): number | undefined => turns.get(`${line}${end}`);
++  const ports = portsOf(drawn, items, wires.standing, widths, turn), final = moving ? portsOf(drawn, wires.standing, wires.standing, widths, turn) : ports;
++  const waiting: Waiting[] = [];
+   // The names whose own lines are drawn: the one pointed at, and every open one.
+   const hot = new Map<string, Set<string>>();
+   const heat = (thing: string, key: string): void => { (hot.get(thing) ?? hot.set(thing, new Set()).get(thing)!).add(key); };
+@@ -181,12 +246,13 @@
+     });
+     const line = drawn[index], ends = final.get(index);
+     // On a moving frame a name's own line borrows its pair's way.
+-    waiting.push({ way: ends ? moving ? wayOf(line, ends.from, ends.to, wires.standing) : wayOf(line, from, to, wires.standing) : null, draw: way => element.setAttribute("d", drawWay(from, to, way, items)) });
++    waiting.push({ width, from: ends?.from ?? from, to: ends?.to ?? to, way: ends ? moving ? wayOf(line, ends.from, ends.to, wires.standing) : wayOf(line, from, to, wires.standing) : null, draw: way => element.setAttribute("d", drawWay(from, to, way, items)) });
+     element.dataset.references = String(referencesOf(edge));
+     element.style.setProperty("--wire-width", `${width.toFixed(2)}px`);
+     element.style.strokeOpacity = String(presence);
+     element.classList.toggle("thing-line--faint", faint);
+     element.classList.toggle("thing-line--back", links.some(link => back.has(link)));
++    element.classList.toggle("thing-line--unasked", !line.asked && !touches(line));
+     const answer = moving ? null : wires.answer(carried(links));
+     attendWire(layer, seen, key, { providerId: edge.targetId, consumerId: edge.sourceId, from, to }, answer, "none", SVG, undefined, moving);
+   };
+@@ -202,42 +268,46 @@
+     });
+     if (!own.length) {
+       const edge = edgeOf(line);
+-      path(pairKey(line), "thing-line", edge, index, gatheredWidth(line.count), ends.from, ends.to, !mine || !!at?.key, presence, line.links);
++      path(pairKey(line), "thing-line", edge, index, widths[index], ends.from, ends.to, !mine || !!at?.key, presence, line.links);
+       return;
+     }
+     // A reference that names no symbol at one end says nothing that a named one between the same two does not.
+     const whole = own.filter(({ a, b }) => a !== null && b !== null), told = whole.length ? whole : own;
+-    const threads = new Map<string, { a: string | null; b: string | null; links: PairLine["links"]; count: number }>();
++    const threads = new Map<string, { a: string | null; b: string | null; links: PairLine["links"] }>();
+     for (const { link, a, b } of told) {
+       const key = JSON.stringify([line.from, a, line.to, b]), kept = threads.get(key);
+-      if (kept) { kept.count += referencesOf(link); kept.links.push(link); }
+-      else threads.set(key, { a, b, links: [link], count: referencesOf(link) });
++      if (kept) kept.links.push(link);
++      else threads.set(key, { a, b, links: [link] });
+     }
+     // Many names at the far end are one line to their card, and the names themselves are lit.
+     const names = new Set(told.flatMap(({ a, b }) => [a !== null && hot.get(line.from)?.has(a) ? null : `a${a}`, b !== null && hot.get(line.to)?.has(b) ? null : `b${b}`]).filter(Boolean));
+     if (names.size > MOST_THREADS) {
+       const kept = [...threads.values()];
+       threads.clear();
+-      for (const { a, b, links, count } of kept) {
++      for (const { a, b, links } of kept) {
+         if (at?.key) for (const [thing, name] of [[line.from, a], [line.to, b]] as const) if (name !== null) reached.names.push({ thing, key: name });
+         const from = a !== null && hot.get(line.from)?.has(a) ? a : null, to = b !== null && hot.get(line.to)?.has(b) ? b : null, key = JSON.stringify([line.from, from, line.to, to]);
+         const same = threads.get(key);
+-        if (same) { same.count += count; same.links.push(...links); }
+-        else threads.set(key, { a: from, b: to, links: [...links], count });
++        if (same) same.links.push(...links);
++        else threads.set(key, { a: from, b: to, links: [...links] });
+       }
+     }
+-    for (const [key, { a, b, links, count }] of threads) {
++    for (const [key, { a, b, links }] of threads) {
+       const from = nameEnd(items.get(line.from)!, a === null ? undefined : picture.names.get(line.from)?.get(a), ends.from);
+       const to = nameEnd(items.get(line.to)!, b === null ? undefined : picture.names.get(line.to)?.get(b), ends.to);
+-      path(key, "thing-thread", links.length === 1 ? edgeOf(line, links[0]) : edgeOf({ ...line, links }), index, Math.min(4, gatheredWidth(count)), from, to, false, presence, links);
++      path(key, "thing-thread", links.length === 1 ? edgeOf(line, links[0]) : edgeOf({ ...line, links }), index, Math.max(1.5, Math.min(widths[index], widthOf(links.length))), from, to, false, presence, links);
+       reached.things.add(line.from).add(line.to);
+       if (at?.key && a !== null) reached.names.push({ thing: line.from, key: a });
+       if (at?.key && b !== null) reached.names.push({ thing: line.to, key: b });
+     }
+   });
+ 
+-  drawApart(waiting);
+-
++  drawApart(waiting, wires.standing);
++  // A way back lies on top of the road it runs in.
++  for (const key of seen) {
++    const element = layer.elements.get(key);
++    if (element?.classList.contains("thing-line--back") && element.nextElementSibling) element.parentNode!.append(element);
++  }
+   for (const sheet of picture.sheets.values()) {
+     const parent = items.get(sheet.from), item = items.get(sheet.key), nested = picture.sheets.has(sheet.from);
+     const line = picture.names.get(sheet.from)?.get(nested ? sheet.key : sheetSymbol(sheet.key));
+@@ -266,22 +336,66 @@
+   return reached;
+ }
+ 
+-/** Draw the lines, those that share a lane a little apart in it. */
+-function drawApart(lines: ReadonlyArray<{ way: Way | null; draw: (way: Way | null) => void }>): void {
+-  const lanes = new Map<string, number[]>(), legs = (way: Way): Array<[string, "x" | "y", number]> => way.slice(1).flatMap((point, index): Array<[string, "x" | "y", number]> => {
+-    const last = way[index], upright = last.x.by === point.x.by && last.x.edge === point.x.edge, lane = upright ? point.x : point.y;
+-    return lane.edge ? [[JSON.stringify([lane.by, lane.edge]), upright ? "x" : "y", index]] : [];
+-  });
+-  lines.forEach(({ way }, index) => { for (const [lane] of way ? legs(way) : []) { const list = lanes.get(lane) ?? lanes.set(lane, []).get(lane)!; if (!list.includes(index)) list.push(index); } });
+-  lines.forEach(({ way, draw }, index) => {
+-    if (!way) { draw(null); return; }
+-    const apart = way.map(point => ({ ...point }));
+-    for (const [lane, axis, at] of legs(way)) {
+-      const sharing = lanes.get(lane)!, shift = (sharing.indexOf(index) - (sharing.length - 1) / 2) * Math.min(5, 12 / sharing.length);
+-      for (const point of [apart[at], apart[at + 1]]) point[axis] = { ...point[axis], shift };
++interface Waiting { width: number; from: Port; to: Port; way: Way | null; draw: (way: Way | null) => void }
++/** A line's stretch along one lane: from where to where along it, and to which side it turns off at each end. */
++interface Leg { line: number; at: number; low: number; high: number; lowTurn: number; highTurn: number }
++
++/** Draw the lines. Those that share a lane lie side by side in it without a gap, as one road, in the order that lets each turn off without crossing another. */
++function drawApart(lines: readonly Waiting[], items: ReadonlyMap<string, PosedItem>): void {
++  const lanes = new Map<string, Leg[]>();
++  lines.forEach(({ way, from, to }, line) => {
++    if (!way) return;
++    const points = way.map(point => pointOf(point, from, to, items)), all = [from, ...points, to];
++    for (let at = 0; at < way.length - 1; at++) {
++      const a = way[at], b = way[at + 1], upright = a.x.by === b.x.by && a.x.edge === b.x.edge, lane = upright ? a.x : a.y;
++      if (!lane.edge) continue;
++      const axis = upright ? "x" : "y", along = upright ? "y" : "x", here = points[at], next = points[at + 1];
++      const turns = [Math.sign(all[at][axis] - here[axis]), Math.sign(all[at + 3][axis] - next[axis])];
++      const rising = here[along] <= next[along], key = JSON.stringify([axis, Math.round(here[axis] / 4)]);
++      const leg: Leg = { line, at, low: Math.min(here[along], next[along]), high: Math.max(here[along], next[along]), lowTurn: turns[rising ? 0 : 1], highTurn: turns[rising ? 1 : 0] };
++      (lanes.get(key) ?? lanes.set(key, []).get(key)!).push(leg);
+     }
+-    draw(apart);
+   });
++  const apart = lines.map(({ way }) => way?.map(point => ({ ...point })) ?? null);
++  for (const [key, legs] of lanes) {
++    const axis = (JSON.parse(key) as ["x" | "y", number])[0];
++    // Two lines lie together only where their stretches overlap.
++    const groups: Leg[][] = [];
++    for (const leg of [...legs].sort((a, b) => a.low - b.low)) {
++      const group = groups.find(each => each.some(other => other.low < leg.high && leg.low < other.high));
++      if (group) group.push(leg); else groups.push([leg]);
++    }
++    for (const group of groups) {
++      const before = (a: Leg, b: Leg): number => {
++        // The one that turns off within the other's stretch stands on the side it turns to.
++        let vote = 0;
++        if (a.low > b.low) vote += a.lowTurn; else if (b.low > a.low) vote -= b.lowTurn;
++        if (a.high < b.high) vote += a.highTurn; else if (b.high < a.high) vote -= b.highTurn;
++        return vote;
++      };
++      const score = new Map(group.map(leg => [leg, group.reduce((sum, other) => sum + (other === leg ? 0 : Math.sign(before(leg, other))), 0)]));
++      group.sort((a, b) => score.get(a)! - score.get(b)! || a.line - b.line);
++      // From the middle outward, each as near the middle as those beside it on its own stretch let it be, so that a road
++      // widens and narrows about its centre and no room is kept for a line where it does not run.
++      const whole = group.reduce((sum, leg) => sum + lines[leg.line].width, 0), shifts = new Map<Leg, number>();
++      let middle = 0;
++      for (let passed = lines[group[0].line].width; middle < group.length - 1 && passed < whole / 2;) passed += lines[group[++middle].line].width;
++      const place = (leg: Leg, side: 1 | -1): void => {
++        const { width } = lines[leg.line];
++        let shift = 0;
++        for (const [other, at] of shifts) if (other.low < leg.high && leg.low < other.high) shift = side > 0 ? Math.max(shift, at + (lines[other.line].width + width) / 2) : Math.min(shift, at - (lines[other.line].width + width) / 2);
++        shifts.set(leg, shift);
++      };
++      for (let at = middle; at < group.length; at++) place(group[at], 1);
++      for (let at = middle - 1; at >= 0; at--) place(group[at], -1);
++      // The road as a whole keeps clear of the card it runs beside.
++      const outward = group.reduce((sum, { line, at }) => { const { edge } = lines[line].way![at][axis]; return sum + (edge === "left" || edge === "top" ? -1 : 1); }, 0) < 0 ? -1 : 1;
++      const inward = Math.max(...[...shifts].map(([leg, shift]) => lines[leg.line].width / 2 - shift * outward)), push = outward * Math.max(0, inward - (LANE - ROAD.off));
++      for (const [leg, shift] of shifts) shifts.set(leg, shift + push);
++      for (const [leg, shift] of shifts) { const way = apart[leg.line]!; for (const point of [way[leg.at], way[leg.at + 1]]) point[axis] = { ...point[axis], shift }; }
++    }
++  }
++  lines.forEach(({ draw }, line) => draw(apart[line]));
+ }
+ 
+ const idOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
+--- a/packages/explorer/src/client/views/localView/line-ways.ts
++++ b/packages/explorer/src/client/views/localView/line-ways.ts
+@@ -23,7 +23,7 @@
+ export type Way = Array<{ x: Lane; y: Lane }>;
+ 
+ /** How far a lane lies from the edge it runs beside: the middle of the least gap between two cards. */
+-const LANE = THING_GAP / 2;
++export const LANE = THING_GAP / 2;
+ /** How near a line may come to a card that is not its own. */
+ const CLEAR = LANE - 3;
+ /** What a turn costs, in the map's own units of length. */
+@@ -51,13 +51,16 @@
+   return shift + (lane.edge === "left" ? card.left - LANE : lane.edge === "right" ? card.left + card.width + LANE : lane.edge === "top" ? card.top - LANE : card.top + card.height + LANE);
+ };
+ 
++/** Where a corner of a line's way is. */
++export const pointOf = (corner: Way[number], from: Port, to: Port, items: Items): Point => ({ x: laneAt(corner.x, true, from, to, items), y: laneAt(corner.y, false, from, to, items) });
++
+ /** The path of a line along its way, with its corners rounded. */
+ export function drawWay(from: Port, to: Port, way: Way | null, items: Items): string {
+   if (!way) {
+     const [a, b, c, d] = straight(from, to);
+     return `M ${a.x} ${a.y} C ${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`;
+   }
+-  const points: Point[] = [from, ...way.map(({ x, y }) => ({ x: laneAt(x, true, from, to, items), y: laneAt(y, false, from, to, items) })), to];
++  const points: Point[] = [from, ...way.map(corner => pointOf(corner, from, to, items)), to];
+   let path = `M ${from.x} ${from.y}`;
+   for (let index = 1; index < points.length - 1; index++) {
+     const before = points[index - 1], at = points[index], after = points[index + 1];
+@@ -90,8 +93,15 @@
+   return low;
+ };
+ 
++/** Stretches another line already runs along: running along one costs less than opening another. */
++export type Used = Array<{ x0: number; x1: number; y0: number; y1: number }>;
++/** What a stretch another line already runs along costs, of what it would cost new: enough to gather lines into roads, too little for a long way round. */
++const SHARED = 0.6;
++/** Stretches this near each other are one lane. */
++const ONE_LANE = 5;
++
+ /** The way with the fewest turns and the least length through the clear lanes, and what it costs; null where there is none. */
+-export function findWay(from: Port, to: Port, items: Items): { way: Way; cost: number } | null {
++export function findWay(from: Port, to: Port, items: Items, used: Used = []): { way: Way; cost: number } | null {
+   const cards = [...items.values()];
+   const exit = (port: Port): Point => across(port.edge) ? { x: port.x + outward(port.edge) * LANE, y: port.y } : { x: port.x, y: port.y + outward(port.edge) * LANE };
+   const first = exit(from), last = exit(to);
+@@ -122,6 +132,11 @@
+     for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0 - 1); x < x1; x++) level[y * wide + x] = 1;
+     for (let x = x0; x < x1; x++) for (let y = Math.max(0, y0 - 1); y < y1; y++) upright[y * wide + x] = 1;
+   }
++  const cheap = new Uint8Array(wide * high), cheapUp = new Uint8Array(wide * high), lie = (at: number): number => cheap[at] ? SHARED : 1, stand = (at: number): number => cheapUp[at] ? SHARED : 1;
++  for (const { x0, x1, y0, y1 } of used) {
++    if (y1 - y0 < 1) { for (let y = firstNotBelow(ys, y0 - ONE_LANE); y < high && ys[y].at <= y0 + ONE_LANE; y++) for (let x = firstNotBelow(xs, x0 - ONE_LANE); x + 1 < wide && xs[x + 1].at <= x1 + ONE_LANE; x++) cheap[y * wide + x] = 1; }
++    else for (let x = firstNotBelow(xs, x0 - ONE_LANE); x < wide && xs[x].at <= x0 + ONE_LANE; x++) for (let y = firstNotBelow(ys, y0 - ONE_LANE); y + 1 < high && ys[y + 1].at <= y1 + ONE_LANE; y++) cheapUp[y * wide + x] = 1;
++  }
+   const node = (point: Point): number => firstNotBelow(ys, point.y - 0.02) * wide + firstNotBelow(xs, point.x - 0.02);
+   const begin = node(first) * 2 + (across(from.edge) ? 0 : 1), finish = node(last), finishTurn = across(to.edge) ? 0 : 1;
+   const costs = new Float64Array(wide * high * 2).fill(Infinity), came = new Int32Array(wide * high * 2).fill(-1);
+@@ -161,10 +176,10 @@
+       const price = cost + length + (dir === turned ? 0 : TURN), key = next * 2 + dir;
+       if (price < costs[key]) { costs[key] = price; came[key] = state; push(price, key); }
+     };
+-    if (x + 1 < wide && !level[at]) step(at + 1, 0, xs[x + 1].at - xs[x].at);
+-    if (x > 0 && !level[at - 1]) step(at - 1, 0, xs[x].at - xs[x - 1].at);
+-    if (y + 1 < high && !upright[at]) step(at + wide, 1, ys[y + 1].at - ys[y].at);
+-    if (y > 0 && !upright[at - wide]) step(at - wide, 1, ys[y].at - ys[y - 1].at);
++    if (x + 1 < wide && !level[at]) step(at + 1, 0, (xs[x + 1].at - xs[x].at) * lie(at));
++    if (x > 0 && !level[at - 1]) step(at - 1, 0, (xs[x].at - xs[x - 1].at) * lie(at - 1));
++    if (y + 1 < high && !upright[at]) step(at + wide, 1, (ys[y + 1].at - ys[y].at) * stand(at));
++    if (y > 0 && !upright[at - wide]) step(at - wide, 1, (ys[y].at - ys[y - 1].at) * stand(at - wide));
+   }
+   if (end < 0) return null;
+   const nodes: number[] = [];
+--- a/packages/explorer/src/client/views/localView/things.test.ts
++++ b/packages/explorer/src/client/views/localView/things.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from "vitest";
+ 
+ import { parentDirectory } from "./directory-bands";
+-import { firstView, gather, meet, nameColumns, nearestFree, READ_SCALE, standThings, stepBack, THING_GAP, type Place, type Room, type Standing, type Touch } from "./things";
++import { firstView, gather, meet, nameColumns, nearestFree, READ_SCALE, standThings, stepBack, THING_GAP, UNIT, type Place, type Room, type Standing, type Touch } from "./things";
+ 
+ /** The same numbers on every run, so that a failure can be found again. */
+ function dice(seed: number): (below: number) => number {
+@@ -71,6 +71,18 @@
+   const near = (id: string, of: string, side: -1 | 1, reach = 0, height = 80): Standing => ({ id, width: 200, height, held: false, beside: { of, side, reach } });
+   const sheet = (id: string, thing: string, below: boolean, height = 160): Standing => ({ id, width: 240, height, held: true, from: { thing, below, left: 6, bottom: 60 } });
+ 
++  it("keeps whole units from the held file's top, wherever that is, and stands one neighbour on each side level with it", () => {
++    const tall = (id: string, side: -1 | 1, reach: number, units: number): Standing => near(id, "held", side, reach, units * UNIT);
++    const things = [file("held", 9 * UNIT), tall("a", -1, 0, 7), tall("b", -1, 1, 3), tall("c", -1, 2, 5), tall("d", 1, 0, 2), tall("e", 1, 1, 6), sheet("held#name", "held", true, 4 * UNIT)];
++    for (const top of [0, 103, -57.5]) {
++      const places = standThings(things, new Map([["held", { left: 0, top, width: 280, height: 9 * UNIT, side: 1 as const }]]), null);
++      expect(places.get("held")!.top).toBe(top);
++      for (const [id, place] of places) expect((place.top - top) / UNIT, id).toBe(Math.round((place.top - top) / UNIT));
++      for (const side of [["a", "b", "c"], ["d", "e"]]) expect(side.some(id => places.get(id)!.top === top)).toBe(true);
++      expect(overlaps(places)).toEqual([]);
++    }
++  });
++
+   it("stands neighbours beside the held file, in the order of the names they touch", () => {
+     const places = standThings([file("held"), near("low", "held", 1, 90), near("high", "held", 1, 10), near("used", "held", -1)], new Map(), null);
+     const held = places.get("held")!;
+@@ -122,7 +134,7 @@
+     const places = standThings(things, new Map(), null), [b, c, name] = ["b", "c", "b#Name"].map(id => places.get(id)!);
+     expect(overlaps(places)).toEqual([]);
+     expect(name.left).toBeGreaterThanOrEqual(c.left + c.width);
+-    expect(name.top).toBe(b.top + b.height + 40);
++    expect(name.top).toBe(Math.round((b.top + b.height + 2 * UNIT) / UNIT) * UNIT);
+   });
+ 
+   it("leaves the picture alone when the same things are asked for again", () => {
+--- a/packages/explorer/src/client/styles/things.css
++++ b/packages/explorer/src/client/styles/things.css
+@@ -3,10 +3,13 @@
+  * and the lines between them. What is held stands forward, what it touches stands back a step, and a name that is
+  * pointed at, or open, is lit with everything its own lines reach. Text never turns into bars: far out the titles keep
+  * their size on the screen, and the names stay as they are.
++ *
++ * One vertical unit of 24px runs through the whole picture: a title and every row stand in the middle of one, and whatever
++ * else a card holds takes whole ones, so that rows and titles stand level from card to card.
+  */
+ 
+ #map-container .things > .thing { position: absolute; display: block; margin: 0; }
+-.local-column .thing-card { box-sizing: border-box; min-width: 120px; width: 100%; padding: 10px 12px 11px; position: relative; border: 1px solid var(--line-interactive); border-radius: 8px; background: var(--ground-card); cursor: default; line-height: 1.3; }
++.local-column .thing-card { box-sizing: border-box; min-width: 120px; width: 100%; padding: 13px 12px 11px; position: relative; border: 1px solid var(--line-interactive); border-radius: 8px; background: var(--ground-card); cursor: default; line-height: 1.3; }
+ .local-column .thing-held { border-color: var(--text-muted); box-shadow: 0 10px 30px rgba(var(--ground-shade-rgb), 0.4); }
+ .local-column .thing-folder { background: var(--ground-deep); border-color: var(--line-border); }
+ .local-column .thing-sheet { min-width: 190px; border-radius: 5px; border-color: color-mix(in srgb, var(--link-file) 45%, transparent); background: color-mix(in srgb, var(--link-file) 9%, var(--ground-card)); box-shadow: 0 8px 22px rgba(var(--ground-shade-rgb), 0.35); }
+@@ -20,7 +23,7 @@
+ .thing-home:hover { color: var(--link-file) !important; text-decoration: underline; }
+ .thing-folder .local-directory-actions { margin-inline-start: auto; opacity: 0; }
+ .thing-folder:is(:hover, :focus-within) .local-directory-actions { opacity: 1; }
+-.local-column .thing-about { margin: 5px 0 2px; width: 0; min-width: min(100%, 300px); max-width: 420px; color: var(--text-panel-muted); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
++.local-column .thing-about { margin: 0; padding-top: 4px; width: 0; min-width: min(100%, 300px); max-width: 420px; color: var(--text-panel-muted); font-size: 12px; line-height: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+ .local-column .thing-about--cut { cursor: pointer; }
+ .local-column .thing-about--cut:hover { color: var(--text-normal); }
+ #map-container .local-column .thing-file .node-title { font-size: 15px; margin: 0; }
+@@ -39,7 +42,8 @@
+ /* A reflected picture changes where its cards stand, and nothing inside them. */
+ #map-viewport[data-reads] .local-column .thing-file .symbol-grid { direction: ltr; }
+ /* Names: read down, then across, so that a long list makes a short block and never a pillar. */
+-#map-container .local-column :is(.thing-file .symbol-grid, .thing-names) { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-template-rows: repeat(var(--name-rows, 1), auto); justify-content: start; align-items: stretch; column-gap: 14px; row-gap: 0; margin: 6px -6px 0; }
++#map-container .local-column :is(.thing-file .symbol-grid, .thing-names) { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-template-rows: repeat(var(--name-rows, 1), auto); justify-content: start; align-items: stretch; column-gap: 14px; row-gap: 0; margin: 2px -6px 0; }
++#map-container .local-column .thing-about ~ :is(.symbol-grid, .thing-names, .node-symbols), #map-container .local-column .thing-about ~ .node-symbols .symbol-grid { margin-top: 0; }
+ .local-column .thing-parts { justify-content: stretch !important; }
+ #map-container .local-column .thing-file .node-symbols { margin-top: 0; padding: 0; box-shadow: none; }
+ #map-container .local-column .thing-file .symbol-row { display: flex; align-items: center; gap: 7px; min-height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+@@ -88,8 +92,10 @@
+ .thing-cell.thing-alone { background: rgba(var(--ground-sheen-rgb), 0.16); }
+ .thing-cell:is(:hover, .thing-lit) { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+ 
+-/* Lines: one between two things; a name's own while it is pointed at or open. */
+-.connections-layer .connection-path.thing-line { opacity: 0.7; transition: opacity 120ms ease-out; }
++/* Lines: one between two things; a name's own while it is pointed at or open. They end square, so that those side by side
++   make one road; what is only shown because everything is stands back a step. */
++.connections-layer .connection-path.thing-line { opacity: 0.85; stroke-linecap: butt; transition: opacity 120ms ease-out; }
++.connections-layer .connection-path.thing-line--unasked { opacity: 0.5; }
+ .connections-layer .connection-path.thing-line--faint { opacity: 0.1; }
+ /* The way back of two files that use each other, in the colour of the 3D button, which counts it. */
+ .connections-layer .connection-path.thing-line--back { stroke: var(--signal-cue); }

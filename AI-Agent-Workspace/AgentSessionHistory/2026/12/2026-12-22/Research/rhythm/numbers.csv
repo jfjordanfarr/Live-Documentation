@@ -1,0 +1,19 @@
+picture,joined pairs,mean distance,spread,longest over shortest,sizes,files
+now-csharp,23,126,0.29,2.9,13,13
+now-python,12,79,0.23,2.2,8,8
+now-ruby,12,141,0.08,1.4,7,8
+now-typescript,12,77,0.18,1.9,9,9
+now-estate,65,174,0.49,7.2,37,38
+even-csharp,23,147,0.13,1.6,13,13
+even-python,12,134,0.04,1.2,8,8
+even-ruby,12,141,0.06,1.2,7,8
+even-typescript,12,133,0.03,1.1,9,9
+steps-csharp,23,147,0.14,1.6,13,13
+steps-python,12,123,0.19,1.8,8,8
+steps-ruby,12,141,0.08,1.4,7,8
+steps-typescript,12,121,0.20,1.8,9,9
+steps-sizes-csharp,23,147,0.14,1.7,3,13
+steps-sizes-python,12,123,0.18,1.8,2,8
+steps-sizes-ruby,12,140,0.09,1.4,2,8
+steps-sizes-typescript,12,121,0.20,1.8,3,9
+even-estate,65,187,0.34,3.6,36,38

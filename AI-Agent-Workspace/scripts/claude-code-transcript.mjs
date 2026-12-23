@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
- * Rebuilds the chat record of the Claude Code sessions held in this workspace: one markdown file
- * per session, both sides of the conversation in order.
+ * Writes the conversation of a Claude Code session as one markdown file, both sides in order.
  *
- *   node AI-Agent-Workspace/scripts/claude-code-transcript.mjs [--logs <dir>] [--out <dir>]
+ *   node AI-Agent-Workspace/scripts/claude-code-transcript.mjs <session-log.jsonl>... [--out <dir>]
+ *   node AI-Agent-Workspace/scripts/claude-code-transcript.mjs --hook
+ *
+ * `--hook` is how it normally runs: `.claude/settings.json` has Claude Code start it after each reply, and it reads
+ * from standard input which session that was. It writes that session's transcript and no other. It never holds a
+ * session up: whatever goes wrong becomes one line on the owner's screen, and the next reply tries again.
  *
  * A session's transcript and its pictures go into the directory of the dev day it began, named for the date of its
  * first message: <out>/<year>/<month>/<date>/, where --out is the agent session history (by default
@@ -24,17 +28,20 @@
  * - Claude's side is `assistant` entries, one content block each; this script reads the `text` and
  *   `tool_use` blocks. An API error, a stop by the model's safeguards among them, is an `assistant`
  *   entry of Claude Code's own, marked `isApiErrorMessage`.
+ * - The message that ends a turn has the `stop_reason` `end_turn`; one Claude sends on its way has `tool_use`.
  * - A subagent's report is an entry whose `origin.kind` is `peer`; a wakeup Claude scheduled for
  *   itself is a `user` entry whose `turnOrigin` is `scheduled`.
  *
- * An entry this script does not recognise is reported, never dropped in silence.
+ * An entry this script does not recognise is named in the transcript, never dropped in silence.
  */
 import { execFileSync } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createInterface } from "node:readline";
+import { text as textFrom } from "node:stream/consumers";
+import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { logLines } from "./log-lines.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -44,6 +51,12 @@ const SELECTION   = /^<ide_selection>The user selected the lines (\d+) to (\d+) 
 const PASTED      = /(^|\n)([ \t]*>[ \t]*)?\n*<pasted_content id="[^"]*">\n?([\s\S]*?)\n?<\/pasted_content id="[^"]*">/g;
 const COMMAND     = /<command-name>(.*?)<\/command-name>[\s\S]*?<command-args>([\s\S]*?)<\/command-args>/;
 const STDOUT      = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/;
+
+/**
+ * System entries that tell the owner nothing of their own: a refusal the API error beside it already states, each
+ * retry of a request that failed, how long a turn took, and that this script's own hook ran.
+ */
+const UNSPOKEN = new Set(["model_refusal_no_fallback", "api_error", "turn_duration", "stop_hook_summary"]);
 
 /** How a run of tool calls is counted in a work line: singular, plural. */
 const TOOL_WORDS = {
@@ -73,13 +86,17 @@ const TOOL_WORDS = {
  */
 async function readLog(logPath) {
   const entries = new Map();
-  let line = 0;
-  let end  = "";
-  for await (const text of createInterface({ input: createReadStream(logPath, "utf8"), crlfDelay: Infinity })) {
+  let line   = 0;
+  let end    = "";
+  let broken = null;
+  for await (const text of logLines(logPath)) {
+    if (broken) throw new Error(`line ${line} of the log is not JSON (${broken.message})`);
     line += 1;
     if (text.length === 0) continue;
-    const entry = JSON.parse(text);
-    if (!entry.uuid) continue;
+    let entry;
+    // The last line can be half written while Claude Code is at work. Anywhere else a broken line is an error.
+    try { entry = JSON.parse(text); } catch (error) { broken = error; continue; }
+    if (!entry.uuid || entry.isSidechain) continue;
     if (entry.timestamp > end) end = entry.timestamp;
     if (isToolResult(entry)) continue;
     const seen = entries.get(entry.uuid);
@@ -104,7 +121,7 @@ async function readLog(logPath) {
         continue;
       }
       for (const block of entry.message.content ?? []) {
-        if (block.type === "text" && block.text.trim()) add({ kind: "say", model, text: block.text });
+        if (block.type === "text" && block.text.trim()) add({ kind: "say", model, text: block.text, closes: entry.message.stop_reason === "end_turn" });
         if (block.type === "tool_use") {
           const input = block.input ?? {};
           const subject = block.name === "Workflow" ? workflowNamed(input) : (input.description ?? input.to ?? "");
@@ -122,9 +139,9 @@ async function readLog(logPath) {
     if (entry.type === "system") {
       if      (entry.subtype === "compact_boundary")          add({ kind: "compaction", ...entry.compactMetadata });
       else if (entry.subtype === "informational")             add({ kind: "notice", text: entry.content });
-      else if (entry.subtype === "model_refusal_no_fallback") continue; // the API error beside it says so
+      else if (UNSPOKEN.has(entry.subtype)) continue;
       else if (entry.subtype === "local_command" && command)  { command.output = outputOf(entry.content); command = null; }
-      else unknown.push(`system entry of subtype ${entry.subtype} at line ${at}`);
+      else unknown.push(`system entry of subtype ${entry.subtype}`);
       continue;
     }
 
@@ -158,11 +175,15 @@ async function readLog(logPath) {
     }
     else if (STDOUT.test(words)) { if (command) { command.output = outputOf(words); command = null; } }
     else if (entry.isMeta)       continue;
-    else unknown.push(`user entry at line ${at}: ${words.slice(0, 80)}`);
+    else unknown.push(`user entry: ${words.slice(0, 80)}`);
   }
 
   events.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.at - b.at));
-  return { events: withoutRepeatedPrompts(events), unseen, unknown, modelNames, end };
+  const kinds = Map.groupBy(unknown, (entry) => entry);
+  return {
+    events: withoutRepeatedPrompts(events), unseen, modelNames, end,
+    unknown: [...kinds].map(([entry, times]) => (times.length === 1 ? entry : `${entry} (${times.length} times)`)),
+  };
 }
 
 /**
@@ -352,13 +373,39 @@ function listed(items) {
 
 /** Claude's words with their headings two levels deeper and their links resolving from the transcript. */
 function settled(text, toRoot) {
-  let fenced = false;
-  return text.split("\n").map((row) => {
-    if (/^\s*(```|~~~)/.test(row)) { fenced = !fenced; return row; }
-    if (fenced) return row;
+  let fence = "";
+  const rows = text.split("\n").map((row) => {
+    const next = fenceAfter(fence, row);
+    if (fence || next) { fence = next; return row; }
     const deeper = row.replace(/^(#{1,6})(?=\s)/, (marks) => "#".repeat(Math.min(6, marks.length + 2)));
     return deeper.split(/(`+[^`]*`+)/).map((part, i) => (i % 2 === 1 ? part : relinked(part, toRoot))).join("");
-  }).join("\n");
+  });
+  // A code block left open would swallow every message after it.
+  if (fence) rows.push(fence);
+  return rows.join("\n");
+}
+
+/** The code fence that is open after a row, given the one open before it: its marks, or nothing. */
+function fenceAfter(fence, row) {
+  const marks = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(row);
+  if (!marks) return fence;
+  if (!fence) return marks[1][0] === "`" && marks[2].includes("`") ? "" : marks[1];
+  return marks[1][0] === fence[0] && marks[1].length >= fence.length && marks[2].trim() === "" ? "" : fence;
+}
+
+/**
+ * The owner's words, untouched. Where they hold a heading, or open a code block and leave it open, they stand inside a
+ * code block of their own, so that what was pasted into a prompt cannot pass for the transcript's own outline.
+ */
+function owned(text) {
+  let fence = "", heading = false;
+  for (const row of text.split("\n")) {
+    heading ||= !fence && /^ {0,3}#{1,6}(\s|$)/.test(row);
+    fence = fenceAfter(fence, row);
+  }
+  if (!heading && !fence) return text;
+  const longest = Math.max(3, ...[...text.matchAll(/`{3,}/g)].map(([run]) => run.length + 1));
+  return `${"`".repeat(longest)}text\n${text}\n${"`".repeat(longest)}`;
 }
 
 function relinked(text, toRoot) {
@@ -413,12 +460,13 @@ function render(session, transcriptPath) {
   };
 
   const claude = (event) => {
-    if (speaker === "claude" && (!event.model || event.model === model)) return;
+    if (!event.closes && speaker === "claude" && (!event.model || event.model === model)) return;
     workLine();
     model   = event.model ?? model;
     heading = event.time;
-    speaker = "claude";
-    put(`## Claude${model ? ` (${modelOf(model)})` : ""} · ${stamp(event.time)}`);
+    // What Claude does after a reply that closed a turn belongs to another turn, under a heading of its own.
+    speaker = event.closes ? null : "claude";
+    put(`## Claude${model ? ` (${modelOf(model)})` : ""} · ${stamp(event.time)}${event.closes ? CLOSING : ""}`);
   };
 
   const aside = (event, text) => {
@@ -445,7 +493,7 @@ function render(session, transcriptPath) {
           images.push({ name, data: Buffer.from(source.data, "base64") });
           put(`![${captions.get(name) ?? `Picture ${n + 1} pasted with this prompt`}](${toImages}/${name})`);
         });
-        put(event.text);
+        put(owned(event.text));
         break;
       }
       case "say":
@@ -491,6 +539,9 @@ function render(session, transcriptPath) {
   return { markdown: [...preamble(session, transcriptPath, modelOf), ...out].join("\n").trimEnd() + "\n", images };
 }
 
+/** How the heading of a reply that closed a turn ends, apart from the notes Claude sent while it worked. */
+const CLOSING = " · closing reply";
+
 /** The start of a transcript's first line, which names the session by the minute it began. */
 const title = (start) => `# Claude Code session, ${stamp(start).replace(" UTC", "")} to `;
 
@@ -511,78 +562,119 @@ function preamble(session, transcriptPath, modelOf) {
   return [
     `${title(session.start)}${under(session.start, session.end)} UTC`,
     "",
-    `_Both sides of the session in order, rebuilt from Claude Code's session log by [${path.basename(script)}](${script}). The owner's prompts are verbatim; a line starting with \`>\` in one is the owner quoting Claude. Claude's messages are verbatim except in two places: their headings sit two levels deeper, so that the speakers stay the outline, and their links to files in the repository are rewritten to resolve from this folder. The work between is one line in italics: tool calls counted, subagents, workflows and commits named. What Claude Code itself said, an error or a notice, is quoted under an italic line. Commands, tool output, reasoning, the progress lines the editor showed while Claude worked, subagent reports and compaction summaries are not kept._`,
+    `_Both sides of the session in order, rebuilt from Claude Code's session log by [${path.basename(script)}](${script}). The owner's prompts are verbatim; a line starting with \`>\` in one is the owner quoting Claude. Claude's messages are verbatim, a reply that closed a turn under a heading that says so, except in two places: their headings sit two levels deeper, so that the speakers stay the outline, and their links to files in the repository are rewritten to resolve from this folder. The work between is one line in italics: tool calls counted, subagents, workflows and commits named. What Claude Code itself said, an error or a notice, is quoted under an italic line. Commands, tool output, reasoning, the progress lines the editor showed while Claude worked, subagent reports and compaction summaries are not kept._`,
     "",
+    `- Session: \`${session.id}\`.`,
     `- Model: ${models.map((used, i) => (i === 0 ? modelOf(used.id) : `${modelOf(used.id)} from ${stamp(used.since)}`)).join(", ")}.`,
     `- The owner: ${count(prompts.length - steering, ["prompt", "prompts"])}, and ${count(steering, ["message", "messages"])} sent while Claude was working.`,
     `- Claude: ${count(of("say").length, ["message", "messages"])}, ${count(of("tool").length, ["tool call", "tool calls"])}, ${count(launched, ["subagent", "subagents"])} launched${runs}.`,
     `- The repository: ${count(of("commit").length, ["commit", "commits"])}. The context: compacted ${count(of("compaction").length, ["time", "times"])}.`,
+    ...session.unknown.map((entry) => `- Not recognised in the log, and so not shown: ${entry.replace(/\s+/g, " ")}.`),
     "",
   ];
 }
 
 // ---------------------------------------------------------------------------------------------
-// Every session in the log folder
+// One session
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The number of a session's transcript among those of its day. A session keeps the number its
- * transcript already has and a new one takes the next free, so that no transcript is written over
- * by another session's once Claude Code has deleted an earlier log of the same day.
+ * The number of a session's transcript among those of its day. A session keeps the number its transcript already has.
+ * A new one takes the number of a record that links to a transcript nobody has written yet, since that is its own
+ * notes; otherwise the next number that neither a transcript nor a record of any harness holds.
  */
-function numberOf(folder, start) {
-  const named   = new RegExp(`^${day(start)}\\.(\\d+)\\.md$`);
+function numberOf(folder, session) {
+  const date    = day(session.start);
+  const names   = existsSync(folder) ? readdirSync(folder) : [];
+  const head    = (name) => readFileSync(path.join(folder, name), "utf8");
   let   highest = 0;
-  for (const name of existsSync(folder) ? readdirSync(folder) : []) {
-    const found = named.exec(name);
+  let   waiting = null;
+  for (const name of names) {
+    const found = new RegExp(`^${date}\\.(\\d+)\\.(record\\.)?md$`).exec(name);
     if (!found) continue;
-    if (readFileSync(path.join(folder, name), "utf8").startsWith(title(start))) return Number(found[1]);
-    highest = Math.max(highest, Number(found[1]));
+    const number = Number(found[1]);
+    highest = Math.max(highest, number);
+    if (found[2]) {
+      const transcript = `${date}.${number}.md`;
+      if (!names.includes(transcript) && head(name).includes(`](${transcript})`)) waiting = number;
+      continue;
+    }
+    const text  = head(name);
+    const named = /^- Session: `([^`]+)`\.$/m.exec(text.slice(0, 4_000));
+    // Transcripts written before 2026-12-22 name their session only by the minute it began.
+    if (named ? named[1] === session.id : text.startsWith(title(session.start))) return number;
   }
-  return highest + 1;
+  return waiting ?? highest + 1;
 }
 
-function option(name, fallback) {
-  const at = process.argv.indexOf(name);
-  return at === -1 ? fallback : path.resolve(process.argv[at + 1]);
+/** Reads a session's log and writes its transcript, or returns null when the owner never spoke in it. */
+async function writeTranscript(logPath, out) {
+  const session = await readLog(logPath);
+  if (!session.events.some((event) => event.kind === "prompt")) return null;
+  session.id    = path.basename(logPath, ".jsonl");
+  session.start = session.events[0].time;
+  session.tasks = subagentsOf(logPath);
+
+  const date           = day(session.start);
+  const folder         = path.join(out, date.slice(0, 4), date.slice(5, 7), date);
+  const number         = numberOf(folder, session);
+  const transcriptPath = path.join(folder, `${date}.${number}.md`);
+  session.imageFolder  = path.join(folder, `${date}.${number}.images`);
+  session.captions     = captionsIn(session.imageFolder);
+  session.events       = [...session.events, ...commitsBetween(session.start, session.end)]
+    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.at - b.at));
+
+  const unresolved           = traceQuotes(session.events, session.unseen);
+  const { markdown, images } = render(session, transcriptPath);
+
+  mkdirSync(folder, { recursive: true });
+  if (images.length) mkdirSync(session.imageFolder, { recursive: true });
+  for (const image of images) writeFileSync(path.join(session.imageFolder, image.name), image.data);
+  // Written beside and moved into place, so that a run cut short leaves the last whole transcript standing.
+  const unfinished = `${transcriptPath}.unfinished`;
+  writeFileSync(unfinished, markdown);
+  renameSync(unfinished, transcriptPath);
+  return { session, transcriptPath, images, unresolved };
+}
+
+/**
+ * Runs after a reply, told by Claude Code on standard input which session's log to read and what the reply was. The
+ * log can trail the reply by a moment, so it is read again until it holds the reply's words.
+ */
+async function hook(out) {
+  try {
+    const { transcript_path: logPath, last_assistant_message: reply } = JSON.parse(await textFrom(process.stdin));
+    if (!logPath) throw new Error("Claude Code did not say where the session's log is");
+    let written;
+    for (let tries = 0; tries < 20; tries += 1) {
+      if (tries > 0) await pause(250);
+      written = await writeTranscript(logPath, out);
+      if (!written || !reply?.trim()) return;
+      if (written.session.events.some((event) => event.kind === "say" && event.text.trim() === reply.trim())) return;
+    }
+    throw new Error("Claude Code's log does not hold the last reply yet");
+  } catch (error) {
+    console.log(JSON.stringify({ systemMessage: `The chat transcript is not up to date: ${error.message}. The next reply tries again.` }));
+  }
 }
 
 async function main() {
-  const logs = option("--logs", path.join(os.homedir(), ".claude", "projects", repoRoot.replace(/[^A-Za-z0-9]/g, "-")));
-  const out  = option("--out",  path.join(repoRoot, "AI-Agent-Workspace", "AgentSessionHistory"));
-
-  const sessions = [];
-  for (const file of readdirSync(logs).filter((name) => name.endsWith(".jsonl"))) {
-    const logPath = path.join(logs, file);
-    const session = await readLog(logPath);
-    if (!session.events.some((event) => event.kind === "prompt")) continue;
-    session.start = session.events[0].time;
-    session.tasks = subagentsOf(logPath);
-    session.file  = file;
-    sessions.push(session);
+  const args = process.argv.slice(2);
+  const at   = args.indexOf("--out");
+  const out  = at === -1 ? path.join(repoRoot, "AI-Agent-Workspace", "AgentSessionHistory") : path.resolve(args.splice(at, 2)[1]);
+  if (args[0] === "--hook") return hook(out);
+  if (args.length === 0 || args.some((arg) => arg.startsWith("--"))) {
+    console.error("usage: claude-code-transcript.mjs <session-log.jsonl>... [--out <dir>], or --hook with the hook's input on standard input");
+    process.exitCode = 2;
+    return;
   }
-  sessions.sort((a, b) => (a.start < b.start ? -1 : 1));
 
-  for (const session of sessions) {
-    const date           = day(session.start);
-    const folder         = path.join(out, date.slice(0, 4), date.slice(5, 7), date);
-    const number         = numberOf(folder, session.start);
-    const transcriptPath = path.join(folder, `${date}.${number}.md`);
-    session.imageFolder  = path.join(folder, `${date}.${number}.images`);
-    session.captions     = captionsIn(session.imageFolder);
-    session.events       = [...session.events, ...commitsBetween(session.start, session.end)]
-      .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.at - b.at));
-
-    const unresolved           = traceQuotes(session.events, session.unseen);
-    const { markdown, images } = render(session, transcriptPath);
-
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(transcriptPath, markdown);
-    if (images.length) mkdirSync(session.imageFolder, { recursive: true });
-    for (const image of images) writeFileSync(path.join(session.imageFolder, image.name), image.data);
-
+  for (const logPath of args) {
+    const written = await writeTranscript(path.resolve(logPath), out);
+    if (!written) { console.log(`${path.basename(logPath)}: the owner says nothing in it; no transcript`); continue; }
+    const { session, transcriptPath, images, unresolved } = written;
     const said = session.events.filter((event) => event.kind === "say").length;
-    console.log(`${path.relative(repoRoot, transcriptPath)}: ${count(said, ["message", "messages"])} of Claude's, ${count(images.length, ["picture", "pictures"])}, from ${session.file}`);
+    console.log(`${path.relative(repoRoot, transcriptPath)}: ${count(said, ["message", "messages"])} of Claude's, ${count(images.length, ["picture", "pictures"])}, from ${path.basename(logPath)}`);
     for (const image of images.filter((each) => !session.captions.has(each.name))) {
       console.log(`  no caption for ${image.name} in ${path.relative(repoRoot, session.imageFolder)}/README.md`);
     }

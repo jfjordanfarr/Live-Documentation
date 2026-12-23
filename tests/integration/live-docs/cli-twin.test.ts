@@ -25,6 +25,7 @@ import {
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
 import { graphOf, LAYOUT_VERSION, readScan, textOf, writeScan, type Scan } from "@live-documentation/stored-form";
 
+import { withoutExportedParts } from "../../../scripts/oracle/exported-parts";
 import { BUILD_OUTPUT } from "../../../scripts/oracle/fixture";
 
 const REPOSITORY = path.resolve(__dirname, "..", "..", "..");
@@ -270,7 +271,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       expect(fs.existsSync(outFpk)).toBe(true);
 
       // Parse the binary stored form and verify layout + files + edges.
-      expect(LAYOUT_VERSION).toBe(6);
+      expect(LAYOUT_VERSION).toBe(7);
       const rawBytes = fs.readFileSync(outFpk);
       const rawUint8 = new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
       const read = await readScan(rawUint8);
@@ -512,7 +513,9 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
         return { docPath, doc: parseLiveDoc(markdown) };
       });
       const exportedGraph = deriveLiveDocGraph(parsedDocs, dirJson.location);
-      expect(JSON.parse(JSON.stringify(exportedGraph.files))).toEqual(JSON.parse(JSON.stringify(expectedGraph.files)));
+      const compared = withoutExportedParts(exportedGraph, expectedGraph);
+      expect(compared.symbols).toBeGreaterThan(0);
+      expect(compared.read.files).toEqual(compared.stored.files);
     } finally {
       fs.rmSync(fpkTemp, { recursive: true, force: true });
       fs.rmSync(defaultTemp, { recursive: true, force: true });

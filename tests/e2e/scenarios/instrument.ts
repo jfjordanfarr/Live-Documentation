@@ -45,7 +45,7 @@ interface Extras {
   edgeSigns: Reading["edgeSigns"];
   look: string | null;
   mirrored: boolean;
-  cards: Array<{ id: string; subject: boolean; pinned: boolean; directory: string | null }>;
+  cards: Array<{ id: string; subject: boolean; pinned: boolean; directory: string | null; standsFor?: string[] }>;
   anchors: Reading["anchors"];
   directories: Reading["directories"];
   lanes: Reading["lanes"];
@@ -67,10 +67,12 @@ async function readExtras(page: Page): Promise<Extras> {
     const layout = document.querySelector<HTMLElement>("#map-container .local-layout");
     const map = document.querySelector<HTMLElement>("#map-container")!;
     const cards = [...document.querySelectorAll<HTMLElement>(cardSelector)].map(card => ({
-      id: card.dataset.id ?? "",
+      id: card.dataset.id ?? card.dataset.directory ?? card.dataset.sheet ?? "",
       subject: card.classList.contains("local-focus"),
       pinned: card.querySelector('.local-file-pin[aria-pressed="true"]') !== null || card.querySelector(".symbol-row.symbol-pinned") !== null,
-      directory: card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? null
+      directory: card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? null,
+      // A folder's card says which of its files its lines are for: a row each, one that no line is for in the muted look.
+      ...(card.classList.contains("thing-folder") ? { standsFor: [...card.querySelectorAll<HTMLElement>("[data-key]:not(.thing-alone, .thing-open)")].map(row => row.dataset.key!) } : null)
     }));
     const anchors = [...document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-anchor.dot")].flatMap(el => {
       const r = el.getBoundingClientRect();
@@ -162,23 +164,14 @@ async function readExtras(page: Page): Promise<Extras> {
       rootColumns.set(Math.round(r.left), Math.min(rootColumns.get(Math.round(r.left)) ?? Infinity, r.top));
     }
     // Active (visible, undimmed) symbol labels lead prose; unconnected/muted non-doorway rows deliberately sit at the WCAG AA floor.
-    const activeSymbol = `${subject} .symbol-row:not(.internals-row):is(:not(.branch-symbol-unconnected):not(.branch-symbol-muted), .symbol-doorway) .symbol-label-text`;
-    // In schematic LOD (k < 0.62) the in-card file name is intentionally silenced to `color: transparent` while a
-    // screen-space `#map-hud .local-pin-pill` carries the subject's name; only treat it as absent when that pill is mounted.
-    const subjectId = document.querySelector<HTMLElement>(subject)?.dataset.id ?? "";
-    const hasSchematicSubjectPill = Boolean(
-      document.getElementById("map-viewport")?.dataset.cardLod === "schematic"
-      && subjectId
-      && document.querySelector(`.local-pin-pill[data-node-id="${CSS.escape(subjectId)}"]:not([hidden])`)
-    );
+    const activeSymbol = `${subject} .symbol-row:not(.thing-alone):is(:not(.branch-symbol-unconnected):not(.branch-symbol-muted), .symbol-doorway) .symbol-label-text`;
     return {
       rootColumns: [...rootColumns].map(([x, top]) => ({ x, top })),
       names,
       raw: {
-        fileName: hasSchematicSubjectPill ? null : colourOf([`${subject} .local-file-name-held`, `${subject} .local-file-name-text`]),
+        fileName: colourOf([`${subject} .local-file-name-held`, `${subject} .local-file-name-text`]),
         symbolName: colourOf([activeSymbol]),
-        purpose: colourOf([`${subject} .local-reading-purpose .local-reading-prose`]),
-        description: colourOf([`${subject} .symbol-row .local-reading-slot[data-reading-open="true"] .local-reading-prose`])
+        purpose: colourOf([`${subject} .thing-about`])
       },
       frame: toBox(signs.getBoundingClientRect()),
       picture: layout ? toBox(layout.getBoundingClientRect()) : null,
@@ -192,7 +185,7 @@ async function readExtras(page: Page): Promise<Extras> {
       colours: {
         fileName: tone(`${subject} .local-file-name-text`),
         symbolName: tone(activeSymbol),
-        prose: tone(`${subject} .local-reading-purpose .local-reading-prose`),
+        prose: tone(`${subject} .thing-about`),
         outline: shape && plainCard && band ? { stroke: getComputedStyle(shape).stroke, fill: getComputedStyle(shape).fill, border: getComputedStyle(plainCard).borderTopColor, layers: layers(band) } : null
       }
     };
@@ -243,7 +236,7 @@ export async function readSettled(page: Page, context: { scenario: string; map: 
     scale: picture.scale,
     look: extras.look,
     ...(extras.mirrored ? { mirrored: true } : null),
-    cards: picture.cards.map((read, i) => ({ id: read.id, box: read.box, subject: card.get(i)?.subject ?? false, pinned: card.get(i)?.pinned ?? false, directory: card.get(i)?.directory ?? null })),
+    cards: picture.cards.map((read, i) => ({ id: read.id, box: read.box, subject: card.get(i)?.subject ?? false, pinned: card.get(i)?.pinned ?? false, directory: card.get(i)?.directory ?? null, ...(card.get(i)?.standsFor ? { standsFor: card.get(i)!.standsFor } : null) })),
     anchors: extras.anchors,
     wires: picture.wires.map(read => {
       const points: Array<[number, number]> = [];

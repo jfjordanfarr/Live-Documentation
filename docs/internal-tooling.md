@@ -212,13 +212,13 @@ Fixture workspaces live under `tests/integration/fixtures/` (hand-authored scena
 | `npm run lint`                            | Type-aware ESLint over the configured source and tests. |
 | `npm run live-documentation:visualize:estate`      | Build the estate sample's Explorer, from a copy of it, into `dist/explorer/samples/estate/`; `e2e:bundles` runs it before the suite                  |
 | `npm run live-documentation:visualize:tidepool`    | Build the tidepool sample's Explorer, a small TypeScript game whose directories mix implementation, tests, binary assets and documents, into `dist/explorer/samples/tidepool/`; `e2e:bundles` builds it with the suite |
-| `npm run live-documentation:visualize:shelf`       | Build the shelf sample's Explorer, a small TypeScript command-line tool whose registry is joined to 32 files (used to test 2D hub folding at `HUB_LIMIT` and folded-folder conduits), into `dist/explorer/samples/shelf/`; `e2e:bundles` builds it with the suite |
+| `npm run live-documentation:visualize:shelf`       | Build the shelf sample's Explorer, a small TypeScript command-line tool whose registry is joined to 32 files (a file with many neighbours: tests how they gather into folders, and folded-folder conduits), into `dist/explorer/samples/shelf/`; `e2e:bundles` builds it with the suite |
 | `npm run live-documentation:visualize:powershell`  | Build the PowerShell rollout sample's Explorer, from a copy of it (excluding `expected/`), into `dist/explorer/samples/powershell/`; `e2e:bundles` builds it with the suite |
 | `npm run live-documentation:visualize:history-sample` | Build the scripted repository's Explorer with its complete history, a last-four-commit window and a symbol-identity collision sample under `dist/explorer/samples/history/`, `history-window/` and `history-collision/`. |
 
-### Local Map layout lab
+### 3D layout lab
 
-`npm run layout:lab -- <capture|sweep|restarts|verify> <bundle/scope>` captures a deck scope's cards from the built page (the deck's scopes with every connected file a card; `shelf/folded` with performance-budget hub folding active, `HUB_LIMIT = 48`, its closed folders held at the page's measure of them), sweeps the pure layout's levers headlessly, compares ordering starts with the page's costs, or verifies a configuration in the page with the deck's instrument. Run reports go to the open dev day's `Probes/layout-lab/` under `AI-Agent-Workspace/AgentSessionHistory/<year>/<month>/<day>/`, the newest day directory that holds a session's record. Page captures are disposable and rebuilt on demand, not committed.
+`npm run layout:lab -- <spatial|drift|approximation> <bundle/scope>` eases the 3D map's picture headlessly from a built bundle, by the page's own forces and motion. `spatial` reports the picture at rest. `drift` takes one kind of file out and puts it back, and measures how far the unchanged spheres moved. `approximation` measures the shortened repulsion against the exact sum. Reports go to the open dev day's `Probes/layout-lab/` under `AI-Agent-Workspace/AgentSessionHistory/<year>/<month>/<day>/`, the newest day directory that holds a session's record, unless `--out` says otherwise. The lab also swept the 2D map's layout until 2026-12-22, when a held file's picture stopped having levers to sweep.
 
 ### Contact sheet
 
@@ -249,7 +249,7 @@ It captures each interaction on two clocks, and each clock shows what the other 
 
   To make the capture repeatable, the presses that bring the page to a scenario's start are made on the stepped clock too, and the clock stops only after every animation of a finite length has ended. Before 2026-11-30 the prepare steps ran in real time. The camera's hold on the held card reads its place in 64ths of a pixel each frame, so it ended a few thousandths of a pixel apart from run to run. The act's own move then tipped that into hundredths, and text was drawn a pixel differently in up to 9 of Pin's 16 frames. A directory's outline still changing colour after the prepare's Open was also caught at a different point each time.
 
-  It cannot show a freeze, a late start, or a move drawn in three pictures, because the machine's time is not on it. It cannot step a page load either, since a load runs in real time between steps. The `landing` scenario has no stepped capture, and `arrival` is stepped from the pointer leaving the held subject, as the trial took it.
+  It cannot show a freeze, a late start, or a move drawn in three pictures, because the machine's time is not on it. It cannot step a page load either, since a load runs in real time between steps. So `landing` has no stepped capture.
 - **The real clock** runs with no fake clock. It shows what a person is shown. The DevTools protocol's screencast hands over every picture the browser presents, with the time it was drawn. On the same clock the page logs:
   - the act;
   - every frame it is given: when the frame ran, whether the map says `data-moving`, its `data-layout-ms`, and the tracked cards' boxes as drawn;
@@ -267,24 +267,24 @@ It captures each interaction on two clocks, and each clock shows what the other 
 
 ```bash
 npm run build && npm run live-documentation:visualize        # and npm run e2e:bundles for the estate scenario
-node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --only open-directory --clock real
-node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --repeatable --only pin-member,close-directory
-node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --against <main's built site> --against-label main --label mend --only open-directory,pin-member
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --only open-name --clock real
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --repeatable --only open-name,close-name
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --against <main's built site> --against-label main --label mend --only open-name,pin-neighbour
 node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --only zoom-out-near,zoom-in-near,zoom-out-far,zoom-in-far,zoom-wheel-sweep,fit-and-reset --check
 node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --static-audit --check
 ```
 
-**A pitfall of comparing two builds.** Two builds made at different times carry different data whenever the repository changed between them. On 2026-11-30, one build's graph held twelve more files, and every stepped frame of an Open differed by 237 px although the two builds' code drew the Open identically. So `--against` shares the `--bundle` build's data by default. Use `--data own` only when the data is part of the change being judged.
+**A pitfall of comparing two builds.** Two builds made at different times carry different data whenever the repository changed between them. On 2026-11-30, one build's graph held twelve more files, and every stepped frame of an opened folder differed by 237 px although the two builds' code drew it identically. So `--against` shares the `--bundle` build's data by default. Use `--data own` only when the data is part of the change being judged.
 
 The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 
 - its bundle, address, and optional viewport (default `1800×1100`; closing-link zoom scenarios run at `1440×900` with optional native **1:1 card close-up crops**);
-- the steps that bring the page to its start (`press`, `hold-subject`, or scale-driven `zoom-to-scale`);
-- the act (`load`, `press`, `leave`, or continuous `wheel-sweep`);
+- the steps that bring the page to its start (`press`, or scale-driven `zoom-to-scale`);
+- the act (`load`, `press`, or continuous `wheel-sweep`);
 - the cards whose places are logged;
 - the stepped clock's spacing.
 
-Every capture evaluates breakpoint-agnostic product-truth **motion oracles** (`scripts/motion-sheet/oracles.ts`) — scale monotonicity across zoom direction, zero vanished filenames / blank description blinks / clipped `.test-backed` outer rings / intra-card text collisions, SVG wire-to-anchor attachment (`<= 3 px`), active-subject safe-viewport continuity after `Fit → ⟲`, and real-clock `< 200 ms` long-task budgets — writing structured verdicts into each `.json` log and `numbers.json`. `--static-audit` runs the companion closing-link static visual audit (`scripts/motion-sheet/static-audit.ts`, backed by `tests/e2e/design-audit.ts`: safe-area containment, 2D pin salience, raw JSDoc/`....` prose hygiene, directory-handle collisions & `< 8 px` floor, and card layout hygiene) across Arrival, Fit, `⟲ Reset`, Reading, `Paper`, and `2D Structure`.
+Every capture evaluates breakpoint-agnostic product-truth **motion oracles** (`scripts/motion-sheet/oracles.ts`) — scale monotonicity across zoom direction, zero vanished filenames / blank description blinks / clipped `.test-backed` outer rings / intra-card text collisions, SVG wire-to-anchor attachment (`<= 3 px`), active-subject safe-viewport continuity after `Fit → ⟲`, and real-clock `< 200 ms` long-task budgets — writing structured verdicts into each `.json` log and `numbers.json`. `--static-audit` runs the companion closing-link static visual audit (`scripts/motion-sheet/static-audit.ts`, backed by `tests/e2e/design-audit.ts`: safe-area containment, 2D pin salience, raw JSDoc/`....` prose hygiene, directory-handle collisions & `< 8 px` floor, and card layout hygiene) across the opened link, Fit, `⟲ Reset`, Reading, `Paper`, and `Show connections`.
 
 | Option | What it does |
 | --- | --- |
@@ -292,8 +292,8 @@ Every capture evaluates breakpoint-agnostic product-truth **motion oracles** (`s
 | `--against <built site>` | A second build, captured the same way and drawn above the first on the same time axis; `--against-label` names it |
 | `--data shared\|own` | With `--against`: `shared` (the default) serves the `--against` build's code (`index.html` and `static/`, in the site and each sample) with the `--bundle` build's data, so that the comparison is of code. `own` serves each build with its own data. The sheet's heading says which was used |
 | `--repeatable` | Captures the `--bundle` build three times on the stepped clock. It compares the second and the third run with the first, draws each comparison, and exits non-zero if any frame differs, faint or strong. Its lines say how strongly ("1 frame differs, all faintly (none by more than 28 of 255)"), so that a failure of noise is told at once from one an eye could see. Run this before reading a comparison |
-| `--only <names>` | Only these scenarios: `landing`, `open-directory`, `pin-member`, `close-directory`, `arrival`, `open-directory-estate`, `zoom-out-near`, `zoom-in-near`, `zoom-out-far`, `zoom-in-far`, `zoom-wheel-sweep`, `fit-and-reset` |
-| `--static-audit` | Run the 3-pin closing-link static visual & UX audit (`Arrival`, `Fit`, `⟲ Reset`, `Reading`, `Paper`, `2D Structure`) at `1440×900`, saving state screenshots and `static-audit/static-audit.json` (skips motion scenarios unless `--only` is also given) |
+| `--only <names>` | Only these scenarios: `landing`, `open-name`, `close-name`, `pin-neighbour`, `open-folder`, `close-folder`, `zoom-out-near`, `zoom-in-near`, `zoom-out-far`, `zoom-in-far`, `zoom-wheel-sweep`, `fit-and-reset` |
+| `--static-audit` | Run the 3-pin closing-link static visual & UX audit (`Arrival`, `Fit`, `⟲ Reset`, `Reading`, `Paper`, `Show connections`) at `1440×900`, saving state screenshots and `static-audit/static-audit.json` (skips motion scenarios unless `--only` is also given) |
 | `--check` | Exit non-zero when any automated motion oracle or `--static-audit` verdict fails (default exits 0 for baseline diagnosis) |
 | `--clock stepped\|real\|both` | Which clock; both by default |
 | `--cpu-throttle <n>` | Slows the page's processor `n` times through the DevTools protocol, for the look of a weak machine |
@@ -308,7 +308,7 @@ Sheets (PNG) and logs (JSON) are written, named `<scenario>.<clock>` followed by
 
 The same build captured twice shows what each clock's noise is:
 
-- **On the stepped clock,** Pin and Close agree to the pixel, and so does Open after its first frame. The page's own wires at rest after a load differ by a few thousandths of a pixel from load to load, which tips their rounding to a hundredth, while every card's box and the camera agree. So frame 1 of a press may differ, and the arrival's first nine frames do, until the wires are next drawn. [The sheets of 2026-11-30](../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/motion-sheets/README.md#is-the-stepped-clock-repeatable-second-round-the-same-day) give each cause found and the two small differences not explained. `--repeatable` says, for the scenarios named, whether this is still so.
+- **On the stepped clock,** a press agreed to the pixel, one kind of press only after its first frame. The page's own wires at rest after a load differ by a few thousandths of a pixel from load to load, which tips their rounding to a hundredth, while every card's box and the camera agree. So frame 1 of a press may differ, and the arrival's first nine frames do, until the wires are next drawn. [The sheets of 2026-11-30](../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/motion-sheets/README.md#is-the-stepped-clock-repeatable-second-round-the-same-day) give each cause found and the two small differences not explained. `--repeatable` says, for the scenarios named, whether this is still so.
 - **On the real clock,** the wait and the gaps vary by a few per cent between runs. So a difference between two builds is read from the stepped clock's comparison and from the shape of the real clock's rows, not from a few milliseconds.
 
 The pictures go to a work folder (`--work`, by default a fresh temporary folder) and are removed at the end. `--keep-pictures` leaves them there for a maintainer looking into a capture. Run it through the browser lane, a few scenarios a hold: each real capture of this repository's map takes about 15 s, and more under `--cpu-throttle`.

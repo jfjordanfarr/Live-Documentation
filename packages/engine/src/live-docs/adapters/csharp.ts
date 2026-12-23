@@ -81,7 +81,7 @@ import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
-import { reducedParameterList, UNSPELLED_TYPE } from "../address";
+import { reducedParameterList } from "../address";
 import type {
   DependencyEntry,
   PublicSymbolEntry,
@@ -90,7 +90,7 @@ import type {
   SymbolDocumentationTarget,
   TypeReference
 } from "../core";
-import type { LineSpan, ProgramEntry, SourceNotice, SqlEngine, WorkspaceSymbolIndex } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SourceNotice, SqlEngine, SymbolPart, WorkspaceSymbolIndex } from "../coreTypes";
 import {
   DEFAULT_SERVICE_NAMESPACE,
   ROUTE_KIND,
@@ -115,6 +115,7 @@ import {
   sqlStringObjects,
   type SqlObjectName
 } from "../openings";
+import { paragraph } from "../symbolParts";
 import { readDirectives, resolveDirectivePath, withoutMarkupComments } from "./aspnet";
 import {
   extractDynamicFacts,
@@ -124,6 +125,22 @@ import {
   type ResolvedTypeTarget
 } from "./csharp.dependencies";
 import { composeEndpoints, readEndpointFacts, type ComposedEndpoint, type ComposedHub, type EndpointFacts } from "./csharp.minimalApis";
+import { boundParts, positionalParts, shapeOfType, signatureParts } from "./csharp.parts";
+import {
+  arityChain,
+  baseListReferences,
+  constraintReferences,
+  declaredParameters,
+  identifierChain,
+  modifiersOf,
+  parameterReferences,
+  reducedParameters,
+  typeArgumentCount,
+  typeParameterNames,
+  typeReferencesOf,
+  writtenParameters,
+  writtenTypeNames
+} from "./csharp.types";
 import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
 import { solutionIndex, type SolutionIndex } from "./dotnetSolutions";
@@ -184,6 +201,8 @@ interface DeclaredMember {
   typeParameters?: string[];
   /** A method's or constructor's parameter list reduced to type names and their shape ({@link reducedParameters}), which tells one overload's row from another's. */
   reducedParameters?: string;
+  /** What a method or a constructor takes and gives. A field's or property's own type stands in its type's {@link DeclaredType.parts}. */
+  parts?:          SymbolPart[];
   /** The scope its documentation's references are resolved from: the type that declares it. */
   docScope:        Scope;
 }
@@ -244,6 +263,8 @@ interface DeclaredType {
   documentation?:  SymbolDocumentation;
   typeReferences:  TypeReference[];
   members:         DeclaredMember[];
+  /** What it is made of, in the order written: its published members, a record's positional properties, an enum's names, the types declared in it. */
+  parts:           SymbolPart[];
   /** The type names of its base list, each with the scope the declaration stands in, which is where C# resolves them. */
   bases:           NameUse[];
   /** True for a controller: named so, or derived from one, or given a route prefix. */
@@ -649,24 +670,8 @@ const LITERAL_NODES = new Set([
   "preprocessor_call"
 ]);
 
-/** Names that appear in nearly every file and would only clutter the Parameters and Returns lines. */
-const FRAMEWORK_TYPES = new Set([
-  "object", "Object", "string", "String", "int", "Int32", "Int64", "long", "short", "Int16", "uint", "ulong", "ushort",
-  "float", "Single", "double", "Double", "decimal", "Decimal", "bool", "Boolean", "byte", "Byte", "sbyte", "SByte",
-  "char", "Char", "void", "Void", "dynamic", "var",
-  "ValueType", "Enum", "Array", "Delegate", "MulticastDelegate", "Type", "Exception",
-  "IDisposable", "IAsyncDisposable", "IEnumerable", "IEnumerator", "IComparable", "IEquatable", "ICloneable", "IFormattable", "IConvertible",
-  "Task", "ValueTask", "Nullable", "List", "IList", "ICollection", "IReadOnlyList", "IReadOnlyCollection",
-  "Dictionary", "IDictionary", "IReadOnlyDictionary", "HashSet", "ISet", "Func", "Action", "EventHandler", "EventArgs",
-  "DateTime", "DateTimeOffset", "TimeSpan", "Guid", "Uri", "CancellationToken", "Stream"
-]);
-
 function joinNames(container: string, name: string): string {
   return container ? `${container}.${name}` : name;
-}
-
-function modifiersOf(node: SyntaxNode): Set<string> {
-  return new Set(node.children.filter((child) => child.type === "modifier").map((child) => child.text));
 }
 
 function fieldText(node: SyntaxNode, field: string): string {
@@ -723,64 +728,6 @@ function leadingDocumentation(node: SyntaxNode): SymbolDocumentation | undefined
     sibling     = sibling.previousNamedSibling;
   }
   return lines.length > 0 ? buildDocumentationFromLines(lines) : undefined;
-}
-
-/** The number of type arguments a generic name writes: `X<T>` 1, `X<,>` and `X<A, B>` 2; 0 for a plain name. */
-function typeArgumentCount(node: SyntaxNode): number {
-  const list = node.namedChildren.find((child) => child.type === "type_argument_list");
-  return list ? list.children.filter((child) => child.type === ",").length + 1 : 0;
-}
-
-/** The type-argument count of each segment of a dotted name, parallel to {@link identifierChain}. */
-function arityChain(node: SyntaxNode | null): number[] | null {
-  if (!node) return null;
-  switch (node.type) {
-    case "identifier":
-      return [0];
-    case "generic_name":
-      return [typeArgumentCount(node)];
-    case "qualified_name": {
-      const qualifier = arityChain(node.childForFieldName("qualifier"));
-      const name      = arityChain(node.childForFieldName("name"));
-      return qualifier && name ? [...qualifier, ...name] : null;
-    }
-    case "member_access_expression": {
-      const expression = arityChain(node.childForFieldName("expression"));
-      const name       = arityChain(node.childForFieldName("name"));
-      return expression && name ? [...expression, ...name] : null;
-    }
-    case "alias_qualified_name":
-      return arityChain(node.childForFieldName("name"));
-    default:
-      return null;
-  }
-}
-
-/** The identifiers of a dotted name, or null when the expression is not a plain name chain. */
-function identifierChain(node: SyntaxNode | null): string[] | null {
-  if (!node) return null;
-  switch (node.type) {
-    case "identifier":
-      return [node.text];
-    case "generic_name": {
-      const identifier = node.namedChildren.find((child) => child.type === "identifier");
-      return identifier ? [identifier.text] : null;
-    }
-    case "qualified_name": {
-      const qualifier = identifierChain(node.childForFieldName("qualifier"));
-      const name      = identifierChain(node.childForFieldName("name"));
-      return qualifier && name ? [...qualifier, ...name] : null;
-    }
-    case "member_access_expression": {
-      const expression = identifierChain(node.childForFieldName("expression"));
-      const name       = identifierChain(node.childForFieldName("name"));
-      return expression && name ? [...expression, ...name] : null;
-    }
-    case "alias_qualified_name":
-      return identifierChain(node.childForFieldName("name"));
-    default:
-      return null;
-  }
 }
 
 /**
@@ -1690,187 +1637,6 @@ function isDeclaredName(node: SyntaxNode): boolean {
   return parent.type !== "attribute" && parent.type !== "alias_qualified_name";
 }
 
-/** The simple names referenced by a type node, outermost first, with generic arguments and element types included. */
-/** The name each type reference is written with, whole, and its type arguments' counts, for the reference to be resolved as the compiler would. */
-const writtenTypeNames = new WeakMap<TypeReference, { chain: string[]; arities?: number[] }>();
-
-function typeReferencesOf(node: SyntaxNode | null, role: TypeReference["role"], parameterName?: string, written?: SyntaxNode): TypeReference[] {
-  if (!node) return [];
-  const references: TypeReference[] = [];
-  const add = (name: string | undefined) => {
-    if (name && !FRAMEWORK_TYPES.has(name)) {
-      const reference: TypeReference = parameterName ? { name, role, parameterName } : { name, role };
-      const whole = written ?? node;
-      const chain = identifierChain(whole);
-      if (chain) writtenTypeNames.set(reference, { chain, arities: arityChain(whole) ?? undefined });
-      references.push(reference);
-    }
-  };
-  switch (node.type) {
-    case "identifier":
-      add(node.text);
-      break;
-    case "generic_name": {
-      add(node.namedChildren.find((child) => child.type === "identifier")?.text);
-      const arguments_ = node.namedChildren.find((child) => child.type === "type_argument_list");
-      for (const argument of arguments_?.namedChildren ?? []) {
-        references.push(...typeReferencesOf(argument, role, parameterName));
-      }
-      break;
-    }
-    case "qualified_name":
-    case "alias_qualified_name":
-      references.push(...typeReferencesOf(node.childForFieldName("name"), role, parameterName, written ?? node));
-      break;
-    case "nullable_type":
-    case "array_type":
-    case "pointer_type":
-    case "ref_type":
-    case "scoped_type":
-      references.push(...typeReferencesOf(node.childForFieldName("type") ?? node.namedChildren[0] ?? null, role, parameterName));
-      break;
-    case "tuple_type":
-      for (const element of node.namedChildren) {
-        references.push(...typeReferencesOf(element.childForFieldName("type") ?? element.namedChildren[0] ?? null, role, parameterName));
-      }
-      break;
-    default:
-      break;
-  }
-  return references;
-}
-
-/** A parameter as written: its modifiers (`ref`, `out`, `this`, `params`), its type and its name. */
-interface WrittenParameter {
-  modifiers: string[];
-  type:      SyntaxNode | null;
-  name:      string | undefined;
-}
-
-/**
- * A parameter list's parameters. The grammar reads a `params` parameter not as a parameter but as the keyword, its
- * array type and its name, each a child of the list; they are read here as the one parameter they are, so that its
- * type is a use like any other parameter's and its overload is told from another by it.
- */
-function writtenParameters(parameterList: SyntaxNode | null): WrittenParameter[] {
-  const parameters: WrittenParameter[] = [];
-  let pending: WrittenParameter | undefined;
-  for (const child of parameterList?.children ?? []) {
-    if (!child) continue;
-    if (child.type === "params") pending = { modifiers: ["params"], type: null, name: undefined };
-    else if (child.type === "parameter") {
-      parameters.push({
-        modifiers: child.namedChildren.filter((part) => part.type === "modifier").map((part) => part.text),
-        type:      child.childForFieldName("type"),
-        name:      child.childForFieldName("name")?.text
-      });
-    } else if (pending && child.isNamed) {
-      if (pending.type === null) {
-        pending.type = child;
-        parameters.push(pending);
-      } else {
-        pending.name = child.text;
-        pending = undefined;
-      }
-    }
-  }
-  return parameters;
-}
-
-/** A generic declaration's type parameters' names, in order: `Box<T, U>` is `T` and `U`. */
-function typeParameterNames(node: SyntaxNode): string[] {
-  const list = node.namedChildren.find((child) => child.type === "type_parameter_list");
-  return list?.namedChildren.filter((child) => child.type === "type_parameter").map((child) => (child.childForFieldName("name") ?? child.namedChildren.find((part) => part.type === "identifier") ?? child).text) ?? [];
-}
-
-/**
- * A type as a row's address may hold it: names and shape, never the text as written. A qualified name is its last
- * segment, so that no namespace, and with it no folder's name, is kept (`Acme.Billing.Invoice` is `Invoice`); a tuple
- * is its elements' types without their names; a function pointer and anything this does not spell is one fixed mark.
- */
-function reducedType(node: SyntaxNode | null): string {
-  switch (node?.type) {
-    case "identifier":
-    case "predefined_type":
-      return node.text;
-    case "generic_name": {
-      const name = node.namedChildren.find((child) => child.type === "identifier")?.text ?? UNSPELLED_TYPE;
-      const list = node.namedChildren.find((child) => child.type === "type_argument_list");
-      return `${name}<${(list?.namedChildren ?? []).map((argument) => reducedType(argument)).join(",")}>`;
-    }
-    case "qualified_name":
-    case "alias_qualified_name":
-      return reducedType(node.childForFieldName("name"));
-    case "nullable_type":
-      return `${reducedType(node.childForFieldName("type"))}?`;
-    case "array_type": {
-      const rank = node.childForFieldName("rank")?.text ?? "[]";
-      return `${reducedType(node.childForFieldName("type"))}[${",".repeat(rank.split(",").length - 1)}]`;
-    }
-    case "pointer_type":
-      return `${reducedType(node.childForFieldName("type"))}*`;
-    case "ref_type":
-    case "scoped_type":
-      return reducedType(node.childForFieldName("type") ?? node.namedChildren[0] ?? null);
-    case "tuple_type":
-      return `(${node.namedChildren.map((element) => reducedType(element.childForFieldName("type") ?? element.namedChildren[0] ?? null)).join(",")})`;
-    default:
-      return UNSPELLED_TYPE;
-  }
-}
-
-/** The modifiers that make two overloads two: `M(int)` and `M(ref int)` are told apart, `params` and `this` tell nothing apart. */
-const OVERLOAD_MODIFIERS: ReadonlySet<string> = new Set(["ref", "out", "in"]);
-
-/**
- * A method's or constructor's parameter list for its row's address: its type parameters' names, then each parameter's
- * reduced type with the modifier that is part of its overload. No parameter's name, default or attribute is read.
- */
-function reducedParameters(parameterList: SyntaxNode, typeParameters: readonly string[]): string | undefined {
-  return reducedParameterList(writtenParameters(parameterList).map((parameter) => {
-    const modifier = parameter.modifiers.find((word) => OVERLOAD_MODIFIERS.has(word));
-    return `${modifier ? `${modifier} ` : ""}${reducedType(parameter.type)}`;
-  }), typeParameters);
-}
-
-/** A parameter list's parameters as {@link parameterShape} compares them: `ref Calc`, `params Calc[]`. */
-function declaredParameters(parameterList: SyntaxNode): string[] {
-  return writtenParameters(parameterList).map((parameter) => [...parameter.modifiers, parameter.type?.text.replace(/\s+/gu, "") ?? ""].join(" "));
-}
-
-function parameterReferences(parameterList: SyntaxNode | null): TypeReference[] {
-  return writtenParameters(parameterList).flatMap((parameter) => typeReferencesOf(parameter.type, "parameter", parameter.name));
-}
-
-function baseListReferences(baseList: SyntaxNode, kind: string): TypeReference[] {
-  const references: TypeReference[] = [];
-  baseList.namedChildren.forEach((entry, index) => {
-    const typeNode = entry.type === "primary_constructor_base_type" ? (entry.childForFieldName("type") ?? entry.namedChildren[0] ?? null) : entry;
-    const [outer]  = typeReferencesOf(typeNode, "extends");
-    if (!outer) return;
-    const looksLikeInterface = /^I[A-Z]/u.test(outer.name);
-    const role: TypeReference["role"] =
-      kind === "interface" ? "extends" : index === 0 && !looksLikeInterface ? "extends" : "implements";
-    // The base keeps the name as written, whole and with its type arguments' count, so that it is bound as a parameter
-    // written with the same words is: `Other.Ns.A` by its qualifier, `V<T>` apart from a non-generic `V`.
-    const reference: TypeReference = { name: outer.name, role };
-    const written = writtenTypeNames.get(outer);
-    if (written) writtenTypeNames.set(reference, written);
-    references.push(reference);
-  });
-  return references;
-}
-
-function constraintReferences(clause: SyntaxNode): TypeReference[] {
-  const references: TypeReference[] = [];
-  for (const constraint of clause.namedChildren) {
-    if (constraint.type !== "type_parameter_constraint") continue;
-    const typeNode = constraint.namedChildren[0];
-    if (typeNode) references.push(...typeReferencesOf(typeNode, "generic-constraint"));
-  }
-  return references;
-}
-
 /** Only getters visible outside the declaring class, including expression-bodied properties. */
 function staticGetter(node: SyntaxNode, modifiers: Set<string>): DeclaredMember["staticGetter"] {
   if (node.type !== "property_declaration" || !modifiers.has("static") || node.hasError) return undefined;
@@ -2053,6 +1819,7 @@ class FileExtractor {
       documentation:  leadingDocumentation(node),
       typeReferences: [],
       members:        [],
+      parts:          kind === "delegate" ? signatureParts(node.childForFieldName("parameters"), node.childForFieldName("type"), leadingDocumentation(node)) : [],
       bases:          [],
       isController:   /Controller$/u.test(nameNode.text),
       routedActions:  [],
@@ -2123,11 +1890,15 @@ class FileExtractor {
           break;
         case "parameter_list":
           declared.typeReferences.push(...parameterReferences(child));
+          if (kind === "record") declared.parts.push(...positionalParts(child, declared.documentation));
+          else if (kind !== "delegate") declared.parts.push(...signatureParts(child, null, declared.documentation));
           this.visitExpression(child, inner);
           break;
         case "declaration_list":
           for (const member of sectionedChildren(child)) {
             if (member.type in TYPE_KINDS) {
+              const held = member.childForFieldName("name");
+              if (held) declared.parts.push({ name: held.text, symbol: { name: held.text, line: held.startPosition.row + 1 } });
               this.visitType(member, inner, enclosedVisible && modifiers.has("public"));
             } else {
               this.visitMember(member, declared, inner);
@@ -2140,6 +1911,7 @@ class FileExtractor {
             const memberName = member.type === "enum_member_declaration" ? member.childForFieldName("name") : null;
             if (memberName) {
               declared.members.push({ name: memberName.text, kind: "enum member", line: memberName.startPosition.row + 1, character: memberName.startPosition.column + 1, published: false, docScope: inner });
+              declared.parts.push({ name: memberName.text, role: "choice", ...paragraph(leadingDocumentation(member)?.summary) });
             }
           }
           break;
@@ -2153,12 +1925,17 @@ class FileExtractor {
 
   private visitMember(node: SyntaxNode, owner: DeclaredType, scope: Scope): void {
     const kind = MEMBER_KINDS[node.type];
+    const modifiers      = modifiersOf(node);
+    const published      = owner.kind === "interface" || Array.from(modifiers).some((modifier) => PUBLISHING_MODIFIERS.has(modifier));
     if (!kind) {
+      // `ledger["2024"]`: what an instance holds under any key, named by the key it is asked for.
+      if (node.type === "indexer_declaration" && published) {
+        const keys = writtenParameters(node.childForFieldName("parameters")).map((parameter) => parameter.name ?? "");
+        owner.parts.push({ name: `[${keys.join(", ")}]`, ...shapeOfType(node.childForFieldName("type")), many: true, ...paragraph(leadingDocumentation(node)?.summary) });
+      }
       this.visitExpression(node, scope);
       return;
     }
-    const modifiers      = modifiersOf(node);
-    const published      = owner.kind === "interface" || Array.from(modifiers).some((modifier) => PUBLISHING_MODIFIERS.has(modifier));
     const documentation  = leadingDocumentation(node);
     const names: SyntaxNode[]        = [];
     let typeReferences: TypeReference[] = [];
@@ -2211,6 +1988,9 @@ class FileExtractor {
       }
     }
 
+    const parts = parameterList ? signatureParts(parameterList, node.childForFieldName("returns"), documentation) : [];
+    const written = node.namedChildren.find((child) => child.type === "variable_declaration") ?? node;
+    const shape = parameterList ? { role: "does" as const } : shapeOfType(written.childForFieldName("type"));
     const getter = staticGetter(node, modifiers);
     let reader: ReadingMethod | undefined;
     for (const nameNode of names) {
@@ -2226,9 +2006,11 @@ class FileExtractor {
         ...(parameterTypes ? { parameterTypes } : {}),
         ...(typeParameters.length > 0 ? { typeParameters } : {}),
         ...(parameterList ? { reducedParameters: reducedParameters(parameterList, typeParameters) } : {}),
+        ...(parts.length > 0 ? { parts } : {}),
         docScope:       scope
       };
       owner.members.push(member);
+      if (published) owner.parts.push({ name: member.name, ...shape, ...paragraph(documentation?.summary), symbol: { name: member.name, line: member.line } });
       if (published && kind === "method") {
         const { name, line, character } = member;
         reader = { symbol: { name, kind, location: { line, character } }, locals: this.locals.get(node.startIndex) };
@@ -3073,13 +2855,20 @@ interface PackedTableUse extends PackedStringUse {
   linqAttribute?: string[];
 }
 
-interface PackedDeclaredMember extends Omit<DeclaredMember, "typeReferences" | "docScope"> {
+interface PackedPart extends Omit<SymbolPart, "references" | "parts"> {
+  references?: PackedTypeReference[];
+  parts?:      PackedPart[];
+}
+
+interface PackedDeclaredMember extends Omit<DeclaredMember, "typeReferences" | "parts" | "docScope"> {
   typeReferences?: PackedTypeReference[];
+  parts?:          PackedPart[];
   docScope:        number;
 }
 
-interface PackedDeclaredType extends Omit<DeclaredType, "typeReferences" | "members" | "bases" | "docScope"> {
+interface PackedDeclaredType extends Omit<DeclaredType, "typeReferences" | "parts" | "members" | "bases" | "docScope"> {
   typeReferences: PackedTypeReference[];
+  parts:          PackedPart[];
   members:        PackedDeclaredMember[];
   bases:          PackedNameUse[];
   docScope:       number;
@@ -3126,15 +2915,22 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       const written = writtenTypeNames.get(ref);
       return written ? { ref, written } : { ref };
     };
+    const packPart = ({ references, parts, ...part }: SymbolPart): PackedPart => ({
+      ...part,
+      ...(references ? { references: references.map(packTypeRef) } : {}),
+      ...(parts ? { parts: parts.map(packPart) } : {})
+    });
     const packNameUse = (use: NameUse): PackedNameUse => ({ ...use, scope: packScope(use.scope) });
     const packMember = (member: DeclaredMember): PackedDeclaredMember => ({
       ...member,
       typeReferences: member.typeReferences?.map(packTypeRef),
+      parts: member.parts?.map(packPart),
       docScope: packScope(member.docScope)
     });
     const packType = (type: DeclaredType): PackedDeclaredType => ({
       ...type,
       typeReferences: type.typeReferences.map(packTypeRef),
+      parts: type.parts.map(packPart),
       members: type.members.map(packMember),
       bases: type.bases.map(packNameUse),
       docScope: packScope(type.docScope)
@@ -3203,15 +2999,22 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       if (entry.written) writtenTypeNames.set(ref, entry.written);
       return ref;
     };
+    const unpackPart = ({ references, parts, ...part }: PackedPart): SymbolPart => ({
+      ...part,
+      ...(references ? { references: references.map(unpackTypeRef) } : {}),
+      ...(parts ? { parts: parts.map(unpackPart) } : {})
+    });
     const unpackNameUse = (use: PackedNameUse): NameUse => ({ ...use, scope: unpackScope(use.scope) });
     const unpackMember = (member: PackedDeclaredMember): DeclaredMember => ({
       ...member,
       typeReferences: member.typeReferences?.map(unpackTypeRef),
+      parts: member.parts?.map(unpackPart),
       docScope: unpackScope(member.docScope)
     });
     const unpackType = (type: PackedDeclaredType): DeclaredType => ({
       ...type,
       typeReferences: type.typeReferences.map(unpackTypeRef),
+      parts: type.parts.map(unpackPart),
       members: type.members.map(unpackMember),
       bases: type.bases.map(unpackNameUse),
       docScope: unpackScope(type.docScope)
@@ -4000,6 +3803,8 @@ function toSymbols(
     const openings = (entry.openings ??= []);
     if (!openings.some((opening) => opening.name === name && opening.kind === kind)) openings.push({ name, kind });
   };
+  const madeOf = (parts: SymbolPart[] | undefined, scope: Scope): Pick<PublicSymbolEntry, "parts"> =>
+    parts?.length ? { parts: boundParts(parts, (references) => bind(references, scope) ?? references) } : {};
   const allMethods = new Map<string, PublicSymbolEntry[]>();
   const allClasses = new Map<string, PublicSymbolEntry[]>();
   for (const type of facts.types) {
@@ -4017,7 +3822,8 @@ function toSymbols(
       documentation:  resolve(type.documentation, type.docScope),
       typeReferences: bind(type.typeReferences.length > 0 ? type.typeReferences : undefined, outside),
       owner:          chain.includes(".") ? chain.slice(0, chain.lastIndexOf(".")) : "",
-      reducedParameters: reducedParameterList(undefined, type.typeParameters)
+      reducedParameters: reducedParameterList(undefined, type.typeParameters),
+      ...madeOf(type.parts, type.docScope)
     };
     entries.push(typeEntry);
     if (type.kind === "class") {
@@ -4043,7 +3849,8 @@ function toSymbols(
         documentation:  resolve(member.documentation, member.docScope),
         typeReferences: bind(member.typeReferences, member.docScope),
         owner:          chain,
-        reducedParameters: member.reducedParameters
+        reducedParameters: member.reducedParameters,
+        ...madeOf(member.parts, member.docScope)
       };
       entries.push(memberEntry);
       if (member.kind === "method") {

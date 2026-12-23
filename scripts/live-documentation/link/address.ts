@@ -30,7 +30,8 @@ import {
 import { getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
 import { encodeViewCode, extractCompressedFromInput } from "../../../packages/explorer/src/client/persistence/view-code";
 import type { SpatialLayout } from "../../../packages/explorer/src/client/types";
-import type { StoredExpansionLevel } from "../../../packages/explorer/src/client/views/localView/unconnected-symbols";
+import { sheetKey, sheetOf } from "../../../packages/explorer/src/client/views/localView/sheets";
+import { explorerGraphOf } from "../../../packages/explorer/src/shared/graph";
 import { optionValue, scanCommand, UsageError } from "../cli";
 import { addressOf as thingAddress, addressText, readThing, type Thing } from "../inspect/resolve";
 
@@ -45,7 +46,7 @@ export interface LinkRequest {
   subject?: string;
   /** Whether the 3D Local Map is asked for; the 2D map otherwise, as a fresh page opens. */
   threeD: boolean;
-  /** The layout (Structure or Flow), applicable in both 2D and 3D. */
+  /** The 3D map's layout, Structure or Flow. The 2D map has none to choose: it is arranged by what is pinned. */
   layout?: SpatialLayout;
   /** Let the recipient use their saved layout settings for this visit. */
   withoutTuning?: true;
@@ -53,14 +54,12 @@ export interface LinkRequest {
   popped?: readonly string[];
   /** Include indirect neighbours of the selection in 3D Flow. */
   connectedGroup?: true;
-  /** Directories whose files joined to the pins are shown (`--open-connected`). */
-  openConnected?: readonly string[];
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol`, or a directory. */
   to?: string;
   /** A position in the path report, counting its start as 1. */
   step?: number;
-  /** Expand rows on cards the 2D map draws, without adding pins. */
-  showSymbols?: Array<{ file: string; level: StoredExpansionLevel }>;
+  /** Names opened into what they are made of (`--made-of`): `file#Symbol`, or `file#Symbol/part/part` to go on into a part. */
+  madeOf?: readonly string[];
   /** Omission leaves the recipient's own Show connections setting in effect. */
   connections?: Shown;
   /** The Display switches; each not given is as a fresh page has it. */
@@ -98,7 +97,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   const parsed: LinkArgs = { help: false, version: false, json: false, retained: [], popped: [], threeD: false, display: {} };
   const retained: Array<{ kind: "pin" | "open"; typed: string }> = [];
   const popped: string[] = [];
-  const openConnected: string[] = [];
+  const madeOf: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const current = args[index];
     switch (current) {
@@ -114,7 +113,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--pin": retained.push({ kind: "pin", typed: optionValue(args, ++index, current) }); break;
       case "--open": retained.push({ kind: "open", typed: optionValue(args, ++index, current) }); break;
       case "--pop": popped.push(optionValue(args, ++index, current)); break;
-      case "--open-connected": openConnected.push(optionValue(args, ++index, current)); break;
+      case "--made-of": madeOf.push(optionValue(args, ++index, current)); break;
       case "--subject": parsed.subject = once(parsed.subject, current, optionValue(args, ++index, current)); break;
       case "--to": parsed.to = once(parsed.to, current, optionValue(args, ++index, current)); break;
       case "--step": {
@@ -124,14 +123,6 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
           throw new UsageError("--step takes a positive integer. The path starts at 1.");
         }
         parsed.step = once(parsed.step, current, step);
-        break;
-      }
-      case "--show-symbols": {
-        const level = optionValue(args, ++index, current);
-        if (level !== "connected" && level !== "all") {
-          throw new UsageError("--show-symbols takes connected or all followed by a file.");
-        }
-        (parsed.showSymbols ??= []).push({ level, file: optionValue(args, ++index, current) });
         break;
       }
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
@@ -174,7 +165,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   }
   parsed.retained = retained;
   parsed.popped = popped;
-  if (openConnected.length) parsed.openConnected = openConnected;
+  if (madeOf.length) parsed.madeOf = madeOf;
   if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && parsed.root !== undefined) {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
   }
@@ -203,19 +194,23 @@ export function payloadOf(
   config: LiveDocumentationConfig,
   scanHash?: string
 ): Omit<Format4Payload, "v"> {
+  const openings = openingsOf(request.madeOf ?? [], graph, workspaceRoot, config);
+  if (openings.length > 0 && request.threeD) {
+    throw new UsageError("--made-of opens a name on its card, which is in the 2D map only; leave out --3d.");
+  }
   if (request.to !== undefined && request.retained.length === 0) {
     throw new UsageError("--to names the end of a path from the newest pin; give --pin or --open for its start.");
   }
   if (request.step !== undefined && request.to === undefined) {
     throw new UsageError("--step requires a path. Give its destination with --to.");
   }
-  if (request.retained.length === 0 && request.subject === undefined) {
-    throw new UsageError("Name what the link shows: --pin a file or file#Symbol, --open a directory, or --subject a file.");
+  if (request.retained.length === 0 && request.subject === undefined && openings.length === 0) {
+    throw new UsageError("Name what the link shows: --pin a file or file#Symbol, --open a directory, --made-of a symbol, or --subject a file.");
   }
   const requestedPopped = request.popped ?? [];
   if (!request.threeD) {
-    if (request.to !== undefined && request.layout === "structure") {
-      throw new UsageError("--layout structure is unavailable with --to; paths always stand in flow order.");
+    if (request.layout !== undefined) {
+      throw new UsageError("--layout arranges the 3D map only; add --3d. The 2D map arranges itself by what is pinned, and --connections shown draws every connection.");
     }
     if (requestedPopped.length > 0) {
       throw new UsageError("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
@@ -243,6 +238,13 @@ export function payloadOf(
     heldAddresses.push(key);
   }
 
+  // A name opens on its file's card, so the file is held where nothing named of it is.
+  for (const { path } of openings) {
+    if (heldThings.some(thing => thing.kind !== "folder" && thing.path === path)) continue;
+    heldThings.push({ kind: "file", path });
+    heldAddresses.push(formatAddress({ kind: "file", path }));
+  }
+
   const pinThings = heldThings.filter((thing): thing is Extract<Thing, { kind: "file" | "row" | "internals" }> => thing.kind !== "folder");
   for (const pin of pinThings) {
     if (pin.kind !== "file") continue;
@@ -263,26 +265,9 @@ export function payloadOf(
     poppedDirs.add(key);
   }
 
-  const unfoldedDirs = new Set<string>();
-  for (const typed of request.openConnected ?? []) {
-    if (request.threeD) throw new UsageError("--open-connected shows a directory's connected files in the 2D map only; leave out --3d.");
-    const folder = folderThingOf(typed, graph, workspaceRoot, config);
-    const key = addressText(folder);
-    if (unfoldedDirs.has(key)) throw new UsageError(`--open-connected ${typed} is named twice; name it once.`);
-    unfoldedDirs.add(key);
-  }
-
   const newestPinFile = pinThings.at(-1)?.path;
-  const subjectPath = request.subject === undefined ? newestPinFile : fileOf("--subject", request.subject, graph, workspaceRoot, config);
+  const subjectPath = request.subject === undefined ? newestPinFile : fileOf(request.subject, graph, workspaceRoot, config);
   const subject = subjectPath !== undefined ? formatAddress({ kind: "file", path: subjectPath }) : undefined;
-
-  const expandedMap = new Map<string, StoredExpansionLevel>();
-  for (const { file, level } of request.showSymbols ?? []) {
-    const id = fileOf("--show-symbols", file, graph, workspaceRoot, config);
-    const key = formatAddress({ kind: "file", path: id });
-    if (expandedMap.has(key)) throw new UsageError(`--show-symbols names ${file} twice. Choose one level for that card.`);
-    expandedMap.set(key, level);
-  }
 
   let toAddress: string | undefined;
   let at: LinkAsk["at"];
@@ -314,27 +299,21 @@ export function payloadOf(
 
   const hidden: FileKind[] = FILE_KINDS.filter(kind => request.display[kind] === false);
 
-  const cardsArranged: Arrangement = toAddress !== undefined ? "flow" : openFolders.size > 0 ? "structure" : "flow";
   const start: LinkStart = request.threeD
     ? { picture: "room", arranged: roomArranged }
-    : { picture: "cards", arranged: request.layout ?? cardsArranged };
+    : { picture: "cards" };
 
   const ask: LinkAsk = {
     ...(subject !== undefined ? { subject } : {}),
     ...(heldAddresses.length > 0 ? { held: heldAddresses } : {}),
     ...(toAddress !== undefined ? { to: toAddress } : {}),
     ...(at !== undefined ? { at } : {}),
+    ...(openings.length > 0 ? { open: openings.map(({ of, way }) => ({ of, ...(way.length > 0 ? { way } : {}) })) } : {}),
     ...(request.connectedGroup ? { group: true as const } : {}),
     ...(hidden.length > 0 ? { hidden } : {})
   };
 
   const look: LinkLook = {};
-  if (expandedMap.size > 0) {
-    look.rows = [...expandedMap.entries()]
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([of, show]) => ({ of, show }));
-  }
-  if (unfoldedDirs.size > 0) look.unfolded = [...unfoldedDirs].sort();
   if (poppedDirs.size > 0) look.popped = [...poppedDirs].sort();
   if (request.connections !== undefined) {
     look.connections = { map: request.connections };
@@ -349,6 +328,57 @@ export function payloadOf(
     start,
     ...(Object.keys(look).length > 0 ? { look } : {})
   };
+}
+
+/** A name to stand open on its file's card, and the way of parts gone into from it, in the link's own spelling. */
+interface Opening { path: string; of: string; way: string[] }
+
+/**
+ * The names to open, each checked down its whole way by the rule the page opens them with (`sheetOf`), so that a link
+ * never promises a part that is not there or that holds nothing.
+ */
+function openingsOf(typed: readonly string[], graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): Opening[] {
+  if (typed.length === 0) return [];
+  const nodes = new Map(explorerGraphOf(graph).nodes.map(node => [node.id, node]));
+  const seen = new Set<string>();
+  return typed.map((each) => {
+    const { thing, way } = nameAndWay(each, graph, workspaceRoot, config);
+    const first = sheetOf(sheetKey(thing.path, thing.row.name), id => nodes.get(id));
+    if (!first) throw new UsageError(`${each} opens into nothing: the scan names no part of ${symbolName(thing.row)}.`);
+    let sheet: NonNullable<ReturnType<typeof sheetOf>> = first;
+    const steps: string[] = [];
+    for (const part of way) {
+      const inside = sheet.parts;
+      const line = inside.find(({ key, part: { name } }) => name === part || key.slice(key.lastIndexOf("/") + 1) === part);
+      const next = line ? sheetOf(line.key, id => nodes.get(id)) : null;
+      if (!line || !next) {
+        const goOn = inside.filter(({ holds }) => holds > 0).map(({ key }) => key.slice(key.lastIndexOf("/") + 1));
+        throw new UsageError(`${sheet.title} ${line ? `has a part ${part} that opens into nothing` : `has no part ${part}`}. ${goOn.length > 0 ? `These open: ${goOn.slice(0, 12).join(", ")}${goOn.length > 12 ? ` and ${goOn.length - 12} more` : ""}.` : "None of its parts opens further."}`);
+      }
+      steps.push(line.key.slice(line.key.lastIndexOf("/") + 1));
+      sheet = next;
+    }
+    if (seen.has(sheet.key)) throw new UsageError(`--made-of ${each} is named twice; name it once.`);
+    seen.add(sheet.key);
+    return { path: thing.path, of: addressText(thing), way: steps };
+  });
+}
+
+/** A typed name and the parts after it. A symbol's own name may hold a slash, so the longest text that names one is its name. */
+function nameAndWay(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): { thing: Extract<Thing, { kind: "row" }>; way: string[] } {
+  const hash = typed.indexOf("#");
+  if (hash === -1) throw new UsageError(`--made-of opens a symbol of a file; name one, as ${typed}#Symbol.`);
+  const pieces = typed.slice(hash + 1).split("/");
+  for (let taken = pieces.length; ; taken -= 1) {
+    try {
+      const thing = readThing(typed.slice(0, hash + 1) + pieces.slice(0, taken).join("/"), workspaceRoot, config, graph);
+      if (!thing) throw notHeld(pathPart(typed));
+      if (thing.kind !== "row") throw new UsageError(`--made-of opens a symbol of a file; ${typed} names none.`);
+      return { thing: requireLinkableRow(thing), way: pieces.slice(taken) };
+    } catch (error) {
+      if (taken === 1 || !(error instanceof UsageError)) throw error;
+    }
+  }
 }
 
 /** A held thing or destination as an end of the engine's walk. Directory members keep scan order. */
@@ -393,12 +423,11 @@ function folderThingOf(typed: string, graph: LiveDocGraph, workspaceRoot: string
   return thing;
 }
 
-/** A file the scan holds, for a subject or a choice about its rows. */
-function fileOf(flag: string, typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
+/** A file the scan holds, for a subject. */
+function fileOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
   const thing = readThing(typed, workspaceRoot, config, graph);
   if (!thing) throw notHeld(pathPart(typed));
   if (thing.kind !== "file") {
-    if (flag === "--show-symbols") throw new UsageError("--show-symbols names a file. Use its path without a symbol.");
     throw new UsageError(`--subject names a file; ${thing.kind === "folder" ? `open the directory with --open ${pathPart(typed)}` : `pin the symbol with --pin ${typed}`}.`);
   }
   return thing.path;

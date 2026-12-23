@@ -3,10 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { linkCode } from "./link-state";
 import { choose } from "./search-bar";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 const stillPicture = "tests/e2e/still-picture.ts";
-const searchSymbol = "AT_READING_SIZE";
+const searchSymbol = "EVERY_CONNECTION";
 const url = (subject: string): string => `/?s=${linkCode({ start: "cards", subject })}`;
 
 test.use({ viewport: { width: 1440, height: 960 } });
@@ -31,14 +31,14 @@ const laidOut = (page: Page) => page.evaluate(() => {
   }));
 });
 
-const firstRow = (page: Page) => page.locator(`.node-card[data-id="${stillPicture}"] .symbol-row:not(.internals-row)`).first();
+const firstRow = (page: Page) => page.locator(`.node-card[data-id="${stillPicture}"] .symbol-row`).first();
 const pinBy = {
   rowPin: async (page: Page) => firstRow(page).locator(".local-symbol-pin").click(),
   rowMore: async (page: Page) => {
     await firstRow(page).locator(".local-symbol-more").click();
     await page.getByRole("menu").getByRole("menuitem", { name: "Pin symbol", exact: true }).click();
   },
-  // At 3+ presses out (1.2^-3 ≈ 0.579 < 0.62), card micro-controls intentionally hide in schematic mode; search stays reachable.
+  // Far out only the titles are drawn, and a name is reached by the search.
   rowSearch: async (page: Page) => {
     await choose(page, "subject", searchSymbol, { file: stillPicture, symbol: searchSymbol });
   }
@@ -46,7 +46,7 @@ const pinBy = {
 
 async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Promise<unknown>) {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await page.goto(url(stillPicture));
   await page.locator(`.node-card[data-id="${stillPicture}"]`).waitFor();
@@ -57,7 +57,6 @@ async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Prom
     await zoomOut.click();
     await localMapStill(page);
   }
-  if (presses >= 3) await expect(page.locator("#map-viewport")).toHaveAttribute("data-card-lod", "schematic");
   await pin(page);
   await localMapStill(page);
   return { layout: await laidOut(page) };

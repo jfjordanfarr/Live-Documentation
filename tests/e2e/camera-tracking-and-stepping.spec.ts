@@ -31,9 +31,14 @@ test.describe("2D reading size at double pixel density", () => {
   test("the path comes to rest on physical pixels, including on return", async ({ page }) => {
     const client = "packages/explorer/src/client/";
     const start = client + "index.ts";
-    const local = client + "views/localView/";
-    await page.goto(pathLink("/", start, local + "layout-worker.ts", { cards: "flow", at: { step: 3, address: local + "branch-renderer.ts" } }));
-    await expect(page.locator('.node-card [aria-current="step"]')).toHaveText("branch-renderer.ts");
+    await page.goto(pathLink("/", start, client + "views/localView/layout-worker.ts"));
+    // Whatever the path runs through today, its third file: opened from its own address, as a link to it would be.
+    for (let step = 1; step < 3; step++) await page.getByRole("button", { name: "Next hop in path" }).click();
+    await expect(page.locator(".pathfind-step-counter")).toHaveText(/^3 \/ /u);
+    await localMapStill(page);
+    await page.reload();
+    await expect(page.locator(".pathfind-step-counter")).toHaveText(/^3 \/ /u);
+    await expect(page.locator('.node-card [aria-current="step"]')).toBeVisible();
     await localMapStill(page);
     const before = await mapTransform(page);
     expect(before.k).toBe(1);
@@ -171,7 +176,8 @@ test("a step keeps its incoming wire at reading size on return, Mirror and a sha
 });
 
 test.describe("a step on a narrow map", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  // Narrow enough that the next step's card stands wholly past the edge, where a marker leads to it.
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
   test("tap through the edge to the named row, read it and come back", async ({ page }) => {
     const address = "net.tcp://hub.onprem.example:8731/PaymentHub";
     await page.goto(pathLink(BASE, "Gateway/Web.config", rowAddress("Hub/App.config", address)));
@@ -180,7 +186,7 @@ test.describe("a step on a narrow map", () => {
     await expect(here).toHaveText("Web.config");
     await page.locator('.map-exit-portal[data-partner-id="Hub/App.config"]').tap();
     await localMapStill(page);
-    await expect(here).toHaveText(address);
+    await expect(here).toContainText(address);
     expect((await mapTransform(page)).k).toBe(1);
     await here.tap();
     await expect(page.locator("#detail-panel.visible")).toContainText(address);

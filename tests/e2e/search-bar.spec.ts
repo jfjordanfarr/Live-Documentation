@@ -6,7 +6,7 @@ import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-
 import { folderAddress, linkOf, newestHeld, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
 import { goToWorldMap, knowledgeCenter, openKnowledgeCenter } from "./shell-nav";
-import { arriveAtReadingSize, loadGraph, localMapSettled } from "./still-picture";
+import { loadGraph, localMapSettled } from "./still-picture";
 
 /**
  * One search at the top of the Explorer, in every view, in place of the Ctrl+P dialog and the FROM/TO toolbar
@@ -35,7 +35,6 @@ for (const width of [952, 1280]) {
     // connections look: this case reads the search's own framing of the row and its actions at reading size. That the
     // pull-back's frame still holds the row is the arrival's case in camera-intent.spec.ts ("a symbol chosen in the
     // search…"); before 2026-11-22 the pull-back left the row outside the view here at 952 px.
-    await arriveAtReadingSize(page);
     const config = "packages/engine/src/config/liveDocumentationConfig.ts";
     const pathfind = "packages/engine/src/live-docs/pathfind.ts";
     await page.goto(`/?view=local&mode=2d&node=${config}`);
@@ -45,14 +44,15 @@ for (const width of [952, 1280]) {
     await choose(page, "subject", "Neighbours", {file:pathfind,symbol:"Neighbours"});
     await localMapSettled(page);
     const row=page.locator(`.node-card[data-id="${pathfind}"] .symbol-row[data-symbol="Neighbours"]`);
-    await expect(row.locator(".symbol-label-wrapper")).toBeInViewport({ratio:1});
-    await expect(row.locator(".local-symbol-pin")).toBeInViewport({ratio:1});
+    // A scaled box's ratio can round to 0.999999.
+    await expect(row.locator(".symbol-label-wrapper")).toBeInViewport({ratio:0.999});
+    await expect(row.locator(".local-symbol-pin")).toBeInViewport({ratio:0.999});
     // A trial click also checks occlusion by the bottom controls; mere DOM visibility would miss the original failure.
     await row.locator(".local-symbol-pin").click({trial:true});
     expect(linkOf(page).pins).toContainEqual(config);
     expect(linkOf(page).pins).toContainEqual(rowAddress(pathfind, "Neighbours"));
     await row.locator(".symbol-label").hover();
-    const highlighted=page.locator(`.node-card[data-id="${pathfind}"] .symbol-highlighted`);
+    const highlighted=page.locator(`.node-card[data-id="${pathfind}"] .symbol-row.thing-lit`);
     expect(await highlighted.evaluateAll(rows=>rows.map(row=>row.getAttribute("data-symbol"))).then(names=>names.sort()))
       .toEqual(["Neighbours","components","neighboursOf","reachFrom","walk (function)","walkBetween"].sort());
   });
@@ -60,7 +60,6 @@ for (const width of [952, 1280]) {
 
 test("same-name declarations remain distinct through search, inspection and reload", async ({ page }) => {
   // Row/card More menus are reading-scale controls hidden in schematic mode (k < 0.62).
-  await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.goto(`/?view=local&mode=2d&node=${file}`);
   await page.locator(".local-placed").waitFor();
@@ -89,7 +88,6 @@ test("same-name declarations remain distinct through search, inspection and relo
 
 test("a reader link's explicit anchor wins over a different declaration with that heading", async ({ page }) => {
   // Card More menus are reading-scale controls hidden in schematic mode (k < 0.62).
-  await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.route("**/explorer-data.json", async route => {
     const response=await route.fetch();
@@ -152,7 +150,7 @@ test("one search finds directories, files and symbols, grouped; a chosen one is 
   expect(linkOf(page).openFolders.includes(folderAddress(VIEWS))).toBe(true);
   expect(newestHeld(linkOf(page))).toBe(folderAddress(VIEWS));
   await expect(page.locator("#search-subject")).toHaveValue("views");
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
+  await expect(page.locator(".pin-tray-toggle"), "beside a pin, an opened directory is not counted").toHaveText("1 pin");
 
   // A file chosen is pinned whole, newest
   await choose(page, "subject", "index.ts", { file: INDEX });
@@ -160,7 +158,7 @@ test("one search finds directories, files and symbols, grouped; a chosen one is 
   expect(linkOf(page).pins).toContainEqual(INDEX);
   expect(newestHeld(linkOf(page))).toBe(INDEX);
   await expect(page.locator("#search-subject")).toHaveValue("index.ts");
-  await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
 });
 
 test("a file named by the words comes first, ahead of files that only expose a symbol of that name", async ({ page }) => {
@@ -350,11 +348,12 @@ test("a folder is reached by its path, and the files its list leaves out are cou
   await expect(active).toHaveClass(/search-row--file/u);
   await expect(active).toHaveAttribute("aria-selected", "true");
 
-  // Pressing the folder's row opens it in the Local Map, its label in view (camera-intent.spec.ts holds how it is framed)
+  // Pressing the folder's row opens it in the Local Map, its name in view (camera-intent.spec.ts holds how it is framed)
   await folder.click();
   await localMapSettled(page);
   expect(linkOf(page).openFolders.includes(folderAddress(HISTORY))).toBe(true);
-  await expect(page.locator(`#map-container .local-directory-label[data-directory="${HISTORY}"]`)).toBeInViewport();
+  // Beside the file that is held it stands as a card, whole.
+  await expect(page.locator(`#map-container .thing-folder[data-directory="${HISTORY}"] .thing-name[aria-expanded="true"]`)).toBeInViewport();
 });
 
 test("the bar stands in every view, a file chosen on the World Map opens the Local Map pinned, and its words are never cut", async ({ page }) => {

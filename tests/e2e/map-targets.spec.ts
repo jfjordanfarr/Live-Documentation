@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { type LinkAsk, linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 /**
  * Every control on the 2D map can be pressed (the owner, 2026-12-01: "Anything which can be interacted with should not
@@ -180,7 +180,7 @@ for (const picture of PICTURES) {
     test.setTimeout(120_000);
     await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
-      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
     });
     await page.goto(`${picture.base}?s=${linkCode({ start: "cards", ...picture.snapshot })}`);
     await page.waitForSelector("#map-container .node-card");

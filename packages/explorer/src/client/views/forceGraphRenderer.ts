@@ -40,6 +40,7 @@ import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type FocusedWireEndpoint, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
+import type { Leaning } from "./forceGraphClouds";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { OPTICAL_DEFOCUS_TREATMENTS, spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type OpticalDefocusTreatment, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
@@ -932,6 +933,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   nodeDoorwayOpenings(read: (node: N) => number): this { this.options.style.doorwayOpenings = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for the marks of its backing a sphere wears, its rim and its rings (the trial of 2026-11-27). */
   nodeBacking(read: (node: N) => SphereBacking): this { this.options.style.backing = read; this.invalidateAppearance(); return this; }
+  /** Replace how many files use a file, which its cloud shows. */
+  leaning(read: (id: string) => Leaning | undefined): this { this.options.style.leaning = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for whether a sphere stays exempt from distant aerial-perspective depth fog (2026-11-25). */
   nodeFogExempt(read: (node: N) => boolean): this { this.options.style.fogExempt = read; this.invalidateAppearance(); return this; }
   /**

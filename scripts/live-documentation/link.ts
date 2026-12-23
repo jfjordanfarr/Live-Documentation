@@ -79,22 +79,23 @@ function usage(): string {
     `                           to distinguish symbols with the same name. Repeat to pin more. A path starts at the last pin.\n` +
     `  --open <directory>       Open a directory (. for the scan root); counted among the held items, as the page counts it.\n` +
     `                           Repeat for more, in order with the pins.\n` +
-    `  --open-connected <directory>  Show a directory's files connected to the pins, not the whole directory. Repeat for more.\n` +
+    `  --made-of <path>#<Symbol>[/part/part]  Open a symbol into what it is made of, or go on into a part of it, as far\n` +
+    `                           as the scan goes. Its file is pinned where it is not. Repeat for more. inspect --made-of\n` +
+    `                           prints the parts there are.\n` +
     `  --subject <path>       The map's subject (default: the newest pinned file). A subject alone is not pinned.\n` +
     `  --to <path>[#Symbol]     The end of a path from the newest pin or opened directory: a file, a symbol or a\n` +
     `                           directory.\n` +
     `  --step <n>               With --to, open at step n of the path. The start is 1.\n` +
-    `  --show-symbols <connected|all> <file>  Expand connected rows or all rows when this 2D card is shown.\n` +
-    `                           Repeat for other cards. Use --pin to put a file on the map.\n` +
     `How it is drawn:\n` +
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
-    `  --layout <layout>        structure (by folder) or flow (by the connections among the files), in 2D or 3D\n` +
-    `                           (default: structure in 3D or for opened 2D folders; flow for pinned files or paths in 2D).\n` +
+    `  --layout <layout>        With --3d: structure (by folder, the default) or flow (by the connections among the\n` +
+    `                           files). The 2D map arranges itself by what is pinned.\n` +
     `  --connected            With --3d --layout flow, include indirect neighbours of your files or folders.\n` +
     `  --pop <directory>        With --3d --layout flow: pop a directory bubble open (. for the scan root).\n` +
     `                           Repeat for more.\n` +
     `  --connections <shown|hidden>  Set Show connections. Omit to use the recipient's setting.\n` +
-    `                           In 2D Structure, hidden keeps the direct wires of file and row pins.\n` +
+    `                           In 2D, shown draws every connection of the opened folders and pins, and hidden\n` +
+    `                           draws only the pins' own.\n` +
     `  --code <shown|hidden>    Show Code (default: shown).\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: shown).\n` +
@@ -102,7 +103,7 @@ function usage(): string {
     `  --unsupported <shown|hidden>  Show Unsupported Files (default: shown). Hidden excludes unsupported files in\n` +
     `                           both 2D and 3D (unless pinned, selected, or on a path).\n` +
     `  --without-tuning         Use the recipient's layout settings for this visit (default: send a fresh page's\n` +
-    `                           settings). The link always keeps Structure or Flow and every display switch.\n` +
+    `                           settings). The link always keeps --layout and every display switch.\n` +
     `Where and how it is printed:\n` +
     `  --base <address>         The address the state follows, as http://localhost:8766, /samples/estate/, or\n` +
     `                           file:///path/to/share.html (default: none, so /?s=...). Local file:// URLs receive\n` +
@@ -127,6 +128,7 @@ function usage(): string {
     `  ${cmd} --pin src/app.ts --view-code\n` +
     `  ${cmd} --pin src/app.ts --3d --layout flow\n` +
     `  ${cmd} --pin src/model.ts#Order --open src/shared\n` +
+    `  ${cmd} --made-of src/model.ts#Order/customer/address\n` +
     `  ${cmd} --pin src/cli.ts --to src/core.ts --json\n`;
 }
 

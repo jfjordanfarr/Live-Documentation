@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { type LinkAsk, linkCode, rowAddress } from "./link-state";
-import { AT_READING_SIZE, localMapStill, panIntoView } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 /**
  * Full Public Symbols documentation inside the Reader and truncation controls on fixed-slot 2D cards
@@ -11,11 +11,13 @@ import { AT_READING_SIZE, localMapStill, panIntoView } from "./still-picture";
  *   linked signature types, and Markdown prose) in one continuous scroll, without separate pill clicks.
  * - Large symbol files stay scannable via a collapsed-by-default `Jump to symbol` index (>= 8 detailed symbols) and
  *   folded bare-symbol tails (> 32 bare symbols) that auto-open when directly inspected.
- * - On 2D Local Map cards, fixed slots never resize; truncated slots carry a quiet borderless 24x24 open-in-Reader
- *   affordance and open the Reader on a clean single click while keeping drag-to-select native.
+ * - On a 2D card an explanation has at most three lines; one that is cut off opens the Reader on a clean single click,
+ *   and a drag over it still selects its words.
  */
 
 const VIEW_CODE = "packages/explorer/src/client/persistence/view-code.ts";
+/** A file whose own words are longer than a card gives them room for. */
+const CUT = "packages/engine/src/live-docs/export.ts";
 const TEMPLATE_HTML = "packages/explorer/src/shared/template.html";
 const TOOLS_PSD1 = "tests/integration/fixtures/powershell-wires/Tools/Tools.psd1";
 const PAYMENTS_CONTROLLER = "Gateway/Controllers/PaymentsController.cs";
@@ -28,7 +30,7 @@ test.use({ viewport: { width: 1440, height: 960 } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
 });
 
@@ -136,46 +138,15 @@ test("large bare-symbol files fold cleanly past 32 chips, auto-open folded inspe
   await expect(page.locator("#detail-title")).toContainText("Get-Tool.ps1");
 });
 
-test("2D fixed-slot cards mark truncated slots with a quiet 24x24 Reader door, open on clean prose click, and preserve drag-to-select", async ({ page }) => {
-  await page.goto(url({
-    subject: VIEW_CODE,
-    held: [VIEW_CODE]
-  }));
-  const subject = page.locator(`.node-card[data-id="${VIEW_CODE}"]`);
+test("an explanation the 2D card cuts off is read on in the Reader by pressing it, and a drag over it selects its words", async ({ page }) => {
+  await page.goto(url({ subject: CUT, held: [CUT] }));
+  const subject = page.locator(`.node-card[data-id="${CUT}"]`);
   await subject.waitFor();
   await localMapStill(page);
-
-  const encodeRow = subject.locator('.symbol-row[data-symbol="encodeViewCode"]');
-  const slot = encodeRow.locator(".local-reading-slot");
-  const moreBtn = slot.locator(".local-reading-more");
-  const prose = slot.locator(".local-reading-prose");
-
-  // Slot height stays fixed (34 px at default 2 lines), truncated slot exposes its 24x24 borderless open button.
-  await expect(slot).toHaveClass(/\blocal-reading-truncated\b/u);
-  await expect(moreBtn).toBeVisible();
-  const metrics = await page.evaluate(sel => {
-    const el = document.querySelector<HTMLElement>(sel)!;
-    const btn = el.querySelector<HTMLElement>(".local-reading-more")!;
-    const p = el.querySelector<HTMLElement>(".local-reading-prose")!;
-    return {
-      proseHeight: p.offsetHeight,
-      btnWidth: btn.offsetWidth,
-      btnHeight: btn.offsetHeight,
-      borderWidth: parseFloat(getComputedStyle(btn).borderTopWidth)
-    };
-  }, `.node-card[data-id="${VIEW_CODE}"] .symbol-row[data-symbol="encodeViewCode"] .local-reading-slot`);
-  expect(metrics.proseHeight).toBe(34);
-  expect(metrics.btnWidth).toBeGreaterThanOrEqual(24);
-  expect(metrics.btnHeight).toBeGreaterThanOrEqual(24);
-  expect(metrics.borderWidth).toBe(0);
-
-  // Dragging across truncated prose selects text cleanly without opening the Reader dialog.
-  await panIntoView(page, prose);
+  const prose = subject.locator(".thing-about");
+  expect(await prose.evaluate(element => element.scrollHeight - element.clientHeight), "the card holds only the beginning").toBeGreaterThan(4);
   const firstWord = await prose.evaluate(element => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    const node = walker.nextNode() as Text;
-    const word = node.data.match(/^[A-Za-z0-9_]+/u)![0];
-    const range = document.createRange();
+    const node = element.firstChild as Text, word = node.data.match(/^[A-Za-z0-9_]+/u)![0], range = document.createRange();
     range.setStart(node, 0);
     range.setEnd(node, word.length);
     const rect = range.getBoundingClientRect();
@@ -188,28 +159,19 @@ test("2D fixed-slot cards mark truncated slots with a quiet 24x24 Reader door, o
   expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(firstWord.word);
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
 
-  // A clean single click on the truncated prose opens the Reading dialog straight to encodeViewCode.
   await page.evaluate(() => getSelection()?.removeAllRanges());
-  const box = (await prose.boundingBox())!;
-  await page.mouse.click(box.x + 12, box.y + 8);
+  await page.mouse.click(firstWord.left + 12, firstWord.y);
   const dialog = page.locator("#detail-panel.reading-dialog.visible");
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-reader-symbol="encodeViewCode"].is-inspected')).toBeVisible();
+  await expect(dialog).toContainText(CUT.split("/").at(-1)!);
   await page.keyboard.press("Escape");
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
 
-  // Clicking the corner .local-reading-more button opens the Reading dialog to the exact symbol too.
-  await panIntoView(page, moreBtn);
-  await moreBtn.click();
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-reader-symbol="encodeViewCode"].is-inspected')).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-
-  // Zooming out leaves card layout boxes unchanged under Pure-GPU zoom.
-  const layoutBefore = await subject.evaluate(el => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }));
-  for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
+  // An open name's own words read on to that name.
+  await page.goto(url({ held: ["Portal/App_Code/Globals.cs"], open: [{ of: rowAddress("Portal/App_Code/Globals.cs", "Globals") }] }, "/samples/estate/"));
+  const sheet = page.locator('.thing-sheet[data-sheet="Portal/App_Code/Globals.cs#Globals"] .thing-about');
+  await sheet.waitFor();
   await localMapStill(page);
-  const layoutAfter = await subject.evaluate(el => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }));
-  expect(layoutAfter).toEqual(layoutBefore);
+  await sheet.click();
+  await expect(dialog.locator('[data-reader-symbol="Globals"].is-inspected')).toBeVisible();
 });

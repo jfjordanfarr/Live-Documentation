@@ -5,9 +5,9 @@ import { LAYOUT_PRESETS } from "../../packages/explorer/src/client/layout-preset
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { DEFAULT_RETURN_COST } from "../../packages/explorer/src/client/views/localView/cycle-order";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { DECK_SCOPES } from "./scopes";
+import { linkAt } from "./link-state";
 import { openTuning, setDisplay } from "./shell-nav";
-import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 const generator = "packages/generator/src/generator.ts";
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -114,7 +114,7 @@ test("packing changes keep the selected file in place through 2D and 3D motion",
   // Its subject is the packing's motion about a card held in place at reading size, not the arrival: pulled back, as
   // the arrival that ships leaves the picture (2026-11-22), the same change moves the cards for three frames only.
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await page.goto(`/?view=local&node=${generator}`);
   await page.locator(".local-placed").waitFor();
@@ -156,43 +156,41 @@ test("packing changes keep the selected file in place through 2D and 3D motion",
 });
 
 test("instant continuing layouts redraw the actual wires onto their pins", async ({ page }) => {
-  // Start from the ranked order alone (`orderStarts: 0`) with no minimum gain threshold (`searchLeastGain: 0`),
-  // matching `local-map-row-motion.spec.ts` and `local-map-simplicity.spec.ts`, so the continuing search adopts an
+  // Start from the ranked order alone (`orderStarts: 0`) with no minimum gain threshold (`searchLeastGain: 0`), so the continuing search adopts an
   // instant (`moveMs: 0`) layout improvement after first paint instead of settling on the initial 8-start draw.
   await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); },
-    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 0, orderStarts: 0, searchLeastGain: 0, membraneEvenness: 1, membraneSimplicity: 100, rowLevelness: 0 } } }) });
-  const scope = DECK_SCOPES.find(run => run.bundle === "estate" && run.scopeName === "five files")!;
-  await page.goto(localRetainUrl(scope.base, scope.scope));
+    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { moveMs: 0, orderStarts: 0, searchLeastGain: 0, membraneEvenness: 1, membraneSimplicity: 100, rowLevelness: 0 } } }) });
+  await page.goto(linkAt("/samples/estate/", { held: ["Portal/", "Gateway/", "Hub/", "PaymentService/"], connections: true }));
   await page.locator(".local-placed").waitFor();
   await localMapSettled(page);
   expect(Number(await page.locator(".local-placed").getAttribute("data-search-adopted"))).toBeGreaterThan(0);
-  const separation = await page.evaluate(() => {
-    const path = document.querySelector<SVGPathElement>('.connection-path[data-source-id="Contracts/IPaymentService.cs"][data-source-symbol="Post"][data-target-id="Contracts/PaymentRequest.cs"]')!;
-    const source = document.querySelector<HTMLElement>('.node-card[data-id="Contracts/PaymentRequest.cs"] .symbol-row[data-symbol="PaymentRequest"] .symbol-anchor.outbound')!.getBoundingClientRect();
-    const target = document.querySelector<HTMLElement>('.node-card[data-id="Contracts/IPaymentService.cs"] .symbol-row[data-symbol="Post"] .symbol-anchor.inbound')!.getBoundingClientRect();
-    const matrix = path.getScreenCTM()!;
-    const a = path.getPointAtLength(0), b = path.getPointAtLength(path.getTotalLength());
-    const start = new DOMPoint(a.x, a.y).matrixTransform(matrix), end = new DOMPoint(b.x, b.y).matrixTransform(matrix);
-    return [Math.abs(start.y - source.top - source.height / 2), Math.abs(end.y - target.top - target.height / 2)];
+  // Every wire between two cards: how far each of its ends lies from the pin it leaves or reaches, its name's or its card's.
+  const apart = await page.evaluate(() => {
+    const pin = (file: string, symbol: string | undefined, side: string): DOMRect | undefined => {
+      const card = document.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(file)}"]`);
+      return (card?.querySelector(`.symbol-row[data-symbol="${CSS.escape(symbol ?? "")}"] > .symbol-anchor.${side}`) ?? card?.querySelector(`:scope > .symbol-anchor.hub.${side}`))?.getBoundingClientRect();
+    };
+    return [...document.querySelectorAll<SVGPathElement>("path.connection-path[data-source-id][data-target-id]:not(.back-route)")].flatMap(path => {
+      const { sourceId, sourceSymbol, targetId, targetSymbol } = path.dataset;
+      const from = pin(targetId!, targetSymbol, "outbound"), to = pin(sourceId!, sourceSymbol, "inbound");
+      if (!from || !to) return [];
+      const matrix = path.getScreenCTM()!, at = (length: number): DOMPoint => { const { x, y } = path.getPointAtLength(length); return new DOMPoint(x, y).matrixTransform(matrix); };
+      return [Math.abs(at(0).y - from.top - from.height / 2), Math.abs(at(path.getTotalLength()).y - to.top - to.height / 2)];
+    });
   });
-  for (const distance of separation) expect(distance).toBeLessThan(1);
+  expect(apart.length, "the ends of the wires between two cards").toBeGreaterThan(8);
+  expect(Math.max(...apart)).toBeLessThan(1);
 });
 
-test("the default packing aligns the three folded Rosetta cards, and a packing change preserves their facts", async ({ page }) => {
+test("a packing change moves an open folder's cards and preserves their facts", async ({ page }) => {
   const root = "tests/integration/programs/typescript/rosetta/src/";
-  await page.goto(`/?view=local&node=${root}main.ts`);
+  await page.goto(linkAt("/", { held: [root], connections: true }));
   await page.locator(".local-placed").waitFor();
-  // Compare the same compact presentation across packing choices; the independently expanded reading text has
-  // different row offsets, which the wire-length objective legitimately places differently.
-  await page.getByRole("button", { name: "Descriptions", exact: true }).click();
   await page.mouse.move(5, 5);
   await localMapSettled(page);
   const read = async () => page.locator(".local-placed").evaluate(element => {
     const cards = [...element.querySelectorAll<HTMLElement>(".node-card")];
-    // The three source cards stand in one row under Relaxed; the sample's data files, cards since the asset rule of
-    // 2026-10-16, stand in their own directories and are not measured for the row.
-    const source = cards.filter(card => card.dataset.id?.startsWith("tests/integration/programs/typescript/rosetta/src/"));
-    return { ids: cards.map(card => card.dataset.id).sort(), tops: source.map(card => card.getBoundingClientRect().top),
+    return { ids: cards.map(card => card.dataset.id).sort(), size: (element as HTMLElement).offsetWidth * (element as HTMLElement).offsetHeight,
       references: [...document.querySelectorAll<SVGElement>(".connection-path[data-source-id]")].map(path =>
         JSON.stringify([path.dataset.sourceId, path.dataset.sourceSymbol, path.dataset.targetId, path.dataset.targetSymbol, path.dataset.kind])).sort() };
   });
@@ -201,7 +199,6 @@ test("the default packing aligns the three folded Rosetta cards, and a packing c
   await localMapSettled(page);
   const compact = await read();
   expect(compact.ids).toEqual(expect.arrayContaining([`${root}main.ts`, `${root}models.ts`, `${root}processor.ts`]));
-  expect(compact.tops).toHaveLength(3);
   expect(compact.references.length).toBeGreaterThan(0);
   await setSlider(page, "tuning-item-gap", LAYOUT_PRESETS.relaxed.localMap.itemGap);
   await setSlider(page, "tuning-column-gap", LAYOUT_PRESETS.relaxed.localMap.columnGap);
@@ -209,5 +206,5 @@ test("the default packing aligns the three folded Rosetta cards, and a packing c
   const relaxed = await read();
   expect(relaxed.ids).toEqual(compact.ids);
   expect(relaxed.references).toEqual(compact.references);
-  expect(Math.max(...relaxed.tops) - Math.min(...relaxed.tops)).toBeLessThan(.1);
+  expect(relaxed.size, "the wider gaps take more room").toBeGreaterThan(compact.size);
 });

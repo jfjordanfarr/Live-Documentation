@@ -103,6 +103,23 @@ describe("checkVanishingEssentials", () => {
     }
   });
 
+  it("lets a filename fade out with its card, and no sooner", () => {
+    const fading = (cardOpacity: number, titleOpacity = cardOpacity) =>
+      card({ cardOpacity, titleOpacity, titleVisible: titleOpacity >= 0.35 });
+    const sequence = (...cards: FrameCardTelemetry[]) => [
+      ...cards.map((c, i) => frame(i + 1, i * 32, 1, [c])), frame(cards.length + 1, cards.length * 32, 1, [])
+    ];
+    expect(checkVanishingEssentials(sequence(fading(1), fading(0.6), fading(0.3), fading(0.1))).passed).toBe(true);
+    for (const failed of [
+      sequence(fading(1), fading(0.6, 0.3)),
+      sequence(fading(1), fading(0.3, 0.2)),
+      sequence(fading(1), fading(0.1), fading(0.3)),
+      [frame(1, 0, 1, [fading(1)]), frame(2, 32, 1, [fading(0.3)])]
+    ]) {
+      expect(checkVanishingEssentials(failed).metrics.missingTitleFrames).toBeGreaterThan(0);
+    }
+  });
+
   it("flags vanished filenames, blank description blinks, clipped test-backed rings, dual-title ghosts, and intra-card collisions", () => {
     const frames = [
       frame(1, 0, 0.8, [card({ descriptionVisible: true })]),

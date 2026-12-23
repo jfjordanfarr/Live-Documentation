@@ -114,7 +114,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
     await expect(settings).not.toBeChecked();
     await expect(paste).toHaveValue(withSettings.code);
     const without = await values();
-    expect(withSettings.view.connections).toBe(true);
+    expect(withSettings.view.connections).toBe(false);
     expect(withSettings.view.board).toEqual({ connections: false });
     expect(without.view).toEqual({ ...withSettings.view, settings: undefined, connections: undefined, board: undefined });
     for (const [name, expected] of [["Copy share link", without.link], ["Copy view code", without.code]]) {
@@ -289,7 +289,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
       expect(included.settings).toBeDefined();
       await popover.getByRole("checkbox", { name: "Include how I arranged it" }).uncheck();
       const shorter = await popover.locator('[data-section="view-code"] input').inputValue();
-      expect(included.connections).toBe(true);
+      expect(included.connections).toBe(false);
       expect(included.board).toEqual({ connections: false });
       expect(readLink(shorter)).toEqual({ ...included, descriptions: undefined, settings: undefined, connections: undefined, board: undefined });
       await expect(popover.locator('[data-section="share-link"]')).toHaveCount(0);

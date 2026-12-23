@@ -1,214 +1,112 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { AT_READING_SIZE, localMapSettled, localRetainUrl, panIntoView } from "./still-picture";
+import { linkCode } from "./link-state";
+import { localMapSettled } from "./still-picture";
 
 /**
- * The animated re-layout: a change of pins moves the branch picture from one
- * arrangement to the next instead of redrawing it. Every card keeps its
- * element, each slides from where it stood to where it now belongs, the
- * symbol row the person last acted on is held still on screen by the camera, and the
- * picture comes to rest with nothing of the move left on it. With the move
- * length at zero, or motion reduced, the picture jumps as before (the
- * owner's plan and answers, 2026-10-07, Turns 15 and 16).
- *
- * The picture is the rosetta sample program's helpers file with its users, so
- * that it fits the frame and keeps a card whose dependencies are not yet drawn,
- * whatever this repository's own code grows into; the engine's live-docs folder
- * served until 2026-10-09, when it grew too dense for a pin to move anything.
+ * The animated re-layout: a change of what is held moves the picture from one arrangement to the next instead of
+ * redrawing it. Every card and line keeps its element, each card slides from where it stood to where it now belongs, the
+ * card the person pressed is held still on screen by the camera, and the picture comes to rest with nothing of the move
+ * left on it. With the move length at zero, or motion reduced, the picture jumps (the owner's plan and answers,
+ * 2026-10-07, Turns 15 and 16). Read on the estate sample, a fixed program: a contract's file is held, and a file that
+ * uses it is pinned beside it.
  */
-
-const ROOT = "tests/integration/programs/typescript/rosetta/src/";
-const FILES = [`${ROOT}helpers.ts`];
-
-interface WireFrame { moving: boolean; attached: boolean; error: number; layerOpacity: number; entering: number[] }
+const HELD = "Contracts/PaymentRequest.cs";
+const PINNED = "Gateway/Wcf/HubProxy.cs";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
 interface Seen { id: string; stamp: string; left: number; top: number }
 
-/** Every card's wrapper: its file, the stamp it was given, and where it stands on screen. */
-async function cards(page: Page): Promise<Seen[]> {
-  return page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#map-container .local-placed .local-column")].map(el => {
-    const r = el.getBoundingClientRect();
-    return { id: el.querySelector<HTMLElement>(".node-card")!.dataset.id!, stamp: el.dataset.stamp ?? "", left: r.left, top: r.top };
-  }));
-}
+/** Every thing on the map: which file or folder it is, the stamp it was given, and where it stands on screen. */
+const cards = (page: Page): Promise<Seen[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#map-container .things > .thing")].map(el => {
+  const r = el.getBoundingClientRect(), inner = el.firstElementChild as HTMLElement;
+  return { id: inner.dataset.id ?? inner.dataset.directory ?? "", stamp: el.dataset.stamp ?? "", left: r.left, top: r.top };
+}));
 
-/** Marks every wrapper so that a later reading tells whether it is the same element. */
-async function stamp(page: Page): Promise<void> {
-  await page.evaluate(() => document.querySelectorAll<HTMLElement>("#map-container .local-placed .local-column").forEach((el, i) => { el.dataset.stamp = `s${i}`; }));
-}
+/** Marks every thing and line, so that a later reading tells whether it is the same element. */
+const stamp = (page: Page): Promise<void> => page.evaluate(() => document.querySelectorAll<HTMLElement | SVGElement>("#map-container .things > .thing, #map-connections .thing-line").forEach((el, i) => { el.dataset.stamp = `s${i}`; }));
 
-const moving = (page: Page): Promise<boolean> => page.evaluate(() => document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.moving === "true");
-
-/** The move's length for the first test: long enough that the samples below fall inside it whatever the machine's frame rate. */
-const LONG_MOVE_MS = 1500;
-
-test("wires keep their elements and follow pins through interrupted, zoomed pin transitions", async ({ page }) => {
-  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); },
-    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0 } } }) });
-  await page.goto(`/?view=local&node=${ROOT}main.ts`);
-  await localMapSettled(page);
-  await page.waitForTimeout(700);
-  // Zoom out within the reading look (where direct symbol Pin controls stay visible under the shipped three-looks system)
-  // so wire endpoints are verified under a changed, non-reading scale transform throughout the interrupted pin move.
-  const beforeScale = await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a);
-  await page.mouse.move(1050, 500);
-  await page.mouse.wheel(0, 200);
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a), "zoomed below reading scale").toBeLessThan(beforeScale * 0.95);
-  await page.evaluate(root => {
-    const stored = window as unknown as { wireFrames: WireFrame[]; wireFramesDone: boolean };
-    stored.wireFrames = []; stored.wireFramesDone = false;
-    const selector = `.connection-path[data-source-id="${root}main.ts"][data-target-id="${root}models.ts"][data-target-symbol="Report"]`;
-    const original = document.querySelector<SVGPathElement>(selector)!;
-    const start = performance.now();
-    const sample = (): void => {
-      const wire = document.querySelector<SVGPathElement>(selector)!;
-      const scale = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a;
-      const source = document.querySelector<HTMLElement>(`.node-card[data-id="${root}models.ts"] .symbol-row[data-symbol="Report"] .symbol-anchor.outbound`)!.getBoundingClientRect();
-      const target = document.querySelector<HTMLElement>(`.node-card[data-id="${root}main.ts"] .internals-anchor.inbound`)!.getBoundingClientRect();
-      const matrix = wire.getScreenCTM()!;
-      const a = wire.getPointAtLength(0), b = wire.getPointAtLength(wire.getTotalLength());
-      const from = new DOMPoint(a.x, a.y).matrixTransform(matrix), to = new DOMPoint(b.x, b.y).matrixTransform(matrix);
-      const entering = [...document.querySelectorAll<SVGPathElement>(`.connection-path[data-target-id="${root}helpers.ts"]`)]
-        .map(path => Number(path.style.strokeOpacity));
-      stored.wireFrames.push({ moving: !!document.querySelector(".local-placed[data-moving]"), attached: wire === original,
-        error: Math.max(Math.hypot(from.x - source.left - source.width / 2 - 6 * scale, from.y - source.top - source.height / 2),
-          Math.hypot(to.x - target.left - target.width / 2 + 6 * scale, to.y - target.top - target.height / 2)),
-        layerOpacity: Number(getComputedStyle(document.querySelector("#map-connections")!).opacity), entering });
-      if (performance.now() - start < 3500) requestAnimationFrame(sample);
-      else stored.wireFramesDone = true;
-    };
-    requestAnimationFrame(sample);
-  }, ROOT);
-  const pin = page.locator(`.node-card[data-id="${ROOT}processor.ts"] .symbol-row[data-symbol="run"] .local-symbol-pin`);
-  await pin.click();
-  await page.waitForTimeout(200);
-  // Keyboard activation is possible while the row is moving; a second
-  // gesture must start from the live picture, not only work after it settles.
-  await pin.press("Enter");
-  await page.mouse.move(30, 50);
-  await page.waitForFunction(() => (window as unknown as { wireFramesDone: boolean }).wireFramesDone);
-  const frames = await page.evaluate(() => (window as unknown as { wireFrames: WireFrame[] }).wireFrames);
-  expect(frames.filter(frame => frame.moving).length).toBeGreaterThan(5);
-  expect(frames.every(frame => frame.attached), "a retained reference keeps the same path element").toBe(true);
-  for (const frame of frames) {
-    expect(frame.error, "each drawn endpoint follows its actual pin").toBeLessThan(1);
-    expect(frame.layerOpacity, "redrawing a frame does not restart the layer fade").toBeGreaterThan(.98);
-  }
-  expect(frames.some(frame => frame.entering.some(opacity => opacity > 0 && opacity < 1)), "new wires fade in with their entering cards").toBe(true);
-  await expect(page.locator("#map-container")).not.toHaveClass(/symbol-hover-active/);
-  await expect(page.locator("#map-connections")).not.toHaveClass(/symbol-hover-active/);
-});
+const lines = (page: Page): Promise<Record<string, string>> => page.evaluate(() => Object.fromEntries([...document.querySelectorAll<SVGPathElement>("#map-connections .thing-line")].map(path => [`${path.dataset.targetId} to ${path.dataset.sourceId}`, path.dataset.stamp ?? ""])));
 
 async function openPicture(page: Page, moveMs?: number): Promise<void> {
-  if (moveMs !== undefined) await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs, searchStarts: 0 } } }) });
-  await page.goto(localRetainUrl("/", FILES));
-  await page.waitForSelector("#map-container .branch-mode", { timeout: 20_000 });
-  await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 15_000 });
+  if (moveMs !== undefined) await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { moveMs, searchStarts: 0 } } }) });
+  await page.goto(`/samples/estate/?s=${linkCode({ start: "cards", held: [HELD] })}`);
+  await page.locator(`#map-container .thing .node-card[data-id="${HELD}"]`).waitFor();
+  await localMapSettled(page);
   // The first picture's camera settles over a third of a second.
   await page.waitForTimeout(700);
 }
 
-interface IndexFile { symbols: Array<{ name: string; slug?: string }>; edges: Array<{ to?: string; toSymbol?: string }>; outbound: string[] }
+/** The pin button of the card to be pinned, which stands beside the held one from the start. */
+const pinOf = (page: Page) => page.locator(`#map-container .node-card[data-id="${PINNED}"] .local-file-pin`);
 
-/**
- * A row to pin on a card that is not the subject, reached by panning because the reading frame may clip neighbors,
- * chosen so that pinning it rearranges the picture: first the internals row of a
- * card with a dependency not yet drawn, since what it brings in lands in a column already drawn and moves its
- * neighbours, then a symbol row whose symbol a file not yet drawn uses. The choice is made from the bundle's own data,
- * so it holds whatever this repository's graph becomes.
- */
-async function rowToPin(page: Page) {
-  const data = await (await page.request.get("/explorer-data.json")).json() as { graph: { files: Record<string, IndexFile> } };
-  const seen = await page.evaluate(() => {
-    const drawn = [...document.querySelectorAll<HTMLElement>("#map-container .node-card")].map(card => card.dataset.id!);
-    const rows: Array<{ id: string; symbol: string; distance: number }> = [];
-    const frame = document.querySelector("#view-map")!.getBoundingClientRect();
-    for (const card of document.querySelectorAll<HTMLElement>("#map-container .node-card:not(.local-focus)")) {
-      for (const row of card.querySelectorAll<HTMLElement>(".symbol-row:not(.branch-symbol-hidden)")) {
-        const r = row.querySelector(".symbol-label-wrapper")!.getBoundingClientRect();
-        if (!r.width || !r.height) continue;
-        rows.push({ id: card.dataset.id!, symbol: row.dataset.symbol!, distance: Math.hypot(
-          Math.max(0, frame.left - r.left, r.right - frame.right), Math.max(0, frame.top - r.top, r.bottom - frame.bottom)) });
+async function pressPin(page: Page): Promise<void> {
+  await page.locator(`#map-container .node-card[data-id="${PINNED}"] .node-title`).hover();
+  await pinOf(page).click();
+}
+
+interface Frame { t: number; moving: boolean; cards: Array<[string, number, number]>; pressed: [number, number]; loose: string[] }
+
+/** Records, on each frame of four seconds, every thing's place, the middle of the pin pressed, and every line whose end is not at the edge of its own thing. */
+const recordFrames = (page: Page): Promise<void> => page.evaluate(pinned => {
+  const frames: Frame[] = [], t0 = performance.now();
+  (window as unknown as { __frames: Frame[] }).__frames = frames;
+  const tick = (): void => {
+    const scale = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a;
+    const boxes = new Map([...document.querySelectorAll<HTMLElement>("#map-container .things > .thing")].map(el => [(el.firstElementChild as HTMLElement).dataset.id ?? (el.firstElementChild as HTMLElement).dataset.directory ?? "", el.getBoundingClientRect()]));
+    const pin = document.querySelector(`#map-container .node-card[data-id="${pinned}"] .local-file-pin`)!.getBoundingClientRect();
+    const loose: string[] = [];
+    for (const path of document.querySelectorAll<SVGPathElement>("#map-connections .thing-line")) {
+      const matrix = path.getScreenCTM()!;
+      for (const [id, at] of [[path.dataset.targetId!, 0], [path.dataset.sourceId!, path.getTotalLength()]] as const) {
+        const box = boxes.get(id), point = path.getPointAtLength(at), drawn = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+        if (!box) continue;
+        // A line ends at a side, or, between two files of one column, at the top or the foot.
+        const inside = Math.min(drawn.x - box.left, box.right - drawn.x, drawn.y - box.top, box.bottom - drawn.y);
+        if (Math.abs(inside) > 14 * scale) loose.push(`${id}: ${Math.round(inside)}`);
       }
     }
-    return { drawn, rows: rows.sort((a, b) => a.distance - b.distance) };
-  });
-  const shown = new Set(seen.drawn);
-  const internals = seen.rows.find(({ id, symbol }) => symbol === "__internals__" && (data.graph.files[id]?.outbound ?? []).some(other => !shown.has(other)));
-  const offered = seen.rows.find(({ id, symbol }) => {
-    if (symbol === "__internals__") return false;
-    const slug = data.graph.files[id]?.symbols.find(s => s.name === symbol || s.name.replace(/ \([^()]*\)$/u, "") === symbol || s.slug === symbol)?.slug;
-    return slug !== undefined && Object.entries(data.graph.files).some(([other, file]) => !shown.has(other) && file.edges.some(edge => edge.to === id && edge.toSymbol === slug));
-  });
-  const found = internals ?? offered;
-  expect(found, "a row whose pin brings a file not yet drawn").toBeDefined();
-  const row = page.locator(`#map-container .node-card[data-id="${found!.id}"] .symbol-row[data-symbol="${found!.symbol}"] .symbol-label-wrapper`);
-  await panIntoView(page, row);
-  await expect(row.locator(".local-symbol-pin")).toBeInViewport();
-  return row;
-}
+    frames.push({ t: performance.now() - t0, moving: document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.moving === "true",
+      cards: [...boxes].map(([id, box]) => [id, box.left, box.top]), pressed: [(pin.left + pin.right) / 2, (pin.top + pin.bottom) / 2], loose });
+    if (performance.now() - t0 < 4000) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}, PINNED);
 
-interface Frame { t: number; moving: boolean; cards: Array<[string, number, number]>; held: [number, number] | null }
-
-/** Records every wrapper and the acted-on row on each frame, with whether the picture is moving. */
-async function recordFrames(page: Page, heldSelector: string): Promise<void> {
-  await page.evaluate(selector => {
-    const frames: Frame[] = [];
-    (window as unknown as { __frames: Frame[] }).__frames = frames;
-    const t0 = performance.now();
-    const tick = (): void => {
-      const root = document.querySelector<HTMLElement>("#map-container .local-placed");
-      const cards = [...document.querySelectorAll<HTMLElement>("#map-container .local-placed .local-column")].map(el => {
-        const r = el.getBoundingClientRect();
-        return [el.querySelector<HTMLElement>(".node-card")!.dataset.id!, r.left, r.top] as [string, number, number];
-      });
-      const held = document.querySelector(selector)?.getBoundingClientRect();
-      frames.push({ t: performance.now() - t0, moving: root?.dataset.moving === "true", cards, held: held ? [held.left, held.top] : null });
-      if (performance.now() - t0 < 4000) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, heldSelector);
-}
-
-test("a pin moves the picture: cards keep their elements, the acted-on row holds still, and the rest slide to their new places", async ({ page }) => {
-  await openPicture(page, LONG_MOVE_MS);
-  const row = await rowToPin(page);
+test("a pin moves the picture: cards and lines keep their elements, the pressed pin holds still, and the rest slide to their new places", async ({ page }) => {
+  // Long enough that the samples below fall inside the move whatever the machine's frame rate.
+  await openPicture(page, 1500);
   await stamp(page);
-  const before = await cards(page);
+  const before = await cards(page), joined = await lines(page);
   expect(before.length).toBeGreaterThan(2);
-  const clicked = await row.evaluate(el => ({
-    id: el.closest<HTMLElement>(".node-card")!.dataset.id!,
-    symbol: el.closest<HTMLElement>(".symbol-row")!.dataset.symbol!
-  }));
-  const heldSelector = `#map-container .node-card[data-id="${clicked.id}"] .symbol-row[data-symbol="${clicked.symbol}"] .symbol-label-wrapper`;
-  const start = (await row.boundingBox())!;
+  await page.locator(`#map-container .node-card[data-id="${PINNED}"] .node-title`).hover();
   // The page itself records each frame, since the test runner's own clock says nothing about when the page drew.
-  await recordFrames(page, heldSelector);
-  await row.locator(".local-symbol-pin").click();
+  const pressed = (await pinOf(page).boundingBox())!, start = [pressed.x + pressed.width / 2, pressed.y + pressed.height / 2];
+  await recordFrames(page);
+  await pinOf(page).click();
   await localMapSettled(page);
   await page.waitForTimeout(100);
   const after = await cards(page);
   const frames = (await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames)).filter(frame => frame.moving);
   expect(frames.length, "the picture was drawn several times while moving").toBeGreaterThanOrEqual(3);
   const was = new Map(before.map(card => [card.id, card]));
-  const at = (frame: Frame, id: string): [number, number] | null => { const found = frame.cards.find(card => card[0] === id); return found ? [found[1], found[2]] : null; };
-  // Every card the two pictures share is the same element.
+  const at = (frame: Frame, id: string): [number, number] => { const found = frame.cards.find(card => card[0] === id)!; return [found[1], found[2]]; };
   const shared = after.filter(card => was.has(card.id));
   expect(shared.length).toBeGreaterThan(1);
   for (const card of shared) expect(card.stamp, `${card.id} keeps its element`).toBe(was.get(card.id)!.stamp);
-  // The direct Pin acts on a symbol. Its label, including its movement inside the card, stays under the eye.
+  const kept = Object.entries(await lines(page)).filter(([pair]) => joined[pair]);
+  expect(kept.length, "a line stays between the same two cards").toBeGreaterThan(0);
+  for (const [pair, element] of kept) expect(element, `${pair} keeps its element`).toBe(joined[pair]);
   for (const frame of frames) {
-    expect(frame.held, "the acted-on row remains drawn during the move").not.toBeNull();
-    expect(Math.abs(frame.held![0] - start.x), `${clicked.symbol} holds its place at ${Math.round(frame.t)} ms`).toBeLessThanOrEqual(1.5);
-    expect(Math.abs(frame.held![1] - start.y), `${clicked.symbol} holds its place at ${Math.round(frame.t)} ms`).toBeLessThanOrEqual(1.5);
+    const [x, y] = frame.pressed;
+    expect(Math.hypot(x - start[0], y - start[1]), `the pressed pin holds its place at ${Math.round(frame.t)} ms`).toBeLessThanOrEqual(2);
+    expect(frame.loose, `every line ends at its cards at ${Math.round(frame.t)} ms`).toEqual([]);
   }
-  const rest = (await row.boundingBox())!;
-  expect(Math.hypot(rest.x - start.x, rest.y - start.y), `${clicked.symbol} is where it was at rest`).toBeLessThanOrEqual(1.5);
-  // The picture changed, and every card that moved far went monotonically from its old place to its new, part way at the middle frame.
+  const still = (await pinOf(page).boundingBox())!;
+  expect(Math.hypot(still.x + still.width / 2 - start[0], still.y + still.height / 2 - start[1]), "the pin rests where it was pressed").toBeLessThanOrEqual(1);
+  // Every card that moved far went one way from its old place to its new, and was part way at the middle frame.
   const movers = shared.filter(card => Math.hypot(card.left - was.get(card.id)!.left, card.top - was.get(card.id)!.top) > 20);
   expect(movers.length, "some card moved with the change of pins").toBeGreaterThan(0);
   const middle = frames[Math.floor(frames.length / 2)];
@@ -217,52 +115,40 @@ test("a pin moves the picture: cards keep their elements, the acted-on row holds
     for (const axis of [0, 1] as const) {
       const a = axis === 0 ? from.left : from.top, b = axis === 0 ? card.left : card.top;
       if (Math.abs(a - b) <= 20) continue;
-      const path = frames.map(frame => at(frame, card.id)![axis]);
-      const sign = Math.sign(b - a);
+      const path = frames.map(frame => at(frame, card.id)[axis]), sign = Math.sign(b - a);
       for (let i = 1; i < path.length; i++) expect(sign * (path[i] - path[i - 1]), `${card.id} moves one way on axis ${axis}`).toBeGreaterThanOrEqual(-1);
-      const mid = at(middle, card.id)![axis];
+      const mid = at(middle, card.id)[axis];
       expect(Math.abs(mid - a), `${card.id} has left its old place by the middle frame`).toBeGreaterThan(1);
       expect(Math.abs(mid - b), `${card.id} has not yet arrived at the middle frame`).toBeGreaterThan(1);
     }
   }
-  // At rest nothing of the move remains: no element mid-fade, no row displaced.
-  const remnants = await page.evaluate(() => ({
-    faded: document.querySelectorAll('#map-container .local-placed [style*="opacity"]').length,
-    displaced: document.querySelectorAll('#map-container .local-placed [style*="translateY"]').length
-  }));
-  expect(remnants).toEqual({ faded: 0, displaced: 0 });
+  // At rest nothing of the move remains: no element mid-fade.
+  expect(await page.locator('#map-container .local-placed [style*="opacity"]').count()).toBe(0);
 });
 
 for (const way of ["the move length at zero", "motion reduced"] as const) {
-  test(`with ${way} the picture jumps to its new arrangement, as it did before`, async ({ page }) => {
+  test(`with ${way} the picture jumps to its new arrangement`, async ({ page }) => {
     if (way === "motion reduced") await page.emulateMedia({ reducedMotion: "reduce" });
     await openPicture(page, way === "motion reduced" ? undefined : 0);
-    const row = await rowToPin(page);
     await stamp(page);
     const before = await cards(page);
-    await row.locator(".local-symbol-pin").click();
-    expect(await moving(page), "no move runs").toBe(false);
+    await pressPin(page);
+    expect(await page.locator("#map-container .local-placed[data-moving=true]").count(), "no move runs").toBe(0);
     const after = await cards(page);
     await page.waitForTimeout(300);
     expect(await cards(page), "the picture is at rest from the first frame").toEqual(after);
-    // The elements are kept all the same.
     const was = new Map(before.map(card => [card.id, card.stamp]));
-    for (const card of after) if (was.has(card.id)) expect(card.stamp).toBe(was.get(card.id));
+    for (const card of after) if (was.has(card.id)) expect(card.stamp, "the elements are kept all the same").toBe(was.get(card.id));
   });
 }
 
 /**
- * Move Clock (a trial of 2026-11-30, for the owner's eye): where the machine cannot draw every frame, a move either keeps
- * its time and is drawn in fewer pictures (on time, the default and the move as it was), or is drawn in every frame and
- * takes longer (every frame: each frame moves it on by the time since the one before, at most a third of its length).
- * The page is made slow here by a frame loop of the case's own that spends 200 ms in every frame while the move runs.
+ * Where the machine cannot draw every frame, a move keeps its time and is drawn in fewer pictures. The page is made slow
+ * here by a frame loop of the case's own that spends 200 ms in every frame while the move runs.
  */
-test("Move Clock keeps its time on slow 200 ms frames and retired Move Clock control is absent", async ({ page }) => {
-  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION,
-    tuning: { localMap: { ...AT_READING_SIZE, moveMs: 450, searchStarts: 0 } } }) });
-  await openPicture(page);
-  await expect(page.locator("#tuning-move-clock")).toHaveCount(0);
-  const row = await rowToPin(page);
+test("a move keeps its time on slow 200 ms frames", async ({ page }) => {
+  await openPicture(page, 450);
+  await page.locator(`#map-container .node-card[data-id="${PINNED}"] .node-title`).hover();
   await page.evaluate(() => {
     const seen: Array<{ t: number; moving: boolean }> = [];
     (window as unknown as { __slow: typeof seen }).__slow = seen;
@@ -276,13 +162,12 @@ test("Move Clock keeps its time on slow 200 ms frames and retired Move Clock con
     };
     requestAnimationFrame(tick);
   });
-  await row.locator(".local-symbol-pin").click();
+  await pinOf(page).click();
   await localMapSettled(page);
   const seen = await page.evaluate(() => (window as unknown as { __slow: Array<{ t: number; moving: boolean }> }).__slow);
   const moving = seen.filter(frame => frame.moving);
   expect(moving.length, "the move was drawn").toBeGreaterThan(0);
-  const ran = moving.at(-1)!.t - moving[0].t;
   // On time: the move ends within its length and a slow frame or two.
-  expect(ran, JSON.stringify(seen)).toBeLessThanOrEqual(450 + 2 * 220);
+  expect(moving.at(-1)!.t - moving[0].t, JSON.stringify(seen)).toBeLessThanOrEqual(450 + 2 * 220);
   expect(moving.length, "fewer pictures than every frame would give").toBeLessThan(5);
 });

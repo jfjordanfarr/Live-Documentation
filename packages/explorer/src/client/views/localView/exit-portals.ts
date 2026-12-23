@@ -123,7 +123,7 @@ export interface ExitPortal {
   partnerId: string;
   /** Nearest partner's short filename. */
   partnerName: string;
-  /** Nearest partner's layout bounds (used to pan smoothly to it on click). */
+  /** Nearest partner's layout bounds. */
   partnerBounds: Bounds;
   /** All partners represented by this portal, sorted nearest-first. */
   partners: readonly ExitPortalMember[];

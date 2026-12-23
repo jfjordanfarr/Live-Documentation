@@ -12,6 +12,7 @@ import { isDocumentArchetype } from "@live-documentation/engine/config/liveDocum
 import { unreadLinesWords } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { OPENING_KINDS, SQL_OBJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
+import type { StoredPart } from "@live-documentation/stored-form";
 
 import type {
     ExplorerDependencyReference,
@@ -19,6 +20,7 @@ import type {
     ExplorerGraphPayload,
     ExplorerLinkPayload,
     ExplorerNodePayload,
+    ExplorerPart,
     ExplorerPublicSymbol,
     ExplorerTypeReference
 } from "./types";
@@ -375,9 +377,25 @@ function publicSymbolsExtendedOf(file: GraphFile, files: LiveDocGraph["files"]):
             ...(symbol.kind ? { kind: symbol.kind } : {}),
             ...(symbol.openings?.length ? { openings: symbol.openings } : {}),
             ...(symbol.contracts?.length ? { contracts: symbol.contracts } : {}),
-            ...(typeReferences.length ? { typeReferences } : {})
+            ...(typeReferences.length ? { typeReferences } : {}),
+            ...(symbol.parts ? { parts: symbol.parts.map(partOf) } : {})
         };
     });
+}
+
+/** A part as the views read it. Every target is a file of the scan: the scanner names no other (`StoredPart.types`). */
+function partOf(part: StoredPart): ExplorerPart {
+    return {
+        name: part.name,
+        ...(part.role ? { role: part.role } : {}),
+        ...(part.type ? { type: part.type } : {}),
+        ...(part.many ? { many: true } : {}),
+        ...(part.optional ? { optional: true } : {}),
+        ...(part.types ? { targets: part.types.flatMap(type => type.to === undefined ? [] : [{ name: type.name, targetId: type.to, ...(type.toSymbol !== undefined ? { targetAnchor: type.toSymbol } : {}) }]) } : {}),
+        ...(part.parts ? { parts: part.parts.map(partOf) } : {}),
+        ...(part.summary ? { summary: part.summary } : {}),
+        ...(part.symbol !== undefined ? { anchor: part.symbol } : {})
+    };
 }
 
 /**

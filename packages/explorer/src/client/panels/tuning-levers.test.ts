@@ -48,7 +48,10 @@ describe("tuning help", () => {
     // Text Resistance, Control Resistance, and Name Growth left on 2026-12-11 with Pure-GPU Monotonic 2D Zoom (72).
     // Structure Lines left on 2026-12-15 when the unified Show Connections toolbar toggle replaced it across all views (71).
     // Frame left on 2026-12-16 when the single-frame shell retired the sidebar (70).
-    expect(ids.length).toBe(70);
+    // Arrival, Arrival Waits, Arrival Rest, Framing and Pin That Many Use left on 2026-12-22, when a held file came to draw
+    // only what it touches: nothing folds, and the camera keeps the frame a person chose; Slot Lines left with the
+    // descriptions under each name (64).
+    expect(ids.length).toBe(64);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -105,7 +108,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(70);
+    expect(ids.length).toBe(64);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

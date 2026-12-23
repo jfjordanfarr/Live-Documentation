@@ -17,6 +17,7 @@ import {
   type StoredFile
 } from "@live-documentation/stored-form";
 
+import { withoutExportedParts } from "../../../scripts/oracle/exported-parts";
 import { runLiveDocs } from "./generatorCore";
 import {
   checkExportPaths,
@@ -100,7 +101,9 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
     const exportedGraph = deriveLiveDocGraph(parsedDocs, exportLocation);
     const markdownGraph = deriveLiveDocGraph(directDocs, exportLocation);
 
-    expect(JSON.parse(JSON.stringify(exportedGraph))).toEqual(JSON.parse(JSON.stringify(storedGraph)));
+    const compared = withoutExportedParts(exportedGraph, storedGraph);
+    expect(compared.symbols).toBeGreaterThan(20);
+    expect(compared.read).toEqual(compared.stored);
 
     const exportedKeys = Object.keys(exportedGraph.files).sort();
     const markdownKeys = Object.keys(markdownGraph.files).sort();

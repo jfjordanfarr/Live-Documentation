@@ -535,15 +535,13 @@ describe("hostile links and format 4 security boundaries", () => {
         read: { of: `${sentinel}/read.ts` },
         found: `${sentinel}/found.ts`,
         reachFrom: `${sentinel}/reach.ts`,
+        open: [{ of: `${sentinel}/open.ts#Name`, way: ["part"] }],
         when: "deadbeef1234",
         hidden: ["docs"]
       },
       start: { picture: "cards", arranged: "flow" },
       look: {
-        rows: [{ of: "src/Orders.cs", show: "all" }, { of: `${sentinel}/rows.ts`, show: "connected" }],
-        unfolded: ["src/", `${sentinel}/unfolded/`],
-        popped: [`${sentinel}/popped/`],
-        described: [{ of: "src/Orders.cs", open: true }, { of: `${sentinel}/described.ts`, open: false }]
+        popped: [`${sentinel}/popped/`]
       }
     };
 
@@ -669,12 +667,12 @@ describe("hostile links and format 4 security boundaries", () => {
           "system:Gateway",
           "missing/Ghost.cs"
         ],
+        found: "src/Ledger.cs",
         when: "1111111"
       },
       start: { picture: "cards" },
       look: {
-        rows: [{ of: "src/Ledger.cs", show: "all" }],
-        unfolded: ["extra/"],
+        popped: ["extra/"],
         authors: true
       }
     };
@@ -704,7 +702,7 @@ describe("hostile links and format 4 security boundaries", () => {
     void _droppedLook;
     const withoutLookSummary = summarizeLinkCode(`ld:${packLink(withoutLook)}`, { absent });
     expect(withoutLookSummary).toEqual({
-      files: 1,
+      files: 2,
       rows: 3,
       rowsWithParameters: 1,
       folders: 1,

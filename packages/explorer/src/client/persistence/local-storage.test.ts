@@ -158,12 +158,9 @@ describe("persisted 3D discovery defaults", () => {
     expect(restoreTuning("forceGraph", `{"groupWrappers":${saved},"gravity":0.03}`).forceGraph).toMatchObject({ groupWrappers: "skin", gravity: 0.03 });
   });
 
-  it("defaults directoryLayout to structure, ignores retired structureLines, and clamps veilFrost (2026-12-15)", () => {
+  it("ignores the retired directoryLayout and structureLines, and clamps veilFrost (2026-12-15)", () => {
     const defaults = getDefaultTuning();
-    expect(defaults.localMap.directoryLayout).toBe("structure");
-    // Structure was called the grid until 2026-12-04, and was the default then too: a saved "grid" opens as it.
-    expect(restoreLocalMap('{"directoryLayout":"grid"}').directoryLayout).toBe("structure");
-    expect(restoreLocalMap('{"directoryLayout":"flow"}')).toMatchObject({ directoryLayout: "flow" });
+    expect(restoreLocalMap('{"directoryLayout":"flow"}')).toEqual(defaults.localMap);
     expect(restoreTuning("forceGraph", '{"structureLines":"none","gravity":0.03}').forceGraph).toEqual({ ...defaults.forceGraph, gravity: 0.03 });
     expect(defaults.forceGraph.veilFrost).toBe(0.65);
     expect(restoreTuning("forceGraph", '{"veilFrost":0.25}').forceGraph.veilFrost).toBe(0.25);
@@ -231,14 +228,14 @@ describe("saving only what a person changed (2026-10-22)", () => {
     });
     createPersistUiScheduler(() => ({
       ...defaults(),
-      showConnections: { "3d-flow": true, "2d-flow": false, "2d-structure": false, "3d-structure": false }
+      showConnections: { "3d-flow": true, "2d": false, "3d-structure": false }
     })).schedule();
     vi.advanceTimersByTime(150);
     expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({
       version: PERSISTED_UI_VERSION,
-      showConnections: { "3d-flow": true, "2d-flow": false }
+      showConnections: { "3d-flow": true }
     });
-    expect(readPersistedUi()?.showConnections).toEqual({ "3d-flow": true, "2d-flow": false });
+    expect(readPersistedUi()?.showConnections).toEqual({ "3d-flow": true });
   });
 
   it("keeps explicit Off and gravity through a save and reload without changing the storage version", () => {

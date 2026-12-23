@@ -149,31 +149,13 @@ describe("shared packing preferences", () => {
     }
   });
 
-  it("opens a link in Structure unless it says Flow, which it carries only when chosen (2026-11-25)", () => {
-    // The default is Structure (the grid, Folder Grid until 2026-12-04), and a link made with it does not write it.
-    const grid = getDefaultTuning();
-    expect(grid.localMap.directoryLayout).toBe("structure");
-    expect(layoutSettingsOf(grid).localMap).not.toHaveProperty("directoryLayout");
-    expect(readLayoutSettings({ localMap: { directoryLayout: "spiral" } })).toBeUndefined();
-    // Nor does a link that names the default, by its old name or its new one: the default is what it opens in.
-    expect(readLayoutSettings({ localMap: { directoryLayout: "grid" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { directoryLayout: "structure" } })).toBeUndefined();
-    // The unwrapped flow was a second trial value for one afternoon; a link that names it carries nothing.
-    expect(readLayoutSettings({ localMap: { directoryLayout: "flow-tall" } })).toBeUndefined();
-    // A link with Flow chosen carries it through the address and opens in it, whatever the browser last held.
-    const flow = getDefaultTuning();
-    flow.localMap.directoryLayout = "flow";
-    expect(readLayoutSettings({ localMap: { directoryLayout: "flow" } })).toEqual({ localMap: { directoryLayout: "flow" } });
-    const restored = roundTripSettings(layoutSettingsOf(flow));
-    expect(restored.look?.settings?.localMap?.directoryLayout).toBe("flow");
-    expect(applyLayoutSettings(getDefaultTuning(), restored.look?.settings).localMap.directoryLayout).toBe("flow");
-    // A link with the 2D map's settings and no Opened Directory opens in Structure even in a browser whose own tuning holds
-    // Flow; one that explicitly says "grid", its name before 2026-12-04, likewise reads as the default.
-    const unsaid = roundTripSettings(layoutSettingsOf(grid));
-    expect(applyLayoutSettings(flow, unsaid.look?.settings).localMap.directoryLayout).toBe("structure");
-    expect(applyLayoutSettings(flow, readLayoutSettings({ localMap: { columnGap: 72, directoryLayout: "grid" } })).localMap.directoryLayout).toBe("structure");
-    // An address that carries no layout at all leaves the browser's own choice alone.
-    expect(applyLayoutSettings(flow, undefined).localMap.directoryLayout).toBe("flow");
+  it("drops the 2D arrangement a link made before 2026-12-22 names, and keeps the rest", () => {
+    // The 2D cards arrange themselves by what is pinned, so there is nothing for a link to choose.
+    for (const directoryLayout of ["flow", "structure", "grid"]) {
+      expect(readLayoutSettings({ localMap: { directoryLayout } }), directoryLayout).toBeUndefined();
+      expect(readLayoutSettings({ localMap: { columnGap: 72, directoryLayout } }), directoryLayout).toEqual({ localMap: { columnGap: 72 } });
+    }
+    expect(layoutSettingsOf(getDefaultTuning()).localMap).not.toHaveProperty("directoryLayout");
   });
 
   it("carries Step only when away from lines (default since 2026-11-24)", () => {
@@ -190,78 +172,6 @@ describe("shared packing preferences", () => {
       const unsaid = roundTripSettings(layoutSettingsOf(plain));
       expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap).toMatchObject({ step: "lines" });
     }
-  });
-
-  it("carries Arrival only when away from then-neighbours (the default), and normalizes legacy then-neighbours-after/before to default", () => {
-    const plain = getDefaultTuning();
-    expect(plain.localMap.arrival).toBe("then-neighbours");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("arrival");
-    expect(readLayoutSettings({ localMap: { arrival: "then-neighbours" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { arrival: "then-neighbours-after" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { arrival: "then-neighbours-before" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { arrival: "everywhere" } })).toBeUndefined();
-    for (const value of ["reading", "neighbours"] as const) {
-      const chosen = getDefaultTuning();
-      chosen.localMap.arrival = value;
-      const carried = roundTripSettings(layoutSettingsOf(chosen));
-      expect(carried.look?.settings?.localMap?.arrival).toBe(value);
-      expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.arrival).toBe(value);
-      // A link made with the default shows the default in a browser whose own tuning holds another choice.
-      const unsaid = roundTripSettings(layoutSettingsOf(plain));
-      expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap.arrival).toBe("then-neighbours");
-    }
-  });
-
-  it("carries Arrival Waits only when it is not its default since 2026-11-22, waiting while attended", () => {
-    const plain = getDefaultTuning();
-    expect(plain.localMap.arrivalWaits).toBe("attended");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("arrivalWaits");
-    expect(readLayoutSettings({ localMap: { arrivalWaits: "attended" } })).toBeUndefined();
-    for (const waits of ["never", "pointed"] as const) {
-      const chosen = getDefaultTuning();
-      chosen.localMap.arrivalWaits = waits;
-      const carried = roundTripSettings(layoutSettingsOf(chosen));
-      expect(carried.look?.settings?.localMap).toMatchObject({ arrivalWaits: waits });
-      expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap).toMatchObject({ arrivalWaits: waits });
-      const unsaid = roundTripSettings(layoutSettingsOf(plain));
-      expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap).toMatchObject({ arrivalWaits: "attended" });
-    }
-  });
-
-  it("carries the arrival's rest, held to its lever's range and step", () => {
-    const chosen = getDefaultTuning();
-    chosen.localMap.arrivalRest = 3;
-    const carried = roundTripSettings(layoutSettingsOf(chosen));
-    expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.arrivalRest).toBe(3);
-    expect(readLayoutSettings({ localMap: { arrivalRest: 0.1 } })?.localMap?.arrivalRest).toBe(0.5);
-    expect(readLayoutSettings({ localMap: { arrivalRest: 99 } })?.localMap?.arrivalRest).toBe(6);
-    expect(readLayoutSettings({ localMap: { arrivalRest: 1.7 } })?.localMap?.arrivalRest).toBe(1.75);
-  });
-
-  it("carries the arrival's rest only where it is not its default, and reads its absence as the default", () => {
-    // A share of the defaults said arrivalRest 1.5 (the gate of 2026-11-22, local-map-packing.spec.ts): a lever of the
-    // arrival, it is carried as Arrival and Arrival Waits are.
-    expect(layoutSettingsOf(getDefaultTuning()).localMap).not.toHaveProperty("arrivalRest");
-    expect(readLayoutSettings({ localMap: { arrivalRest: 1.5, columnGap: 72 } })?.localMap).toEqual({ columnGap: 72 });
-    const chosen = getDefaultTuning();
-    chosen.localMap.arrivalRest = 3;
-    // A link that carries Local Map settings and says nothing of the rest shows the default in a browser that chose another.
-    expect(applyLayoutSettings(chosen, { localMap: { columnGap: 72 } }).localMap.arrivalRest).toBe(1.5);
-    expect(applyLayoutSettings(chosen, undefined).localMap.arrivalRest).toBe(3);
-  });
-
-  it("carries Framing only when it follows the pins, and reads its absence as by hand (2026-11-19)", () => {
-    const plain = getDefaultTuning();
-    expect(plain.localMap.framing).toBe("hand");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("framing");
-    expect(readLayoutSettings({ localMap: { framing: "hand" } })).toBeUndefined();
-    const chosen = getDefaultTuning();
-    chosen.localMap.framing = "follows";
-    const carried = roundTripSettings(layoutSettingsOf(chosen));
-    expect(carried.look?.settings?.localMap?.framing).toBe("follows");
-    expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.framing).toBe("follows");
-    const unsaid = roundTripSettings(layoutSettingsOf(plain));
-    expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap.framing).toBe("hand");
   });
 
   it("carries Way Down only when it carries the question, and reads its absence as the folder alone (2026-11-22)", () => {

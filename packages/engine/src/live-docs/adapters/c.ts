@@ -38,16 +38,20 @@ import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
 import { folderChildren, type ListedFiles } from "../../tooling/workspaceProbes";
-import { reducedParameterList, UNSPELLED_TYPE } from "../address";
+import { reducedParameterList } from "../address";
 import type {
   DependencyEntry,
   PublicSymbolEntry,
   SourceAnalysisResult,
   SymbolDocumentation,
   SymbolDocumentationLink,
-  SymbolDocumentationParameter
+  SymbolDocumentationParameter,
+  TypeReference
 } from "../core";
-import type { LineSpan, ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SymbolPart } from "../coreTypes";
+import { paragraph, withReferences, type PartShape } from "../symbolParts";
+import { bodyParts, shapeOfDeclared, signatureParts } from "./c.parts";
+import { declaredName, functionDeclaratorOf, innerDeclarator, reducedDeclared, TYPE_SPECIFIER_KINDS, WRAPPING_DECLARATORS } from "./c.types";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
@@ -69,6 +73,10 @@ interface Declared {
   documentation?: SymbolDocumentation;
   /** A function's parameter list reduced to type names and their shape ({@link reducedParameters}), which tells one C++ overload's row from another's. */
   reducedParameters?: string;
+  /** What it is made of by itself; a C++ type's members, symbols of their own, join it in {@link toSymbols}. */
+  parts?: SymbolPart[];
+  /** What a field's type says of it; it stands in its type's parts. */
+  shape?: PartShape;
 }
 
 interface Include {
@@ -101,12 +109,8 @@ interface Access {
   current: string;
 }
 
-/** What a declarator names, and the scopes a qualified one spells: `Box<T>::grow` gives `["Box"]`. */
-interface DeclaredName {
-  node: SyntaxNode;
-  name: string;
-  qualifier: string[];
-}
+/** The kinds that have members. */
+const TYPE_KINDS: ReadonlySet<string> = new Set(TYPE_SPECIFIER_KINDS.values());
 
 const FILE_SCOPE: Scope = { path: [], types: [], inClass: false };
 
@@ -122,25 +126,6 @@ function isCppFile(absolutePath: string): boolean {
   return CPP_EXTENSIONS.has(path.extname(absolutePath).toLowerCase());
 }
 
-/** The kind each type specifier declares. */
-const TYPE_SPECIFIER_KINDS = new Map([
-  ["struct_specifier", "struct"],
-  ["union_specifier", "union"],
-  ["enum_specifier", "enum"],
-  ["class_specifier", "class"]
-]);
-
-/** Declarators that wrap the one holding the name: `*name`, `&name`, `name[3]`, `name = 1`, `(name)`, `name(int)`. */
-const WRAPPING_DECLARATORS = new Set([
-  "pointer_declarator",
-  "reference_declarator",
-  "array_declarator",
-  "init_declarator",
-  "parenthesized_declarator",
-  "attributed_declarator",
-  "function_declarator"
-]);
-
 /** Comments and literals in a macro's body, which the grammar keeps as text. */
 const MACRO_BODY_NOISE = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
 
@@ -150,78 +135,6 @@ function position(node: SyntaxNode): { line: number; character: number } {
 
 function isStatic(node: SyntaxNode): boolean {
   return node.namedChildren.some((child) => child.type === "storage_class_specifier" && child.text === "static");
-}
-
-function innerDeclarator(node: SyntaxNode): SyntaxNode | null {
-  return node.childForFieldName("declarator") ?? node.namedChildren[0] ?? null;
-}
-
-/** The function declarator among a declaration's wrappers, which holds its parameter list: `*name(int)` is a function returning a pointer. */
-function functionDeclaratorOf(declarator: SyntaxNode | null): SyntaxNode | null {
-  for (let current = declarator; current; current = WRAPPING_DECLARATORS.has(current.type) ? innerDeclarator(current) : null) {
-    if (current.type === "function_declarator") return current;
-  }
-  return null;
-}
-
-/**
- * A type specifier as a row's address may hold it: names and shape, never the text as written. A qualified name is
- * its last segment, so that no namespace, and with it no folder's name, is kept (`acme::billing::Invoice` is
- * `Invoice`); a template keeps its type arguments; anything this does not spell (`decltype`, an expression) is one
- * fixed mark.
- */
-function reducedSpecifier(node: SyntaxNode | null): string {
-  switch (node?.type) {
-    case "primitive_type":
-    case "type_identifier":
-    case "sized_type_specifier":
-    case "placeholder_type_specifier":
-      return node.text.replace(/\s+/gu, " ").trim();
-    case "qualified_identifier":
-    case "dependent_type":
-      return reducedSpecifier(node.childForFieldName("name") ?? node.namedChildren[node.namedChildren.length - 1] ?? null);
-    case "template_type": {
-      const list = node.childForFieldName("arguments")?.namedChildren ?? [];
-      const reduced = list.map((argument) => (argument.type === "type_descriptor" ? reducedDeclared(argument) : UNSPELLED_TYPE));
-      return `${reducedSpecifier(node.childForFieldName("name"))}<${reduced.join(",")}>`;
-    }
-    case "struct_specifier":
-    case "class_specifier":
-    case "union_specifier":
-    case "enum_specifier":
-      return reducedSpecifier(node.childForFieldName("name"));
-    default:
-      return UNSPELLED_TYPE;
-  }
-}
-
-/** What a declarator adds to its type's shape, read from the name outward: `*` for a pointer, `&` or `&&` for a reference, `[]` for an array. A function's own parameters are not read: it is `()`. */
-function declaratorShape(node: SyntaxNode | null): string {
-  switch (node?.type) {
-    case "pointer_declarator":
-    case "abstract_pointer_declarator":
-      return `*${declaratorShape(node.childForFieldName("declarator") ?? node.namedChildren.find((child) => child.type.endsWith("declarator")) ?? null)}`;
-    case "reference_declarator":
-    case "abstract_reference_declarator":
-      return `${node.text.startsWith("&&") ? "&&" : "&"}${declaratorShape(node.namedChildren.find((child) => child.type.endsWith("declarator")) ?? null)}`;
-    case "array_declarator":
-    case "abstract_array_declarator":
-      return `${declaratorShape(node.childForFieldName("declarator"))}[]`;
-    case "parenthesized_declarator":
-    case "abstract_parenthesized_declarator":
-      return declaratorShape(node.namedChildren.find((child) => child.type.endsWith("declarator")) ?? null);
-    case "function_declarator":
-    case "abstract_function_declarator":
-      return `${declaratorShape(node.childForFieldName("declarator"))}()`;
-    default:
-      return "";
-  }
-}
-
-/** One declared type: its `const`, its specifier and its declarator's shape. A parameter's name and default are not read. */
-function reducedDeclared(node: SyntaxNode): string {
-  const constant = node.namedChildren.some((child) => child.type === "type_qualifier" && child.text === "const");
-  return `${constant ? "const " : ""}${reducedSpecifier(node.childForFieldName("type"))}${declaratorShape(node.childForFieldName("declarator"))}`;
 }
 
 /** A function's parameter list for its row's address: each parameter's reduced type, `?` after one with a default, `...` for a variable tail. */
@@ -238,35 +151,6 @@ function reducedParameters(declarator: SyntaxNode | null): string | undefined {
   }
   // `f(void)` takes nothing.
   return reducedParameterList(types.length === 1 && types[0] === "void" ? [] : types);
-}
-
-/** The name a declarator declares, through the wrappers around it. */
-function declaredName(declarator: SyntaxNode | null): DeclaredName | undefined {
-  let current = declarator;
-  while (current) {
-    switch (current.type) {
-      case "identifier":
-      case "field_identifier":
-      case "type_identifier":
-      case "destructor_name":
-      case "operator_name":
-        return { node: current, name: current.text.replace(/\s+/g, " "), qualifier: [] };
-      case "qualified_identifier": {
-        const inner = declaredName(current.childForFieldName("name"));
-        if (!inner) return undefined;
-        const scope = current.childForFieldName("scope");
-        const head = scope ? [scope.childForFieldName("name")?.text ?? scope.text] : [];
-        return { ...inner, qualifier: [...head, ...inner.qualifier] };
-      }
-      case "template_function":
-      case "template_method":
-        current = current.childForFieldName("name");
-        break;
-      default:
-        current = WRAPPING_DECLARATORS.has(current.type) ? innerDeclarator(current) : null;
-    }
-  }
-  return undefined;
 }
 
 /** Whether a declarator declares a function rather than a pointer to one, which parenthesizes its name: `int (*callback)(int)`. */
@@ -332,7 +216,7 @@ class FileExtractor {
         break;
       case "function_definition":
         if (scope.inClass || !isStatic(node)) {
-          this.readCallable(node.childForFieldName("declarator"), scope, documented, true);
+          this.readCallable(node, node.childForFieldName("declarator"), scope, documented, true);
         }
         break;
       case "declaration":
@@ -349,7 +233,7 @@ class FileExtractor {
         this.readTypedef(node, scope, documented);
         break;
       case "alias_declaration":
-        this.declare(node.childForFieldName("name"), "type", scope, documented);
+        this.declare(node.childForFieldName("name"), "type", scope, documented, { parts: [{ name: "", ...shapeOfDeclared(node.childForFieldName("type")) }] });
         break;
       case "namespace_definition":
         this.readNamespace(node, scope);
@@ -379,14 +263,14 @@ class FileExtractor {
   }
 
   /** A function, a class's method or constructor, or, when defined at file scope, the program's entry. */
-  private readCallable(declarator: SyntaxNode | null, scope: Scope, documented: SyntaxNode, isDefinition: boolean): void {
+  private readCallable(declaration: SyntaxNode, declarator: SyntaxNode | null, scope: Scope, documented: SyntaxNode, isDefinition: boolean): void {
     const declared = declaredName(declarator);
     if (!declared) return;
     const owner = declared.qualifier.length > 0
       ? declared.qualifier[declared.qualifier.length - 1]
       : scope.inClass ? scope.path[scope.path.length - 1] : undefined;
     const kind = owner === undefined ? "function" : declared.name === owner ? "constructor" : "method";
-    this.declare(declared.node, kind, scope, documented, declared.qualifier, declared.name, reducedParameters(declarator));
+    this.declare(declared.node, kind, scope, documented, { ...declared, reducedParameters: reducedParameters(declarator), parts: signatureParts(declaration, declarator) });
     const isEntry = isDefinition && kind === "function" && scope.path.length === 0 && PROGRAM_ENTRY_NAMES.has(declared.name);
     if (isEntry && !this.facts.program) {
       this.facts.program = { symbol: declared.name, line: declared.node.startPosition.row + 1 };
@@ -404,12 +288,13 @@ class FileExtractor {
     if (type && TYPE_SPECIFIER_KINDS.has(type.type)) this.readTypeSpecifier(type, scope, documented);
     for (const declarator of node.childrenForFieldName("declarator")) {
       if (declaresFunction(declarator)) {
-        this.readCallable(declarator, scope, documented, false);
+        this.readCallable(node, declarator, scope, documented, false);
         continue;
       }
       const declared = declaredName(declarator);
       if (declared) {
-        this.declare(declared.node, scope.inClass ? "field" : "variable", scope, documented, declared.qualifier, declared.name);
+        const shape = shapeOfDeclared(node, declarator);
+        this.declare(declared.node, scope.inClass ? "field" : "variable", scope, documented, { ...declared, ...(scope.inClass ? { shape } : { parts: [{ name: "", ...shape }] }) });
       }
     }
   }
@@ -422,7 +307,8 @@ class FileExtractor {
     const typeNode = declared?.node ?? nameNode;
     const typeName = declared?.name ?? nameNode.text;
     const qualifier = declared?.qualifier ?? [];
-    this.declare(typeNode, TYPE_SPECIFIER_KINDS.get(node.type) ?? "type", scope, documented, qualifier, typeName, undefined, scope.types.join("."));
+    const parts = this.listsMembers(node) ? [] : bodyParts(node);
+    this.declare(typeNode, TYPE_SPECIFIER_KINDS.get(node.type) ?? "type", scope, documented, { qualifier, name: typeName, parts, owner: scope.types.join(".") });
     this.readMembers(node, typeName, scope);
   }
 
@@ -434,11 +320,14 @@ class FileExtractor {
    */
   private readMembers(specifier: SyntaxNode, typeName: string, scope: Scope): void {
     const body = specifier.childForFieldName("body");
-    const access = specifier.type === "class_specifier"
-      ? "private"
-      : this.cpp && (specifier.type === "struct_specifier" || specifier.type === "union_specifier") ? "public" : undefined;
-    if (!body || !access) return;
-    this.readScope(body.namedChildren, { path: [...scope.path, typeName], types: [...scope.types, typeName], inClass: true }, { current: access });
+    if (!body || !this.listsMembers(specifier)) return;
+    const current = specifier.type === "class_specifier" ? "private" : "public";
+    this.readScope(body.namedChildren, { path: [...scope.path, typeName], types: [...scope.types, typeName], inClass: true }, { current });
+  }
+
+  /** Whether a type's public members are symbols of their own; a C struct's and an enum's are only what it is made of. */
+  private listsMembers(specifier: SyntaxNode): boolean {
+    return specifier.type === "class_specifier" || (this.cpp && (specifier.type === "struct_specifier" || specifier.type === "union_specifier"));
   }
 
   /**
@@ -457,7 +346,9 @@ class FileExtractor {
       const declared = declaredName(declarator);
       if (!declared || declared.name === tag) continue;
       const kind = definesBody && tag === undefined && typeKind ? typeKind : "type";
-      this.declare(declared.node, kind, scope, documented, [], declared.name);
+      const members = kind !== "type" && type !== null && this.listsMembers(type);
+      const parts = kind === "type" ? [{ name: "", ...shapeOfDeclared(node, declarator) }] : members || !type ? [] : bodyParts(type);
+      this.declare(declared.node, kind, scope, documented, { name: declared.name, parts });
       if (kind !== "type" && type) this.readMembers(type, declared.name, scope);
     }
   }
@@ -471,20 +362,21 @@ class FileExtractor {
     this.readScope(body.namedChildren, { path: [...scope.path, ...names], types: scope.types, inClass: false });
   }
 
-  private declare(nameNode: SyntaxNode | null, kind: string, scope: Scope, documented: SyntaxNode, qualifier: string[] = [], name = nameNode?.text, reduced?: string, ownerOverride?: string): void {
+  private declare(nameNode: SyntaxNode | null, kind: string, scope: Scope, documented: SyntaxNode, { qualifier = [], name = nameNode?.text, owner, reducedParameters, parts, shape }: Partial<Declared> & { qualifier?: string[] } = {}): void {
     if (!nameNode || !name) return;
     const scopes = [...scope.path, ...qualifier];
-    // For an out-of-line member (`ns::Class::run`), keep only the innermost qualifier segment so namespace names never become part of the row's holder.
-    const owner = ownerOverride ?? (qualifier.length > 0 ? [...scope.types, qualifier[qualifier.length - 1]] : scope.types).join(".");
     this.facts.declarations.push({
       name,
       qualifiedName: scopes.length > 0 ? [...scopes, name].join(".") : undefined,
-      owner,
+      // For an out-of-line member (`ns::Class::run`), keep only the innermost qualifier segment so namespace names never become part of the row's holder.
+      owner: owner ?? (qualifier.length > 0 ? [...scope.types, qualifier[qualifier.length - 1]] : scope.types).join("."),
       kind,
-      member: ownerOverride !== undefined ? scope.inClass : scope.inClass || qualifier.length > 0,
+      member: owner !== undefined ? scope.inClass : scope.inClass || qualifier.length > 0,
       ...position(nameNode),
       documentation: docCommentOf(documented),
-      ...(reduced !== undefined ? { reducedParameters: reduced } : {})
+      ...(reducedParameters !== undefined ? { reducedParameters } : {}),
+      ...(parts?.length ? { parts } : {}),
+      ...(shape ? { shape } : {})
     });
   }
 
@@ -873,16 +765,41 @@ export function resolveInclude(options: { includingFile: string; workspaceRoot: 
 // ---------------------------------------------------------------------------
 
 /** The declarations in source order, each type followed by its members, which a typedef names only after the body. */
-function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
-  return facts.declarations.map((declared) => ({
-    name: declared.name,
-    kind: declared.kind,
-    qualifiedName: declared.qualifiedName,
-    owner: declared.owner,
-    location: { line: declared.line, character: declared.character },
-    documentation: declared.documentation,
-    reducedParameters: declared.reducedParameters
-  }));
+function toSymbols(facts: FileFacts, dependencies: DependencyEntry[]): PublicSymbolEntry[] {
+  const own = new Set(facts.declarations.filter((declared) => !declared.member).map((declared) => declared.name));
+  const headers = new Map(dependencies.flatMap(({ specifier, resolvedPath, symbols }) => (resolvedPath ? symbols.map((name): [string, string] => [name, specifier]) : [])));
+  // A name in a type is this file's own, or one that an included header declares; any other leads nowhere.
+  const bind = (references: TypeReference[]): TypeReference[] | undefined => {
+    const bound = references.flatMap((reference): TypeReference[] => {
+      if (own.has(reference.name)) return [{ ...reference, binding: { kind: "local" } }];
+      const specifier = headers.get(reference.name);
+      return specifier === undefined ? [] : [{ ...reference, binding: { kind: "import", specifier, exportedName: reference.name } }];
+    });
+    return bound.length > 0 ? bound : undefined;
+  };
+  // A public member of a C++ type is a symbol of its own; it is also a part of the type that has it.
+  const members = new Map<string, SymbolPart[]>();
+  for (const { kind, name, line, member, qualifiedName, documentation, shape } of facts.declarations) {
+    if (!member || !qualifiedName) continue;
+    const holder = qualifiedName.slice(0, -name.length - 1);
+    const part: SymbolPart = { name, ...(kind === "method" || kind === "constructor" ? { role: "does" } : {}), ...shape, ...paragraph(documentation?.summary), symbol: { name, line } };
+    const known = members.get(holder);
+    if (known) known.push(part);
+    else members.set(holder, [part]);
+  }
+  return facts.declarations.map((declared) => {
+    const held = TYPE_KINDS.has(declared.kind) ? members.get(declared.qualifiedName ?? declared.name) : undefined;
+    return {
+      name: declared.name,
+      kind: declared.kind,
+      qualifiedName: declared.qualifiedName,
+      owner: declared.owner,
+      location: { line: declared.line, character: declared.character },
+      documentation: declared.documentation,
+      reducedParameters: declared.reducedParameters,
+      parts: withReferences([...(declared.parts ?? []), ...(held ?? [])], bind)
+    };
+  });
 }
 
 /** The names the file uses that the header declares at file scope. */
@@ -937,10 +854,8 @@ async function analyzeCFacts(
   strategy: IncludeStrategy,
   fileIndex: (SourceReads & ListedFiles & Partial<Pick<WorkspaceFileIndex, "extractionCache">>) | undefined
 ): Promise<SourceAnalysisResult> {
-  const result: SourceAnalysisResult = {
-    symbols: toSymbols(facts),
-    dependencies: await toDependencies(facts, absolutePath, workspaceRoot, strategy, fileIndex)
-  };
+  const dependencies = await toDependencies(facts, absolutePath, workspaceRoot, strategy, fileIndex);
+  const result: SourceAnalysisResult = { symbols: toSymbols(facts, dependencies), dependencies };
   if (facts.program && PROGRAM_FILE_EXTENSIONS.has(path.extname(absolutePath).toLowerCase())) {
     result.program = facts.program;
   }

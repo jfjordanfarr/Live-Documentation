@@ -6,8 +6,7 @@ import { defaultHops } from "../../packages/explorer/src/client/views/forceGraph
 import { getVisibleConnections } from "../../packages/explorer/src/client/views/pin-state";
 import type { RelatedDocLink } from "../../packages/explorer/src/shared/staticExplorerData";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
-import { includeNode, scopePins } from "./evaluate";
-import { retainedSubject, type ScopeRun } from "./scopes";
+import { includeNode, retainedSubject, scopePins, type ScopeRun } from "./scopes";
 
 /**
  * Ease the picture the 3D view shows, in either layout, until still or `maxTicks`: since 2026-10-31 the retained files
@@ -26,7 +25,7 @@ export function spatialReport(graph: ExplorerGraphPayload, run: ScopeRun, tuning
   const data = spatialGraphOf(graph, includeNode(pins, retainedSubject(run), filters), shown, layout);
   const metadata = new Map(data.nodes.map(node => [node.id, node]));
   const retained = new Set(run.scope);
-  for (const { link } of getVisibleConnections(pins, graph.links)) { retained.add(id(link.source)); retained.add(id(link.target)); }
+  for (const link of getVisibleConnections(pins, graph.links)) { retained.add(id(link.source)); retained.add(id(link.target)); }
   // The attention set enters first, as it does on the page: the retained files and the subject.
   const attention = new Set(run.scope);
   const subject = retainedSubject(run);

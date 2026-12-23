@@ -165,15 +165,16 @@ export interface CardRows {
   /** Between one row's bottom and the next row's top. */
   gap: number;
   rows: RowMeasure[];
-  /** The key of the Internals row, which stands last whatever the order; null when the card has none. */
-  internals: string | null;
-  /** An expanded card's secondary `.node-symbols-unconnected` grid, standing below the primary grid and refold control. */
-  unconnected?: { header: number; gap: number; rows: RowMeasure[] };
   /** The actual runtime resolution of every endpoint requested by the placement, including hidden or absent anchors. */
   endpoints: ReadonlyMap<string, ResolvedPin | null>;
 }
 
-function orderSection(rows: readonly RowMeasure[], order: readonly string[] | undefined, internals: string | null): RowMeasure[] {
+/**
+ * The rows in the order the order step names them, as the renderer stands
+ * them: a named row per mention of its name, then the rows not named, each
+ * name's rows together in the order the names first stood; with no order named, the rows as they stand.
+ */
+export function orderedRows({ rows }: CardRows, order: readonly string[] | undefined): RowMeasure[] {
   // No order named leaves the rows as they stand, as the renderer does.
   if (!order) return [...rows];
   const byName = new Map<string, RowMeasure[]>();
@@ -187,21 +188,7 @@ function orderSection(rows: readonly RowMeasure[], order: readonly string[] | un
     if (row) ordered.push(row);
   }
   for (const list of byName.values()) ordered.push(...list);
-  if (internals) {
-    const at = ordered.findIndex(row => row.key === internals);
-    if (at >= 0) ordered.push(...ordered.splice(at, 1));
-  }
   return ordered;
-}
-
-/**
- * The rows in the order the order step names them, as the renderer stands
- * them: a named row per mention of its name, then the rows not named, each
- * name's rows together in the order the names first stood, Internals last;
- * with no order named, the rows as they stand.
- */
-export function orderedRows(card: CardRows, order: readonly string[] | undefined): RowMeasure[] {
-  return orderSection(card.rows, order, card.internals);
 }
 
 /**
@@ -222,13 +209,6 @@ export function pinFor(card: CardRows, order: readonly string[] | undefined, dir
   for (const row of orderedRows(card, order)) {
     if (row.key === pin.row) return Math.round(top + pin.offset + 1e-3);
     top += row.height + card.gap;
-  }
-  if (card.unconnected) {
-    let unconnectedTop = card.unconnected.header;
-    for (const row of orderSection(card.unconnected.rows, order, null)) {
-      if (row.key === pin.row) return Math.round(unconnectedTop + pin.offset + 1e-3);
-      unconnectedTop += row.height + card.unconnected.gap;
-    }
   }
   throw new Error(`The cached endpoint ${JSON.stringify(symbol ?? "*")} resolves to missing row ${JSON.stringify(pin.row)}.`);
 }

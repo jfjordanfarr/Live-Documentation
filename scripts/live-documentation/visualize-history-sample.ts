@@ -94,11 +94,18 @@ function usage(): string {
     ].join("\n");
 }
 
+/** One Explorer to build of a scripted repository: where it goes, how much of the history it carries, and what to call it. */
+interface SampleOutput {
+    dir: string;
+    history: Parameters<typeof buildStaticExplorer>[0]["history"];
+    label: string;
+}
+
 /** Builds a script's repository in a temporary folder, computes its history and writes the bundles asked for. */
 async function buildSample(
     script: ScriptedCommit[],
     configInput: typeof SCRIPTED_CONFIG,
-    outputs: Array<{ dir: string; history: Parameters<typeof buildStaticExplorer>[0]["history"]; label: string }>,
+    outputs: SampleOutput[],
     prebuiltAssets: ExplorerAssets,
     jobs: number
 ): Promise<void> {
@@ -128,8 +135,8 @@ async function main(): Promise<void> {
         return;
     }
     const jobs = Math.max(1, Math.min(4, Math.floor(os.cpus().length / 4)));
-    const outputs = [{ dir: options.outputDir, history: { rule: "all" } as const, label: "the scripted repository" }];
-    if (options.windowOutputDir) outputs.push({ dir: options.windowOutputDir, history: { rule: "last", count: options.window } as const, label: `its window of the last ${options.window}` });
+    const outputs: SampleOutput[] = [{ dir: options.outputDir, history: { rule: "all" }, label: "the scripted repository" }];
+    if (options.windowOutputDir) outputs.push({ dir: options.windowOutputDir, history: { rule: "last", count: options.window }, label: `its window of the last ${options.window}` });
     await withExplorerAssets(async (assets) => {
         const tasks: Array<Promise<void>> = [
             buildSample(SCRIPT, SCRIPTED_CONFIG, outputs, assets, jobs)

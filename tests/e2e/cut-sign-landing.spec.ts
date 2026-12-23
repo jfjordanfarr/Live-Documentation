@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { folderAddress, linkCode } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -9,8 +10,7 @@ import { localMapStill } from "./still-picture";
  * as it is drawn: each count must be the number of the watched step's cards past its edge, and a press must bring at
  * least one of those cards wholly into the frame, the count falling by at least as many as came in.
  *
- * Read on the estate sample, the suite's own small picture, by the road the testers took: the first picture, whose
- * counts watch the top level, then a file chosen in the search with Enter, which lays the picture out again under them.
+ * Read on this repository's client folder, opened with nothing held: its cards are more than a window shows at once.
  */
 
 interface Box { left: number; top: number; right: number; bottom: number }
@@ -39,20 +39,10 @@ const read = (page: Page) => page.evaluate(() => {
     camera: getComputedStyle(document.querySelector("#map-viewport")!).transform };
 });
 
-/** The estate's first picture, then PaymentsContext.cs chosen in the search with Enter, at rest. */
+/** A folder of many files, opened and at rest. */
 async function arrive(page: Page): Promise<void> {
-  await page.goto("/samples/estate/?view=local");
+  await page.goto(`/?s=${linkCode({ start: "cards", held: [folderAddress("packages/explorer/src/client")] })}`);
   await page.waitForSelector("#map-container .local-placed", { timeout: 20_000 });
-  await localMapStill(page);
-  // The first picture's counts watch the scanned folder's top level, as every first picture's do (2026-12-01).
-  await expect(page.locator("#map-container"), "the first picture watches the top level").toHaveAttribute("data-cut-of", "/");
-  await page.click("#search-subject");
-  await page.keyboard.type("PaymentsContext.cs");
-  await page.waitForSelector("#search-subject-results .search-row");
-  await page.keyboard.press("Enter");
-  await expect(page.locator('#map-container .node-card[data-id="PaymentService/Data/PaymentsContext.cs"]')).toBeVisible({ timeout: 15_000 });
-  await localMapStill(page);
-  await page.waitForTimeout(400);
   await localMapStill(page);
 }
 
@@ -62,7 +52,7 @@ test("a count at the frame's edge counts the cards drawn past it, and a press la
   await arrive(page);
   const first = await read(page);
   const edges = Object.keys(first.said) as Edge[];
-  expect(edges.length, `after the search's Enter some count stands at an edge (watching ${first.of})`).toBeGreaterThan(0);
+  expect(edges.length, `some count stands at an edge (watching ${first.of})`).toBeGreaterThan(0);
   expect.soft(first.said, `each count is the number of ${first.of}'s cards drawn past its edge`).toEqual(first.past);
   for (const edge of edges) {
     await arrive(page);

@@ -52,6 +52,20 @@ export interface SceneRoom {
   tunnels: readonly MembraneGroup[];
 }
 
+/** What stands on the 2D map and can go somewhere in 3D: files, folders and open names. */
+const TRAVELLERS = ".node-card, .thing-folder, .thing-sheet, .local-directory-closed";
+
+/** What the 3D picture calls the thing a card stands for. An open name has nothing there. */
+function travellerId(card: HTMLElement): string {
+  const { id, sheet, directory } = card.dataset;
+  return id ?? (sheet !== undefined ? `sheet:${sheet}` : directoryNodeId(directory!));
+}
+
+/** The folder a card stands in: the outline round it, or where the map draws none, the folder of its file. */
+function folderAround(card: HTMLElement): string {
+  return card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? card.dataset.id?.replace(/\/?[^/]*$/u, "") ?? "";
+}
+
 interface CardSnapshot {
   directory: string;
   /** Where the card's title stands and its name: its token travels as the 3D file does, in the 3D file's colour. */
@@ -71,6 +85,8 @@ interface WireSnapshot {
   provider: string;
   consumer: string;
   path: boolean;
+  /** Whether it is drawn in the 3D button's colour, as the way back of files that use each other. */
+  back: boolean;
   points: TransitionPoint[];
   opacity: number;
   width: number;
@@ -127,25 +143,39 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
   // What the transition can show of a copy: its frame, grown so that a part standing a little past its box is kept.
   const seen = { left: frame.left - SEEN_MARGIN, top: frame.top - SEEN_MARGIN, right: frame.right + SEEN_MARGIN, bottom: frame.bottom + SEEN_MARGIN };
   const catalog = copyStyleCatalog(root.ownerDocument);
-  const cards = [...root.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed")].flatMap(card => {
-    const directory = card.classList.contains("local-directory-closed");
-    const title = card.querySelector<HTMLElement>(directory ? ".local-directory-closed__name" : ".node-title");
+  const cards = [...root.querySelectorAll<HTMLElement>(TRAVELLERS)].flatMap(card => {
+    const id = travellerId(card), title = card.querySelector<HTMLElement>(".node-title .local-file-name, .thing-head .thing-name, .local-directory-closed__name");
     if (!title) return [];
     const rect = card.getBoundingClientRect(), t = title.getBoundingClientRect();
     // Copy what the reader saw on the map. A card off screen can come into view as a named file on withdrawal.
     const x = t.left + t.width / 2, y = t.top + t.height / 2;
-    const snapshot: CardSnapshot = { directory: card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? "",
-      file: { id: directory ? directoryNodeId(card.dataset.directory!) : card.dataset.id!,
-      name: title.textContent ?? "", x, y, radius: 5 },
+    const snapshot: CardSnapshot = { directory: folderAround(card),
+      file: { id, name: title.textContent ?? "", x, y, radius: 5 },
       clone: null, width: card.offsetWidth, height: card.offsetHeight, scale: rect.width / card.offsetWidth,
       offsetX: x - rect.left, offsetY: y - rect.top };
     // Under reduced motion there is no transition to draw a copy in: none is made, and the switch does not wait for any.
     if (moving && meets(rect, frame)) copies.push({ steps: visualCopySteps(card, catalog, catalog.hostAValues, true, seen, { x, y }), done: copy => { snapshot.clone = copy; } });
     return [snapshot];
   });
+  // The ribbon between an open name and its sheet goes with them. It has no name and nothing in 3D stands for it.
+  if (moving) for (const tie of root.querySelectorAll<SVGPathElement>(".thing-tie")) {
+    const rect = tie.getBoundingClientRect(), box = tie.getBBox();
+    if (!box.width || !box.height || !meets(rect, frame)) continue;
+    const copy = tie.cloneNode(false) as SVGPathElement, style = getComputedStyle(tie), clone = document.createElement("div");
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.width} ${box.height}`);
+    Object.assign(svg.style, { width: "100%", height: "100%", overflow: "visible" });
+    Object.assign(copy.style, { fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth, opacity: style.opacity });
+    svg.append(copy); clone.append(svg);
+    cards.unshift({ directory: "", file: { id: `ribbon:${cards.length}`, name: "", x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, radius: 0 },
+      clone, width: box.width, height: box.height, scale: rect.width / box.width, offsetX: rect.width / 2, offsetY: rect.height / 2 });
+  }
   const cardsDone = performance.now();
   performance.measure("live-docs:capture-cards", { start: started, end: cardsDone });
   const svgCtms = new WeakMap<SVGSVGElement, DOMMatrix | null>();
+  // A line that ends at a folder says the folder's path, and the 3D picture has its own name for it.
+  const folders = new Set([...root.querySelectorAll<HTMLElement>(".thing-folder")].map(card => card.dataset.directory!));
+  const endAt = (thing: string): string => folders.has(thing) ? directoryNodeId(thing) : thing;
   const wires = [...root.querySelectorAll<SVGPathElement>(".connection-path")].flatMap(path => {
     if (!path.dataset.sourceId || !path.dataset.targetId) return [];
     const style = getComputedStyle(path);
@@ -169,7 +199,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     const local = outline ? sampleOutline(outline, steps)
       : Array.from({ length: steps + 1 }, (_, i) => path.getPointAtLength(length * i / steps));
     const points = local.map(point => ({ x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f }));
-    return [{ provider: path.dataset.targetId, consumer: path.dataset.sourceId, path: path.dataset.pathWire === "true", points,
+    return [{ provider: endAt(path.dataset.targetId), consumer: endAt(path.dataset.sourceId), path: path.dataset.pathWire === "true", back: path.matches(".thing-line--back"), points,
       opacity, route: path.tagName === "path" && !path.classList.contains("bundle-run"),
       width: parseFloat(style.strokeWidth) * Math.hypot(matrix.a, matrix.b) }];
   });
@@ -510,8 +540,9 @@ export function animatePerspective(
         context.globalAlpha = wire.opacity * (1 - fold) + gathered * fold;
         context.lineWidth = wire.width * (1 - fold) + (path ? 2 : 1) * fold;
         const gradient = context.createLinearGradient(a.x - viewport.left, a.y - viewport.top, b.x - viewport.left, b.y - viewport.top);
-        gradient.addColorStop(0, path ? mix(palette.role.offers, palette.scene.wire, fold) : palette.role.offers);
-        gradient.addColorStop(1, path ? mix(palette.role.uses, palette.scene.wire, fold) : palette.role.uses);
+        const offers = wire.back ? palette.signal.cue : palette.role.offers, uses = wire.back ? palette.signal.cue : palette.role.uses;
+        gradient.addColorStop(0, path ? mix(offers, palette.scene.wire, fold) : offers);
+        gradient.addColorStop(1, path ? mix(uses, palette.scene.wire, fold) : uses);
         context.strokeStyle = gradient;
         context.beginPath();
         points.forEach((point, i) => {
@@ -801,7 +832,7 @@ const ALWAYS_CHECK_PROPS = [
   "overflow-x", "overflow-y", "overflow-block", "overflow-inline", "text-overflow",
   "fill", "stroke", "stroke-width", "fill-opacity", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "stroke-linejoin",
   "clip-path", "mask", "mask-image", "background-color", "background-image", "box-shadow",
-  "z-index", "pointer-events", "cursor", "user-select", "contain", "isolation",
+  "z-index", "cursor", "user-select", "contain", "isolation",
   "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
   "border-block-start-width", "border-block-end-width", "border-inline-start-width", "border-inline-end-width",
   "border-top-style", "border-right-style", "border-bottom-style", "border-left-style",
@@ -890,7 +921,6 @@ function probeInheritedOverrides(): string {
     "text-size-adjust: 150%",
     "visibility: hidden",
     "cursor: crosshair",
-    "pointer-events: none",
     "user-select: none",
     "overflow-wrap: anywhere",
     "word-break: break-all",
@@ -997,7 +1027,8 @@ function copyStyleCatalog(doc: Document): CopyStyleCatalog {
     const name = csA.item(i);
     // Custom properties are never read by a classless copy, animations must never replay on a frozen frame, and
     // properties absent from every stylesheet and core layout set only appear via element inline styles (checked below).
-    if (name.startsWith("--") || name === "animation" || name.startsWith("animation-") || (usedProps && !usedProps.has(name))) continue;
+    // Nothing points at a copy, and what the map says of pointing changes while it is copied, as its view is put away.
+    if (name.startsWith("--") || name === "pointer-events" || name === "animation" || name.startsWith("animation-") || (usedProps && !usedProps.has(name))) continue;
     propNames.push(name);
   }
   const indexOf = new Map(propNames.map((name, index) => [name, index]));
@@ -1242,7 +1273,7 @@ function* visualCopyStepsWithStyle(
     }
   }
   if (declarations.length > 0) copy.style.cssText = declarations.join("");
-  if (root.classList.contains("node-title")) copy.classList.add("perspective-title");
+  if (root.matches(".node-title, .thing-head")) copy.classList.add("perspective-title");
   if (root instanceof HTMLCanvasElement && copy instanceof HTMLCanvasElement) copy.getContext("2d")?.drawImage(root, 0, 0);
   yield;
   if (beforePseudo) copy.append(buildPseudoCopy(beforePseudo, catalog, ownValues));
