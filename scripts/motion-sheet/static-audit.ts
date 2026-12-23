@@ -73,10 +73,10 @@ export async function runStaticClosingLinkAudit(
   const errors: string[] = [];
   const states: StaticStateAudit[] = [];
 
-  const openClosingLink = async (subject: string, localMapTuning: Record<string, unknown> = {}, palette?: string) => {
+  const openClosingLink = async (subject: string, palette?: string) => {
     const stored: Record<string, unknown> = {
       version: PERSISTED_UI_VERSION,
-      tuning: { localMap: { searchStarts: 0, ...localMapTuning }, ...(palette ? { colour: { palette } } : null) }
+      tuning: { localMap: { searchStarts: 0 }, ...(palette ? { colour: { palette } } : null) }
     };
     const context = await browser.newContext({
       viewport: LAPTOP_VIEWPORT,
@@ -239,7 +239,7 @@ export async function runStaticClosingLinkAudit(
   }
 
   // 4. Reading scale on export.ts with Descriptions on
-  const session2 = await openClosingLink(CLOSING_LINK_EXPORT, { arrival: "reading" });
+  const session2 = await openClosingLink(CLOSING_LINK_EXPORT);
   try {
     states.push(await evaluateMapState(session2.page, "04-reading-descriptions", "Reading scale on export.ts with Descriptions on", {
       checkProse: true,
@@ -250,7 +250,7 @@ export async function runStaticClosingLinkAudit(
   }
 
   // 5. Paper palette in Fit
-  const session3 = await openClosingLink(CLOSING_LINK_HEAD_CHECK, {}, "paper");
+  const session3 = await openClosingLink(CLOSING_LINK_HEAD_CHECK, "paper");
   try {
     const { page } = session3;
     // Also ensure Paper palette is active via select control if localStorage schema differs.

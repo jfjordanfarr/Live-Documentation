@@ -4,7 +4,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { type LinkAsk, linkCode, rowAddress } from "./link-state";
 import { openKey } from "./shell-nav";
-import { arriveAtReadingSize, AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 /**
  * Tone on the 2D Local Map (2026-11-15; the owner's "font hierarchy" and "more little nits than we can count"). Read
@@ -59,7 +59,7 @@ test("a card's names lead the prose that describes it, each legible against the 
   // Its subject is the tones at reading size and three presses out, not the arrival: it begins at reading size, where
   // the arrival that ships (2026-11-22) would have pulled back already and three presses would be the overview.
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await open(page, `/?s=${linkCode({ start: "cards", subject: wordSeams })}`, wordSeams);
   const card = `.node-card[data-id="${wordSeams}"]`;
@@ -86,7 +86,6 @@ const WIRE = 0.7;
 
 test("no wire glows, and a hovered row's own wires stand out by the others' fading", async ({ page }) => {
   // At reading size, where the row stands to be pointed at.
-  await arriveAtReadingSize(page);
   await open(page, estate(), payment);
   const rest = await wires(page);
   const plain = rest.filter(wire => !wire.classes.includes("bundle-run"));
@@ -113,7 +112,7 @@ test("no wire glows, and a hovered row's own wires stand out by the others' fadi
 test("zoomed far out, wires keep their resting opacity without any glow", async ({ page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await open(page, estate({ held: [rowAddress(payment, "PaymentService")] }), payment);
   await zoomOut(page, 7);

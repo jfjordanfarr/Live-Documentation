@@ -1568,8 +1568,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     fromTarget: CameraPoint;
     to: CameraPoint;
     toTarget: CameraPoint;
+    /** How long it takes, in milliseconds; a turn of the wheel's when it says nothing. */
+    lasts?: number;
     cursor?: { x: number; y: number; anchor: CameraPoint };
   } | null = null;
+  /** The camera a person had set when they left for 2D, and the picture it looked at: coming back to that picture gives it back. */
+  let leftCamera: { position: CameraPoint; target: CameraPoint; tracking: boolean; scope: string } | null = null;
   let leaders: SVGSVGElement;
   let actionBody: SpatialLabelBody | undefined;
   let focusLabel: HTMLButtonElement | null = null;
@@ -2840,6 +2844,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /**
    * Release a 2D -> 3D transition screen anchor and smoothly frame the 3D subject and neighborhood in the viewport,
    * symmetric with `localView.settleIntoFrame()` on 3D -> 2D so off-center 2D cards never strand the 3D graph in a corner.
+   * A picture a person had moved before they left for 2D goes back to where they had it.
    */
   function settleIntoFrame(): void {
     subjectAnchor = null;
@@ -2852,6 +2857,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     trackingLocked = true;
     trackingAnchor = null;
     wheelTracksFocus = focusedId !== null;
+    if (leftCamera && leftCamera.scope === lastScopeKey) {
+      const { x, y, z } = (forceGraphInstance.controls() as { target: CameraPoint }).target;
+      following = false;
+      trackingLocked = leftCamera.tracking;
+      zoomMotion = { started: performance.now(), lasts: 650, from: { ...forceGraphInstance.cameraPosition() }, fromTarget: { x, y, z }, to: leftCamera.position, toTarget: leftCamera.target };
+    }
     if (active) updateFocus(performance.now());
   }
 
@@ -3117,6 +3128,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Shown again after a perspective change has played: its spheres enter now, and the building goes on with them.
     if (value && !active) transitioning = false;
     if (!value && active) {
+      if (forceGraphInstance && !transitioning) {
+        const { x, y, z } = (forceGraphInstance.controls() as { target: CameraPoint }).target;
+        leftCamera = userNavigatedCamera ? { position: { ...forceGraphInstance.cameraPosition() }, target: { x, y, z }, tracking: trackingLocked, scope: lastScopeKey } : null;
+      }
       leaders?.replaceChildren();
       placedNames = "";
       lastFocusedEndpointsSig = "";
@@ -3209,7 +3224,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (syncInspectionAction() || (inspectedActionId && !actionTargetId)) refreshActionStrip();
     if (zoomMotion && advanceCamera) {
       const motion = zoomMotion;
-      const t = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - motion.started) / 180);
+      const t = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - motion.started) / (motion.lasts ?? 180));
       const k = 1 - Math.pow(1 - t, 3);
       const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
       forceGraphInstance.cameraPosition(mix(motion.from, motion.to), mix(motion.fromTarget, motion.toTarget));

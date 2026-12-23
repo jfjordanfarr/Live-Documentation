@@ -33,7 +33,7 @@ const DEFAULT_FILTERS: Filters = { showTests: true, showDocs: false };
 /** The saved tuning: the suite's still Local Map search, and the choices of the case. */
 async function seed(page: Page, groupWrappers?: GroupWrappers): Promise<void> {
   await page.addInitScript(([key, version, wrappers]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" },
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0 },
       ...(wrappers ? { forceGraph: { groupWrappers: wrappers } } : {}) } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, groupWrappers ?? null] as const);
 }

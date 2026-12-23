@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { fitParentPath, HANDLE_AIR, HANDLE_LINE, HANDLE_MAX_SCALE, HANDLE_STRIP, handleParts, handleReach, stripColumns, type StripBox } from "./directory-handle";
+import { fitParentPath, HANDLE_AIR, HANDLE_LINE, HANDLE_STRIP, handleParts, handleReach, stripColumns, type StripBox } from "./directory-handle";
 
 /** Every character ten units wide, so a width says a count of characters. */
 const measure = (text: string): number => text.length * 10;
 
 describe("the strip above an opened directory's cards", () => {
-  it("keeps a fixed 60-unit strip tall enough for a scaled handle", () => {
+  it("keeps a fixed 60-unit strip taller than a line of its handle", () => {
     expect(HANDLE_STRIP).toBe(60);
-    expect(HANDLE_LINE * HANDLE_MAX_SCALE).toBeLessThanOrEqual(HANDLE_STRIP);
+    expect(HANDLE_LINE).toBeLessThan(HANDLE_STRIP);
     expect(HANDLE_AIR).toBe(6);
   });
 });

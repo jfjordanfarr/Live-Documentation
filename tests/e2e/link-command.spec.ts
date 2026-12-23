@@ -167,11 +167,11 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination">
 const snapshotIn = (address: string): LinkRead => linkIn(address);
 
 /**
- * What a link carries as plain data, so that two compare field by field. Popped shells and unfolded
- * folders compare only by whether the link names any, as this comparison always has.
+ * What a link carries as plain data, so that two compare field by field. Popped shells compare only by whether the link
+ * names any, as this comparison always has.
  */
 const comparable = (link: LinkRead): Record<string, unknown> => JSON.parse(JSON.stringify({
-  ...link, popped: link.popped && [], unfolded: link.unfolded && []
+  ...link, popped: link.popped && []
 })) as Record<string, unknown>;
 
 /** The destination field's words for a destination: its name, and where it stands. */
@@ -289,7 +289,7 @@ test("the plain address with a file opens it as the subject with no pin, today's
  */
 test("a link the command prints opens as it says for a visitor whose own Tuning differs, and leaves their Tuning as it was", async ({ browser, baseURL }) => {
   test.setTimeout(180_000);
-  const seeded = JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "off" } } });
+  const seeded = JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, step: "whole" }, forceGraph: { groupWrappers: "off" } } });
   const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin: new URL(baseURL!).origin, localStorage: [{ name: PERSISTED_UI_KEY, value: seeded }] }] } });
   try {
     const page = await context.newPage();
@@ -297,17 +297,17 @@ test("a link the command prints opens as it says for a visitor whose own Tuning 
     await page.goto(link(["--pin", MAIN, "--3d", "--layout", "flow"]).address);
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers"), "the link's Skin wrappers, not the visitor's Off").toHaveValue("skin");
-    await expect(page.locator("#tuning-arrival"), "the link's default arrival, not the visitor's Reading").toHaveValue("then-neighbours");
+    await expect(page.locator("#tuning-step"), "the link's default step, not the visitor's Whole").toHaveValue("lines");
 
     await page.goto(link(["--pin", MAIN, "--3d", "--layout", "flow", "--without-tuning"]).address);
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers")).toHaveValue("off");
-    await expect(page.locator("#tuning-arrival")).toHaveValue("reading");
+    await expect(page.locator("#tuning-step")).toHaveValue("whole");
 
     await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(MAIN)}`);
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers"), "the visitor's own Off wrappers are back").toHaveValue("off");
-    await expect(page.locator("#tuning-arrival"), "the visitor's own Reading arrival is back").toHaveValue("reading");
+    await expect(page.locator("#tuning-step"), "the visitor's own step is back").toHaveValue("whole");
     expect(await page.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY), "the stored tuning is what was seeded").toBe(seeded);
   } finally {
     await context.close();

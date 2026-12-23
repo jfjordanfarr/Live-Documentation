@@ -10,9 +10,8 @@
 
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, readPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, DIRECTION_MARKS, FLOW_POLARITIES, HISTORY_GRANULARITIES, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { DEFAULT_DOOR_PULL } from "../views/forceGraphPolarity";
-import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
 
@@ -70,19 +69,11 @@ export const getDefaultTuning = (): TuningConfig => ({
     laceReach: 18,
     laceCurl: 12,
     laceWidth: 2.5,
-    collapseOnHover: false,
-    collapseOnPin: true,
     symbolOrder: "layout",
     moveMs: 450,
-    arrival: ARRIVALS[0],
-    arrivalWaits: ARRIVAL_WAITS[0],
-    arrivalRest: ARRIVAL_REST_S,
-    framing: FRAMINGS[0],
     step: STEPS[0],
     directionMarks: DIRECTION_MARKS[0],
     wayDown: WAY_DOWNS[0],
-    hubPins: HUB_PINS[0],
-    slotLines: 2,
     searchStarts: 32,
     searchPatience: 8,
     // Least Gain 0.1 and Starts Before The Picture 8 since the owner's decision of 2026-11-30, trials until then at none
@@ -99,7 +90,6 @@ export const getDefaultTuning = (): TuningConfig => ({
     churnCost: 100,
     membraneNeck: 60,
     membranePadding: 12,
-    cardMaxWidth: null,
     membraneDepth: null,
     ...LAYOUT_PRESETS.relaxed.localMap
   },
@@ -229,11 +219,8 @@ export const readPersistedUi = (): PersistedUi | null => {
         const laceReach = readFiniteNumber(localMapRaw.laceReach);
         const laceCurl = readFiniteNumber(localMapRaw.laceCurl);
         const laceWidth = readFiniteNumber(localMapRaw.laceWidth);
-        const collapseOnHover = readBoolean(localMapRaw.collapseOnHover);
-        const collapseOnPin = readBoolean(localMapRaw.collapseOnPin);
         const symbolOrder = readSymbolOrder(localMapRaw.symbolOrder);
         const moveMs = readFiniteNumber(localMapRaw.moveMs);
-        const slotLines = readFiniteNumber(localMapRaw.slotLines);
         const searchStarts = readFiniteNumber(localMapRaw.searchStarts);
         const searchPatience = readFiniteNumber(localMapRaw.searchPatience);
         const searchLeastGain = readFiniteNumber(localMapRaw.searchLeastGain);
@@ -250,7 +237,6 @@ export const readPersistedUi = (): PersistedUi | null => {
         const bandGap = readFiniteNumber(localMapRaw.bandGap);
         const membraneNeck = readFiniteNumber(localMapRaw.membraneNeck);
         const membranePadding = readFiniteNumber(localMapRaw.membranePadding);
-        const cardMaxWidth = readNullableNumber(localMapRaw.cardMaxWidth);
         const membraneEvenness = readFiniteNumber(localMapRaw.membraneEvenness);
         const membraneSimplicity = readFiniteNumber(localMapRaw.membraneSimplicity);
         const rowLevelness = readFiniteNumber(localMapRaw.rowLevelness);
@@ -263,11 +249,8 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(laceReach !== undefined ? { laceReach } : null),
           ...(laceCurl !== undefined ? { laceCurl } : null),
           ...(laceWidth !== undefined ? { laceWidth } : null),
-          ...(collapseOnHover !== undefined ? { collapseOnHover } : null),
-          ...(collapseOnPin !== undefined ? { collapseOnPin } : null),
           ...(symbolOrder !== undefined ? { symbolOrder } : null),
           ...(moveMs !== undefined ? { moveMs } : null),
-          ...(slotLines !== undefined ? { slotLines } : null),
           ...(searchStarts !== undefined ? { searchStarts } : null),
           ...(searchPatience !== undefined ? { searchPatience } : null),
           ...(searchLeastGain !== undefined ? { searchLeastGain } : null),
@@ -284,7 +267,6 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(bandGap !== undefined ? { bandGap } : null),
           ...(membraneNeck !== undefined ? { membraneNeck } : null),
           ...(membranePadding !== undefined ? { membranePadding } : null),
-          ...(cardMaxWidth !== undefined ? { cardMaxWidth } : null),
           ...(membraneEvenness !== undefined ? { membraneEvenness } : null),
           ...(membraneSimplicity !== undefined ? { membraneSimplicity } : null),
           ...(rowLevelness !== undefined ? { rowLevelness } : null),

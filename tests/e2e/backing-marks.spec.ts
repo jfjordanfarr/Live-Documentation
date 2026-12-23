@@ -4,7 +4,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { backdrop, contrastRatio, parseColour } from "./contrast";
 import { folderAddress, linkCode } from "./link-state";
 import { parkPointer } from "./shell-nav";
-import { AT_READING_SIZE, localMapSettled } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 /**
  * How a 2D card marks its backing (settled on Edge and ring, 2026-12-06). Read from the page as the browser computed it,
@@ -31,7 +31,7 @@ async function openGrid(page: Page): Promise<void> {
 async function seed(page: Page): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, moveMs: 0 } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, moveMs: 0 } } })
   });
 }
 

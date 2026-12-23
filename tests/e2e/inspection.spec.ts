@@ -2,12 +2,14 @@ import { test, expect, type Page } from "@playwright/test";
 import type { Camera } from "three";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
-import { documentTarget, inDialog, internalsAddress, linkCode, linkOf, rowAddress } from "./link-state";
+import { documentTarget, inDialog, internalsAddress, linkAt, linkCode, linkOf, rowAddress } from "./link-state";
 import { expectSubject } from "./shell-nav";
-import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
+import { localMapSettled, panIntoView } from "./still-picture";
 
 const A = "Portal/Services/GatewayClient.cs";
 const B = "Portal/Models/PaymentResultModel.cs";
+/** The one name the client's file offers; what it does stands inside it. */
+const CLIENT = "GatewayClient (class)";
 const snapshot = (page: Page) => linkOf(page);
 const card = (page: Page, id: string) => page.locator(`.node-card[data-id="${id}"]`);
 
@@ -37,19 +39,18 @@ const geometry = (page: Page) => page.locator("#map-container .node-card").evalu
 test.use({ viewport: { width: 1600, height: 1000 } });
 
 /** These journeys inspect cards and symbol controls at reading size rather than testing pull-back arrival. */
-test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
 test("inspection and Back preserve the map; direct pins and shared evidence remain independent", async ({ page, browser }) => {
   await page.goto(`/samples/estate/?view=local&node=${encodeURIComponent(A)}`);
   await ready(page);
-  const row = card(page, A).locator('.symbol-row[data-symbol="GetPaymentAsync"]');
+  const row = card(page, A).locator(`.symbol-row[data-symbol="${CLIENT}"]`);
   await panIntoView(page, row.locator(".symbol-label-wrapper"));
   const originalMap = await page.locator(".local-placed").elementHandle();
   const before = await geometry(page);
 
   await row.locator(".local-symbol-more").click();
-  await page.getByRole("menuitem", { name: "Inspect GetPaymentAsync", exact: true }).click();
-  await expect(page.locator("#detail-panel.visible")).toContainText("GetPaymentAsync");
+  await page.getByRole("menuitem", { name: `Inspect ${CLIENT}`, exact: true }).click();
+  await expect(page.locator("#detail-panel.visible")).toContainText("GatewayClient");
   await page.locator(`#detail-panel .node-link[data-node-id="${B}"]`).first().click();
   await expect(page.locator("#detail-panel.visible")).toContainText(B);
   expect(snapshot(page)).toMatchObject({
@@ -69,7 +70,7 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
 
   await row.locator(".local-symbol-pin").click();
   await localMapSettled(page);
-  const pins = [rowAddress(A, "GetPaymentAsync")];
+  const pins = [rowAddress(A, "GatewayClient~class")];
   expect(snapshot(page)).toMatchObject({ subject: A, pins, read: null });
   await card(page, A).locator(".local-file-more").click();
   await page.getByRole("menuitem", { name: "Inspect GatewayClient.cs", exact: true }).click();
@@ -100,32 +101,31 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
   expect(snapshot(page)).toMatchObject({ subject: B, pins, read: null });
 });
 
-test("Internals inspection pins its own endpoint; centring an already open directory clears the subject", async ({ page }) => {
-  await page.goto(`/samples/estate/?view=local&node=${encodeURIComponent(A)}&dir=Portal%2FServices`);
+test("what a file does outside its names is read from a link, and pinned as itself", async ({ page }) => {
+  await page.goto(linkAt("/samples/estate/", { subject: A, read: internalsAddress(A) }));
   await ready(page);
-  const internals = card(page, A).locator('.symbol-row[data-symbol="__internals__"]');
-  await panIntoView(page, internals.locator(".symbol-label-wrapper"));
-  await internals.locator(".symbol-label").click();
   await expect(page.locator("#detail-panel.visible")).toContainText("Internal implementation");
-  expect(snapshot(page).read).toEqual(internalsAddress(A));
   await page.getByRole("button", { name: "Pin Internals", exact: true }).click();
   expect(snapshot(page).pins).toEqual([internalsAddress(A)]);
   await page.reload();
   await expect(page.getByRole("button", { name: "Unpin Internals", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Close details", exact: true }).click();
-  await localMapSettled(page);
-  const directory = page.locator('.local-directory-label[data-directory="Portal/Services"]');
-  await panIntoView(page, directory);
-  // A directory's evidence is behind its More, as a file's is: its label is the handle that opens and closes it (2026-11-15).
-  await directory.getByRole("button", { name: "More actions for Portal/Services", exact: true }).click();
+});
+
+test("a folder's evidence is behind its More, and centring on it clears the subject and keeps the pins", async ({ page }) => {
+  await page.goto(linkAt("/samples/estate/", { subject: A, held: [A, "Portal/Models/"] }));
+  await ready(page);
+  const folder = page.locator('.thing-folder[data-directory="Portal/Models"]');
+  await panIntoView(page, folder.locator(".thing-head"));
+  await folder.hover();
+  await folder.getByRole("button", { name: "More actions for Portal/Models", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect directory", exact: true }).click();
-  expect(snapshot(page)).toMatchObject({ subject: A, readTarget: "Portal/Services/" });
+  expect(snapshot(page)).toMatchObject({ subject: A, readTarget: "Portal/Models/" });
   await page.locator("#detail-panel").getByRole("button", { name: "Centre on directory", exact: true }).click();
   await localMapSettled(page);
   expect(snapshot(page)).toMatchObject({ subject: null, read: null });
-  expect(snapshot(page).pins).toEqual([internalsAddress(A)]);
+  expect(snapshot(page).pins).toEqual([A]);
   await expect(page.locator(".node-card.selected")).toHaveCount(0);
-  await expectSubject(page, "Portal/Services");
+  await expectSubject(page, "Portal/Models");
 });
 
 test("keyboard reading keeps focus through links and an Inspect–Back–Forward–Close journey", async ({ page }) => {

@@ -6,8 +6,7 @@ import { defaultHops } from "../../packages/explorer/src/client/views/forceGraph
 import { getVisibleConnections } from "../../packages/explorer/src/client/views/pin-state";
 import type { RelatedDocLink } from "../../packages/explorer/src/shared/staticExplorerData";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
-import { includeNode, scopePins } from "./evaluate";
-import { retainedSubject, type ScopeRun } from "./scopes";
+import { includeNode, retainedSubject, scopePins, type ScopeRun } from "./scopes";
 
 /**
  * Ease the picture the 3D view shows, in either layout, until still or `maxTicks`: since 2026-10-31 the retained files

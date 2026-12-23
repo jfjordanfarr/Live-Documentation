@@ -65,8 +65,7 @@ export interface LinkGround {
 }
 
 /** Resolved arrangement state in the recipient scan's own spelling. */
-export type ResolvedLook = Omit<LinkLook, "unfolded" | "popped"> & {
-  unfolded: Array<Address & { kind: "folder" }>;
+export type ResolvedLook = Omit<LinkLook, "popped"> & {
   popped: Array<Address & { kind: "folder" }>;
 };
 
@@ -547,11 +546,11 @@ export function resolveLink(
     }
   }
 
-  // 11. `look` (optional as a whole; resolves unfolded, popped)
+  // 11. `look` (optional as a whole; resolves popped)
   let look: ResolvedLook | null = null;
   if (payload.look !== undefined) {
     const rawLook = payload.look;
-    const resolveFolders = (list: readonly string[] | undefined, field: "unfolded" | "popped"): Array<Address & { kind: "folder" }> => {
+    const resolveFolders = (list: readonly string[] | undefined, field: "popped"): Array<Address & { kind: "folder" }> => {
       const out: Array<Address & { kind: "folder" }> = [];
       const seen = new Set<string>();
       for (const folderText of list ?? []) {
@@ -572,7 +571,6 @@ export function resolveLink(
       return out;
     };
 
-    const unfolded = resolveFolders(rawLook.unfolded, "unfolded");
     const popped = resolveFolders(rawLook.popped, "popped");
 
     look = {
@@ -583,7 +581,6 @@ export function resolveLink(
       ...(rawLook.connections !== undefined ? { connections: { ...rawLook.connections } } : {}),
       ...(rawLook.authors !== undefined ? { authors: rawLook.authors } : {}),
       ...(rawLook.settings !== undefined ? { settings: rawLook.settings } : {}),
-      unfolded,
       popped
     };
   }

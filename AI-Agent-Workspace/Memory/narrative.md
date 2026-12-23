@@ -201,8 +201,9 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 | 2026-12-04 to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/researchers; Dec 6 `/swarm` Opus/Sonnet 5.5 icon census; Dec 10–11 eyes-only `agy` |
 | 2026-12-12 to 12-15 | Antigravity ↔ Codex ([Dec 12 Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4)) | GPT-6.3 Astra (Dec 12–14), Gemini 4 Neon XHigh with builder and historian (Dec 14–15), [back to Codex](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-24) on Dec 15 |
 | 2026-12-16 | Antigravity + Codex + Claude Code | 7-agent cross-model team (Gemini 4 Neon XHigh root/historian/pedagogy, GPT-6.3 Astra XHigh visual lead/sign-off, 3 Claude Fable 5.2 XHigh code/security/premise peers + Neon handoff after Fable 429) + 3 zero-bleed blind dreamers & 26 zero-context visual blind probes |
-| 2026-12-17 | Antigravity + Codex | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers, persistent GPT-6.3 Astra (Codex CLI) visual peer (`0` media lockouts), disposable blind Neon verifiers |
-| 2026-12-18 | Antigravity + Codex + Claude Code | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers (`0` lockouts); GPT-6.3 Astra XHigh (Codex CLI) visual direction/churn; Claude Fable 5.2 & Opus 5.5 XHigh audits/churn; disposable blind Neon visual verifiers |
+| 2026-12-17 | Antigravity + Codex | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers, persistent GPT-6.3 Astra (Codex CLI) visual peer, disposable blind Neon verifiers |
+| 2026-12-18 | Antigravity + Codex + Claude Code | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers; GPT-6.3 Astra XHigh (Codex CLI) visual direction; Claude Fable 5.2 & Opus 5.5 XHigh audits; blind Neon verifiers |
+| 2026-12-22 | Claude Code | Claude Opus 5.6 root and one Opus 5.6 peer of equal standing |
 
 ## Where the rules came from
 

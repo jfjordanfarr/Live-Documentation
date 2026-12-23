@@ -541,7 +541,6 @@ describe("hostile links and format 4 security boundaries", () => {
       },
       start: { picture: "cards", arranged: "flow" },
       look: {
-        unfolded: ["src/", `${sentinel}/unfolded/`],
         popped: [`${sentinel}/popped/`]
       }
     };
@@ -673,7 +672,7 @@ describe("hostile links and format 4 security boundaries", () => {
       },
       start: { picture: "cards" },
       look: {
-        unfolded: ["extra/"],
+        popped: ["extra/"],
         authors: true
       }
     };

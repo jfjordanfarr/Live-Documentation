@@ -78,14 +78,19 @@ test("from nothing asked about, a press on a seed pins it, a second press opens 
   await arrive(page, {}, "the Connections start");
   const before = { asked: asked(page), drawn: await drawn(page) };
   expect(before.asked).toMatchObject({ subject: null, pins: [] });
-  // A cluster's label can lie over another seed. Only a press on the canvas reaches the 3D picker.
+  // A cluster's label can lie over a seed, and only a press on the canvas reaches the 3D picker. A speck of the background
+  // beside a group gives the pointer up to the group (`nodeAt`), so a seed to press is one whose own actions a rest on it offers.
   const seeds = (await renderedNodes(page)).filter(node => !node.id.includes(":") && node.depth > -1 && node.depth < 1).sort((a, b) => a.distance - b.distance);
   let seed: string | undefined;
   for (const node of seeds) {
     const [hit] = await rayAt(page, [node]);
-    if (hit.canvas && hit.pick === node.id) { seed = node.id; break; }
+    if (!hit.canvas || hit.pick !== node.id) continue;
+    await page.mouse.move(node.x, node.y);
+    await page.waitForTimeout(400);
+    if (await page.locator(".force-graph-actions:not([hidden])").evaluateAll((strips, id) => strips.some(strip => (strip as HTMLElement).dataset.nodeId === id), node.id)) { seed = node.id; break; }
   }
   expect(seed, "a seed of the start can be pressed at its centre").toBeDefined();
+  await page.mouse.move(5, 5);
   await press(page, seed!, "a seed pressed");
   expect(asked(page)).toMatchObject({ subject: null, pins: [seed] });
   await press(page, seed!, "the seed pressed again");

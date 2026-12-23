@@ -86,7 +86,6 @@ export interface SerializedExploration {
   edges: ForwardReference[];
   internal: Map<string, Array<[string, string]>>;
   leading?: Set<string>;
-  kept?: Set<string>;
   arrangement?: SerializedFlowInput;
   flow: boolean;
   structure: boolean;
@@ -255,7 +254,6 @@ export function serializeExploration(exploration: Exploration): SerializedExplor
     edges: [...exploration.order.edges],
     internal,
     ...(exploration.order.leading ? { leading: new Set(exploration.order.leading) } : null),
-    ...(exploration.order.kept ? { kept: new Set(exploration.order.kept) } : null),
     ...(exploration.arrangement ? { arrangement: serializeFlowInput(exploration.arrangement, nodeIds) } : null),
     flow: exploration.flow,
     structure: exploration.structure,
@@ -291,14 +289,12 @@ export function deserializeExploration(data: SerializedExploration): Exploration
     relevantSymbols: new Map(),
     members: new Set(),
     closed,
-    rootUnsupported: null,
     flow: data.flow,
     structure: data.structure,
     unshownConnections: 0,
     unshownPairs: [],
     ...(data.arrangement ? { arrangement: deserializeFlowInput(data.arrangement) } : null),
     directories: new Map(),
-    joinedUndrawn: new Set(),
     ...(data.conduits ? { conduits: data.conduits } : null),
     ...(data.conduitBack ? { conduitBack: data.conduitBack } : null),
     order: {
@@ -308,8 +304,7 @@ export function deserializeExploration(data: SerializedExploration): Exploration
       ...(data.movableNonInternals ? { movable: (row: string) => row !== "__internals__" } : null),
       edges: data.edges,
       internal: data.internal,
-      ...(data.leading ? { leading: data.leading } : null),
-      ...(data.kept ? { kept: data.kept } : null)
+      ...(data.leading ? { leading: data.leading } : null)
     }
   };
 }
@@ -329,7 +324,6 @@ export function reconstructBranchGraph(exploration: Exploration, order: BranchOr
     unshownPairs: exploration.unshownPairs,
     ...(exploration.flow ? { flow: true } : null),
     ...(exploration.structure ? { structure: true } : null),
-    ...(exploration.foldedAround ? { foldedAround: exploration.foldedAround } : null),
     ...(exploration.conduits ? { conduits: exploration.conduits, conduitBack: exploration.conduitBack } : null)
   };
 }

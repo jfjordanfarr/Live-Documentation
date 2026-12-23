@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapSettled } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 /**
  * The animated re-layout: a change of what is held moves the picture from one arrangement to the next instead of
@@ -31,7 +31,7 @@ const stamp = (page: Page): Promise<void> => page.evaluate(() => document.queryS
 const lines = (page: Page): Promise<Record<string, string>> => page.evaluate(() => Object.fromEntries([...document.querySelectorAll<SVGPathElement>("#map-connections .thing-line")].map(path => [`${path.dataset.targetId} to ${path.dataset.sourceId}`, path.dataset.stamp ?? ""])));
 
 async function openPicture(page: Page, moveMs?: number): Promise<void> {
-  if (moveMs !== undefined) await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs, searchStarts: 0 } } }) });
+  if (moveMs !== undefined) await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { moveMs, searchStarts: 0 } } }) });
   await page.goto(`/samples/estate/?s=${linkCode({ start: "cards", held: [HELD] })}`);
   await page.locator(`#map-container .thing .node-card[data-id="${HELD}"]`).waitFor();
   await localMapSettled(page);

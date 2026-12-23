@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalEdge } from "./types";
-import { GATHERED_WIDTH, gatheredCount, gatheredDescription, gatheredWidth, gatherWires, hubLine, memberAt, NODE_HUB, ownWires, wireDescription } from "./wire-gathering";
+import { GATHERED_WIDTH, gatheredWidth, hubLine, memberAt, NODE_HUB, referencesOf, wireDescription } from "./wire-gathering";
 
 /** A wire from what offers (`target`) to what uses (`source`), by file and symbol. */
 const wire = (uses: string, usesSymbol: string | undefined, offers: string, offersSymbol: string | undefined): LocalEdge => ({
@@ -17,47 +17,6 @@ const wires = [
   wire("still.ts", "readPicture", "still.ts", "boxOf")
 ];
 
-describe("gatherWires", () => {
-  it("joins every pair of files once each way, counting and keeping its wires", () => {
-    const gathered = gatherWires(wires, () => false);
-    expect(gathered.map(each => [each.providerId, each.consumerId, each.members.length])).toEqual([
-      ["still.ts", "spec.ts", 3],
-      ["types.ts", "still.ts", 1],
-      ["spec.ts", "still.ts", 1]
-    ]);
-    // Membership: the members are the wires themselves, in the order they came.
-    expect(gathered[0].members).toEqual(wires.slice(0, 3));
-    // Every wire between two files is in exactly one gathered wire; a file's wires to itself are in none.
-    const counted = gathered.flatMap(each => each.members);
-    expect(counted).toHaveLength(wires.length - 1);
-    expect(counted).not.toContain(wires[5]);
-  });
-
-  it("gives a pair's keys distinct for each direction, and says when its wires read against the columns", () => {
-    const gathered = gatherWires(wires, edge => edge.targetId === "spec.ts");
-    expect(new Set(gathered.map(each => each.key)).size).toBe(3);
-    expect(gathered.map(each => each.back)).toEqual([false, false, true]);
-  });
-
-  it("gathers nothing from no wires", () => {
-    expect(gatherWires([], () => false)).toEqual([]);
-  });
-});
-
-describe("gatheredCount", () => {
-  it("counts one for each wire, and for a pair line of an opened directory the links it already stands for", () => {
-    const [pair] = gatherWires(wires, () => false);
-    expect(gatheredCount(pair)).toBe(3);
-    expect(gatheredDescription(pair, id => id)).toBe("still.ts offers spec.ts 3 references");
-    // A pair line is alone between its two files, and says its own count.
-    const line: LocalEdge = { ...wire("spec.ts", NODE_HUB, "still.ts", NODE_HUB), gathered: 5 };
-    const [gathered] = gatherWires([line], () => false);
-    expect(gathered.members).toEqual([line]);
-    expect(gatheredCount(gathered)).toBe(5);
-    expect(gatheredDescription(gathered, id => id)).toBe("still.ts offers spec.ts 5 references");
-  });
-});
-
 describe("wireDescription", () => {
   const name = (id: string): string => id.split("/").pop()!;
   it("names a reference's two ends in the scan's own names, a row's symbol in its file, Internals and a hub by the file alone", () => {
@@ -66,19 +25,9 @@ describe("wireDescription", () => {
     expect(wireDescription(wire("a/Hub.cs", NODE_HUB, "a/Gateway.cs", NODE_HUB), name)).toBe("Gateway.cs offers Hub.cs");
   });
 
-  it("names a pair line of an opened directory as a gathered wire is named, by its files and its count", () => {
+  it("names a pair line of an opened directory by its files and its count", () => {
     expect(wireDescription({ ...wire("a/App.config", NODE_HUB, "a/PaymentService.cs", NODE_HUB), gathered: 1 }, name)).toBe("PaymentService.cs offers App.config 1 reference");
     expect(wireDescription({ ...wire("a/App.config", NODE_HUB, "a/PaymentService.cs", NODE_HUB), gathered: 3 }, name)).toBe("PaymentService.cs offers App.config 3 references");
-  });
-});
-
-describe("ownWires", () => {
-  it("keeps every wire with a pinned symbol at either end, and a self-reference only with both ends pinned", () => {
-    const pinned = new Set(["still.ts readPicture"]);
-    const own = ownWires(wires, (nodeId, symbol) => pinned.has(`${nodeId} ${symbol}`));
-    expect(own).toEqual([wires[0], wires[2], wires[3], wires[4]]);
-    pinned.add("still.ts boxOf");
-    expect(ownWires(wires, (nodeId, symbol) => pinned.has(`${nodeId} ${symbol}`))).toContain(wires[5]);
   });
 });
 
@@ -93,15 +42,6 @@ describe("gatheredWidth", () => {
       expect(gatheredWidth(count)).toBeGreaterThanOrEqual(GATHERED_WIDTH.least);
       expect(gatheredWidth(count)).toBeLessThanOrEqual(GATHERED_WIDTH.greatest);
     }
-  });
-});
-
-describe("gatheredDescription", () => {
-  it("names the two files and the count", () => {
-    const [first, second] = gatherWires(wires, () => false);
-    const name = (id: string): string => id;
-    expect(gatheredDescription(first, name)).toBe("still.ts offers spec.ts 3 references");
-    expect(gatheredDescription(second, name)).toBe("types.ts offers still.ts 1 reference");
   });
 });
 
@@ -121,7 +61,7 @@ describe("hubLine", () => {
 
 it("finds the member behind 137 of 199 without double counting a pair line", () => {
   const members = [{ ...wires[0], referenceCount: 136 }, wires[1], { ...wires[2], gathered: 62 }];
-  expect(gatheredCount({ members })).toBe(199);
+  expect(members.reduce((sum, member) => sum + referencesOf(member), 0)).toBe(199);
   expect(memberAt(members, 135)).toBe(members[0]);
   expect(memberAt(members, 136)).toBe(members[1]);
   expect(memberAt(members, 137)).toBe(members[2]);

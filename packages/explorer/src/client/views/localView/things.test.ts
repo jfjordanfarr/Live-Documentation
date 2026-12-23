@@ -116,6 +116,15 @@ describe("where things stand", () => {
     }
   });
 
+  it("stands a sheet where its ribbon passes over nothing else that is held", () => {
+    // Three files held one under another, as a link opens them, and a name of the middle one open (2026-12-22: its sheet stood under the last, and its ribbon ran over that file's card).
+    const things = [file("a", 73, 435), file("b", 73, 199), file("c", 97, 218), sheet("b#Name", "b", true, 190)];
+    const places = standThings(things, new Map(), null), [b, c, name] = ["b", "c", "b#Name"].map(id => places.get(id)!);
+    expect(overlaps(places)).toEqual([]);
+    expect(name.left).toBeGreaterThanOrEqual(c.left + c.width);
+    expect(name.top).toBe(b.top + b.height + 40);
+  });
+
   it("leaves the picture alone when the same things are asked for again", () => {
     const things = [file("held"), sheet("held#A", "held", true), near("a", "held", 1), near("b", "held", -1)];
     const first = standThings(things, new Map(), null);

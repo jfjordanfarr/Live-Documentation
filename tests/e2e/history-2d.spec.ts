@@ -69,7 +69,7 @@ test("the scrubber stands over the 2D map, and a past moment's card counts its s
   await localMapSettled(page);
   // Today: main.ts's rows and its description, today's words.
   await expect(card(page, MAIN).locator(".symbol-row[data-symbol='main']")).toHaveCount(1);
-  await expect(card(page, MAIN).locator(".local-reading-purpose")).toContainText("Runs the app.");
+  await expect(card(page, MAIN).locator(".thing-about")).toContainText("Runs the app.");
   await openHistory(page);
   expect(await controlsClearOfScrubber(page)).toEqual([]);
 
@@ -81,7 +81,7 @@ test("the scrubber stands over the 2D map, and a past moment's card counts its s
   await expect(card(page, MAIN)).not.toContainText("No public symbols");
   await expect(card(page, MAIN).locator(".symbol-row[data-symbol='main']")).toHaveCount(0);
   // No description, no Read control and no kept line: they are today's words, not that day's.
-  await expect(card(page, MAIN).locator(".local-reading-purpose, .local-file-kept, .local-reading-file-full")).toHaveCount(0);
+  await expect(card(page, MAIN).locator(".thing-about, .local-reading-purpose, .local-file-kept, .local-reading-file-full")).toHaveCount(0);
   await expect(card(page, MAIN)).not.toContainText("Runs the app.");
   // Historical backing marks ARE shown honestly from step 3's own edges and docLinks!
   await expect(card(page, MAIN)).toHaveClass(/test-backed/u);
@@ -97,7 +97,7 @@ test("the scrubber stands over the 2D map, and a past moment's card counts its s
   await localMapSettled(page);
   await expect(card(page, MAIN).locator(".symbol-row[data-symbol='main']")).toHaveCount(1);
   await expect(card(page, MAIN).locator(".local-symbols-unkept")).toHaveCount(0);
-  await expect(card(page, MAIN).locator(".local-reading-purpose")).toContainText("Runs the app.");
+  await expect(card(page, MAIN).locator(".thing-about")).toContainText("Runs the app.");
 });
 
 test("the moment holds across 2D, 3D and 2D, and in the address; a pin absent then is said so in the tray's words", async ({ page }) => {

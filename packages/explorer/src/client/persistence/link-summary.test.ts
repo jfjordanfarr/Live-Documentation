@@ -106,8 +106,7 @@ describe("summarizeLinkPayload", () => {
       },
       start: { picture: "cards", arranged: "flow" },
       look: {
-        unfolded: ["src/", "lib/"],
-        popped: ["."],
+        popped: ["src/", "lib/", "."],
         authors: true
       }
     };

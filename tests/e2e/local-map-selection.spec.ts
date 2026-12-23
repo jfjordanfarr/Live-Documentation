@@ -1,6 +1,6 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
-import { arriveAtReadingSize, localMapStill, localRetainUrl, showEveryConnection } from "./still-picture";
+import { localMapStill, localRetainUrl, showEveryConnection } from "./still-picture";
 
 /**
  * Selecting text on the 2D Local Map, with the page's own mouse, wheel and keyboard. The owner, 2026-11-30, after
@@ -84,7 +84,6 @@ const groundSpot = (page: Page) => page.evaluate(() => {
 
 async function open(page: Page, subject = "main.ts", connections = false): Promise<CardText[]> {
   // The names and descriptions are text only at reading size: farther out the card draws its name as a held copy.
-  await arriveAtReadingSize(page);
   if (connections) await showEveryConnection(page);
   await page.goto(localRetainUrl("/", [`${ROOT}${subject}`]));
   await page.locator(".node-card").first().waitFor();

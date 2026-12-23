@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 import { DECK_SCOPES } from "./scopes";
-import { arriveAtReadingSize, factsInScope, forceGraphUrl, loadGraph, scoreText, type ViewReading } from "./still-picture";
+import { factsInScope, forceGraphUrl, loadGraph, scoreText, type ViewReading } from "./still-picture";
 import { nameOf, recordBoard, shot } from "./still-picture-board";
 
 /**
@@ -27,7 +27,6 @@ test.describe("still-picture scoreboard (3D Force Graph)", () => {
     test.describe(`still pictures of the ${run.bundle}, ${run.scopeName}`, () => {
       test.use({ viewport: { width: 1600, height: 1000 } });
       test.describe.configure({ timeout: 180_000 });
-      test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
       test("Force Graph", async ({ page }) => {
         const graph = await loadGraph(page, run.base);

@@ -8,12 +8,6 @@
  * boosting highlighted ones.
  */
 
-.local-grid {
-    --cluster-columns: 3;
-    --cluster-column-width: 300px;
-    grid-template-columns: repeat(var(--cluster-columns), var(--cluster-column-width));
-}
-
 .local-layout {
     display: grid;
     /* Default to 3 columns; overridden by inline style for multi-hop */
@@ -31,61 +25,6 @@
     min-width: 0;
 }
 
-.local-column .local-surface {
-    position: relative;
-}
-
-.local-column[data-position="left"] .local-surface {
-    margin-left: auto;
-}
-
-.local-column.center .local-surface {
-    margin-left: auto;
-    margin-right: auto;
-}
-
-.local-column[data-position="right"] .local-surface {
-    margin-right: auto;
-}
-
-.local-layout-box {
-    cursor: default;
-}
-
-.local-column-label {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-panel-subtle);
-}
-
-.local-column-empty {
-    font-size: 12px;
-    color: var(--text-panel-subtle);
-    padding: 8px 0 4px 0;
-}
-
-.local-column .cluster-grid {
-    width: auto;
-}
-
-.local-column .cluster-content {
-    grid-template-columns: 1fr;
-}
-
-.local-column[data-position="left"] .cluster-grid {
-    justify-content: end;
-}
-
-.local-column.center .cluster-grid {
-    justify-content: center;
-}
-
-.local-column[data-position="right"] .cluster-grid {
-    justify-content: start;
-}
-
 .local-column[data-position="left"] .node-card {
     margin-left: auto;
 }
@@ -97,49 +36,6 @@
 .local-column.center .node-card {
     margin-left: auto;
     margin-right: auto;
-}
-
-.local-focus-surface {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-    padding: 12px 8px 20px 8px;
-}
-
-.local-focus-surface .node-card {
-    margin: 0 auto;
-}
-
-.local-column--stacked {
-    gap: 18px;
-}
-
-.local-column--stacked .layout-node {
-    position: relative;
-    left: 0;
-    top: 0;
-}
-
-.local-column--stacked.local-column[data-position="left"] .layout-node {
-    margin-left: auto;
-}
-
-.local-column--stacked.local-column[data-position="right"] .layout-node {
-    margin-right: auto;
-}
-
-.local-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.local-stack-group {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
 }
 
 .local-stack-group__label {
@@ -187,11 +83,6 @@
 /* Keep highlighted symbols at full opacity */
 .symbol-hover-active .symbol-row.symbol-highlighted > * {
     opacity: 1;
-}
-
-/* Collapsed symbols are completely hidden (used when collapseOnHover/collapseOnPin is enabled) */
-.symbol-hover-active .symbol-row.symbol-collapsed > * {
-    display: none;
 }
 
 /* In hover mode every connection path the hover does not keep is dimmed. The hovered symbol's own wires keep the look
@@ -415,7 +306,7 @@ span.local-disclosure { cursor: default; }
    opacity, which the looks' own fades and the hover's dimming write on these parts; nothing moves, no box changes.
    Until the owner's answer it was one form of Tuning's Unread Files, beside the words alone and a gathered place. */
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > :not(.symbol-anchor, .node-title, .node-symbols),
-:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > .local-card-actions,
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > :is(.local-card-actions, .node-path),
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-symbols > :not(.local-unsupported) { filter: opacity(0.45); }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > .local-file-name { filter: opacity(0.6); }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::before,
@@ -483,7 +374,6 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .local-reveal-connections:hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
 .local-reveal-connections:focus-visible { outline: none; }
 .local-reveal-connections:focus-visible::before { inset: -4px -6px; border: 2px solid var(--state-selected); border-radius: 5px; transition: none; }
-.branch-mode .local-column-label:empty { min-height: 13px; }
 .local-file-name:focus-visible, .local-column .symbol-label:focus-visible, .local-column .type-badge:focus-visible, .local-card-actions button:focus-visible, .local-symbol-pin:focus-visible, .local-symbol-more:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; border-radius: 3px; }
 
 /* Unified 48 px bottom-centre floating dock matching World Map's .world-tools grammar, centred strictly on the viewport. */
@@ -765,65 +655,6 @@ html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membran
 .local-directory-leaf { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 16px); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; color: var(--text-card-file-name); font-weight: 650; }
 .local-directory-label { --dir-controls: 54; }
 #map-viewport[data-far] .local-directory-label { --dir-controls: 28; }
-/* Hub folding's Show/Fold connected pill control on an expanded/encasing folder header:
-   - At reading zoom, sits on a dedicated sub-line inside the 60 px header strip (`top: 20px`) with full wording.
-   - Far out (`[data-far]`), moves inline in compact badge form (`--dir-scale` up to 3.8x) and yields
-     whole if the folder strip is too narrow. */
-.local-directory-row > .local-directory-joined--handle {
-    position: absolute;
-    left: 0;
-    top: 24px;
-    z-index: 2;
-    min-width: 0;
-    max-width: 100%;
-}
-.local-directory-row > .local-directory-joined--handle > .local-disclosure {
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: clip;
-    overflow-y: visible;
-}
-.local-directory-row > .local-directory-joined--handle .local-directory-joined__noun {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.local-directory-label--has-joined > .local-directory-field {
-    left: calc(var(--dir-joined-sub, 0px) + 8px);
-}
-.local-directory-label[data-joined-hidden="true"] .local-directory-joined--handle:not(:focus-within) {
-    visibility: hidden;
-    pointer-events: none;
-}
-#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle {
-    position: static;
-    top: auto;
-    left: auto;
-    transform: none;
-    --joined-fits: clamp(0, (var(--dir-room, 0) / var(--dir-scale) - var(--dir-controls) - var(--dir-name, 0) - var(--dir-joined, 0) - 2) * 1000, 1);
-    flex: none;
-    overflow-x: clip;
-    overflow-y: visible;
-    max-width: calc(var(--joined-fits) * 100000px);
-    margin-left: calc((var(--joined-fits) - 1) * 4px);
-    opacity: var(--joined-fits);
-}
-#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle > .local-disclosure {
-    min-height: 0;
-    height: calc(var(--dir-line, 20) * 1px);
-    font-size: 15px;
-    line-height: calc(var(--dir-line, 20) * 1px);
-    padding-inline: 5px;
-    gap: 3px;
-    opacity: inherit;
-}
-#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle .local-directory-joined__icon { width: 10px; height: 10px; }
-#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle .local-directory-joined__count { gap: 2px; }
-#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle .local-directory-joined__dot { width: 5px; height: 5px; }
-#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle > .local-disclosure::before { inset: 0; }
-#map-viewport[data-far] .local-directory-label .local-directory-row > .local-directory-joined--handle > button.local-disclosure::after { top: calc(50% - var(--dir-hit-h, 24px) / 2); height: var(--dir-hit-h, 24px); }
-#map-viewport[data-far] .local-directory-label .local-directory-joined__noun { display: none; }
 /* Hidden Files' cells (a trial, 2026-11-17): in place of the count, a mark for each file and directory the handle's
    directory does not draw, beside the handle and before More (card-factory.ts's createHiddenCells). The marks stand in
    the count's room (the root's rule of 2026-11-17): the handle asks first for the chevron and the directory's own name
@@ -881,105 +712,6 @@ html[data-ground="light"] .local-directory-band[data-depth="4"] > .local-membran
 .local-cells-picker__swatch[data-kind="directory"] { --swatch-colour: var(--kind-directory); }
 .local-cells-picker__swatch[data-kind="other"] { --swatch-colour: var(--kind-other); }
 .local-cells-picker__swatch[data-kind="unsupported"] { background: transparent; border-color: rgba(var(--ground-sheen-rgb), 0.4); }
-/* The scan root's line for its own undrawn files (card-factory.ts's createRootUnsupported), at the picture's head: named as a
-   folder's handle names its folder, in the same type, its cells and counts after the name, no box. */
-.local-unsupported-place { padding: 6px 2px; }
-.local-unsupported-place__name { flex: none; color: var(--text-card-file-name); font-weight: 600; font-size: 13px; white-space: nowrap; }
-.local-unsupported-place__cells { display: flex; align-items: center; gap: 6px; }
-.local-unsupported-place .local-directory-cells { position: relative; display: block; flex: 0 1 auto; width: 100%; height: 15px; }
-.local-unsupported-place .local-directory-cells-trigger { top: -4.5px; height: 24px; }
-.local-unsupported-place__count { flex: none; font-size: 11px; color: var(--text-panel-muted); white-space: nowrap; }
-/* Hub folding's Show/Fold connected pill control (redesigned 2026-12-06): one raised, unmistakable button with
-   directional unfold/fold icon, English verb ("Show" / "Fold"), role-coloured dot + count for each side, and
-   "connected" at reading zoom. Never renders a dead non-clickable span. */
-.local-directory-joined { display: inline-flex; align-items: center; gap: 4px; }
-.local-directory-joined--box { position: absolute; right: 8px; bottom: 6px; z-index: 1; }
-.local-directory-joined .local-disclosure.local-directory-joined__toggle {
-    margin-top: 0;
-    min-height: 24px;
-    padding-inline: 7px;
-    gap: 5px;
-    border-radius: 5px;
-    background: var(--ground-control);
-    color: var(--text-normal);
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-.local-directory-joined .local-disclosure.local-directory-joined__toggle::before {
-    inset: 0;
-    border-color: var(--line-interactive);
-    border-radius: 5px;
-    background: transparent;
-}
-.local-directory-joined .local-disclosure.local-directory-joined__toggle:hover {
-    background: var(--selected-subtle);
-    color: var(--text-strong);
-}
-.local-directory-joined .local-disclosure.local-directory-joined__toggle:hover::before {
-    border-color: var(--state-selected);
-}
-.local-directory-joined .local-disclosure.local-directory-joined__toggle[aria-pressed="true"] {
-    background: var(--selected-subtle);
-    color: var(--text-strong);
-}
-.local-directory-joined .local-disclosure.local-directory-joined__toggle[aria-pressed="true"]::before {
-    border-color: rgba(var(--state-selected-rgb), 0.55);
-}
-/* Press target reaches >= 24 px vertically and across, out of flow. */
-.local-directory-joined .local-disclosure::after { content: ""; position: absolute; top: calc(50% - 12px); left: min(0px, calc(50% - 12px)); right: min(0px, calc(50% - 12px)); height: 24px; }
-.local-directory-joined__icon { flex: none; opacity: 0.9; }
-.local-directory-joined__verb { flex: none; }
-.local-directory-joined__count { display: inline-flex; flex: none; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
-.local-directory-joined__dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
-.local-directory-joined__users > .local-directory-joined__dot { background: var(--role-uses); }
-.local-directory-joined__used > .local-directory-joined__dot { background: var(--role-offers); }
-.local-directory-joined__more,
-.local-directory-joined__noun { font-weight: 500; color: var(--text-secondary); }
-.local-directory-joined__toggle:hover :is(.local-directory-joined__more, .local-directory-joined__noun),
-.local-directory-joined__toggle[aria-pressed="true"] :is(.local-directory-joined__more, .local-directory-joined__noun) { color: var(--text-normal); }
-
-/* Connected-files picker for flat folders past EXPLICIT_UNFOLD_DIRECT_LIMIT. */
-.local-connected-picker__show-all {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    min-height: 34px;
-    padding: 7px 10px;
-    margin-bottom: 6px;
-    border: 1px solid rgba(var(--state-selected-rgb), 0.55);
-    border-radius: 6px;
-    background: var(--selected-subtle);
-    color: var(--text-strong);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    text-align: center;
-    cursor: pointer;
-    transition: background-color 120ms ease-out, border-color 120ms ease-out;
-}
-.local-connected-picker__show-all:hover,
-.local-connected-picker__show-all:focus-visible {
-    border-color: var(--state-selected);
-    background: rgba(var(--state-selected-rgb), 0.2);
-    outline: none;
-}
-.local-connected-picker__show-all:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 2px; }
-.local-connected-picker__filter {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    margin-bottom: 6px;
-    padding: 6px 8px;
-    border: 1px solid var(--line-interactive);
-    border-radius: 5px;
-    background: var(--ground-surface);
-    color: var(--text-normal);
-    font: inherit;
-    font-size: 12px;
-}
-.local-connected-picker__filter:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
-
 /* External doorway symbol rows (2026-12-06): where light from the World Map shines into the Local Map on symbols
    serving external openings (HTTP routes, hosted SOAP contracts, SQL procedures/tables). Sunlight vs. moonlight follows
    the World Map's light/dark sky (`html[data-world-sky="light"|"dark"]`, synced with `live-docs.world.theme`), using
@@ -1165,9 +897,6 @@ html[data-ground="light"] .card-doorway-badge__icon {
 html[data-ground="light"] .card-doorway-badge__more {
     background: rgba(var(--doorway-beam-rgb), 0.24);
 }
-/* Where a directory's cells hold files joined to the pins, the rest fade ("Fade the irrelevant rather than boosting the
-   relevant"); a pointer on the line brings them back. */
-.local-handle-cells[data-joined]:not(:hover) .local-cell:not([data-joined]) { opacity: 0.25; }
 .local-cells-picker__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .local-cells-picker__meta { flex: none; font-size: 11px; color: var(--text-panel-muted); }
 .local-directory-controls { position: relative; z-index: 1; display: flex; flex: none; align-items: center; gap: 2px; }
@@ -1233,8 +962,6 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .local-directory-closed { box-sizing: border-box; width: 100%; min-width: 160px; position: relative; padding: 10px 12px; border: 1px solid var(--line-border); border-radius: 12px; background: rgba(var(--ground-sheen-rgb), 0.019608); color: var(--text-panel-muted); cursor: pointer; box-shadow: 4px 4px 0 -1px var(--ground-deep), 4px 4px 0 0 var(--line-border); }
 .local-directory-closed[data-nested-repo] { outline: 1px solid var(--line-border); outline-offset: -4px; }
 .local-directory-closed[data-nested-repo="empty"] { border-style: dashed; outline-style: dashed; }
-/* A counted closed box reserves its bottom band for Show ● N so `.local-closed-cells` stay cleanly above it across all zoom scales. */
-.local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: 84px; padding-bottom: 36px; }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }
 /* The room after the name is More's, and the step down from the folder's tab to its body. */
 .local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 46px; font-size: 15px; line-height: 20px; font-weight: 650; text-align: left; color: var(--text-card-file-name); }
@@ -1294,7 +1021,6 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .local-layout.local-placed { display: block; position: relative; }
 .local-placed .local-directory-band .local-column, .local-placed .local-directory-band .local-pass-through { position: absolute; display: block; margin: 0; }
 .local-placed .local-column .node-card { margin: 0; }
-.local-directory-band .local-column-label { display: none; }
 /* History 2D cards carry .node-path and their directory membrane; hide the redundant italic footer as slot cards do. */
 #map-container:is(.history-dims, .history-glows) .node-directory { display: none; }
 /* While a card is pointed at or holds the keyboard's focus (2026-11-12), its lines and the cards at their far ends keep their look and everything else
@@ -1665,7 +1391,6 @@ html[data-ground="light"] .directory-conduit {
 /* A directory's line starts at its membrane's first corner, which a mirrored picture shows at the right: the line keeps
    its order, since its words still read from the left, and stands against the right end of its label. */
 #map-viewport[data-reads="usesFirst"] .local-directory-row { justify-content: flex-end; margin-left: calc(100% - 100% / var(--dir-scale)); transform-origin: right top; }
-#map-viewport[data-reads="usesFirst"] .local-directory-row > .local-directory-joined--handle { left: auto; right: 0; }
 /* Hidden-file cells under the name hold only marks and transparent hit boxes, no text: reflecting the field keeps
    them anchored directly beneath their mirrored directory handle and keeps every button's hit box aligned to its mark. */
 #map-viewport[data-reads="usesFirst"] .local-directory-field { scale: -1 1; }
@@ -1870,8 +1595,7 @@ html[data-ground="light"] .directory-conduit {
     outline: 2px solid var(--state-selected);
     outline-offset: 2px;
 }
-.empty-board-add-lot svg,
-.empty-board-add-lot-mark {
+.empty-board-add-lot svg {
     width: 24px;
     height: 18px;
     flex: none;

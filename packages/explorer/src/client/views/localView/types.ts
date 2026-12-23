@@ -51,8 +51,6 @@ export interface LocalViewOptions {
   onCloseNode: (nodeId: string) => void;
   onOpenDirectory: (directory: string) => void;
   onCloseDirectory: (directory: string) => void;
-  /** A closed directory's joined counts pressed (the hub trial): show its files joined to the pins, or stop showing them. */
-  onToggleOpenConnected: (directory: string) => void;
   graphData: ExplorerGraphPayload;
   resolveLinkEndpoint: (endpoint: ExplorerLinkPayload["source"]) => string;
   onSelectNode: (node: ExplorerNodePayload) => void | Promise<void>;
@@ -77,10 +75,6 @@ export interface LocalViewOptions {
   onOpenReference?: (line: WireLine) => void;
   /** Whether the camera stands at its farthest or its closest zoom, said when either changes, for the Zoom buttons. */
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
-  /** Whether the camera follows the pins (Tuning's Framing, Follows Pins), said when it changes, for Fit's pressed state. */
-  onFollowing?: (following: boolean) => void;
-  /** The set of pins left out of an automatic frame changed. */
-  onFramingLeftOut?: () => void;
   testCoverage: TestCoverageMap;
   /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */
   docCoverage?: DocCoverageMap;
@@ -141,8 +135,6 @@ export interface LocalViewApi {
   focusDirectory(directory: string): void;
   getSubjectAnchor(nodeId: string): { x: number; y: number } | null;
   placeSubjectAnchor(nodeId: string, anchor: { x: number; y: number }): void;
-  /** Put the subject back where it stood in the other perspective: a return, which begins no arrival and ends one begun. */
-  placeReturnedSubject(nodeId: string, anchor: { x: number; y: number }): void;
   /** After a hold, slide the picture the least that brings it into the frame at its scale (optionally zooming out to fit a newly shrunk dock frame). */
   settleIntoFrame(options?: { zoomOutToFit?: boolean }): void;
   /** Keep a newly opened side reader drawer from covering the inspected 2D file card or directory handle. */
@@ -153,18 +145,14 @@ export interface LocalViewApi {
   highlightSelection(): void;
   zoomIn(): void;
   zoomOut(): void;
-  /** Return to reading size, framed as on arrival: the subject or the newest pin, a path at its current step, or the picture's start. */
+  /** Return to reading size: the file arrived at or the newest pin, a path at its current step, or the picture's start. */
   resetZoom(): void;
   /** Show the whole picture. It then stays whole as pins come and go, until the person moves the camera. */
   fitWhole(): void;
-  /** Frame what a way down from the World Map brought, an opened directory or a file's card, with the cards its lines reach (a trial, 2026-11-22). */
-  arriveWithLines(target: { card: string } | { directory: string }): void;
+  /** Frame a folder arrived at from the World Map with the cards its lines reach (a trial, 2026-11-22). */
+  arriveWithLines(directory: string): void;
   /** Draw the picture the way the person's setting says it reads, holding the focused card where it stands (2026-11-22). */
   applyReads(): void;
-  /** Whether the camera follows the pins, which only Tuning's Framing at Follows Pins acts on (2026-11-19). */
-  isFollowing(): boolean;
-  /** What the automatic frame leaves out, a file by its path, a symbol as `path#symbol`, a directory as `path/`. */
-  framingLeftOut(): readonly string[];
   
   /** Observable state store for hover and explicit paths. */
   readonly localMapState: StateStore<LocalMapState>;

@@ -4,7 +4,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
 import { type LinkAsk, linkCode } from "./link-state";
 import { choosePalette, goToWorldMap } from "./shell-nav";
-import { AT_READING_SIZE, EVERY_CARD, localMapSettled } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 /**
  * External doorway symbol rows on the 2D local map (2026-12-06):
@@ -33,7 +33,7 @@ async function openAtReading(page: Page, state: LinkAsk, options: { palette?: st
     key: PERSISTED_UI_KEY,
     value: JSON.stringify({
       version: PERSISTED_UI_VERSION,
-      tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } }
+      tuning: { localMap: { searchStarts: 0 } }
     }),
     worldKey: WORLD_THEME_STORAGE_KEY,
     worldTheme: options.worldTheme ?? null
@@ -145,7 +145,7 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
     key: PERSISTED_UI_KEY,
     value: JSON.stringify({
       version: PERSISTED_UI_VERSION,
-      tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } }
+      tuning: { localMap: { searchStarts: 0 } }
     }),
     worldKey: WORLD_THEME_STORAGE_KEY
   });

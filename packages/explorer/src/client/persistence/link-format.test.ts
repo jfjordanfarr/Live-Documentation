@@ -77,7 +77,6 @@ describe("link format 4 constants and canonical round-trip", () => {
       look: {
         room: "structure",
         dialog: true,
-        unfolded: ["src/"],
         popped: ["."],
         descriptions: false,
         connections: { world: false, map: true },
@@ -121,7 +120,7 @@ describe("link format 4 constants and canonical round-trip", () => {
         settings: {
           localMap: {
             columnGap: 9999,
-            arrivalRest: 1.5,
+            step: "lines",
             orderStarts: 8,
             searchLeastGain: 0.1
           }
@@ -169,10 +168,10 @@ describe("link format 4 constants and canonical round-trip", () => {
     expect(read({ picture: "room", arranged: "flow" })).toMatchObject({ ok: true, payload: { start: { picture: "room", arranged: "flow" } } });
   });
 
-  it("opens a link made before 2026-12-22 whose cards had rows and descriptions unfolded in place, and passes those over", () => {
+  it("opens a link made before 2026-12-22 whose cards had rows, descriptions and connected files unfolded in place, and passes those over", () => {
     const read = readLinkText(packRaw({ v: 4, ask: { held: ["src/a.ts"] }, start: { picture: "cards" },
-      look: { rows: [{ of: "src/a.ts", show: "all" }], described: [{ of: "src/a.ts", open: true }], unfolded: ["src/"] } }));
-    expect(read.ok && read.payload.look).toEqual({ unfolded: ["src/"] });
+      look: { rows: [{ of: "src/a.ts", show: "all" }], described: [{ of: "src/a.ts", open: true }], unfolded: ["src/"], popped: ["lib/"] } }));
+    expect(read.ok && read.payload.look).toEqual({ popped: ["lib/"] });
   });
 
   it("omits an empty look object when every look field is empty or default", () => {
@@ -186,7 +185,7 @@ describe("link format 4 constants and canonical round-trip", () => {
         popped: [],
         described: [],
         connections: {},
-        settings: { localMap: { arrivalRest: 1.5 } }
+        settings: { localMap: { step: "lines" } }
       }
     });
     const read = readLinkText(packed);
@@ -537,7 +536,6 @@ describe("strict shape, name-count ceiling, and address safety", () => {
       { v: 4, ask: { subject: "src/" }, start: { picture: "cards" } },
       { v: 4, ask: { subject: "src/a.ts#Row" }, start: { picture: "cards" } },
       { v: 4, ask: {}, start: { picture: "cards" }, look: { popped: ["src/a.ts"] } },
-      { v: 4, ask: {}, start: { picture: "cards" }, look: { unfolded: ["src/a.ts"] } },
       // An open name is a row, and each step of its way one part's name or place
       { v: 4, ask: { open: [{ of: "src/a.ts" }] }, start: { picture: "cards" } },
       { v: 4, ask: { open: [{ of: "src/a.ts#Row", way: ["a/b"] }] }, start: { picture: "cards" } },

@@ -9,7 +9,7 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/
 import { withRelatedDocuments } from "../../graph-helpers";
 import { fileAllowedByFilters } from "../../types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
-import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, packStructureColumns, placeMembers, rankBranches, repackExploration, UNSUPPORTED_KIND } from "./branches";
+import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, membraneDirectory, orderExploration, packStructureColumns, placeMembers, rankBranches, repackExploration, UNSUPPORTED_KIND } from "./branches";
 import type { LocalEdge } from "./types";
 import { referencesOf } from "./wire-gathering";
 
@@ -319,11 +319,6 @@ describe("the membrane depth", () => {
     expect(commonDirectory(["a/x/y", "a/x/y"])).toBe("a/x/y");
     expect(commonDirectory([])).toBe("");
     expect(membraneDirectory("a/y/z", "a", null)).toBe("a/y/z");
-    // A kept directory between the cut and the file is the file's membrane, the deepest such; deeper ones still cut.
-    expect(membraneDirectory("a/y/z/w", "a", 0, new Set(["a/y"]))).toBe("a/y");
-    expect(membraneDirectory("a/y/z/w", "a", 0, new Set(["a/y", "a/y/z"]))).toBe("a/y/z");
-    expect(membraneDirectory("a/q/r", "a", 0, new Set(["a/y"]))).toBe("a");
-    expect(membraneDirectory("a/y/z", "a", 2, new Set(["a/y"]))).toBe("a/y/z");
     expect(membraneDirectory("a/y/z", "a", 0)).toBe("a");
     expect(membraneDirectory("a/y/z", "a", 1)).toBe("a/y");
     expect(membraneDirectory("a/y/z", "a", 5)).toBe("a/y/z");
@@ -627,33 +622,6 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       expect(inFlow.unshownPairs).toEqual([]);
     });
 
-    it("at rest draws only the pins' own wires, and counts those among the files a pin brought in", () => {
-      const files = ["app/cli.ts", "lib/a.ts", "lib/b.ts", "far/c.ts"].map(id => node(id));
-      const g: ExplorerGraphPayload = {
-        nodes: files,
-        links: [
-          { source: "app/cli.ts", target: "lib/a.ts", sourceSymbol: "value", kind: "dependency" },
-          { source: "app/cli.ts", target: "lib/b.ts", sourceSymbol: "other", kind: "dependency" },
-          { source: "lib/b.ts", target: "lib/a.ts", kind: "dependency" },
-          { source: "lib/a.ts", target: "far/c.ts", kind: "dependency" }
-        ],
-        stats: { nodes: 4, links: 4, references: 4, dependenciesOutsideScan: 0 }
-      };
-      const shown = (pins: ReturnType<typeof addPin>, options: Parameters<typeof exploreBranches>[4]) => {
-        const { subgraph, unshownPairs, unshownConnections, hiddenConnections } = exploreBranches(null, g, pins, () => true, options);
-        const names = (edges: readonly LocalEdge[]): string[] => edges.map(edge => `${edge.sourceId}->${edge.targetId}`).sort();
-        return { cards: subgraph.nodes.map(file => file.id).sort(), wires: names(subgraph.links), counted: names(unshownPairs), unshownConnections, hiddenAtB: hiddenConnections.get("lib/b.ts") };
-      };
-      const cli = retainFile(EMPTY_PIN_SET, "app/cli.ts");
-      const cards = ["app/cli.ts", "lib/a.ts", "lib/b.ts"];
-      expect(shown(cli, { onlyPinned: true })).toEqual({
-        cards, wires: ["app/cli.ts->lib/a.ts", "app/cli.ts->lib/b.ts"], counted: ["lib/b.ts->lib/a.ts"], unshownConnections: 1, hiddenAtB: undefined
-      });
-      expect(shown(cli, {}), "everything is drawn once it is asked for").toMatchObject({ cards, wires: ["app/cli.ts->lib/a.ts", "app/cli.ts->lib/b.ts", "lib/b.ts->lib/a.ts"], counted: [] });
-      expect(shown(retainFile(cli, "lib/b.ts"), { onlyPinned: true }).wires, "a second pin adds its own").toContain("lib/b.ts->lib/a.ts");
-      expect(shown(addPin(EMPTY_PIN_SET, "app/cli.ts", "value"), { onlyPinned: true }), "a row asks about itself, and not about another row's").toMatchObject({ cards: ["app/cli.ts", "lib/a.ts"], wires: ["app/cli.ts->lib/a.ts"] });
-    });
-
     it("with nothing asked (structure: true), drops permanent wires on pinned files, regroups shown cards into folder grids without adding unasked siblings, and keeps hiddenConnections honest (2026-12-05)", () => {
       const files = [
         "app/cli.ts", "app/unasked.ts",
@@ -835,26 +803,6 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
     expect(repackExploration(flowExp, measured)).toBe(flowExp);
   });
 
-  it("wraps the many files a pin touches by their measured sizes, and leaves a few, and a path, as ranked", () => {
-    const users = Array.from({ length: 30 }, (_, i) => `u/${String(i).padStart(2, "0")}.ts`);
-    const g: ExplorerGraphPayload = {
-      nodes: [node("a/pin.ts"), ...users.map(id => node(id))],
-      links: users.map(source => ({ source, target: "a/pin.ts", kind: "dependency" as const })),
-      stats: { nodes: 31, links: 30, references: 30, dependenciesOutsideScan: 0 }
-    };
-    const pins = addPin(EMPTY_PIN_SET, "a/pin.ts", "*");
-    const measured = new Map(g.nodes.map(n => [n.id, { width: 300, height: 200 }]));
-    const many = exploreBranches(null, g, pins, () => true, { onlyPinned: true });
-    expect(many.order.columns.map(column => column.length)).toEqual([1, 30]);
-    const repacked = repackExploration(many, measured);
-    expect(repacked.order.columns[0]).toEqual(["a/pin.ts"]);
-    expect(repacked.order.columns.length).toBeGreaterThan(4);
-    expect(repacked.order.columns.slice(1).flat()).toEqual(users);
-    expect(repacked.order.columns).toEqual(repacked.ranking.columns.map(column => column.map(n => n.id)));
-
-    const few = exploreBranches(null, g, pins, n => !users.includes(n.id) || users.indexOf(n.id) < 3, { onlyPinned: true });
-    expect(repackExploration(few, measured)).toBe(few);
-  });
 });
 
 describe("a symbol pin's partners in its own file (2026-11-03)", () => {
@@ -1189,18 +1137,15 @@ describe("unified Show Assets and Show Unsupported Files filter logic in 2D (202
     expect(drawn(result)).toEqual([".gitattributes", "index.ts", "logo.png", "src/app.ts", "src/banner.svg", "src/ci.yml"]);
     expect([...result.closed.keys()].sort()).toEqual(["assets-only", "src/sub", "unsupported-only"]);
     expect(result.closed.get("src/sub")!.files).toBe(3);
-    expect(result.rootUnsupported).toBeNull();
   });
 
-  it("excludes unsupported files cleanly with zero ghost cells or root line, matching Show Assets identically", () => {
+  it("excludes unsupported files cleanly with zero ghost cells, matching Show Assets identically", () => {
     const hideAssets = exploreBranches(null, graph, EMPTY_PIN_SET,
       predicateFor({ showCode: true, showTests: true, showAssets: false, showUnsupported: true }), { openDirectories });
     const hideUnsupported = exploreBranches(null, graph, EMPTY_PIN_SET,
       predicateFor({ showCode: true, showTests: true, showAssets: true, showUnsupported: false }), { openDirectories });
 
-    // Neither leaves hidden ghost cells in opened directories or a root-unsupported line.
-    expect(hideAssets.rootUnsupported).toBeNull();
-    expect(hideUnsupported.rootUnsupported).toBeNull();
+    // Neither leaves hidden ghost cells in opened directories.
     expect(hideAssets.directories.get("src")!.hidden.files).toEqual([]);
     expect(hideUnsupported.directories.get("src")!.hidden.files).toEqual([]);
 
@@ -1229,232 +1174,6 @@ describe("unified Show Assets and Show Unsupported Files filter logic in 2D (202
       predicateFor({ showCode: true, showTests: true, showAssets: true, showUnsupported: false }, pinUnsupported), { openDirectories });
     expect(drawn(unsupportedResult)).toContain(".gitattributes");
     expect(drawn(unsupportedResult)).not.toContain("src/ci.yml");
-    expect(unsupportedResult.rootUnsupported).toBeNull();
-  });
-});
-
-describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
-  const N = 4;
-  /** A graph of files, each using the hub, or used by it where named so. */
-  function hubGraph(hub: string, users: string[], usedByHub: string[] = [], others: string[] = [], archetypes: Record<string, string> = {}): ExplorerGraphPayload {
-    const ids = [hub, ...users, ...usedByHub, ...others];
-    const links = [
-      ...users.map(user => ({ source: user, target: hub, sourceSymbol: "value", targetSymbol: "value", kind: "dependency" as const })),
-      ...usedByHub.map(file => ({ source: hub, target: file, sourceSymbol: "value", targetSymbol: "value", kind: "dependency" as const }))
-    ];
-    return { nodes: ids.map(file => node(file, archetypes[file])), links, stats: { nodes: ids.length, links: links.length, references: links.length, dependenciesOutsideScan: 0 } };
-  }
-  const range = (prefix: string, count: number): string[] => Array.from({ length: count }, (_, at) => `${prefix}${String(at).padStart(2, "0")}.ts`);
-  const cardsOf = (result: ReturnType<typeof exploreBranches>): string[] => result.subgraph.nodes.filter(item => !isClosedDirectory(item) && !isRootUnsupported(item)).map(item => item.id).sort();
-  /**
-   * The oracle: every file joined to a pinned file is a card, a compact member, or counted in exactly one drawn
-   * directory's count (a closed box over it, or a drawn directory's hidden files or hidden subdirectory over it);
-   * never two of these and never none. Every closed box drawn is a real directory that holds a file, and a box that the
-   * trial drew holds a joined file.
-   */
-  function holdsTheOracle(graph: ExplorerGraphPayload, result: ReturnType<typeof exploreBranches>, pinned: string[], include: (file: string) => boolean = () => true): void {
-    const joined = new Set<string>();
-    for (const link of graph.links) {
-      const source = link.source as string, target = link.target as string;
-      if (pinned.includes(target) && !pinned.includes(source)) joined.add(source);
-      if (pinned.includes(source) && !pinned.includes(target)) joined.add(target);
-    }
-    const cards = new Set(cardsOf(result));
-    const files = new Set(graph.nodes.map(item => item.id));
-    // Everything drawn has a place in the columns: a closed box the layout does not place would stand over the cards.
-    const placed = result.ranking.columns.flat().map(item => item.id);
-    for (const item of result.subgraph.nodes) if (!isRootUnsupported(item)) expect(placed.filter(id => id === item.id), `${item.id} has one place`).toHaveLength(1);
-    for (const box of result.closed.keys()) expect([...files].some(file => file.startsWith(`${box}/`)), `${box} holds a file`).toBe(true);
-    for (const [box, closed] of result.closed) if (closed.joined) expect([...joined].some(file => file.startsWith(`${box}/`)), `${box} holds a joined file`).toBe(true);
-    for (const file of joined) {
-      if (!include(file)) continue;
-      const places = [
-        ...(cards.has(file) ? ["card"] : []),
-        ...[...result.closed.keys()].filter(box => file.startsWith(`${box}/`)).map(box => `box ${box}`),
-        ...[...result.directories].filter(([, disclosure]) => disclosure.hidden.files.includes(file) || disclosure.hidden.directories.some(sub => file.startsWith(`${sub}/`)))
-          .map(([directory]) => `cells of ${directory || "the root"}`),
-        // The scan root has no handle: its own undrawn files stand at the picture's foot.
-        ...(result.rootUnsupported?.files.includes(file) ? ["the root's place"] : [])
-      ];
-      expect(places, `${file} is drawn or counted once`).toHaveLength(1);
-    }
-    // Every joined file the trial folded and the picture does not draw is counted, by its side, on exactly one drawn
-    // folder: a closed box, a drawn directory's handle (the pin's own among them), or the scan root's place.
-    const expected = { users: 0, used: 0 };
-    for (const file of result.joinedUndrawn) {
-      if (cards.has(file) || result.members.has(file) || !include(file)) continue;
-      if (graph.links.some(link => link.source === file && pinned.includes(link.target as string))) expected.users += 1;
-      if (graph.links.some(link => link.target === file && pinned.includes(link.source as string))) expected.used += 1;
-    }
-    const counted = { users: 0, used: 0 };
-    const add = (joined?: { users: number; used: number }): void => { if (joined) { counted.users += joined.users; counted.used += joined.used; } };
-    for (const closed of result.closed.values()) add(closed.joined);
-    for (const disclosure of result.directories.values()) add(disclosure.hidden.joined);
-    add(result.rootUnsupported?.joined);
-    expect(counted, "the folded joined files counted on the folders").toEqual(expected);
-    // A drawn directory's count stands on its band's handle: every directory counting joined files, or folding back
-    // those asked for, is a band of the ordered picture (2026-12-04: one collapsed into its only child said them nowhere).
-    const bands: string[] = [];
-    const walk = (list: ReturnType<typeof orderExploration>["order"]["bands"][number]["children"]): void => { for (const band of list) { bands.push(band.directory); walk(band.children); } };
-    walk(orderExploration(result).order.bands);
-    for (const [directory, disclosure] of result.directories) {
-      if (disclosure.hidden.joined || disclosure.asked) expect(bands, `${directory}, which counts joined files, is drawn`).toContain(directory);
-    }
-  }
-
-  it("changes nothing while the joined files number at most N", () => {
-    const graph = hubGraph("lib/hub.ts", ["lib/a.ts", "app/b.ts", "app/deep/c.ts"]);
-    const pins = addPin(EMPTY_PIN_SET, "lib/hub.ts", "*");
-    const today = exploreBranches(null, graph, pins, () => true);
-    const trial = exploreBranches(null, graph, pins, () => true, { hub: { limit: N } });
-    expect(cardsOf(trial)).toEqual(cardsOf(today));
-    expect([...trial.closed.keys()]).toEqual([]);
-    expect(trial.joinedUndrawn.size).toBe(0);
-  });
-
-  it("folds a hub whose users share its folder: none of them a card unasked, and pressing discloses them directly", () => {
-    const graph = hubGraph("public/hub.ps1", range("public/use", 9), [], ["public/alone.ps1"]);
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "public/hub.ps1", "*"), () => true, { hub: { limit: N } });
-    expect(cardsOf(result)).toEqual(["public/hub.ps1"]);
-    expect(result.directories.get("public")!.hidden.files).toEqual(expect.arrayContaining(range("public/use", 9)));
-    expect(result.joinedUndrawn.size).toBe(9);
-    // The pin's own folder counts them on its handle with its direct folded files list, and the pinned card says none is hidden by a filter.
-    expect(result.directories.get("public")!.hidden.joined).toEqual({ users: 9, used: 0 });
-    expect(result.directories.get("public")!.hidden.directJoined).toBe(9);
-    expect(result.directories.get("public")!.hidden.joinedFiles).toHaveLength(9);
-    expect(result.hiddenConnections.get("public/hub.ps1")).toBeUndefined();
-    // Explicitly asking for this directory discloses all 9 direct connected files as cards and records `asked` to fold them back (no dead `opensNothing` trap).
-    const pressed = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "public/hub.ps1", "*"), () => true, { hub: { limit: N, openConnected: new Set(["public"]) } });
-    expect(cardsOf(pressed)).toEqual(expect.arrayContaining(["public/hub.ps1", ...range("public/use", 9)]));
-    expect(pressed.directories.get("public")!.asked).toEqual({ users: 9, used: 0 });
-    expect(pressed.directories.get("public")!.hidden.joined).toBeUndefined();
-    holdsTheOracle(graph, result, ["public/hub.ps1"]);
-    holdsTheOracle(graph, pressed, ["public/hub.ps1"]);
-  });
-
-  it("stands each folder beside the pin's path closed, at the highest level holding no pin, counted by side", () => {
-    const users = ["src/app/a.ts", "src/app/b.ts", "src/app/deep/c.ts", "src/other/d.ts", "tools/e.ts", "tools/x/f.ts"];
-    const graph = hubGraph("src/core/hub.ts", users, ["src/other/g.ts"], ["src/core/sibling.ts", "quiet/q.ts"]);
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { hub: { limit: N } });
-    expect(cardsOf(result)).toEqual(["src/core/hub.ts"]);
-    expect([...result.closed.keys()].sort()).toEqual(["src/app", "src/other", "tools"]);
-    expect(result.closed.get("src/app")!.joined).toEqual({ users: 3, used: 0 });
-    expect(result.closed.get("src/other")!.joined).toEqual({ users: 1, used: 1 });
-    expect(result.closed.get("tools")!.joined).toEqual({ users: 2, used: 0 });
-    // Even a box holding more than N direct connected files records directJoined/joinedFiles and opens all of them when asked (never opens nothing).
-    const crowd = hubGraph("src/core/hub.ts", [...range("tools/t", N + 2), ...range("app/u", N + 1), "app/deep/v.ts"]);
-    const crowded = exploreBranches(null, crowd, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { hub: { limit: N } });
-    expect(crowded.closed.get("tools")!.directJoined).toBe(N + 2);
-    expect(crowded.closed.get("tools")!.joinedFiles).toHaveLength(N + 2);
-    const unfoldedTools = exploreBranches(null, crowd, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { hub: { limit: N, openConnected: new Set(["tools"]) } });
-    expect(cardsOf(unfoldedTools)).toEqual(expect.arrayContaining(["src/core/hub.ts", ...range("tools/t", N + 2)]));
-    expect(unfoldedTools.directories.get("tools")!.asked).toEqual({ users: N + 2, used: 0 });
-    // A folder holding no joined file is no box: it stays counted among its parent's cells.
-    expect(result.closed.has("quiet")).toBe(false);
-    expect(result.directories.get("src/core")!.hidden.files).toEqual(["src/core/sibling.ts"]);
-    holdsTheOracle(graph, result, ["src/core/hub.ts"]);
-    holdsTheOracle(crowd, unfoldedTools, ["src/core/hub.ts"]);
-  });
-
-  it("spends one budget nearest the pin first, a directory all or none", () => {
-    // Three in the pin's own folder fit N = 4; the root's two would make five, so neither of the root's is a card.
-    const graph = hubGraph("lib/hub.ts", ["lib/a.ts", "lib/b.ts", "lib/c.ts", "top1.ts", "top2.ts", "far/x.ts"]);
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "lib/hub.ts", "*"), () => true, { hub: { limit: N } });
-    expect(cardsOf(result)).toEqual(["lib/a.ts", "lib/b.ts", "lib/c.ts", "lib/hub.ts"]);
-    expect([...result.closed.keys()]).toEqual(["far"]);
-    // The root has no handle for its cells: its two stand at the picture's foot.
-    expect(result.rootUnsupported?.files).toEqual(["top1.ts", "top2.ts"]);
-    holdsTheOracle(graph, result, ["lib/hub.ts"]);
-  });
-
-  // The shelf sample's shape (2026-12-04): the pin's folder's own few are cards; the folder above it has more than the
-  // budget left and draws none of its own, only the pin's folder, so its count is its handle's alone.
-  it("draws the folder above the pin's whose connected files go to its cells, though it holds the pin's folder alone", () => {
-    const graph = hubGraph("src/commands/core/registry.ts", ["src/commands/core/help.ts", ...range("src/commands/c", N + 1), "src/cli/main.ts"]);
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true, { hub: { limit: N } });
-    expect(cardsOf(result)).toEqual(["src/commands/core/help.ts", "src/commands/core/registry.ts"]);
-    expect(result.directories.get("src/commands")!.hidden.joined).toEqual({ users: N + 1, used: 0 });
-    holdsTheOracle(graph, result, ["src/commands/core/registry.ts"]);
-    expect(result.order.kept).toEqual(new Set(["src/commands"]));
-    // What the picture folded around, whose conduits to the closed folders stand at rest: the pin; a landing the same.
-    expect(result.foldedAround).toEqual(new Set(["src/commands/core/registry.ts"]));
-    const landed = exploreBranches(graph.nodes.find(item => item.id === "src/commands/core/registry.ts")!, graph, EMPTY_PIN_SET, () => true, { hub: { limit: N } });
-    expect(landed.foldedAround).toEqual(new Set(["src/commands/core/registry.ts"]));
-    expect(exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true).foldedAround, "the trial off, nothing").toBeUndefined();
-    expect(exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true, { hub: { limit: 100 } }).foldedAround, "nothing folded, nothing").toBeUndefined();
-  });
-
-  // Tuning's membrane depth draws membranes no deeper than so many folders below the picture's common folder: shallower
-  // than a folder that counts joined files, it cut that folder away again, and its count with it (2026-12-04).
-  it("keeps a folder that counts joined files under a membrane depth shallower than it, and still cuts what is deeper", () => {
-    const graph = hubGraph("src/commands/core/registry.ts", ["src/commands/core/help.ts", ...range("src/commands/c", N + 1), "src/cli/main.ts"]);
-    for (const membraneDepth of [0, 1, 2, null]) {
-      const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true, { hub: { limit: N }, membraneDepth });
-      holdsTheOracle(graph, result, ["src/commands/core/registry.ts"]);
-      const bands: string[] = [];
-      const walk = (list: ReturnType<typeof orderExploration>["order"]["bands"][number]["children"]): void => { for (const band of list) { bands.push(band.directory); walk(band.children); } };
-      walk(orderExploration(result).order.bands);
-      // The pin's own folder, two below the common folder `src`, is a membrane only where the depth reaches it: the depth
-      // still cuts what is not kept.
-      expect(bands.includes("src/commands/core"), `depth ${membraneDepth}: core drawn`).toBe(membraneDepth === null || membraneDepth >= 2);
-    }
-  });
-
-  it("draws the connected files of a folder opened whole as cards, wired to the pin, beside its other files as members", () => {
-    const graph = hubGraph("src/core/hub.ts", [...range("src/app/u", N + 2), ...range("tools/t", 3)], [], ["src/app/quiet.ts"]);
-    const opened = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { openDirectories: new Set(["src/app"]), hub: { limit: N } });
-    expect(cardsOf(opened)).toEqual(expect.arrayContaining(range("src/app/u", N + 2)));
-    expect([...opened.members]).toEqual(["src/app/quiet.ts"]);
-    expect(opened.subgraph.links.some(link => link.sourceId.startsWith("src/app/u") && link.targetId === "src/core/hub.ts")).toBe(true);
-    // The folder not opened stands closed and counted as before.
-    expect(opened.closed.get("tools")!.joined).toEqual({ users: 3, used: 0 });
-    holdsTheOracle(graph, opened, ["src/core/hub.ts"]);
-  });
-
-  it("folds a hub at the scan's root", () => {
-    const graph = hubGraph("hub.ts", [...range("a/u", 3), ...range("b/c/u", 3), "top.ts"]);
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "hub.ts", "*"), () => true, { hub: { limit: N } });
-    expect(cardsOf(result)).toEqual(["hub.ts", "top.ts"]);
-    expect([...result.closed.keys()].sort()).toEqual(["a", "b"]);
-    expect(result.closed.get("b")!.joined).toEqual({ users: 3, used: 0 });
-    holdsTheOracle(graph, result, ["hub.ts"]);
-  });
-
-  it("discloses a pressed folder one level down with a budget of its own", () => {
-    const graph = hubGraph("src/core/hub.ts", ["src/app/a.ts", "src/app/b.ts", "src/app/deep/c.ts", ...range("tools/t", 5)]);
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { hub: { limit: N, openConnected: new Set(["src/app"]) } });
-    expect(cardsOf(result)).toEqual(["src/app/a.ts", "src/app/b.ts", "src/core/hub.ts"]);
-    expect([...result.closed.keys()].sort()).toEqual(["src/app/deep", "tools"]);
-    holdsTheOracle(graph, result, ["src/core/hub.ts"]);
-    // Its handle counts what the press opened, drawn or not, the press that folds it back; no other directory's does.
-    expect(result.directories.get("src/app")!.asked).toEqual({ users: 3, used: 0 });
-    expect([...result.directories].filter(([, disclosure]) => disclosure.asked).map(([directory]) => directory)).toEqual(["src/app"]);
-  });
-
-  it("holds the oracle with two pins, one a hub", () => {
-    const graph = hubGraph("src/core/hub.ts", [...range("src/app/u", 6), "lone/l.ts"], [], ["solo/p.ts", "solo/q.ts"]);
-    graph.links.push({ source: "solo/q.ts", target: "solo/p.ts", sourceSymbol: "value", targetSymbol: "value", kind: "dependency" });
-    const pins = addPin(addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), "solo/p.ts", "*");
-    const result = exploreBranches(null, graph, pins, () => true, { hub: { limit: N } });
-    expect(cardsOf(result)).toEqual(expect.arrayContaining(["solo/p.ts", "src/core/hub.ts"]));
-    holdsTheOracle(graph, result, ["src/core/hub.ts", "solo/p.ts"]);
-  });
-
-  it("holds the oracle with tests hidden and with unsupported files hidden", () => {
-    const users = [...range("src/app/u", 3), ...range("tests/t", 3), "src/app/notes.yml", "conf/c.yml"];
-    const archetypes = {
-      ...Object.fromEntries(range("tests/t", 3).map(file => [file, "test"])),
-      "src/app/notes.yml": "unsupported",
-      "conf/c.yml": "unsupported"
-    };
-    const graph = hubGraph("src/core/hub.ts", users, [], [], archetypes);
-    const allowed = (item: ExplorerNodePayload): boolean =>
-      fileAllowedByFilters(item.archetype, { showCode: true, showTests: false, showAssets: true, showUnsupported: false });
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), allowed, { hub: { limit: N } });
-    expect([...result.closed.keys()].sort()).toEqual([]);
-    // Both tests (3) and unsupported files (2) are hidden by filters uniformly, totaling 5 hidden connections.
-    expect(result.hiddenConnections.get("src/core/hub.ts")).toBe(5);
-    holdsTheOracle(graph, result, ["src/core/hub.ts"], file => !file.startsWith("tests/") && !file.endsWith(".yml"));
   });
 });
 

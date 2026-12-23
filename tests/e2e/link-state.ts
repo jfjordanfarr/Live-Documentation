@@ -202,8 +202,6 @@ export interface LinkAsk {
   open?: ReadonlyArray<{ of: string; way?: readonly string[] }>;
   /** Folders whose shells stand popped open in the room. */
   popped?: readonly string[];
-  /** Folders shown only through the files joined to what is held. */
-  unfolded?: readonly string[];
   /** Whether cards show their descriptions; left unsaid, they do. */
   descriptions?: boolean;
   /** Whether Show connections is on: on the cards, every connection of the opened folders and pins; in the room, every resting one. */
@@ -361,9 +359,6 @@ export function payloadOf(ask: LinkAsk): Omit<Format4Payload, "v"> {
       return { of: formatAddress(named), ...(way?.length ? { way: [...way] } : {}) };
     });
   }
-  if (ask.unfolded !== undefined && ask.unfolded.length > 0) {
-    look.unfolded = ask.unfolded.map(address => folderOnly(address, "An unfolded folder"));
-  }
   if (ask.popped !== undefined && ask.popped.length > 0) {
     look.popped = ask.popped.map(address => folderOnly(address, "A popped shell"));
   }
@@ -474,7 +469,6 @@ export function askOf(payload: Format4Payload): LinkRead {
     ...(room !== undefined ? { room } : {}),
     ...(look?.settings !== undefined ? { settings: look.settings } : {}),
     ...(look?.popped !== undefined ? { popped: [...look.popped] } : {}),
-    ...(look?.unfolded !== undefined ? { unfolded: [...look.unfolded] } : {}),
     ...(look?.descriptions === false ? { descriptions: false } : {}),
     ...(look?.connections?.map !== undefined ? { connections: look.connections.map } : {}),
     authors: look?.authors ?? false,

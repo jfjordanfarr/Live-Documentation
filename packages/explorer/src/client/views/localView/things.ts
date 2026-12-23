@@ -118,6 +118,8 @@ const LINE_ROOM = 120;
 const SHEET_ROOM = 40;
 /** How far a sheet below another stands in from its edge. */
 const INDENT = 14;
+/** What standing past another thing costs a sheet: more than any way round. */
+const PAST = 1e6;
 
 type Box = Pick<Place, "left" | "top" | "width" | "height">;
 
@@ -127,19 +129,27 @@ export const meet = (a: Box, b: Box): boolean => a.left < b.left + b.width + THI
 
 /**
  * The nearest place to the one wanted that meets none of the others, looking up, down and outward, never back inward; or,
- * for what comes out below, looking down and to both sides, never back up over what it came out of.
+ * for what comes out below, looking down and to both sides, never back up over what it came out of. What is `tied` to where
+ * it came from by a ribbon stands past none of the others while it can stand clear of them: a ribbon drawn over a card says
+ * that the card came out too.
  */
-export function nearestFree(want: Box, others: readonly Box[], side: Side | "below"): { left: number; top: number } {
+export function nearestFree(want: Box, others: readonly Box[], side: Side | "below", tied = false): { left: number; top: number } {
   if (!others.some(other => meet(want, other))) return { left: want.left, top: want.top };
   let best = { left: want.left, top: want.top }, cost = Infinity;
   const lefts = [want.left, ...others.flatMap(other => [...side === -1 ? [] : [other.left + other.width + THING_GAP], ...side === 1 ? [] : [other.left - want.width - THING_GAP]])];
   const tops = [want.top, ...others.flatMap(other => [other.top - want.height - THING_GAP, other.top + other.height + THING_GAP])];
+  /** Whether another stands in the room the ribbon crosses on its way. */
+  const past = (left: number, top: number): boolean => {
+    const way = side === "below" ? { left: Math.min(want.left, left), top: want.top, right: Math.max(want.left, left) + want.width, bottom: top }
+      : { left: Math.min(want.left, left + want.width), top: Math.min(want.top, top), right: Math.max(want.left, left), bottom: Math.max(want.top, top) + want.height };
+    return others.some(other => other.left < way.right && way.left < other.left + other.width && other.top < way.bottom && way.top < other.top + other.height);
+  };
   for (const left of lefts) {
     const across = side === "below" ? Math.abs(left - want.left) : (left - want.left) * side;
     if (across < 0) continue;
     for (const top of tops) {
       if (side === "below" && top < want.top) continue;
-      const price = Math.abs(top - want.top) + across * 1.4;
+      const price = Math.abs(top - want.top) + across * 1.4 + (tied && past(left, top) ? PAST : 0);
       if (price < cost && !others.some(other => meet({ ...want, left, top }, other))) { best = { left, top }; cost = price; }
     }
   }
@@ -205,7 +215,7 @@ export function standThings(things: readonly Standing[], was: ReadonlyMap<string
     const ways: Array<{ left: number; top: number; to?: 1 }> = from!.below ? [{ left: parent.left + from!.left, top: under }]
       : [{ left: right, top: Math.max(parent.top, parent.top + from!.bottom - height), to: 1 }, { left: right, top: parent.top + parent.height - height, to: 1 },
         { left: parent.left + INDENT, top: under }, { left: parent.left + parent.width - width, top: under }];
-    const spots = ways.map(({ to, left, top }) => ({ ...nearestFree({ left, top, width, height }, clearOf, to ?? "below"), width, height, side: 1 as const }));
+    const spots = ways.map(({ to, left, top }) => ({ ...nearestFree({ left, top, width, height }, clearOf, to ?? "below", true), width, height, side: 1 as const }));
     const shown = spots.map(spot => ({ spot, ...seen(spot) }));
     places.set(id, (shown.find(({ still }) => still >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= EASY_SCALE) ?? shown.find(({ risen }) => risen >= READ_SCALE)
       ?? shown.reduce((best, each) => each.risen > best.risen ? each : best)).spot);

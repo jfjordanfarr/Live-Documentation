@@ -1,14 +1,14 @@
 /**
- * Counts 2D Local Map connections that run against left-to-right flow (drawn
- * cycle returns and folded hub cycles), maps that count to the 3D button's cue
- * strength, and routes hover arcs cleanly over intervening cards.
+ * Finds the connections a 2D picture draws against its reading order because
+ * the files use one another, maps their number to the strength of the 3D
+ * button's cue, and routes hover arcs cleanly over intervening cards.
  *
- * Shared by card cycle footers and the 3D perspective button so both surfaces
- * always report the same count, excluding self-loops and bidirectional
- * documentation citations.
+ * The lines, the cards' feet and the 3D button all count from here, so that
+ * they always agree. A file's references to itself and two documents that cite
+ * each other never count.
  */
 
-import { greedyOrder, priceOf } from "./cycle-order";
+import type { ExplorerLinkPayload } from "../../../shared/types";
 import { linksOf } from "./directory-flow";
 import type { LocalEdge } from "./types";
 
@@ -52,6 +52,45 @@ export function connectionCount(edges: readonly LocalEdge[]): number {
   return edges.reduce((sum, edge) => sum + linksOf(edge), 0);
 }
 
+/** One line between two things of a held picture: `from` offers what `to` uses. */
+interface HeldLine { from: string; to: string; links: readonly ExplorerLinkPayload[] }
+
+const fileOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
+
+/**
+ * The references among what is held that run against the reading order because their files use one another. Where a
+ * thing stands is the person's doing and says nothing about the code, so a line that only leads leftward is no return.
+ * Two files that use each other cannot each stand left of the other: of their two lines, the one whose offering end
+ * stands right of the using end, or below it in one column, is the way back.
+ */
+export function returningReferences(lines: readonly HeldLine[], boxes: ReadonlyMap<string, { left: number; top: number; width: number; height: number }>): Set<ExplorerLinkPayload> {
+  const uses = new Map<string, Set<string>>();
+  for (const line of lines) for (const link of line.links) {
+    if (isDocCitation(link.kind)) continue;
+    const user = fileOf(link.source), offers = fileOf(link.target);
+    (uses.get(user) ?? uses.set(user, new Set()).get(user)!).add(offers);
+  }
+  const reaches = (start: string, end: string): boolean => {
+    const seen = new Set([start]), waiting = [start];
+    for (let file = waiting.pop(); file !== undefined; file = waiting.pop()) for (const next of uses.get(file) ?? []) {
+      if (next === end) return true;
+      if (!seen.has(next)) { seen.add(next); waiting.push(next); }
+    }
+    return false;
+  };
+  const returning = new Set<ExplorerLinkPayload>();
+  for (const line of lines) {
+    const from = boxes.get(line.from), to = boxes.get(line.to);
+    if (!from || !to) continue;
+    if (from.left < to.left + to.width && !(from.left + from.width > to.left && from.top > to.top)) continue;
+    for (const link of line.links) {
+      const user = fileOf(link.source), offers = fileOf(link.target);
+      if (!isDocCitation(link.kind) && user !== offers && reaches(offers, user)) returning.add(link);
+    }
+  }
+  return returning;
+}
+
 /** How strongly the 3D button calls: not at all, for some connections drawn against the order, or for many. */
 export type BackwardStrength = "none" | "some" | "many";
 
@@ -70,78 +109,6 @@ export const MANY_BACKWARD = 5;
 /** The 3D button's strength for a picture's number of connections drawn against its left-to-right order. */
 export function backwardStrength(count: number): BackwardStrength {
   return count >= MANY_BACKWARD ? "many" : count > 0 ? "some" : "none";
-}
-
-/** What {@link foldedCycleConnections} reads to detect genuine cycles hidden inside folded hub folders. */
-export interface FoldedCycleInput {
-  /** Files the hub fold folded around (the pinned/subject files when folding is active). */
-  foldedAround: ReadonlySet<string>;
-  /** Files currently drawn as cards in the picture; any neighbor outside this set was folded away. */
-  drawnFiles: ReadonlySet<string>;
-  /** Inter-file links of the graph currently shown (`source` uses `target`). */
-  links: readonly { source: string | { id: string }; target: string | { id: string }; kind?: string }[];
-  /** Display-filter predicate; defaults to including every file. */
-  include?: (nodeId: string) => boolean;
-}
-
-/**
- * Returning references hidden when hub folding folds a cyclic file's neighbors into closed folders or cells (2026-12-05).
- * Only a strongly connected component (cycle) inside the filtered 1-hop neighborhood that contains BOTH a folded-around
- * file AND at least one undrawn (folded) neighbor counts: pure leaf/type hubs (e.g. `types.ts`, whose consumers may have
- * cycles among themselves without involving the hub) return 0, and cycles whose members are already drawn as cards return 0.
- * Mutual documentation citations (`related-doc` / `cited-by`) are excluded so documented leaf hubs never raise false alarms.
- * Counts returning references with the provider-first weighted greedy order (`greedyOrder`).
- */
-export function foldedCycleConnections(input: FoldedCycleInput): number {
-  const { foldedAround, drawnFiles, links, include } = input;
-  if (!foldedAround.size) return 0;
-  const endpointOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
-  const neighborhood = new Set<string>(foldedAround);
-  for (const link of links) {
-    if (isDocCitation(link.kind)) continue;
-    const source = endpointOf(link.source), target = endpointOf(link.target);
-    if (source === target) continue;
-    if (foldedAround.has(source) && (!include || include(target) || foldedAround.has(target))) neighborhood.add(target);
-    if (foldedAround.has(target) && (!include || include(source) || foldedAround.has(source))) neighborhood.add(source);
-  }
-  const ids = [...neighborhood].sort();
-  const successors = new Map(ids.map(id => [id, new Set<string>()]));
-  const referencesOf = new Map<string, number>();
-  for (const link of links) {
-    if (isDocCitation(link.kind)) continue;
-    const source = endpointOf(link.source), target = endpointOf(link.target);
-    if (source === target || !neighborhood.has(source) || !neighborhood.has(target)) continue;
-    // Provider-first: `source` uses `target`, so the flow edge runs from `target` (provider) to `source` (consumer).
-    successors.get(target)!.add(source);
-    const pair = `${target}\0${source}`;
-    referencesOf.set(pair, (referencesOf.get(pair) ?? 0) + 1);
-  }
-  const index = new Map<string, number>(), low = new Map<string, number>();
-  const stack: string[] = [], onStack = new Set<string>(), components: string[][] = [];
-  const visit = (id: string): void => {
-    index.set(id, index.size); low.set(id, index.get(id)!); stack.push(id); onStack.add(id);
-    for (const next of successors.get(id)!) {
-      if (!index.has(next)) { visit(next); low.set(id, Math.min(low.get(id)!, low.get(next)!)); }
-      else if (onStack.has(next)) low.set(id, Math.min(low.get(id)!, index.get(next)!));
-    }
-    if (low.get(id) === index.get(id)) {
-      const component: string[] = [];
-      let member: string;
-      do { member = stack.pop()!; onStack.delete(member); component.push(member); } while (member !== id);
-      components.push(component);
-    }
-  };
-  for (const id of ids) if (!index.has(id)) visit(id);
-  let total = 0;
-  for (const members of components) {
-    if (members.length < 2) continue;
-    if (!members.some(id => foldedAround.has(id)) || !members.some(id => !drawnFiles.has(id))) continue;
-    const files = [...members].sort();
-    const weight = files.map(provider => files.map(consumer => referencesOf.get(`${provider}\0${consumer}`) ?? 0));
-    const order = greedyOrder(weight, true);
-    total += priceOf(order, weight, order).backward;
-  }
-  return total;
 }
 
 /** A box the map lays out, a card's or a closed directory's, in the wires' frame. */

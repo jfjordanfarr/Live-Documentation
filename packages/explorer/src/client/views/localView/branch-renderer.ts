@@ -18,9 +18,9 @@ import type { BoundaryAlignment } from "./branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
-import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, repackExploration, STRUCTURE_COLUMN_GAP, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
+import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, orderExploration, repackExploration, STRUCTURE_COLUMN_GAP, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
 import { sameCamera } from "./camera-intent";
-import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createRootUnsupported, describeJoinedCounts, drawClosedSkins, PIN_GLYPH } from "./card-factory";
+import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, drawClosedSkins, PIN_GLYPH } from "./card-factory";
 import { textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
@@ -188,11 +188,9 @@ function fileCardSignature(
 
 /** Compute a deterministic signature for a closed directory box so unchanged closed boxes can be reused in place. */
 function closedBoxSignature(closed: ClosedDirectory, filterKey: string): string {
-  const joined = closed.joined ? `${closed.joined.used}/${closed.joined.users}` : "";
-  const joinedNames = closed.joinedFiles?.length ? closed.joinedFiles.join(",") : "";
-  const cellFlags = (closed.contents?.files ?? []).map(file => `${file.name}:${file.kind ?? ""}:${file.joined ? 1 : 0}`).join("|");
+  const cellFlags = (closed.contents?.files ?? []).map(file => `${file.name}:${file.kind ?? ""}`).join("|");
   const subFlags = (closed.contents?.subdirectories ?? []).map(sub => `${sub.name}:${sub.total}`).join("|");
-  return `${closed.path}\0${closed.files}\0${closed.directories}\0${joined}\0${closed.directJoined ?? 0}\0${joinedNames}\0${filterKey}\0${cellFlags}\0${subFlags}`;
+  return `${closed.path}\0${closed.files}\0${closed.directories}\0${filterKey}\0${cellFlags}\0${subFlags}`;
 }
 
 /** Whether an exploration is an opened folder's grid with no wire at all, which the fast top-packed layout can place. */
@@ -457,11 +455,7 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     openDirectories: controller.openDirectories,
     path: controller.getActivePath() ?? undefined,
     directoryFlow: controller.showsEverything,
-    onlyPinned: !controller.showsEverything,
-    structure: controller.arrangement === "structure",
-    // Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): past N joined files, the pin's
-    // path in the tree with its folders closed, counted.
-    ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {})
+    structure: controller.arrangement === "structure"
   });
 }
 
@@ -482,7 +476,7 @@ function explorationOf(controller: LocalViewController): Exploration {
 /** The scene's dials from the tuning; an opened directory in flow order stands its columns from the top (2026-11-12), and zero-wire Structure trims the column gutter to `56 px` for clear membrane separation without unused wire lanes. */
 const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean, structure = false): SceneTuning => ({
   columnGap: structure ? Math.min(tuning.columnGap, STRUCTURE_COLUMN_GAP) : tuning.columnGap,
-  itemGap: tuning.itemGap, bandGap: tuning.bandGap, neck: tuning.membraneNeck, bandPadding: tuning.membranePadding, cardMaxWidth: tuning.cardMaxWidth,
+  itemGap: tuning.itemGap, bandGap: tuning.bandGap, neck: tuning.membraneNeck, bandPadding: tuning.membranePadding,
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, ...(flow ? { fromTop: true } : null)
 });
 
@@ -588,15 +582,13 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const stepsOn = (node: ExplorerNodePayload): ReadonlySet<string> => path?.nodeIds.includes(node.id) ? new Set([...explored.relevantSymbols.get(node.id) ?? [], pathEndSymbolOf(node.id) ?? []].flat()) : NONE;
   /** The names a file's card says here, by the name they are found under on it: those the picture's lines reach. */
   const saidOn = (node: ExplorerNodePayload): Set<string> => new Set([...explored.relevantSymbols.get(node.id) ?? [], pathEndSymbolOf(node.id)].flatMap(symbol => nameHere(node, symbol) ?? []));
-  const aboutOf = (node: ExplorerNodePayload): string | undefined => explored.structure && state.showDescriptions !== false ? controller.reading?.aboutOf(node) : undefined;
+  const aboutOf = (node: ExplorerNodePayload): string | undefined => explored.structure && state.showDescriptions !== false ? controller.aboutOf(node) : undefined;
   // First pass: decide which mounted cards/boxes can be reused in place.
   const reusePlan = new Map<string, { reuse: boolean; signature: string }>();
   for (const node of explored.subgraph.nodes) {
     const wrapper = stage.wrappers.get(node.id);
     const cached = stage.cardCache.get(node.id);
-    if (isRootUnsupported(node)) {
-      reusePlan.set(node.id, { reuse: false, signature: "" });
-    } else if (isClosedDirectory(node)) {
+    if (isClosedDirectory(node)) {
       const closed = explored.closed.get(node.id)!;
       const sig = closedBoxSignature(closed, filterKey);
       const reuse = Boolean(wrapper?.firstElementChild?.classList.contains("local-directory-closed") && cached?.kind === "closed" && cached.signature === sig);
@@ -629,10 +621,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       if (previous) entering.push(wrapper);
     }
     const planEntry = reusePlan.get(node.id)!;
-    if (isRootUnsupported(node)) {
-      stage.cardCache.delete(node.id);
-      wrapper.replaceChildren(createRootUnsupported(controller.cardContext, explored.rootUnsupported!));
-    } else if (isClosedDirectory(node)) {
+    if (isClosedDirectory(node)) {
       if (planEntry.reuse) {
         const cached = stage.cardCache.get(node.id)!;
         for (const [key, element] of cached.anchors) controller.registerAnchor(node.id, "center", key, element);
@@ -714,14 +703,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
 
   let exploration = explored;
   let repack: Search["repack"] = null;
-  if ((zeroWireStructure || explored.pinned) && stage.wrappers.size > 0) {
-    // Lay the columns out against the cards as they are: tall ones widen their folder's grid, and a long rank of a pin's
-    // connected files wraps, instead of stacking beneath an estimate.
-    const maxWidth = tuning.cardMaxWidth === null ? "" : `${tuning.cardMaxWidth}px`;
-    for (const wrapper of stage.wrappers.values()) {
-      wrapper.style.width = "max-content";
-      wrapper.style.maxWidth = maxWidth;
-    }
+  if (zeroWireStructure && stage.wrappers.size > 0) {
+    // Lay the columns out against the cards as they are: tall ones widen their folder's grid instead of stacking
+    // beneath an estimate.
+    for (const wrapper of stage.wrappers.values()) wrapper.style.width = "max-content";
     const measuredSizes = new Map<string, ItemSize>();
     for (const [id, wrapper] of stage.wrappers) {
       const width = naturalWidthOf(wrapper, scale);
@@ -871,10 +856,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
     const first = nextStarts[0];
     const nextBranches = orderExploration(arranged, { sweeps: tuning.orderSweeps, ...startOrder(first) });
     const nextPlan = planBranches(nextBranches, sceneTuning.bandPadding);
-    const savedWrapperStyles = new Map<HTMLElement, { width: string; maxWidth: string }>();
-    for (const wrapper of stage.wrappers.values()) {
-      savedWrapperStyles.set(wrapper, { width: wrapper.style.width, maxWidth: wrapper.style.maxWidth });
-    }
+    const savedWrapperWidths = new Map([...stage.wrappers.values()].map(wrapper => [wrapper, wrapper.style.width]));
     const savedLabelStyles = new Map<HTMLElement, { left: string; width: string }>();
     for (const label of stage.labels.values()) {
       savedLabelStyles.set(label, { left: label.style.left, width: label.style.width });
@@ -888,10 +870,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       nextScene = layoutScene(nextPlan, nextBranches, pageMeasurer(controller, stage, nextPlan, currentScale, nextAnswers), sceneTuning);
       nextRows = rowsOf(controller, stage, currentScale, nextBranches);
     } finally {
-      for (const [wrapper, saved] of savedWrapperStyles) {
-        wrapper.style.width = saved.width;
-        wrapper.style.maxWidth = saved.maxWidth;
-      }
+      for (const [wrapper, width] of savedWrapperWidths) wrapper.style.width = width;
       for (const [label, saved] of savedLabelStyles) {
         label.style.left = saved.left;
         label.style.width = saved.width;
@@ -960,7 +939,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
         if (rearmedStep && !stage.move) controller.settleArrival();
         // Keep the focused subject or newest pinned anchor inside the unobstructed frame after async refinement
         // without fighting deliberate user panning/zooming, restored pre-path cameras, or an active step re-frame.
-        if (!rearmedStep && !controller.framedPinsTogether && !stage.preserveRestoredCamera && !controller.runtime.mapUserAdjusted) {
+        if (!rearmedStep && !stage.preserveRestoredCamera && !controller.runtime.mapUserAdjusted) {
           const anchorId = controller.lastInteracted
             ?? controller.options.state.selectedNode?.id
             ?? controller.pins.entries.at(-1)?.nodeId
@@ -1359,26 +1338,17 @@ function fillLabel(
   nestedByPath?: ReadonlyMap<string, NestedRepository> | null
 ): void {
   const open = disclosure?.state === "open";
-  const asked = disclosure?.asked;
-  const joined = disclosure?.hidden.joined;
-  const foldConnectedOnHandle = !open && !!asked;
   const toggle = (): void => {
     if (open) controller.requestDirectoryToggle(directory, () => controller.options.onCloseDirectory(directory));
-    else if (foldConnectedOnHandle) controller.options.onToggleOpenConnected(directory);
     else controller.requestDirectoryToggle(directory, () => controller.options.onOpenDirectory(directory));
   };
   const handle = document.createElement("button");
   handle.type = "button";
-  handle.className = `local-directory-handle ${open ? "local-directory-close" : foldConnectedOnHandle ? "local-directory-close local-directory-fold-connected" : "local-directory-open"}`;
+  handle.className = `local-directory-handle ${open ? "local-directory-close" : "local-directory-open"}`;
   if (open) {
     handle.setAttribute("aria-label", `Close ${directory}`);
     handle.setAttribute("aria-expanded", "true");
     handle.title = `Close ${directory}; what other pins need stays`;
-  } else if (foldConnectedOnHandle && asked) {
-    const info = describeJoinedCounts(directory, asked, true, controller.options.rootName);
-    handle.setAttribute("aria-label", info.fullLabel);
-    handle.setAttribute("aria-expanded", "true");
-    handle.title = info.fullLabel;
   } else {
     handle.setAttribute("aria-label", `Open ${directory}`);
     handle.setAttribute("aria-expanded", "false");
@@ -1421,7 +1391,7 @@ function fillLabel(
     const counted = `+${countsOf(disclosure.hiddenFiles, disclosure.hiddenDirectories)}`;
     handle.title = `${handle.title}\n${counted}`;
     handle.setAttribute("aria-description", counted);
-    const actions = { rootName: controller.options.rootName, pin: (file: string) => controller.pinFromHandle(file, directory), open: (path: string) => controller.options.onOpenDirectory(path) };
+    const actions = { rootName: controller.options.rootName, pin: (file: string) => controller.options.onPressPin(file, "*"), open: (path: string) => controller.options.onOpenDirectory(path) };
     cells = createHiddenCells(directory, disclosure.hidden, actions);
     field = createHiddenField(directory, disclosure.hidden, actions);
     // The count's words, laid out unseen in the line's own type, for the room the marks may claim against the parent's
@@ -1446,37 +1416,11 @@ function fillLabel(
   });
   const controls = document.createElement("span");
   controls.className = "local-directory-controls";
-  // Under hub folding, the folder carries one self-evident Show/Fold connected button: positioned on a clean sub-line
-  // inside the 60 px header strip at reading zoom (so the full folder name never truncates and `⋯` never spills past
-  // the border) and inline beside the name at far/overview zoom when room allows.
-  const counts = asked
-    ? createJoinedCounts({
-        rootName: controller.options.rootName,
-        path: directory,
-        joined: asked,
-        fold: true,
-        onToggle: path => controller.options.onToggleOpenConnected(path),
-        onPinFile: file => controller.pinFromHandle(file, directory)
-      })
-    : joined
-      ? createJoinedCounts({
-          rootName: controller.options.rootName,
-          path: directory,
-          joined,
-          alreadyOpen: true,
-          directJoined: disclosure?.hidden.directJoined,
-          joinedFiles: disclosure?.hidden.joinedFiles,
-          onToggle: path => controller.options.onToggleOpenConnected(path),
-          onPinFile: file => controller.pinFromHandle(file, directory)
-        })
-      : null;
-  counts?.classList.add("local-directory-joined--handle");
-  label.classList.toggle("local-directory-label--has-joined", !!counts);
   controls.append(more, ancestryButton(controller, directory));
   const row = document.createElement("span");
   row.className = "local-directory-row";
   row.classList.toggle("local-directory-row--cells", !!cells);
-  row.append(handle, ...(cells ? [cells] : []), ...(counts ? [counts] : []), controls, ...(words ? [words] : []));
+  row.append(handle, ...(cells ? [cells] : []), controls, ...(words ? [words] : []));
   if (field) label.dataset.hiddenLook = "under"; else delete label.dataset.hiddenLook;
   // A label survives renders but its buttons are made anew: the keyboard's focus passes to the new handle, More, or the
   // mark for the same file or directory in the line or the field it was in, which then keeps that toolbar's stop.
@@ -1489,8 +1433,6 @@ function fillLabel(
   label.style.removeProperty("--dir-need");
   label.style.removeProperty("--dir-name");
   label.style.removeProperty("--cells-words");
-  label.style.removeProperty("--dir-joined");
-  label.style.removeProperty("--dir-joined-sub");
   if (!focused) return;
   const trigger = focused.classList.contains("local-directory-cells-trigger")
     ? toolbar?.querySelector<HTMLButtonElement>(".local-directory-cells-trigger:not([hidden])") ?? null
@@ -1549,19 +1491,6 @@ function writeHandleNeeds(labels: readonly HTMLElement[]): void {
     const needName = !label.style.getPropertyValue("--dir-name"), needWords = !label.style.getPropertyValue("--cells-words"), needCount = !label.style.getPropertyValue("--dir-need");
     const count = needCount ? label.querySelector<HTMLElement>(".local-directory-more") : null;
     const words = needWords ? label.querySelector<HTMLElement>(".local-directory-cells-words") : null;
-    // Full sub-row width (`--dir-joined-sub`, so hidden-file cells sit cleanly to the right of the button at reading
-    // zoom) and compact far-zoom inline width (`--dir-joined`, excluding `.local-directory-joined__noun` which hides
-    // below reading scale, so narrow headers keep their full name and never push `⋯` past the right border).
-    const joined = !label.style.getPropertyValue("--dir-joined") ? label.querySelector<HTMLElement>(".local-directory-joined--handle") : null;
-    if (joined?.scrollWidth) {
-      const noun = joined.querySelector<HTMLElement>(".local-directory-joined__noun");
-      const nounWidth = noun && noun.offsetWidth > 0 ? noun.offsetWidth + 4 : 0;
-      const compactWidth = Math.max(24, joined.scrollWidth - nounWidth);
-      writes.push(
-        [label, "--dir-joined-sub", `${Math.ceil(joined.scrollWidth)}px`],
-        [label, "--dir-joined", String(Math.ceil(compactWidth + 4))]
-      );
-    }
     if (!needName && !words && !count) continue;
     const leaf = label.querySelector<HTMLElement>(".local-directory-leaf");
     if (!leaf || !leaf.scrollWidth) continue;
@@ -1610,8 +1539,8 @@ function naturalWidthOf(wrapper: HTMLElement, scale: number): number {
  */
 function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan: ScenePlan, scale: number, answers: PageAnswers): SceneMeasurer {
   return {
-    widths(cardMaxWidth) {
-      for (const wrapper of stage.wrappers.values()) Object.assign(wrapper.style, { width: "max-content", maxWidth: cardMaxWidth === null ? "" : `${cardMaxWidth}px` });
+    widths() {
+      for (const wrapper of stage.wrappers.values()) wrapper.style.width = "max-content";
       const widths = new Map<string, number>();
       for (const [id, wrapper] of stage.wrappers) widths.set(id, naturalWidthOf(wrapper, scale));
       answers.natural = widths;
@@ -1892,7 +1821,6 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
       controller.updateMapTransform();
     }
     controller.drawConnections();
-    if (controller.framedPinsTogether) controller.settleArrival();
     return;
   }
   // A foot that follows its growing rows in the card's own flow needs no motion of its own.
@@ -1958,7 +1886,6 @@ export function applyPose(stage: BranchStage, pose: Pose, bandPadding: number, a
       const width = Math.max(0, handleReach(box.segments, box.stripColumns, box.inset + HANDLE_STRIP, standing) - 2 * box.inset);
       label.style.width = `${width}px`;
       label.style.setProperty("--dir-inset", String(box.inset));
-      label.style.setProperty("--dir-room", String(width));
       labels.push(label);
     }
   }
@@ -2153,7 +2080,6 @@ function endMove(stage: BranchStage, finished: boolean): void {
  * element that enters or leaves cannot be held.
  */
 function elementHeld(controller: LocalViewController, stage: BranchStage, from: Pose, to: Pose): HTMLElement | null {
-  if (controller.framedPinsTogether) return null;
   const newestPin = controller.pins.entries.at(-1)?.nodeId ?? null;
   for (const id of [controller.lastInteracted, controller.options.state.selectedNode?.id, newestPin]) {
     if (!id) continue;
@@ -2204,11 +2130,11 @@ function scheduleSearch(controller: LocalViewController, stage: BranchStage): vo
 }
 
 /**
- * Whether a search may step now: the map is the view shown, not animating or easing an arrival, the reading dialog is
+ * Whether a search may step now: the map is the view shown, not animating, the reading dialog is
  * closed, and the page is visible.
  */
 const searchAllowed = (controller: LocalViewController): boolean => controller.isShown()
-  && !controller.runtime.mapAnimationTarget && !controller.isArrivalEasing()
+  && !controller.runtime.mapAnimationTarget
   && controller.options.state.inspection?.presentation !== "reading"
   && document.visibilityState !== "hidden";
 
@@ -2811,8 +2737,7 @@ function dressCards(controller: LocalViewController, cards: readonly HTMLElement
     const outside = exploration.hiddenConnections.get(id) ?? 0;
     // While only folders stand no card draws a connection, and pointing at one draws its own: nothing is left out to count.
     if (outside && controller.arrangement === "flow") {
-      const control = !controller.getActivePath() && controller.isPinned(id, "*")
-        ? hiddenByFilters(outside) : revealControl(controller, id, outside);
+      const control = revealControl(controller, id, outside);
       control.dataset.outside = "";
       card.append(control);
     }
@@ -2856,14 +2781,6 @@ function dressReturns(controller: LocalViewController, cards: readonly HTMLEleme
     }
     card.insertBefore(note, card.querySelector(":scope > [data-outside]"));
   }
-}
-
-/** A pinned file's count of the connections the display filters hide: a fact, not a control. */
-function hiddenByFilters(count: number): HTMLElement {
-  const note = document.createElement("span");
-  note.className = "local-disclosure";
-  note.textContent = `${countOf(count, "connection")} hidden by filters`;
-  return note;
 }
 
 /**

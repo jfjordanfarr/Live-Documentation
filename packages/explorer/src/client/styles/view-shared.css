@@ -29,14 +29,6 @@
     z-index: 1;
 }
 
-.layout-surface {
-    position: relative;
-    width: max-content;
-    height: max-content;
-    min-width: max-content;
-    min-height: max-content;
-}
-
 .layout-node {
     box-sizing: border-box;
 }
@@ -49,11 +41,6 @@
 
 .cluster-host.local-map-host {
     padding: 12px;
-}
-
-#map-container .cluster-grid {
-    position: relative;
-    gap: 28px;
 }
 
 .empty-hint {
@@ -579,7 +566,6 @@ polygon.connection-path.self-loop {
     /* stroke:none is set inline; the base fill:none is overridden by inline style.fill */
 }
 
-.nav-item:focus-visible,
 .control-btn:focus-visible,
 .node-card:focus-visible,
 button.action-btn:focus-visible,

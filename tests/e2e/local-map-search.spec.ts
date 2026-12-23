@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapSettled } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -16,7 +16,7 @@ interface SearchReading { status: string; tried: number; next: number; adopted: 
 const FOLDERS = ["Contracts/", "Gateway/", "Gateway/Controllers/", "Gateway/Wcf/", "Hub/", "PaymentService/", "PaymentService/Data/", "Portal/", "Portal/Services/"];
 
 async function open(page: Page, localMap: Record<string, number>, folders: readonly string[] = FOLDERS): Promise<void> {
-  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...localMap } } }) });
+  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...localMap } } }) });
   await page.goto(`/samples/estate/?s=${linkCode({ start: "cards", held: folders, connections: true })}`);
   await page.waitForSelector("#map-container .branch-mode", { timeout: 20_000 });
   await page.waitForSelector("#map-connections .connection-path", { state: "attached", timeout: 15_000 });

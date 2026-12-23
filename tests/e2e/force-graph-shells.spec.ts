@@ -36,7 +36,7 @@ const entry = (base: string, pin: string): string => `${base}?s=${linkCode({ sta
 /** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices. */
 async function choose(page: Page, look: GroupWrappers, shellDepth = getDefaultTuning().forceGraph.shellDepth): Promise<void> {
   await page.addInitScript(([key, version, wrappers, depth]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: wrappers, shellDepth: depth } } }));
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0 }, forceGraph: { groupWrappers: wrappers, shellDepth: depth } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, look, shellDepth] as const);
 }
 
@@ -306,7 +306,7 @@ test("shells always hold only what is one step past the picture and draw no unre
   test.setTimeout(150_000);
   await observeGraph(page);
   await page.addInitScript(([key, version]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin" } } }));
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0 }, forceGraph: { groupWrappers: "skin" } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
   await page.goto(entry("/", REPO_PIN));
   await expect(page.locator("#tuning-force-beyond-hops")).toHaveCount(0);
@@ -436,7 +436,7 @@ test("a shell over a chain shows every file it holds, and its pop leaves more th
   const java = "tests/integration/programs/java/rosetta";
   await observeGraph(page);
   await page.addInitScript(([key, version]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", shellDepth: 4 } } }));
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0 }, forceGraph: { groupWrappers: "skin", shellDepth: 4 } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
   await page.clock.install();
   await page.goto(`/?s=${linkCode({ start: "room", room: "flow", display: { assets: false, docs: false }, held: [folderAddress(java)] })}`);

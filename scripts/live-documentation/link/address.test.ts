@@ -177,13 +177,6 @@ describe("payloadOf", () => {
       .toEqual(["code", "tests", "assets", "docs", "unsupported"]);
   });
 
-  it("carries --open-connected as look.unfolded in 2D only, each directory once", () => {
-    expect(state("--pin", "src/a.ts", "--open-connected", "lib").look?.unfolded).toEqual(["lib/"]);
-    expect(state("--pin", "src/a.ts").look?.unfolded).toBeUndefined();
-    expect(refusal("--pin", "src/a.ts", "--3d", "--open-connected", "lib")).toBe("--open-connected shows a directory's connected files in the 2D map only; leave out --3d.");
-    expect(refusal("--pin", "src/a.ts", "--open-connected", "lib", "--open-connected", "lib")).toBe("--open-connected lib is named twice; name it once.");
-  });
-
   it("asks a path from the newest pin or opened directory to a file, a symbol or a directory, and refuses invalid combinations", () => {
     expect(state("--pin", "lib/d.ts", "--to", "src/a.ts").ask.to).toBe("src/a.ts");
     expect(state("--pin", "lib/d.ts", "--to", "src/a.ts#alpha").ask.to).toBe("src/a.ts#alpha");
@@ -248,7 +241,7 @@ describe("payloadOf", () => {
   });
 
   it.each([
-    ["--open-connected", "src", "--to", "src/a.ts#alpha"],
+    ["--connections", "shown", "--to", "src/a.ts#alpha"],
     ["--3d", "--layout", "flow", "--pop", "src", "--connected"]
   ])("omits only look.settings with --without-tuning and %s", (...options) => {
     const read = (...flags: string[]) => state("--open", "lib", "--pin", "src/b.ts#beta", "--tests", "hidden", ...options, ...flags);

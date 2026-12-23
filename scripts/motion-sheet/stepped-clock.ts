@@ -14,7 +14,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { addressOf, awayOf, currentScale, mapStill, openPage, prepare, readFrameTelemetry, viewportOf, type CaptureOptions } from "./browser";
+import { addressOf, currentScale, mapStill, openPage, readFrameTelemetry, viewportOf, type CaptureOptions } from "./browser";
 import { evaluateSteppedOracles, type FrameTelemetry, type OracleReport } from "./oracles";
 import type { Act, Scenario } from "./scenarios";
 
@@ -174,12 +174,7 @@ async function said(page: Page, tracked: readonly string[]): Promise<Pick<Steppe
   }, tracked);
 }
 
-async function act(page: Page, scenario: Scenario, the: Act): Promise<void> {
-  if (the.kind === "leave") {
-    const away = awayOf(scenario);
-    await page.mouse.move(away.x, away.y);
-    return;
-  }
+async function act(page: Page, the: Act): Promise<void> {
   if (the.kind === "load") throw new Error("A load cannot be stepped.");
   if (the.kind === "wheel-sweep") throw new Error("A wheel-sweep runs on the real clock.");
   await page.evaluate(selector => {
@@ -205,8 +200,7 @@ function resolveCropBox(scenario: Scenario, atRest: Readonly<Record<string, numb
 
 /** Captures one scenario of one build on the stepped clock: `count` frames at the scenario's spacing, the first before the act. */
 export async function captureStepped(browser: Browser, origin: string, label: string, scenario: Scenario, options: CaptureOptions & { work: string; count?: number }): Promise<SteppedCapture> {
-  const how = scenario.stepped === undefined ? { prepare: scenario.prepare, act: scenario.act } : scenario.stepped;
-  if (!how) throw new Error(`${scenario.name} has no stepped capture.`);
+  if (scenario.realClockOnly) throw new Error(`${scenario.name} has no stepped capture.`);
   if (scenario.step % TICK !== 0) throw new Error(`${scenario.name}: a spacing of ${scenario.step} ms is not a whole number of ${TICK} ms frames.`);
   const count = options.count ?? 16;
   const loadBefore = os.loadavg()[0];
@@ -219,21 +213,15 @@ export async function captureStepped(browser: Browser, origin: string, label: st
     await page.clock.install();
     await cdp.send("Animation.enable");
     await page.goto(addressOf(origin, scenario));
-    // An arrival is held while it rests, which it does only for its first moments: the hold is taken at once, as the
-    // 2026-11-27 trial took it, and not after the picture is still, by when the arrival may have eased away.
-    const held = how.prepare[0]?.kind === "hold-subject";
-    if (!held) await mapStill(page);
-    else await prepare(page, how.prepare);
+    await mapStill(page);
     // Every animation of a finite length still running ends before the clocks stop. The suite's still picture waits out
     // fades of opacity and visibility, and a directory's outline still changing colour after the prepare step's Open was
     // caught part way at a different point in each capture: Pin's frames 1 to 7 differed in 2,360 to 7,636 px, all on
     // that outline, between two captures of one build (2026-11-30). An endless animation, such as a spinner, is left
     // running and named in the log.
-    if (how.act.kind !== "leave") {
-      await page.waitForFunction(() => document.getAnimations().every(animation =>
-        animation.playState !== "running" || animation.effect?.getComputedTiming().endTime === Infinity), undefined, { timeout: 10_000, polling: 50 })
-        .catch(() => undefined);
-    }
+    await page.waitForFunction(() => document.getAnimations().every(animation =>
+      animation.playState !== "running" || animation.effect?.getComputedTiming().endTime === Infinity), undefined, { timeout: 10_000, polling: 50 })
+      .catch(() => undefined);
     const time = new Time(page, cdp);
     await time.freeze();
     // The presses that bring the page to the scenario's start are made on the stepped clock too. Made on the real clock,
@@ -241,11 +229,9 @@ export async function captureStepped(browser: Browser, origin: string, label: st
     // which reads the card's place in whole 64ths of a pixel each frame, ended a few thousandths of a pixel elsewhere from
     // one capture to the next; every card at rest then stood that far off, and the act's own move tipped the same
     // rounding into hundredths, enough to draw text a pixel differently (Pin and Close, 2026-11-30).
-    if (!held) {
-      for (const step of how.prepare) {
-        if (step.kind === "press") await time.press(step.selector);
-        else if (step.kind === "zoom-to-scale") await time.zoomToScale(step.targetK, step.direction, step.maxClicks);
-      }
+    for (const step of scenario.prepare) {
+      if (step.kind === "press") await time.press(step.selector);
+      else await time.zoomToScale(step.targetK, step.direction, step.maxClicks);
     }
     // What was still animating when the clocks stopped: a run that froze it at another point draws other pictures.
     const animating = await page.evaluate(() => document.getAnimations().map(animation => {
@@ -285,7 +271,7 @@ export async function captureStepped(browser: Browser, origin: string, label: st
     };
     // Frame 1 is the picture as the act finds it; the act follows at once, at 0 ms.
     await shoot(1, 0);
-    await act(page, scenario, how.act);
+    await act(page, scenario.act);
     for (let at = TICK, frame = 2; frame <= count; at += TICK) {
       await time.move(TICK);
       if (at % scenario.step === 0) await shoot(frame++, at);

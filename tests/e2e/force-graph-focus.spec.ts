@@ -209,7 +209,7 @@ const PRESS_BOUND = 500;
 const WAIT_BOUND = 1000;
 
 /**
- * How long after its start the transition's first frame may come, in milliseconds: the directory membranes peel in its
+ * How long after its start the transition's first frame may come, in milliseconds: the cards begin to turn in its
  * first 0.3 s, and what comes before its first frame is never seen. Before the switch-cost fix the first frame came 4.6 s
  * late on the way to 2D, the page laying out its copy of every element of the 2D map; after it, 83 to 179 ms on this
  * machine (2026-11-08), where a frame of the 3D picture's software renderer takes a few hundred milliseconds.
@@ -232,17 +232,18 @@ async function noteTransitionStart(page: Page): Promise<void> {
 /**
  * One press of 2D or 3D, timed in the page from the click until the press's own work is done (its handler and the
  * microtasks it queued, read at the next task), and the transition watched every frame until its layer goes: the
- * travelling names shown, the directory membranes and the folding cards drawn.
+ * travelling names shown, what every card of the map is called on the way, and the folding cards drawn.
  */
 async function timedPress(page: Page, label: "2D" | "3D") {
-  return page.evaluate(label => new Promise<{ returned: number; render: number | null; longestWait: number; firstFrame: number | null; layer: boolean; names: string[]; membranes: number; cards: number; folding: boolean }>(resolve => {
+  return page.evaluate(label => new Promise<{ returned: number; render: number | null; longestWait: number; firstFrame: number | null; layer: boolean; names: string[]; titles: Record<string, string>; cards: number; folding: boolean }>(resolve => {
     const button = [...document.querySelectorAll<HTMLButtonElement>(".perspective-controls button")].find(each => each.textContent === label)!;
     const names = new Set<string>();
-    let membranes = 0, cards = 0, folding = false, seen = false, returned = 0, render: number | null = null, longestWait = 0, done = false, firstFrame: number | null = null;
+    const titles: Record<string, string> = {};
+    let cards = 0, folding = false, seen = false, returned = 0, render: number | null = null, longestWait = 0, done = false, firstFrame: number | null = null;
     const finish = (): void => {
       if (done) return;
       done = true;
-      resolve({ returned, render, longestWait, firstFrame, layer: seen, names: [...names], membranes, cards, folding });
+      resolve({ returned, render, longestWait, firstFrame, layer: seen, names: [...names], titles, cards, folding });
     };
     // A timer every 20 ms from the press's return: how late it runs is how long the page leaves input waiting.
     const beat = (expected: number): void => {
@@ -261,8 +262,10 @@ async function timedPress(page: Page, label: "2D" | "3D") {
       // The first frame after the layer's start, on the clock: how much of the transition went unseen.
       if (!seen) firstFrame = performance.now() - ((window as unknown as { transitionStarted?: number }).transitionStarted ?? NaN);
       seen = true;
-      for (const name of layer.querySelectorAll<HTMLElement>(".perspective-file-name")) if (Number(name.style.opacity) > 0) names.add(name.dataset.nodeId!);
-      membranes = Math.max(membranes, layer.querySelectorAll("[data-transition-directory]").length);
+      for (const name of layer.querySelectorAll<HTMLElement>(".perspective-file-name")) {
+        titles[name.dataset.nodeId!] = name.textContent!;
+        if (Number(name.style.opacity) > 0) names.add(name.dataset.nodeId!);
+      }
       const drawn = [...layer.querySelectorAll<HTMLElement>(".perspective-card")];
       cards = Math.max(cards, drawn.length);
       folding ||= drawn.some(card => Number(card.style.opacity) > 0 && Number(card.style.opacity) < 1);
@@ -283,7 +286,7 @@ async function timedPress(page: Page, label: "2D" | "3D") {
   }), label);
 }
 
-test("the 2D and 3D presses return at once, and the transition still folds the cards, peels the membranes and carries the names", async ({ page }) => {
+test("the 2D and 3D presses return at once, and the transition still folds the files' cards and the folders' and carries their names", async ({ page }) => {
   // The focus case's picture, where each press had blocked the page for ten and fifteen seconds (2026-11-07): the hold
   // copied the whole source surface, every computed property of every element, and the capture copied every card of
   // the 2D map, most of them outside the frame.
@@ -294,6 +297,11 @@ test("the 2D and 3D presses return at once, and the transition still folds the c
   await expectFocused(page, GRAPH);
   const toMap = await timedPress(page, "2D");
   await expect(page.locator(`.node-card.local-focus[data-id="${GRAPH}"]`)).toBeVisible();
+  // What stands on the map, by the name each is known by on the way: the held file, the files and the folders round it.
+  const standing = await page.locator("#map-container").evaluate(map => Object.fromEntries(
+    [...map.querySelectorAll<HTMLElement>(".node-card[data-id], .thing-folder[data-directory]")].map(card =>
+      card.dataset.id ? [card.dataset.id, card.querySelector(".local-file-name")!.textContent!] : [`directory:${card.dataset.directory}`, card.querySelector(".thing-name")!.textContent!])));
+  expect(Object.keys(standing).filter(id => id.startsWith("directory:")).length, "folders round the held file").toBeGreaterThan(1);
   const toGraph = await timedPress(page, "3D");
   await expectFocused(page, GRAPH);
   // The readings, for the switch-cost probe's record.
@@ -306,7 +314,7 @@ test("the 2D and 3D presses return at once, and the transition still folds the c
     expect(press.layer, `the ${direction} transition showed its layer`).toBe(true);
     expect(press.firstFrame, `the ${direction} transition's first frame came ${Math.round(press.firstFrame ?? NaN)} ms after its start`).toBeLessThan(FIRST_FRAME_BOUND);
     expect(press.names, `the ${direction} transition carries the focus's name`).toContain(GRAPH);
-    expect(press.membranes, `the ${direction} transition draws the directory membranes`).toBeGreaterThan(0);
+    expect(press.titles, `the ${direction} transition takes every file and folder of the map with it, by its own name`).toMatchObject(standing);
     expect(press.cards, `the ${direction} transition draws the cards`).toBeGreaterThan(0);
     expect(press.folding, `the ${direction} transition folds the cards`).toBe(true);
   }
@@ -574,9 +582,12 @@ test("manual pan survives a 2D and 3D round trip without restarting the settled 
   expect(Math.hypot(before.x - centered.x, before.y - centered.y)).toBeGreaterThan(20);
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await page.getByRole("button", { name: "3D", exact: true }).click();
-  await page.waitForTimeout(800);
-  const after = await position();
-  expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(3);
+  // The picture comes in where the card stood in 2D, then goes back to where the hand had put it. Two seconds after it
+  // has arrived it is still there: until December 22, 2026 it went on to the middle, which a look at 800 ms had missed.
+  const away = async (): Promise<number> => { const now = await position(); return Math.hypot(now.x - before.x, now.y - before.y); };
+  await expect.poll(away, { timeout: 15_000 }).toBeLessThan(3);
+  await page.waitForTimeout(2_000);
+  expect(await away()).toBeLessThan(3);
 });
 
 test("reduced motion still focuses a requested file", async ({ page }) => {

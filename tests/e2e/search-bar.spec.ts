@@ -6,7 +6,7 @@ import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-
 import { folderAddress, linkOf, newestHeld, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
 import { goToWorldMap, knowledgeCenter, openKnowledgeCenter } from "./shell-nav";
-import { arriveAtReadingSize, loadGraph, localMapSettled } from "./still-picture";
+import { loadGraph, localMapSettled } from "./still-picture";
 
 /**
  * One search at the top of the Explorer, in every view, in place of the Ctrl+P dialog and the FROM/TO toolbar
@@ -35,7 +35,6 @@ for (const width of [952, 1280]) {
     // connections look: this case reads the search's own framing of the row and its actions at reading size. That the
     // pull-back's frame still holds the row is the arrival's case in camera-intent.spec.ts ("a symbol chosen in the
     // search…"); before 2026-11-22 the pull-back left the row outside the view here at 952 px.
-    await arriveAtReadingSize(page);
     const config = "packages/engine/src/config/liveDocumentationConfig.ts";
     const pathfind = "packages/engine/src/live-docs/pathfind.ts";
     await page.goto(`/?view=local&mode=2d&node=${config}`);
@@ -61,7 +60,6 @@ for (const width of [952, 1280]) {
 
 test("same-name declarations remain distinct through search, inspection and reload", async ({ page }) => {
   // Row/card More menus are reading-scale controls hidden in schematic mode (k < 0.62).
-  await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.goto(`/?view=local&mode=2d&node=${file}`);
   await page.locator(".local-placed").waitFor();
@@ -90,7 +88,6 @@ test("same-name declarations remain distinct through search, inspection and relo
 
 test("a reader link's explicit anchor wins over a different declaration with that heading", async ({ page }) => {
   // Card More menus are reading-scale controls hidden in schematic mode (k < 0.62).
-  await arriveAtReadingSize(page);
   const file="packages/engine/src/live-docs/pathfind.ts";
   await page.route("**/explorer-data.json", async route => {
     const response=await route.fetch();

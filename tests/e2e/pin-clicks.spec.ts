@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { codeIn, linkOf, readLink } from "./link-state";
 import { expectSubject, openKnowledgeCenter, subjectPath } from "./shell-nav";
-import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
+import { localMapSettled, panIntoView } from "./still-picture";
 
 /**
  * Direct Pin controls retain what they name while a name's click reads its description (2026-11-05; from 2026-10-19 to
@@ -22,7 +22,6 @@ const PAYMENT_RESULT = "Portal/Models/PaymentResultModel.cs";
 test.use({ viewport: { width: 1600, height: 1000 } });
 
 /** These journeys press direct symbol Pin and Centre controls at reading size rather than testing pull-back arrival. */
-test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
 /** The pins the address carries: a whole file by its path, one row as file#Row. */
 const pins = (page: Page): string[] => {

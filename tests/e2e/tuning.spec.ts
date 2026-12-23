@@ -58,7 +58,7 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // the card faded with a sign, a trial that goes when the owner chooses; Faded gave way to Receding and Gathered the same
   // afternoon, in the one control). It left that evening, when the owner chose the receding card as the one look.
   // Pin That Many Use and Scan Root's Files joined the 2D layout group the same evening; Scan Root's Files left on
-  // 2026-12-04, when the owner chose the scan root's line at the picture's head as the one form.
+  // 2026-12-04, when the owner chose the scan root's line at the picture's head as the one form, and Pin That Many Use on 2026-12-22.
   // While Moving joined the 3D appearance the same day (the 3D drawing buffer drawn smaller while slow, a trial).
   // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls, and Membrane Frost
   // joined 3D Layout -> Appearance so veiled-membrane frostedness can be tuned independently (72 controls).
@@ -70,7 +70,7 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Structure Lines left 3D Layout -> Appearance on 2026-12-15 when the unified Show Connections toolbar toggle replaced it (71 controls).
   // Frame left on 2026-12-16 with the sidebar it chose against, when the page became one frame (70 controls); the
   // palette moved from Tuning to the key's Appearance the same day and is counted there.
-  await expect(controls).toHaveCount(70);
+  await expect(controls).toHaveCount(64);
   // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
   await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {

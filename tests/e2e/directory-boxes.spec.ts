@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { folderAddress, linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 /**
  * A directory's boxes never change size with the zoom (Visual Foundations: "a box never changes size with the zoom"),
@@ -68,7 +68,7 @@ for (const picture of PICTURES) {
     test.setTimeout(120_000);
     await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
-      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
     });
     await page.goto(`${picture.base}?s=${linkCode({ start: "cards", held: picture.open.map(folderAddress) })}`);
     await page.waitForSelector("#map-container .local-directory-label");

@@ -152,7 +152,6 @@ describe("resolveLink full field resolution and recipient spelling", () => {
       look: {
         room: "structure",
         dialog: true,
-        unfolded: ["src/"],
         popped: ["."],
         descriptions: false,
         connections: { world: false, map: true },
@@ -212,7 +211,6 @@ describe("resolveLink full field resolution and recipient spelling", () => {
       connections: { world: false, map: true },
       authors: true,
       settings: { localMap: { columnGap: 96 } },
-      unfolded: [{ kind: "folder", path: "src" }],
       popped: [{ kind: "folder", path: "" }]
     });
   });

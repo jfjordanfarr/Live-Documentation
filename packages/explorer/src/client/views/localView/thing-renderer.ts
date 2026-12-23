@@ -63,6 +63,8 @@ export interface ThingsPicture {
   apart: ReadonlyMap<string, string>;
   held: Set<string>;
   camera: MapTransform | null;
+  /** Whether this is the first view of a place, in which nothing has been pressed. */
+  first: boolean;
   /** The camera a person who opens this picture arrives at, in the window as it is now. */
   arrival(): MapTransform;
   /** Whether the picture is drawn reflected. Every box here is in the layout's own across, so a reflected card's lines are measured from its other edge. */
@@ -108,9 +110,14 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   for (const file of held) if (!asked.entries.some(pin => pin.nodeId === file)) asked = retainFile(asked, file);
   const isHeld = new Set(held), mirrored = isMirrored(effectiveReads(state));
   if (old) facePicture(old, mirrored);
+  // What the display filters hide is not drawn, and is counted on the held card that it joins.
+  const filtered = new Map<string, number>();
   const touching = getVisibleConnections(asked, graph.links).filter(link => {
     const source = end(link.source), target = end(link.target);
-    return source !== target && (isHeld.has(source) || include(source)) && (isHeld.has(target) || include(target));
+    if (source === target) return false;
+    const hidden = !isHeld.has(source) && !include(source) ? target : !isHeld.has(target) && !include(target) ? source : null;
+    if (hidden !== null && isHeld.has(hidden)) filtered.set(hidden, (filtered.get(hidden) ?? 0) + referencesOf(link));
+    return hidden === null;
   });
   const { standsIn, folders, beside } = gather(held, touching.map(link => ({ source: end(link.source), target: end(link.target) })), directoryOf);
   const opened = controller.openFolders;
@@ -157,12 +164,12 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     if (id !== at) continue;
     const node = files.get(id)!, standsHeld = isHeld.has(id), names = touched.get(id) ?? new Set<string>(), open = openNames(id);
     const unconnected = aloneOn(node, alone.get(id));
-    const presentation = context.presentation(node), about = standsHeld && state.showDescriptions !== false ? controller.reading?.aboutOf(node) : undefined;
+    const presentation = context.presentation(node), about = standsHeld && state.showDescriptions !== false ? controller.aboutOf(node) : undefined;
     wanted.set(id, {
       kind: "file",
-      signature: JSON.stringify([standsHeld, [...names].sort(), [...open], about, presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
-        presentation.testBacking.map(test => test.id), presentation.docBacking.length, (node.publicSymbols ?? []).filter(symbol => presentation.isDirectlyPinned(symbol))]),
-      build: () => createFileThing(context, node, { held: standsHeld, touched: names, open, alone: unconnected, about, toggleSheet: symbol => controller.toggleSheet(sheetKey(id, symbol)) })
+      signature: JSON.stringify([standsHeld, [...names].sort(), [...open], about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
+        presentation.testBacking.map(test => test.id), presentation.docBacking.length, presentation.symbolOrder, (node.publicSymbols ?? []).filter(symbol => presentation.isDirectlyPinned(symbol))]),
+      build: () => createFileThing(context, node, { held: standsHeld, touched: names, open, alone: unconnected, about, filtered: filtered.get(id), toggleSheet: symbol => controller.toggleSheet(sheetKey(id, symbol)) })
     });
   }
   const directories = new Set([...folders.keys(), ...opened]);
@@ -192,7 +199,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     const open = new Set([...sheets.values()].filter(each => each.from === key).map(each => each.key));
     const symbol = sheet.home.publicSymbolsExtended?.find(each => each.anchor === sheet.anchor && sheet.anchor !== undefined)?.name;
     const pinned = new Set(controller.pins.entries.filter(pin => pin.nodeId === sheet.home.id).map(pin => pin.symbol));
-    const about = (symbol !== undefined ? controller.reading?.aboutOf(sheet.home, symbol) : undefined) ?? sheet.summary;
+    const about = (symbol !== undefined ? controller.aboutOf(sheet.home, symbol) : undefined) ?? sheet.summary;
     wanted.set(key, { kind: "sheet", signature: JSON.stringify([about, [...open], [...pinned], sheet.many]),
       build: () => createSheet(sheet, about, { open, pinned, close: () => controller.toggleSheet(key), toggle: part => controller.toggleSheet(part), read: () => controller.readNode(sheet.home, symbol), toHome: () => controller.options.onPressPin(sheet.home.id, "*") }) });
   }
@@ -318,6 +325,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const fresh = [...places.keys()].filter(id => !was.has(id)), boxes = [...places.values()];
   let goal: View;
   if (undo) goal = undo.view;
+  // A press on another picture's card, a path's, brings this one about round the same card under the same pointer.
   else if (press && places.has(press.thing)) {
     const place = places.get(press.thing)!, line = press.key !== null ? names.get(press.thing)?.get(press.key) : undefined;
     // A press is held by where its line begins, or, for a pin, by the end it stands at where the card has not grown past it.
@@ -338,7 +346,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   trail = undo ? trail.slice(0, -1) : pressName !== null && old ? [...trail, { press: pressName, view, places: old.places }].slice(-40) : trail;
   const goalCamera = cameraOf(goal, origin);
 
-  const things: ThingsPicture = { places, origin, lines: all, names, sheets, nameAt, apart: disambiguateHopContexts([...standsIn.keys()]), held: isHeld, camera: goalCamera, mirrored, trail,
+  const things: ThingsPicture = { places, origin, lines: all, names, sheets, nameAt, apart: disambiguateHopContexts([...standsIn.keys()]), held: isHeld, camera: goalCamera, first: !previousPose && !press, mirrored, trail,
     arrival: () => { const now = screenOf(controller); return cameraOf(firstView(boxes, heldNow(), now.room), origin, now); } };
   stage.things = things;
   stage.turned = previousPose !== null && stage.picture !== null && stage.picture !== "things";

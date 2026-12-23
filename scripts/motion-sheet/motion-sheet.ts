@@ -351,14 +351,14 @@ async function steppedSheet(browser: Browser, scenario: Scenario, captures: Step
   const aspect = crop ? crop.width / crop.height : vp.width / vp.height;
   const oracleLines = captures.map(capture => `${captures.length > 1 ? `${capture.label} ` : ""}${capture.oracles.summaryLine}`);
   await drawSheet(browser, {
-    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1${crop ? `; 1:1 crop ${crop.width}x${crop.height} at ${crop.x},${crop.y}` : ""}${captures.length === 2 ? `; ${data}` : ""}): ${scenario.stepped?.did ?? scenario.did}`
+    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1${crop ? `; 1:1 crop ${crop.width}x${crop.height} at ${crop.x},${crop.y}` : ""}${captures.length === 2 ? `; ${data}` : ""}): ${scenario.did}`
       + (differences ? ` Difference row: magenta and bold yellow outlines, a channel differing by more than ${STRONG_LEVEL} of 255, which an eye could see; dim blue and dashed outlines, a fainter difference.` : ""),
     rows: [...captures.map(capture => capture.label), ...(differences ? ["difference"] : [])], columns,
     lines: line ? [line, ...oracleLines] : [`${captures[0].frames.length} frames; load ${captures[0].load.before.toFixed(1)}`, ...oracleLines],
     across: 4, width: sheetWidth, crop
   }, aspect, `${stem}.png`);
   fs.writeFileSync(`${stem}.json`, JSON.stringify({
-    scenario: scenario.name, did: scenario.stepped?.did ?? scenario.did, clock: "stepped", viewport: vp, step: scenario.step, crop,
+    scenario: scenario.name, did: scenario.did, clock: "stepped", viewport: vp, step: scenario.step, crop,
     ...(captures.length === 2 ? { data } : null),
     comparison: pixels && places && regions ? { strongLevel: STRONG_LEVEL, pixels, regions, places, rest, cameras, wires, line } : null,
     builds: captures.map(({ wiresAtRest: _wires, ...capture }) => ({ ...capture, frames: capture.frames.map(({ file: _file, ...frame }) => frame) }))
@@ -420,7 +420,7 @@ async function main(): Promise<void> {
     }
     for (const scenario of scenarios) {
       if (options.repeatable) {
-        if (!scenario.stepped && scenario.stepped !== undefined) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
+        if (scenario.realClockOnly) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
         if (scenario.bundle && !fs.existsSync(path.join(options.builds[0].site, scenario.bundle, "index.html"))) { console.error(`${scenario.name}: no ${scenario.bundle}; run npm run e2e:bundles. Skipped.`); continue; }
         // The same build three times; the second and the third are each compared with the first, so a rare difference shows.
         const runs: SteppedCapture[] = [];
@@ -459,7 +459,7 @@ async function main(): Promise<void> {
             });
           }
         } else {
-          if (scenario.stepped === null) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
+          if (scenario.realClockOnly) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
           const captures: SteppedCapture[] = [];
           for (const build of options.builds) captures.push(await captureStepped(browser, build.served!.origin, build.label, scenario, { ...options.capture, work }));
           const { line } = await steppedSheet(browser, scenario, captures, stem, data);

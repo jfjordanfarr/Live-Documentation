@@ -152,37 +152,12 @@ export function symbolCounts(graph: ExplorerGraphPayload): Record<string, number
   return counts;
 }
 
-/**
- * The Local Map tuning of a case whose subject is not the arrival: the subject framed at reading size and left there
- * (Tuning → 2D Layout → Arrival, Reading Size). Since 2026-11-22 the product's default arrival rests at reading size and
- * then eases back to the neighbours, so a picture read at rest would be the neighbours' frame, in another look on a
- * large neighbourhood. A case whose subject is the picture at reading size says so by spreading this into the tuning it
- * seeds. The suite's stored state does not carry it: every other case runs on the arrival that ships. The arrival
- * itself is read in `camera-intent.spec.ts`.
- */
-export const AT_READING_SIZE = { arrival: "reading" } as const;
-
-/**
- * Before the page starts, the suite's stored tuning with the arrival held at reading size ({@link AT_READING_SIZE}), for
- * one case among others that run on the arrival that ships: a case whose subject is not the arrival and which reads or
- * presses what only the picture at reading size holds. The caller says in a line what that is. `shippedSearch` leaves the
- * continuing search as the product ships it, for a spec that runs without the suite's stored state.
- */
-export async function arriveAtReadingSize(page: Page, shippedSearch = false, tuning: Record<string, unknown> = {}): Promise<void> {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...(shippedSearch ? {} : { searchStarts: 0 }), ...AT_READING_SIZE, ...tuning } } })
-  });
-}
-
 export const localMapUrl = (base: string, file: string): string => `${base}?view=local&node=${encodeURIComponent(file)}`;
 
 /**
- * The shelf sample (`tests/integration/programs/typescript/shelf`, 2026-12-04), the folded picture's ground: its
- * registry is joined to thirty-two files, more than Pin That Many Use draws as cards unasked, so that its picture
- * holds the fold's every part (the pin's folder's own files as cards, the folder above it with its seventeen commands
- * among its cells and counted on its handle, closed boxes beside the pin's path with their counts, one two folders
- * deep, one whose name breaks at its seams, one whose name is a single long word, and one at the scan root) on a
- * sample that does not grow as this repository does.
+ * The shelf sample (`tests/integration/programs/typescript/shelf`, 2026-12-04), the ground of a file that many use: its
+ * registry is joined to thirty-two files, in its own folder, the folder above it, folders beside its path, one two
+ * folders deep, one whose name is a single long word, and the scan root. It does not grow as this repository does.
  */
 export const SHELF = "/samples/shelf/";
 /** The shelf sample's hub, the file that many use. */
@@ -191,26 +166,6 @@ export const SHELF_HUB = "src/commands/core/registry.ts";
 /** The address of the Local Map with every file of the set retained whole, the first as the subject, at the view's own fit. */
 export function localRetainUrl(base: string, files: readonly string[], layout?: LayoutSettings): string {
   return linkAt(base, { subject: files[0] ?? null, held: files, ...(layout ? { settings: layout } : {}) });
-}
-
-/**
- * The 2D map's tuning for a picture with every connected file a card, as it drew every pin before Pin That Many Use
- * became its default (2026-12-04): the picture the layout lab models, which holds no folder closed by a pin's fold. A
- * case writes it into the stored tuning; the lab's own browser, which has none, into the address.
- */
-export const EVERY_CARD = { hubPins: "cards" } as const;
-
-/**
- * Before the page starts, {@link EVERY_CARD} added to whatever tuning is stored then. Registered before a case's own
- * stored tuning, it is overwritten by it, which then carries {@link EVERY_CARD} itself.
- */
-export async function askEveryCard(page: Page): Promise<void> {
-  await page.addInitScript(({ key, version, every }) => {
-    const stored = JSON.parse(localStorage.getItem(key) ?? "null") as { version?: number; tuning?: { localMap?: Record<string, unknown> } } | null;
-    const state = stored ?? { version };
-    state.tuning = { ...state.tuning, localMap: { ...state.tuning?.localMap, ...every } };
-    localStorage.setItem(key, JSON.stringify(state));
-  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, every: EVERY_CARD });
 }
 
 /** The stored switch of the 2D map's Show connections, on: a case writes it beside the tuning it stores. */

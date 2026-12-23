@@ -1,3 +1,52 @@
+# December 22 in pictures
+
+Two rounds. [The second](#a-name-opens-into-what-it-is-made-of) is how the 2D map stands now. [The first](#what-you-pin-is-what-you-see-before-and-after), of the same morning, is kept to compare with. All pictures are the running page at 1440 × 900 on a dark theme.
+
+# A name opens into what it is made of
+
+The files are Bitwarden's server, a public C# project of 8,813 files.
+
+**Films** (they start from the first still frame; the ring is the mouse, yellow while it presses):
+
+- [A payment request opened down to its last plain types, and put back](payment-opened.webm)
+- [A subscription's cart, the same way](cart-opened.webm)
+
+| Pressed once | Pressed down to the end |
+| --- | --- |
+| ![One payment request with what it uses on its left and what uses it on its right; below it a sheet with its eight parts](payment-opened-once.png) | ![The same picture with four sheets; the last says BankAccount, Card, PayPal](payment-opened-whole.png) |
+
+The cards around the pressed one do not move from the first picture to the last.
+
+## The view that was too busy
+
+`pathfind.ts` in this repository, the view in the owner's screenshot of the afternoon.
+
+| Morning | Now |
+| --- | --- |
+| ![The pinned card is a tall pillar of rows and many wires run beside each other below it](big-folder-one-pin-after.png) | ![The pinned card's names stand in short columns; one line joins each pair of files, thicker where more passes](pathfind-now.png) |
+
+Three busy pins, `storedForm.ts`, `export.ts` and `headCheck.ts`:
+
+| Morning | Now |
+| --- | --- |
+| ![Three pinned files and their neighbours in several columns](three-busy-pins-after.png) | ![The same three pins with their neighbours gathered into folders](three-busy-pins-now.png) |
+
+**What these still do badly.** Everything below was seen by looking at the pictures and films coldly.
+
+- Three tall pins cannot all be in view at a size that can be read. On arrival two of the three are partly or wholly below the window; **Fit** shows all three with names about four pixels high.
+- Held files stand in one column. Two of the three pins share most of what uses them, and nothing in their places says so.
+- Lines that go the same way still run side by side: seven of them down the right of the three pins, and more in `pathfind.ts` once **Show connections** is on.
+- When a name far down is opened the whole picture steps back, and the names get as small as ten pixels. In the cart film two of twelve presses also move the pressed name, by 58 and 68 pixels.
+- With one pin and nothing open, a small picture hangs at the top of the window and leaves the lower half empty.
+
+## Weight in 3D
+
+`client/index.ts` is large and little used. `shared/types.ts` is small and used by almost everything. Before, only the number of lines said so.
+
+| Before | After |
+| --- | --- |
+| ![Two pinned spheres, one large and one small](clouds-before.jpg) | ![The same scene; the small sphere stands in a bright cloud, the large one does not](clouds-after.jpg) |
+
 # What you pin is what you see: before and after
 
 The 2D Local Map, December 22. Until today a pin added wires to a folder that stayed on the page whole, and the wires had to find their way around every card the pin does not touch. Now the pin and what it touches take the folder's place, and releasing the pin gives the folder back as it was.
@@ -44,7 +93,7 @@ Closed folders and files that the pin does not touch (`App_Code`, `Pages`, `Scri
 
 Eight frames, 96 ms apart, read left to right and down. The pink dot is the mouse, which does not move after the press.
 
-- [Pinning](pinning-film.jpg): the pressed card stays on the page the whole way, its neighbours arrive beside it, and the wires come with them.
-- [Releasing](releasing-film.jpg): the folder comes back with every card where it stood and no wires.
+- Frames of [pinning](pinning-film.jpg): the pressed card stays on the page the whole way, its neighbours arrive beside it, and the wires come with them.
+- Frames of [releasing](releasing-film.jpg): the folder comes back with every card where it stood and no wires.
 
 In the middle of both films (192 and 288 ms) the fading cards of the old picture and the new one overlap. The pressed card also moves away from the mouse, about a fifth of the window to the right, because this picture was shown whole before the press and is shown whole after it. Both are to be judged on a real screen, in motion: stills cannot say how they feel.

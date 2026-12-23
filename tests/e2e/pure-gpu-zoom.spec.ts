@@ -17,7 +17,7 @@ import {
   safeAreaViolations
 } from "./design-audit";
 import { type LinkAsk, linkCode } from "./link-state";
-import { AT_READING_SIZE, localMapSettled, localMapStill } from "./still-picture";
+import { localMapSettled, localMapStill } from "./still-picture";
 
 const STORED_FORM = "packages/stored-form/src/storedForm.ts";
 const EXPORT_FILE = "packages/engine/src/live-docs/export.ts";
@@ -234,7 +234,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
 });
 
 test("2D zoom is strictly monotonic with zero DOM card-height reflow across reading and far scales", async ({ page }) => {
-  await seedTuning(page, AT_READING_SIZE);
+  await seedTuning(page, {});
   await page.goto(closingLinkUrl(EXPORT_FILE));
   await page.locator(`.node-card[data-id="${EXPORT_FILE}"]`).waitFor();
   await localMapSettled(page);

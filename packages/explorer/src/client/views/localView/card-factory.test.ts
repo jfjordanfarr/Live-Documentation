@@ -3,9 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../../shared/types";
 import type { ItemCommand } from "../../panels/item-menu";
 import {
-  createJoinedCounts,
   createNodeCard,
-  describeJoinedCounts,
   doorwayNeedsFocus,
   formatOpeningBadge,
   formatRuntimeEntryBadge,
@@ -157,62 +155,6 @@ describe("doorway symbol predicate and badge formatting", () => {
     });
     expect([...partitioned.bySymbol.keys()]).toEqual(["main"]);
     expect(partitioned.fileLevel).toEqual([{ reason: "command", command: "oracle:plsql" }]);
-  });
-});
-
-describe("folder connected-files wording", () => {
-  it("produces self-evident Show and Fold labels for single-sided and bidirectional folders", () => {
-    expect(describeJoinedCounts("src/app", { users: 100, used: 0 }, false)).toEqual({
-      total: 100,
-      shortLabel: "Show 100 connected",
-      fullLabel: "Show 100 connected: 100 files that use the pinned files in src/app"
-    });
-    expect(describeJoinedCounts("src/internationalization", { users: 1, used: 0 }, true)).toEqual({
-      total: 1,
-      shortLabel: "Fold connected (1)",
-      fullLabel: "Fold connected (1): collapse 1 file that uses the pinned files in src/internationalization"
-    });
-    expect(describeJoinedCounts("src/other", { users: 69, used: 15 }, false)).toEqual({
-      total: 84,
-      shortLabel: "Show 84 connected",
-      fullLabel: "Show 84 connected: 15 files that the pinned files use and 69 files that use the pinned files in src/other"
-    });
-  });
-
-  it("renders space-separated textContent in Show/Fold pills without concatenating digits or words", () => {
-    // Minimal DOM stub so createJoinedCounts can run in Node without jsdom.
-    class FakeElement {
-      className = "";
-      type = "";
-      title = "";
-      innerHTML = "";
-      children: Array<FakeElement | string> = [];
-      attrs = new Map<string, string>();
-      constructor(public tagName: string) {}
-      setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
-      append(...nodes: Array<FakeElement | string>): void { this.children.push(...nodes); }
-      addEventListener(): void {}
-      get textContent(): string {
-        return this.children.map(child => (typeof child === "string" ? child : child.textContent)).join("");
-      }
-      set textContent(value: string) { this.children = [value]; }
-    }
-    const prev = globalThis.document;
-    (globalThis as unknown as { document: { createElement(tag: string): FakeElement } }).document = {
-      createElement: (tag: string) => new FakeElement(tag)
-    };
-    try {
-      const single = createJoinedCounts({ path: "src/cli", joined: { users: 2, used: 0 }, onToggle: () => {} });
-      expect(single.textContent).toBe("Show 2 connected");
-      const openMore = createJoinedCounts({ path: "src/commands", joined: { users: 49, used: 0 }, alreadyOpen: true, onToggle: () => {} });
-      expect(openMore.textContent).toBe("Show 49 more connected");
-      const both = createJoinedCounts({ path: "src/other", joined: { users: 69, used: 15 }, onToggle: () => {} });
-      expect(both.textContent).toBe("Show 15 69 connected");
-      const folded = createJoinedCounts({ path: "src/cli", joined: { users: 2, used: 0 }, fold: true, onToggle: () => {} });
-      expect(folded.textContent).toBe("Fold 2 connected");
-    } finally {
-      (globalThis as unknown as { document: Document }).document = prev;
-    }
   });
 });
 

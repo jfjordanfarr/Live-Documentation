@@ -12,10 +12,9 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import { type BezierTuning, type DirectionMarks, type ExplorerState, type LocalMapTuning, type MapReads } from "../../types";
 import { computeSelfLoopStubs, DEFAULT_SELF_LOOP_PARAMS, type LaceEdges, type SelfLoopParams } from "../connection-geometry";
-import { getVisibleConnections, type PinSet } from "../pin-state";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { canThreadDuringMove, curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
-import { edgeKey, isClosedDirectory, type BranchGraph } from "./branches";
+import { edgeKey, type BranchGraph } from "./branches";
 import {
   computeDirectoryConduits,
   conduitDescription,
@@ -30,7 +29,7 @@ import {
 import { isPairLine, linksOf } from "./directory-flow";
 import { measureElementBounds, measureElementsBounds, withTransformReset } from "./layout-measure";
 import { effectiveReads, isMirrored, shownSpan, spanInLayout, type LayoutSpan } from "./reading-direction";
-import { foldedCycleConnections, returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
+import { returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
 import type { LocalViewRuntime, WireLayer } from "./runtime";
 import type { PathResult } from "./state";
 import { attendConnections, registerWireRoute, releaseConnections, syncWireFlowPulses } from "./symbol-highlight";
@@ -67,8 +66,6 @@ export interface ConnectionsContext {
   everything?: boolean;
   /** The card under the pointer, the keyboard's focus or a held click, whose undrawn connections are drawn meanwhile. */
   hoverId?: string | null;
-  /** What is asked about, whose own connections are all that rests on the picture unless everything is shown. */
-  asked?: PinSet;
   /** Card id currently focused for hop-by-hop highlight via card-body click or keyboard Enter/Space. */
   activeHopId?: string | null;
 }
@@ -315,13 +312,11 @@ export function drawConnections(context: ConnectionsContext): number {
   layer.fileWiresDrawn = drawn;
 
   const backward = branches ? settledReturning(context, branches).total + doubling : 0;
-  const foldedCycles = cachedFoldedCycleConnections(context);
   const unshownCount = context.activePath || context.everything ? 0 : branches?.unshownConnections ?? 0;
   runtime.overlay.classList.toggle("path-active", pathPairs !== null);
   runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0 || hoverWiresDrawn > 0);
   syncLocalGatheredLegend();
   runtime.overlay.dataset.backwardConnections = String(backward);
-  runtime.overlay.dataset.foldedCycleConnections = String(foldedCycles);
   runtime.overlay.dataset.unshownConnections = String(unshownCount);
   syncWireFlowPulses(runtime.overlay);
   return backward;
@@ -496,7 +491,6 @@ export function clearConnections(runtime: LocalViewRuntime): void {
   runtime.overlay.dataset.active = "false";
   syncLocalGatheredLegend();
   runtime.overlay.dataset.backwardConnections = "0";
-  runtime.overlay.dataset.foldedCycleConnections = "0";
   runtime.overlay.dataset.unshownConnections = "0";
   runtime.wires = null;
 }
@@ -1024,33 +1018,6 @@ function drawBranchWires(
 /** Cached node lookup per graph so closed-directory conduit aggregation checks display filters in O(1). */
 const graphNodesById = new WeakMap<ExplorerGraphPayload, Map<string, ExplorerNodePayload>>();
 
-/** Cached folded-pin cycle count per graph so move and zoom frames skip rescanning graph links. */
-const foldedCycleCache = new WeakMap<ExplorerGraphPayload, { key: string; count: number }>();
-
-function cachedFoldedCycleConnections(context: ConnectionsContext): number {
-  const { branches, graph, activePath } = context;
-  if (activePath || !graph || !branches?.foldedAround?.size || branches.structure) return 0;
-  const drawnFiles = new Set(branches.subgraph.nodes.filter(node => !isClosedDirectory(node)).map(node => node.id));
-  const key = JSON.stringify([[...branches.foldedAround].sort(), [...drawnFiles].sort(), context.includeSignature ?? ""]);
-  const cached = foldedCycleCache.get(graph);
-  if (cached && cached.key === key) return cached.count;
-  const nodesById = nodesByIdOf(graph);
-  const include = context.includeNode
-    ? (id: string): boolean => {
-      const node = nodesById.get(id);
-      return node ? context.includeNode!(node) : true;
-    }
-    : undefined;
-  const count = foldedCycleConnections({
-    foldedAround: branches.foldedAround,
-    drawnFiles,
-    links: graph.links,
-    include
-  });
-  foldedCycleCache.set(graph, { key, count });
-  return count;
-}
-
 function nodesByIdOf(graph: ExplorerGraphPayload): Map<string, ExplorerNodePayload> {
   let map = graphNodesById.get(graph);
   if (!map) {
@@ -1085,11 +1052,10 @@ function cachedDirectoryConduits(
   closedDirs: readonly string[],
   openCards: ReadonlySet<string>,
   includeNode: ((id: string) => boolean) | undefined,
-  includeSignature: string | undefined,
-  pins?: PinSet
+  includeSignature: string | undefined
 ): DirectoryConduit[] {
   const compute = (): DirectoryConduit[] => computeDirectoryConduits(
-    pins ? getVisibleConnections(pins, graph.links) : graph.links, closedDirs, openCards, { includeNode }
+    graph.links, closedDirs, openCards, { includeNode }
   );
   const canCache = !includeNode || includeSignature !== undefined;
   if (!canCache) {
@@ -1097,7 +1063,7 @@ function cachedDirectoryConduits(
   }
   const closedKey = [...closedDirs].sort().join("\0");
   const openKey = [...openCards].sort().join("\0");
-  const cacheKey = `${closedKey}\x01${openKey}\x01${includeSignature ?? ""}\x01${pins ? JSON.stringify(pins.entries) : ""}`;
+  const cacheKey = `${closedKey}\x01${openKey}\x01${includeSignature ?? ""}`;
   let byScope = conduitCache.get(graph);
   if (!byScope) {
     byScope = new Map();
@@ -1164,17 +1130,10 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
   const hoveredDir = context.hoveredClosedDirectory ?? null;
   if (!graph || activePath) return null;
 
-  // At rest a folded folder is joined to the pins alone, by the references they ask about. In a folder's grid, where nothing
-  // is pinned, the pointed file takes the pins' place for one hop; a pointed folder shows its own.
+  // At rest a closed folder is joined to nothing. A pointed file shows its own connections for one hop, a pointed folder
+  // the folder's, and with everything asked for each folder's stand.
   const { everything, hoverId } = context;
-  const hovering = !!hoverId && !!context.branches?.structure;
-  const asked = context.asked?.entries.length ? context.asked : undefined;
-  const resting = !everything && !hovering && !hoveredDir ? asked : undefined;
-  const connected = everything
-    ? state.tuning.localMap.hubPins === "folders"
-      ? new Set([...(state.pins?.entries ?? []).map(pin => pin.nodeId), ...(context.branches?.foldedAround ?? [])])
-      : new Set<string>()
-    : hovering ? new Set([hoverId]) : new Set(asked?.entries.map(pin => pin.nodeId));
+  const connected = !everything && hoverId && context.branches?.structure ? new Set([hoverId]) : new Set<string>();
   if (!everything && !hoveredDir && !connected.size) return null;
 
   const closedBoxes = new Map<string, HTMLElement>();
@@ -1203,8 +1162,7 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
     [...closedBoxes.keys()],
     new Set(openCards.keys()),
     includeNode,
-    context.includeSignature,
-    resting?.entries.some(pin => pin.symbol !== "*") ? resting : undefined
+    context.includeSignature
   );
   const conduitMode = everything ? "flow" : "grid";
   const includeOpenFileConduits = everything && (state.openDirectories?.size ?? 0) > 0;

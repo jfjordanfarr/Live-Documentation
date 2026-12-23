@@ -14,7 +14,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { folderAddress, type LinkAsk, linkCode, linkOf, type LinkRead, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
 import { closeKnowledgeCenter, goToWorldMap, openKnowledgeCenter, setDisplay } from "./shell-nav";
-import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
+import { localMapSettled, panIntoView } from "./still-picture";
 
 const ESTATE = "/samples/estate/";
 const FOLDER = "PaymentService";
@@ -168,7 +168,6 @@ for (const { name, step, from, act, done } of ACTS) {
   test(`${name} is ${step ? "a step that Back takes back" : "no step of its own"}`, async ({ page }) => {
     test.setTimeout(90_000);
     // What a card holds is pressed at reading size: farther out a press means the card, and the card's name covers it.
-    await arriveAtReadingSize(page);
     const before = await open(page, from);
     const count = await entries(page);
     await act(page);

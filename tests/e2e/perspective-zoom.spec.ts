@@ -8,32 +8,23 @@ import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/view
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkOf, newestHeld, pathLink } from "./link-state";
 import { focusEndOfTopBar } from "./shell-nav";
-import { loadGraph, localMapSettled, panIntoView } from "./still-picture";
+import { loadGraph, localMapSettled } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta/src/";
 const cardSelector = `#map-container .node-card[data-id="${ROOT}helpers.ts"]`;
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-test("hover isolates within retained files, and a row of a whole file narrows the pin to it and back", async ({ page }) => {
+test("a row of a whole file narrows the pin to it and back", async ({ page }) => {
   await page.goto(`/?view=local&node=${ROOT}helpers.ts`);
   const card = page.locator(cardSelector);
   await card.getByRole("button", { name: "Pin helpers.ts", exact: true }).click();
   const ids = () => page.locator("#map-container .node-card").evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.id).sort());
   const wholeFile = await ids();
-  const label = card.locator('.symbol-row[data-symbol="format"] .symbol-label-wrapper');
   const row = card.locator('.symbol-row[data-symbol="format"]');
   const symbolPin = row.locator(".local-symbol-pin");
-  await page.mouse.move(900, 60);
-  await label.hover();
-  await expect(page.locator("#map-container")).toHaveClass(/symbol-hover-active/);
-  const unrelated = card.locator(".symbol-row:not(.symbol-highlighted):not(.branch-symbol-hidden) .symbol-label-wrapper").first();
-  await expect.poll(() => unrelated.evaluate(element => Number(getComputedStyle(element).opacity))).toBeLessThan(.8);
   await expect(row).toHaveClass(/symbol-pinned/);
   await expect(symbolPin).toHaveAttribute("aria-pressed", "false");
-  await page.mouse.move(900, 60);
-  await expect(page.locator("#map-container")).not.toHaveClass(/symbol-hover-active/);
-  await expect(row).toHaveClass(/symbol-pinned/);
   // A row of a file pinned whole narrows the pin to it; released again, the last symbol leaves the file whole (2026-10-15)
   await symbolPin.click();
   await expect(symbolPin).toHaveAttribute("aria-pressed", "true");
@@ -49,7 +40,7 @@ test("hover isolates within retained files, and a row of a whole file narrows th
   await expect(row).toHaveClass(/symbol-pinned/);
   await expect(other).toHaveClass(/symbol-pinned/);
   await expect(card.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('.local-directory-band[data-directory="tests/integration/programs/typescript/rosetta/src"]')).toBeVisible();
+  await expect(card.locator(".node-title")).toContainText("tests/integration/programs/typescript/rosetta/src");
 });
 
 test("perspective copies preserve every computed SVG declaration sparsely without custom properties, animations, or live hooks", async ({ page }) => {
@@ -73,9 +64,10 @@ test("perspective copies preserve every computed SVG declaration sparsely withou
     const names = Array.from(computed);
     // A copy carries no custom property since 2026-11-23, never replays live animations, and since 2026-11-24 emits
     // only sparse declarations that differ from a neutral baseline or inherited parent style while keeping every
-    // computed non-custom property identical inside the transition layer.
+    // computed non-custom property identical inside the transition layer. Whether the pointer reaches it is left out:
+    // nothing points at a copy, and the map's own answer changes as its view is put away.
     return Object.fromEntries(names
-      .filter(name => !name.startsWith("--") && name !== "interactivity" && name !== "animation" && !name.startsWith("animation-"))
+      .filter(name => !name.startsWith("--") && name !== "interactivity" && name !== "pointer-events" && name !== "animation" && !name.startsWith("animation-"))
       .map(name => [name, computed.getPropertyValue(name)]));
   });
   expect(expected["font-family"]).toBe('"left;right:still"');
@@ -197,7 +189,7 @@ test("scroll zooms within each perspective; only the 2D and 3D buttons change it
   await expect(page.locator(cardSelector)).toBeVisible();
 });
 
-test("a thirteen-file path keeps its ordered steps and constrained symbols through the overview", async ({ page }) => {
+test("a thirteen-file path keeps its ordered steps and what each card says through the overview", async ({ page }) => {
   // Thirteen keyboard stops and a perspective round trip run while the full graph unfolds. With software rendering
   // and trace snapshots this reached the last stop at 30s; keep the complete journey, including every outline check.
   test.setTimeout(60_000);
@@ -217,7 +209,11 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   const before = await ids();
   expect(before).toHaveLength(13);
   expect(before[0]).toBe(from); expect(before[12]).toBe(to);
-  expect(await page.locator("#map-container .local-disclosure[data-symbol-disclosure]").count()).toBeGreaterThan(0);
+  // The names each card says, and how many more it keeps as small cells.
+  const said = () => page.locator("#map-container .path-node .node-card").evaluateAll(cards => cards.map(card => [
+    (card as HTMLElement).dataset.id, ...[...card.querySelectorAll<HTMLElement>(".symbol-row")].map(row => row.dataset.symbol), card.querySelectorAll(".thing-cell").length
+  ]));
+  const saidBefore = await said();
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.locator("#view-graph")).toHaveClass(/active/);
   await expect(page.getByRole("button", { name: "3D", exact: true })).toBeEnabled();
@@ -265,17 +261,13 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator("#view-map")).toHaveClass(/active/);
   expect(await ids()).toEqual(before);
+  expect(await said()).toEqual(saidBefore);
   expect(linkOf(page).to).toEqual(to);
   expect(newestHeld(linkOf(page))).toBe(from);
 });
 
-test("native symbol wires gather by file pair and directory shells reverse their containment order", async ({ page }) => {
-  await page.goto("/?view=local&node=scripts/slopcop/symbolReferences.ts");
-  const card = (name: string) => page.locator(`#map-container .node-card[data-id="scripts/slopcop/${name}"]`);
-  await card("symbolReferences.ts").getByRole("button", { name: "Pin symbolReferences.ts", exact: true }).click();
-  await localMapSettled(page);
-  await panIntoView(page, card("check-symbols.ts").getByRole("button", { name: "Pin check-symbols.ts", exact: true }));
-  await card("check-symbols.ts").getByRole("button", { name: "Pin check-symbols.ts", exact: true }).click();
+test("a path's lines gather by file pair, and its folders' outlines go and come back in the order they hold each other", async ({ page }) => {
+  await page.goto(pathLink("/samples/estate/", "Database/Oracle/CENTRAL.ACCOUNT.sql", "Portal/Pages/Default.aspx"));
   await localMapSettled(page);
   await page.mouse.move(1500, 950);
   await expect(page.locator('#map-container .local-directory-band[data-directory=""]')).toBeVisible();
@@ -316,38 +308,30 @@ test("native symbol wires gather by file pair and directory shells reverse their
     expect(frames.length).toBeGreaterThan(5);
     expect(frames.some(frame => frame.fold > 0 && frame.fold < 1)).toBe(true);
     expect(frames.every(frame => frame.children.length >= 2
-      && frame.childDirs.includes("scripts/slopcop")
-      && frame.childDirs.includes("packages/engine/src/tooling")
+      && frame.childDirs.includes("Gateway")
+      && frame.childDirs.includes("Portal")
       && frame.children.every(child => child >= frame.root))).toBe(true);
     if (button === "2D") {
       expect(frames.some(frame => frame.root === 0 && frame.children.some(child => child > 0))).toBe(true);
     }
   }
-  await expect(card("symbolReferences.ts").locator('.symbol-row[data-symbol="SymbolIssueSeverity"]')).toHaveClass(/symbol-pinned/);
-  expect(await page.locator("#map-connections .connection-path").count()).toBe(nativeWires);
-  // Expanding folded unconnected symbols on the pinned card reveals `SymbolIssueKind` still pinned, without disturbing native wires.
-  const unfold = card("symbolReferences.ts").locator('button[data-symbol-disclosure][data-disclosure-target="all"]');
-  await panIntoView(page, unfold);
-  await unfold.click();
-  await localMapSettled(page);
-  await expect(card("symbolReferences.ts").locator('.symbol-row[data-symbol="SymbolIssueKind"]')).toHaveClass(/symbol-pinned/);
   expect(await page.locator("#map-connections .connection-path").count()).toBe(nativeWires);
 });
 
 test("nested directory animation represents each ancestor once, without loose-file pseudo-membranes", async ({ page }) => {
-  const directory = "packages/explorer/src/client/views/localView";
-  await page.goto(`/?view=local&node=${directory}/controller.ts`);
-  await page.locator(".local-focus").getByRole("button", { name: "Pin controller.ts", exact: true }).click();
+  await page.goto(pathLink("/samples/estate/", "Database/Oracle/CENTRAL.ACCOUNT.sql", "Portal/Pages/Default.aspx"));
+  await localMapSettled(page);
   const names = await page.locator("#map-container .local-directory-band").evaluateAll(bands => bands.map(band => (band as HTMLElement).dataset.directory));
   expect(new Set(names).size).toBe(names.length);
-  expect(names).toEqual(expect.arrayContaining(["", "packages/explorer/src", "packages/explorer/src/client", "packages/explorer/src/client/views", directory]));
+  expect(names).toEqual(expect.arrayContaining(["", "Database", "Database/Oracle", "Portal", "Portal/Controllers", "Hub"]));
   await page.getByRole("button", { name: "3D", exact: true }).click();
   const bridge = page.locator(".perspective-transition[data-graph-files]");
   await expect(bridge).toBeVisible();
   const shells = await bridge.locator("[data-transition-directory]").evaluateAll(bands => bands.map(band => ({ name: (band as HTMLElement).dataset.transitionDirectory, depth: Number((band as HTMLElement).dataset.depth) })));
   expect(shells.map(shell => shell.name)).toEqual(names);
   expect(shells.find(shell => shell.name === "")?.depth).toBe(0);
-  expect(shells.find(shell => shell.name === directory)?.depth).toBe(4);
+  expect(shells.find(shell => shell.name === "Hub")?.depth).toBe(1);
+  expect(shells.find(shell => shell.name === "Portal/Controllers")?.depth).toBe(2);
   await expect(bridge).toHaveCount(0);
 });
 
@@ -527,8 +511,7 @@ for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and 
       await expect(wash).toHaveCSS("opacity", "0");
     }
     await stop(.74);
-    // In this window the native directory copies are hidden and the spheres have nearly
-    // vanished. Read the actual rim pixels from the canvas.
+    // In this window the spheres have nearly vanished. Read the actual rim pixels from the canvas.
     const rim = await layer.locator(".perspective-files").evaluate((canvas: HTMLCanvasElement) => {
       const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
       let count = 0;

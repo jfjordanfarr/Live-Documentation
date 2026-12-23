@@ -830,6 +830,19 @@ _Superseded in part (2026-12-22): budget folding is gone. A held file's neighbou
 - **Rationale**: The owner asked on [December 18](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L1303) for "dissolving the difference between 'Structure' and 'Flow'", with the connections emerging from pins "built up one at a time". The same wish goes back to [December 17, 2025](../../AI-Agent-Workspace/AgentSessionHistory/2025/12/2025-12-17/2025-12-17.1.md#L617) ("Hidie Irrelevant nodes when pinning public symbols"). Pinning one file of this repository's client folder drew 62 files and folders before and 13 after ([pictures](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-22/Screenshots/README.md)).
 - **Cost**: The folder's other files are out of sight while something is pinned. The earlier objection, that cards should not move under a person's hand, is met by keeping the pressed card in view throughout and by moving nothing on hover. See [Explorer 2D Local Map](explorer-2d-local-map.md#1-what-you-pin-is-what-you-see).
 
+### A Name Opens Into What It Is Made Of in 2D _(Recorded 2026-12-22)_
+
+- **Decision**: A press on a name of a held file opens a sheet with the parts of that type, below the card, or beside another open sheet. A part whose type the scan knows opens in the same way, down to the last plain types. A list stands as a stack. The same press closes it and puts the picture and the view back. The pressed name stays under the pointer; the view steps back only as far as what came out needs. What a held file touches says only the names that matter. One line joins any two cards. Text is never replaced by bars: titles keep a readable size far out, and other names go away whole.
+- **Rationale**: The owner asked on [December 22](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md) for "_expanding symbols_", so that a colleague can open a payment model "down to the very last resultant detail", and for parts to come out as cards around their parent. The wish runs through [their whole year](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md): press a closed thing, it opens in place, the world makes room.
+- **What the scan keeps for it**: names and shape only. Choices that a type spells out (the literals of a union, a SQL check, an enum, a `ValidateSet`) are kept, because they are the last plain detail a reader comes for. Default values, module paths and the values in JSON files are not ([stored form](stored-form.md)).
+- **Cost**: A held picture no longer has levers to tune, so six controls and the layout lab's 2D half were removed. The grid of a folder and the picture of a path still use the older renderer. Held files stand in one column, and a pin on a card far from the middle can slide sideways to make room.
+
+### 3D Shows Use as Density and Size as Size _(Recorded 2026-12-22)_
+
+- **Decision**: In 3D a file's sphere grows with what it holds, and the cloud around it grows denser and wider with the references that reach it. The key names both.
+- **Rationale**: The owner asked for the 3D map to be "electron-density-centric", so that a trained eye tells "an excess of inbound dependencies" from "an excess of _size_". [Before and after](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-22/Screenshots/README.md#weight-in-3d). A [trial on December 14](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-14/Probes/density-semantics/README.md) tried a related form, with the skins of groups swelling round busy files, and left the default as it was.
+- **Cost**: 1.3 ms a frame for 9,000 files.
+
 ## Descoped Decisions (Audit Trail)
 
 The following decisions were explored and explicitly removed from scope during the Dev Day 70–72 codebase cleanup (February 2026). They are retained here for architectural traceability.

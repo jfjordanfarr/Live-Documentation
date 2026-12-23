@@ -129,8 +129,8 @@ const SAME: ReadonlyArray<readonly [string, LinkAsk, Omit<Format4Payload, "v">]>
     built({ look: { settings: { forceGraph: { groupWrappers: "off" }, localMap: { step: "whole" } } } })],
   ["names open into what they are made of", { open: [{ of: rowAddress(A, "Payment"), way: ["amount", "currency"] }, { of: rowAddress(B, "run") }] },
     built({ ask: { open: [{ of: "src/a.ts#Payment", way: ["amount", "currency"] }, { of: "src/lib/b.ts#run" }] } })],
-  ["shells popped and folders unfolded", { start: "room", popped: [folderAddress(DIR)], unfolded: [folderAddress("src")] },
-    built({ start: { picture: "room", arranged: "flow" }, look: { popped: ["src/lib/"], unfolded: ["src/"] } })],
+  ["shells popped", { start: "room", popped: [folderAddress(DIR)] },
+    built({ start: { picture: "room", arranged: "flow" }, look: { popped: ["src/lib/"] } })],
   ["descriptions folded", { descriptions: false }, built({ look: { descriptions: false } })],
   ["connections hidden, authors named", { start: "room", connections: false, authors: true },
     built({ start: { picture: "room", arranged: "flow" }, look: { connections: { map: false }, authors: true } })],
@@ -250,10 +250,6 @@ function anyPayload(seed: number): Format4Payload {
   if (chance(0.3)) {
     const popped = some(FOLDERS);
     if (popped.length > 0) look.popped = popped;
-  }
-  if (chance(0.3)) {
-    const unfolded = some(FOLDERS);
-    if (unfolded.length > 0) look.unfolded = unfolded;
   }
   if (chance(0.3)) look.descriptions = false;
   if (chance(0.3)) {

@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { copyFixture } from "../../scripts/oracle/fixture";
 import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
 import { type LinkAsk, linkCode } from "./link-state";
-import { arriveAtReadingSize, localMapStill, localRetainUrl } from "./still-picture";
+import { localMapStill, localRetainUrl } from "./still-picture";
 
 /**
  * Copying what is on the page with the keyboard and the menus (2026-12-02). The owner, 2026-11-30: "I am a copy-paste
@@ -25,10 +25,9 @@ const SENTINEL = "nothing copied yet";
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
-async function openRosetta(page: Page): Promise<void> {
+async function openRosetta(page: Page, file = `${ROOT}main.ts`): Promise<void> {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await arriveAtReadingSize(page);
-  await page.goto(localRetainUrl("/", [`${ROOT}main.ts`]));
+  await page.goto(localRetainUrl("/", [file]));
   await page.locator(".node-card").first().waitFor();
   await localMapStill(page);
   await page.evaluate(text => navigator.clipboard.writeText(text), SENTINEL);
@@ -99,8 +98,9 @@ test("Ctrl+C with the pointer on a symbol's row copies path#Symbol, the form the
 });
 
 test("Ctrl+C with the pointer on a directory copies the directory's path", async ({ page }) => {
-  await openRosetta(page);
-  const point = await pointAt(page, "#map-container :is(.local-directory-label, .local-directory-closed)[data-directory] :is(.local-directory-label__text, .local-directory-closed__text, span)");
+  // So many files use these types that they are gathered into their folders.
+  await openRosetta(page, "packages/explorer/src/client/types.ts");
+  const point = await pointAt(page, "#map-container .thing-folder[data-directory] .thing-name span");
   expect(point.directory, "a directory drawn in the window").not.toBeNull();
   expect(await copyAt(page, point)).toBe(point.directory || ".");
 });

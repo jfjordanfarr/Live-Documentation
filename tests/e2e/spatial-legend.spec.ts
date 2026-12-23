@@ -144,10 +144,8 @@ test("the Local Map's key shows the matching legend, and the board's key borrows
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await openKey(page);
   await expect(page.locator("#local-legend")).toBeVisible();
-  // The rows the 2D map's arrival shows: the estate's encasing Portal handle draws blue Implementation cells under
-  // Cells under name, so Implementation stands in the kinds row; the gathered wires' key, "References", is drawn only
-  // at the overview band (2026-11-06), whose wires it explains, and local-map-overview.spec.ts holds it there.
-  await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed", "Documented", "Implementation"]);
+  // The rows a held file's picture shows: no cells of kinds stand in it, and every wire is a pair's own.
+  await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed", "Documented"]);
   await expect(page.locator("#local-legend .legend-row--gathered")).toBeHidden();
   await expect(page.locator("#spatial-legend")).toBeHidden();
   // The board has no legend of its own and borrows neither map's: its key, opened from the top bar, holds appearance

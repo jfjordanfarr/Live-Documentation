@@ -7,7 +7,7 @@ import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-
 import { linkCode, linkOf } from "./link-state";
 import { choose } from "./search-bar";
 import { parkPointer } from "./shell-nav";
-import { AT_READING_SIZE, dragBy, EVERY_CARD, EVERY_CONNECTION, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
+import { dragBy, EVERY_CONNECTION, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The two wire trials of 2026-11-21, on strangers' top-ranked stumble, which way a line runs (the probe
@@ -27,7 +27,7 @@ async function visit(browser: Browser, { reads, ...localMap }: { directionMarks?
   // The way the picture reads is a choice of Appearance since the mirror's button (2026-11-22): it is stored there,
   // not among the Local Map's levers, where this visit first wrote it and the product no longer looks.
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, ...localMap }, ...(reads ? { appearance: { reads } } : {}) }, ...EVERY_CONNECTION })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, ...localMap }, ...(reads ? { appearance: { reads } } : {}) }, ...EVERY_CONNECTION })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -287,12 +287,11 @@ test.describe("Wire Answers", () => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
     });
     const page = await context.newPage();
-    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by
-    // default since 2026-12-04. On the shelf sample's registry since that day, thirty-two cards wired to one, which does
-    // not grow: on this repository's `still-picture.ts` the case's points moved whenever the repository did.
+    // On the shelf sample's registry, thirty-two files joined to one, which does not grow: on this repository's
+    // `still-picture.ts` the case's points moved whenever the repository did.
     await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
     await page.locator(".local-placed").waitFor();
     await still(page);
@@ -458,10 +457,9 @@ test.describe("Wire Answers", () => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
     });
     const page = await context.newPage();
-    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by default since 2026-12-04.
     await page.goto(`/?view=local&node=${encodeURIComponent("tests/e2e/still-picture.ts")}`);
     await page.locator(".local-placed").waitFor();
     await still(page);
@@ -797,7 +795,7 @@ test.describe("the design audit with both levers on", () => {
     test.setTimeout(90_000);
     const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directionMarks: "against" } }, ...(width === 760 ? {} : EVERY_CONNECTION) })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, directionMarks: "against" } }, ...(width === 760 ? {} : EVERY_CONNECTION) })
     });
     const page = await context.newPage();
     await page.goto(`/?view=local&node=${encodeURIComponent("packages/engine/src/live-docs/pathfind.ts")}`);

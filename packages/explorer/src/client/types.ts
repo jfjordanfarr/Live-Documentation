@@ -121,10 +121,6 @@ export interface LocalMapTuning {
   laceCurl: number;
   /** A lace's width where it leaves the pin. */
   laceWidth: number;
-  /** Collapse (hide) unrelated symbols when hovering a symbol row */
-  collapseOnHover: boolean;
-  /** Collapse (hide) unrelated symbols when a symbol is pinned */
-  collapseOnPin: boolean;
   /** How a card's symbol rows stand (2026-10-05). */
   symbolOrder: SymbolOrder;
   /** How long the picture takes to move from one arrangement to the next, in milliseconds; zero jumps (2026-10-07). */
@@ -152,30 +148,6 @@ export interface LocalMapTuning {
    */
   searchLeastGain: number;
   /**
-   * How the camera meets a fresh subject (a link, a search choice, the first open): "then-neighbours" (the default),
-   * arriving at reading size and easing back to the neighbours once settled and rested; "reading", staying at reading
-   * size; or "neighbours", framing the neighbours at once.
-   */
-  arrival: ArrivalFraming;
-  /**
-   * Whether an arrival's pull-back waits for the person. "attended", the default since 2026-11-22: once the rest has
-   * passed, it goes as soon as neither a pointer brought to the subject's card nor the keyboard's focus is on that card,
-   * and stays for as long as either is. "never": it goes when the rest has passed. "pointed", the trial of 2026-11-21:
-   * the rest starts again at every frame the pointer stands on the card, so the ease begins a whole rest after it left.
-   */
-  arrivalWaits: ArrivalWait;
-  /**
-   * How long, in seconds, an arrival that pulls back stays at reading size once the picture has settled, at the least
-   * (the owner's "minimum of N seconds of reading view size time", 2026-11-22; camera-intent.ts, `ARRIVAL_REST_S`).
-   */
-  arrivalRest: number;
-  /**
-   * Who frames the camera after an arrival (a trial for the owner's eye, 2026-11-19, Turn 37 of the November 18 record):
-   * "hand", the default, the person, with Arrival and the step as they are; "follows", the camera follows the pinned set,
-   * newest first, until the person pans or zooms, and Fit gives the following back (camera-intent.ts's pinsFrame).
-   */
-  framing: CameraFraming;
-  /**
    * What the camera frames after a step opens something inside the map (a cell pressed, a directory opened, a neighbour
    * pinned from a card), a trial for the owner's eye (root's brief, 2026-11-21): "least", the default, the scale kept and
    * the least pan that brings the newcomer's start into view, as since 2026-11-19; "whole", the scale kept where the whole
@@ -197,10 +169,6 @@ export interface LocalMapTuning {
    * with the board's pin kept for the way back (worldMap/way-down.ts).
    */
   wayDown: WayDown;
-  /** What a pin on a file that many use draws: every joined file a card, or folders past a measured number (a trial). */
-  hubPins: HubPins;
-  /** How many lines of inline prose each symbol's slot holds when Descriptions is on (default 2). */
-  slotLines: number;
   /**
    * How strongly the ranking pulls every file toward the last column: zero ranks by the fewest column spans, a weight
    * above every pair's by longest-chain depth, as before 2026-10-06. A lever of the layout lab.
@@ -252,8 +220,6 @@ export interface LocalMapTuning {
   membraneNeck: number;
   /** The room between a membrane's outline and its members, which also rounds its corners. */
   membranePadding: number;
-  /** A card may be no wider than this; null for as wide as its content asks. */
-  cardMaxWidth: number | null;
   /**
    * What a pixel of step between a membrane's neighbouring segments costs the placement, in units of a one-reference
    * wire's pixel: at zero the outline follows its members column by column; higher, it tends to the rectangle around
@@ -438,41 +404,6 @@ export type ChamberStyleChoice = "terrarium" | "off";
 export const CHAMBER_STYLE_CHOICES: readonly ChamberStyleChoice[] = ["terrarium", "off"];
 
 /**
- * How the 2D camera meets a fresh subject: at reading size and then eased back to its neighbours ("then-neighbours",
- * the default), at reading size alone ("reading"), or on the neighbours immediately ("neighbours"). Legacy saved
- * values `"then-neighbours-after"` and `"then-neighbours-before"` normalize to `"then-neighbours"`.
- */
-export type ArrivalFraming = "then-neighbours" | "reading" | "neighbours";
-
-/**
- * Whether an arrival's pull-back waits for the person: "attended", after the rest at reading size (Tuning's Arrival
- * Rest) it goes as soon as neither the pointer nor the keyboard's focus is on the subject's card, and stays while either
- * is; "never", it goes when the rest has passed; "pointed", the trial of 2026-11-21, the rest starts again at every frame
- * the pointer stands on the card (camera-intent.ts, `arrivalReleased`).
- */
-export type ArrivalWait = "attended" | "never" | "pointed";
-
-/**
- * Every Arrival Waits choice, in the order the control offers them; the first is the default: "attended" since
- * 2026-11-22, the owner's "ensure a minimum of N seconds of reading view size time, then permit immediate zoom-out when
- * pointer exits node". Never was the default before.
- */
-export const ARRIVAL_WAITS: readonly ArrivalWait[] = ["attended", "never", "pointed"];
-
-/** Every Arrival choice, in the order the control offers them; the first (`then-neighbours`) is the default. */
-export const ARRIVALS: readonly ArrivalFraming[] = ["then-neighbours", "reading", "neighbours"];
-
-/**
- * Who frames the 2D camera: the person by hand, or the camera following the pins until the person takes it; "follows-files",
- * a matched alternative for the owner's eye (root's ruling, 2026-11-19), follows as far out as the overview look when every
- * target is a whole-file pin.
- */
-export type CameraFraming = "hand" | "follows" | "follows-files";
-
-/** Every Framing choice, in the order the control offers them; the first, by hand, is the default until the owner has seen the other. */
-export const FRAMINGS: readonly CameraFraming[] = ["hand", "follows", "follows-files"];
-
-/**
  * What the 2D camera frames after a step: the newcomer with what its lines reach (default since 2026-11-24), the
  * newcomer whole, or the newcomer's start by the least pan.
  */
@@ -501,19 +432,6 @@ export type MapReads = "offersFirst" | "usesFirst";
 
 /** Both ways a 2D picture reads; the first is the default. */
 export const MAP_READS: readonly MapReads[] = ["offersFirst", "usesFirst"];
-
-/**
- * What a pin on a file that many use draws (the hub trial, 2026-12-03): every file joined to it a card, as before, or,
- * past a measured number of them, the pin's own path in the tree with every directory beside it that holds joined files
- * standing closed and counted (`foldHub` in branches.ts).
- */
-export type HubPins = "cards" | "folders";
-
-/**
- * Every Pin That Many Use choice, in the order the control offers them, the default first: folders since 2026-12-04,
- * the lever kept so that the owner has every card back until they have used folders as the default.
- */
-export const HUB_PINS: readonly HubPins[] = ["folders", "cards"];
 
 /** The 3D Local Map's packing and stable visual encodings, shared with the headless layout lab. */
 export interface ForceGraphTuning {
@@ -664,7 +582,6 @@ export type LinkField =
   | "reachFrom"
   | "when"
   | "open"
-  | "unfolded"
   | "popped";
 
 /** Why a link entry did not enter resolved link state. */
@@ -770,8 +687,6 @@ export interface ExplorerState {
   readonly openDirectories?: ReadonlySet<string>;
   /** The opened folders the 2D cards draw whole: those opened since the newest pin (`drawnFrom`). */
   readonly standingDirectories?: ReadonlySet<string>;
-  /** The directories whose files joined to a pin are shown, not the whole directory (the hub trial's Open Connected, 2026-12-03). */
-  openConnected?: ReadonlySet<string>;
   view: ViewName;
   perspective: LocalMapPerspective;
   /** The 3D Local Map's layout, remembered like the perspective and carried by shared links. */

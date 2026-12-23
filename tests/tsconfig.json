@@ -15,7 +15,7 @@
     "../packages/generator/src/**/*.test.ts",
     "../packages/explorer/src/**/*.test.ts",
     "../packages/explorer/src/shared/d3-force-3d.d.ts",
-    "../scripts/**/*.test.ts",
+    "../scripts/**/*.ts",
     "e2e/**/*.test.ts",
     "e2e/**/*.spec.ts",
     "e2e/**/*.d.ts",

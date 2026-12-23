@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { linkCode, linkOf } from "./link-state";
-import { arriveAtReadingSize, loadGraph, localMapStill, panIntoView } from "./still-picture";
+import { loadGraph, localMapStill, panIntoView } from "./still-picture";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -389,7 +389,6 @@ test("a card that reaches closed folders alone keeps its lines and buttons only 
 
 test("a pinned name asks for its own connections alone, and says that it is what is pinned", async ({ page }) => {
   const MODELS = "tests/integration/programs/typescript/rosetta/src/models.ts";
-  await arriveAtReadingSize(page);
   await open(page, "/", [MODELS]);
   const pressed = () => card(page, MODELS).locator('.local-symbol-pin[aria-pressed="true"]').evaluateAll(all => all.map(pin => pin.closest<HTMLElement>(".symbol-row")!.dataset.symbol));
   await expect(card(page, MODELS)).toHaveClass(/file-pinned/u);
@@ -406,7 +405,6 @@ test("a pinned name asks for its own connections alone, and says that it is what
 });
 
 test("two pins each keep their own connections, and what joins others is counted and not drawn", async ({ page }) => {
-  await arriveAtReadingSize(page);
   await open(page, ESTATE, [SERVICE, HUB]);
   const both = await pictureOf(page), pairs = await askedPairs(page, ESTATE, [{ file: SERVICE }, { file: HUB }]);
   expect(both.pairs).toEqual(asDrawn(pairs, both));
@@ -434,7 +432,6 @@ test("what much-used files ask for is about as wide as tall", async ({ page }) =
 });
 
 test("a folder opened before the newest pin steps back and one opened after it stands whole beside the answer", async ({ page }) => {
-  await arriveAtReadingSize(page);
   await open(page, ESTATE, ["PaymentService/", SERVICE]);
   const asked = await pictureOf(page);
   expect(asked.cards, "the folder opened before the pin steps back").not.toContain("PaymentService/PaymentService.csproj");
@@ -448,7 +445,6 @@ test("a folder opened before the newest pin steps back and one opened after it s
 });
 
 test("a file arrived at asks without being pinned, and the first folder opened beside it pins it", async ({ page }) => {
-  await arriveAtReadingSize(page);
   await page.goto(`${ESTATE}?s=${linkCode({ start: "cards", subject: SERVICE, held: ["PaymentService/"] })}`);
   await localMapStill(page);
   const pairs = await askedPairs(page, ESTATE, [{ file: SERVICE }]), arrived = await pictureOf(page);

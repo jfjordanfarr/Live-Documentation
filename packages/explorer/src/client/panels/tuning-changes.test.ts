@@ -26,10 +26,10 @@ describe("the Tuning settings that differ from the defaults", () => {
     tuning.bezier.stubMin = 20;
     tuning.appearance.marbles = "on";
     tuning.forceGraph.groupWrappers = "off";
-    tuning.localMap.hubPins = "cards";
+    tuning.localMap.step = "whole";
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([
       { group: "bezier", key: "stubMin" },
-      { group: "localMap", key: "hubPins" },
+      { group: "localMap", key: "step" },
       { group: "forceGraph", key: "groupWrappers" },
       { group: "appearance", key: "marbles" }
     ]);
@@ -84,7 +84,7 @@ describe("the control that shows a setting", () => {
     expect(tuningControlId({ group: "history", key: "changeEmphasis" })).toBe("tuning-history-change-emphasis");
     expect(tuningControlId({ group: "appearance", key: "palette" })).toBe("tuning-palette");
     expect(tuningControlId({ group: "bezier", key: "stubMaxOffset" })).toBe("tuning-stub-max-offset");
-    expect(tuningControlId({ group: "localMap", key: "hubPins" })).toBe("tuning-hub-pins");
+    expect(tuningControlId({ group: "localMap", key: "step" })).toBe("tuning-step");
     expect(tuningControlId({ group: "forceGraph", key: "flowPolarity" })).toBe("tuning-force-flow-polarity");
   });
 

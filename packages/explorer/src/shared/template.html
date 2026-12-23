@@ -109,7 +109,6 @@
         <div id="map-container" class="dom-layer"></div>
         <div id="map-connections" class="connections-layer"></div>
       </div>
-      <div id="map-hud" class="local-hud"></div>
     </div>
 
     <div id="view-graph" class="view-container">
@@ -369,53 +368,12 @@
             </select>
           </label>
           <label class="tuning-slider">
-            <span>Arrival</span>
-            <select id="tuning-arrival">
-              <option value="then-neighbours" selected>Reading, Then Neighbours</option>
-              <option value="reading">Reading Size</option>
-              <option value="neighbours">Neighbours</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Arrival Waits</span>
-            <select id="tuning-arrival-waits">
-              <option value="attended" selected>While Pointed At Or Focused</option>
-              <option value="never">Never</option>
-              <option value="pointed">While Pointed At, Then A Rest More</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Arrival Rest</span>
-            <input type="range" id="tuning-arrival-rest" min="0.5" max="6" step="0.25" value="1.5" />
-            <output id="tuning-arrival-rest-value">1.5</output>
-          </label>
-          <label class="tuning-slider">
-            <span>Framing</span>
-            <select id="tuning-framing">
-              <option value="hand" selected>By Hand</option>
-              <option value="follows">Follows Pins</option>
-              <option value="follows-files">Follows Pins, Out To Files</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
             <span>Step</span>
             <select id="tuning-step">
               <option value="lines" selected>With Its Lines</option>
               <option value="whole">Whole</option>
               <option value="least">Least Pan</option>
             </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Pin That Many Use</span>
-            <select id="tuning-hub-pins">
-              <option value="folders" selected>Folders, counted, past sixteen</option>
-              <option value="cards">Every connected file a card</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Slot Lines</span>
-            <input type="range" id="tuning-slot-lines" min="1" max="4" step="1" value="2" />
-            <output id="tuning-slot-lines-value">2</output>
           </label>
           <label class="tuning-slider">
             <span>Starts Before The Picture</span>

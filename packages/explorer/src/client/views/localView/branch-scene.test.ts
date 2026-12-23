@@ -29,8 +29,8 @@ interface Seen { widths: Map<string, number>[]; cards: Map<string, number>[]; la
 /** A page that answers with fixed sizes: every card 100 tall, its pins at 40 and its internals at 80, every label 14 tall. */
 function measurer(natural: Record<string, number>, seen: Seen): SceneMeasurer {
   return {
-    widths(cap) {
-      const widths = new Map(Object.entries(natural).map(([id, width]) => [id, cap === null ? width : Math.min(width, cap)]));
+    widths() {
+      const widths = new Map(Object.entries(natural));
       seen.widths.push(widths);
       return widths;
     },
@@ -69,33 +69,6 @@ describe("the Local Map's scene", () => {
     expect(hostOf(plan.items.get("a/x.ts")!.box).directory).toBe("a");
   });
 
-  it("stands the scan root's folded-files line above everything, at the left edge, a band's room below it", () => {
-    // A pinned file in lib/ with two root-level users folded by the hub limit: root has no handle of its own so its folded cells stand at plan.head.
-    const top = [node("lib/hub.ts"), node("lib/a.ts"), node("lib/b.ts"), node("top1.ts"), node("top2.ts")];
-    const topGraph: ExplorerGraphPayload = {
-      nodes: top,
-      links: ["lib/a.ts", "lib/b.ts", "top1.ts", "top2.ts"].map(source => ({
-        source, target: "lib/hub.ts", sourceSymbol: "value", targetSymbol: "value", kind: "import"
-      })),
-      stats: { nodes: 5, links: 4, references: 4, dependenciesOutsideScan: 0 }
-    };
-    const folded = buildBranches(null, topGraph, addPin(EMPTY_PIN_SET, "lib/hub.ts", "*"), () => true, { hub: { limit: 2 } });
-    const plan = planBranches(folded);
-    expect(plan.head).toBe("⁣unsupported");
-    const head = plan.items.get(plan.head!)!;
-    expect(head.column).toBe(0);
-    expect(head.box).toBe(plan.root);
-    expect(plan.columns[0].at(-1)).toBe(plan.head);
-    const scene = layoutScene(plan, folded, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
-    expect(scene.tops.get(plan.head!)).toBe(0);
-    expect(scene.lefts[head.column] + head.inset).toBe(0);
-    const below = Math.min(...[...scene.tops].filter(([id]) => id !== plan.head).map(([, top]) => top),
-      ...scene.boxes.filter(box => box.kind === "directory").map(box => box.top));
-    expect(below).toBe(100 + DEFAULT_SCENE_TUNING.bandGap);
-    // Without hub folding, there is no head line.
-    expect(planBranches(buildBranches(null, topGraph, addPin(EMPTY_PIN_SET, "lib/hub.ts", "*"), () => true)).head).toBeNull();
-  });
-
   it("lays the columns across by the widest card with its insets, asks the page at those widths, and places down", () => {
     const plan = planBranches(branches);
     const seen: Seen = { widths: [], cards: [], labels: [] };
@@ -104,7 +77,7 @@ describe("the Local Map's scene", () => {
     expect(scene.widths).toEqual([300 + 2 * inset, 260 + 2 * inset, 280 + 2 * inset]);
     expect(scene.lefts).toEqual([0, 326 + 100, 326 + 100 + 286 + 100]);
     expect(scene.pictureWidth).toBe(326 + 100 + 286 + 100 + 306);
-    // The page was asked once for widths with no cap, and once for heights at each card's column width less its insets.
+    // The page was asked once for widths, and once for heights at each card's column width less its insets.
     expect(seen.widths).toHaveLength(1);
     expect(seen.cards).toHaveLength(1);
     expect([...seen.cards[0]]).toEqual([["a/x.ts", 300], ["a/y.ts", 260], ["b/z.ts", 280]]);
@@ -137,13 +110,13 @@ describe("the Local Map's scene", () => {
     expect(scene.pictureHeight).toBeGreaterThanOrEqual(lowest);
   });
 
-  it("caps the cards' widths through the measurer and takes its gaps and padding from the tuning", () => {
+  it("stands each column as wide as its widest card asks, with the gaps and padding of the tuning", () => {
     const plan = planBranches(branches, 20);
     const seen: Seen = { widths: [], cards: [], labels: [] };
-    const scene = layoutScene(plan, branches, measurer({ "a/x.ts": 300, "a/y.ts": 260, "b/z.ts": 280 }, seen), { ...DEFAULT_SCENE_TUNING, columnGap: 50, bandPadding: 20, cardMaxWidth: 270 });
-    expect([...seen.widths[0].values()]).toEqual([270, 260, 270]);
-    expect(scene.widths).toEqual([270 + 42, 260 + 42, 270 + 42]);
-    expect(scene.lefts[1]).toBe(312 + 50);
+    const scene = layoutScene(plan, branches, measurer({ "a/x.ts": 300, "a/y.ts": 260, "b/z.ts": 280 }, seen), { ...DEFAULT_SCENE_TUNING, columnGap: 50, bandPadding: 20 });
+    expect([...seen.widths[0].values()]).toEqual([300, 260, 280]);
+    expect(scene.widths).toEqual([300 + 42, 260 + 42, 280 + 42]);
+    expect(scene.lefts[1]).toBe(342 + 50);
   });
 
   it("levels a mixed directory's own files without flattening their bucket or claiming its subdirectory's cards", () => {
@@ -211,19 +184,15 @@ describe("the Local Map's scene", () => {
     expect(found.some(line => line.startsWith("wires:") && line.includes("a/y.ts@41"))).toBe(true);
   });
 
-  it("weighs a closed folder's line as the lines around it: once beside a pin's wires, by its count beside pair lines", () => {
-    // big/ holds three files that use the pin, closed beside one open user; each of its three connections is in one line.
+  it("weighs a closed folder's line by its count, as the pair lines beside it are", () => {
+    // big/ holds three files that use p.ts, closed beside one open user; its three connections are one line.
     const many = ["big/1.ts", "big/2.ts", "big/3.ts"];
     const nodes = [node("p.ts"), node("user.ts"), ...many.map(id => node(id))];
     const uses = [...many, "user.ts"].map(source => ({ source, target: "p.ts", sourceSymbol: "value", targetSymbol: "value", kind: "dependency" as const }));
     const joined: ExplorerGraphPayload = { nodes, links: uses, stats: { nodes: 5, links: 4, references: 4, dependenciesOutsideScan: 0 } };
-    const weights = (options: Parameters<typeof buildBranches>[4]): Map<string, number> => {
-      const built = buildBranches(null, joined, addPin(EMPTY_PIN_SET, "p.ts", "*"), () => true, { openDirectories: new Set([""]), hub: { limit: 1 }, ...options });
-      const plan = planBranches(built);
-      const scene = layoutScene(plan, built, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
-      return new Map(scene.wires.map(wire => [wire.to.item, wire.weight]));
-    };
-    expect(weights({ onlyPinned: true })).toEqual(new Map([["user.ts", 1], ["big", 1]]));
-    expect(weights({ directoryFlow: true }).get("big")).toBe(3);
+    const built = buildBranches(null, joined, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), directoryFlow: true });
+    const plan = planBranches(built);
+    const scene = layoutScene(plan, built, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
+    expect(new Map(scene.wires.map(wire => [wire.to.item, wire.weight]))).toEqual(new Map([["user.ts", 1], ["big", 3]]));
   });
 });

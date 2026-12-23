@@ -691,6 +691,7 @@ test("Open on an already retained directory leaves the path, discloses its conte
   await expect(page.locator("#pathfind-status")).toBeHidden();
   // The folder stands whole as a card: the files nothing here touches are among its lines.
   const folder = page.locator('.thing-folder[data-directory="Contracts"]');
+  await expect(folder.locator(".thing-name")).toHaveAttribute("aria-expanded", "true");
   await expect(folder.locator("[data-key='Contracts/Contracts.csproj']")).toBeVisible();
   expect(linkOf(page)).toMatchObject({
     subject: before.subject,

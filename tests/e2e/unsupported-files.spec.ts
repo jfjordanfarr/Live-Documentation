@@ -5,7 +5,7 @@ import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast"
 import { observeGraph } from "./force-graph-observation";
 import { codeIn, linkCode, readLink } from "./link-state";
 import { setDisplay } from "./shell-nav";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 /**
  * A file no reader read is said to be unsupported wherever the 2D map and the search show it ("The map does not lie
@@ -35,7 +35,7 @@ const PARTLY_READ_REASON = "Parse error on line 12: symbols and connections from
 /** This repository's top level at reading size, with Show Unsupported Files as given (ticked unless said). */
 async function landOnTheTopLevel(page: Page, showUnsupported = true): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await page.goto(`/?s=${linkCode({ start: "cards", held: ["."], display: { unsupported: showUnsupported } })}`);
   await page.locator(`#map-container .node-card[data-id="${READ}"]`).waitFor();
@@ -65,10 +65,10 @@ test("an unsupported card stands back whole, its documentation's edge with it, a
   await expect(page.locator("#view-map")).toHaveCSS("opacity", "1");
   // The unsupported card is documented, as the read one beside it is: its edge recedes with it, and the read card's does not.
   await expect(page.locator(card)).toHaveClass(/doc-backed/u);
+  // Every card says its backing quietly at rest (2026-12-22), so the edge is held to the whole card's measure alone.
   expect(await strength(page, card, "::after")).toBeLessThanOrEqual(0.5);
-  expect(await strength(page, read, "::after")).toBe(1);
   // Everything else on it: its description, its path, its controls.
-  for (const part of [".node-path", ".local-reading-purpose", ".local-card-actions"]) {
+  for (const part of [".node-path", ".thing-about", ".local-card-actions"]) {
     const drawn = await strength(page, `${card} ${part}`);
     if (drawn !== null) expect(drawn, part).toBeLessThanOrEqual(0.5);
     expect(await strength(page, `${read} ${part}`) ?? 1, `the read card's ${part}`).toBe(1);
@@ -265,7 +265,7 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
       key: PERSISTED_UI_KEY,
       value: JSON.stringify({
         version: PERSISTED_UI_VERSION,
-        tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 }, appearance: { palette } }
+        tuning: { localMap: { searchStarts: 0 }, appearance: { palette } }
       })
     });
     await page.goto(`/?s=${linkCode({
@@ -289,23 +289,16 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
     expect(await note.getAttribute("role")).toBe("note");
     expect(await note.getAttribute("title")).toBe(PARTLY_READ_REASON);
     expect(await note.getAttribute("aria-label")).toBe(PARTLY_READ_REASON);
-    expect(await strength(page, `${cardSelector} .local-parse-error`), `${palette} parse-error strength`).toBe(1);
+    await expect.poll(() => strength(page, `${cardSelector} .local-parse-error`), { message: `${palette} parse-error strength once the view has come in` }).toBe(1);
 
     const cardContrast = await measureElementContrast(`${cardSelector} .local-parse-error`);
     expect(contrastRatio(parseColour(cardContrast.colour), backdrop(cardContrast.layers)), `${palette} 2D card parse-error contrast`)
       .toBeGreaterThanOrEqual(AA_SMALL_TEXT);
 
-    // Validly parsed public symbols and connected SQL procedure remain intact (the file-level SQL link anchors on
-    // Internals, so both unconnected public symbols fold cleanly behind `+2 unconnected` and reveal on click).
+    // The names that were read are said, and the procedure the file calls stands beside it.
     await expect(card).toHaveAttribute("data-public-symbols", "2");
-    await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"]')).toHaveCount(0);
-    await expect(card.locator('.symbol-row[data-symbol="Run"]')).toHaveCount(0);
-    const revealUnconnected = card.locator('button[data-symbol-disclosure][data-disclosure-target="all"]');
-    await expect(revealUnconnected).toHaveText("+2\u00a0unconnected");
-    await revealUnconnected.click();
-    await localMapStill(page);
     await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"]')).toBeVisible();
-    await expect(card.locator('.symbol-row[data-symbol="Run"]')).toBeVisible();
+    await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"] .thing-holds'), "and what is inside the class is shown to be there").toHaveCount(1);
     await expect(page.locator('#map-container .node-card[data-id="tests/integration/programs/csharp/procedures-review-2/Database/dbo.LineSeparatorRun.sql"]')).toHaveCount(1);
 
     // Detail panel surfaces archetype unsupported and crisp parse-error callout with >= 4.5:1 AA contrast.

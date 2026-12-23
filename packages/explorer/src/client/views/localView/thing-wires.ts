@@ -9,6 +9,7 @@
 import type { PosedItem } from "./branch-motion";
 import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
 import { across, drawWay, findWay, isClear, type Edge, type Port, type Way } from "./line-ways";
+import { returningReferences } from "./returning-connections";
 import type { LocalViewRuntime } from "./runtime";
 import { sheetSymbol } from "./sheets";
 import type { NameBox, PairLine, ThingsPicture } from "./thing-renderer";
@@ -54,13 +55,13 @@ const facing = (a: PosedItem, b: PosedItem): [Edge, Edge] => a.left + a.width <=
 /** What it costs a line to leave what offers other than on its right, or to reach what uses it other than on its left. */
 const AGAINST = 260;
 type Ends = readonly [Edge, Edge];
-/** What has been worked out for a still picture: which sides each pair's line leaves from, and each line's way. */
-interface Worked { sides: Map<string, Ends>; ways: Map<string, Way | null> }
+/** What has been worked out for a still picture: which sides each pair's line leaves from, each line's way, and which references lead back. */
+interface Worked { sides: Map<string, Ends>; ways: Map<string, Way | null>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
 const workedOut = new WeakMap<ReadonlyMap<string, PosedItem>, Worked>();
 const workOf = (standing: ReadonlyMap<string, PosedItem>): Worked => {
   const kept = workedOut.get(standing);
   if (kept) return kept;
-  const made: Worked = { sides: new Map(), ways: new Map() };
+  const made: Worked = { sides: new Map(), ways: new Map(), back: new Map() };
   workedOut.set(standing, made);
   return made;
 };
@@ -92,6 +93,15 @@ function wayOf(line: Pick<PairLine, "from" | "to">, from: Port, to: Port, standi
   let way = ways.get(key);
   if (way === undefined) ways.set(key, way = isClear(from, to, [line.from, line.to], standing) ? null : findWay(from, to, standing)?.way ?? null);
   return way;
+}
+
+/** The references that close a circle of files using one another and lead back against the reading order, of those drawn at rest. */
+function backOf(picture: ThingsPicture, everything: boolean, standing: ReadonlyMap<string, PosedItem>): ReadonlySet<PairLine["links"][number]> {
+  const { back } = workOf(standing), known = back.get(everything);
+  if (known) return known;
+  const made = returningReferences(picture.lines.filter(line => line.asked || everything), standing);
+  back.set(everything, made);
+  return made;
 }
 
 /** Each line's two ends, spread along the sides they leave from. */
@@ -147,6 +157,7 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
   const at = attention && !attention.thing.includes("#") ? attention : null;
   const touches = (line: PairLine): boolean => !!at && (line.from === at.thing || line.to === at.thing);
   const drawn = picture.lines.filter(line => line.asked || everything || touches(line));
+  const back = backOf(picture, everything, wires.standing);
   const ports = portsOf(drawn, items, wires.standing), final = moving ? portsOf(drawn, wires.standing) : ports;
   const waiting: Array<{ way: Way | null; draw: (way: Way | null) => void }> = [];
   // The names whose own lines are drawn: the one pointed at, and every open one.
@@ -171,6 +182,7 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
     element.style.setProperty("--wire-width", `${width.toFixed(2)}px`);
     element.style.strokeOpacity = String(presence);
     element.classList.toggle("thing-line--faint", faint);
+    element.classList.toggle("thing-line--back", links.some(link => back.has(link)));
     const answer = moving ? null : wires.answer(carried(links));
     attendWire(layer, seen, key, { providerId: edge.targetId, consumerId: edge.sourceId, from, to }, answer, "none", SVG, undefined, moving);
   };
@@ -244,7 +256,7 @@ export function drawThingWires(wires: ThingWires): { things: Set<string>; names:
   }
   layer.fileWiresDrawn = drawn.length;
   runtime.overlay.dataset.active = String(drawn.length > 0 || picture.sheets.size > 0);
-  runtime.overlay.dataset.backwardConnections = "0";
+  runtime.overlay.dataset.backwardConnections = String(back.size);
   runtime.overlay.dataset.foldedCycleConnections = "0";
   runtime.overlay.dataset.unshownConnections = String(everything ? 0 : picture.lines.filter(line => !line.asked).length);
   return reached;

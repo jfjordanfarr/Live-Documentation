@@ -3,10 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { linkCode } from "./link-state";
 import { choose } from "./search-bar";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 const stillPicture = "tests/e2e/still-picture.ts";
-const searchSymbol = "AT_READING_SIZE";
+const searchSymbol = "EVERY_CONNECTION";
 const url = (subject: string): string => `/?s=${linkCode({ start: "cards", subject })}`;
 
 test.use({ viewport: { width: 1440, height: 960 } });
@@ -46,7 +46,7 @@ const pinBy = {
 
 async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Promise<unknown>) {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await page.goto(url(stillPicture));
   await page.locator(`.node-card[data-id="${stillPicture}"]`).waitFor();

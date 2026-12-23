@@ -91,6 +91,8 @@
 /* Lines: one between two things; a name's own while it is pointed at or open. */
 .connections-layer .connection-path.thing-line { opacity: 0.7; transition: opacity 120ms ease-out; }
 .connections-layer .connection-path.thing-line--faint { opacity: 0.1; }
+/* The way back of two files that use each other, in the colour of the 3D button, which counts it. */
+.connections-layer .connection-path.thing-line--back { stroke: var(--signal-cue); }
 .connections-layer .connection-path.thing-thread { opacity: 1; }
 .connections-layer.symbol-hover-active .connection-path:is(.thing-line, .thing-thread):not(.connection-highlighted) { opacity: 0.1; }
 .connections-lit.symbol-hover-active .thing-folder:not(.card-highlighted) { opacity: var(--hover-dim-symbols, 0.5); }

@@ -22,4 +22,4 @@ TSX_TSCONFIG_PATH=./tsconfig.base.json node scripts/browser-lane.mjs --label app
 
 `$study` is this directory, `$reader` the chosen HTML file and `$out` the working directory from the still-picture visit.
 
-The [browser regression](../../../../../../../tests/e2e/arrival-attention.spec.ts) also covers the simulated gamepad, leaving a control after Tab moved it into view, and two other wait settings. The earlier gamepad picture comes from the intermediate repair that already paused on focus.
+The [browser regression](https://github.com/jfjordanfarr/Live-Documentation/blob/7fd5d4e01/tests/e2e/arrival-attention.spec.ts) also covers the simulated gamepad, leaving a control after Tab moved it into view, and two other wait settings. The earlier gamepad picture comes from the intermediate repair that already paused on focus.

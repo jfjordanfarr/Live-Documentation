@@ -158,8 +158,8 @@ test("after a reset a reload shows the defaults, with nothing of tuning kept or 
   expect(readLink(carried!).settings).toEqual(layoutSettingsOf(getDefaultTuning()));
 
   // A link that names a choice opens in it: the link's settings are shown, and counted, without becoming the viewer's.
-  await opened(page, `/?s=${linkCode({ start: "cards", subject: "packages/generator/src/generator.ts", settings: { localMap: { hubPins: "cards" } } })}`);
-  await expect(page.locator("#tuning-hub-pins")).toHaveValue("cards");
+  await opened(page, `/?s=${linkCode({ start: "cards", subject: "packages/generator/src/generator.ts", settings: { localMap: { wayDown: "question" } } })}`);
+  await expect(page.locator("#tuning-way-down")).toHaveValue("question");
   await expect(page.locator("#tuning-changed-count")).toHaveText("1");
   expect(await storedTuning(page)).toBeNull();
 });

@@ -15,6 +15,7 @@ import { parentDirectory } from "./directory-bands";
 import { chevronMarkup } from "./directory-handle";
 import { holdsOf, ownersIn, type Sheet } from "./sheets";
 import { nameColumns } from "./things";
+import { countOf } from "./word-seams";
 
 /** At most this many cells are drawn for what a name holds; the last ones fade where it holds more. */
 const MOST_CELLS = 9;
@@ -64,6 +65,8 @@ export interface FileLook {
   /** Names inside others that this card says itself: on a path, where a step starts and ends. */
   members?: ReadonlySet<string>;
   about?: string;
+  /** How many of its references the display filters keep off the map, the file at the other end being hidden by them. */
+  filtered?: number;
   toggleSheet(symbol: string): void;
 }
 
@@ -91,6 +94,12 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
   card.querySelector(".local-file-name")!.after(path);
   card.querySelector(".local-file-name-room")?.remove();
   if (look.about) card.querySelector(".node-title")?.after(aboutOf(look.about, () => context.readNode(node)));
+  if (look.filtered) {
+    const note = document.createElement("span");
+    note.className = "local-disclosure";
+    note.textContent = `${countOf(look.filtered, "connection")} hidden by filters`;
+    card.append(note);
+  }
   const grid = card.querySelector<HTMLElement>(".symbol-grid");
   if (!grid) return card;
   for (const row of grid.querySelectorAll<HTMLElement>(".symbol-row")) {

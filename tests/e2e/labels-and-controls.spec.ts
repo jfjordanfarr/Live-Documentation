@@ -1,119 +1,38 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
-import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { seamBefore } from "../../packages/explorer/src/client/views/localView/word-seams";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { clearStroke, observeGraph, referenceWire, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { linkAt } from "./link-state";
 import { frameCrumbs, knowledgeCenterButton } from "./shell-nav";
-import { arriveAtReadingSize, AT_READING_SIZE, localMapStill, localRetainUrl } from "./still-picture";
+import { localMapStill } from "./still-picture";
 
 /**
- * Labels and controls (the October 23 review's findings 8, 11, 14 and 16; built 2026-10-30): a name wraps only at a
- * seam of its own, a count stays with its unit and agrees with it, the toolbar's buttons stand in groups parted by
+ * Labels and controls (the October 23 review's findings 8, 11, 14 and 16; built 2026-10-30): a count stays with its unit and agrees with it, the toolbar's buttons stand in groups parted by
  * rules with one choice on in each, the navigation's three views each carry an icon and the application's name is
  * whole, the 3D canvas carries no hint, and the wire tooltip stands clear of every name.
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const generator = "packages/generator/src/generator.ts";
-const NAMES = ".node-title, .node-path, .symbol-label, .local-directory-leaf, .local-directory-closed__name";
-
-/** Cap the cards at 150 px so that long names must wrap, and the picture shows where they do. */
-async function narrowCards(page: Page): Promise<void> {
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, cardMaxWidth: 150 } } })
-  });
-}
-
-interface DrawnName {
-  text: string;
-  /** The index of every line's first character after the first line, read from the characters' own boxes. */
-  starts: number[];
-  /** Each segment between soft breaks, and whether it is wider than the box that holds it, where a break inside it is the last resort. */
-  segments: Array<{ start: number; end: number; over: boolean }>;
-}
-
-/** Each drawn name's lines and segments. */
-async function drawnNames(page: Page, selector: string): Promise<DrawnName[]> {
-  return page.evaluate(selector => {
-    const scale = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a || 1;
-    const result: DrawnName[] = [];
-    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-      const text = element.textContent ?? "";
-      if (!text.trim() || !element.getClientRects().length) continue;
-      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-      const range = document.createRange();
-      const starts: number[] = [], segments: DrawnName["segments"] = [];
-      let index = 0, lastTop: number | null = null;
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const data = node.textContent ?? "", parent = node.parentElement!, style = getComputedStyle(parent);
-        const limit = parent.getBoundingClientRect().width / scale - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-          - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
-        range.selectNodeContents(node);
-        const width = [...range.getClientRects()].reduce((sum, box) => sum + box.width / scale, 0);
-        segments.push({ start: index, end: index + data.length, over: width > limit + 1 / 64 });
-        for (let i = 0; i < data.length; i++) {
-          range.setStart(node, i); range.setEnd(node, i + 1);
-          const box = range.getBoundingClientRect();
-          if (box.width || box.height) {
-            if (lastTop !== null && box.top > lastTop + box.height / 2) starts.push(index);
-            lastTop = box.top;
-          }
-          index++;
-        }
-      }
-      result.push({ text, starts, segments });
-    }
-    return result;
-  }, selector);
-}
-
-test("a name wraps only at its seams, and a count stays with its unit and agrees with it", async ({ page }) => {
-  await narrowCards(page);
-  await page.goto(`/?view=local&node=${generator}`);
+test("a count stays with its unit and agrees with it", async ({ page }) => {
+  await page.goto(linkAt("/", { held: ["packages/engine/src/live-docs/"], connections: true }));
   await page.locator(".local-placed").waitFor();
-  const names = await drawnNames(page, NAMES);
-  const wrapped = names.filter(name => name.starts.length);
-  expect(wrapped.length, "names that wrap in 150 px cards").toBeGreaterThanOrEqual(3);
-  let atSeams = 0;
-  for (const { text, starts, segments } of wrapped) {
-    for (const start of starts) {
-      // A segment wider than its box breaks where it must, the stylesheet's last resort; every other break is at a seam.
-      const inside = segments.find(segment => segment.start < start && start < segment.end);
-      if (inside?.over) continue;
-      expect(seamBefore(text, start), `${JSON.stringify(text)} breaks before index ${start}: ${JSON.stringify(text.slice(start))}`).toBe(true);
-      atSeams++;
-    }
-  }
-  expect(atSeams, "breaks at seams").toBeGreaterThanOrEqual(3);
-  // A count and its unit are one word, the unit agreeing with the count, the reveal "+1 symbol" for one.
+  // A count and its unit are one word, the unit agreeing with the count, "+1 connection" for one.
   // Every count the cards and the directory labels say, read as written: a number joined to its unit by a no-break
   // space, the unit agreeing with the number; the tests row's bare "+10" names no unit and is not one.
   const items = await page.locator(".local-disclosure, .local-directory-more, .local-directory-closed__count").evaluateAll(elements => elements.map(element => ({
-    text: element.textContent ?? "",
-    isJoinedPill: element.classList.contains("local-directory-joined__toggle"),
-    whiteSpace: getComputedStyle(element).whiteSpace
+    text: element.textContent ?? ""
   })));
   const counts = items.filter(item => /\d/u.test(item.text) && /[a-z]/u.test(item.text));
   expect(counts.length, `count phrases among ${JSON.stringify(items.map(item => item.text))}`).toBeGreaterThan(0);
-  expect(counts.some(item => /^(?:\+\d+\u00a0(?:connected|unconnected)|(?:Connected|All)\u00a0\+\d+)$/u.test(item.text)), "a symbol reveal").toBe(true);
-  for (const { text: phrase, isJoinedPill, whiteSpace } of counts) {
-    if (isJoinedPill) {
-      expect(phrase, "Show/Fold folder pill separates verb, count(s), and unit cleanly").toMatch(/^(?:Show|Fold) \d[\d,]*(?: \d[\d,]*)?(?: more)? connected$/u);
-      expect(whiteSpace, `${phrase}: pill never wraps between count and unit`).toBe("nowrap");
-      continue;
-    }
-    if (/^(?:Connected|All)\u00a0\+\d+$/u.test(phrase)) continue;
+  for (const { text: phrase } of counts) {
     for (const part of phrase.replace(/^\+/u, "").split(", ")) {
       const match = /^(\d+)\u00a0([a-z]+)/u.exec(part);
       expect(match, `${phrase}: a number joined to its unit`).not.toBeNull();
       const [, count, unit] = match!;
-      expect(unit, phrase).toMatch(/^(symbols?|connected|unconnected|all|files?|director(y|ies)|references?|connections?)$/u);
-      if (!/^(?:connected|unconnected|all)$/u.test(unit)) {
-        expect(unit.endsWith("s"), `${phrase}: a count of ${count} takes the plural`).toBe(Number(count) !== 1);
-      }
+      expect(unit, phrase).toMatch(/^(symbols?|files?|director(y|ies)|references?|connections?)$/u);
+      expect(unit.endsWith("s"), `${phrase}: a count of ${count} takes the plural`).toBe(Number(count) !== 1);
     }
   }
 });
@@ -175,14 +94,14 @@ async function expectConnectionsControls(page: Page, least: number): Promise<voi
     for (let layer: Element | null = button; layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
     const card = button.closest(".node-card")!;
     const style = getComputedStyle(button), frame = getComputedStyle(button, "::before");
-    const directory = card.querySelector<HTMLElement>(".node-directory")!;
-    const pathEl = card.querySelector<HTMLElement>(".node-path")!;
-    const above = card.querySelector<HTMLElement>(":scope > .local-disclosure:not(.local-reveal-connections), :scope > .local-symbol-disclosures > .local-disclosure");
+    const directory = card.querySelector<HTMLElement>(".node-path")!;
+    const heading = card.querySelector<HTMLElement>(".local-file-name-text")!;
+    const above = card.querySelector<HTMLElement>(":scope > .local-disclosure:not(.local-reveal-connections)");
     return {
       drawn: (button as HTMLElement).innerText, name: button.getAttribute("aria-label") ?? "", title: (button as HTMLElement).title,
       glyph: !!button.querySelector("svg path"), colour: style.color, layers, fact: getComputedStyle(directory).color,
       frame: [frame.position, frame.borderTopStyle, frame.borderTopWidth],
-      left: button.getBoundingClientRect().left, column: pathEl.getBoundingClientRect().left,
+      left: button.getBoundingClientRect().left, column: heading.getBoundingClientRect().left,
       box: [style.marginTop, style.paddingTop, style.paddingBottom, style.borderTopWidth],
       height: button.getBoundingClientRect().height, above: above?.getBoundingClientRect().height ?? null
     };
@@ -203,10 +122,10 @@ async function expectConnectionsControls(page: Page, least: number): Promise<voi
 }
 
 test("a card's connections outside the view are a framed control with the Pin glyph, legible, focusable, and change no box", async ({ page }) => {
-  // Two estate files pinned: the files they brought in count what else they connect to.
-  await arriveAtReadingSize(page);
+  // Folders open with every connection drawn: each card counts what else it connects to. A held file's neighbours say no
+  // such count (2026-12-22): a press on their names brings the rest.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(localRetainUrl("/samples/estate/", ["Gateway/Controllers/PaymentsController.cs", "PaymentService/PaymentService.cs"]));
+  await page.goto(linkAt("/samples/estate/", { held: ["Portal/", "Gateway/", "Hub/", "PaymentService/"], connections: true }));
   await localMapStill(page);
   await expectConnectionsControls(page, 2);
   // The keyboard's focus thickens the frame in the accent colour.

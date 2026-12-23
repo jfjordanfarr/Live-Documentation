@@ -54,8 +54,6 @@ export interface LinkRequest {
   popped?: readonly string[];
   /** Include indirect neighbours of the selection in 3D Flow. */
   connectedGroup?: true;
-  /** Directories whose files joined to the pins are shown (`--open-connected`). */
-  openConnected?: readonly string[];
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol`, or a directory. */
   to?: string;
   /** A position in the path report, counting its start as 1. */
@@ -99,7 +97,6 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   const parsed: LinkArgs = { help: false, version: false, json: false, retained: [], popped: [], threeD: false, display: {} };
   const retained: Array<{ kind: "pin" | "open"; typed: string }> = [];
   const popped: string[] = [];
-  const openConnected: string[] = [];
   const madeOf: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const current = args[index];
@@ -116,7 +113,6 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--pin": retained.push({ kind: "pin", typed: optionValue(args, ++index, current) }); break;
       case "--open": retained.push({ kind: "open", typed: optionValue(args, ++index, current) }); break;
       case "--pop": popped.push(optionValue(args, ++index, current)); break;
-      case "--open-connected": openConnected.push(optionValue(args, ++index, current)); break;
       case "--made-of": madeOf.push(optionValue(args, ++index, current)); break;
       case "--subject": parsed.subject = once(parsed.subject, current, optionValue(args, ++index, current)); break;
       case "--to": parsed.to = once(parsed.to, current, optionValue(args, ++index, current)); break;
@@ -169,7 +165,6 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   }
   parsed.retained = retained;
   parsed.popped = popped;
-  if (openConnected.length) parsed.openConnected = openConnected;
   if (madeOf.length) parsed.madeOf = madeOf;
   if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && parsed.root !== undefined) {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
@@ -270,15 +265,6 @@ export function payloadOf(
     poppedDirs.add(key);
   }
 
-  const unfoldedDirs = new Set<string>();
-  for (const typed of request.openConnected ?? []) {
-    if (request.threeD) throw new UsageError("--open-connected shows a directory's connected files in the 2D map only; leave out --3d.");
-    const folder = folderThingOf(typed, graph, workspaceRoot, config);
-    const key = addressText(folder);
-    if (unfoldedDirs.has(key)) throw new UsageError(`--open-connected ${typed} is named twice; name it once.`);
-    unfoldedDirs.add(key);
-  }
-
   const newestPinFile = pinThings.at(-1)?.path;
   const subjectPath = request.subject === undefined ? newestPinFile : fileOf(request.subject, graph, workspaceRoot, config);
   const subject = subjectPath !== undefined ? formatAddress({ kind: "file", path: subjectPath }) : undefined;
@@ -328,7 +314,6 @@ export function payloadOf(
   };
 
   const look: LinkLook = {};
-  if (unfoldedDirs.size > 0) look.unfolded = [...unfoldedDirs].sort();
   if (poppedDirs.size > 0) look.popped = [...poppedDirs].sort();
   if (request.connections !== undefined) {
     look.connections = { map: request.connections };

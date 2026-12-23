@@ -8,7 +8,7 @@
 import { applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, WHILE_MOVING, type ExplorerState } from "../types";
+import { CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, GROUP_WRAPPERS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, WHILE_MOVING, type ExplorerState } from "../types";
 import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
 
@@ -74,18 +74,12 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const laceWidthInput = document.getElementById("tuning-lace-width") as HTMLInputElement | null;
   const symbolOrderSelect = document.getElementById("tuning-symbol-order") as HTMLSelectElement | null;
   const moveMsInput = document.getElementById("tuning-move-ms") as HTMLInputElement | null;
-  const arrivalSelect = document.getElementById("tuning-arrival") as HTMLSelectElement | null;
-  const arrivalWaitsSelect = document.getElementById("tuning-arrival-waits") as HTMLSelectElement | null;
-  const arrivalRestInput = document.getElementById("tuning-arrival-rest") as HTMLInputElement | null;
-  const framingSelect = document.getElementById("tuning-framing") as HTMLSelectElement | null;
   const stepSelect = document.getElementById("tuning-step") as HTMLSelectElement | null;
   const directionMarksSelect = document.getElementById("tuning-direction-marks") as HTMLSelectElement | null;
   const wayDownSelect = document.getElementById("tuning-way-down") as HTMLSelectElement | null;
   const paletteSelect = document.getElementById("tuning-palette") as HTMLSelectElement | null;
   const marblesSelect = document.getElementById("tuning-marbles") as HTMLSelectElement | null;
   const whileMovingSelect = document.getElementById("tuning-while-moving") as HTMLSelectElement | null;
-  const hubPinsSelect = document.getElementById("tuning-hub-pins") as HTMLSelectElement | null;
-  const slotLinesInput = document.getElementById("tuning-slot-lines") as HTMLInputElement | null;
   const orderStartsInput = document.getElementById("tuning-order-starts") as HTMLInputElement | null;
   const searchStartsInput = document.getElementById("tuning-search-starts") as HTMLInputElement | null;
   const searchPatienceInput = document.getElementById("tuning-search-patience") as HTMLInputElement | null;
@@ -188,18 +182,12 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     state.tuning.localMap.laceWidth = setSlider(laceWidthInput, "tuning-lace-width-value", state.tuning.localMap.laceWidth);
     if (symbolOrderSelect) symbolOrderSelect.value = state.tuning.localMap.symbolOrder;
     state.tuning.localMap.moveMs = setSlider(moveMsInput, "tuning-move-ms-value", state.tuning.localMap.moveMs, v => String(v));
-    if (arrivalSelect) arrivalSelect.value = state.tuning.localMap.arrival;
-    if (arrivalWaitsSelect) arrivalWaitsSelect.value = state.tuning.localMap.arrivalWaits;
-    state.tuning.localMap.arrivalRest = setSlider(arrivalRestInput, "tuning-arrival-rest-value", state.tuning.localMap.arrivalRest, v => String(v));
-    if (framingSelect) framingSelect.value = state.tuning.localMap.framing;
     if (stepSelect) stepSelect.value = state.tuning.localMap.step;
     if (directionMarksSelect) directionMarksSelect.value = state.tuning.localMap.directionMarks;
     if (wayDownSelect) wayDownSelect.value = state.tuning.localMap.wayDown;
     if (paletteSelect) paletteSelect.value = state.tuning.appearance.palette;
     if (marblesSelect) marblesSelect.value = state.tuning.appearance.marbles;
     if (whileMovingSelect) whileMovingSelect.value = state.tuning.appearance.whileMoving;
-    if (hubPinsSelect) hubPinsSelect.value = state.tuning.localMap.hubPins;
-    state.tuning.localMap.slotLines = setSlider(slotLinesInput, "tuning-slot-lines-value", state.tuning.localMap.slotLines, v => String(v));
     state.tuning.localMap.orderStarts = setSlider(orderStartsInput, "tuning-order-starts-value", state.tuning.localMap.orderStarts, v => String(v));
     state.tuning.localMap.searchStarts = setSlider(searchStartsInput, "tuning-search-starts-value", state.tuning.localMap.searchStarts, v => String(v));
     state.tuning.localMap.searchPatience = setSlider(searchPatienceInput, "tuning-search-patience-value", state.tuning.localMap.searchPatience, v => String(v));
@@ -263,34 +251,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       onTuningChange();
     });
   }
-  // How the camera meets a new subject changes no picture: the next arrival reads it.
-  if (arrivalSelect) {
-    arrivalSelect.addEventListener("change", () => {
-      state.tuning.localMap.arrival = ARRIVALS.find(choice => choice === arrivalSelect.value) ?? ARRIVALS[0];
-      onTuningChange();
-    });
-  }
-  if (arrivalWaitsSelect) {
-    arrivalWaitsSelect.addEventListener("change", () => {
-      state.tuning.localMap.arrivalWaits = ARRIVAL_WAITS.find(choice => choice === arrivalWaitsSelect.value) ?? ARRIVAL_WAITS[0];
-      onTuningChange();
-    });
-  }
-  if (arrivalRestInput) {
-    const output = document.getElementById("tuning-arrival-rest-value") as HTMLOutputElement | null;
-    arrivalRestInput.addEventListener("input", () => {
-      state.tuning.localMap.arrivalRest = parseFloat(arrivalRestInput.value);
-      if (output) output.textContent = arrivalRestInput.value;
-      onTuningChange();
-    });
-  }
-  // Who frames the camera changes no picture: the next re-frame or Fit reads it, and Fit's state says it at once.
-  if (framingSelect) {
-    framingSelect.addEventListener("change", () => {
-      state.tuning.localMap.framing = FRAMINGS.find(choice => choice === framingSelect.value) ?? FRAMINGS[0];
-      onTuningChange();
-    });
-  }
   // What a step frames changes no picture: the next step reads it.
   if (stepSelect) {
     stepSelect.addEventListener("change", () => {
@@ -336,15 +296,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       onTuningChange();
     });
   }
-  // What a pin on a file that many use draws changes which cards and closed directories the picture holds: it re-renders.
-  if (hubPinsSelect) {
-    hubPinsSelect.addEventListener("change", () => {
-      state.tuning.localMap.hubPins = HUB_PINS.find(choice => choice === hubPinsSelect.value) ?? HUB_PINS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-
   // The starts before paint and the continuing search's cap and patience change which picture is drawn: the view re-renders.
   const rerenderSlider = (input: HTMLInputElement | null, outputId: string, setter: (v: number) => void): void => {
     if (!input) return;
@@ -357,7 +308,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     });
   };
   rerenderSlider(orderStartsInput, "tuning-order-starts-value", v => { state.tuning.localMap.orderStarts = v; });
-  rerenderSlider(slotLinesInput, "tuning-slot-lines-value", v => { state.tuning.localMap.slotLines = v; });
   rerenderSlider(searchStartsInput, "tuning-search-starts-value", v => { state.tuning.localMap.searchStarts = v; });
   rerenderSlider(searchPatienceInput, "tuning-search-patience-value", v => { state.tuning.localMap.searchPatience = v; });
   rerenderSlider(searchLeastGainInput, "tuning-search-least-gain-value", v => { state.tuning.localMap.searchLeastGain = v; });

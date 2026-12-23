@@ -1,30 +1,19 @@
 #!/usr/bin/env node
 /**
- * The layout lab: a headless sweep over the Local Map's layout levers, each
- * configuration laid out by the page's own ranking, order, scene and
- * placement with a capture of the page's cards in the page's place, scored
- * on the signals the still-picture deck reads, and reported for a person to
- * read. Commands:
+ * The layout lab: the 3D Local Map's picture eased headlessly from a built bundle by the page's own forces and motion,
+ * and reported for a person to read. Until 2026-12-22 it also swept the 2D map's layout levers over captured cards;
+ * a file held in 2D is drawn since then by `things.ts`, which has no levers to sweep. Commands:
  *
- *   npm run layout:lab -- capture <bundle/scope> [--out <dir>]
- *   npm run layout:lab -- sweep <bundle/scope> [--capture <file>] [--grid <spec>] [--sample <n>] [--seed <n>] [--weights k=v,...] [--label <name>] [--out <dir>]
- *   npm run layout:lab -- restarts <bundle/scope> [--capture <file>] [--starts <n>] [--costs <spec>] [--churn a,b,c] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
- *   npm run layout:lab -- widen <bundle/scope> [--capture <file>] [--grid <spec>] [--starts <n>] [--churn <n>] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
- *   npm run layout:lab -- refine <bundle/scope> [--capture <file>] [--starts <n>] [--churn <n>] [--patience <n>] [--least-gain <per cent>] [--config <json or @file>] [--label <name>] [--out <dir>]
- *   npm run layout:lab -- verify <bundle/scope> --config <json or @file> [--capture <file>] [--shot <png>]
  *   npm run layout:lab -- spatial <bundle/scope> [--preset compact|relaxed] [--config @export.json] [--ticks <most>] [--code true|false] [--tests true|false] [--assets true|false] [--docs true|false] [--unsupported true|false] [--layout flow|structure] [--out <dir>]
  *   npm run layout:lab -- drift <bundle/scope> [--preset compact|relaxed] [--layout flow|structure|both] [--gravity a,b,c] [--range a,b,c] [--approximation a,b,c] [--spring a,b,c] [--energy a,b,c] [--tether a,b,c] [--cycles <n>] [--ticks <most>] [--toggle tests|assets|none] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- approximation <bundle/scope>[,<bundle/scope>...] [--preset compact|relaxed] [--layout flow|structure|both] [--approximations a,b,c] [--ticks <most>] [--large <explorer-data.json> --state <file holding an address>] [--name <name>] [--counts a,b] [--runs <n>] [--tick <approximation>] [--label <name>] [--out <dir>]
  *
- * Every command accepts --preset compact|relaxed; refinement, verification and
- * spatial layout also accept the settings JSON exported by the page.
+ * Every command accepts --preset compact|relaxed; `spatial` also accepts the settings JSON exported by the page.
  *
  * The scopes are the deck's: repository/five, repository/chain, estate/five,
  * estate/chain. The bundles must be built first (`npm run live-documentation:visualize`
  * and `:estate`). Reports go under the open dev day's probe folder unless `--out` says
- * otherwise. `widen` tabulates the starts at every setting of the ranking's
- * pull and tie rule and the order's sweeps (its default grid, or `--grid`)
- * and reports which start each judge would keep at each. `drift` toggles one
+ * otherwise. `drift` toggles one
  * file type out of the full 3D picture and back in for a number of cycles,
  * each change eased as the page eases it at every setting of the update
  * energy named (`--energy`, the page's default alone by default), of the
@@ -53,17 +42,10 @@ import { getDefaultTuning } from "../../packages/explorer/src/client/persistence
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { firstTick, forceErrors, renderApproximationReport, restPictures, restSubject, savedPicture, seatedPrefix, timeEvaluations, type ApproximationReport } from "./approximation";
-import { captureScope, readCaptureFile, writeCapture, type Capture } from "./capture";
 import { openDevDay } from "./dev-day";
 import { measureDrift, rangeOf, renderDriftReports, toggledArchetype, type DriftReport } from "./drift";
-import { baselineConfig, driftOf, evaluate, type LabConfig } from "./evaluate";
-import { refine, refinementJson, renderRefinement } from "./refine";
-import { differences, renderMarkdown, toJson, type ReportRow, type RunReport } from "./report";
-import { DEFAULT_WIDE_GRID, parseCosts, renderRestarts, renderWide, simulateSearch, tabulateStarts, trialCosts, widenStarts } from "./restarts";
-import { findScope, loadBundleData, loadBundleGraph, scopeSlug, type ScopeRun } from "./scopes";
+import { findScope, loadBundleData, loadBundleGraph, scopeSlug } from "./scopes";
 import { renderSpatialReport, spatialReport } from "./spatial";
-import { configurations, DEFAULT_GRID, oneAtATime, parseGrid, parseWeights } from "./sweep";
-import { compareTable, verifyConfig } from "./verify";
 
 interface Args {
   verb: string;
@@ -97,19 +79,10 @@ const layoutsOf = (option: string | undefined): readonly SpatialLayout[] =>
     : option === "flow" || option === "structure" ? [option]
     : (() => { throw new Error("--layout must be flow, structure or both."); })();
 
-async function loadCapture(run: ScopeRun, options: Record<string, string>): Promise<Capture> {
-  const file = options.capture ?? path.join(options.out ?? defaultOut(), `capture-${scopeSlug(run)}.json`);
-  try {
-    return await readCaptureFile(file);
-  } catch {
-    throw new Error(`No capture at ${file}; run \`npm run layout:lab -- capture ${run.bundle}/${run.scopeName}\` first.`);
-  }
-}
-
 async function main(): Promise<void> {
   const { verb, scope, options } = parseArgs(process.argv.slice(2));
   if (!verb || !scope) {
-    console.error("Usage: layout-lab <capture|sweep|restarts|widen|refine|verify|spatial|drift|approximation> <bundle/scope> [--preset compact|relaxed] [options]");
+    console.error("Usage: layout-lab <spatial|drift|approximation> <bundle/scope> [--preset compact|relaxed] [options]");
     process.exit(2);
   }
   const preset = options.preset ?? "relaxed";
@@ -134,7 +107,7 @@ async function main(): Promise<void> {
       console.log(`${name}: ${picture.nodes.length} spheres timed and measured in ${((Date.now() - started) / 1000).toFixed(0)} s.`);
     }
     for (const run of runs) {
-      const graph = await loadBundleGraph(run, false);
+      const graph = await loadBundleGraph(run);
       for (const layout of layoutsOf(options.layout)) {
         const started = Date.now();
         const { rows, resolution, rest } = restPictures(graph, run, tuning, layout, [1e-9, ...approximations], maxTicks);
@@ -153,15 +126,9 @@ async function main(): Promise<void> {
   }
   const run = findScope(scope);
   const out = options.out ?? defaultOut();
-  const presetConfig = (): LabConfig => baselineConfig(preset);
-  const readConfig = async (): Promise<Partial<LabConfig>> => {
-    const spec = options.config ?? "{}";
-    const parsed = JSON.parse(spec.startsWith("@") ? await fs.readFile(spec.slice(1), "utf8") : spec) as Partial<LabConfig> & { localMap?: Partial<LabConfig> };
-    return parsed.localMap ?? parsed;
-  };
   if (verb === "spatial") {
     const data = await loadBundleData(run);
-    const graph = await loadBundleGraph(run, false);
+    const graph = await loadBundleGraph(run);
     const spec = options.config ?? "{}";
     const parsed: unknown = JSON.parse(spec.startsWith("@") ? await fs.readFile(spec.slice(1), "utf8") : spec);
     const settings = readLayoutSettings(parsed);
@@ -184,7 +151,7 @@ async function main(): Promise<void> {
     return;
   }
   if (verb === "drift") {
-    const graph = await loadBundleGraph(run, false);
+    const graph = await loadBundleGraph(run);
     const base = applyLayoutPreset(getDefaultTuning(), preset).forceGraph;
     const layouts = layoutsOf(options.layout);
     const gravities = numbers(options.gravity, [0, 0.02, 0.05, 0.1]);
@@ -225,146 +192,7 @@ async function main(): Promise<void> {
     console.log(`Report at ${path.relative(process.cwd(), stem)}.{md,json}.`);
     return;
   }
-  if (verb === "capture") {
-    const capture = await captureScope(run, preset);
-    const file = path.join(out, `capture-${scopeSlug(run)}.json`);
-    await writeCapture(capture, file);
-    console.log(`Captured ${Object.keys(capture.cards).length} cards and ${Object.keys(capture.truth.labelHeights).length} labels of ${run.bundle}/${run.scopeName} into ${path.relative(process.cwd(), file)} (${(await fs.stat(file)).size.toLocaleString("en-US")} bytes).`);
-    if (capture.warnings.length) {
-      console.log(`Pretext disagreed with the page on ${capture.warnings.length} text(s):`);
-      for (const warning of capture.warnings.slice(0, 10)) console.log(`  ${warning}`);
-    } else {
-      console.log("Pretext agreed with the page on every text.");
-    }
-    // The drift check, right away: the baseline through the lab against the page just read.
-    const graph = await loadBundleGraph(run);
-    const baseline = evaluate(capture, graph, run, presetConfig());
-    const drift = driftOf(capture, baseline);
-    console.log(drift.length ? `The model drifts from the page in ${drift.length} place(s):\n  ${drift.join("\n  ")}` : `The model reproduces the page to the pixel (placement measure ${baseline.signals.placementCost.toLocaleString("en-US")}, ${baseline.signals.lengthPx.toLocaleString("en-US")} px of wire).`);
-    return;
-  }
-  if (verb === "sweep") {
-    const capture = await loadCapture(run, options);
-    const graph = await loadBundleGraph(run);
-    const startedAt = new Date().toISOString();
-    const baselineConfiguration = presetConfig();
-    const gridSpec = options.grid ?? DEFAULT_GRID;
-    const grid = parseGrid(gridSpec);
-    const seed = Number(options.seed ?? 1);
-    const limit = Number(options.sample ?? 400);
-    const weights = parseWeights(options.weights);
-    const evaluateRow = (config: LabConfig): ReportRow => {
-      const found = evaluate(capture, graph, run, config);
-      return { config, signals: found.signals, ms: found.ms };
-    };
-    const baselineEvaluation = evaluate(capture, graph, run, baselineConfiguration);
-    const drift = driftOf(capture, baselineEvaluation);
-    const baseline: ReportRow = { config: baselineConfiguration, signals: baselineEvaluation.signals, ms: baselineEvaluation.ms };
-    const singles = oneAtATime(baselineConfiguration, grid).map(entry => ({ ...entry, row: evaluateRow(entry.config) }));
-    const sampled = configurations(baselineConfiguration, grid, limit, seed);
-    const rows: ReportRow[] = [baseline, ...singles.map(s => s.row)];
-    const seen = new Set(rows.map(row => JSON.stringify(row.config)));
-    let done = 0;
-    for (const config of sampled) {
-      const key = JSON.stringify(config);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      rows.push(evaluateRow(config));
-      if (++done % 50 === 0) console.log(`  ${done} of ${sampled.length} sampled configurations`);
-    }
-    const report: RunReport = { run, capturedAt: capture.capturedAt, warnings: capture.warnings, drift, baseline, oneAtATime: singles, rows, weights, grid: gridSpec, seed, startedAt, finishedAt: new Date().toISOString() };
-    const label = options.label ?? startedAt.replace(/[:.]/gu, "-").slice(0, 19);
-    await fs.mkdir(out, { recursive: true });
-    const markdown = path.join(out, `${scopeSlug(run)}-${label}.md`);
-    await fs.writeFile(markdown, renderMarkdown(report, capture));
-    await fs.writeFile(path.join(out, `${scopeSlug(run)}-${label}.json`), toJson(report));
-    console.log(`${rows.length} configurations in ${((Date.parse(report.finishedAt) - Date.parse(startedAt)) / 1000).toFixed(1)} s; report at ${path.relative(process.cwd(), markdown)}.`);
-    if (drift.length) console.log(`The model drifts from the page in ${drift.length} place(s); see the report.`);
-    const best = [...rows].sort((a, b) => a.signals.lengthPx - b.signals.lengthPx)[0];
-    console.log(`Shortest: ${best.signals.lengthPx.toLocaleString("en-US")} px (baseline ${baseline.signals.lengthPx.toLocaleString("en-US")}) at ${differences(best.config, baselineConfiguration)}.`);
-    return;
-  }
-  if (verb === "restarts") {
-    const capture = await loadCapture(run, options);
-    const graph = await loadBundleGraph(run);
-    const startedAt = new Date().toISOString();
-    const config: LabConfig = { ...presetConfig(), ...await readConfig() };
-    const seeds = Number(options.starts ?? 8);
-    const weights = parseWeights(options.weights);
-    const rows = tabulateStarts(capture, graph, run, config, seeds);
-    // The page's search over the same starts, at the page's crossing and height costs and each churn cost asked for.
-    const churnCosts = (options.churn ?? "0,50,100,200,400").split(",").map(Number).filter(Number.isFinite);
-    const first = Number(options.first ?? config.orderStarts);
-    const patience = Number(options.patience ?? getDefaultTuning().localMap.searchPatience);
-    const pageCosts = { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: 0, evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity };
-    const trials = trialCosts(rows, parseCosts(options.costs, pageCosts), weights);
-    const search = { trials: simulateSearch(rows, pageCosts, churnCosts, first, patience), costs: pageCosts, orderStarts: first, patience };
-    const label = options.label ?? "restarts";
-    await fs.mkdir(out, { recursive: true });
-    const markdown = path.join(out, `${scopeSlug(run)}-${label}.md`);
-    await fs.writeFile(markdown, renderRestarts(run, rows, trials, weights, capture, startedAt, search));
-    await fs.writeFile(path.join(out, `${scopeSlug(run)}-${label}.json`), JSON.stringify({ run: { bundle: run.bundle, scopeName: run.scopeName, subject: run.subject, files: run.scope }, capturedAt: capture.capturedAt, startedAt, config, weights, rows, trials: trials.map(t => ({ ...t, pick: t.pick.name, best: t.best.name })), search: { orderStarts: first, patience, trials: search.trials.map(t => ({ churn: t.churn, first: t.first.name, adoptions: t.adoptions.map(a => ({ start: a.row.name, gain: a.gain, pairs: a.pairs, tried: a.tried })), tried: t.tried, stopped: t.stopped, final: t.final.name })) } }));
-    for (const trial of search.trials) console.log(`Search at churn ${trial.churn}: first paint ${trial.first.name}; ${trial.adoptions.length} move(s)${trial.adoptions.length ? ` (${trial.adoptions.map(a => `${a.row.name} −${Math.round(a.gain).toLocaleString("en-US")} px, ${a.pairs} pairs`).join("; ")})` : ""}; ${trial.tried} starts tried, ${trial.stopped}; final ${trial.final.name}.`);
-    const shortest = [...rows].sort((a, b) => a.cheap.vertical - b.cheap.vertical)[0];
-    const agreeing = trials.filter(t => t.pick === t.best);
-    console.log(`${rows.length} starts in ${((Date.now() - Date.parse(startedAt)) / 1000).toFixed(1)} s; report at ${path.relative(process.cwd(), markdown)}.`);
-    console.log(`Shortest vertical: ${shortest.name} at ${shortest.cheap.vertical.toLocaleString("en-US")} px (ranked ${rows[0].cheap.vertical.toLocaleString("en-US")}); the full score prefers ${trials[0]?.best.name ?? "n/a"}.`);
-    console.log(agreeing.length ? `The page agrees with the full score at ${agreeing.length} of ${trials.length} cost settings: ${agreeing.map(t => `crossing ${t.costs.crossing}, height ${t.costs.height}, evenness ${t.costs.evenness}, levelness ${t.costs.levelness}, steps ${t.costs.steps}`).join("; ")}.` : `The page agrees with the full score at none of the ${trials.length} cost settings.`);
-    return;
-  }
-  if (verb === "widen") {
-    const capture = await loadCapture(run, options);
-    const graph = await loadBundleGraph(run);
-    const startedAt = new Date().toISOString();
-    const baseline: LabConfig = { ...presetConfig(), ...await readConfig() };
-    const gridSpec = options.grid ?? DEFAULT_WIDE_GRID;
-    const grid = parseGrid(gridSpec);
-    const seeds = Number(options.starts ?? 16);
-    const weights = parseWeights(options.weights);
-    const defaults = getDefaultTuning().localMap;
-    const judge = { costs: { crossing: baseline.crossingCost, height: baseline.heightCost, width: baseline.widthCost, churn: 0, evenness: baseline.membraneEvenness, levelness: baseline.rowLevelness, steps: baseline.membraneSimplicity }, churn: Number(options.churn ?? defaults.churnCost), first: Number(options.first ?? baseline.orderStarts), patience: Number(options.patience ?? defaults.searchPatience) };
-    const settings = widenStarts(capture, graph, run, baseline, grid, seeds, weights, judge.costs, judge.churn, judge.first, judge.patience, (setting, done, count) => console.log(`  ${done} of ${count}: ${setting}`));
-    const label = options.label ?? "wide";
-    await fs.mkdir(out, { recursive: true });
-    const markdown = path.join(out, `${scopeSlug(run)}-${label}.md`);
-    await fs.writeFile(markdown, renderWide(run, settings, weights, capture, startedAt, gridSpec, judge));
-    await fs.writeFile(path.join(out, `${scopeSlug(run)}-${label}.json`), JSON.stringify({ run: { bundle: run.bundle, scopeName: run.scopeName, subject: run.subject, files: run.scope }, capturedAt: capture.capturedAt, startedAt, baseline, grid: gridSpec, weights, judge, settings: settings.map(s => ({ ...s, search: { ...s.search, first: s.search.first.name, final: s.search.final.name, adoptions: s.search.adoptions.map(a => ({ start: a.row.name, gain: a.gain, pairs: a.pairs, tried: a.tried })) }, cheapest: s.cheapest.name, best: s.best.name })) }));
-    const byEnd = [...settings].sort((a, b) => a.searchScore - b.searchScore);
-    const byBest = [...settings].sort((a, b) => a.bestScore - b.bestScore);
-    console.log(`${settings.length} settings, ${(settings.length * settings[0].rows.length).toLocaleString("en-US")} layouts in ${((Date.now() - Date.parse(startedAt)) / 1000).toFixed(1)} s; report at ${path.relative(process.cwd(), markdown)}.`);
-    console.log(`The baseline's search ends at ${settings[0].search.final.name}, full score ${settings[0].searchScore.toFixed(3)}; the best setting by where the search ends is ${byEnd[0].setting} at ${byEnd[0].search.final.name}, ${byEnd[0].searchScore.toFixed(3)}; by its best start ${byBest[0].setting} at ${byBest[0].best.name}, ${byBest[0].bestScore.toFixed(3)}.`);
-    return;
-  }
-  if (verb === "refine") {
-    const capture = await loadCapture(run, options);
-    const graph = await loadBundleGraph(run);
-    const config: LabConfig = { ...presetConfig(), ...await readConfig() };
-    const defaults = getDefaultTuning().localMap;
-    const result = refine(capture, graph, run, config, {
-      searchStarts: Number(options.starts ?? defaults.searchStarts), searchPatience: Number(options.patience ?? defaults.searchPatience), churnCost: Number(options.churn ?? defaults.churnCost),
-      searchLeastGain: Number(options["least-gain"] ?? defaults.searchLeastGain)
-    });
-    const label = options.label ?? "refine";
-    await fs.mkdir(out, { recursive: true });
-    const markdown = path.join(out, `${scopeSlug(run)}-${label}.md`);
-    await fs.writeFile(markdown, renderRefinement(result, run, capture));
-    await fs.writeFile(path.join(out, `${scopeSlug(run)}-${label}.json`), refinementJson(result, run, capture));
-    console.log(`${result.state.tried} ordering seeds and ${result.alignmentTried} alignments tried; ${result.state.adopted} pictures adopted, ${result.alignmentAdopted} by alignment. Final price ${result.state.shown}, steps ${result.initial.signals.steps} → ${result.final.signals.steps}.`);
-    console.log(`Report at ${path.relative(process.cwd(), markdown)}; complete trial and geometry data in its JSON companion.`);
-    return;
-  }
-  if (verb === "verify") {
-    const capture = await loadCapture(run, options);
-    const graph = await loadBundleGraph(run);
-    const config: LabConfig = { ...presetConfig(), ...await readConfig() };
-    const lab = evaluate(capture, graph, run, config);
-    const page = await verifyConfig(run, graph, config, options.shot);
-    console.log(`Configuration: ${differences(config, presetConfig())}`);
-    console.log(`The lab drew the start ${JSON.stringify(lab.start)}; the page drew ${JSON.stringify(page.start)} in ${page.layoutMs} ms by its own clock.`);
-    console.log(compareTable(lab.signals, page));
-    return;
-  }
-  console.error(`Unknown verb ${JSON.stringify(verb)}; use capture, sweep, restarts, widen, refine, verify, spatial, drift or approximation.`);
+  console.error(`Unknown verb ${JSON.stringify(verb)}; use spatial, drift or approximation.`);
   process.exit(2);
 }
 

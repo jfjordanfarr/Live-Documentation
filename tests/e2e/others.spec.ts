@@ -18,6 +18,7 @@ const SRC = `${ROOT}/src`;
 const MAIN = `${SRC}/main.ts`;
 const PROCESSOR = `${SRC}/processor.ts`;
 const HELPERS = `${SRC}/helpers.ts`;
+const EDGES = `${ROOT}/expected/compiler-edges.json`;
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -117,22 +118,19 @@ test("Fold others away closes what is open elsewhere and keeps every pin, and Ba
 test("with no other pin and nothing open the menu offers neither, and a neighbour's Unpin others pins it alone", async ({ page }) => {
   await page.goto(sharedUrl({ subject: PROCESSOR, held: [rowAddress(PROCESSOR, "run")] }));
   await localMapSettled(page);
-  // The 8-card arrival auto-fits to k ≈ 0.619, just inside the 0.62 schematic LOD that hides inline card More buttons.
-  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
-  await localMapSettled(page);
   const own = await openMenu(page, page.locator(`.node-card[data-id="${PROCESSOR}"] .local-file-more`));
   expect(own).not.toContain("Unpin others");
   expect(own).not.toContain("Fold others away");
   await page.keyboard.press("Escape");
-  // main.ts stands here only because processor's run is pinned and main uses it.
-  const neighbour = await openMenu(page, page.locator(`.node-card[data-id="${MAIN}"] .local-file-more`));
+  // The expected edges stand here only because they join processor's run.
+  const neighbour = await openMenu(page, page.locator(`.node-card[data-id="${EDGES}"] .local-file-more`));
   expect(neighbour).toContain("Unpin others");
   expect(neighbour).not.toContain("Fold others away");
   await choose(page, "Unpin others");
   await localMapSettled(page);
-  expect(current(page).pins).toEqual([MAIN]);
+  expect(current(page).pins).toEqual([EDGES]);
   await expect(status(page)).toHaveText("Unpinned 1 other");
-  await expect(page.locator(`.node-card[data-id="${MAIN}"] .local-file-more`)).toBeFocused();
+  await expect(page.locator(`.node-card[data-id="${EDGES}"] .local-file-more`)).toBeFocused();
 });
 
 test("a tray entry's More offers the same, and the focus stays on that entry", async ({ page }) => {

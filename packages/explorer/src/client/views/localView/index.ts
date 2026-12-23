@@ -26,7 +26,6 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     focusDirectory: directory => controller.focusDirectory(directory),
     getSubjectAnchor: nodeId => controller.getSubjectAnchor(nodeId),
     placeSubjectAnchor: (nodeId, anchor) => controller.placeSubjectAnchor(nodeId, anchor),
-    placeReturnedSubject: (nodeId, anchor) => controller.placeReturnedSubject(nodeId, anchor),
     settleIntoFrame: options => controller.settleIntoFrame(options),
     keepInspectionVisible: target => controller.keepInspectionVisible(target),
     drawConnections: () => controller.drawConnections(),
@@ -37,10 +36,8 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     resetZoom: () => controller.resetZoom(),
     fitWhole: () => controller.fitWhole(),
     captureHeldChange: () => controller.captureHeldChange(),
-    arriveWithLines: target => controller.arriveWithLines(target),
+    arriveWithLines: directory => controller.arriveWithLines(directory),
     applyReads: () => controller.applyReads(),
-    isFollowing: () => controller.isFollowing(),
-    framingLeftOut: () => controller.framingLeftOut(),
     // Multi-hop API
     get localMapState() { return controller.localMapState; },
     // Path mode API

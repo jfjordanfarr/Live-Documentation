@@ -6,7 +6,6 @@ import type { Reading } from "./scenarios/reading";
 import { DECK_SCOPES, type DeckScope } from "./scopes";
 import {
   LOCAL_MAP,
-  arriveAtReadingSize,
   backEnabled,
   boxOf,
   cardBoxes,
@@ -280,7 +279,6 @@ test.describe("still-picture scoreboard", () => {
     // motion as the machine ran, and that day's gate saw the estate's retained routes "change" under a pan: 65 of 77
     // differed between a picture read during the rest and one read after the easing, where no pan changes any (the
     // same pans, begun before the easing, changed none of 77). So the deck holds its arrival at reading size and says so.
-    test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
     test("Local Map", async ({ page }) => {
       const graph = await loadGraph(page, run.base);

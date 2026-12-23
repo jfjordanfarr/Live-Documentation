@@ -18,8 +18,14 @@ import { BOARD_KINDS, formatAddress, formatReference, parseAddress, parseReferen
 
 import { LAYOUT_RANGES, readLayoutSettings, type LayoutSettings } from "../layout-presets";
 import {
-  ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS,
-  SCAN_PACES, STEPS, WAY_DOWNS
+  CHAMBER_STYLE_CHOICES,
+  DIRECTION_MARKS,
+  FLOW_POLARITIES,
+  GROUP_WRAPPERS,
+  SCAN_GROWTHS,
+  SCAN_PACES,
+  STEPS,
+  WAY_DOWNS
 } from "../types";
 import { MAX_VIEW_STATE_CHARACTERS, unpacksWithin } from "./lz-bound";
 
@@ -113,8 +119,6 @@ export interface LinkLook {
   picture?: "room" | "cards";
   /** What is read stands as the reading dialog over the cards. */
   dialog?: true;
-  /** Closed folders whose files joined to what is held are shown. */
-  unfolded?: string[];
   /** Folders whose shells stand popped open in the room. */
   popped?: string[];
   /** Descriptions folded everywhere. */
@@ -173,8 +177,7 @@ const SETTING_NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/u;
 /** The named choices a link may carry, each with what it may say: the same table `readLayoutSettings` reads by. */
 const CHOICES = {
   localMap: {
-    arrival: ARRIVALS, arrivalWaits: ARRIVAL_WAITS, framing: FRAMINGS, step: STEPS,
-    directionMarks: DIRECTION_MARKS, wayDown: WAY_DOWNS, hubPins: HUB_PINS
+    step: STEPS, directionMarks: DIRECTION_MARKS, wayDown: WAY_DOWNS
   },
   forceGraph: {
     groupWrappers: GROUP_WRAPPERS, scanGrowth: SCAN_GROWTHS, scanPace: SCAN_PACES, flowPolarity: FLOW_POLARITIES, chamberStyle: CHAMBER_STYLE_CHOICES
@@ -372,7 +375,8 @@ function startOf(value: unknown): LinkStart {
 function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[]): LinkLook | undefined {
   const given = group(value, "how it was looked at", ["room", "cards", "picture", "dialog", "rows", "unfolded", "popped", "descriptions", "described", "connections", "authors", "settings"]);
   const look: LinkLook = {};
-  // "rows" and "described" are read and passed over: cards unfolded their rows and descriptions in place until 2026-12-22.
+  // "rows", "described" and "unfolded" are read and passed over: until 2026-12-22 cards unfolded their rows and
+  // descriptions in place, and a closed folder those of its files that joined a pin.
   const arrangements = ["structure", "flow"] as const;
   if (given.room !== undefined) {
     if (start.picture === "room") refuse("the room's arrangement is said where the link opens");
@@ -387,10 +391,9 @@ function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[
     look.picture = word(given.picture, "the picture kept for later", ["room", "cards"] as const);
   }
   if (given.dialog !== undefined) look.dialog = only(given.dialog, "the reading dialog", true);
-  for (const part of ["unfolded", "popped"] as const) {
-    if (given[part] === undefined) continue;
-    const folders = list(given[part], "the folders opened on the picture").map(each => address(each, "a folder opened on the picture", FOLDER, names));
-    if (folders.length > 0) look[part] = folders;
+  if (given.popped !== undefined) {
+    const folders = list(given.popped, "the folders opened on the picture").map(each => address(each, "a folder opened on the picture", FOLDER, names));
+    if (folders.length > 0) look.popped = folders;
   }
   if (given.descriptions !== undefined) look.descriptions = only(given.descriptions, "the descriptions", false);
   if (given.connections !== undefined) {

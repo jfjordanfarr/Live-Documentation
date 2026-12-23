@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { folderAddress, heldKey, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { rootNameOf } from "./shell-nav";
-import { arriveAtReadingSize, localMapSettled, localMapStill } from "./still-picture";
+import { localMapSettled, localMapStill } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta";
 const SRC = `${ROOT}/src`;
@@ -197,7 +197,6 @@ test("releasing a directory preserves the direct-file neighborhood that was alre
 test("releasing the last pinned symbol on a card leaves the file pinned whole, the subject in place; the tray releases it", async ({ page }) => {
   // A row's Pin is a control of reading size, and the pins are this case's subject, not the arrival: under a load the
   // press came after the arrival's rest, on a row already easing back to the look that draws no Pin (2026-11-22).
-  await arriveAtReadingSize(page);
   await page.goto(sharedUrl({ ...state, held: PINS }));
   await localMapSettled(page);
   await page.getByRole("button", { name: "Pin run in processor.ts", exact: true }).click();
@@ -216,7 +215,6 @@ test("releasing the last pinned symbol on a card leaves the file pinned whole, t
 test("ancestor disclosure stays readable after zooming and opens an ancestor", async ({ page }) => {
   // Its subject is the disclosure three presses out from reading size, not the arrival, whose pull-back (the default
   // since 2026-11-22) was still easing under the case's presses and moved the button it went to press.
-  await arriveAtReadingSize(page);
   await page.goto(sharedUrl({ start: "cards", held: [folderAddress(SRC)] }));
   await localMapSettled(page);
   await openTray(page);

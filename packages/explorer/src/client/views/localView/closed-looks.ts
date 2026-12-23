@@ -19,7 +19,7 @@
  * A file as a cell stands for it: its own name, which the cell says on hover, its kind (its archetype, as the 3D map
  * colours a file), and its marble's two shares (2026-11-17), which tint the cell where the marbles are drawn.
  */
-export interface ClosedFile { name: string; kind: string; marble?: CellMarble; /** Under the hub trial, joined to the pins: its cell is told from the rest, which fade. */ joined?: boolean; /** Preformatted unread-line summary carried from the node payload so picker tooltips name parse errors honestly. */ unreadLines?: string }
+export interface ClosedFile { name: string; kind: string; marble?: CellMarble; /** Preformatted unread-line summary carried from the node payload so picker tooltips name parse errors honestly. */ unreadLines?: string }
 
 /** A marble's two shares as a cell carries them: the offering colour's and the using colour's. */
 export interface CellMarble { offers: number; uses: number }
@@ -53,7 +53,7 @@ export interface Band { x: number; y: number; end: number; height: number; kind:
  * A round cell's centre and radius, in the field's units, the kind of the file it stands for, and that file's name
  * where it stands for one file wholly shown: a cell under a veil, or one that stands for what the room left out, has none.
  */
-export interface Cell { x: number; y: number; r: number; kind?: string; name?: string; marble?: CellMarble; joined?: boolean }
+export interface Cell { x: number; y: number; r: number; kind?: string; name?: string; marble?: CellMarble }
 /** A rectangle in the field's units. */
 export interface Rect { x: number; y: number; w: number; h: number }
 
@@ -163,8 +163,8 @@ function placeSkin(sub: NestedContents, plan: Plan, x: number, middle: number): 
   return skin;
 }
 
-/** A cell's marks from its file: its marble, where it has one, and whether it is joined to the pins (the hub trial). */
-const cellMarks = (file: ClosedFile | undefined): { marble?: CellMarble; joined?: boolean } => ({ ...(file?.marble ? { marble: file.marble } : {}), ...(file?.joined ? { joined: true } : {}) });
+/** A cell's marble from its file, where it has one. */
+const cellMarks = (file: ClosedFile | undefined): { marble?: CellMarble } => file?.marble ? { marble: file.marble } : {};
 
 /** Every file under a directory inside, for the cells that stand for what the room cannot show. */
 const filesUnder = (sub: NestedContents): ClosedFile[] => [...sub.files, ...sub.subdirectories.flatMap(filesUnder)];

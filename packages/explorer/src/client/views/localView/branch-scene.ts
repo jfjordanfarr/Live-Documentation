@@ -11,7 +11,7 @@
 import type { Lane } from "./branch-order";
 import { placeBranches, type BoundaryAlignment, type Placement, type PlacementBand, type PlacementWire, type StackEntry } from "./branch-placement";
 import { LANE_PADDING, LANE_PITCH } from "./branch-routing";
-import { edgeKey, isRootUnsupported, type BranchGraph } from "./branches";
+import { edgeKey, type BranchGraph } from "./branches";
 import type { DirectoryBand } from "./directory-bands";
 import { conduitKey } from "./directory-conduits";
 import { stripColumns } from "./directory-handle";
@@ -29,8 +29,6 @@ export interface SceneTuning {
   neck: number;
   /** The room between a membrane's outline and its members, which is also how far its corners are rounded. */
   bandPadding: number;
-  /** A card may be no wider than this; null for as wide as its content asks. */
-  cardMaxWidth: number | null;
   /** What a pixel of step between a membrane's neighbouring segments costs, in units of a one-reference wire's pixel (2026-10-07). */
   evenness: number;
   /** What a pixel between the tops of the k-th cards of a membrane's neighbouring columns costs, in the same units (2026-10-07). */
@@ -40,7 +38,7 @@ export interface SceneTuning {
 }
 
 /** The values the picture was designed at. */
-export const DEFAULT_SCENE_TUNING: SceneTuning = { columnGap: 100, itemGap: 24, bandGap: 28, neck: 60, bandPadding: 12, cardMaxWidth: null, evenness: 1, levelness: 0 };
+export const DEFAULT_SCENE_TUNING: SceneTuning = { columnGap: 100, itemGap: 24, bandGap: 28, neck: 60, bandPadding: 12, evenness: 1, levelness: 0 };
 
 /** The outline's stroke, outside the padding. */
 export const BAND_BORDER = 1;
@@ -116,19 +114,12 @@ export interface ScenePlan {
   /** The cards and lanes of each column, top to bottom. */
   columns: StackEntry[][];
   columnCount: number;
-  /**
-   * The picture's own head: an item that belongs to no column's cards but to the whole, stood by the layout above
-   * everything else, at the picture's left edge, with a band's room below it. The scan root's line for its files the
-   * picture does not draw, as a drawn directory's handle carries its cells (2026-12-03; at the picture's foot until
-   * 2026-12-04, where it read as the card above it); null when there is none.
-   */
-  head: string | null;
 }
 
 /** What the layout asks of the page, or of a capture of it. */
 export interface SceneMeasurer {
-  /** Each card's width as its content asks, no wider than the cap. */
-  widths(cardMaxWidth: number | null): ReadonlyMap<string, number>;
+  /** Each card's width as its content asks. */
+  widths(): ReadonlyMap<string, number>;
   /** Each card's height and pins at the width it is given, and each drawn directory's label height at its width, by the box's key. */
   measure(cardWidths: ReadonlyMap<string, number>, labelWidths: ReadonlyMap<string, number>): SceneMeasurement;
 }
@@ -219,14 +210,7 @@ export function planBranches(branches: BranchGraph, bandPadding: number = DEFAUL
   const scanRoot: DirectoryBand = { directory: "", minColumn: 0, maxColumn: columnCount - 1, bandRow: 0, nodesByColumn: new Map(),
     allNodeIds: branches.subgraph.nodes.map(node => node.id), children: order.bands };
   const root = build(scanRoot, null);
-  // The picture's head stands in the first column, last, in the root; the layout then stands it above everything.
-  const head = columnCount > 0 ? branches.subgraph.nodes.find(isRootUnsupported)?.id ?? null : null;
-  if (head !== null) {
-    items.set(head, { id: head, column: 0, box: root, inset: 0 });
-    root.items.push(head);
-    columns[0].push(head);
-  }
-  return { root, boxes, lanes, items, columns, columnCount, head };
+  return { root, boxes, lanes, items, columns, columnCount };
 }
 
 /** The box whose element holds a box's elements: itself, unless it is a directory's loose files, which share their parent's. */
@@ -259,7 +243,7 @@ function ancestorsInset(box: SceneBox): number {
  */
 export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: SceneMeasurer, tuning: SceneTuning, alignments: readonly BoundaryAlignment[] = []): Scene {
   const { root, items, lanes, columns, columnCount } = plan;
-  const natural = measurer.widths(tuning.cardMaxWidth);
+  const natural = measurer.widths();
   const widths = new Array<number>(columnCount).fill(0);
   for (const item of items.values()) widths[item.column] = Math.max(widths[item.column], (natural.get(item.id) ?? 0) + 2 * item.inset);
   const lefts: number[] = [];
@@ -378,25 +362,6 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
     pictureHeight = Math.max(pictureHeight, top + (heights.get(item.id) ?? 0));
   }
   for (const segments of placement.boxes.values()) for (const segment of segments) pictureHeight = Math.max(pictureHeight, segment.bottom);
-  // The scan root's line stands at the picture's head, as a directory's handle heads its own, and everything else a
-  // band's room below it.
-  if (plan.head !== null) {
-    const drop = (heights.get(plan.head) ?? 0) + tuning.bandGap;
-    const highest = Math.min(...[...tops].filter(([id]) => id !== plan.head).map(([, top]) => top), ...plan.boxes.filter(box => box.kind === "directory").map(box => box.top));
-    const shift = drop - (Number.isFinite(highest) ? highest : 0);
-    for (const [id, top] of tops) if (id !== plan.head) tops.set(id, top + shift);
-    for (const box of plan.boxes) {
-      // The root, drawn as nothing, keeps its top at the head and reaches the further down.
-      const top = box === plan.root ? 0 : shift;
-      for (const segment of box.segments) { segment.top += top; segment.bottom += shift; }
-      box.top += top;
-      box.bottom += shift;
-    }
-    tops.set(plan.head, 0);
-    pictureHeight = 0;
-    for (const [id, top] of tops) pictureHeight = Math.max(pictureHeight, top + (heights.get(id) ?? 0));
-    for (const box of plan.boxes) if (box !== plan.root) pictureHeight = Math.max(pictureHeight, box.bottom);
-  }
   return { ...plan, widths, lefts, pictureWidth, pictureHeight, heights, wires: [...wires.values()], placement, tops, slotLines };
 }
 

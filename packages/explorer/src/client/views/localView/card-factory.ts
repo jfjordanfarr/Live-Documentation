@@ -13,13 +13,13 @@ import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { isSymbolOpeningDoorway, runtimeEntriesOf } from "../../../shared/graph";
 import type { ExplorerEntryPoint, ExplorerNodePayload, ExplorerPublicSymbol, ExplorerSymbolBinding, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
-import { filePathOf, isRelatedDocId } from "../../graph-helpers";
+import { filePathOf } from "../../graph-helpers";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
 import { createItemMenu } from "../../panels/item-menu";
 import { NOT_SUPPORTED_YET, parseErrorCardLabel, parseErrorDetailText, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
 import type { DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
-import { compareSymbolNames, EXPLICIT_UNFOLD_DIRECT_LIMIT, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
+import { compareSymbolNames, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
@@ -114,8 +114,6 @@ export interface CardContext {
   /** The pressed file Pin pressed again: its pins go, the subject and the card stay. */
   unpinNode(nodeId: string): void;
   openDirectory(directory: string): void;
-  /** A closed directory's joined counts pressed: show its files joined to the pins, or stop (the hub trial). */
-  toggleOpenConnected?(directory: string): void;
   recenterNode(node: ExplorerNodePayload): void | Promise<void>;
   togglePinnedSymbol(nodeId: string, symbol: string): void;
   inspectNode(node: ExplorerNodePayload, symbol?: string): void | Promise<void>;
@@ -253,10 +251,6 @@ export function partitionRuntimeEntries(
 /** The Pin glyph, a pushpin, in a 24-unit box: the card's Pin, a row's Pin and the card's reveal of its connections outside the view. */
 export const PIN_GLYPH = "M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6ZM12 14v7";
 
-/** Double chevron pointing down: unfold / show connected files. */
-const UNFOLD_GLYPH = "M6 7l6 5 6-5M6 13l6 5 6-5";
-/** Double chevron pointing up: fold connected files back into the folder. */
-const FOLD_GLYPH = "M6 17l6-5 6 5M6 11l6-5 6 5";
 /** Arched doorway with light rays from above: marks an external World Map opening on a 2D symbol row. */
 const DOORWAY_GLYPH = "M4 20h16M7.5 20V11a4.5 4.5 0 0 1 9 0v9M12 2.5v2M5.5 5.5l1.4 1.4M18.5 5.5l-1.4 1.4";
 
@@ -535,10 +529,6 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   box.append(inboundHip, outboundHip);
   context.registerAnchor(closed.path, "center", `inbound:${NODE_HUB}`, inboundHip);
   context.registerAnchor(closed.path, "center", `outbound:${NODE_HUB}`, outboundHip);
-  if (closed.joined) {
-    box.append(joinedCounts(context, closed));
-    box.classList.add("local-directory-closed--counted");
-  }
   // One listener for the box and its handle: the handle's own click, a pointer's or the keyboard's, arrives here too.
   box.addEventListener("click", event => { event.stopPropagation(); context.openDirectory(closed.path); });
   box.addEventListener("keydown", event => {
@@ -548,276 +538,6 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   });
   drawClosedLook(box, closed);
   return box;
-}
-
-/**
- * Under hub folding, a closed directory's control showing how many files inside connect to the pinned files, by role
- * colour, with a clear Show/unfold button. Clicking unfolds the folder's connected files directly onto the map (or
- * opens the connected-files picker with a "Show all N connected cards" action for flat folders past
- * {@link EXPLICIT_UNFOLD_DIRECT_LIMIT}); never renders a dead non-clickable span.
- */
-function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElement {
-  const row = createJoinedCounts({
-    path: closed.path,
-    rootName: context.rootName,
-    joined: closed.joined!,
-    directJoined: closed.directJoined,
-    joinedFiles: closed.joinedFiles,
-    tag: "div",
-    onToggle: path => context.toggleOpenConnected?.(path),
-    onPinFile: file => context.togglePinnedSymbol(file, "*")
-  });
-  row.classList.add("local-directory-joined--box");
-  return row;
-}
-
-/** Inputs for a folder's Show/Fold connected-files control. */
-export interface JoinedControlOptions {
-  rootName?: string;
-  path: string;
-  joined: JoinedCounts;
-  fold?: boolean;
-  /** True on an already-expanded encasing folder holding additional hidden connected files (`Show ● 49 more`). */
-  alreadyOpen?: boolean;
-  directJoined?: number;
-  joinedFiles?: readonly string[];
-  tag?: "div" | "span";
-  onToggle: (path: string) => void;
-  onPinFile?: (file: string) => void;
-}
-
-/** Human-readable total and side-by-side breakdown for tooltips, ARIA labels, and the directory More menu. */
-export function describeJoinedCounts(path: string, joined: JoinedCounts, fold: boolean, rootName = "."): { total: number; shortLabel: string; fullLabel: string } {
-  const total = joined.users + joined.used;
-  const where = path || rootName;
-  const parts: string[] = [];
-  if (joined.used) parts.push(`${joined.used.toLocaleString()} ${joined.used === 1 ? "file that the pinned files use" : "files that the pinned files use"}`);
-  if (joined.users) parts.push(`${joined.users.toLocaleString()} ${joined.users === 1 ? "file that uses the pinned files" : "files that use the pinned files"}`);
-  const breakdown = parts.join(" and ");
-  const shortLabel = fold ? `Fold connected (${total.toLocaleString()})` : `Show ${total.toLocaleString()} connected`;
-  const fullLabel = fold
-    ? `Fold connected (${total.toLocaleString()}): collapse ${breakdown} in ${where}`
-    : `Show ${total.toLocaleString()} connected: ${breakdown} in ${where}`;
-  return { total, shortLabel, fullLabel };
-}
-
-/**
- * A folder's self-evident Show/Fold connected-files control: one real working button carrying a directional
- * unfold/fold icon, a clear English verb (`Show` / `Fold`), role-coloured dot + count for each connected side
- * (Offers left, Uses right), and the `connected` noun at reading zoom. Never renders a dead `opensNothing` span.
- */
-export function createJoinedCounts(options: JoinedControlOptions): HTMLElement {
-  const { path, joined, fold = false, alreadyOpen = false, directJoined = 0, joinedFiles, tag = "span", onToggle, onPinFile } = options;
-  const row = document.createElement(tag);
-  row.className = "local-directory-joined";
-  const { fullLabel } = describeJoinedCounts(path, joined, fold, options.rootName);
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `local-disclosure local-reveal-connections local-directory-joined__toggle${fold ? " is-folded-open" : ""}`;
-  if (fold) button.setAttribute("aria-pressed", "true");
-  button.setAttribute("aria-label", fullLabel);
-  button.title = fullLabel;
-
-  const icon = `<svg class="local-directory-joined__icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${fold ? FOLD_GLYPH : UNFOLD_GLYPH}"/></svg>`;
-  button.innerHTML = icon;
-
-  const verb = document.createElement("span");
-  verb.className = "local-directory-joined__verb";
-  verb.textContent = fold ? "Fold" : "Show";
-  button.append(verb);
-
-  // Preserve Offers-left / Uses-right colour coherence with role dots beside crisp high-contrast digits.
-  // ASCII space text nodes between flex spans collapse visually in flexbox while keeping textContent / copy clean.
-  for (const [side, count] of [["used", joined.used], ["users", joined.users]] as const) {
-    if (!count) continue;
-    const item = document.createElement("span");
-    item.className = `local-directory-joined__count local-directory-joined__${side}`;
-    const dot = document.createElement("span");
-    dot.className = "local-directory-joined__dot";
-    dot.setAttribute("aria-hidden", "true");
-    item.append(dot, count.toLocaleString());
-    button.append(" ", item);
-  }
-
-  if (!fold && alreadyOpen) {
-    const more = document.createElement("span");
-    more.className = "local-directory-joined__more";
-    more.textContent = "more";
-    button.append(" ", more);
-  }
-
-  const noun = document.createElement("span");
-  noun.className = "local-directory-joined__noun";
-  noun.textContent = "connected";
-  button.append(" ", noun);
-
-  const needsPicker = !fold && directJoined > EXPLICIT_UNFOLD_DIRECT_LIMIT && !!joinedFiles?.length && !!onPinFile;
-  if (needsPicker) {
-    button.setAttribute("aria-haspopup", "dialog");
-    button.setAttribute("aria-expanded", "false");
-  }
-
-  button.addEventListener("click", event => {
-    event.stopPropagation();
-    if (needsPicker && joinedFiles && onPinFile) {
-      openConnectedPicker(button, path, joinedFiles, onToggle, onPinFile, options.rootName);
-    } else {
-      onToggle(path);
-    }
-  });
-  button.addEventListener("keydown", event => event.stopPropagation());
-  row.append(button);
-  return row;
-}
-
-/**
- * Anchored chooser for a flat folder with more than {@link EXPLICIT_UNFOLD_DIRECT_LIMIT} direct connected files:
- * lets the user either pin individual connected files immediately or click "Show all N connected cards" to unfold
- * every connected file onto the map.
- */
-export function openConnectedPicker(
-  trigger: HTMLButtonElement,
-  directory: string,
-  files: readonly string[],
-  onShowAll: (directory: string) => void,
-  onPinFile: (file: string) => void,
-  rootName = "."
-): void {
-  if (activeCellsPicker?.trigger === trigger) {
-    activeCellsPicker.close(true);
-    return;
-  }
-  activeCellsPicker?.close(false);
-
-  const leaf = directory.split("/").pop() || rootName;
-  const picker = document.createElement("div");
-  picker.className = "local-cells-picker local-connected-picker";
-  picker.dataset.directory = directory;
-  picker.setAttribute("role", "dialog");
-  picker.setAttribute("aria-label", `${files.length.toLocaleString()} connected files in ${directory || rootName}`);
-
-  const head = document.createElement("div");
-  head.className = "local-cells-picker__head";
-  const title = document.createElement("span");
-  title.className = "local-cells-picker__title";
-  title.textContent = leaf;
-  const count = document.createElement("span");
-  count.className = "local-cells-picker__count";
-  count.textContent = `${files.length.toLocaleString()} connected`;
-  head.append(title, count);
-  picker.append(head);
-
-  const cleanup = (restoreFocus = false): void => {
-    if (activeCellsPicker?.trigger === trigger) activeCellsPicker = null;
-    trigger.setAttribute("aria-expanded", "false");
-    picker.remove();
-    document.removeEventListener("pointerdown", onOutsidePointer, true);
-    window.removeEventListener("resize", onViewportChange);
-    window.removeEventListener("wheel", onViewportChange, true);
-    if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
-  };
-
-  const onOutsidePointer = (event: Event): void => {
-    const target = event.target as Node | null;
-    if (target && (picker.contains(target) || trigger.contains(target))) return;
-    cleanup(false);
-  };
-  const onViewportChange = (event: Event): void => {
-    if (event.type === "wheel" && event.target instanceof Node && picker.contains(event.target)) return;
-    cleanup(false);
-  };
-
-  const showAll = document.createElement("button");
-  showAll.type = "button";
-  showAll.className = "local-connected-picker__show-all";
-  showAll.textContent = `Show all ${files.length.toLocaleString()} connected cards`;
-  showAll.addEventListener("click", event => {
-    event.stopPropagation();
-    cleanup(false);
-    onShowAll(directory);
-  });
-  picker.append(showAll);
-
-  const list = document.createElement("div");
-  list.className = "local-cells-picker__list";
-
-  const renderRows = (query: string): HTMLButtonElement[] => {
-    const needle = query.trim().toLowerCase();
-    const matched = needle ? files.filter(file => file.toLowerCase().includes(needle)) : files;
-    const buttons: HTMLButtonElement[] = [];
-    list.replaceChildren();
-    for (const file of matched) {
-      const displayPath = filePathOf(file);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "local-cells-picker__item local-cells-picker__item--file";
-      button.dataset.path = file;
-      button.setAttribute("aria-label", `Pin ${displayPath}`);
-      const swatch = document.createElement("span");
-      swatch.className = "local-cells-picker__swatch";
-      swatch.dataset.kind = isRelatedDocId(file) || /\.(?:md|markdown)$/iu.test(file) ? "document" : "implementation";
-      swatch.setAttribute("aria-hidden", "true");
-      const name = document.createElement("span");
-      name.className = "local-cells-picker__name";
-      name.textContent = displayPath.slice(displayPath.lastIndexOf("/") + 1);
-      button.append(swatch, name);
-      button.addEventListener("click", event => {
-        event.stopPropagation();
-        cleanup(false);
-        onPinFile(file);
-      });
-      buttons.push(button);
-      list.append(button);
-    }
-    return buttons;
-  };
-
-  if (files.length > 12) {
-    const filter = document.createElement("input");
-    filter.type = "search";
-    filter.className = "local-connected-picker__filter";
-    filter.placeholder = "Filter connected files…";
-    filter.setAttribute("aria-label", `Filter connected files in ${leaf}`);
-    filter.addEventListener("input", () => { renderRows(filter.value); });
-    picker.append(filter);
-  }
-
-  renderRows("");
-  picker.append(list);
-
-  picker.addEventListener("click", event => event.stopPropagation());
-  picker.addEventListener("pointerdown", event => event.stopPropagation());
-  picker.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      cleanup(true);
-    }
-  });
-
-  document.body.append(picker);
-  const anchor = trigger.getBoundingClientRect();
-  const rect = picker.getBoundingClientRect();
-  const margin = 12;
-  const below = anchor.bottom + 6;
-  const above = anchor.top - rect.height - 6;
-  const preferredTop = below + rect.height <= window.innerHeight - margin
-    ? below
-    : above >= margin
-      ? above
-      : window.innerHeight - rect.height - margin;
-  const top = Math.max(margin, Math.min(preferredTop, window.innerHeight - rect.height - margin));
-  const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - rect.width - margin));
-  picker.style.left = `${left.toFixed(1)}px`;
-  picker.style.top = `${top.toFixed(1)}px`;
-
-  trigger.setAttribute("aria-expanded", "true");
-  activeCellsPicker = { trigger, close: cleanup };
-  document.addEventListener("pointerdown", onOutsidePointer, true);
-  window.addEventListener("resize", onViewportChange);
-  window.addEventListener("wheel", onViewportChange, true);
-  showAll.focus({ preventScroll: true });
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -945,12 +665,6 @@ function observeLayout(box: HTMLElement, draw: () => void): void {
   new ResizeObserver(() => { if (box.isConnected && box.offsetWidth) draw(); }).observe(box);
 }
 
-/** Draw a closed directory's folder-tab outline from its measured layout. */
-export function drawTabs(box: HTMLElement): void {
-  if (!box.offsetWidth) return;
-  drawTabsWithSize(box, box.offsetWidth, box.offsetHeight);
-}
-
 function drawTabsWithSize(box: HTMLElement, width: number, height: number): void {
   const outline = box.querySelector<SVGSVGElement>(":scope > .local-closed-outline");
   if (!outline || !width) return;
@@ -998,7 +712,7 @@ function fieldMarkup(field: CellField, width: number, height: number, marked = f
     // The kind's colour is the stylesheet's (local.css), from the palette, so that a palette chosen later re-colours the
     // cell; so is the marble's far tint, mixed there from the two shares the cell carries (2026-11-17).
     const shares = c.marble ? ` style="--offers-share: ${c.marble.offers.toFixed(4)}; --uses-share: ${c.marble.uses.toFixed(4)}"` : "";
-    const at = `cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" data-kind="${cellKind(c.kind)}"${c.joined ? " data-joined" : ""}${shares}${mark(order)}`;
+    const at = `cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" data-kind="${cellKind(c.kind)}"${shares}${mark(order)}`;
     if (!c.name) return `<circle class="local-cell" ${at}/>`;
     return marked ? `<circle class="local-cell local-cell--named" ${at}/>` : `<circle class="local-cell local-cell--named" ${at}><title>${escapeText(c.name)}</title></circle>`;
   };
@@ -1031,66 +745,6 @@ const MAX_INLINE_CELLS_WIDTH = 88;
 
 /** A cell's kind as the stylesheet colours it, its archetype's: a file no reader read, `unsupported`, is sunk in no kind's colour (local.css). */
 const cellKind = (kind: string | undefined): string => spatialKindOf(kind);
-
-/**
- * The scan root's line for its own files the picture does not draw (2026-12-03): its unsupported files that Display's
- * Show Unsupported Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
- * among its cells. The root has no handle of its own for the cells a drawn directory shows for what it holds and does
- * not draw, so they stand on this line, at the picture's head, named as the top bar names the root, so that
- * whose its files are is said as a folder's handle says whose its cells are; with their count, and the same one trigger
- * opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no tab, no
- * outline, since a folder the product made up is a lie about the disk (the owner, 2026-12-03). It stood at the
- * picture's foot until 2026-12-04, where a stranger took it for the card above it; the head was tried beside it the day
- * before and is the one form since the owner's "Agreed that at the head of the local map is preferable". A count alone in
- * the manner of a card's "+4 unconnected" was drawn beside it for the owner's eye and taken out: it read as the card's
- * control above it, and the cells' line already fades past its width and keeps its count, however many files it holds.
- */
-export function createRootUnsupported(context: CardContext, hidden: HiddenContents): HTMLElement {
-  // Unsupported files alone are counted in their word; with a hub's undrawn joined files among them, the count alone.
-  const count = hidden.files.length;
-  const said = hidden.contents.files.every(file => file.kind === UNSUPPORTED_KIND) ? UNSUPPORTED_COUNT(count) : count.toLocaleString();
-  const why = `${said} at the top level`;
-  const place = document.createElement("div");
-  place.className = "local-unsupported-place";
-  place.setAttribute("role", "group");
-  place.setAttribute("aria-label", `${context.rootName || "."}: ${said}`);
-  const actions: HiddenCellActions = { rootName: context.rootName, pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
-  const line = document.createElement("div");
-  line.className = "local-unsupported-place__cells";
-  line.title = why;
-  const cells = createHiddenCells("", hidden, actions);
-  const words = document.createElement("span");
-  words.className = "local-unsupported-place__count";
-  words.textContent = said;
-  const name = document.createElement("span");
-  name.className = "local-unsupported-place__name";
-  name.textContent = context.rootName || ".";
-  line.append(name);
-  if (count > 0) line.append(cells, words);
-  // Under hub folding, the scan root's own connected files (folded or explicitly unfolded) get a working Show/Fold button.
-  if (hidden.asked) {
-    line.append(createJoinedCounts({
-      path: "",
-      rootName: context.rootName,
-      joined: hidden.asked,
-      fold: true,
-      onToggle: path => context.toggleOpenConnected?.(path),
-      onPinFile: file => context.togglePinnedSymbol(file, "*")
-    }));
-  } else if (hidden.joined) {
-    line.append(createJoinedCounts({
-      path: "",
-      rootName: context.rootName,
-      joined: hidden.joined,
-      directJoined: hidden.directJoined,
-      joinedFiles: hidden.joinedFiles,
-      onToggle: path => context.toggleOpenConnected?.(path),
-      onPinFile: file => context.togglePinnedSymbol(file, "*")
-    }));
-  }
-  place.append(line);
-  return place;
-}
 
 /**
  * What a directory drawn only around the pinned picture does not draw, as marks in its handle's line in place of the
@@ -1350,9 +1004,6 @@ function markToolbar(tag: "span" | "div", className: string, directory: string, 
   element.dataset.directory = directory;
   const svg = document.createElementNS(SVG, "svg");
   svg.classList.add("local-handle-cells");
-  // Under the hub trial, a line holding cells joined to the pins says so once, so that the stylesheet fades the rest of
-  // its cells by a plain attribute rather than a `:has()` the page re-matches on every change (local.css).
-  if (hidden.contents.files.some(file => file.joined)) svg.dataset.joined = "";
   svg.setAttribute("aria-hidden", "true");
   svg.style.left = `${svgLeft}px`;
   element.append(svg);

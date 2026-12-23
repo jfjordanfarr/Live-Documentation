@@ -79,7 +79,6 @@ function usage(): string {
     `                           to distinguish symbols with the same name. Repeat to pin more. A path starts at the last pin.\n` +
     `  --open <directory>       Open a directory (. for the scan root); counted among the held items, as the page counts it.\n` +
     `                           Repeat for more, in order with the pins.\n` +
-    `  --open-connected <directory>  Show a directory's files connected to the pins, not the whole directory. Repeat for more.\n` +
     `  --made-of <path>#<Symbol>[/part/part]  Open a symbol into what it is made of, or go on into a part of it, as far\n` +
     `                           as the scan goes. Its file is pinned where it is not. Repeat for more. inspect --made-of\n` +
     `                           prints the parts there are.\n` +

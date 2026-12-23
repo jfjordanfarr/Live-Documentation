@@ -218,7 +218,7 @@ export async function prepare(page: Page, steps: readonly Prepare[]): Promise<vo
       // The map does not scroll and the picture may be wider than the frame, so the press is dispatched, as the case does.
       await page.locator(step.selector).first().evaluate(button => (button as HTMLElement).click());
       await localMapStill(page);
-    } else if (step.kind === "zoom-to-scale") {
+    } else {
       const selector = step.direction === "out" ? '#controls [data-zoom="out"]' : '#controls [data-zoom="in"]';
       const maxClicks = step.maxClicks ?? 20;
       for (let i = 0; i < maxClicks; i++) {
@@ -229,13 +229,6 @@ export async function prepare(page: Page, steps: readonly Prepare[]): Promise<vo
         await page.locator(selector).first().evaluate(button => (button as HTMLElement).click());
         await localMapStill(page);
       }
-    } else {
-      const name = `#map-container .node-card[data-id="${step.subject}"] .local-file-name`;
-      await page.waitForSelector(name, { timeout: 60_000 });
-      await page.waitForFunction(() => document.querySelector<HTMLElement>("#map-container")?.dataset.arrival === "resting", undefined, { timeout: 60_000, polling: 50 });
-      const box = (await page.locator(name).boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.waitForFunction(() => document.querySelector<HTMLElement>("#map-container")?.dataset.arrival === "waiting", undefined, { timeout: 60_000, polling: 50 });
     }
   }
 }
@@ -528,12 +521,3 @@ export async function readFrameTelemetry(page: Page, frame: number, at: number):
     };
   }, { frame, at });
 }
-
-/** Where the pointer goes when it leaves the subject's card: the window's right edge, clear of the map's cards. */
-export const AWAY = { x: VIEWPORT.width - 6, y: VIEWPORT.height / 2 };
-
-/** Scenario-aware away pointer position (right edge of the scenario's viewport). */
-export const awayOf = (scenario: Pick<Scenario, "viewport">): { x: number; y: number } => {
-  const vp = viewportOf(scenario);
-  return { x: vp.width - 6, y: vp.height / 2 };
-};

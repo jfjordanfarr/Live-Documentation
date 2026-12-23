@@ -406,7 +406,7 @@ export class WireAnswers {
 
   private release(): void {
     const { container, overlay } = this.host;
-    if (container.classList.contains(WIRE_LIT)) clearSymbolHighlightDOM(container, overlay, () => {});
+    if (container.classList.contains(WIRE_LIT)) clearSymbolHighlightDOM(container, overlay);
   }
 
   private light(answer: WireAnswer): void {

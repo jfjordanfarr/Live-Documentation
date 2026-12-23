@@ -248,7 +248,6 @@ export function summarizeLinkPayload(
   for (const seed of ask.slice?.of ?? []) countEntry(seed);
 
   if (look !== undefined) {
-    for (const folder of look.unfolded ?? []) countEntry(folder);
     for (const folder of look.popped ?? []) countEntry(folder);
   }
 

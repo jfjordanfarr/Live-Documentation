@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { ExplorerNodePayload } from "../../../shared/types";
 import { pairLines } from "./directory-flow";
 import { computeSymbolHighlight } from "./symbol-highlight";
-import type { LocalSubgraph, LocalEdge, LocalViewOptions } from "./types";
+import type { LocalSubgraph, LocalEdge } from "./types";
 
 describe("symbol-highlight", () => {
   /**
@@ -51,22 +51,6 @@ describe("symbol-highlight", () => {
     };
   }
 
-  /**
-   * Creates minimal LocalViewOptions for testing.
-   */
-  function createOptions(tuning: { collapseOnHover?: boolean; collapseOnPin?: boolean } = {}): LocalViewOptions {
-    return {
-      state: {
-        tuning: {
-          localMap: {
-            collapseOnHover: tuning.collapseOnHover ?? false,
-            collapseOnPin: tuning.collapseOnPin ?? false
-          }
-        }
-      }
-    } as unknown as LocalViewOptions;
-  }
-
   describe("computeSymbolHighlight", () => {
     it("includes hovered node+symbol in relatedSymbols", () => {
       const center = createNode("center");
@@ -77,9 +61,7 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(),
         outboundIds: new Set()
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "MyFunction", false);
+      const result = computeSymbolHighlight(subgraph, "center", "MyFunction");
 
       expect(result.relatedSymbols.has("center:MyFunction")).toBe(true);
       expect(result.relatedNodeIds.has("center")).toBe(true);
@@ -97,9 +79,7 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(),
         outboundIds: new Set(["dep"])
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "useHelper", false);
+      const result = computeSymbolHighlight(subgraph, "center", "useHelper");
 
       expect(result.relatedEdges).toHaveLength(1);
       expect(result.relatedSymbols.has("center:useHelper")).toBe(true);
@@ -119,9 +99,7 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(["dependent"]),
         outboundIds: new Set()
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "exportedAPI", false);
+      const result = computeSymbolHighlight(subgraph, "center", "exportedAPI");
 
       expect(result.relatedEdges).toHaveLength(1);
       expect(result.relatedSymbols.has("center:exportedAPI")).toBe(true);
@@ -141,13 +119,11 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(),
         outboundIds: new Set(["dep"])
       };
-      const options = createOptions();
-
       // The projection resolves references to exact documented headings; a differently named symbol has no such edge.
-      const result = computeSymbolHighlight(subgraph, options, "center", "MYFUNCTION", false);
+      const result = computeSymbolHighlight(subgraph, "center", "MYFUNCTION");
 
       expect(result.relatedEdges).toHaveLength(0);
-      expect(computeSymbolHighlight(subgraph, options, "center", "MyFunction", false).relatedEdges).toHaveLength(1);
+      expect(computeSymbolHighlight(subgraph, "center", "MyFunction").relatedEdges).toHaveLength(1);
     });
 
     it("handles __internals__ hover on center node", () => {
@@ -165,9 +141,7 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(["dep"]),
         outboundIds: new Set(["dep"])
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "__internals__", false);
+      const result = computeSymbolHighlight(subgraph, "center", "__internals__");
 
       // Should find both edges since they involve Internals on center
       expect(result.relatedEdges).toHaveLength(2);
@@ -188,13 +162,11 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(["neighbor"]),
         outboundIds: new Set(["neighbor"])
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "neighbor", "__internals__", false);
+      const result = computeSymbolHighlight(subgraph, "neighbor", "__internals__");
 
       expect(result.relatedEdges).toEqual(subgraph.links.slice(2));
       expect(result.relatedSymbols.has("neighbor:funcb")).toBe(false);
-      const refocused = computeSymbolHighlight({ ...subgraph, center: neighbor }, options, "neighbor", "__internals__", false);
+      const refocused = computeSymbolHighlight({ ...subgraph, center: neighbor }, "neighbor", "__internals__");
       expect(refocused.relatedEdges).toEqual(result.relatedEdges);
     });
 
@@ -210,9 +182,7 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(),
         outboundIds: new Set(["dep"])
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "__internals__", false);
+      const result = computeSymbolHighlight(subgraph, "center", "__internals__");
 
       expect(result.relatedSymbols.has("center:__internals__")).toBe(true);
     });
@@ -229,112 +199,9 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(["dep"]),
         outboundIds: new Set()
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "__internals__", false);
+      const result = computeSymbolHighlight(subgraph, "center", "__internals__");
 
       expect(result.relatedSymbols.has("center:__internals__")).toBe(true);
-    });
-
-    it("respects collapseOnHover setting when not pinned", () => {
-      const center = createNode("center");
-      const subgraph: LocalSubgraph = {
-        center,
-        nodes: [center],
-        links: [],
-        inboundIds: new Set(),
-        outboundIds: new Set()
-      };
-
-      const optionsOff = createOptions({ collapseOnHover: false });
-      const resultOff = computeSymbolHighlight(subgraph, optionsOff, "center", "func", false);
-      expect(resultOff.shouldCollapse).toBe(false);
-
-      const optionsOn = createOptions({ collapseOnHover: true });
-      const resultOn = computeSymbolHighlight(subgraph, optionsOn, "center", "func", false);
-      expect(resultOn.shouldCollapse).toBe(true);
-    });
-
-    it("respects collapseOnPin setting when pinned", () => {
-      const center = createNode("center");
-      const subgraph: LocalSubgraph = {
-        center,
-        nodes: [center],
-        links: [],
-        inboundIds: new Set(),
-        outboundIds: new Set()
-      };
-
-      const optionsOff = createOptions({ collapseOnPin: false });
-      const resultOff = computeSymbolHighlight(subgraph, optionsOff, "center", "func", true);
-      expect(resultOff.shouldCollapse).toBe(false);
-
-      const optionsOn = createOptions({ collapseOnPin: true });
-      const resultOn = computeSymbolHighlight(subgraph, optionsOn, "center", "func", true);
-      expect(resultOn.shouldCollapse).toBe(true);
-    });
-
-    it("identifies node-wide exporters (nodes where all edges lack symbol)", () => {
-      const center = createNode("center");
-      const barrelFile = createNode("barrel");
-      const normalDep = createNode("normal");
-      const subgraph: LocalSubgraph = {
-        center,
-        nodes: [center, barrelFile, normalDep],
-        links: [
-          // Barrel file: no symbols on the barrel side
-          createLink("center", "barrel", "outbound", "consumer", ""),
-          createLink("barrel", "center", "inbound", "", "export"),
-          // Normal dep: has symbols
-          createLink("center", "normal", "outbound", "func", "helper")
-        ],
-        inboundIds: new Set(["barrel"]),
-        outboundIds: new Set(["barrel", "normal"])
-      };
-      const options = createOptions({ collapseOnHover: true });
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "consumer", false);
-
-      expect(result.nodeWideExporterIds.has("barrel")).toBe(true);
-      expect(result.nodeWideExporterIds.has("normal")).toBe(false);
-    });
-
-    it("treats asset archetype as node-wide exporter when collapsing", () => {
-      const center = createNode("center");
-      const asset = createNode("asset", "asset");
-      const subgraph: LocalSubgraph = {
-        center,
-        nodes: [center, asset],
-        links: [
-          createLink("center", "asset", "outbound", "loadImage", "image.png")
-        ],
-        inboundIds: new Set(),
-        outboundIds: new Set(["asset"])
-      };
-      const options = createOptions({ collapseOnHover: true });
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "loadImage", false);
-
-      expect(result.nodeWideExporterIds.has("asset")).toBe(true);
-    });
-
-    it("does not identify node-wide exporters when collapse is off", () => {
-      const center = createNode("center");
-      const asset = createNode("asset", "asset");
-      const subgraph: LocalSubgraph = {
-        center,
-        nodes: [center, asset],
-        links: [
-          createLink("center", "asset", "outbound", "", "")
-        ],
-        inboundIds: new Set(),
-        outboundIds: new Set(["asset"])
-      };
-      const options = createOptions({ collapseOnHover: false });
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "__internals__", false);
-
-      expect(result.nodeWideExporterIds.size).toBe(0);
     });
 
     it("handles multiple edges with same symbol on different nodes", () => {
@@ -351,9 +218,7 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(),
         outboundIds: new Set(["dep1", "dep2"])
       };
-      const options = createOptions();
-
-      const result = computeSymbolHighlight(subgraph, options, "center", "commonFunc", false);
+      const result = computeSymbolHighlight(subgraph, "center", "commonFunc");
 
       expect(result.relatedEdges).toHaveLength(2);
       expect(result.relatedNodeIds.has("dep1")).toBe(true);
@@ -373,18 +238,16 @@ describe("symbol-highlight", () => {
         inboundIds: new Set(),
         outboundIds: new Set(["dep"])
       };
-      const options = createOptions();
-
       // Hovering 'depFunc' on center should NOT match (depFunc is on dep)
-      const resultWrong = computeSymbolHighlight(subgraph, options, "center", "depFunc", false);
+      const resultWrong = computeSymbolHighlight(subgraph, "center", "depFunc");
       expect(resultWrong.relatedEdges).toHaveLength(0);
 
       // Hovering 'centerFunc' on center SHOULD match
-      const resultRight = computeSymbolHighlight(subgraph, options, "center", "centerFunc", false);
+      const resultRight = computeSymbolHighlight(subgraph, "center", "centerFunc");
       expect(resultRight.relatedEdges).toHaveLength(1);
 
       // Hovering 'depFunc' on dep SHOULD match
-      const resultDep = computeSymbolHighlight(subgraph, options, "dep", "depFunc", false);
+      const resultDep = computeSymbolHighlight(subgraph, "dep", "depFunc");
       expect(resultDep.relatedEdges).toHaveLength(1);
     });
 
@@ -408,21 +271,21 @@ describe("symbol-highlight", () => {
       const pairsOf = (edges: readonly LocalEdge[]): string[] => edges.map(edge => `${edge.sourceId} uses ${edge.targetId}`);
 
       it("is kept by the hover of a row one of its links ends at, at either end", () => {
-        const offering = computeSymbolHighlight(subgraph, createOptions(), "PaymentService.cs", "PaymentService", false);
+        const offering = computeSymbolHighlight(subgraph, "PaymentService.cs", "PaymentService");
         expect(pairsOf(offering.relatedEdges)).toEqual(["App.config uses PaymentService.cs"]);
         expect(offering.relatedNodeIds).toEqual(new Set(["PaymentService.cs", "App.config"]));
         // The row at the link's far end is lit, here App.config's Internals.
         expect(offering.relatedSymbols).toEqual(new Set(["PaymentService.cs:PaymentService", "App.config:__internals__"]));
-        const using = computeSymbolHighlight(subgraph, createOptions(), "App.config", "__internals__", false);
+        const using = computeSymbolHighlight(subgraph, "App.config", "__internals__");
         expect(pairsOf(using.relatedEdges)).toEqual(["App.config uses PaymentService.cs"]);
-        const offered = computeSymbolHighlight(subgraph, createOptions(), "App.config", "PaymentsDb", false);
+        const offered = computeSymbolHighlight(subgraph, "App.config", "PaymentsDb");
         expect(pairsOf(offered.relatedEdges)).toEqual(["PaymentsContext.cs uses App.config"]);
         expect(offered.relatedSymbols).toEqual(new Set(["App.config:PaymentsDb", "PaymentsContext.cs:__internals__"]));
       });
 
       it("is not kept by the hover of a row none of its links ends at", () => {
-        expect(computeSymbolHighlight(subgraph, createOptions(), "App.config", "Estate.Payments.PaymentService", false).relatedEdges).toEqual([]);
-        expect(pairsOf(computeSymbolHighlight(subgraph, createOptions(), "PaymentService.cs", "__internals__", false).relatedEdges))
+        expect(computeSymbolHighlight(subgraph, "App.config", "Estate.Payments.PaymentService").relatedEdges).toEqual([]);
+        expect(pairsOf(computeSymbolHighlight(subgraph, "PaymentService.cs", "__internals__").relatedEdges))
           .toEqual(["PaymentService.cs uses PaymentsContext.cs"]);
       });
     });
