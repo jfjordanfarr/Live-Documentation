@@ -116,6 +116,22 @@ test('a session the owner never spoke in writes nothing', t => {
   assert.ok(!existsSync(at.day));
 });
 
+test('a quote of the session before is said to be from there, and one found nowhere from the editor', t => {
+  const at = place(t);
+  const earlier = join(at.root, '2026', '12', '2026-12-19');
+  mkdirSync(earlier, { recursive: true });
+  writeFileSync(join(earlier, '2026-12-19.1.md'), '## Claude\n\nAn older day also said the sea was calm that night.\n');
+  writeFileSync(join(earlier, '2026-12-19.2.md'), '## Claude\n\n- **Still open:** is one distance worth it?\n');
+  at.hook({ transcript_path: at.log('a', [
+    owner(1, '> Still open: is one distance worth it?\n\nNo.'), owner(2, '> Words that nobody can find again.\n\nHm.'),
+    owner(3, '> the sea was calm that night\n\nTwo sessions back.')
+  ]) });
+  const said = at.read('2026-12-22.1.md').match(/^_Quoted below: .*$/gmu);
+  assert.match(said[0], /from the session before this one, in \[its transcript\]\(\.\.\/2026-12-19\/2026-12-19\.2\.md\)/u);
+  assert.match(said[1], /words the editor showed/u);
+  assert.match(said[2], /words the editor showed/u);
+});
+
 test('an entry it does not know is named in the transcript, once a kind', t => {
   const at = place(t);
   at.hook({ transcript_path: at.log('a', [owner(1, 'Hi.'), entry(2, { type: 'system', subtype: 'novelty' }), entry(3, { type: 'system', subtype: 'novelty' })]) });
