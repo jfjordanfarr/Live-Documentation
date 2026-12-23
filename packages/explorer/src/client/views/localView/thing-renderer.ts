@@ -381,13 +381,12 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   // The page's coordinates begin at the picture's own corner: shift the old picture and the camera together, unseen.
   const dx = fromOrigin.left - origin.left, dy = fromOrigin.top - origin.top;
   const from: Pose = { ...previousPose, boxes: new Map(), items: new Map([...previousPose.items].map(([id, item]) => [id, { ...item, host: "", left: item.left + dx, top: item.top + dy }])) };
-  const startCamera = cameraOf(view, origin);
+  const startCamera = cameraOf(view, origin), parts: Part[] = [];
   for (const [id, item] of items) {
     const before = from.items.get(id), wrapper = stage.wrappers.get(id)!;
     if (before) {
       const grew = item.width - before.width, inward = places.get(id)!.side < 0, leftward = inward !== mirrored;
-      revealFrom(wrapper, before, item, leftward, moveMs);
-      slideNames(wrapper, boxesBefore.get(id), names.get(id)!, leftward ? grew : 0, mirrored ? grew : null, moveMs);
+      parts.push(...uncovering(wrapper, before, item, leftward), ...slidingNames(wrapper, boxesBefore.get(id), names.get(id)!, leftward ? grew : 0, mirrored ? grew : null));
       before.width = item.width;
       if (inward) before.left -= grew;
       continue;
@@ -402,7 +401,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   for (const element of leaving) if (element.classList.contains("thing")) Object.assign(element.style, { left: `${parseFloat(element.style.left || "0") + dx}px`, top: `${parseFloat(element.style.top || "0") + dy}px` });
     else element.style.translate = `${dx}px ${dy}px`;
   controller.placeCamera(startCamera);
-  startMove(controller, stage, from, pose, moveMs, { to: pose, bandPadding: 0, leaving, entering, rows: [], frame: 0, held: null, by, camera: { from: startCamera, to: goalCamera } });
+  startMove(controller, stage, from, pose, moveMs, { to: pose, bandPadding: 0, leaving, entering, rows: [], parts, frame: 0, held: null, by, camera: { from: startCamera, to: goalCamera } });
   return true;
 }
 
@@ -469,31 +468,37 @@ function namesIn(wrapper: HTMLElement, mirrored: boolean): Map<string, NameBox> 
   return found;
 }
 
-const EASE = "cubic-bezier(.65,0,.35,1)";
+/** No wider than this, a name's box is its cell. */
+const CELL = 14;
+/** One part of a card that is on its way: stand it with this much of its way still to go, 1 to 0; at 0 it stands plain. */
+type Part = (toGo: number) => void;
 
 /** Uncover a card that grew from the size it had, to the left on the screen or to the right. */
-function revealFrom(wrapper: HTMLElement, before: PosedItem, now: PosedItem, leftward: boolean, duration: number): void {
-  const card = wrapper.firstElementChild as HTMLElement | null, right = now.width - before.width, bottom = now.height - before.height;
-  if (!card || right < 1 && bottom < 1) return;
-  const side = leftward ? `0 0 ${Math.max(0, bottom)}px ${Math.max(0, right)}px` : `0 ${Math.max(0, right)}px ${Math.max(0, bottom)}px 0`;
-  card.animate([{ clipPath: `inset(${side} round 8px)` }, { clipPath: "inset(0 0 0 0 round 8px)" }], { duration, easing: EASE });
+function uncovering(wrapper: HTMLElement, before: PosedItem, now: PosedItem, leftward: boolean): Part[] {
+  const card = wrapper.firstElementChild as HTMLElement | null, across = Math.max(0, now.width - before.width), down = Math.max(0, now.height - before.height);
+  if (!card || across < 1 && down < 1) return [];
+  return [toGo => { card.style.clipPath = toGo ? `inset(0 ${leftward ? 0 : across * toGo}px ${down * toGo}px ${leftward ? across * toGo : 0}px round 8px)` : ""; }];
 }
 
 /**
  * Slide each name a card kept, its title first, from where it stood to where it stands. A card that grew to the left has
  * its new left edge `moved` further off than the one its names stood by; boxes read from a mirrored picture count from
- * the right, so there `mirrored` says how much the card grew.
+ * the right, so there `mirrored` says how much the card grew. A name that was a cell, or was not there, comes by degrees
+ * in the second half of the way: before that such names stand in a heap, and are read by nobody.
  */
-function slideNames(wrapper: HTMLElement, before: ReadonlyMap<string, NameBox> | undefined, now: ReadonlyMap<string, NameBox>, moved: number, mirrored: number | null, duration: number): void {
-  const slide = (element: HTMLElement, x: number, y: number): void => { if (Math.abs(x) >= 1 || Math.abs(y) >= 1) element.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration, easing: EASE }); };
+function slidingNames(wrapper: HTMLElement, before: ReadonlyMap<string, NameBox> | undefined, now: ReadonlyMap<string, NameBox>, moved: number, mirrored: number | null): Part[] {
+  const parts: Part[] = [];
+  const slide = (element: HTMLElement, x: number, y: number, fades = false): void => {
+    if (Math.abs(x) < 1 && Math.abs(y) < 1 && !fades) return;
+    parts.push(toGo => { element.style.transform = toGo ? `translate(${x * toGo}px, ${y * toGo}px)` : ""; if (fades) element.style.opacity = toGo ? String(Math.max(0, 1 - 2 * toGo)) : ""; });
+  };
   for (const title of wrapper.querySelectorAll<HTMLElement>(":is(.node-title, .thing-head) > :is(.local-file-name, .node-path, .thing-name, .thing-home)")) slide(title, moved, 0);
-  if (!before) return;
-  for (const element of wrapper.querySelectorAll<HTMLElement>("[data-key]")) {
-    const key = element.dataset.key!, was = before.get(key), is = now.get(key);
-    if (!is) continue;
-    if (!was) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: EASE });
-    else slide(element, moved + (mirrored === null ? was.left - is.left : is.left + is.width - was.left - was.width - mirrored), was.top - is.top);
+  if (before) for (const element of wrapper.querySelectorAll<HTMLElement>("[data-key]")) {
+    const was = before.get(element.dataset.key!), is = now.get(element.dataset.key!);
+    if (is && !was) slide(element, 0, 0, true);
+    else if (is && was) slide(element, moved + (mirrored === null ? was.left - is.left : is.left + is.width - was.left - was.width - mirrored), was.top - is.top, was.width <= CELL && is.width > CELL);
   }
+  return parts;
 }
 
 /** The line of a card the keyboard is on, so that a rebuilt card gives it back. */

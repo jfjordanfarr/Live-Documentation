@@ -134,6 +134,12 @@ interface Move {
   rows: RowMotion[];
   /** Boxes whose height travels; `across` keeps horizontal overflow visible (symbol grids never clip card rings). */
   heights?: Array<{ element: HTMLElement; from: number; to: number; across?: boolean }>;
+  /**
+   * What a card that grows does inside itself, each part told how much of its way is still to go, 1 to 0. The uncovering
+   * of the card and the sliding of its names are one motion, so one clock drives them: as the browser's own animations each
+   * kept a pace of its own on a busy page, the names ran out of the part that was uncovered, and the card stood empty.
+   */
+  parts?: Array<(toGo: number) => void>;
   anchor?: DOMRect;
   /** The element held still, or null to hold nothing; else the card acted on. */
   held?: HTMLElement | null;
@@ -1934,6 +1940,7 @@ export function startMove(controller: LocalViewController, stage: BranchStage, f
   }
   for (const element of move.leaving) element.dataset.leaving = "true";
   for (const motion of move.rows) shiftRow(motion, motion.delta);
+  for (const part of move.parts ?? []) part(1);
   let heldId = controller.lastInteracted;
   let heldSymbol = controller.lastInteractedSymbol;
   const heldOf = (): HTMLElement | null => (move.held === null ? null : move.held ?? elementHeld(controller, stage, from, to));
@@ -2008,6 +2015,7 @@ export function startMove(controller: LocalViewController, stage: BranchStage, f
       for (const lane of move.enteringLanes ?? []) lane.style.opacity = String(eased);
       for (const element of move.leaving) element.style.opacity = String(1 - eased);
       for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
+      for (const part of move.parts ?? []) part(1 - eased);
       stage.pose = frame;
       if (move.camera && carried && !sameCamera(carried, controller.mapTransform)) move.camera = undefined;
       if (move.camera) {
@@ -2062,6 +2070,7 @@ function endMove(stage: BranchStage, finished: boolean): void {
     shiftRow(motion, null);
     motion.element.classList.remove("local-row-moving");
   }
+  for (const part of move.parts ?? []) part(0);
   for (const { element } of move.heights ?? []) { element.style.height = ""; element.style.overflow = ""; }
   if (finished) {
     applyPose(stage, move.to, move.bandPadding, false);
