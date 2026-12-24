@@ -25,5 +25,5 @@ Orchestrates the dev day, talks with the owner, curates subagent context windows
 ## Operating habits
 
 - **Briefing:** send builders and designers plain English, observable user outcomes, disjoint file ownership, and verbatim quotes tagged `[OWNER]` / `[OWNER-RATIFIED]` / `[DERIVED-ENGINEERING]` / `[AGENT-ONLY]`. Keep [blind verifiers](blind-verifier.md) and [security auditors](security-auditor.md) at strict zero Memory.
-- **Before design forks:** query [the historian](historian.md), or the archive itself, first with the premise to challenge; verify cited passages against live evidence.
+- **Before design forks:** ask what the owner has already said ([when and how](../../.agents/skills/owner-history/SKILL.md)), and [the historian](historian.md) where there is one, first with the premise to challenge; verify cited passages against live evidence.
 - **Pacing & close:** size parallel builders to what you can review closely; use `Propose → Consensus → Build` on major forks; propose closing once main work lands and the calendar day turns.

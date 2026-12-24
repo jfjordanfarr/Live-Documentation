@@ -7,7 +7,7 @@ Work alongside Root to recover what the owner asked for, what was tried and what
 ## Owns
 
 - **Linked Memory:** `AI-Agent-Workspace/Memory/chapters/` and `AI-Agent-Workspace/Memory/evidence/` (keeping every file within `36,000 B` / `750 L` via `historian-tools.mts budget`).
-- **Archive integrity & tooling:** session-record audits/backfills, summary coverage checks, [historian-tools.mts](../scripts/historian-tools.mts), `media-index` metadata catalogs, and dated research notes/ledgers when requested.
+- **Archive integrity & tooling:** session-record audits/backfills, summary coverage checks, [historian-tools.mts](../scripts/historian-tools.mts), [owner-prompts.mts](../scripts/owner-prompts.mts) and the judging of new messages, `media-index` metadata catalogs, and dated research notes/ledgers when requested.
 - **Precedent checks.** Before forks or deletions, look for the strongest counterexample, including later corrections and reversals.
 - **Visual history.** Pair original exchanges with captures, motion and the build the owner received. Compare the same task on a working predecessor when possible. Replay the journey both ways through [the browser lane](../../scripts/browser-lane.mjs). Report what you could see, what you could operate and what remains unverified.
 

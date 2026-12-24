@@ -25,4 +25,4 @@ For a major fork, a fresh peer can challenge the premise. If build and gate outp
 ## Two rules that keep these useful
 
 1. **Stay under the cap (`<= 4,000 B` per role file).** These are living starting points, not rulebooks. Subtract or prune a stale line before adding a new one; avoid harness-specific YAML frontmatter so any tool can read them as plain Markdown.
-2. **Keep owner voice dynamic, not paraphrased.** Store stable boundaries, exclusions, and recurring engineering traps here. Pull fresh verbatim quotes per task directly from session records via [historian-tools.mts](../scripts/historian-tools.mts), tagged with four-tier provenance: **`[OWNER]`**, **`[OWNER-RATIFIED]`**, **`[DERIVED-ENGINEERING]`**, or **`[AGENT-ONLY]`**.
+2. **Keep owner voice dynamic, not paraphrased.** Store stable boundaries, exclusions, and recurring engineering traps here. Pull fresh verbatim quotes per task directly from session records via [owner-prompts.mts](../scripts/owner-prompts.mts), tagged with four-tier provenance: **`[OWNER]`**, **`[OWNER-RATIFIED]`**, **`[DERIVED-ENGINEERING]`**, or **`[AGENT-ONLY]`**.
