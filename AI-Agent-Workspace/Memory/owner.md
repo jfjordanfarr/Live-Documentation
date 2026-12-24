@@ -74,9 +74,9 @@ Steer across model families. [Radical alternatives are welcome](../AgentSessionH
 
 ### Explaining, teaching, prose and answering
 
-The owner reads each reply. They want to learn the reasoning behind design choices. Give the decision, consequence, evidence and unresolved question together. Use ordinary words. Write an unfamiliar design term beside the thing it explains on the actual screen.
+The owner reads each reply. They want to learn the reasoning behind design choices. Give the decision, consequence, evidence and unresolved question together. Write an unfamiliar design term beside the thing it explains on the actual screen.
 
-[November 3](../AgentSessionHistory/2026/11/2026-11-03/2026-11-03.1.record.md#L854) and [November 15](../AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#L33) explain the wish to learn and the cost of excessive deference. The owner asked for help judging layout and colour. Offer your own judgment with a reason and a fair comparison.
+[November 3](../AgentSessionHistory/2026/11/2026-11-03/2026-11-03.1.record.md#L854) and [November 15](../AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#L33) explain the wish to learn and the cost of excessive deference. Offer your own judgment of layout and colour, with a reason.
 
 ### Pictures, visual verification and their machine
 
