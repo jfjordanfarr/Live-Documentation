@@ -67,8 +67,8 @@ function wayOf(line: Pick<PairLine, "from" | "to">, from: Port, to: Port, pictur
     const pair = JSON.stringify([line.from, line.to]), thingOf = (id: string): string => id.split(COLUMN)[0];
     if (!rooms.has(pair)) rooms.set(pair, roomBetween(line.from, line.to, picture.folders, picture.origin, standing, thingOf));
     const room = rooms.get(pair), own = [...standing.keys()].filter(id => [line.from, line.to].includes(thingOf(id)));
-    // Where the folder leaves no way inside it, a line goes round the cards alone.
-    way = isClear(from, to, own, standing, room) ? null : ((room && findWay(from, to, standing, room)) ?? findWay(from, to, standing))?.way ?? null;
+    // Where the folder leaves no way inside it, a line passes between two cards that stand close, and only then round the cards alone.
+    way = isClear(from, to, own, standing, room) ? null : ((room && (findWay(from, to, standing, room) ?? findWay(from, to, standing, { ...room, narrow: true }))) ?? findWay(from, to, standing))?.way ?? null;
     ways.set(key, way);
   }
   return way;

@@ -38,6 +38,8 @@ export interface Room {
   between: readonly Rect[];
   /** What it does not run along, though it may cross it: where names of folders stand. */
   names: readonly Rect[];
+  /** Whether it may pass between two cards that stand closer than lines usually come to a card, behind the buttons a card shows while it is pointed at. */
+  narrow?: boolean;
 }
 
 /** How far over or under a card a lane lies, and over or under a folder: the middle of a row kept for lines between two of them. */
@@ -135,6 +137,16 @@ export function isClear(from: Port, to: Port, own: readonly string[], items: Ite
 }
 
 interface Grid { xs: Array<{ at: number; lane: Lane }>; ys: Array<{ at: number; lane: Lane }> }
+/** How far each card stands under the next one over it in its column, where that is too near for a line to pass at its usual distance. */
+function gapsAbove(cards: readonly PosedItem[]): Map<string, { gap: number; over: string }> {
+  const gaps = new Map<string, { gap: number; over: string }>();
+  for (const card of cards) {
+    const over = cards.filter(each => each !== card && each.left < card.left + card.width && each.left + each.width > card.left && each.top < card.top).reduce<PosedItem | null>((last, each) => !last || each.top + each.height > last.top + last.height ? each : last, null);
+    const gap = over ? card.top - over.top - over.height : Infinity;
+    if (gap > 4 && gap <= 2 * CLEAR + (card.above ?? 0)) gaps.set(card.id, { gap, over: over!.id });
+  }
+  return gaps;
+}
 const firstNotBelow = (lanes: ReadonlyArray<{ at: number }>, at: number): number => {
   let low = 0, high = lanes.length;
   while (low < high) { const middle = (low + high) >> 1; if (lanes[middle].at < at) low = middle + 1; else high = middle; }
@@ -143,7 +155,7 @@ const firstNotBelow = (lanes: ReadonlyArray<{ at: number }>, at: number): number
 
 /** The way with the fewest turns and the least length through the clear lanes, and what it costs; null where there is none. */
 export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHERE): { way: Way; cost: number } | null {
-  const cards = [...items.values()], { beside, inside, round, between, names } = room;
+  const cards = [...items.values()], { beside, inside, round, between, names } = room, gaps = room.narrow ? gapsAbove(cards) : null;
   const exit = (port: Port): Point => across(port.edge) ? { x: port.x + outward(port.edge) * beside, y: port.y } : { x: port.x, y: port.y + outward(port.edge) * LANE };
   const first = exit(from), last = exit(to);
   const owner = (port: Port, end: "from" | "to"): Lane => {
@@ -159,7 +171,8 @@ export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHER
   const grid: Grid = {
     xs: [...cards.flatMap(card => [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }, { at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }]),
       { at: first.x, lane: across(from.edge) ? owner(from, "from") : { by: "from", edge: null } }, { at: last.x, lane: across(to.edge) ? owner(to, "to") : { by: "to", edge: null } }],
-    ys: [...cards.flatMap(card => [{ at: topOf(card) - LANE, lane: { by: card.id, edge: "top" as const } }, { at: card.top + card.height + LANE, lane: { by: card.id, edge: "bottom" as const } }]), ...round.flatMap(each => [...past(each.first, "top", each.top - PAST), ...past(each.last, "bottom", each.bottom + PAST)]),
+    ys: [...cards.flatMap(card => [{ at: topOf(card) - LANE, lane: { by: card.id, edge: "top" as const } }, { at: card.top + card.height + LANE, lane: { by: card.id, edge: "bottom" as const } }]),
+      ...[...gaps ?? []].map(([id, { gap }]) => { const card = items.get(id)!; return { at: card.top - gap / 2, lane: { by: id, edge: "top" as const, off: gap / 2 - (card.above ?? 0) } }; }), ...round.flatMap(each => [...past(each.first, "top", each.top - PAST), ...past(each.last, "bottom", each.bottom + PAST)]),
       { at: first.y, lane: across(from.edge) ? { by: "from", edge: null } : owner(from, "from") }, { at: last.y, lane: across(to.edge) ? { by: "to", edge: null } : owner(to, "to") }]
   };
   for (const lanes of [grid.xs, grid.ys]) {
@@ -177,7 +190,11 @@ export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHER
     for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0 - 1); x < x1; x++) level[y * wide + x] = 1;
     if (both) for (let x = x0; x < x1; x++) for (let y = Math.max(0, y0 - 1); y < y1; y++) upright[y * wide + x] = 1;
   };
-  for (const card of cards) block({ left: card.left - NEAR, right: card.left + card.width + NEAR, top: topOf(card) - CLEAR, bottom: card.top + card.height + CLEAR });
+  const under = new Map([...gaps ?? []].map(([, { gap, over }]) => [over, gap]));
+  for (const card of cards) {
+    const above = gaps?.get(card.id)?.gap, below = under.get(card.id);
+    block({ left: card.left - NEAR, right: card.left + card.width + NEAR, top: above === undefined ? topOf(card) - CLEAR : card.top - above / 2 + 1, bottom: card.top + card.height + (below === undefined ? CLEAR : below / 2 - 1) });
+  }
   for (const { left, right, top, bottom } of round) block({ left: left - NEAR, right: right + NEAR, top: top - NEAR, bottom: bottom + NEAR });
   for (const each of [...names, ...between]) block(each, false);
   // What an upright step costs beside its length: a step over a stranger's upper edge crosses the whole of it.

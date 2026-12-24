@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PosedItem } from "./branch-motion";
-import { drawWay, findWay, isClear, type Edge, type Port } from "./line-ways";
+import { drawWay, findWay, isClear, type Edge, type Port, type Room } from "./line-ways";
 
 /** How far a line runs from the edge it runs beside, and room for one between two cards. */
 const LANE = 12, ROOM = 2 * LANE;
@@ -80,6 +80,18 @@ describe("a line's way between two cards", () => {
       expect(found, `board ${round}`).not.toBeNull();
       expect(crossed(drawWay(from, to, found!.way, items), cards), `board ${round}`).toEqual([]);
     }
+  });
+
+  it("passes between two cards that stand close where their folder leaves no other way, and touches neither", () => {
+    const upper = card("upper", 0, 0), lower = { ...card("lower", 0, 92), above: 13 }, items = board(upper, lower);
+    // The folder's name stands right over the upper card, and its foot right under the lower one.
+    const room: Room = { inside: [{ left: -20, right: 120, top: 0, bottom: 176 }], beside: 12, round: [], between: [], names: [] };
+    const from = on(lower, "right"), to = on(upper, "left");
+    expect(findWay(from, to, items, room)).toBeNull();
+    const points = walk(drawWay(from, to, findWay(from, to, items, { ...room, narrow: true })!.way, items));
+    expect(points.every(([x, y]) => x > -20 && x < 120 && y > 0 && y < 176)).toBe(true);
+    expect(points.some(([x, y]) => x > 40 && x < 60 && y > 80 && y < 92)).toBe(true);
+    expect(points.filter(([x, y]) => x > 0 && x < 100 && (y < 80 || y > 92))).toEqual([]);
   });
 
   it("prefers the way with fewer turns", () => {

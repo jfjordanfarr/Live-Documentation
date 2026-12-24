@@ -512,6 +512,22 @@ test("every folder of what is here is drawn round all of it and nothing else, fr
   }
 });
 
+test("a line that pointing at a name brings stays in the folder of both its files, between the two cards, and leaves the card's buttons to be pressed", async ({ page }) => {
+  await open(page, { held: ["PaymentService/PaymentService.cs"] }, ESTATE);
+  await nameOn(page, REQUEST, "PaymentRequest").hover();
+  const brought = page.locator(`.thing-line[data-target-id="${REQUEST}"][data-source-id="Contracts/IPaymentService.cs"]`);
+  await expect(brought).toHaveCount(1);
+  // The owner's "odd loop" of 2026-12-24: it ran over the top of the folder that holds both files.
+  const [home, upper, lower] = [(await outline(page, "Contracts").locator(".local-membrane-shape").boundingBox())!, (await card(page, "Contracts/IPaymentService.cs").boundingBox())!, (await card(page, REQUEST).boundingBox())!];
+  const points = await brought.evaluate((path: SVGPathElement) => { const matrix = path.getScreenCTM()!; return Array.from({ length: 200 }, (_, step) => { const { x, y } = path.getPointAtLength(step / 199 * path.getTotalLength()).matrixTransform(matrix); return [x, y] as const; }); });
+  expect(points.filter(([x, y]) => x < home.x || x > home.x + home.width || y < home.y || y > home.y + home.height)).toEqual([]);
+  const middle = points.filter(([x]) => Math.abs(x - upper.x - upper.width / 2) < 20).map(([, y]) => y);
+  expect(middle.length).toBeGreaterThan(0);
+  expect(middle.every(y => y > upper.y + upper.height && y < lower.y), "it passes between the two cards").toBe(true);
+  await card(page, REQUEST).locator(".local-file-pin").click();
+  await expect(card(page, REQUEST).locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("a press on a folder's name brings out the rest of it, which stays while a file in it is held; the same presses put everything back as it stood", async ({ page }) => {
   await open(page, { held: [REQUEST] }, ESTATE);
   const name = folderName(page, "Contracts"), folder = list(page, "Contracts"), before = await standing(page);

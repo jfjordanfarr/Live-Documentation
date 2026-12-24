@@ -85,10 +85,10 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 - Checked by: `views/localView/things.test.ts`, `held-layout.test.ts`; `tests/e2e/held-picture.spec.ts`, `pinning-asks.spec.ts`.
 - Status: holds since 2026-12-24.
 
-**Round what is held, a line stays in the innermost folder that holds both its ends.** It does not run along that folder's name or on an outline, and it goes round a folder that holds neither end, except across the empty room between two of that folder's columns.
+**Round what is held, a line stays in the innermost folder that holds both its ends.** It does not run along that folder's name or on an outline, and it goes round a folder that holds neither end, except across the empty room between two of that folder's columns. Where the folder leaves it no other way, as between two cards of one column, it passes between them.
 - Why: an outline says what is inside it. A line that leaves its own folder or runs through another's says something that the code does not.
 - Where: `views/localView/line-ways.ts` (`roomBetween`, `findWay`), `held-layout.ts` (the row at a folder's foot for a circle's way back).
-- Checked by: `views/localView/held-layout.test.ts`; `tests/e2e/scenarios/judgments.ts` (`routesAtHome`, `routesForward`), read from the drawn outlines of nine small programs and this repository.
+- Checked by: `views/localView/held-layout.test.ts`, `line-ways.test.ts`; `tests/e2e/scenarios/judgments.ts` (`routesAtHome`, `routesForward`), read from the drawn outlines of nine small programs and this repository; `tests/e2e/held-picture.spec.ts` for a line that only pointing brings.
 - Status: holds since 2026-12-24.
 
 **A finger's press on a wire chooses nothing in the words it brings.** The words can come up under the finger, and the click a browser makes of the touch as it lifts is not taken.
