@@ -1,3 +1,4 @@
+diff --git a/packages/explorer/src/client/panels/tuning-levers.test.ts b/packages/explorer/src/client/panels/tuning-levers.test.ts
 --- a/packages/explorer/src/client/panels/tuning-levers.test.ts
 +++ b/packages/explorer/src/client/panels/tuning-levers.test.ts
 @@ -51,7 +51,7 @@
@@ -5,7 +6,7 @@
      // only what it touches: nothing folds, and the camera keeps the frame a person chose; Slot Lines left with the
      // descriptions under each name (64).
 -    expect(ids.length).toBe(64);
-+    expect(ids.length).toBe(66);
++    expect(ids.length).toBe(67);
      expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
    });
  
@@ -14,147 +15,347 @@
      const defaults = getDefaultTuning();
      const ids = templateControlIds();
 -    expect(ids.length).toBe(64);
-+    expect(ids.length).toBe(66);
++    expect(ids.length).toBe(67);
      for (const id of ids) {
        const { group, key } = settingOf(id, defaults);
        const expected = (defaults[group] as unknown as Record<string, unknown>)[key];
+diff --git a/packages/explorer/src/client/panels/tuning-levers.ts b/packages/explorer/src/client/panels/tuning-levers.ts
 --- a/packages/explorer/src/client/panels/tuning-levers.ts
 +++ b/packages/explorer/src/client/panels/tuning-levers.ts
-@@ -22,6 +22,8 @@
+@@ -22,6 +22,9 @@
  
    // 2D layout: the scene's geometry (branch-scene.ts), the price of each picture (branch-restarts.ts) and the search.
    "tuning-column-gap":                "Widens or narrows the space between columns of cards.",
-+  "tuning-roads":                     "Higher lets lines of one held file share a road; zero sends every line its own way.",
-+  "tuning-roads-cards":               "Higher moves cards for shorter roads; zero leaves them where the other forces stand them.",
++  "tuning-roads":                     "Higher sends lines further out of their way to share a road; zero draws every line by itself.",
++  "tuning-road-width":                "How wide one line of a road is; a road is so many times as wide as it has lines.",
++  "tuning-through":                   "Higher keeps lines out of folders that hold neither end; zero lets them pass.",
    "tuning-membrane-evenness":         "Higher evens a directory's outline toward a rectangle; zero lets it follow its files.",
    "tuning-item-gap":                  "The least space between cards, and between wire lanes, in a column.",
    "tuning-band-gap":                  "The least space between neighbouring directories' outlines.",
+diff --git a/packages/explorer/src/client/panels/tuning.ts b/packages/explorer/src/client/panels/tuning.ts
 --- a/packages/explorer/src/client/panels/tuning.ts
 +++ b/packages/explorer/src/client/panels/tuning.ts
-@@ -86,6 +86,8 @@
+@@ -86,6 +86,9 @@
    // Least Gain, a trial of 2026-11-30, in per cent of the shown picture's price; it takes effect at the next picture's search.
    const searchLeastGainInput = document.getElementById("tuning-search-least-gain") as HTMLInputElement | null;
    const churnCostInput = document.getElementById("tuning-churn-cost") as HTMLInputElement | null;
 +  const roadsInput = document.getElementById("tuning-roads") as HTMLInputElement | null;
-+  const roadsCardsInput = document.getElementById("tuning-roads-cards") as HTMLInputElement | null;
++  const roadWidthInput = document.getElementById("tuning-road-width") as HTMLInputElement | null;
++  const throughInput = document.getElementById("tuning-through") as HTMLInputElement | null;
    const membraneEvennessInput = document.getElementById("tuning-membrane-evenness") as HTMLInputElement | null;
    const membraneSimplicityInput = document.getElementById("tuning-membrane-simplicity") as HTMLInputElement | null;
    const rowLevelnessInput = document.getElementById("tuning-row-levelness") as HTMLInputElement | null;
-@@ -193,6 +195,8 @@
+@@ -193,6 +196,9 @@
      state.tuning.localMap.searchPatience = setSlider(searchPatienceInput, "tuning-search-patience-value", state.tuning.localMap.searchPatience, v => String(v));
      state.tuning.localMap.searchLeastGain = setSlider(searchLeastGainInput, "tuning-search-least-gain-value", state.tuning.localMap.searchLeastGain, v => String(v));
      state.tuning.localMap.churnCost = setSlider(churnCostInput, "tuning-churn-cost-value", state.tuning.localMap.churnCost, v => String(v));
 +    state.tuning.localMap.roads = setSlider(roadsInput, "tuning-roads-value", state.tuning.localMap.roads, v => String(v));
-+    state.tuning.localMap.roadsCards = setSlider(roadsCardsInput, "tuning-roads-cards-value", state.tuning.localMap.roadsCards, v => String(v));
++    state.tuning.localMap.roadWidth = setSlider(roadWidthInput, "tuning-road-width-value", state.tuning.localMap.roadWidth, v => String(v));
++    state.tuning.localMap.through = setSlider(throughInput, "tuning-through-value", state.tuning.localMap.through, v => String(v));
      state.tuning.localMap.membraneEvenness = setSlider(membraneEvennessInput, "tuning-membrane-evenness-value", state.tuning.localMap.membraneEvenness, v => String(v));
      state.tuning.localMap.membraneSimplicity = setSlider(membraneSimplicityInput, "tuning-membrane-simplicity-value", state.tuning.localMap.membraneSimplicity, v => String(v));
      state.tuning.localMap.rowLevelness = setSlider(rowLevelnessInput, "tuning-row-levelness-value", state.tuning.localMap.rowLevelness, v => String(v));
-@@ -312,6 +316,8 @@
+@@ -312,6 +318,9 @@
    rerenderSlider(searchPatienceInput, "tuning-search-patience-value", v => { state.tuning.localMap.searchPatience = v; });
    rerenderSlider(searchLeastGainInput, "tuning-search-least-gain-value", v => { state.tuning.localMap.searchLeastGain = v; });
    rerenderSlider(churnCostInput, "tuning-churn-cost-value", v => { state.tuning.localMap.churnCost = v; });
 +  rerenderSlider(roadsInput, "tuning-roads-value", v => { state.tuning.localMap.roads = v; });
-+  rerenderSlider(roadsCardsInput, "tuning-roads-cards-value", v => { state.tuning.localMap.roadsCards = v; });
++  rerenderSlider(roadWidthInput, "tuning-road-width-value", v => { state.tuning.localMap.roadWidth = v; });
++  rerenderSlider(throughInput, "tuning-through-value", v => { state.tuning.localMap.through = v; });
    rerenderSlider(membraneEvennessInput, "tuning-membrane-evenness-value", v => { state.tuning.localMap.membraneEvenness = v; });
    rerenderSlider(membraneSimplicityInput, "tuning-membrane-simplicity-value", v => { state.tuning.localMap.membraneSimplicity = v; });
    rerenderSlider(rowLevelnessInput, "tuning-row-levelness-value", v => { state.tuning.localMap.rowLevelness = v; });
+diff --git a/packages/explorer/src/client/persistence/local-storage.ts b/packages/explorer/src/client/persistence/local-storage.ts
 --- a/packages/explorer/src/client/persistence/local-storage.ts
 +++ b/packages/explorer/src/client/persistence/local-storage.ts
-@@ -83,6 +83,8 @@
+@@ -83,6 +83,9 @@
      rankingPull: 0,
      rankingTie: "fewest",
      returnCost: DEFAULT_RETURN_COST,
 +    roads: 1,
-+    roadsCards: 0,
++    roadWidth: 2,
++    through: 400,
      orderSweeps: 4,
      orderSeed: null,
      orderStarts: SEARCH_DEFAULTS.orderStarts,
-@@ -237,6 +239,8 @@
+@@ -237,6 +240,9 @@
          const bandGap = readFiniteNumber(localMapRaw.bandGap);
          const membraneNeck = readFiniteNumber(localMapRaw.membraneNeck);
          const membranePadding = readFiniteNumber(localMapRaw.membranePadding);
 +        const roads = readFiniteNumber(localMapRaw.roads);
-+        const roadsCards = readFiniteNumber(localMapRaw.roadsCards);
++        const roadWidth = readFiniteNumber(localMapRaw.roadWidth);
++        const through = readFiniteNumber(localMapRaw.through);
          const membraneEvenness = readFiniteNumber(localMapRaw.membraneEvenness);
          const membraneSimplicity = readFiniteNumber(localMapRaw.membraneSimplicity);
          const rowLevelness = readFiniteNumber(localMapRaw.rowLevelness);
-@@ -267,6 +271,8 @@
+@@ -267,6 +273,9 @@
            ...(bandGap !== undefined ? { bandGap } : null),
            ...(membraneNeck !== undefined ? { membraneNeck } : null),
            ...(membranePadding !== undefined ? { membranePadding } : null),
 +          ...(roads !== undefined ? { roads } : null),
-+          ...(roadsCards !== undefined ? { roadsCards } : null),
++          ...(roadWidth !== undefined ? { roadWidth } : null),
++          ...(through !== undefined ? { through } : null),
            ...(membraneEvenness !== undefined ? { membraneEvenness } : null),
            ...(membraneSimplicity !== undefined ? { membraneSimplicity } : null),
            ...(rowLevelness !== undefined ? { rowLevelness } : null),
+diff --git a/packages/explorer/src/client/styles/things.css b/packages/explorer/src/client/styles/things.css
+--- a/packages/explorer/src/client/styles/things.css
++++ b/packages/explorer/src/client/styles/things.css
+@@ -200,3 +200,26 @@
+ #map-container .things > .thing .thing-folder[data-wide] { padding-inline: 0; }
+ #map-container .things > .thing .thing-file[data-wide] .thing-names { grid-auto-flow: column; grid-template: repeat(var(--name-rows), 24px) / none; grid-auto-columns: minmax(0, 1fr); }
+ #map-container .things > .thing .thing-folder[data-wide] .thing-names { grid-auto-flow: column; grid-template: repeat(var(--name-rows), 24px) / none; grid-auto-columns: calc(var(--column) * 1px); column-gap: calc(var(--lanes) * 1px); margin: 0 !important; justify-content: start; }
++/* A road: the lines that a held card has on one side, drawn as one wire that is as wide as they are many. Each line keeps
++   its own way, undrawn, by which it is pointed at and ridden. */
++.connections-layer .thing-road { opacity: var(--wire-opacity); transition: opacity 120ms ease-out; pointer-events: none; }
++.connections-layer .thing-road--back { fill: var(--signal-cue); }
++.connections-layer .thing-road--maybe { opacity: 0.26; }
++.connections-layer .thing-road--faint { opacity: 0.13; }
++.connections-layer .thing-road--lit { opacity: 1; }
++.connections-layer .connection-path.thing-line.thing-line--carried { opacity: 0 !important; }
++/* What a road carries where it is asked about: a row for each line, as a pair of ends in the shapes of their pins. */
++.road-contents { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 22px; }
++.road-file { grid-column: 1; margin-top: 8px; color: var(--text-muted); font-weight: 600; font-size: 12px; }
++.road-file[data-side="out"] { grid-column: 2; }
++.road-file:first-child { margin-top: 0; }
++.road-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; position: relative; border-radius: 13px; }
++.road-row::before { content: ""; position: absolute; left: calc(50% - 10px); width: 20px; top: 50%; border-top: 2px solid var(--line-interactive); }
++.road-row.pointed::before { border-top-color: var(--state-selected); }
++.road-end { display: inline-flex; align-items: center; gap: 7px; justify-self: start; max-width: 100%; min-height: 26px; padding: 2px 11px; white-space: nowrap; background: var(--ground-card); border: 1px solid var(--line-interactive); border-radius: 13px; color: var(--text-normal); font: inherit; font-size: 12.5px; cursor: pointer; }
++.road-end span { overflow: hidden; text-overflow: ellipsis; }
++.road-row > .road-end:first-child { justify-self: end; }
++.road-end::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--role-offers); }
++.road-end--uses::before { background: var(--role-uses); border-radius: 50%; }
++.road-row.pointed .road-end, .road-end:hover { border-color: var(--state-selected); }
++.road-end:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+diff --git a/packages/explorer/src/client/types.ts b/packages/explorer/src/client/types.ts
 --- a/packages/explorer/src/client/types.ts
 +++ b/packages/explorer/src/client/types.ts
-@@ -226,6 +226,10 @@
+@@ -226,6 +226,12 @@
     * them. The owner's ask of 2026-10-07, that a directory be rewarded for rectangularity, as a lever of the layout lab.
     */
    membraneEvenness: number;
 +  /** What a pixel of road costs beside a pixel of line; at 0 every line goes its own way. */
 +  roads: number;
-+  /** The same price where cards are stood: how far a shorter road may move them. */
-+  roadsCards: number;
++  /** How wide one line of a road is. */
++  roadWidth: number;
++  /** What it costs that a line passes through a folder that holds neither of its ends. */
++  through: number;
    /**
     * What each nonzero step in a membrane's boundary costs the picture, in equivalent weighted vertical wire pixels:
     * zero gives no preference to fewer steps; higher values favour simpler outlines independently of their evenness.
+diff --git a/packages/explorer/src/client/views/localView/controller.ts b/packages/explorer/src/client/views/localView/controller.ts
+--- a/packages/explorer/src/client/views/localView/controller.ts
++++ b/packages/explorer/src/client/views/localView/controller.ts
+@@ -97,7 +97,7 @@
+   syncWireFlowPulses
+ } from "./symbol-highlight";
+ import { NAME } from "./thing-folders";
+-import { drawPicture, flashLine, flashThing, nameHere, renderThings, thingOf, toggled, type Press } from "./thing-renderer";
++import { drawPicture, flashLine, flashThing, nameHere, renderThings, roadWidthOf, thingOf, toggled, type Press } from "./thing-renderer";
+ import type { Attention } from "./thing-wires";
+ import { FAR, READ_SCALE, withThoseOut } from "./things";
+ import type {
+@@ -652,11 +652,18 @@
+       onOpenReference: options.onOpenReference,
+       following: () => !!this.getActivePath()?.exact,
+       ride: (band, id, unseen) => this.goTo(id, band, unseen),
++      lit: keys => {
++        const same = keys === null ? this.litLines === null : this.litLines !== null && keys.length === this.litLines.size && keys.every(key => this.litLines!.has(key));
++        if (same) return;
++        this.litLines = keys && new Set(keys);
++        this.drawConnections();
++      },
+       room: () => this.framePlaceForFrame(),
+       layer: () => this.container.parentElement,
+       container: this.container,
+       overlay: this.overlay,
+       scale: () => this.mapTransform.k,
++      roadWidth: () => this.stage?.things ? roadWidthOf(this.stage.things.lines, this.stage.things.held, this.options.state.tuning.localMap.roadWidth) : 2,
+       enabled: () => this.isShown() && !this.container.parentElement?.hasAttribute("data-comparing"),
+       dragging: () => this.runtime.isDragging || this.pinch !== null,
+       moving: () => this.cameraMoving || !!this.stage?.move || !!this.mirrorMotion
+@@ -1256,6 +1263,8 @@
+ 
+   /** What the pointer or the keyboard is on in the held picture. */
+   attention: Attention | null = null;
++  /** The lines the wire's panel holds lit, by their keys. */
++  litLines: ReadonlySet<string> | null = null;
+   private attend(next: Attention | null): void {
+     if (next?.thing === this.attention?.thing && next?.key === this.attention?.key) return;
+     this.attention = next;
+diff --git a/packages/explorer/src/client/views/localView/held-layout.test.ts b/packages/explorer/src/client/views/localView/held-layout.test.ts
+--- a/packages/explorer/src/client/views/localView/held-layout.test.ts
++++ b/packages/explorer/src/client/views/localView/held-layout.test.ts
+@@ -1,6 +1,7 @@
+ import { describe, expect, it } from "vitest";
+ 
+ import { CARD, LANES, layoutHeld, STEP, WEIGHTS, type Box, type HeldCard, type HeldLayout, type HeldLine } from "./held-layout";
++import { layRoads, trackOf, type RoadLine } from "./line-roads";
+ import { drawWay, findWay, isClear, roomBetween, type Port } from "./line-ways";
+ 
+ /** The same numbers on every run, so that a failure can be found again. */
+@@ -174,6 +175,22 @@
+     expect(asked).toBeLessThan(free / 4);
+     expect(law).toBeLessThanOrEqual(asked);
+   });
++
++  it("are kept out of the way of lines that have no end in them, by the price that asks for it", () => {
++    // Between two neighbouring columns: a line from over a folder to under it, or back, where the folder reaches over both.
++    const passings = ({ lines }: Picture, { places, folders }: HeldLayout): number => lines.reduce((sum, { from, at, to, on }) => {
++      const [a, b] = [places.get(from)!, places.get(to)!], ends = [a.top + at * STEP, b.top + on * STEP];
++      if (b.left - a.left - a.width !== LANES) return sum;
++      return sum + folders.filter(({ holds, segments }) => {
++        const [left, right] = [segments.find(part => part.left < a.left + a.width && part.right > a.left), segments.find(part => part.left < b.left + b.width && part.right > b.left)];
++        return !holds.includes(from) && !holds.includes(to) && left && right && Math.min(...ends) < Math.max(left.top, right.top) && Math.max(...ends) > Math.min(left.bottom, right.bottom);
++      }).length;
++    }, 0);
++    const total = (through: number): number => PICTURES.slice(0, 40).reduce((sum, picture) => sum + passings(picture, layoutHeld(picture.cards, picture.lines, [], null, { weights: { ...WEIGHTS, through } })), 0);
++    const [free, asked] = [0, WEIGHTS.through].map(total);
++    expect(free).toBeGreaterThan(20);
++    expect(asked).toBeLessThan(free * 0.7);
++  });
+ });
+ 
+ describe("the lines between them", () => {
+@@ -208,4 +225,38 @@
+     expect(railed).toBeGreaterThan(100);
+     expect(returning).toBeGreaterThan(50);
+   });
++
++  it("run together as roads that go over no card, through no folder but their own, and never on one another", () => {
++    const faults: string[] = [], width = 2;
++    let laid = 0, together = 0;
++    each(({ cards, lines }, seed) => {
++      const { places, folders } = layoutHeld(cards, lines, [], null, { weights: { ...WEIGHTS, roadWidth: width } }), items = new Map([...places].map(([id, box]) => [id, { id, host: "", ...box, above: 13 }]));
++      const level = (box: Box, row: number): number => box.top + Math.min(row * STEP + STEP / 2, box.height - STEP / 2);
++      const roads = lines.map(({ from, at, to, on }, index): RoadLine => {
++        const [a, b] = [places.get(from)!, places.get(to)!], of = from.startsWith("held") ? from : to;
++        return { id: String(index), road: `${of} ${of === from ? "out" : "in"} ${a.left >= b.left}`, from: { x: a.left + a.width, y: level(a, at), edge: "right" }, to: { x: b.left, y: level(b, on), edge: "left" }, room: roomBetween(from, to, folders, { left: 0, top: 0 }, items), ownItems: [from, to] };
++      });
++      const ways = layRoads(roads, items, { price: 1, width, apart: 10 }, folders.flatMap(({ segments }) => [...segments])), levels: Array<{ road: string; y: number; left: number; right: number }> = [];
++      roads.forEach((road, index) => {
++        const found = ways.get(road.id), { from, to } = lines[index];
++        if (!found) { faults.push(`seed ${seed}: ${from} to ${to} finds no way`); return; }
++        laid++;
++        const track = trackOf(road.from, road.to, found.way, items);
++        const strangers = folders.filter(({ holds }) => !holds.includes(from) && !holds.includes(to)).flatMap(folder => boxesOf(folder).map(box => ({ ...box, directory: folder.directory })));
++        for (let at = 2; at < track.length - 1; at++) {
++          const [p, q] = [track[at - 1], track[at]], leg = { left: Math.min(p.x, q.x), top: Math.min(p.y, q.y), width: Math.abs(q.x - p.x), height: Math.abs(q.y - p.y) };
++          for (const [id, box] of places) if (meet(leg, box)) faults.push(`seed ${seed}: ${from} to ${to} runs over ${id}`);
++          for (const box of strangers) if (meet(leg, box)) faults.push(`seed ${seed}: ${from} to ${to} runs through ${box.directory || "the root"}`);
++          if (leg.height < 0.5 && leg.width > 1) levels.push({ road: road.road, y: p.y, left: leg.left, right: leg.left + leg.width });
++        }
++      });
++      for (const [index, a] of levels.entries()) for (const b of levels.slice(index + 1)) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1) {
++        if (a.road === b.road && a.y === b.y) together++;
++        else if (a.road !== b.road && Math.abs(a.y - b.y) < width) faults.push(`seed ${seed}: ${a.road} lies on ${b.road} at ${a.y.toFixed(1)} and ${b.y.toFixed(1)}`);
++      }
++    });
++    expect(faults).toEqual([]);
++    expect(laid).toBeGreaterThan(1000);
++    expect(together).toBeGreaterThan(50);
++  });
+ });
+diff --git a/packages/explorer/src/client/views/localView/held-layout.ts b/packages/explorer/src/client/views/localView/held-layout.ts
 --- a/packages/explorer/src/client/views/localView/held-layout.ts
 +++ b/packages/explorer/src/client/views/localView/held-layout.ts
-@@ -39,7 +39,7 @@
+@@ -38,8 +38,10 @@
+ 
  /** What a pixel of a picture's height costs its lines: a fifth of the height goes for one part in a hundred of their climb. */
  export const TIGHTNESS = 4;
++/** What it costs that a line passes through a folder that holds neither of its ends. */
++const THROUGH = 400;
  /** The prices of every 2D picture, and that of the picture's own height, which pulls it together while its lines are laid. */
 -export interface HeldWeights extends StartCosts { tightness: number }
-+export interface HeldWeights extends StartCosts { tightness: number; /** What a pixel of road costs that lines of one held card go up or down along, however many go along it. */ road: number }
++export interface HeldWeights extends StartCosts { tightness: number; /** What it costs that a line passes through a folder that holds neither of its ends. */ through: number; /** How wide a line is that passes others' columns or runs back on a road; 0 without roads. */ roadWidth: number }
  
  /**
   * What the forces weigh against one another where nobody has said otherwise, each in pixels of one line's climb; the
-@@ -47,7 +47,7 @@
+@@ -47,7 +49,7 @@
   * with another, and a step in a folder's edge cost so many each; a picture's height, the depth of a step, and the
   * difference between two cards that could stand level cost so much for each pixel.
   */
 -export const WEIGHTS: HeldWeights = { crossing: 80, height: 5, width: 0, churn: 100, evenness: 5, levelness: 2, steps: 500, tightness: TIGHTNESS };
-+export const WEIGHTS: HeldWeights = { crossing: 80, height: 5, width: 0, churn: 100, evenness: 5, levelness: 2, steps: 500, tightness: TIGHTNESS, road: 0 };
++export const WEIGHTS: HeldWeights = { crossing: 80, height: 5, width: 0, churn: 100, evenness: 5, levelness: 2, steps: 500, tightness: TIGHTNESS, through: THROUGH, roadWidth: 0 };
  /** What a pixel between a folder's name and the list that came out of it costs: as much as so many lines, so that a short list comes under the hand and a long one leaves what is held in its place. */
  const UNDER_NAME = 4;
  /** What keeps the columns of one list level: more than any lines ask. */
-@@ -244,6 +244,22 @@
+@@ -64,7 +66,11 @@
+ const OUTSIDE = 0.5;
+ /** And what it costs for each pixel that the title of something else that is held is out of the window: more than its lines, since what was asked about before is what a person knows the place by. */
+ const LOST = 4;
+-/** So many lines that pass a column together share a row there. */
++/** The rows that so many lines need which pass a column together, or run back along a folder's foot, at the width a line has on a road. */
++const rowsFor = (count: number, width: number, clear = 8): number => !count ? 0 : width ? Math.ceil((count * width + clear) / STEP) : Math.ceil(count / LINES_A_ROW);
++/** What a road keeps clear of the two cards it passes between, one of which may show its buttons. */
++const BETWEEN_CARDS = 20;
++/** Without roads so many lines share a row. */
+ const LINES_A_ROW = 4;
+ 
+ /** A card to stand: `rows` high with the room below it. */
+@@ -228,13 +234,13 @@
+ const rowsBelow = (closes: number): number => Math.max(0, Math.ceil((closes - 1) * FOOT / STEP));
+ 
+ /** A box as the solver takes it, in rows: its name takes the first, along its whole edge. */
+-function bandOf(box: SceneBox, back: ReadonlyMap<string, number>): PlacementBand {
++function bandOf(box: SceneBox, back: ReadonlyMap<string, number>, width: number): PlacementBand {
+   const drawn = box.kind === "directory", closes = closesOf(box), base = { key: box.key, minColumn: box.minColumn, maxColumn: box.maxColumn, row: box.row, items: box.items };
+   const child = (inner: SceneBox): PlacementBand => {
+-    const band = bandOf(inner, back), more = drawn ? rowsBelow(closes) - rowsBelow(closesOf(inner)) : 0;
++    const band = bandOf(inner, back, width), more = drawn ? rowsBelow(closes) - rowsBelow(closesOf(inner)) : 0;
+     return more ? { ...band, key: `${band.key}\0room`, insetTop: 0, insetBottom: more, shaped: false, items: [], rowItems: undefined, children: [band] } : band;
+   };
+-  return { ...base, insetTop: drawn ? 1 : 0, insetBottom: Math.ceil((back.get(box.key) ?? 0) / LINES_A_ROW), stripColumns: box.maxColumn - box.minColumn + 1, shaped: drawn, rowItems: rowItemsOf(box), children: box.children.map(child) };
++  return { ...base, insetTop: drawn ? 1 : 0, insetBottom: rowsFor(back.get(box.key) ?? 0, width), stripColumns: box.maxColumn - box.minColumn + 1, shaped: drawn, rowItems: rowItemsOf(box), children: box.children.map(child) };
+ }
+ 
+ /** Which column of a folder its name stands on: that of its own list, or the highest of all, the first of those as high. */
+@@ -244,6 +250,25 @@
    return list >= 0 ? list : box.segments.findIndex(({ top }) => top <= high);
  }
  
 +/** The stretch of a line between two neighbouring columns, the left one of which it names. */
 +interface Stretch { line: string; column: number; from: PlacementWire["from"]; to: PlacementWire["to"] }
-+/** How far the roads of a picture go up and down in all, in rows: every stretch between two columns once, however many lines of one held card run along it. */
-+function roadOf(stretches: readonly Stretch[], roads: ReadonlyMap<string, string>, tops: ReadonlyMap<string, number>): number {
-+  const parts = new Map<string, Array<[number, number]>>();
++/** How often lines pass between two columns through a folder that reaches over both and holds neither end. */
++function throughOf(stretches: readonly Stretch[], ends: ReadonlyMap<string, readonly [string, string]>, plan: ScenePlan, tops: ReadonlyMap<string, number>): number {
++  let count = 0;
++  const holds = (box: SceneBox, id: string): boolean => { for (let at: SceneBox | null = plan.items.get(id)!.box; at; at = at.parent) if (at === box) return true; return false; };
++  const across = plan.boxes.filter(box => box.kind === "directory" && box.segments.length > 1);
 +  for (const { line, column, from, to } of stretches) {
-+    const road = roads.get(line);
-+    if (road === undefined) continue;
-+    const a = tops.get(from.item)! + from.offset, b = tops.get(to.item)! + to.offset, room = `${road}\0${column}`;
-+    (parts.get(room) ?? parts.set(room, []).get(room)!).push([Math.min(a, b), Math.max(a, b)]);
++    const a = (tops.get(from.item)! + from.offset) * STEP, b = (tops.get(to.item)! + to.offset) * STEP, [first, last] = ends.get(line)!;
++    for (const box of across) {
++      const left = box.segments.find(each => each.column === column), right = box.segments.find(each => each.column === column + 1);
++      if (!left || !right) continue;
++      const top = Math.max(left.top, right.top), bottom = Math.min(left.bottom, right.bottom);
++      if (Math.min(a, b) < top && Math.max(a, b) > bottom && !holds(box, first) && !holds(box, last)) count++;
++    }
 +  }
-+  let sum = 0;
-+  for (const all of parts.values()) { let end = -Infinity; for (const [a, b] of all.sort((p, q) => p[0] - q[0])) { if (b > end) { sum += b - Math.max(a, end); end = b; } } }
-+  return sum;
++  return count;
 +}
 +
  /** One order of the picture, solved: the rows things stand in, the folders' edges, and what it all costs. */
  interface Solved { plan: ScenePlan; rows: ReadonlyMap<string, number>; price: number; alignments: readonly BoundaryAlignment[] }
  
-@@ -266,7 +282,7 @@
+@@ -265,21 +290,27 @@
+   // The folder that everything here has in common is drawn too, also where it is the scan itself.
    if (plan.root.children.length !== 1 || plan.root.children[0].kind !== "directory") plan.root.kind = "directory";
    const heights = new Map([...piles].map(([id, pile]) => [id, pile.rows]));
-   for (const box of plan.lanes.values()) box.slots!.forEach((slot, index, all) => heights.set(slot, index % LINES_A_ROW === LINES_A_ROW - 1 || index === all.length - 1 ? 1 : 0));
+-  for (const box of plan.lanes.values()) box.slots!.forEach((slot, index, all) => heights.set(slot, index % LINES_A_ROW === LINES_A_ROW - 1 || index === all.length - 1 ? 1 : 0));
 -  const wires: PlacementWire[] = lines.map(({ key, from, at, to, on }) => ({ key, from: { item: from, offset: at }, to: { item: to, offset: on }, weight: 1 })).flatMap(wire => {
++  // The room for what passes is as high as the lines in it are many.
++  const passing = new Map<string, number>();
++  for (const { lane } of order.passages.values()) passing.set(lane, (passing.get(lane) ?? 0) + 1);
++  for (const [key, box] of plan.lanes) box.slots!.forEach((slot, index, all) => heights.set(slot, weights.roadWidth ? index === all.length - 1 ? rowsFor(passing.get(key) ?? all.length, weights.roadWidth, BETWEEN_CARDS) : 0 : index % LINES_A_ROW === LINES_A_ROW - 1 || index === all.length - 1 ? 1 : 0));
 +  const stretches: Stretch[] = [], wires: PlacementWire[] = lines.map(({ key, from, at, to, on }) => ({ key, from: { item: from, offset: at }, to: { item: to, offset: on }, weight: 1 })).flatMap(wire => {
      const parts: PlacementWire[] = [], columnOf = (id: string): number => plan.items.get(id)!.column;
      let last = wire.from;
      for (let column = columnOf(wire.from.item) + 1; column < columnOf(wire.to.item); column++) {
-@@ -274,10 +290,16 @@
+       const passage = order.passages.get(`${wire.key}\0${column}`), slots = passage && plan.lanes.get(passage.lane)?.slots;
        if (!slots) continue;
-       const slot = { item: slots[passage.index], offset: 0 };
+-      const slot = { item: slots[passage.index], offset: 0 };
++      // A road keeps to the middle of the room that is left for it.
++      const slot = { item: slots[passage.index], offset: weights.roadWidth ? rowsFor(passing.get(passage.lane) ?? slots.length, weights.roadWidth, BETWEEN_CARDS) / 2 : 0 };
        parts.push({ from: last, to: slot, weight: 1 });
 +      stretches.push({ line: wire.key, column: column - 1, from: last, to: slot });
        last = slot;
@@ -162,84 +363,154 @@
 +    stretches.push({ line: wire.key, column: columnOf(wire.to.item) - 1, from: last, to: wire.to });
      return [...parts, { from: last, to: wire.to, weight: 1 }];
    });
-+  // A line belongs to the road of the held card with more lines.
-+  const many = new Map<string, number>(), ends = lines.map(({ key, from, to }) => ({ key, held: [from, to].filter(id => piles.get(id)?.held).map(id => `${id}\0${id === from ? "out" : "in"}`) }));
-+  for (const { held } of ends) for (const id of held) many.set(id, (many.get(id) ?? 0) + 1);
-+  const roads = new Map(ends.flatMap(({ key, held }) => held.length ? [[key, held.sort((a, b) => many.get(b)! - many.get(a)!)[0]] as const] : []));
    for (const { from, at, to, on, weight } of pulls) wires.push({ from: { item: from, offset: at }, to: { item: to, offset: on }, weight });
-   const placed = placeBranches({ columns: plan.columns, heights, wires, bands: [{ ...bandOf(plan.root, closing(plan, back)), tightness: weights.tightness / plan.columnCount }], alignments, gap: 0, bandGap: 0, neck: NECK, evenness: weights.evenness, levelness: weights.levelness,
+-  const placed = placeBranches({ columns: plan.columns, heights, wires, bands: [{ ...bandOf(plan.root, closing(plan, back)), tightness: weights.tightness / plan.columnCount }], alignments, gap: 0, bandGap: 0, neck: NECK, evenness: weights.evenness, levelness: weights.levelness,
++  const placed = placeBranches({ columns: plan.columns, heights, wires, bands: [{ ...bandOf(plan.root, closing(plan, back), weights.roadWidth), tightness: weights.tightness / plan.columnCount }], alignments, gap: 0, bandGap: 0, neck: NECK, evenness: weights.evenness, levelness: weights.levelness,
      ...(before ? { stood: new Map([...before].map(([id, top]) => [id, top / STEP])) } : null) });
-@@ -289,7 +311,7 @@
+   let high = 0;
+   for (const box of plan.boxes) box.segments = placed.boxes.get(box.key)!.map(({ column, top, bottom }) => { high = Math.max(high, bottom); return { column, left: column, right: column + 1, top: top * STEP, bottom: bottom * STEP }; });
+@@ -289,7 +320,7 @@
    const at = !hand ? undefined : hand.folder ? pressed?.segments[namedAt(pressed, plan, piles)].top : placed.top.has(hand.id) ? placed.top.get(hand.id)! * STEP : undefined;
    const outside = at === undefined ? 0 : Math.max(0, at - hand!.above) + Math.max(0, high * STEP - at - hand!.below);
    const lost = at === undefined ? 0 : [...piles.values()].filter(pile => pile.held && !pile.beside && pile.id !== hand!.id).reduce((sum, { id }) => { const top = placed.top.get(id)! * STEP - at; return sum + Math.max(0, -hand!.above - top) + Math.max(0, top + STEP - hand!.below); }, 0);
 -  const price = LOST * lost + away.reduce((sum, far) => sum + UNDER_NAME * Math.max(0, far), 0) + OUTSIDE * outside + scoreOf({ vertical: placed.cost * STEP, crossings: order.crossings, height: high * STEP, width: 0, churn: churnOf(order.columns, before), ...shape }, weights);
-+  const price = weights.road * STEP * roadOf(stretches, roads, placed.top) + LOST * lost + away.reduce((sum, far) => sum + UNDER_NAME * Math.max(0, far), 0) + OUTSIDE * outside + scoreOf({ vertical: placed.cost * STEP, crossings: order.crossings, height: high * STEP, width: 0, churn: churnOf(order.columns, before), ...shape }, weights);
++  const price = (weights.through ? weights.through * throughOf(stretches, new Map(lines.map(({ key, from, to }) => [key, [from, to] as const])), plan, placed.top) : 0) + LOST * lost + away.reduce((sum, far) => sum + UNDER_NAME * Math.max(0, far), 0) + OUTSIDE * outside + scoreOf({ vertical: placed.cost * STEP, crossings: order.crossings, height: high * STEP, width: 0, churn: churnOf(order.columns, before), ...shape }, weights);
    return { plan, rows: placed.top, price, alignments };
  }
  
---- a/packages/explorer/src/client/views/localView/line-roads.test.ts
+diff --git a/packages/explorer/src/client/views/localView/line-roads.test.ts b/packages/explorer/src/client/views/localView/line-roads.test.ts
+new file mode 100644
+--- /dev/null
 +++ b/packages/explorer/src/client/views/localView/line-roads.test.ts
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,117 @@
 +import { describe, expect, it } from "vitest";
 +
 +import type { PosedItem } from "./branch-motion";
-+import { layRoads, type RoadLine } from "./line-roads";
-+import { laneAt, type Port, type Way } from "./line-ways";
++import { layRoads, roadShape, setApart, trackOf, type RoadLine, type Track } from "./line-roads";
++import type { Port } from "./line-ways";
 +
-+const LOOK = { price: 1, pitch: 3, bend: 44, apart: 9 };
++const LOOK = { price: 1, width: 3, apart: 10 };
 +const card = (id: string, left: number, top: number, height = 72): PosedItem => ({ id, host: "", left, top, width: 288, height });
++const mapOf = (...cards: PosedItem[]): Map<string, PosedItem> => new Map(cards.map(each => [each.id, each]));
 +const out = (item: PosedItem, y: number): Port => ({ x: item.left + item.width, y: item.top + y, edge: "right" });
 +const into = (item: PosedItem, y: number): Port => ({ x: item.left, y: item.top + y, edge: "left" });
-+type Point = [number, number];
-+const corners = (line: RoadLine, way: Way, items: ReadonlyMap<string, PosedItem>): Point[] =>
-+  [[line.from.x, line.from.y], ...way.map(({ x, y }): Point => [laneAt(x, true, line.from, line.to, items), laneAt(y, false, line.from, line.to, items)]), [line.to.x, line.to.y]];
-+/** How often two lines of straight legs cross. */
-+const crossings = (a: Point[], b: Point[]): number => {
-+  let count = 0;
-+  for (let i = 1; i < a.length; i++) for (let j = 1; j < b.length; j++) {
-+    const [p, q, r, s] = [a[i - 1], a[i], b[j - 1], b[j]], upright = Math.abs(p[0] - q[0]) < 0.01;
-+    if (upright === Math.abs(r[0] - s[0]) < 0.01) continue;
-+    const [u, l] = upright ? [[p, q], [r, s]] : [[r, s], [p, q]];
-+    if (u[0][0] > Math.min(l[0][0], l[1][0]) && u[0][0] < Math.max(l[0][0], l[1][0]) && l[0][1] > Math.min(u[0][1], u[1][1]) && l[0][1] < Math.max(u[0][1], u[1][1])) count++;
-+  }
-+  return count;
++const tracksOf = (lines: readonly RoadLine[], items: ReadonlyMap<string, PosedItem>, look = LOOK, folders: Parameters<typeof layRoads>[3] = []): Map<string, Track> => {
++  const laid = layRoads(lines, items, look, folders);
++  return new Map(lines.map(line => [line.id, trackOf(line.from, line.to, laid.get(line.id)!.way, items)]));
 +};
++/** How wide a drawn road is where a level or an upright cut goes through it: the union of its parts there. */
++function widthAt(path: string, axis: "x" | "y", place: number, from = -Infinity, to = Infinity): number {
++  const spans: Array<[number, number]> = path.split("Z").filter(Boolean).flatMap(part => {
++    const points = part.slice(1).split("L").map(pair => pair.split(" ").map(Number)).map(([x, y]) => axis === "y" ? { cut: y, along: x } : { cut: x, along: y }), hits: number[] = [];
++    points.forEach((a, index) => { const b = points[(index + 1) % points.length]; if ((a.cut <= place) !== (b.cut <= place)) hits.push(a.along + (b.along - a.along) * (place - a.cut) / (b.cut - a.cut)); });
++    hits.sort((a, b) => a - b);
++    return hits.length > 1 ? [[hits[0], hits.at(-1)!] as [number, number]] : [];
++  });
++  let sum = 0, end = from;
++  for (const [a, b] of spans.sort((p, q) => p[0] - q[0])) { const start = Math.max(a, end), stop = Math.min(b, to); if (stop > start) { sum += stop - start; end = stop; } }
++  return sum;
++}
 +
-+describe("roads", () => {
-+  it("gives every line of one road a strip of its own, and crosses none that need not cross", () => {
-+    const users = Array.from({ length: 5 }, (_, n) => card(`u${n}`, 0, n * 96)), held = card("held", 432, 600, 200), items = new Map([...users, held].map(each => [each.id, each]));
-+    const lines = users.map((user, n): RoadLine => ({ id: String(n), road: "held in", from: out(user, 40), to: into(held, 40 + n * 24), ownItems: [user.id, "held"] })), ways = layRoads(lines, items, LOOK);
-+    const drawn = lines.map(line => corners(line, ways.get(line.id)!, items)), strips = drawn.map(points => points[1][0]).sort((a, b) => a - b);
-+    expect(strips.slice(1).map((x, n) => x - strips[n])).toEqual([3, 3, 3, 3]);
-+    expect(drawn.flatMap((a, n) => drawn.slice(n + 1).map(b => crossings(a, b))).reduce((sum, each) => sum + each)).toBe(0);
++describe("lines that run together", () => {
++  const users = Array.from({ length: 5 }, (_, n) => card(`u${n}`, 0, n * 120)), held = card("held", 432, 900, 200), items = mapOf(...users, held);
++  const lines = users.map((user, n): RoadLine => ({ id: String(n), road: "held in", from: out(user, 40), to: into(held, 60), ownItems: [user.id, "held"] })), tracks = [...tracksOf(lines, items).values()];
++
++  it("lie on one another between two columns, in the middle of the room there", () => {
++    for (const track of tracks) expect(track[1].x).toBe((288 + 432) / 2);
 +  });
 +
-+  it("sends a later line the way that an earlier one of its road has taken, where that is not much longer", () => {
-+    // Two files and a wall between them and the held one: over the wall is a little nearer for the second, under it runs the road.
-+    const a = card("a", 0, 500), b = card("b", 0, 200), wall = card("wall", 432, 200, 360), held = card("held", 864, 300), items = new Map([a, b, wall, held].map(each => [each.id, each]));
-+    const line = (from: PosedItem): RoadLine => ({ id: from.id, road: "held in", from: out(from, 40), to: into(held, 40), ownItems: [from.id, "held"] }), across = (id: string, price: number): number[] => corners(line(items.get(id)!), layRoads([line(a), line(b)], items, { ...LOOK, price }).get(id)!, items).map(([, y]) => y);
-+    expect(Math.min(...across("b", 0)), "each its own way").toBeLessThan(200);
-+    expect(Math.max(...across("b", 2)), "the way the road runs").toBeGreaterThan(560);
++  it("are one wire, as many times as wide as there are lines in it at each place", () => {
++    const path = roadShape(tracks, LOOK.width);
++    // Between the second and the third pin two lines have joined, and so on down to all five.
++    [1, 2, 3, 4, 5].forEach(count => expect(widthAt(path, "y", count * 120 + 20, 340, 380), `${count} lines`).toBeCloseTo(count * LOOK.width, 1));
 +  });
 +
-+  it("keeps two roads that pass one another apart", () => {
-+    const [a, b, c, d] = [card("a", 0, 0), card("b", 0, 600), card("c", 432, 0), card("d", 432, 600)], items = new Map([a, b, c, d].map(each => [each.id, each]));
-+    const lines: RoadLine[] = [{ id: "down", road: "d in", from: out(a, 40), to: into(d, 40), ownItems: ["a", "d"] }, { id: "up", road: "c in", from: out(b, 40), to: into(c, 40), ownItems: ["b", "c"] }], ways = layRoads(lines, items, LOOK);
-+    const [x, y] = lines.map(line => corners(line, ways.get(line.id)!, items)[1][0]);
-+    expect(Math.abs(x - y)).toBe(9);
++  it("are drawn as wide as the ones that are lit, when only some are", () => {
++    expect(widthAt(roadShape(tracks.slice(0, 2), LOOK.width), "y", 700, 340, 380)).toBeCloseTo(2 * LOOK.width, 1);
++  });
++
++  it("leave no gap anywhere between a pin and the far end", () => {
++    const path = roadShape(tracks, LOOK.width);
++    for (let y = 60; y < 940; y += 7) expect(widthAt(path, "y", y, 340, 380), `at height ${y}`).toBeGreaterThan(1);
++    for (let x = 290; x < 432; x += 7) expect(widthAt(path, "x", x), `at ${x} across`).toBeGreaterThan(1);
++  });
++
++  it("are as wide as they are many also where they run straight on from a pin, past the rows beside it", () => {
++    const track: Track = [{ x: 0, y: 0 }, { x: 700, y: 0 }], path = roadShape(Array.from({ length: 12 }, () => track), 3);
++    expect(widthAt(path, "x", 350)).toBeCloseTo(36, 1);
++    expect(widthAt(path, "x", 40), "beside the pin it keeps to its row").toBeLessThanOrEqual(20);
++  });
++
++  it("have no pinch where two bends meet in a short climb", () => {
++    const track: Track = [{ x: 0, y: 0 }, { x: 72, y: 0 }, { x: 72, y: 30 }, { x: 144, y: 30 }], path = roadShape([track, track, track, track], 3);
++    expect(widthAt(path, "y", 15)).toBeGreaterThan(9);
 +  });
 +});
---- a/packages/explorer/src/client/views/localView/line-roads.ts
++
++describe("the way a road takes", () => {
++  it("is the one an earlier line of it has taken, where that is not much longer", () => {
++    // Two files and a wall between them and the held one: over the wall is a little nearer for the second, under it runs the road.
++    const a = card("a", 0, 500), b = card("b", 0, 200), wall = card("wall", 432, 200, 360), held = card("held", 864, 300), items = mapOf(a, b, wall, held);
++    const line = (from: PosedItem): RoadLine => ({ id: from.id, road: "held in", from: out(from, 40), to: into(held, 40), ownItems: [from.id, "held"] });
++    const heights = (price: number): number[] => tracksOf([line(a), line(b)], items, { ...LOOK, price }).get("b")!.map(({ y }) => y);
++    expect(Math.min(...heights(0)), "each its own way").toBeLessThan(200);
++    expect(Math.max(...heights(2)), "the way the road runs").toBeGreaterThan(560);
++  });
++
++  it("is one for all that joins the same two cards", () => {
++    const a = card("a", 0, 0, 300), wall = card("wall", 432, 0, 300), held = card("held", 864, 0, 300), items = mapOf(a, wall, held);
++    const lines = [40, 100, 160, 260].map((y): RoadLine => ({ id: String(y), road: "held in", from: out(a, y), to: into(held, 300 - y), ownItems: ["a", "held"] })), tracks = [...tracksOf(lines, items).values()];
++    expect(new Set(tracks.map(track => track.length > 3 ? Math.round(track[2].y) : 0)).size).toBe(1);
++  });
++
++  it("keeps clear of the cards it passes by its own width", () => {
++    // Twelve lines through a gap of 80 between two cards: straight on from their pin they would lie on the upper one.
++    const a = card("a", 0, 0, 300), upper = card("upper", 432, 0, 130), lower = card("lower", 432, 210), held = card("held", 864, 0, 300), items = mapOf(a, upper, lower, held);
++    const lines = Array.from({ length: 12 }, (_, n): RoadLine => ({ id: String(n), road: "held in", from: out(a, 140), to: into(held, 20 + n * 24), ownItems: ["a", "held"] })), path = roadShape([...tracksOf(lines, items).values()], LOOK.width);
++    const half = widthAt(path, "x", 576) / 2, [{ y }] = [...tracksOf(lines, items).values()][0].slice(2);
++    expect(half * 2).toBeCloseTo(36, 1);
++    expect(y - half).toBeGreaterThan(130);
++    expect(y + half).toBeLessThan(210);
++  });
++});
++
++describe("two roads in one room", () => {
++  it("stand beside one another between two columns", () => {
++    const [a, b, c, d] = [card("a", 0, 0), card("b", 0, 600), card("c", 432, 0), card("d", 432, 600)], items = mapOf(a, b, c, d);
++    const tracks = tracksOf([{ id: "down", road: "d in", from: out(a, 40), to: into(d, 40), ownItems: ["a", "d"] }, { id: "up", road: "c in", from: out(b, 40), to: into(c, 40), ownItems: ["b", "c"] }], items);
++    expect(Math.abs(tracks.get("down")![1].x - tracks.get("up")![1].x)).toBe(LOOK.apart + LOOK.width);
++  });
++
++  it("stand over one another where both run level, whatever height each would have chosen", () => {
++    const free = { low: 0, high: 200 }, wide = { half: 8, from: 0, to: 500 };
++    const [first, second] = setApart([{ at: 90, ...wide, ...free }, { at: 93, ...wide, ...free }], 10);
++    expect(second - first).toBeCloseTo(26);
++    expect((first + second) / 2, "neither is asked to give way more than the other").toBeCloseTo(91.5);
++  });
++
++  it("come nearer to one another where the room is too low for both, and stay in it", () => {
++    const [first, second] = setApart([{ at: 20, half: 8, from: 0, to: 500, low: 0, high: 40 }, { at: 20, half: 8, from: 0, to: 500, low: 0, high: 40 }], 10);
++    expect(second - first).toBeGreaterThanOrEqual(17);
++    expect(first - 8).toBeGreaterThanOrEqual(1);
++    expect(second + 8).toBeLessThanOrEqual(39);
++  });
++
++  it("leave each other alone where they do not pass one another", () => {
++    const free = { low: 0, high: 100, half: 8 };
++    expect(setApart([{ at: 30, from: 0, to: 100, ...free }, { at: 33, from: 100, to: 200, ...free }], 10)).toEqual([30, 33]);
++  });
++});
+diff --git a/packages/explorer/src/client/views/localView/line-roads.ts b/packages/explorer/src/client/views/localView/line-roads.ts
+new file mode 100644
+--- /dev/null
 +++ b/packages/explorer/src/client/views/localView/line-roads.ts
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,323 @@
 +/**
-+ * Lays the lines of a held picture out as roads. The lines that a held card has on one side run beside one another for as
-+ * long as they go the same way, each on a strip of its own, so that a road is as wide as the lines in it are many, and a
-+ * line that leaves it is one of them and no other. Between two columns a road goes up and down in the middle of the room
-+ * there, so that the eye finds it in the same place every time.
++ * Lays the lines of a held picture out as roads, and draws each road as one wire. What a held card has on one side runs
++ * together for as long as it goes the same way: from every pin a branch, between two columns one trunk in the middle of
++ * the room there, and to every pin a branch again. A road is as wide as the lines in it are many, everywhere along it.
 + *
-+ * Which strip a line has follows from where it joins and where it leaves: strips cross only where the lines have to.
++ * A line keeps its own way along the middle of its road, so that it can be lit alone, pointed at and ridden.
 + * Pure: no DOM.
 + */
 +
@@ -250,15 +521,17 @@
 +export interface RoadLine { id: string; road: string; from: Port; to: Port; room?: Room; ownItems: readonly string[] }
 +/** What a road looks like, and what one costs. */
 +export interface RoadLook {
-+  /** What a pixel of new road costs beside a pixel of line: 0 asks nothing of the lines, and each goes its own way. */
++  /** What a pixel of new road costs beside a pixel of line. */
 +  price: number;
-+  /** From one strip to the next. */
-+  pitch: number;
-+  /** How wide a road turns. */
-+  bend: number;
++  /** How wide one line is; so many lines are so many times as wide. */
++  width: number;
 +  /** Between two roads in one room. */
 +  apart: number;
 +}
++/** A line laid: the road it is on, and its corners along the middle of that road. */
++export interface Laid { road: string; way: Way }
++/** A line where it stands on one frame: its corners from pin to pin. */
++export type Track = Array<{ x: number; y: number }>;
 +type Items = ReadonlyMap<string, PosedItem>;
 +interface Gutter { at: number; left: number; right: number; lane: Lane }
 +
@@ -274,28 +547,62 @@
 +  return gutters;
 +}
 +
-+/** The free room that a road finds at a height, between two places across the page: the one it is in, or, where it would lie on an edge, the nearest with room for it. */
-+function clearAt(at: number, from: number, to: number, need: number, items: Items, folders: readonly Rect[]): { low: number; high: number; middle: number } | null {
++/** The free room between two places across the page, from top to bottom. */
++function roomsOver(from: number, to: number, items: Items, folders: readonly Rect[], straight: readonly Rect[], lines: ReadonlySet<Room>): Array<{ low: number; high: number }> {
 +  const over = (left: number, right: number): boolean => left < to - 1 && right > from + 1, taken: Array<[number, number]> = [];
 +  for (const card of items.values()) if (over(card.left, card.left + card.width)) taken.push([card.top - (card.above ?? 0), card.top + card.height]);
 +  for (const { left, right, top, bottom } of folders) if (over(left, right)) taken.push([top - 1, top + 1], [bottom - 1, bottom + 1]);
++  for (const { left, right, top, bottom } of straight) if (over(left, right)) taken.push([top, bottom]);
++  // Not through a folder that holds neither end of one of its lines, nor out of the one that holds both.
++  for (const { round, inside } of lines) {
++    for (const { left, right, top, bottom } of round) if (over(left, right)) taken.push([top - 1, bottom + 1]);
++    for (const { left, right, top, bottom } of inside ?? []) if (over(left, right)) taken.push([-Infinity, top], [bottom, Infinity]);
++  }
 +  taken.sort((a, b) => a[0] - b[0]);
 +  const rooms: Array<{ low: number; high: number }> = [];
 +  let low = -Infinity;
-+  for (const [a, b] of taken) { if (a > low + 4) rooms.push({ low, high: a }); low = Math.max(low, b); }
-+  rooms.push({ low, high: Infinity });
-+  const away = (room: { low: number; high: number }): number => Math.max(0, room.low + 2 - at, at - room.high + 2), room = rooms.find(each => at > each.low + 2 && at < each.high - 2)
-+    ?? rooms.filter(each => each.high - each.low >= Math.min(need + 6, 14) && away(each) < 40).sort((a, b) => away(a) - away(b))[0];
-+  if (!room) return null;
-+  const half = Math.min(need / 2 + 3, (room.high - room.low) / 2);
-+  return { ...room, middle: Math.min(room.high - half, Math.max(room.low + half, at)) };
++  for (const [a, b] of taken) { if (a > low + 1) rooms.push({ low, high: a }); low = Math.max(low, b); }
++  if (low < Infinity) rooms.push({ low, high: Infinity });
++  return rooms;
++}
++/** How far from its own height a road looks for room. */
++const FAR = 60;
++/** Gives every level road the nearest room that has place for it beside those that came before it; where there is none, the one with the most; and with no room near it stays where it is. */
++function shareRooms(roads: ReadonlyArray<{ at: number; wide: number; from: number; to: number; rooms: ReadonlyArray<{ low: number; high: number }> }>, apart: number): Array<{ low: number; high: number }> {
++  const given: Array<{ low: number; high: number }> = [];
++  roads.forEach(({ at, wide, from, to, rooms }, index) => {
++    const away = (room: { low: number; high: number }): number => Math.max(0, room.low - at, at - room.high);
++    const left = (room: { low: number; high: number }): number => given.reduce((free, other, each) => roads[each].from < to - EPS && from < roads[each].to - EPS && other.low < room.high && room.low < other.high ? free - roads[each].wide - apart : free, room.high - room.low - 4);
++    const near = rooms.filter(each => away(each) < FAR).sort((a, b) => away(a) - away(b));
++    given[index] = near.find(each => left(each) >= wide) ?? near.sort((a, b) => left(b) - left(a) || away(a) - away(b))[0] ?? { low: at, high: at };
++  });
++  return given;
 +}
 +
-+interface Leg { line: number; index: number; axis: "x" | "y"; at: number; a: number; b: number }
++/** One of several things that stand over one another: where it would like to be, how far it reaches to both sides, and the room it has. */
++interface Level { at: number; half: number; low: number; high: number; /** Its reach across the page: only what overlaps there stands apart. */ from: number; to: number }
++/** Sets level roads apart that would lie on one another, each as near to its own place as the others leave it. In the order given, from top to bottom. */
++export function setApart(levels: readonly Level[], apart: number): number[] {
++  const meet = (p: Level, q: Level): boolean => p.from < q.to - EPS && q.from < p.to - EPS;
++  const lay = (gap: number): { places: number[]; fits: boolean } => {
++    // From the top each as high as it can be, from the foot each as low; between the two answers all of them stand apart as well.
++    const down = levels.map(({ at }) => at), up = [...down], least = (index: number, all: readonly number[]): number => levels.slice(0, index).reduce((most, other, each) => meet(other, levels[index]) ? Math.max(most, all[each] + other.half + levels[index].half + gap) : most, levels[index].low + levels[index].half + 2);
++    const most = (index: number, all: readonly number[]): number => levels.reduce((low, other, each) => each > index && meet(other, levels[index]) ? Math.min(low, all[each] - other.half - levels[index].half - gap) : low, levels[index].high - levels[index].half - 2);
++    levels.forEach((_, index) => { down[index] = Math.max(down[index], least(index, down)); });
++    for (let index = levels.length - 1; index >= 0; index--) { down[index] = Math.min(down[index], most(index, down)); up[index] = Math.min(up[index], most(index, up)); }
++    levels.forEach((_, index) => { up[index] = Math.max(up[index], least(index, up)); });
++    const places = down.map((place, index) => (place + up[index]) / 2);
++    return { places, fits: places.every((place, index) => place > least(index, places) - 0.5 && place < most(index, places) + 0.5) };
++  };
++  const gaps = [apart, apart * 0.6, apart * 0.3, 1];
++  for (const gap of gaps) { const made = lay(gap); if (made.fits) return made.places; }
++  return lay(0).places;
++}
++
 +const EPS = 0.75;
 +
-+/** How each line runs: its corners, on strips. A line that needs none, or that no road helps, has null. */
-+export function layRoads(lines: readonly RoadLine[], items: Items, look: RoadLook, folders: readonly Rect[] = []): Map<string, Way> {
++/** How each line runs: its corners, along the middle of its road. */
++export function layRoads(lines: readonly RoadLine[], items: Items, look: RoadLook, folders: readonly Rect[] = []): Map<string, Laid> {
 +  const gutters = guttersOf(items), taken = new Map<string, Array<[number, number]>>(), ways: Array<{ line: RoadLine; way: Way; points: Array<{ x: number; y: number }> } | null> = [], known = new Map<string, Way>();
 +  const keyOf = (road: string, axis: "x" | "y", at: number): string => `${road}\0${axis}${Math.round(at)}`;
 +  const covered = (key: string, from: number, to: number): number => {
@@ -305,19 +612,35 @@
 +    for (const [a, b] of [...parts].sort((p, q) => p[0] - q[0])) { const start = Math.max(a, end), stop = Math.min(b, high); if (stop > start) { sum += stop - start; end = stop; } }
 +    return sum / (high - low);
 +  };
++  // How many lines of a road join the same two things, at most: so wide is it where it passes others.
++  const pairs = new Map<string, number>(), most = new Map<string, number>(), pairOf = ({ road, ownItems }: RoadLine): string => `${road}\0${ownItems.join()}`;
++  for (const line of lines) { const count = (pairs.get(pairOf(line)) ?? 0) + 1; pairs.set(pairOf(line), count); most.set(line.road, Math.max(most.get(line.road) ?? 0, count)); }
 +  // The longest lines first: a short one then finds a road where it needs one.
 +  const order = lines.map((_, index) => index).sort((a, b) => Math.abs(lines[b].to.x - lines[b].from.x) - Math.abs(lines[a].to.x - lines[a].from.x) || Math.abs(lines[b].to.y - lines[b].from.y) - Math.abs(lines[a].to.y - lines[a].from.y) || a - b);
 +  for (const index of order) {
-+    const line = lines[index], { from, to } = line, forward = from.edge === "right" && to.edge === "left" && to.x > from.x, between = forward ? gutters.filter(({ at }) => at > from.x && at < to.x) : [];
-+    const pair = `${line.road}\0${line.ownItems.join()}`;
++    const line = lines[index], { from, to } = line, forward = from.edge === "right" && to.edge === "left" && to.x > from.x, inside = line.room?.inside, between = forward ? gutters.filter(({ at }) => at > from.x && at < to.x) : gutters.filter(({ at }) => !inside || at > inside[0].left && at < inside.at(-1)!.right);
++    const pair = pairOf(line);
 +    let way: Way | null;
-+    if (forward && between.length === 1) {
++    // A list may reach over several columns, and stand across the room between two of them.
++    const open = ({ at }: Gutter): boolean => ![...items.values()].some(({ left, width, top, height, above = 0 }) => left < at && left + width > at && top - above < Math.max(from.y, to.y) && top + height > Math.min(from.y, to.y));
++    if (forward && between.length === 1 && open(between[0])) {
 +      const card = line.ownItems.find(id => { const item = items.get(id); return item && Math.abs(item.left + item.width - from.x) < 1; }), lane: Lane = card === undefined ? between[0].lane : { by: card, edge: "right", off: between[0].at - from.x };
-+      way = Math.abs(to.y - from.y) < 1 ? null : [{ x: lane, y: { by: "from", edge: null } }, { x: lane, y: { by: "to", edge: null } }];
++      way = Math.abs(to.y - from.y) < 1 ? [] : [{ x: lane, y: { by: "from", edge: null } }, { x: lane, y: { by: "to", edge: null } }];
 +    } else if (known.has(pair)) way = known.get(pair)!.map(corner => ({ ...corner }));
 +    else {
-+      const shared: Shared = { middles: between.map(({ at, lane }) => ({ at, lane })), price: look.price, onRoad: (axis, at, a, b) => covered(keyOf(line.road, axis, at), a, b) };
-+      way = ((line.room && (findWay(from, to, items, line.room, shared) ?? findWay(from, to, items, { ...line.room, narrow: true }, shared))) ?? findWay(from, to, items, undefined, shared))?.way ?? null;
++      const half = most.get(line.road)! * look.width / 2, shared: Shared = { half, middles: between.map(({ at, lane }) => ({ at, lane })), outer: !forward, price: look.price, onRoad: (axis, at, a, b) => covered(keyOf(line.road, axis, at), a, b) };
++      // Clear of what it passes by its own width where that can be; else as near as one line may come; else also round the far side of the two cards, where a list stands across the room between them; else beside a card, off the middle of the room; else behind a card's buttons; else anywhere.
++      const slim: Shared = { ...shared, half: 0 }, round: Shared = { ...slim, middles: gutters.map(({ at, lane }) => ({ at, lane })), outer: true }, beside: Shared = { ...slim, middles: [] };
++      const tries: Array<[Room | undefined, Shared]> = [[line.room, shared], [line.room, slim], [line.room, round], [line.room, beside], ...line.room ? [[{ ...line.room, narrow: true }, beside], [undefined, beside]] as Array<[Room | undefined, Shared]> : []];
++      way = null;
++      for (const [room, by] of tries) if ((way = findWay(from, to, items, room, by)?.way ?? null)) break;
++      // Between its two climbs a road keeps the height of a card, not of one line's end: the others on it have other ends.
++      for (let at = 0; way && at + 1 < way.length; at++) {
++        const corner = way[at], next = way[at + 1];
++        if (corner.y.by !== next.y.by || corner.y.by !== "from" && corner.y.by !== "to") continue;
++        const y = corner.y.by === "from" ? from.y : to.y, card = line.ownItems.map(id => items.get(id)).find(item => item && y >= item.top - 1 && y <= item.top + item.height + 1);
++        if (card) corner.y = next.y = { by: card.id, edge: "top", off: card.top - (card.above ?? 0) - y };
++      }
 +      // What joins two cards goes one way, wherever on them it begins: only the climb beside each of the two is a line's own.
 +      const [first, last] = [between[0], between.at(-1)], isAt = (corner: Way[number] | undefined, gutter: Gutter | undefined): boolean => !!corner && !!gutter && Math.abs(laneAt(corner.x, true, from, to, items) - gutter.at) < 1;
 +      if (way && way.length > 2 && isAt(way[0], first) && isAt(way[1], first) && isAt(way.at(-1), last) && isAt(way.at(-2), last)) known.set(pair, way);
@@ -331,81 +654,181 @@
 +    }
 +  }
 +
-+  // Every straight stretch between two corners, by the lane it runs in.
-+  const legs: Leg[] = [], legsOf = ways.map((each, line): Leg[] => {
-+    if (!each) return [];
-+    return each.points.slice(1).map((b, index) => { const a = each.points[index], upright = Math.abs(a.x - b.x) < EPS && index > 0; return { line, index, axis: upright ? "x" : "y", at: upright ? a.x : a.y, a: upright ? a.y : a.x, b: upright ? b.y : b.x }; });
-+  });
-+  for (const some of legsOf) if (some.length > 1) legs.push(...some.slice(1, -1));
-+  const wayOn = (leg: Leg): { x: number; y: number } => { const by = Math.sign(leg.b - leg.a); return leg.axis === "x" ? { x: 0, y: by } : { x: by, y: 0 }; };
-+  /** Which of two lines that run together lies to the left of the other, as they go: by where they part company, before this stretch (-1) or after it (1). */
-+  const parted = (p: Leg, q: Leg, step: -1 | 1): number => {
-+    let one: Leg | undefined = p, two: Leg | undefined = q;
-+    for (let guard = 0; one && two && guard < 24; guard++) {
-+      const way = wayOn(one), left = { x: way.y, y: -way.x }, end = step > 0 ? "b" : "a", along = Math.sign(one.b - one.a) || 1, gap = (one[end] - two[end]) * along * step;
-+      const next: Leg | undefined = legsOf[one.line][one.index + step], after: Leg | undefined = legsOf[two.line][two.index + step];
-+      /** On which side of this stretch a line leaves it, or comes from: 1 to the left as it goes. */
-+      const side = (leg: Leg | undefined): number => { if (!leg) return 0; const to = wayOn(leg); return Math.sign((to.x * left.x + to.y * left.y) * step); };
-+      if (Math.abs(gap) > EPS) return gap < 0 ? side(next) : -side(after);
-+      if (!next || !after) return 0;
-+      if (side(next) !== side(after)) return Math.sign(side(next) - side(after));
-+      one = next; two = after;
++  // Where one road goes up and down, or across, it has one middle, whichever card each line was measured from.
++  interface Stretch { road: string; axis: "x" | "y"; at: number; lane: Lane; spans: Array<[number, number]>; shift: number; rooms: Set<Room> }
++  const stretches = new Map<string, Stretch>();
++  ways.forEach(each => {
++    if (!each) return;
++    const { line, way, points } = each;
++    for (let at = 0; at + 1 < way.length; at++) {
++      const a = points[at + 1], b = points[at + 2], axis = Math.abs(a.x - b.x) < EPS ? "x" : "y", place = axis === "x" ? a.x : a.y, key = keyOf(line.road, axis, place);
++      const known = stretches.get(key) ?? stretches.set(key, { road: line.road, axis, at: place, lane: way[at][axis], spans: [], shift: 0, rooms: new Set() }).get(key)!;
++      if (line.room) known.rooms.add(line.room);
++      known.spans.push(axis === "x" ? [Math.min(a.y, b.y), Math.max(a.y, b.y)] : [Math.min(a.x, b.x), Math.max(a.x, b.x)]);
 +    }
-+    return 0;
-+  };
-+  const together = new Map<string, Leg[]>();
-+  for (const leg of legs) { const key = `${keyOf(lines[leg.line].road, leg.axis, leg.at)}${Math.sign(leg.b - leg.a)}`; (together.get(key) ?? together.set(key, []).get(key)!).push(leg); }
-+  interface Strip { legs: Leg[]; axis: "x" | "y"; at: number; from: number; to: number; way: number }
-+  const strips = [...together.values()].map((all): Strip => {
-+    const scores = new Map(all.map(leg => [leg, all.reduce((sum, other) => other === leg ? sum : sum + parted(leg, other, -1) * 1.1 + parted(leg, other, 1), 0)]));
-+    return { legs: [...all].sort((p, q) => scores.get(q)! - scores.get(p)! || p.line - q.line), axis: all[0].axis, at: all[0].at, from: Math.min(...all.map(({ a, b }) => Math.min(a, b))), to: Math.max(...all.map(({ a, b }) => Math.max(a, b))), way: Math.sign(all[0].b - all[0].a) };
 +  });
++  const wideOf = ({ spans }: Stretch): number => { let most = 0; for (const [a] of spans) most = Math.max(most, spans.filter(([from, to]) => from <= a + EPS && to > a + EPS).length); return most * look.width; };
++  const endsOf = ({ spans }: Stretch): [number, number] => [Math.min(...spans.map(([a]) => a)), Math.max(...spans.map(([, b]) => b))];
++  // A line that goes straight on from its pin past another column takes room there too.
++  const straight = ways.flatMap(each => !each ? [] : [[each.points[0], each.points[1]], [each.points.at(-2)!, each.points.at(-1)!]].filter(([a, b]) => Math.abs(a.y - b.y) < EPS && Math.abs(a.x - b.x) > 300).map(([a, b]): Rect => ({ left: Math.min(a.x, b.x), right: Math.max(a.x, b.x), top: a.y - look.width - 2, bottom: a.y + look.width + 2 })));
 +  // Roads that pass one another in one room stand beside one another there; the others keep to the middle.
-+  const rooms = new Map<string, Strip[]>();
-+  for (const strip of strips) { const key = `${strip.axis}${Math.round(strip.at)}`; (rooms.get(key) ?? rooms.set(key, []).get(key)!).push(strip); }
-+  const shifts = new Map<string, number>();
++  const rooms = new Map<string, Stretch[]>(), level: Stretch[] = [];
++  for (const each of stretches.values()) {
++    if (each.axis === "y") { level.push(each); continue; } const key = `${each.axis}${Math.round(each.at)}`; (rooms.get(key) ?? rooms.set(key, []).get(key)!).push(each); }
 +  for (const all of rooms.values()) {
-+    const seen = new Set<Strip>();
++    const seen = new Set<Stretch>();
 +    for (const first of all) {
 +      if (seen.has(first)) continue;
 +      const cluster = [first]; seen.add(first);
-+      for (let at = 0; at < cluster.length; at++) for (const other of all) if (!seen.has(other) && cluster[at].from < other.to - EPS && other.from < cluster[at].to - EPS) { seen.add(other); cluster.push(other); }
-+      const { axis, at } = first, gutter = axis === "x" ? gutters.find(each => Math.abs(each.at - at) < 2) : undefined, wide = axis === "x" ? (gutter ? (gutter.right - gutter.left) * 0.62 : 16) : 20;
-+      // Which of two roads lies first across the room: the one whose lines come from there, or go there.
-+      const lean = (strip: Strip): number => strip.legs.reduce((sum, leg) => { const { points } = ways[leg.line]!, start = points[0], end = points.at(-1)!; return sum + (axis === "x" ? (start.y - end.y) * strip.way : start.y + end.y); }, 0) / strip.legs.length;
-+      cluster.sort((p, q) => axis === "x" ? Math.abs(p.to - p.from) - Math.abs(q.to - q.from) || lean(p) - lean(q) : lean(p) - lean(q));
-+      const count = cluster.reduce((sum, strip) => sum + strip.legs.length, 0), gaps = cluster.length - 1, need = (count - gaps - 1) * look.pitch + gaps * look.apart;
-+      let scale = axis === "x" && need > wide ? wide / need : 1;
-+      // A road that runs across lies in the middle of what is free there, between cards and the outlines of folders.
-+      const free = axis === "y" ? clearAt(at, Math.min(...cluster.map(strip => strip.from)), Math.max(...cluster.map(strip => strip.to)), need, items, folders) : null;
-+      if (free) scale = Math.min(scale, Math.max(0.2, (free.high - free.low - 6) / Math.max(need, 1)));
-+      let place = -need * scale / 2 + (free ? free.middle - at : 0);
-+      for (const strip of cluster) {
-+        // To the left as a line goes is the right of the page where it goes down.
-+        const across = strip.axis === "x" ? strip.way < 0 : strip.way > 0, row = across ? strip.legs : [...strip.legs].reverse();
-+        for (const leg of row) { shifts.set(`${leg.line}\0${leg.index}`, place); place += look.pitch * scale; }
-+        place += (look.apart - look.pitch) * scale;
-+      }
++      const meet = (p: Stretch, q: Stretch): boolean => { const [a, b] = endsOf(p), [c, d] = endsOf(q); return a < d - EPS && c < b - EPS; };
++      for (let at = 0; at < cluster.length; at++) for (const other of all) if (!seen.has(other) && meet(cluster[at], other)) { seen.add(other); cluster.push(other); }
++      const { at } = first, wide = new Map(cluster.map(each => [each, wideOf(each)])), filled = [...wide.values()].reduce((sum, each) => sum + each, 0);
++      // The room that is free there, between the cards and the folders that hold neither end. Where it is too narrow they stand nearer to one another.
++      const top = Math.min(...cluster.map(each => endsOf(each)[0])), bottom = Math.max(...cluster.map(each => endsOf(each)[1])), beside: Array<Omit<Rect, "top" | "bottom">> = [...items.values()].filter(card => card.top < bottom && card.top + card.height > top).map(card => ({ left: card.left, right: card.left + card.width }));
++      for (const { rooms: own } of cluster) for (const { round, inside } of own) { beside.push(...round.filter(each => each.top < bottom && each.bottom > top)); if (inside) beside.push({ left: -Infinity, right: inside[0].left }, { left: inside.at(-1)!.right, right: Infinity }); }
++      const low = Math.max(-Infinity, ...beside.filter(({ right }) => right <= at).map(({ right }) => right)) + 2, high = Math.min(Infinity, ...beside.filter(({ left }) => left >= at).map(({ left }) => left)) - 2;
++      const gap = cluster.length > 1 ? Math.max(1, Math.min(look.apart, (high - low - filled) / (cluster.length - 1))) : 0, need = filled + (cluster.length - 1) * gap;
++      // The shortest first: what it joins lies nearer.
++      cluster.sort((p, q) => { const [a, b] = endsOf(p), [c, d] = endsOf(q); return (b - a) - (d - c) || a - c; });
++      let place = Math.max(low - at, Math.min(high - at - need, -need / 2));
++      for (const each of cluster) { each.shift = place + wide.get(each)! / 2; place += wide.get(each)! + gap; }
 +    }
 +  }
-+  const made = new Map<string, Way>();
-+  ways.forEach((each, line) => {
++  // How far a level road reaches is known now that its climbs stand where they stay.
++  for (const each of level) each.spans = [];
++  ways.forEach(each => {
 +    if (!each) return;
-+    const way = each.way.map(corner => ({ ...corner })), own = legsOf[line];
-+    own.slice(1, -1).forEach((leg, at) => {
-+      const shift = shifts.get(`${line}\0${leg.index}`) ?? 0;
-+      for (const corner of [way[at], way[at + 1]]) corner[leg.axis] = { ...corner[leg.axis], shift };
-+    });
-+    // Strips of one road turn round one middle: the inner ones closer.
-+    way.forEach((corner, at) => {
-+      const before = own[at], after = own[at + 1], leg = after && after.index < own.length - 1 ? after : before, shift = shifts.get(`${line}\0${leg.index}`) ?? 0, other = leg === after ? before : after;
-+      const to = other ? Math.sign(other.b - other.a) : 1;
-+      corner.bend = Math.max(6, look.bend + shift * (leg === after ? to : -to));
-+    });
-+    made.set(each.line.id, way);
++    const { line: { road }, way, points } = each, moved = (point: { x: number }): number => point.x + (stretches.get(keyOf(road, "x", point.x))?.shift ?? 0);
++    for (let at = 0; at + 1 < way.length; at++) { const a = points[at + 1], b = points[at + 2]; if (Math.abs(a.x - b.x) >= EPS) stretches.get(keyOf(road, "y", a.y))!.spans.push([Math.min(moved(a), moved(b)), Math.max(moved(a), moved(b))]); }
++  });
++  // Level roads: what is shorter lies nearer to the card that both go round.
++  const long = (each: Stretch): number => { const [a, b] = endsOf(each); return b - a; };
++  level.sort((p, q) => Math.round(p.at / FAR * 2) - Math.round(q.at / FAR * 2) || long(p) - long(q));
++  const asked = level.map(each => { const [from, to] = endsOf(each); return { at: each.at, wide: wideOf(each), from, to, rooms: roomsOver(from, to, items, folders, straight, each.rooms) }; }), given = shareRooms(asked, look.apart / 2);
++  const inOrder = level.map((_, index) => index).sort((p, q) => (given[p].low === given[q].low ? 0 : given[p].low - given[q].low) || p - q), left = new Set(inOrder);
++  const touch = (p: number, q: number): boolean => asked[p].from < asked[q].to - EPS && asked[q].from < asked[p].to - EPS && given[p].low < given[q].high && given[q].low < given[p].high;
++  while (left.size) {
++    // Those that share room settle it between themselves.
++    const [first] = left, group = [first]; left.delete(first);
++    for (let at = 0; at < group.length; at++) for (const other of left) if (touch(group[at], other)) { left.delete(other); group.push(other); }
++    const together = inOrder.filter(index => group.includes(index));
++    setApart(together.map(index => ({ at: asked[index].at, half: asked[index].wide / 2, from: asked[index].from, to: asked[index].to, ...given[index] })), look.apart).forEach((place, each) => { const road = level[together[each]]; road.shift = place - road.at; });
++  }
++  const made = new Map<string, Laid>();
++  ways.forEach(each => {
++    if (!each) return;
++    const { line, points } = each, way = each.way.map(corner => ({ ...corner }));
++    for (let at = 0; at + 1 < way.length; at++) {
++      const a = points[at + 1], b = points[at + 2], axis = Math.abs(a.x - b.x) < EPS ? "x" : "y", { lane, shift } = stretches.get(keyOf(line.road, axis, axis === "x" ? a.x : a.y))!;
++      for (const corner of [way[at], way[at + 1]]) corner[axis] = { ...lane, shift };
++    }
++    made.set(line.id, { road: line.road, way });
 +  });
 +  return made;
 +}
++
++/** Where a laid line stands on this frame. */
++export const trackOf = (from: Port, to: Port, way: Way, items: Items): Track => [{ x: from.x, y: from.y }, ...way.map(({ x, y }) => ({ x: laneAt(x, true, from, to, items), y: laneAt(y, false, from, to, items) })), { x: to.x, y: to.y }];
++
++/** How far a branch reaches beside the trunk before it is one with it; how much of a row a branch may fill; and how far from its pin it has its whole width. */
++const REACH = 26, ROW = 20, FUNNEL = 16, PIN = 9;
++/** So far from a pin its neighbours' branches lie beside this one; farther on a road that runs straight has its whole width. */
++const BESIDE = 72;
++/** Over how much of its way a trunk grows or narrows where a branch meets it. */
++const SWELL = 30, soft = (part: number): number => { const t = Math.max(0, Math.min(1, part)); return t * t * (3 - 2 * t); }, STEPS = [0, 0.15, 0.3, 0.5, 0.7, 0.85, 1];
++
++/** A band along points, so wide at each of them, always drawn the same way round. */
++function band(points: Track, half: readonly number[]): string {
++  const left: Track = [], right: Track = [];
++  points.forEach((point, index) => {
++    const a = points[Math.max(0, index - 1)], b = points[Math.min(points.length - 1, index + 1)], long = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = -(b.y - a.y) / long * half[index], y = (b.x - a.x) / long * half[index];
++    left.push({ x: point.x + x, y: point.y + y }); right.push({ x: point.x - x, y: point.y - y });
++  });
++  const round = [...left, ...right.reverse()];
++  if (round.reduce((sum, { x, y }, index) => { const next = round[(index + 1) % round.length]; return sum + x * next.y - next.x * y; }, 0) < 0) round.reverse();
++  return `M${round.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
++}
++const curve = ([p, q, r, s]: Track, steps = 14): Track => Array.from({ length: steps + 1 }, (_, index) => { const t = index / steps, u = 1 - t, of = (axis: "x" | "y"): number => u * u * u * p[axis] + 3 * u * u * t * q[axis] + 3 * u * t * t * r[axis] + t * t * t * s[axis]; return { x: of("x"), y: of("y") }; });
++
++/** The shape of one road, or of some of its lines: branches and trunks, each as wide as its lines are many. */
++export function roadShape(tracks: readonly Track[], width: number): string {
++  const parts: string[] = [], turns = new Map<string, { at: Track[number]; from: Track[number]; to: Track[number]; back: number; on: number; count: number; came: string; goes: string }>();
++  interface Lane { axis: "x" | "y"; at: number; runs: Array<{ low: number; high: number; lowBend: number; highBend: number; lowPin: boolean; highPin: boolean }> }
++  const lanes = new Map<string, Lane>();
++  const round = (value: number): number => Math.round(value * 2) / 2, laneKey = (axis: "x" | "y", at: number): string => `${axis}${round(at)}`;
++  // How many lines go along each stretch, so that a branch reaches out from beside the whole of its trunk.
++  const spans = new Map<string, Array<[number, number]>>();
++  const legsOf = (track: Track): Array<{ axis: "x" | "y"; at: number; a: number; b: number }> => track.slice(1).map((b, index) => { const a = track[index], axis = Math.abs(a.x - b.x) < 0.75 && index > 0 ? "x" as const : "y" as const; return axis === "x" ? { axis, at: b.x, a: a.y, b: b.y } : { axis, at: b.y, a: a.x, b: b.x }; });
++  for (const track of tracks) for (const { axis, at, a, b } of legsOf(track)) { const key = laneKey(axis, at); (spans.get(key) ?? spans.set(key, []).get(key)!).push([Math.min(a, b), Math.max(a, b)]); }
++  const countAt = (key: string, place: number): number => (spans.get(key) ?? []).filter(([a, b]) => a <= place + 0.75 && b >= place - 0.75).length;
++  // Every line that turns at one place turns as wide as the narrowest of them there.
++  const corner = ({ x, y }: Track[number]): string => `${round(x)},${round(y)}`, bendAt = new Map<string, number>();
++  for (const track of tracks) {
++    const legs = legsOf(track);
++    legs.slice(1).forEach((leg, index) => {
++      const before = legs[index], long = Math.abs(before.b - before.a) / (index ? 2 : 1) - (index ? 0 : 6), next = Math.abs(leg.b - leg.a) / (index + 2 < legs.length ? 2 : 1) - (index + 2 < legs.length ? 0 : 6);
++      const trunk = Math.max(countAt(laneKey(before.axis, before.at), before.b), countAt(laneKey(leg.axis, leg.at), leg.a)) * width / 2, key = corner(track[index + 1]);
++      bendAt.set(key, Math.min(bendAt.get(key) ?? Infinity, Math.max(1, Math.min(REACH + trunk, long, next))));
++    });
++  }
++  for (const track of tracks) {
++    const legs = legsOf(track), bends = track.slice(1, -1).map(point => bendAt.get(corner(point))!);
++    legs.forEach((leg, index) => {
++      const key = laneKey(leg.axis, leg.at), lane = lanes.get(key) ?? lanes.set(key, { axis: leg.axis, at: leg.at, runs: [] }).get(key)!, first = index ? bends[index - 1] : 0, last = index < legs.length - 1 ? bends[index] : 0, up = leg.a <= leg.b;
++      lane.runs.push({ low: Math.min(leg.a, leg.b), high: Math.max(leg.a, leg.b), lowBend: up ? first : last, highBend: up ? last : first, lowPin: up ? index === 0 : index === legs.length - 1, highPin: up ? index === legs.length - 1 : index === 0 });
++      if (index === legs.length - 1) return;
++      const at = track[index + 1], next = legs[index + 1], bend = bends[index], from = track[index], to = track[index + 2], out = (point: Track[number]): Track[number] => { const long = Math.hypot(point.x - at.x, point.y - at.y) || 1; return { x: at.x + (point.x - at.x) / long * bend, y: at.y + (point.y - at.y) / long * bend }; };
++      const start = out(from), end = out(to), turn = [start, at, end].map(({ x, y }) => `${round(x)},${round(y)}`).join(" "), known = turns.get(turn);
++      if (known) known.count += 1; else turns.set(turn, { at, from: start, to: end, back: bend, on: bend, count: 1, came: laneKey(leg.axis, leg.at), goes: laneKey(next.axis, next.at) });
++    });
++  }
++  /** How wide a road is at a place of one of its stretches: as its lines are many, and no more than its row beside a pin. */
++  const widths = new Map([...lanes].map(([key, { axis, runs }]) => {
++    const cut = runs.map(run => ({ ...run,
++      lowJoins: runs.some(other => other.low < run.low - 0.75 && other.high > run.low + 0.75), highJoins: runs.some(other => other.high > run.high + 0.75 && other.low < run.high - 0.75) }));
++    const has = (run: typeof cut[number], place: number): number => {
++      if (place < run.low - 0.01 || place > run.high + 0.01) return 0;
++      const low = !run.lowBend ? 1 : run.lowJoins ? soft((place - run.low - run.lowBend) / Math.min(SWELL, run.lowBend) + 1) : place >= run.low + run.lowBend - 0.1 ? 1 : 0, high = !run.highBend ? 1 : run.highJoins ? soft((run.high - run.highBend - place) / Math.min(SWELL, run.highBend) + 1) : place <= run.high - run.highBend + 0.1 ? 1 : 0;
++      return Math.min(low, high);
++    };
++    const pins = axis === "y" ? cut.flatMap(run => [...run.lowPin ? [run.low] : [], ...run.highPin ? [run.high] : []]) : [];
++    const at = (place: number): number => {
++      const lines = cut.reduce((all, run) => all + has(run, place), 0) * width;
++      return Math.min(lines, ...pins.map(pin => { const away = Math.abs(place - pin); return Math.min(ROW, PIN + away * 1.5) + Math.max(0, away - BESIDE) * 0.5; }));
++    };
++    return [key, { cut, at }] as const;
++  }));
++  for (const { at, from, to, count, came, goes } of turns.values()) {
++    const along = (a: Track[number], b: Track[number]): Track[number] => { const long = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / long, y: (b.y - a.y) / long }; }, u = along(from, at), v = along(at, to);
++    const place = (key: string, point: Track[number]): number => key.startsWith("y") ? point.x : point.y, before = widths.get(came)!, after = widths.get(goes)!;
++    const whole = (key: string, point: Track[number], back: Track[number]): number => (key === came ? before : after).at(place(key, { x: point.x + back.x * 0.05, y: point.y + back.y * 0.05 }));
++    const wideIn = whole(came, from, { x: -u.x, y: -u.y }), wideOut = whole(goes, to, v), own = count * width, a = Math.min(own, wideIn * Math.min(1, count / Math.max(1, countAt(came, place(came, from))))), b = Math.min(own, wideOut * Math.min(1, count / Math.max(1, countAt(goes, place(goes, to)))));
++    // A branch leaves a trunk from the side it turns to, and joins one on the side it comes from.
++    const start = { x: from.x + v.x * (wideIn - a) / 2, y: from.y + v.y * (wideIn - a) / 2 }, end = { x: to.x - u.x * (wideOut - b) / 2, y: to.y - u.y * (wideOut - b) / 2 }, corner = { x: Math.abs(u.x) > 0.5 ? end.x : start.x, y: Math.abs(u.x) > 0.5 ? start.y : end.y }, k = 0.56;
++    const points = curve([start, { x: start.x + (corner.x - start.x) * k, y: start.y + (corner.y - start.y) * k }, { x: end.x + (corner.x - end.x) * k, y: end.y + (corner.y - end.y) * k }, end]);
++    parts.push(band(points, points.map((_, index) => (a + (b - a) * index / (points.length - 1)) / 2)));
++  }
++  for (const [key, { axis, at }] of lanes) {
++    const { cut, at: wideAt } = widths.get(key)!, places = [...new Set(cut.flatMap(run => [run.low, ...STEPS.map(part => run.low + run.lowBend - Math.min(SWELL, run.lowBend) * part), ...STEPS.map(part => run.high - run.highBend + Math.min(SWELL, run.highBend) * part), run.high, ...run.lowPin ? [run.low + 8, run.low + FUNNEL, run.low + BESIDE, run.low + BESIDE * 2, run.low + BESIDE * 3] : [], ...run.highPin ? [run.high - 8, run.high - FUNNEL, run.high - BESIDE, run.high - BESIDE * 2, run.high - BESIDE * 3] : []]).flatMap(place => [place - 0.02, place + 0.02]))].sort((a, b) => a - b);
++    let points: Track = [], half: number[] = [];
++    const flush = (): void => { if (points.length > 1) parts.push(band(points, half)); points = []; half = []; };
++    for (const place of places) {
++      const wide = wideAt(place);
++      if (wide < 0.01 * width) { flush(); continue; }
++      points.push(axis === "x" ? { x: at, y: place } : { x: place, y: at }); half.push(wide / 2);
++    }
++    flush();
++    // Where rows stand too near one another for a branch to curve, it runs up to the trunk itself.
++    for (const { low, high, lowBend, highBend } of cut) for (const [end, bend, out] of [[low, lowBend, 1], [high, highBend, -1]] as const) {
++      const trunk = bend ? widths.get(laneKey(axis === "x" ? "y" : "x", end))?.at(at) ?? 0 : 0;
++      if (!trunk || bend - trunk / 2 > 6 || bend <= trunk / 2 - 2) continue;
++      const wide = wideAt(end + out * (bend + 0.05)) / 2, ends = [end + out * Math.max(0, trunk / 2 - 2), end + out * (bend + 0.5)];
++      parts.push(band(ends.map(place => axis === "x" ? { x: at, y: place } : { x: place, y: at }), [wide, wide]));
++    }
++  }
++  return parts.join("");
++}
+diff --git a/packages/explorer/src/client/views/localView/line-ways.ts b/packages/explorer/src/client/views/localView/line-ways.ts
 --- a/packages/explorer/src/client/views/localView/line-ways.ts
 +++ b/packages/explorer/src/client/views/localView/line-ways.ts
 @@ -20,9 +20,9 @@
@@ -454,7 +877,7 @@
      const start = { x: at.x + (before.x - at.x) / back * round, y: at.y + (before.y - at.y) / back * round }, end = { x: at.x + (after.x - at.x) / on * round, y: at.y + (after.y - at.y) / on * round };
      path += ` L ${start.x} ${start.y} Q ${at.x} ${at.y} ${end.x} ${end.y}`;
    }
-@@ -153,10 +167,21 @@
+@@ -153,10 +167,26 @@
    return low;
  };
  
@@ -462,32 +885,55 @@
 +export interface Shared {
 +  /** Where lines go up and down between two columns. */
 +  middles: ReadonlyArray<{ at: number; lane: Lane }>;
++  /** Whether lines also go up and down beside the first column and the last, as one that leads back does. */
++  outer: boolean;
 +  /** The part of a stretch, from 0 to 1, that is on the road already. */
 +  onRoad(axis: "x" | "y", at: number, from: number, to: number): number;
 +  /** What a pixel of new road costs, where a pixel of a line costs 1. */
 +  price: number;
++  /** Half as wide as the road is where it is widest: it keeps that much further from what it passes. */
++  half: number;
 +}
 +
  /** The way with the fewest turns and the least length through the clear lanes, and what it costs; null where there is none. */
 -export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHERE): { way: Way; cost: number } | null {
-+export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHERE, shared: Shared | null = null): { way: Way; cost: number } | null {
-   const cards = [...items.values()], { beside, inside, round, between, names } = room, gaps = room.narrow ? gapsAbove(cards) : null;
+-  const cards = [...items.values()], { beside, inside, round, between, names } = room, gaps = room.narrow ? gapsAbove(cards) : null;
 -  const exit = (port: Port): Point => across(port.edge) ? { x: port.x + outward(port.edge) * beside, y: port.y } : { x: port.x, y: port.y + outward(port.edge) * LANE };
-+  const middleBeside = (port: Port): number | undefined => { const all = shared?.middles.filter(({ at }) => (at - port.x) * outward(port.edge) > 0) ?? []; return all.length ? all.reduce((best, each) => Math.abs(each.at - port.x) < Math.abs(best.at - port.x) ? each : best).at : undefined; };
++export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHERE, shared: Shared | null = null): { way: Way; cost: number } | null {
++  const cards = [...items.values()], { beside, inside, round, between, names } = room, gaps = room.narrow ? gapsAbove(cards) : null, half = shared?.half ?? 0;
++  const lefts = cards.map(({ left }) => left), rights = cards.map(({ left, width }) => left + width), firstLeft = Math.min(...lefts), lastRight = Math.max(...rights);
++  const middleBeside = (port: Port): number | undefined => { const all = shared?.middles.filter(({ at }) => (at - port.x) * outward(port.edge) > 0 && Math.abs(at - port.x) < 400) ?? []; return all.length ? all.reduce((best, each) => Math.abs(each.at - port.x) < Math.abs(best.at - port.x) ? each : best).at : undefined; };
 +  const exit = (port: Port): Point => across(port.edge) ? { x: middleBeside(port) ?? port.x + outward(port.edge) * beside, y: port.y } : { x: port.x, y: port.y + outward(port.edge) * LANE };
    const first = exit(from), last = exit(to);
    const owner = (port: Port, end: "from" | "to"): Lane => {
      // The lane beside the port's own card, so that it follows the card as it moves.
-@@ -169,7 +194,7 @@
+@@ -169,10 +199,10 @@
      return card ? [{ at, lane: { by: id, edge, off: edge === "top" ? topOf(card) - at : at - card.top - card.height } }] : [];
    };
    const grid: Grid = {
 -    xs: [...cards.flatMap(card => [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }, { at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }]),
-+    xs: shared?.middles.length ? [...shared.middles] : [...cards.flatMap(card => [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }, { at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }]),
++    xs: shared?.middles.length ? [...shared.middles, ...shared.outer ? cards.flatMap(card => [...card.left === firstLeft ? [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }] : [], ...card.left + card.width === lastRight ? [{ at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }] : []]) : []] : [...cards.flatMap(card => [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }, { at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }]),
        { at: first.x, lane: across(from.edge) ? owner(from, "from") : { by: "from", edge: null } }, { at: last.x, lane: across(to.edge) ? owner(to, "to") : { by: "to", edge: null } }],
-     ys: [...cards.flatMap(card => [{ at: topOf(card) - LANE, lane: { by: card.id, edge: "top" as const } }, { at: card.top + card.height + LANE, lane: { by: card.id, edge: "bottom" as const } }]),
-       ...[...gaps ?? []].map(([id, { gap }]) => { const card = items.get(id)!; return { at: card.top - gap / 2, lane: { by: id, edge: "top" as const, off: gap / 2 - (card.above ?? 0) } }; }), ...round.flatMap(each => [...past(each.first, "top", each.top - PAST), ...past(each.last, "bottom", each.bottom + PAST)]),
-@@ -247,7 +272,8 @@
+-    ys: [...cards.flatMap(card => [{ at: topOf(card) - LANE, lane: { by: card.id, edge: "top" as const } }, { at: card.top + card.height + LANE, lane: { by: card.id, edge: "bottom" as const } }]),
+-      ...[...gaps ?? []].map(([id, { gap }]) => { const card = items.get(id)!; return { at: card.top - gap / 2, lane: { by: id, edge: "top" as const, off: gap / 2 - (card.above ?? 0) } }; }), ...round.flatMap(each => [...past(each.first, "top", each.top - PAST), ...past(each.last, "bottom", each.bottom + PAST)]),
++    ys: [...cards.flatMap(card => [{ at: topOf(card) - LANE - half, lane: { by: card.id, edge: "top" as const, off: LANE + half } }, { at: card.top + card.height + LANE + half, lane: { by: card.id, edge: "bottom" as const, off: LANE + half } }]),
++      ...[...gaps ?? []].map(([id, { gap }]) => { const card = items.get(id)!; return { at: card.top - gap / 2, lane: { by: id, edge: "top" as const, off: gap / 2 - (card.above ?? 0) } }; }), ...round.flatMap(each => [...past(each.first, "top", each.top - PAST - half), ...past(each.last, "bottom", each.bottom + PAST + half)]),
+       { at: first.y, lane: across(from.edge) ? { by: "from", edge: null } : owner(from, "from") }, { at: last.y, lane: across(to.edge) ? { by: "to", edge: null } : owner(to, "to") }]
+   };
+   for (const lanes of [grid.xs, grid.ys]) {
+@@ -193,9 +223,9 @@
+   const under = new Map([...gaps ?? []].map(([, { gap, over }]) => [over, gap]));
+   for (const card of cards) {
+     const above = gaps?.get(card.id)?.gap, below = under.get(card.id);
+-    block({ left: card.left - NEAR, right: card.left + card.width + NEAR, top: above === undefined ? topOf(card) - CLEAR : card.top - above / 2 + 1, bottom: card.top + card.height + (below === undefined ? CLEAR : below / 2 - 1) });
++    block({ left: card.left - NEAR, right: card.left + card.width + NEAR, top: above === undefined ? topOf(card) - CLEAR - half : card.top - above / 2 + 1, bottom: card.top + card.height + (below === undefined ? CLEAR + half : below / 2 - 1) });
+   }
+-  for (const { left, right, top, bottom } of round) block({ left: left - NEAR, right: right + NEAR, top: top - NEAR, bottom: bottom + NEAR });
++  for (const { left, right, top, bottom } of round) block({ left: left - NEAR, right: right + NEAR, top: top - NEAR - half, bottom: bottom + NEAR + half });
+   for (const each of [...names, ...between]) block(each, false);
+   // What an upright step costs beside its length: a step over a stranger's upper edge crosses the whole of it.
+   const over = new Float64Array(wide * high);
+@@ -247,7 +277,8 @@
      }
      const x = at % wide, y = (at - x) / wide;
      const step = (next: number, dir: number, length: number): void => {
@@ -497,51 +943,92 @@
        if (price < costs[key]) { costs[key] = price; came[key] = state; push(price, key); }
      };
      if (x + 1 < wide && !level[at]) step(at + 1, 0, xs[x + 1].at - xs[x].at);
+diff --git a/packages/explorer/src/client/views/localView/thing-renderer.ts b/packages/explorer/src/client/views/localView/thing-renderer.ts
 --- a/packages/explorer/src/client/views/localView/thing-renderer.ts
 +++ b/packages/explorer/src/client/views/localView/thing-renderer.ts
-@@ -359,7 +359,7 @@
+@@ -205,7 +205,9 @@
+ 
+   const screen = screenOf(controller), { frame, room } = screen;
+ 
+-  const lanes = room.width / READ_SCALE >= 3 * CARD + 2 * LANES ? LANES : LANES / 2;
++  const lineWide = roadWidthOf([...lines.values()], isHeld, state.tuning.localMap.roadWidth), usual = room.width / READ_SCALE >= 3 * CARD + 2 * LANES ? LANES : LANES / 2;
++  // A busy road has more room, in whole steps.
++  const lanes = usual + (state.tuning.localMap.roads > 0 ? Math.max(0, Math.ceil((busiest([...lines.values()], isHeld) * lineWide - 2 * STEP) / STEP)) * STEP : 0);
+   /**
+    * The columns a list of so many names is read down in. It fills those its folder has already before it is higher than a
+    * third of the window, so that what is held stays in sight below it, and takes more of its own only where it is long;
+@@ -359,7 +361,7 @@
      joining.set(JSON.stringify([line.from, at, line.to, on]), { from: line.from, at, to: line.to, on });
    }
  
 -  const standingLines = [...joining.values()], weights = { ...startCostsOf(state.tuning.localMap), tightness: TIGHTNESS };
-+  const standingLines = [...joining.values()], weights = { ...startCostsOf(state.tuning.localMap), tightness: TIGHTNESS, road: state.tuning.localMap.roadsCards };
++  const standingLines = [...joining.values()], weights = { ...startCostsOf(state.tuning.localMap), tightness: TIGHTNESS, through: state.tuning.localMap.through, roadWidth: state.tuning.localMap.roads > 0 ? lineWide : 0 };
    const broughtOut = [...directories.keys()].flatMap(list => [...names.get(list)?.keys() ?? []].flatMap(id => id !== REST && (standsIn.get(id) === id || wanted.has(id)) ? [{ list, at: rowOf(list, id), card: id }] : []))
      .concat([...sheets.keys()].filter(isAside).map(key => ({ list: out.get(key)!.thing, at: rowOf(out.get(key)!.thing, out.get(key)!.key), card: key })));
  
-@@ -723,7 +723,7 @@
+@@ -709,6 +711,23 @@
+   return open.has(key) ? new Set([...open].filter(each => !isUnder(each, key))) : new Set([...open, key]);
+ }
+ 
++/** How wide one line of a road is: as asked, or less in a picture whose busiest road would then be wider than the room it can have. */
++const WIDEST = 168;
++/** The width that a line of this picture has. */
++export function roadWidthOf(lines: readonly PairLine[], held: ReadonlySet<string>, asked: number): number {
++  return Math.min(asked, WIDEST / Math.max(1, busiest(lines, held)));
++}
++/** How many lines the busiest side of a held card has. */
++function busiest(lines: readonly PairLine[], held: ReadonlySet<string>): number {
++  const sides = new Map<string, Set<string>>();
++  for (const { from, to, links, asked } of lines) if (asked) for (const [id, side] of [[from, "out"], [to, "in"]] as const) if (held.has(id)) {
++    const all = sides.get(`${id} ${side}`) ?? sides.set(`${id} ${side}`, new Set()).get(`${id} ${side}`)!;
++    // A line ends at a name of a card, or at a file of a list.
++    for (const link of links) all.add(JSON.stringify([from, from === end(link.target) ? link.targetSymbol : end(link.target), to, to === end(link.source) ? link.sourceSymbol : end(link.source)]));
++  }
++  return Math.max(0, ...[...sides.values()].map(all => all.size));
++}
++
+ /** Draw the lines of the picture as it stands on this frame, and light what the attended line reaches. */
+ export function drawPicture(controller: LocalViewController, stage: BranchStage): void {
+   const { things, pose, root } = stage;
+@@ -723,7 +742,7 @@
    const attention = stands ? { thing: pointed.key!, key: null } : pointed;
    const reached = drawThingWires({
      runtime: controller.runtime, picture: things, items: inParts(pose.items, things.columns), standing: inParts(stage.move?.to.items ?? pose.items, things.columns), offset: { left: root.offsetLeft, top: root.offsetTop },
 -    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, mirrorAxis: things.mirrored ? root.offsetLeft : null,
-+    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, roads: controller.options.state.tuning.localMap.roads, mirrorAxis: things.mirrored ? root.offsetLeft : null,
++    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, roads: controller.options.state.tuning.localMap.roads, roadWidth: roadWidthOf(things.lines, things.held, controller.options.state.tuning.localMap.roadWidth), lit: controller.litLines, mirrorAxis: things.mirrored ? root.offsetLeft : null,
      presence: id => { const opacity = stage.wrappers.get(id)?.style.opacity; return opacity ? Number(opacity) : 1; },
      answer: carries => ({ words: wireWords(carries, name), carries: [...carries], names: new Map(carries.flatMap(edge => [[edge.sourceId, name(edge.sourceId)], [edge.targetId, name(edge.targetId)]] as const)) })
    });
+diff --git a/packages/explorer/src/client/views/localView/thing-wires.ts b/packages/explorer/src/client/views/localView/thing-wires.ts
 --- a/packages/explorer/src/client/views/localView/thing-wires.ts
 +++ b/packages/explorer/src/client/views/localView/thing-wires.ts
 @@ -9,6 +9,7 @@
  
  import type { PosedItem } from "./branch-motion";
  import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
-+import { layRoads, type RoadLine, type RoadLook } from "./line-roads";
++import { layRoads, roadShape, trackOf, type Laid, type RoadLine, type Track } from "./line-roads";
  import { drawWay, findWay, isClear, roomBetween, type Port, type Room, type Way } from "./line-ways";
  import { returningReferences } from "./returning-connections";
  import type { LocalViewRuntime } from "./runtime";
-@@ -37,6 +38,8 @@
+@@ -37,6 +38,12 @@
    /** The line whose words a press pinned: it stays drawn as it was pressed while they stand. */
    held: string | null;
    moving: boolean;
 +  /** What a pixel of road costs; at 0 every line goes its own way. */
 +  roads: number;
++  /** How wide one line of a road is. */
++  roadWidth: number;
++  /** The lines a panel holds lit, by their keys; null where it holds none. */
++  lit: ReadonlySet<string> | null;
    mirrorAxis: number | null;
    /** How present a thing is while it fades in, from 0 to 1. */
    presence(thing: string): number;
-@@ -49,12 +52,12 @@
+@@ -49,12 +56,12 @@
  const SVG = "http://www.w3.org/2000/svg";
  
  /** What has been worked out for a still picture: each line's way, and which references lead back. */
 -interface Worked { ways: Map<string, Way | null>; rooms: Map<string, Room | undefined>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
-+interface Worked { roads: Map<string, Map<string, Way>>; ways: Map<string, Way | null>; rooms: Map<string, Room | undefined>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
++interface Worked { roads: Map<string, Map<string, Laid>>; ways: Map<string, Way | null>; rooms: Map<string, Room | undefined>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
  const workedOut = new WeakMap<ReadonlyMap<string, PosedItem>, Worked>();
  const workOf = (standing: ReadonlyMap<string, PosedItem>): Worked => {
    const kept = workedOut.get(standing);
@@ -551,7 +1038,7 @@
    workedOut.set(standing, made);
    return made;
  };
-@@ -74,6 +77,33 @@
+@@ -74,6 +81,33 @@
    return way;
  }
  
@@ -560,11 +1047,11 @@
 +  if (!rooms.has(pair)) rooms.set(pair, roomBetween(line.from, line.to, picture.folders, picture.origin, standing, id => id.split(COLUMN)[0]));
 +  return rooms.get(pair);
 +};
-+/** From one strip of a road to the next, how wide it turns, and the room between two roads that pass one another. */
-+const ROADS: Omit<RoadLook, "price"> = { pitch: 3, bend: 44, apart: 9 };
++/** The room between two roads that pass one another, and how wide a line on a road turns. */
++const APART = 10, BEND = 30;
 +
 +/** The ways of all lines that are drawn at rest, laid out together; and of those a pointer brings, beside them. */
-+function roadsOf(some: ReadonlyArray<{ line: PairLine; thread: Thread; back: boolean }>, picture: ThingsPicture, standing: ReadonlyMap<string, PosedItem>, name: string, price: number): Map<string, Way> {
++function roadsOf(some: ReadonlyArray<{ line: PairLine; thread: Thread; back: boolean }>, picture: ThingsPicture, standing: ReadonlyMap<string, PosedItem>, name: string, price: number, width: number): Map<string, Laid> {
 +  const { roads } = workOf(standing), kept = roads.get(name);
 +  if (kept) return kept;
 +  // A line between two held cards is on the road of the one with more lines.
@@ -574,10 +1061,10 @@
 +    const a = standing.get(line.from), b = standing.get(line.to);
 +    if (!a || !b) return [];
 +    const of = [line.from, line.to].filter(id => picture.held.has(id)).sort((x, y) => count.get(y)! - count.get(x)!)[0] ?? line.from;
-+    return [{ id: thread.key, road: `${of}${back ? " back" : ""}${of === line.from ? " out" : " in"}`, from: pinAt(a, picture.names.get(line.from)?.get(thread.a ?? ""), "right", thread.a === null).port, to: pinAt(b, picture.names.get(line.to)?.get(thread.b ?? ""), "left", thread.b === null).port,
++    return [{ id: thread.key, road: JSON.stringify([of, of === line.from ? "out" : "in", back ? "back" : "", line.asked && thread.links.every(link => picture.isMaybe(link)) ? "maybe" : ""]), from: pinAt(a, picture.names.get(line.from)?.get(thread.a ?? ""), "right", thread.a === null).port, to: pinAt(b, picture.names.get(line.to)?.get(thread.b ?? ""), "left", thread.b === null).port,
 +      room: roomOf(line, picture, standing), ownItems: [...standing.keys()].filter(id => [line.from, line.to].includes(id.split(COLUMN)[0])) }];
 +  });
-+  const made = layRoads(lines, standing, { ...ROADS, price }, picture.folders.flatMap(({ segments }) => segments.map(({ left, right, top, bottom }) => ({ left: left - picture.origin.left, right: right - picture.origin.left, top: top - picture.origin.top, bottom: bottom - picture.origin.top }))));
++  const made = layRoads(lines, standing, { price, width, apart: APART }, picture.folders.flatMap(({ segments }) => segments.map(({ left, right, top, bottom }) => ({ left: left - picture.origin.left, right: right - picture.origin.left, top: top - picture.origin.top, bottom: bottom - picture.origin.top }))));
 +  roads.set(name, made);
 +  return made;
 +}
@@ -585,25 +1072,66 @@
  /** The references that close a circle of files using one another and lead back against the reading order, of those drawn at rest. */
  function backOf(picture: ThingsPicture, everything: boolean, standing: ReadonlyMap<string, PosedItem>): ReadonlySet<PairLine["links"][number]> {
    const { back } = workOf(standing), known = back.get(everything);
-@@ -133,6 +163,8 @@
+@@ -133,6 +167,9 @@
    const waiting: Waiting[] = [];
    const isOn = ({ line, a, b }: Thread): boolean => !!at && (at.key === null ? touches(line) : line.from === at.thing && a === at.key || line.to === at.thing && b === at.key);
  
 +  const all = drawn.flatMap(line => threadsOf(line, picture).map(thread => ({ line, thread, back: thread.links.some(link => back.has(link)) }))), atRest = ({ line }: { line: PairLine }): boolean => line.asked || everything;
-+  const roads = wires.roads > 0 ? new Map([...roadsOf(all.filter(atRest), picture, wires.standing, String(everything), wires.roads), ...at ? roadsOf(all.filter(each => !atRest(each)), picture, wires.standing, `at ${at.thing}`, wires.roads) : []]) : null;
++  const roads = wires.roads > 0 ? new Map([...roadsOf(all.filter(atRest), picture, wires.standing, String(everything), wires.roads, wires.roadWidth), ...at ? roadsOf(all.filter(each => !atRest(each)), picture, wires.standing, `at ${at.thing}`, wires.roads, wires.roadWidth) : []]) : null;
++  const onRoads = new Map<string, Array<{ key: string; track: Track; on: boolean; lit: boolean; atRest: boolean; presence: number }>>();
    for (const line of drawn) {
      const from = items.get(line.from), to = items.get(line.to), last = [wires.standing.get(line.from) ?? from, wires.standing.get(line.to) ?? to] as const;
      if (!from || !to || !last[0] || !last[1]) continue;
-@@ -152,7 +184,7 @@
+@@ -152,7 +189,14 @@
          return made;
        });
        const standing = [pinAt(last[0], boxes[0], "right", a === null).port, pinAt(last[1], boxes[1], "left", b === null).port] as const;
 -      waiting.push({ from: JSON.stringify([line.from, a]), way: wayOf(line, standing[0], standing[1], picture, wires.standing),
-+      waiting.push({ from: JSON.stringify([line.from, a]), way: roads ? roads.get(key) ?? null : wayOf(line, standing[0], standing[1], picture, wires.standing), laid: roads !== null,
++      const laid = roads?.get(key);
++      if (laid) {
++        const track = trackOf(start.port, finish.port, laid.way, items), lit = wires.lit?.has(key) ?? false;
++        track[0] = { x: start.x, y: start.port.y }; track[track.length - 1] = { x: finish.x, y: finish.port.y };
++        (onRoads.get(laid.road) ?? onRoads.set(laid.road, []).get(laid.road)!).push({ key, track, on, lit, atRest: line.asked || everything, presence });
++      }
++      element.classList.toggle("thing-line--carried", !!laid);
++      waiting.push({ from: JSON.stringify([line.from, a]), way: laid ? laid.way.map(corner => ({ ...corner, bend: BEND })) : roads ? null : wayOf(line, standing[0], standing[1], picture, wires.standing), laid: roads !== null,
          draw: way => element.setAttribute("d", `M ${start.x} ${start.port.y} L ${drawWay(start.port, finish.port, way, items).slice(2)} L ${finish.x} ${finish.port.y}`) });
        element.dataset.references = String(referencesOf(edge));
        element.style.strokeOpacity = String(presence);
-@@ -200,7 +232,7 @@
+@@ -170,6 +214,32 @@
+   }
+ 
+   drawApart(waiting);
++  for (const band of layer.elements.values()) if (band.classList.contains("wire-band")) delete band.dataset.road;
++  for (const [road, tracks] of onRoads) {
++    const [, side, back, maybe] = JSON.parse(road) as [string, string, string, string], [{ track: first }] = tracks;
++    // One road has one colour at each place across the page, so that it is one wire to the eye: the turn from the one role to the other lies in the room beside its held card.
++    const start = first[0], finish = first.at(-1)!, near = side === "out" ? Math.min(...tracks.map(({ track }) => (track.length > 2 ? track[1].x : track.at(-1)!.x))) : Math.max(...tracks.map(({ track }) => (track.length > 2 ? track.at(-2)!.x : track[0].x)));
++    const ends = side === "out" ? [{ x: start.x, y: 0 }, { x: start.x + 2 * (near - start.x), y: 0 }] : [{ x: finish.x - 2 * (finish.x - near), y: 0 }, { x: finish.x, y: 0 }];
++    for (const { key, track } of tracks) { const band = layer.elements.get(JSON.stringify([key, "band"])); if (band) Object.assign(band.dataset, { road, fromY: String(Math.round(track[0].y)), toY: String(Math.round(track.at(-1)!.y)) }); }
++    const draw = (name: string, some: typeof tracks): void => {
++      if (!some.length) return;
++      const key = JSON.stringify([name, road]), gradient = gradientFor(layer, key, ends[0], ends[1], SVG), path = elementFor(layer, seen, key, () => {
++        const made = document.createElementNS(SVG, "path");
++        made.classList.add("thing-road");
++        made.setAttribute("fill", `url(#${gradient})`);
++        return made;
++      }, name === "road");
++      path.setAttribute("d", roadShape(some.map(({ track }) => track), wires.roadWidth));
++      path.dataset.lines = String(some.length);
++      path.classList.toggle("thing-road--back", back !== "");
++      path.classList.toggle("thing-road--maybe", maybe !== "");
++      path.classList.toggle("thing-road--lit", name !== "road");
++      path.classList.toggle("thing-road--faint", name === "road" && (wires.lit !== null || at !== null));
++      path.style.fillOpacity = String(Math.min(...some.map(({ presence }) => presence)));
++    };
++    draw("road", tracks.filter(each => each.atRest));
++    draw("road lit", tracks.filter(each => wires.lit ? each.lit : each.on));
++  }
+ 
+   for (const [id, from] of picture.out) {
+     const parent = items.get(from.thing), item = items.get(id), line = picture.names.get(from.thing)?.get(from.key);
+@@ -200,7 +270,7 @@
  }
  
  /** A line still to be drawn: the name it leaves, and its way. */
@@ -612,7 +1140,7 @@
  
  /** Draw the lines, those that share a lane a little apart in it. Lines of one name are one line for as long as they go the same way. */
  function drawApart(lines: readonly Waiting[]): void {
-@@ -208,9 +240,9 @@
+@@ -208,9 +278,9 @@
      const last = way[index], upright = last.x.by === point.x.by && last.x.edge === point.x.edge && last.x.off === point.x.off, lane = upright ? point.x : point.y;
      return lane.edge ? [[JSON.stringify([lane.by, lane.edge, Math.round(lane.off ?? 0)]), upright ? "x" : "y", index]] : [];
    });
@@ -625,9 +1153,246 @@
      const apart = way.map(point => ({ ...point }));
      for (const [lane, axis, at] of legs(way)) {
        const sharing = lanes.get(lane)!, shift = (sharing.indexOf(from) - (sharing.length - 1) / 2) * Math.min(5, 9 / sharing.length);
+diff --git a/packages/explorer/src/client/views/localView/wire-answers.ts b/packages/explorer/src/client/views/localView/wire-answers.ts
+--- a/packages/explorer/src/client/views/localView/wire-answers.ts
++++ b/packages/explorer/src/client/views/localView/wire-answers.ts
+@@ -52,7 +52,7 @@
+ import type { LocalEdge, LocalViewOptions } from "./types";
+ import { memberAt } from "./wire-gathering";
+ import { remainderWidth, splitLane } from "./wire-peel";
+-import { reachOf, wireAt, type Reach } from "./wire-reach";
++import { distanceTo, reachOf, wireAt, type Reach } from "./wire-reach";
+ import { headText, listText, referencesText, sentence, subjectText, wireReferences, type WireWords } from "./wire-words";
+ 
+ /** What a wire's band answers with: its words, and the references it carries, which a rest or a press keeps lit. */
+@@ -163,6 +163,9 @@
+   if (band.getAttribute("aria-label") !== name) band.setAttribute("aria-label", name);
+ }
+ 
++/** The key of the line a band belongs to. */
++const keyOfLine = (band: SVGElement): string => (JSON.parse(band.dataset.connectionKey!) as [string])[0];
++
+ /** Whether a band's wire is one of those a hover, a peek or a pinned answer lights. */
+ export function isLit(band: SVGElement): boolean {
+   return strokes.get(band)?.classList.contains("connection-highlighted") ?? false;
+@@ -185,6 +188,8 @@
+   following: () => boolean;
+   /** Take the camera along a wire to the card at one end; `unseen` leaves it still where that card is in view already. */
+   ride: (band: SVGElement, id: string, unseen?: boolean) => void;
++  /** Light these lines of a road, by their keys, and let the rest step back; null puts the light out. */
++  lit: (keys: readonly string[] | null) => void;
+   /** The map inside the toolbars and any open reader. */
+   room: () => FramePlace;
+   /** The map's view, which holds the panel and takes the pointer: `#view-map`. */
+@@ -194,6 +199,8 @@
+   container: HTMLElement;
+   overlay: HTMLElement;
+   scale: () => number;
++  /** How wide one line of a road is, in the picture's own units. */
++  roadWidth: () => number;
+   enabled: () => boolean;
+   dragging: () => boolean;
+   /** Whether the camera or layout is actively moving/easing: suppresses pointer-rest tooltips mid-flight. */
+@@ -221,9 +228,13 @@
+     offset: { x: number; y: number; width: number; height: number } | null;
+     /** Where on the screen the panel stays while the camera goes along the wire, one step at a time. */
+     stays?: { left: number; top: number } | null;
++    /** The lines that are one wire at the point asked about, from the top of the map down. */
++    together: SVGElement[];
+     /** Only the two ends stand: the camera went along the wire, and the card it arrived at is to be seen. */
+     folded?: boolean;
+   } | null = null;
++  /** The lines of a road that are one wire where the pointer last found one. */
++  private together: SVGElement[] = [];
+   private press: { pointerId: number; x: number; y: number; band: SVGElement | null } | null = null;
+   /** The card a keyboard's walk along wires began from, to which Escape returns. */
+   private walkFrom: HTMLElement | null = null;
+@@ -301,7 +312,10 @@
+     if (moving && !shown.pinned && fresh !== document.activeElement) { this.close(); return; }
+     if (fresh !== shown.band) shown.band = fresh;
+     const answer = answerOf(fresh);
+-    if (answer) {
++    if (answer && shown.together.length > 1) {
++      // The rows stand; only the lines they name were drawn again.
++      shown.together = shown.together.map(band => band.isConnected ? band : this.bandByKey(band.dataset.connectionKey) ?? band);
++    } else if (answer) {
+       this.write(answer, shown.pinned);
+       if (!moving && this.chosen) this.light(answer);
+     }
+@@ -333,6 +347,7 @@
+     this.chosen = undefined;
+     const leaving = this.shown;
+     this.shown = null;
++    this.pointed = null;
+     this.panel.hidden = true;
+     this.panel.replaceChildren();
+     this.panel.classList.remove("pinned", "folded");
+@@ -341,6 +356,7 @@
+     this.panel.removeAttribute("aria-label");
+     if (leaving) leaving.band.classList.remove("wire-shown");
+     this.release();
++    this.host.lit(null);
+   }
+ 
+   private bandByKey(key: string | undefined): SVGElement | null {
+@@ -355,6 +371,15 @@
+ 
+   private light(answer: WireAnswer): void {
+     const { container, overlay } = this.host;
++    const shown = this.shown;
++    if (shown && shown.band.dataset.road !== undefined) {
++      const lines = shown.together, some = this.pointed && lines.includes(this.pointed) ? [this.pointed] : lines;
++      lightConnections(container, overlay, some.flatMap(band => answers.get(band)?.carries ?? []));
++      for (const band of some) for (const id of [band.dataset.sourceId, band.dataset.targetId]) if (id) container.querySelector(thingCard(id))?.classList.add("card-highlighted");
++      container.classList.add(WIRE_LIT);
++      this.host.lit(some.map(keyOfLine));
++      return;
++    }
+     const selected = this.chosen && this.shown ? this.panel.querySelector("select") : undefined;
+     const edge = selected ? memberAt(answer.carries, selected.selectedIndex - 1) : undefined;
+     lightConnections(container, overlay, edge ? [edge] : answer.carries);
+@@ -367,6 +392,60 @@
+     container.classList.add(WIRE_LIT);
+   }
+ 
++  /** The line of a road that is pointed at in the panel. */
++  private pointed: SVGElement | null = null;
++
++  /**
++   * What a road carries where it was asked about: a row for each of its lines, from the top of the map down, with the name
++   * that offers and the name that uses, under the file at the far end. Pointing at a row lights that line alone, from pin
++   * to pin; pressing a name takes the camera there along it, and the panel stays for the next.
++   */
++  private contents(body: HTMLElement, together: readonly SVGElement[]): void {
++    body.classList.add("road-contents");
++    const [of, side] = JSON.parse(together[0].dataset.road!) as [string, string], mirrored = Boolean(this.host.layer()?.hasAttribute(READS_ATTRIBUTE));
++    const label = (symbol: string | undefined, file: string, names: ReadonlyMap<string, string>): string => symbol && symbol !== "__internals__" ? symbol : symbol ? "Internals" : names.get(file) ?? file;
++    let last = "";
++    for (const band of together) {
++      const answer = answers.get(band);
++      if (!answer) continue;
++      const [edge] = answer.carries, far = side === "out" ? edge.sourceId : edge.targetId, card = side === "out" ? band.dataset.sourceId : band.dataset.targetId;
++      if (far !== last) {
++        last = far;
++        const file = document.createElement("div");
++        file.className = "road-file";
++        file.dataset.side = side;
++        file.textContent = answer.names.get(far) ?? far;
++        file.title = far;
++        body.append(file);
++      }
++      const row = document.createElement("div");
++      row.className = "road-row";
++      row.dataset.line = keyOfLine(band);
++      const end = (which: "offers" | "uses"): HTMLElement => {
++        const button = document.createElement("button"), id = which === "offers" ? band.dataset.targetId! : band.dataset.sourceId!, file = which === "offers" ? edge.targetId : edge.sourceId, symbol = which === "offers" ? edge.targetSymbol : edge.sourceSymbol ?? "__internals__";
++        button.type = "button";
++        button.className = `road-end road-end--${which}`;
++        const words = document.createElement("span");
++        words.textContent = label(symbol, file, answer.names);
++        button.append(words);
++        button.title = `Go to ${answer.names.get(file) ?? file}`;
++        button.addEventListener("click", () => { if (this.shown) this.shown.band = band; this.pointed = band; this.mark(body); this.light(answer); this.host.ride(band, id); });
++        return button;
++      };
++      row.append(...mirrored ? [end("uses"), end("offers")] : [end("offers"), end("uses")]);
++      row.addEventListener("pointerenter", () => { this.pointed = band; this.mark(body); this.light(answer); });
++      row.addEventListener("focusin", () => { this.pointed = band; this.mark(body); this.light(answer); });
++      if (card === of) row.dataset.own = "";
++      body.append(row);
++    }
++    body.addEventListener("pointerleave", () => { if (this.pointed && !this.isMoving()) { this.pointed = null; this.mark(body); this.light(answers.get(together[0])!); } });
++    this.mark(body);
++  }
++
++  private mark(body: HTMLElement): void {
++    for (const row of body.querySelectorAll<HTMLElement>(".road-row")) row.classList.toggle("pointed", this.pointed !== null && row.dataset.line === keyOfLine(this.pointed));
++  }
++
+   /** The map's own units at a point of the screen, by the transformed layer's box. */
+   private anchorAt(clientX: number, clientY: number): Anchor {
+     const rect = this.host.layer()?.getBoundingClientRect();
+@@ -397,7 +476,8 @@
+     if (this.shown && !same) this.close();
+     if (same && this.shown!.pinned && !pinned) return;
+     // A press can expand the answer. Place it by its new size before keeping its side during a pan.
+-    this.shown = { band, anchor, pinned, offset: null };
++    const together = same ? this.shown!.together : this.together.includes(band) ? this.together : [band];
++    this.shown = { band, anchor, pinned, offset: null, together };
+     this.panel.classList.remove("folded");
+     this.panel.style.width = "";
+     band.classList.add("wire-shown");
+@@ -650,6 +730,23 @@
+ 
+   private write(answer: WireAnswer, pinned: boolean): void {
+     this.clearLane();
++    const road = this.shown && this.shown.band.dataset.road !== undefined && this.shown.together.length > 1 ? this.shown.together : null;
++    if (road) {
++      const contents = document.createElement("div");
++      contents.className = "wire-answer-content";
++      this.contents(contents, road);
++      this.panel.replaceChildren(contents);
++      this.panel.hidden = false;
++      this.panel.classList.toggle("pinned", pinned);
++      if (pinned) {
++        const close = iconButton("Close", CLOSE_ICON);
++        close.className = "close";
++        close.title = "Close (Esc)";
++        close.addEventListener("click", () => this.dismissPin());
++        this.panel.append(close);
++      }
++      return;
++    }
+     const focusIndex = [...this.panel.querySelectorAll("select, button")].findIndex(b => b === document.activeElement);
+     const { words } = answer;
+     const { readingLinks, referencesFor } = this.host;
+@@ -774,6 +871,26 @@
+       if (!kept || kept.d !== d) { kept = { d, reach: reachOf(d) }; this.reaches.set(band, kept); }
+       return { wire: band, reach: kept.reach };
+     });
++    // Lines that are one wire here are found as one: a road is as wide as they are many.
++    this.together = [];
++    const roads = new Map<string, { band: SVGElement; off: number }[]>();
++    for (const { wire, reach } of wires) {
++      const road = wire.dataset.road;
++      if (road === undefined || !reach || at.x < reach.left - 90 || at.x > reach.right + 90 || at.y < reach.top - 90 || at.y > reach.bottom + 90) continue;
++      const off = distanceTo(reach, at.x, at.y);
++      if (off <= 90) (roads.get(road) ?? roads.set(road, []).get(road)!).push({ band: wire, off });
++    }
++    let nearest: { bands: SVGElement[]; off: number } | null = null;
++    for (const all of roads.values()) {
++      const close = Math.min(...all.map(each => each.off)), here = all.filter(each => each.off < close + 0.8), off = close - here.length * this.host.roadWidth() / 2;
++      if (off <= least / 2 && (!nearest || off < nearest.off)) nearest = { bands: here.map(each => each.band), off };
++    }
++    if (nearest) {
++      // The far ends come from the top of the map down, so that one file's lines are together.
++      const [, side] = JSON.parse(nearest.bands[0].dataset.road!) as [string, string], [far, near] = side === "out" ? ["toY", "fromY"] : ["fromY", "toY"], place = (band: SVGElement): number => Number(band.dataset[far]) * 10_000 + Number(band.dataset[near]);
++      this.together = nearest.bands.sort((a, b) => place(a) - place(b));
++      return this.together[0];
++    }
+     const half = (band: SVGElement): number => Math.max(least, (parseFloat(band.style.getPropertyValue("--wire-width")) || 2) + REACH_OVER_WIRE) / 2;
+     return wireAt(wires, at.x, at.y, half, Math.max(least, 48) / 2);
+   }
+@@ -999,11 +1116,13 @@
+ 
+   /** Dropping a pin by keyboard resumes the walk at the same wire, including from inside its panel. */
+   private dismissPin(): void {
+-    const band = this.shown?.band;
++    const band = this.shown?.band, road = (this.shown?.together.length ?? 0) > 1;
+     const focused = band && (document.activeElement === band || this.panel.contains(document.activeElement))
+       && document.activeElement?.matches(":focus-visible");
+     this.close();
+-    if (focused) {
++    // The contents of a road were asked for with a pointer: there is no walk along one wire to go back to.
++    if (focused && road) this.host.view.focus({ preventScroll: true });
++    else if (focused) {
+       if (document.activeElement === band) this.show(band, this.anchorOfBand(band), false);
+       else band.focus({ preventScroll: true });
+     }
+diff --git a/packages/explorer/src/shared/template.html b/packages/explorer/src/shared/template.html
 --- a/packages/explorer/src/shared/template.html
 +++ b/packages/explorer/src/shared/template.html
-@@ -278,6 +278,16 @@
+@@ -278,6 +278,21 @@
              <output id="tuning-column-gap-value">100</output>
            </label>
            <label class="tuning-slider">
@@ -636,9 +1401,14 @@
 +            <output id="tuning-roads-value">1</output>
 +          </label>
 +          <label class="tuning-slider">
-+            <span>Roads Move Cards</span>
-+            <input type="range" id="tuning-roads-cards" min="0" max="8" step="0.5" value="0" />
-+            <output id="tuning-roads-cards-value">0</output>
++            <span>Wire Width</span>
++            <input type="range" id="tuning-road-width" min="0.5" max="5" step="0.25" value="2" />
++            <output id="tuning-road-width-value">2</output>
++          </label>
++          <label class="tuning-slider">
++            <span>Through Other Folders</span>
++            <input type="range" id="tuning-through" min="0" max="1000" step="25" value="400" />
++            <output id="tuning-through-value">400</output>
 +          </label>
 +          <label class="tuning-slider">
              <span>Membrane Evenness</span>
