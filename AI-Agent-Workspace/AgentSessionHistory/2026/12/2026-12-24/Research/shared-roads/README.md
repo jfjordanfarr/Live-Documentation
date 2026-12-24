@@ -1,6 +1,6 @@
 # Roads as one force among the others
 
-_December 24, 2026. Two trials with pictures, not the product: where a line runs changes only after the owner has seen it. The second is kept as [a patch](roads.patch) against the commit it lies in. The first is in the history of this folder, at commit `6cdd6ca7c`._
+_December 24, 2026. Two trials with pictures, not the product: where a line runs changes only after the owner has seen it. The second is kept as [a patch](roads.patch) against the commit it lies in. The first is in the history of this folder, at commit `6cdd6ca7c`. A [third trial](../follow-the-lines/README.md) of the same evening takes this one in: its roads run from folder to folder, and only on large maps._
 
 ## What was asked
 
