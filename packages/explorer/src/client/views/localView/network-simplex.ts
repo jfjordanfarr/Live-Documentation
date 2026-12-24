@@ -91,9 +91,7 @@ export const networkSimplexStats = { calls: 0, solves: 0, pivots: 0 };
  */
 export class NetworkSimplexSolve {
   private readonly edges: Constraint[];
-  private readonly position: number[];
-  private readonly tree: TreeIndex;
-  private readonly cut: readonly number[];
+  private readonly tree: SpanningTree;
   private readonly limit: number;
   private iteration = 0;
   private searchFrom = 0;
@@ -106,13 +104,11 @@ export class NetworkSimplexSolve {
 
   constructor(count: number, constraints: readonly Constraint[]) {
     this.edges = constraints.filter(edge => edge.tail !== edge.head);
-    this.position = initialPositions(count, this.edges);
+    const position = initialPositions(count, this.edges);
     const inTree = new Array<boolean>(this.edges.length).fill(false);
-    feasibleTree(count, this.edges, this.position, inTree);
-    this.tree = new TreeIndex(count, this.edges, inTree);
+    feasibleTree(count, this.edges, position, inTree);
+    this.tree = new SpanningTree(count, this.edges, inTree, position);
     this.limit = Math.max(50, this.edges.length * 8);
-    this.tree.rebuild();
-    this.cut = this.tree.cutValues();
   }
 
   /**
@@ -121,20 +117,19 @@ export class NetworkSimplexSolve {
    * slices always goes on.
    */
   pivot(deadline: number, most = Number.POSITIVE_INFINITY): boolean {
-    const { tree, cut, edges, position } = this;
+    const { tree } = this;
     let made = 0;
     while (!this.done) {
       if (this.iteration >= this.limit) { this.done = true; break; }
       if (made >= most || (made > 0 && deadline !== Number.POSITIVE_INFINITY && performance.now() >= deadline)) return false;
       made++;
       this.iteration++;
-      const leaving = tree.leavingEdge(cut, this.searchFrom);
+      const leaving = tree.leavingEdge(this.searchFrom);
       if (leaving < 0) { this.optimal = this.done = true; break; }
       this.searchFrom = leaving + 1;
-      const entering = tree.enteringEdge(leaving, position);
+      const entering = tree.enteringEdge(leaving);
       if (entering < 0) { this.optimal = this.done = true; break; }
-      // Raising the leaving edge's head side by the entering edge's slack makes the entering edge tight and lowers the cost.
-      tree.raiseHeadSide(leaving, slack(edges[entering], position), position);
+      tree.raiseHeadSide(leaving, entering);
       tree.exchange(leaving, entering);
       this.pivots++;
     }
@@ -143,13 +138,12 @@ export class NetworkSimplexSolve {
 
   /** The placement as it stands, normalized so the least position is zero: the optimum once done, else a valid one. */
   ranking(): Ranking {
-    const least = Math.min(...this.position);
-    const position = this.position.map(value => value - least);
+    const stood = this.tree.positions();
+    const least = stood.reduce((low, value) => Math.min(low, value), Infinity);
+    const position = stood.map(value => value - least);
     return { position, cost: costOf(this.edges, position), optimal: this.optimal };
   }
 }
-
-const slack = (edge: Constraint, position: readonly number[]): number => position[edge.head] - position[edge.tail] - edge.delta;
 
 const costOf = (edges: readonly Constraint[], position: readonly number[]): number =>
   edges.reduce((sum, edge) => sum + edge.weight * (position[edge.head] - position[edge.tail]), 0);
@@ -285,247 +279,248 @@ class EdgeHeap {
   }
 }
 
-/** The spanning tree rooted at node zero, with postorder numbers that tell whether a node lies below a tree edge. */
-class TreeIndex {
-  private readonly parentEdge: number[];
-  private readonly low: number[];
-  private readonly lim: number[];
+/**
+ * The spanning tree, or one tree for each part of the system that no constraint ties to the rest, and what a pivot asks
+ * of it: which edge across a cut has the least slack, that side moved by it, and the one edge exchanged for the other.
+ *
+ * Until 2026-12-24 the tree was kept in postorder numbers, as Gansner et al. and Graphviz keep it: every pivot numbered
+ * the whole subtree around the exchange again, and read every edge of the nodes below the leaving edge. With twelve
+ * files held in the 2D Local Map (74 cards, 717 lines, 93,834 pivots) that was 15.5 of 17 seconds. Nothing a pivot
+ * decides needs the numbers. So each node keeps its parent, how many nodes hang from it and the sum of their balances;
+ * an exchange changes these only along the ring of tree edges that the entering edge closes; and a cut is read, and
+ * moved, from whichever of its two sides holds fewer nodes. Every pivot chooses the edges it chose before, so every
+ * answer is the same.
+ */
+class SpanningTree {
+  private readonly tail: Int32Array;
+  private readonly head: Int32Array;
+  private readonly delta: Float64Array;
+  /** The tree edges, in edge order: the order in which a leaving edge is looked for. */
   private readonly treeEdges: number[] = [];
+  /** The tree edges of each node. */
   private readonly adjacency: number[][];
-  /** Every edge of each node, tree or not, in edge order. */
-  private readonly incident: number[][];
-  private readonly visited: boolean[];
-  private readonly stackNode: number[];
-  private readonly stackFrom: number[];
-  private readonly stackNext: number[];
-  private readonly byPostorder: number[];
-  /** Node balances depend only on this solve's immutable edges and weights, never on its tree. */
-  private readonly flow: number[];
-  private readonly subtree: number[];
-  private readonly cut: number[];
+  /** The edges out of each node, and those into it: `edges[starts[v]]` up to `edges[starts[v + 1]]`. */
+  private readonly out: { starts: Int32Array; edges: Int32Array };
+  private readonly into: { starts: Int32Array; edges: Int32Array };
+  /** The edge to each node's parent, or -1 at a root. */
+  private readonly parentEdge: Int32Array;
+  /** The root of the tree each node is in; an exchange never carries a node from one tree to another. */
+  private readonly rootOf: Int32Array;
+  /** How many nodes each node's subtree holds, itself among them, and the sum of their balances. */
+  private readonly size: Int32Array;
+  private readonly balance: Float64Array;
+  private readonly cut: Float64Array;
+  /** The nodes of the side of a cut last gathered, how many they are, and the mark that says a node is one of them. */
+  private readonly side: Int32Array;
+  private sideCount = 0;
+  private readonly marked: Int32Array;
+  private mark = 0;
+  /** What every node of a tree is to be moved by yet, and every node of the system. */
+  private readonly treeShift: Float64Array;
+  private shift = 0;
 
-  constructor(private readonly count: number, private readonly edges: readonly Constraint[], private readonly inTree: boolean[]) {
+  constructor(private readonly count: number, edges: readonly Constraint[], inTree: readonly boolean[], private readonly position: number[]) {
+    this.tail = Int32Array.from(edges, edge => edge.tail);
+    this.head = Int32Array.from(edges, edge => edge.head);
+    this.delta = Float64Array.from(edges, edge => edge.delta);
     this.adjacency = Array.from({ length: count }, () => [] as number[]);
-    this.incident = Array.from({ length: count }, () => [] as number[]);
-    this.parentEdge = new Array<number>(count).fill(-1);
-    this.low = new Array<number>(count).fill(0);
-    this.lim = new Array<number>(count).fill(0);
-    this.visited = new Array<boolean>(count).fill(false);
-    this.stackNode = new Array<number>(count).fill(0);
-    this.stackFrom = new Array<number>(count).fill(0);
-    this.stackNext = new Array<number>(count).fill(0);
-    this.byPostorder = new Array<number>(count).fill(0);
-    this.flow = new Array<number>(count).fill(0);
-    this.subtree = new Array<number>(count).fill(0);
-    this.cut = new Array<number>(edges.length).fill(0);
+    this.parentEdge = new Int32Array(count).fill(-1);
+    this.rootOf = new Int32Array(count).fill(-1);
+    this.size = new Int32Array(count).fill(1);
+    this.balance = new Float64Array(count);
+    this.cut = new Float64Array(edges.length);
+    this.side = new Int32Array(count);
+    this.marked = new Int32Array(count);
+    this.treeShift = new Float64Array(count);
     edges.forEach((edge, index) => {
-      this.flow[edge.head] += edge.weight;
-      this.flow[edge.tail] -= edge.weight;
-      this.incident[edge.tail].push(index);
-      this.incident[edge.head].push(index);
+      this.balance[edge.head] += edge.weight;
+      this.balance[edge.tail] -= edge.weight;
       if (!inTree[index]) return;
       this.treeEdges.push(index);
       this.adjacency[edge.tail].push(index);
       this.adjacency[edge.head].push(index);
     });
+    this.out = byNode(count, this.tail);
+    this.into = byNode(count, this.head);
+    this.hang();
   }
 
-  /**
-   * Exchange the leaving tree edge for the entering one, keeping the ascending edge order that a full rebuild produced,
-   * and bring the tree's numbers and cut values up to date where the exchange moved the tree: under the lowest common
-   * ancestor of the entering edge's ends, which the leaving edge lies under too (`renumber`).
-   */
-  exchange(leaving: number, entering: number): void {
-    const removed = this.edges[leaving], added = this.edges[entering];
-    // In the tree before the exchange, climb from the entering edge's tail until the subtree holds its head as well.
-    let top = added.tail;
-    const headNumber = this.lim[added.head];
-    while (!(this.low[top] <= headNumber && headNumber <= this.lim[top])) {
-      const up = this.edges[this.parentEdge[top]];
-      top = up.tail === top ? up.head : up.tail;
-    }
-    for (const list of [this.treeEdges, this.adjacency[removed.tail], this.adjacency[removed.head]]) {
-      list.splice(list.indexOf(leaving), 1);
-    }
-    for (const list of [this.treeEdges, this.adjacency[added.tail], this.adjacency[added.head]]) {
-      let low = 0, high = list.length;
-      while (low < high) {
-        const middle = (low + high) >>> 1;
-        if (list[middle] < entering) low = middle + 1;
-        else high = middle;
-      }
-      list.splice(low, 0, entering);
-    }
-    this.inTree[leaving] = false;
-    this.inTree[entering] = true;
-    this.renumber(top);
-  }
-
-  /**
-   * Number again the subtree of `top`, after an exchange under it, and work out again its nodes' sums and its tree
-   * edges' cut values, as a full rebuild and `cutValues` would (Gansner et al.'s incremental update, as Graphviz makes
-   * it). The subtree holds the same nodes before and after, so its numbers start where they started and end where they
-   * ended; nothing outside it is reached, since its one tree edge outward is `top`'s own, which the walk does not take;
-   * and nothing outside it changes: the order its ancestors visit their children in is theirs, and every other tree
-   * edge splits the nodes as it did. So the numbers are the very ones a full rebuild gives, and the cut values the same.
-   * Until 2026-11-19 every pivot rebuilt the whole tree and summed every cut, a third of the solver's time on this
-   * repository's five-file scope.
-   */
-  private renumber(top: number): void {
-    const first = this.low[top], last = this.lim[top];
-    for (let number = first; number <= last; number++) this.visited[this.byPostorder[number - 1]] = false;
-    let next = first, depth = 0;
-    this.stackNode[0] = top;
-    this.stackFrom[0] = this.parentEdge[top];
-    this.stackNext[0] = 0;
-    this.visited[top] = true;
-    this.low[top] = next;
-    this.subtree[top] = this.flow[top];
-    while (depth >= 0) {
-      const node = this.stackNode[depth], list = this.adjacency[node];
-      if (this.stackNext[depth] < list.length) {
-        const edgeIndex = list[this.stackNext[depth]++];
-        if (edgeIndex === this.stackFrom[depth]) continue;
-        const edge = this.edges[edgeIndex];
-        const child = edge.tail === node ? edge.head : edge.tail;
-        if (this.visited[child]) continue;
-        this.visited[child] = true;
-        this.parentEdge[child] = edgeIndex;
-        this.low[child] = next;
-        this.subtree[child] = this.flow[child];
-        depth++;
-        this.stackNode[depth] = child;
-        this.stackFrom[depth] = edgeIndex;
-        this.stackNext[depth] = 0;
-      } else {
-        this.lim[node] = next;
-        this.byPostorder[next - 1] = node;
-        next++;
-        if (depth > 0) {
-          const index = this.parentEdge[node];
-          this.subtree[this.stackNode[depth - 1]] += this.subtree[node];
-          this.cut[index] = this.edges[index].head === node ? this.subtree[node] : -this.subtree[node];
-        }
-        depth--;
-      }
-    }
-  }
-
-  rebuild(): void {
-    this.parentEdge.fill(-1);
-    this.low.fill(0);
-    this.lim.fill(0);
-    this.visited.fill(false);
-    let next = 1;
+  /** Hangs every node from the first node of its tree, and sums the subtrees from the leaves up. */
+  private hang(): void {
+    const { adjacency, parentEdge, rootOf, size, balance } = this, order: number[] = [];
     for (let root = 0; root < this.count; root++) {
-      if (this.visited[root]) continue;
-      // The same iterative DFS, with reusable parallel stacks instead of one new object per visited node.
-      let depth = 0;
-      this.stackNode[depth] = root;
-      this.stackFrom[depth] = -1;
-      this.stackNext[depth] = 0;
-      this.visited[root] = true;
-      this.low[root] = next;
-      while (depth >= 0) {
-        const node = this.stackNode[depth], list = this.adjacency[node];
-        if (this.stackNext[depth] < list.length) {
-          const edgeIndex = list[this.stackNext[depth]++];
-          if (edgeIndex === this.stackFrom[depth]) continue;
-          const edge = this.edges[edgeIndex];
-          const child = edge.tail === node ? edge.head : edge.tail;
-          if (this.visited[child]) continue;
-          this.visited[child] = true;
-          this.parentEdge[child] = edgeIndex;
-          this.low[child] = next;
-          depth++;
-          this.stackNode[depth] = child;
-          this.stackFrom[depth] = edgeIndex;
-          this.stackNext[depth] = 0;
-        } else {
-          this.lim[node] = next;
-          this.byPostorder[next - 1] = node;
-          next++;
-          depth--;
+      if (rootOf[root] >= 0) continue;
+      rootOf[root] = root;
+      const first = order.push(root) - 1;
+      for (let next = first; next < order.length; next++) {
+        for (const index of adjacency[order[next]]) {
+          const child = this.across(index, order[next]);
+          if (rootOf[child] >= 0) continue;
+          rootOf[child] = root;
+          parentEdge[child] = index;
+          order.push(child);
         }
       }
     }
-  }
-
-  /**
-   * The leaving edge's lower end (its child) and that end's postorder range: a node lies below the edge, on the child's
-   * side of its cut, when its number falls in the range, and the head lies below exactly when the head is the child, since
-   * the other end is the child's parent. Found once a pivot (2026-11-19; before, every test of a node's side found it again).
-   */
-  private cutOf(index: number): { low: number; high: number; headBelow: boolean } {
-    const edge = this.edges[index];
-    const child = this.parentEdge[edge.head] === index ? edge.head : edge.tail;
-    return { low: this.low[child], high: this.lim[child], headBelow: child === edge.head };
-  }
-
-  /**
-   * Raise every node on the head's side of the leaving edge's cut by `shift`: the nodes below the edge when the head is
-   * below, else every node but those. Nodes of another tree of the forest are on the head's side when the head is not
-   * below, as a node's side was always read, and are raised with it.
-   */
-  raiseHeadSide(leaving: number, shift: number, position: number[]): void {
-    const { low, high, headBelow } = this.cutOf(leaving);
-    if (headBelow) {
-      for (let number = low; number <= high; number++) position[this.byPostorder[number - 1]] += shift;
-      return;
-    }
-    const lim = this.lim;
-    for (let v = 0; v < this.count; v++) if (lim[v] < low || lim[v] > high) position[v] += shift;
-  }
-
-  /** Sum this solve's node balances in the current DFS postorder; each tree edge keeps its own indexed cut slot. */
-  cutValues(): readonly number[] {
-    for (let v = 0; v < this.count; v++) this.subtree[v] = this.flow[v];
-    for (const v of this.byPostorder) {
-      const index = this.parentEdge[v];
+    for (let next = order.length - 1; next >= 0; next--) {
+      const node = order[next], index = parentEdge[node];
       if (index < 0) continue;
-      const edge = this.edges[index];
-      this.subtree[edge.tail === v ? edge.head : edge.tail] += this.subtree[v];
+      const parent = this.across(index, node);
+      size[parent] += size[node];
+      balance[parent] += balance[node];
+      this.price(node);
     }
-    for (const index of this.treeEdges) {
-      const edge = this.edges[index];
-      const child = this.parentEdge[edge.head] === index ? edge.head : edge.tail;
-      // The subtree's sum counts an edge into it toward the child; the cut value counts toward the tree edge's head.
-      this.cut[index] = child === edge.head ? this.subtree[child] : -this.subtree[child];
-    }
-    return this.cut;
+  }
+
+  /** The other end of an edge. */
+  private across(index: number, node: number): number {
+    return this.tail[index] === node ? this.head[index] : this.tail[index];
+  }
+
+  /** The cut value of the edge to a node's parent: the balances on its head's side of the cut, summed. */
+  private price(node: number): void {
+    const index = this.parentEdge[node];
+    if (index >= 0) this.cut[index] = this.head[index] === node ? this.balance[node] : -this.balance[node];
   }
 
   /** A tree edge whose cut value is negative, searched from `from` round the list so that no edge is favoured. */
-  leavingEdge(cut: readonly number[], from: number): number {
-    const order = this.treeEdges;
-    for (let i = 0; i < order.length; i++) {
-      const index = order[(from + i) % order.length];
-      if ((cut[index] ?? 0) < 0) return index;
+  leavingEdge(from: number): number {
+    const { treeEdges, cut } = this;
+    for (let i = 0; i < treeEdges.length; i++) {
+      const index = treeEdges[(from + i) % treeEdges.length];
+      if (cut[index] < 0) return index;
     }
     return -1;
   }
 
+  /** The end of a tree edge that hangs from the other. */
+  private lowerEnd(index: number): number {
+    return this.parentEdge[this.head[index]] === index ? this.head[index] : this.tail[index];
+  }
+
   /**
-   * The non-tree edge from the head side to the tail side of the leaving edge's cut with the least slack, the
-   * lowest-numbered of those that tie. Every edge across the cut has exactly one end below the leaving edge, so only the
-   * edges of the nodes below it are read, as Gansner et al. and Graphviz's `enter_edge` do; until 2026-11-19 every edge
-   * was, in edge order, and the least slack's lowest edge number is what that reading chose.
+   * The edge from the head's side to the tail's of the leaving edge's cut with the least slack, the lowest-numbered of
+   * those that tie. Every such edge has one end on each side, so the side with fewer nodes is gathered and read: its
+   * edges out when it is the head's side, else its edges in.
    */
-  enteringEdge(leaving: number, position: readonly number[]): number {
-    const { low, high, headBelow } = this.cutOf(leaving);
-    const lim = this.lim;
+  enteringEdge(leaving: number): number {
+    const { tail, head, delta, position, side, marked, adjacency } = this, mark = ++this.mark;
+    const lower = this.lowerEnd(leaving), below = this.size[lower] * 2 <= this.size[this.rootOf[lower]];
+    const from = below ? lower : this.across(leaving, lower);
+    side[0] = from;
+    marked[from] = mark;
+    let count = 1;
+    for (let next = 0; next < count; next++) {
+      const node = side[next];
+      for (const index of adjacency[node]) {
+        const other = this.across(index, node);
+        if (index === leaving || marked[other] === mark) continue;
+        marked[other] = mark;
+        side[count++] = other;
+      }
+    }
+    this.sideCount = count;
+    const { starts, edges } = from === head[leaving] ? this.out : this.into, far = from === head[leaving] ? head : tail;
     let best = -1, bestSlack = Infinity;
-    for (let number = low; number <= high; number++) {
-      for (const index of this.incident[this.byPostorder[number - 1]]) {
-        if (this.inTree[index]) continue;
-        const edge = this.edges[index];
-        const tailBelow = low <= lim[edge.tail] && lim[edge.tail] <= high, headEndBelow = low <= lim[edge.head] && lim[edge.head] <= high;
-        // Its tail on the head's side and its head on the tail's.
-        if (tailBelow !== headBelow || headEndBelow === headBelow) continue;
-        const s = slack(edge, position);
-        if (s < bestSlack || (s === bestSlack && index < best)) { bestSlack = s; best = index; }
+    for (let next = 0; next < count; next++) {
+      const node = side[next];
+      for (let at = starts[node]; at < starts[node + 1]; at++) {
+        const index = edges[at];
+        if (marked[far[index]] === mark) continue;
+        const slack = position[head[index]] - position[tail[index]] - delta[index];
+        if (slack < bestSlack || (slack === bestSlack && index < best)) { bestSlack = slack; best = index; }
       }
     }
     return best;
   }
+
+  /**
+   * Raises the head's side of the leaving edge's cut by the entering edge's slack, which makes the entering edge tight
+   * and lowers the cost. Only the side {@link enteringEdge} gathered is touched: where that is the tail's side it is
+   * lowered instead, and the whole raised by as much. The other trees go with the side that does not hang from the
+   * leaving edge, as they always have.
+   */
+  raiseHeadSide(leaving: number, entering: number): void {
+    const { head, tail, position, side } = this, slack = position[head[entering]] - position[tail[entering]] - this.delta[entering];
+    const gathered = this.marked[head[leaving]] === this.mark, headBelow = this.lowerEnd(leaving) === head[leaving];
+    for (let next = 0; next < this.sideCount; next++) position[side[next]] += gathered ? slack : -slack;
+    // Where the head hangs from the leaving edge the other trees stay, else they are raised with its side.
+    if (!headBelow) this.shift += slack;
+    this.treeShift[this.rootOf[head[leaving]]] += (gathered ? 0 : slack) - (headBelow ? 0 : slack);
+  }
+
+  /**
+   * Exchanges the leaving tree edge for the entering one. The subtree that hung from the leaving edge is turned about to
+   * hang from the entering one, and the sums change only along the ring the entering edge closes: up from each of the two
+   * edges' outer ends to where those two ways meet, and down through the subtree from one edge to the other.
+   */
+  exchange(leaving: number, entering: number): void {
+    const { parentEdge, size, balance } = this;
+    const cutOff = this.lowerEnd(leaving), held = this.across(leaving, cutOff);
+    // The subtree's end of the entering edge is the one from which the way up passes the leaving edge.
+    const inner = this.hangsFrom(this.tail[entering], cutOff) ? this.tail[entering] : this.head[entering], outer = this.across(entering, inner);
+    const moved = size[cutOff], sum = balance[cutOff], meet = this.meetingOf(held, outer);
+    for (let node = held; node !== meet; node = this.across(parentEdge[node], node)) { size[node] -= moved; balance[node] -= sum; this.price(node); }
+    for (let node = outer; node !== meet; node = this.across(parentEdge[node], node)) { size[node] += moved; balance[node] += sum; this.price(node); }
+    // Turned about, a node of the way from the entering edge to the leaving one holds all but what the node before it held.
+    let node = inner, up = parentEdge[inner], hangs = entering, sizeBefore = 0, balanceBefore = 0;
+    for (;;) {
+      const next = node === cutOff ? -1 : this.across(up, node), upNext = next < 0 ? -1 : parentEdge[next];
+      const ownSize = size[node], ownBalance = balance[node];
+      parentEdge[node] = hangs;
+      size[node] = moved - sizeBefore;
+      balance[node] = sum - balanceBefore;
+      this.price(node);
+      if (next < 0) break;
+      hangs = up; sizeBefore = ownSize; balanceBefore = ownBalance;
+      node = next; up = upNext;
+    }
+    for (const list of [this.treeEdges, this.adjacency[this.tail[leaving]], this.adjacency[this.head[leaving]]]) list.splice(list.indexOf(leaving), 1);
+    this.adjacency[this.tail[entering]].push(entering);
+    this.adjacency[this.head[entering]].push(entering);
+    let low = 0, high = this.treeEdges.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (this.treeEdges[middle] < entering) low = middle + 1;
+      else high = middle;
+    }
+    this.treeEdges.splice(low, 0, entering);
+  }
+
+  /** Whether a node hangs from another, or is it: known from the side last gathered, which is that one's or all but it. */
+  private hangsFrom(node: number, top: number): boolean {
+    return (this.marked[node] === this.mark) === (this.marked[top] === this.mark);
+  }
+
+  /** Where the ways up from two nodes of one tree meet: climbed by turns, so the climb is no longer than the longer way. */
+  private meetingOf(a: number, b: number): number {
+    const { marked, parentEdge } = this, fromA = ++this.mark, fromB = ++this.mark;
+    for (let one = a, other = b; ;) {
+      if (one >= 0) {
+        if (marked[one] === fromB) return one;
+        marked[one] = fromA;
+        one = parentEdge[one] < 0 ? -1 : this.across(parentEdge[one], one);
+      }
+      if (other >= 0) {
+        if (marked[other] === fromA) return other;
+        marked[other] = fromB;
+        other = parentEdge[other] < 0 ? -1 : this.across(parentEdge[other], other);
+      }
+    }
+  }
+
+  /** Every node's place as it stands. */
+  positions(): number[] {
+    return this.position.map((at, node) => at + this.treeShift[this.rootOf[node]] + this.shift);
+  }
+}
+
+/** The edges of each node by one of their ends, in edge order, as one list and where each node's part of it starts. */
+function byNode(count: number, end: Int32Array): { starts: Int32Array; edges: Int32Array } {
+  const starts = new Int32Array(count + 1), edges = new Int32Array(end.length);
+  for (const node of end) starts[node + 1]++;
+  for (let node = 0; node < count; node++) starts[node + 1] += starts[node];
+  const next = starts.slice();
+  end.forEach((node, index) => { edges[next[node]++] = index; });
+  return { starts, edges };
 }
