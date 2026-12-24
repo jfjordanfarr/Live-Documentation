@@ -32,7 +32,7 @@ const faults = (page: Page) => page.evaluate(() => {
   const boxOf = (e: Element) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
   const cards = [...root.querySelectorAll<HTMLElement>(":scope > .thing")].filter(e => !e.dataset.leaving).map(e => { const card = e.firstElementChild as HTMLElement; return { id: card.dataset.id ?? card.dataset.sheet ?? card.dataset.directory ?? "?", folder: card.dataset.id !== undefined ? card.dataset.id.split("/").slice(0, -1).join("/") : card.dataset.sheet !== undefined ? null : card.dataset.directory!, ...boxOf(e) }; });
   for (const [i, a] of cards.entries()) for (const b of cards.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) wrong.push(`${a.id} lies over ${b.id}`);
-  const long = new Set([...root.querySelectorAll<HTMLElement>(".thing-folder[data-wide]")].map(e => e.dataset.directory)), widths = new Set(cards.filter(c => !long.has(c.id)).map(c => Math.round(c.right - c.left))); if (widths.size > 1) wrong.push(`widths ${[...widths].join(" ")}`);
+  const long = new Set([...root.querySelectorAll<HTMLElement>("[data-wide]")].map(e => e.dataset.directory ?? e.dataset.id)), widths = new Set(cards.filter(c => !long.has(c.id)).map(c => Math.round(c.right - c.left))); if (widths.size > 1) wrong.push(`widths ${[...widths].join(" ")}`);
   const outlines = [...root.querySelectorAll<HTMLElement>(":scope > .thing-outline")].filter(e => !e.dataset.leaving);
   for (const outline of outlines) {
     const shape = outline.querySelector<SVGPathElement>(".local-membrane-shape")!, m = shape.getScreenCTM()!.inverse(), folder = outline.dataset.directory!;
