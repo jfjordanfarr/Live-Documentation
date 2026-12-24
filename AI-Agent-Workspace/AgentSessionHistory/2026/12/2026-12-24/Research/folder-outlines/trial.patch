@@ -1,0 +1,714 @@
+diff --git a/packages/explorer/src/client/styles/things.css b/packages/explorer/src/client/styles/things.css
+index 927c1db3c..2434d5ecb 100644
+--- a/packages/explorer/src/client/styles/things.css
++++ b/packages/explorer/src/client/styles/things.css
+@@ -140,3 +140,36 @@
+ [data-far] .local-placed .local-directory-closed__name { font-size: min(9.5px / var(--k, 1), 30px, max(15px, 210px / var(--name-letters, 10))); white-space: nowrap; }
+ /* The cards of a folder's grid say no folder: the box they stand in does. */
+ .local-placed:not(.things) .thing-file .node-path { display: none; }
++
++/* TRIAL, December 24. */
++.thing-outline { position: absolute; box-sizing: border-box; border: 1px solid var(--line-interactive); border-radius: 10px; background: rgba(var(--ground-sheen-rgb), 0.028); pointer-events: none; }
++.local-placed .thing-outline__name { position: absolute; left: 7px; bottom: calc(100% - 15px); display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 14px); padding: 0 4px; margin: 0; border: 0; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; font: inherit; font-size: 12px; font-weight: 500; line-height: 1.15; color: var(--text-panel-muted); cursor: pointer; pointer-events: auto; }
++.thing-outline--same { border-color: var(--link-file); }
++.thing-outline--same .thing-outline__name { color: var(--link-file); }
++.thing-outline__name:hover { color: var(--link-file); text-decoration: underline; }
++[data-far] .local-placed .thing-outline__name { font-size: max(12px, min(9.5px / var(--k, 1), 24px)); }
++#map-viewport[data-reads="usesFirst"] .local-placed .thing-outline__name { left: auto; right: 7px; scale: -1 1; }
++.things.things--attended > .thing-outline:not(.thing--reached) { opacity: 0.35; }
++html[data-trial] #map-container .local-column .thing-card { min-width: 0; padding: 3px 11px 3px; }
++html[data-trial] #map-container .local-column .thing-card :is(.thing-above, .node-path) { display: none; }
++html[data-trial] #map-container .local-column :is(.thing-head, .thing-file .node-title) { height: 28px; align-items: center; }
++html[data-trial] #map-container .local-column :is(.local-file-name, .thing-name) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 28px; }
++html[data-trial] #map-container .local-column .thing-card :is(.symbol-grid, .thing-names) { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
++html[data-trial] #map-container .local-column .thing-folder .thing-names { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); }
++html[data-trial] #map-container .local-column :is(.symbol-row, .thing-row) { height: 24px; min-height: 24px; box-sizing: border-box; }
++html[data-trial] #map-container .local-column .thing-row > span:not(.thing-sign) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
++html[data-trial] #map-container .local-column .thing-file .symbol-label-wrapper { flex: 1 1 auto; min-width: 0; }
++html[data-trial] #map-container .local-column .thing-file .symbol-doorway .symbol-label-wrapper { flex-shrink: 0; max-width: calc(100% - 66px); }
++html[data-trial] #map-container .local-column .thing-file .symbol-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
++html[data-trial] #map-container .local-column wbr { display: none; }
++html[data-trial] #map-container .local-column .thing-file .symbol-label-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
++html[data-trial] #map-container .local-column .thing-file .symbol-doorway-badge { flex: 0 1 auto; min-width: 22px; overflow: hidden; text-overflow: ellipsis; }
++html[data-trial] #map-container .local-column .thing-file .symbol-label-wrapper > :is(.local-symbol-pin, .local-symbol-more, .thing-opens):not([aria-pressed="true"], [aria-expanded="true"]) { display: none; }
++html[data-trial] #map-container .local-column .thing-file .symbol-row:is(:hover, :focus-within) .symbol-label-wrapper > :is(.local-symbol-pin, .local-symbol-more, .thing-opens) { display: inline-flex; }
++html[data-trial] #map-container .local-column .thing-about { box-sizing: border-box; margin: 0; padding: 0; width: auto; min-width: 0; max-width: none; line-height: 16px; -webkit-line-clamp: 4; }
++html[data-trial] #map-container .local-column .thing-card :is(.local-disclosure, .thing-more, .node-meta) { height: 24px; line-height: 24px; margin-block: 0; padding-block: 0; }
++/* A list is only its lines: the outline round it is the folder's, as round cards. */
++html[data-trial] #map-container .local-column .thing-folder { padding: 7px 11px 3px; border-color: transparent; background: none; }
++html[data-trial] #map-container .local-column .thing-folder .thing-head { display: none; }
++html[data-trial] #map-container .local-column .node-tests { flex-wrap: nowrap; align-items: center; height: 24px; margin: 0; }
++html[data-trial] #map-container .local-column .node-tests__item { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+diff --git a/packages/explorer/src/client/views/localView/folder-outlines.ts b/packages/explorer/src/client/views/localView/folder-outlines.ts
+new file mode 100644
+index 000000000..de4206253
+--- /dev/null
++++ b/packages/explorer/src/client/views/localView/folder-outlines.ts
+@@ -0,0 +1,339 @@
++/**
++ * Decides, for the 2D map of what is held, which folders are drawn round their files and where the files of one folder
++ * stand together. A folder is drawn where a file or a list of it stands, and a folder above it only where two of its
++ * folders meet. One outline goes round all of a folder's files as long as no stranger stands within it; where one does,
++ * the folder is drawn in parts, each with its name, and never round a file it does not hold.
++ *
++ * Pure geometry in the map's own units: no DOM, so the unit tests and the renderer run the same code.
++ */
++
++import { parentDirectory } from "./directory-bands";
++
++/** The beat of the map: every line of a card is one step high, and every width and height is so many of them. */
++export const STEP = 24;
++/** The room an outline keeps above its files, where its name stands, under them and at their sides; and between two outlines. */
++export const HEAD = 20, FOOT = 8, SIDE = 12, APART = 8;
++
++interface Box { left: number; top: number; width: number; height: number }
++
++/** A card and the folder it is told by: a file's own, or the one a list stands for. */
++export interface Member extends Box {
++  id: string;
++  folder: string;
++  held?: boolean;
++}
++
++export interface Outline extends Box {
++  directory: string;
++  /** Its path from the outline it stands in. */
++  name: string;
++  /** How many outlines go round it. */
++  depth: number;
++  /** The cards in it. */
++  holds: string[];
++}
++
++/**
++ * Each folder that is drawn, and the drawn one it lies in: those with a card, and the nearest above what is held in which
++ * it meets another, unless that one goes round everything here and so tells nothing apart.
++ */
++export function drawnFolders(members: Iterable<Pick<Member, "folder" | "held">>): Map<string, string | null> {
++  const all = [...members], drawn = new Set(all.flatMap(({ folder }) => folder === "" ? [] : [folder]));
++  for (const { folder, held } of all) if (held && folder !== "") for (let above = parentDirectory(folder); above !== ""; above = parentDirectory(above)) {
++    const inside = all.filter(each => under(each.folder, above));
++    if (inside.every(each => under(each.folder, folder))) continue;
++    if (inside.length < all.length) drawn.add(above);
++    break;
++  }
++  return new Map([...drawn].map(folder => {
++    let above = parentDirectory(folder);
++    while (above !== "" && !drawn.has(above)) above = parentDirectory(above);
++    return [folder, above === "" ? null : above];
++  }));
++}
++
++/** The drawn folders round a card, the outermost first. */
++export function roundCard(folder: string, drawn: ReadonlyMap<string, string | null>): string[] {
++  const round: string[] = [];
++  for (let at: string | null | undefined = folder; at; at = drawn.get(at)) round.unshift(at);
++  return round;
++}
++
++const meets = (a: Box, b: Box): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
++const union = (boxes: readonly Box[]): Box => {
++  const left = Math.min(...boxes.map(box => box.left)), top = Math.min(...boxes.map(box => box.top));
++  return { left, top, width: Math.max(...boxes.map(box => box.left + box.width)) - left, height: Math.max(...boxes.map(box => box.top + box.height)) - top };
++};
++
++/** The cards that stand over one another, column by column. */
++export function columnsOf<T extends Box>(boxes: readonly T[]): T[][] {
++  const columns: Array<{ left: number; right: number; boxes: T[] }> = [];
++  for (const box of [...boxes].sort((a, b) => a.left - b.left)) {
++    const column = columns.find(each => box.left < each.right && each.left < box.left + box.width);
++    if (!column) { columns.push({ left: box.left, right: box.left + box.width, boxes: [box] }); continue; }
++    column.boxes.push(box);
++    column.right = Math.max(column.right, box.left + box.width);
++  }
++  return columns.map(column => column.boxes.sort((a, b) => a.top - b.top));
++}
++
++/** The outlines round each card in its own column, the outermost first. */
++export function roundsOf(members: readonly Member[]): Map<string, string[]> {
++  return new Map(columnsOf(members).flatMap(some => {
++    const drawn = drawnFolders(some);
++    return some.map(member => [member.id, roundCard(member.folder, drawn)] as const);
++  }));
++}
++
++const under = (folder: string, above: string): boolean => folder === above || folder.startsWith(`${above}/`);
++const within = (a: Box, b: Box): boolean => a !== b && a.left >= b.left && a.top >= b.top && a.left + a.width <= b.left + b.width && a.top + a.height <= b.top + b.height;
++
++/**
++ * The outlines round cards that stand, the outer ones first: a folder's in each column, and, when they may reach
++ * `across`, one round all of a folder's cards wherever no other card or outline stands between them.
++ */
++export function outlinesOf(members: readonly Member[], across: boolean): Outline[] {
++  const columns = columnsOf(members);
++  let all = columns.flatMap(roundAll);
++  if (across) for (const folder of [...drawnFolders(members).keys()].sort((a, b) => b.split("/").length - a.split("/").length || (a < b ? -1 : 1))) {
++    const mine = members.filter(member => under(member.folder, folder)), rest = all.filter(outline => !under(outline.directory, folder));
++    if (columns.filter(column => column.some(member => mine.includes(member))).length < 2) continue;
++    const box = union([...mine, ...all.filter(outline => outline.directory !== folder && under(outline.directory, folder))]);
++    const whole = { directory: folder, name: folder, depth: 0, holds: mine.map(member => member.id), left: box.left - SIDE, top: box.top - HEAD, width: box.width + 2 * SIDE, height: box.height + HEAD + FOOT };
++    if ([...members.filter(member => !mine.includes(member)), ...rest].some(stranger => meets(whole, stranger))) continue;
++    all = [...all.filter(outline => outline.directory !== folder), whole];
++  }
++  for (const outline of all) {
++    // Each is named from the one it stands in, which says the rest.
++    const round = all.filter(each => within(outline, each) && under(outline.directory, each.directory)).sort((a, b) => b.directory.length - a.directory.length);
++    outline.name = round.length ? outline.directory.slice(round[0].directory.length + 1) : outline.directory;
++    outline.depth = round.length;
++  }
++  return all.sort((a, b) => a.depth - b.depth);
++}
++
++/** The outlines of one column. */
++function roundAll(members: readonly Member[]): Outline[] {
++  const drawn = drawnFolders(members), rounds = new Map(members.map(member => [member.id, roundCard(member.folder, drawn)]));
++  const depthOf = (folder: string): number => { let depth = 0; for (let at = drawn.get(folder); at; at = drawn.get(at)) depth++; return depth; };
++  const folders = [...new Set([...rounds.values()].flat())].sort((a, b) => depthOf(b) - depthOf(a) || (a < b ? -1 : 1));
++  const made = new Map<string, Outline[]>();
++  for (const folder of folders) {
++    const mine = members.filter(member => rounds.get(member.id)!.includes(folder));
++    // A stranger is kept clear of with the outlines it has of its own.
++    const strangers = members.filter(member => !rounds.get(member.id)!.includes(folder)).map(({ id, left, top, width, height }) => {
++      const own = rounds.get(id)!.filter(each => !drawnIn(folder, each, drawn)).length;
++      return { left: left - own * SIDE, top: top - own * HEAD, width: width + 2 * own * SIDE, height: height + own * (HEAD + FOOT) };
++    });
++    const inner = [...made.values()].flat().filter(outline => drawnIn(outline.directory, folder, drawn));
++    const round = (some: readonly Member[]): Outline => {
++      const box = union([...some, ...inner.filter(outline => some.some(member => meets(outline, member)))]);
++      return { directory: folder, name: folder, depth: depthOf(folder), holds: some.map(member => member.id), left: box.left - SIDE, top: box.top - HEAD, width: box.width + 2 * SIDE, height: box.height + HEAD + FOOT };
++    };
++    const clear = (outline: Outline): boolean => !strangers.some(stranger => meets(outline, stranger));
++    // Together where nothing strange stands between; else each file joins the part before it that can take it in.
++    const parts: Member[][] = [];
++    if (clear(round(mine))) parts.push(mine);
++    else for (const member of [...mine].sort((a, b) => a.left - b.left || a.top - b.top)) {
++      const part = parts.find(part => clear(round([...part, member])));
++      if (part) part.push(member); else parts.push([member]);
++    }
++    // A part that holds one thing only, itself outlined, says nothing of its own.
++    made.set(folder, parts.filter(part => part.some(member => member.folder === folder) || new Set(part.map(member => rounds.get(member.id)![rounds.get(member.id)!.indexOf(folder) + 1])).size > 1).map(round));
++  }
++  return folders.flatMap(folder => made.get(folder)!);
++}
++
++const drawnIn = (folder: string, outer: string, drawn: ReadonlyMap<string, string | null>): boolean => {
++  for (let at = drawn.get(folder); at; at = drawn.get(at)) if (at === outer) return true;
++  return false;
++};
++
++/** A card to stand beside a held file: its side, and how far down that file the names it touches are. */
++export interface Beside extends Pick<Member, "id" | "folder"> {
++  side: -1 | 1;
++  width: number;
++  height: number;
++  /** On the map, as the held file stands now. */
++  reach: number;
++  /** The held file it stands beside. */
++  of?: string;
++}
++
++interface Spot { left: number; top: number }
++
++/** The room between two cards of one folder. A card is a step and a half high and one more for each line, so with this below it the next begins on the beat. */
++export const NEAR = STEP / 2;
++const upTo = (value: number): number => Math.ceil((value - NEAR) / STEP - 1e-6) * STEP + NEAR;
++
++/** The room between two cards that stand over one another, for the ends of the one's outlines and the names of the other's. */
++export function between(a: readonly string[], b: readonly string[], from = 0): number {
++  let shared = from;
++  while (shared < a.length && a[shared] === b[shared]) shared++;
++  const closes = a.length - shared, opens = b.length - shared;
++  return closes || opens ? upTo(closes * FOOT + opens * HEAD + APART) : NEAR;
++}
++
++type Rounds = ReadonlyMap<string, readonly string[]>;
++
++/** A side's cards in groups, those of one outline together, each group by where its names are on what is held. */
++function inOrder(some: readonly Beside[], round: Rounds, from: number): Beside[][] {
++  const groups = new Map<string, Beside[]>();
++  for (const thing of some) { const key = round.get(thing.id)![from] ?? `\0${thing.id}`; (groups.get(key) ?? groups.set(key, []).get(key)!).push(thing); }
++  return [...groups].sort(([a, one], [b, other]) => meanReach(one) - meanReach(other) || (a < b ? -1 : 1)).map(([key, group]) => key.startsWith("\0") ? group : inOrder(group, round, from + 1).flat());
++}
++const meanReach = (group: readonly Beside[]): number => group.reduce((sum, each) => sum + each.reach, 0) / group.length;
++
++/** How cards stand over one another: how far down each begins, how high they are, and what their outlines take above and below. */
++function stackOf(cards: readonly Pick<Beside, "id" | "height">[], round: Rounds, from: number): { tops: number[]; high: number; head: number; foot: number } {
++  const tops: number[] = [];
++  let top = 0;
++  cards.forEach((card, index) => {
++    if (index) top += between(round.get(cards[index - 1].id)!, round.get(card.id)!, from);
++    tops.push(top);
++    top += card.height;
++  });
++  return { tops, high: top, head: Math.max(0, round.get(cards[0].id)!.length - from) * HEAD, foot: Math.max(0, round.get(cards.at(-1)!.id)!.length - from) * FOOT };
++}
++
++const onBeat = (top: number, by: number, way: "up" | "near" | "down"): number =>
++  by + (way === "up" ? Math.floor((top - by) / STEP + 1e-6) : way === "down" ? Math.ceil((top - by) / STEP - 1e-6) : Math.round((top - by) / STEP)) * STEP;
++
++/**
++ * Stand the held files over one another and what they touch in one column at each side: the files of one folder together,
++ * each group as near as the others let it come to the names it touches.
++ */
++export function standColumns(held: readonly Member[], things: readonly Beside[], room: number): Map<string, Spot> {
++  const left = held[0].left, right = left + Math.max(...held.map(each => each.width)), first = held[0].top;
++  const places = new Map<string, Spot>(), moved = new Map<string, number>();
++  const heldRounds = roundsOf(held.map(each => ({ ...each, left })));
++  let top = first;
++  held.forEach((each, index) => {
++    if (index) top += between(heldRounds.get(held[index - 1].id)!, heldRounds.get(each.id)!) + 2 * STEP;
++    places.set(each.id, { left, top });
++    moved.set(each.id, top - each.top);
++    top += each.height;
++  });
++  for (const side of [-1, 1] as const) {
++    const mine = things.filter(thing => thing.side === side).map(thing => ({ ...thing, reach: thing.reach + (moved.get(thing.of ?? held[0].id) ?? 0), left: 0, top: 0 }));
++    if (!mine.length) continue;
++    const round = roundsOf(mine), groups = inOrder(mine, round, 0), stacks = groups.map(group => stackOf(group, round, 0));
++    // The nearest places in this order that leave each pair its room: groups that would meet move as one.
++    const down = [0];
++    groups.forEach((group, index) => { if (index) down.push(down[index - 1] + stacks[index - 1].high + between(round.get(groups[index - 1].at(-1)!.id)!, round.get(group[0].id)!)); });
++    const blocks: Array<{ from: number; at: number; weight: number }> = [];
++    groups.forEach((group, index) => {
++      blocks.push({ from: index, at: meanReach(group) - stacks[index].high / 2 - down[index], weight: group.length });
++      while (blocks.length > 1 && blocks.at(-2)!.at > blocks.at(-1)!.at) {
++        const last = blocks.pop()!, before = blocks.at(-1)!;
++        before.at = (before.at * before.weight + last.at * last.weight) / (before.weight + last.weight);
++        before.weight += last.weight;
++      }
++    });
++    groups.forEach((group, index) => {
++      const at = onBeat(blocks.filter(block => block.from <= index).at(-1)!.at, first, "near") + down[index];
++      group.forEach((card, line) => places.set(card.id, { left: side < 0 ? left - room - card.width : right + room, top: at + stacks[index].tops[line] }));
++    });
++  }
++  return places;
++}
++
++/** What is taken up so far, up and down, on each side, and where the names it touches are. */
++type Taken = Record<-1 | 1, Array<{ top: number; bottom: number; reach: number }>>;
++
++/**
++ * Stand cards at both sides of what is held. On a side that is free they are one stack about `centre`; on one where
++ * something stands, each group goes as near as it can to the names it touches, over or under what is there.
++ */
++function standBeside(things: readonly Beside[], round: Rounds, from: number, taken: Taken, centre: number, by: { left: number; right: number; top: number }, room: number): Map<string, Spot> {
++  const places = new Map<string, Spot>(), all = { top: Math.min(centre, ...[...taken[-1], ...taken[1]].map(each => each.top)), bottom: Math.max(centre, ...[...taken[-1], ...taken[1]].map(each => each.bottom)) };
++  for (const side of [-1, 1] as const) {
++    const sorted = inOrder(things.filter(thing => thing.side === side), round, from), before = [...taken[side]];
++    for (const cards of before.length || !sorted.length ? sorted : [sorted.flat()]) {
++      const stack = stackOf(cards, round, from), reach = meanReach(cards), want = before.length ? reach - stack.high / 2 : centre - stack.high / 2;
++      const free = (at: number): boolean => !taken[side].some(block => at - stack.head - APART < block.bottom - 0.5 && block.top < at + stack.high + stack.foot + APART - 0.5);
++      const spots = [onBeat(want, by.top, "near"), ...taken[side].flatMap(block => [onBeat(block.top - APART - stack.foot - stack.high, by.top, "up"), onBeat(block.bottom + APART + stack.head, by.top, "down")])].filter(free);
++      // A higher picture is a smaller one, and two groups that change places make all their lines cross.
++      const grown = (at: number): number => Math.max(0, all.top - at + stack.head) + Math.max(0, at + stack.high + stack.foot - all.bottom);
++      const cost = (at: number): number => Math.abs(at - want) / 2 + grown(at) + STEP * taken[side].filter(other => (other.top - at) * (other.reach - reach) < 0).length;
++      const at = spots.reduce((best, spot) => cost(spot) < cost(best) ? spot : best);
++      cards.forEach((card, index) => places.set(card.id, { left: side < 0 ? by.left - room - card.width : by.right + room, top: at + stack.tops[index] }));
++      taken[side].push({ top: at - stack.head, bottom: at + stack.high + stack.foot, reach });
++      Object.assign(all, { top: Math.min(all.top, at - stack.head), bottom: Math.max(all.bottom, at + stack.high + stack.foot) });
++    }
++  }
++  return places;
++}
++
++/**
++ * Stand the held files and what they touch so that each folder a held file lies in keeps a band to itself across the
++ * columns: its own folder level with it on both sides, then what shares a folder further up, above and below that. The
++ * bands stand over one another, and what lies in none of them stands above and below them all.
++ */
++export function standBands(held: readonly Member[], things: readonly Beside[], room: number): Map<string, Spot> {
++  const members = [...held, ...things], drawn = drawnFolders(members), round = new Map(members.map(member => [member.id, roundCard(member.folder, drawn)]));
++  const by = { left: held[0].left, right: held[0].left + Math.max(...held.map(each => each.width)), top: held[0].top };
++  const bands = new Map<string, Member[]>(), places = new Map<string, Spot>(), moved = new Map<string, number>();
++  for (const each of held) { const key = round.get(each.id)![0] ?? `\0${each.id}`; (bands.get(key) ?? bands.set(key, []).get(key)!).push(each); }
++  const all: Taken = { "-1": [], 1: [] };
++  let end = -Infinity;
++  for (const [key, mine] of bands) {
++    const ours = things.filter(thing => round.get(thing.id)![0] === key), spots = new Map<string, Spot>();
++    let top = Infinity, bottom = -Infinity;
++    const cover = (): void => { for (const { id, height } of [...mine, ...ours]) if (spots.has(id)) {
++      top = Math.min(top, spots.get(id)!.top - round.get(id)!.length * HEAD);
++      bottom = Math.max(bottom, spots.get(id)!.top + height + round.get(id)!.length * FOOT);
++    } };
++    if (mine.length > 1) for (const [id, spot] of standColumns(mine, ours, room)) spots.set(id, spot);
++    else {
++      const [one] = mine, rings = round.get(one.id)!, waiting = new Set(ours);
++      spots.set(one.id, { left: by.left, top: one.top });
++      for (let from = rings.length; from > 0; from--) {
++        const level = [...waiting].filter(thing => round.get(thing.id)!.includes(rings[from - 1]));
++        // What the ring inside takes up, on the sides it reaches.
++        const inside = ours.filter(thing => spots.has(thing.id)), taken: Taken = { "-1": [], 1: [] }, depth = rings.length - from;
++        const box = [one, ...inside].map(({ id, height }) => ({ top: spots.get(id)!.top - (round.get(id)!.length - from) * HEAD, bottom: spots.get(id)!.top + height + (round.get(id)!.length - from) * FOOT }));
++        if (depth) for (const { side } of inside) if (!taken[side].length) taken[side].push({ top: Math.min(...box.map(each => each.top)), bottom: Math.max(...box.map(each => each.bottom)), reach: meanReach(inside.filter(thing => thing.side === side)) });
++        for (const [id, spot] of standBeside(level, round, from, taken, one.top + one.height / 2, { ...by, top: one.top }, room)) spots.set(id, spot);
++        for (const thing of level) waiting.delete(thing);
++      }
++    }
++    cover();
++    const down = end === -Infinity ? 0 : onBeat(end + APART + STEP - top, 0, "down") + (by.top - mine[0].top) % STEP;
++    for (const [id, spot] of spots) places.set(id, { ...spot, top: spot.top + down });
++    for (const each of mine) moved.set(each.id, places.get(each.id)!.top - each.top);
++    end = bottom + down;
++    for (const side of new Set(ours.map(thing => thing.side))) all[side].push({ top: top + down, bottom: end, reach: meanReach(ours.filter(thing => thing.side === side)) + moved.get(mine[0].id)! });
++  }
++  const rest = things.filter(thing => !places.has(thing.id)).map(thing => ({ ...thing, reach: thing.reach + (moved.get(thing.of ?? held[0].id) ?? 0) }));
++  const tall = held.map(({ id, height }) => ({ top: places.get(id)!.top, bottom: places.get(id)!.top + height }));
++  for (const [id, spot] of standBeside(rest, round, 0, all, (Math.min(...tall.map(each => each.top)) + Math.max(...tall.map(each => each.bottom))) / 2, by, room)) places.set(id, spot);
++  return places;
++}
++
++/** Give cards that stand already the room their outlines need, moving each away from the one that must not move, and no further than it has to. */
++export function makeRoom(members: readonly Member[], still: string): Map<string, Spot> {
++  const round = roundsOf(members), fixed = members.find(member => member.id === still) ?? members[0], centre = fixed.top + fixed.height / 2;
++  const stood: Member[] = [fixed], isBelow = (member: Member): boolean => member.top + member.height / 2 >= centre, far = (member: Member): number => isBelow(member) ? member.top - centre : centre - member.top - member.height;
++  // The rest of a folder, as lines, comes right after the last of its cards in that column.
++  const turn = (member: Member): number => member.id !== member.folder ? far(member)
++    : Math.max(far(member), ...members.filter(each => each !== member && each.folder === member.folder && each.left === member.left && isBelow(each) === isBelow(member)).map(each => far(each) + 1));
++  const soon = new Map(members.map(member => [member.id, turn(member)]));
++  for (const member of members) if (member.id === member.folder) for (const each of members) if (each.folder !== member.folder && each.left === member.left && isBelow(each) && isBelow(member) && each.top + each.height / 2 > member.top && soon.get(each.id)! <= soon.get(member.id)!) soon.set(each.id, soon.get(member.id)! + 1 + far(each) / 1e6);
++  for (const member of members.filter(each => each !== fixed).sort((a, b) => soon.get(a.id)! - soon.get(b.id)!)) {
++    const down = isBelow(member), now = { ...member }, over = stood.filter(other => other.left < now.left + now.width && now.left < other.left + other.width);
++    for (let again = true; again;) {
++      again = false;
++      for (const other of over) {
++        const [upper, lower] = down ? [other, now] : [now, other], room = between(round.get(upper.id)!, round.get(lower.id)!);
++        // What stands wholly on the far side of it is not in its way.
++        if (down ? now.top + now.height + between(round.get(now.id)!, round.get(other.id)!) <= other.top + 0.5 || now.top >= other.top + other.height + room - 0.5
++          : now.top >= other.top + other.height + between(round.get(other.id)!, round.get(now.id)!) - 0.5 || now.top + now.height + room <= other.top + 0.5) continue;
++        now.top = down ? other.top + other.height + room : other.top - room - now.height;
++        again = true;
++      }
++    }
++    stood.push(now);
++  }
++  return new Map(stood.map(({ id, left, top }) => [id, { left, top }]));
++}
+diff --git a/packages/explorer/src/client/views/localView/line-ways.ts b/packages/explorer/src/client/views/localView/line-ways.ts
+index a4c9ac9ac..7e8e773c4 100644
+--- a/packages/explorer/src/client/views/localView/line-ways.ts
++++ b/packages/explorer/src/client/views/localView/line-ways.ts
+@@ -23,7 +23,7 @@ interface Lane { by: string; edge: Edge | null; shift?: number }
+ export type Way = Array<{ x: Lane; y: Lane }>;
+ 
+ /** How far a lane lies from the edge it runs beside: the middle of the least gap between two cards. */
+-const LANE = THING_GAP / 2;
++const LANE = typeof document !== "undefined" && document.documentElement.dataset.trial ? 14 : THING_GAP / 2;
+ /** How near a line may come to a card that is not its own. */
+ const CLEAR = LANE - 3;
+ /** What a turn costs, in the map's own units of length. */
+diff --git a/packages/explorer/src/client/views/localView/thing-renderer.ts b/packages/explorer/src/client/views/localView/thing-renderer.ts
+index b88dab1c5..21fc3e490 100644
+--- a/packages/explorer/src/client/views/localView/thing-renderer.ts
++++ b/packages/explorer/src/client/views/localView/thing-renderer.ts
+@@ -15,9 +15,11 @@ import { directoryIndex, type BranchGraph } from "./branches";
+ import { fillPins } from "./connections";
+ import type { LocalViewController } from "./controller";
+ import { parentDirectory } from "./directory-bands";
++import { chevronMarkup } from "./directory-handle";
+ import { effectiveReads, isMirrored } from "./reading-direction";
+ import { isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
+ import { buildSelfLoopEdges } from "./subgraph-builder";
++import { HEAD, SIDE, makeRoom, outlinesOf, standBands, standColumns, STEP, type Member } from "./folder-outlines";
+ import { createFileThing, createFolderThing, createSheet, fitColumns, REST, type FolderEntry } from "./thing-card";
+ import { drawThingWires } from "./thing-wires";
+ import { ABOVE, firstView, foldersOut, gather, inView, placesNear, READ_SCALE, roomFor, standThings, stepBack, type Band, type CameOut, type Place, type Pressed, type Room, type Standing, type View } from "./things";
+@@ -98,6 +100,12 @@ const PRESSED_PIN = 13;
+ /** How wide a card may be; a folder that shows all its files is the table of a whole folder, and may be wider. */
+ const WIDEST = 900, WIDEST_FOLDER = 1440, COLUMN = 180;
+ 
++/** TRIAL, December 24: which of the pictures to draw. Nothing of this stays as it is. */
++const trial = document.documentElement.dataset.trial ?? "";
++const UNIT = 12 * STEP;
++/** The outline whose name was just pressed: its folder, and where it stood on the map. */
++let pressedOutline: { directory: string; left: number; top: number; width: number; at: number } | null = null;
++
+ /** The window's clear part, and the room a picture is framed in: at most three hundredths of a narrow one is kept clear at each side. */
+ function screenOf(controller: LocalViewController): { frame: ReturnType<LocalViewController["screenFrame"]>; room: Room } {
+   const frame = controller.screenFrame(), margin = Math.min(EDGE, Math.round(frame.width * 0.03));
+@@ -230,10 +238,12 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
+     const members = whole ? new Set([...linked, ...inside?.files ?? []]) : linked;
+     const bare = new Map<string, number>();
+     for (const id of members) bare.set(files.get(id)!.name, (bare.get(files.get(id)!.name) ?? 0) + 1);
++    // In a folder's outline a file is a card or a line, never both.
++    const isCard = (id: string): boolean => trial !== "" && whole && !folders.has(directory) && standsIn.get(id) === id;
+     const entries: FolderEntry[] = [
+       ...(whole ? (inside?.subdirectories ?? []).map(path => ({ id: path, name: path.split("/").pop()!, path, kind: "directory", folder: true, said: true,
+         touched: [...standsIn.keys()].some(file => file.startsWith(`${path}/`)), out: opened.has(path), holds: contents.get(path)?.files.length ?? 0 })) : []),
+-      ...[...members].map(id => {
++      ...[...members].filter(id => !isCard(id)).map(id => {
+         const node = files.get(id)!, twin = bare.get(node.name)! > 1, folder = directoryOf(id).split("/").pop();
+         return { id, name: twin && folder ? `${folder}/${node.name}` : node.name, path: node.codeRelativePath, kind: kindOf(node), folder: false,
+           said: whole || mostLinked.has(id), touched: linked.has(id), out: isHeld.has(id), holds: 0 };
+@@ -286,11 +296,44 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
+   root.classList.add("things--measuring");
+   const sizes = new Map<string, { width: number; height: number }>(), names = new Map<string, Map<string, NameBox>>();
+   for (const [id, { kind }] of wanted) Object.assign(stage.wrappers.get(id)!.style, { width: "max-content", maxWidth: `${kind === "folder" || controller.quietShown.has(id) ? widestFolder : widest}px`, height: "" });
++  if (trial) for (const [id, { kind }] of wanted) {
++    const wrapper = stage.wrappers.get(id)!;
++    if (kind === "sheet") continue;
++    Object.assign(wrapper.style, { width: `${UNIT}px`, maxWidth: "none" });
++    // An author's words take whole steps too, so that the names below them stay on the beat.
++    const words = wrapper.querySelector<HTMLElement>(".thing-about");
++    if (words) words.style.marginBottom = `${Math.ceil((words.offsetHeight + 6) / STEP) * STEP - words.offsetHeight}px`;
++  }
+   for (const id of rebuilt) fitColumns(stage.wrappers.get(id)!);
++  if (trial) for (const id of rebuilt) {
++    const wrapper = stage.wrappers.get(id)!, tests = [...wrapper.querySelectorAll<HTMLElement>(".node-tests__item")];
++    // The tests of a card are one line: the first by name, and how many more.
++    if (tests.length > 1) {
++      const more = wrapper.querySelector<HTMLElement>(".node-tests__more") ?? Object.assign(document.createElement("span"), { className: "node-tests__more" });
++      more.textContent = `+${Number(more.textContent.slice(1)) + tests.length - 1}`;
++      tests[0].after(more);
++      for (const test of tests.slice(1)) test.remove();
++    }
++    // A name too long for its card loses its middle: names that begin alike differ at their end.
++    for (const box of wrapper.querySelectorAll<HTMLElement>(".local-file-name, .symbol-label-text, .thing-row > span:not(.thing-sign), .node-tests__item")) {
++      if (box.scrollWidth <= box.clientWidth) continue;
++      const text = box.querySelector<HTMLElement>(".local-file-name-text") ?? box, whole = text.textContent;
++      box.title ||= whole;
++      const wide = box.clientWidth;
++      let least = 1, most = whole.length;
++      while (least < most) {
++        const keep = Math.ceil((least + most) / 2);
++        text.textContent = `${whole.slice(0, Math.ceil(keep / 2))}\u2026${whole.slice(whole.length - Math.floor(keep / 2))}`;
++        if (box.scrollWidth < wide) least = keep; else most = keep - 1;
++      }
++      text.textContent = `${whole.slice(0, Math.ceil(least / 2))}\u2026${whole.slice(whole.length - Math.floor(least / 2))}`;
++    }
++  }
+   for (const id of wanted.keys()) {
+     const wrapper = stage.wrappers.get(id)!;
+     sizes.set(id, { width: Math.ceil(wrapper.offsetWidth) + (rebuilt.has(id) ? 1 : 0), height: Math.ceil(wrapper.offsetHeight) });
+     if (!rebuilt.has(id)) { const was = old?.places.get(id); if (was) sizes.set(id, { width: was.width, height: was.height }); }
++    if (trial) { const size = sizes.get(id)!; size.width = wrapper.offsetWidth; size.height = Math.ceil((wrapper.offsetHeight - STEP / 2) / STEP - 0.05) * STEP + STEP / 2; (wrapper.firstElementChild as HTMLElement).style.minHeight = `${size.height}px`; }
+     names.set(id, namesIn(wrapper, mirrored));
+   }
+   root.classList.remove("things--measuring");
+@@ -306,7 +349,9 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
+   const all = [...lines.values()];
+   /** A file's card that no window this high shows whole. */
+   const isHigh = (id: string): boolean => files.has(id) && sizes.get(id)!.height * READ_SCALE > room.height;
+-  const standing: Standing[] = [...wanted].map(([id, { kind }]) => {
++  /** The folders opened by an outline's name: each stands in that outline, under its cards, and nothing gives way to it before. */
++  const inOutline = new Set(trial ? [...out].flatMap(([id, from]) => from.key === ABOVE && files.has(from.thing) ? [id] : []) : []);
++  const standing: Standing[] = [...wanted].filter(([id]) => !inOutline.has(id)).map(([id, { kind }]) => {
+     const size = sizes.get(id)!, from = out.get(id);
+     if (from) {
+       const line = names.get(from.thing)?.get(from.key);
+@@ -344,7 +389,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
+   // Each thing opened since stands where it is in view with the line pressed held still; one opened from elsewhere, as if it had been pressed.
+   const unopened = standing.filter(thing => thing.from && !was.has(thing.id)).map(thing => thing.id);
+   const without = (rest: readonly string[], list = standing): Standing[] => list.filter(thing => !rest.includes(thing.id));
+-  let places = new Map(was);
++  let places = new Map([...was].filter(([id]) => !inOutline.has(id)));
+   /** What of a thing is in view while something comes out of its line: all of it, or that line where its card is higher than the window. */
+   const about = (thing: string, key: string | null): Place[] => {
+     const place = places.get(thing), line = key !== null && isHigh(thing) ? names.get(thing)?.get(key) : undefined;
+@@ -383,7 +428,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
+   const heldSince = controller.heldBefore ? held.filter(id => !controller.heldBefore!.has(id)) : [], entry = heldSince.length === 1 ? heldSince[0] : controller.subject?.id;
+   const heldNow = (): Place[] => [...held].sort((a, b) => Number(b === entry) - Number(a === entry)).flatMap(id => places.get(id) ?? []);
+   const standAll = (band?: Band): void => {
+-    places = new Map(was);
++    places = new Map([...was].filter(([id]) => !inOutline.has(id)));
+     if (!was.size && held.length > 1) {
+       // Opened from a link: hold each file in the order it was held, as the person who sent it did.
+       places = new Map<string, Place>();
+@@ -423,16 +468,94 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
+     const { k, dx, dy } = viewAfter(places).goal;
+     standAll({ left: (room.left - dx) / k, top: (room.top - dy) / k, right: (room.left + room.width - dx) / k, bottom: (room.top + room.height - dy) / k });
+   }
++
++  const folderOf = (id: string): string => wanted.get(id)!.kind === "folder" ? id : directoryOf(id);
++  const memberOf = (id: string, place: Place): Member => ({ id, folder: folderOf(id), held: isHeld.has(id), left: place.left, top: place.top, width: place.width, height: place.height });
++  const across = trial === "across";
++  /** The first card under an outline's name. */
++  const topOf = ({ directory, left, top }: { directory: string; left: number; top: number }): string | undefined =>
++    [...places].filter(([id, place]) => was.has(id) && isUnder(`${folderOf(id)}/`, `${directory}/`) && place.top >= top && place.left >= left).sort(([, a], [, b]) => Math.hypot(a.left - left, a.top - top) - Math.hypot(b.left - left, b.top - top))[0]?.[0];
++  const outlined = (stood: ReadonlyMap<string, Place>) => outlinesOf([...stood].flatMap(([id, place]) => wanted.get(id)!.kind === "sheet" ? [] : [memberOf(id, place)]), across);
++  const pressedName = pressedOutline && performance.now() - pressedOutline.at < 1000 ? pressedOutline : null;
++  pressedOutline = null;
++  // What a folder has besides its cards comes out under them, in the outline whose name was pressed.
++  for (const id of inOutline) {
++    const size = sizes.get(id)!, cards = [...places].filter(([each]) => each !== id && wanted.get(each)!.kind === "file" && directoryOf(each) === id).map(([, place]) => place);
++    const by = pressedName?.directory === id ? pressedName : was.get(id), column = by ? cards.filter(card => Math.abs(card.left - by.left) < UNIT) : cards;
++    const first = (column.length ? column : cards).sort((a, b) => a.top - b.top)[0];
++    if (!first) continue;
++    places.set(id, { ...size, side: 1, left: first.left, top: Math.max(...cards.filter(card => card.left === first.left).map(card => card.top + card.height)) + STEP / 2 });
++  }
+   if (undo) for (const [id, place] of undo.places) { const now = places.get(id); if (now) places.set(id, { ...place, width: now.width, height: now.height }); }
++  if (trial && !undo) {
++    const moved = (spots: ReadonlyMap<string, { left: number; top: number }>): Map<string, Place> => new Map([...places].map(([id, place]) => [id, { ...place, ...spots.get(id) && { left: spots.get(id)!.left, top: spots.get(id)!.top } }]));
++    if (!was.size && !out.size) {
++      const middles = held.map(id => memberOf(id, places.get(id)!));
++      const beside = standing.flatMap(thing => thing.beside ? [{ id: thing.id, folder: folderOf(thing.id), side: thing.beside.side, width: thing.width, height: thing.height, of: thing.beside.of, reach: (places.get(thing.beside.of)?.top ?? 0) + thing.beside.reach }] : []);
++      const between = room.width / READ_SCALE >= 3 * UNIT + 14 * STEP ? 6 * STEP : 3 * STEP;
++      const columns = moved(standColumns(middles, beside, between));
++      const fitted = (way: ReadonlyMap<string, Place>): number => {
++        const all = [...way.values(), ...outlined(way)], span = (from: "left" | "top", size: "width" | "height"): number => Math.max(...all.map(box => box[from] + box[size])) - Math.min(...all.map(box => box[from]));
++        return Math.min(1, room.width / span("left", "width"), room.height / span("top", "height"));
++      };
++      // A band for each folder across the columns, as long as all of it can still be read in this window.
++      const bands = across ? moved(standBands(middles, beside, between)) : null;
++      places = bands && fitted(bands) >= READ_SCALE ? bands : columns;
++    } else places = moved(makeRoom([...places].map(([id, place]) => wanted.get(id)!.kind === "sheet" ? { ...memberOf(id, place), folder: "" } : memberOf(id, place)), press && places.has(press.thing) ? press.thing : pressedName && topOf(pressedName) || held[0]));
++  }
++  const outlines = trial ? outlined(places) : [];
+ 
+-  const origin = { left: Math.min(...[...places.values()].map(place => place.left)), top: Math.min(...[...places.values()].map(place => place.top)) };
+-  const items = new Map<string, PosedItem>([...places].map(([id, place]) => [id, { id, host: "", left: place.left - origin.left, top: place.top - origin.top, width: place.width, height: place.height, ...(isHeld.has(id) ? { above: PRESSED_PIN } : {}) }]));
+-  const pose: Pose = { items, boxes: new Map(), pictureWidth: Math.max(...[...items.values()].map(item => item.left + item.width)), pictureHeight: Math.max(...[...items.values()].map(item => item.top + item.height)) };
++  const origin = { left: Math.min(...[...places.values(), ...outlines].map(place => place.left)), top: Math.min(...[...places.values(), ...outlines].map(place => place.top)) };
++  const outlinesBefore = [...root.querySelectorAll<HTMLElement>(":scope > .thing-outline")].map(element => {
++    const { left, top, width, height } = element.style, box = [left, top, width, height].map(parseFloat);
++    element.remove();
++    return { directory: element.dataset.directory!, left: box[0] + fromOrigin.left - origin.left, top: box[1] + fromOrigin.top - origin.top, width: box[2], height: box[3] };
++  });
++  const moves = previousPose && !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) ? Math.max(0, state.tuning.localMap.moveMs) : 0;
++  for (const { directory, name, depth, holds, left, top, width, height } of outlines) {
++    const outline = document.createElement("div"), label = document.createElement("button");
++    outline.className = "thing-outline";
++    outline.dataset.depth = String(depth);
++    outline.dataset.directory = directory;
++    outline.dataset.holds = JSON.stringify(holds);
++    Object.assign(outline.style, { left: `${left - origin.left}px`, top: `${top - origin.top}px`, width: `${width}px`, height: `${height}px` });
++    label.type = "button";
++    label.className = "thing-outline__name";
++    // The sign says whether the folder has more than is here, or shows all it has.
++    const inside = contents.get(directory), rest = (inside?.files ?? []).filter(id => !standsIn.has(id)).length + (inside?.subdirectories ?? []).length + Number(names.get(directory)?.has(REST) ?? false);
++    if (opened.has(directory) || rest) label.innerHTML = chevronMarkup(opened.has(directory), 11);
++    label.append(name);
++    label.title = directory;
++    label.addEventListener("click", event => { event.stopPropagation(); if (!opened.has(directory) && !rest) return; pressedOutline = { directory, left, top, width, at: performance.now() }; controller.toggleFolder(directory); });
++    // A folder drawn in more than one part is told by pointing at any of its names.
++    for (const [type, on] of [["pointerenter", true], ["pointerleave", false]] as const) label.addEventListener(type, () => { for (const each of root.querySelectorAll<HTMLElement>(":scope > .thing-outline")) each.classList.toggle("thing-outline--same", on && each.dataset.directory === directory); });
++    outline.append(label);
++    if (moves) {
++      const now = { left: left - origin.left, top: top - origin.top }, before = outlinesBefore.filter(each => each.directory === directory).sort((a, b) => Math.hypot(a.left - now.left, a.top - now.top) - Math.hypot(b.left - now.left, b.top - now.top))[0];
++      if (before) outline.animate([{ left: `${before.left}px`, top: `${before.top}px`, width: `${before.width}px`, height: `${before.height}px` }, { left: `${now.left}px`, top: `${now.top}px`, width: `${width}px`, height: `${height}px` }], { duration: moves, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
++      else outline.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: moves });
++    }
++    root.prepend(outline);
++  }
++  if (outlines.length) root.append(...[...root.querySelectorAll(":scope > .thing-outline")].sort((a, b) => Number((a as HTMLElement).dataset.depth) - Number((b as HTMLElement).dataset.depth)));
++  if (outlines.length) for (const id of wanted.keys()) root.append(stage.wrappers.get(id)!);
++  const items = new Map<string, PosedItem>([...places].map(([id, place]) => [id, { id, host: "", left: place.left - origin.left, top: place.top - origin.top, width: place.width, height: place.height, ...(isHeld.has(id) ? { above: PRESSED_PIN } : outlines.some(each => each.top + HEAD === place.top) ? { above: HEAD / 2 } : {}) }]));
++  const pose: Pose = { items, boxes: new Map(), pictureWidth: Math.max(...[...items.values()].map(item => item.left + item.width), ...outlines.map(box => box.left - origin.left + box.width)), pictureHeight: Math.max(...[...items.values()].map(item => item.top + item.height), ...outlines.map(box => box.top - origin.top + box.height)) };
+ 
+   // The camera: the pressed name stays under the pointer while the view steps back only as far as what came out needs.
+-  const boxes = [...places.values()];
++  const boxes: Place[] = [...places.values(), ...outlines.map(({ left, top, width, height }) => ({ left, top, width, height, side: 1 as const }))];
+   let goal: View;
+   if (undo) goal = undo.view;
++  else if (pressedName && outlines.some(each => each.directory === pressedName.directory)) {
++    // The name pressed stays under the hand, and the view steps back as far as what came out of it needs.
++    const same = outlines.filter(each => each.directory === pressedName.directory).sort((a, b) => Math.hypot(a.left - pressedName.left, a.top - pressedName.top) - Math.hypot(b.left - pressedName.left, b.top - pressedName.top))[0];
++    // A mirrored picture is laid out the other way round, and the name stands at the outline's other end.
++    const nameAt = (box: { left: number; width: number }): number => mirrored ? box.left + box.width - 2 * SIDE : box.left + 2 * SIDE;
++    const point = { x: nameAt(same), y: same.top + HEAD / 2, screenX: nameAt(pressedName) * view.k + view.dx, screenY: (pressedName.top + HEAD / 2) * view.k + view.dy };
++    const came = opened.has(pressedName.directory) ? places.get(pressedName.directory) : undefined;
++    const { k } = stepBack(view, point, came ? [came] : [], [], [{ left: same.left, top: same.top, width: UNIT, height: HEAD }], room);
++    goal = { k, dx: point.screenX - point.x * k, dy: point.screenY - point.y * k };
++  }
+   // A press on another picture's card, a path's, brings this one about round the same card under the same pointer.
+   else if (press && places.has(press.thing)) goal = viewAfter(places).goal;
+   else if (!previousPose) goal = firstView(boxes, heldNow(), room);
+@@ -661,6 +784,7 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
+   root.classList.toggle("things--attended", lights);
+   const opened = new Set([...things.out].flatMap(([id, from]) => [id, from.thing]));
+   for (const [id, wrapper] of stage.wrappers) wrapper.classList.toggle("thing--reached", lights && (reached.things.has(id) || opened.has(id)));
++  for (const outline of root.querySelectorAll<HTMLElement>(":scope > .thing-outline")) outline.classList.toggle("thing--reached", lights && (JSON.parse(outline.dataset.holds!) as string[]).some(id => reached.things.has(id) || opened.has(id)));
+   const lit = new Set(reached.names.flatMap(({ thing, key }) => stage.wrappers.get(thing)?.querySelector(`[data-key="${CSS.escape(key)}"]`) ?? []));
+   for (const element of root.querySelectorAll(".thing-lit")) if (!lit.has(element)) element.classList.remove("thing-lit");
+   for (const element of lit) element.classList.add("thing-lit");
+diff --git a/packages/explorer/src/client/views/localView/thing-wires.ts b/packages/explorer/src/client/views/localView/thing-wires.ts
+index 5ba538c88..fff600ef5 100644
+--- a/packages/explorer/src/client/views/localView/thing-wires.ts
++++ b/packages/explorer/src/client/views/localView/thing-wires.ts
+@@ -16,6 +16,7 @@ import type { NameBox, PairLine, ThingsPicture } from "./thing-renderer";
+ import type { LocalEdge } from "./types";
+ import type { WireAnswer } from "./wire-answers";
+ import { referencesOf } from "./wire-gathering";
++import { ABOVE } from "./things";
+ 
+ /** What is pointed at or has the keyboard: a thing, and the line of it. */
+ export interface Attention { thing: string; key: string | null }
+@@ -166,7 +167,8 @@ export function drawThingWires(wires: ThingWires): Reached {
+ 
+   for (const [id, from] of picture.out) {
+     const parent = items.get(from.thing), item = items.get(id), line = picture.names.get(from.thing)?.get(from.key);
+-    if (!parent || !item) continue;
++    // TRIAL, December 24: a folder opened by its outline's name stands in that outline, and nothing ties it to one card.
++    if (!parent || !item || document.documentElement.dataset.trial && !picture.sheets.has(id) && from.key === ABOVE) continue;
+     const tie = elementFor(layer, seen, JSON.stringify(["tie", id]), () => {
+       const made = document.createElementNS(SVG, "path");
+       made.classList.add("thing-tie");
+diff --git a/packages/explorer/src/client/views/localView/things.ts b/packages/explorer/src/client/views/localView/things.ts
+index 77fefbf35..c5f75d587 100644
+--- a/packages/explorer/src/client/views/localView/things.ts
++++ b/packages/explorer/src/client/views/localView/things.ts
+@@ -17,8 +17,11 @@ const SIDE_HIGH = 900;
+ const AS_FILES = 2;
+ /** At most this many lines a folder's card has: its files by name, and one for the rest. */
+ const FOLDER_LINES = 9;
++/** TRIAL, December 24: a card on the beat, the line that counts its other names with it, and what a folder's outline takes. */
++const trial = typeof document !== "undefined" && document.documentElement.dataset.trial;
++const ROUND = trial ? 24 : 0;
+ /** About how high a card of so many lines is, with the room below it. */
+-const highOf = (lines: number): number => 46 + 24 * lines + THING_GAP;
++const highOf = (lines: number): number => trial ? 48 + 24 * (lines + 1) : 46 + 24 * lines + THING_GAP;
+ 
+ /** The scales at which a card's title starts to keep its size on the screen, and its names, too small to tell as text, go. */
+ export const FAR = { titlesGrow: 0.63, namesGo: 0.3 } as const;
+@@ -69,8 +72,8 @@ export function gather(held: readonly string[], touches: readonly Touch[], direc
+     // A file is shown with its own names wherever there is room for it. Only then are files gathered into their folder,
+     // the most of one folder first, and only then small folders into those above them.
+     const folded = new Set<string>();
+-    const asFiles = (directory: string): number => newcomers(groups.get(directory)!).reduce((sum, file) => sum + highOf(seen.get(file)!.size), 0);
+-    const asFolder = (directory: string): number => highOf(Math.min(FOLDER_LINES, newcomers(groups.get(directory)!).length));
++    const asFiles = (directory: string): number => newcomers(groups.get(directory)!).reduce((sum, file) => sum + highOf(seen.get(file)!.size), ROUND);
++    const asFolder = (directory: string): number => highOf((trial ? -1 : 0) + Math.min(FOLDER_LINES, newcomers(groups.get(directory)!).length));
+     const high = (): number => [...groups.keys()].reduce((sum, directory) => sum + (folded.has(directory) ? asFolder(directory) : asFiles(directory)), 0);
+     const depth = (directory: string): number => directory === "" ? 0 : directory.split("/").length;
+     while (high() > SIDE_HIGH) {
+@@ -141,7 +144,7 @@ export function withThoseOut(out: ReadonlyMap<string, CameOut>, folder: string):
+ }
+ 
+ /** How many columns a list of names stands in, so that no card becomes a pillar: four, or as many more as a card has room for. */
+-export const nameColumns = (count: number, room = 4): number => count > 45 ? Math.max(4, Math.min(room, Math.ceil(count / 18))) : count > 26 ? 3 : count > 13 ? 2 : 1;
++export const nameColumns = (count: number, room = 4): number => trial ? 1 : count > 45 ? Math.max(4, Math.min(room, Math.ceil(count / 18))) : count > 26 ? 3 : count > 13 ? 2 : 1;
+ 
+ /** A thing's box on the map. `side` is the way it grows: a thing on the left keeps its right edge. */
+ export interface Place {
+@@ -166,9 +169,11 @@ export interface Standing {
+ }
+ 
+ /** The clear room kept round every thing. */
+-export const THING_GAP = 22;
++export const THING_GAP = trial ? 12 : 22;
++/** The least room between two columns, and how far off the next one stands. */
++const ACROSS = trial ? 40 : THING_GAP, NEXT = trial ? 144 : THING_GAP;
+ /** The room between a held file and what stands beside it, for their lines to turn in. */
+-const LINE_ROOM = 120;
++const LINE_ROOM = trial ? 144 : 120;
+ /** The room between a sheet and what it came out of. */
+ const SHEET_ROOM = 40;
+ /** How far a sheet below another stands in from its edge. */
+@@ -186,7 +191,7 @@ type Box = Pick<Place, "left" | "top" | "width" | "height">;
+ export interface Band { left: number; top: number; right: number; bottom: number }
+ 
+ /** Whether two boxes come closer than the gap. */
+-export const meet = (a: Box, b: Box): boolean => a.left < b.left + b.width + THING_GAP - 0.01 && b.left < a.left + a.width + THING_GAP - 0.01
++export const meet = (a: Box, b: Box): boolean => a.left < b.left + b.width + ACROSS - 0.01 && b.left < a.left + a.width + ACROSS - 0.01
+   && a.top < b.top + b.height + THING_GAP - 0.01 && b.top < a.top + a.height + THING_GAP - 0.01;
+ 
+ /**
+@@ -198,7 +203,7 @@ export const meet = (a: Box, b: Box): boolean => a.left < b.left + b.width + THI
+ export function nearestFree(want: Box, others: readonly Box[], side: Side | "below", { tied = false, band }: { tied?: boolean; band?: Band } = {}): { left: number; top: number } {
+   if (!others.some(other => meet(want, other))) return { left: want.left, top: want.top };
+   let best = { left: want.left, top: want.top }, cost = Infinity;
+-  const lefts = [want.left, ...others.flatMap(other => [...side === -1 ? [] : [other.left + other.width + THING_GAP], ...side === 1 ? [] : [other.left - want.width - THING_GAP]])];
++  const lefts = [want.left, ...others.flatMap(other => [...side === -1 ? [] : [other.left + other.width + NEXT], ...side === 1 ? [] : [other.left - want.width - NEXT]])];
+   const tops = [want.top, ...others.flatMap(other => [other.top - want.height - THING_GAP, other.top + other.height + THING_GAP])];
+   /** Whether another stands in the room the ribbon crosses on its way. */
+   const past = (left: number, top: number): boolean => {
