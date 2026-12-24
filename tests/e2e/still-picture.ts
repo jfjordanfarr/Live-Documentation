@@ -287,14 +287,12 @@ export const LOCAL_MAP: ViewReading = {
   sourceIs: "consumer",
   text: [
     "#view-map .local-file-name",
-    "#view-map .node-path",
     "#view-map .thing-name",
     "#view-map .thing-home",
     "#view-map .thing-row",
     "#view-map .symbol-label",
     "#view-map .local-column-label",
     "#view-map .local-stack-group__label",
-    "#view-map .node-directory",
     "#view-map .node-tests__label",
     "#view-map .node-tests__item",
     "#view-map .local-column-empty",
@@ -305,7 +303,6 @@ export const LOCAL_MAP: ViewReading = {
     "#view-map .local-directory-closed__name",
     "#view-map .local-directory-closed__count"
   ],
-  folderText: [".node-path", ".node-directory"],
   folderContainer: { container: ".local-stack-group", label: ".local-stack-group__label" },
   folderShape: "#map-container .local-membrane-shape[data-directory]",
   lane: "#map-container .local-pass-through"

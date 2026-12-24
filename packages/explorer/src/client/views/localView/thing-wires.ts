@@ -9,7 +9,7 @@
 
 import type { PosedItem } from "./branch-motion";
 import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
-import { drawWay, findWay, isClear, type Port, type Way } from "./line-ways";
+import { drawWay, findWay, isClear, roomBetween, type Port, type Room, type Way } from "./line-ways";
 import { returningReferences } from "./returning-connections";
 import type { LocalViewRuntime } from "./runtime";
 import type { NameBox, PairLine, ThingsPicture } from "./thing-renderer";
@@ -49,21 +49,28 @@ const PIN = 9, TITLE = 20;
 const SVG = "http://www.w3.org/2000/svg";
 
 /** What has been worked out for a still picture: each line's way, and which references lead back. */
-interface Worked { ways: Map<string, Way | null>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
+interface Worked { ways: Map<string, Way | null>; rooms: Map<string, Room | undefined>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
 const workedOut = new WeakMap<ReadonlyMap<string, PosedItem>, Worked>();
 const workOf = (standing: ReadonlyMap<string, PosedItem>): Worked => {
   const kept = workedOut.get(standing);
   if (kept) return kept;
-  const made: Worked = { ways: new Map(), back: new Map() };
+  const made: Worked = { ways: new Map(), rooms: new Map(), back: new Map() };
   workedOut.set(standing, made);
   return made;
 };
 
 /** A line's way between two ports of a still picture; null where one plain curve is clear. */
-function wayOf(line: Pick<PairLine, "from" | "to">, from: Port, to: Port, standing: ReadonlyMap<string, PosedItem>): Way | null {
-  const { ways } = workOf(standing), key = [from.x, from.y, from.edge, to.x, to.y, to.edge].join();
+function wayOf(line: Pick<PairLine, "from" | "to">, from: Port, to: Port, picture: ThingsPicture, standing: ReadonlyMap<string, PosedItem>): Way | null {
+  const { ways, rooms } = workOf(standing), key = [from.x, from.y, from.edge, to.x, to.y, to.edge].join();
   let way = ways.get(key);
-  if (way === undefined) ways.set(key, way = isClear(from, to, [line.from, line.to], standing) ? null : findWay(from, to, standing)?.way ?? null);
+  if (way === undefined) {
+    const pair = JSON.stringify([line.from, line.to]), thingOf = (id: string): string => id.split(COLUMN)[0];
+    if (!rooms.has(pair)) rooms.set(pair, roomBetween(line.from, line.to, picture.folders, picture.origin, standing, thingOf));
+    const room = rooms.get(pair), own = [...standing.keys()].filter(id => [line.from, line.to].includes(thingOf(id)));
+    // Where the folder leaves no way inside it, a line goes round the cards alone.
+    way = isClear(from, to, own, standing, room) ? null : ((room && findWay(from, to, standing, room)) ?? findWay(from, to, standing))?.way ?? null;
+    ways.set(key, way);
+  }
   return way;
 }
 
@@ -145,7 +152,7 @@ export function drawThingWires(wires: ThingWires): Reached {
         return made;
       });
       const standing = [pinAt(last[0], boxes[0], "right", a === null).port, pinAt(last[1], boxes[1], "left", b === null).port] as const;
-      waiting.push({ from: JSON.stringify([line.from, a]), way: wayOf(line, standing[0], standing[1], wires.standing),
+      waiting.push({ from: JSON.stringify([line.from, a]), way: wayOf(line, standing[0], standing[1], picture, wires.standing),
         draw: way => element.setAttribute("d", `M ${start.x} ${start.port.y} L ${drawWay(start.port, finish.port, way, items).slice(2)} L ${finish.x} ${finish.port.y}`) });
       element.dataset.references = String(referencesOf(edge));
       element.style.strokeOpacity = String(presence);
@@ -166,11 +173,11 @@ export function drawThingWires(wires: ThingWires): Reached {
 
   for (const [id, from] of picture.out) {
     const parent = items.get(from.thing), item = items.get(id), line = picture.names.get(from.thing)?.get(from.key);
-    if (!parent || !item) continue;
+    // A folder says by its outline where it lies; a sheet is tied to the name it came out of.
+    if (!parent || !item || !picture.sheets.has(id)) continue;
     const tie = elementFor(layer, seen, JSON.stringify(["tie", id]), () => {
       const made = document.createElementNS(SVG, "path");
       made.classList.add("thing-tie");
-      made.classList.toggle("thing-tie--folder", !picture.sheets.has(id));
       return made;
     }, true);
     tie.setAttribute("d", tieShape(parent, line ?? { left: 0, top: 0, width: parent.width, height: parent.height }, item));
@@ -198,8 +205,8 @@ interface Waiting { from: string; way: Way | null; draw: (way: Way | null) => vo
 /** Draw the lines, those that share a lane a little apart in it. Lines of one name are one line for as long as they go the same way. */
 function drawApart(lines: readonly Waiting[]): void {
   const lanes = new Map<string, string[]>(), legs = (way: Way): Array<[string, "x" | "y", number]> => way.slice(1).flatMap((point, index): Array<[string, "x" | "y", number]> => {
-    const last = way[index], upright = last.x.by === point.x.by && last.x.edge === point.x.edge, lane = upright ? point.x : point.y;
-    return lane.edge ? [[JSON.stringify([lane.by, lane.edge]), upright ? "x" : "y", index]] : [];
+    const last = way[index], upright = last.x.by === point.x.by && last.x.edge === point.x.edge && last.x.off === point.x.off, lane = upright ? point.x : point.y;
+    return lane.edge ? [[JSON.stringify([lane.by, lane.edge, Math.round(lane.off ?? 0)]), upright ? "x" : "y", index]] : [];
   });
   for (const { from, way } of lines) for (const [lane] of way ? legs(way) : []) { const list = lanes.get(lane) ?? lanes.set(lane, []).get(lane)!; if (!list.includes(from)) list.push(from); }
   for (const { from, way, draw } of lines) {
@@ -213,11 +220,32 @@ function drawApart(lines: readonly Waiting[]): void {
   }
 }
 
+/** How a wide list's further columns are named among the things a line goes round. */
+const COLUMN = "\u0002";
+const parted = new WeakMap<ReadonlyMap<string, PosedItem>, ReadonlyMap<string, PosedItem>>();
+/** A list read down in several columns, as so many things side by side, so that a line finds its way between them. */
+export function inParts(items: ReadonlyMap<string, PosedItem>, columns: ReadonlyMap<string, readonly number[]>): ReadonlyMap<string, PosedItem> {
+  if (!columns.size) return items;
+  const kept = parted.get(items);
+  if (kept) return kept;
+  const made = new Map<string, PosedItem>();
+  for (const [id, item] of items) {
+    const starts = columns.get(id);
+    if (!starts) { made.set(id, item); continue; }
+    const wide = item.width - starts.at(-1)!;
+    starts.forEach((left, index) => { const part = index ? `${id}${COLUMN}${index}` : id; made.set(part, { ...item, id: part, left: item.left + left, width: wide }); });
+  }
+  parted.set(items, made);
+  return made;
+}
+
 const idOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
 
 /** Where a line meets its pin, and where it crosses the edge of the card, level with the name. The file as a whole has its pins on the edge, beside its title. */
 function pinAt(item: PosedItem, name: NameBox | undefined, edge: "left" | "right", whole: boolean): { x: number; port: Port } {
-  const side = item.left + (edge === "right" ? item.width : 0), inward = edge === "right" ? -1 : 1;
+  // A name in a further column of a wide list has its pins at that column's edge.
+  const inner = name !== undefined && name.left >= item.width;
+  const side = item.left + (inner ? name.left + (edge === "right" ? name.width : 0) : edge === "right" ? item.width : 0), inward = edge === "right" ? -1 : 1;
   const y = item.top + (whole || !name || name.top + name.height > item.height + 2 ? Math.min(TITLE, item.height / 2) : name.top + name.height / 2);
   return { x: whole || !name ? side : item.left + name.left + (edge === "right" ? name.width : 0) + inward * PIN, port: { edge, x: side, y } };
 }

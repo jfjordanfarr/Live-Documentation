@@ -248,14 +248,14 @@ test("a shared 3D question survives other views and their reloads, and global de
 // to itself (one task of 3.3 to 4.0 s in the page, about two thirds of it the competition between layout starts). At two
 // workers the wait ran out in one run of eight; alone it passed eight of eight. The wait is as written.
 for (const [base, file] of [["/", "packages/explorer/src/client/index.ts"], [BASE, DEPENDENT]]) {
-  test(`a direct file link opens the picture that pinning the file keeps, every card saying its folder: ${base}`, base === "/" ? { tag: "@alone" } : {}, async ({ page }) => {
+  test(`a direct file link opens the picture that pinning the file keeps, every card in its folder: ${base}`, base === "/" ? { tag: "@alone" } : {}, async ({ page }) => {
     await page.goto(`${base}?view=local&node=${encodeURIComponent(file)}`);
     await expect(page.locator("#map-container .local-placed")).toBeVisible();
     const subject = page.locator(`#map-container .node-card[data-id="${file}"]`);
     await expect(subject).toBeVisible();
-    // Where files stand is said on them: each by its folder beside its name, or inside its folder's own card.
+    // Where files stand is said round them: each lies in the outline of its own folder.
     await expect(page.locator(".local-layout")).toHaveAttribute("data-picture", "things");
-    expect(await page.locator("#map-container .node-card").evaluateAll(cards => cards.filter(card => (card as HTMLElement).dataset.id!.includes("/") && !card.querySelector<HTMLElement>(".node-path")?.textContent).length), "cards that do not say their folder").toBe(0);
+    expect(await page.locator("#map-container .node-card").evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.id!.split("/").slice(0, -1).join("/")).filter(folder => !document.querySelector(`#map-container .thing-outline[data-directory="${CSS.escape(folder)}"]`))), "cards that do not stand in their folder").toEqual([]);
     const ids = () => page.locator("#map-container .node-card").evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.id).sort());
     const before = await ids();
     expect(before.length).toBeGreaterThan(2);
@@ -691,9 +691,9 @@ test("Open on an already retained directory leaves the path, discloses its conte
   await localMapSettled(page);
   await expect(page.locator("#view-map")).not.toHaveClass(/has-path/);
   await expect(page.locator("#pathfind-status")).toBeHidden();
-  // The folder stands whole as a card: the files nothing here touches are among its lines.
+  // The folder stands whole: the files nothing here touches are the lines of its list.
   const folder = page.locator('.thing-folder[data-directory="Contracts"]');
-  await expect(folder.locator(".thing-name")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator('.thing-outline[data-directory="Contracts"] .local-directory-handle')).toHaveAttribute("aria-expanded", "true");
   await expect(folder.locator("[data-key='Contracts/Contracts.csproj']")).toBeVisible();
   expect(linkOf(page)).toMatchObject({
     subject: before.subject,

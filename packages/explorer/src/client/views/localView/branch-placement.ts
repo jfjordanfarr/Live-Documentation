@@ -42,6 +42,8 @@ export interface PlacementBand {
    * reach across; one, the leftmost, when absent. The other columns keep the padding.
    */
   stripColumns?: number;
+  /** What a pixel of the box's height costs in each column, in units of a one-reference wire's pixel; the least that keeps it tight when absent. */
+  tightness?: number;
   /** Whether the box has a drawn outline whose shape is priced: a membrane, not the picture's root nor a lane. */
   shaped: boolean;
   /** The items directly in this membrane, each in one of its columns. */
@@ -106,6 +108,8 @@ export interface PlacementInput {
    * lengths are still reported as the cost.
    */
   fromTop?: boolean;
+  /** Where items stood before, against one another: of placements that are equally good, the one that keeps most of them where they were. */
+  stood?: ReadonlyMap<string, number>;
 }
 
 /** The placement: every item's top, every membrane's segments, and the objective. */
@@ -120,6 +124,8 @@ export interface Placement {
 
 /** What a unit of a wire's vertical distance costs against a unit of a box's height. */
 const WIRE_WEIGHT = 1_000_000;
+/** What it costs an item to leave the place it had, against the same: enough to choose among equals, and never as much as a wire. */
+const STAY_WEIGHT = 1_000;
 
 const boundaryKey = (edge: BoundaryAlignment["edge"], band: string, column: number): string => `${edge}\0${band}\0${column}`;
 
@@ -253,7 +259,7 @@ export function placeBranches(input: PlacementInput): Placement {
       const neck = band.shaped && band.minColumn < band.maxColumn ? Math.round(input.neck) : 0;
       for (let column = band.minColumn; column <= band.maxColumn; column++) {
         // Each segment as tight as its members allow, and no shorter than the neck it must share: its height costs, far beneath any wire.
-        constraints.push({ tail: segmentTop(band.key, column), head: segmentBottom(band.key, column), delta: neck, weight: 1 });
+        constraints.push({ tail: segmentTop(band.key, column), head: segmentBottom(band.key, column), delta: neck, weight: 1 + Math.round((band.tightness ?? 0) * WIRE_WEIGHT) });
         // Neighbouring segments overlap by the neck, so the membrane is one shape.
         if (band.shaped && column > band.minColumn) {
           constraints.push({ tail: segmentTop(band.key, column - 1), head: segmentBottom(band.key, column), delta: neck, weight: 0 });
@@ -320,6 +326,14 @@ export function placeBranches(input: PlacementInput): Placement {
     constraints.push({ tail: aux, head: itemNode(wire.to.item), delta: -Math.round(wire.to.offset), weight: wire.weight * WIRE_WEIGHT });
   }
   for (const id of input.heights.keys()) itemNode(id);
+  if (input.stood?.size) {
+    const before = node("before");
+    for (const [id, top] of input.stood) if (input.heights.has(id)) {
+      const aux = node(`stood\0${id}`);
+      constraints.push({ tail: aux, head: itemNode(id), delta: 0, weight: STAY_WEIGHT });
+      constraints.push({ tail: aux, head: before, delta: -Math.round(top), weight: STAY_WEIGHT });
+    }
+  }
 
   const ranking = rankByNetworkSimplex(count, constraints);
   // Disconnected constraint components have no relative vertical meaning. Align their content origins without

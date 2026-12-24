@@ -67,8 +67,8 @@ test("an unsupported card stands back whole, its documentation's edge with it, a
   await expect(page.locator(card)).toHaveClass(/doc-backed/u);
   // Every card says its backing quietly at rest (2026-12-22), so the edge is held to the whole card's measure alone.
   expect(await strength(page, card, "::after")).toBeLessThanOrEqual(0.5);
-  // Everything else on it: its description, its path, its controls.
-  for (const part of [".node-path", ".thing-about", ".local-card-actions"]) {
+  // Everything else on it: its description, its controls.
+  for (const part of [".thing-about", ".local-card-actions"]) {
     const drawn = await strength(page, `${card} ${part}`);
     if (drawn !== null) expect(drawn, part).toBeLessThanOrEqual(0.5);
     expect(await strength(page, `${read} ${part}`) ?? 1, `the read card's ${part}`).toBe(1);

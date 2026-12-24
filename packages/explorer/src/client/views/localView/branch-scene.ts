@@ -153,7 +153,7 @@ export interface Scene extends ScenePlan {
  * column: a band's children in their rows, with the lanes the directory holds
  * among them by row; then its own files, with the lanes that follow them.
  */
-export function planBranches(branches: BranchGraph, bandPadding: number = DEFAULT_SCENE_TUNING.bandPadding): ScenePlan {
+export function planBranches(branches: Pick<BranchGraph, "order" | "columns"> & { subgraph: Pick<BranchGraph["subgraph"], "nodes"> }, bandPadding: number = DEFAULT_SCENE_TUNING.bandPadding): ScenePlan {
   const { order } = branches;
   const columnCount = branches.columns.length;
   const stackLanes = new Map<string, Lane>();

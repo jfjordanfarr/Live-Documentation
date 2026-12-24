@@ -154,18 +154,15 @@ export function siblingsApart(reading: Reading): Verdict {
 export const EDGE_TOLERANCE_PX = 12;
 
 /**
- * The lines that may run against the way the picture reads. A card beside what is held stands once, on the side that its
- * first line to a held file asks for (2026-12-22, when held files began to stand in one column): where it both uses held
- * files and is used by them, its lines the other way have to run back. They are excused only while a line of the same card
- * runs forward in the other role, so that a card on a side none of its lines asks for is still a fault, and between two
- * held files no line is excused.
+ * The lines that may run against the way the picture reads: those that lead back where files use one another in a circle.
+ * Not all of a circle's lines can read forward. One is excused only while the lines drawn forward lead from its user to
+ * the one it uses, so that a line which only stands the wrong way round is still a fault.
  */
 function returning(reading: Reading): Set<WireRead> {
-  const lines = routes(reading), forward = lines.filter(wire => !runsBack(reading, wire));
-  const offers = new Set(forward.map(wire => wire.provider)), uses = new Set(forward.map(wire => wire.consumer));
-  const held = new Set(reading.cards.filter(card => card.pinned || card.subject).map(card => card.id));
-  return new Set(lines.filter(wire => runsBack(reading, wire)
-    && (!held.has(wire.provider) && uses.has(wire.provider) || !held.has(wire.consumer) && offers.has(wire.consumer))));
+  const lines = routes(reading), users = new Map<string, Set<string>>();
+  for (const wire of lines) if (!runsBack(reading, wire)) (users.get(wire.provider) ?? users.set(wire.provider, new Set()).get(wire.provider)!).add(wire.consumer);
+  const leads = (from: string, to: string, seen = new Set([from])): boolean => [...users.get(from) ?? []].some(next => next === to || !seen.has(next) && leads(next, to, seen.add(next)));
+  return new Set(lines.filter(wire => runsBack(reading, wire) && leads(wire.consumer, wire.provider)));
 }
 
 /**
@@ -238,7 +235,7 @@ export function usesLeftOfferingsRight(reading: Reading): Verdict {
 
 /**
  * Every route across the picture reads forward, from what offers to what uses the way the picture reads (left to right as laid out, right
- * to left mirrored); a cycle's feedback is a stub, or the second of the two lines between a pair of cards.
+ * to left mirrored); a circle's way back is a stub, or a line that closes what the lines drawn forward began.
  */
 export function routesForward(reading: Reading): Verdict {
   const lines = crossing(reading);
@@ -252,6 +249,34 @@ export function noRouteAcrossACard(reading: Reading): Verdict {
   const lines = routes(reading);
   const findings = lines.filter(wire => wire.occludedSamples > 0).map(wire => `${short(wire.provider)} to ${short(wire.consumer)} crosses another card (${wire.occludedSamples} samples)`);
   return verdict("no route crosses a card it does not end at", "law", findings, lines.length > 0, "no route is drawn");
+}
+
+/** Whether a point lies in the shape with these corners, or no further than `near` from its edge. */
+function isInside([x, y]: readonly [number, number], corners: ReadonlyArray<readonly [number, number]>, near: number): boolean {
+  let inside = false;
+  for (const [index, [bx, by]] of corners.entries()) {
+    const [ax, ay] = corners[(index || corners.length) - 1], along = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+    if (Math.hypot(x - ax - along * (bx - ax), y - ay - along * (by - ay)) <= near) return true;
+    if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Round what is held, a line stays in the innermost folder that holds both its ends, and passes through no column in
+ * which one that holds neither has a card. Between two such columns, where the folder holds nothing, it may cross.
+ */
+export function routesAtHome(reading: Reading): Verdict {
+  const findings: string[] = [], lines = routes(reading), folders = reading.outlines;
+  const holds = (directory: string, file: string): boolean => directory === "" || file === directory || file.startsWith(`${directory}/`);
+  for (const wire of folders.length ? lines : []) {
+    const home = folders.filter(({ directory }) => holds(directory, wire.provider) && holds(directory, wire.consumer)).sort((a, b) => b.directory.length - a.directory.length)[0];
+    if (home && !wire.points.every(point => isInside(point, home.corners, 1))) findings.push(`${short(wire.provider)} to ${short(wire.consumer)} leaves ${home.directory || "the root"}, which holds both`);
+    for (const { directory, corners } of folders) if (!holds(directory, wire.provider) && !holds(directory, wire.consumer)
+      && wire.points.some(point => isInside(point, corners, -1) && reading.cards.some(({ id, box }) => holds(directory, id) && point[0] > box.x && point[0] < right(box))))
+      findings.push(`${short(wire.provider)} to ${short(wire.consumer)} runs through ${directory}, which holds neither`);
+  }
+  return verdict("a line stays in the folder that holds both its ends", "law", findings, folders.length > 0 && lines.length > 0, "no folder is drawn round what is held");
 }
 
 /** No lane lies in a directory that holds neither end of the wires through it. */
@@ -445,7 +470,8 @@ export const LAWS: ReadonlyArray<(reading: Reading) => Verdict> = [
   textTones,
   outlineIsGround,
   outlinesDrawn,
-  rootColumnsAligned
+  rootColumnsAligned,
+  routesAtHome
 ];
 
 /** Laws written and tested but kept out of the table until the defect each would report is mended. */

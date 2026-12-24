@@ -297,11 +297,11 @@ test("the 2D and 3D presses return at once, and the transition still folds the f
   await expectFocused(page, GRAPH);
   const toMap = await timedPress(page, "2D");
   await expect(page.locator(`.node-card.local-focus[data-id="${GRAPH}"]`)).toBeVisible();
-  // What stands on the map, by the name each is known by on the way: the held file, the files and the folders round it.
+  // What stands on the map, by the name each is known by on the way: the held file, and the files round it, on cards of their own or on the lines of a folder's list.
   const standing = await page.locator("#map-container").evaluate(map => Object.fromEntries(
-    [...map.querySelectorAll<HTMLElement>(".node-card[data-id], .thing-folder[data-directory]")].map(card =>
-      card.dataset.id ? [card.dataset.id, card.querySelector(".local-file-name")!.textContent!] : [`directory:${card.dataset.directory}`, card.querySelector(".thing-name")!.textContent!])));
-  expect(Object.keys(standing).filter(id => id.startsWith("directory:")).length, "folders round the held file").toBeGreaterThan(1);
+    [...map.querySelectorAll<HTMLElement>(".node-card[data-id], .thing-folder .thing-row[data-copy-file]:not(.thing-open)")].map(each =>
+      each.dataset.id ? [each.dataset.id, each.querySelector(".local-file-name")!.textContent!] : [each.dataset.key!, each.querySelector("span")!.textContent!])));
+  expect(await page.locator("#map-container .thing-folder .thing-row[data-copy-file]").count(), "files on the lines of folders' lists round the held file").toBeGreaterThan(1);
   const toGraph = await timedPress(page, "3D");
   await expectFocused(page, GRAPH);
   // The readings, for the switch-cost probe's record.

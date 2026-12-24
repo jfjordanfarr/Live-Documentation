@@ -148,6 +148,8 @@ export interface Reading {
   anchors: AnchorRead[];
   wires: WireRead[];
   directories: DirectoryRead[];
+  /** The folders drawn round what is held, each by the corners of its outline in screen pixels. */
+  outlines: Array<{ directory: string; corners: Array<[number, number]> }>;
   lanes: LaneRead[];
   /** The columns of a picture's root (`.local-directory-root > .local-column`): each distinct column's left and the top of its first content. */
   rootColumns: Array<{ x: number; top: number }>;

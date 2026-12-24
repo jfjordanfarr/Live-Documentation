@@ -94,12 +94,15 @@ async function expectConnectionsControls(page: Page, least: number): Promise<voi
     for (let layer: Element | null = button; layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
     const card = button.closest(".node-card")!;
     const style = getComputedStyle(button), frame = getComputedStyle(button, "::before");
-    const directory = card.querySelector<HTMLElement>(".node-path")!;
+    const faint = card.appendChild(document.createElement("i"));
+    faint.style.color = "var(--text-muted)";
+    const muted = getComputedStyle(faint).color;
+    faint.remove();
     const heading = card.querySelector<HTMLElement>(".local-file-name-text")!;
     const above = card.querySelector<HTMLElement>(":scope > .local-disclosure:not(.local-reveal-connections)");
     return {
       drawn: (button as HTMLElement).innerText, name: button.getAttribute("aria-label") ?? "", title: (button as HTMLElement).title,
-      glyph: !!button.querySelector("svg path"), colour: style.color, layers, fact: getComputedStyle(directory).color,
+      glyph: !!button.querySelector("svg path"), colour: style.color, layers, muted,
       frame: [frame.position, frame.borderTopStyle, frame.borderTopWidth],
       left: button.getBoundingClientRect().left, column: heading.getBoundingClientRect().left,
       box: [style.marginTop, style.paddingTop, style.paddingBottom, style.borderTopWidth],
@@ -114,7 +117,7 @@ async function expectConnectionsControls(page: Page, least: number): Promise<voi
     expect(fact.frame, "framed as the directory's Open is, the frame taking no room").toEqual(["absolute", "solid", "1px"]);
     expect(Math.abs(fact.left - fact.column), "the frame's edge on the text column, as Open's").toBeLessThan(0.5);
     expect(contrastRatio(parseColour(fact.colour), backdrop(fact.layers)), "legible small text").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
-    expect(fact.colour, "not the faint grey of the facts beside it").not.toBe(fact.fact);
+    expect(fact.colour, "not the faint grey of the facts beside it").not.toBe(fact.muted);
     // The line's own box as it was: its margin, no padding or border down the page, and one line as tall as the line above.
     expect(fact.box).toEqual(["8px", "0px", "0px", "0px"]);
     if (fact.above !== null) expect(onLayoutGrid(fact.height), "one line, as tall as the line above it").toBe(onLayoutGrid(fact.above));

@@ -388,11 +388,6 @@ export function createNodeCard(
   if (hasCloseAction(presentation)) actions.append(close);
   header.append(actions);
 
-  const pathElement = document.createElement("div");
-  pathElement.className = "node-path";
-  setSeamedText(pathElement, node.codeRelativePath);
-  card.appendChild(pathElement);
-
   const partitionedEntries = partitionRuntimeEntries(node);
   const cardDoorwayInfo = formatRuntimeEntryBadge(partitionedEntries.fileLevel, false);
   if (cardDoorwayInfo) {
@@ -463,11 +458,6 @@ export function createNodeCard(
       card.title = `${card.title}\nDocumentation:\n${docTitle}`;
     }
   }
-
-  const directory = document.createElement("div");
-  directory.className = "node-directory";
-  directory.textContent = parentDirectory(node.codeRelativePath) || "(root)";
-  card.appendChild(directory);
 
   // A press on the card's body is handled by `localView/controller.ts` (toggling hop focus via pointer or keyboard
   // `Enter`/`Space` on `.node-card`, while `.local-file-name` opens the Reader); stop bubbling clicks to empty canvas.

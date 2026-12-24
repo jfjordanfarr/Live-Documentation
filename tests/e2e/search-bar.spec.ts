@@ -24,6 +24,8 @@ test.use({ viewport: { width: 1600, height: 1000 } });
 
 /** Names read since November 5; the evidence reader is reached through More → Inspect on the card or the row. */
 async function inspectFromMore(page: Page, scope: Locator, name: string): Promise<void> {
+  // A name's own controls come beside it once its line is pointed at.
+  await scope.hover();
   await scope.locator(".local-symbol-more, .local-file-more").first().click();
   await page.getByRole("menuitem", { name: `Inspect ${name}`, exact: true }).click();
 }
@@ -352,8 +354,8 @@ test("a folder is reached by its path, and the files its list leaves out are cou
   await folder.click();
   await localMapSettled(page);
   expect(linkOf(page).openFolders.includes(folderAddress(HISTORY))).toBe(true);
-  // Beside the file that is held it stands as a card, whole.
-  await expect(page.locator(`#map-container .thing-folder[data-directory="${HISTORY}"] .thing-name[aria-expanded="true"]`)).toBeInViewport();
+  // Beside the file that is held it stands whole in its outline.
+  await expect(page.locator(`#map-container .thing-outline[data-directory="${HISTORY}"] .local-directory-handle[aria-expanded="true"]`)).toBeInViewport();
 });
 
 test("the bar stands in every view, a file chosen on the World Map opens the Local Map pinned, and its words are never cut", async ({ page }) => {

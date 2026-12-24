@@ -36,7 +36,7 @@ export const SEARCH_DEFAULTS = { orderStarts: 8, searchLeastGain: 0.1 } as const
 export const LAYOUT_RANGES = {
   localMap: {
     columnGap: [24, 160, 4], itemGap: [8, 80, 2], bandGap: [8, 80, 2], heightCost: [0, 40, 1], widthCost: [0, 40, 1],
-    membraneEvenness: [0, 5, 0.25], membraneSimplicity: [0, 1000, 10], rowLevelness: [0, 5, 0.25], returnCost: [0, 5000, 25],
+    membraneEvenness: [0, 10, 0.25], membraneSimplicity: [0, 1000, 10], rowLevelness: [0, 5, 0.25], returnCost: [0, 5000, 25],
     orderStarts: [0, 16, 1], searchLeastGain: [0, 1, 0.05]
   },
   forceGraph: {
@@ -54,7 +54,7 @@ export const LAYOUT_PRESETS: Readonly<Record<LayoutPreset, { localMap: FlatPacki
     forceGraph: { linkGap: 56, charge: 75, collisionGap: 4 }
   },
   relaxed: {
-    localMap: { columnGap: 100, itemGap: 24, bandGap: 28, heightCost: 5, widthCost: 5, membraneEvenness: 2, membraneSimplicity: 200, rowLevelness: 2 },
+    localMap: { columnGap: 100, itemGap: 24, bandGap: 28, heightCost: 5, widthCost: 5, membraneEvenness: 5, membraneSimplicity: 500, rowLevelness: 2 },
     forceGraph: { linkGap: 110, charge: 160, collisionGap: 8 }
   }
 };

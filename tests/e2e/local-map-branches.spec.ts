@@ -22,6 +22,11 @@ const ROOT = "tests/integration/programs/typescript/rosetta/src/";
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${ROOT}${file}"]`);
 const row = (page: Page, file: string, symbol: string) => card(page, file).locator(`.symbol-row[data-symbol="${symbol}"]`);
 const pin = (page: Page, file: string, symbol: string) => row(page, file, symbol).locator(".local-symbol-pin");
+/** A name's buttons come with the pointer. */
+const pressPin = async (page: Page, file: string, symbol: string): Promise<void> => {
+  await row(page, file, symbol).locator(".symbol-label").hover();
+  await pin(page, file, symbol).click();
+};
 
 async function start(page: Page): Promise<void> {
   await page.goto(`/?view=local&node=${ROOT}helpers.ts`);
@@ -31,14 +36,14 @@ async function start(page: Page): Promise<void> {
 
 async function branches(page: Page): Promise<void> {
   await panIntoView(page, pin(page, "helpers.ts", "format"));
-  await pin(page, "helpers.ts", "format").click();
+  await pressPin(page, "helpers.ts", "format");
   // What uses it there belongs to none of the file's public names: they are counted, and the count brings them.
   await localMapSettled(page);
   await panIntoView(page, card(page, "processor.ts").locator(".thing-more"));
   await card(page, "processor.ts").locator(".thing-more").click();
   await localMapSettled(page);
   await panIntoView(page, pin(page, "processor.ts", "run"));
-  await pin(page, "processor.ts", "run").click();
+  await pressPin(page, "processor.ts", "run");
   // Each pin moves the picture to its next arrangement; the measurements below are of the picture at rest.
   await localMapSettled(page);
 }
@@ -427,6 +432,7 @@ test("a recorded type inspects the referenced file without pinning or changing t
   await localMapSettled(page);
   const graphFileRow = page.locator('.local-focus .symbol-row[data-symbol="GraphFile"]');
   await panIntoView(page, graphFileRow.locator(".symbol-label-wrapper"));
+  await graphFileRow.locator(".symbol-label").hover();
   await graphFileRow.locator(".local-symbol-more").click();
   await page.getByRole("menuitem", { name: "Inspect GraphFile", exact: true }).click();
   const type = page.locator('#detail-panel a.node-link[data-node-id="packages/engine/src/live-docs/document.ts"]').first();

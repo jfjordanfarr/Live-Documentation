@@ -13,10 +13,8 @@ import type { ExplorerNodePayload } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
 import { INTERNAL_SYMBOL } from "../pin-state";
 import { CLOSE_MARKUP, createNodeCard, formatOpeningBadge, type CardContext } from "./card-factory";
-import { parentDirectory } from "./directory-bands";
 import { chevronMarkup } from "./directory-handle";
 import { holdsOf, type Sheet } from "./sheets";
-import { ABOVE, nameColumns } from "./things";
 import { countOf } from "./word-seams";
 
 let ruler: CanvasRenderingContext2D | null = null;
@@ -69,37 +67,40 @@ function closeButton(name: string, press: () => void): HTMLElement {
   return actions;
 }
 
-/** The folder a card lies in, beside its title: a press brings that folder out, and the same press puts it back. */
-function folderAbove(folder: string, open: boolean, press: () => void): HTMLButtonElement {
-  const button = document.createElement("button"), text = document.createElement("span");
-  button.type = "button";
-  button.className = "node-path thing-above";
-  button.dataset.key = ABOVE;
-  button.dataset.copyDirectory = folder;
-  button.classList.toggle("thing-open", open);
-  button.setAttribute("aria-expanded", String(open));
-  button.title = `${open ? "Close" : "Open"} ${folder}`;
-  setSeamedText(text, folder);
-  button.append(...open ? [openSign()] : [], text);
-  button.addEventListener("click", event => { event.stopPropagation(); press(); });
-  return button;
-}
-
-/** Stand a list's lines in columns, read down and then across. */
-function inColumns(list: HTMLElement, count: number, columns = nameColumns(count)): void {
-  list.style.setProperty("--name-rows", String(Math.max(1, Math.ceil(count / columns))));
-}
-
-/** Give a list drawn wider than its card as many columns as the card has room for, and never fewer than one. */
-export function fitColumns(card: HTMLElement): void {
-  for (const list of card.querySelectorAll<HTMLElement>(".thing-names")) {
-    const count = list.childElementCount, rows = Number(list.style.getPropertyValue("--name-rows")) || 1;
-    for (let columns = Math.ceil(count / rows) - 1; columns >= 1 && list.scrollWidth > list.clientWidth + 1; columns--) inColumns(list, count, columns);
+let pen: CanvasRenderingContext2D | null = null;
+/**
+ * A name or a route too long for its card loses its middle: names that begin alike differ at their end. The whole of it is
+ * its tooltip, and what paper says. The page is asked how wide each one is once, before any is cut; how much of it fits is
+ * worked out from its letters. Asking the page at every try took four seconds for a card of 138 names.
+ */
+export function cutMiddles(card: HTMLElement): void {
+  pen ??= document.createElement("canvas").getContext("2d");
+  const long = [...card.querySelectorAll<HTMLElement>(".local-file-name, .symbol-label-text, .thing-name > span:last-child, .thing-row > span:not(.thing-sign), .node-tests__item, .symbol-doorway-badge__label")].flatMap(box => {
+    const wide = box.scrollWidth, room = box.clientWidth, text = box.querySelector<HTMLElement>(".local-file-name-text") ?? box;
+    return wide <= room ? [] : [{ box, text, whole: text.textContent, wide, room, font: getComputedStyle(text).font }];
+  });
+  for (const { box, text, whole, wide, room, font } of long) {
+    if (pen) pen.font = font;
+    const letters = (some: string): number => pen ? pen.measureText(some).width : some.length, unit = wide / letters(whole);
+    const cut = (keep: number): string => `${whole.slice(0, Math.ceil(keep / 2))}\u2026${whole.slice(whole.length - Math.floor(keep / 2))}`;
+    let least = 1, most = whole.length - 1;
+    while (least < most) {
+      const keep = Math.ceil((least + most) / 2);
+      // At another zoom the same letters are a fraction of a pixel wider.
+      if (letters(cut(keep)) * unit <= room - 2) least = keep; else most = keep - 1;
+    }
+    box.dataset.whole = whole;
+    if (!box.closest("button[title]")) box.title ||= whole;
+    text.textContent = cut(least);
   }
 }
 
 /** More names than this that nothing uses, and that use nothing, are counted on a held card, and not said until asked for. */
 const QUIET = 12;
+/** The names of a file that nothing in the scan touches, and nothing here. */
+const quietOf = (node: ExplorerNodePayload, look: Pick<FileLook, "alone" | "touched">): string[] => (node.publicSymbols ?? []).filter(symbol => look.alone.has(symbol) && !look.touched.has(symbol));
+/** How many of these names a held card says when it is asked for them all. */
+export const quietNames = (node: ExplorerNodePayload, look: Pick<FileLook, "alone" | "touched">): number => { const { length } = quietOf(node, look); return length > QUIET ? length : 0; };
 
 /** How a file's card is drawn in this picture. */
 export interface FileLook {
@@ -120,8 +121,8 @@ export interface FileLook {
   toggleSheet(symbol: string): void;
   /** On a held card, whether its many quiet names were asked for, and the press that asks and takes it back. */
   quiet?: { shown: boolean; toggle: () => void };
-  /** The folder it lies in, where a press can bring that out, and whether it came out of this card. */
-  above?: { open: boolean; press: () => void };
+  /** How many columns those names are read down in. */
+  columns?: number;
 }
 
 /** A file's card. A press on a name pins that name, and the same press lets it go. */
@@ -129,7 +130,7 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
   const own = node.publicSymbols ?? [];
   const parts = new Map((node.publicSymbolsExtended ?? []).map(symbol => [symbol.name, holdsOf(symbol)]));
   const asked = (symbol: string): boolean => look.open.has(symbol) || context.presentation(node).isDirectlyPinned(symbol);
-  const quiet = own.filter(symbol => look.alone.has(symbol) && !look.touched.has(symbol)), folds = look.held && quiet.length > QUIET;
+  const quiet = quietOf(node, look), folds = look.held && quiet.length > QUIET;
   const counted = new Set(folds && !look.quiet?.shown ? quiet.filter(symbol => !asked(symbol)) : []);
   const said = new Set((look.held || look.small && own.length <= 4 ? own : own.filter(symbol => look.touched.has(symbol) || asked(symbol))).filter(symbol => !counted.has(symbol)));
   const internals = look.touched.has(INTERNAL_SYMBOL);
@@ -139,19 +140,15 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
   }, node, "center", symbol => symbol === INTERNAL_SYMBOL ? internals : said.has(symbol));
   card.classList.add("thing-card", "thing-file");
   card.classList.toggle("thing-held", look.held);
-  card.querySelector(".node-directory")?.remove();
-  if (!look.held) card.querySelector(".node-tests")?.remove();
-  sayTitleWidth(card, node.name);
-  // The folder stands beside the name it belongs to, on one line; the whole path is the card's tooltip.
-  const path = card.querySelector<HTMLElement>(".node-path")!, folder = parentDirectory(node.codeRelativePath);
-  if (look.above && folder !== "") {
-    path.remove();
-    card.querySelector(".local-file-name")!.after(folderAbove(folder, look.above.open, look.above.press));
-  } else {
-    setSeamedText(path, folder);
-    path.hidden = folder === "";
-    card.querySelector(".local-file-name")!.after(path);
+  const tests = card.querySelector(".node-tests"), [, ...others] = tests?.querySelectorAll(".node-tests__item") ?? [];
+  if (!look.held) tests?.remove();
+  else if (others.length) {
+    // The tests of a file are one line: the first of them, and how many more.
+    const more = tests!.querySelector(".node-tests__more") ?? tests!.appendChild(Object.assign(document.createElement("span"), { className: "node-tests__more", textContent: "+0" }));
+    more.textContent = `+${Number(more.textContent.slice(1)) + others.length}`;
+    for (const other of others) other.remove();
   }
+  sayTitleWidth(card, node.name);
   card.querySelector(".local-file-name-room")?.remove();
   if (look.about) card.querySelector(".node-title")?.after(aboutOf(look.about, () => context.readNode(node)));
   const symbols = card.querySelector<HTMLElement>(".node-symbols")!, grid = symbols.querySelector<HTMLElement>(".symbol-grid");
@@ -197,7 +194,7 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
       // Under the line that brought them, so that the press which takes them back is where the hand is.
       const block = document.createElement("div");
       block.className = "thing-names";
-      inColumns(block, quiet.length);
+      if (look.columns !== undefined && look.columns > 1) { card.dataset.wide = String(look.columns); inColumns(block, quiet.length, look.columns); }
       for (const name of quiet) block.append(...grid.querySelectorAll(`:scope > [data-key="${CSS.escape(name)}"]`));
       symbols.append(block);
     }
@@ -222,71 +219,52 @@ export interface FolderEntry {
   holds: number;
 }
 
+/** Stand a list's names in so many columns, read down one and then the next. */
+function inColumns(list: HTMLElement, count: number, columns: number): void {
+  list.style.setProperty("--name-rows", String(Math.max(1, Math.ceil(count / columns))));
+}
+
 /** The line of a card that counts what it does not name. No name and no path is spelt so. */
 export const REST = "../+";
 
-/** How a folder's card is drawn in this picture. */
+/** What a folder says by name beside its cards. */
 export interface FolderLook {
   path: string;
   name: string;
-  /** Whether it shows everything in it, not only what is touched. */
-  whole: boolean;
-  /** Whether something held touches files in it, so that it stands, with those, when it is not whole. */
-  gathered: boolean;
-  /** How many columns of names it has room for. */
-  columns: number;
-  /** The folder above it, and whether it came out of this card. */
-  above: { open: boolean; press: () => void };
   entries: readonly FolderEntry[];
+  /** How many columns its names are read down in. */
+  columns: number;
+  /** How many of the first stood before all of it was asked for. The line that asked follows them, and takes it back. */
+  early: number;
   press: (entry: FolderEntry) => void;
+  /** Show everything in it, or only what is connected. */
   toggle: () => void;
 }
 
-/** A folder's card: the files in it that matter here by name, each with its pins, and how many others. */
-export function createFolderThing(context: CardContext, look: FolderLook): HTMLElement {
+/** The lines of a folder: the files in it that matter here by name, each with its pins, and how many others. Its name is its outline's. */
+export function createFolderThing(look: FolderLook): HTMLElement {
   const card = document.createElement("div");
   card.className = "thing-card thing-folder";
   card.dataset.directory = look.path;
-  card.title = look.path;
   card.tabIndex = -1;
   card.setAttribute("role", "group");
   card.setAttribute("aria-label", look.path || look.name);
-  const head = document.createElement("div");
-  head.className = "thing-head";
-  const name = document.createElement("button");
-  name.type = "button";
-  name.className = "thing-name local-directory-handle";
-  name.innerHTML = chevronMarkup(look.whole);
-  const text = document.createElement("span");
-  setSeamedText(text, look.name);
-  name.append(text);
-  name.setAttribute("aria-expanded", String(look.whole));
-  name.title = !look.whole ? `Show everything in ${look.name}` : look.gathered ? `Show only what is connected in ${look.name}` : `Close ${look.name}`;
-  name.addEventListener("click", event => { event.stopPropagation(); look.toggle(); });
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "local-directory-actions";
-  more.setAttribute("aria-label", `More actions for ${look.path || look.name}`);
-  more.setAttribute("aria-haspopup", "menu");
-  more.title = `More actions for ${look.name}`;
-  more.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
-  more.addEventListener("click", event => {
-    event.stopPropagation();
-    const box = more.getBoundingClientRect();
-    void context.showDirectoryActions(look.path, { x: box.left + box.width / 2, y: box.bottom });
-  });
-  head.append(name, more);
-  card.append(head);
-  if (look.whole && !look.gathered) head.append(closeButton(look.name, look.toggle));
-  sayTitleWidth(card, look.name, 15);
-  const above = parentDirectory(look.path);
-  if (above) name.after(folderAbove(above, look.above.open, look.above.press));
   const said = look.entries.filter(entry => entry.said), rest = look.entries.filter(entry => !entry.said);
   if (said.length) {
     const list = document.createElement("div");
     list.className = "thing-names";
-    inColumns(list, said.length, nameColumns(said.length, look.columns));
-    for (const entry of said) {
+    if (look.columns > 1) { card.dataset.wide = String(look.columns); inColumns(list, said.length + Number(look.early > 0), look.columns); }
+    /** The files that are only counted, or were, share one line. While they are counted it has one pin on each side for them all. */
+    const line = (count: number, title: string): HTMLElement => {
+      const row = document.createElement("div");
+      row.className = "thing-row thing-rest";
+      row.dataset.key = REST;
+      const more = moreOf(count, "file", title, look.toggle);
+      row.append(...count > 0 ? [pinOf("inbound"), more, pinOf("outbound")] : [more]);
+      return row;
+    };
+    for (const [index, entry] of said.entries()) {
+      if (look.early && index === look.early) list.append(line(look.early - said.length, `Show less of ${look.name}`));
       const row = document.createElement("button");
       row.type = "button";
       row.className = "thing-row";
@@ -304,15 +282,11 @@ export function createFolderThing(context: CardContext, look: FolderLook): HTMLE
       row.addEventListener("click", event => { event.stopPropagation(); look.press(entry); });
       list.append(row);
     }
+    if (rest.length) list.append(line(rest.length, `Show everything in ${look.name}`));
     card.append(list);
-  }
-  if (rest.length) {
-    // The files that are only counted share one line, and one pin on each side.
-    const line = document.createElement("div");
-    line.className = "thing-row thing-rest";
-    line.dataset.key = REST;
-    line.append(pinOf("inbound"), moreOf(rest.length, "file", `Show everything in ${look.name}`, look.toggle), pinOf("outbound"));
-    card.append(line);
+    // Too far out to read its lines, a list says what it is a list of, as large as a card says its title.
+    list.dataset.says = `${look.name}  ${countOf(look.entries.length, "file")}`;
+    sayTitleWidth(card, list.dataset.says);
   }
   card.addEventListener("click", event => event.stopPropagation());
   return card;
@@ -377,8 +351,6 @@ export function createSheet(sheet: Sheet, about: string | undefined, actions: Sh
   if (about) card.append(aboutOf(about, actions.read));
   const list = document.createElement("div");
   list.className = "thing-names thing-parts";
-  // A field is read with its type beside it, so a sheet keeps one column longer than a card of bare names does.
-  inColumns(list, sheet.parts.length, Math.ceil(sheet.parts.length / 13));
   const declared = new Map((sheet.home.publicSymbolsExtended ?? []).map(symbol => [symbol.name, symbol]));
   for (const { key, part, holds, gives, symbol } of sheet.parts) {
     const row = document.createElement(holds ? "button" : "div");

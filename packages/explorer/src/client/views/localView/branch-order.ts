@@ -55,6 +55,8 @@ export interface OrderInput {
    * that showed fewer files still begins where that picture stood.
    */
   start?: readonly (readonly string[])[];
+  /** How far down each item stood in a previous picture; it outranks the start, and what it does not name starts by its place in the column. */
+  heights?: ReadonlyMap<string, number>;
 }
 
 /** The wires of one offering pin that pass one column together, sharing a slot in its lane. */
@@ -151,6 +153,7 @@ export function orderBranches(input: OrderInput): BranchOrder {
   const start = new Map<string, number>();
   const startColumns = input.start ? alignedStart(input.columns, input.start) : input.seed === undefined ? input.columns : shuffledColumns(input.columns, input.seed);
   startColumns.forEach(files => files.forEach((id, idx) => start.set(id, idx + 0.5)));
+  if (input.heights) for (const [id, height] of input.heights) if (start.has(id)) start.set(id, height);
   for (const virtual of virtuals) {
     let sum = 0;
     sum += start.get(virtual.provider) ?? 0;

@@ -197,7 +197,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   await page.keyboard.press("Enter");
   await localMapStill(page);
   await expect(name).toBeFocused();
-  // With the card close up, more of its partners stand off a narrow screen than have room.
+  // More of the card's partners stand off a narrow screen than have room.
   await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await localMapStill(page);
   await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
@@ -205,12 +205,7 @@ test("keyboard travel at Fit keeps the filename, names each command and returns 
   await name.focus();
   await page.setViewportSize({ width: 390, height: 844 });
   await localMapStill(page);
-  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Zoom In", exact: true }).click();
-  await localMapStill(page);
   await name.focus();
-  // Beside a held card's title stands the folder it lies in, which opens by a press too.
-  await page.keyboard.press("Tab");
-  await expect(card.locator(".thing-above")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(pin).toBeFocused();
   // Compare all edges against the actual map. A transformed button's IntersectionObserver

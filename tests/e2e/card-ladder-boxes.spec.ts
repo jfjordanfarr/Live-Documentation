@@ -33,8 +33,13 @@ const laidOut = (page: Page) => page.evaluate(() => {
 
 const firstRow = (page: Page) => page.locator(`.node-card[data-id="${stillPicture}"] .symbol-row`).first();
 const pinBy = {
-  rowPin: async (page: Page) => firstRow(page).locator(".local-symbol-pin").click(),
+  // A name's buttons come with the pointer.
+  rowPin: async (page: Page) => {
+    await firstRow(page).locator(".symbol-label").hover();
+    await firstRow(page).locator(".local-symbol-pin").click();
+  },
   rowMore: async (page: Page) => {
+    await firstRow(page).locator(".symbol-label").hover();
     await firstRow(page).locator(".local-symbol-more").click();
     await page.getByRole("menu").getByRole("menuitem", { name: "Pin symbol", exact: true }).click();
   },

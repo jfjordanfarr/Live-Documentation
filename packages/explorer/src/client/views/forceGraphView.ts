@@ -7810,15 +7810,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const rect = requireElement("graph-svg").getBoundingClientRect();
     const colorForNode = instance.nodeColor();
     const bodyStarted = performance.now();
-    const bodyCarriers = cells.size ? instance.captureBodies(new Set(cells.keys())) : null;
-    if (cells.size) performance.measure("live-docs:capture-bodies", { start: bodyStarted });
+    // Every group drawn closed: Structure's cells, and what stands for a folder's or a community's files in Flow.
+    const closed = new Set([...cells.keys(), ...shells.keys(), ...communityShells.keys()]);
+    const bodyCarriers = closed.size ? instance.captureBodies(closed) : null;
+    if (closed.size) performance.measure("live-docs:capture-bodies", { start: bodyStarted });
     const changed = new Set(historyChanges?.changed ?? []), emphasis = historyChanges ? state.tuning.history.changeEmphasis : "none";
     const files = (instance.graphData().nodes).flatMap((node): SceneFile[] => {
-      if (!Number.isFinite(node.x) || shells.has(node.id) || communityShells.has(node.id)) return [];
+      if (!Number.isFinite(node.x)) return [];
       const body = bodyCarriers?.get(node.id);
-      if (body) return [{ id: node.id, name: node.name, x: rect.left + body.x, y: rect.top + body.y,
+      if (body) return [{ id: node.id, folder: cells.get(node.id)?.directory ?? shells.get(node.id)?.directory, name: node.name, x: rect.left + body.x, y: rect.top + body.y,
         radius: Math.max(0, ...body.boundary.map(point => point.y)), color: activePalette().scene.skin, body }];
-      if (cells.has(node.id)) return [];
+      if (closed.has(node.id)) return [];
       const point = new Vector3(node.x, node.y, node.z);
       const ndc = point.clone().project(camera);
       if (ndc.z < -1 || ndc.z > 1 || Math.abs(ndc.x) > 1.35 || Math.abs(ndc.y) > 1.35) return [];

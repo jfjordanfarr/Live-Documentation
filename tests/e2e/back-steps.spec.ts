@@ -18,7 +18,7 @@ import { localMapSettled, panIntoView } from "./still-picture";
 
 const ESTATE = "/samples/estate/";
 const FOLDER = "PaymentService";
-const INNER = "PaymentService/Data";
+const INNER = "Contracts";
 const SERVICE = "PaymentService/PaymentService.cs";
 const CONFIG = "PaymentService/App.config";
 const GATEWAY = "Portal/Services/GatewayClient.cs";
@@ -35,9 +35,9 @@ const ROOM: LinkAsk = { start: "room", room: "structure", subject: SERVICE, held
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${file}"]`);
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-/** Presses something on a folder's card, brought into the frame first. */
-async function pressInFolder(page: Page, folder: string, selector: string): Promise<void> {
-  const control = page.locator(`#map-container .thing-folder[data-directory="${folder}"] ${selector}`);
+/** Presses the name on a folder's outline, brought into the frame first. */
+async function pressFolder(page: Page, folder: string): Promise<void> {
+  const control = page.locator(`#map-container .thing-outline[data-directory="${folder}"] .local-directory-handle`);
   await panIntoView(page, control);
   await control.click();
 }
@@ -62,10 +62,10 @@ interface Act {
 const ACTS: readonly Act[] = [
   // A move to another place.
   { name: "opening a folder", step: true, from: CARDS,
-    act: page => pressInFolder(page, FOLDER, `.thing-row[data-key="${INNER}"]`),
+    act: page => pressFolder(page, INNER),
     done: now => now.openFolders.includes(folderAddress(INNER)) },
   { name: "closing a folder", step: true, from: CARDS,
-    act: page => pressInFolder(page, FOLDER, ".thing-name"),
+    act: page => pressFolder(page, FOLDER),
     done: now => !now.openFolders.includes(folderAddress(FOLDER)) },
   { name: "centring on another file", step: true, from: CARDS,
     act: page => pressOnCard(page, CONFIG, '[aria-label="Centre on App.config"]'),
@@ -121,7 +121,11 @@ const ACTS: readonly Act[] = [
     act: page => pressOnCard(page, CONFIG, ".local-file-pin"),
     done: now => !now.pins.includes(CONFIG) },
   { name: "opening a name into what it is made of", step: false, from: CARDS,
-    act: page => pressOnCard(page, SERVICE, '.symbol-row[data-symbol="PaymentService"] .thing-opens'),
+    act: async page => {
+      // The sign comes beside its name once the name's line is pointed at.
+      await card(page, SERVICE).locator('.symbol-row[data-symbol="PaymentService"]').hover();
+      await pressOnCard(page, SERVICE, '.symbol-row[data-symbol="PaymentService"] .thing-opens');
+    },
     done: now => now.open?.length === 1 },
   { name: "folding the descriptions", step: false, from: CARDS,
     act: page => button(page, "Descriptions").click(),

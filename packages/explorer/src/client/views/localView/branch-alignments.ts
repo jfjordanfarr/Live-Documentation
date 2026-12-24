@@ -17,7 +17,7 @@ import type { Scene } from "./branch-scene";
  * candidate retains all drawn membranes' already-flat runs, including those
  * of ancestors, and joins both complete runs beside its selected step.
  */
-export function alignmentCandidates(scene: Scene): BoundaryAlignment[][] {
+export function alignmentCandidates(scene: Pick<Scene, "boxes">): BoundaryAlignment[][] {
   const flat: BoundaryAlignment[] = [];
   const joins: Array<{ alignment: BoundaryAlignment; distance: number }> = [];
   for (const box of scene.boxes) {

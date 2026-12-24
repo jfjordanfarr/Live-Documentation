@@ -96,9 +96,10 @@ import {
   onHighlightChange,
   syncWireFlowPulses
 } from "./symbol-highlight";
+import { NAME } from "./thing-folders";
 import { drawPicture, flashLine, flashThing, nameHere, renderThings, thingOf, toggled, type Press } from "./thing-renderer";
 import type { Attention } from "./thing-wires";
-import { ABOVE, FAR, READ_SCALE, withThoseOut } from "./things";
+import { FAR, READ_SCALE, withThoseOut } from "./things";
 import type {
   ColumnRole,
   LocalViewApi,
@@ -1204,13 +1205,6 @@ export class LocalViewController implements LocalViewApi {
     this.requestDirectoryToggle(directory, () => open ? this.options.onCloseDirectory(...out ? withThoseOut(out, directory) : [directory]) : this.options.onOpenDirectory(directory));
   }
 
-  /** Bring out the folder a card says beside its title; where it is out already, from elsewhere, lead the eye there. */
-  toggleFolderAbove(thing: string, directory: string): void {
-    const from = this.stage?.things?.out.get(directory);
-    if (from && from.thing !== thing && this.openFolders.has(directory)) flashThing(this, directory);
-    else this.toggleFolder(directory);
-  }
-
   /** What the last press on the map landed on, for the picture it brings about; taken once. */
   private press: { press: Press; at: number } | null = null;
   /** What a file's, or one of its names', author wrote of it, for its card; nothing at a past moment, whose words are not kept. */
@@ -1316,7 +1310,7 @@ export class LocalViewController implements LocalViewApi {
       const on = over instanceof Element && this.container.contains(over) ? over : null, thing = on && thingOf(on);
       if (event.type === "focusin" && !(on)?.matches(":focus-visible")) return;
       const key = on?.closest<HTMLElement>("[data-key]")?.dataset.key ?? null;
-      this.attend(thing === null ? null : { thing, key: key === ABOVE ? null : key });
+      this.attend(thing === null ? null : { thing, key });
       return;
     }
     if (event.type === "focusin" || event.type === "focusout") {
@@ -3304,11 +3298,19 @@ export class LocalViewController implements LocalViewApi {
     // Where what is pressed stands on the screen, for the picture the press brings about to keep it there.
     const notePress = (event: MouseEvent): void => {
       const target = htmlTarget(event.target), thing = target && this.container.contains(target) ? thingOf(target) : null;
+      const handle = target?.closest<HTMLElement>(".thing-outline .local-directory-handle");
+      if (handle) {
+        // A folder's name keeps to the end of its outline where it begins, which a mirrored picture draws at the right.
+        const box = handle.getBoundingClientRect(), { k } = this.mapTransform, mirrored = isMirrored(effectiveReads(this.options.state)), corner = mirrored ? box.right : box.left;
+        const at = event.detail === 0 ? { x: corner, y: box.top } : { x: event.clientX, y: event.clientY };
+        this.press = { press: { thing: handle.closest<HTMLElement>(".thing-outline")!.dataset.directory!, key: NAME, control: "", left: at.x, top: at.y, across: Math.abs(at.x - corner) / k, down: (at.y - box.top) / k }, at: performance.now() };
+        return;
+      }
       if (thing === null) return;
       const line = target!.closest<HTMLElement>("[data-key], .symbol-row[data-symbol]"), key = line?.dataset.key ?? line?.dataset.symbol ?? null;
       const box = (line ?? target!.closest<HTMLElement>(".node-title, .thing-head") ?? target!).getBoundingClientRect();
-      const control = target!.closest(".local-file-pin, .local-symbol-pin, .local-file-close, .local-file-recentre");
-      const pin = control?.getBoundingClientRect(), card = target!.closest(".thing")?.getBoundingClientRect(), { k } = this.mapTransform;
+      const control = target!.closest(".local-card-actions button, .local-file-pin, .local-symbol-pin, .local-file-close");
+      const pin = control?.getBoundingClientRect(), card = target!.closest(".thing, .node-card")?.getBoundingClientRect(), { k } = this.mapTransform;
       // A key pressed has no place of its own: its line is held by the line's corner.
       const at = event.detail === 0 ? { x: box.left, y: box.top } : { x: event.clientX, y: event.clientY };
       this.press = { press: { thing, key, control: control?.className ?? "", left: at.x, top: at.y, across: (at.x - box.left) / k, down: (at.y - box.top) / k,
@@ -3632,7 +3634,7 @@ export class LocalViewController implements LocalViewApi {
    */
   private beginSelectionPress(event: PointerEvent, target: HTMLElement | null): void {
     this.endSelectionPress();
-    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label):not(.thing-name):not(.thing-row):not(.thing-above):not(.thing-home), [role=button], a, input, select, textarea")) return;
+    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label):not(.thing-name):not(.thing-row):not(.thing-home), [role=button], a, input, select, textarea")) return;
     const card = target?.closest?.<HTMLElement>(".node-card, .thing-card");
     if (!card || !this.container.contains(card)) return;
     if (event.shiftKey) {

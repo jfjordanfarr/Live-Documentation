@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { capturedSphereScreenRadius, directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, travellingLabelClearance } from "./perspectiveGeometry";
+import { capturedSphereScreenRadius, directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, travellingLabelClearance } from "./perspectiveGeometry";
 
 describe("one plane for cards and wires", () => {
   const pivot = { x: 764, y: 285 }, height = 500;
@@ -160,6 +160,19 @@ describe("transition near-plane guards and travelling label separation (2026-12-
     expect(capturedSphereScreenRadius(40, 6, 95, 0.5)).toBe(MAX_TRANSITION_SPHERE_RADIUS);
     expect(capturedSphereScreenRadius(120, 6, 14.5, 0.5)).toBe(14.5);
     expect(capturedSphereScreenRadius(500, 4, 0.1, 0.5)).toBe(0.5);
+  });
+
+  it("turns a folder's outline into its skin, with every corner of the one and every point of the other, and nothing crossed over", () => {
+    const outline = [[0, 0], [300, 0], [300, 80], [180, 80], [180, 200], [0, 200]].map(([x, y]) => ({ x, y })), skin = Array.from({ length: 24 }, (_, i) => ({ x: 40 * Math.cos(i * Math.PI / 12), y: 40 * Math.sin(i * Math.PI / 12) }));
+    for (const from of [outline, [...outline].reverse(), [...outline, outline[0]]]) {
+      const rim = matchedRims(from, skin);
+      for (const corner of outline) expect(rim.some(([start]) => Math.hypot(start.x - corner.x, start.y - corner.y) < 1e-6), `corner ${corner.x} ${corner.y}`).toBe(true);
+      for (const point of skin) expect(rim.some(([, end]) => Math.hypot(end.x - point.x, end.y - point.y) < 1e-6)).toBe(true);
+      // Both are walked the same way round, from the upper left: halfway between them is a shape too, and no figure of eight.
+      const half = rim.map(([start, end]) => ({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }));
+      const area = Math.abs(half.reduce((sum, a, i) => { const b = half[(i + 1) % half.length]; return sum + a.x * b.y - b.x * a.y; }, 0)) / 2;
+      expect(area).toBeGreaterThan(9_000);
+    }
   });
 
   it("nudges overlapping sibling travelling labels symmetrically within bounds while keeping fixed anchors in place", () => {

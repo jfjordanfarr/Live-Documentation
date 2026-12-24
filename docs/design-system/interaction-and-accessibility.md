@@ -65,7 +65,7 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 
 ### 2.2 The rules of the grammar
 
-**In the 2D map, what you pin is what you see.** An opened folder alone shows no wires at rest. A pin leaves the pinned things, what they touch, gathered into folders where they are many, and a line from name to name for each reference. The rest goes, and returns when the pin is released. What was pressed stays under the pointer, nothing held moves for a newcomer, and the same press again puts everything back exactly as it was.
+**In the 2D map, what you pin is what you see.** An opened folder alone shows no wires at rest. A pin leaves the pinned things, what they touch, gathered into folders where they are many, and a line from name to name for each reference. The rest goes, and returns when the pin is released. What was pressed stays under the pointer, cards change places only for good reason, and the same press again puts everything back exactly as it was.
 
 **A name opens into what it is made of, beside its card, as far down as the code goes.** A small chevron at the end of its line opens it, and the same chevron, turned down, closes it. The sheets already open stay, each tied to the line it came out of, so that the way down can be read back up. Two more sheets behind one say that there are many of it. A type that holds itself leads back to where it is open.
 - Why: owner, 2026-12-22: "it should theoretically be possible to just keep expanding open symbols", in "a periphery around their parent card as virtual cards nearby"; and, of lists, "a stack of these visual elements slightly offset".
@@ -73,11 +73,26 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 - Checked by: `views/localView/sheets.test.ts`, `things.test.ts`; `tests/e2e/link-command.spec.ts`.
 - Status: holds since 2026-12-22. By its own chevron since 2026-12-23: a press on the name pins it, as it did before December 22.
 
-**A folder comes out by the same press, wherever it is named on a card.** Beside a card's title, or as a line of another folder's card. What a person brought out stays while they hold more, and goes back in by the press that brought it, by its own title or by the cross at its corner.
-- Why: one press means one thing. Before, the folder beside a title was only words, and a folder opened from another's card came out past the window's edge.
-- Where: `views/localView/things.ts` (`foldersOut`), `thing-card.ts` (`folderAbove`).
-- Checked by: `views/localView/things.test.ts`; `tests/e2e/held-picture.spec.ts`.
-- Status: holds since 2026-12-23. Not yet seen by the owner.
+**A folder comes out by a press on its name, wherever that stands:** on the outline round its files, or as a line of another folder's list. What a person brought out stays while they hold more, and goes back in by a press on the same name.
+- Why: one press means one thing, and a folder is one thing on the map. From 2026-12-22 to 23 it was named twice, beside a card's title and on a card of its own, each with a way of closing it.
+- Where: `views/localView/thing-folders.ts` (`drawFolders`), `things.ts` (`foldersOut`), `thing-card.ts` (`createFolderThing`).
+- Checked by: `views/localView/things.test.ts`, `held-layout.test.ts`; `tests/e2e/held-picture.spec.ts`, `back-steps.spec.ts`.
+- Status: holds since 2026-12-24.
+
+**What was pressed stays under the hand, and the view leaves it there unless nothing else would be known.** The view steps back round the pressed point first. It slides, by the least, only to show a pinned file's answer whole where it fits, to bring a list or a sheet into sight, or to keep in sight something that was held before.
+- Why: the same press takes a thing back only if it is still there to be pressed. Against it stands the owner, 2026-12-11: they are "more open to shifting … _if we are good at keeping the camera centered on the subject(s)_". Counted on 123 presses in three scans: no pin, and one of 60 presses on a folder's name, left nothing held in sight.
+- Where: `views/localView/things.ts` (`stepBack`), `thing-renderer.ts` (`viewAfter`), `held-layout.ts` (the prices of what leaves the window).
+- Checked by: `views/localView/things.test.ts`, `held-layout.test.ts`; `tests/e2e/held-picture.spec.ts`, `pinning-asks.spec.ts`.
+- Status: holds since 2026-12-24.
+
+**Round what is held, a line stays in the innermost folder that holds both its ends.** It does not run along that folder's name or on an outline, and it goes round a folder that holds neither end, except across the empty room between two of that folder's columns.
+- Why: an outline says what is inside it. A line that leaves its own folder or runs through another's says something that the code does not.
+- Where: `views/localView/line-ways.ts` (`roomBetween`, `findWay`), `held-layout.ts` (the row at a folder's foot for a circle's way back).
+- Checked by: `views/localView/held-layout.test.ts`; `tests/e2e/scenarios/judgments.ts` (`routesAtHome`, `routesForward`), read from the drawn outlines of nine small programs and this repository.
+- Status: holds since 2026-12-24.
+
+**A finger's press on a wire chooses nothing in the words it brings.** The words can come up under the finger, and the click a browser makes of the touch as it lifts is not taken.
+- Where: `views/localView/wire-answers.ts` (`pointerUp`). Checked by: `tests/e2e/wire-answers.spec.ts`. Status: holds since 2026-12-24.
 
 A pointer or keyboard preview temporarily shows one file’s connections. Leaving it returns to the file held by a click, or to all the pins if none is held. **Show connections** draws the rest. See [the map's specification](../architecture/explorer-2d-local-map.md#1-what-you-pin-is-what-you-see) and `tests/e2e/pinning-asks.spec.ts`.
 

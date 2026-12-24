@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { PosedItem } from "./branch-motion";
 import { drawWay, findWay, isClear, type Edge, type Port } from "./line-ways";
-import { THING_GAP } from "./things";
 
+/** How far a line runs from the edge it runs beside, and room for one between two cards. */
+const LANE = 12, ROOM = 2 * LANE;
 const card = (id: string, left: number, top: number, width = 100, height = 80): PosedItem => ({ id, host: "", left, top, width, height });
 const on = ({ left, top, width, height }: PosedItem, edge: Edge): Port => ({
   edge, x: edge === "left" ? left : edge === "right" ? left + width : left + width / 2, y: edge === "top" ? top : edge === "bottom" ? top + height : top + height / 2
@@ -54,8 +55,8 @@ describe("a line's way between two cards", () => {
       const items = board(a, b, wall), from = on(a, "right"), to = on(b, "left");
       return Math.min(...walk(drawWay(from, to, findWay(from, to, items)!.way, items)).map(([, y]) => y));
     };
-    expect(highest(plain)).toBeCloseTo(plain.top - THING_GAP / 2);
-    expect(highest(pinned)).toBeCloseTo(plain.top - 13 - THING_GAP / 2);
+    expect(highest(plain)).toBeCloseTo(plain.top - LANE);
+    expect(highest(pinned)).toBeCloseTo(plain.top - 13 - LANE);
   });
 
   it("follows the cards it runs beside when they move", () => {
@@ -72,7 +73,7 @@ describe("a line's way between two cards", () => {
       const cards: PosedItem[] = [];
       for (let attempt = 0; attempt < 40; attempt++) {
         const next = card(`c${cards.length}`, roll(1600), roll(1200), 60 + roll(240), 30 + roll(260));
-        if (cards.every(each => next.left >= each.left + each.width + THING_GAP || each.left >= next.left + next.width + THING_GAP || next.top >= each.top + each.height + THING_GAP || each.top >= next.top + next.height + THING_GAP)) cards.push(next);
+        if (cards.every(each => next.left >= each.left + each.width + ROOM || each.left >= next.left + next.width + ROOM || next.top >= each.top + each.height + ROOM || each.top >= next.top + next.height + ROOM)) cards.push(next);
       }
       const [a, b] = cards, edges: Edge[] = ["left", "right", "top", "bottom"], items = board(...cards);
       const from = on(a, edges[roll(4)]), to = on(b, edges[roll(4)]), found = findWay(from, to, items);

@@ -194,8 +194,9 @@ test.describe("phone reading", () => {
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[role='menu']")), { message: "the menu keeps the focus after the finger lifts" }).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
-    // Its folder brings the folder out, and opens nothing to read; the same press puts it back (2026-12-23).
-    const above = subject.locator(".thing-above");
+    // Its folder's name brings out the rest of the folder, and opens nothing to read; the same press puts it back (2026-12-23).
+    const above = page.locator(`#map-container .thing-outline[data-directory="${payment.split("/").slice(0, -1).join("/")}"] .local-directory-handle`);
+    await panIntoView(page, above);
     for (const open of ["true", "false"]) {
       await above.click();
       await expect(above).toHaveAttribute("aria-expanded", open);
@@ -207,9 +208,13 @@ test.describe("phone reading", () => {
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
     // The menu's other presses are what they were: one outside it closes it, and one on an item acts.
     const more = subject.locator(".local-file-more");
+    await localMapStill(page);
+    await panIntoView(page, more);
     await more.tap();
     await expect(page.getByRole("menu")).toBeVisible();
-    await page.touchscreen.tap(8, 400);
+    // Outside the menu and on the map's own ground: a tap on another card would be that card's.
+    const ground = await page.evaluate(() => { for (let y = 200; y < 700; y += 20) for (const x of [6, 120, 240, 384]) { const hit = document.elementFromPoint(x, y); if (hit?.closest("#view-map") && !hit.closest(".item-menu, .thing-card, .node-card, .local-directory-row, .wire-band, .map-exit-portal, button")) return { x, y }; } return null; });
+    await page.touchscreen.tap(ground!.x, ground!.y);
     await expect(page.getByRole("menu"), "a press outside the menu closes it").toBeHidden();
     await more.tap();
     await page.getByRole("menuitem", { name: /^Inspect /u }).tap();

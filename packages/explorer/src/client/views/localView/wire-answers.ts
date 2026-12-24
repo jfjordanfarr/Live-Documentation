@@ -870,8 +870,15 @@ export class WireAnswers {
     if (!press || press.pointerId !== event.pointerId) return;
     this.press = null;
     if (!this.host.enabled() || Math.hypot(event.clientX - press.x, event.clientY - press.y) > PRESS_SLOP) return;
-    if (press.band && press.band.isConnected) this.show(press.band, this.anchorAt(press.x, press.y), true);
-    else if (this.shown?.pinned) this.close();
+    if (press.band && press.band.isConnected) {
+      this.show(press.band, this.anchorAt(press.x, press.y), true);
+      // The words can come up under the finger, and the click a browser makes of a touch as it lifts chooses nothing there.
+      if (event.pointerType === "touch") {
+        const lifted = (click: MouseEvent): void => { if (click.detail !== 0) { click.preventDefault(); click.stopImmediatePropagation(); } };
+        window.addEventListener("click", lifted, { capture: true, once: true });
+        window.addEventListener("pointerdown", () => window.removeEventListener("click", lifted, true), { capture: true, once: true });
+      }
+    } else if (this.shown?.pinned) this.close();
   };
 
   private readonly pointerCancel = (): void => { this.press = null; this.pressInPanel = false; };

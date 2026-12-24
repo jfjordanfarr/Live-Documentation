@@ -2,6 +2,8 @@
 
 _December 24, 2026. Pictures and working pages, not yet the product: what a card shows changes only after the owner has seen it. The trial is a [patch](trial.patch). Why it looks as it does is in [the reading of the year](../the-year/README.md)._
 
+**What the owner chose** ([02:40 UTC](../../2026-12-24.1.md)): "I actually enjoyed the 'Across the columns' variant most. (By quite a wide margin actually!)", against the advice below. Of "In Each Column" they sent a picture of the Explorer stopping; the fault was in the trial's third placement step, which is gone. What came of it is in [the forces that pull on the 2D map](../layout-forces/README.md). The text below is as it was written before they chose.
+
 ## The question
 
 The owner misses the folder outlines ([December 23](../../../2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc)) and is bothered by uneven card widths ([today](../../2026-12-24.1.md#owner--2026-12-24-0106-utc)). Both of us had written that this is one piece of work: the folder's path leaves the card and becomes the name of an outline. We differed on one thing. When a folder has files on both sides of the held one, is it drawn once, across the columns, or once in each column?

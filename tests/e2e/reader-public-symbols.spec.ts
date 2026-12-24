@@ -168,10 +168,11 @@ test("an explanation the 2D card cuts off is read on in the Reader by pressing i
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
 
   // An open name's own words read on to that name.
-  await page.goto(url({ held: ["Portal/App_Code/Globals.cs"], open: [{ of: rowAddress("Portal/App_Code/Globals.cs", "Globals") }] }, "/samples/estate/"));
-  const sheet = page.locator('.thing-sheet[data-sheet="Portal/App_Code/Globals.cs#Globals"] .thing-about');
+  const LONG = "packages/engine/src/live-docs/held.ts";
+  await page.goto(url({ held: [LONG], open: [{ of: rowAddress(LONG, "HeldEnd") }] }));
+  const sheet = page.locator(`.thing-sheet[data-sheet="${LONG}#HeldEnd"] .thing-about`);
   await sheet.waitFor();
   await localMapStill(page);
   await sheet.click();
-  await expect(dialog.locator('[data-reader-symbol="Globals"].is-inspected')).toBeVisible();
+  await expect(dialog.locator('[data-reader-symbol="HeldEnd"].is-inspected')).toBeVisible();
 });

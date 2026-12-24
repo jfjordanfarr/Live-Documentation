@@ -99,28 +99,25 @@ test("Ctrl+C with the pointer on a symbol's row copies path#Symbol, the form the
 });
 
 test("Ctrl+C with the pointer on a directory copies the directory's path", async ({ page }) => {
-  // So many files use these types that they are gathered into their folders.
   await openRosetta(page, "packages/explorer/src/client/types.ts");
-  const point = await pointAt(page, "#map-container .thing-folder[data-directory] .thing-name span");
+  const point = await pointAt(page, "#map-container .thing-outline .local-directory-leaf");
   expect(point.directory, "a directory drawn in the window").not.toBeNull();
   expect(await copyAt(page, point)).toBe(point.directory || ".");
 });
 
-test("Ctrl+C on a folder's line copies the file it names, and beside a card's title the folder", async ({ page }) => {
+test("Ctrl+C on a folder's line copies the file it names", async ({ page }) => {
   await openRosetta(page, "packages/explorer/src/client/types.ts");
   const row = await pointAt(page, "#map-container .thing-folder .thing-row[data-copy-file] span");
   expect(row.file, "a file named on a folder's line").not.toBeNull();
   expect(await copyAt(page, row)).toBe(row.file);
-  const above = await pointAt(page, "#map-container .thing--held .thing-above");
-  expect(await copyAt(page, above)).toBe("packages/explorer/src/client");
 });
 
 test("with text selected, the browser's own copy stands and the page adds nothing", async ({ page }) => {
   await openRosetta(page);
   const selected = await page.evaluate(root => {
-    const path = document.querySelector(`.node-card[data-id="${root}main.ts"] .node-path`)!;
+    const name = document.querySelector(`.node-card[data-id="${root}main.ts"] .local-file-name-text`)!;
     const range = document.createRange();
-    range.selectNodeContents(path);
+    range.selectNodeContents(name);
     getSelection()!.removeAllRanges();
     getSelection()!.addRange(range);
     return getSelection()!.toString();

@@ -247,19 +247,30 @@ function strips(start: number, length: number, capacity: number, spans: [number,
 /** Limit the entire print job, including both partners of a comparison. */
 export const MAX_PAGES = 24;
 
+/** The narrowest the map is drawn across on paper. */
+const NARROW = 0.74;
+
+/** How narrow it may be where it would otherwise not print at all: every card keeps as much room for its names as this leaves on the narrowest. */
+export const narrowestFor = (cards: readonly PrintBox[], zoom: number): number => Math.min(NARROW, 160 / Math.min(...cards.map(card => card.w / zoom)));
+
+/** How much of a sheet is filled before it is cut, tried in turn: where more wires cross a cut than an edge has room to name, a sheet cut sooner is cut elsewhere. */
+export const FILLS = [1, 0.92, 0.84, 0.76, 0.68, 0.6];
+
 /** Scale the map geometry independently along its axes. Lettering and pin shapes are drawn in page units. */
 export function printLayout(
   bounds: PrintBox,
   cards: readonly PrintBox[],
   zoom: number,
   wires = false,
-  drawing: PrintBox = DRAWING
+  drawing: PrintBox = DRAWING,
+  fill = 1,
+  narrowest = NARROW
 ) {
   if (![bounds.x, bounds.y, bounds.w, bounds.h, zoom].every(Number.isFinite)
     || !(bounds.w > 0 && bounds.h > 0 && zoom > 0)
     || !(drawing.w > 0 && drawing.h > 0)) return null;
   // A 232px card leaves at least 150 units for a name, and a 24px row holds one line.
-  const scaleX = Math.min(1.22, Math.max(0.74, drawing.w * zoom / bounds.w)) / zoom;
+  const scaleX = Math.min(1.22, Math.max(narrowest, drawing.w * zoom / bounds.w)) / zoom;
   const scaleY = Math.min(1.22, Math.max(0.55, drawing.h * zoom / bounds.h)) / zoom;
   const spans = (axis: "x" | "y", size: "w" | "h"): [number, number][] =>
     cards.map((b): [number, number] => [b[axis] - zoom, b[axis] + b[size] + zoom]).sort((a, b) => b[1] - a[1]);
@@ -267,8 +278,8 @@ export function printLayout(
   const gutterX = wires && bounds.w * scaleX > drawing.w + .001 ? 86 : 0;
   const gutterY = wires && bounds.h * scaleY > drawing.h + .001 ? 26 : 0;
   if (drawing.w - 2 * gutterX <= 0 || drawing.h - 2 * gutterY <= 0) return null;
-  const columns = strips(bounds.x, bounds.w, (drawing.w - 2 * gutterX) / scaleX, spans("x", "w"), 36 / scaleX, gutterX / scaleX);
-  const rows = strips(bounds.y, bounds.h, (drawing.h - 2 * gutterY) / scaleY, spans("y", "h"), 36 / scaleY, gutterY / scaleY);
+  const columns = strips(bounds.x, bounds.w, fill * (drawing.w - 2 * gutterX) / scaleX, spans("x", "w"), 36 / scaleX, gutterX / scaleX);
+  const rows = strips(bounds.y, bounds.h, fill * (drawing.h - 2 * gutterY) / scaleY, spans("y", "h"), 36 / scaleY, gutterY / scaleY);
   if (!columns.length || !rows.length || columns.length * rows.length > MAX_PAGES) return null;
   const tiles: PrintTile[] = [];
   rows.forEach(({ at: y, size: h }, row) => {

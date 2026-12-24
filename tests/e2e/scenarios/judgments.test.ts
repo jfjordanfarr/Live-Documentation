@@ -15,6 +15,7 @@ import {
   outlinesDrawn,
   pageHealthy,
   rootColumnsAligned,
+  routesAtHome,
   routesForward,
   samePicture,
   siblingsApart,
@@ -76,6 +77,7 @@ function good(): Reading {
       // A sibling below src in the first column, holding no card here, so that the siblings' law has a pair to judge.
       { directory: "lib", parent: "", drawn: true, segments: [{ column: 0, box: { x: 148, y: 540, width: 184, height: 40 } }], insetPx: 12 }
     ],
+    outlines: [{ directory: "src", corners: [[148, 280], [852, 280], [852, 520], [148, 520]] }, { directory: "lib", corners: [[148, 540], [332, 540], [332, 580], [148, 580]] }],
     lanes: [{ box: { x: 360, y: 300, width: 20, height: 30 }, slots: [9] }],
     rootColumns: [{ x: 140, top: 300 }, { x: 400, top: 300 }],
     names: [
@@ -209,6 +211,14 @@ describe("laws, each against a picture that breaks it", () => {
     reading.wires[1].foreignLaneSamples = 2;
     expect(noRouteAcrossACard(reading).findings).toEqual(["helpers.ts to processor.ts crosses another card (3 samples)"]);
     expect(lanesAtHome(reading).findings).toEqual(["processor.ts to main.ts runs in a lane inside a directory holding neither end (2 samples)"]);
+  });
+
+  it("a route that leaves the folder of both its ends, and one through a folder that holds neither", () => {
+    const reading = good();
+    reading.wires[1].points.splice(5, 0, [630, 200]);
+    reading.wires[0].points.splice(5, 0, [340, 500], [320, 560]);
+    reading.cards.push({ id: "lib/other.ts", box: { x: 300, y: 550, width: 32, height: 20 }, subject: false, pinned: false, directory: "lib" });
+    expect(routesAtHome(reading).findings).toEqual(["helpers.ts to processor.ts leaves src, which holds both", "helpers.ts to processor.ts runs through lib, which holds neither", "processor.ts to main.ts leaves src, which holds both"]);
   });
 
   it("a route that arcs over the top of the picture", () => {

@@ -397,7 +397,7 @@ export async function readFrameTelemetry(page: Page, frame: number, at: number):
       let intraCardOverlap: FrameCardTelemetry["intraCardOverlap"] = null;
       if (onScreen) {
         const blocks: Array<{ el: HTMLElement; label: string; box: { left: number; top: number; right: number; bottom: number } }> = [];
-        for (const el of card.querySelectorAll<HTMLElement>(".local-file-name-held, .local-file-name-text, .local-schematic-name, .node-path, .local-reading-purpose, .local-file-kept, .symbol-label-text, .local-row-kept, .local-disclosure")) {
+        for (const el of card.querySelectorAll<HTMLElement>(".local-file-name-held, .local-file-name-text, .local-schematic-name, .local-reading-purpose, .local-file-kept, .symbol-label-text, .local-row-kept, .local-disclosure")) {
           const content = el === held ? heldText : el === caption ? captionText : text(el);
           if (!content || content.opacity < 0.25) continue;
           const label = content.text.replace(/\s+/gu, " ").trim().slice(0, 32);

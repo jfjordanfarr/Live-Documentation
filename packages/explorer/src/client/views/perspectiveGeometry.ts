@@ -193,6 +193,33 @@ export function polygonOutline(points: string): TransitionPoint[] | null {
   return [...outline, outline[0]];
 }
 
+/**
+ * Two closed shapes by the same points, each as far round its own shape from the upper left as its match is round the
+ * other, so that one can be drawn turning into the other and both keep every corner they have. A shape drawn the other
+ * way round, as a reflected one is, is read backwards.
+ */
+export function matchedRims(from: readonly TransitionPoint[], to: readonly TransitionPoint[]): Array<[TransitionPoint, TransitionPoint]> {
+  const round = (shape: readonly TransitionPoint[]): { points: TransitionPoint[]; at: number[] } => {
+    const open = shape.filter((point, index) => { const before = shape.at(index - 1)!; return Math.hypot(point.x - before.x, point.y - before.y) > 1e-6; });
+    if (open.reduce((sum, a, index) => { const b = open[(index + 1) % open.length]; return sum + a.x * b.y - b.x * a.y; }, 0) < 0) open.reverse();
+    const first = open.reduce((least, point, index) => point.x + point.y < open[least].x + open[least].y ? index : least, 0);
+    const points = [...open.slice(first), ...open.slice(0, first), open[first]], total = outlineLength(points);
+    let walked = 0;
+    return { points, at: points.map((point, index) => { if (index) walked += Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y); return index === points.length - 1 ? 1 : walked / total; }) };
+  };
+  const a = round(from), b = round(to), stops = [...new Set([...a.at, ...b.at])].sort((one, other) => one - other);
+  const along = ({ points, at }: ReturnType<typeof round>): TransitionPoint[] => {
+    let next = 1;
+    return stops.map(stop => {
+      while (next < points.length - 1 && at[next] < stop) next++;
+      const t = Math.max(0, Math.min(1, (stop - at[next - 1]) / (at[next] - at[next - 1] || 1))), p = points[next - 1], q = points[next];
+      return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+    });
+  };
+  const starts = along(a), ends = along(b);
+  return starts.map((start, index) => [start, ends[index]]);
+}
+
 /** An outline's length. */
 export function outlineLength(outline: readonly TransitionPoint[]): number {
   let length = 0;

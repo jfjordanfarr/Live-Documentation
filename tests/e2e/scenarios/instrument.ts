@@ -48,6 +48,7 @@ interface Extras {
   cards: Array<{ id: string; subject: boolean; pinned: boolean; directory: string | null; standsFor?: string[] }>;
   anchors: Reading["anchors"];
   directories: Reading["directories"];
+  outlines: Reading["outlines"];
   lanes: Reading["lanes"];
   rootColumns: Reading["rootColumns"];
   names: Reading["names"];
@@ -91,6 +92,11 @@ async function readExtras(page: Page): Promise<Extras> {
     // A mirrored picture is the layout reflected about the root's own edge, which its box then lies to the left of: a
     // segment published in the layout's across stands that far to the left of the box's right edge.
     const reflected = document.getElementById("map-viewport")?.getAttribute("data-reads") === "usesFirst";
+    // Read from the line itself, whose every corner is a curve about the corner's own point.
+    const outlines = [...document.querySelectorAll<HTMLElement>("#map-container .thing-outline")].flatMap(band => {
+      const shape = band.querySelector<SVGPathElement>(":scope > .local-membrane > .local-membrane-shape[d]"), matrix = shape?.getScreenCTM();
+      return shape && matrix ? [{ directory: band.dataset.directory ?? "", corners: [...shape.getAttribute("d")!.matchAll(/Q (\S+) (\S+)/gu)].map(([, x, y]): [number, number] => { const at = new DOMPoint(Number(x), Number(y)).matrixTransform(matrix); return [at.x, at.y]; }) }] : [];
+    });
     const directories = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-band[data-segments]")].map(band => ({
       directory: band.dataset.directory ?? "",
       parent: band.parentElement?.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? null,
@@ -181,6 +187,7 @@ async function readExtras(page: Page): Promise<Extras> {
       cards,
       anchors,
       directories,
+      outlines,
       lanes,
       colours: {
         fileName: tone(`${subject} .local-file-name-text`),
@@ -244,6 +251,7 @@ export async function readSettled(page: Page, context: { scenario: string; map: 
       return { key: read.key, consumer: read.consumer, provider: read.provider, kind: read.kind, points, providerEnd: read.providerEnd, occludedSamples: read.occludedSamples, foreignLaneSamples: read.foreignLaneSamples, opacity: read.opacity, filter: read.filter };
     }),
     directories: extras.directories,
+    outlines: extras.outlines,
     lanes: extras.lanes,
     rootColumns: extras.rootColumns,
     names: extras.names,
