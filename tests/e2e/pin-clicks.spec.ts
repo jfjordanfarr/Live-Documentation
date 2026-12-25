@@ -5,8 +5,7 @@ import { expectSubject, openKnowledgeCenter, subjectPath } from "./shell-nav";
 import { localMapSettled, panIntoView } from "./still-picture";
 
 /**
- * Direct Pin controls retain what they name while a name's click reads its description (2026-11-05; from 2026-10-19 to
- * then a name inspected, the owner's accepted grammar of Turn 24 that day). A neighbour's symbol remains one pin with the subject drawn whole; whole-file and symbol pins
+ * Direct Pin controls retain what they name while a name's click holds its light and moves nothing (2026-12-24). A neighbour's symbol remains one pin with the subject drawn whole; whole-file and symbol pins
  * retain the narrow/add/release/fallback rule of 2026-10-15. Centre changes the subject without pinning; inspection
  * and double-clicks leave the working set alone; the Knowledge Sources journey still reaches a far symbol in five
  * explicit actions; and a finger drags the 2D map. The earlier click-only journey is in the probe record
@@ -99,7 +98,7 @@ test("Centre makes a neighbour the subject without a pin; double-clicking a file
   await panIntoView(page, card(page, MODELS));
   await card(page, MODELS).locator(".node-title .local-file-name").dblclick();
   await localMapSettled(page);
-  expect(pins(page), "reading never adds a pin").toEqual([]);
+  expect(pins(page), "a held light never adds a pin").toEqual([]);
   expect(await subject(page), "and nothing recentres").toBe(MODELS);
   await expect(page.locator("#detail-panel"), "double-clicking a card title does not open the evidence reader").not.toHaveClass(/visible/);
 });
@@ -138,7 +137,8 @@ for (const gesture of [
       await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
       await expect(page.locator("#detail-title")).toHaveText("PaymentResultModel.cs");
     } else {
-      // The first press pins the name and the second lets it go: two presses leave the map as it was.
+      // The first press holds the light and the second lets it go: two presses leave the map as it was.
+      await expect(page.locator("#small-panel")).toBeHidden();
       await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
       await expect(page.locator("#map-container .thing-sheet")).toHaveCount(0);
       expect(linkOf(page).open ?? []).toEqual([]);

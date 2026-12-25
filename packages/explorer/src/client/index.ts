@@ -40,7 +40,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, focusQuietly, giveFocus, giveQuietFocus, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, focusQuietly, giveFocus, giveQuietFocus, requireElement, setActiveView as standActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
@@ -59,9 +59,11 @@ import type { CrumbSubject } from "./panels/frame-crumbs";
 import { CONNECTIONS_ICON, FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { isEditableKeyboardTarget, localMapHelpHtml } from "./panels/map-help";
+import { createNameLine, type Named, type NameLine } from "./panels/name-line";
 import { createPinTray, shouldShowPinTray, type PinTrayCompareCandidate } from "./panels/pin-tray";
 import { installMapPrinting } from "./panels/print-map";
 import { createSharePopover } from "./panels/share-popover";
+import { createSmallPanel, folderOf, sayName, type PanelSubject, type SmallPanel } from "./panels/small-panel";
 import { SHOW_UNSUPPORTED_FILES, sourcesFacts } from "./panels/sources-facts";
 import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
@@ -1234,8 +1236,37 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let pendingAtomicCompare = false;
   let pendingCompareFallback: ((options?: { includeLook?: boolean; omitAbsent?: boolean }) => Omit<Format4Payload, "v">) | null = null;
   let lastRenderedMirrored = isMirrored(effectiveReads(state));
+  /** The line of names and the small panel, one of each for every view; both stand once the views do. */
+  let nameLine: NameLine | null = null, smallPanel: SmallPanel | null = null;
+  const namedOf = ({ file, symbol }: PanelSubject): Named | null => {
+    const node = nodesById.get(file);
+    return !node ? null : symbol === null ? { name: node.name, home: folderOf(node.codeRelativePath), kind: "file" } : { name: sayName(symbol), home: node.codeRelativePath, kind: "name" };
+  };
+  /** What was pressed last in each view, which only that view can go back to. */
+  const lastIn = new Map<ViewName, Parameters<NameLine["last"]>[0]>();
+  const sayLast = (view: ViewName, what: Parameters<NameLine["last"]>[0]): void => { lastIn.set(view, what); if (state.view === view) nameLine?.last(what); };
+  /** Stand a view in the page, with the line of names saying what was pressed last in it. */
+  const setActiveView: typeof standActiveView = (view, perspective) => {
+    standActiveView(view, perspective);
+    nameLine?.point(null);
+    nameLine?.last(lastIn.get(view) ?? null);
+  };
+  /** What the pointer is on, in the 2D and the 3D Local Map alike. */
+  const pointedAt = (what: PanelSubject | { file: string } | { directory: string } | { says: string; lines: number } | null): void => nameLine?.point(what === null ? null
+    : "says" in what ? { name: what.says, kind: "line", ...what.lines > 1 ? { home: String(what.lines) } : {} }
+    : "directory" in what ? { name: what.directory.split("/").pop() || rootName || ".", home: folderOf(what.directory), kind: "folder" }
+    : namedOf({ symbol: null, ...what }));
+  /** The panel says what the light is held on, and the line keeps its name for the way back. */
+  const showHeld = (subject: PanelSubject | null): void => {
+    if (!subject) { smallPanel?.hide(); return; }
+    smallPanel?.show(subject);
+    const what = namedOf(subject);
+    if (what) sayLast("map", { ...what, go: () => { if (state.perspective === "3d") forceGraphView.focusNode(subject.file); else void localView.hop({ ...subject, side: "usedBy" }, true); } });
+  };
   const localView = createLocalView({
     rootName,
+    onPoint: pointedAt,
+    onHold: showHeld,
     ...(bundle.nestedRepositories && bundle.nestedRepositories.length > 0 ? { nestedRepositories: bundle.nestedRepositories } : {}),
     bindRowComparison: show => { showRowComparisonFn = show; },
     onOpenDeclaration: (node: ExplorerNodePayload, _symbol: string, binding: ExplorerSymbolBinding): boolean => {
@@ -1352,7 +1383,13 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onShowBundledDoc: (docPath: string) => {
       showBundledDocInDetailPanel(docPath);
     },
-    onToggleNode: toggleSpatialNode,
+    onToggleNode: nodeId => {
+      const again = toggleSpatialNode(nodeId), stays = (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === nodeId);
+      if (stays) showHeld({ file: nodeId, symbol: null });
+      else if (smallPanel?.subject?.file === nodeId) smallPanel.hide();
+      return again;
+    },
+    onPoint: pointedAt,
     onInspectNode: focusSidebar,
     onTogglePin: toggleSpatialPin,
     onRecenterNode: recentreOn,
@@ -1400,6 +1437,34 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     testCoverage,
     docCoverage
   });
+
+  // Where the pointer last went down: what is pressed in 3D stands there.
+  let lastPress: { x: number; y: number; at: number } | null = null;
+  window.addEventListener("pointerdown", event => { lastPress = { x: event.clientX, y: event.clientY, at: performance.now() }; }, { capture: true, passive: true, signal: lifecycle.signal });
+  nameLine = createNameLine(requireElement("views"));
+  smallPanel = createSmallPanel(requireElement("views"), {
+    graph: graphData,
+    node: file => nodesById.get(file),
+    endpoint: resolveLinkEndpoint,
+    allowed: file => { const node = nodesById.get(file); return !!node && fileAllowedByFilters(node.archetype, state.filters); },
+    about: (node, symbol) => localView.aboutOf(node, symbol ?? undefined),
+    isPinned: ({ file, symbol }) => (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file && pin.symbol === (symbol ?? "*")),
+    isMirrored: () => state.perspective === "2d" && isMirrored(effectiveReads(state)),
+    spotOf: ({ file, symbol }) => state.perspective === "2d" ? localView.spotOf(file, symbol) : lastPress && performance.now() - lastPress.at < 1000 ? lastPress : null,
+    heightOf: file => state.perspective === "2d" ? localView.heightOf(file) : (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file) ? 0 : null,
+    pin: ({ file, symbol }) => { if (state.perspective === "3d") toggleSpatialPin(file); else { localView.keepPlace(file, symbol); if (symbol === null && smallPanel?.isPinned) unpinNode(file); else pressPin(file, symbol ?? "*"); } smallPanel?.refresh(); },
+    read: ({ file, symbol }) => { const node = nodesById.get(file); if (!node) return; if (state.perspective === "2d") void localView.readNode(node, symbol ?? undefined); else focusSidebar(node, symbol ?? undefined); },
+    buttonOf: ({ file, symbol }) => state.perspective === "2d" ? localView.buttonOf(file, symbol) : null,
+    light: end => { if (state.perspective === "3d") forceGraphView.lightNode(end?.file ?? null); else localView.lightEnd(end); },
+    go: end => {
+      if (state.perspective === "2d") { void localView.hop(end); return; }
+      forceGraphView.lightNode(null);
+      if (!(state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === end.file)) retainNode(end.file);
+      showHeld({ file: end.file, symbol: null });
+      forceGraphView.focusNode(end.file);
+    },
+    closed: () => localView.letGo()
+  }, lifecycle.signal);
 
   let activeHistory: BundledHistory | undefined = bundle.history;
 
@@ -2235,6 +2300,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     carriesQuestion,
     onOpenWire: openWireInLocalMap,
     onOpenReference: openReference,
+    onPoint: what => nameLine?.point(what),
+    onLast: what => sayLast("world", what),
     onPinnedThing: thing => {
       boardThing = thing;
       if (pinTrayReady) syncRetainedWords();

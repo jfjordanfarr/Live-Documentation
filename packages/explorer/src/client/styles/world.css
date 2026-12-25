@@ -1527,7 +1527,8 @@
   --w-ev-pad-b: 14px;
   flex-direction: column;
   left: 16px;
-  bottom: 16px;
+  /* Under it stands the line of names; its upper edge is where it was before that line. */
+  bottom: 60px;
   top: auto;
   width: 400px;
   max-width: calc(100% - 32px);
@@ -1535,7 +1536,7 @@
   border: 1px solid var(--w-line);
   border-radius: 10px;
   box-shadow: 0 10px 28px rgba(var(--w-shade-rgb), 0.14);
-  max-height: min(420px, 50vh, calc(100% - 80px));
+  max-height: min(376px, calc(50vh - 44px), calc(100% - 124px));
   overflow: hidden;
   background: var(--w-panel);
   padding: 0;

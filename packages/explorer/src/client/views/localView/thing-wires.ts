@@ -9,10 +9,12 @@
 
 import type { PosedItem } from "./branch-motion";
 import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
+import { layRoads, roadShape, trackOf, type Laid, type RoadLine, type Track } from "./line-roads";
 import { drawWay, findWay, isClear, roomBetween, type Port, type Room, type Way } from "./line-ways";
 import { returningReferences } from "./returning-connections";
 import type { LocalViewRuntime } from "./runtime";
 import type { NameBox, PairLine, ThingsPicture } from "./thing-renderer";
+import { originOf } from "./twins";
 import type { LocalEdge } from "./types";
 import type { WireAnswer } from "./wire-answers";
 import { referencesOf } from "./wire-gathering";
@@ -37,6 +39,12 @@ export interface ThingWires {
   /** The line whose words a press pinned: it stays drawn as it was pressed while they stand. */
   held: string | null;
   moving: boolean;
+  /** What a pixel of road costs; at 0 every line goes its own way. */
+  roads: number;
+  /** How wide one line of a road is. */
+  roadWidth: number;
+  /** The lines a panel holds lit, by their keys; null where it holds none. */
+  lit: ReadonlySet<string> | null;
   mirrorAxis: number | null;
   /** How present a thing is while it fades in, from 0 to 1. */
   presence(thing: string): number;
@@ -49,12 +57,12 @@ const PIN = 9, TITLE = 20;
 const SVG = "http://www.w3.org/2000/svg";
 
 /** What has been worked out for a still picture: each line's way, and which references lead back. */
-interface Worked { ways: Map<string, Way | null>; rooms: Map<string, Room | undefined>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
+interface Worked { roads: Map<string, Map<string, Laid>>; ways: Map<string, Way | null>; rooms: Map<string, Room | undefined>; back: Map<boolean, ReadonlySet<PairLine["links"][number]>> }
 const workedOut = new WeakMap<ReadonlyMap<string, PosedItem>, Worked>();
 const workOf = (standing: ReadonlyMap<string, PosedItem>): Worked => {
   const kept = workedOut.get(standing);
   if (kept) return kept;
-  const made: Worked = { ways: new Map(), rooms: new Map(), back: new Map() };
+  const made: Worked = { roads: new Map(), ways: new Map(), rooms: new Map(), back: new Map() };
   workedOut.set(standing, made);
   return made;
 };
@@ -72,6 +80,44 @@ function wayOf(line: Pick<PairLine, "from" | "to">, from: Port, to: Port, pictur
     ways.set(key, way);
   }
   return way;
+}
+
+const roomOf = (line: Pick<PairLine, "from" | "to">, picture: ThingsPicture, standing: ReadonlyMap<string, PosedItem>): Room | undefined => {
+  const { rooms } = workOf(standing), pair = JSON.stringify([line.from, line.to]);
+  if (!rooms.has(pair)) rooms.set(pair, roomBetween(line.from, line.to, picture.folders, picture.origin, standing, id => id.split(COLUMN)[0]));
+  return rooms.get(pair);
+};
+/** The room between two roads that pass one another, and how wide a line on a road turns. */
+const APART = 10, BEND = 30;
+/** From which folder a road that joins two things runs to which: the outermost that holds the one and not the other, or the thing itself where there is none. */
+export function roadEnds(from: string, to: string, chainOf: ReadonlyMap<string, readonly string[]>): [string, string] {
+  const outer = (id: string, other: string): string => chainOf.get(id)?.find(folder => !chainOf.get(other)?.includes(folder)) ?? id;
+  return [outer(from, to), outer(to, from)];
+}
+/** So many lines from one folder to another, and so far on the average in the map's own units, are worth a road. */
+const MANY = 4, FAR = 900;
+
+/** The ways of all lines that are drawn at rest, laid out together; and of those a pointer brings, beside them. */
+function roadsOf(some: ReadonlyArray<{ line: PairLine; thread: Thread; back: boolean }>, picture: ThingsPicture, standing: ReadonlyMap<string, PosedItem>, name: string, price: number, width: number): Map<string, Laid> {
+  const { roads } = workOf(standing), kept = roads.get(name);
+  if (kept) return kept;
+  // A road runs from one folder to another: from the outermost that holds the one end and not the other, to the same at the other end. So all that is on it does have something in common.
+  const chainOf = new Map<string, string[]>();
+  for (const { directory, holds } of picture.folders) for (const id of holds) (chainOf.get(id) ?? chainOf.set(id, []).get(id)!).push(directory);
+  const groups = new Map<string, { far: number; lines: RoadLine[] }>();
+  for (const { line, thread, back } of some) {
+    const a = standing.get(line.from), b = standing.get(line.to);
+    if (!a || !b) continue;
+    const [near, far] = roadEnds(line.from, line.to, chainOf), road = JSON.stringify([near, back ? "back" : "", line.asked && thread.links.every(link => picture.isMaybe(link)) ? "maybe" : "", far]);
+    const from = pinAt(a, picture.names.get(line.from)?.get(thread.a ?? ""), "right", thread.a === null).port, to = pinAt(b, picture.names.get(line.to)?.get(thread.b ?? ""), "left", thread.b === null).port, group = groups.get(road) ?? groups.set(road, { far: 0, lines: [] }).get(road)!;
+    group.far += Math.abs(from.x - to.x) + Math.abs(from.y - to.y);
+    group.lines.push({ id: thread.key, road, from, to, room: roomOf(line, picture, standing), ownItems: [...standing.keys()].filter(id => [line.from, line.to].includes(id.split(COLUMN)[0])) });
+  }
+  // Near by, or for a few, a line of its own is easier to follow than a road.
+  const lines = [...groups.values()].filter(({ far, lines }) => lines.length >= MANY && far / lines.length >= FAR).flatMap(({ lines }) => lines);
+  const made = layRoads(lines, standing, { price, width, apart: APART }, picture.folders.flatMap(({ segments }) => segments.map(({ left, right, top, bottom }) => ({ left: left - picture.origin.left, right: right - picture.origin.left, top: top - picture.origin.top, bottom: bottom - picture.origin.top }))));
+  roads.set(name, made);
+  return made;
 }
 
 /** The references that close a circle of files using one another and lead back against the reading order, of those drawn at rest. */
@@ -126,13 +172,17 @@ export function drawThingWires(wires: ThingWires): Reached {
   if (attention) reached.things.add(attention.thing);
 
   const at = attention && !attention.thing.includes("#") ? attention : null;
-  const touches = (line: PairLine): boolean => !!at && (line.from === at.thing || line.to === at.thing);
+  const standings = at ? standingsOf(at, picture, items) : [];
+  const touches = (line: PairLine): boolean => standings.some(({ thing }) => line.from === thing || line.to === thing);
   const kept = held === null ? null : JSON.parse(held) as [string, string | null, string, string | null];
   const drawn = picture.lines.filter(line => line.asked || everything || touches(line) || kept !== null && line.from === kept[0] && line.to === kept[2]);
   const back = backOf(picture, everything, wires.standing);
   const waiting: Waiting[] = [];
-  const isOn = ({ line, a, b }: Thread): boolean => !!at && (at.key === null ? touches(line) : line.from === at.thing && a === at.key || line.to === at.thing && b === at.key);
+  const isOn = ({ line, a, b }: Thread): boolean => standings.some(({ thing, key }) => key === null ? line.from === thing || line.to === thing : line.from === thing && a === key || line.to === thing && b === key);
 
+  const all = drawn.flatMap(line => threadsOf(line, picture).map(thread => ({ line, thread, back: thread.links.some(link => back.has(link)) }))), atRest = ({ line }: { line: PairLine }): boolean => line.asked || everything;
+  const roads = wires.roads > 0 ? new Map([...roadsOf(all.filter(atRest), picture, wires.standing, String(everything), wires.roads, wires.roadWidth), ...at ? roadsOf(all.filter(each => !atRest(each)), picture, wires.standing, `at ${at.thing}`, wires.roads, wires.roadWidth) : []]) : null;
+  const onRoads = new Map<string, Array<{ key: string; track: Track; on: boolean; lit: boolean; atRest: boolean; presence: number }>>();
   for (const line of drawn) {
     const from = items.get(line.from), to = items.get(line.to), last = [wires.standing.get(line.from) ?? from, wires.standing.get(line.to) ?? to] as const;
     if (!from || !to || !last[0] || !last[1]) continue;
@@ -152,7 +202,14 @@ export function drawThingWires(wires: ThingWires): Reached {
         return made;
       });
       const standing = [pinAt(last[0], boxes[0], "right", a === null).port, pinAt(last[1], boxes[1], "left", b === null).port] as const;
-      waiting.push({ from: JSON.stringify([line.from, a]), way: wayOf(line, standing[0], standing[1], picture, wires.standing),
+      const laid = roads?.get(key);
+      if (laid) {
+        const track = trackOf(start.port, finish.port, laid.way, items), lit = wires.lit?.has(key) ?? false;
+        track[0] = { x: start.x, y: start.port.y }; track[track.length - 1] = { x: finish.x, y: finish.port.y };
+        (onRoads.get(laid.road) ?? onRoads.set(laid.road, []).get(laid.road)!).push({ key, track, on, lit, atRest: line.asked || everything, presence });
+      }
+      element.classList.toggle("thing-line--carried", !!laid);
+      waiting.push({ from: JSON.stringify([line.from, a]), way: laid ? laid.way.map(corner => ({ ...corner, bend: BEND })) : wayOf(line, standing[0], standing[1], picture, wires.standing), laid: !!laid,
         draw: way => element.setAttribute("d", `M ${start.x} ${start.port.y} L ${drawWay(start.port, finish.port, way, items).slice(2)} L ${finish.x} ${finish.port.y}`) });
       element.dataset.references = String(referencesOf(edge));
       element.style.strokeOpacity = String(presence);
@@ -170,6 +227,44 @@ export function drawThingWires(wires: ThingWires): Reached {
   }
 
   drawApart(waiting);
+  for (const band of layer.elements.values()) if (band.classList.contains("wire-band")) delete band.dataset.road;
+  for (const [road, tracks] of onRoads) {
+    const [, back, maybe] = JSON.parse(road) as [string, string, string], [{ track: first }] = tracks;
+    // One road has one colour at each place across the page, so that it is one wire to the eye: the turn from the one role to the other lies in the room beside where it begins.
+    const start = first[0], near = Math.min(...tracks.map(({ track }) => (track.length > 2 ? track[1].x : track.at(-1)!.x)));
+    const ends = [{ x: start.x, y: 0 }, { x: start.x + 2 * (near - start.x), y: 0 }];
+    for (const { key, track } of tracks) { const band = layer.elements.get(JSON.stringify([key, "band"])); if (band) Object.assign(band.dataset, { road, fromY: String(Math.round(track[0].y)), toY: String(Math.round(track.at(-1)!.y)) }); }
+    const draw = (name: string, some: typeof tracks): void => {
+      if (!some.length) return;
+      const key = JSON.stringify([name, road]), gradient = gradientFor(layer, key, ends[0], ends[1], SVG), path = elementFor(layer, seen, key, () => {
+        const made = document.createElementNS(SVG, "path");
+        made.classList.add("thing-road");
+        made.setAttribute("fill", `url(#${gradient})`);
+        return made;
+      }, name === "road");
+      path.setAttribute("d", roadShape(some.map(({ track }) => track), wires.roadWidth));
+      path.dataset.lines = String(some.length);
+      path.classList.toggle("thing-road--back", back !== "");
+      path.classList.toggle("thing-road--maybe", maybe !== "");
+      path.classList.toggle("thing-road--lit", name !== "road");
+      path.classList.toggle("thing-road--faint", name === "road" && (wires.lit !== null || at !== null));
+      path.style.fillOpacity = String(Math.min(...some.map(({ presence }) => presence)));
+    };
+    draw("road", tracks.filter(each => each.atRest));
+    draw("road lit", tracks.filter(each => wires.lit ? each.lit : each.on));
+  }
+
+  // Two standings of one file are tied while either is pointed at, by a thread that keeps clear of the cards as every line does.
+  const tie = (a: Attention, b: Attention): void => {
+    const [first, last] = [a, b].sort((p, q) => items.get(p.thing)!.left - items.get(q.thing)!.left), ends = [first, last].map(({ thing, key }, index) => pinAt(items.get(thing)!, key === null ? undefined : picture.names.get(thing)?.get(key), index ? "left" : "right", key === null).port);
+    const tether = elementFor(layer, seen, JSON.stringify(["tether", first.thing, last.thing]), () => { const made = document.createElementNS(SVG, "path"); made.classList.add("thing-tether"); return made; });
+    tether.setAttribute("d", drawWay(ends[0], ends[1], moving ? null : wayOf({ from: first.thing, to: last.thing }, ends[0], ends[1], picture, wires.standing), items));
+  };
+  if (standings.length > 1) {
+    tie(standings[0], standings[1]);
+    for (const { thing, key } of standings) { reached.things.add(thing); if (key !== null) reached.names.push({ thing, key }); }
+  }
+  for (const [sheet, { thing, file }] of picture.shows) if (attention && items.has(sheet) && items.has(thing) && (attention.thing === sheet || standings.some(each => each.thing === thing && (each.key === null || thing !== file && each.key === file)))) tie({ thing: sheet, key: null }, { thing, key: thing === file ? null : file });
 
   for (const [id, from] of picture.out) {
     const parent = items.get(from.thing), item = items.get(id), line = picture.names.get(from.thing)?.get(from.key);
@@ -200,7 +295,7 @@ export function drawThingWires(wires: ThingWires): Reached {
 }
 
 /** A line still to be drawn: the name it leaves, and its way. */
-interface Waiting { from: string; way: Way | null; draw: (way: Way | null) => void }
+interface Waiting { from: string; laid: boolean; way: Way | null; draw: (way: Way | null) => void }
 
 /** Draw the lines, those that share a lane a little apart in it. Lines of one name are one line for as long as they go the same way. */
 function drawApart(lines: readonly Waiting[]): void {
@@ -208,9 +303,9 @@ function drawApart(lines: readonly Waiting[]): void {
     const last = way[index], upright = last.x.by === point.x.by && last.x.edge === point.x.edge && last.x.off === point.x.off, lane = upright ? point.x : point.y;
     return lane.edge ? [[JSON.stringify([lane.by, lane.edge, Math.round(lane.off ?? 0)]), upright ? "x" : "y", index]] : [];
   });
-  for (const { from, way } of lines) for (const [lane] of way ? legs(way) : []) { const list = lanes.get(lane) ?? lanes.set(lane, []).get(lane)!; if (!list.includes(from)) list.push(from); }
-  for (const { from, way, draw } of lines) {
-    if (!way) { draw(null); continue; }
+  for (const { from, way, laid } of lines) for (const [lane] of way && !laid ? legs(way) : []) { const list = lanes.get(lane) ?? lanes.set(lane, []).get(lane)!; if (!list.includes(from)) list.push(from); }
+  for (const { from, way, laid, draw } of lines) {
+    if (!way || laid) { draw(way); continue; }
     const apart = way.map(point => ({ ...point }));
     for (const [lane, axis, at] of legs(way)) {
       const sharing = lanes.get(lane)!, shift = (sharing.indexOf(from) - (sharing.length - 1) / 2) * Math.min(5, 9 / sharing.length);
@@ -237,6 +332,18 @@ export function inParts(items: ReadonlyMap<string, PosedItem>, columns: Readonly
   }
   parted.set(items, made);
   return made;
+}
+
+/** Everywhere that what is pointed at stands: there, and, where its file stands twice, as its other card or its line of a folder's list. */
+function standingsOf(at: Attention, picture: ThingsPicture, items: ReadonlyMap<string, PosedItem>): Attention[] {
+  const isCard = (thing: string): boolean => picture.isFile(originOf(thing)), whole = isCard(at.thing) ? originOf(at.thing) : at.key;
+  if (whole === null || !picture.isFile(whole) || picture.sheets.has(at.thing)) return [at];
+  const cards = [...items.keys()].filter(thing => thing !== at.thing && !picture.sheets.has(thing) && originOf(thing) === whole);
+  // A name is lit on each card that says it.
+  if (isCard(at.thing) && at.key !== null) return [at, ...cards.filter(thing => picture.names.get(thing)?.has(at.key!)).map(thing => ({ thing, key: at.key }))];
+  const hasLine = (list: string): boolean => picture.lines.some(({ asked, from, to, links }) => asked && links.some(link => from === list && idOf(link.target) === whole || to === list && idOf(link.source) === whole));
+  const lists = [...picture.names].filter(([thing, lines]) => thing !== at.thing && items.has(thing) && !isCard(thing) && !picture.sheets.has(thing) && lines.has(whole) && hasLine(thing));
+  return [at, ...cards.map(thing => ({ thing, key: null })), ...lists.map(([thing]) => ({ thing, key: whole }))];
 }
 
 const idOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;

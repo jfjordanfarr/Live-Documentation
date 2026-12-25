@@ -243,12 +243,12 @@ export async function readSettled(page: Page, context: { scenario: string; map: 
     scale: picture.scale,
     look: extras.look,
     ...(extras.mirrored ? { mirrored: true } : null),
-    cards: picture.cards.map((read, i) => ({ id: read.id, box: read.box, subject: card.get(i)?.subject ?? false, pinned: card.get(i)?.pinned ?? false, directory: card.get(i)?.directory ?? null, ...(card.get(i)?.standsFor ? { standsFor: card.get(i)!.standsFor } : null) })),
+    cards: picture.cards.map((read, i) => ({ id: read.id, thing: read.thing, box: read.box, subject: card.get(i)?.subject ?? false, pinned: card.get(i)?.pinned ?? false, directory: card.get(i)?.directory ?? null, ...(card.get(i)?.standsFor ? { standsFor: card.get(i)!.standsFor } : null) })),
     anchors: extras.anchors,
     wires: picture.wires.map(read => {
       const points: Array<[number, number]> = [];
       for (let k = 0; k + 1 < read.points.length; k += 2) points.push([read.points[k], read.points[k + 1]]);
-      return { key: read.key, consumer: read.consumer, provider: read.provider, kind: read.kind, points, providerEnd: read.providerEnd, occludedSamples: read.occludedSamples, foreignLaneSamples: read.foreignLaneSamples, opacity: read.opacity, filter: read.filter };
+      return { key: read.key, consumer: read.consumer, provider: read.provider, consumerThing: read.consumerThing, providerThing: read.providerThing, kind: read.kind, points, providerEnd: read.providerEnd, occludedSamples: read.occludedSamples, foreignLaneSamples: read.foreignLaneSamples, opacity: read.opacity, filter: read.filter };
     }),
     directories: extras.directories,
     outlines: extras.outlines,

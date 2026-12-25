@@ -123,9 +123,24 @@ export interface FileLook {
   quiet?: { shown: boolean; toggle: () => void };
   /** How many columns those names are read down in. */
   columns?: number;
+  /** For a file that stands twice here: the way to where it stands as well; on its twin also the name the twin has among the things. */
+  twin?: { id?: string; held: boolean; go: () => void };
 }
 
-/** A file's card. A press on a name pins that name, and the same press lets it go. */
+const TWIN_SIGN = '<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><rect x="0.75" y="0.75" width="9" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="6.25" y="3.75" width="9" height="7.5" rx="1.6" fill="currentColor" stroke="var(--ground-card)" stroke-width="1"/></svg>';
+/** The sign of a file that stands twice: two frames, one half behind the other. A press goes to the other. */
+function twinSign(name: string, press: () => void): HTMLButtonElement {
+  const sign = document.createElement("button");
+  sign.type = "button";
+  sign.className = "thing-twin-sign";
+  sign.innerHTML = TWIN_SIGN;
+  sign.title = `Go to the other ${name}`;
+  sign.setAttribute("aria-label", sign.title);
+  sign.addEventListener("click", event => { event.stopPropagation(); press(); });
+  return sign;
+}
+
+/** A file's card. A press on a name holds the light on it, and the same press lets it go; its pin is beside it. */
 export function createFileThing(context: CardContext, node: ExplorerNodePayload, look: FileLook): HTMLElement {
   const own = node.publicSymbols ?? [];
   const parts = new Map((node.publicSymbolsExtended ?? []).map(symbol => [symbol.name, holdsOf(symbol)]));
@@ -134,12 +149,14 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
   const counted = new Set(folds && !look.quiet?.shown ? quiet.filter(symbol => !asked(symbol)) : []);
   const said = new Set((look.held || look.small && own.length <= 4 ? own : own.filter(symbol => look.touched.has(symbol) || asked(symbol))).filter(symbol => !counted.has(symbol)));
   const internals = look.touched.has(INTERNAL_SYMBOL);
-  const card = createNodeCard({
-    ...context,
-    readNode: (file, symbol) => symbol !== undefined ? context.togglePinnedSymbol(file.id, symbol) : context.readNode(file)
-  }, node, "center", symbol => symbol === INTERNAL_SYMBOL ? internals : said.has(symbol));
+  const card = createNodeCard(context, node, "center", symbol => symbol === INTERNAL_SYMBOL ? internals : said.has(symbol));
   card.classList.add("thing-card", "thing-file");
-  card.classList.toggle("thing-held", look.held);
+  card.classList.toggle("thing-held", look.held || look.twin?.held === true);
+  if (look.twin) {
+    const { id, go } = look.twin, title = card.querySelector<HTMLElement>(".node-title");
+    if (id !== undefined) { card.dataset.twin = id; card.classList.add("thing-twin"); }
+    title?.append(twinSign(node.name, go));
+  }
   const tests = card.querySelector(".node-tests"), [, ...others] = tests?.querySelectorAll(".node-tests__item") ?? [];
   if (!look.held) tests?.remove();
   else if (others.length) {
@@ -165,12 +182,8 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
     row.dataset.key = symbol;
     row.classList.toggle("thing-open", open);
     row.classList.toggle("thing-alone", look.alone.has(symbol) && !open);
-    const label = row.querySelector<HTMLElement>(".symbol-label"), pin = row.querySelector<HTMLElement>(".local-symbol-pin");
-    if (label && pin) {
-      label.title = pin.title;
-      label.setAttribute("aria-pressed", pin.getAttribute("aria-pressed")!);
-    }
-    if (!parts.get(symbol) || !pin) continue;
+    const pin = row.querySelector<HTMLElement>(".local-symbol-pin");
+    if (!parts.get(symbol) || !pin || look.twin?.id !== undefined) continue;
     const opens = document.createElement("button");
     opens.type = "button";
     opens.className = "thing-opens";
@@ -217,6 +230,8 @@ export interface FolderEntry {
   out: boolean;
   /** How many files a folder holds. */
   holds: number;
+  /** Whether it stands a second time in this picture. */
+  twice?: boolean;
 }
 
 /** Stand a list's names in so many columns, read down one and then the next. */
@@ -273,12 +288,12 @@ export function createFolderThing(look: FolderLook): HTMLElement {
       row.dataset[entry.folder ? "copyDirectory" : "copyFile"] = entry.path;
       row.classList.toggle("thing-open", entry.out);
       row.classList.toggle("thing-alone", !entry.touched && !entry.out);
-      row.setAttribute("aria-pressed", String(entry.out));
+      row.setAttribute(entry.folder ? "aria-expanded" : "aria-pressed", String(entry.folder && entry.out));
       row.title = entry.path;
       const label = document.createElement("span");
       setSeamedText(label, entry.name);
       if (entry.folder) row.append(openSign(11, entry.out), label);
-      else row.append(pinOf("inbound"), label, pinOf("outbound"));
+      else row.append(pinOf("inbound"), label, ...entry.twice ? [Object.assign(document.createElement("i"), { className: "thing-twin-sign", innerHTML: TWIN_SIGN })] : [], pinOf("outbound"));
       row.addEventListener("click", event => { event.stopPropagation(); look.press(entry); });
       list.append(row);
     }
@@ -302,6 +317,8 @@ export interface SheetActions {
   /** Read on where the card cuts its author's words off. */
   read: () => void | Promise<void>;
   toggle: (key: string) => void;
+  /** For a type of another file that stands here too: the way to it. */
+  twin?: () => void;
 }
 
 /** What an author wrote, in as many lines as the card gives it. Where those cut it off, pressing it reads on in the reader. */
@@ -347,7 +364,8 @@ export function createSheet(sheet: Sheet, about: string | undefined, actions: Sh
   head.append(name);
   card.append(head);
   card.addEventListener("click", event => event.stopPropagation());
-  head.append(home, closeButton(title, actions.close));
+  head.append(home, ...actions.twin ? [twinSign(sheet.home.name, actions.twin)] : [], closeButton(title, actions.close));
+  card.classList.toggle("thing-twin", actions.twin !== undefined);
   if (about) card.append(aboutOf(about, actions.read));
   const list = document.createElement("div");
   list.className = "thing-names thing-parts";

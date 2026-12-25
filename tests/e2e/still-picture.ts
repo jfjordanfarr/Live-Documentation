@@ -313,6 +313,9 @@ export interface WireReading {
   key: string;
   consumer: string;
   provider: string;
+  /** The things of the picture it ends at: its two files, or the twin that one of them has here. */
+  consumerThing: string;
+  providerThing: string;
   /** The wire's own box meets the frame. */
   inFrame: boolean;
   /** Every endpoint row and name is inside the frame and uncovered. */
@@ -353,6 +356,8 @@ export interface WireReading {
 /** What the page reports about one card. */
 export interface CardReading {
   id: string;
+  /** Which thing of the picture it is: its file, or the twin of it. */
+  thing: string;
   folder: string;
   box: Box;
   fullyInFrame: boolean;
@@ -453,8 +458,11 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
       const scale = cameraEl ? new DOMMatrix(getComputedStyle(cameraEl).transform).a || 1 : 1;
 
       const cards = [...document.querySelectorAll<HTMLElement>(view.card)];
-      /** What a card stands for, as a line's ends name it: a file, a folder, or an open name. */
+      /** What a card stands for: a file, a folder, or an open name. */
       const idOf = (card: HTMLElement): string => card.dataset.id ?? card.dataset.directory ?? card.dataset.sheet ?? "";
+      /** Which thing it is, as a line's ends name it: of a file or a list that stands twice, one of the two. */
+      const thingOf = (card: HTMLElement): string => card.dataset.twin ?? idOf(card);
+      const originOf = (thing: string): string => thing.split("\u0003")[0];
       // A card's hull: its box and its parts' boxes, since a part may stand out of the card (an anchor on its edge), a
       // few pixels wider for strokes and glyphs. The page's hit test can name a card at a point only within its hull.
       const hulls = cards.map(card => {
@@ -466,13 +474,13 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
           hull.left = Math.min(hull.left, b.left); hull.right = Math.max(hull.right, b.right);
           hull.top = Math.min(hull.top, b.top); hull.bottom = Math.max(hull.bottom, b.bottom);
         }
-        return { id: idOf(card), bounds: grown(hull, 8) };
+        return { thing: thingOf(card), bounds: grown(hull, 8) };
       });
       // Each card's box, read once, and the cards of each file, in the page's order: a wire asks for its two files'
       // cards, and nothing moves while the picture is read.
       const cardBoxes = cards.map(card => card.getBoundingClientRect());
       const cardsOf = new Map<string, number[]>();
-      cards.forEach((card, at) => { const id = idOf(card); const list = cardsOf.get(id); if (list) list.push(at); else cardsOf.set(id, [at]); });
+      cards.forEach((card, at) => { const id = thingOf(card); const list = cardsOf.get(id); if (list) list.push(at); else cardsOf.set(id, [at]); });
       let cardsInFrame = 0;
       let cardsPartlyInFrame = 0;
       const cardReadings: CardReading[] = [];
@@ -506,7 +514,7 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
             }
           }
         }
-        cardReadings.push({ id, folder, box: toBox(r), fullyInFrame: inside(r), meetsFrame: meets(r), symbolsLegible: legibleSymbols.size, folderLegible });
+        cardReadings.push({ id, thing: thingOf(card), folder, box: toBox(r), fullyInFrame: inside(r), meetsFrame: meets(r), symbolsLegible: legibleSymbols.size, folderLegible });
       }
       let smallestLabelPx: number | null = null;
       for (const label of document.querySelectorAll<HTMLElement>(`${view.card} ${view.rowLabel}`)) {
@@ -516,8 +524,8 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
       }
 
       /** The row of a symbol on a file's card, by the display name the DOM carries, or the file's internals row, or the card. */
-      const endpointTexts = (file: string, symbol: string): Element[] | null => {
-        const fileCards = (cardsOf.get(file) ?? []).map(at => cards[at]);
+      const endpointTexts = (thing: string, symbol: string): Element[] | null => {
+        const file = originOf(thing), fileCards = (cardsOf.get(thing) ?? []).map(at => cards[at]);
         if (fileCards.length === 0) return null;
         const display = symbol === "" ? "__internals__" : names[file]?.[symbol];
         for (const card of fileCards) {
@@ -601,14 +609,15 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
         const stub = el.tagName.toLowerCase() === "polygon";
         const kind = el.classList.contains("bundle-run") ? "run" as const : el.classList.contains("back-route") ? "back" as const : stub ? "stub" as const : "route" as const;
         const clean = (symbol: string | undefined): string => (symbol === "__internals__" || symbol === "*" || symbol === undefined ? "" : symbol);
-        const consumer = view.sourceIs === "consumer" ? sourceId : targetId;
-        const provider = view.sourceIs === "consumer" ? targetId : sourceId;
+        const consumerThing = view.sourceIs === "consumer" ? sourceId : targetId;
+        const providerThing = view.sourceIs === "consumer" ? targetId : sourceId;
+        const consumer = originOf(consumerThing), provider = originOf(providerThing);
         const consumerSymbol = clean(view.sourceIs === "consumer" ? data.sourceSymbol : data.targetSymbol);
         const providerSymbol = clean(view.sourceIs === "consumer" ? data.targetSymbol : data.sourceSymbol);
         const key = `${consumer}|${provider}|${consumerSymbol}|${providerSymbol}`;
 
         const box = el.getBoundingClientRect();
-        const texts = [...(endpointTexts(consumer, consumerSymbol) ?? []), ...(endpointTexts(provider, providerSymbol) ?? [])];
+        const texts = [...(endpointTexts(consumerThing, consumerSymbol) ?? []), ...(endpointTexts(providerThing, providerSymbol) ?? [])];
         const complete = texts.length === 4;
         const endpointsInFrame = complete && texts.every(text => inside(text.getBoundingClientRect()));
         const endpointsUncovered = complete && texts.every(uncovered);
@@ -650,7 +659,7 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
           const near = (r: Edges): boolean => r.left <= right && r.right >= left && r.top <= bottom && r.bottom >= top;
           const foreignFolders = folders.filter(folder => !under(folder.directory, consumer) && !under(folder.directory, provider) && near("rect" in folder ? folder.rect : folder.bounds));
           const lanesNear = laneBoxes.filter(near);
-          const hullsNear = hulls.filter(hull => hull.id !== consumer && hull.id !== provider && near(hull.bounds));
+          const hullsNear = hulls.filter(hull => hull.thing !== consumerThing && hull.thing !== providerThing && near(hull.bounds));
           for (let i = 0; i < points.length; i += 2) {
             const x = points[i], y = points[i + 1];
             // Where the wire is drawn, in or out of the frame: a directory's box is a fact of the layout, not of the camera.
@@ -667,7 +676,7 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
             if (hullsNear.some(hull => within(hull.bounds, x, y))) {
               const over = drawnAt(x, y);
               const card = over?.closest<HTMLElement>(view.card);
-              if (card && idOf(card) !== consumer && idOf(card) !== provider) occludedSamples += 1;
+              if (card && thingOf(card) !== consumerThing && thingOf(card) !== providerThing) occludedSamples += 1;
             }
           }
           const end = sample(length);
@@ -689,8 +698,8 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
           const [x0, y0] = points;
           const xN = points[points.length - 2];
           const yN = points[points.length - 1];
-          const providerFirst = gapTo(provider, x0, y0) + gapTo(consumer, xN, yN);
-          const providerLast = gapTo(provider, xN, yN) + gapTo(consumer, x0, y0);
+          const providerFirst = gapTo(providerThing, x0, y0) + gapTo(consumerThing, xN, yN);
+          const providerLast = gapTo(providerThing, xN, yN) + gapTo(consumerThing, x0, y0);
           providerEnd = providerFirst <= providerLast ? 0 : 1;
         }
         let endpointBox: Box | null = null;
@@ -702,7 +711,7 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
         }
         let horizontalPx = 0, verticalPx = 0;
         for (let i = 2; i < points.length; i += 2) { horizontalPx += Math.abs(points[i] - points[i - 2]); verticalPx += Math.abs(points[i + 1] - points[i - 1]); }
-        wires.push({ key, consumer, provider, inFrame: meets(box), endpointsInFrame, endpointsUncovered, smallestFontPx, occludedSamples, samples, foreignSamples, laneSamples, foreignLaneSamples, lengthPx, horizontalPx, verticalPx, points, providerEnd, endpointBox, stub, kind, opacity: Number(style.opacity), filter: style.filter });
+        wires.push({ key, consumer, provider, consumerThing, providerThing, inFrame: meets(box), endpointsInFrame, endpointsUncovered, smallestFontPx, occludedSamples, samples, foreignSamples, laneSamples, foreignLaneSamples, lengthPx, horizontalPx, verticalPx, points, providerEnd, endpointBox, stub, kind, opacity: Number(style.opacity), filter: style.filter });
       }
       bench.remove();
       const mirrored = document.getElementById("map-viewport")?.getAttribute("data-reads") === "usesFirst";

@@ -294,7 +294,8 @@ test("file retention, individual pruning and close work by keyboard with reduced
 test("closing a held file leaves it beside what uses it, saying only the names that matter there, and nothing of its own", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   const PAGE = "Portal/Pages/Default.aspx", SCRIPT = "Portal/Scripts/portal.js";
-  const file = (id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
+  // The two use each other, so one of them stands twice; the whole card is meant here, and not its twin.
+  const file = (id: string) => page.locator(`#map-container .node-card[data-id="${id}"]:not(.thing-twin)`);
   const said = (id: string) => file(id).locator(".symbol-row:not(.internals-row)").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!));
   const graph = await loadGraph(page, "/samples/estate/"), end = (node: string | { id: string }): string => typeof node === "string" ? node : node.id;
   const joined = (id: string) => new Set(graph.links.flatMap(link => end(link.source) === id ? [end(link.target)] : end(link.target) === id ? [end(link.source)] : []));

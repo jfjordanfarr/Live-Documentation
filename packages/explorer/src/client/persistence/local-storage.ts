@@ -10,7 +10,7 @@
 
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, readPaletteName } from "../palette";
-import { CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, DIRECTION_MARKS, FLOW_POLARITIES, HISTORY_GRANULARITIES, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, DIRECTION_MARKS, FLOW_POLARITIES, HISTORY_GRANULARITIES, MAP_READS, MARBLE_CHOICES, STEPS, TWINS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { DEFAULT_DOOR_PULL } from "../views/forceGraphPolarity";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
@@ -70,6 +70,7 @@ export const getDefaultTuning = (): TuningConfig => ({
     laceCurl: 12,
     laceWidth: 2.5,
     symbolOrder: "layout",
+    twins: TWINS[0],
     moveMs: 450,
     step: STEPS[0],
     directionMarks: DIRECTION_MARKS[0],
@@ -83,6 +84,10 @@ export const getDefaultTuning = (): TuningConfig => ({
     rankingPull: 0,
     rankingTie: "fewest",
     returnCost: DEFAULT_RETURN_COST,
+    roads: 0,
+    roadWidth: 2,
+    through: 400,
+    stay: 2,
     orderSweeps: 4,
     orderSeed: null,
     orderStarts: SEARCH_DEFAULTS.orderStarts,
@@ -219,7 +224,7 @@ export const readPersistedUi = (): PersistedUi | null => {
         const laceReach = readFiniteNumber(localMapRaw.laceReach);
         const laceCurl = readFiniteNumber(localMapRaw.laceCurl);
         const laceWidth = readFiniteNumber(localMapRaw.laceWidth);
-        const symbolOrder = readSymbolOrder(localMapRaw.symbolOrder);
+        const symbolOrder = readSymbolOrder(localMapRaw.symbolOrder), twins = TWINS.find(each => each === localMapRaw.twins);
         const moveMs = readFiniteNumber(localMapRaw.moveMs);
         const searchStarts = readFiniteNumber(localMapRaw.searchStarts);
         const searchPatience = readFiniteNumber(localMapRaw.searchPatience);
@@ -237,6 +242,10 @@ export const readPersistedUi = (): PersistedUi | null => {
         const bandGap = readFiniteNumber(localMapRaw.bandGap);
         const membraneNeck = readFiniteNumber(localMapRaw.membraneNeck);
         const membranePadding = readFiniteNumber(localMapRaw.membranePadding);
+        const roads = readFiniteNumber(localMapRaw.roads);
+        const roadWidth = readFiniteNumber(localMapRaw.roadWidth);
+        const through = readFiniteNumber(localMapRaw.through);
+        const stay = readFiniteNumber(localMapRaw.stay);
         const membraneEvenness = readFiniteNumber(localMapRaw.membraneEvenness);
         const membraneSimplicity = readFiniteNumber(localMapRaw.membraneSimplicity);
         const rowLevelness = readFiniteNumber(localMapRaw.rowLevelness);
@@ -250,6 +259,7 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(laceCurl !== undefined ? { laceCurl } : null),
           ...(laceWidth !== undefined ? { laceWidth } : null),
           ...(symbolOrder !== undefined ? { symbolOrder } : null),
+          ...(twins !== undefined ? { twins } : null),
           ...(moveMs !== undefined ? { moveMs } : null),
           ...(searchStarts !== undefined ? { searchStarts } : null),
           ...(searchPatience !== undefined ? { searchPatience } : null),
@@ -267,6 +277,10 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(bandGap !== undefined ? { bandGap } : null),
           ...(membraneNeck !== undefined ? { membraneNeck } : null),
           ...(membranePadding !== undefined ? { membranePadding } : null),
+          ...(roads !== undefined ? { roads } : null),
+          ...(roadWidth !== undefined ? { roadWidth } : null),
+          ...(through !== undefined ? { through } : null),
+          ...(stay !== undefined ? { stay } : null),
           ...(membraneEvenness !== undefined ? { membraneEvenness } : null),
           ...(membraneSimplicity !== undefined ? { membraneSimplicity } : null),
           ...(rowLevelness !== undefined ? { rowLevelness } : null),

@@ -148,9 +148,12 @@ test.describe("phone reading", () => {
     // Read it whole first, and close the reader: neither may move the picture.
     const arrival = await stableSubject(page);
     await subject.locator(".local-file-name").click();
+    await page.locator("#small-panel").getByRole("button", { name: "Read", exact: true }).click();
     await expect(page.locator("#detail-panel.reading-dialog.visible")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#small-panel")).toBeHidden();
     expect(await stableSubject(page)).toEqual(arrival);
     const other = (await beside.getAttribute("data-id"))!, pressed = page.locator(`.node-card[data-id="${other}"]`);
     const place = async () => ({ ...(await pressed.locator(".node-title").boundingBox())!, scale: await page.locator("#map-viewport").evaluate(map => new DOMMatrix(getComputedStyle(map).transform).a) });
@@ -203,9 +206,13 @@ test.describe("phone reading", () => {
       await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
     }
     await name.tap();
+    await expect(page.locator("#small-panel"), "a tap holds the light and raises the panel, whose book reads").toBeVisible();
+    await page.locator("#small-panel").getByRole("button", { name: "Read", exact: true }).tap();
     await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
     await page.keyboard.press("Escape");
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+    await page.locator("#small-panel").getByRole("button", { name: "Close", exact: true }).tap();
+    await expect(page.locator("#small-panel")).toBeHidden();
     // The menu's other presses are what they were: one outside it closes it, and one on an item acts.
     const more = subject.locator(".local-file-more");
     await localMapStill(page);

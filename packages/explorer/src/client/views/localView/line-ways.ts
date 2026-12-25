@@ -20,9 +20,9 @@ type Curve = [Point, Point, Point, Point];
 type Items = ReadonlyMap<string, PosedItem>;
 
 /** A lane `off` from the edge of the card `by`, or level with one of the line's own ends: "from" or "to". */
-interface Lane { by: string; edge: Edge | null; off?: number; shift?: number }
+export interface Lane { by: string; edge: Edge | null; off?: number; shift?: number }
 /** The corners of a line, each where an upright lane crosses a level one. */
-export type Way = Array<{ x: Lane; y: Lane }>;
+export type Way = Array<{ x: Lane; y: Lane; /** How wide this corner is drawn, for a line on a road. */ bend?: number }>;
 
 /** A place on the map by its four edges. */
 export interface Rect { left: number; right: number; top: number; bottom: number }
@@ -95,7 +95,8 @@ const straight = (from: Port, to: Port): Curve => [from, reach(from, to), reach(
 /** The top of a card with what stands on it. */
 const topOf = (card: PosedItem): number => card.top - (card.above ?? 0);
 
-const laneAt = (lane: Lane, upright: boolean, from: Port, to: Port, items: Items): number => {
+/** Where a lane lies: across the page for an upright one, down it for a level one. */
+export const laneAt = (lane: Lane, upright: boolean, from: Port, to: Port, items: Items): number => {
   if (lane.by === "from") return upright ? from.x : from.y;
   if (lane.by === "to") return upright ? to.x : to.y;
   const card = items.get(lane.by), shift = lane.shift ?? 0, off = lane.off ?? LANE;
@@ -111,10 +112,23 @@ export function drawWay(from: Port, to: Port, way: Way | null, items: Items): st
   }
   const points: Point[] = [from, ...way.map(({ x, y }) => ({ x: laneAt(x, true, from, to, items), y: laneAt(y, false, from, to, items) })), to];
   let path = `M ${from.x} ${from.y}`;
+  const soft = way.length === 2 ? way[0].bend : undefined, down = to.y - from.y;
+  if (soft !== undefined && Math.abs(down) < 2 * soft) {
+    // A line that goes up or down only a little has no room for two corners: it is one curve, whose middle lies on its strip.
+    const steep = Math.abs(down) / (2 * soft), x = points[1].x - (way[0].x.shift ?? 0) * 0.6 * (1 - steep), y = (from.y + to.y) / 2, lean = Math.min(x - from.x, to.x - x) / 4 * (1 - steep), far = 0.5 + 0.2 * steep;
+    return `${path} C ${from.x + (x - from.x) * far} ${from.y} ${x - lean} ${y - down / 4} ${x} ${y} C ${x + lean} ${y + down / 4} ${to.x - (to.x - x) * far} ${to.y} ${to.x} ${to.y}`;
+  }
   for (let index = 1; index < points.length - 1; index++) {
     const before = points[index - 1], at = points[index], after = points[index + 1];
     const back = Math.hypot(at.x - before.x, at.y - before.y), on = Math.hypot(after.x - at.x, after.y - at.y), round = Math.min(ROUND, back / 2, on / 2);
     if (back < 0.5 || on < 0.5) continue;
+    const bend = way[index - 1].bend;
+    if (bend !== undefined) {
+      const came = Math.min(bend, index === 1 ? back - 2 : back / 2), goes = Math.min(bend, index === points.length - 2 ? on - 2 : on / 2);
+      const start = { x: at.x + (before.x - at.x) / back * came, y: at.y + (before.y - at.y) / back * came }, end = { x: at.x + (after.x - at.x) / on * goes, y: at.y + (after.y - at.y) / on * goes }, k = 0.56;
+      path += ` L ${start.x} ${start.y} C ${start.x + (at.x - start.x) * k} ${start.y + (at.y - start.y) * k} ${end.x + (at.x - end.x) * k} ${end.y + (at.y - end.y) * k} ${end.x} ${end.y}`;
+      continue;
+    }
     const start = { x: at.x + (before.x - at.x) / back * round, y: at.y + (before.y - at.y) / back * round }, end = { x: at.x + (after.x - at.x) / on * round, y: at.y + (after.y - at.y) / on * round };
     path += ` L ${start.x} ${start.y} Q ${at.x} ${at.y} ${end.x} ${end.y}`;
   }
@@ -122,12 +136,14 @@ export function drawWay(from: Port, to: Port, way: Way | null, items: Items): st
 }
 
 /** Whether one plain curve between two ports keeps clear of every card, its own two included, and of what it is to go round. */
-export function isClear(from: Port, to: Port, own: readonly string[], items: Items, { round }: Pick<Room, "round"> = ANYWHERE): boolean {
+export function isClear(from: Port, to: Port, own: readonly string[], items: Items, { round, inside }: Pick<Room, "round" | "inside"> = ANYWHERE): boolean {
   const [a, b, c, d] = straight(from, to);
   for (let step = 1; step < 24; step++) {
     const t = step / 24, u = 1 - t;
     const x = u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x, y = u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y;
     if (round.some(({ left, right, top, bottom }) => x > left && x < right && y > top && y < bottom)) return false;
+    // Where the folder that holds both ends has a step in its edge, a curve could cut the corner.
+    if (inside?.some(({ left, right, top, bottom }) => x > left && x < right && (y < top - HEAD || y > bottom + FLOOR))) return false;
     for (const card of items.values()) {
       const room = own.includes(card.id) ? -3 : 3;
       if (x > card.left - room && x < card.left + card.width + room && y > (own.includes(card.id) ? card.top : topOf(card)) - room && y < card.top + card.height + room) return false;
@@ -153,10 +169,28 @@ const firstNotBelow = (lanes: ReadonlyArray<{ at: number }>, at: number): number
   return low;
 };
 
+/** What lines have in common: the middles of the rooms between columns, and how much of a stretch another line of the same road runs along already. */
+export interface Shared {
+  /** Where lines go up and down between two columns. */
+  middles: ReadonlyArray<{ at: number; lane: Lane }>;
+  /** Whether lines also go up and down beside the first column and the last, as one that leads back does. */
+  outer: boolean;
+  /** The part of a stretch, from 0 to 1, that is on the road already. */
+  onRoad(axis: "x" | "y", at: number, from: number, to: number): number;
+  /** The heights this road already has somewhere, where another of its lines may join it. */
+  levels: ReadonlyArray<{ at: number; lane: Lane }>;
+  /** What a pixel of new road costs, where a pixel of a line costs 1. */
+  price: number;
+  /** Half as wide as the road is where it is widest: it keeps that much further from what it passes. */
+  half: number;
+}
+
 /** The way with the fewest turns and the least length through the clear lanes, and what it costs; null where there is none. */
-export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHERE): { way: Way; cost: number } | null {
-  const cards = [...items.values()], { beside, inside, round, between, names } = room, gaps = room.narrow ? gapsAbove(cards) : null;
-  const exit = (port: Port): Point => across(port.edge) ? { x: port.x + outward(port.edge) * beside, y: port.y } : { x: port.x, y: port.y + outward(port.edge) * LANE };
+export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHERE, shared: Shared | null = null): { way: Way; cost: number } | null {
+  const cards = [...items.values()], { beside, inside, round, between, names } = room, gaps = room.narrow ? gapsAbove(cards) : null, half = shared?.half ?? 0;
+  const lefts = cards.map(({ left }) => left), rights = cards.map(({ left, width }) => left + width), firstLeft = Math.min(...lefts), lastRight = Math.max(...rights);
+  const middleBeside = (port: Port): number | undefined => { const all = shared?.middles.filter(({ at }) => (at - port.x) * outward(port.edge) > 0 && Math.abs(at - port.x) < 400) ?? []; return all.length ? all.reduce((best, each) => Math.abs(each.at - port.x) < Math.abs(best.at - port.x) ? each : best).at : undefined; };
+  const exit = (port: Port): Point => across(port.edge) ? { x: middleBeside(port) ?? port.x + outward(port.edge) * beside, y: port.y } : { x: port.x, y: port.y + outward(port.edge) * LANE };
   const first = exit(from), last = exit(to);
   const owner = (port: Port, end: "from" | "to"): Lane => {
     // The lane beside the port's own card, so that it follows the card as it moves.
@@ -169,10 +203,10 @@ export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHER
     return card ? [{ at, lane: { by: id, edge, off: edge === "top" ? topOf(card) - at : at - card.top - card.height } }] : [];
   };
   const grid: Grid = {
-    xs: [...cards.flatMap(card => [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }, { at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }]),
+    xs: shared?.middles.length ? [...shared.middles, ...shared.outer ? cards.flatMap(card => [...card.left === firstLeft ? [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }] : [], ...card.left + card.width === lastRight ? [{ at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }] : []]) : []] : [...cards.flatMap(card => [{ at: card.left - beside, lane: { by: card.id, edge: "left" as const, off: beside } }, { at: card.left + card.width + beside, lane: { by: card.id, edge: "right" as const, off: beside } }]),
       { at: first.x, lane: across(from.edge) ? owner(from, "from") : { by: "from", edge: null } }, { at: last.x, lane: across(to.edge) ? owner(to, "to") : { by: "to", edge: null } }],
-    ys: [...cards.flatMap(card => [{ at: topOf(card) - LANE, lane: { by: card.id, edge: "top" as const } }, { at: card.top + card.height + LANE, lane: { by: card.id, edge: "bottom" as const } }]),
-      ...[...gaps ?? []].map(([id, { gap }]) => { const card = items.get(id)!; return { at: card.top - gap / 2, lane: { by: id, edge: "top" as const, off: gap / 2 - (card.above ?? 0) } }; }), ...round.flatMap(each => [...past(each.first, "top", each.top - PAST), ...past(each.last, "bottom", each.bottom + PAST)]),
+    ys: [...shared?.levels ?? [], ...cards.flatMap(card => [{ at: topOf(card) - LANE - half, lane: { by: card.id, edge: "top" as const, off: LANE + half } }, { at: card.top + card.height + LANE + half, lane: { by: card.id, edge: "bottom" as const, off: LANE + half } }]),
+      ...[...gaps ?? []].map(([id, { gap }]) => { const card = items.get(id)!; return { at: card.top - gap / 2, lane: { by: id, edge: "top" as const, off: gap / 2 - (card.above ?? 0) } }; }), ...round.flatMap(each => [...past(each.first, "top", each.top - PAST - half), ...past(each.last, "bottom", each.bottom + PAST + half)]),
       { at: first.y, lane: across(from.edge) ? { by: "from", edge: null } : owner(from, "from") }, { at: last.y, lane: across(to.edge) ? { by: "to", edge: null } : owner(to, "to") }]
   };
   for (const lanes of [grid.xs, grid.ys]) {
@@ -193,9 +227,9 @@ export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHER
   const under = new Map([...gaps ?? []].map(([, { gap, over }]) => [over, gap]));
   for (const card of cards) {
     const above = gaps?.get(card.id)?.gap, below = under.get(card.id);
-    block({ left: card.left - NEAR, right: card.left + card.width + NEAR, top: above === undefined ? topOf(card) - CLEAR : card.top - above / 2 + 1, bottom: card.top + card.height + (below === undefined ? CLEAR : below / 2 - 1) });
+    block({ left: card.left - NEAR, right: card.left + card.width + NEAR, top: above === undefined ? topOf(card) - CLEAR - half : card.top - above / 2 + 1, bottom: card.top + card.height + (below === undefined ? CLEAR + half : below / 2 - 1) });
   }
-  for (const { left, right, top, bottom } of round) block({ left: left - NEAR, right: right + NEAR, top: top - NEAR, bottom: bottom + NEAR });
+  for (const { left, right, top, bottom } of round) block({ left: left - NEAR, right: right + NEAR, top: top - NEAR - half, bottom: bottom + NEAR + half });
   for (const each of [...names, ...between]) block(each, false);
   // What an upright step costs beside its length: a step over a stranger's upper edge crosses the whole of it.
   const over = new Float64Array(wide * high);
@@ -247,7 +281,8 @@ export function findWay(from: Port, to: Port, items: Items, room: Room = ANYWHER
     }
     const x = at % wide, y = (at - x) / wide;
     const step = (next: number, dir: number, length: number): void => {
-      const price = cost + length + (dir === turned ? 0 : TURN), key = next * 2 + dir;
+      const fresh = !shared ? 0 : length * shared.price * (1 - (dir ? shared.onRoad("x", xs[x].at, ys[y].at, ys[Math.floor(next / wide)].at) : shared.onRoad("y", ys[y].at, xs[x].at, xs[next % wide].at)));
+      const price = cost + length + fresh + (dir === turned ? 0 : TURN), key = next * 2 + dir;
       if (price < costs[key]) { costs[key] = price; came[key] = state; push(price, key); }
     };
     if (x + 1 < wide && !level[at]) step(at + 1, 0, xs[x + 1].at - xs[x].at);

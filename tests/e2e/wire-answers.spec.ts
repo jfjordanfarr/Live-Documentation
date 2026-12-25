@@ -841,7 +841,7 @@ test.describe("the design audit with both levers on", () => {
     const covered = await page.evaluate(({ sourceId, targetId }) => {
       const panel = document.querySelector(".wire-answer")!.getBoundingClientRect();
       return [sourceId, targetId].filter(id => {
-        const name = document.querySelector(`#map-container .node-card[data-id="${CSS.escape(id)}"] .local-file-name`)?.getBoundingClientRect();
+        const name = document.querySelector(`#map-container :is(.node-card[data-id="${CSS.escape(id)}"], [data-twin="${CSS.escape(id)}"]) .local-file-name`)?.getBoundingClientRect();
         return name && name.width > 0 && name.right > panel.left && name.left < panel.right && name.bottom > panel.top && name.top < panel.bottom;
       });
     }, wire!);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CARD, LANES, layoutHeld, STEP, WEIGHTS, type Box, type HeldCard, type HeldLayout, type HeldLine } from "./held-layout";
+import { layRoads, trackOf, type RoadLine } from "./line-roads";
 import { drawWay, findWay, isClear, roomBetween, type Port } from "./line-ways";
 
 /** The same numbers on every run, so that a failure can be found again. */
@@ -107,6 +108,21 @@ describe("where the cards of a held picture stand", () => {
   });
 });
 
+describe("where they stand when something more is asked for", () => {
+  it("is nearer to where they stood, up and down, the more that is worth", () => {
+    // Half of a picture stands; then the whole of it does. How far has each thing moved beside the first of them?
+    const moved = (stay: number): number => PICTURES.slice(0, 20).reduce((sum, { cards, lines }) => {
+      const some = cards.slice(0, Math.ceil(cards.length / 2)), stood = new Set(some.map(({ id }) => id)), from = some[0].id;
+      const before = layoutHeld(some, lines.filter(line => stood.has(line.from) && stood.has(line.to))).places, room = { id: from, folder: false, above: 400, below: 400 };
+      const after = layoutHeld(cards, lines, [], { places: before }, { weights: { ...WEIGHTS, stay }, hand: room }).places, off = after.get(from)!.top - before.get(from)!.top;
+      return sum + some.reduce((all, { id }) => all + Math.abs(after.get(id)!.top - before.get(id)!.top - off), 0);
+    }, 0);
+    const [none, two, ten] = [moved(0), moved(2), moved(10)];
+    expect(two).toBeLessThan(none);
+    expect(ten).toBeLessThan(two);
+  }, 20_000);
+});
+
 describe("the folders drawn round them", () => {
   it("are every folder that goes round something here, and never two round the same things", () => {
     each(({ cards, layout: { folders } }, seed) => {
@@ -174,6 +190,22 @@ describe("the folders drawn round them", () => {
     expect(asked).toBeLessThan(free / 4);
     expect(law).toBeLessThanOrEqual(asked);
   });
+
+  it("are kept out of the way of lines that have no end in them, by the price that asks for it", () => {
+    // Between two neighbouring columns: a line from over a folder to under it, or back, where the folder reaches over both.
+    const passings = ({ lines }: Picture, { places, folders }: HeldLayout): number => lines.reduce((sum, { from, at, to, on }) => {
+      const [a, b] = [places.get(from)!, places.get(to)!], ends = [a.top + at * STEP, b.top + on * STEP];
+      if (b.left - a.left - a.width !== LANES) return sum;
+      return sum + folders.filter(({ holds, segments }) => {
+        const [left, right] = [segments.find(part => part.left < a.left + a.width && part.right > a.left), segments.find(part => part.left < b.left + b.width && part.right > b.left)];
+        return !holds.includes(from) && !holds.includes(to) && left && right && Math.min(...ends) < Math.max(left.top, right.top) && Math.max(...ends) > Math.min(left.bottom, right.bottom);
+      }).length;
+    }, 0);
+    const total = (through: number): number => PICTURES.slice(0, 40).reduce((sum, picture) => sum + passings(picture, layoutHeld(picture.cards, picture.lines, [], null, { weights: { ...WEIGHTS, through } })), 0);
+    const [free, asked] = [0, WEIGHTS.through].map(total);
+    expect(free).toBeGreaterThan(20);
+    expect(asked).toBeLessThan(free * 0.7);
+  });
 });
 
 describe("the lines between them", () => {
@@ -208,4 +240,38 @@ describe("the lines between them", () => {
     expect(railed).toBeGreaterThan(100);
     expect(returning).toBeGreaterThan(50);
   });
+
+  it("run together as roads that go over no card, through no folder but their own, and never on one another", () => {
+    const faults: string[] = [], width = 2;
+    let laid = 0, together = 0;
+    each(({ cards, lines }, seed) => {
+      const { places, folders } = layoutHeld(cards, lines, [], null, { weights: { ...WEIGHTS, roadWidth: width } }), items = new Map([...places].map(([id, box]) => [id, { id, host: "", ...box, above: 13 }]));
+      const level = (box: Box, row: number): number => box.top + Math.min(row * STEP + STEP / 2, box.height - STEP / 2);
+      const roads = lines.map(({ from, at, to, on }, index): RoadLine => {
+        const [a, b] = [places.get(from)!, places.get(to)!], of = from.startsWith("held") ? from : to;
+        return { id: String(index), road: `${of} ${of === from ? "out" : "in"} ${a.left >= b.left}`, from: { x: a.left + a.width, y: level(a, at), edge: "right" }, to: { x: b.left, y: level(b, on), edge: "left" }, room: roomBetween(from, to, folders, { left: 0, top: 0 }, items), ownItems: [from, to] };
+      });
+      const ways = layRoads(roads, items, { price: 1, width, apart: 10 }, folders.flatMap(({ segments }) => [...segments])), levels: Array<{ road: string; y: number; left: number; right: number }> = [];
+      roads.forEach((road, index) => {
+        const found = ways.get(road.id), { from, to } = lines[index];
+        if (!found) { faults.push(`seed ${seed}: ${from} to ${to} finds no way`); return; }
+        laid++;
+        const track = trackOf(road.from, road.to, found.way, items);
+        const strangers = folders.filter(({ holds }) => !holds.includes(from) && !holds.includes(to)).flatMap(folder => boxesOf(folder).map(box => ({ ...box, directory: folder.directory })));
+        for (let at = 2; at < track.length - 1; at++) {
+          const [p, q] = [track[at - 1], track[at]], leg = { left: Math.min(p.x, q.x), top: Math.min(p.y, q.y), width: Math.abs(q.x - p.x), height: Math.abs(q.y - p.y) };
+          for (const [id, box] of places) if (meet(leg, box)) faults.push(`seed ${seed}: ${from} to ${to} runs over ${id}`);
+          for (const box of strangers) if (meet(leg, box)) faults.push(`seed ${seed}: ${from} to ${to} runs through ${box.directory || "the root"}`);
+          if (leg.height < 0.5 && leg.width > 1) levels.push({ road: road.road, y: p.y, left: leg.left, right: leg.left + leg.width });
+        }
+      });
+      for (const [index, a] of levels.entries()) for (const b of levels.slice(index + 1)) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1) {
+        if (a.road === b.road && a.y === b.y) together++;
+        else if (a.road !== b.road && Math.abs(a.y - b.y) < width) faults.push(`seed ${seed}: ${a.road} lies on ${b.road} at ${a.y.toFixed(1)} and ${b.y.toFixed(1)}`);
+      }
+    });
+    expect(faults).toEqual([]);
+    expect(laid).toBeGreaterThan(1000);
+    expect(together).toBeGreaterThan(50);
+  }, 20_000);
 });

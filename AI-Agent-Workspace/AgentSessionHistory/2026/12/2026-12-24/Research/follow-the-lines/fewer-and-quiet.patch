@@ -1,0 +1,164 @@
+--- a/packages/explorer/src/client/layout-presets.ts
++++ b/packages/explorer/src/client/layout-presets.ts
+@@ -17,7 +17,7 @@
+ 
+ /** Portable numeric settings behind the presets and spatial encodings; older URLs may omit them. */
+ export interface LayoutSettings {
+-  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "step" | "directionMarks" | "wayDown" | "twins" | "roads" | "roadWidth" | "through" | "stay" | "orderStarts" | "searchLeastGain">>;
++  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "step" | "directionMarks" | "wayDown" | "twins" | "roads" | "roadWidth" | "through" | "stay" | "fewer" | "recede" | "orderStarts" | "searchLeastGain">>;
+   forceGraph?: Partial<ForceGraphTuning>;
+ }
+ 
+@@ -38,7 +38,7 @@
+     columnGap: [24, 160, 4], itemGap: [8, 80, 2], bandGap: [8, 80, 2], heightCost: [0, 40, 1], widthCost: [0, 40, 1],
+     membraneEvenness: [0, 10, 0.25], membraneSimplicity: [0, 1000, 10], rowLevelness: [0, 5, 0.25], returnCost: [0, 5000, 25],
+     orderStarts: [0, 16, 1], searchLeastGain: [0, 1, 0.05],
+-    roads: [0, 8, 0.5], roadWidth: [0.5, 5, 0.25], through: [0, 1000, 25], stay: [0, 10, 0.5]
++    roads: [0, 8, 0.5], roadWidth: [0.5, 5, 0.25], through: [0, 1000, 25], stay: [0, 10, 0.5], fewer: [0, 1, 1], recede: [0, 1, 1]
+   },
+   forceGraph: {
+     linkGap: [8, 200, 2], charge: [0, 300, 5], collisionGap: [0, 20, 0.5], coupling: [0, 3, 0.1], nodeSize: [1, 10, 0.25], symbolScale: [0, 2, 0.1],
+--- a/packages/explorer/src/client/persistence/local-storage.ts
++++ b/packages/explorer/src/client/persistence/local-storage.ts
+@@ -71,6 +71,8 @@
+     laceWidth: 2.5,
+     symbolOrder: "layout",
+     twins: TWINS[0],
++    fewer: 0,
++    recede: 0,
+     moveMs: 450,
+     step: STEPS[0],
+     directionMarks: DIRECTION_MARKS[0],
+@@ -84,7 +86,7 @@
+     rankingPull: 0,
+     rankingTie: "fewest",
+     returnCost: DEFAULT_RETURN_COST,
+-    roads: 0,
++    roads: 1,
+     roadWidth: 2,
+     through: 400,
+     stay: 2,
+--- a/packages/explorer/src/client/styles/things.css
++++ b/packages/explorer/src/client/styles/things.css
+@@ -236,3 +236,9 @@
+ .thing-twin-sign:is(:hover, :focus-visible) { color: var(--state-selected); }
+ .thing-twin-sign:focus-visible { outline: 2px solid var(--state-selected); }
+ .connections-layer .thing-tether { fill: none; stroke: var(--text-muted); stroke-width: 1.2px; stroke-dasharray: 1.5 5; stroke-linecap: round; pointer-events: none; }
++
++/* A trial: far out, what is held and what joins it is the picture; the rest recedes. */
++#map-viewport[data-far="titles"]:has([data-recede]) .things:not(.things--attended) > .thing:not(.thing--held) { opacity: 0.5; }
++#map-viewport[data-far="titles"]:has([data-recede]) .thing--held .local-file-name { font-size: min(15px / var(--k, 1), 15px * (var(--wide, 300) - 26) / var(--title-wide, 200)) !important; }
++#map-viewport[data-far="titles"]:has([data-recede]) .connections-layer .connection-path.thing-line--aside:not(.thing-line--bright, .thing-line--faint) { opacity: 0.16; }
++#map-viewport[data-far="titles"]:has([data-recede]) .connections-layer .thing-road--aside:not(.thing-road--lit, .thing-road--faint) { opacity: 0.32; }
+--- a/packages/explorer/src/client/types.ts
++++ b/packages/explorer/src/client/types.ts
+@@ -125,6 +125,10 @@
+   symbolOrder: SymbolOrder;
+   /** Whether a file of a circle stands twice, so that no line leads back, and where among the folders its twin stands. */
+   twins: Twins;
++  /** A trial: 1 brings fewer neighbours for each file held after the first. */
++  fewer: number;
++  /** A trial: 1 lets what is not held recede where the names can no longer be read. */
++  recede: number;
+   /** How long the picture takes to move from one arrangement to the next, in milliseconds; zero jumps (2026-10-07). */
+   moveMs: number;
+   /**
+--- a/packages/explorer/src/client/views/localView/thing-renderer.ts
++++ b/packages/explorer/src/client/views/localView/thing-renderer.ts
+@@ -23,7 +23,7 @@
+ import { createFileThing, createFolderThing, createSheet, cutMiddles, quietNames, REST, type FolderEntry } from "./thing-card";
+ import { drawFolders, folderKey, NAME, NAME_IN, posedFolder } from "./thing-folders";
+ import { drawThingWires, inParts, roadEnds } from "./thing-wires";
+-import { extent, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, type CameOut, type Pressed, type Room, type View } from "./things";
++import { extent, FEWER, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, type CameOut, type Pressed, type Room, type View } from "./things";
+ import { cheapestSplit, isTwin, originOf, type Split, type Thread, type Twin } from "./twins";
+ import type { LocalEdge, MapTransform } from "./types";
+ import { referencesOf } from "./wire-gathering";
+@@ -172,7 +172,7 @@
+     const source = end(link.source), target = end(link.target);
+     return { source, target, sourceName: touch(source, link.sourceSymbol, true), targetName: touch(target, link.targetSymbol, false) };
+   });
+-  const { standsIn, folders, beside } = gather(held, touches, directoryOf);
++  const { standsIn, folders, beside } = gather(held, touches, directoryOf, state.tuning.localMap.fewer ? index => FEWER[Math.min(index, FEWER.length - 1)] : undefined);
+   // What stood before, or, where the same press comes again, what stood before that: a twin that can stay stays.
+   const asksNow = JSON.stringify([held, controller.pins.entries.map(pin => [pin.nodeId, pin.symbol]), [...controller.openFolders], [...controller.openSheets].filter(key => sheetOf(key, fileOf)), [...controller.quietShown]]);
+   const pressName = press ? press.name ?? JSON.stringify([originOf(press.thing), press.key, press.control]) : null;
+@@ -566,6 +566,7 @@
+   stage.framed = true;
+   stage.picture = "things";
+   root.dataset.picture = "things";
++  root.toggleAttribute("data-recede", state.tuning.localMap.recede > 0);
+   root.dataset.layoutSettled = "true";
+   root.dataset.searchStatus = "settled";
+   controller.branches = graphOf(controller, standsIn, files, all, touched);
+--- a/packages/explorer/src/client/views/localView/thing-wires.ts
++++ b/packages/explorer/src/client/views/localView/thing-wires.ts
+@@ -182,7 +182,7 @@
+ 
+   const all = drawn.flatMap(line => threadsOf(line, picture).map(thread => ({ line, thread, back: thread.links.some(link => back.has(link)) }))), atRest = ({ line }: { line: PairLine }): boolean => line.asked || everything;
+   const roads = wires.roads > 0 ? new Map([...roadsOf(all.filter(atRest), picture, wires.standing, String(everything), wires.roads, wires.roadWidth), ...at ? roadsOf(all.filter(each => !atRest(each)), picture, wires.standing, `at ${at.thing}`, wires.roads, wires.roadWidth) : []]) : null;
+-  const onRoads = new Map<string, Array<{ key: string; track: Track; on: boolean; lit: boolean; atRest: boolean; presence: number }>>();
++  const onRoads = new Map<string, Array<{ key: string; track: Track; on: boolean; lit: boolean; atRest: boolean; aside: boolean; presence: number }>>();
+   for (const line of drawn) {
+     const from = items.get(line.from), to = items.get(line.to), last = [wires.standing.get(line.from) ?? from, wires.standing.get(line.to) ?? to] as const;
+     if (!from || !to || !last[0] || !last[1]) continue;
+@@ -206,13 +206,14 @@
+       if (laid) {
+         const track = trackOf(start.port, finish.port, laid.way, items), lit = wires.lit?.has(key) ?? false;
+         track[0] = { x: start.x, y: start.port.y }; track[track.length - 1] = { x: finish.x, y: finish.port.y };
+-        (onRoads.get(laid.road) ?? onRoads.set(laid.road, []).get(laid.road)!).push({ key, track, on, lit, atRest: line.asked || everything, presence });
++        (onRoads.get(laid.road) ?? onRoads.set(laid.road, []).get(laid.road)!).push({ key, track, on, lit, atRest: line.asked || everything, aside: !(picture.held.has(originOf(line.from)) && picture.held.has(originOf(line.to))), presence });
+       }
+       element.classList.toggle("thing-line--carried", !!laid);
+       waiting.push({ from: JSON.stringify([line.from, a]), way: laid ? laid.way.map(corner => ({ ...corner, bend: BEND })) : wayOf(line, standing[0], standing[1], picture, wires.standing), laid: !!laid,
+         draw: way => element.setAttribute("d", `M ${start.x} ${start.port.y} L ${drawWay(start.port, finish.port, way, items).slice(2)} L ${finish.x} ${finish.port.y}`) });
+       element.dataset.references = String(referencesOf(edge));
+       element.style.strokeOpacity = String(presence);
++      element.classList.toggle("thing-line--aside", !(picture.held.has(originOf(line.from)) && picture.held.has(originOf(line.to))));
+       element.classList.toggle("thing-line--faint", at !== null ? !on : false);
+       element.classList.toggle("thing-line--maybe", line.asked && links.every(link => picture.isMaybe(link)));
+       element.classList.toggle("thing-line--bright", on && at?.key !== null);
+@@ -245,6 +246,7 @@
+       path.setAttribute("d", roadShape(some.map(({ track }) => track), wires.roadWidth));
+       path.dataset.lines = String(some.length);
+       path.classList.toggle("thing-road--back", back !== "");
++      path.classList.toggle("thing-road--aside", some.every(({ aside }) => aside));
+       path.classList.toggle("thing-road--maybe", maybe !== "");
+       path.classList.toggle("thing-road--lit", name !== "road");
+       path.classList.toggle("thing-road--faint", name === "road" && (wires.lit !== null || at !== null));
+--- a/packages/explorer/src/client/views/localView/things.ts
++++ b/packages/explorer/src/client/views/localView/things.ts
+@@ -47,7 +47,10 @@
+  * neighbours are gathered is settled when it is held, and nothing held after it changes that: a file pressed in a folder
+  * is held, and the folder still stands and names it, so that the same press in the same place lets it go.
+  */
+-export function gather(held: readonly string[], touches: readonly Touch[], directoryOf: (file: string) => string): Gathering {
++/** A trial: the rows on each side that the first file held brings, the second, and so on; the last for all after it. */
++export const FEWER = [SIDE_ROWS, 24, 16, 12, 10, 8] as const;
++
++export function gather(held: readonly string[], touches: readonly Touch[], directoryOf: (file: string) => string, rowsAt: (index: number) => number = () => SIDE_ROWS): Gathering {
+   const standsIn = new Map(held.map(file => [file, file]));
+   const folders = new Map<string, Set<string>>(), beside: Gathering["beside"] = new Map();
+   const isHeld = new Set(held), taken = new Set<string>();
+@@ -74,7 +77,7 @@
+     const asFolder = (directory: string): number => FOLDER_NAME + ROUND_LIST + Math.min(FOLDER_LINES, newcomers(groups.get(directory)!).length);
+     const high = (): number => [...groups.keys()].reduce((sum, directory) => sum + (folded.has(directory) ? asFolder(directory) : asFiles(directory)), 0);
+     const depth = (directory: string): number => directory === "" ? 0 : directory.split("/").length;
+-    while (high() > SIDE_ROWS) {
++    while (high() > rowsAt(index)) {
+       const most = [...groups.keys()].filter(directory => !folded.has(directory) && newcomers(groups.get(directory)!).length > AS_FILES)
+         .sort((a, b) => asFiles(b) - asFolder(b) - asFiles(a) + asFolder(a) || (a < b ? -1 : 1))[0];
+       if (most !== undefined) { folded.add(most); continue; }
+--- a/packages/explorer/src/shared/template.html
++++ b/packages/explorer/src/shared/template.html
+@@ -279,8 +279,8 @@
+           </label>
+           <label class="tuning-slider">
+             <span>Shared Roads</span>
+-            <input type="range" id="tuning-roads" min="0" max="8" step="0.5" value="0" />
+-            <output id="tuning-roads-value">0</output>
++            <input type="range" id="tuning-roads" min="0" max="8" step="0.5" value="1" />
++            <output id="tuning-roads-value">1</output>
+           </label>
+           <label class="tuning-slider">
+             <span>Wire Width</span>

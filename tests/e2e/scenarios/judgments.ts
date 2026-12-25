@@ -153,6 +153,11 @@ export function siblingsApart(reading: Reading): Verdict {
 /** How far from a card's edge an end or a dot may stand and still be on that edge, in screen pixels. */
 export const EDGE_TOLERANCE_PX = 12;
 
+/** Which thing of the picture a card is, and which a line runs from and to: a file that stands twice is two. */
+const thingOf = (card: CardRead): string => card.thing ?? card.id;
+const from = (wire: WireRead): string => wire.providerThing ?? wire.provider;
+const to = (wire: WireRead): string => wire.consumerThing ?? wire.consumer;
+
 /**
  * The lines that may run against the way the picture reads: those that lead back where files use one another in a circle.
  * Not all of a circle's lines can read forward. One is excused only while the lines drawn forward lead from its user to
@@ -160,9 +165,9 @@ export const EDGE_TOLERANCE_PX = 12;
  */
 function returning(reading: Reading): Set<WireRead> {
   const lines = routes(reading), users = new Map<string, Set<string>>();
-  for (const wire of lines) if (!runsBack(reading, wire)) (users.get(wire.provider) ?? users.set(wire.provider, new Set()).get(wire.provider)!).add(wire.consumer);
-  const leads = (from: string, to: string, seen = new Set([from])): boolean => [...users.get(from) ?? []].some(next => next === to || !seen.has(next) && leads(next, to, seen.add(next)));
-  return new Set(lines.filter(wire => runsBack(reading, wire) && leads(wire.consumer, wire.provider)));
+  for (const wire of lines) if (!runsBack(reading, wire)) (users.get(from(wire)) ?? users.set(from(wire), new Set()).get(from(wire))!).add(to(wire));
+  const leads = (start: string, end: string, seen = new Set([start])): boolean => [...users.get(start) ?? []].some(next => next === end || !seen.has(next) && leads(next, end, seen.add(next)));
+  return new Set(lines.filter(wire => runsBack(reading, wire) && leads(to(wire), from(wire))));
 }
 
 /**
@@ -170,9 +175,9 @@ function returning(reading: Reading): Set<WireRead> {
  * line between two of a column goes up or down: its ends' colours say which of them offers, and neither side does.
  */
 function crossing(reading: Reading): WireRead[] {
-  const placed = new Map(reading.cards.map(card => [card.id, card.box]));
+  const placed = new Map(reading.cards.map(card => [thingOf(card), card.box]));
   return routes(reading).filter(wire => {
-    const a = placed.get(wire.provider), b = placed.get(wire.consumer);
+    const a = placed.get(from(wire)), b = placed.get(to(wire));
     return !a || !b || a.x >= right(b) || b.x >= right(a);
   });
 }
@@ -184,10 +189,10 @@ function runsBack(reading: Reading, wire: WireRead): boolean {
 }
 
 /** The card of a file nearest a point; a file may be drawn on more than one card. */
-function nearestCard(cards: readonly CardRead[], file: string, x: number, y: number): CardRead | null {
+function nearestCard(cards: readonly CardRead[], is: (card: CardRead) => boolean, x: number, y: number): CardRead | null {
   let best: CardRead | null = null, gap = Infinity;
   for (const card of cards) {
-    if (card.id !== file) continue;
+    if (!is(card)) continue;
     const d = Math.hypot(Math.max(0, card.box.x - x, x - right(card.box)), Math.max(0, card.box.y - y, y - bottom(card.box)));
     if (d < gap) { gap = d; best = card; }
   }
@@ -219,13 +224,13 @@ export function usesLeftOfferingsRight(reading: Reading): Verdict {
     if (excused.has(wire)) continue;
     const providerPoint = wire.providerEnd === 0 ? wire.points[0] : wire.points[wire.points.length - 1];
     const consumerPoint = wire.providerEnd === 0 ? wire.points[wire.points.length - 1] : wire.points[0];
-    const provider = nearestCard(reading.cards, wire.provider, ...providerPoint);
-    const consumer = nearestCard(reading.cards, wire.consumer, ...consumerPoint);
+    const provider = nearestCard(reading.cards, card => thingOf(card) === from(wire), ...providerPoint);
+    const consumer = nearestCard(reading.cards, card => thingOf(card) === to(wire), ...consumerPoint);
     if (provider && (across(providerPoint[0]) < centre(provider) || across(providerPoint[0]) > far(provider) + tolerance)) findings.push(`${short(wire.provider)} offers ${short(wire.consumer)} from outside its ${offersSide} half`);
     if (consumer && (across(consumerPoint[0]) > centre(consumer) || across(consumerPoint[0]) < near(consumer) - tolerance)) findings.push(`${short(wire.consumer)} takes ${short(wire.provider)} outside its ${usesSide} half`);
   }
   for (const anchor of reading.anchors) {
-    const card = nearestCard(reading.cards, anchor.file, anchor.x, anchor.y);
+    const card = nearestCard(reading.cards, ({ id }) => id === anchor.file, anchor.x, anchor.y);
     if (!card) continue;
     const wrong = anchor.side === "inbound" ? across(anchor.x) > centre(card) : across(anchor.x) < centre(card);
     if (wrong) findings.push(`the ${anchor.side === "inbound" ? "using" : "offering"} dot of ${anchor.symbol} on ${short(anchor.file)} stands in the ${anchor.side === "inbound" ? offersSide : usesSide} half`);
@@ -486,7 +491,7 @@ export function samePicture(name: string, before: Reading, after: Reading, toler
   if (before.look !== after.look) findings.push(`the look changed from ${before.look ?? "none"} to ${after.look ?? "none"}`);
   const boxes = (reading: Reading): Map<string, Box[]> => {
     const map = new Map<string, Box[]>();
-    for (const card of reading.cards) map.set(card.id, [...(map.get(card.id) ?? []), card.box]);
+    for (const card of reading.cards) map.set(thingOf(card), [...(map.get(thingOf(card)) ?? []), card.box]);
     return map;
   };
   const a = boxes(before), b = boxes(after);
@@ -593,8 +598,8 @@ export function wiresMatchData(reading: Reading, subject: string, references: re
 }
 
 /** Whether what a folder's line may say of one file is said by this line. */
-const touchesPair = (edge: OracleEdge, wire: OracleEdge, folders: ReadonlyMap<string, readonly string[]>): boolean =>
-  folders.has(wire.consumer) ? edge.provider === wire.provider && folders.get(wire.consumer)!.includes(edge.consumer) : edge.consumer === wire.consumer && folders.get(wire.provider)!.includes(edge.provider);
+const touchesPair = (edge: OracleEdge, wire: WireRead, folders: ReadonlyMap<string, readonly string[]>): boolean =>
+  folders.has(to(wire)) ? edge.provider === wire.provider && folders.get(to(wire))!.includes(edge.consumer) : edge.consumer === wire.consumer && folders.get(from(wire))!.includes(edge.provider);
 
 /**
  * What a drawn line says, file to file. A line to a folder's card is for the files that card names: it says that each of
@@ -611,12 +616,12 @@ function wiresAgainst(reading: Reading, subject: string, edges: readonly OracleE
   const speaksOf = (edge: OracleEdge): boolean => known === null || (known.has(edge.consumer) && known.has(edge.provider));
   const expected = new Set(edges.filter(touches).map(pair));
   const lines = reading.wires.filter(wire => (wire.kind === "route" || wire.kind === "stub") && touches(wire));
-  const folders = new Map(reading.cards.filter(card => card.standsFor).map(card => [card.id, card.standsFor!]));
-  const drawn = new Set(lines.filter(wire => !folders.has(wire.consumer) && !folders.has(wire.provider) && speaksOf(wire)).map(pair));
+  const folders = new Map(reading.cards.filter(card => card.standsFor).map(card => [thingOf(card), card.standsFor!]));
+  const drawn = new Set(lines.filter(wire => !folders.has(to(wire)) && !folders.has(from(wire)) && speaksOf(wire)).map(pair));
   // What a line to a folder's card may say: each of its files, the way the line runs.
-  const said = lines.flatMap(wire => folders.has(wire.consumer)
-    ? folders.get(wire.consumer)!.map(consumer => ({ consumer, provider: wire.provider }))
-    : (folders.get(wire.provider) ?? []).map(provider => ({ consumer: wire.consumer, provider })));
+  const said = lines.flatMap(wire => folders.has(to(wire))
+    ? folders.get(to(wire))!.map(consumer => ({ consumer, provider: wire.provider }))
+    : (folders.get(from(wire)) ?? []).map(provider => ({ consumer: wire.consumer, provider })));
   const through = new Set(said.map(pair));
   const other = (edge: OracleEdge): string => (edge.consumer === subject ? edge.provider : edge.consumer);
   const joined = new Set(edges.filter(touches).map(other));
@@ -624,7 +629,7 @@ function wiresAgainst(reading: Reading, subject: string, edges: readonly OracleE
     ...[...expected].filter(edge => !drawn.has(edge) && !through.has(edge)).map(edge => `missing: ${edge}`),
     ...[...drawn].filter(edge => !expected.has(edge)).map(edge => `not in ${source}: ${edge}`),
     ...[...new Set(said.filter(edge => speaksOf(edge) && !joined.has(other(edge))).map(edge => `not in ${source}: ${other(edge)} joined to ${subject}`))],
-    ...lines.filter(wire => (folders.has(wire.consumer) || folders.has(wire.provider)) && known === null && !said.some(edge => touchesPair(edge, wire, folders) && expected.has(pair(edge)))).map(wire => `not in ${source}: ${pair(wire)}`)
+    ...lines.filter(wire => (folders.has(to(wire)) || folders.has(from(wire))) && known === null && !said.some(edge => touchesPair(edge, wire, folders) && expected.has(pair(edge)))).map(wire => `not in ${source}: ${pair(wire)}`)
   ];
   return verdict(name, rank, findings);
 }

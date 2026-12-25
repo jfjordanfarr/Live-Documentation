@@ -200,3 +200,39 @@
 #map-container .things > .thing .thing-folder[data-wide] { padding-inline: 0; }
 #map-container .things > .thing .thing-file[data-wide] .thing-names { grid-auto-flow: column; grid-template: repeat(var(--name-rows), 24px) / none; grid-auto-columns: minmax(0, 1fr); }
 #map-container .things > .thing .thing-folder[data-wide] .thing-names { grid-auto-flow: column; grid-template: repeat(var(--name-rows), 24px) / none; grid-auto-columns: calc(var(--column) * 1px); column-gap: calc(var(--lanes) * 1px); margin: 0 !important; justify-content: start; }
+/* A road: the lines that a held card has on one side, drawn as one wire that is as wide as they are many. Each line keeps
+   its own way, undrawn, by which it is pointed at and ridden. */
+.connections-layer .thing-road { opacity: var(--wire-opacity); transition: opacity 120ms ease-out; pointer-events: none; }
+.connections-layer .thing-road--back { fill: var(--signal-cue); }
+.connections-layer .thing-road--maybe { opacity: 0.26; }
+.connections-layer .thing-road--faint { opacity: 0.13; }
+.connections-layer .thing-road--lit { opacity: 1; }
+.connections-layer .connection-path.thing-line.thing-line--carried { opacity: 0 !important; }
+/* What a road carries where it is asked about: a row for each line, as a pair of ends in the shapes of their pins. */
+.road-contents { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 22px; }
+.road-file { grid-column: 2; margin-top: 8px; color: var(--text-muted); font-weight: 600; font-size: 12px; }
+.road-contents--mirrored .road-file { grid-column: 1; }
+.road-file:first-child { margin-top: 0; }
+.road-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; position: relative; border-radius: 13px; }
+.road-row::before { content: ""; position: absolute; left: calc(50% - 10px); width: 20px; top: 50%; border-top: 2px solid var(--line-interactive); }
+.road-row.pointed::before { border-top-color: var(--state-selected); }
+.road-end { display: inline-flex; align-items: center; gap: 7px; justify-self: start; max-width: 100%; min-height: 26px; padding: 2px 11px; white-space: nowrap; background: var(--ground-card); border: 1px solid var(--line-interactive); border-radius: 13px; color: var(--text-normal); font: inherit; font-size: 12.5px; cursor: pointer; }
+.road-end span { overflow: hidden; text-overflow: ellipsis; }
+.road-row > .road-end:first-child { justify-self: end; }
+.road-end::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--role-offers); }
+.road-end--uses::before { background: var(--role-uses); border-radius: 50%; }
+.road-row.pointed .road-end, .road-end:hover { border-color: var(--state-selected); }
+.road-end:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+
+/* What the light is held on. */
+#map-container .thing-holding { position: relative; }
+#map-container .thing-holding::after { content: ""; position: absolute; inset: 1px -2px; border: 1.5px solid var(--text-normal); border-radius: 6px; pointer-events: none; }
+/* While one line is lit alone, so are its two names, and the others of the same light step back. */
+#map-container.one-line .thing-lit:not(.thing-one) { opacity: 0.45; background: none !important; box-shadow: none !important; outline: none; }
+/* A file that stands twice, so that no line leads back: a sign on both, a broken edge on the one that says only what its own
+   lines touch, and a thread between them while either is pointed at. */
+.local-column .thing-card.thing-twin { border-style: dashed; border-color: var(--text-muted); }
+.thing-twin-sign { flex: none; align-self: center; margin: 0 0 0 auto; padding: 2px; border: 0; background: none; color: var(--text-muted); cursor: pointer; line-height: 0; border-radius: 4px; }
+.thing-twin-sign:is(:hover, :focus-visible) { color: var(--state-selected); }
+.thing-twin-sign:focus-visible { outline: 2px solid var(--state-selected); }
+.connections-layer .thing-tether { fill: none; stroke: var(--text-muted); stroke-width: 1.2px; stroke-dasharray: 1.5 5; stroke-linecap: round; pointer-events: none; }

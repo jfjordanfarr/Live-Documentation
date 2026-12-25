@@ -55,7 +55,8 @@ const pictureOf = (page: Page): Promise<Picture> => page.evaluate(() => {
   };
 });
 
-const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
+/** A file's card; of one that stands twice, the whole one and not its twin. */
+const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]:not(.thing-twin)`);
 const pinOf = (page: Page, id: string) => card(page, id).locator(".local-file-pin");
 const everything = (page: Page) => page.getByRole("button", { name: "Show connections", exact: true });
 const tray = (page: Page) => page.locator(".pin-tray-toggle");
@@ -616,7 +617,12 @@ test("a press on a card's body holds its connections without pinning or opening 
   await page.keyboard.press("Space");
   await expect(subject).toHaveClass(/hop-focused/u);
   await expect(reader).not.toHaveClass(/visible/u);
+  // A press on its title is the same press: it lets go, and holds it again. The panel opens the reader.
   await subject.locator(".local-file-name").focus();
   await page.keyboard.press("Enter");
+  await expect(subject).not.toHaveClass(/hop-focused/u);
+  await page.keyboard.press("Enter");
+  await expect(subject).toHaveClass(/hop-focused/u);
+  await page.locator("#small-panel").getByRole("button", { name: "Read", exact: true }).press("Enter");
   await expect(reader).toHaveClass(/visible/u);
 });

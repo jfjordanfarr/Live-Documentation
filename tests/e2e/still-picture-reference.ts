@@ -67,6 +67,8 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
 
       const cards = [...document.querySelectorAll<HTMLElement>(view.card)];
       const idOf = (card: HTMLElement): string => card.dataset.id ?? card.dataset.directory ?? card.dataset.sheet ?? "";
+      const thingOf = (card: HTMLElement): string => card.dataset.twin ?? idOf(card);
+      const originOf = (thing: string): string => thing.split("\u0003")[0];
       // A card's hull: its box and its parts' boxes, since a part may stand out of the card (an anchor on its edge), a
       // few pixels wider for strokes and glyphs. The page's hit test can name a card at a point only within its hull.
       const hulls = cards.map(card => {
@@ -78,7 +80,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
           hull.left = Math.min(hull.left, b.left); hull.right = Math.max(hull.right, b.right);
           hull.top = Math.min(hull.top, b.top); hull.bottom = Math.max(hull.bottom, b.bottom);
         }
-        return { id: idOf(card), bounds: grown(hull, 8) };
+        return { thing: thingOf(card), bounds: grown(hull, 8) };
       });
       let cardsInFrame = 0;
       let cardsPartlyInFrame = 0;
@@ -113,7 +115,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
             }
           }
         }
-        cardReadings.push({ id, folder, box: toBox(r), fullyInFrame: inside(r), meetsFrame: meets(r), symbolsLegible: legibleSymbols.size, folderLegible });
+        cardReadings.push({ id, thing: thingOf(card), folder, box: toBox(r), fullyInFrame: inside(r), meetsFrame: meets(r), symbolsLegible: legibleSymbols.size, folderLegible });
       }
       let smallestLabelPx: number | null = null;
       for (const label of document.querySelectorAll<HTMLElement>(`${view.card} ${view.rowLabel}`)) {
@@ -123,8 +125,8 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
       }
 
       /** The row of a symbol on a file's card, by the display name the DOM carries, or the file's internals row, or the card. */
-      const endpointTexts = (file: string, symbol: string): Element[] | null => {
-        const fileCards = cards.filter(card => idOf(card) === file);
+      const endpointTexts = (thing: string, symbol: string): Element[] | null => {
+        const file = originOf(thing), fileCards = cards.filter(card => thingOf(card) === thing);
         if (fileCards.length === 0) return null;
         const display = symbol === "" ? "__internals__" : names[file]?.[symbol];
         for (const card of fileCards) {
@@ -152,14 +154,15 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
         const stub = el.tagName.toLowerCase() === "polygon";
         const kind = el.classList.contains("bundle-run") ? "run" as const : el.classList.contains("back-route") ? "back" as const : stub ? "stub" as const : "route" as const;
         const clean = (symbol: string | undefined): string => (symbol === "__internals__" || symbol === "*" || symbol === undefined ? "" : symbol);
-        const consumer = view.sourceIs === "consumer" ? sourceId : targetId;
-        const provider = view.sourceIs === "consumer" ? targetId : sourceId;
+        const consumerThing = view.sourceIs === "consumer" ? sourceId : targetId;
+        const providerThing = view.sourceIs === "consumer" ? targetId : sourceId;
+        const consumer = originOf(consumerThing), provider = originOf(providerThing);
         const consumerSymbol = clean(view.sourceIs === "consumer" ? data.sourceSymbol : data.targetSymbol);
         const providerSymbol = clean(view.sourceIs === "consumer" ? data.targetSymbol : data.sourceSymbol);
         const key = `${consumer}|${provider}|${consumerSymbol}|${providerSymbol}`;
 
         const box = el.getBoundingClientRect();
-        const texts = [...(endpointTexts(consumer, consumerSymbol) ?? []), ...(endpointTexts(provider, providerSymbol) ?? [])];
+        const texts = [...(endpointTexts(consumerThing, consumerSymbol) ?? []), ...(endpointTexts(providerThing, providerSymbol) ?? [])];
         const complete = texts.length === 4;
         const endpointsInFrame = complete && texts.every(text => inside(text.getBoundingClientRect()));
         const endpointsUncovered = complete && texts.every(uncovered);
@@ -191,10 +194,10 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
             samples += 1;
             // Occluded where the page's topmost element at the sample belongs to a card other than the wire's ends; the
             // hit test, the costly reading, is asked only within such a card's hull, where alone it can say so.
-            if (hulls.some(hull => hull.id !== consumer && hull.id !== provider && within(hull.bounds, point.x, point.y))) {
+            if (hulls.some(hull => hull.thing !== consumerThing && hull.thing !== providerThing && within(hull.bounds, point.x, point.y))) {
               const top = drawnAt(point.x, point.y);
               const card = top?.closest<HTMLElement>(view.card);
-              if (card && idOf(card) !== consumer && idOf(card) !== provider) occludedSamples += 1;
+              if (card && thingOf(card) !== consumerThing && thingOf(card) !== providerThing) occludedSamples += 1;
             }
           }
           const end = sample(length);
@@ -207,7 +210,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
           const gapTo = (id: string, x: number, y: number): number => {
             let nearest = Infinity;
             for (const card of cards) {
-              if (idOf(card) !== id) continue;
+              if (thingOf(card) !== id) continue;
               const r = card.getBoundingClientRect();
               const gap = Math.hypot(Math.max(0, r.left - x, x - r.right), Math.max(0, r.top - y, y - r.bottom));
               if (gap < nearest) nearest = gap;
@@ -217,8 +220,8 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
           const [x0, y0] = points;
           const xN = points[points.length - 2];
           const yN = points[points.length - 1];
-          const providerFirst = gapTo(provider, x0, y0) + gapTo(consumer, xN, yN);
-          const providerLast = gapTo(provider, xN, yN) + gapTo(consumer, x0, y0);
+          const providerFirst = gapTo(providerThing, x0, y0) + gapTo(consumerThing, xN, yN);
+          const providerLast = gapTo(providerThing, xN, yN) + gapTo(consumerThing, x0, y0);
           providerEnd = providerFirst <= providerLast ? 0 : 1;
         }
         let endpointBox: Box | null = null;
@@ -230,7 +233,7 @@ export async function readPictureReference(page: Page, view: ViewReading, names:
         }
         let horizontalPx = 0, verticalPx = 0;
         for (let i = 2; i < points.length; i += 2) { horizontalPx += Math.abs(points[i] - points[i - 2]); verticalPx += Math.abs(points[i + 1] - points[i - 1]); }
-        wires.push({ key, consumer, provider, inFrame: meets(box), endpointsInFrame, endpointsUncovered, smallestFontPx, occludedSamples, samples, foreignSamples, laneSamples, foreignLaneSamples, lengthPx, horizontalPx, verticalPx, points, providerEnd, endpointBox, stub, kind, opacity: Number(style.opacity), filter: style.filter });
+        wires.push({ key, consumer, provider, consumerThing, providerThing, inFrame: meets(box), endpointsInFrame, endpointsUncovered, smallestFontPx, occludedSamples, samples, foreignSamples, laneSamples, foreignLaneSamples, lengthPx, horizontalPx, verticalPx, points, providerEnd, endpointBox, stub, kind, opacity: Number(style.opacity), filter: style.filter });
       }
       return { wires, cards: cardReadings, frame: toBox(frame), scale, cardsTotal: cards.length, cardsInFrame, cardsPartlyInFrame, smallestLabelPx };
     },

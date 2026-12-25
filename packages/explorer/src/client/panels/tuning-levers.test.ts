@@ -51,7 +51,7 @@ describe("tuning help", () => {
     // Arrival, Arrival Waits, Arrival Rest, Framing and Pin That Many Use left on 2026-12-22, when a held file came to draw
     // only what it touches: nothing folds, and the camera keeps the frame a person chose; Slot Lines left with the
     // descriptions under each name (64).
-    expect(ids.length).toBe(64);
+    expect(ids.length).toBe(69);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -108,7 +108,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(64);
+    expect(ids.length).toBe(69);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

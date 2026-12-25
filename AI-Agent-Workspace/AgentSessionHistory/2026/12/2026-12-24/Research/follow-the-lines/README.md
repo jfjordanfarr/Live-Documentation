@@ -1,12 +1,12 @@
 # Follow the lines: a held light, one small panel, a file that stands twice, and roads for large maps
 
-_December 24, 2026, evening. A trial to look at and use, not the product: what a card shows and where a line runs changes there only after the owner has seen it. It is kept as [one patch](follow.patch) against the commit before this folder, and as pages in `dist/December-24-Fifth/`. It takes in [the second roads trial](../shared-roads/README.md) of the afternoon and replaces its patch. One thing did go into the product: large maps are laid out about three times as fast._
+_December 24, 2026, evening. A trial to look at and use, in `dist/December-24-Fifth/`. The owner used it the same evening: "THIS IS THE WAY!", and "[t]he interaction model from 'NEW' in the prior Start.html is a joy". All of it but the roads is [in the product since that night](#what-the-owner-said-and-what-went-in); the roads are there and off. The layouts themselves they do not love yet: see [as many neighbours as one can take in](#as-many-neighbours-as-one-can-take-in). It takes in [the second roads trial](../shared-roads/README.md) of the afternoon._
 
 ## What was asked, and what each part became
 
 From [the owner's message at 20:42](../../2026-12-24.1.md#owner--2026-12-24-2042-utc) and the seven after it.
 
-| The owner's words | In the trial |
+| The owner's words | What it became |
 | --- | --- |
 | "a click on that symbol instinctually feels to me like an attempt to _keep the dang dimming fixed_ so I can go out and follow those connections" | A press on a name, a file's title or a line of a folder's list holds its light, and moves nothing. The same press, a press on the ground or Escape lets go. |
 | "hovers _do_ change the dim states and connections shown, _and_ leaving the mouse outside of those goes back to the dim states of the element whose _panel_ is shown" | That rule, whole: `pointed ?? holding`. An earlier version of ours waited a third of a second before a hover counted; it is gone. |
@@ -23,12 +23,35 @@ Older messages settled the rest: a press that "sticks", so that a person can "st
 
 ![The same panel in 3D](the-panel-in-3d.png)
 
+## What the owner said, and what went in
+
+[At 22:10](../../2026-12-24.1.md#owner--2026-12-24-2210-utc) they loved it; [at 22:22](../../2026-12-24.1.md#owner--2026-12-24-2222-utc--sent-while-claude-was-working) they saw "weirdness in the 'six files' sample on New", found twelve files "insanely long" to open, and said: "none are layouts that I truly love and understand at a glance. But the interaction with wires to follow them is great".
+
+Their two screenshots showed no roads. Their browser had kept Shared Roads at 0 from the afternoon's trial, on the same address, and our links said nothing about it. So the verdict is on the interaction, and nobody has judged the roads yet. Links to a trial now say every setting that the trial is about.
+
+- **In the product:** the held light, the panel, the line of names, files that stand twice, Staying Put, and the price on others' folders. Each has a slider or a switch under Tuning, and a link carries it.
+- **There and off:** the roads, until the owner has seen them on a large map.
+- **Faults found on the way in,** by the browser tests and by looking. The panel's book opened the reader beside the map and not over it. A wire's panel could lie over the names of the two files it speaks of; it now stands on the side where it covers fewer. A line's plain curve could cut the corner of its own folder where that has a step in its edge. A press on a name far down a card that then grew sent that name out of the window, since staying put was reckoned from the card's top; it is reckoned from the pressed name now (18 faults in 130 presses before, 16 after). And one that was in the product before: with seven files of one folder held, that folder's list said no name at all, and its lines ended at an empty place.
+
+## As many neighbours as one can take in
+
+Our reading of the "weirdness": every neighbour of every held file is as loud as what is held. A second and a third file each bring as many neighbours as the first, so with six files a person sees 38 cards and with twelve 66. Two trials, kept as [a small patch](fewer-and-quiet.patch) and as links in `dist/December-24-Sixth/`:
+
+- **Fewer neighbours.** The first file held brings up to 37 lines of neighbours on each side, as now; the second 24, then 16, 12, 10, and 8 for each after that. The rest is counted in its folder's list. What a file brings is still settled when it is held, so nothing that stands goes away. Six files: 38 cards to 23, 278 lines to 228, and the picture 4,740 by 1,856 in place of 3,176 (the size as measured before the list's fault was mended). Twelve: 66 cards to 34, 790 lines to 581.
+- **All else quiet.** Too far out to read names, what is not held steps back, and the held files say their titles larger. Close in nothing changes, so with six files it shows only on a small window.
+
+![Six files, fewer neighbours, with roads](six-files-fewer-neighbours.png)
+
+![Twelve files, fewer neighbours, all else quiet](twelve-files-all-else-quiet.png)
+
+In the second picture the held files read as one row from left to right. That is our eye, and it needs the owner's. What it costs: a neighbour that had a card is now one of "55 files", and one press on that line brings them all.
+
 ## What it takes away
 
 - **A press on a name no longer pins it,** and a press on a list's line no longer brings the file out. The small pin beside the name does, the panel's Pin does, and so does pressing a name in the panel.
 - **A press on a file's title no longer opens the reader.** The panel's book does.
 - **A pressed line's answer** stands at the lower left and not beside the line.
-- **Amber ways back** are gone wherever a file stands twice, and with them the amber light on the 3D button that said there is a circle.
+- **Amber ways back** are gone wherever a file stands twice, and with them the amber light on the 3D button that said there is a circle. Tuning → 2D Layout → Twins off brings both back.
 - **Roads for each held file,** from the afternoon, are replaced by roads between folders.
 
 ## A file that stands twice
@@ -73,7 +96,7 @@ The question was whether some choice of the layout's weights moves things less b
 | 4 | 333 | 45% | 86.8% | 280 | | 2.10 |
 | 10 | 302 | 49% | | 296 | | 2.44 |
 
-It is 2 in the trial. The lines pay almost nothing there; the folders' edges pay with a quarter more steps.
+It is 2, in the product too. The lines pay almost nothing there; the folders' edges pay with a quarter more steps.
 
 **Do several maps grown from different files add up to one thing?** Not yet. For two things that two such maps share, [`one-thing.mts`](one-thing.mts) asks whether they agree on which stands above. Today they do in 55 to 63 of 100; a coin gives 50. Left and right agree in 70 to 72. When one order of the whole scan, by folders, pulls on every map, above and below rise to 71 to 80, and the lines then climb 8 to 10% more and cross 10 to 25% more. That order is the "common directory" force of [December 16](../../../2026-12-16/2026-12-16.1.record.md#L502). Remembering where things stood and agreeing on one order pull apart: a map that stays put keeps the way it was grown.
 
@@ -83,6 +106,6 @@ With twelve files held the first picture took 22 seconds, with six 5.1. Nearly a
 
 ## How it was checked
 
-On the trial's copy: 2,297 client tests, types and lint. 106 presses by mouse ([`press.mts`](press.mts)): 70 held a light and moved nothing; each of those was then pinned from the panel. Ten left a fault, nearly all of one kind that today's build has too: what was pressed leaves the pointer so that what came out can be seen. The afternoon's build without twins had 14 in 108. Every link of the start page opens without an error. A phone's width was looked at once.
+Before the owner saw it, on the trial's copy: 2,297 client tests, types and lint. 106 presses by mouse ([`press.mts`](press.mts)): 70 held a light and moved nothing; each of those was then pinned from the panel. Ten left a fault, nearly all of one kind that today's build has too: what was pressed leaves the pointer so that what came out can be seen. The afternoon's build without twins had 14 in 108. Every link of the start page opens without an error. A phone's width was looked at once.
 
-**Not checked:** the browser gate, paper with roads, the keyboard's way through the panel, other palettes, paths, history, and the switch between 3D and 2D.
+Before it went in: paper with roads, the keyboard's way through the panel and back, a phone, and all browser tests, seven files of which were rewritten for the new press and one is new (`tests/e2e/follow-the-lines.spec.ts`). [The day's record](../../2026-12-24.1.record.md#turn-11) has the results.

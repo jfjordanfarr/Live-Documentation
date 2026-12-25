@@ -16,14 +16,15 @@ import { directoryIndex, type BranchGraph } from "./branches";
 import { fillPins } from "./connections";
 import type { LocalViewController } from "./controller";
 import { parentDirectory } from "./directory-bands";
-import { BELOW, CARD, HEAD, LANES, layoutHeld, SIDE, STEP, TIGHTNESS, type Box, type Hand, type HeldCard, type HeldFolder, type HeldLine } from "./held-layout";
+import { BELOW, CARD, HEAD, LANES, layoutHeld, linesBack, SIDE, STEP, TIGHTNESS, WEIGHTS, type Box, type Hand, type HeldCard, type HeldFolder, type HeldLine } from "./held-layout";
 import { effectiveReads, isMirrored } from "./reading-direction";
 import { isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
 import { buildSelfLoopEdges } from "./subgraph-builder";
 import { createFileThing, createFolderThing, createSheet, cutMiddles, quietNames, REST, type FolderEntry } from "./thing-card";
 import { drawFolders, folderKey, NAME, NAME_IN, posedFolder } from "./thing-folders";
-import { drawThingWires, inParts } from "./thing-wires";
+import { drawThingWires, inParts, roadEnds } from "./thing-wires";
 import { extent, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, type CameOut, type Pressed, type Room, type View } from "./things";
+import { cheapestSplit, isTwin, originOf, type Split, type Thread, type Twin } from "./twins";
 import type { LocalEdge, MapTransform } from "./types";
 import { referencesOf } from "./wire-gathering";
 import { wireWords } from "./wire-words";
@@ -53,6 +54,8 @@ export interface Press {
   top: number;
   across: number;
   down: number;
+  /** What was pressed elsewhere for this thing, such as the small panel's pin: the same again, wherever the thing stands by then. */
+  name?: string;
   /** The pin or other control pressed: where its middle stands on the screen, and how far in from its card's upper right corner, in the map's units. */
   pin?: { x: number; y: number; in: number; down: number };
 }
@@ -68,6 +71,8 @@ export interface ThingsPicture {
   laid: string;
   origin: { left: number; top: number };
   lines: PairLine[];
+  /** How many lines its busiest road can have. */
+  busiest: number;
   names: Map<string, Map<string, NameBox>>;
   sheets: Map<string, Sheet>;
   /** What each open name's sheet, and each folder opened from another card, came out of. */
@@ -79,6 +84,11 @@ export interface ThingsPicture {
   /** The folders that tell two files of one name apart, where the picture has both. */
   apart: ReadonlyMap<string, string>;
   held: Set<string>;
+  /** The things that stand a second time, by their names here, and what each is a twin of. */
+  twins: ReadonlyMap<string, Twin>;
+  isFile(id: string): boolean;
+  /** The open names that show a type of another file, and where that file stands: they are twins of it too. */
+  shows: ReadonlyMap<string, { thing: string; file: string }>;
   /** Whether a reference is only maybe one of those held: a name of its file is pinned, and the scan cannot say which name it belongs to. */
   isMaybe(link: ExplorerLinkPayload): boolean;
   camera: MapTransform | null;
@@ -127,7 +137,7 @@ export function heldFiles(controller: LocalViewController): string[] {
 /** Draw the picture for what is held now; false when nothing of it stands in the scan. */
 export function renderThings(controller: LocalViewController, stage: BranchStage): boolean {
   const { root } = stage, { state } = controller.options, graph = controller.graph;
-  const press = controller.takePress();
+  let press = controller.takePress();
   quietStage(controller, stage);
   const old = stage.things, previousPose = stage.pose;
   if (!old) controller.forgetHover();
@@ -163,6 +173,46 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     return { source, target, sourceName: touch(source, link.sourceSymbol, true), targetName: touch(target, link.targetSymbol, false) };
   });
   const { standsIn, folders, beside } = gather(held, touches, directoryOf);
+  // What stood before, or, where the same press comes again, what stood before that: a twin that can stay stays.
+  const asksNow = JSON.stringify([held, controller.pins.entries.map(pin => [pin.nodeId, pin.symbol]), [...controller.openFolders], [...controller.openSheets].filter(key => sheetOf(key, fileOf)), [...controller.quietShown]]);
+  const pressName = press ? press.name ?? JSON.stringify([originOf(press.thing), press.key, press.control]) : null;
+  let trail = old && old.camera && sameView(old.camera, controller.mapTransform) ? old.trail : [];
+  const last = trail.at(-1), undo = last && (pressName === null ? last.asks === asksNow && old!.asks !== asksNow : last.press === pressName) ? last : null;
+  // The lines between names, each with the things it ends at. Where files use one another, one of them stands twice, so that none leads back.
+  const splits = state.tuning.localMap.twins === "on", twins = new Map<string, Twin>();
+  let threads = touching.flatMap((link, index): Array<Thread & { link: ExplorerLinkPayload }> => {
+    const { source, target, sourceName, targetName } = touches[index], from = standsIn.get(target), to = standsIn.get(source);
+    return from === undefined || to === undefined || from === to ? [] : [{ link, from: { thing: from, file: target, name: targetName }, to: { thing: to, file: source, name: sourceName } }];
+  });
+  if (splits) {
+    const back = circlesOf(threads, id => files.has(id) ? directoryOf(id) : id, isHeld), runsBack = ({ from, to }: Thread): boolean => back.has(JSON.stringify([from.thing, to.thing]));
+    const split = cheapestSplit(threads, runsBack, id => isHeld.has(id), new Set((undo ? undo.places : old?.places ?? new Map<string, Box>()).keys()), way => roughPrice(way, id => isHeld.has(id), id => files.get(id)?.publicSymbols?.length ?? 0, id => files.has(id) ? directoryOf(id) : id));
+    threads = split.threads;
+    for (const [key, twin] of split.twins) twins.set(key, twin);
+    // A file that left its folder's list stands where its lines are now.
+    for (const [directory, inside] of folders) for (const file of [...inside]) {
+      if (isHeld.has(file)) continue;
+      const at = threads.flatMap(({ from, to }) => [from, to]).filter(end => end.file === file).map(end => end.thing);
+      if (!at.length || at.includes(directory)) continue;
+      inside.delete(file);
+      standsIn.set(file, at.find(thing => thing === file) ?? at[0]);
+    }
+  }
+  // A file pressed in the second list of a folder is held, and its line stays, as in the first, so that the same press lets it go.
+  const pressedIn = new Map([...splits && old ? old.twins : []].flatMap(([key, twin]) => { const lines = !twin.list ? [] : [...old!.names.get(key)?.keys() ?? []].filter(id => isHeld.has(id)); return lines.length ? [[key, lines] as const] : []; }));
+  for (const key of pressedIn.keys()) if (!twins.has(key)) twins.set(key, old!.twins.get(key)!);
+  /** The names lines end at on each card, the files on each list. */
+  const said = new Map<string, Set<string>>(), endsAt = new Map(threads.map(({ link, from, to }) => [link, [from.thing, to.thing] as const]));
+  for (const { from, to } of threads) for (const { thing, file, name } of [from, to]) {
+    const key = files.has(originOf(thing)) ? name : file;
+    if (key !== null) (said.get(thing) ?? said.set(thing, new Set()).get(thing)!).add(key);
+  }
+  /** Where else a file stands. */
+  const elsewhere = (thing: string): string | null => {
+    const of = originOf(thing);
+    if (thing !== of) return standsIn.get(of) === of || !files.has(of) ? of : [...twins.keys()].find(key => key !== thing && originOf(key) === of) ?? standsIn.get(of) ?? null;
+    return [...twins].find(([key, twin]) => originOf(key) === of && !twin.list)?.[0] ?? null;
+  };
   const opened = controller.openFolders;
   const others = [...standsIn].flatMap(([id, at]) => id === at && !isHeld.has(id) ? [id] : []), withOwn = new Set([...held, ...others].map(directoryOf));
   const out = foldersOut(opened, folder => withOwn.has(folder) || folders.has(folder));
@@ -176,16 +226,11 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
 
   /** A neighbour's touched names, in the order of the rows they join on the held card it stands beside, so that fewer lines cross. */
   const orderOf = (id: string): string[] | undefined => {
-    const by = files.get(beside.get(id)?.of ?? "");
+    const own = threads.flatMap(({ from, to }) => from.thing === id ? [{ name: from.name, other: to }] : to.thing === id ? [{ name: to.name, other: from }] : []);
+    const near = isTwin(id) ? undefined : beside.get(id)?.of, by = files.get(near ?? own.find(({ other }) => isHeld.has(other.file))?.other.file ?? "");
     if (!by || context.presentation(by).symbolOrder !== "layout") return undefined;
     const rows = by.publicSymbols ?? [], reach = new Map<string, number[]>();
-    const note = (own: string | null, other: string | null): void => {
-      if (own !== null) (reach.get(own) ?? reach.set(own, []).get(own)!).push(other === null ? -1 : other === INTERNAL_SYMBOL ? rows.length : rows.indexOf(other));
-    };
-    for (const { source, target, sourceName, targetName } of touches) {
-      if (source === id && target === by.id) note(sourceName, targetName);
-      else if (target === id && source === by.id) note(targetName, sourceName);
-    }
+    for (const { name, other } of own) if (name !== null && other.file === by.id) (reach.get(name) ?? reach.set(name, []).get(name)!).push(other.name === null ? -1 : other.name === INTERNAL_SYMBOL ? rows.length : rows.indexOf(other.name));
     const mean = (all: readonly number[]): number => all.reduce((sum, each) => sum + each, 0) / all.length;
     return [...reach].map(([name, all]) => ({ name, at: name === INTERNAL_SYMBOL ? Infinity : mean(all) })).sort((a, b) => a.at === b.at ? 0 : a.at - b.at).map(({ name }) => name);
   };
@@ -193,7 +238,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   // What joins each two things, which is drawn from name to name. What nobody asked about is kept for the pointer and for Show connections.
   const isAsked = new Set(touching), lines = new Map<string, PairLine>();
   for (const link of graph.links) {
-    const from = standsIn.get(end(link.target)), to = standsIn.get(end(link.source));
+    const [from, to] = endsAt.get(link) ?? [standsIn.get(end(link.target)), standsIn.get(end(link.source))];
     if (from === undefined || to === undefined || from === to) continue;
     const key = JSON.stringify([from, to]), line = lines.get(key) ?? { from, to, links: [], count: 0, asked: false };
     lines.set(key, line);
@@ -205,7 +250,9 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
 
   const screen = screenOf(controller), { frame, room } = screen;
 
-  const lanes = room.width / READ_SCALE >= 3 * CARD + 2 * LANES ? LANES : LANES / 2;
+  const busiest = busiestOf([...lines.values()], directoryOf), lineWide = roadWidthOf(busiest, state.tuning.localMap.roadWidth), usual = room.width / READ_SCALE >= 3 * CARD + 2 * LANES ? LANES : LANES / 2;
+  // A busy road has more room, in whole steps.
+  const lanes = usual + (state.tuning.localMap.roads > 0 ? Math.max(0, Math.ceil((busiest * lineWide - 2 * STEP) / STEP)) * STEP : 0);
   /**
    * The columns a list of so many names is read down in. It fills those its folder has already before it is higher than a
    * third of the window, so that what is held stays in sight below it, and takes more of its own only where it is long;
@@ -225,20 +272,21 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const context = { ...controller.cardContext, registerAnchor: () => undefined };
   const alone = unconnectedOf(graph);
   const openNames = (file: string): Set<string> => new Set([...sheets.values()].filter(sheet => sheet.from === file).map(sheet => sheetSymbol(sheet.key)));
-  for (const [id, at] of standsIn) {
-    if (id !== at) continue;
-    const node = files.get(id)!, standsHeld = isHeld.has(id), names = touched.get(id) ?? new Set<string>(), open = openNames(id);
-    const unconnected = aloneOn(node, alone.get(id));
+  for (const id of [...[...standsIn].flatMap(([file, at]) => file === at ? [file] : []), ...[...twins].flatMap(([key, twin]) => twin.list ? [] : [key])]) {
+    const file = originOf(id), other = elsewhere(id), again = id !== file;
+    const node = files.get(file)!, standsHeld = isHeld.has(file) && !again, names = (standsHeld ? touched.get(file) : said.get(id)) ?? new Set<string>(), open = again ? new Set<string>() : openNames(file);
+    const unconnected = aloneOn(node, alone.get(file));
     const order = standsHeld ? undefined : orderOf(id);
     const columns = standsHeld && controller.quietShown.has(id) && quietNames(node, { alone: unconnected, touched: names }) > LONG && room.width / READ_SCALE >= wideOf(TWICE) ? TWICE : 1;
     if (columns > 1) wide.set(id, columns);
     const presentation = context.presentation(node), about = standsHeld && state.showDescriptions !== false ? controller.aboutOf(node) : undefined;
     wanted.set(id, {
       kind: "file",
-      signature: JSON.stringify([standsHeld, [...names].sort(), order, [...open], controller.quietShown.has(id), columns, about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
+      signature: JSON.stringify([other, standsHeld, [...names].sort(), order, [...open], controller.quietShown.has(id), columns, about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
         presentation.testBacking.map(test => test.id), presentation.docBacking.length, presentation.symbolOrder, (node.publicSymbols ?? []).filter(symbol => presentation.isDirectlyPinned(symbol))]),
-      build: () => createFileThing(context, node, { held: standsHeld, touched: names, order, open, alone: unconnected, about, filtered: filtered.get(id), toggleSheet: symbol => controller.toggleSheet(sheetKey(id, symbol)),
-        quiet: { shown: controller.quietShown.has(id), toggle: () => controller.toggleQuiet(id) }, columns })
+      build: () => createFileThing(context, node, { held: standsHeld, touched: names, order, open, alone: unconnected, about, filtered: standsHeld ? filtered.get(id) : undefined, toggleSheet: symbol => controller.toggleSheet(sheetKey(file, symbol)),
+        quiet: { shown: controller.quietShown.has(id), toggle: () => controller.toggleQuiet(id) }, columns,
+        ...(other !== null ? { twin: { id: again ? id : undefined, held: isHeld.has(file), go: () => controller.goToThing(other, file) } } : {}) })
     });
   }
   // A folder says by name only what does not stand in it as a card, or as a folder of its own; but a line that was pressed
@@ -248,8 +296,10 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const directories = new Set([...folders.keys(), ...opened]);
   for (const directory of directories) {
     const linked = folders.get(directory) ?? new Set<string>(), whole = opened.has(directory), inside = contents.get(directory), before = old?.names.get(directory);
-    const mostLinked = new Set([...linked].sort((a, b) => Number(isHeld.has(b)) - Number(isHeld.has(a)) || weight(b) - weight(a) || (a < b ? -1 : 1)).slice(0, linked.size <= NAMED.all ? NAMED.all : NAMED.most));
-    const members = [...whole ? new Set([...linked, ...inside?.files ?? []]) : linked].filter(id => standsIn.get(id) !== id || before?.has(id));
+    // What stands as a card of its own takes no line here, nor the place of another's.
+    const isLine = (id: string): boolean => standsIn.get(id) !== id || before?.has(id) === true, lines = [...linked].filter(isLine);
+    const mostLinked = new Set(lines.sort((a, b) => Number(isHeld.has(b)) - Number(isHeld.has(a)) || weight(b) - weight(a) || (a < b ? -1 : 1)).slice(0, lines.length <= NAMED.all ? NAMED.all : NAMED.most));
+    const members = [...whole ? new Set([...linked, ...inside?.files ?? []]) : linked].filter(isLine);
     const bare = new Map<string, number>();
     for (const id of members) bare.set(files.get(id)!.name, (bare.get(files.get(id)!.name) ?? 0) + 1);
     // The lines that stood before all of it was asked for keep their places, above the line that asked.
@@ -260,7 +310,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
       ...members.map(id => {
         const node = files.get(id)!, twin = bare.get(node.name)! > 1, folder = directoryOf(id).split("/").pop();
         return { id, name: twin && folder ? `${folder}/${node.name}` : node.name, path: node.codeRelativePath, kind: kindOf(node), folder: false,
-          said: whole || mostLinked.has(id), touched: linked.has(id), out: isHeld.has(id), holds: 0 };
+          said: whole || mostLinked.has(id), touched: linked.has(id), out: isHeld.has(id), holds: 0, twice: [...twins].some(([key, each]) => each.list && each.of === directory && said.get(key)?.has(id)) || elsewhere(id) !== null };
       }).sort((a, b) => a.name.localeCompare(b.name))
     ].sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)));
     if (!entries.length) continue;
@@ -269,17 +319,34 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     wanted.set(directory, {
       kind: "folder", signature: JSON.stringify([name, whole, early, columns, entries]),
       build: () => createFolderThing({ path: directory, name, columns, early, entries, toggle: () => controller.toggleFolder(directory),
-        press: entry => entry.folder ? controller.toggleFolder(entry.id) : entry.out ? controller.options.onCloseNode(entry.id) : controller.options.onPressPin(entry.id, "*") })
+        press: entry => entry.folder ? controller.toggleFolder(entry.id) : controller.hold({ thing: directory, key: entry.id }) })
     });
   }
+  // A list whose folder has files of both sides stands in two parts.
+  const inBoth = (list: string, file: string): boolean => [...twins].some(([key, twin]) => twin.list && originOf(key) === originOf(list) && said.get(key)?.has(file)) && (folders.get(originOf(list))?.has(file) ?? false);
+  for (const [key, twin] of twins) if (twin.list) {
+    const inside = [...new Set([...said.get(key) ?? [], ...pressedIn.get(key) ?? []])], named = new Set([...inside].sort((a, b) => weight(b) - weight(a) || (a < b ? -1 : 1)).slice(0, inside.length <= NAMED.all ? NAMED.all : NAMED.most).concat(pressedIn.get(key) ?? []));
+    const entries = inside.map((id): FolderEntry => ({ id, name: files.get(id)!.name, path: files.get(id)!.codeRelativePath, kind: kindOf(files.get(id)!), folder: false, said: named.has(id), touched: said.get(key)?.has(id) === true, out: isHeld.has(id), holds: 0, twice: inBoth(key, id) })).sort((a, b) => a.name.localeCompare(b.name));
+    const name = twin.of === "" ? controller.rootLabel : twin.of.split("/").pop()!;
+    wide.set(key, 1);
+    wanted.set(key, { kind: "folder", signature: JSON.stringify([name, entries]), build: () => { const card = createFolderThing({ path: twin.of, name, columns: 1, early: 0, entries, toggle: () => controller.toggleFolder(twin.of), press: entry => controller.hold({ thing: key, key: entry.id }) }); card.dataset.twin = key; return card; } });
+  }
   for (const folder of [...out.keys()]) if (!sheets.has(folder) && !wanted.has(folder)) out.delete(folder);
+  // What was pressed may stand elsewhere now, or once and no longer twice.
+  if (press && isTwin(press.thing) !== wanted.has(press.thing) || press && !wanted.has(press.thing)) {
+    const { thing, key } = press, of = originOf(thing), places = [of, ...twins.keys()].filter(id => originOf(id) === of && wanted.has(id));
+    const now = places.find(id => key === null || said.get(id)?.has(key)) ?? places[0];
+    if (now !== undefined && !wanted.has(thing)) press = { ...press, thing: now };
+  }
+  const shows = new Map<string, { thing: string; file: string }>();
+  if (splits) for (const [key, { home: { id } }] of sheets) { const thing = standsIn.get(id); if (id !== sheetFile(key) && thing !== undefined) shows.set(key, { thing, file: id }); }
   for (const [key, sheet] of sheets) {
     const open = new Set([...sheets.values()].filter(each => each.from === key).map(each => each.key));
     const symbol = sheet.home.publicSymbolsExtended?.find(each => each.anchor === sheet.anchor && sheet.anchor !== undefined)?.name;
     const pinned = new Set(controller.pins.entries.filter(pin => pin.nodeId === sheet.home.id).map(pin => pin.symbol));
     const about = (symbol !== undefined ? controller.aboutOf(sheet.home, symbol) : undefined) ?? sheet.summary;
-    wanted.set(key, { kind: "sheet", signature: JSON.stringify([about, [...open], [...pinned], sheet.many]),
-      build: () => createSheet(sheet, about, { open, pinned, close: () => controller.toggleSheet(key), toggle: part => controller.toggleSheet(part), read: () => controller.readNode(sheet.home, symbol), toHome: () => controller.options.onPressPin(sheet.home.id, "*") }) });
+    wanted.set(key, { kind: "sheet", signature: JSON.stringify([about, [...open], [...pinned], sheet.many, shows.get(key)]),
+      build: () => createSheet(sheet, about, { open, pinned, close: () => controller.toggleSheet(key), toggle: part => controller.toggleSheet(part), read: () => controller.readNode(sheet.home, symbol), toHome: () => controller.options.onPressPin(sheet.home.id, "*"), ...(shows.has(key) ? { twin: () => controller.goToThing(shows.get(key)!.thing, sheet.home.id) } : {}) }) });
   }
 
   const boxesBefore = stage.pose ? new Map([...stage.wrappers].flatMap(([id, wrapper]) => old?.names.has(id) || wrapper.firstElementChild ? [[id, old?.names.get(id) ?? namesIn(wrapper, mirrored)] as const] : [])) : new Map<string, Map<string, NameBox>>();
@@ -291,12 +358,12 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
       if (previousPose) entering.push(wrapper);
     }
     wrapper.className = `local-column center thing thing--${kind}`;
-    wrapper.classList.toggle("thing--held", isHeld.has(id) || out.has(id));
+    wrapper.classList.toggle("thing--held", isHeld.has(originOf(id)) || out.has(id));
     delete wrapper.dataset.column;
     const cached = stage.cardCache.get(id), key = `${kind}\0${signature}`;
-    if (cached?.kind !== "thing" || cached.signature !== key || cached.nodeRef !== files.get(id)) {
+    if (cached?.kind !== "thing" || cached.signature !== key || cached.nodeRef !== files.get(originOf(id))) {
       wrapper.replaceChildren(build());
-      stage.cardCache.set(id, { kind: "thing", signature: key, nodeRef: files.get(id), anchors: [] });
+      stage.cardCache.set(id, { kind: "thing", signature: key, nodeRef: files.get(originOf(id)), anchors: [] });
       rebuilt.add(id);
     }
     if (wrapper.parentElement !== root) root.append(wrapper);
@@ -331,14 +398,14 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const nameAt: ThingsPicture["nameAt"] = (thing, file, symbol, uses) => {
     const here = names.get(thing);
     if (!here) return null;
-    if (thing === file) { const name = nameHere(files.get(file), symbol) ?? (uses ? INTERNAL_SYMBOL : null); return name && here.has(name) ? name : null; }
+    if (originOf(thing) === file) { const name = nameHere(files.get(file), symbol) ?? (uses ? INTERNAL_SYMBOL : null); return name && here.has(name) ? name : null; }
     if (here.has(file)) return file;
     for (let up = directoryOf(file); up !== ""; up = parentDirectory(up)) if (here.has(up)) return up;
     return here.has(REST) ? REST : null;
   };
   const all = [...lines.values()];
   /** A file's card that no window this high shows whole. */
-  const isHigh = (id: string): boolean => files.has(id) && sizes.get(id)!.height * READ_SCALE > room.height;
+  const isHigh = (id: string): boolean => files.has(originOf(id)) && sizes.get(id)!.height * READ_SCALE > room.height;
   /** Which row of its card a line stands in, counted from the title or the first line. */
   const rowOf = (thing: string, name: string | null): number => {
     const line = name === null ? undefined : names.get(thing)?.get(name);
@@ -352,14 +419,14 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   // What an open name is made of comes out under its card, and beside one that is higher than the window, level with the name.
   const isAside = (key: string): boolean => sheets.has(key) && isHigh(out.get(key)!.thing);
   const standingCards = [...wanted].map(([id, { kind }]): HeldCard => ({ id, column: kind === "folder" ? columnOf(id) : undefined, rows: sizes.get(id)!.rows, held: isHeld.has(id), wide: wide.get(id),
-    folder: kind === "sheet" ? directoryOf(sheetFile(id)) : kind === "folder" ? id : directoryOf(id), under: kind === "sheet" && !isAside(id) ? out.get(id)!.thing : undefined, list: kind === "folder" && !folders.has(id) }));
+    folder: twins.has(id) ? twins.get(id)!.list ? originOf(id) : directoryOf(originOf(id)) : kind === "sheet" ? directoryOf(sheetFile(id)) : kind === "folder" ? id : directoryOf(id), under: kind === "sheet" && !isAside(id) ? out.get(id)!.thing : undefined, list: kind === "folder" && !twins.has(id) && !folders.has(id) }));
   const joining = new Map<string, HeldLine>();
   for (const line of all) if (line.asked) for (const link of line.links) {
     const at = rowOf(line.from, nameAt(line.from, end(link.target), link.targetSymbol, false)), on = rowOf(line.to, nameAt(line.to, end(link.source), link.sourceSymbol, true));
     joining.set(JSON.stringify([line.from, at, line.to, on]), { from: line.from, at, to: line.to, on });
   }
 
-  const standingLines = [...joining.values()], weights = { ...startCostsOf(state.tuning.localMap), tightness: TIGHTNESS };
+  const standingLines = [...joining.values()], weights = { ...startCostsOf(state.tuning.localMap), tightness: TIGHTNESS, through: state.tuning.localMap.through, stay: state.tuning.localMap.stay, roadWidth: state.tuning.localMap.roads > 0 ? lineWide : 0 };
   const broughtOut = [...directories.keys()].flatMap(list => [...names.get(list)?.keys() ?? []].flatMap(id => id !== REST && (standsIn.get(id) === id || wanted.has(id)) ? [{ list, at: rowOf(list, id), card: id }] : []))
     .concat([...sheets.keys()].filter(isAside).map(key => ({ list: out.get(key)!.thing, at: rowOf(out.get(key)!.thing, out.get(key)!.key), card: key })));
 
@@ -381,19 +448,17 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   }
   const fromOrigin = old?.origin ?? { left: 0, top: 0 };
   const camera = { ...controller.mapTransform }, view = viewOf(camera, fromOrigin);
-  let trail = old && old.camera && sameView(old.camera, camera) ? old.trail : [];
-  const pressName = press ? JSON.stringify([press.thing, press.key, press.control]) : null;
-  const asksNow = JSON.stringify([held, controller.pins.entries.map(pin => [pin.nodeId, pin.symbol]), [...opened], [...sheets.keys()], [...controller.quietShown]]);
-  const last = trail.at(-1), undo = last && (pressName === null ? last.asks === asksNow && old!.asks !== asksNow : last.press === pressName) ? last : null;
   /** What was pressed, and the room the window has above and below it once the view has stepped back as far as it does by itself. */
   const handOf = (): Hand | null => {
     const top = !press ? undefined : press.key === NAME ? old?.folders.find(({ directory }) => directory === press.thing)?.top : was.get(press.thing)?.top;
     if (top === undefined) return null;
-    const k = Math.min(view.k, READ_SCALE), y = press!.top - (press!.top - top * view.k - view.dy) / view.k * k;
-    return { id: press!.thing, folder: press!.key === NAME, above: (y - room.top) / k, below: (room.top + room.height - y) / k };
+    // A name stays under the hand though its card says more above it: the card's top then stands that much higher.
+    const { thing, key } = press!, line = key === null || key === NAME ? undefined : names.get(thing)?.get(key), before = line && old?.names.get(thing)?.get(key!), lower = line && before ? line.top - before.top : 0;
+    const k = Math.min(view.k, READ_SCALE), y = press!.top - (press!.top - (top - lower) * view.k - view.dy) / view.k * k;
+    return { id: thing, folder: key === NAME, above: (y - room.top) / k, below: (room.top + room.height - y) / k, lower };
   };
   /** Whether the same files stand here as before, so that only a list or a sheet came or went. */
-  const isMore = !!old && [...wanted].every(([id, { kind }]) => kind !== "file" || old.places.has(id)) && [...old.places.keys()].every(id => !files.has(id) || wanted.has(id));
+  const isMore = !!old && [...wanted].every(([id, { kind }]) => kind !== "file" || old.places.has(id)) && [...old.places.keys()].every(id => !files.has(originOf(id)) || wanted.has(id));
   // Where everything stands now. The same press again puts everything back where it was.
   const isSame = undo !== null && undo.places.size === wanted.size && [...wanted.keys()].every(id => undo.places.has(id));
   const { places, folders: outlines } = isSame ? { places: new Map([...undo.places].map(([id, place]) => [id, { ...place, height: sizes.get(id)!.height }])), folders: undo.folders }
@@ -475,7 +540,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   });
   leaving.push(...outlinesDrawn.leaving);
   if (previousPose) entering.push(...outlinesDrawn.entering);
-  const items = new Map<string, PosedItem>([...places].map(([id, place]) => [id, { id, host: "", left: place.left - origin.left, top: place.top - origin.top, width: place.width, height: place.height, ...(files.has(id) ? { above: BUTTONS } : {}) }]));
+  const items = new Map<string, PosedItem>([...places].map(([id, place]) => [id, { id, host: "", left: place.left - origin.left, top: place.top - origin.top, width: place.width, height: place.height, ...(files.has(originOf(id)) ? { above: BUTTONS } : {}) }]));
   const pose: Pose = { items, boxes: new Map(outlines.map(folder => [folderKey(folder.directory), posedFolder(folder, origin)])), pictureWidth: whole.width, pictureHeight: whole.height + BUTTONS };
 
   // The camera: what was pressed stays under the pointer while the view steps back only as far as what came out needs.
@@ -494,7 +559,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   trail = undo ? trail.slice(0, -1) : old && (pressName !== null || old.asks !== asksNow) ? [...trail, { press: pressName, asks: old.asks, view, places: old.places, folders: old.folders }].slice(-40) : trail;
   const goalCamera = cameraOf(goal, origin);
 
-  const things: ThingsPicture = { places, folders: outlines, laid, columns: new Map([...wide].flatMap(([id, count]) => count > 1 && directories.has(id) ? [[id, Array.from({ length: count }, (_, column) => column * (CARD + lanes))] as const] : [])), origin, lines: all, names, sheets, out, opened: new Set(opened), nameAt, apart: disambiguateHopContexts([...standsIn.keys()]), held: isHeld, isMaybe: link => asks(link) === "maybe", camera: goalCamera, first: !previousPose && !press, mirrored, asks: asksNow, trail,
+  const things: ThingsPicture = { places, folders: outlines, laid, columns: new Map([...wide].flatMap(([id, count]) => count > 1 && directories.has(id) ? [[id, Array.from({ length: count }, (_, column) => column * (CARD + lanes))] as const] : [])), origin, lines: all, busiest, names, sheets, out, opened: new Set(opened), nameAt, apart: disambiguateHopContexts([...standsIn.keys()]), held: isHeld, twins, shows, isFile: id => files.has(id), isMaybe: link => asks(link) === "maybe", camera: goalCamera, first: !previousPose && !press, mirrored, asks: asksNow, trail,
     arrival: () => { const now = screenOf(controller); return cameraOf(firstView(boxes, heldNow(), now.room), origin, now); } };
   stage.things = things;
   stage.turned = previousPose !== null && stage.picture !== null && stage.picture !== "things";
@@ -506,6 +571,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   controller.branches = graphOf(controller, standsIn, files, all, touched);
   controller.currentSubgraph = controller.branches.subgraph;
   controller.previousTops = null;
+  controller.keepHold();
   // What is closed from the keyboard gives the focus back to the line it came out of.
   for (let from = focus && old?.out.get(focus.thing); focus && from && !stage.wrappers.has(focus.thing); from = old?.out.get(focus.thing)) Object.assign(focus, from, { button: "thing-opens" });
   if (focus) {
@@ -537,7 +603,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
       before.width = item.width;
       continue;
     }
-    const came = out.get(id), source = from.items.get(came?.thing ?? press?.thing ?? beside.get(id)?.of ?? "") ?? items.get(came?.thing ?? "");
+    const came = out.get(id), source = from.items.get(came?.thing ?? (isTwin(id) ? originOf(id) : undefined) ?? press?.thing ?? beside.get(id)?.of ?? "") ?? items.get(came?.thing ?? "");
     const line = source && names.get(source.id)?.get(came?.key ?? press?.key ?? "");
     if (source) from.items.set(id, { ...item, left: source.left + (line?.left ?? Math.max(0, (source.width - item.width) / 2)), top: source.top + (line?.top ?? 0) });
   }
@@ -683,7 +749,27 @@ function focusedLine(root: HTMLElement): { thing: string; key: string | null; bu
 /** The thing an element belongs to: a file, a folder or an open name's sheet. */
 export function thingOf(element: Element): string | null {
   const card = element.closest<HTMLElement>(".node-card, .thing-sheet, .thing-folder, .local-directory-closed");
-  return card ? card.dataset.id ?? card.dataset.sheet ?? card.dataset.directory ?? null : null;
+  return card ? card.dataset.twin ?? card.dataset.id ?? card.dataset.sheet ?? card.dataset.directory ?? null : null;
+}
+
+/** The pairs of things whose lines lead back while each thing stands once, by their names. */
+function circlesOf(threads: readonly Thread[], folder: (thing: string) => string, held: ReadonlySet<string>): Set<string> {
+  const pairs = new Map<string, { key: string; line: HeldLine }>(), rows = new Map<string, Map<string, number>>();
+  const rowOf = ({ thing, file, name }: Thread["from"]): number => { const own = rows.get(thing) ?? rows.set(thing, new Map()).get(thing)!, key = thing === file ? name ?? "" : file; return own.get(key) ?? own.set(key, own.size).get(key)!; };
+  for (const { from, to } of threads) { const line = { from: from.thing, at: rowOf(from), to: to.thing, on: rowOf(to) }; pairs.set(JSON.stringify(line), { key: JSON.stringify([from.thing, to.thing]), line }); }
+  const all = [...pairs.values()], back = linesBack([...rows.keys()].sort((a, b) => Number(held.has(b)) - Number(held.has(a))).map(id => ({ id, folder: folder(id), rows: 1, held: held.has(id) })), all.map(({ line }) => line));
+  return new Set([...back].map(index => all[index].key));
+}
+
+/** What a picture split so would cost, by as many rows as its cards have names, and by its width, which the layout itself does not count. */
+function roughPrice({ threads, twins }: Split<Thread>, isHeld: (file: string) => boolean, own: (file: string) => number, folder: (thing: string) => string): number {
+  const rows = new Map<string, Map<string, number>>();
+  const rowOf = ({ thing, file, name }: Thread["from"]): number => { const all = rows.get(thing) ?? rows.set(thing, new Map()).get(thing)!, key = originOf(thing) === file ? name ?? "" : file; return 1 + Math.min(all.get(key) ?? all.set(key, all.size).get(key)!, originOf(thing) === file ? Infinity : NAMED.most); };
+  const lines = threads.map(({ from, to }): HeldLine => ({ from: from.thing, at: rowOf(from), to: to.thing, on: rowOf(to) }));
+  const cards = [...rows].map(([id, names]): HeldCard => ({ id, held: isHeld(id), rows: 3 + (isHeld(id) ? Math.min(30, own(id)) : twins.get(id)?.list || folder(originOf(id)) === originOf(id) ? Math.min(NAMED.all, names.size) : names.size), folder: folder(originOf(id)) }));
+  // A search this short picks what the whole one picks in nearly all pictures; none at all picks by chance.
+  const { price, folders } = layoutHeld(cards.sort((a, b) => Number(b.held) - Number(a.held)), lines, [], null, ROUGH);
+  return price + WEIGHTS.height * folders[0].width;
 }
 
 /** The picture as the rest of the map reads it: its files, and what joins them. */
@@ -691,10 +777,10 @@ function graphOf(controller: LocalViewController, standsIn: ReadonlyMap<string, 
   const nodes = [...standsIn].flatMap(([id, at]) => id === at ? [files.get(id)!] : []), shown = new Set(nodes.map(node => node.id));
   const links: LocalEdge[] = [], unshown: LocalEdge[] = [];
   for (const line of lines) {
-    const edge: LocalEdge = { sourceId: line.to, targetId: line.from, direction: "inbound", kind: line.links[0].kind, gathered: line.links.length,
+    const from = originOf(line.from), to = originOf(line.to), edge: LocalEdge = { sourceId: to, targetId: from, direction: "inbound", kind: line.links[0].kind, gathered: line.links.length,
       standsFor: line.links.map(({ sourceSymbol, targetSymbol, referenceCount, kind }) => ({ sourceSymbol, targetSymbol, referenceCount, kind })) };
     if (!line.asked) unshown.push(edge);
-    else if (shown.has(line.from) && shown.has(line.to)) links.push(edge);
+    else if (shown.has(from) && shown.has(to)) links.push(edge);
   }
   return {
     subgraph: { center: controller.subject, nodes, links, inboundIds: new Set(), outboundIds: new Set() },
@@ -704,9 +790,33 @@ function graphOf(controller: LocalViewController, standsIn: ReadonlyMap<string, 
   };
 }
 
+/** How thoroughly a picture is laid out only to be priced against another: enough to tell them apart, in a small part of the time. */
+const ROUGH = { starts: 2, turns: 0, straightened: 0 };
+
 /** Close a sheet with everything opened from it, or open it; the sheets above it stay. */
 export function toggled(open: ReadonlySet<string>, key: string): Set<string> {
   return open.has(key) ? new Set([...open].filter(each => !isUnder(each, key))) : new Set([...open, key]);
+}
+
+/** How wide one line of a road is: as asked, or less in a picture whose busiest road would then be wider than the room it can have. */
+const WIDEST = 168;
+/** The width that a line of this picture has. */
+export function roadWidthOf(busiest: number, asked: number): number {
+  return Math.min(asked, WIDEST / Math.max(1, busiest));
+}
+/** How many lines the busiest road can have. What joins only one other thing stands beside it, and needs no road there. */
+export function busiestOf(lines: readonly PairLine[], folderOf: (file: string) => string): number {
+  const drawn = lines.filter(({ asked }) => asked), joins = new Map<string, number>(), roads = new Map<string, Set<string>>();
+  for (const { from, to } of drawn) for (const id of [from, to]) joins.set(id, (joins.get(id) ?? 0) + 1);
+  // A list of a folder's files stands in that folder.
+  const chain = (id: string, link: PairLine["links"][number]): string[] => { const of = originOf(id), folder = of === end(link.source) || of === end(link.target) ? folderOf(of) : of; return folder.split("/").map((_, index, all) => all.slice(0, index + 1).join("/")); };
+  for (const { from, to, links } of drawn) {
+    if (joins.get(from)! < 2 || joins.get(to)! < 2) continue;
+    const road = JSON.stringify(roadEnds(from, to, new Map([[from, chain(from, links[0])], [to, chain(to, links[0])]]))), all = roads.get(road) ?? roads.set(road, new Set()).get(road)!;
+    // A line ends at a name of a card, or at a file of a list.
+    for (const link of links) all.add(JSON.stringify([from, from === end(link.target) ? link.targetSymbol : end(link.target), to, to === end(link.source) ? link.sourceSymbol : end(link.source)]));
+  }
+  return Math.max(0, ...[...roads.values()].map(all => all.size));
 }
 
 /** Draw the lines of the picture as it stands on this frame, and light what the attended line reaches. */
@@ -719,20 +829,20 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
   // What passes under a pointer that lies still while the picture moves is not pointed at.
   const pointed = controller.attention && things.places.has(controller.attention.thing) && (!stage.move || controller.attention.thing === stage.move.by) ? controller.attention : null;
   // A folder's line whose file or folder stands on its own is about that one, wherever it stands.
-  const stands = pointed?.key != null && !files.has(pointed.thing) && !things.sheets.has(pointed.thing) && things.places.has(pointed.key);
+  const stands = pointed?.key != null && !files.has(originOf(pointed.thing)) && !things.sheets.has(pointed.thing) && things.places.has(pointed.key);
   const attention = stands ? { thing: pointed.key!, key: null } : pointed;
   const reached = drawThingWires({
     runtime: controller.runtime, picture: things, items: inParts(pose.items, things.columns), standing: inParts(stage.move?.to.items ?? pose.items, things.columns), offset: { left: root.offsetLeft, top: root.offsetTop },
-    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, mirrorAxis: things.mirrored ? root.offsetLeft : null,
+    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, roads: controller.options.state.tuning.localMap.roads, roadWidth: roadWidthOf(things.busiest, controller.options.state.tuning.localMap.roadWidth), lit: controller.litLines, mirrorAxis: things.mirrored ? root.offsetLeft : null,
     presence: id => { const opacity = stage.wrappers.get(id)?.style.opacity; return opacity ? Number(opacity) : 1; },
     answer: carries => ({ words: wireWords(carries, name), carries: [...carries], names: new Map(carries.flatMap(edge => [[edge.sourceId, name(edge.sourceId)], [edge.targetId, name(edge.targetId)]] as const)) })
   });
   if (stands) reached.things.add(pointed.thing);
   // The names of the same file that use the one pointed at, or that it uses, are lit beside it.
-  const own = attention?.key != null && !stage.move && !things.sheets.has(attention.thing) ? files.get(attention.thing) : undefined;
+  const own = attention?.key != null && !stage.move && !things.sheets.has(attention.thing) ? files.get(originOf(attention.thing)) : undefined;
   if (own) for (const { sourceSymbol, targetSymbol } of buildSelfLoopEdges(own)) {
-    const ends = [sourceSymbol, targetSymbol].map(symbol => things.nameAt(own.id, own.id, symbol, false));
-    if (ends.includes(attention!.key) && ends[0] !== ends[1]) for (const key of ends) if (key !== null) reached.names.push({ thing: own.id, key });
+    const ends = [sourceSymbol, targetSymbol].map(symbol => things.nameAt(attention!.thing, own.id, symbol, false));
+    if (ends.includes(attention!.key) && ends[0] !== ends[1]) for (const key of ends) if (key !== null) reached.names.push({ thing: attention!.thing, key });
   }
   // Pointing at a sheet's own line changes nothing beyond the sheet. What was opened, and what it came out of, never steps back.
   const lights = attention !== null && !things.sheets.has(attention.thing) && reached.things.size > 1;
@@ -743,6 +853,7 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
   const lit = new Set(reached.names.flatMap(({ thing, key }) => stage.wrappers.get(thing)?.querySelector(`[data-key="${CSS.escape(key)}"]`) ?? []));
   for (const element of root.querySelectorAll(".thing-lit")) if (!lit.has(element)) element.classList.remove("thing-lit");
   for (const element of lit) element.classList.add("thing-lit");
+  controller.markHeld();
   fillPins(controller.runtime.container, pinsAt(stage, reached.ends));
 }
 

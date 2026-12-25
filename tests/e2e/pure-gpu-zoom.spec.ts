@@ -151,6 +151,7 @@ test("Fit names the files at both ends of a hop and the closed folders: a card's
 
   // A file's name is the same button at every distance.
   await card.locator(".local-file-name").click();
+  await page.locator("#small-panel").getByRole("button", { name: "Read", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("palette.ts");
 });
 

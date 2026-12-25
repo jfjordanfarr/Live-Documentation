@@ -278,6 +278,26 @@
             <output id="tuning-column-gap-value">100</output>
           </label>
           <label class="tuning-slider">
+            <span>Shared Roads</span>
+            <input type="range" id="tuning-roads" min="0" max="8" step="0.5" value="0" />
+            <output id="tuning-roads-value">0</output>
+          </label>
+          <label class="tuning-slider">
+            <span>Wire Width</span>
+            <input type="range" id="tuning-road-width" min="0.5" max="5" step="0.25" value="2" />
+            <output id="tuning-road-width-value">2</output>
+          </label>
+          <label class="tuning-slider">
+            <span>Through Other Folders</span>
+            <input type="range" id="tuning-through" min="0" max="1000" step="25" value="400" />
+            <output id="tuning-through-value">400</output>
+          </label>
+          <label class="tuning-slider">
+            <span>Staying Put</span>
+            <input type="range" id="tuning-stay" min="0" max="10" step="0.5" value="2" />
+            <output id="tuning-stay-value">2</output>
+          </label>
+          <label class="tuning-slider">
             <span>Membrane Evenness</span>
             <input type="range" id="tuning-membrane-evenness" min="0" max="10" step="0.25" value="5" />
             <output id="tuning-membrane-evenness-value">5</output>
@@ -346,6 +366,13 @@
             <span>Lace Taper</span>
             <input type="range" id="tuning-self-loop-taper" min="0" max="1" step="0.1" value="0.5" />
             <output id="tuning-self-loop-taper-value">0.5</output>
+          </label>
+          <label class="tuning-slider">
+            <span>Twins</span>
+            <select id="tuning-twins">
+              <option value="on" selected>On</option>
+              <option value="off">Off</option>
+            </select>
           </label>
           <label class="tuning-slider">
             <span>Symbol Order</span>

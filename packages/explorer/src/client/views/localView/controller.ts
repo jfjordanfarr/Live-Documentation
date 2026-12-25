@@ -18,7 +18,7 @@ import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { fileAllowedByFilters, isShowConnectionsEnabled, type CardArrangement, type InspectionTarget } from "../../types";
 import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
-import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, retainFile, type PinSet } from "../pin-state";
+import { EMPTY_PIN_SET, INTERNAL_SYMBOL, isSymbolPinned as isExplorationPin, retainFile, type PinSet } from "../pin-state";
 import {
   buildNormalizedAnchorKey,
   tryBuildNormalizedKeyFromAnchorKey
@@ -97,9 +97,10 @@ import {
   syncWireFlowPulses
 } from "./symbol-highlight";
 import { NAME } from "./thing-folders";
-import { drawPicture, flashLine, flashThing, nameHere, renderThings, thingOf, toggled, type Press } from "./thing-renderer";
+import { drawPicture, flashLine, flashThing, nameHere, renderThings, roadWidthOf, thingOf, toggled, type Press } from "./thing-renderer";
 import type { Attention } from "./thing-wires";
 import { FAR, READ_SCALE, withThoseOut } from "./things";
+import { originOf } from "./twins";
 import type {
   ColumnRole,
   LocalViewApi,
@@ -257,6 +258,7 @@ export class LocalViewController implements LocalViewApi {
       this.focusElement(badge);
     },
     readNode: (node, symbol) => this.readNode(node, symbol),
+    holdNode: (node, symbol) => this.hold({ thing: node.id, key: symbol ?? null }),
     showNodeActions: (node, symbol, anchor) => this.showNodeActions(node, symbol, anchor),
     showDirectoryActions: (directory, anchor) => this.showDirectoryActions(directory, anchor),
     highlightSymbolConnections: (nodeId, symbol) => {
@@ -597,14 +599,14 @@ export class LocalViewController implements LocalViewApi {
       this.cardBodyTap = null;
       if (event.type === "pointerup" && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 6) {
         const selected = getSelection()?.toString().trim() ?? "";
-        if (!selected) this.toggleActiveHop(tap.cardId);
+        if (!selected) this.hold({ thing: tap.cardId, key: null });
       }
     }
     if (this.groundTap?.pointerId === event.pointerId) {
       const tap = this.groundTap;
       this.groundTap = null;
-      if (event.type === "pointerup" && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 6 && this.activeHopId !== null) {
-        this.setActiveHop(null);
+      if (event.type === "pointerup" && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 6 && (this.holding || this.activeHopId !== null)) {
+        this.hold(null);
       }
     }
     if (!this.pointers.delete(event.pointerId)) {
@@ -652,11 +654,26 @@ export class LocalViewController implements LocalViewApi {
       onOpenReference: options.onOpenReference,
       following: () => !!this.getActivePath()?.exact,
       ride: (band, id, unseen) => this.goTo(id, band, unseen),
+      hop: (end, band) => void this.hop(end, false, band),
+      pointed: what => { if (this.pointed === null) this.options.onPoint?.(what); },
+      lit: keys => {
+        const same = keys === null ? this.litLines === null : this.litLines !== null && keys.length === this.litLines.size && keys.every(key => this.litLines!.has(key));
+        if (same) return;
+        this.litLines = keys && new Set(keys);
+        this.drawConnections();
+      },
       room: () => this.framePlaceForFrame(),
       layer: () => this.container.parentElement,
       container: this.container,
       overlay: this.overlay,
       scale: () => this.mapTransform.k,
+      taken: () => {
+        if (!this.holding) return;
+        this.holding = null;
+        this.setActiveHop(null);
+        this.options.onHold?.(null);
+      },
+      roadWidth: () => this.stage?.things ? roadWidthOf(this.stage.things.busiest, this.options.state.tuning.localMap.roadWidth) : 2,
       enabled: () => this.isShown() && !this.container.parentElement?.hasAttribute("data-comparing"),
       dragging: () => this.runtime.isDragging || this.pinch !== null,
       moving: () => this.cameraMoving || !!this.stage?.move || !!this.mirrorMotion
@@ -1249,17 +1266,137 @@ export class LocalViewController implements LocalViewApi {
 
   /** One kind of picture gives way to the other: what was lit and drawn for the pointer goes with it. */
   forgetHover(): void {
-    this.flowHover = this.closedDirectoryHover = this.activeHopId = this.attention = null;
+    this.flowHover = this.closedDirectoryHover = this.activeHopId = this.pointed = null;
     this.applyFlowHover(false);
     clearConnections(this.runtime);
   }
 
   /** What the pointer or the keyboard is on in the held picture. */
-  attention: Attention | null = null;
+  private pointed: Attention | null = null;
+  /** What was pressed: its light stays while the pointer goes elsewhere, until the same press, a press beside it, or Escape. */
+  private holding: Attention | null = null;
+  /** What the picture is lit for: what is pointed at, or else what the panel is about. */
+  get attention(): Attention | null {
+    return this.pointed ?? this.holding;
+  }
+  /** The lines the wire's panel holds lit, by their keys. */
+  litLines: ReadonlySet<string> | null = null;
   private attend(next: Attention | null): void {
-    if (next?.thing === this.attention?.thing && next?.key === this.attention?.key) return;
-    this.attention = next;
+    if (next?.thing === this.pointed?.thing && next?.key === this.pointed?.key) return;
+    this.pointed = next;
+    this.options.onPoint?.(next && (this.subjectOf(next) ?? { directory: originOf(next.thing) }));
     this.drawConnections();
+  }
+
+  /** The file, and the name in it, that a place in the picture stands for; a folder's line stands for its file. */
+  private subjectOf({ thing: standing, key }: Attention): { file: string; symbol: string | null } | null {
+    const files = this.options.nodesById, thing = originOf(standing);
+    if (files.has(thing)) return { file: thing, symbol: key !== null && key !== NAME && (key === INTERNAL_SYMBOL || !!files.get(thing)?.publicSymbols?.includes(key)) ? key : null };
+    return key !== null && files.has(key) ? { file: key, symbol: null } : null;
+  }
+
+  /** Hold the light where it is pressed, and move nothing. The same press lets it go; null lets go of whatever is held. */
+  hold(next: Attention | null): void {
+    const same = next !== null && this.holding !== null && next.thing === this.holding.thing && next.key === this.holding.key;
+    this.wireAnswers.close();
+    if (!this.stage?.things) {
+      const file = next && this.options.nodesById.has(next.thing) ? next.thing : null, lets = same || file === null;
+      this.holding = lets ? null : next;
+      this.setActiveHop(lets ? null : file);
+      this.markHeld();
+    } else {
+      this.holding = same ? null : next;
+      this.drawConnections();
+    }
+    this.options.onHold?.(this.holding && this.subjectOf(this.holding));
+  }
+
+  /** How far down the picture a file stands, as a card or as a line of its folder; null where it does not. */
+  heightOf(file: string): number | null {
+    const element = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(file)}"]`) ?? this.container.querySelector<HTMLElement>(`.thing-folder [data-key="${CSS.escape(file)}"]`);
+    return element ? element.getBoundingClientRect().top : null;
+  }
+
+  /** What the light is held on wears a ring among what is held, and its button says that it is pressed. */
+  markHeld(): void {
+    const at = this.holding, card = at && (this.stageWrapper(at.thing) ?? this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(at.thing)}"]`));
+    const mark = at && (at.key === null ? card?.querySelector<HTMLElement>(".node-title") : card?.querySelector<HTMLElement>(`:is([data-key="${CSS.escape(at.key)}"], .symbol-row[data-symbol="${CSS.escape(at.key)}"])`));
+    for (const element of this.container.querySelectorAll(".thing-holding")) if (element !== mark) element.classList.remove("thing-holding");
+    if (this.stage?.things) mark?.classList.add("thing-holding");
+    const button = mark?.matches("button") ? mark : mark?.querySelector(".symbol-label, .local-file-name");
+    for (const element of this.container.querySelectorAll('[aria-pressed="true"]:is(.symbol-label, .local-file-name, .thing-row)')) if (element !== button) element.setAttribute("aria-pressed", "false");
+    button?.setAttribute("aria-pressed", "true");
+  }
+
+  /** After the picture changed: the light goes on where its file or name stands now, and is let go where it stands no longer. */
+  keepHold(): void {
+    if (!this.holding || this.stageWrapper(this.holding.thing)) return;
+    const subject = this.subjectOf(this.holding), stands = subject && this.standsAt(subject.file, subject.symbol), thing = stands && thingOf(stands);
+    if (thing === null) { this.holding = null; this.options.onHold?.(null); }
+    else this.holding = { thing, key: stands!.dataset.key ?? null };
+  }
+
+  /** Let go of the light, if it is held. */
+  letGo(): void {
+    if (this.holding) this.hold(null);
+  }
+
+  /** Light the line to one far end of what is held, alone; null gives the whole of its light back. */
+  lightEnd(end: { file: string; symbol: string | null; side: "uses" | "usedBy" } | null): void {
+    const held = this.holding && this.subjectOf(this.holding);
+    if (!held) return;
+    this.wireAnswers.lightLines(end && (edge => {
+      const [near, far] = end.side === "uses" ? ["source", "target"] as const : ["target", "source"] as const;
+      const is = (which: "source" | "target", file: string, symbol: string | null): boolean => edge[`${which}Id`] === file && (symbol === null || (edge[`${which}Symbol`] ?? (which === "source" ? INTERNAL_SYMBOL : null)) === symbol);
+      return is(near, held.file, held.symbol) && is(far, end.file, end.symbol);
+    }));
+    if (!end) this.drawConnections();
+  }
+
+  /** Where a file or a name of it stands in the picture: its line on the card, its card's name, or its line in a folder's list. */
+  private standsAt(file: string, symbol: string | null): HTMLElement | null {
+    const card = this.stageWrapper(file), line = symbol === null ? null : card?.querySelector<HTMLElement>(`[data-key="${CSS.escape(symbol)}"]`);
+    return line ?? card?.querySelector<HTMLElement>(".node-title") ?? this.container.querySelector<HTMLElement>(`.thing-folder [data-key="${CSS.escape(file)}"]`);
+  }
+
+  /** What is pressed on the map for a file or a name of it. */
+  buttonOf(file: string, symbol: string | null): HTMLElement | null {
+    const line = this.standsAt(file, symbol) ?? this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(file)}"]`);
+    return line?.matches("button") ? line : line?.querySelector<HTMLElement>(".symbol-label, .local-file-name") ?? null;
+  }
+
+  /** Where on the screen a file or a name of it stands. */
+  spotOf(file: string, symbol: string | null): { x: number; y: number } | null {
+    const box = this.standsAt(file, symbol)?.getBoundingClientRect();
+    return box?.width ? { x: box.left + Math.min(box.width / 2, 40), y: box.top + box.height / 2 } : null;
+  }
+
+  /** What is about to be pinned or let go from elsewhere, such as the small panel, keeps its place on the screen as if it had been pressed itself. */
+  keepPlace(file: string, symbol: string | null): void {
+    const line = this.standsAt(file, symbol), thing = line && thingOf(line);
+    if (!line || thing === null) return;
+    const box = line.getBoundingClientRect();
+    this.press = { press: { thing, key: line.dataset.key ?? null, control: "", left: box.left, top: box.top, across: 0, down: 0, name: JSON.stringify(["panel", file, symbol]) }, at: performance.now() };
+  }
+
+  /** Go to the far end of a line: ride there where it is out of view, pin it, and hold the light on it. The way back pins only what the picture no longer has. */
+  async hop(end: { file: string; symbol: string | null; side: "uses" | "usedBy" }, back = false, band = this.wireAnswers.bandTo(end.file)): Promise<void> {
+    const { file, symbol } = end;
+    this.wireAnswers.lightLines(null);
+    const stands = (): HTMLElement | null => this.standsAt(file, symbol);
+    const card = stands()?.closest<HTMLElement>(".thing-card");
+    if (card) {
+      this.goTo(thingOf(card)!, band, true);
+      const token = this.cameraEase;
+      while (token && this.cameraEase === token) await new Promise(requestAnimationFrame);
+    }
+    const line = stands();
+    if (!(back && line) && !this.isPinned(file, symbol ?? "*")) {
+      this.keepPlace(file, symbol);
+      this.options.onPressPin(file, symbol ?? "*");
+    }
+    this.holding = null;
+    this.hold({ thing: file, key: symbol });
   }
 
   /** The line whose words are pinned open. */
@@ -1283,11 +1420,6 @@ export class LocalViewController implements LocalViewApi {
     if (next === this.activeHopId) return;
     this.activeHopId = next;
     this.applyFlowHover(true);
-  }
-
-  /** Toggles card-body hop focus on `cardId` (clicking the active hop again clears it). */
-  private toggleActiveHop(cardId: string): void {
-    this.setActiveHop(this.activeHopId === cardId ? null : cardId);
   }
 
   /** Refreshes 2D connection visibility in place (`Show Connections` toggle) with zero layout reflow. */
@@ -1327,6 +1459,7 @@ export class LocalViewController implements LocalViewApi {
     const closedDir = !this.getActivePath() ? closedBox?.dataset.directory ?? null : null;
     const changedFolder = closedDir !== this.closedDirectoryHover;
     const changedCard = id !== this.flowHover;
+    if (changedFolder || changedCard) this.options.onPoint?.(id !== null ? { file: id, symbol: null } : closedDir !== null ? { directory: closedDir } : null);
     this.closedDirectoryHover = closedDir;
     if (changedCard) {
       this.flowHover = id;
@@ -1343,7 +1476,8 @@ export class LocalViewController implements LocalViewApi {
   private leavePointer(): void {
     this.lastPointerMove = null;
     if (this.focusAttended) return;
-    this.attention = null;
+    if (this.pointed || this.flowHover !== null || this.closedDirectoryHover !== null) this.options.onPoint?.(null);
+    this.pointed = null;
     this.flowHover = null;
     this.closedDirectoryHover = null;
     this.applyFlowHover(true);
@@ -2008,6 +2142,14 @@ export class LocalViewController implements LocalViewApi {
     };
     runtime.mapAnimationFrame = requestAnimationFrame(tick);
     this.watchCamera();
+  }
+
+  /** Take the camera to a thing of the picture, a file's twin included, and light it, or the line of it that is this file's, for a moment. */
+  goToThing(id: string, file: string): void {
+    const card = this.container.querySelector<HTMLElement>(thingCard(id)), line = card?.querySelector(`[data-key="${CSS.escape(file)}"]`);
+    if (line) { flashLine(this, line); return; }
+    this.goTo(id, undefined, true);
+    flashThing(this, id);
   }
 
   /**
@@ -3407,7 +3549,7 @@ export class LocalViewController implements LocalViewApi {
       const onInteractiveControl = Boolean(target?.closest("button, a, [role='button'], [role='menuitem']"));
       if ((event.key === "Enter" || event.key === " ") && !onInteractiveControl && target?.classList.contains("node-card") && target.dataset.id) {
         event.preventDefault();
-        this.toggleActiveHop(target.dataset.id);
+        this.hold({ thing: target.dataset.id, key: null });
         return;
       }
       switch (event.key) {
@@ -3477,7 +3619,7 @@ export class LocalViewController implements LocalViewApi {
     const escape = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         cancel();
-        if (this.activeHopId !== null) this.setActiveHop(null);
+        if (!event.defaultPrevented && (this.holding || this.activeHopId !== null)) this.hold(null);
       }
     };
     const focusIn = (event: FocusEvent): void => {

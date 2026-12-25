@@ -38,8 +38,16 @@ export const HEAD = 20;
 
 /** What a pixel of a picture's height costs its lines: a fifth of the height goes for one part in a hundred of their climb. */
 export const TIGHTNESS = 4;
+/** What it costs that a line passes through a folder that holds neither of its ends. */
+const THROUGH = 400;
+/**
+ * What it is worth that a thing stays where it stood while a picture grows: twice what a line pays to climb as far. Counted
+ * over 24 maps grown pin by pin, what stands moves up or down half as far for it, at the price of a step more in every
+ * third picture's outlines, and the lines are as short. No choice of the other prices comes near that.
+ */
+const STAY = 2;
 /** The prices of every 2D picture, and that of the picture's own height, which pulls it together while its lines are laid. */
-export interface HeldWeights extends StartCosts { tightness: number }
+export interface HeldWeights extends StartCosts { tightness: number; /** What it costs that a line passes through a folder that holds neither of its ends. */ through: number; /** How wide a line is that passes others' columns or runs back on a road; 0 without roads. */ roadWidth: number; /** What a pixel costs that something moves from where it stood, seen from what was pressed. */ stay: number }
 
 /**
  * What the forces weigh against one another where nobody has said otherwise, each in pixels of one line's climb; the
@@ -47,7 +55,7 @@ export interface HeldWeights extends StartCosts { tightness: number }
  * with another, and a step in a folder's edge cost so many each; a picture's height, the depth of a step, and the
  * difference between two cards that could stand level cost so much for each pixel.
  */
-export const WEIGHTS: HeldWeights = { crossing: 80, height: 5, width: 0, churn: 100, evenness: 5, levelness: 2, steps: 500, tightness: TIGHTNESS };
+export const WEIGHTS: HeldWeights = { crossing: 80, height: 5, width: 0, churn: 100, evenness: 5, levelness: 2, steps: 500, tightness: TIGHTNESS, through: THROUGH, roadWidth: 0, stay: STAY };
 /** What a pixel between a folder's name and the list that came out of it costs: as much as so many lines, so that a short list comes under the hand and a long one leaves what is held in its place. */
 const UNDER_NAME = 4;
 /** What keeps the columns of one list level: more than any lines ask. */
@@ -64,7 +72,11 @@ const NECK = 2;
 const OUTSIDE = 0.5;
 /** And what it costs for each pixel that the title of something else that is held is out of the window: more than its lines, since what was asked about before is what a person knows the place by. */
 const LOST = 4;
-/** So many lines that pass a column together share a row there. */
+/** The rows that so many lines need which pass a column together, or run back along a folder's foot, at the width a line has on a road. */
+const rowsFor = (count: number, width: number, clear = 8): number => !count ? 0 : width ? Math.ceil((count * width + clear) / STEP) : Math.ceil(count / LINES_A_ROW);
+/** What a road keeps clear of the two cards it passes between, one of which may show its buttons. */
+const BETWEEN_CARDS = 20;
+/** Without roads so many lines share a row. */
 const LINES_A_ROW = 4;
 
 /** A card to stand: `rows` high with the room below it. */
@@ -228,13 +240,13 @@ const closesOf = (box: SceneBox): number => box.kind === "lane" || box.kind === 
 const rowsBelow = (closes: number): number => Math.max(0, Math.ceil((closes - 1) * FOOT / STEP));
 
 /** A box as the solver takes it, in rows: its name takes the first, along its whole edge. */
-function bandOf(box: SceneBox, back: ReadonlyMap<string, number>): PlacementBand {
+function bandOf(box: SceneBox, back: ReadonlyMap<string, number>, width: number): PlacementBand {
   const drawn = box.kind === "directory", closes = closesOf(box), base = { key: box.key, minColumn: box.minColumn, maxColumn: box.maxColumn, row: box.row, items: box.items };
   const child = (inner: SceneBox): PlacementBand => {
-    const band = bandOf(inner, back), more = drawn ? rowsBelow(closes) - rowsBelow(closesOf(inner)) : 0;
+    const band = bandOf(inner, back, width), more = drawn ? rowsBelow(closes) - rowsBelow(closesOf(inner)) : 0;
     return more ? { ...band, key: `${band.key}\0room`, insetTop: 0, insetBottom: more, shaped: false, items: [], rowItems: undefined, children: [band] } : band;
   };
-  return { ...base, insetTop: drawn ? 1 : 0, insetBottom: Math.ceil((back.get(box.key) ?? 0) / LINES_A_ROW), stripColumns: box.maxColumn - box.minColumn + 1, shaped: drawn, rowItems: rowItemsOf(box), children: box.children.map(child) };
+  return { ...base, insetTop: drawn ? 1 : 0, insetBottom: rowsFor(back.get(box.key) ?? 0, width), stripColumns: box.maxColumn - box.minColumn + 1, shaped: drawn, rowItems: rowItemsOf(box), children: box.children.map(child) };
 }
 
 /** Which column of a folder its name stands on: that of its own list, or the highest of all, the first of those as high. */
@@ -242,6 +254,25 @@ function namedAt(box: SceneBox, plan: ScenePlan, piles: ReadonlyMap<string, Pile
   const own = [box, ...box.children.filter(child => child.kind === "files")].flatMap(({ items }) => items).find(id => piles.get(id)?.list && piles.get(id)!.folder === box.directory && !piles.get(id)!.beside);
   const list = own === undefined ? -1 : box.segments.findIndex(({ column }) => column === plan.items.get(own)!.column), high = Math.min(...box.segments.map(({ top }) => top));
   return list >= 0 ? list : box.segments.findIndex(({ top }) => top <= high);
+}
+
+/** The stretch of a line between two neighbouring columns, the left one of which it names. */
+interface Stretch { line: string; column: number; from: PlacementWire["from"]; to: PlacementWire["to"] }
+/** How often lines pass between two columns through a folder that reaches over both and holds neither end. */
+function throughOf(stretches: readonly Stretch[], ends: ReadonlyMap<string, readonly [string, string]>, plan: ScenePlan, tops: ReadonlyMap<string, number>): number {
+  let count = 0;
+  const holds = (box: SceneBox, id: string): boolean => { for (let at: SceneBox | null = plan.items.get(id)!.box; at; at = at.parent) if (at === box) return true; return false; };
+  const across = plan.boxes.filter(box => box.kind === "directory" && box.segments.length > 1);
+  for (const { line, column, from, to } of stretches) {
+    const a = (tops.get(from.item)! + from.offset) * STEP, b = (tops.get(to.item)! + to.offset) * STEP, [first, last] = ends.get(line)!;
+    for (const box of across) {
+      const left = box.segments.find(each => each.column === column), right = box.segments.find(each => each.column === column + 1);
+      if (!left || !right) continue;
+      const top = Math.max(left.top, right.top), bottom = Math.min(left.bottom, right.bottom);
+      if (Math.min(a, b) < top && Math.max(a, b) > bottom && !holds(box, first) && !holds(box, last)) count++;
+    }
+  }
+  return count;
 }
 
 /** One order of the picture, solved: the rows things stand in, the folders' edges, and what it all costs. */
@@ -265,21 +296,27 @@ function solve(order: BranchOrder, piles: ReadonlyMap<string, Pile>, lines: read
   // The folder that everything here has in common is drawn too, also where it is the scan itself.
   if (plan.root.children.length !== 1 || plan.root.children[0].kind !== "directory") plan.root.kind = "directory";
   const heights = new Map([...piles].map(([id, pile]) => [id, pile.rows]));
-  for (const box of plan.lanes.values()) box.slots!.forEach((slot, index, all) => heights.set(slot, index % LINES_A_ROW === LINES_A_ROW - 1 || index === all.length - 1 ? 1 : 0));
-  const wires: PlacementWire[] = lines.map(({ key, from, at, to, on }) => ({ key, from: { item: from, offset: at }, to: { item: to, offset: on }, weight: 1 })).flatMap(wire => {
+  // The room for what passes is as high as the lines in it are many.
+  const passing = new Map<string, number>();
+  for (const { lane } of order.passages.values()) passing.set(lane, (passing.get(lane) ?? 0) + 1);
+  for (const [key, box] of plan.lanes) box.slots!.forEach((slot, index, all) => heights.set(slot, weights.roadWidth ? index === all.length - 1 ? rowsFor(passing.get(key) ?? all.length, weights.roadWidth, BETWEEN_CARDS) : 0 : index % LINES_A_ROW === LINES_A_ROW - 1 || index === all.length - 1 ? 1 : 0));
+  const stretches: Stretch[] = [], wires: PlacementWire[] = lines.map(({ key, from, at, to, on }) => ({ key, from: { item: from, offset: at }, to: { item: to, offset: on }, weight: 1 })).flatMap(wire => {
     const parts: PlacementWire[] = [], columnOf = (id: string): number => plan.items.get(id)!.column;
     let last = wire.from;
     for (let column = columnOf(wire.from.item) + 1; column < columnOf(wire.to.item); column++) {
       const passage = order.passages.get(`${wire.key}\0${column}`), slots = passage && plan.lanes.get(passage.lane)?.slots;
       if (!slots) continue;
-      const slot = { item: slots[passage.index], offset: 0 };
+      // A road keeps to the middle of the room that is left for it.
+      const slot = { item: slots[passage.index], offset: weights.roadWidth ? rowsFor(passing.get(passage.lane) ?? slots.length, weights.roadWidth, BETWEEN_CARDS) / 2 : 0 };
       parts.push({ from: last, to: slot, weight: 1 });
+      stretches.push({ line: wire.key, column: column - 1, from: last, to: slot });
       last = slot;
     }
+    stretches.push({ line: wire.key, column: columnOf(wire.to.item) - 1, from: last, to: wire.to });
     return [...parts, { from: last, to: wire.to, weight: 1 }];
   });
   for (const { from, at, to, on, weight } of pulls) wires.push({ from: { item: from, offset: at }, to: { item: to, offset: on }, weight });
-  const placed = placeBranches({ columns: plan.columns, heights, wires, bands: [{ ...bandOf(plan.root, closing(plan, back)), tightness: weights.tightness / plan.columnCount }], alignments, gap: 0, bandGap: 0, neck: NECK, evenness: weights.evenness, levelness: weights.levelness,
+  const placed = placeBranches({ columns: plan.columns, heights, wires, bands: [{ ...bandOf(plan.root, closing(plan, back), weights.roadWidth), tightness: weights.tightness / plan.columnCount }], alignments, gap: 0, bandGap: 0, neck: NECK, evenness: weights.evenness, levelness: weights.levelness,
     ...(before ? { stood: new Map([...before].map(([id, top]) => [id, top / STEP])) } : null) });
   let high = 0;
   for (const box of plan.boxes) box.segments = placed.boxes.get(box.key)!.map(({ column, top, bottom }) => { high = Math.max(high, bottom); return { column, left: column, right: column + 1, top: top * STEP, bottom: bottom * STEP }; });
@@ -289,18 +326,30 @@ function solve(order: BranchOrder, piles: ReadonlyMap<string, Pile>, lines: read
   const at = !hand ? undefined : hand.folder ? pressed?.segments[namedAt(pressed, plan, piles)].top : placed.top.has(hand.id) ? placed.top.get(hand.id)! * STEP : undefined;
   const outside = at === undefined ? 0 : Math.max(0, at - hand!.above) + Math.max(0, high * STEP - at - hand!.below);
   const lost = at === undefined ? 0 : [...piles.values()].filter(pile => pile.held && !pile.beside && pile.id !== hand!.id).reduce((sum, { id }) => { const top = placed.top.get(id)! * STEP - at; return sum + Math.max(0, -hand!.above - top) + Math.max(0, top + STEP - hand!.below); }, 0);
-  const price = LOST * lost + away.reduce((sum, far) => sum + UNDER_NAME * Math.max(0, far), 0) + OUTSIDE * outside + scoreOf({ vertical: placed.cost * STEP, crossings: order.crossings, height: high * STEP, width: 0, churn: churnOf(order.columns, before), ...shape }, weights);
+  const price = (weights.through ? weights.through * throughOf(stretches, new Map(lines.map(({ key, from, to }) => [key, [from, to] as const])), plan, placed.top) : 0) + LOST * lost + away.reduce((sum, far) => sum + UNDER_NAME * Math.max(0, far), 0) + OUTSIDE * outside + scoreOf({ vertical: placed.cost * STEP, crossings: order.crossings, height: high * STEP, width: 0, churn: churnOf(order.columns, before), ...shape }, weights);
   return { plan, rows: placed.top, price, alignments };
 }
 
 /** What a picture may take from the one before it: where things stood, so that what stands over what changes only for good reason. */
 export interface HeldBefore { places: ReadonlyMap<string, Pick<Box, "left" | "top">> }
 
-/** What was pressed, a card or a folder's name, which stays where it is on the screen, and the room the window has above and below its top, in the map's own units. */
-export interface Hand { id: string; folder: boolean; above: number; below: number }
+/**
+ * What was pressed, a card or a folder's name, which stays where it is on the screen, and the room the window has above and
+ * below its top, in the map's own units; and how much farther down its card the pressed line stands now that the card says more.
+ */
+export interface Hand { id: string; folder: boolean; above: number; below: number; lower?: number }
+
+/** Of these lines, by their place among them, the ones that lead back in the columns the cards would take: files use one another in a circle, or a list gathers files of both sides. */
+export function linesBack(cards: readonly HeldCard[], lines: readonly HeldLine[]): Set<number> {
+  const { piles, inPile } = pilesOf(cards);
+  const joined = lines.flatMap(({ from, at, to, on }, index): PileLine[] => { const a = inPile.get(from), b = inPile.get(to); return !a || !b || a.pile === b.pile ? [] : [{ key: String(index), from: a.pile, at, to: b.pile, on }]; });
+  if (!joined.length) return new Set();
+  const column = columnsOf(piles, joined, []);
+  return new Set(joined.filter(({ from, to }) => column.get(from)! >= column.get(to)!).map(({ key }) => Number(key)));
+}
 
 /** Stand the cards in their folders: where each has its corner, and the folders round them, the outer ones first. */
-export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[], brought: readonly Brought[] = [], before: HeldBefore | null = null, { lanes = LANES, weights = WEIGHTS, starts = STARTS, turns = TURNS, hand = null as Hand | null } = {}): HeldLayout {
+export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[], brought: readonly Brought[] = [], before: HeldBefore | null = null, { lanes = LANES, weights = WEIGHTS, starts = STARTS, turns = TURNS, straightened = STRAIGHTENED, hand = null as Hand | null } = {}): HeldLayout {
   if (!cards.length) return { places: new Map(), folders: [], price: 0 };
   const { piles, inPile } = pilesOf(cards);
   const joined: PileLine[] = lines.flatMap(({ from, at, to, on }, index) => {
@@ -318,6 +367,10 @@ export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[
   const ranked = Array.from({ length: count }, (_, index): string[] => [...piles.keys()].filter(id => column.get(id)! - first === index));
   const forward = joined.filter(({ from, to }) => column.get(from)! < column.get(to)!), back = joined.filter(line => !forward.includes(line));
   const tops = before && new Map([...before.places].flatMap(([id, { top }]) => piles.has(named(id)) ? [[named(id), top] as const] : []));
+  // Everything that stood is tied to what was pressed, or else to the first thing held, by how far apart the two stood.
+  const pressed = hand && !hand.folder ? inPile.get(hand.id)?.pile : undefined, from = pressed !== undefined && tops?.has(pressed) ? pressed : [...piles.values()].find(({ id, held: isHeld }) => isHeld && tops?.has(id))?.id;
+  const stood = from === undefined ? 0 : tops!.get(from)! - (from === pressed ? hand!.lower ?? 0 : 0);
+  const stays = !weights.stay || from === undefined ? pulls : pulls.concat([...tops!].flatMap(([to, top]) => to === from ? [] : [{ from, at: Math.round((top - stood) / STEP), to, on: 0, weight: weights.stay }]));
   const input = {
     columns: ranked, directoryOf: (id: string) => orderedFrom(piles.get(id)!), rows: new Map([...piles].map(([id, { rows }]) => [id, Array.from({ length: rows }, (_, row) => String(row))])),
     edges: forward.map(({ key, from, at, to, on }): ForwardReference => ({ key, provider: from, consumer: to, pin: `${from}\0${at}`, providerRow: String(at), consumerRow: String(on) }))
@@ -331,7 +384,7 @@ export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[
     const same = JSON.stringify([order.columns, [...order.lanes.keys()]]);
     if (tried.has(same)) return false;
     tried.add(same);
-    const solved = solve(order, piles, forward, back, pulls, tops, weights, [], held);
+    const solved = solve(order, piles, forward, back, stays, tops, weights, [], held);
     if (best && solved.price >= best.solved.price - 1e-6) return false;
     best = { order, solved };
     return true;
@@ -357,11 +410,11 @@ export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[
   const { order } = best!;
   let { solved } = best!;
   // A step in a folder's edge is straightened wherever that is worth what the lines then cost more.
-  for (let left = STRAIGHTENED, again = true; again && left > 0;) {
+  for (let left = straightened, again = true; again && left > 0;) {
     again = false;
     for (const alignments of alignmentCandidates({ boxes: solved.plan.boxes })) {
       if (left-- <= 0) break;
-      const straight = solve(order, piles, forward, back, pulls, tops, weights, alignments, held);
+      const straight = solve(order, piles, forward, back, stays, tops, weights, alignments, held);
       if (straight.price < solved.price - 1e-6) { solved = straight; again = true; break; }
     }
   }

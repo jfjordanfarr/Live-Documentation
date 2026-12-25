@@ -35,6 +35,14 @@ const crossed = (path: string, items: Iterable<PosedItem>): string[] => {
 };
 
 describe("a line's way between two cards", () => {
+  it("does not cut the corner where the folder that holds both has a step in its edge", () => {
+    const a = card("a", 0, 100), b = card("b", 200, 0, 100, 200), items = board(a, b), high = { ...on(b, "left"), y: 30 };
+    const inside = [{ left: -20, right: 110, top: 80, bottom: 220 }, { left: 110, right: 185, top: 80, bottom: 220 }, { left: 185, right: 320, top: -10, bottom: 220 }];
+    expect(isClear(on(a, "right"), high, ["a", "b"], items)).toBe(true);
+    expect(isClear(on(a, "right"), high, ["a", "b"], items, { round: [], inside })).toBe(false);
+    expect(isClear(on(a, "right"), { ...high, y: 130 }, ["a", "b"], items, { round: [], inside })).toBe(true);
+  });
+
   it("is one curve where nothing stands between them", () => {
     const a = card("a", 0, 0), b = card("b", 300, 40), items = board(a, b);
     expect(isClear(on(a, "right"), on(b, "left"), ["a", "b"], items)).toBe(true);

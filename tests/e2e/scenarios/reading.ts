@@ -22,6 +22,8 @@ export interface Box {
 export interface CardRead {
   /** The file's id in the map, the card's `data-id`. */
   id: string;
+  /** Which thing of the picture it is, where its file or list stands twice (since 2026-12-24); absent where it is all there is of its id. */
+  thing?: string;
   box: Box;
   /** The card is the map's subject (`.local-focus`). */
   subject: boolean;
@@ -60,6 +62,9 @@ export interface WireRead {
   key: string;
   consumer: string;
   provider: string;
+  /** The things it ends at, where they are not simply its two files. */
+  consumerThing?: string;
+  providerThing?: string;
   kind: WireKind;
   /** The path sampled every 8 px in screen pixels, from its first drawn end to its last. Empty for a wire not sampled. */
   points: Array<[number, number]>;

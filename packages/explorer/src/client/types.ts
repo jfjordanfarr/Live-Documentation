@@ -123,6 +123,8 @@ export interface LocalMapTuning {
   laceWidth: number;
   /** How a card's symbol rows stand (2026-10-05). */
   symbolOrder: SymbolOrder;
+  /** Whether a file of a circle stands twice, so that no line leads back. */
+  twins: Twins;
   /** How long the picture takes to move from one arrangement to the next, in milliseconds; zero jumps (2026-10-07). */
   moveMs: number;
   /**
@@ -226,6 +228,14 @@ export interface LocalMapTuning {
    * them. The owner's ask of 2026-10-07, that a directory be rewarded for rectangularity, as a lever of the layout lab.
    */
   membraneEvenness: number;
+  /** What a pixel of road costs beside a pixel of line; at 0 every line goes its own way. */
+  roads: number;
+  /** How wide one line of a road is. */
+  roadWidth: number;
+  /** What it costs that a line passes through a folder that holds neither of its ends. */
+  through: number;
+  /** What a pixel costs that something moves from where it stood when the picture grows. */
+  stay: number;
   /**
    * What each nonzero step in a membrane's boundary costs the picture, in equivalent weighted vertical wire pixels:
    * zero gives no preference to fewer steps; higher values favour simpler outlines independently of their evenness.
@@ -423,6 +433,12 @@ export type WayDown = "alone" | "question";
 
 /** Every Way Down choice, in the order the control offers them; the first, the folder alone, is the default until the owner has seen the other. */
 export const WAY_DOWNS: readonly WayDown[] = ["alone", "question"];
+
+/** Whether a file of a circle stands twice in the 2D map, so that no line leads back (2026-12-24). */
+export type Twins = "on" | "off";
+
+/** Both choices for Twins; the first is the default. */
+export const TWINS: readonly Twins[] = ["on", "off"];
 
 /**
  * Which way a 2D picture reads (2026-11-22): what offers first from the left, the rule since December 2025, or what

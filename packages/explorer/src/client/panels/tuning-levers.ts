@@ -22,6 +22,10 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
 
   // 2D layout: the scene's geometry (branch-scene.ts), the price of each picture (branch-restarts.ts) and the search.
   "tuning-column-gap":                "Widens or narrows the space between columns of cards.",
+  "tuning-roads":                     "Higher sends lines further out of their way to share a road; zero draws every line by itself.",
+  "tuning-road-width":                "How wide one line of a road is; a road is so many times as wide as it has lines.",
+  "tuning-stay":                      "Higher keeps what stands where it is while a map grows; zero lets it move for shorter lines and squarer folders.",
+  "tuning-through":                   "Higher keeps lines out of folders that hold neither end; zero lets them pass.",
   "tuning-membrane-evenness":         "Higher evens a directory's outline toward a rectangle; zero lets it follow its files.",
   "tuning-item-gap":                  "The least space between cards, and between wire lanes, in a column.",
   "tuning-band-gap":                  "The least space between neighbouring directories' outlines.",
@@ -36,6 +40,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-lace-curl":                 "How far along the card's edge, toward its partner, a lace comes back.",
   "tuning-lace-width":                "How wide a lace is where it leaves its pin.",
   "tuning-self-loop-taper":           "How much a lace thins toward the card's edge: zero keeps its width, one ends in a hairline.",
+  "tuning-twins":                     "Stands one file of a circle twice, so that no line leads back; off draws the way back in amber.",
   "tuning-symbol-order":              "Orders a card's symbols by where their wires lead, alphabetically, or as the file lists them.",
   "tuning-move-ms":                   "How long the picture takes to move to a new arrangement; zero jumps.",
   "tuning-palette":                   "The colours the page is drawn in: semantic palettes where each colour means one thing in every view.",

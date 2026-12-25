@@ -56,6 +56,8 @@ export interface WorldMapViewOptions {
   onOpenWire?: WorldMapOptions["onOpenWire"];
   /** Told which thing with a folder is pinned on the board, and that none is. */
   onPinnedThing?: WorldMapOptions["onPinnedThing"];
+  onPoint?: WorldMapOptions["onPoint"];
+  onLast?: WorldMapOptions["onLast"];
   /** True when hydrated inside the zero-CLI standalone browser scanning page. */
   scannedInPage?: boolean;
   /** Initial World Map state restored from a shared `?s=` link. */
@@ -152,7 +154,7 @@ function rememberOffer(root: HTMLElement, door: OpenedDoor, returning: () => boo
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, rootName, nestedRepositories, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
+  const { root, graph, board, rootName, nestedRepositories, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
   if (!board) {
     return noBoard(
       root,
@@ -232,7 +234,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
           returnToOffer = rememberOffer(root, door, options.rememberHistoryEntry());
           onOpenDoor(door);
         }),
-        carriesQuestion, onOpenWire, onPinnedThing, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);

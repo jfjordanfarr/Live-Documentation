@@ -13,10 +13,12 @@ import { loadGraph, localMapStill, showEveryConnection } from "./still-picture";
  * card and travel leftward, and the button stayed dark. Each connection it counts is drawn in its colour, so that the
  * button and the map cannot disagree ("We should probably use that alert color to call attention to the specific wires
  * which are violating the left/right arrangement rule", 2026-11-19). What is held draws a whole line for each way of two
- * files that use each other; Everything and a path draw the way back as laces.
+ * files that use each other; Everything and a path draw the way back as laces. Since the evening of 2026-12-24 one file
+ * of a circle stands twice among what is held, so that no line leads back: the cases on held lines turn Twins off, and the
+ * last one says what the map does by itself.
  */
 const renderer = "packages/explorer/src/client/views/localView/branch-renderer.ts";
-const local = (node: string, site = "/"): string => `${site}?view=local&node=${node}`;
+const local = (subject: string, site = "/", twins: "on" | "off" = "off"): string => `${site}?s=${linkCode({ start: "cards", subject, settings: { localMap: { twins, returnCost: 1500 } } })}`;
 const button = (page: Page) => page.getByRole("button", { name: "3D", exact: true });
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -297,4 +299,20 @@ test("the amber 3D cue stays dark on a cyclic folder's grid, lights cleanly with
   await page.getByRole("button", { name: "Show connections", exact: true }).click();
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
+});
+
+test("by itself the map stands one file of a circle twice: no line leads back, the button stays quiet, and the two are tied while one is pointed at", async ({ page }) => {
+  await page.goto(local(renderer, "/", "on"));
+  await still(page);
+  expect(await waysBack(page, "/", renderer), "it and a file it uses use each other").toBeGreaterThan(0);
+  expect(await drawnAgainst(page)).toMatchObject({ total: 0, lines: [] });
+  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
+  // Every line runs from left to right.
+  const back = await page.locator("#map-connections .thing-line").evaluateAll(all => all.filter(line => { const { a, b } = { a: (line as SVGPathElement).getPointAtLength(0), b: (line as SVGPathElement).getPointAtLength((line as SVGPathElement).getTotalLength()) }; return a.x >= b.x; }).length);
+  expect(back).toBe(0);
+  const twin = page.locator("#map-container .thing-file.thing-twin").first(), file = (await twin.getAttribute("data-id"))!;
+  await expect(page.locator(`#map-container :is(.node-card[data-id="${file}"], .thing-row[data-key="${file}"]) .thing-twin-sign`), "both say so").toHaveCount(2);
+  await expect(page.locator("#map-connections .thing-tether")).toHaveCount(0);
+  await twin.locator(".local-file-name").hover();
+  await expect(page.locator("#map-connections .thing-tether")).toHaveCount(1);
 });

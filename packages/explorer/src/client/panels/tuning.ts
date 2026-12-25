@@ -8,7 +8,7 @@
 import { applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, GROUP_WRAPPERS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, WHILE_MOVING, type ExplorerState } from "../types";
+import { CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, GROUP_WRAPPERS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, TWINS, WAY_DOWNS, WHILE_MOVING, type ExplorerState } from "../types";
 import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
 
@@ -73,6 +73,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const laceCurlInput = document.getElementById("tuning-lace-curl") as HTMLInputElement | null;
   const laceWidthInput = document.getElementById("tuning-lace-width") as HTMLInputElement | null;
   const symbolOrderSelect = document.getElementById("tuning-symbol-order") as HTMLSelectElement | null;
+  const twinsSelect = document.getElementById("tuning-twins") as HTMLSelectElement | null;
   const moveMsInput = document.getElementById("tuning-move-ms") as HTMLInputElement | null;
   const stepSelect = document.getElementById("tuning-step") as HTMLSelectElement | null;
   const directionMarksSelect = document.getElementById("tuning-direction-marks") as HTMLSelectElement | null;
@@ -86,6 +87,10 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   // Least Gain, a trial of 2026-11-30, in per cent of the shown picture's price; it takes effect at the next picture's search.
   const searchLeastGainInput = document.getElementById("tuning-search-least-gain") as HTMLInputElement | null;
   const churnCostInput = document.getElementById("tuning-churn-cost") as HTMLInputElement | null;
+  const roadsInput = document.getElementById("tuning-roads") as HTMLInputElement | null;
+  const roadWidthInput = document.getElementById("tuning-road-width") as HTMLInputElement | null;
+  const throughInput = document.getElementById("tuning-through") as HTMLInputElement | null;
+  const stayInput = document.getElementById("tuning-stay") as HTMLInputElement | null;
   const membraneEvennessInput = document.getElementById("tuning-membrane-evenness") as HTMLInputElement | null;
   const membraneSimplicityInput = document.getElementById("tuning-membrane-simplicity") as HTMLInputElement | null;
   const rowLevelnessInput = document.getElementById("tuning-row-levelness") as HTMLInputElement | null;
@@ -181,6 +186,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     state.tuning.localMap.laceCurl = setSlider(laceCurlInput, "tuning-lace-curl-value", state.tuning.localMap.laceCurl);
     state.tuning.localMap.laceWidth = setSlider(laceWidthInput, "tuning-lace-width-value", state.tuning.localMap.laceWidth);
     if (symbolOrderSelect) symbolOrderSelect.value = state.tuning.localMap.symbolOrder;
+    if (twinsSelect) twinsSelect.value = state.tuning.localMap.twins;
     state.tuning.localMap.moveMs = setSlider(moveMsInput, "tuning-move-ms-value", state.tuning.localMap.moveMs, v => String(v));
     if (stepSelect) stepSelect.value = state.tuning.localMap.step;
     if (directionMarksSelect) directionMarksSelect.value = state.tuning.localMap.directionMarks;
@@ -193,6 +199,10 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     state.tuning.localMap.searchPatience = setSlider(searchPatienceInput, "tuning-search-patience-value", state.tuning.localMap.searchPatience, v => String(v));
     state.tuning.localMap.searchLeastGain = setSlider(searchLeastGainInput, "tuning-search-least-gain-value", state.tuning.localMap.searchLeastGain, v => String(v));
     state.tuning.localMap.churnCost = setSlider(churnCostInput, "tuning-churn-cost-value", state.tuning.localMap.churnCost, v => String(v));
+    state.tuning.localMap.roads = setSlider(roadsInput, "tuning-roads-value", state.tuning.localMap.roads, v => String(v));
+    state.tuning.localMap.roadWidth = setSlider(roadWidthInput, "tuning-road-width-value", state.tuning.localMap.roadWidth, v => String(v));
+    state.tuning.localMap.through = setSlider(throughInput, "tuning-through-value", state.tuning.localMap.through, v => String(v));
+    state.tuning.localMap.stay = setSlider(stayInput, "tuning-stay-value", state.tuning.localMap.stay, v => String(v));
     state.tuning.localMap.membraneEvenness = setSlider(membraneEvennessInput, "tuning-membrane-evenness-value", state.tuning.localMap.membraneEvenness, v => String(v));
     state.tuning.localMap.membraneSimplicity = setSlider(membraneSimplicityInput, "tuning-membrane-simplicity-value", state.tuning.localMap.membraneSimplicity, v => String(v));
     state.tuning.localMap.rowLevelness = setSlider(rowLevelnessInput, "tuning-row-levelness-value", state.tuning.localMap.rowLevelness, v => String(v));
@@ -237,6 +247,14 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     symbolOrderSelect.addEventListener("change", () => {
       const value = symbolOrderSelect.value;
       state.tuning.localMap.symbolOrder = value === "alphabetical" || value === "appearance" ? value : "layout";
+      onTuningChange();
+      if (state.view === "map" && state.perspective === "2d") onRender();
+    });
+  }
+
+  if (twinsSelect) {
+    twinsSelect.addEventListener("change", () => {
+      state.tuning.localMap.twins = TWINS.find(choice => choice === twinsSelect.value) ?? TWINS[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "2d") onRender();
     });
@@ -312,6 +330,10 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   rerenderSlider(searchPatienceInput, "tuning-search-patience-value", v => { state.tuning.localMap.searchPatience = v; });
   rerenderSlider(searchLeastGainInput, "tuning-search-least-gain-value", v => { state.tuning.localMap.searchLeastGain = v; });
   rerenderSlider(churnCostInput, "tuning-churn-cost-value", v => { state.tuning.localMap.churnCost = v; });
+  rerenderSlider(roadsInput, "tuning-roads-value", v => { state.tuning.localMap.roads = v; });
+  rerenderSlider(roadWidthInput, "tuning-road-width-value", v => { state.tuning.localMap.roadWidth = v; });
+  rerenderSlider(throughInput, "tuning-through-value", v => { state.tuning.localMap.through = v; });
+  rerenderSlider(stayInput, "tuning-stay-value", v => { state.tuning.localMap.stay = v; });
   rerenderSlider(membraneEvennessInput, "tuning-membrane-evenness-value", v => { state.tuning.localMap.membraneEvenness = v; });
   rerenderSlider(membraneSimplicityInput, "tuning-membrane-simplicity-value", v => { state.tuning.localMap.membraneSimplicity = v; });
   rerenderSlider(rowLevelnessInput, "tuning-row-levelness-value", v => { state.tuning.localMap.rowLevelness = v; });

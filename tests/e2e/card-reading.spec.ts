@@ -8,7 +8,7 @@ import { localMapStill } from "./still-picture";
 
 /**
  * What a card on the 2D map says of itself, and the reader that holds the whole of it. A card shows its file's purpose in
- * a few lines and never grows with what is read: pressing the file's name, or a name that holds nothing more, opens the
+ * a few lines and never grows with what is read: pressing the file's name and then the panel's book opens the
  * full text in the reader, and the map, its pins and its camera stand as they stood once the reader is closed.
  */
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
@@ -25,6 +25,9 @@ async function open(page: Page, ask: LinkAsk, file: string, base = ""): Promise<
   await card(page, file).waitFor();
   await localMapStill(page);
 }
+
+/** The small panel's book. */
+const readFromPanel = (page: Page): Promise<void> => page.locator("#small-panel").getByRole("button", { name: "Read", exact: true }).click();
 
 const geometry = (page: Page) => page.locator("#map-container .node-card").evaluateAll(elements => elements.map(element => {
   const rect = element.getBoundingClientRect();
@@ -49,7 +52,9 @@ test.use({ viewport: { width: 1440, height: 960 } });
 test("full reading keeps map and pins, traps keyboard focus, and restores the opener on Close and Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, { subject: payment }, payment);
-  const opener = card(page, payment).locator(".local-file-name");
+  const name = card(page, payment).locator(".local-file-name"), opener = page.locator("#small-panel").getByRole("button", { name: "Read", exact: true });
+  await expect(name).toBeInViewport();
+  await name.click();
   await expect(opener).toBeInViewport();
   const before = await geometry(page);
   await opener.click();
@@ -73,7 +78,7 @@ test("full reading keeps map and pins, traps keyboard focus, and restores the op
   samePicture(before, await geometry(page));
 });
 
-test("a file's name opens the whole of its purpose, which the card cuts at a few lines, and moves nothing", async ({ page }) => {
+test("a file's name raises the panel, whose book opens the whole of its purpose, which the card cuts at a few lines, and nothing moves", async ({ page }) => {
   await open(page, { held: [payment] }, payment);
   // The scan is asked for again, by a request of the test's own: the body of the page's own response can be gone from
   // the browser's inspector by the time it is read ("evicted from inspector cache", the gate of 2026-12-16).
@@ -85,6 +90,9 @@ test("a file's name opens the whole of its purpose, which the card cuts at a few
   expect(await about.evaluate(element => element.scrollHeight > element.clientHeight + 1), "the card cuts it").toBe(true);
   const before = await geometry(page);
   await card(page, payment).locator(".local-file-name").click();
+  await expect(reader(page), "a press holds the light and opens nothing").not.toHaveClass(/visible/u);
+  samePicture(before, await geometry(page));
+  await readFromPanel(page);
   await expect(reader(page)).toHaveClass(/reading-dialog/u);
   const title = reader(page).locator("#detail-title");
   await expect(title).toHaveAttribute("data-copy-file", payment);
@@ -119,10 +127,13 @@ test("zooming changes no card's box, and what a card's name opens is the same at
     const before = await geometry(page), name = card(page, payment).locator(".local-file-name-text");
     const box = (await name.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await readFromPanel(page);
     await expect(reader(page)).toContainText("Posting goes through a stored procedure");
     samePicture(before, await geometry(page));
     await page.keyboard.press("Escape");
     await expect(reader(page)).not.toHaveClass(/visible/u);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#small-panel"), "the reader first, then the panel under it").toBeHidden();
   }
 });
 
