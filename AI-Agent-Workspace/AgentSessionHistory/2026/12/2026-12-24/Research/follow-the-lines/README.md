@@ -30,7 +30,7 @@ Older messages settled the rest: a press that "sticks", so that a person can "st
 Their two screenshots showed no roads. Their browser had kept Shared Roads at 0 from the afternoon's trial, on the same address, and our links said nothing about it. So the verdict is on the interaction, and nobody has judged the roads yet. Links to a trial now say every setting that the trial is about.
 
 - **In the product:** the held light, the panel, the line of names, files that stand twice, Staying Put, and the price on others' folders. Each has a slider or a switch under Tuning, and a link carries it.
-- **There and off:** the roads, until the owner has seen them on a large map.
+- **There and off:** the roads.
 - **Faults found on the way in,** by the browser tests and by looking. The panel's book opened the reader beside the map and not over it. A wire's panel could lie over the names of the two files it speaks of; it now stands on the side where it covers fewer. A line's plain curve could cut the corner of its own folder where that has a step in its edge. A press on a name far down a card that then grew sent that name out of the window, since staying put was reckoned from the card's top; it is reckoned from the pressed name now (18 faults in 130 presses before, 16 after). And one that was in the product before: with seven files of one folder held, that folder's list said no name at all, and its lines ended at an empty place.
 
 ## As many neighbours as one can take in
@@ -44,7 +44,18 @@ Our reading of the "weirdness": every neighbour of every held file is as loud as
 
 ![Twelve files, fewer neighbours, all else quiet](twelve-files-all-else-quiet.png)
 
-In the second picture the held files read as one row from left to right. That is our eye, and it needs the owner's. What it costs: a neighbour that had a card is now one of "55 files", and one press on that line brings them all.
+In the second picture the held files read as one row from left to right, to our eye. What it costs: a neighbour that had a card is now one of "55 files", and one press on that line brings them all.
+
+## What the owner said of roads on a large map
+
+Twelve files, with roads really on, [at 00:47](../../2026-12-24.1.md#owner--2026-12-25-0047-utc): "Some emergent structure is visible. But it's still very very rough." Whether one connection can be followed "[d]epends on the zoom level and whether you mean by eye or not. Linear incremental progress, but 'roads' cannot be considered complete yet."
+
+![The owner's screen: twelve files held, with roads](../../2026-12-24.1.images/2026-12-25-0047-1.png)
+
+Two faults stand in their picture, and our count had not found them, since it held eight files at the most:
+
+- **A road lies over cards.** Between `branch-renderer.ts` and `held-layout.ts` the gap is narrower than the road. It covers the last line of the one and the pin of the other.
+- **Roads side by side look like one.** At the left several run close together in one colour, and nothing says where one ends and the next begins.
 
 ## What it takes away
 
