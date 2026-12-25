@@ -10,6 +10,8 @@ import {
   notesArea,
   PRINT_PAPER_PRESETS,
   printCardInsets,
+  FILLS,
+  narrowestFor,
   printLayout,
   printSheetGeometry,
   seamLocators,
@@ -77,6 +79,13 @@ describe("Local Map on paper", () => {
       if (tile.row > 1) expect(intersects(tiles[i - columns], tile)).toBe(true);
       if (tile.column > 1) expect(intersects(tiles[i - 1], tile)).toBe(true);
     }
+  });
+
+  it("cuts elsewhere where a sheet is filled less, and goes narrower only as far as a card keeps room for its names", () => {
+    const frame = { x: 0, y: 0, w: 2400, h: 500 }, cuts = FILLS.map(fill => printLayout(frame, [], 1, true, DRAWING, fill)!.tiles[1].x);
+    expect(new Set(cuts).size, "each fill has a cut of its own").toBe(FILLS.length);
+    expect(narrowestFor([{ x: 0, y: 0, w: 288, h: 100 }], 1) * 288).toBeCloseTo(160);
+    expect(narrowestFor([{ x: 0, y: 0, w: 168, h: 100 }, { x: 0, y: 200, w: 288, h: 100 }], 1), "never wider than it is drawn at first").toBeLessThanOrEqual(0.74);
   });
 
   it("does not allocate an unbounded number of sheets or silently drop the tail", () => {

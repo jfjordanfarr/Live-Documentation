@@ -185,8 +185,6 @@
     color: var(--type-ref-implements-text);
 }
 .local-column .type-badge:is(button) { cursor: pointer; }
-.local-column .node-path,
-.local-column .node-directory { color: color-mix(in srgb, var(--text-normal) 78%, var(--text-muted)); }
 .local-symbol-pin, .local-symbol-more { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 1px; line-height: 0; color: var(--text-panel-muted); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
 .local-symbol-pin:hover, .local-symbol-more:hover { color: var(--state-selected); border-color: var(--state-selected); }
 /* A small control's press area is 24 px tall without its box growing (the owner, 2026-12-01: "Anything which can be
@@ -286,7 +284,7 @@
 .local-file-name:focus-visible .local-file-name-text { text-decoration: underline; text-underline-offset: 2px; }
 /* A file's and a symbol's names are buttons that are also text, selected by a drag from their first letter as a page's
    words are, which a button by itself never begins (measured 2026-11-30; the owner copies names to spare typos). */
-:is(.node-card :is(.local-file-name, .symbol-label), .thing-card :is(.thing-name, .thing-row, .thing-above, .thing-home)) { user-select: text; }
+:is(.node-card :is(.local-file-name, .symbol-label), .thing-card :is(.thing-name, .thing-row, .thing-home)) { user-select: text; }
 .local-disclosure { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--text-panel-subtle); cursor: pointer; text-align: left; font: inherit; font-size: 12px; line-height: 16px; }
 button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 0; color: var(--text-panel-muted); white-space: nowrap; }
 button.local-disclosure:not(.local-reveal-connections)::before { content: ""; position: absolute; inset: -2px -5px; border: 1px solid transparent; border-radius: 4px; background: transparent; pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
@@ -306,7 +304,7 @@ span.local-disclosure { cursor: default; }
    opacity, which the looks' own fades and the hover's dimming write on these parts; nothing moves, no box changes.
    Until the owner's answer it was one form of Tuning's Unread Files, beside the words alone and a gathered place. */
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > :not(.symbol-anchor, .node-title, .node-symbols),
-:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > :is(.local-card-actions, .node-path),
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > .local-card-actions,
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-symbols > :not(.local-unsupported) { filter: opacity(0.45); }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > .local-file-name { filter: opacity(0.6); }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::before,
@@ -1021,8 +1019,6 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .local-layout.local-placed { display: block; position: relative; }
 .local-placed .local-directory-band .local-column, .local-placed .local-directory-band .local-pass-through { position: absolute; display: block; margin: 0; }
 .local-placed .local-column .node-card { margin: 0; }
-/* History 2D cards carry .node-path and their directory membrane; hide the redundant italic footer as slot cards do. */
-#map-container:is(.history-dims, .history-glows) .node-directory { display: none; }
 /* While a card is pointed at or holds the keyboard's focus (2026-11-12), its lines and the cards at their far ends keep their look and everything else
    is faded, by the dims a hovered symbol uses. Nothing is boosted, moved or added. A hovered symbol's own highlight
    outranks it. */

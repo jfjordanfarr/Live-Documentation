@@ -3,7 +3,8 @@
  * thing they are on: the map thing that holds the keyboard's focus, if the focus came from the keyboard; else the thing
  * under the pointer; else the thing that holds the focus at all. The page answers the browser's own `copy` event with
  * the thing's text, so no permission is asked and none is needed, on a page served or opened from disk. A selection, or
- * a field with the focus, keeps the browser's own copy: the page adds nothing to it.
+ * a field with the focus, keeps the browser's own copy: the page adds nothing to it, except that a name which its card had
+ * room for only the two ends of is copied whole.
  */
 
 import { showCopied } from "./clipboard";
@@ -77,7 +78,11 @@ export function installCopyByKeyboard(options: SubjectResolvers): () => void {
   document.addEventListener("copy", event => {
     if (event.defaultPrevented || !event.clipboardData) return;
     const selection = document.getSelection();
-    if (selection && selection.rangeCount > 0 && !selection.isCollapsed) return;
+    if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+      const written = selection.toString(), whole = wholeOf(written, document.querySelectorAll<HTMLElement>("[data-whole]"));
+      if (whole !== written) { event.clipboardData.setData("text/plain", whole); event.preventDefault(); }
+      return;
+    }
     if (editable(event.target) || editable(document.activeElement)) return;
     const found = attended();
     if (!found) return;
@@ -88,6 +93,13 @@ export function installCopyByKeyboard(options: SubjectResolvers): () => void {
   }, { signal });
 
   return () => lifetime.abort();
+}
+
+/** What was selected, with each name that was cut in its middle written out where all that is shown of it was selected. */
+export function wholeOf(written: string, cut: Iterable<Pick<HTMLElement, "textContent" | "dataset">>): string {
+  let whole = written;
+  for (const { textContent, dataset } of cut) if (textContent?.includes("\u2026") && dataset.whole) whole = whole.replace(textContent, () => dataset.whole!);
+  return whole;
 }
 
 /**

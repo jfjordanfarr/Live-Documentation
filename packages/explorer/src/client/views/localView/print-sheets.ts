@@ -5,9 +5,11 @@
 import { activePalette, mix, PAPER, type Palette } from "../../palette";
 import {
   extent,
+  FILLS,
   intersects,
   locatorPositions,
   MAX_PAGES,
+  narrowestFor,
   printCardInsets,
   printLayout,
   printSheetGeometry,
@@ -151,7 +153,10 @@ function shown(parent: ParentNode, selector: string): HTMLElement[] {
   return Array.from(parent.querySelectorAll<HTMLElement>(selector)).filter(visible);
 }
 
+/** What an element says, whole where the screen had room for only its two ends. */
 function words(element: Element | null): string {
+  const whole = element instanceof HTMLElement ? element.dataset.whole ?? element.closest<HTMLElement>("[data-whole]")?.dataset.whole : undefined;
+  if (whole !== undefined) return whole;
   return element?.textContent?.replace(/[\u200b\u00ad]/gu, "").replace(/\s+/gu, " ").trim() ?? "";
 }
 
@@ -176,7 +181,7 @@ function readCard(element: HTMLElement, comparison?: Reading) {
       x: box(name).x, y: line.y, w: line.x + line.w - box(name).x, h: line.h, title: words(name.querySelector(".symbol-label-text") ?? name),
       type: type && row.querySelector(".thing-gives") ? `→ ${type}` : type,
       selected: comparison ? !!controller && row.getAttribute("data-symbol") === comparison.answer.symbol : row.matches(".symbol-pinned-named, .thing-pinned"),
-      open: row.classList.contains("thing-open"), badge: badge(row, ".symbol-doorway-badge")
+      twice: row.querySelector(":scope > .thing-twin-sign") !== null, open: row.classList.contains("thing-open"), badge: badge(row, ".symbol-doorway-badge")
     }];
   });
   const about = element.querySelector(".thing-about");
@@ -194,20 +199,23 @@ function readCard(element: HTMLElement, comparison?: Reading) {
       .filter(n => !n.closest(".local-cells-picker"))
       .map(words).filter(Boolean);
   return {
-    ...box(element), folder, file: element.classList.contains("node-card"), sheet: element.classList.contains("thing-sheet"), title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
-    directory: words(shown(element, ".node-path")[0]).split("/").join(" / "), about: about && printable(about) ? { ...box(about), text: words(about) } : null,
-    badge: badge(element, ".card-doorway-badge"), rows, pins, spacingPins: pins, counts
+    ...box(element), folder, list: element.classList.contains("thing-folder"), file: element.classList.contains("node-card"), sheet: element.classList.contains("thing-sheet"), title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
+    directory: (element.dataset.id ?? "").split("/").slice(0, -1).join(" / "), about: about && printable(about) ? { ...box(about), text: words(about) } : null,
+    badge: badge(element, ".card-doorway-badge"), twice: element.querySelector(".node-title > .thing-twin-sign, .thing-head > .thing-twin-sign") !== null, again: element.dataset.twin !== undefined || element.classList.contains("thing-twin"), rows, pins, spacingPins: pins, counts
   };
 }
 
 function geometry(path: SVGPathElement, comparing = false) {
   const m = path.getScreenCTM();
   const d = path.getAttribute("d");
-  if (!m || !d || (!comparing && !visible(path))) return [];
+  // A line that runs in a road is not drawn by itself, yet it is there: the road is drawn for it.
+  const carried = !comparing && path.classList.contains("thing-line--carried");
+  if (!m || !d || (!comparing && !carried && !visible(path))) return [];
   const bounds = box(path);
   // Horizontal and vertical lines have no area. Give them their ink width for clipping and notes.
   return [{ ...bounds, w: Math.max(1, bounds.w), h: Math.max(1, bounds.h), d, m,
     ordinal: Number(path.dataset.ordinal),
+    carried, road: path.classList.contains("thing-road"),
     conduit: path.classList.contains("directory-conduit"),
     selected: comparing || path.dataset.pathWire === "true" || path.classList.contains("peeled-wire") }];
 }
@@ -235,7 +243,9 @@ function snapshot(view: HTMLElement, layer: HTMLElement, comparison?: Reading) {
       .flatMap(p => geometry(p));
   // What ties an open name to its sheet.
   const ties = comparison ? [] : Array.from(layer.querySelectorAll<SVGPathElement>("#map-connections .thing-tie")).flatMap(p => geometry(p));
-  const bounds = extent([...cards, ...groups, ...wires]);
+  // A road is one wire on paper too, as wide as its lines are many.
+  const roads = comparison ? [] : Array.from(layer.querySelectorAll<SVGPathElement>("#map-connections .thing-road:not(.thing-road--lit)")).flatMap(p => geometry(p));
+  const bounds = extent([...cards, ...groups, ...wires, ...roads]);
   const partial = !comparison && cards.length < all.length;
   if (partial) {
     // Keep clipped folders and lines within the current field, extending it only to finish an edge card.
@@ -252,7 +262,7 @@ function snapshot(view: HTMLElement, layer: HTMLElement, comparison?: Reading) {
   const peeled = layer.querySelector<SVGPathElement>(".peeled-wire")?.dataset.ordinal;
   const remaining = view.querySelector<HTMLElement>(".wire-choices [role=status]")?.textContent;
   const selectedPair = peeled && view.querySelector<HTMLSelectElement>(".wire-choices select")?.selectedOptions[0]?.text;
-  return { comparison, scanFiles, selectedPair, peel: peeled && remaining ? "R" + peeled + " · " + remaining : "", cards, groups, ties, wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
+  return { comparison, scanFiles, selectedPair, peel: peeled && remaining ? "R" + peeled + " · " + remaining : "", cards, groups, ties, roads: roads.filter(w => intersects(w, bounds)), wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
 }
 
 type MapReading = ReturnType<typeof snapshot>;
@@ -324,6 +334,23 @@ function placeSeamTags(
   return placed;
 }
 
+/** Whether a folder's outline goes round every card of the picture. */
+function goesRoundAll(group: PrintBox, scene: MapReading): boolean {
+  const all = extent(scene.cards);
+  return group.x <= all.x && group.y <= all.y && group.x + group.w >= all.x + all.w && group.y + group.h >= all.y + all.h;
+}
+
+/** The part of a sheet that lies inside every outline that goes round the whole picture, clear of its line. */
+function insideOf(scene: MapReading, layout: Layout, tile: PrintTile, drawing: PrintBox): PrintBox {
+  const { project } = tileProjectors(layout, tile, drawing);
+  let { x, y, w, h } = drawing;
+  for (const group of scene.groups) if (goesRoundAll(group, scene)) {
+    const round = project(group), right = Math.min(x + w, round.x + round.w - 10), bottom = Math.min(y + h, round.y + round.h - 10);
+    x = Math.max(x, round.x + 10); y = Math.max(y, round.y + 10); w = right - x; h = bottom - y;
+  }
+  return { x, y, w, h };
+}
+
 function collectTileObstacles(
   scene: MapReading,
   layout: Layout,
@@ -340,8 +367,10 @@ function collectTileObstacles(
       obstacles.push({ x: cx - 10, y: cy - 10, w: 20, h: 20 });
     }
   }
+  // Nothing is written over a folder, unless it goes round everything here: then its empty part is the picture's own.
   for (const group of scene.groups) {
-    if (intersects(tile, group)) obstacles.push(project(group));
+    const own = goesRoundAll(group, scene) ? group.name : group;
+    if (own && intersects(tile, own)) obstacles.push(project(own));
   }
   for (const card of scene.cards) {
     if (intersects(card, tile)) obstacles.push(project(card));
@@ -384,17 +413,18 @@ export function renderLocalPrintSheets(
       card.spacingPins = partner.spacingPins = [...card.pins, ...partner.pins];
     }
   }
-  const layout = printLayout(
-    extent(scenes.map(s => s.bounds)),
-    scene.cards,
-    scene.zoom,
-    scenes.some(s => s.wires.length > 0),
-    geometry.drawing
-  );
-  if (!layout || layout.tiles.length * scenes.length > MAX_PAGES) {
-    return { pages: [], message: "This view needs more than 24 sheets. Zoom in to print a smaller area.", geometry };
-  }
-  const cutsBySide: SeamLocator[][][] = scenes.map((pose, side) => {
+  const drawNotes = shouldDrawPrintNotes(geometry.preset);
+  const pages: SVGSVGElement[] = [];
+  const ruler = document.createElement("canvas").getContext("2d")!;
+  /** The view cut into sheets, with the references at every cut: null where there are too many sheets, or no `tags` where an edge has no room for its references. */
+  const cut = (fill: number, narrowest?: number): { layout: Layout; tags: PlacedSeamTag[][][] | null } | null => {
+    const layout = printLayout(extent(scenes.map(s => s.bounds)), scene.cards, scene.zoom, scenes.some(s => s.wires.length > 0), geometry.drawing, fill, narrowest);
+    if (!layout || layout.tiles.length * scenes.length > MAX_PAGES) return null;
+    const cutsBySide = scenes.map((pose, side) => cutsOf(layout, pose, side));
+    const tags = layout.tiles.map((tile, i) => cutsBySide.map(cuts => placeSeamTags(layout, tile, cuts[i] ?? [], geometry.drawing, ruler)));
+    return { layout, tags: tags.every((sides): sides is PlacedSeamTag[][] => !sides.includes(null)) ? tags : null };
+  };
+  const cutsOf = (layout: Layout, pose: typeof scene, side: number): SeamLocator[][] => {
     const sheet = (i: number) => i * scenes.length + side + 1;
     const reserved = pose.wires.find(w => w.ordinal)?.ordinal;
     let next = 0;
@@ -405,21 +435,20 @@ export function renderLocalPrintSheets(
         x: a * x + c * y + e, y: b * x + d * y + f
       })) };
     }), sheet, { x: WIRE_WIDTH / layout.scaleX, y: WIRE_WIDTH / layout.scaleY }) : [];
-  });
-  const drawNotes = shouldDrawPrintNotes(geometry.preset);
-  const pages: SVGSVGElement[] = [];
-  const ruler = document.createElement("canvas").getContext("2d")!;
+  };
+  const whole = cut(FILLS[0]);
+  if (!whole) return { pages: [], message: "This view needs more than 24 sheets. Zoom in to print a smaller area.", geometry };
+  let sheets = whole;
+  for (const fill of FILLS.slice(1)) if (!sheets.tags) sheets = cut(fill) ?? sheets;
+  for (const fill of FILLS) if (!sheets.tags && scene.cards.length) sheets = cut(fill, narrowestFor(scene.cards, scene.zoom)) ?? sheets;
+  const { layout, tags } = sheets;
+  if (!tags) return { pages: [], message: "Too many wires cross one sheet edge. Zoom in to print a smaller area.", geometry };
   for (const [i, tile] of layout.tiles.entries()) {
-    const seamTagsBySide: PlacedSeamTag[][] = [];
-    for (let side = 0; side < scenes.length; side++) {
-      const placed = placeSeamTags(layout, tile, cutsBySide[side][i] ?? [], geometry.drawing, ruler);
-      if (!placed) return { pages: [], message: "Too many wires cross one sheet edge. Zoom in to print a smaller area.", geometry };
-      seamTagsBySide.push(placed);
-    }
+    const seamTagsBySide = tags[i];
     const sharedNotes = drawNotes
       ? sharedNotesArea(
         scenes.map((pose, side) => collectTileObstacles(pose, layout, tile, seamTagsBySide[side], geometry.drawing)),
-        geometry.drawing
+        insideOf(scene, layout, tile, geometry.drawing)
       )
       : undefined;
     for (const [side, pose] of scenes.entries()) {
@@ -520,14 +549,14 @@ function drawPage(
       });
     }
   }
-  function trace({ d, m, conduit, selected }: MapReading["wires"][number], folder: boolean): void {
+  function trace({ d, m, conduit, selected, road }: MapReading["wires"][number], folder: boolean): void {
     const weight = folder ? 1 : conduit ? 3.2 : selected ? 2.5 : WIRE_WIDTH;
     const ctmScale = Math.hypot(m.a * sx, m.b * sy) || 1;
     const stroke = folder ? tokens.folderStroke : conduit ? tokens.wireConduit : selected ? tokens.wireSelected : tokens.wire;
     draw("path", {
       d,
-      fill: folder ? tokens.folderFill : "none",
-      stroke,
+      fill: road ? stroke : folder ? tokens.folderFill : "none",
+      stroke: road ? "none" : stroke,
       "stroke-width": weight / ctmScale,
       "stroke-dasharray": folder ? "4 3" : conduit ? "6 6" : "none",
       "stroke-linejoin": "round",
@@ -536,9 +565,10 @@ function drawPage(
     });
   }
 
-  const files = scene.cards.filter(c => c.file);
+  // What stands twice is one file.
+  const files = scene.cards.filter((c, at) => c.file && scene.cards.findIndex(o => o.file && o.title === c.title && o.directory === c.directory) === at);
   const focus = files.find(c => c.focus) ?? (files.length === 1 ? files[0] : undefined);
-  const folders = scene.cards.filter(c => !c.file && !c.sheet).length;
+  const folders = scene.cards.filter(c => !c.file && !c.sheet && !c.again).length;
   const count = [
     files.length && (files.length === 1 ? "1 file" : `${files.length} files`),
     folders && (folders === 1 ? "1 folder" : `${folders} folders`)
@@ -581,6 +611,11 @@ function drawPage(
       line(cx, cy, cx, cy - end * 10, tokens.secondary);
     }
   }
+  // Two frames, one half behind the other: this file stands a second time in the picture.
+  const twin = (left: number, top: number): void => {
+    draw("rect", { x: left + 0.75, y: top + 0.75, width: 9, height: 7.5, rx: 1.6, fill: "none", stroke: tokens.ink, "stroke-width": 1.2 });
+    draw("rect", { x: left + 6.25, y: top + 3.75, width: 9, height: 7.5, rx: 1.6, fill: tokens.ink, stroke: tokens.cardFill, "stroke-width": 1 });
+  };
   parent = draw("svg", { x: frame.x - 3, y: frame.y - 3, width: frame.w + 6, height: frame.h + 6,
     viewBox: `${frame.x - 3} ${frame.y - 3} ${frame.w + 6} ${frame.h + 6}`, overflow: "hidden" });
   for (const group of scene.groups.filter(g => intersects(tile, g))) {
@@ -598,16 +633,18 @@ function drawPage(
   for (const tie of scene.ties.filter(t => intersects(t, tile))) trace(tie, true);
   const cards = scene.cards.filter(c => intersects(c, tile));
   for (const card of cards) {
+    // The lines a folder says beside its cards stand on the folder's own ground.
+    if (card.list) continue;
     const b = project(card);
     draw("rect", {
       x: b.x, y: b.y, width: b.w, height: b.h, rx: 5,
       fill: card.folder && tokens.folderFill !== "none" ? tokens.folderFill : tokens.cardFill,
-      "stroke-dasharray": card.folder ? "4 3" : "none",
+      "stroke-dasharray": card.folder ? "4 3" : card.again ? "1.5 2.5" : "none",
       stroke: card.focus ? tokens.cardFocusStroke : card.folder ? tokens.folderStroke : tokens.cardStroke,
       "stroke-width": card.focus ? 2.8 : 1.15
     });
   }
-  for (const wire of scene.wires.filter(w => intersects(w, tile))) {
+  for (const wire of [...scene.wires.filter(w => !w.carried), ...scene.roads].filter(w => intersects(w, tile))) {
     trace(wire, false);
   }
   for (const card of cards) {
@@ -616,8 +653,9 @@ function drawPage(
     const header = Math.min(31, first ? y(first.y) - b.y - 2 : b.h - 4);
     const { pad } = printCardInsets(b, header, card.spacingPins.map(project));
     const titleY = b.y + Math.min(header - 6, 22);
-    label(b.x + pad, titleY, card.title, b.w - pad * 2, 15.4, 700, tokens.ink);
-    if (first) line(b.x + 1, b.y + header, b.x + b.w - 1, b.y + header, tokens.rule);
+    label(b.x + pad, titleY, card.title, b.w - pad * 2 - (card.twice ? 24 : 0), 15.4, 700, tokens.ink);
+    if (card.twice) twin(b.x + b.w - pad - 16, titleY - 11);
+    if (first && !card.list) line(b.x + 1, b.y + header, b.x + b.w - 1, b.y + header, tokens.rule);
     if (card.badge) {
       if (tokens.doorwayFill !== "none") {
         draw("rect", { x: b.x + 6, y: b.y + header + 3, width: Math.max(0, b.w - 12), height: 15, rx: 2, fill: tokens.doorwayFill });
@@ -645,7 +683,7 @@ function drawPage(
     for (const row of card.rows) {
       const cy = y(row.y + row.h / 2);
       const left = x(row.x), beside = card.rows.filter(other => other.x > row.x + 1).map(other => x(other.x) - 10);
-      const right = row.type ? Math.min(b.x + b.w - 8, x(row.x + row.w) - 2) : Math.min(b.x + b.w - 8, ...beside);
+      const right = (row.type ? Math.min(b.x + b.w - 8, x(row.x + row.w) - 2) : Math.min(b.x + b.w - 8, ...beside)) - (row.twice ? PIN_ROOM + 22 : 0);
       if (row.badge && tokens.doorwayFill !== "none") {
         draw("rect", {
           x: b.x + 4, y: cy - 11, width: Math.max(0, b.w - 8), height: 22, rx: 2,
@@ -662,9 +700,15 @@ function drawPage(
       ruler.font = `${weight} 13.2px Arial, sans-serif`;
       const said = Math.min(right - left, ruler.measureText(row.title).width + 1);
       label(left, cy + 4, row.title, right - left, 13.2, weight, tokens.ink);
+      if (row.twice) twin(right + 6, cy - 6);
       if (row.type) label(right, cy + 4, row.type, right - left - said - 10, 12, 400, tokens.secondary, true);
       // What the outside calls a name stands at the end of its line, clear of the pin there, as on the screen.
-      if (row.badge) label(right - PIN_ROOM, cy + 4, row.badge, right - left - said - PIN_ROOM - 10, 12.5, 700, tokens.doorwayText, true);
+      if (row.badge) {
+        // On paper nothing is pointed at to read the rest of a route, so its letters give way a little before its end does.
+        const room = right - left - said - PIN_ROOM - 10;
+        ruler.font = "700 12.5px Arial, sans-serif";
+        label(right - PIN_ROOM, cy + 4, row.badge, room, Math.max(9.5, Math.min(12.5, 12.5 * (room - 1) / ruler.measureText(row.badge).width)), 700, tokens.doorwayText, true);
+      }
       bottom = cy + 4;
     }
     for (const pin of card.pins) mark(x(pin.x + pin.w / 2), y(pin.y + pin.h / 2), pin.offers);

@@ -1,0 +1,299 @@
+--- a/packages/explorer/src/client/styles/things.css
++++ b/packages/explorer/src/client/styles/things.css
+@@ -182,8 +182,8 @@
+ #map-container .things > .thing .thing-file .symbol-label-wrapper > .local-symbol-pin { order: 3; }
+ @media (hover: hover) {
+   #map-container .things > .thing .thing-file .symbol-row:is(:not(:hover, :focus-within), :has(> .symbol-doorway-badge:hover)) .symbol-label-wrapper {
+-    > :is(.local-symbol-pin, .local-symbol-more, .thing-opens):not([aria-pressed="true"], [aria-expanded="true"]) { position: absolute !important; top: calc(50% - 8.5px); right: 0; pointer-events: none; }
+-    > .thing-opens:not([aria-expanded="true"]) { right: 24px; }
++    > :is(.local-symbol-pin, .local-symbol-more, .thing-opens:not(.thing-inside *)):not([aria-pressed="true"], [aria-expanded="true"]) { position: absolute !important; top: calc(50% - 8.5px); right: 0; pointer-events: none; }
++    > .thing-opens:not([aria-expanded="true"], .thing-inside *) { right: 24px; }
+     > .local-symbol-more { right: 24px; }
+     > .thing-opens ~ .local-symbol-more { right: 48px; }
+     > .thing-opens[aria-expanded="true"], > .local-symbol-pin[aria-pressed="true"] { margin-inline-start: auto; }
+@@ -200,3 +200,16 @@
+ #map-container .things > .thing .thing-folder[data-wide] { padding-inline: 0; }
+ #map-container .things > .thing .thing-file[data-wide] .thing-names { grid-auto-flow: column; grid-template: repeat(var(--name-rows), 24px) / none; grid-auto-columns: minmax(0, 1fr); }
+ #map-container .things > .thing .thing-folder[data-wide] .thing-names { grid-auto-flow: column; grid-template: repeat(var(--name-rows), 24px) / none; grid-auto-columns: calc(var(--column) * 1px); column-gap: calc(var(--lanes) * 1px); margin: 0 !important; justify-content: start; }
++
++/* What a name is made of stands under its line, in an outline of its own inside the card: the same shape as a folder round its
++   cards. The outline is drawn behind the lines, so that a line which has pins keeps them at the card's edges. */
++#map-container .things > .thing .thing-inside { position: relative; isolation: isolate; --in: calc(12px + 12px * var(--deep)); --out: calc(18px + 5px * var(--deep)); }
++#map-container .things > .thing .thing-inside::before { content: ""; position: absolute; z-index: -1; inset: 0 var(--out) 0 var(--in); border-radius: 6px; background: rgba(var(--ground-sheen-rgb), 0.05); box-shadow: inset 0 0 0 1px var(--line-interactive); }
++#map-container .things > .thing .thing-inside--many::before { box-shadow: inset 0 0 0 1px var(--line-interactive), 3px 3px 0 -1px var(--ground-card), 3px 3px 0 0 var(--line-interactive), 6px 6px 0 -1px var(--ground-card), 6px 6px 0 0 var(--line-interactive); }
++#map-container .things > .thing .thing-inside .thing-row { width: 100%; padding: 0 calc(var(--out) + 6px) 0 calc(var(--in) + 9px) !important; }
++#map-container .things > .thing .thing-inside .symbol-row .symbol-label-wrapper { margin-inline: calc(var(--in) - 19px) 4px !important; }
++#map-container .things > .thing .thing-inside .thing-row > .thing-part { flex: 0 0 auto; max-width: 78%; }
++#map-container .things > .thing .thing-inside .thing-type { flex: 0 1 auto; min-width: 0; margin-inline-start: auto; padding-inline-start: 8px; order: 1; }
++#map-container .things > .thing .thing-inside .symbol-row .symbol-label-wrapper > .thing-opens { order: 4 !important; width: 17px; min-width: 17px; opacity: 1; margin: 0 !important; }
++#map-container .things > .thing .thing-inside .thing-row > .thing-sign { margin-inline-start: 0; order: 2; color: var(--text-panel-muted); }
++#map-container .things > .thing .thing-inside :is(.thing-row:not(button), .symbol-row:not(:has(.thing-opens))) .thing-type { padding-inline-end: 20px; }
+--- a/packages/explorer/src/client/views/localView/branch-renderer.ts
++++ b/packages/explorer/src/client/views/localView/branch-renderer.ts
+@@ -668,7 +668,7 @@
+         const recording = recordingCardContext(controller, anchors);
+         // In a folder a file is the same card as beside something held: all its names where they are few, else those used here, and how many more.
+         const card = createFileThing(recording, node, { held: false, small: true, touched: saidOn(node), open: NONE, alone: aloneOn(node, unconnectedOf(controller.graph).get(node.id)),
+-          about: aboutOf(node), toggleSheet: symbol => controller.toggleSheet(sheetKey(node.id, symbol)) });
++          about: aboutOf(node), inside: () => null, toggleSheet: symbol => controller.toggleSheet(sheetKey(node.id, symbol)) });
+         card.classList.add("focus-node");
+         card.classList.toggle("branch-member", explored.members.has(node.id));
+         wrapper.replaceChildren(card);
+--- a/packages/explorer/src/client/views/localView/thing-card.ts
++++ b/packages/explorer/src/client/views/localView/thing-card.ts
+@@ -119,6 +119,8 @@
+   /** How many of its references the display filters keep off the map, the file at the other end being hidden by them. */
+   filtered?: number;
+   toggleSheet(symbol: string): void;
++  /** What an open name is made of, for the box under its line. */
++  inside(symbol: string, rowOf: (symbol: string) => HTMLElement | null): HTMLElement | null;
+   /** On a held card, whether its many quiet names were asked for, and the press that asks and takes it back. */
+   quiet?: { shown: boolean; toggle: () => void };
+   /** How many columns those names are read down in. */
+@@ -181,7 +183,11 @@
+     opens.addEventListener("click", event => { event.stopPropagation(); look.toggleSheet(symbol); });
+     pin.before(opens);
+   }
+-  for (const name of look.order ?? []) grid.append(...grid.querySelectorAll(`:scope > [data-key="${CSS.escape(name)}"]`));
++  for (const symbol of look.open) {
++    const row = grid.querySelector<HTMLElement>(`:scope > .symbol-row[data-key="${CSS.escape(symbol)}"]`), inside = row && look.inside(symbol, part => part === symbol ? null : grid.querySelector<HTMLElement>(`:scope > .symbol-row[data-key="${CSS.escape(part)}"]`));
++    if (row && inside) row.after(inside);
++  }
++  for (const name of look.order ?? []) for (const row of grid.querySelectorAll(`:scope > .symbol-row[data-key="${CSS.escape(name)}"]`)) { const inside = row.nextElementSibling; grid.append(row, ...inside?.matches(".thing-inside") ? [inside] : []); }
+   if (!said.size && !internals) grid.remove();
+   // What a card counts stands under what it says, at a moment of the history as today.
+   symbols.append(...symbols.querySelectorAll(":scope > .local-symbols-unkept"));
+@@ -318,71 +324,76 @@
+   return about;
+ }
+ 
+-/** An open name: its title, the file that declares it, what its author wrote, and its parts. */
+-export function createSheet(sheet: Sheet, about: string | undefined, actions: SheetActions): HTMLElement {
+-  const card = document.createElement("section");
+-  card.className = "thing-card thing-sheet";
+-  card.classList.toggle("thing-sheet--many", sheet.many);
+-  card.dataset.sheet = sheet.key;
+-  const title = symbolName({ name: sheet.title });
+-  sayTitleWidth(card, title, 17);
+-  card.setAttribute("aria-label", title);
+-  const head = document.createElement("div");
+-  head.className = "thing-head";
+-  const name = document.createElement("button");
+-  name.type = "button";
+-  name.className = "thing-name";
+-  const text = document.createElement("span");
+-  setSeamedText(text, title);
+-  name.append(openSign(12), text);
+-  name.title = `Close ${title}`;
+-  name.setAttribute("aria-expanded", "true");
+-  name.addEventListener("click", event => { event.stopPropagation(); actions.close(); });
+-  const home = document.createElement("button");
+-  home.type = "button";
+-  home.className = "thing-home";
+-  setSeamedText(home, sheet.home.name);
+-  home.title = sheet.home.codeRelativePath;
+-  home.addEventListener("click", event => { event.stopPropagation(); actions.toHome(); });
+-  head.append(name);
+-  card.append(head);
+-  card.addEventListener("click", event => event.stopPropagation());
+-  head.append(home, closeButton(title, actions.close));
+-  if (about) card.append(aboutOf(about, actions.read));
+-  const list = document.createElement("div");
+-  list.className = "thing-names thing-parts";
++/** What an opened name is made of, in a box of its own under its line: a line for each part, and under a part that is open the same again. */
++export interface InsideLook {
++  sheets: ReadonlyMap<string, Sheet>;
++  /** The symbols that are pinned by name, as `file#symbol`. */
++  pinned: ReadonlySet<string>;
++  toggle: (key: string) => void;
++}
++
++/** `rowOf` gives the line a part has of its own on the card already, which then stands in the box, pins and all, and not twice. */
++export function createInside(key: string, look: InsideLook, rowOf: (symbol: string) => HTMLElement | null = () => null, deep = 1): HTMLElement | null {
++  const sheet = look.sheets.get(key);
++  if (!sheet) return null;
++  const box = document.createElement("div");
++  box.className = "thing-inside";
++  box.dataset.key = `${INSIDE}${key}`;
++  box.style.setProperty("--deep", String(deep));
++  box.classList.toggle("thing-inside--many", sheet.many);
++  box.setAttribute("role", "group");
++  box.setAttribute("aria-label", symbolName({ name: sheet.title }));
+   const declared = new Map((sheet.home.publicSymbolsExtended ?? []).map(symbol => [symbol.name, symbol]));
+-  for (const { key, part, holds, gives, symbol } of sheet.parts) {
+-    const row = document.createElement(holds ? "button" : "div");
++  for (const { key: part, part: { name, type, optional, role, summary }, holds, gives, symbol } of sheet.parts) {
++    const row = document.createElement(holds ? "button" : "div"), inside = look.sheets.has(part) ? createInside(part, look, undefined, deep + 1) : null;
++    const said = gives ?? (type === "{}" ? undefined : type), own = symbol === undefined ? null : rowOf(symbol), wrap = own?.querySelector(".symbol-label-wrapper");
++    if (own && wrap) {
++      if (said) { const word = document.createElement("span"); word.className = gives ? "thing-type thing-gives" : "thing-type"; setSeamedText(word, said); wrap.append(word); }
++      if (holds && !own.querySelector(".thing-opens")) {
++        const opens = document.createElement("button");
++        opens.type = "button";
++        opens.className = "thing-opens";
++        opens.append(openSign(11, inside !== null));
++        opens.setAttribute("aria-expanded", String(inside !== null));
++        opens.title = inside ? `Close ${name}` : `What ${name} is made of`;
++        opens.addEventListener("click", event => { event.stopPropagation(); look.toggle(part); });
++        wrap.append(opens);
++      }
++      own.classList.toggle("thing-open", inside !== null || own.classList.contains("thing-open"));
++      box.append(own, ...inside ? [inside] : []);
++      continue;
++    }
+     row.className = "thing-row";
+     if (row instanceof HTMLButtonElement) {
+       row.type = "button";
+-      row.setAttribute("aria-expanded", String(actions.open.has(key)));
+-      row.addEventListener("click", event => { event.stopPropagation(); actions.toggle(key); });
++      row.setAttribute("aria-expanded", String(inside !== null));
++      row.addEventListener("click", event => { event.stopPropagation(); look.toggle(part); });
+     }
+-    row.dataset.key = key;
+-    row.classList.toggle("thing-open", actions.open.has(key));
+-    row.classList.toggle("thing-pinned", symbol !== undefined && actions.pinned.has(symbol));
+-    if (part.role) row.dataset.role = part.role;
++    row.dataset.key = part;
++    row.classList.toggle("thing-open", inside !== null);
++    row.classList.toggle("thing-pinned", symbol !== undefined && look.pinned.has(`${sheet.home.id}#${symbol}`));
++    if (role) row.dataset.role = role;
+     const door = symbol === undefined ? null : formatOpeningBadge(declared.get(symbol));
+     row.classList.toggle("symbol-doorway", door !== null);
+-    row.title = [door?.tooltip, part.summary].filter(Boolean).join("\n");
+-    if (part.name) {
++    row.title = [door?.tooltip, summary].filter(Boolean).join("\n");
++    if (name) {
+       const label = document.createElement("span");
+       label.className = "thing-part";
+-      setSeamedText(label, part.name);
+-      if (part.optional) label.append(Object.assign(document.createElement("em"), { textContent: "?" }));
++      setSeamedText(label, name);
++      if (optional) label.append(Object.assign(document.createElement("em"), { textContent: "?" }));
+       row.append(label);
+     }
+-    if (gives || part.type && part.type !== "{}") {
+-      const type = document.createElement("span");
+-      type.className = gives ? "thing-type thing-gives" : "thing-type";
+-      setSeamedText(type, gives ?? part.type!);
+-      row.append(type);
++    if (gives || type && type !== "{}") {
++      const said = document.createElement("span");
++      said.className = gives ? "thing-type thing-gives" : "thing-type";
++      setSeamedText(said, gives ?? type!);
++      row.append(said);
+     }
+-    if (holds) row.append(openSign(11, actions.open.has(key)));
+-    list.append(row);
++    if (holds) row.append(openSign(11, inside !== null));
++    box.append(row, ...inside ? [inside] : []);
+   }
+-  card.append(list);
+-  return card;
++  return box;
+ }
++
++/** How the box under a name is told from the name's own line. */
++export const INSIDE = "\u0003";
+--- a/packages/explorer/src/client/views/localView/thing-renderer.ts
++++ b/packages/explorer/src/client/views/localView/thing-renderer.ts
+@@ -20,7 +20,7 @@
+ import { effectiveReads, isMirrored } from "./reading-direction";
+ import { isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
+ import { buildSelfLoopEdges } from "./subgraph-builder";
+-import { createFileThing, createFolderThing, createSheet, cutMiddles, quietNames, REST, type FolderEntry } from "./thing-card";
++import { createFileThing, createFolderThing, createInside, cutMiddles, INSIDE, quietNames, REST, type FolderEntry } from "./thing-card";
+ import { drawFolders, folderKey, NAME, NAME_IN, posedFolder } from "./thing-folders";
+ import { drawThingWires, inParts } from "./thing-wires";
+ import { extent, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, type CameOut, type Pressed, type Room, type View } from "./things";
+@@ -171,7 +171,6 @@
+     const sheet = sheetOf(key, fileOf);
+     if (!sheet || sheet.from !== sheetFile(key) && !sheets.has(sheet.from)) continue;
+     sheets.set(key, sheet);
+-    out.set(key, { thing: sheet.from, key: sheets.has(sheet.from) ? key : sheetSymbol(key) });
+   }
+ 
+   /** A neighbour's touched names, in the order of the rows they join on the held card it stands beside, so that fewer lines cross. */
+@@ -225,6 +224,7 @@
+   const context = { ...controller.cardContext, registerAnchor: () => undefined };
+   const alone = unconnectedOf(graph);
+   const openNames = (file: string): Set<string> => new Set([...sheets.values()].filter(sheet => sheet.from === file).map(sheet => sheetSymbol(sheet.key)));
++  const pinnedNames = new Set(controller.pins.entries.map(pin => `${pin.nodeId}#${pin.symbol}`)), insideLook = { sheets, pinned: pinnedNames, toggle: (key: string) => controller.toggleSheet(key) };
+   for (const [id, at] of standsIn) {
+     if (id !== at) continue;
+     const node = files.get(id)!, standsHeld = isHeld.has(id), names = touched.get(id) ?? new Set<string>(), open = openNames(id);
+@@ -235,9 +235,9 @@
+     const presentation = context.presentation(node), about = standsHeld && state.showDescriptions !== false ? controller.aboutOf(node) : undefined;
+     wanted.set(id, {
+       kind: "file",
+-      signature: JSON.stringify([standsHeld, [...names].sort(), order, [...open], controller.quietShown.has(id), columns, about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
++      signature: JSON.stringify([standsHeld, [...names].sort(), order, [...sheets.keys()].filter(key => sheetFile(key) === id), open.size ? [...pinnedNames] : 0, controller.quietShown.has(id), columns, about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
+         presentation.testBacking.map(test => test.id), presentation.docBacking.length, presentation.symbolOrder, (node.publicSymbols ?? []).filter(symbol => presentation.isDirectlyPinned(symbol))]),
+-      build: () => createFileThing(context, node, { held: standsHeld, touched: names, order, open, alone: unconnected, about, filtered: filtered.get(id), toggleSheet: symbol => controller.toggleSheet(sheetKey(id, symbol)),
++      build: () => createFileThing(context, node, { held: standsHeld, touched: names, order, open, alone: unconnected, about, filtered: filtered.get(id), toggleSheet: symbol => controller.toggleSheet(sheetKey(id, symbol)), inside: (symbol, rowOf) => createInside(sheetKey(id, symbol), insideLook, rowOf),
+         quiet: { shown: controller.quietShown.has(id), toggle: () => controller.toggleQuiet(id) }, columns })
+     });
+   }
+@@ -272,15 +272,7 @@
+         press: entry => entry.folder ? controller.toggleFolder(entry.id) : entry.out ? controller.options.onCloseNode(entry.id) : controller.options.onPressPin(entry.id, "*") })
+     });
+   }
+-  for (const folder of [...out.keys()]) if (!sheets.has(folder) && !wanted.has(folder)) out.delete(folder);
+-  for (const [key, sheet] of sheets) {
+-    const open = new Set([...sheets.values()].filter(each => each.from === key).map(each => each.key));
+-    const symbol = sheet.home.publicSymbolsExtended?.find(each => each.anchor === sheet.anchor && sheet.anchor !== undefined)?.name;
+-    const pinned = new Set(controller.pins.entries.filter(pin => pin.nodeId === sheet.home.id).map(pin => pin.symbol));
+-    const about = (symbol !== undefined ? controller.aboutOf(sheet.home, symbol) : undefined) ?? sheet.summary;
+-    wanted.set(key, { kind: "sheet", signature: JSON.stringify([about, [...open], [...pinned], sheet.many]),
+-      build: () => createSheet(sheet, about, { open, pinned, close: () => controller.toggleSheet(key), toggle: part => controller.toggleSheet(part), read: () => controller.readNode(sheet.home, symbol), toHome: () => controller.options.onPressPin(sheet.home.id, "*") }) });
+-  }
++  for (const folder of [...out.keys()]) if (!wanted.has(folder)) out.delete(folder);
+ 
+   const boxesBefore = stage.pose ? new Map([...stage.wrappers].flatMap(([id, wrapper]) => old?.names.has(id) || wrapper.firstElementChild ? [[id, old?.names.get(id) ?? namesIn(wrapper, mirrored)] as const] : [])) : new Map<string, Map<string, NameBox>>();
+   for (const [id, { kind, signature, build }] of wanted) {
+@@ -349,10 +341,8 @@
+     const folder = old?.folders.find(each => each.directory === directory), from = old?.places.get(held[0]);
+     return folder && from && Math.round((folder.segments[folder.named].left - from.left) / (CARD + lanes));
+   };
+-  // What an open name is made of comes out under its card, and beside one that is higher than the window, level with the name.
+-  const isAside = (key: string): boolean => sheets.has(key) && isHigh(out.get(key)!.thing);
+   const standingCards = [...wanted].map(([id, { kind }]): HeldCard => ({ id, column: kind === "folder" ? columnOf(id) : undefined, rows: sizes.get(id)!.rows, held: isHeld.has(id), wide: wide.get(id),
+-    folder: kind === "sheet" ? directoryOf(sheetFile(id)) : kind === "folder" ? id : directoryOf(id), under: kind === "sheet" && !isAside(id) ? out.get(id)!.thing : undefined, list: kind === "folder" && !folders.has(id) }));
++    folder: kind === "sheet" ? directoryOf(sheetFile(id)) : kind === "folder" ? id : directoryOf(id), under: kind === "sheet" ? out.get(id)!.thing : undefined, list: kind === "folder" && !folders.has(id) }));
+   const joining = new Map<string, HeldLine>();
+   for (const line of all) if (line.asked) for (const link of line.links) {
+     const at = rowOf(line.from, nameAt(line.from, end(link.target), link.targetSymbol, false)), on = rowOf(line.to, nameAt(line.to, end(link.source), link.sourceSymbol, true));
+@@ -360,8 +350,7 @@
+   }
+ 
+   const standingLines = [...joining.values()], weights = { ...startCostsOf(state.tuning.localMap), tightness: TIGHTNESS };
+-  const broughtOut = [...directories.keys()].flatMap(list => [...names.get(list)?.keys() ?? []].flatMap(id => id !== REST && (standsIn.get(id) === id || wanted.has(id)) ? [{ list, at: rowOf(list, id), card: id }] : []))
+-    .concat([...sheets.keys()].filter(isAside).map(key => ({ list: out.get(key)!.thing, at: rowOf(out.get(key)!.thing, out.get(key)!.key), card: key })));
++  const broughtOut = [...directories.keys()].flatMap(list => [...names.get(list)?.keys() ?? []].flatMap(id => id !== REST && (standsIn.get(id) === id || wanted.has(id)) ? [{ list, at: rowOf(list, id), card: id }] : []));
+ 
+   const laid = JSON.stringify([standingCards, standingLines, broughtOut, lanes, weights]);
+ 
+@@ -435,12 +424,14 @@
+   const viewAfter = (): View => {
+     const { thing, key } = press!, place = places.get(thing), fresh = [...places.keys()].filter(id => !was.has(id)), grew = place !== undefined && place.height !== was.get(thing)?.height;
+     const came = [...fresh.filter(brought), ...[...opened].filter(id => places.has(id) && old?.places.has(id) && !old.opened.has(id))];
++    // What a name is made of comes out under its line, on the same card.
++    const opensNow = !place || !old ? [] : [...sheets.keys()].filter(key => !old.sheets.has(key)).flatMap(key => { const box = names.get(thing)?.get(INSIDE + key); return box ? [{ ...place, top: place.top + box.top - STEP, height: box.height + STEP }] : []; });
+     // A pin pressed on a path leaves it for a picture that is new as a whole: of that, only the pressed card must be seen.
+     // A line pressed is in view already, under the hand; the rest of its card need not be.
+     // A file that is pinned is asked for its answer, and one that fits is shown whole.
+     const answer = outlines[0], fits = key === null && fresh.length > 0 && answer.width * READ_SCALE <= room.width && answer.height * READ_SCALE <= room.height;
+     const widened = place !== undefined && was.has(thing) && place.width > was.get(thing)!.width;
+-    const must = fits ? [answer] : widened ? [beginning(place)] : !previousPose ? key === null && place ? [place] : [] : came.length ? came.map(id => toShow(id, places.get(id)!)) : key === null && place && (fresh.length || grew) ? [old ? beginning(place) : toShow(thing, place)] : [];
++    const must = fits ? [answer] : widened ? [beginning(place)] : !previousPose ? key === null && place ? [place] : [] : came.length ? came.map(id => toShow(id, places.get(id)!)) : opensNow.length ? opensNow : key === null && place && (fresh.length || grew) ? [old ? beginning(place) : toShow(thing, place)] : [];
+     const keep = key === NAME ? outlineOf(thing) : undefined;
+     const near = fresh.some(id => !out.has(id) && !opened.has(id)) ? nearestFirst(thing, places, out, all, held) : [], stays = keep ? [{ ...keep.segments[keep.named], width: CARD, height: HEAD }] : wayDown(thing, key);
+     const showing = (what: readonly Box[], titles: readonly Box[] = []): View => stepBack(view, underHand, what, near, stays, room, key !== NAME, titles);
+@@ -756,7 +747,7 @@
+ 
+ /** Lead the eye back to a thing that is already open, instead of opening it a second time. */
+ export function flashThing(controller: LocalViewController, id: string): void {
+-  const card = controller.stageWrapper(id)?.firstElementChild;
++  const card = controller.stageWrapper(id)?.firstElementChild ?? controller.getContainer().querySelector(`[data-key="${CSS.escape(INSIDE + id)}"]`);
+   if (card) flashLine(controller, card);
+ }
+ 

@@ -129,14 +129,6 @@
     overflow-wrap: break-word;
 }
 
-.node-path {
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--text-muted);
-    white-space: normal;
-    overflow-wrap: break-word;
-}
-
 .node-symbols {
     margin-top: 10px;
 }
@@ -277,15 +269,6 @@ html[data-ground="light"] .symbol-anchor.outbound {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-}
-
-.node-directory {
-    margin-top: 6px;
-    font-size: 10px;
-    color: var(--text-panel-subtle);
-    font-style: italic;
-    white-space: normal;
-    overflow-wrap: break-word;
 }
 
 /* Unified 48 px floating pill matching the bottom-centre dock grammar; sits above the open history scrubber when shown. */

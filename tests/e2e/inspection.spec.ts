@@ -48,6 +48,7 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
   const originalMap = await page.locator(".local-placed").elementHandle();
   const before = await geometry(page);
 
+  await row.hover();
   await row.locator(".local-symbol-more").click();
   await page.getByRole("menuitem", { name: `Inspect ${CLIENT}`, exact: true }).click();
   await expect(page.locator("#detail-panel.visible")).toContainText("GatewayClient");
@@ -114,9 +115,9 @@ test("what a file does outside its names is read from a link, and pinned as itse
 test("a folder's evidence is behind its More, and centring on it clears the subject and keeps the pins", async ({ page }) => {
   await page.goto(linkAt("/samples/estate/", { subject: A, held: [A, "Portal/Models/"] }));
   await ready(page);
-  const folder = page.locator('.thing-folder[data-directory="Portal/Models"]');
-  await panIntoView(page, folder.locator(".thing-head"));
-  await folder.hover();
+  const folder = page.locator('.thing-outline[data-directory="Portal/Models"] .local-directory-label');
+  await panIntoView(page, folder.locator(".local-directory-handle"));
+  await folder.locator(".local-directory-handle").hover();
   await folder.getByRole("button", { name: "More actions for Portal/Models", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect directory", exact: true }).click();
   expect(snapshot(page)).toMatchObject({ subject: A, readTarget: "Portal/Models/" });

@@ -47,6 +47,15 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     panBy: (dx, dy) => controller.panBy(dx, dy),
     walk: (dx, dy) => controller.walk(dx, dy),
     zoomByFactor: factor => controller.zoomByFactor(factor),
+    letGo: () => controller.letGo(),
+    lightEnd: end => controller.lightEnd(end),
+    spotOf: (file, symbol) => controller.spotOf(file, symbol),
+    keepPlace: (file, symbol) => controller.keepPlace(file, symbol),
+    hop: (end, back) => controller.hop(end, back),
+    heightOf: file => controller.heightOf(file),
+    aboutOf: (node, symbol) => controller.aboutOf(node, symbol),
+    readNode: (node, symbol) => controller.readNode(node, symbol),
+    buttonOf: (file, symbol) => controller.buttonOf(file, symbol),
     dispose: () => controller.dispose()
   };
 }

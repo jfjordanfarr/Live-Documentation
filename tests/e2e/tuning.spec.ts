@@ -70,7 +70,8 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Structure Lines left 3D Layout -> Appearance on 2026-12-15 when the unified Show Connections toolbar toggle replaced it (71 controls).
   // Frame left on 2026-12-16 with the sidebar it chose against, when the page became one frame (70 controls); the
   // palette moved from Tuning to the key's Appearance the same day and is counted there.
-  await expect(controls).toHaveCount(64);
+  // On 2026-12-24 came Twins, Shared Roads, Wire Width, Through Other Folders and Staying Put (69).
+  await expect(controls).toHaveCount(69);
   // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
   await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {

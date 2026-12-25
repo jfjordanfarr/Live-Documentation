@@ -122,6 +122,8 @@ export interface CardContext {
   inspectNode(node: ExplorerNodePayload, symbol?: string): void | Promise<void>;
   /** A name's own action: open or fold the description it names; a card with nothing to open inspects instead. */
   readNode(node: ExplorerNodePayload, symbol?: string): void | Promise<void>;
+  /** Hold the light on a file or one of its names, and say in the small panel what it is joined to. The same press lets go. */
+  holdNode(node: ExplorerNodePayload, symbol?: string): void;
   showNodeActions(node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }): void | Promise<void>;
   showDirectoryActions(directory: string, anchor: { x: number; y: number }): void | Promise<void>;
   highlightSymbolConnections(nodeId: string, symbol: string): void;
@@ -335,8 +337,9 @@ export function createNodeCard(
   controlsRoom.setAttribute("aria-hidden", "true");
   name.append(nameText, controlsRoom);
   name.setAttribute("aria-label", node.codeRelativePath);
-  name.title = `Open ${node.name} in Reader`;
-  name.addEventListener("click", event => { event.stopPropagation(); void context.readNode(node); });
+  name.title = node.codeRelativePath;
+  name.setAttribute("aria-pressed", "false");
+  name.addEventListener("click", event => { event.stopPropagation(); context.holdNode(node); });
   header.append(name);
   card.appendChild(header);
   // The node's controls follow the name in its header, and in its focus order.
@@ -387,11 +390,6 @@ export function createNodeCard(
   }
   if (hasCloseAction(presentation)) actions.append(close);
   header.append(actions);
-
-  const pathElement = document.createElement("div");
-  pathElement.className = "node-path";
-  setSeamedText(pathElement, node.codeRelativePath);
-  card.appendChild(pathElement);
 
   const partitionedEntries = partitionRuntimeEntries(node);
   const cardDoorwayInfo = formatRuntimeEntryBadge(partitionedEntries.fileLevel, false);
@@ -463,11 +461,6 @@ export function createNodeCard(
       card.title = `${card.title}\nDocumentation:\n${docTitle}`;
     }
   }
-
-  const directory = document.createElement("div");
-  directory.className = "node-directory";
-  directory.textContent = parentDirectory(node.codeRelativePath) || "(root)";
-  card.appendChild(directory);
 
   // A press on the card's body is handled by `localView/controller.ts` (toggling hop focus via pointer or keyboard
   // `Enter`/`Space` on `.node-card`, while `.local-file-name` opens the Reader); stop bubbling clicks to empty canvas.
@@ -1225,10 +1218,10 @@ function createSymbolSection(
     symbolRow.addEventListener("mouseleave", () => {
       context.clearSymbolHighlight();
     });
-    // A row names its symbol; a tap on it opens or folds that symbol's description. Pinning is the adjacent explicit action.
+    // A row names its symbol; a tap on it holds the light on that symbol. Pinning is the adjacent explicit action.
     symbolRow.addEventListener("click", (event) => {
       event.stopPropagation();
-      void context.readNode(node, symbol);
+      context.holdNode(node, symbol);
     });
     const inboundAnchor = document.createElement("div");
     inboundAnchor.className = "symbol-anchor dot inbound";
@@ -1248,10 +1241,11 @@ function createSymbolSection(
     setSeamedText(labelText, displayLabel);
     label.append(labelText);
     label.setAttribute("aria-label", `${displayLabel} in ${node.name}`);
-    label.title = `Open ${displayLabel} in Reader`;
+    label.title = displayLabel;
+    label.setAttribute("aria-pressed", "false");
     if (doorwayInfo) label.setAttribute("aria-description", doorwayInfo.tooltip.replace(/\n/gu, "; "));
     if (isInternals) label.setAttribute("aria-description", labelWrapper.title = "References the scan can't assign to a named row in this file");
-    label.addEventListener("click", event => { event.stopPropagation(); void context.readNode(node, symbol); });
+    label.addEventListener("click", event => { event.stopPropagation(); context.holdNode(node, symbol); });
     labelWrapper.appendChild(label);
 
     // Add type reference indicator if present

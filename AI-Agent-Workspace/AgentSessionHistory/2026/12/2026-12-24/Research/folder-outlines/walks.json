@@ -1,0 +1,9 @@
+[
+  {"name": "wA", "page": "payments", "held": ["PaymentService/PaymentService.cs"], "steps": ["press:.thing-outline__name|Contracts", "again:", "press:.thing-outline__name|Contracts", "press:.symbol-label|PaymentQuery", "again:"]},
+  {"name": "wB", "page": "payments", "held": ["PaymentService/PaymentService.cs"], "steps": ["press:.thing-outline__name|PaymentService", "again:"]},
+  {"name": "wC", "page": "bugnet", "held": ["src/BugNET.BLL/IssueNotificationManager.cs"], "steps": ["press:.thing-outline__name|src/BugNET.Entities", "again:"]},
+  {"name": "wD", "page": "bugnet", "held": ["src/BugNET.BLL/IssueNotificationManager.cs"], "steps": ["press:.thing-outline__name|src/BugNET.BLL", "again:", "wheel:5"]},
+  {"name": "wE", "page": "repo", "held": ["packages/explorer/src/client/pathfind.ts"], "steps": ["press:.thing-outline__name|packages/engine/src/live-docs", "again:"]},
+  {"name": "wN", "page": "payments", "held": ["PaymentService/PaymentService.cs"], "size": [820, 900], "steps": ["hover:.symbol-label|Post"]},
+  {"name": "wM", "page": "payments", "held": ["PaymentService/PaymentService.cs"], "steps": ["press:[title*='irror']|", "press:.thing-outline__name|Contracts", "again:"]}
+]

@@ -480,6 +480,8 @@ export interface ForceGraphViewOptions {
    * again as it was, a row's pin as that row's, by the function it returns.
    */
   onToggleNode: (nodeId: string) => (() => void) | undefined;
+  /** What the pointer or the keyboard is on, for the page's line of names. */
+  onPoint?: (what: { file: string } | { directory: string } | null) => void;
   /** Explicit Pin retains even a file already discovered through inspection; Unpin takes back that pin alone. */
   onTogglePin: (nodeId: string) => void;
   /** Open the Evidence Reader for a file inspected in place (optionally preserving its pinned symbol) without altering pins. */
@@ -550,6 +552,8 @@ export interface ForceGraphViewApi {
   arriveForLayout(): void;
   /** Frame a file explicitly, for the retained-item tray, without changing the selected subject. */
   focusNode(nodeId: string): void;
+  /** Light a file as the pointer would, for a name pointed at in the small panel; null puts it out. */
+  lightNode(nodeId: string | null): void;
   focusDirectory(directory: string): void;
   /** Fit the current path or retained scope without changing the exploration. */
   fit(): void;
@@ -4376,6 +4380,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   /** A tray request moves the camera by an explicit action, without making its file the map subject. */
+  function lightNode(todayId: string | null): void {
+    const next = todayId === null ? menuTargetId ?? keyboardActionTarget() : fileAt(todayId) ?? todayId;
+    if (next === hoveredId || next !== null && !nodeCache.has(next)) return;
+    hoveredId = next;
+    updateAttention();
+  }
+
   function focusNode(todayId: string): void {
     const id = fileAt(todayId);
     const node = id ? nodeCache.get(id) : undefined;
@@ -6713,6 +6724,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const attention = hovered ? new Set([hovered]) : hoveredNestedDir !== null ? new Set<string>() : path?.length ? new Set(path) : null;
       const hoveredNode = hovered ? nodeCache.get(hovered) : undefined;
       const hoveredDirectory = hoveredNestedDir ?? hoveredNode?.directoryPath;
+      const pointed = hovered ? currentAction(hovered) : null;
+      options.onPoint?.(pointed?.kind === "file" ? { file: pointed.node.id } : pointed?.kind === "directory" || pointed?.kind === "shell" ? { directory: pointed.directory } : null);
       const hoveredFile = Boolean(hovered && hoveredNode && hoveredDirectory === undefined && (hoveredNode.shellFiles === undefined || scanRootFlowActive) && !isDocument(hovered));
       const directoryAttention = hoveredDirectory ?? (hovered ? undefined : focusedDirectory ?? undefined);
       const nextPartnerRoles = new Map<string, "offers" | "uses" | "both">();
@@ -7810,15 +7823,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const rect = requireElement("graph-svg").getBoundingClientRect();
     const colorForNode = instance.nodeColor();
     const bodyStarted = performance.now();
-    const bodyCarriers = cells.size ? instance.captureBodies(new Set(cells.keys())) : null;
-    if (cells.size) performance.measure("live-docs:capture-bodies", { start: bodyStarted });
+    // Every group drawn closed: Structure's cells, and what stands for a folder's or a community's files in Flow.
+    const closed = new Set([...cells.keys(), ...shells.keys(), ...communityShells.keys()]);
+    const bodyCarriers = closed.size ? instance.captureBodies(closed) : null;
+    if (closed.size) performance.measure("live-docs:capture-bodies", { start: bodyStarted });
     const changed = new Set(historyChanges?.changed ?? []), emphasis = historyChanges ? state.tuning.history.changeEmphasis : "none";
     const files = (instance.graphData().nodes).flatMap((node): SceneFile[] => {
-      if (!Number.isFinite(node.x) || shells.has(node.id) || communityShells.has(node.id)) return [];
+      if (!Number.isFinite(node.x)) return [];
       const body = bodyCarriers?.get(node.id);
-      if (body) return [{ id: node.id, name: node.name, x: rect.left + body.x, y: rect.top + body.y,
+      if (body) return [{ id: node.id, folder: cells.get(node.id)?.directory ?? shells.get(node.id)?.directory, name: node.name, x: rect.left + body.x, y: rect.top + body.y,
         radius: Math.max(0, ...body.boundary.map(point => point.y)), color: activePalette().scene.skin, body }];
-      if (cells.has(node.id)) return [];
+      if (closed.has(node.id)) return [];
       const point = new Vector3(node.x, node.y, node.z);
       const ndc = point.clone().project(camera);
       if (ndc.z < -1 || ndc.z > 1 || Math.abs(ndc.x) > 1.35 || Math.abs(ndc.y) > 1.35) return [];
@@ -8327,5 +8342,5 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     emptyHint.remove();
   }
 
-  return { dispose, render, refreshConnections, setActive, focusNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
+  return { dispose, render, refreshConnections, setActive, focusNode, lightNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
 }

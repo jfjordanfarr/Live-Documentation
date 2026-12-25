@@ -33,7 +33,7 @@ export function localMapHelpHtml(perspective: "2d" | "3d", mode: SpatialDragMode
       `<p>${secondary}</p>`,
       "<p><b>Wheel</b> zooms toward the pointer. <kbd>Escape</kbd> closes this note or clears focus.</p>",
       "<h4>Explore</h4>",
-      "<p><b>Click</b> a file to hold it, and again to let it go. Two quick clicks open it in the reader.</p>",
+      "<p><b>Click</b> a file to hold it, and again to let it go. The panel says what it is joined to: click one to go there. Two quick clicks open the reader.</p>",
       "<p><b>Toolbar</b> switches Structure (folders), Flow (dependencies), resting connections, and <b>2D</b> / <b>3D</b>.</p>",
       "<h4>Shortcut</h4>",
       "<p><kbd>?</kbd> toggles this note. <kbd>/</kbd> searches files and symbols.</p>"
@@ -45,9 +45,8 @@ export function localMapHelpHtml(perspective: "2d" | "3d", mode: SpatialDragMode
     "<p><b>Drag</b> open space to pan. <b>Wheel</b> zooms toward the pointer.</p>",
     "<p><kbd>Escape</kbd> closes this note or clears the open panel.</p>",
     "<h4>Explore</h4>",
-    "<p><b>Click</b> a name to see what it is made of, or a folder to see what is in it, and again to put it back.</p>",
-    "<p><b>Click</b> a card’s own name to open it in the reader. Its pin holds it.</p>",
-    "<p><b>Click</b> a wire to step through its callers and targets.</p>",
+    "<p><b>Click</b> a name, a file or a wire to keep its lines lit, and again to let go. The panel says what is at the other ends: click one to go there.</p>",
+    "<p>A <b>pin</b> brings all that a file or a name is joined to. A <b>folder</b> shows what is in it. Both take it back when clicked again.</p>",
     "<h4>Shortcut</h4>",
     "<p><kbd>?</kbd> toggles this note. <kbd>/</kbd> searches files and symbols.</p>"
   ].join("");

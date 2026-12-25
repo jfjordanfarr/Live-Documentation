@@ -55,7 +55,8 @@ const pictureOf = (page: Page): Promise<Picture> => page.evaluate(() => {
   };
 });
 
-const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
+/** A file's card; of one that stands twice, the whole one and not its twin. */
+const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]:not(.thing-twin)`);
 const pinOf = (page: Page, id: string) => card(page, id).locator(".local-file-pin");
 const everything = (page: Page) => page.getByRole("button", { name: "Show connections", exact: true });
 const tray = (page: Page) => page.locator(".pin-tray-toggle");
@@ -71,9 +72,11 @@ async function open(page: Page, site: string, held: string[], more: Parameters<t
 
 /** Presses a control of a card with the mouse, as a person does: onto the card, onto the control it then shows, down, up. */
 async function press(page: Page, id: string, control = ".local-file-pin"): Promise<void> {
-  const target = card(page, id).locator(control).first(), box = (await target.boundingBox())!;
-  const x = box.x + box.width / 2, y = box.y + box.height / 2;
-  await page.mouse.move(x - 24, y + 4);
+  const target = card(page, id).locator(control).first(), middle = async () => { const box = (await target.boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+  const rest = await middle();
+  await page.mouse.move(rest.x - 24, rest.y + 4);
+  // A name's own controls come beside it once its line is pointed at.
+  const { x, y } = await middle();
   await page.mouse.move(x, y, { steps: 3 });
   expect(await target.evaluate((element, at) => element.contains(document.elementFromPoint(at.x, at.y)), { x, y }), `${control} of ${id} is under the pointer`).toBe(true);
   await page.mouse.down();
@@ -100,9 +103,9 @@ async function releaseInTray(page: Page, ...files: string[]): Promise<Picture> {
   return pictureOf(page);
 }
 
-/** Shows the whole of a folder by its name beside the title of one of its files, or on its own card, brought into the frame first. */
+/** Shows the whole of a folder by the name on its outline, brought into the frame first. */
 async function openByName(page: Page, directory: string): Promise<Picture> {
-  const handle = page.locator(`#map-container :is(.thing-folder[data-directory="${directory}"] .thing-name, .thing-above[data-copy-directory="${directory}"])`).first();
+  const handle = page.locator(`#map-container .thing-outline[data-directory="${directory}"] .local-directory-handle`);
   await panIntoView(page, handle);
   const box = (await handle.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -263,10 +266,12 @@ for (const { name, site, held, file } of [
     const [user, used] = pair.split(" > ").map(id => asked.boxes[id]);
     expect(used[0] + used[2], pair).toBeLessThan(user[0]);
   }
-  // An answer larger than the window shows the card pressed whole, with the nearest of what it asks for. Once a card
-  // pressed at the lower edge stayed there, and a blank map stood above it.
-  const cut = await cutOff(page, asked);
-  expect(cut).not.toContain(file);
+  // An answer larger than the window shows the card pressed, whole or by its beginning where the rest of it has no room
+  // under the hand, with the nearest of what it asks for. Once a card pressed at the lower edge stayed there, and a blank
+  // map stood above it.
+  const cut = await cutOff(page, asked), [, top, across, high] = asked.boxes[file], room = await frameOf(page);
+  expect(top).toBeGreaterThanOrEqual(room.top);
+  expect(top + Math.min(high, 260 * across / 288), "its title, its words and its first names").toBeLessThanOrEqual(room.bottom);
   expect(Object.keys(asked.boxes).filter(id => !cut.includes(id)).length, "what it asks for is in sight").toBeGreaterThan(1);
   // The card pressed goes straight from its old place to its new one, and the frame holds its name all the way.
   const from = before.boxes[file], to = asked.boxes[file], view = await frameOf(page);
@@ -439,7 +444,8 @@ test("a folder opened before the newest pin steps back and one opened after it s
   const rows = page.locator('#map-container .thing-folder[data-directory="Contracts"] .thing-row');
   await expect(rows).toHaveCount(0);
   const beside = await openByName(page, "Contracts");
-  expect(await rows.count(), "the folder opened after the pin says every file it holds").toBeGreaterThan(asked.cards.filter(file => file.startsWith("Contracts/")).length);
+  const all = (await loadGraph(page, ESTATE)).nodes.map(node => node.codeRelativePath).filter(file => file.startsWith("Contracts/")), cards = beside.cards.filter(file => file.startsWith("Contracts/"));
+  expect([...cards, ...await rows.evaluateAll(all => all.map(row => (row as HTMLElement).dataset.key!))].sort(), "the folder opened after the pin says every file it holds, each once, on its card or on a line").toEqual(all.sort());
   expect(beside.pairs, "and draws no line of its own").toEqual(asked.pairs);
   expect(linkOf(page).openFolders).toContain("Contracts/");
   await openByName(page, "Contracts");
@@ -611,7 +617,12 @@ test("a press on a card's body holds its connections without pinning or opening 
   await page.keyboard.press("Space");
   await expect(subject).toHaveClass(/hop-focused/u);
   await expect(reader).not.toHaveClass(/visible/u);
+  // A press on its title is the same press: it lets go, and holds it again. The panel opens the reader.
   await subject.locator(".local-file-name").focus();
   await page.keyboard.press("Enter");
+  await expect(subject).not.toHaveClass(/hop-focused/u);
+  await page.keyboard.press("Enter");
+  await expect(subject).toHaveClass(/hop-focused/u);
+  await page.locator("#small-panel").getByRole("button", { name: "Read", exact: true }).press("Enter");
   await expect(reader).toHaveClass(/visible/u);
 });

@@ -18,6 +18,10 @@ export interface PosedBox {
   host: string | null;
   /** Padding plus border on each side, which also places a directory's label below its top. */
   inset: number;
+  /** How high the strip is that the label stands in, where it is not as high as a directory's own (`HANDLE_STRIP`). */
+  strip?: number;
+  /** Where the label begins, for a name that does not stand in the first column's corner. */
+  name?: { left: number; top: number; column: number };
   /** How many leading columns keep the label's strip, across which its handle may reach where their tops are level. */
   stripColumns: number;
   left: number;
@@ -37,7 +41,7 @@ export interface PosedItem {
   top: number;
   width: number;
   height: number;
-  /** How far something of its own stands above its top edge, as a held file's pressed pin does; a line passes over that too. */
+  /** How far something of its own stands above its top edge, as a file's buttons do; a line passes over those too. */
   above?: number;
 }
 
@@ -157,7 +161,8 @@ export function tweenPose(from: Pose | null, to: Pose, t: number): Pose {
     boxes.set(key, {
       ...box,
       left: lerp(was.left, box.left, t), top: lerp(was.top, box.top, t), right: lerp(was.right, box.right, t), bottom: lerp(was.bottom, box.bottom, t),
-      segments: tweenSegments(was.segments, box.segments, t)
+      segments: tweenSegments(was.segments, box.segments, t),
+      ...(box.name ? { name: { ...box.name, left: lerp((was.name ?? was.segments[0]).left, box.name.left, t), top: lerp((was.name ?? was.segments[0]).top, box.name.top, t) } } : null)
     });
   }
   return { items, boxes, pictureWidth: lerp(from.pictureWidth, to.pictureWidth, t), pictureHeight: lerp(from.pictureHeight, to.pictureHeight, t) };

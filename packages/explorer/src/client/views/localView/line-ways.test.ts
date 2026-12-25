@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { PosedItem } from "./branch-motion";
-import { drawWay, findWay, isClear, type Edge, type Port } from "./line-ways";
-import { THING_GAP } from "./things";
+import { drawWay, findWay, isClear, type Edge, type Port, type Room } from "./line-ways";
 
+/** How far a line runs from the edge it runs beside, and room for one between two cards. */
+const LANE = 12, ROOM = 2 * LANE;
 const card = (id: string, left: number, top: number, width = 100, height = 80): PosedItem => ({ id, host: "", left, top, width, height });
 const on = ({ left, top, width, height }: PosedItem, edge: Edge): Port => ({
   edge, x: edge === "left" ? left : edge === "right" ? left + width : left + width / 2, y: edge === "top" ? top : edge === "bottom" ? top + height : top + height / 2
@@ -34,6 +35,14 @@ const crossed = (path: string, items: Iterable<PosedItem>): string[] => {
 };
 
 describe("a line's way between two cards", () => {
+  it("does not cut the corner where the folder that holds both has a step in its edge", () => {
+    const a = card("a", 0, 100), b = card("b", 200, 0, 100, 200), items = board(a, b), high = { ...on(b, "left"), y: 30 };
+    const inside = [{ left: -20, right: 110, top: 80, bottom: 220 }, { left: 110, right: 185, top: 80, bottom: 220 }, { left: 185, right: 320, top: -10, bottom: 220 }];
+    expect(isClear(on(a, "right"), high, ["a", "b"], items)).toBe(true);
+    expect(isClear(on(a, "right"), high, ["a", "b"], items, { round: [], inside })).toBe(false);
+    expect(isClear(on(a, "right"), { ...high, y: 130 }, ["a", "b"], items, { round: [], inside })).toBe(true);
+  });
+
   it("is one curve where nothing stands between them", () => {
     const a = card("a", 0, 0), b = card("b", 300, 40), items = board(a, b);
     expect(isClear(on(a, "right"), on(b, "left"), ["a", "b"], items)).toBe(true);
@@ -54,8 +63,8 @@ describe("a line's way between two cards", () => {
       const items = board(a, b, wall), from = on(a, "right"), to = on(b, "left");
       return Math.min(...walk(drawWay(from, to, findWay(from, to, items)!.way, items)).map(([, y]) => y));
     };
-    expect(highest(plain)).toBeCloseTo(plain.top - THING_GAP / 2);
-    expect(highest(pinned)).toBeCloseTo(plain.top - 13 - THING_GAP / 2);
+    expect(highest(plain)).toBeCloseTo(plain.top - LANE);
+    expect(highest(pinned)).toBeCloseTo(plain.top - 13 - LANE);
   });
 
   it("follows the cards it runs beside when they move", () => {
@@ -72,13 +81,25 @@ describe("a line's way between two cards", () => {
       const cards: PosedItem[] = [];
       for (let attempt = 0; attempt < 40; attempt++) {
         const next = card(`c${cards.length}`, roll(1600), roll(1200), 60 + roll(240), 30 + roll(260));
-        if (cards.every(each => next.left >= each.left + each.width + THING_GAP || each.left >= next.left + next.width + THING_GAP || next.top >= each.top + each.height + THING_GAP || each.top >= next.top + next.height + THING_GAP)) cards.push(next);
+        if (cards.every(each => next.left >= each.left + each.width + ROOM || each.left >= next.left + next.width + ROOM || next.top >= each.top + each.height + ROOM || each.top >= next.top + next.height + ROOM)) cards.push(next);
       }
       const [a, b] = cards, edges: Edge[] = ["left", "right", "top", "bottom"], items = board(...cards);
       const from = on(a, edges[roll(4)]), to = on(b, edges[roll(4)]), found = findWay(from, to, items);
       expect(found, `board ${round}`).not.toBeNull();
       expect(crossed(drawWay(from, to, found!.way, items), cards), `board ${round}`).toEqual([]);
     }
+  });
+
+  it("passes between two cards that stand close where their folder leaves no other way, and touches neither", () => {
+    const upper = card("upper", 0, 0), lower = { ...card("lower", 0, 92), above: 13 }, items = board(upper, lower);
+    // The folder's name stands right over the upper card, and its foot right under the lower one.
+    const room: Room = { inside: [{ left: -20, right: 120, top: 0, bottom: 176 }], beside: 12, round: [], between: [], names: [] };
+    const from = on(lower, "right"), to = on(upper, "left");
+    expect(findWay(from, to, items, room)).toBeNull();
+    const points = walk(drawWay(from, to, findWay(from, to, items, { ...room, narrow: true })!.way, items));
+    expect(points.every(([x, y]) => x > -20 && x < 120 && y > 0 && y < 176)).toBe(true);
+    expect(points.some(([x, y]) => x > 40 && x < 60 && y > 80 && y < 92)).toBe(true);
+    expect(points.filter(([x, y]) => x > 0 && x < 100 && (y < 80 || y > 92))).toEqual([]);
   });
 
   it("prefers the way with fewer turns", () => {

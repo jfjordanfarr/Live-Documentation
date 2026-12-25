@@ -25,6 +25,7 @@ import {
   SCAN_GROWTHS,
   SCAN_PACES,
   STEPS,
+  TWINS,
   WAY_DOWNS
 } from "../types";
 import { MAX_VIEW_STATE_CHARACTERS, unpacksWithin } from "./lz-bound";
@@ -177,7 +178,7 @@ const SETTING_NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/u;
 /** The named choices a link may carry, each with what it may say: the same table `readLayoutSettings` reads by. */
 const CHOICES = {
   localMap: {
-    step: STEPS, directionMarks: DIRECTION_MARKS, wayDown: WAY_DOWNS
+    step: STEPS, directionMarks: DIRECTION_MARKS, wayDown: WAY_DOWNS, twins: TWINS
   },
   forceGraph: {
     groupWrappers: GROUP_WRAPPERS, scanGrowth: SCAN_GROWTHS, scanPace: SCAN_PACES, flowPolarity: FLOW_POLARITIES, chamberStyle: CHAMBER_STYLE_CHOICES

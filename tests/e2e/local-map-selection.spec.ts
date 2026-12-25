@@ -20,7 +20,7 @@ const ROOT = "tests/integration/programs/typescript/rosetta/src/";
 test.use({ viewport: { width: 1920, height: 1080 } });
 
 interface Box { x: number; y: number; w: number; h: number }
-interface CardText { id: string; card: Box; name: Box | null; written: string; path: Box | null }
+interface CardText { id: string; card: Box; name: Box | null; written: string; words: Box | null }
 
 /** What the page's selection holds: its text, and the cards some of that text is of. */
 const selectionNow = (page: Page) => page.evaluate(() => {
@@ -42,7 +42,7 @@ const selectionNow = (page: Page) => page.evaluate(() => {
 
 /**
  * The cards standing at least partly in the frame, each with the box of its part in the frame, and the boxes of its
- * name's text and of its description's (their first runs) where they stand wholly in the frame and are drawn as text.
+ * name's text and of its author's words (their first runs) where they stand wholly in the frame and are drawn as text.
  */
 const cardsInFrame = (page: Page): Promise<CardText[]> => page.evaluate(() => {
   const main = document.querySelector("#main")!.getBoundingClientRect();
@@ -63,7 +63,7 @@ const cardsInFrame = (page: Page): Promise<CardText[]> => page.evaluate(() => {
     const text = card.querySelector(".local-file-name-text");
     return [{
       id: card.dataset.id!, card: { x: left, y: top, w: right - left, h: bottom - top },
-      name: textBox(text), written: text?.textContent ?? "", path: textBox(card.querySelector(".node-path"))
+      name: textBox(text), written: text?.textContent ?? "", words: textBox(card.querySelector(".thing-about"))
     }];
   });
 });
@@ -112,15 +112,14 @@ test("a file's name dragged across inside its card is selected and copied as wri
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(card.written);
 });
 
-test("a drag begun in a card's path and carried over other cards and the ground selects in that card alone", async ({ page }) => {
+test("a drag begun in a card's own words and carried over other cards and the ground selects in that card alone", async ({ page }) => {
   const cards = await open(page);
-  // Its path line, plain text. (Not a name, which before 2026-11-30 began no selection at all, being a button; nor the
-  // subject's description, where on this sample a drag moved a caret and selected nothing, on the build before too.)
-  const first = cards.find(card => card.path)!;
-  expect(first, "a card with its path as text in the frame").toBeTruthy();
+  // What its author wrote, plain text. (Not a name, which before 2026-11-30 began no selection at all, being a button.)
+  const first = cards.find(card => card.words)!;
+  expect(first, "a card with its author's words as text in the frame").toBeTruthy();
   const others = cards.filter(card => card !== first);
   const ground = await groundSpot(page);
-  const path = first.path!;
+  const path = first.words!;
   await page.mouse.move(path.x + 2, path.y + path.h / 2);
   await page.mouse.down();
   for (const other of others.slice(0, 3)) await page.mouse.move(middle(other.card).x, middle(other.card).y, { steps: 8 });
@@ -185,14 +184,14 @@ test("a press on the ground ends a standing selection, the owner's every card's 
 
 test("a press held on a card is let go when the window loses focus, its release never come: the card holds nothing and the page's words stay selectable", async ({ page }) => {
   const cards = await open(page);
-  const path = cards.find(card => card.path)!.path!;
+  const path = cards.find(card => card.words)!.words!;
   // Whatever holds a drag to its card: the pointer's capture by a card (since the second round of 2026-11-30), or a
   // class on the body that made the rest of the page unselectable (the first form, which this case was written against).
   const hold = () => page.evaluate(() => ({
     captured: [...document.querySelectorAll(".node-card")].some(card => card.hasPointerCapture(1)),
     pageSelectable: getComputedStyle(document.body).userSelect !== "none"
   }));
-  // A drag on a card's path: the card holds it.
+  // A drag on a card's words: the card holds it.
   await page.mouse.move(path.x + 2, path.y + path.h / 2);
   await page.mouse.down();
   await page.mouse.move(path.x + 40, path.y + path.h / 2, { steps: 4 });
@@ -202,7 +201,7 @@ test("a press held on a card is let go when the window loses focus, its release 
   await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")));
   expect(await hold(), "the hold is let go").toEqual({ captured: false, pageSelectable: true });
   await page.mouse.up();
-  // And a fresh drag along the same path selects its words, as a page's words are.
+  // And a fresh drag along the same line selects its words, as a page's words are.
   await page.evaluate(() => getSelection()!.removeAllRanges());
   await page.mouse.move(path.x + 2, path.y + path.h / 2);
   await page.mouse.down();
@@ -328,19 +327,18 @@ test("a plain page does the same: a drag across a word and then back past its st
 
 /**
  * Every kind of text a card draws as text at a look, dragged across from its first letter to the end of its first word,
- * reads back as written: the file's name and path and a description at reading size, a symbol's name at the reading and
+ * reads back as written: the file's name and a description at reading size, a symbol's name at the reading and
  * connections looks, and whatever the overview draws as text. A box laid over text to enlarge a control's hit area takes
  * the press from the letters (December 1, a symbol's name: a drag began on the empty box and selected nothing); this case
  * finds any such box, at every look.
  */
 for (const phase of ["reading", "zoomed out"] as const) {
   test(`at ${phase} scale a drag across each kind of a card's text reads back as written`, async ({ page }) => {
-    // Under Pure-GPU Monotonic 2D Zoom, every file name, path, symbol name, and description remains real selectable text.
+    // Under Pure-GPU Monotonic 2D Zoom, every file name, symbol name, and description remains real selectable text.
     if (phase === "reading") await open(page, "processor.ts");
     else await zoomedOut(page, "processor.ts");
     const kinds = {
       "file name": ".local-file-name-text",
-      path: ".node-path",
       "symbol name": ".symbol-row .symbol-label-text",
       description: ".thing-about"
     };
@@ -369,7 +367,7 @@ for (const phase of ["reading", "zoomed out"] as const) {
       }
       return found;
     }, kinds);
-    const expected = ["file name", "path", "symbol name", "description"];
+    const expected = ["file name", "symbol name", "description"];
     const first = await wordsNow();
     for (const kind of expected) expect(first[kind], `a ${kind} drawn as text in the frame (${phase})`).toBeTruthy();
     for (const kind of Object.keys(first)) {

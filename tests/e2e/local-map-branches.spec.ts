@@ -22,6 +22,11 @@ const ROOT = "tests/integration/programs/typescript/rosetta/src/";
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${ROOT}${file}"]`);
 const row = (page: Page, file: string, symbol: string) => card(page, file).locator(`.symbol-row[data-symbol="${symbol}"]`);
 const pin = (page: Page, file: string, symbol: string) => row(page, file, symbol).locator(".local-symbol-pin");
+/** A name's buttons come with the pointer. */
+const pressPin = async (page: Page, file: string, symbol: string): Promise<void> => {
+  await row(page, file, symbol).locator(".symbol-label").hover();
+  await pin(page, file, symbol).click();
+};
 
 async function start(page: Page): Promise<void> {
   await page.goto(`/?view=local&node=${ROOT}helpers.ts`);
@@ -31,14 +36,14 @@ async function start(page: Page): Promise<void> {
 
 async function branches(page: Page): Promise<void> {
   await panIntoView(page, pin(page, "helpers.ts", "format"));
-  await pin(page, "helpers.ts", "format").click();
+  await pressPin(page, "helpers.ts", "format");
   // What uses it there belongs to none of the file's public names: they are counted, and the count brings them.
   await localMapSettled(page);
   await panIntoView(page, card(page, "processor.ts").locator(".thing-more"));
   await card(page, "processor.ts").locator(".thing-more").click();
   await localMapSettled(page);
   await panIntoView(page, pin(page, "processor.ts", "run"));
-  await pin(page, "processor.ts", "run").click();
+  await pressPin(page, "processor.ts", "run");
   // Each pin moves the picture to its next arrangement; the measurements below are of the picture at rest.
   await localMapSettled(page);
 }
@@ -289,7 +294,8 @@ test("file retention, individual pruning and close work by keyboard with reduced
 test("closing a held file leaves it beside what uses it, saying only the names that matter there, and nothing of its own", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   const PAGE = "Portal/Pages/Default.aspx", SCRIPT = "Portal/Scripts/portal.js";
-  const file = (id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
+  // The two use each other, so one of them stands twice; the whole card is meant here, and not its twin.
+  const file = (id: string) => page.locator(`#map-container .node-card[data-id="${id}"]:not(.thing-twin)`);
   const said = (id: string) => file(id).locator(".symbol-row:not(.internals-row)").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!));
   const graph = await loadGraph(page, "/samples/estate/"), end = (node: string | { id: string }): string => typeof node === "string" ? node : node.id;
   const joined = (id: string) => new Set(graph.links.flatMap(link => end(link.source) === id ? [end(link.target)] : end(link.target) === id ? [end(link.source)] : []));
@@ -427,6 +433,7 @@ test("a recorded type inspects the referenced file without pinning or changing t
   await localMapSettled(page);
   const graphFileRow = page.locator('.local-focus .symbol-row[data-symbol="GraphFile"]');
   await panIntoView(page, graphFileRow.locator(".symbol-label-wrapper"));
+  await graphFileRow.locator(".symbol-label").hover();
   await graphFileRow.locator(".local-symbol-more").click();
   await page.getByRole("menuitem", { name: "Inspect GraphFile", exact: true }).click();
   const type = page.locator('#detail-panel a.node-link[data-node-id="packages/engine/src/live-docs/document.ts"]').first();

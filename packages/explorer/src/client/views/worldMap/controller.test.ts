@@ -706,6 +706,7 @@ describe("World Map door-portal screen frame projection", () => {
         settleLabels: () => undefined,
         showEvidence: (h: WorldFocus | null) => { evidenceCalls.push(h); },
         sayPinnedThing: () => undefined,
+        sayPoint: () => undefined,
         emitStateChange: () => { stateChanges += 1; },
         clearBundleSelection: () => undefined,
         returnFocusFromPanel: (from: WorldFocus) => proto.returnFocusFromPanel.call(ctrl, from),

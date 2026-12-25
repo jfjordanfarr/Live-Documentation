@@ -6,9 +6,10 @@ import { localMapStill } from "./still-picture";
 
 /**
  * The 2D map while something is held: every public name has a line of its own with its two pins, and a line of the map
- * runs from pin to pin; a press on a name pins it; the sign beside a name brings out what it is made of, as deep as the
- * types go; what a person pressed stays under the pointer; nothing ever overlaps; and the same press again puts
- * everything back where it stood. Each case walks one of those promises on a real scan.
+ * runs from pin to pin; the pin beside a name pins it; the sign beside a name brings out what it is made of, as deep as the
+ * types go; every folder of what is here is drawn round all of its own, and a press on its name brings out the rest of
+ * it; what a person pressed stays under the pointer; nothing ever overlaps; and the same press again puts everything
+ * back where it stood. Each case walks one of those promises on a real scan.
  */
 const ESTATE = "/samples/estate/";
 const REQUEST = "Contracts/PaymentRequest.cs";
@@ -24,7 +25,15 @@ const card = (page: Page, file: string) => page.locator(`#map-container .thing .
 const nameOn = (page: Page, file: string, symbol: string) => card(page, file).locator(`.symbol-row[data-symbol="${symbol}"] .symbol-label`);
 /** The sign at the end of a name's line that brings out what it is made of. It comes with the pointer. */
 const signOn = (page: Page, file: string, symbol: string) => card(page, file).locator(`.symbol-row[data-symbol="${symbol}"] .thing-opens`);
+/** The pin beside a name. It comes with the pointer. */
+const pinOf = (page: Page, file: string, symbol: string) => card(page, file).locator(`.symbol-row[data-symbol="${symbol}"] .local-symbol-pin`);
+/** The small panel's Pin, for whatever the light is held on. */
+const panelPin = (page: Page) => page.locator("#small-panel .panel-actions button").first();
 const sheet = (page: Page, key: string) => page.locator(`#map-container .thing-sheet[data-sheet="${key}"]`);
+/** A folder's outline, the name on it, and the list of what it holds beside its cards. */
+const outline = (page: Page, folder: string) => page.locator(`#map-container .thing-outline[data-directory="${folder}"]`);
+const folderName = (page: Page, folder: string) => outline(page, folder).locator(".local-directory-handle");
+const list = (page: Page, folder: string) => page.locator(`#map-container .thing-folder[data-directory="${folder}"]`);
 const line = (page: Page, key: string) => page.locator(`#map-container .thing-sheet .thing-row[data-key="${key}"]`);
 
 async function open(page: Page, ask: LinkAsk, base = "/"): Promise<void> {
@@ -49,11 +58,26 @@ async function expectNoOverlap(page: Page): Promise<void> {
 
 /** Press where a person would, and say how far the very point pressed then stands from the pointer, the picture having stepped back or not. */
 async function press(page: Page, target: Locator): Promise<{ x: number; y: number }> {
+  // A sign comes with the pointer: the line it is on is pointed at first.
+  const rest = (await target.boundingBox())!;
+  await page.mouse.move(rest.x + Math.min(rest.width / 2, 24), rest.y + rest.height / 2);
   const before = (await target.boundingBox())!, into = { x: Math.min(before.width / 2, 24), y: before.height / 2 };
   await page.mouse.click(before.x + into.x, before.y + into.y);
   await localMapStill(page);
   const after = (await target.boundingBox())!, scale = after.height / before.height;
   return { x: after.x + into.x * scale - before.x - into.x, y: after.y + into.y * scale - before.y - into.y };
+}
+
+/** Press the pin beside a name, which comes once the name is pointed at. */
+async function pressPin(page: Page, file: string, symbol: string): Promise<{ x: number; y: number }> {
+  await nameOn(page, file, symbol).hover();
+  return press(page, pinOf(page, file, symbol));
+}
+
+/** Pin from the panel, or let go again with the same pin. */
+async function pinFromPanel(page: Page): Promise<void> {
+  await panelPin(page).click();
+  await localMapStill(page);
 }
 
 function expectSame(now: Awaited<ReturnType<typeof standing>>, before: Awaited<ReturnType<typeof standing>>, message: string): void {
@@ -101,8 +125,8 @@ test("a link and a reload stand every open name where the sender saw it, high on
   ] });
   await expect(page.locator("#map-container .thing-sheet")).toHaveCount(2);
   await expectNoOverlap(page);
-  const boxes = Object.values(await standing(page)), bar = (await page.locator("#map-viewport").boundingBox())!;
-  expect(Math.min(...boxes.map(([, top]) => top)) - bar.y, "what opens grows down, so an arrival leaves its room below").toBeLessThan(60);
+  const [whole, bar] = [(await page.locator("#map-container .thing-outline").first().locator(".local-membrane-shape").boundingBox())!, (await page.locator("#map-viewport").boundingBox())!];
+  expect(whole.y - bar.y, "what opens grows down, so an arrival leaves its room below").toBeLessThan(60);
   const before = await standing(page);
   await page.reload();
   await things(page).first().waitFor();
@@ -177,32 +201,32 @@ test("pointing at a name lights its own lines and the names at their far ends, a
   await expect(page.locator("#map-connections .thing-line--faint").first(), "what it does not touch steps back").toBeAttached();
 });
 
-test("a press on a name keeps that name's lines alone, a second name adds its own, and the same presses put everything back", async ({ page }) => {
+test("a name's pin keeps that name's lines alone, a second name's adds its own, and the same presses put everything back", async ({ page }) => {
   await open(page, { held: [SHARED] });
-  const before = await standing(page), stats = nameOn(page, SHARED, "ExplorerGraphStats"), kind = nameOn(page, SHARED, "ExplorerLinkKind");
+  const before = await standing(page), stats = pinOf(page, SHARED, "ExplorerGraphStats");
   const from = () => page.locator("#map-connections .thing-line").evaluateAll(all => [...new Set(all.map(line => (line as SVGElement).dataset.targetSymbol))].sort());
   expect((await from()).length).toBeGreaterThan(5);
-  const slid = await press(page, stats);
+  const slid = await pressPin(page, SHARED, "ExplorerGraphStats");
   expect(Math.abs(slid.x) + Math.abs(slid.y), "it stays under the hand").toBeLessThanOrEqual(2);
   expect(await from()).toEqual(["ExplorerGraphStats"]);
   expect(linkOf(page).pins).toEqual([rowAddress(SHARED, "ExplorerGraphStats")]);
   await expect(stats).toHaveAttribute("aria-pressed", "true");
   await expect(card(page, SHARED).locator(".symbol-row"), "the held card still says every name").toHaveCount((await publicNames(page, SHARED)).length);
-  await press(page, kind);
+  await pressPin(page, SHARED, "ExplorerLinkKind");
   expect(await from()).toEqual(["ExplorerGraphStats", "ExplorerLinkKind"]);
-  await press(page, kind);
-  await press(page, stats);
+  await pressPin(page, SHARED, "ExplorerLinkKind");
+  await pressPin(page, SHARED, "ExplorerGraphStats");
   expect(linkOf(page).pins, "whole again, as it was").toEqual([SHARED]);
   expectSame(await standing(page), before, "after the same presses");
 });
 
-test("a name pressed on a neighbour holds that name alone, and the same press lets it go", async ({ page }) => {
+test("a name's pin on a neighbour holds that name alone, and the same press lets it go", async ({ page }) => {
   await open(page, { held: [PATHFIND] });
-  const ADDRESS = "packages/engine/src/live-docs/address.ts", before = await standing(page), name = nameOn(page, ADDRESS, "resolveAddress");
-  const slid = await press(page, name);
+  const ADDRESS = "packages/engine/src/live-docs/address.ts", before = await standing(page);
+  const slid = await pressPin(page, ADDRESS, "resolveAddress");
   expect(Math.abs(slid.x) + Math.abs(slid.y), "it stays under the hand though its card grew").toBeLessThanOrEqual(2);
   expect(linkOf(page).pins).toEqual([PATHFIND, rowAddress(ADDRESS, "resolveAddress")]);
-  await press(page, name);
+  await pressPin(page, ADDRESS, "resolveAddress");
   expect(linkOf(page).pins).toEqual([PATHFIND]);
   expectSame(await standing(page), before, "after the same press");
 });
@@ -212,12 +236,13 @@ test("what the scan can give to no name ends at Internals, and is drawn faint on
   const inside = card(page, PATHFIND).locator(".internals-row"), maybe = page.locator("#map-connections .thing-line--maybe");
   await expect(inside).toHaveCount(1);
   await expect(maybe).toHaveCount(0);
-  await press(page, nameOn(page, PATHFIND, "findPath"));
+  await pressPin(page, PATHFIND, "findPath");
   const kept = await page.locator("#map-connections .thing-line").evaluateAll(all => all.map(line => ({ maybe: line.classList.contains("thing-line--maybe"), names: [(line as SVGElement).dataset.sourceSymbol, (line as SVGElement).dataset.targetSymbol] })));
   expect(kept.filter(({ maybe }) => maybe).length).toBeGreaterThan(0);
   for (const { maybe, names } of kept) expect(names.includes("findPath"), names.join(" with ")).toBe(!maybe);
   // Pinned itself, it is as sure as any name.
-  await press(page, inside.locator(".symbol-label"));
+  await inside.locator(".symbol-label").hover();
+  await press(page, inside.locator(".local-symbol-pin"));
   await expect(maybe).toHaveCount(0);
 });
 
@@ -242,12 +267,25 @@ test("the map names every file that the held one uses or is used by, and no othe
   expect([...named].sort()).toEqual([...touched].sort());
 });
 
+test("with many files of one folder held, its list still says files by name, and as many as any other list", async ({ page }) => {
+  test.setTimeout(60_000);
+  const view = "packages/explorer/src/client/views/localView/";
+  await open(page, { held: ["controller", "branch-renderer", "thing-renderer", "wire-answers", "held-layout", "connections", "branches"].map(name => `${view}${name}.ts`) });
+  const lists = await page.locator("#map-container .thing-folder").evaluateAll(all => all.map(element => ({
+    folder: (element as HTMLElement).dataset.directory, named: element.querySelectorAll(".thing-row:not(.thing-rest)").length, counted: Number(/\d+/u.exec(element.querySelector(".thing-rest")?.textContent ?? "")?.[0] ?? 0)
+  })));
+  expect(lists.length).toBeGreaterThan(2);
+  const most = Math.max(...lists.filter(({ counted }) => counted > 0).map(({ named }) => named));
+  expect(lists.filter(({ named, counted }) => named === 0 || counted > 0 && named < most), JSON.stringify(lists)).toEqual([]);
+});
+
 test("two files that use each other are joined both ways, and no line one way lies on a line the other way", async ({ page }) => {
   const view = "packages/explorer/src/client/views/localView";
   const [one, other] = [`${view}/controller.ts`, `${view}/branch-renderer.ts`];
   await open(page, { held: [one, other] });
   const middles = await page.locator("#map-connections .thing-line").evaluateAll((all, [a, b]) => all.flatMap(path => {
-    const { sourceId, targetId } = (path as SVGPathElement).dataset;
+    // A file that stands twice is told from its twin by what follows its path.
+    const [sourceId, targetId] = ["sourceId", "targetId"].map(end => (path as SVGPathElement).dataset[end]!.split("\u0003")[0]);
     if (!(sourceId === a && targetId === b || sourceId === b && targetId === a)) return [];
     const at = (path as SVGPathElement).getPointAtLength((path as SVGPathElement).getTotalLength() / 2);
     return [{ way: `${targetId} to ${sourceId}`, x: at.x, y: at.y }];
@@ -263,7 +301,10 @@ test("each method wears the light of the route it serves, beside its own name", 
   for (const [method, route] of [["Post", "POST api/payments"], ["Get", "GET api/payments/{paymentId}"]]) {
     await expect(row(method)).toHaveClass(/symbol-doorway/u);
     const badge = row(method).locator(".symbol-doorway-badge");
-    await expect(badge).toHaveText(route);
+    // A route longer than the card has room for keeps its two ends, and says all of itself to the pointer.
+    const [begin, end = ""] = (await badge.textContent())!.trim().split("\u2026");
+    expect([begin.length > 6, route.startsWith(begin), route.endsWith(end)], `${begin} and ${end} of ${route}`).toEqual([true, true, true]);
+    await expect(badge).toHaveAttribute("title", new RegExp(route.replace(/[{}/]/gu, "\\$&"), "u"));
     const [name, beside, pin] = [(await nameOn(page, GATEWAY, method).boundingBox())!, (await badge.boundingBox())!, (await row(method).locator(".symbol-anchor.outbound").boundingBox())!];
     expect(beside.x, "the route stands beside the name, not on it").toBeGreaterThanOrEqual(name.x + name.width);
     expect(pin.x, "and the pin stays at the card's edge").toBeGreaterThanOrEqual(beside.x + beside.width);
@@ -283,19 +324,22 @@ test("a search for a method lands on its own line of the card", async ({ page })
   expect(linkOf(page).pins, "what was held stays held").toContain(REQUEST);
 });
 
-test("a file in a folder's card comes out beside it, and the same press takes it back; the folder's name shows all of it and folds again", async ({ page }) => {
+test("a file in a folder's list comes out beside it by the panel's pin, and the same pin takes it back; the folder's name shows all of it and folds again", async ({ page }) => {
   await open(page, { held: [SHARED] });
-  const folder = page.locator('#map-container .thing-folder[data-directory="scripts/layout-lab"]'), row = folder.locator(".thing-row").first();
+  const folder = list(page, "scripts/layout-lab"), row = folder.locator(".thing-row").first();
   const file = (await row.getAttribute("data-key"))!, before = await standing(page);
   await press(page, row);
+  expectSame(await standing(page), before, "a press on its line moves nothing");
+  await pinFromPanel(page);
   await expect(card(page, file)).toBeVisible();
   expect(linkOf(page).pins).toEqual([SHARED, file]);
   await expectNoOverlap(page);
-  await press(page, page.locator(`#map-container .thing-folder .thing-row[data-key="${file}"]`).first());
+  await pinFromPanel(page);
   expect(linkOf(page).pins).toEqual([SHARED]);
-  expectSame(await standing(page), before, "after the same press");
-  const name = folder.locator(".thing-name"), rows = await folder.locator(".thing-row").count();
-  await press(page, name);
+  expectSame(await standing(page), before, "after the same pin");
+  const name = folderName(page, "scripts/layout-lab"), rows = await folder.locator(".thing-row").count();
+  const slid = await press(page, name);
+  expect(Math.abs(slid.x) + Math.abs(slid.y), "the pressed name keeps its place").toBeLessThanOrEqual(2);
   await expect(name).toHaveAttribute("aria-expanded", "true");
   expect(await folder.locator(".thing-row").count(), "every file by name").toBeGreaterThan(rows);
   await expectNoOverlap(page);
@@ -304,7 +348,7 @@ test("a file in a folder's card comes out beside it, and the same press takes it
   expectSame(await standing(page), before, "after folding the folder");
 });
 
-test("every line of a gathered folder holds its file and, pressed again in the same place, lets it go", async ({ page }) => {
+test("every line of a gathered folder brings its file out by the panel's pin and stays where it is, and the same pin lets it go", async ({ page }) => {
   await open(page, { held: [SHARED] });
   const before = await standing(page), rows = page.locator('#map-container .thing-folder[data-directory="scripts/layout-lab"] .thing-row'), count = await rows.count();
   expect(count).toBeGreaterThan(2);
@@ -313,14 +357,14 @@ test("every line of a gathered folder holds its file and, pressed again in the s
     const file = (await rows.nth(index).getAttribute("data-key"))!, row = page.locator(`#map-container .thing-folder .thing-row[data-key="${file}"]`).first();
     const box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };
     await page.mouse.click(at.x, at.y);
-    await localMapStill(page);
+    await pinFromPanel(page);
     expect(linkOf(page).pins, file).toHaveLength(2);
     await expect(row, `${file} is still named where it was pressed`).toHaveClass(/thing-open/);
     await expectNoOverlap(page);
-    await page.mouse.click(at.x, at.y);
-    await localMapStill(page);
+    await pinFromPanel(page);
     expect(linkOf(page).pins, `${file} let go`).toHaveLength(1);
     expectSame(await standing(page), before, `after ${file}`);
+    await page.keyboard.press("Escape");
   }
 });
 
@@ -334,37 +378,38 @@ for (const [held, pressed] of [
   await open(page, { held: [...held] });
   const before = await standing(page), row = page.locator(`#map-container .thing-folder .thing-row[data-key="${pressed}"]`).first(), box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };
   await page.mouse.click(at.x, at.y);
-  await localMapStill(page);
+  await pinFromPanel(page);
   expect(linkOf(page).pins).toHaveLength(held.length + 1);
   const now = (await row.boundingBox())!, came = (await card(page, pressed).boundingBox())!;
   expect(at.x > now.x && at.x < now.x + now.width && at.y > now.y && at.y < now.y + now.height, "its line is under the hand").toBe(true);
-  expect(came.x >= 0 && came.y >= 48 && came.x + came.width <= 1440 && came.y + came.height <= 832, `in view: ${JSON.stringify(came)}`).toBe(true);
+  // All of it, or its title, its author's words and its first names where the rest could only be shown by a slide.
+  expect(came.x >= 0 && came.y >= 48 && came.x + came.width <= 1440 && came.y + Math.min(came.height, 180) <= 832, `in view: ${JSON.stringify(came)}`).toBe(true);
   await expectNoOverlap(page);
-  await page.mouse.click(at.x, at.y);
-  await localMapStill(page);
-  expect(linkOf(page).pins, "the same press lets it go").toHaveLength(held.length);
-  expectSame(await standing(page), before, "after the same press");
+  await pinFromPanel(page);
+  expect(linkOf(page).pins, "the same pin lets it go").toHaveLength(held.length);
+  expectSame(await standing(page), before, "after the same pin");
 });
 
-test("a file higher than the window comes out with its beginning in view, and leaves its line under the hand", async ({ page }) => {
+test("a file higher than the window comes out with its beginning in view, and its line leaves the hand only where the file held before would leave the window", async ({ page }) => {
   const HIGH = "tests/e2e/still-picture.ts";
   await open(page, { held: [SHARED] });
   const before = await standing(page), row = page.locator(`#map-container .thing-folder .thing-row[data-key="${HIGH}"]`), box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };
   await page.mouse.click(at.x, at.y);
-  await localMapStill(page);
+  await pinFromPanel(page);
   const now = (await row.boundingBox())!, came = (await card(page, HIGH).boundingBox())!;
   expect(came.height, "higher than the window").toBeGreaterThan(784);
   expect(came.y >= 48 && came.y < 700, `its beginning is in view: ${came.y}`).toBe(true);
-  expect(at.y > now.y && at.y < now.y + now.height && at.x > now.x && at.x < now.x + now.width, "its line is under the hand").toBe(true);
-  await page.mouse.click(at.x, at.y);
-  await localMapStill(page);
-  expectSame(await standing(page), before, "after the same press");
+  const title = (await card(page, SHARED).locator(".node-title").boundingBox())!, slid = { x: now.x - box.x, y: now.y - box.y };
+  expect(title.y >= 48 && title.y + title.height <= 832 && title.x + title.width > 0 && title.x < 1440, `the file held before is in view: ${JSON.stringify(title)}`).toBe(true);
+  if (Math.hypot(slid.x, slid.y) > 2) expect(title.y - slid.y < 48 || title.y + title.height - slid.y > 816 || title.x + title.width - slid.x < 48 || title.x - slid.x > 1392, `it would not have been without the slide: ${JSON.stringify({ title, slid })}`).toBe(true);
+  await pinFromPanel(page);
+  expectSame(await standing(page), before, "after the same pin");
 });
 
 test("leaving a path puts back every thing and open name exactly where it stood", async ({ page }) => {
   await open(page, { held: [REQUEST] }, ESTATE);
   await press(page, signOn(page, REQUEST, "PaymentRequest"));
-  await press(page, nameOn(page, GATEWAY, "Post"));
+  await pressPin(page, GATEWAY, "Post");
   const before = await standing(page);
   await choose(page, "destination", "GatewayClient", { file: CLIENT });
   await expect(page.locator("#map-container .local-layout")).toHaveAttribute("data-picture", "path");
@@ -379,7 +424,7 @@ for (const flipped of [false, true]) test(`a neighbour pinned on the left never 
   await open(page, { held: [PATHFIND] });
   if (flipped) { await page.getByRole("button", { name: /^Mirror/u }).click(); await localMapStill(page); }
   const middle = (await card(page, PATHFIND).boundingBox())!, left = await things(page).evaluateAll((all, before) => all.map(thing => ({ id: (thing.firstElementChild as HTMLElement).dataset.id, box: thing.getBoundingClientRect(), names: parseInt(thing.querySelector(".thing-more")?.textContent ?? "0", 10) }))
-    .filter(({ id, box, names }) => id && box.right < before && names > 3).map(({ id }) => id!), middle.x);
+    .filter(({ id, box, names }) => id && box.right < before && box.top > 60 && box.bottom < 800 && names > 3).map(({ id }) => id!), middle.x);
   expect(left.length, "a file on the left that keeps names back").toBeGreaterThan(0);
   const file = left[0], before = (await card(page, file).boundingBox())!;
   await page.evaluate(id => {
@@ -389,7 +434,8 @@ for (const flipped of [false, true]) test(`a neighbour pinned on the left never 
     const look = (): void => {
       const card = document.querySelector<HTMLElement>(`#map-container .thing .node-card[data-id="${id}"]`), name = card?.querySelector(".local-file-name");
       if (card && name) {
-        const [, , , inset = "0"] = /inset\(([^ ]+) ([^ ]+) ([^ ]+) ([^ )]+)/.exec(getComputedStyle(card).clipPath)?.slice(1) ?? [], box = card.getBoundingClientRect(), text = name.getBoundingClientRect();
+        // A browser says no more of an inset's four sides than it must: the left one is the right one where it is left out.
+        const sides = /inset\(([^)]*?)(?: round|\))/u.exec(getComputedStyle(card).clipPath)?.[1].split(" ") ?? ["0"], inset = sides[3] ?? sides[1] ?? sides[0], box = card.getBoundingClientRect(), text = name.getBoundingClientRect();
         const open = { left: box.left + parseFloat(inset) * box.width / card.offsetWidth, right: box.right };
         seen.push((Math.min(text.right, open.right) - Math.max(text.left, open.left)) / text.width);
       }
@@ -400,13 +446,14 @@ for (const flipped of [false, true]) test(`a neighbour pinned on the left never 
   await card(page, file).hover();
   await card(page, file).locator(".local-card-actions .pin-toggle, .local-card-actions button[aria-pressed]").first().click();
   await localMapStill(page);
-  expect((await card(page, file).boundingBox())!.width, "it grew").toBeGreaterThan(before.width * 1.1);
+  const after = (await card(page, file).boundingBox())!;
+  expect(after.height / after.width, "it grew").toBeGreaterThan(before.height / before.width * 1.1);
   const shown = await page.evaluate(() => (window as unknown as { empty: number[] }).empty);
   expect(shown.length).toBeGreaterThan(10);
   expect(Math.min(...shown), "the least of its name in sight on any frame").toBeGreaterThan(0.95);
 });
 
-test("mirrored, a pin stays under the hand though its card grows away from it, and the same press lets it go", async ({ page }) => {
+test("mirrored, a pin stays under the hand though its card grows, and the same press lets it go", async ({ page }) => {
   const ROUTES = "packages/engine/src/live-docs/pathfind.ts";
   await open(page, { held: [PATHFIND] });
   await page.getByRole("button", { name: /^Mirror/u }).click();
@@ -416,7 +463,7 @@ test("mirrored, a pin stays under the hand though its card grows away from it, a
   await localMapStill(page);
   const now = (await pin.boundingBox())!;
   expect(linkOf(page).pins).toHaveLength(2);
-  expect((await standing(page))[ROUTES][2], "a card that grew").toBeGreaterThan(before[ROUTES][2] + 80);
+  expect((await standing(page))[ROUTES][3], "a card that grew").toBeGreaterThan(before[ROUTES][3] + 80);
   expect(at.x > now.x && at.x < now.x + now.width && at.y > now.y && at.y < now.y + now.height, "its pin is under the hand").toBe(true);
   await page.mouse.click(at.x, at.y);
   await localMapStill(page);
@@ -437,18 +484,29 @@ test("mirrored, uses and users change sides, and a pressed name still keeps its 
   await expectNoOverlap(page);
 });
 
-test("by keyboard a name is pinned and let go, its sign opens and closes it, and the focus stays where it was", async ({ page }) => {
+test("by keyboard a name holds its light and the focus goes into the panel, where it is pinned and let go; Escape goes back to the name; its sign opens and closes it", async ({ page }) => {
   await open(page, { held: [REQUEST] }, ESTATE);
-  const name = nameOn(page, REQUEST, "PaymentRequest"), sign = signOn(page, REQUEST, "PaymentRequest"), opened = sheet(page, `${REQUEST}#PaymentRequest`);
-  await name.focus();
+  const name = nameOn(page, REQUEST, "PaymentRequest"), sign = signOn(page, REQUEST, "PaymentRequest"), opened = sheet(page, `${REQUEST}#PaymentRequest`), before = await standing(page);
+  // The keyboard comes to the name as a person's does, so that its focus shows.
+  await sign.focus();
+  await page.keyboard.press("Shift+Tab");
+  while (!await name.evaluate(element => element === document.activeElement)) await page.keyboard.press("Shift+Tab");
   await expect(name).toHaveAttribute("aria-pressed", "false");
-  for (const [pressed, pin] of [["true", rowAddress(REQUEST, "PaymentRequest")], ["false", REQUEST]] as const) {
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#small-panel")).toBeFocused();
+  await expect(name).toHaveAttribute("aria-pressed", "true");
+  expectSame(await standing(page), before, "a held light moves nothing");
+  await page.keyboard.press("Tab");
+  await expect(panelPin(page)).toBeFocused();
+  for (const pin of [rowAddress(REQUEST, "PaymentRequest"), REQUEST]) {
     await page.keyboard.press("Enter");
     await localMapStill(page);
-    await expect(name).toBeFocused();
-    await expect(name).toHaveAttribute("aria-pressed", pressed);
     expect(linkOf(page).pins).toEqual([pin]);
+    await expect(panelPin(page), "the focus stays on the pin").toBeFocused();
   }
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#small-panel")).toBeHidden();
+  await expect(name).toBeFocused();
   await sign.focus();
   await expect(sign).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("Enter");
@@ -474,67 +532,109 @@ test("the picture never makes a name too small to read by itself, and far out a 
   expect(await size("#map-container .thing--held .local-file-name"), "the titles stay").toBeGreaterThanOrEqual(8);
 });
 
-test("the folder beside a card's title comes out below it, and stays while a file in it is held; the same press puts both back as they stood", async ({ page }) => {
+test("every folder of what is here is drawn round all of it and nothing else, from the one everything has in common", async ({ page }) => {
+  for (const [held, base] of [[SHARED, "/"], [GATEWAY, ESTATE]] as const) for (const flipped of [false, true]) {
+    await open(page, { held: [held] }, base);
+    if (flipped) { await page.getByRole("button", { name: /^Mirror/u }).click(); await localMapStill(page); }
+    const found = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll<HTMLElement>("#map-container .things > .thing > *")].map(card => ({ folder: card.dataset.directory ?? card.dataset.id!.split("/").slice(0, -1).join("/"), box: card.getBoundingClientRect() }));
+      return [...document.querySelectorAll<HTMLElement>("#map-container .thing-outline")].map(outline => {
+        const shape = outline.querySelector<SVGPathElement>(".local-membrane-shape")!, matrix = shape.getScreenCTM()!.inverse(), folder = outline.dataset.directory!;
+        const corners = ({ box }: typeof cards[number]) => [box.left + 1, box.right - 1].flatMap(x => [box.top + 1, box.bottom - 1].map(y => shape.isPointInFill(new DOMPoint(x, y).matrixTransform(matrix))));
+        const own = cards.filter(card => folder === "" || card.folder === folder || card.folder.startsWith(`${folder}/`)), others = cards.filter(card => !own.includes(card));
+        return { folder, name: outline.querySelector(".local-directory-handle")!.textContent, all: own.length === cards.length, own: own.length, out: own.filter(card => corners(card).includes(false)).map(card => card.folder), in: others.filter(card => corners(card).includes(true)).map(card => card.folder) };
+      });
+    });
+    expect(found.length, "folders in folders").toBeGreaterThan(3);
+    expect(found[0].all, "the first goes round everything here").toBe(true);
+    for (const { folder, name, own, out, in: strangers } of found) {
+      expect({ out, strangers }, folder).toEqual({ out: [], strangers: [] });
+      expect(own, folder).toBeGreaterThan(0);
+      if (folder) expect(folder.endsWith(name!), `${name} is the way to ${folder}`).toBe(true);
+    }
+  }
+});
+
+test("a line that pointing at a name brings stays in the folder of both its files, between the two cards, and leaves the card's buttons to be pressed", async ({ page }) => {
+  await open(page, { held: ["PaymentService/PaymentService.cs"] }, ESTATE);
+  await nameOn(page, REQUEST, "PaymentRequest").hover();
+  const brought = page.locator(`.thing-line[data-target-id="${REQUEST}"][data-source-id="Contracts/IPaymentService.cs"]`);
+  await expect(brought).toHaveCount(1);
+  // The owner's "odd loop" of 2026-12-24: it ran over the top of the folder that holds both files.
+  const [home, upper, lower] = [(await outline(page, "Contracts").locator(".local-membrane-shape").boundingBox())!, (await card(page, "Contracts/IPaymentService.cs").boundingBox())!, (await card(page, REQUEST).boundingBox())!];
+  const points = await brought.evaluate((path: SVGPathElement) => { const matrix = path.getScreenCTM()!; return Array.from({ length: 200 }, (_, step) => { const { x, y } = path.getPointAtLength(step / 199 * path.getTotalLength()).matrixTransform(matrix); return [x, y] as const; }); });
+  expect(points.filter(([x, y]) => x < home.x || x > home.x + home.width || y < home.y || y > home.y + home.height)).toEqual([]);
+  const middle = points.filter(([x]) => Math.abs(x - upper.x - upper.width / 2) < 20).map(([, y]) => y);
+  expect(middle.length).toBeGreaterThan(0);
+  expect(middle.every(y => y > upper.y + upper.height && y < lower.y), "it passes between the two cards").toBe(true);
+  await card(page, REQUEST).locator(".local-file-pin").click();
+  await expect(card(page, REQUEST).locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a press on a folder's name brings out the rest of it, which stays while a file in it is held; the same presses put everything back as it stood", async ({ page }) => {
   await open(page, { held: [REQUEST] }, ESTATE);
-  const above = card(page, REQUEST).locator(".thing-above"), folder = page.locator('#map-container .thing-folder[data-directory="Contracts"]');
-  const before = await standing(page);
-  await expect(above).toHaveAttribute("aria-expanded", "false");
-  const slid = await press(page, above);
+  const name = folderName(page, "Contracts"), folder = list(page, "Contracts"), before = await standing(page);
+  await expect(name).toHaveAttribute("aria-expanded", "false");
+  const slid = await press(page, name);
   expect(Math.abs(slid.x) + Math.abs(slid.y), "the pressed name keeps its place").toBeLessThanOrEqual(2);
   await expect(folder).toBeInViewport({ ratio: 0.99 });
-  await expect(above).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#map-connections .thing-tie--folder"), "tied to the name it came out of").toHaveCount(1);
+  await expect(name).toHaveAttribute("aria-expanded", "true");
   await expectNoOverlap(page);
   await press(page, folder.locator('.thing-row[data-key="Contracts/PaymentQuery.cs"]'));
+  await pinFromPanel(page);
   expect(linkOf(page).pins).toEqual([REQUEST, "Contracts/PaymentQuery.cs"]);
   await expect(folder, "what was asked for stays as more is held").toBeVisible();
-  await press(page, folder.locator('.thing-row[data-key="Contracts/PaymentQuery.cs"]'));
-  await press(page, above);
+  await pinFromPanel(page);
+  await press(page, name);
   await expect(folder).toHaveCount(0);
   expectSame(await standing(page), before, "after the same presses");
 });
 
-test("the folder beside a card's title, where it stands already among what the file touches, opens there, and the same press puts it back", async ({ page }) => {
-  const LAB = "scripts/layout-lab/scopes.ts";
-  await open(page, { held: [SHARED, LAB] });
-  const above = card(page, LAB).locator(".thing-above"), folder = page.locator('#map-container .thing-folder[data-directory="scripts/layout-lab"]');
-  const before = await standing(page), few = await folder.locator(".thing-row").count();
-  await press(page, above);
-  expect(await folder.locator(".thing-row").count(), "all that is in it").toBeGreaterThan(few);
-  await expect(above).toHaveAttribute("aria-expanded", "true");
-  await press(page, above);
-  await expect(folder.locator(".thing-row")).toHaveCount(few);
-  await expect(above).toHaveAttribute("aria-expanded", "false");
-  expectSame(await standing(page), before, "after the same press");
-});
-
-test("a folder of many files comes out as a table, whole in view with the card it came out of", async ({ page }) => {
-  const FEW = "tests/e2e/browser-launch.ts";
-  await open(page, { held: [FEW] });
-  await press(page, card(page, FEW).locator(".thing-above"));
-  const folder = page.locator('#map-container .thing-folder[data-directory="tests/e2e"]'), all = (await folder.boundingBox())!, from = (await card(page, FEW).boundingBox())!;
-  expect(await folder.locator(".thing-row").count()).toBeGreaterThan(100);
-  expect(all.width, "wider than it is high").toBeGreaterThan(all.height);
-  for (const box of [all, from]) expect(box.x >= 0 && box.y >= 48 && box.x + box.width <= 1440 && box.y + box.height <= 832, JSON.stringify(box)).toBe(true);
-});
-
-test("a folder in a folder comes out in view, tied to its line, and goes back in with the one it came out of", async ({ page }) => {
-  await open(page, { held: [SHARED] });
-  const CLIENT_FOLDER = "packages/explorer/src/client", INNER = `${CLIENT_FOLDER}/bootstrap`;
-  const folder = page.locator(`#map-container .thing-folder[data-directory="${CLIENT_FOLDER}"]`), inner = page.locator(`#map-container .thing-folder[data-directory="${INNER}"]`);
-  const before = await standing(page);
-  await press(page, folder.locator(".thing-name"));
-  await press(page, folder.locator(`.thing-row[data-key="${INNER}"]`));
-  await expect(inner).toBeInViewport({ ratio: 0.99 });
-  await expect(page.locator("#map-connections .thing-tie--folder")).toHaveCount(1);
+// The Explorer stopped here on 2026-12-24, where the first trial of the outlines was on show.
+test("a file held out of its folder's list while a service of that folder is held stands in the same outline", async ({ page }) => {
+  const SERVICE = "PaymentService/PaymentService.cs", PROJECT = "PaymentService/PaymentService.csproj";
+  await open(page, { held: [SERVICE] }, ESTATE);
+  await press(page, folderName(page, "PaymentService"));
+  await press(page, list(page, "PaymentService").locator(`.thing-row[data-key="${PROJECT}"]`));
+  await pinFromPanel(page);
+  await expect(card(page, PROJECT)).toBeVisible();
+  const round = (await outline(page, "PaymentService").locator(".local-membrane-shape").boundingBox())!;
+  for (const file of [SERVICE, PROJECT]) {
+    const box = (await card(page, file).boundingBox())!;
+    expect(box.x > round.x && box.y > round.y && box.x + box.width < round.x + round.width && box.y + box.height < round.y + round.height, file).toBe(true);
+  }
   await expectNoOverlap(page);
-  await inner.hover();
-  await inner.locator(".local-file-close").click();
+});
+
+test("a folder of many files comes out as a table beside the card it holds, with its first names in view", async ({ page }) => {
+  const FEW = "tests/e2e/link-state.ts";
+  await open(page, { held: [FEW] });
+  await press(page, folderName(page, "tests/e2e"));
+  const all = (await list(page, "tests/e2e").boundingBox())!, from = (await card(page, FEW).boundingBox())!;
+  const names = await list(page, "tests/e2e").locator(".thing-row").evaluateAll(rows => rows.map(row => { const { left, top } = row.getBoundingClientRect(); return `${Math.round(left)} ${Math.round(top)}`; }));
+  expect(names.length).toBeGreaterThan(100);
+  expect(new Set(names).size, "each name in a place of its own").toBe(names.length);
+  expect(new Set(names.map(name => name.split(" ")[0])).size, "in columns, never a pillar").toBeGreaterThanOrEqual(3);
+  expect(all.x + all.width, "every column in view").toBeLessThanOrEqual(1440);
+  expect(all.y, "from its first line").toBeGreaterThanOrEqual(48);
+  expect(from.x >= 0 && from.y >= 48 && from.y + from.height <= 832, "and the card beside it").toBe(true);
+  await expectNoOverlap(page);
+});
+
+test("a folder in a folder opens out of its line, and goes back in by its own name", async ({ page }) => {
+  await open(page, { held: [SHARED] });
+  const CLIENT_FOLDER = "packages/explorer/src/client", before = await standing(page);
+  await press(page, folderName(page, CLIENT_FOLDER));
+  const line = list(page, CLIENT_FOLDER).locator(".thing-row[data-copy-directory]").first(), INNER = (await line.getAttribute("data-key"))!;
+  await press(page, line);
+  await expect(list(page, INNER)).toBeInViewport({ ratio: 0.99 });
+  await expect(outline(page, INNER), "with an outline of its own").toBeVisible();
+  await expectNoOverlap(page);
+  // It goes with its name, so there is nothing left under the hand to measure.
+  await folderName(page, INNER).click();
+  await expect(outline(page, INNER)).toHaveCount(0);
   await localMapStill(page);
-  await expect(inner).toHaveCount(0);
-  await press(page, folder.locator(`.thing-row[data-key="${INNER}"]`));
-  await press(page, folder.locator(".thing-name"));
-  await expect(inner, "what came out of a folder goes back in with it").toHaveCount(0);
+  await press(page, folderName(page, CLIENT_FOLDER));
   expect(Object.keys(await standing(page)).sort()).toEqual(Object.keys(before).sort());
 });
 
@@ -555,11 +655,12 @@ test("an open name says how it closes: a sign beside its title and where it was 
 test("a folder opened beside what is held shows its files without letting go of it", async ({ page }) => {
   const FOLDER = "PaymentService", SERVICE = "PaymentService/PaymentService.cs";
   await open(page, { held: [SERVICE, folderAddress(FOLDER)] }, ESTATE);
-  const folder = page.locator(`#map-container .thing-folder[data-directory="${FOLDER}"]`);
-  await expect(folder.locator(`.thing-row[data-key="${SERVICE}"]`)).toHaveClass(/thing-open/u);
-  await folder.locator('.thing-row[data-key="PaymentService/App.config"]').click();
-  await localMapStill(page);
-  expect(linkOf(page).pins, "another file of the same folder, by mouse alone").toEqual([SERVICE, "PaymentService/App.config"]);
+  const folder = list(page, FOLDER);
+  await expect(folderName(page, FOLDER)).toHaveAttribute("aria-expanded", "true");
+  await expect(folder.locator(`.thing-row[data-key="${SERVICE}"]`), "what stands as a card is not said twice").toHaveCount(0);
+  await folder.locator('.thing-row[data-key="PaymentService/PaymentService.csproj"]').click();
+  await pinFromPanel(page);
+  expect(linkOf(page).pins, "another file of the same folder, by mouse alone").toEqual([SERVICE, "PaymentService/PaymentService.csproj"]);
   await expect(card(page, SERVICE)).toBeVisible();
   await expectNoOverlap(page);
 });

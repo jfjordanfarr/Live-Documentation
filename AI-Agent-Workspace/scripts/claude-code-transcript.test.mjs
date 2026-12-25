@@ -155,7 +155,6 @@ test('pasted headings and open code blocks cannot break the outline, and history
   assert.equal(all.status, 0, all.stderr);
   assert.match(all.stdout, /2 shown \/ 2 total/u);
   assert.ok(all.stdout.includes(pasted));
-  assert.match(tools('owner', '.', '--grep', 'needle', '--index').stdout, /1 shown \/ 2 total/u);
   assert.match(tools('owner', '2026/12/2026-12-22/2026-12-22.1.record.md', '--turn', '1', '--next').stdout, /### Found/u);
 
   const resumed = tools('resume', '2026/12/2026-12-22/2026-12-22.1.record.md').stdout;

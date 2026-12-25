@@ -493,7 +493,7 @@ const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean, structure = false)
 const leastGainOf = (tuning: LocalMapTuning): number => Math.max(0, tuning.searchLeastGain ?? 0) / 100;
 
 /** What a picture's crossings, size, churn and shape cost, from the tuning. */
-const startCostsOf = (tuning: LocalMapTuning): StartCosts => ({ crossing: tuning.crossingCost, height: tuning.heightCost, width: tuning.widthCost, churn: tuning.churnCost,
+export const startCostsOf = (tuning: LocalMapTuning): StartCosts => ({ crossing: tuning.crossingCost, height: tuning.heightCost, width: tuning.widthCost, churn: tuning.churnCost,
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, steps: tuning.membraneSimplicity });
 
 
@@ -543,8 +543,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const oldRows = stage.pose ? rowOffsets(stage, scale) : null;
   quietStage(controller, stage);
   if (stage.things) {
-    // The held picture's wrappers become the folder picture's: only their places carry over.
+    // The held picture's wrappers become the folder picture's: only their places carry over, and those of its outlines.
     stage.things = null;
+    for (const element of stage.boxes.values()) element.remove();
+    for (const map of [stage.boxes, stage.shapes, stage.labels]) map.clear();
     controller.forgetHover();
     root.classList.remove("things", "things--attended");
     for (const [id, wrapper] of stage.wrappers) {
@@ -1885,11 +1887,12 @@ export function applyPose(stage: BranchStage, pose: Pose, bandPadding: number, a
     }
     const label = stage.labels.get(box.directory);
     if (label && box.segments.length) {
-      label.style.top = `${box.segments[0].top - box.top + box.inset}px`;
+      label.style.top = `${(box.name ?? box.segments[0]).top - box.top + box.inset}px`;
+      if (box.name) label.style.left = `${box.name.left - box.left}px`;
       // What stands in the membrane, as placed: the handle reaches over its strip's columns and on over level columns that are clear under it.
       const standing: Standing[] = [...pose.items.values()].filter(item => item.host === box.key).map(item => ({ left: item.left, right: item.left + item.width, top: item.top }));
       for (const other of pose.boxes.values()) if (other.host === box.key) standing.push(...other.segments);
-      const width = Math.max(0, handleReach(box.segments, box.stripColumns, box.inset + HANDLE_STRIP, standing) - 2 * box.inset);
+      const width = Math.max(0, handleReach(box.name ? box.segments.slice(box.name.column) : box.segments, box.stripColumns, box.inset + (box.strip ?? HANDLE_STRIP), standing) - 2 * box.inset);
       label.style.width = `${width}px`;
       label.style.setProperty("--dir-inset", String(box.inset));
       labels.push(label);
@@ -2675,13 +2678,13 @@ function shiftRow(motion: RowMotion, by: number | null): void {
 }
 
 /**
- * The parts of a card below its rows, its test chips, directory line and counts, by a key of their own: when a fold or
- * a restore changes a slot row's height (2026-11-13), they travel with the rows above them instead of standing at once
- * where the rows will end, which had laid the directory line over a row still on its way.
+ * The parts of a card below its rows, its test chips and counts, by a key of their own: when a fold or a restore changes
+ * a slot row's height (2026-11-13), they travel with the rows above them instead of standing at once where the rows will
+ * end, which had laid them over a row still on its way.
  */
 function footKeys(card: HTMLElement): Array<[HTMLElement, string]> {
   return [...card.children].filter((child): child is HTMLElement => child instanceof HTMLElement
-    && child.matches(".node-tests, .node-directory, .local-disclosure")).map((element, index) => [element, `\0foot\0${index}`]);
+    && child.matches(".node-tests, .local-disclosure")).map((element, index) => [element, `\0foot\0${index}`]);
 }
 
 /**

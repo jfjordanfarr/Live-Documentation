@@ -105,6 +105,8 @@ test("the owner's file of 138 names that nothing uses counts them, and says them
   await localMapStill(page);
   await expect(sheet).toHaveCount(1);
   await expect(sheet).toContainText("Rollout.Steps.psm1");
+  // A name that is pointed at gives some of its room to its buttons.
+  await page.mouse.move(720, 60);
   expect(await audit(), "with its files open").toEqual([]);
   await card(page, OWNERS).locator('.symbol-row[data-symbol="files"] .thing-opens').click();
   await localMapStill(page);

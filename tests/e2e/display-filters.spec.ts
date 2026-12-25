@@ -259,10 +259,11 @@ test("Show Docs works in 2D: renders clickable Document cards, updates the legen
   await expect(firstDocCard).toBeVisible();
   await expect(page.locator("#local-legend-kinds .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
 
-  // Clicking the Document card's name opens its Markdown in the Detail Panel reader.
+  // The panel's book, once the Document card's name is held, opens its Markdown in the Detail Panel reader.
   const docId = (await firstDocCard.getAttribute("data-id"))!;
   const docFileName = docId.replace(/^related:/u, "").split("/").pop()!;
   await firstDocCard.locator(".local-file-name").click();
+  await page.locator("#small-panel").getByRole("button", { name: "Read", exact: true }).click();
   const detailPanel = page.locator("#detail-panel");
   await expect(detailPanel).toHaveClass(/visible/);
   await expect(detailPanel).toContainText(docFileName);

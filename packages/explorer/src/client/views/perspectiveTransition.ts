@@ -15,7 +15,7 @@ import { pairKey } from "./forceGraphEmphasis";
 import type { MembraneGroup } from "./forceGraphMembraneSdf";
 import type { SceneBody } from "./perspectiveBodies";
 import { contourPhases, movingContours, planContours, type MovingCard } from "./perspectiveContours";
-import { directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
+import { directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
 
 /** Screen-space correspondence between native cards and native force positions. */
 export interface SceneFile {
@@ -25,8 +25,11 @@ export interface SceneFile {
   y: number;
   radius: number;
   color: string;
-  /** A frozen projection of a real container, never painted as an opaque sphere. */
+  /** A frozen projection of a real container, never painted as an opaque sphere, and the folder whose files it holds; none for a community of files. */
   body?: SceneBody;
+  folder?: string;
+  /** How strongly the ball is drawn inside a closed folder's skin; whole where it is left out. */
+  alpha?: number;
   /** The marks of its backing the sphere wears, which its token carries (the trial of 2026-11-27); none when absent. */
   backing?: SphereBacking;
 }
@@ -52,24 +55,28 @@ export interface SceneRoom {
   tunnels: readonly MembraneGroup[];
 }
 
-/** What stands on the 2D map and can go somewhere in 3D: files, folders and open names. */
-const TRAVELLERS = ".node-card, .thing-folder, .thing-sheet, .local-directory-closed";
+/** What stands on the 2D map and can go somewhere in 3D: files, on cards or on lines of a folder's list, folders and open names. A file with both goes by its card. */
+const TRAVELLERS = ".node-card, .thing-folder .thing-row:not(.thing-open), .thing-sheet, .local-directory-closed";
 
 /** What the 3D picture calls the thing a card stands for. An open name has nothing there. */
 function travellerId(card: HTMLElement): string {
-  const { id, sheet, directory } = card.dataset;
+  const { id, sheet, directory, key, copyFile, copyDirectory } = card.dataset;
+  // The line that only counts a folder's other files has nothing there either.
+  if (key !== undefined) return copyFile !== undefined ? key : copyDirectory !== undefined ? directoryNodeId(key) : `rest:${folderAround(card)}`;
   return id ?? (sheet !== undefined ? `sheet:${sheet}` : directoryNodeId(directory!));
 }
 
 /** The folder a card stands in: the outline round it, or where the map draws none, the folder of its file. */
 function folderAround(card: HTMLElement): string {
-  return card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? card.dataset.id?.replace(/\/?[^/]*$/u, "") ?? "";
+  return card.closest<HTMLElement>(".local-directory-band, .thing-folder")?.dataset.directory ?? card.dataset.id?.replace(/\/?[^/]*$/u, "") ?? "";
 }
 
 interface CardSnapshot {
   directory: string;
   /** Where the card's title stands and its name: its token travels as the 3D file does, in the 3D file's colour. */
   file: Omit<SceneFile, "color">;
+  /** Whether it is a line, whose own words are seen shrinking, so that no name need travel with it. */
+  line: boolean;
   /** The card's drawing, for a card whose box meets the transition's frame; none for one outside it, never seen. */
   clone: HTMLElement | null;
   width: number;
@@ -144,12 +151,13 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
   const seen = { left: frame.left - SEEN_MARGIN, top: frame.top - SEEN_MARGIN, right: frame.right + SEEN_MARGIN, bottom: frame.bottom + SEEN_MARGIN };
   const catalog = copyStyleCatalog(root.ownerDocument);
   const cards = [...root.querySelectorAll<HTMLElement>(TRAVELLERS)].flatMap(card => {
-    const id = travellerId(card), title = card.querySelector<HTMLElement>(".node-title .local-file-name, .thing-head .thing-name, .local-directory-closed__name");
+    const id = travellerId(card), line = card.matches(".thing-row");
+    const title = card.querySelector<HTMLElement>(line ? "span:not(.thing-sign), button" : ".node-title .local-file-name, .thing-head .thing-name, .local-directory-closed__name");
     if (!title) return [];
     const rect = card.getBoundingClientRect(), t = title.getBoundingClientRect();
     // Copy what the reader saw on the map. A card off screen can come into view as a named file on withdrawal.
     const x = t.left + t.width / 2, y = t.top + t.height / 2;
-    const snapshot: CardSnapshot = { directory: folderAround(card),
+    const snapshot: CardSnapshot = { directory: folderAround(card), line,
       file: { id, name: title.textContent ?? "", x, y, radius: 5 },
       clone: null, width: card.offsetWidth, height: card.offsetHeight, scale: rect.width / card.offsetWidth,
       offsetX: x - rect.left, offsetY: y - rect.top };
@@ -167,15 +175,15 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     Object.assign(svg.style, { width: "100%", height: "100%", overflow: "visible" });
     Object.assign(copy.style, { fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth, opacity: style.opacity });
     svg.append(copy); clone.append(svg);
-    cards.unshift({ directory: "", file: { id: `ribbon:${cards.length}`, name: "", x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, radius: 0 },
+    cards.unshift({ directory: "", line: false, file: { id: `ribbon:${cards.length}`, name: "", x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, radius: 0 },
       clone, width: box.width, height: box.height, scale: rect.width / box.width, offsetX: rect.width / 2, offsetY: rect.height / 2 });
   }
   const cardsDone = performance.now();
   performance.measure("live-docs:capture-cards", { start: started, end: cardsDone });
   const svgCtms = new WeakMap<SVGSVGElement, DOMMatrix | null>();
-  // A line that ends at a folder says the folder's path, and the 3D picture has its own name for it.
-  const folders = new Set([...root.querySelectorAll<HTMLElement>(".thing-folder")].map(card => card.dataset.directory!));
-  const endAt = (thing: string): string => folders.has(thing) ? directoryNodeId(thing) : thing;
+  // A line that ends in a folder's list ends at the file that the list's own line names.
+  const lists = new Map([...root.querySelectorAll<HTMLElement>(".thing-folder")].map(card => [card.dataset.directory!, new Set([...card.querySelectorAll<HTMLElement>(".thing-row[data-copy-file]")].map(row => row.dataset.key!))]));
+  const endAt = (thing: string, name = ""): string => { const files = lists.get(thing); return !files ? thing : files.has(name) ? name : `rest:${thing}`; };
   const wires = [...root.querySelectorAll<SVGPathElement>(".connection-path")].flatMap(path => {
     if (!path.dataset.sourceId || !path.dataset.targetId) return [];
     const style = getComputedStyle(path);
@@ -199,7 +207,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     const local = outline ? sampleOutline(outline, steps)
       : Array.from({ length: steps + 1 }, (_, i) => path.getPointAtLength(length * i / steps));
     const points = local.map(point => ({ x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f }));
-    return [{ provider: endAt(path.dataset.targetId), consumer: endAt(path.dataset.sourceId), path: path.dataset.pathWire === "true", back: path.matches(".thing-line--back"), points,
+    return [{ provider: endAt(path.dataset.targetId, path.dataset.targetSymbol), consumer: endAt(path.dataset.sourceId, path.dataset.sourceSymbol), path: path.dataset.pathWire === "true", back: path.matches(".thing-line--back"), points,
       opacity, route: path.tagName === "path" && !path.classList.contains("bundle-run"),
       width: parseFloat(style.strokeWidth) * Math.hypot(matrix.a, matrix.b) }];
   });
@@ -217,8 +225,10 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
       label: label && meets(label.getBoundingClientRect(), seen) ? label : null };
     const box = { display: "block", width: `${band.offsetWidth}px`, height: `${band.offsetHeight}px`,
       boxSizing: "border-box", margin: "0", position: "absolute", transformOrigin: "0 0" };
-    let depth = 0;
-    for (let parent = band.parentElement; parent && parent !== root; parent = parent.parentElement) {
+    // Outlines that stand in one another say so in the page, or, where they stand side by side in it, by their own count.
+    const beside = band.classList.contains("thing-outline");
+    let depth = beside ? Number(band.dataset.depth) : 0;
+    if (!beside) for (let parent = band.parentElement; parent && parent !== root; parent = parent.parentElement) {
       if (parent.classList.contains("local-directory-band")) depth++;
     }
     // The box stands at once; its copies are made in the slices with the cards' (2026-11-21: made at once, the 22
@@ -301,6 +311,31 @@ export function animatePerspective(
     Object.assign(clone.style, origin);
     layer.append(clone);
   }
+  // A file in a folder that 3D draws closed is a ball in that folder's skin, and its card comes out of that ball: or, where
+  // the skin holds more than it draws, out of the middle of the innermost folder that is drawn.
+  const inside = new Map<string, SceneFile>(), shown = new Set(graph.files.map(file => file.id)), bodies = graph.files.filter(file => file.body);
+  const absent = new Set(cards.flatMap(({ file: { id } }) => shown.has(id) || /^(?:sheet|ribbon|rest|directory):/u.test(id) ? [] : [id]));
+  for (const { body, x, y } of bodies) for (const { id, kind, color, alpha, boundary } of body!.units) {
+    if (kind !== "file" || !absent.delete(id)) continue;
+    const across = boundary.map(point => point.x), down = boundary.map(point => point.y), [left, right, top, bottom] = [Math.min(...across), Math.max(...across), Math.min(...down), Math.max(...down)];
+    inside.set(id, { id, name: id.split("/").pop()!, x: x + (left + right) / 2, y: y + (top + bottom) / 2, radius: (bottom - top) / 2, color, alpha });
+  }
+  for (const id of absent) for (let folder = id; folder;) {
+    folder = folder.slice(0, Math.max(0, folder.lastIndexOf("/")));
+    const body = bodies.find(each => each.folder === folder);
+    if (body) { inside.set(id, { id, name: id.split("/").pop()!, x: body.x, y: body.y, radius: 2, color: activePalette().scene.skin }); break; }
+  }
+  const files = [...graph.files, ...inside.values()];
+  // A closed folder of 3D and its outline here are one skin, which turns from the one shape into the other. Folders that
+  // hold only one another are one outline here, so the outermost inside it stands for a folder that has none of its own.
+  const skins = new Map(bodies.flatMap(({ id, folder: own, body }) => {
+    const within = own === undefined ? [] : directories.filter(({ directory }) => directory === own || directory.startsWith(`${own}/`)).sort((a, b) => a.depth - b.depth || a.directory.length - b.directory.length);
+    const [folder, next] = within, outline = folder?.path && (folder.directory === own || !next || next.directory.startsWith(`${folder.directory}/`)) ? pathOutline(folder.path.replace(/Z\s*$/u, "")) : null;
+    if (!outline || outline.length < 3 || body!.boundary.length < 3) return [];
+    const { x, y, scale, mirrored } = folder, page = outline.map(point => ({ x: x + point.x * (mirrored ? -scale : scale), y: y + point.y * scale }));
+    const [left, right, top, bottom] = [Math.min(...page.map(p => p.x)), Math.max(...page.map(p => p.x)), Math.min(...page.map(p => p.y)), Math.max(...page.map(p => p.y))];
+    return [[id, { folder, middle: { x: (left + right) / 2, y: (top + bottom) / 2 }, rim: matchedRims(page, body!.boundary) }] as const];
+  }));
   const bodyPaths = new Map(graph.files.flatMap(file => {
     if (!file.body) return [];
     const pathOf = (boundaries: readonly (readonly TransitionPoint[])[]): Path2D => {
@@ -317,7 +352,7 @@ export function animatePerspective(
     if (!file.body) return [];
     const paths = bodyPaths.get(file.id)!, body = file.body;
     return [
-      ...paths.units.map(unit => ({ id: file.id, pass: unit.kind === "file" ? 0 : 1, order: unit.order, path: unit.path, unit })),
+      ...paths.units.filter(unit => !inside.has(unit.id)).map(unit => ({ id: file.id, pass: unit.kind === "file" ? 0 : 1, order: unit.order, path: unit.path, unit })),
       { id: file.id, pass: body.kind === "balloon" ? 1 : 2, order: body.order, path: paths.boundary, unit: undefined }
     ];
   }).sort((a, b) => a.pass - b.pass || a.order - b.order);
@@ -333,7 +368,7 @@ export function animatePerspective(
   // colours, and the files and skins in the 3D map's own.
   const palette = activePalette();
   const light = room && palette.doorway[room.sky];
-  const projected = new Map(graph.files.map(file => [file.id, file]));
+  const projected = new Map(files.map(file => [file.id, file]));
   const local = new Map(cards.map(card => [card.file.id, card]));
   const correspondences = perspectiveCorrespondences([...local.keys()], new Set(projected.keys()), graph.directoryRepresentatives);
   const localForFile = new Map([...correspondences].map(([localId, graphId]) => [graphId, local.get(localId)!]));
@@ -454,11 +489,11 @@ export function animatePerspective(
         targets.set(directory, { opacity: presence, outline: points });
       }
     }
-    layer.style.backgroundColor = mix(palette.ground.surface, palette.scene.ground, background);
+    layer.style.backgroundColor = mix(palette.ground.page, palette.scene.ground, background);
     const positions = new Map<string, SceneFile>();
-    for (const file of graph.files) {
-      const card = localForFile.get(file.id);
-      const point = card && plane.project(card.file);
+    for (const file of files) {
+      const card = localForFile.get(file.id), skin = skins.get(file.id);
+      const point = card ? plane.project(card.file) : skin && plane.project(skin.middle);
       positions.set(file.id, point ? { ...file, x: point.x + (file.x - point.x) * move, y: point.y + (file.y - point.y) * move } : file);
     }
     context.clearRect(0, 0, viewport.width, viewport.height);
@@ -569,7 +604,7 @@ export function animatePerspective(
     context.lineWidth = 1;
     for (const file of positions.values()) {
       if (file.body) continue;
-      context.globalAlpha = localForFile.has(file.id) ? fold : background;
+      context.globalAlpha = (localForFile.has(file.id) ? fold : background) * (1 + ((file.alpha ?? 1) - 1) * move);
       context.fillStyle = file.color;
       const radius = Math.max(.5, Math.min(MAX_TRANSITION_SPHERE_RADIUS, file.radius)), x = file.x - viewport.left, y = file.y - viewport.top;
       const door = room?.doors.get(file.id);
@@ -614,6 +649,21 @@ export function animatePerspective(
     for (const primitive of bodyPrimitives) {
       const file = positions.get(primitive.id)!, body = file.body!;
       const presence = localForFile.has(file.id) ? fold : background;
+      const skin = primitive.unit ? undefined : skins.get(primitive.id);
+      if (skin) {
+        const { x, y } = projected.get(primitive.id)!, native = body.kind === "balloon" ? { fill: .015, stroke: .315 } : { fill: .05, stroke: .27 };
+        const weight = 1 - directoryOpacity(progress, skin.folder.depth, levels);
+        context.beginPath();
+        for (const [from, to] of skin.rim) { const at = plane.project(from); context.lineTo(at.x + (x + to.x - at.x) * move - viewport.left, at.y + (y + to.y - at.y) * move - viewport.top); }
+        context.closePath();
+        const drawn = body.lit ? palette.history.changed : palette.scene.skin;
+        context.fillStyle = drawn; context.strokeStyle = mix(palette.line.membrane, drawn, move);
+        context.globalAlpha = weight * (.02 + (body.alpha * native.fill - .02) * move);
+        context.fill();
+        context.globalAlpha = weight * (1 + (body.alpha * native.stroke - 1) * move ** 3);
+        context.stroke();
+        continue;
+      }
       context.save(); context.translate(file.x - viewport.left, file.y - viewport.top);
       if (primitive.unit?.kind === "file") {
         context.globalAlpha = presence * primitive.unit.alpha;
@@ -661,7 +711,7 @@ export function animatePerspective(
       const lift = liftOf(destination);
       const slot = slots.get(destination.id);
       const baseY = destination.y - viewport.top + lift + (slot?.offset ?? 0);
-      let presence = landmark ? transitionEase((progress - .14) / .08) : tokenLabelPresence(fold);
+      let presence = landmark ? transitionEase((progress - .14) / .08) : card.line ? 0 : tokenLabelPresence(fold);
       if (counterpart && landmark) {
         presence *= transitionEase(Math.min(x, viewport.width - x) / 16);
       } else if (slot) {
@@ -739,13 +789,12 @@ export function holdPerspective(root: HTMLElement): () => void {
     // The cover spans the views' common room, so that the destination drawing beneath, which may reach past the held
     // source (the 3D picture into the 2D map's zoom controls' strip), takes no click either.
     const style = getComputedStyle(root), rect = (root.parentElement ?? root).getBoundingClientRect();
-    // The map's ground belongs to #main. Put that same ground behind the transparent
-    // held view, across the whole room (including the toolbar strip), so the arriving
+    // Put the 2D map's ground behind the held view, across the whole room (including the toolbar strip), so the arriving
     // scene cannot show through for a few frames before the turn starts.
     const ground = document.createElement("div");
     ground.className = "perspective-ground";
     ground.setAttribute("aria-hidden", "true");
-    Object.assign(ground.style, { position: "absolute", inset: "0", background: "var(--ground-surface)", pointerEvents: "none" });
+    Object.assign(ground.style, { position: "absolute", inset: "0", background: "var(--ground-page)", pointerEvents: "none" });
     hold = { count: 0, height: root.style.height, borderBottom: root.style.borderBottom, ground, cover: document.createElement("div") };
     root.style.height = style.height;
     root.style.borderBottom = `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`;

@@ -71,8 +71,8 @@ async function handles(page: Page): Promise<Record<string, HandleInfo>> {
   })));
 }
 
-/** A folder that shows everything in it: its box, or its card beside what is held. */
-const opened = (page: Page, directory: string) => page.locator(`#map-container :is(.local-directory-label[data-directory="${directory}"] .local-directory-close, .thing-folder[data-directory="${directory}"] .thing-name[aria-expanded="true"])`);
+/** A folder that shows everything in it: its box, or its outline round what is held. */
+const opened = (page: Page, directory: string) => page.locator(`#map-container :is(.local-directory-label[data-directory="${directory}"] .local-directory-close, .thing-outline[data-directory="${directory}"] .local-directory-handle[aria-expanded="true"])`);
 
 const zoomStepsOut = async (page: Page, steps: number): Promise<void> => {
   for (let press = 0; press < steps; press += 1) {

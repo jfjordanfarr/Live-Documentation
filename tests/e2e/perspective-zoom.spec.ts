@@ -26,6 +26,8 @@ test("a row of a whole file narrows the pin to it and back", async ({ page }) =>
   await expect(row).toHaveClass(/symbol-pinned/);
   await expect(symbolPin).toHaveAttribute("aria-pressed", "false");
   // A row of a file pinned whole narrows the pin to it; released again, the last symbol leaves the file whole (2026-10-15)
+  // The pin comes beside its name once the name's line is pointed at.
+  await row.hover();
   await symbolPin.click();
   await expect(symbolPin).toHaveAttribute("aria-pressed", "true");
   const other = card.locator('.symbol-row[data-symbol="sum"]');
@@ -40,7 +42,7 @@ test("a row of a whole file narrows the pin to it and back", async ({ page }) =>
   await expect(row).toHaveClass(/symbol-pinned/);
   await expect(other).toHaveClass(/symbol-pinned/);
   await expect(card.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
-  await expect(card.locator(".node-title")).toContainText("tests/integration/programs/typescript/rosetta/src");
+  await expect(page.locator(`#map-container .thing-outline[data-directory="${ROOT.replace(/\/$/u, "")}"]`)).toHaveCount(1);
 });
 
 test("perspective copies preserve every computed SVG declaration sparsely without custom properties, animations, or live hooks", async ({ page }) => {
@@ -491,7 +493,7 @@ for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and 
       if (!ground || !held) return false;
       const room = document.getElementById("views")!.getBoundingClientRect();
       const box = ground.getBoundingClientRect();
-      return getComputedStyle(ground).backgroundColor === getComputedStyle(document.getElementById("main")!).backgroundColor
+      return getComputedStyle(ground).backgroundColor === getComputedStyle(document.getElementById("view-map")!).backgroundColor
         && box.left === room.left && box.top === room.top && box.right === room.right && box.bottom === room.bottom
         && ground.nextElementSibling === held && getComputedStyle(ground).zIndex === getComputedStyle(held).zIndex;
     });

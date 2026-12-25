@@ -1,0 +1,70 @@
+diff --git a/packages/explorer/src/client/views/localView/held-layout.ts b/packages/explorer/src/client/views/localView/held-layout.ts
+index 71a2938..6a33540 100644
+--- a/packages/explorer/src/client/views/localView/held-layout.ts
++++ b/packages/explorer/src/client/views/localView/held-layout.ts
+@@ -41,7 +41,7 @@ export const TIGHTNESS = 4;
+ /** What it costs that a line passes through a folder that holds neither of its ends. */
+ const THROUGH = 400;
+ /** The prices of every 2D picture, and that of the picture's own height, which pulls it together while its lines are laid. */
+-export interface HeldWeights extends StartCosts { tightness: number; /** What it costs that a line passes through a folder that holds neither of its ends. */ through: number; /** How wide a line is that passes others' columns or runs back on a road; 0 without roads. */ roadWidth: number }
++export interface HeldWeights extends StartCosts { tightness: number; /** What it costs that a line passes through a folder that holds neither of its ends. */ through: number; /** How wide a line is that passes others' columns or runs back on a road; 0 without roads. */ roadWidth: number; /** What it costs that two cards stand the other way round from their one place in the whole scan. */ home?: number; /** What a pixel costs that something moves from where it stood, seen from what was pressed. */ stay?: number }
+ 
+ /**
+  * What the forces weigh against one another where nobody has said otherwise, each in pixels of one line's climb; the
+@@ -326,12 +326,14 @@ function solve(order: BranchOrder, piles: ReadonlyMap<string, Pile>, lines: read
+ 
+ /** What a picture may take from the one before it: where things stood, so that what stands over what changes only for good reason. */
+ export interface HeldBefore { places: ReadonlyMap<string, Pick<Box, "left" | "top">> }
++/** The one order of the whole scan, by the card's id. */
++export type Home = ReadonlyMap<string, number>;
+ 
+ /** What was pressed, a card or a folder's name, which stays where it is on the screen, and the room the window has above and below its top, in the map's own units. */
+ export interface Hand { id: string; folder: boolean; above: number; below: number }
+ 
+ /** Stand the cards in their folders: where each has its corner, and the folders round them, the outer ones first. */
+-export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[], brought: readonly Brought[] = [], before: HeldBefore | null = null, { lanes = LANES, weights = WEIGHTS, starts = STARTS, turns = TURNS, hand = null as Hand | null } = {}): HeldLayout {
++export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[], brought: readonly Brought[] = [], before: HeldBefore | null = null, { lanes = LANES, weights = WEIGHTS, starts = STARTS, turns = TURNS, hand = null as Hand | null, home = null as Home | null, by = null as string | null } = {}): HeldLayout {
+   if (!cards.length) return { places: new Map(), folders: [], price: 0 };
+   const { piles, inPile } = pilesOf(cards);
+   const joined: PileLine[] = lines.flatMap(({ from, at, to, on }, index) => {
+@@ -349,11 +351,15 @@ export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[
+   const ranked = Array.from({ length: count }, (_, index): string[] => [...piles.keys()].filter(id => column.get(id)! - first === index));
+   const forward = joined.filter(({ from, to }) => column.get(from)! < column.get(to)!), back = joined.filter(line => !forward.includes(line));
+   const tops = before && new Map([...before.places].flatMap(([id, { top }]) => piles.has(named(id)) ? [[named(id), top] as const] : []));
++  // Each thing that stood is tied to what was pressed by how far apart the two stood.
++  const from = by === null ? undefined : inPile.get(by)?.pile, zero = from === undefined ? undefined : tops?.get(from);
++  const stays: Pull[] = !weights.stay || from === undefined || zero === undefined ? [] : [...tops!].flatMap(([id, top]) => id === from ? [] : [{ from, at: Math.round((top - zero) / STEP), to: id, on: 0, weight: weights.stay! }]);
+   const input = {
+     columns: ranked, directoryOf: (id: string) => orderedFrom(piles.get(id)!), rows: new Map([...piles].map(([id, { rows }]) => [id, Array.from({ length: rows }, (_, row) => String(row))])),
+     edges: forward.map(({ key, from, at, to, on }): ForwardReference => ({ key, provider: from, consumer: to, pin: `${from}\0${at}`, providerRow: String(at), consumerRow: String(on) }))
+   };
+   const held = !hand ? null : hand.folder ? hand : inPile.has(hand.id) ? { ...hand, id: inPile.get(hand.id)!.pile, above: hand.above + inPile.get(hand.id)!.at * STEP, below: hand.below - inPile.get(hand.id)!.at * STEP } : null;
++  const homes = home && new Map([...piles.keys()].flatMap(id => home.has(id) ? [[id, home.get(id)!] as const] : [])), away = (order: BranchOrder): number => homes && weights.home ? weights.home * churnOf(order.columns, homes) : 0;
+   let best: { order: BranchOrder; solved: Solved } | null = null;
+   const tried = new Set<string>();
+   /** Lay one order out, and keep it where it is the cheapest yet. */
+@@ -362,11 +368,13 @@ export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[
+     const same = JSON.stringify([order.columns, [...order.lanes.keys()]]);
+     if (tried.has(same)) return false;
+     tried.add(same);
+-    const solved = solve(order, piles, forward, back, pulls, tops, weights, [], held);
++    const solved = solve(order, piles, forward, back, pulls.concat(stays), tops, weights, [], held);
++    solved.price += away(order);
+     if (best && solved.price >= best.solved.price - 1e-6) return false;
+     best = { order, solved };
+     return true;
+   };
++  if (homes?.size && weights.home) attempt({ sweeps: 0, heights: homes });
+   // The picture that stands is itself one of those to beat.
+   if (tops?.size) attempt({ sweeps: 0, heights: new Map([...piles].flatMap(([id, { rows }]) => tops.has(id) ? [[id, tops.get(id)! / STEP + rows / 2] as const] : [])) });
+   for (const start of candidateStarts(starts, null, tops, ranked)) attempt(startOrder(start));
+@@ -392,7 +400,8 @@ export function layoutHeld(cards: readonly HeldCard[], lines: readonly HeldLine[
+     again = false;
+     for (const alignments of alignmentCandidates({ boxes: solved.plan.boxes })) {
+       if (left-- <= 0) break;
+-      const straight = solve(order, piles, forward, back, pulls, tops, weights, alignments, held);
++      const straight = solve(order, piles, forward, back, pulls.concat(stays), tops, weights, alignments, held);
++      straight.price += away(order);
+       if (straight.price < solved.price - 1e-6) { solved = straight; again = true; break; }
+     }
+   }

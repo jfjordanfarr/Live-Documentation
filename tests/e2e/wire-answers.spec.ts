@@ -74,7 +74,7 @@ const bandPoint = (page: Page, offscreen = false): Promise<BandPoint | null> => 
       const local = band.getPointAtLength(length * (half + offset) / (2 * half)), point = local.matrixTransform(matrix);
       const hit = document.elementFromPoint(point.x, point.y);
       const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .thing-card, .local-directory-closed, button, a, input, select, .connection-path");
-      if (point.x > view.left + 40 && point.x < view.right - 340 && point.y > view.top + 60 && point.y < view.bottom - 160
+      if (point.x > view.left + 8 && point.x < view.right - 340 && point.y > view.top + 60 && point.y < view.bottom - 160
         && ground && !bands.some(other => other !== band && other.isPointInStroke(local))) {
         return { x: point.x, y: point.y, key: band.dataset.connectionKey!, name: band.getAttribute("aria-label") ?? "", sourceId: band.dataset.sourceId ?? "", targetId: band.dataset.targetId ?? "" };
       }
@@ -204,7 +204,7 @@ test.describe("Wire Answers", () => {
     expect(wire, "a wire in view").not.toBeNull();
     // The user is the subject of its sentence, and the sentence is its spoken name.
     const names = await page.evaluate(({ sourceId, targetId }) => {
-      const name = (id: string) => document.querySelector(`#map-container :is(.node-card[data-id="${CSS.escape(id)}"] .local-file-name, .thing-folder[data-directory="${CSS.escape(id)}"] .thing-name)`)?.textContent?.trim() ?? "";
+      const name = (id: string) => document.querySelector(`#map-container :is(.node-card[data-id="${CSS.escape(id)}"] .local-file-name, .thing-outline[data-directory="${CSS.escape(id)}"] .local-directory-leaf)`)?.textContent?.trim() ?? "";
       return { user: name(sourceId), provider: name(targetId) };
     }, wire!);
     expect(wire!.name.startsWith(`${names.user} uses ${names.provider}`), wire!.name).toBe(true);
@@ -493,14 +493,17 @@ test.describe("Wire Answers", () => {
       if (!inverse) return null;
       for (const control of document.querySelectorAll<HTMLElement>("#map-container .node-card button")) {
         const box = control.getBoundingClientRect();
-        if (box.width < 8 || box.height < 6 || getComputedStyle(control).visibility !== "visible") continue;
+        const { visibility, pointerEvents } = getComputedStyle(control);
+        if (box.width < 8 || box.height < 6 || visibility !== "visible" || pointerEvents === "none") continue;
         for (const frac of [0.5, 0.2, 0.8]) {
           const now = { x: box.left + box.width * frac, y: box.top + box.height / 2 };
           const then = { x: origin.x + target.x + (now.x - origin.x - before.x) * target.k / before.k, y: origin.y + target.y + (now.y - origin.y - before.y) * target.k / before.k };
           if (then.x < view.left + 30 || then.x > view.right - 30 || then.y < view.top + 80 || then.y > view.bottom - 100) continue;
           const hit = document.elementFromPoint(then.x, then.y);
           const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .thing-card, .local-directory-closed, button, a, input, select, .connection-path");
-          if (!ground || !bands.some(band => band.isPointInStroke(new DOMPoint(then.x, then.y).matrixTransform(inverse)))) continue;
+          // Well inside the wire's reach, and not on the edge of it.
+          const inside = (band: SVGPathElement): boolean => [[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]].every(([x, y]) => band.isPointInStroke(new DOMPoint(then.x + x, then.y + y).matrixTransform(inverse)));
+          if (!ground || !bands.some(inside)) continue;
           control.dataset.broughtUnder = "true";
           control.addEventListener("click", () => { (window as unknown as { pressedAfterTheMove?: boolean }).pressedAfterTheMove = true; }, { once: true, capture: true });
           return { x: then.x, y: then.y, control: control.getAttribute("aria-label") ?? control.className };
@@ -773,7 +776,7 @@ test.describe("Wire Answers", () => {
     expect(Math.max(...ridden), `the wire is never further from the middle than where the ride began or ended: ${ridden.map(Math.round).join(" ")}`).toBeLessThan(Math.max(ridden[0], ridden.at(-1)!) + 24);
     expect((await answer(page))?.pinned, "the words stay, to ride back by").toBe(true);
     // Where they stood, so that the way back is under the same hand, unless they would cover the name arrived at.
-    const panel = (await page.locator(".wire-answer").boundingBox())!, title = (await card.locator(":is(.node-title, .thing-head)").first().boundingBox())!;
+    const panel = (await page.locator(".wire-answer").boundingBox())!, title = (await card.locator(":is(.node-title, .thing-row)").first().boundingBox())!;
     const wouldCover = title.x < stood.x + stood.width && title.x + title.width > stood.x && title.y < stood.y + stood.height && title.y + title.height > stood.y;
     if (!wouldCover) expect(Math.hypot(panel.x - stood.x, panel.y + panel.height - stood.y - stood.height), "the two ends keep their place, the words above them folded away").toBeLessThan(2);
     // A name pointed at has lines of its own; the pinned wire stays the one that was pressed.
@@ -838,7 +841,7 @@ test.describe("the design audit with both levers on", () => {
     const covered = await page.evaluate(({ sourceId, targetId }) => {
       const panel = document.querySelector(".wire-answer")!.getBoundingClientRect();
       return [sourceId, targetId].filter(id => {
-        const name = document.querySelector(`#map-container .node-card[data-id="${CSS.escape(id)}"] .local-file-name`)?.getBoundingClientRect();
+        const name = document.querySelector(`#map-container :is(.node-card[data-id="${CSS.escape(id)}"], [data-twin="${CSS.escape(id)}"]) .local-file-name`)?.getBoundingClientRect();
         return name && name.width > 0 && name.right > panel.left && name.left < panel.right && name.bottom > panel.top && name.top < panel.bottom;
       });
     }, wire!);
@@ -854,7 +857,7 @@ test.describe("the design audit with both levers on", () => {
       "the edge control for the other file stays clear of the answer").toBe(true);
       await portal.click();
       await localMapSettled(page);
-      await expect(page.locator(`:is(.node-card[data-id="${partner}"] .local-file-name, .thing-folder[data-directory="${partner}"] .thing-name)`)).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator(`:is(.node-card[data-id="${partner}"] .local-file-name, .thing-folder[data-directory="${partner}"] .thing-row)`).first()).toBeInViewport({ ratio: 0.99 });
     }
   }
 
@@ -876,8 +879,12 @@ test.describe("the design audit with both levers on", () => {
     await page.goto(`/?view=local&node=${encodeURIComponent("packages/engine/src/live-docs/pathfind.ts")}`);
     await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
     await still(page);
-    // In the narrow window the neighbours still look in at its edges: a little to the left, and those on the left are out of view.
-    if (width === 760) await dragBy(page, LOCAL_MAP, -135, 0);
+    // In the narrow window the neighbours still look in at its edges: moved as far to the left as takes those on the left out of view.
+    if (width === 760) {
+      const [frame, subject] = [(await page.locator("#view-map").boundingBox())!, (await page.locator("#map-container .node-card.local-focus").boundingBox())!];
+      const edge = Math.max(...await page.locator("#map-container .things > .thing").evaluateAll((all, before) => all.map(thing => thing.getBoundingClientRect().right).filter(right => right < before), subject.x));
+      await dragBy(page, LOCAL_MAP, frame.x - edge - 2, 0);
+    }
     await still(page);
     await audit(page, width === 760);
     await context.close();

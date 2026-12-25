@@ -168,14 +168,20 @@ for (const scope of ["directory", "pins"] as const) {
     await settled(page);
     const heldId = scope === "pins" ? fileIn(before.pins.at(-1)!)! : null;
     const held = heldId ? (await renderedNodes(page)).find(node => node.id === heldId)! : null;
+    // Where the name stands on the very frame it comes: a moment later it is on its way.
+    const first = held ? await page.evaluateHandle(id => ({ x: new Promise<number>(resolve => {
+      const watch = new MutationObserver(() => {
+        const name = document.querySelector<HTMLElement>(`.perspective-file-name[data-node-id="${id}"]`);
+        if (!name?.style.left) return;
+        watch.disconnect();
+        resolve(name.parentElement!.getBoundingClientRect().left + parseFloat(name.style.left));
+      });
+      watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    }) }), held.id) : null;
     await page.getByRole("button", { name: "2D", exact: true }).click();
     await expect(bridge).toBeVisible();
     if (held) {
-      const position = await page.locator(`.perspective-file-name[data-node-id="${held.id}"]`).evaluate(element => {
-        const frame = element.parentElement!.getBoundingClientRect();
-        return { x: frame.left + parseFloat((element as HTMLElement).style.left), y: frame.top + parseFloat((element as HTMLElement).style.top) };
-      });
-      expect(Math.abs(position.x - held.x)).toBeLessThan(2);
+      expect(Math.abs(await first!.evaluate(({ x }) => x) - held.x)).toBeLessThan(2);
       // The animation's name sits below the sphere; its horizontal identity must not travel to an unrelated card.
     }
     await expect(bridge).toHaveCount(0);

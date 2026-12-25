@@ -7,7 +7,7 @@
  * shared links reproduce the sender's picture instead of inheriting local state.
  */
 
-import { CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, FLOW_POLARITIES, GROUP_WRAPPERS, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
+import { CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, FLOW_POLARITIES, GROUP_WRAPPERS, SCAN_GROWTHS, SCAN_PACES, STEPS, TWINS, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 
 /** One packing preference interpreted by both Local Map representations. */
 export type LayoutPreset = "compact" | "relaxed";
@@ -17,7 +17,7 @@ type SpatialPacking = Pick<ForceGraphTuning, "linkGap" | "charge" | "collisionGa
 
 /** Portable numeric settings behind the presets and spatial encodings; older URLs may omit them. */
 export interface LayoutSettings {
-  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "step" | "directionMarks" | "wayDown" | "orderStarts" | "searchLeastGain">>;
+  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "step" | "directionMarks" | "wayDown" | "twins" | "roads" | "roadWidth" | "through" | "stay" | "orderStarts" | "searchLeastGain">>;
   forceGraph?: Partial<ForceGraphTuning>;
 }
 
@@ -36,8 +36,9 @@ export const SEARCH_DEFAULTS = { orderStarts: 8, searchLeastGain: 0.1 } as const
 export const LAYOUT_RANGES = {
   localMap: {
     columnGap: [24, 160, 4], itemGap: [8, 80, 2], bandGap: [8, 80, 2], heightCost: [0, 40, 1], widthCost: [0, 40, 1],
-    membraneEvenness: [0, 5, 0.25], membraneSimplicity: [0, 1000, 10], rowLevelness: [0, 5, 0.25], returnCost: [0, 5000, 25],
-    orderStarts: [0, 16, 1], searchLeastGain: [0, 1, 0.05]
+    membraneEvenness: [0, 10, 0.25], membraneSimplicity: [0, 1000, 10], rowLevelness: [0, 5, 0.25], returnCost: [0, 5000, 25],
+    orderStarts: [0, 16, 1], searchLeastGain: [0, 1, 0.05],
+    roads: [0, 8, 0.5], roadWidth: [0.5, 5, 0.25], through: [0, 1000, 25], stay: [0, 10, 0.5]
   },
   forceGraph: {
     linkGap: [8, 200, 2], charge: [0, 300, 5], collisionGap: [0, 20, 0.5], coupling: [0, 3, 0.1], nodeSize: [1, 10, 0.25], symbolScale: [0, 2, 0.1],
@@ -54,7 +55,7 @@ export const LAYOUT_PRESETS: Readonly<Record<LayoutPreset, { localMap: FlatPacki
     forceGraph: { linkGap: 56, charge: 75, collisionGap: 4 }
   },
   relaxed: {
-    localMap: { columnGap: 100, itemGap: 24, bandGap: 28, heightCost: 5, widthCost: 5, membraneEvenness: 2, membraneSimplicity: 200, rowLevelness: 2 },
+    localMap: { columnGap: 100, itemGap: 24, bandGap: 28, heightCost: 5, widthCost: 5, membraneEvenness: 5, membraneSimplicity: 500, rowLevelness: 2 },
     forceGraph: { linkGap: 110, charge: 160, collisionGap: 8 }
   }
 };
@@ -95,8 +96,9 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       const step = STEPS.slice(1).find(choice => choice === (input as Record<string, unknown>).step);
       const directionMarks = DIRECTION_MARKS.slice(1).find(choice => choice === (input as Record<string, unknown>).directionMarks);
       const wayDown = WAY_DOWNS.slice(1).find(choice => choice === (input as Record<string, unknown>).wayDown);
-      if (Object.keys(numbers).length || step || directionMarks || wayDown) {
-        result.localMap = { ...numbers, ...(step ? { step } : null),
+      const twins = TWINS.slice(1).find(choice => choice === (input as Record<string, unknown>).twins);
+      if (Object.keys(numbers).length || step || directionMarks || wayDown || twins) {
+        result.localMap = { ...numbers, ...(step ? { step } : null), ...(twins ? { twins } : null),
           ...(directionMarks ? { directionMarks } : null), ...(wayDown ? { wayDown } : null) };
       }
       continue;
@@ -127,7 +129,7 @@ export function layoutSettingsOf(tuning: TuningConfig): LayoutSettings {
  */
 export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettings | undefined): TuningConfig {
   const localDefaults = settings?.localMap
-    ? { step: STEPS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], ...SEARCH_DEFAULTS }
+    ? { step: STEPS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], twins: TWINS[0], ...SEARCH_DEFAULTS }
     : null;
   const forceDefaults = settings?.forceGraph
     ? { scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], flowPolarity: FLOW_POLARITIES[0], chamberStyle: CHAMBER_STYLE_CHOICES[0] }

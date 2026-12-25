@@ -47,6 +47,10 @@ export interface LocalViewOptions {
   onSheetsChange: () => void;
   /** Shared exploration actions are owned by the application; this view supplies only their 2D presentation. */
   onPressPin: (nodeId: string, symbol: string) => void;
+  /** What the pointer or the keyboard is on, for the page's line of names. */
+  onPoint?: (what: { file: string; symbol: string | null } | { directory: string } | { says: string; lines: number } | null) => void;
+  /** The light is held on a file or a name, or let go. */
+  onHold?: (subject: { file: string; symbol: string | null } | null) => void;
   onUnpinNode: (nodeId: string) => void;
   onCloseNode: (nodeId: string) => void;
   onOpenDirectory: (directory: string) => void;
@@ -176,6 +180,25 @@ export interface LocalViewApi {
 
   /** Smoothly zoom the 2D camera by a relative scale multiplier centered on the unobstructed viewport. */
   zoomByFactor(factor: number): void;
+
+  /** Let go of the light that a press holds. */
+  letGo(): void;
+  /** Light the line to one far end of what is held, alone; null gives the whole of its light back. */
+  lightEnd(end: { file: string; symbol: string | null; side: "uses" | "usedBy" } | null): void;
+  /** Where on the screen a file or a name of it stands; null where it does not. */
+  spotOf(file: string, symbol: string | null): { x: number; y: number } | null;
+  /** What is pinned or let go from elsewhere keeps its place on the screen as if it had been pressed itself. */
+  keepPlace(file: string, symbol: string | null): void;
+  /** Go to the far end of a line of what is held, and pin it; the way back pins only what the picture no longer has. */
+  hop(end: { file: string; symbol: string | null; side: "uses" | "usedBy" }, back?: boolean): Promise<void>;
+  /** How far down the picture a file stands; null where it does not. */
+  heightOf(file: string): number | null;
+  /** What a file's, or one of its names', author wrote of it. */
+  aboutOf(node: ExplorerNodePayload, symbol?: string): string | undefined;
+  /** Open the whole of what is written of a file, or of one of its names, over the map. */
+  readNode(node: ExplorerNodePayload, symbol?: string): Promise<void>;
+  /** What is pressed on the map for a file or a name of it; null where it does not stand. */
+  buttonOf(file: string, symbol: string | null): HTMLElement | null;
 
   /** Cleanup method to unsubscribe from state store. */
   dispose(): void;

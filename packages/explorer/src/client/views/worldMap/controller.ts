@@ -87,6 +87,7 @@ import {
 import {
   focusConnectionIds,
   focusEquals,
+  focusKey,
   ghostDoorId,
   ghostGroupDoorId,
   isSafeExternalUrl,
@@ -886,6 +887,9 @@ interface BoardState {
   connections: boolean;
 }
 
+/** What the page's line of names says of something on the board. */
+export interface WorldNamed { name: string; home?: string; kind: "system" | "name" | "line" }
+
 /** What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view. */
 export interface WorldMapOptions {
   rootName?: string;
@@ -930,6 +934,10 @@ export interface WorldMapOptions {
   onOpenWire?: (wire: { from: string; to: string; files: string[] }) => void;
   /** Told which thing with a folder is pinned on the board, and that none is, as the pin changes. */
   onPinnedThing?: (thing: { name: string; folder: string } | null) => void;
+  /** What the pointer or the keyboard is on, for the page's line of names, at once and before anything is shown for it. */
+  onPoint?: (what: WorldNamed | null) => void;
+  /** What was pressed last, and how to go back to it. */
+  onLast?: (what: WorldNamed & { go: () => void }) => void;
   /** Initial display, with the viewer's own choice or the value carried by a link. */
   initialState: BoardDisplayState;
   /** Only a deliberate choice on this board changes the viewer's preference. */
@@ -1135,6 +1143,8 @@ export class WorldMapController {
   private readonly carriesQuestion: () => boolean;
   private readonly onOpenWire?: WorldMapOptions["onOpenWire"];
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
+  private readonly onPoint?: WorldMapOptions["onPoint"];
+  private readonly onLast?: WorldMapOptions["onLast"];
   private readonly onStateChange?: WorldMapOptions["onStateChange"];
   private readonly onSliceChange?: WorldMapOptions["onSliceChange"];
   private readonly onBoardBook?: (button: HTMLButtonElement | null) => void;
@@ -1287,6 +1297,8 @@ export class WorldMapController {
     this.carriesQuestion = options.carriesQuestion ?? (() => false);
     this.onOpenWire = options.onOpenWire;
     this.onPinnedThing = options.onPinnedThing;
+    this.onPoint = options.onPoint;
+    this.onLast = options.onLast;
     this.onStateChange = options.onStateChange;
     this.onSliceChange = options.onSliceChange;
     this.onBoardBook = options.onBoardBook;
@@ -4016,6 +4028,7 @@ export class WorldMapController {
   // ==========================================================================
 
   private applyHover(): void {
+    this.sayPoint(this.touched ?? this.hover);
     const plan = computeWorldDimming(this.model, this.doors, this.tokens, this.pieceRegionNames, this.hover, this.activePin, this.pins);
     const visual = plan.visual;
     const hasFocus = plan.hasFocus;
@@ -5926,8 +5939,26 @@ export class WorldMapController {
     this.showEvidence(this.pinned ?? this.hover);
   }
 
+  /** What a thing on the board is called: a system, a door of one by its name, a road by its two ends. */
+  private nameOf(h: Hover): WorldNamed | null {
+    if (h.kind === "piece" || h.kind === "region") return { name: h.id, kind: "system" };
+    if (h.kind === "road") { const road = this.model.roads.find((candidate) => candidate.id === h.id); return road ? { name: `${road.from} uses ${road.to}`, kind: "line" } : null; }
+    if (h.kind === "door") { const door = this.doors.find((candidate) => candidate.key === h.id); return door ? { name: door.label, home: door.piece, kind: "name" } : null; }
+    return null;
+  }
+
+  private saidPoint: string | null = null;
+  private sayPoint(h: Hover | null): void {
+    const key = h && focusKey(h);
+    if (key === this.saidPoint) return;
+    this.saidPoint = key;
+    this.onPoint?.(h && this.nameOf(h));
+  }
+
   /** Tells the page which thing with a folder is pinned, so that its bar can ask a path from it; none for any other pin. */
   private sayPinnedThing(): void {
+    const last = this.pinned, named = last && this.nameOf(last);
+    if (last && named) this.onLast?.({ ...named, go: () => { if (!focusEquals(this.pinned, last)) this.pin(last); this.revealPin(last, true); } });
     const piece = this.pinned?.kind === "piece" ? this.model.pieces.find((candidate) => candidate.name === this.pinned?.id) : undefined;
     this.onPinnedThing?.(piece?.folder !== undefined ? { name: piece.name, folder: piece.folder } : null);
   }
@@ -6767,6 +6798,7 @@ export class WorldMapController {
     }
     const now = performance.now();
     this.touched = h;
+    this.sayPoint(h);
     this.rest = restAt(this.rest, h && `${h.kind}:${h.id}`, { x: this.lastPointer[0], y: this.lastPointer[1] }, now);
     window.clearTimeout(this.restTimer);
     const due = restsAt(this.rest);

@@ -1,5 +1,5 @@
 // Run with node --test. Verifies historian-tools.mts across all four archive formats,
-// quoted-objection classification, --own-only, --next, recursive directory walking, backlinks, and budget.
+// own words apart from quoted ones, --own-only, --next, recursive directory walking, backlinks, and budget.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,6 +15,12 @@ function runTool(cwd, args) {
     cwd,
     encoding: 'utf8'
   });
+}
+
+/** Where a phrase of a record stands: in the owner's own words, only in what was quoted or pasted, or nowhere. */
+function standsIn(cwd, file, phrase) {
+  if (!runTool(cwd, ['owner', file]).stdout.includes(phrase)) return 'nowhere';
+  return runTool(cwd, ['owner', file, '--own-only']).stdout.includes(phrase) ? 'own' : 'quoted';
 }
 
 function writeText(root, relPath, lines, eol = '\n') {
@@ -130,31 +136,85 @@ test('owner parses all four historical archive formats and surfaces --next repli
     assert.doesNotMatch(full.stdout, /Internal root note skipped/);
     assert.match(full.stdout, /Keep bundles bunched until separation is needed\./);
 
-    // Preamble text must NOT leak into Turn 2's owner text; Turn 2's own words must classify as [OWN]
-    const preambleCheck = runTool(cwd, ['owner', '2026-12-10.1.record.md', '--grep', 'owner attached screenshots']);
-    assert.equal(preambleCheck.status, 0);
-    assert.match(preambleCheck.stdout, /\(0 shown \/ 3 total;/);
+    // The note before the fence is not the owner's; a whole turn in a `> ` container is, and what it quotes is not.
+    const at = phrase => standsIn(cwd, '2026-12-10.1.record.md', phrase);
+    assert.equal(at('owner attached screenshots'), 'nowhere');
+    assert.equal(at('bundles bunched'), 'own');
+    assert.equal(at('guitar strings'), 'quoted');
+    assert.equal(at('Option A is superior'), 'own');
+    assert.equal(at('Option B'), 'quoted');
+    assert.equal(at('Nested quoted rule'), 'quoted');
+  });
 
-    const ownBundle = runTool(cwd, ['owner', '2026-12-10.1.record.md', '--grep', 'bundles bunched', '--index']);
-    assert.equal(ownBundle.status, 0);
-    assert.match(ownBundle.stdout, /Turn 2 \[OWN\]/);
+  await t.test('every message of a turn is read, however the record labels it, and nothing the record says itself', () => {
+    writeText(cwd, '2026-10-06.1.record.md', [
+      '# Session record',
+      '',
+      '## Turn 6',
+      '',
+      '### User',
+      '',
+      '```text',
+      'First: draw the map.',
+      '```',
+      '',
+      '### User, mid-turn',
+      '',
+      '```text',
+      'Second: price every crossing of a membrane.',
+      '```',
+      '',
+      '- Root noted this:',
+      '```text',
+      'A note of the root in a fence.',
+      '```',
+      '',
+      '**Owner, message 3** (sent while the root worked):',
+      '',
+      '```text',
+      'Third: and keep siblings inside.',
+      '```',
+      '',
+      '### Root',
+      '',
+      '```markdown',
+      'All three are in.',
+      '```',
+      '',
+      '## Turn 7',
+      '',
+      'Received 2026-10-06T18:00:00Z (session log), without a fence:',
+      '',
+      'Fourth: it looks right.',
+      '',
+      '### Work notes',
+      '',
+      'Checked by eye.'
+    ]);
+    const { stdout } = runTool(cwd, ['owner', '2026-10-06.1.record.md']);
+    assert.match(stdout, /\(4 shown \/ 4 total\)/);
+    for (const words of ['First: draw', 'Second: price', 'Third: and keep', 'Fourth: it looks']) assert.ok(stdout.includes(words), words);
+    assert.doesNotMatch(stdout, /A note of the root|All three are in|Checked by eye/);
+  });
 
-    const quotedGuitar = runTool(cwd, ['owner', '2026-12-10.1.record.md', '--grep', 'guitar strings', '--index']);
-    assert.equal(quotedGuitar.status, 0);
-    assert.match(quotedGuitar.stdout, /Turn 2 \[QUOTED:blockquote\]/);
-
-    // Whole-turn `> ` container in Turn 3 unwraps cleanly while preserving inner `> >` and `@[Quote: ...]`
-    const ownOptionA = runTool(cwd, ['owner', '2026-12-10.1.record.md', '--grep', 'Option A is superior', '--index']);
-    assert.equal(ownOptionA.status, 0);
-    assert.match(ownOptionA.stdout, /Turn 3 \[OWN\]/);
-
-    const quotedOptionB = runTool(cwd, ['owner', '2026-12-10.1.record.md', '--grep', 'Option B', '--index']);
-    assert.equal(quotedOptionB.status, 0);
-    assert.match(quotedOptionB.stdout, /Turn 3 \[QUOTED:antigravity-quote\]/);
-
-    const nestedQuoted = runTool(cwd, ['owner', '2026-12-10.1.record.md', '--grep', 'Nested quoted rule', '--index']);
-    assert.equal(nestedQuoted.status, 0);
-    assert.match(nestedQuoted.stdout, /Turn 3 \[QUOTED:blockquote\]/);
+  await t.test('what a transcript notes on its own account is not taken for the owner\'s words', () => {
+    writeText(cwd, '2026-12-24.1.md', [
+      '# Session',
+      '',
+      '## Owner · 2026-12-24 17:28 UTC',
+      '',
+      'Do you remember the roads?',
+      '',
+      '_2026-12-24 17:28 UTC: Claude Code compacted the context on its own._',
+      '',
+      '> Compacted using a summary',
+      '',
+      '## Claude · 2026-12-24 17:29 UTC',
+      '',
+      'Looking.'
+    ]);
+    const { stdout } = runTool(cwd, ['owner', '2026-12-24.1.md', '--index']);
+    assert.match(stdout, /\(L5-L5\) \| Do you remember the roads\?$/m);
   });
 
   await t.test('Format 4: November 2025 Antigravity transcripts (### User Input, inner fences, empty skips, ### Planner Response)', () => {
@@ -199,13 +259,11 @@ test('owner parses all four historical archive formats and surfaces --next repli
     assert.match(res.stdout, /Turn 2 \| Refining Graph\.md#user-input-2 \(L23-L23\)/);
     assert.match(res.stdout, /↳ Reply \(L29-L29\): Happy committing! The map is ready\./);
 
-    const fenceCheck = runTool(cwd, ['owner', 'Refining Graph.md', '--grep', 'inside fence should stay', '--index']);
-    assert.equal(fenceCheck.status, 0);
-    assert.match(fenceCheck.stdout, /Turn 1 \[QUOTED:fenced-paste\]/);
+    assert.equal(standsIn(cwd, 'Refining Graph.md', 'inside fence should stay'), 'quoted');
   });
 });
 
-test('grep classification separates [OWN] from all four [QUOTED] kinds, honors --own-only, and validates CLI flags', async t => {
+test('own words are told from all four kinds of quote, and mistyped options are refused', async t => {
   const cwd = mkdtempSync(join(tmpdir(), 'historian-quotes-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
 
@@ -261,59 +319,27 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     '`````'
   ]);
 
-  await t.test('Dec 15 Turn 48 quoted objection tagged [QUOTED:codex-annotation] and paired with Turn 49 via --next', () => {
-    const res = runTool(cwd, [
-      'owner', '--grep', 'every interface can be opened', '--next', '2026-12-15.1.record.md'
-    ]);
+  await t.test('an objection the owner quoted is not theirs, and --next pairs it with the reply and with what they wrote next', () => {
+    const res = runTool(cwd, ['owner', '--turn', '48', '--next', '2026-12-15.1.record.md']);
     assert.equal(res.stderr, '');
     assert.equal(res.status, 0);
-    assert.match(res.stdout, /matches: 0 \[OWN\], 0 \[OWN\+QUOTED\], 1 \[QUOTED\]/);
-    assert.match(res.stdout, /## Turn 48 \(2026-12-15T21:10:52Z\) \[QUOTED:codex-annotation\]/);
+    assert.match(res.stdout, /## Turn 48 \(2026-12-15T21:10:52Z\) — /);
     assert.match(res.stdout, /\[Next · Reply\].*\n {2}I left both limits out of my recommendation\./);
     assert.match(res.stdout, /\[Next · Owner Turn 49[^\n]*\] [^\n]*\n {2}I watched the video and played with both experiments/);
-
-    const ownOnly = runTool(cwd, [
-      'owner', '2026-12-15.1.record.md', '--grep', 'every interface can be opened', '--own-only'
-    ]);
-    assert.equal(ownOnly.status, 0);
-    assert.match(ownOnly.stdout, /\(0 shown \/ 3 total; 1 \[QUOTED\]-only skipped by --own-only\)/);
-    assert.match(ownOnly.stdout, /# Note: --own-only with --grep filters matches on quote-stripped text; full-turn output stays unstripped/);
-    assert.doesNotMatch(res.stdout, /# Note: --own-only with --grep/);
   });
 
-  await t.test('escaped annotation marker is [QUOTED:blockquote] while JSON comment field remains [OWN]', () => {
-    const escaped = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'Annotation1', '--index']);
-    assert.equal(escaped.status, 0);
-    assert.match(escaped.stdout, /Turn 48 \[QUOTED:blockquote\]/);
-
-    const escapedOwnOnly = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'Annotation1', '--own-only']);
-    assert.equal(escapedOwnOnly.status, 0);
-    assert.match(escapedOwnOnly.stdout, /\(0 shown \/ 3 total; 1 \[QUOTED\]-only skipped by --own-only\)/);
-
-    const comment = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'check boundary comment', '--own-only', '--index']);
-    assert.equal(comment.status, 0);
-    assert.match(comment.stdout, /Turn 48 \[OWN\+QUOTED:codex-annotation\]/);
+  await t.test('each kind of quote is told from what was written beside it', () => {
+    const at = phrase => standsIn(cwd, '2026-12-15.1.record.md', phrase);
+    assert.equal(at('every interface can be opened'), 'quoted');
+    assert.equal(at('Annotation1'), 'quoted');
+    assert.equal(at('check boundary comment'), 'own');
+    assert.equal(at('drop hover bundle here'), 'own');
+    assert.equal(at('Multiline proposal'), 'quoted');
+    assert.equal(at('secret-fenced-phrase'), 'quoted');
+    assert.equal(at('matrix-phrase'), 'quoted');
   });
 
-  await t.test('multiline antigravity-quote, fenced-paste, blockquote, and [OWN+QUOTED] behave accurately', () => {
-    const both = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'hover bundle', '--own-only', '--index']);
-    assert.equal(both.status, 0);
-    assert.match(both.stdout, /Turn 50 \[OWN\+QUOTED:antigravity-quote\]/);
-
-    const agOnly = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'Multiline proposal', '--index']);
-    assert.equal(agOnly.status, 0);
-    assert.match(agOnly.stdout, /Turn 50 \[QUOTED:antigravity-quote\]/);
-
-    const fenced = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'secret-fenced-phrase', '--index']);
-    assert.equal(fenced.status, 0);
-    assert.match(fenced.stdout, /Turn 50 \[QUOTED:fenced-paste\]/);
-
-    const bq = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', 'matrix-phrase', '--index']);
-    assert.equal(bq.status, 0);
-    assert.match(bq.stdout, /Turn 50 \[QUOTED:blockquote\]/);
-  });
-
-  await t.test('--own-only works without --grep, strips quoted segments, tags turns, and skips quote-only turns', () => {
+  await t.test('--own-only strips quoted segments, tags turns, and skips quote-only turns', () => {
     writeText(cwd, '2026-12-17.1.record.md', [
       '# December 17',
       '',
@@ -348,7 +374,6 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     assert.equal(res.stderr, '');
     assert.equal(res.status, 0);
     assert.match(res.stdout, /\(2 shown \/ 3 total; --own-only \(quoted segments stripped; 1 \[QUOTED\]-only skipped\)\)/);
-    assert.doesNotMatch(res.stdout, /# Note: --own-only with --grep/);
     assert.match(res.stdout, /## Turn 1 \[OWN\]/);
     assert.match(res.stdout, /Pure own words here\./);
     assert.match(res.stdout, /## Turn 2 \[OWN\+QUOTED:antigravity-quote\+blockquote\+fenced-paste\]/);
@@ -404,14 +429,10 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     assert.doesNotMatch(res.stdout, /## Turn 2/);
   });
 
-  await t.test('CLI flag validation refuses mistyped options and invalid regex', () => {
+  await t.test('a mistyped option is refused', () => {
     const badFlag = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--ownonly']);
     assert.equal(badFlag.status, 2);
     assert.match(badFlag.stderr, /Unknown option/);
-
-    const badRegex = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', '[unclosed']);
-    assert.equal(badRegex.status, 2);
-    assert.match(badRegex.stderr, /Invalid --grep regex/);
   });
 });
 
@@ -455,10 +476,10 @@ test('owner <dir> walks recursively across formats, skips derived/duplicate file
   writeText(cwd, `${hist}/2026/10/2026-10-02/Research/study/README.md`, ['# Research with target-latch']);
   writeText(cwd, `${hist}/2026/10/2026-10-02/Screenshots/README.md`, ['# Screenshots with target-latch']);
 
-  const res = runTool(cwd, ['owner', hist, '--grep', 'target-latch', '--index']);
+  const res = runTool(cwd, ['owner', hist, '--index']);
   assert.equal(res.stderr, '');
   assert.equal(res.status, 0);
-  assert.match(res.stdout, /\(2 shown \/ 2 total across 2 files; matches: 2 \[OWN\], 0 \[OWN\+QUOTED\], 0 \[QUOTED\]\)/);
+  assert.match(res.stdout, /\(2 shown \/ 2 total across 2 files\)/);
   assert.match(res.stdout, /Graph\.md#user-input/);
   assert.match(res.stdout, /2026-10-02\.1\.record\.md#turn-1/);
   assert.doesNotMatch(res.stdout, /snapshot-1/);

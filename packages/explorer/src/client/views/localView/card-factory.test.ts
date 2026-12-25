@@ -238,6 +238,7 @@ describe("unsupported and partly-read 2D card rendering", () => {
       togglePinnedSymbol: () => {},
       inspectNode: () => {},
       readNode: () => {},
+      holdNode: () => undefined,
       showNodeActions: () => {},
       showDirectoryActions: () => {},
       highlightSymbolConnections: () => {},
@@ -493,7 +494,7 @@ describe("a type badge that leads to more than one row", () => {
         testBacking: [], docBacking: [], isPinned: () => false, isDirectlyPinned: () => false
       }),
       registerAnchor: () => {}, closeNode: () => {}, unpinNode: () => {}, openDirectory: () => {}, recenterNode: () => {},
-      togglePinnedSymbol: () => {}, inspectNode: () => {}, readNode: () => {}, showNodeActions: () => {},
+      togglePinnedSymbol: () => {}, inspectNode: () => {}, readNode: () => {}, holdNode: () => {}, showNodeActions: () => {},
       showDirectoryActions: () => {}, highlightSymbolConnections: () => {}, clearSymbolHighlight: () => {},
       focusTypeTarget: (targetId, anchor) => { inspected.push({ targetId, ...(anchor !== undefined ? { anchor } : {}) }); }
     };
@@ -579,7 +580,7 @@ describe("a type badge that leads to more than one row", () => {
         testBacking: [], docBacking: [], isPinned: () => true, isDirectlyPinned: () => true
       }),
       registerAnchor: () => {}, closeNode: () => {}, unpinNode: () => {}, openDirectory: () => {}, recenterNode: () => {},
-      togglePinnedSymbol: () => {}, inspectNode: () => {}, readNode: () => {}, showNodeActions: () => {},
+      togglePinnedSymbol: () => {}, inspectNode: () => {}, readNode: () => {}, holdNode: () => {}, showNodeActions: () => {},
       showDirectoryActions: () => {}, highlightSymbolConnections: () => {}, clearSymbolHighlight: () => {},
       focusTypeTarget: () => {}
     };

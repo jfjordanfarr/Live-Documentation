@@ -81,8 +81,8 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     // The 2D settings an export carries are the packing, the ranking's return cost since 2026-11-16, which changes the
     // picture, and, since 2026-11-10, the named settings a link must also carry
     // to show the same cards, each only when it is not its default (Zoom Looks since its default became the three
-    // looks, 2026-11-13): here none.
-    expect(settings.localMap).toEqual({ ...LAYOUT_PRESETS.relaxed.localMap, returnCost: DEFAULT_RETURN_COST });
+    // looks, 2026-11-13): here none. Since 2026-12-24 also what a map that stays put and its roads are laid out by.
+    expect(settings.localMap).toEqual({ ...LAYOUT_PRESETS.relaxed.localMap, returnCost: DEFAULT_RETURN_COST, roads: 0, roadWidth: 2, through: 400, stay: 2 });
     expect(settings.forceGraph).toMatchObject({ ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.7, nodeSize: 4.25, symbolScale: 1, linkWidth: 1.6, nodeZoomResistance: 0.35, wireZoomResistance: 0.95 });
     const shared = page.url();
     // A share must stand on its own. Close the publisher before starting the

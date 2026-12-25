@@ -1,6 +1,7 @@
 /** Protect viewer preferences and the active subject when restoring a place from browser storage. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LAYOUT_PRESETS } from "../layout-presets";
 import type { InspectionTarget } from "../types";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
 import { resolveLink } from "./link-resolve";
@@ -73,7 +74,7 @@ describe("persisted membrane tuning", () => {
   it("adds the simplicity default to older settings while retaining the independent shape preferences", () => {
     expect(restoreLocalMap('{"membraneEvenness":2.5,"rowLevelness":1.25}')).toMatchObject({
       membraneEvenness: 2.5,
-      membraneSimplicity: 200,
+      membraneSimplicity: LAYOUT_PRESETS.relaxed.localMap.membraneSimplicity,
       rowLevelness: 1.25
     });
   });
@@ -86,7 +87,7 @@ describe("persisted membrane tuning", () => {
     "falls back from an invalid simplicity weight of %s without losing other saved tuning",
     value => {
       expect(restoreLocalMap(`{"membraneSimplicity":${value},"membraneEvenness":3,"rowLevelness":0.5}`))
-        .toMatchObject({ membraneSimplicity: 200, membraneEvenness: 3, rowLevelness: 0.5 });
+        .toMatchObject({ membraneSimplicity: LAYOUT_PRESETS.relaxed.localMap.membraneSimplicity, membraneEvenness: 3, rowLevelness: 0.5 });
     }
   );
 });
