@@ -5,6 +5,11 @@
  * it asks GitHub which commit `main` is at now. A red workflow also says since which push to `main` it has been red
  * and which was its last green one.
  *
+ * A workflow may prove more on its own clock than on a push, as `windows.yml` does every morning. So a push alone never
+ * makes a commit green while that workflow's last run on schedule is red: the red stands until such a run judges this
+ * commit, and where the last one was green, the report says what is still to run. From 2026-12-17 to 12-26 the daily
+ * run was red each morning, and this command, asked just after each push, said green.
+ *
  * Exit codes: 0 every workflow green; 1 any red; 2 none red but some not finished (queued, running or cancelled) or
  * no runs found yet; 3 GitHub could not be asked (no network, the hourly limit of unauthenticated calls, or a
  * repository that is not on GitHub).
@@ -39,8 +44,8 @@ export function stateOf({ status, conclusion }) {
 }
 
 /**
- * Since which push to `main` a workflow has been red, and its last green push before that, from the push runs on
- * `main` newest first. Runs not finished or cancelled are passed over, as they judged nothing.
+ * Since which run on `main` a workflow has been red, and its last green one before that, from runs of one event (the
+ * pushes, or those on schedule) newest first. Runs not finished or cancelled are passed over, as they judged nothing.
  */
 export function streakOf(workflowId, mainRuns) {
   let since = null;
@@ -56,6 +61,32 @@ export function streakOf(workflowId, mainRuns) {
     }
   }
   return { since, lastGreen: null };
+}
+
+/**
+ * What the runs on schedule say of a commit that none of them has judged yet: each workflow among `scheduledRuns`
+ * (newest first) whose last finished one was red, with its lines, and the names of the others, still to run. A
+ * commit's own runs on schedule are reported with its other runs.
+ */
+export function scheduleWord(sha, scheduledRuns) {
+  const lines = [];
+  const stillToRun = [];
+  for (const workflowId of new Set(scheduledRuns.map((run) => run.workflow_id))) {
+    const finished = scheduledRuns.filter((run) => run.workflow_id === workflowId && stateOf(run) !== "pending");
+    if (finished.length === 0 || finished.some((run) => run.head_sha === sha)) {
+      continue;
+    }
+    const [last] = finished;
+    if (stateOf(last) !== "red") {
+      stillToRun.push(last.name);
+      continue;
+    }
+    const { since, lastGreen } = streakOf(workflowId, finished);
+    lines.push(`  ${"RED".padEnd(11)} ${nameOf(last)}  ${last.html_url}`);
+    lines.push(`              it has not judged this commit yet; its last run, of ${short(last.head_sha)} (${day(last.created_at)}), was red`);
+    lines.push(`              red on every run on schedule since ${day(since.created_at)}; ${lastGreen ? `last green ${short(lastGreen.head_sha)} (${day(lastGreen.created_at)})` : "none green among the last 100"}`);
+  }
+  return { lines, stillToRun };
 }
 
 const short = (sha) => sha.slice(0, 9);
@@ -94,11 +125,14 @@ function formatAnnotation(note) {
   return [`${prefix}${kept[0]}`, ...kept.slice(1).map((line) => `  ${line}`)];
 }
 
+/** The name of a run, with "on schedule" for one that the clock started. */
+const nameOf = (run) => (run.event === "schedule" ? `${run.name}, on schedule` : run.name);
+
 /**
  * The report of one commit's workflows: its lines and its verdict. `jobs` maps a run's id to its jobs, `annotations`
  * a job's id to its check run's annotations; both are given only for runs and jobs that are not green.
  */
-export function reportOf({ repository, sha, label, runs, jobs, annotations, mainRuns }) {
+export function reportOf({ repository, sha, label, runs, jobs, annotations, mainRuns, scheduledRuns = /** @type {any[]} */ ([]) }) {
   const lines = [`${repository} ${short(sha)}${label ? ` (${label})` : ""}: ${runs.length} workflow run${runs.length === 1 ? "" : "s"}`];
   if (runs.length === 0) {
     lines.push("  No runs yet: GitHub has not started any for this commit, or it was never pushed.");
@@ -109,7 +143,7 @@ export function reportOf({ repository, sha, label, runs, jobs, annotations, main
     const state = stateOf(run);
     states.push(state);
     const word = { green: "green", red: "RED", pending: run.status === "completed" ? run.conclusion : run.status }[state];
-    lines.push(`  ${word.padEnd(11)} ${run.name}  ${run.html_url}`);
+    lines.push(`  ${word.padEnd(11)} ${nameOf(run)}  ${run.html_url}`);
     if (state === "green") {
       continue;
     }
@@ -137,17 +171,23 @@ export function reportOf({ repository, sha, label, runs, jobs, annotations, main
       }
     }
     if (state === "red") {
-      const { since, lastGreen } = streakOf(run.workflow_id, mainRuns);
+      const clock = run.event === "schedule";
+      const { since, lastGreen } = streakOf(run.workflow_id, clock ? scheduledRuns : mainRuns);
       const parts = [];
       if (since) {
-        parts.push(`red on every finished push to main since ${short(since.head_sha)} (${day(since.created_at)})`);
+        parts.push(`red on every ${clock ? "run on schedule" : "finished push to main"} since ${short(since.head_sha)} (${day(since.created_at)})`);
       }
-      parts.push(lastGreen ? `last green ${short(lastGreen.head_sha)} (${day(lastGreen.created_at)})` : "no green push to main among the last 100 runs");
+      parts.push(lastGreen ? `last green ${short(lastGreen.head_sha)} (${day(lastGreen.created_at)})` : `no green ${clock ? "run on schedule" : "push to main"} among the last 100 runs`);
       lines.push(`              ${parts.join("; ")}`);
     }
   }
+  const schedule = scheduleWord(sha, scheduledRuns);
+  lines.push(...schedule.lines);
+  if (schedule.lines.length > 0) {
+    states.push("red");
+  }
   const verdict = states.includes("red") ? "red" : states.includes("pending") ? "pending" : "green";
-  lines.push(`Verdict: ${verdict}`);
+  lines.push(`Verdict: ${verdict}${verdict !== "red" && schedule.stillToRun.length > 0 ? `; still to run on schedule: ${schedule.stillToRun.join(", ")}` : ""}`);
   return { lines, verdict };
 }
 
@@ -194,7 +234,8 @@ async function main(argv) {
   const mainRuns = runs.some((run) => stateOf(run) === "red")
     ? (await ask(`/repos/${repository}/actions/runs?branch=main&event=push&per_page=100`)).workflow_runs
     : [];
-  const { lines, verdict } = reportOf({ repository, sha, label, runs, jobs, annotations, mainRuns });
+  const { workflow_runs: scheduledRuns } = await ask(`/repos/${repository}/actions/runs?branch=main&event=schedule&per_page=100`);
+  const { lines, verdict } = reportOf({ repository, sha, label, runs, jobs, annotations, mainRuns, scheduledRuns });
   console.log(lines.join("\n"));
   return { green: 0, red: 1, pending: 2 }[verdict];
 }
