@@ -16,7 +16,7 @@ Origin: [2026-12-17 Turns 21–22](../AgentSessionHistory/2026/12/2026-12-17/202
 | Blind Verifier | Disposable (fresh) | *What does a stranger actually see?* | [blind-verifier.md](blind-verifier.md) |
 | Security / Adversarial Auditor | Disposable (fresh) | *Can hostile input or a leak break trust?* | [security-auditor.md](security-auditor.md) |
 
-**With Opus 5.6 one root carries these roles itself**, with at most one peer of equal strength ([December 22](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-22-0205-utc)). Then each file is a way of looking that the root takes up in turn, Historian first, and what a file says about handing work over, or leaving it to another, does not apply. The Blind Verifier is the one way of looking a root cannot take up: it already knows what the picture was meant to show.
+**With Opus 5.6 one root carries these roles itself**, and since [December 26](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md) without a standing peer: fresh subagents, now and then, for one question each. Then each file is a way of looking that the root takes up in turn, Historian first, and what a file says about handing work over, or leaving it to another, does not apply. The Blind Verifier is the one way of looking a root cannot take up: it already knows what the picture was meant to show.
 
 In a larger team Root and Historian work as peers close to the owner's original prompts. [The Historian covers words, pictures and motion together](../AgentSessionHistory/2026/12/2026-12-19/2026-12-19.1.record.md#L55). Agree where independent attempts would teach more than dividing the work. Revisit that division as capabilities change.
 

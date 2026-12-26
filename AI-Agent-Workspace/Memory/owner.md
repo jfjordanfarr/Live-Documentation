@@ -39,7 +39,7 @@ Hold a change against this list before handing it over. Nobody kept one until no
 | What | In their words | Today |
 | --- | --- | --- |
 | The map they made by hand at work: no lines at first, pointing previews, pressing keeps, the rest dims, one small panel | "[_so elegant_](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L329)", sent [straight to the CTO](../AgentSessionHistory/2026/12/2026-12-16/2026-12-16.1.record.md#L841) | Its rules are on the World Map since December 18 and in the Local Map since December 24 |
-| Its later versions: 19 to 23 ordered steps, for a proposal that was rejected, revised and agreed | "[perfected for understanding](../AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L354)" | **We cannot make one** |
+| Its later versions: 19 to 23 ordered steps, for a proposal that was rejected, revised and agreed | "[perfected for understanding](../AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L354)" | A trial of it stands since December 26: [stories](../../docs/architecture/boards.md#stories) |
 | Six offline pages, one question each (December 12) | "[phenomenal](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L1424)" | In `dist/` only |
 | A payment followed through 23 stops, world to symbol and back (December 12) | "[Total blast](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L2688)" | In `dist/` only |
 | Stepping along a path, one file after another | "[simmering pedagogical magic](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L1377)" | In 2D, in the older look |
@@ -52,6 +52,8 @@ Hold a change against this list before handing it over. Nobody kept one until no
 | Five files printed on one sheet | "[ABSOLUTELY PHENOMENAL](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#L1489)" | Small views print; large ones do not |
 | Mirroring the map | "[SO FUN and SO USEFUL](../AgentSessionHistory/2026/11/2026-11-22/2026-11-22.1.record.md#L1284)" | Kept |
 | A test standing behind its file like a shadow | "[phenomenal](../AgentSessionHistory/2025/11/2025-11-24/2025-11-24.md#L1303)" | A coloured edge instead |
+
+**How their map is told**, in their words of [December 26](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md): on moving to a thing, "via click on the primitive or click on a pill representing it", the camera takes in "the primitive and all of its 1-hop connections". So at each step "the camera, the words, and the lines would all change, but it would all be based on one simple ruleset". They told it live, and people also went through it alone. Black is there and its inside was never read; clear is only proposed. The first proposal was refused because the map let everybody see that a piece of business logic stood in a service made for something else. It had been put there because every connection it needed was already open.
 
 **What these share:** five to fifteen things, at reading size, about one question. What they have disliked most shrinks everything to fit.
 
@@ -73,6 +75,8 @@ They want an equal who pushes back. "Use your best judgment" is meant, and outra
 **A good day:** the past looked up first; one small thing in their hands within hours; pictures before code where a card or a line changes; a reply that says what left the screen; something whole at the end.
 
 **A bad day:** the last message taken as the whole wish; a night of building out of sight; "verified" by counts; ten questions the archive answers. "Each AI agent tends to overemphasize" the words of the prompt "while failing to account for everything the user _didn't_ say that they wished to preserve" ([Dec 24](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2057-utc--sent-while-claude-was-working)).
+
+**Cut before adding.** "A great audio engineer EQs primarily by cutting rather than boosting." Boosting is another note to tell us what we should already know. Cutting is making it "damn-near deterministic to find the same fact again from the same given questions" ([Dec 26](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md)).
 
 An idea of theirs is something to try, not an order. A verdict after using something counts for more than any wish before it, their own included. Silence is not consent. Send films as direct links to `.webm` (VP8) files. Say "they" of the owner, "it" of any model.
 
