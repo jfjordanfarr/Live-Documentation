@@ -1976,6 +1976,7 @@ html[data-world-sky="light"] body.world-active .frame-actions,
 html[data-world-sky="light"] body.world-active .frame-more-menu,
 html[data-world-sky="light"] body.world-active .scanner-scan-menu,
 html[data-world-sky="light"] body.world-active #name-line,
+html[data-world-sky="light"] body.world-active .story-card,
 html[data-world-sky="light"] body.world-active .pin-tray,
 html[data-world-sky="light"] body.world-active .empty-board-add-lot,
 html[data-world-sky="light"] body.world-active .frame-popover,
@@ -2581,6 +2582,7 @@ body.knowledge-center-open #views::after {
     color: var(--text-panel-muted);
 }
 #view-sources.sources-overlay .sources-file,
+#view-sources.sources-overlay .sources-story,
 #view-sources.sources-overlay .sources-directory,
 #view-sources.sources-overlay .sources-seed {
     min-width: 0;
@@ -3461,6 +3463,36 @@ body.zoom-controls-active #name-line { left: 150px; }
 #name-line.name-line--last:hover :is(b, svg) { color: var(--state-selected); }
 #name-line:focus-visible { outline: 2px solid var(--state-selected); }
 
+/* A story's card stands under the panels, where the hand finds its arrows at the same place at every step. */
+.frame-crumbs .frame-story { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 6px; min-width: 32px; max-width: 260px; width: auto; padding: 0 10px 0 6px; border-radius: 16px; color: var(--text-normal); font: inherit; font-size: 13px; }
+.frame-crumbs .frame-story span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-crumbs .frame-story svg { flex: none; }
+.story-card {
+  position: absolute; left: 16px; bottom: calc(64px + var(--history-room)); z-index: 107; box-sizing: border-box; width: 400px; max-width: calc(100% - 32px); padding: 12px 12px 10px 20px;
+  border: 1px solid var(--line-border); border-radius: 10px; background: var(--ground-deep); color: var(--text-normal); box-shadow: 0 10px 28px rgba(var(--ground-shade-rgb), 0.3); font-size: 13px; line-height: 1.42;
+}
+.story-card[hidden] { display: none; }
+.story-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.story-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-weight: 600; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story-card button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; }
+.story-card button[hidden] { display: none; }
+.story-card button:hover:not(:disabled) { color: var(--state-selected); }
+.story-card button:disabled { opacity: 0.35; cursor: default; }
+.story-card button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
+.story-when { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--signal-change, var(--text-normal)); }
+.story-words { margin: 4px 8px 10px 0; font-size: 17px; line-height: 1.42; overflow-wrap: anywhere; }
+.story-fault { margin: 0 8px 10px 0; color: var(--signal-caution, var(--text-muted)); }
+.story-foot { display: flex; align-items: center; gap: 6px; margin-left: -8px; }
+.story-foot .story-next { width: 52px; height: 40px; border: 1px solid var(--line-interactive); color: var(--text-normal); }
+.story-way { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--state-selected); cursor: pointer; }
+.story-count { min-width: 48px; text-align: end; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+/* The step's words stand for the panel of what it is about; anything else pressed brings its own panel, above the card. */
+body.story-on:not(.story-away) :is(.world-evidence.pinned, .small-panel, .wire-answer.pinned.docked) { display: none !important; }
+body.story-on .world-evidence.pinned { bottom: calc(64px + var(--story-room, 0px)); max-height: min(376px, calc(100% - 100px - var(--story-room, 0px))); }
+body.story-on :is(.small-panel, .wire-answer.pinned.docked):not(.panel-aside) { bottom: calc(64px + var(--history-room) + var(--story-room, 0px)); }
+@media (max-width: 1160px) { .story-card { bottom: calc(76px + var(--history-room)); } body.world-active .story-card { bottom: 76px; } }
+@media (max-width: 760px) { .story-card { left: 8px; width: calc(100% - 16px); max-width: none; bottom: calc(154px + var(--history-room)); } .story-words { font-size: 16px; } .frame-crumbs .frame-story span { display: none; } }
+
 /* The small panel: a file or a name, what it uses at the left and what uses it at the right, as names to press. It
    stands where the World Map's panel stands. */
 .small-panel {
@@ -3470,6 +3502,8 @@ body.zoom-controls-active #name-line { left: 150px; }
   box-shadow: 0 10px 28px rgba(var(--ground-shade-rgb), 0.3); font-size: 13px; line-height: 1.42; overflow: hidden; user-select: text;
 }
 .small-panel[hidden] { display: none; }
+/* It speaks of the files and names of the map inside. On the board it waits for the way back in. */
+body.world-active .small-panel { display: none; }
 .panel-head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 12px 10px 9px 18px; border-bottom: 1px solid var(--line-border); }
 .panel-head h2 { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .panel-tier { grid-column: 1 / -1; margin-top: 3px; padding-right: 8px; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
@@ -3511,6 +3545,8 @@ body.zoom-controls-active #name-line { left: 150px; }
   body:not(.world-active) #name-line { left: 12px; bottom: calc(126px + var(--history-room)); max-width: calc(100% - 80px); }
   .small-panel, .wire-answer.pinned.docked { left: 8px; bottom: calc(154px + var(--history-room)); width: calc(100% - 16px); max-width: none; max-height: 38vh; }
   .small-panel { z-index: 106; }
+  /* The board's tools fill the width there, and its panel says the name. */
+  body.world-active #name-line { display: none; }
 }
 .panel-sides:has(> .panel-side--none:first-child) { grid-template-columns: auto minmax(0, 1fr); }
 .panel-sides:has(> .panel-side--none:last-child) { grid-template-columns: minmax(0, 1fr) auto; }

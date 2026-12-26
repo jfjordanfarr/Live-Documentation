@@ -502,8 +502,8 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#view-world.active")).toBeVisible();
   });
 
-  // Entering a system tile under Folder Alone preserves the viewer's remembered Local Map perspective and layout
-  // cleanly regardless of whether World Map resting roads are toggled On or Off (2026-12-15).
+  // Entering a system tile preserves the viewer's remembered Local Map perspective and layout cleanly regardless of
+  // whether World Map resting roads are toggled On or Off (2026-12-15). The file that carries its wires comes held.
   test("entering a system tile preserves remembered Local Map perspective and Back returns to the board cleanly", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
@@ -520,7 +520,7 @@ test.describe("The estate on the World Map", () => {
     expect(snapshot.place).toBe("map");
     expect(snapshot.picture).toBe("cards");
     expect([...snapshot.openFolders]).toEqual(["Hub/"]);
-    expect(snapshot.pins).toEqual([]);
+    expect(snapshot.pins).toEqual(["Hub/App.config"]);
     expect(snapshot.subject).toBeNull();
 
     // Back returns cleanly to the World Map (still with Show connections Off); Forward returns to Hub.
@@ -622,21 +622,21 @@ test.describe("The estate on the World Map", () => {
     }
   });
 
-  test("clicking doorway symbol links like Post and Get inside portal's pinned panel lands on the 2D map with 1 pin", async ({ page }) => {
+  test("clicking doorway symbol links like Post and Get inside portal's pinned panel lands on the 2D map with that name held", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
     await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
 
-    // Clicking the symbol link "Post" inside portal's pinned panel opens Portal/Controllers/PaymentsController.cs with 1 pin on the 2D map.
+    // Clicking the symbol link "Post" inside portal's pinned panel opens Portal/Controllers/PaymentsController.cs with that name held on the 2D map. The portal stays held on the board.
     await evidence.locator("details.offers summary").click();
     const postLink = evidence.locator('a.door-symbol[data-open-served-symbol-name="Post"]');
     await expect(postLink).toHaveText("Post");
     await postLink.click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
-    await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
+    await expect(page.locator("#pin-tray-count")).toHaveText("2 pins");
     await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#map-container .local-layout")).toHaveAttribute("data-picture", "things");
     const postSnap = linkOf(page);
@@ -654,7 +654,7 @@ test.describe("The estate on the World Map", () => {
     await getLink.click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
-    await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
+    await expect(page.locator("#pin-tray-count")).toHaveText("2 pins");
     expect(linkOf(page).pins).toEqual(["Portal/Controllers/PaymentsController.cs#Get"]);
   });
 
@@ -663,28 +663,28 @@ test.describe("The estate on the World Map", () => {
     await openEstate(page);
     const evidence = page.locator("#view-world .world-evidence");
 
-    // 1. Enter Gateway's POST api/payments door -> 1 pin on Gateway/Controllers/PaymentsController.cs#Post.
+    // 1. Enter Gateway's POST api/payments door -> Gateway/Controllers/PaymentsController.cs#Post is held, and the door on the board.
     const gatewayPostDoor = "offers:gateway:POST api/payments";
     await page.evaluate((key) => window.__worldMap!.pin("door", key), gatewayPostDoor);
     await expect(evidence).toHaveClass(/pinned/);
     await evidence.locator(`a[data-open-door="${gatewayPostDoor}"]`).click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
-    await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
+    await expect(page.locator("#pin-tray-count")).toHaveText("2 pins");
     expect(linkOf(page).pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
 
     // 2. Return via the World Map breadcrumb (unlike Back, this keeps retained pins across views).
     await goToWorldMap(page);
     await expect(page.locator("#view-world.active")).toBeVisible();
 
-    // 3. Enter Portal's POST api/payments symbol link -> retains both Gateway and Portal Post pins (2 pins).
+    // 3. Enter Portal's POST api/payments symbol link -> retains both Gateway and Portal Post pins, beside the door and the portal held on the board.
     await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
     await expect(evidence).toHaveClass(/pinned/);
     await evidence.locator("details.offers summary").click();
     await evidence.locator('a.door-symbol[data-open-served-symbol-name="Post"]').click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
-    await expect(page.locator("#pin-tray-count")).toHaveText("2 pins");
+    await expect(page.locator("#pin-tray-count")).toHaveText("4 pins");
     expect(linkOf(page).pins).toEqual([
       "Gateway/Controllers/PaymentsController.cs#Post",
       "Portal/Controllers/PaymentsController.cs#Post"

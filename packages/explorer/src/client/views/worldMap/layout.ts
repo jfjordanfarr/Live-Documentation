@@ -1624,7 +1624,7 @@ export function isBarelyPeekingPiece(box: ScreenBox, viewport: ScreenBox, minVis
 /**
  * Returns every opaque piece drawn strictly after (nearer than) `ownerName` in `orderedNames` whose projected
  * silhouette bounding box overlaps `ownerName`'s box padded by `pad` board units (covering ports, capsules, and
- * ghost arms). Never includes `ownerName` itself or hollow/imagined pieces.
+ * ghost arms). Never includes `ownerName` itself or proposed pieces.
  */
 export function nearerOccludingPieces(
   ownerName: string,

@@ -32,7 +32,7 @@ export interface WorldForm {
   page: Colour;
   /** The bench the pieces stand on. */
   board: Colour;
-  /** The tools, help, tour and evidence panels. */
+  /** The tools, help and evidence panels. */
   panel: Colour;
   /** Panel borders, the bench's edge, the tool groups' rules. */
   line: Colour;
@@ -58,6 +58,9 @@ export interface WorldForm {
   /** A face's edge, and a drum's dashed edge. */
   faceEdge: Colour;
   drumEdge: Colour;
+  /** A black box: a piece that is there and whose inside the scan never read. Its lit and its shaded face, darker than any read one. */
+  sealedLight: Colour;
+  sealedDark: Colour;
   /** The regions' tints. */
   tints: WorldTints;
 }
@@ -329,13 +332,13 @@ export const TODAY: Palette = {
     light: {
       page: "#dde0e4", board: "#f6f7f9", panel: "#ffffff", line: "#c3cad4", text: "#0f141b", muted: "#4b5563", faint: "#8b95a5",
       offers: "#046aac", uses: "#008e60", warm: "#824200", flow: "#ffffff", shade: "#000000",
-      faceLight: "#ffffff", faceDark: "#7889a1", faceEdge: "#475466", drumEdge: "#475466",
+      faceLight: "#ffffff", faceDark: "#7889a1", faceEdge: "#475466", drumEdge: "#475466", sealedLight: "#3b424d", sealedDark: "#14171c",
       tints: { blue: "#caddf2", orange: "#f4d9bd", green: "#c1e6d4", grey: "#d7dbe0", violet: "#e2d9f2", rose: "#f3d3db" }
     },
     dark: {
       page: "#0d0f12", board: "#1d222a", panel: "#161b23", line: "#283040", text: "#e6ebf2", muted: "#94a1b3", faint: "#5f6d80",
       offers: "#5ad8ff", uses: "#4cf5a8", warm: "#f5a06f", flow: "#ffffff", shade: "#000000",
-      faceLight: "#8e9fb8", faceDark: "#2f394c", faceEdge: "#a5afc0", drumEdge: "#a5afc0",
+      faceLight: "#8e9fb8", faceDark: "#2f394c", faceEdge: "#a5afc0", drumEdge: "#a5afc0", sealedLight: "#171b22", sealedDark: "#050608",
       tints: { blue: "#2b3b4f", orange: "#46382a", green: "#283e33", grey: "#343942", violet: "#403455", rose: "#51343b" }
     }
   },
@@ -534,7 +537,7 @@ export const AURORA_NIGHT: Palette = {
     dark: {
       ...TODAY.world.dark, page: "#0c0b14", board: "#16141f", panel: "#1a1826", line: "#302d40", text: "#e9e8f1",
       muted: "#a09db3", faint: "#6c687f", offers: "#a37ef9", uses: "#78f7ab", warm: "#fe966b",
-      faceLight: "#6c6882", faceDark: "#383449", faceEdge: "#79758e", drumEdge: "#79758e"
+      faceLight: "#6c6882", faceDark: "#383449", faceEdge: "#79758e", drumEdge: "#79758e", sealedLight: "#171b22", sealedDark: "#050608"
     }
   },
   secondValues: {
@@ -595,7 +598,7 @@ export const ROSEWOOD_JADE: Palette = {
     dark: {
       ...TODAY.world.dark, page: "#100b09", board: "#1a1412", panel: "#1f1816", line: "#372e2a", text: "#ede8e6",
       muted: "#a99d99", faint: "#746965", offers: "#d364b9", uses: "#79e6f5", warm: "#fea385",
-      faceLight: "#746762", faceDark: "#3d3430", faceEdge: "#827671", drumEdge: "#827671"
+      faceLight: "#746762", faceDark: "#3d3430", faceEdge: "#827671", drumEdge: "#827671", sealedLight: "#171b22", sealedDark: "#050608"
     }
   },
   secondValues: {
@@ -657,7 +660,7 @@ export const PAPER: Palette = {
     light: {
       page: "#ece8df", board: "#fbf9f4", panel: "#fffefb", line: "#cfc8ba", text: "#1d1b18", muted: "#4e4a43", faint: "#7d766a",
       offers: "#0066af", uses: "#026325", warm: "#5e2500", flow: "#ffffff", shade: "#1d1b18",
-      faceLight: "#fffefb", faceDark: "#b8b0a1", faceEdge: "#5e584e", drumEdge: "#5e584e",
+      faceLight: "#fffefb", faceDark: "#b8b0a1", faceEdge: "#5e584e", drumEdge: "#5e584e", sealedLight: "#3b424d", sealedDark: "#14171c",
       tints: { blue: "#d3dee9", orange: "#ecdcca", green: "#cee3d4", grey: "#e0dcd7", violet: "#e4dcea", rose: "#edd9de" }
     },
     dark: { ...TODAY.world.dark, offers: "#4fb0ec", uses: "#3aa860", warm: "#f7c27a" }

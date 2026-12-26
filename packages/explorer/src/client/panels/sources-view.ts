@@ -35,6 +35,9 @@ export const STOP_PAGE_SIZE = 40;
 
 /** What the panel needs from the client. */
 export interface SourcesViewConfig {
+  /** The stories the board tells, and what begins one. */
+  stories?: ReadonlyArray<{ title: string; steps: number }>;
+  onStory?: (index: number) => void;
   facts: SourcesFacts;
   perspective: LocalMapPerspective;
   /** Sanitized display basename for the scan root (defaults to active root basename or `"."`). */
@@ -227,6 +230,16 @@ export function resolveStaticWalkthroughs(input: {
     ...entry,
     current: normalizeDirectoryPath(entry.href) === currentDir
   }));
+}
+
+/** The board's stories, by the names their author gave them. */
+function renderStories(stories: ReadonlyArray<{ title: string; steps: number }>): string {
+  if (stories.length === 0) return "";
+  return `
+    <section class="sources-panel sources-stories" data-section="stories">
+      <h2><span class="sources-title">Stories</span><span class="sources-count">${stories.length}</span></h2>
+      <ul class="sources-list">${stories.map(({ title, steps }, index) => `<li><button type="button" class="sources-story" data-story="${index}">${escapeHtml(title)}</button><span class="sources-count">${steps}</span></li>`).join("")}</ul>
+    </section>`;
 }
 
 /** Renders the calm compact Knowledge Center Walkthroughs card for hosted multi-sample static sites. */
@@ -934,10 +947,11 @@ export function renderSourcesView(config: SourcesViewConfig): void {
       <button type="button" id="sources-close-btn" class="sources-close-btn" aria-label="Close Knowledge Center" title="Close Knowledge Center">&times;</button>
     </div>
     <div class="sources-body">
-      ${renderReadingStops(facts.stops, selectedStop, stopShownLimit)}
+      ${renderStories(config.stories ?? [])}
       ${renderWalkthroughsSection(walkthroughs)}
       ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
       ${renderShape(config, rootName)}
+      ${renderReadingStops(facts.stops, selectedStop, stopShownLimit)}
       ${renderNestedRepositories(config, rootName)}
       ${renderUse(facts)}
       ${renderEntries(config, rootName)}
@@ -957,6 +971,9 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   const stopsSection = container.querySelector<HTMLElement>('[data-section="stops"]');
   if (stopsSection) wireStopsSection(stopsSection);
 
+  container.querySelectorAll<HTMLButtonElement>("button[data-story]").forEach(button => {
+    button.addEventListener("click", () => config.onStory?.(Number(button.dataset.story)));
+  });
   container.querySelectorAll<HTMLButtonElement>("button[data-visit]").forEach(button => {
     button.addEventListener("click", () => config.onLocalVisit?.(button.dataset.visit!));
   });

@@ -19,7 +19,7 @@ A fresh page opens on the **World Map** when it carries a board. Otherwise it op
 
 ### World Map
 
-Use the board to see several systems at once. A cube represents a service, a tile a library and a drum a database. A hollow piece can stand for a system outside the scan. Look at the doors and the wires between them to see where systems meet. **Built on** reveals dependencies below the pieces.
+Use the board to see several systems at once. A cube represents a service, a tile a library and a drum a database. A black piece is there, and this scan has not read what is inside. A clear one is only proposed. Look at the doors and the wires between them to see where systems meet. **Built on** reveals dependencies below the pieces.
 
 - **Show connections** toggles the roads between pieces. The pieces stay in place.
 - **Dark board** switches between day and night independently of your colour palette.

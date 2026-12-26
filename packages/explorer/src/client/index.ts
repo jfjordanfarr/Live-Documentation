@@ -68,6 +68,7 @@ import { SHOW_UNSUPPORTED_FILES, sourcesFacts } from "./panels/sources-facts";
 import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf, statsLineParts } from "./panels/stats-line";
+import { createStoryTeller, type StoryPlace, type StoryTeller } from "./panels/story";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
 import { takeTuning } from "./panels/tuning-changes";
 import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathfindResult, type PathHop, type Reach } from "./pathfind";
@@ -1306,7 +1307,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const host = (panel.offsetParent ?? document.body).getBoundingClientRect();
       return new DOMRect(host.left + panel.offsetLeft, host.top + panel.offsetTop, panel.offsetWidth, panel.offsetHeight);
     },
-    bottomObstructions: () => [...document.querySelectorAll<HTMLElement>(".perspective-controls:not([hidden]), #controls, .history-scrubber:not([hidden])")]
+    bottomObstructions: () => [...document.querySelectorAll<HTMLElement>(".perspective-controls:not([hidden]), #controls, .history-scrubber:not([hidden]), .story-card:not([hidden])")]
       .map(element => element.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0),
     // At a moment of the history the cards are the moment's files, by their names then; each action goes to the file or
     // directory as it stands today, or to the file's own reference where today has none (2026-11-19).
@@ -1540,7 +1541,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   historyDirectoriesLive = (dir: string): boolean => historyControl.hasDirectory(dir) || preloadedDirs.has(dir);
   historyDirectoriesCount = (): number => historyControl.commits().length + preloadedDirs.size;
 
-  // The way down from the World Map (Tuning's Way Down, a trial of 2026-11-22): at Carries The Question a thing opens
+  // The way down from the World Map (Tuning's Way Down): at Carries The Question, the default, a thing opens
   // with the files that carry its wires pinned, a wire as the files at its two ends, and two things as the path between
   // their folders; each is the Local Map's own pins or path, so its address is the Local Map's.
   const carriesQuestion = (): boolean => state.tuning.localMap.wayDown === "question";
@@ -1627,10 +1628,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    *
    * Scale-consistent World → Local entry matrix (owner, 2026-12-05 Turn 9 & 2026-12-06 Turn 2):
    * - Door entry (`openDoorInLocalMap`): always the 2D Local Map, pinned & focused on the exact declaring symbol.
-   * - System tile with wire-bearing question (`files.length > 0`): the 2D Local Map, doorway files pinned + framed.
-   * - System tile from World Map Structure (no wire-bearing override): 3D Local Map in Structure layout scoped to the folder
+   * - System tile, 2D the remembered perspective: the 2D Local Map, the files that carry its wires pinned + framed;
+   *   where it has none, or under Folder Alone, its folder opened.
+   * - System tile, 3D the remembered perspective: the 3D Local Map, scoped to the folder with nothing pinned
    *   (the opened folder in 2D if WebGL is unavailable).
-   * - System tile from World Map Flow (Folder Alone / no wire files): remembered perspective, folder opened.
    * - Wire entry (`openWireInLocalMap`): the 2D Local Map, caller + server files pinned + framed.
    */
   const landWayDown = (
@@ -2115,7 +2116,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const fromWorld = state.view === "world";
     const roofCorners = fromWorld ? worldMapView.api?.lidCorners(thing.name) ?? null : null;
     lastPortalContext = { kind: "building", pieceName: thing.name };
-    const held = heldOf(thing.wireFiles ?? [], 0);
+    // Whoever last looked at a system in 3D enters this one in 3D, on its folder: there its doorways show the wires.
+    const held = heldOf(state.perspective === "3d" ? [] : thing.wireFiles ?? [], 0);
     // When WebGL is unavailable and a lone-folder building maps to the root (`""`), open the root directory in
     // 2D so the reader arrives on its folder grid.
     const rootGridFallback = !thing.folder && held.files.length === 0 && !threeDOffered();
@@ -2231,8 +2233,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const boardPath = bundle.board?.path;
   let pendingBoardBook: HTMLButtonElement | null = null;
   let sharePopoverHandle: { close(returnFocus?: boolean): void } | null = null;
+  let storyTeller: StoryTeller | null = null;
+  let storyButton: HTMLButtonElement | null = null;
   const worldMapView = createWorldMapView({
     root: requireElement("world-root"),
+    lowerLeft: () => storyTeller?.place ? storyTeller.element : null,
     rememberHistoryEntry,
     graph: bundle.graph,
     board: bundle.board,
@@ -2246,7 +2251,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       : undefined,
     onBoardBook: button => {
       pendingBoardBook = button;
-      frame?.setBoardBook(button);
+      frame?.setBoardBook(button, ...storyButton ? [storyButton] : []);
     },
     onToggleAppearance: trigger => {
       itemMenu.close();
@@ -2316,6 +2321,127 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     });
     cleanups.push(() => addFolderLot.dispose());
   }
+  storyTeller = createStoryTeller(requireElement("views"), worldMapView.stories, { stand: standOnStep, shown: whatIsShown, changed: () => persistExploration() }, lifecycle.signal);
+  // The board's stories are begun beside its book, by the name their author gave them.
+  if (worldMapView.stories.length > 0) {
+    const [first, ...more] = worldMapView.stories, begin = (story: number): void => void storyTeller?.go({ story, at: 0 });
+    storyButton = iconButton(more.length ? "Stories" : first.title, '<path d="M8 5.5v13l10.5-6.5z"/>');
+    storyButton.className = "frame-story";
+    const name = document.createElement("span");
+    name.textContent = more.length ? String(more.length + 1) : first.title;
+    storyButton.append(name);
+    storyButton.addEventListener("click", () => {
+      if (!more.length) { begin(0); return; }
+      const box = storyButton!.getBoundingClientRect();
+      itemMenu.show({ x: box.left, y: box.bottom + 4 }, worldMapView.stories.map(({ title }, story) => ({ label: title, run: () => begin(story) })), undefined, "Stories");
+    });
+  }
+  /** The view and what is held in it, as one text: a story's step has been left once this changes. */
+  function whatIsShown(): string {
+    return JSON.stringify([state.view, state.perspective, state.held.things.map(formatHeld)]);
+  }
+  const isWay = (thing: Held): boolean => isReference(thing) && isBoardHeld(thing);
+  /**
+   * What a story does at each step: it presses what the step is about, as a person would. Between two systems it goes
+   * out through the door it came in by, over the board, and in at the next one (the owner, 2026-12-12). The lines
+   * travelled on the board stay drawn, and inside one system so do the files already told of.
+   */
+  async function standOnStep(thing: Held, before: readonly Held[], still: () => boolean): Promise<void> {
+    if (isBoardHeld(thing)) {
+      const focus = boardHeldToFocus(thing);
+      if (!focus) return;
+      if (state.view !== "world") await outToBoard(still);
+      if (!still()) return;
+      worldMapView.stand(before.filter(isWay).flatMap(held => boardHeldToFocus(held) ?? []), focus);
+      return;
+    }
+    if (!isReference(thing) && thing.kind === "folder") {
+      state.held = { things: [] };
+      landWayDown([], [thing.path], thing.path, null);
+      return;
+    }
+    if (isReference(thing) || (thing.kind !== "file" && thing.kind !== "row" && thing.kind !== "internals")) return;
+    const node = nodesById.get(thing.path), symbol = thing.kind === "row" ? rowHeadingOf(thing) ?? null : thing.kind === "internals" ? INTERNAL_SYMBOL : null;
+    if (!node) return;
+    const piece = thingHolding(thing.path), told: Held[] = [];
+    for (let at = before.length - 1; at >= 0; at--) {
+      const earlier = before[at];
+      if (isBoardHeld(earlier) || isReference(earlier) || !("path" in earlier) || thingHolding(earlier.path) !== piece) break;
+      told.unshift(earlier);
+    }
+    // Into another system the way leads out over the board, also where the step before stood in a file.
+    if (state.view === "map" && piece && worldMapView.api && !told.length && before.length && !isBoardHeld(before.at(-1)!)) {
+      await outToBoard(still);
+      if (!still()) return;
+      worldMapView.stand(before.filter(isWay).flatMap(held => boardHeldToFocus(held) ?? []), { kind: "piece", id: piece });
+      await new Promise(resolve => setTimeout(resolve, portalReducedMotion() ? 0 : 500));
+      if (!still()) return;
+    }
+    const key = formatHeld(thing), things = [...told.filter(held => formatHeld(held) !== key), thing];
+    const inView = state.view === "map" && state.perspective === "2d";
+    if (!inView) {
+      const last = before.at(-1);
+      const door = state.view === "world" && last && isBoardHeld(last) ? doorInto(last, thing.path) : undefined;
+      const portal = door ? worldMapView.api?.getDoorPortalFrame({ kind: "door", id: door }) ?? null : null;
+      const roofCorners = state.view === "world" && piece ? worldMapView.api?.lidCorners(piece) ?? null : null;
+      lastPortalContext = door && piece ? { kind: "door", doorKey: door, pieceName: piece, nodeId: node.id, symbol: symbol ?? undefined, role: "offers" } : piece ? { kind: "building", pieceName: piece } : null;
+      const fromWorld = state.view === "world";
+      leavePath();
+      state.discovery = null;
+      closeInspection(false);
+      wayDownNote = null;
+      state.selectedNode = null;
+      state.held = { things };
+      // Every step inside is framed as a link would open it, so that a story looks the same however one came to the step.
+      localView.prepareArrival();
+      changePerspective("2d", node);
+      if (fromWorld && (portal || roofCorners)) {
+        const localEl = requireElement("view-map");
+        runPortalCrossing({ direction: "in", mode: portal ? "door" : "building", localEl, worldEl: requireElement("view-world"), portal, roofCorners,
+          measureContact: () => measureLocalPortalContact(node.id, symbol ?? undefined, "offers", localEl) });
+        await crossed();
+        if (!still()) return;
+      }
+    } else if (JSON.stringify(state.held.things.map(formatHeld)) !== JSON.stringify(told.map(formatHeld)) && JSON.stringify(state.held.things.map(formatHeld)) !== JSON.stringify(things.map(formatHeld))) {
+      state.held = { things };
+      renderCurrentView();
+    }
+    await localView.hop({ file: node.id, symbol, side: "usedBy" }, true);
+    if (still()) state.selectedNode = node;
+  }
+  /** Out of a system through the door it was entered by, or its roof. */
+  async function outToBoard(still: () => boolean): Promise<void> {
+    const inside = state.held.things.flatMap(held => !isReference(held) && "path" in held ? [held.path] : []);
+    state.held = { things: [] };
+    exitToWorldMapFn(resolveWorldDoorExitFn(inside.slice(-1), []) ?? { pieceName: "", label: "" });
+    if (still()) await crossed();
+  }
+  /** Until a crossing between the board and a system is over. */
+  async function crossed(): Promise<void> {
+    while (document.getElementById("portal-crossing")) await new Promise(requestAnimationFrame);
+  }
+  /** The board's thing whose folder holds a file, the nearest where one lies in another. */
+  function thingHolding(file: string): string | undefined {
+    return worldMapView.things.filter(({ folder }) => under(file, folder)).sort((a, b) => b.folder.length - a.folder.length)[0]?.name;
+  }
+  /** The door by which what was just told leads into a file's system. */
+  function doorInto(last: Held, file: string): string | undefined {
+    const to = isReference(last) ? last.to : last;
+    if (to.kind !== "door") return undefined;
+    const key = boardHeldToFocus(to)?.id;
+    return worldMapView.doors.find(door => door.doorKey === key && under(file, door.pieceFolder))?.doorKey;
+  }
+  const storyOf = (told: { title: string; step: number } | null | undefined): StoryPlace | null => {
+    const story = told ? worldMapView.stories.findIndex(each => each.title === told.title) : -1;
+    return story < 0 ? null : { story, at: Math.min(told!.step, worldMapView.stories[story].steps.length - 1) };
+  };
+  /** Shows the story a link tells of. With nothing held, the step presses what it is about; otherwise the link's own picture stands. */
+  const tellStory = (told: { title: string; step: number } | null | undefined, held: number): void => {
+    const place = storyOf(told);
+    if (!place) { if (storyTeller?.place) storyTeller.leave(); }
+    else if (held) storyTeller?.arrive(place);
+    else void storyTeller?.go(place);
+  };
   /** The thing a path asked in the bar starts from: the board's pinned thing, while the World Map is shown and the question is carried. */
   const boardQuestion = (): { name: string; folder: string } | null => state.view === "world" && carriesQuestion() ? boardThing : null;
   const thingOfFolder = (folder: string): string | undefined => worldMapView.things.find(thing => thing.folder === folder)?.name;
@@ -2775,7 +2901,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     keyButton,
     tuningButton
   });
-  if (pendingBoardBook) frame.setBoardBook(pendingBoardBook);
+  if (pendingBoardBook) frame.setBoardBook(pendingBoardBook, ...storyButton ? [storyButton] : []);
   const releaseHeldItem = (item: Held): void => {
     const next = release(state.held, item);
     if (isBoardHeld(item)) {
@@ -4797,6 +4923,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   // A page that arrived in 2D asks once it is idle after its first picture, or within three seconds whatever happens.
   if (webglKnown() === undefined) whenIdle(() => { threeDOffered(); }, 3_000);
 
+  tellStory(initialResolved?.story, initialResolved?.held.length ?? 0);
   // Record the actual initial subject and reader before arming history, including plain and remembered entry links.
   persistExploration();
   // Back and Forward: a move to another place is an entry, and landing on one shows the place its address names.
@@ -5011,6 +5138,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       worldConnections: nextWorldConn,
       showAuthors: nextAuthors,
       tuning: nextTuning,
+      story: storyOf(resolved.story),
       forward: nextForward
     }, { includeLook: true, omitAbsent: false });
 
@@ -5136,6 +5264,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
     }
     syncSharedSettings();
+    tellStory(resolved.story, resolved.held.length);
     syncUrlAfterApply();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
     const askedCommit = nextCommit ?? nextForward?.when ?? null;
@@ -5560,6 +5689,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     worldConnections: boolean | undefined;
     showAuthors: boolean;
     tuning: ExplorerState["tuning"];
+    story: StoryPlace | null;
     forward: ArrivalForward | null;
   }
 
@@ -5707,6 +5837,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (hidden.length > 0) ask.hidden = hidden;
 
     if (source.builtOn) ask.builtOn = true;
+    if (source.story) ask.story = { title: worldMapView.stories[source.story.story].title, step: source.story.at };
 
     let look: LinkLook | undefined;
     if (includeLook) {
@@ -5781,6 +5912,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       worldConnections: worldConn,
       showAuthors: state.showAuthors === true,
       tuning: state.tuning,
+      story: storyTeller?.place ?? null,
       forward: arrivalForward
     }, options);
   }
@@ -5808,6 +5940,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     syncPerspectiveControls();
     syncInspectionActions();
     schedulePersistNav();
+    storyTeller?.look();
     try {
       writePageLink(pageLink());
       syncPoppedCommunitiesState();
@@ -5894,6 +6027,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       webglAvailable: threeDNotRefused(),
       search: searchIndex,
       reachFrom,
+      stories: worldMapView.stories.map(({ title, steps }) => ({ title, steps: steps.length })),
+      onStory: story => {
+        closeKnowledgeCenter(false, { navigate: false });
+        void storyTeller?.go({ story, at: 0 });
+      },
       onLocalVisit: search => {
         closeKnowledgeCenter(false, { navigate: false });
         const plain = readPlainAddress(search);

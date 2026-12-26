@@ -428,11 +428,11 @@ export type DirectionMarks = "none" | "along" | "against";
 /** Every Direction Marks choice, in the order the control offers them; the first, none, is the default. */
 export const DIRECTION_MARKS: readonly DirectionMarks[] = ["none", "along", "against"];
 
-/** What a way down from the World Map brings: the thing's folder alone, or the question asked on the board (a trial, 2026-11-22). */
+/** What a way down from the World Map brings: the files that carry the system's wires, as if entered by all its doors, or its folder alone. */
 export type WayDown = "alone" | "question";
 
-/** Every Way Down choice, in the order the control offers them; the first, the folder alone, is the default until the owner has seen the other. */
-export const WAY_DOWNS: readonly WayDown[] = ["alone", "question"];
+/** Every Way Down choice, in the order the control offers them; the first, with the wires, is the default since 2026-12-26. */
+export const WAY_DOWNS: readonly WayDown[] = ["question", "alone"];
 
 /** Whether a file of a circle stands twice in the 2D map, so that no line leads back (2026-12-24). */
 export type Twins = "on" | "off";

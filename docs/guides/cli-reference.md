@@ -291,7 +291,7 @@ NODE_OPTIONS=--max-old-space-size=8192 live-documentation scan history
 
 ### `live-documentation scan board`
 
-Validates a World Map board markdown file, joins it to the Live Docs, and prints its systems, doors, wires, and edge bases.
+Validates a World Map board markdown file, joins it to the Live Docs, and prints its systems, doors, wires and edge bases, and its stories step by step, with every step that stands on nothing any more.
 
 ```bash
 live-documentation scan board
@@ -378,7 +378,9 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
 | `--to <path[#symbol]>` | Path destination from the last `--pin` or `--open`. Name a different endpoint. The link carries the question even if the scan can establish only a file path |
-| `--step <n>` | With `--to`, start at a particular step. Count from 1 in the order asked. The command checks the path and position. The Explorer opens at the start if that file or symbol no longer matches that step |
+| `--story <title>` | A story of the board, at its first step or at `--step`. Give it alone. `scan board` prints a board's stories |
+| `--board <board.md>` | With `--story`: the board that tells it, in place of the configuration's |
+| `--step <n>` | With `--to` or `--story`, start at a particular step. Count from 1 in the order asked. The command checks the path and position. The Explorer opens at the start if that file or symbol no longer matches that step |
 | `--made-of <path#symbol[/part/part]>` | Open a name into what it is made of, or go on into a part of it, as far down as the scan goes (repeatable). Its file is pinned where it is not. `inspect --made-of` prints the parts there are, and a part that opens into nothing is refused with those that do. For the 2D map only |
 | `--3d` | Open in 3D Local Map (default: 2D) |
 | `--layout <structure\|flow>` | With `--3d`, arrange the map by folder (`structure`, the default) or by connections (`flow`). The 2D map arranges itself by what is pinned, so the command refuses this option without `--3d` |

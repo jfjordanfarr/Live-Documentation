@@ -265,7 +265,7 @@ These are stated so a builder does not mistake them for accidents. Each is in [t
 | Act | Meanings | Recorded as |
 | --- | --- | --- |
 | A click on a file | In 2D a file's or a symbol's name keeps its lines lit, and in a folder's grid the card body does too. In 3D a press pins the file, and a second lets it go. Both raise the small panel. | 2026-11-02 and 2026-12-24. |
-| The word "pin" | The Local Map retains a file or symbol. In 2D only the pins, what they touch and their connections are drawn. An opened folder is not a pin: the tray counts it apart. The World Map keeps several pins. While a panel is open, the active pin and its direct neighbours take precedence. Empty canvas or the panel’s × restores the connections of all pins. Esc or Clear all releases them. | By default, entering a piece opens its folder. The optional Way Down setting can also pin files carrying its connections. The [World Map](../architecture/world-map.md#shipped-view-and-interaction) keeps the selection for the return trip. |
+| The word "pin" | The Local Map retains a file or symbol. In 2D only the pins, what they touch and their connections are drawn. An opened folder is not a pin: the tray counts it apart. The World Map keeps several pins. While a panel is open, the active pin and its direct neighbours take precedence. Empty canvas or the panel’s × restores the connections of all pins. Esc or Clear all releases them. | Entering a piece opens its folder with the files that carry its connections pinned. The [World Map](../architecture/world-map.md#shipped-view-and-interaction) keeps the selection for the return trip. |
 | The wheel | Zooms within the current map. Open a system from the World Map by double-clicking its piece or choosing **Open** in its panel. | [World Map](../architecture/world-map.md) and `views/worldMap/controller.ts`. |
 | Enter or Space on a focused card body | 2D: toggles hop focus (`activeHopId` in `views/localView/controller.ts`), matching pointer click on a card body 1:1. `.local-file-name` is a native button and does the same; from there the keyboard goes on into the small panel, and `Esc` brings it back. | Unified 2026-12-15. |
 
@@ -469,7 +469,7 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 | Others folded or unpinned | What went, counted, said once in `#page-status` ("Unpinned 4 others, folded 2 directories away"; `views/held-list.ts` `othersReleasedWords`); checked by `tests/e2e/others.spec.ts` | holds since 2026-11-19 |
 | A pinned file absent at a historical moment | `aria-describedby` on the field; spoken only on focus | partial |
 | The 3D map is building and refuses clicks | `aria-busy` covers layout and settling. No status message announces when input becomes available. | gap (SC 4.1.3) |
-| The walkthrough's next step | `role="status"` in the World Map's own markup (`views/worldMap/controller.ts:318`, `:2154`); checked by `world-map.spec.ts` ("the walkthrough says each step …") | holds |
+| A story's next step | `aria-live="polite"` on the card's words (`panels/story.ts`) | holds |
 
 **`aria-busy` and `data-building` say two different things.** `data-building` ("begun", then "shown" after 300 ms) means *the map refuses input*: a body is being packed, the reveal is bringing spheres in, the perspective is changing, or the 650 ms framing flight runs. `aria-busy="true"` on `#graph-svg` means *the motion has not come to rest*, which outlasts building by seconds (1,309 frames against 2 on the estate's seed click, [measured 2026-11-15](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/building-map/README.md)). `aria-busy` on a container that is not a live region tells a screen reader to hold its updates and announces nothing; nothing tells a non-sighted person that the map is refusing clicks. Five places write `aria-busy`, and one of them leaves out the packing that two others count (`views/forceGraphView.ts:2504` against `:692`). Tests read `aria-busy` as "settled" and `data-building` as "built" (`tests/e2e/force-graph-building.spec.ts`). Proposal in the findings.
 
@@ -517,7 +517,7 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 - As the board turns, keep names on the same side of their pieces while they fit. Let secondary text give way. A door can keep its port and its full name in the panel even when that name would obscure something on the drawing. Pieces can still hide a wire at some angles (2.2).
 - **Checked by** — `tests/e2e/world-map.spec.ts` and `tests/e2e/world-map-design.spec.ts` exercise `views/worldMap/controller.ts` at several angles and widths.
 
-**Entering a piece opens its folder.** When `From: .` refers to the scan root, land at the normal overview with **Whole** off. A more specific folder opens in place. Entry routing (`resolveWorldThingEntry` in `views/worldMap/way-down.ts`) is decoupled from whether World Map **Show connections** is on or off: carrying wire-bearing files with Way Down lands in 2D (as does following a door to its file and any known row), while Folder Alone preserves the reader’s remembered Local Map perspective, and in 3D its layout. A reference button follows the specific connection (10.4).
+**Entering a piece opens its folder, with the question still asked.** The files that carry its wires are pinned, as if one had come in by all its doors at once (the default since 2026-12-26). When `From: .` refers to the scan root, land at the normal overview with **Whole** off. A more specific folder opens in place. Entry routing (`resolveWorldThingEntry` in `views/worldMap/way-down.ts`) is decoupled from whether World Map **Show connections** is on or off: the files that carry its wires come held in 2D, and whoever last looked at a system in 3D enters in 3D, on the folder alone. Following a door to its file and any known row lands in 2D. A reference button follows the specific connection (10.4).
 - **Checked by** — `tests/e2e/explorer-navigation.spec.ts`, `force-graph-chamber-doors.spec.ts` and `way-down.spec.ts`.
 
 **Connected group opens the neighbourhood out in 3D Flow.** Start at the subject, pins, open folders and discoveries. Follow references and citations in both directions under the current filters. Unfold the reachable files, leaving unrelated groups out. A folder can bring in several groups or isolated files. Press again to restore the same selection and previously opened bubbles.
@@ -603,7 +603,7 @@ How each was judged: **code** means read from the source here, which can show a 
 | 3.3.7 Redundant Entry | A | Meets (code) | |
 | 3.3.8 Accessible Authentication (Minimum) | AA | Not applicable | |
 | 4.1.2 Name, Role, Value | A | Partly | 5.2 to 5.4: the 2D and 3D Pin controls state twice (Play and Authors no longer, since 2026-11-19). The fault panel is reachable, and the World Map's help says whether it is open, since 2026-11-19. |
-| 4.1.3 Status Messages | AA | **Fails** (code) | 5.5: the 3D map's building is not told. "Nothing found" is, since 2026-11-19, through the page's status region (`announce.ts`), and the walkthrough's steps through the World Map's own. |
+| 4.1.3 Status Messages | AA | **Fails** (code) | 5.5: the 3D map's building is not told. "Nothing found" is, since 2026-11-19, through the page's status region (`announce.ts`), and a story's steps through its own card. |
 
 *Not tested with assistive technology at all.* No screen reader (NVDA, JAWS, VoiceOver) and no automated checker (axe-core) has been run against the Explorer. The second milestone should run axe-core in Playwright on each view's states, and one screen reader by hand over the journeys of [the first visit](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/README.md).
 
@@ -680,7 +680,7 @@ How each was judged: **code** means read from the source here, which can show a 
 | width ≤ 760 | Only the last breadcrumb stays visible. **Out** returns to the enclosing place when available. | `styles/shell.css`, `panels/frame.ts` |
 | width ≤ 760 or height ≤ 480 | the reader fills the screen, modal, with its own Back, Forward and Close | `styles/shell.css:434-449`; `index.ts:267` |
 | width ≤ 600 | the map loses height for the zoom controls; reading cards and the reading dialog tighten | `styles/local.css:585-587`; `styles/reading.css:97-99`, `:769-772` |
-| width ≤ 550 | World Map tools use two columns. Piece names lose their second line. The pinned panel uses at most a third of the height. | `styles/world.css` |
+| width ≤ 550 | World Map tools use two columns. Piece names lose their second line. The pinned panel uses at most 38% of the height: room for what the thing is for, in its author's words, above its wires. | `styles/world.css` |
 | width ≤ 480 | the step controls and path buttons use less padding. Long names and addresses wrap within each button. | `styles/search.css` |
 | `pointer: coarse` | larger reading-look controls | `styles/reading.css:101-106` |
 
@@ -796,7 +796,7 @@ All are built in the page and saved through a `blob:` link: no network. Why: own
 
 **Rule: sentence case for every name we write** ("Return to reading size", "Export layout settings").
 - Why: one case reads as one voice; sentence case is the convention of most current design systems (Material, Polaris, Carbon).
-- Status: proposed; broken at "Zoom In", "Zoom Out", "Show Tests" and its siblings, "Download Markdown", "Select a Node" (Title Case) and the walkthrough's "back", "next", "done" (lower case).
+- Status: proposed; broken at "Zoom In", "Zoom Out", "Show Tests" and its siblings, "Download Markdown", "Select a Node" (Title Case).
 
 **Rule: an absence or error says what is so and what to do, in one sentence, without blame and without the word "click"**, since the person may tap or press a key.
 - Where it holds: "The Explorer cannot load its data when opened as a file; serve its folder with a web server and open that address." (`errors.ts:21`).

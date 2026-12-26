@@ -81,7 +81,7 @@ describe("buildWorldModel", () => {
   });
 
   it("makes pieces of the rest, shaped by the legend, counted from their docs", () => {
-    expect(model.pieces.map((piece) => [piece.name, piece.shape, piece.region, piece.files.length, piece.symbols, piece.imagined])).toEqual([
+    expect(model.pieces.map((piece) => [piece.name, piece.shape, piece.region, piece.files.length, piece.symbols, piece.sealed])).toEqual([
       ["portal", "cube", "CLOUD", 2, 1, false],
       ["gateway", "cube", "CLOUD", 3, 2, false],
       ["contracts", "tile", "INNER", 1, 1, false],
@@ -91,6 +91,20 @@ describe("buildWorldModel", () => {
     expect(model.pieces.find((piece) => piece.name === "gateway")?.doors).toEqual([{ name: "POST api/pay", kind: "route", file: "gateway/g.cs" }]);
     expect(model.pieces.find((piece) => piece.name === "contracts")?.files).toEqual(["contracts/c.cs"]);
     expect(model.pieces.find((piece) => piece.name === "portal")?.standsOn.map((item) => item.label)).toEqual(["Newtonsoft.Json@13.0.3", "System.Web"]);
+  });
+
+  it("tells what is there and was not read from what is only proposed, and keeps the author's words for each", () => {
+    const planned: Board = {
+      ...board,
+      things: [...board.things, { name: "letters", kind: "service", proposed: true, about: "Writes one letter.", serves: [], holds: [] }],
+      connections: [...board.connections, { from: "letters", to: "warehouse", over: "read only", proposed: true }]
+    };
+    const drawn = buildWorldModel(planned, deriveBoardGraph(planned, graph, "board.md"), graph);
+    const of = (name: string) => { const { proposed, sealed, about } = drawn.pieces.find((piece) => piece.name === name)!; return { proposed, sealed, about }; };
+    expect(of("letters")).toEqual({ proposed: true, sealed: false, about: "Writes one letter." });
+    expect(of("warehouse")).toEqual({ proposed: false, sealed: true, about: undefined });
+    expect(of("portal")).toEqual({ proposed: false, sealed: false, about: undefined });
+    expect(drawn.roads.filter((road) => road.proposed).map((road) => road.id)).toEqual(['letters>warehouse:["to",null,"read only"]']);
   });
 
   it("gives a piece its ghosts, what its files call that nothing on the board serves", () => {
@@ -503,7 +517,7 @@ describe("external board links", () => {
     ]);
   });
 
-  it("carries safe authored links onto both scanned pieces and hollow third-party pieces", () => {
+  it("carries safe authored links onto both scanned pieces and sealed third-party pieces", () => {
     const withLinks: Board = {
       ...board,
       things: board.things.map((thing) => {
@@ -527,7 +541,7 @@ describe("external board links", () => {
       { label: "Portal repo", url: "https://github.com/org/portal" }
     ]);
     const warehouse = model.pieces.find((p) => p.name === "warehouse");
-    expect(warehouse?.imagined).toBe(true);
+    expect(warehouse?.sealed).toBe(true);
     expect(warehouse?.links).toEqual([
       { label: "SQL Server docs", url: "https://learn.microsoft.com/sql/" }
     ]);
@@ -591,7 +605,7 @@ describe("sliceWorldModel derived board subsets", () => {
     const hubModel: WorldModel = {
       title: "Hub",
       pieces: ["clientA", "clientB", "hub", "db", "isolated"].map((name) => ({
-        name, shape: "cube", files: [], doors: [], standsOn: [], ghosts: [], symbols: 0, imagined: false
+        name, shape: "cube", files: [], doors: [], standsOn: [], ghosts: [], symbols: 0, proposed: false, sealed: false
       })),
       regions: [],
       roads: [
@@ -622,7 +636,7 @@ describe("sliceWorldModel derived board subsets", () => {
     const chain: WorldModel = {
       title: "Chain",
       pieces: ["portal", "gateway", "contracts", "hub", "oracle"].map((name) => ({
-        name, shape: "cube", files: [], doors: [], standsOn: [], ghosts: [], symbols: 0, imagined: false
+        name, shape: "cube", files: [], doors: [], standsOn: [], ghosts: [], symbols: 0, proposed: false, sealed: false
       })),
       regions: [],
       roads: [

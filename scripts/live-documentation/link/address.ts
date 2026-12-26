@@ -56,8 +56,10 @@ export interface LinkRequest {
   connectedGroup?: true;
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol`, or a directory. */
   to?: string;
-  /** A position in the path report, counting its start as 1. */
+  /** A position in the path report or in a story, counting the first as 1. */
   step?: number;
+  /** A story of the board, by its title, with how many steps the board gives it. */
+  story?: { title: string; steps: number };
   /** Names opened into what they are made of (`--made-of`): `file#Symbol`, or `file#Symbol/part/part` to go on into a part. */
   madeOf?: readonly string[];
   /** Omission leaves the recipient's own Show connections setting in effect. */
@@ -68,6 +70,9 @@ export interface LinkRequest {
 
 /** The command line, parsed: the request, where the scan is, and how to print. */
 export interface LinkArgs extends LinkRequest {
+  /** A story's title (`--story`), to be looked up on the board named by `--board` or by the configuration. */
+  storyTitle?: string;
+  board?: string;
   help: boolean;
   version: boolean;
   json: boolean;
@@ -120,11 +125,13 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
         const raw = optionValue(args, ++index, current);
         const step = Number(raw);
         if (!/^\d+$/u.test(raw) || !Number.isSafeInteger(step) || step < 1) {
-          throw new UsageError("--step takes a positive integer. The path starts at 1.");
+          throw new UsageError("--step takes a positive integer. A path or a story starts at 1.");
         }
         parsed.step = once(parsed.step, current, step);
         break;
       }
+      case "--story": parsed.storyTitle = once(parsed.storyTitle, current, optionValue(args, ++index, current)); break;
+      case "--board": parsed.board = once(parsed.board, current, optionValue(args, ++index, current)); break;
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
       case "--view-code": parsed.viewCode = true; break;
       case "--connected": parsed.connectedGroup = true; break;
@@ -169,6 +176,9 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && parsed.root !== undefined) {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
   }
+  if (!parsed.help && !parsed.version && parsed.board !== undefined && parsed.storyTitle === undefined) {
+    throw new UsageError("--board names where a story is told; give its title with --story.");
+  }
   if (!parsed.help && !parsed.version && parsed.viewCode && parsed.base !== undefined) {
     throw new UsageError("--view-code prints a standalone ld:... code and cannot be combined with --base.");
   }
@@ -194,6 +204,15 @@ export function payloadOf(
   config: LiveDocumentationConfig,
   scanHash?: string
 ): Omit<Format4Payload, "v"> {
+  const scan = scanHash && SCAN_TAG.test(scanHash) ? { scan: scanHash } : {};
+  if (request.story !== undefined) {
+    const { title, steps } = request.story, step = request.step ?? 1;
+    if (request.retained.length > 0 || request.subject !== undefined || request.to !== undefined || request.madeOf?.length || request.threeD) {
+      throw new UsageError("--story opens on what its step is about; give it alone, or with --step.");
+    }
+    if (step > steps) throw new UsageError(`This story has ${steps} steps. Give --step 1 through ${steps}.`);
+    return { ...scan, ask: { story: { title, step: step - 1 } }, start: { picture: "world" } };
+  }
   const openings = openingsOf(request.madeOf ?? [], graph, workspaceRoot, config);
   if (openings.length > 0 && request.threeD) {
     throw new UsageError("--made-of opens a name on its card, which is in the 2D map only; leave out --3d.");
@@ -202,7 +221,7 @@ export function payloadOf(
     throw new UsageError("--to names the end of a path from the newest pin; give --pin or --open for its start.");
   }
   if (request.step !== undefined && request.to === undefined) {
-    throw new UsageError("--step requires a path. Give its destination with --to.");
+    throw new UsageError("--step requires a path or a story. Give its destination with --to, or its title with --story.");
   }
   if (request.retained.length === 0 && request.subject === undefined && openings.length === 0) {
     throw new UsageError("Name what the link shows: --pin a file or file#Symbol, --open a directory, --made-of a symbol, or --subject a file.");
@@ -323,7 +342,7 @@ export function payloadOf(
   }
 
   return {
-    ...(scanHash && SCAN_TAG.test(scanHash) ? { scan: scanHash } : {}),
+    ...scan,
     ask,
     start,
     ...(Object.keys(look).length > 0 ? { look } : {})

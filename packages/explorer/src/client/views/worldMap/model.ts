@@ -50,8 +50,12 @@ export interface WorldPiece extends Pick<BoardThing, "folder" | "files" | "doors
   /** The region that holds it, when one does. */
   region?: string;
   symbols: number;
-  /** No From clause. The board can describe a plan or an existing system outside this scan. */
-  imagined: boolean;
+  /** Not built yet, as its author says: clear glass. */
+  proposed: boolean;
+  /** It is there, and no folder of it is in this scan: a black box. */
+  sealed: boolean;
+  /** What it is for, in its author's words. */
+  about?: string;
   /** Authored external hyperlinks (`http:` / `https:`), rendered distinctly from in-map navigation pills. */
   links?: readonly ExternalLink[];
   /** Separately versioned submodules or nested repositories owned by this piece's folder (omitted when empty). */
@@ -69,6 +73,8 @@ export interface WorldRegion {
   pieces: string[];
   parent?: string;
   depth: number;
+  /** What it is for, in its author's words. */
+  about?: string;
   /** Authored external hyperlinks (`http:` / `https:`) attached to this region on the board. */
   links?: readonly ExternalLink[];
 }
@@ -87,6 +93,8 @@ export interface WorldRoad {
   count: number;
   lines: WireLine[];
   over?: string;
+  /** Not built yet, as its author says. */
+  proposed?: true;
 }
 
 /** A declared connection between two regions. */
@@ -155,6 +163,7 @@ export function buildWorldModel(
         pieces: [],
         parent: holderOf.get(thing.name),
         depth,
+        ...(thing.about ? { about: thing.about } : {}),
         ...(links.length > 0 ? { links } : {})
       };
     });
@@ -189,7 +198,9 @@ export function buildWorldModel(
         standsOn: entry.standsOn,
         ghosts: entry.ghosts,
         incidental: entry.incidental,
-        imagined: entry.thing.from === undefined,
+        proposed: entry.thing.proposed === true,
+        sealed: entry.thing.from === undefined && !entry.thing.proposed,
+        ...(entry.thing.about ? { about: entry.thing.about } : {}),
         ...(links.length > 0 ? { links } : {})
       };
     });
@@ -215,7 +226,7 @@ export function buildWorldModel(
         : `${wire.from}>${wire.to}:${wire.door?.name ?? ""}:${wire.basis}${wire.incidental ? ":incidental" : ""}`;
       roads.push({
         id, from: wire.from, to: wire.to, kind, door: wire.door, basis: wire.basis,
-        incidental: wire.incidental, count: wire.edges, lines: wire.lines, over: wire.over
+        incidental: wire.incidental, count: wire.edges, lines: wire.lines, over: wire.over, ...(wire.proposed ? { proposed: true as const } : {})
       });
     } else if (isRegion.has(wire.from) && isRegion.has(wire.to)) {
       crossings.push({ id: declaredWireId(wire), from: wire.from, to: wire.to, door: wire.door, over: wire.over });

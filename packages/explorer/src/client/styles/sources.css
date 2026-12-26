@@ -126,6 +126,7 @@
 
 /* A file's name is a button that puts it in the detail panel; the directory link opens the Local Map on it, a group's seed the Local Map in 3D */
 .sources-file,
+.sources-story,
 .sources-directory,
 .sources-seed {
   background: none;
@@ -140,6 +141,8 @@
 }
 
 .sources-file:hover,
+.sources-story:hover,
+.sources-story:focus-visible,
 .sources-file:focus-visible,
 .sources-directory:hover,
 .sources-directory:focus-visible,

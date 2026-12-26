@@ -3,7 +3,7 @@
  * which files stand at a wire's two ends, and which of them one picture is asked to hold.
  *
  * @remarks
- * A trial of 2026-11-22 (Tuning's Way Down at Carries The Question). The board's join already names, for every wire it
+ * Tuning's Way Down at Carries The Question, of 2026-11-22 and the default since 2026-12-26. The board's join already names, for every wire it
  * found in the docs, the file-level edges behind it, each from a file of the thing that calls or stands on to a file of
  * the thing that serves; nothing here reads anything else. A declared wire has no such edges and gives no file. Pure;
  * the controller hands what this returns to the page, which pins it in the Local Map.
@@ -431,9 +431,9 @@ export interface WorldThingEntryPlan {
  * Scale-consistent World Map → Local Map entry routing for a system tile (not through a door), decoupled from
  * whether World Map resting roads are toggled On or Off:
  *
- * - **Wire-bearing question (`wireFilesCount > 0`, Tuning's Way Down = Carries The Question)**:
- *   Always lands in **2D**, where the pinned doorway files and their neighbours draw and frame together.
- * - **Folder Alone / no wire files**:
+ * - **Files that carry wires (`wireFilesCount > 0`)**: always **2D**, where the pinned files and their neighbours draw
+ *   and frame together. A system's own way in asks for none where the viewer last looked in 3D.
+ * - **No such files**:
  *   Preserves the viewer's remembered Local Map perspective (`2D` by default, or `3D` when explicitly chosen via
  *   `mode=3d` / prior navigation) and `currentSpatialLayout` in 3D.
  */

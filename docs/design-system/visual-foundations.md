@@ -753,7 +753,7 @@ Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and 
   - `styles/graph.css:121`, `styles/local.css:325`, `styles/shell.css:215, 451`, `styles/world.css:153`.
   - `styles/reading.css:637` adds motion only under `no-preference`.
 - **Checked by.** The interaction half's specs.
-- **Status.** Holds across 2D, 3D, and the World Map (World Map camera tweens, turning, top-down/up, and walkthroughs arrive immediately under `prefers-reduced-motion: reduce` since 2026-11-19, checked by `tests/e2e/world-map.spec.ts`; see [Interaction and Accessibility](interaction-and-accessibility.md#63-reduced-motion)). Small hover lifts such as `.control-btn:hover`'s 2 px were not traced.
+- **Status.** Holds across 2D, 3D, and the World Map (World Map camera tweens, turning, and top-down/up arrive immediately under `prefers-reduced-motion: reduce` since 2026-11-19, checked by `tests/e2e/world-map.spec.ts`; see [Interaction and Accessibility](interaction-and-accessibility.md#63-reduced-motion)). Small hover lifts such as `.control-btn:hover`'s 2 px were not traced.
 
 **Proposed rule: four durations, named by what they carry.**
 

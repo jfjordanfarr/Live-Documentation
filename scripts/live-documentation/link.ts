@@ -8,6 +8,7 @@
  *
  * @module link
  */
+import path from "node:path";
 import process from "node:process";
 
 import {
@@ -15,11 +16,12 @@ import {
   normalizeLiveDocumentationConfig,
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
+import { readBoardWithin, readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
 
-import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, packageVersion, readConfiguration, runCommand, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, packageVersion, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { addressOf, parseLinkArgs, payloadOf, stateOf } from "./link/address";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
@@ -63,8 +65,19 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     throw new Error("The stored form holds no files.");
   }
 
-  const address = addressOf(payloadOf(args, graph, workspaceRoot, config, scanHash), args.base, { viewCode: args.viewCode });
+  const { storyTitle: title, board: boardFile } = args;
+  const story = title === undefined ? undefined : await storyOf(title, workspaceRoot, boardFile === undefined ? config.board && path.resolve(workspaceRoot, config.board) : typedPath(boardFile));
+  const address = addressOf(payloadOf({ ...args, ...(story ? { story } : {}) }, graph, workspaceRoot, config, scanHash), args.base, { viewCode: args.viewCode });
   console.log(args.json ? JSON.stringify({ kind: "link", address, state: stateOf(address) }, null, 2) : address);
+}
+
+/** A story of the board by its title, and how many steps it has. */
+async function storyOf(title: string, workspaceRoot: string, board: string | undefined): Promise<{ title: string; steps: number }> {
+  if (!board) throw new UsageError("--story needs a board; name it with --board, or as \"board\" in the configuration.");
+  const stories = parseBoard((await readBoardWithin(workspaceRoot, board)).text).stories ?? [];
+  const story = stories.find(each => each.title === title);
+  if (!story) throw new UsageError(stories.length ? `The board tells no story ${JSON.stringify(title)}. It tells ${stories.map(each => JSON.stringify(each.title)).join(", ")}.` : "The board tells no story.");
+  return { title, steps: story.steps.length };
 }
 
 function usage(): string {
@@ -85,7 +98,10 @@ function usage(): string {
     `  --subject <path>       The map's subject (default: the newest pinned file). A subject alone is not pinned.\n` +
     `  --to <path>[#Symbol]     The end of a path from the newest pin or opened directory: a file, a symbol or a\n` +
     `                           directory.\n` +
-    `  --step <n>               With --to, open at step n of the path. The start is 1.\n` +
+    `  --step <n>               With --to, open at step n of the path; with --story, at step n of the story. The start is 1.\n` +
+    `  --story <title>          A story of the board, at its first step or at --step. Given alone: the step says what is\n` +
+    `                           shown. scan board prints a board's stories.\n` +
+    `  --board <board.md>       With --story: the board that tells it (default: the configuration's "board").\n` +
     `How it is drawn:\n` +
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
     `  --layout <layout>        With --3d: structure (by folder, the default) or flow (by the connections among the\n` +

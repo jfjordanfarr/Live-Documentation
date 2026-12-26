@@ -39,6 +39,27 @@ export interface Board {
   legend: LegendEntry[];
   /** The `Layout` section; empty when the section is absent. */
   layout: Placement[];
+  /** The `Stories` section, in order; absent when the board tells none. */
+  stories?: Story[];
+}
+
+/** An ordered account of the board in its author's words, told one step at a time. */
+export interface Story {
+  /** Unique on the board: a link names a story by it. */
+  title: string;
+  steps: StoryStep[];
+}
+
+/** One step of a story: what it stands on, and the sentence said there. What the map shows of it follows from the map's own rules. */
+export interface StoryStep {
+  /** A thing of the board, a door of one (`gateway.POST api/payments`), or an address in the scan from the board's folder. */
+  at: string;
+  /** For a step along a connection: the thing, or the door, at its other end. */
+  to?: string;
+  /** What is said, as plain text. */
+  words: string;
+  /** The moment this step and those after it belong to, where the story moves in time: "That night". */
+  when?: string;
 }
 
 /** An authored external hyperlink attached to a thing on the board (for example a repository, branch, or runbook). */
@@ -53,6 +74,10 @@ export interface Thing {
   name: string;
   /** Any word, drawn through the legend. */
   kind?: string;
+  /** Not built yet: drawn as clear glass. A thing without it and without a folder exists, and its inside was not read. */
+  proposed?: true;
+  /** What the thing is for, in one sentence of the author's. */
+  about?: string;
   /** A folder, live or a snapshot, as a plain path relative to the board. Absent when no folder represents this thing in the scan. */
   from?: string;
   /** Doors the thing promises, whether or not a scan finds them. */
@@ -79,6 +104,8 @@ export interface Connection {
   door?: string;
   /** The technology, when the door does not say it. */
   over?: string;
+  /** Not built yet. */
+  proposed?: true;
 }
 
 /** How a kind is drawn: a shape for a thing that holds nothing, a tint for one that holds things. */
@@ -148,13 +175,18 @@ const NO_CONNECTIONS = "_No connections declared_";
 const NAME = "[A-Za-z0-9_-]+";
 const THING_HEADING = new RegExp(`^#### \`(${NAME})\`$`, "u");
 const KIND_LINE = /^- Kind: ([A-Za-z0-9_-]+)$/u;
+const PROPOSED_LINE = /^- Proposed$/u;
+const ABOUT_LINE = /^- About: (\S(?:.*\S)?)$/u;
 const FROM_LINE = /^- From: `([^`]+)`$/u;
 const SERVES_LINE = /^- Serves: (.+)$/u;
 const SERVES_ITEM = /^`([^`]+)` \(([A-Za-z-]+)\)$/u;
 const HOLDS_LINE = /^- Holds: (.+)$/u;
 const HOLDS_ITEM = new RegExp(`^\`(${NAME})\`$`, "u");
 const LINKS_LINE = /^- Links: (.+)$/u;
-const CONNECTION_LINE = new RegExp(`^- \`(${NAME})\` (to|depends on) \`(${NAME})(?:\\.([^\`]+))?\`(?: over \`([^\`]+)\`)?$`, "u");
+const CONNECTION_LINE = new RegExp(`^- \`(${NAME})\` (to|depends on) \`(${NAME})(?:\\.([^\`]+))?\`(?: over \`([^\`]+)\`)?(, proposed)?$`, "u");
+const STORY_HEADING = /^### (\S(?:.*\S)?)$/u;
+const WHEN_HEADING = /^#### (\S(?:.*\S)?)$/u;
+const STEP_LINE = /^\d+\. `([^`]+)`(?: to `([^`]+)`)?: (\S(?:.*\S)?)$/u;
 const LEGEND_LINE = new RegExp(`^- \`(${NAME})\` as ([a-z]+)$`, "u");
 const NUMBER = "-?\\d+(?:\\.\\d+)?";
 const PLACEMENT_LINE = new RegExp(`^- \`(${NAME})\` at (${NUMBER}), (${NUMBER})$`, "u");
@@ -237,6 +269,12 @@ export function renderBoard(board: Board): string {
     if (thing.kind) {
       lines.push(`- Kind: ${thing.kind}`);
     }
+    if (thing.proposed) {
+      lines.push("- Proposed");
+    }
+    if (thing.about) {
+      lines.push(`- About: ${thing.about}`);
+    }
     if (thing.from) {
       lines.push(`- From: \`${thing.from}\``);
     }
@@ -257,12 +295,29 @@ export function renderBoard(board: Board): string {
   if (board.layout.length) {
     lines.push("", "## Layout", ...board.layout.map((placement) => `- \`${placement.name}\` at ${placement.x}, ${placement.y}`));
   }
+  if (board.stories?.length) {
+    lines.push("", "## Stories");
+    for (const story of board.stories) {
+      lines.push("", `### ${story.title}`);
+      let when: string | undefined;
+      story.steps.forEach((step, index) => {
+        if (step.when !== undefined && step.when !== when) {
+          lines.push("", `#### ${step.when}`);
+        }
+        if (index === 0 || step.when !== when) {
+          lines.push("");
+        }
+        when = step.when;
+        lines.push(`${index + 1}. \`${step.at}\`${step.to ? ` to \`${step.to}\`` : ""}: ${step.words}`);
+      });
+    }
+  }
   return `${lines.join("\n")}\n`;
 }
 
 function renderConnection(connection: Connection): string {
   const target = connection.door ? `${connection.to}.${connection.door}` : connection.to;
-  return `- \`${connection.from}\` ${connection.dependency ? "depends on" : "to"} \`${target}\`${connection.over ? ` over \`${connection.over}\`` : ""}`;
+  return `- \`${connection.from}\` ${connection.dependency ? "depends on" : "to"} \`${target}\`${connection.over ? ` over \`${connection.over}\`` : ""}${connection.proposed ? ", proposed" : ""}`;
 }
 
 // ============================================================================
@@ -306,12 +361,47 @@ export function parseBoard(text: string): Board {
     }
     reader.expectBlank();
   }
-  reader.expectLine("## Layout");
-  board.layout = parseListSection(reader, undefined, parsePlacement);
-  if (!reader.atEnd()) {
-    reader.fail("text after the Layout section");
+  if (reader.peek(0) === "## Layout") {
+    reader.expectLine("## Layout");
+    board.layout = parseListSection(reader, undefined, parsePlacement);
+    if (reader.atEnd()) {
+      return board;
+    }
+    reader.expectBlank();
   }
+  reader.expectLine("## Stories");
+  board.stories = parseStories(reader);
   return board;
+}
+
+/** The `Stories` section, to the end of the text: each story a heading, then its numbered steps, with a heading before those of another moment. */
+function parseStories(reader: Reader): Story[] {
+  const stories: Story[] = [];
+  while (!reader.atEnd()) {
+    reader.expectBlank();
+    const story: Story = { title: reader.expect(STORY_HEADING, "a story's title")[1], steps: [] };
+    let when: string | undefined;
+    while (!reader.atEnd() && !STORY_HEADING.test(reader.peek(1) ?? "")) {
+      reader.expectBlank();
+      const moment = reader.take(WHEN_HEADING);
+      if (moment) {
+        when = moment[1];
+        reader.expectBlank();
+      }
+      do {
+        const step = reader.expect(STEP_LINE, "a step, as 1. `gateway`: what is said there");
+        story.steps.push({ at: step[1], ...(step[2] ? { to: step[2] } : {}), words: step[3], ...(when !== undefined ? { when } : {}) });
+      } while (!reader.atEnd() && reader.peek(0) !== "");
+    }
+    if (story.steps.length === 0) {
+      reader.fail(`${story.title} has no steps`);
+    }
+    stories.push(story);
+  }
+  if (stories.length === 0) {
+    reader.fail("the Stories section is empty");
+  }
+  return stories;
 }
 
 /** The `Things` section: each thing a heading and its detail lines, separated by blank lines, up to the Connections heading. */
@@ -332,6 +422,13 @@ function parseThings(reader: Reader): Thing[] {
     const kind = reader.take(KIND_LINE);
     if (kind) {
       thing.kind = kind[1];
+    }
+    if (reader.take(PROPOSED_LINE)) {
+      thing.proposed = true;
+    }
+    const about = reader.take(ABOUT_LINE);
+    if (about) {
+      thing.about = about[1];
     }
     const from = reader.take(FROM_LINE);
     if (from) {
@@ -465,11 +562,12 @@ function parseConnection(line: string, lineNumber: number): Connection {
   if (!match) {
     throw new LiveDocSyntaxError(lineNumber, `unexpected connection line ${JSON.stringify(line)}`);
   }
-  const [, from, verb, to, door, over] = match;
+  const [, from, verb, to, door, over, proposed] = match;
   const connection: Connection = { from, to };
   if (verb === "depends on") connection.dependency = true;
   if (door) connection.door = door;
   if (over) connection.over = over;
+  if (proposed) connection.proposed = true;
   return connection;
 }
 
@@ -513,6 +611,9 @@ export function lintBoard(board: Board): BoardIssue[] {
       issues.push({ message: `${thing.name} is declared twice` });
     }
     names.add(thing.name);
+    if (thing.proposed && thing.from !== undefined) {
+      issues.push({ message: `${thing.name} is proposed and comes from ${thing.from}: what has a folder is built` });
+    }
   }
   const declared = (name: string, where: string): void => {
     if (!names.has(name)) {
@@ -590,6 +691,13 @@ export function lintBoard(board: Board): BoardIssue[] {
       issues.push({ message: `the layout places ${placement.name} twice` });
     }
     placed.add(placement.name);
+  }
+  const told = new Set<string>();
+  for (const story of board.stories ?? []) {
+    if (told.has(story.title)) {
+      issues.push({ message: `two stories are called ${story.title}` });
+    }
+    told.add(story.title);
   }
   return issues;
 }
