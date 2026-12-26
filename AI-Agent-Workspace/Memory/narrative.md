@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through December 24. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through December 26. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -162,7 +162,7 @@ The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12
 
 ### Electron density all the way down, and truthful checks (December 14, 2026)
 
-A three-way quorum—root, builder, and historian—closed strict oracle blind spots, fixed Windows Git teardown, made History’s edited and neighbour counts honest, and scoped SQL, WCF, and duplicate routes. Repurposing humble ingredients and 41 owner `permut*` passages reshaped [the simplicity value](../../docs/design-philosophy.md#as-simple-as-possible-and-no-simpler). The 3D Local Map went [all in on electron density](chapters/one-scan.md#electron-density-all-the-way-down): quiet weighted Flow clouds revealing wires on interaction, and bottom-up concave SDF imposters replacing convex hulls, spherical balloons, and 2D marble atlases.
+A three-way quorum—root, builder, and historian—closed strict oracle blind spots, made History’s edited and neighbour counts honest, and scoped SQL, WCF, and duplicate routes. Repurposing humble ingredients reshaped [the simplicity value](../../docs/design-philosophy.md#as-simple-as-possible-and-no-simpler). The 3D Local Map went [all in on electron density](chapters/one-scan.md#electron-density-all-the-way-down): quiet clouds that show wires when touched, and skins that shrink onto their files in place of balloons and marbles.
 
 ### What stays with a person through the turn? (December 15, 2026)
 
@@ -170,13 +170,13 @@ A payment window could take someone following POST back outside to GET; the shar
 
 ### Grand unification by seven peers (December 16, 2026)
 
-A seven-agent team (Neon, Astra, Fable) built a [Rejection Ledger](../AgentSessionHistory/2026/12/2026-12-16/Research/rejection-ledger/README.md) and [83 verbal latches](../AgentSessionHistory/2026/12/2026-12-16/Research/verbal-latches/README.md), ran three [blind dreamers](../AgentSessionHistory/2026/12/2026-12-16/Research/clean-slate/README.md) and 18 visual probes ([synthesis](../AgentSessionHistory/2026/12/2026-12-16/Research/grand-unification/README.md)), and rejected weak folder gravity and silent homology annealing. It locked Git to 10 read-only forms, added a door-indexed estate graph (`10,480×`), retired the sidebar into a single-frame shell, and shipped Layout v5, Link Format 4, a five-verb CLI, contested-press 3D picking, one-wire peeling, stationary Compare, and monochrome facing Print.
+A seven-agent team (Neon, Astra, Fable) built a [Rejection Ledger](../AgentSessionHistory/2026/12/2026-12-16/Research/rejection-ledger/README.md) and [83 verbal latches](../AgentSessionHistory/2026/12/2026-12-16/Research/verbal-latches/README.md), ran three [blind dreamers](../AgentSessionHistory/2026/12/2026-12-16/Research/clean-slate/README.md) and 18 visual probes ([synthesis](../AgentSessionHistory/2026/12/2026-12-16/Research/grand-unification/README.md)), and rejected weak folder gravity and silent homology annealing. It locked Git to 10 read-only forms, added a door-indexed estate graph, retired the sidebar into a single-frame shell, and shipped Layout v5, Link Format 4, a five-verb CLI, contested-press 3D picking, one-wire peeling, stationary Compare, and monochrome facing Print.
 
-Seeing plumbing ~85% unified while visuals lagged at ~20%, the owner backed Astra-led **Visual Grand Unification** ([Turns 14–24](../AgentSessionHistory/2026/12/2026-12-16/2026-12-16.1.record.md#turn-14-2026-12-16t142023z)): color/poster PDFs, doorway sunlight with restrained bounce (`< ~0.35`), `Clear glass` default (rejecting full-brightness blur), VP8 clips, standalone Teams parity (after a manual HTML World Map ran natively in Teams), 3D-surface orbit pivots, grouped unmatched wall capsules, live portal crossings, World Map PDF export, cursor-directed 3D zoom, and stationary Reader-clear docked pins. Closeout ([retrospective](../AgentSessionHistory/2026/12/2026-12-16/Research/retrospective/README.md)) documented Antigravity’s `24 MiB` inline media lock and extended [visible-messages.mjs](../scripts/visible-messages.mjs).
+Seeing plumbing about 85% unified and visuals about 20%, the owner backed an Astra-led visual unification ([Turns 14–24](../AgentSessionHistory/2026/12/2026-12-16/2026-12-16.1.record.md#turn-14-2026-12-16t142023z)): colour PDFs, daylight through doorways, clear glass, a crossing between maps, one file that works in Teams. Their own map had just run there and gone to the CTO. ([Retrospective](../AgentSessionHistory/2026/12/2026-12-16/Research/retrospective/README.md).)
 
 ### Real-Explorer hillclimbing, safe boundaries, and live relays (December 17, 2026)
 
-The owner rejected three standalone continuity prototypes (*“only perfect sauces”*, [Turn 4](../AgentSessionHistory/2026/12/2026-12-17/2026-12-17.1.record.md#turn-4-2026-12-17t062516z); [prototypes](../AgentSessionHistory/2026/12/2026-12-17/Probes/radical-prototypes/README.md)) and sent the work back inside the real Explorer. Four merges followed: a hybrid 3D layout ([study](../AgentSessionHistory/2026/12/2026-12-17/Probes/exp-b-spatial-memory/README.md)), one way to drag, a memory for poses, World Maps of 50 to 200 pieces, and a scan that never runs Git inside a nested repository ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-17.1.SUMMARIZED.md)). The team gained written roles, `resume` and `sync` in [historian-tools.mts](../scripts/historian-tools.mts), and four tags that say who decided a thing, after agents’ defaults had been repeated as the owner’s law.
+The owner rejected three standalone continuity prototypes (*“only perfect sauces”*, [Turn 4](../AgentSessionHistory/2026/12/2026-12-17/2026-12-17.1.record.md#turn-4-2026-12-17t062516z); [prototypes](../AgentSessionHistory/2026/12/2026-12-17/Probes/radical-prototypes/README.md)) and sent the work back inside the real Explorer. Four merges followed: a hybrid 3D layout ([study](../AgentSessionHistory/2026/12/2026-12-17/Probes/exp-b-spatial-memory/README.md)), one way to drag, a memory for poses, World Maps of 50 to 200 pieces, and a scan that never runs Git inside a nested repository ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-17.1.SUMMARIZED.md)). The team gained written roles and tags that say who decided a thing, after agents’ defaults had been repeated as the owner’s law.
 
 ### Release hardening, visual transformation, and interactive prototypes (December 18, 2026)
 
@@ -195,6 +195,10 @@ On December 23 the year was read again, for what agents may do unasked and [what
 That evening the owner called the map of December 22 ["monumentally complex"](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-1907-utc): its dots were not pins, and its lines began at no name. The pins of March [came back in one evening](../AgentSessionHistory/2026/12/2026-12-23/Research/pin-to-pin/README.md): ["YES! This is soooooo much better"](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc). The folder outlines had gone too, unsaid; the owner noticed. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-23.1.SUMMARIZED.md).)
 
 On December 24 the outlines came back in the form the owner chose against both agents’ advice, and agents can search the owner’s own words. Roads were tried three more times and are [not complete](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-25-0047-utc). What won was the handling: a press keeps its light on, a small panel leads along every line, and a file of a circle stands twice, the owner’s “entanglement” of December 2025. [*“THIS IS THE WAY!”*](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc) ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-24.1.SUMMARIZED.md).)
+
+### Both voices, start to end (December 26, 2026)
+
+The next root read every session in order, the agents' side too, before Memory or code. Owner and agents had agreed since [December 10](../AgentSessionHistory/2026/12/2026-12-10/2026-12-10.1.record.md#L416) that exploring was far ahead of telling, and it still was. The maps had grown from 48,000 to 218,000 lines since September, while the one map known to have changed minds was made by hand. [What it found](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md).
 
 ## Harnesses and models
 
@@ -215,7 +219,7 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 | 2026-12-16 | Antigravity + Codex + Claude Code | 7-agent cross-model team (Gemini 4 Neon XHigh root/historian/pedagogy, GPT-6.3 Astra XHigh visual lead/sign-off, 3 Claude Fable 5.2 XHigh code/security/premise peers + Neon handoff after Fable 429) + blind testers |
 | 2026-12-17 | Antigravity + Codex | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers, persistent GPT-6.3 Astra (Codex CLI) visual peer, disposable blind Neon verifiers |
 | 2026-12-18 | Antigravity + Codex + Claude Code | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers; GPT-6.3 Astra XHigh (Codex CLI) visual direction; Claude Fable 5.2 & Opus 5.5 XHigh audits; blind Neon verifiers |
-| 2026-12-22 to 12-24 | Claude Code | Claude Opus 5.6 root and one equal Opus 5.6 peer; a third built the search on Dec 24 |
+| 2026-12-22 to 12-26 | Claude Code | Claude Opus 5.6 root and one equal Opus 5.6 peer; a third built the search on Dec 24; root alone on Dec 26 |
 
 ## Where the rules came from
 
