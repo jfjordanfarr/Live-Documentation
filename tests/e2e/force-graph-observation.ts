@@ -65,10 +65,14 @@ export async function observeGraph(page: Page): Promise<void> {
       };
       for (const { mesh } of objects) mesh.visible = mesh === wire;
       wire.count = 1; changed();
+      // Where the board lies round a room the canvas is clear, and one drawing copied over another would keep both.
+      const { renderer } = inspected.renderedGraph!, clear = renderer.getClearAlpha();
+      renderer.setClearAlpha(1);
       return { wire, setEnds(start, end): void {
         matrix.set(1, 0, end.x - start.x, start.x, 0, 1, end.y - start.y, start.y, 0, 0, end.z - start.z, start.z, 0, 0, 0, 1);
         wire.setMatrixAt(0, matrix); changed();
       }, restore(): void {
+        renderer.setClearAlpha(clear);
         wire.setMatrixAt(0, originalMatrix); color.setXYZ(0, oldColor[0], oldColor[1], oldColor[2]);
         width.setX(0, saved.width); opacity.setX(0, saved.opacity);
         if (fogExempt) fogExempt.setX(0, saved.fogExempt);

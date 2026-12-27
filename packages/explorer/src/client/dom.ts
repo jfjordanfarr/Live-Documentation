@@ -96,7 +96,8 @@ export function settleViews(modal = behindModal): void {
   const undrawn = modal ? [] : views.map(view => !view.classList.contains("active") && getComputedStyle(view).contentVisibility === "hidden");
   views.forEach((view, index) => {
     view.setAttribute("aria-hidden", String(!view.classList.contains("active")));
-    view.inert = modal || undrawn[index] === true;
+    // The board that lies round an inside is seen and never pressed (worldMap/controller.ts, lieRound).
+    view.inert = modal || undrawn[index] === true || view.classList.contains("lies-round");
   });
 }
 

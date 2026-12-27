@@ -27,6 +27,13 @@ export interface Screen {
   k: number;
 }
 
+/** A floor as an eye sees it: from where, how large its longer side stands on the screen, and where its middle, in CSS pixels. */
+export interface FloorSeen {
+  camera: Camera;
+  size: number;
+  at: Point2;
+}
+
 /** The drawing surface's size in CSS pixels. */
 export interface Viewport {
   width: number;

@@ -1967,7 +1967,7 @@ body.force-graph-active #spatial-legend { display: block; }
     color: var(--text-strong);
 }
 
-/* The bar at the top turns with the way in and out of a building (buildingCrossing.ts): bright over the sunny board, dark
+/* The bar at the top turns with the way in and out of a building (passageStage.ts): bright over the sunny board, dark
    inside. Registered as colours, the meanings it draws with pass from the one to the other together, words and ground. */
 @property --ground-page { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --ground-deep { syntax: "<color>"; inherits: true; initial-value: transparent; }

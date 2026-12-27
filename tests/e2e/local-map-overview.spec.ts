@@ -5,18 +5,17 @@ import { folderAddress, type LinkAsk, linkCode } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 /**
- * Farthest zoom limits in the 2D Local Map: zooming out stops at the last step (`STEP_RATIO ** -LAST_STEP`), or where
- * the whole map stands inside the frame with a margin when that is farther, and the Zoom Out button reflects the limit.
+ * Farthest zoom limits in the 2D Local Map of a scan without a board: zooming out stops at the last step
+ * (`STEP_RATIO ** -LAST_STEP`), or where the whole map stands inside the frame with a margin when that is farther, and
+ * the Zoom Out button reflects the limit. Where there is a board, Zoom Out leads out to it.
  */
-const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
-const client = "packages/explorer/src/client";
 /** Every card at its own size is the scale of 1, and the last step is ten steps of a fifth out from it. */
 const lastStep = STEP_RATIO ** -LAST_STEP;
 
 test.use({ viewport: { width: 1440, height: 960 } });
 
-async function open(page: Page, ask: LinkAsk): Promise<void> {
-  await page.goto(`/?s=${linkCode({ start: "cards", ...ask })}`);
+async function open(page: Page, ask: LinkAsk, base = "/samples/shelf/"): Promise<void> {
+  await page.goto(`${base}?s=${linkCode({ start: "cards", ...ask })}`);
   await page.locator("#map-container .node-card").first().waitFor();
   await localMapStill(page);
 }
@@ -37,7 +36,9 @@ async function walkToFarthest(page: Page): Promise<number[]> {
 
 test("zooming out stops where the whole of a large map stands in the frame, beyond the last step, and Zoom Out says so", async ({ page }) => {
   test.setTimeout(120_000);
-  await open(page, { held: [client, `${client}/views`, `${client}/views/localView`].map(folderAddress), connections: true });
+  // A small window, for which this scan is a large map.
+  await page.setViewportSize({ width: 640, height: 420 });
+  await open(page, { held: ["src", "src/commands", "src/commands/core", "src/util", "src/plugins/git", "src/plugins/cloud/storageBuckets", "tests/commands"].map(folderAddress), connections: true });
   const farthest = (await walkToFarthest(page)).at(-1)!;
   expect(farthest).toBeLessThan(lastStep);
   const outside = await page.evaluate(() => {
@@ -61,8 +62,16 @@ test("zooming out stops where the whole of a large map stands in the frame, beyo
 
 test("zooming out a small map stops cleanly at the last zoom step", async ({ page }) => {
   test.setTimeout(120_000);
-  await open(page, { held: [payment] });
+  await open(page, { held: ["src/audio/mixer.ts"] }, "/samples/tidepool/");
   const scales = await walkToFarthest(page);
   expect(Math.abs(scales.at(-1)! / lastStep - 1)).toBeLessThan(1e-5);
   expect(scales, "no press after the last step does anything").toHaveLength(1 + Math.ceil(Math.log(scales[0] / lastStep) / Math.log(STEP_RATIO) - 1e-6));
+});
+
+test("where there is a board, Zoom Out leads out to it", async ({ page }) => {
+  await open(page, { held: ["PaymentService/PaymentService.cs"] }, "/samples/estate/");
+  const zoomOut = page.getByRole("button", { name: "Zoom Out", exact: true }), world = page.locator("#view-world");
+  for (let i = 0; i < 20 && !await world.evaluate(view => view.classList.contains("active")); i++) await zoomOut.click();
+  await expect(world).toHaveClass(/active/u);
+  expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
 });

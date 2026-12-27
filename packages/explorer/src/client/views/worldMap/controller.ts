@@ -147,6 +147,7 @@ import {
   worldZoomLodBand,
   zoomAt,
   type Camera,
+  type FloorSeen,
   type Cubic2,
   type OrbitPivot3D,
   type Pivot,
@@ -827,6 +828,10 @@ export interface WorldMapOptions {
    * panel (never on wheel zoom). Where the way down carries the question, includes the files carrying its wires.
    */
   onOpenThing?: (thing: OpenedThing) => void;
+  /** The wheel has brought the board nearer, about this building where one is under the pointer; says whether another view took over from there. */
+  onNearer?: (name: string | undefined) => boolean;
+  /** The building the hand on the wheel has just stepped back out of, and where on the screen its floor stood. */
+  leftJustNow?: () => { piece: string; at: Point2 } | null;
   /**
    * Opens a World Map door directly in the 2D Local Map, pinned and focused on its declaring file and
    * real symbol (or primary calling file for a `uses` door): double-click a door ring, follow `open` in a pinned
@@ -1050,6 +1055,8 @@ export class WorldMapController {
   private readonly onOpenDirectory?: (directory: string) => void;
   private readonly onOpenReference?: WorldMapOptions["onOpenReference"];
   private readonly onOpenThing?: (thing: OpenedThing) => void;
+  private readonly onNearer?: (name: string | undefined) => boolean;
+  private readonly leftJustNow?: WorldMapOptions["leftJustNow"];
   private readonly onOpenDoor?: (door: OpenedDoor) => void;
   private readonly carriesQuestion: () => boolean;
   private readonly lowerLeft: (() => HTMLElement | null) | undefined;
@@ -1203,6 +1210,8 @@ export class WorldMapController {
     this.onOpenDirectory = options.onOpenDirectory;
     this.onOpenReference = options.onOpenReference;
     this.onOpenThing = options.onOpenThing;
+    this.onNearer = options.onNearer;
+    this.leftJustNow = options.leftJustNow;
     this.onOpenDoor = options.onOpenDoor;
     this.carriesQuestion = options.carriesQuestion ?? (() => false);
     this.lowerLeft = options.lowerLeft;
@@ -1496,6 +1505,8 @@ export class WorldMapController {
   private draw(): void {
     // A frame asked for by the pointer has nothing left to do once the whole board is drawn.
     this.pending = null;
+    this.drawnAs = { camera: { ...this.camera }, screen: { ...this.screen }, at: performance.now() };
+    if (this.turnedFrom) { this.turnedFrom = null; this.svg.style.transform = ""; }
     // Everything is drawn afresh but the keyboard's stops, which are moved in place so that a focused piece keeps focus.
     for (const [name, layer] of Object.entries(this.layers)) {
       if (name !== "focus") {
@@ -1517,7 +1528,10 @@ export class WorldMapController {
     if (this.under) {
       this.drawTokens();
     }
+    // Round a room or a plan most of the board lies outside the window, and is not drawn until it comes into it.
+    this.unseen.clear();
     for (const placed of orderedPieces) {
+      if (this.inside?.open === 1 && !this.inWindow(silhouettes.get(placed.name)!.bounds)) { this.unseen.set(placed.name, silhouettes.get(placed.name)!.bounds); continue; }
       this.drawPiece(placed);
       this.drawStrands(placed);
     }
@@ -1535,11 +1549,20 @@ export class WorldMapController {
     this.rebuildDrawCache(placedByPiece, silhouettes);
     // Mark quiet roads before placeCamera reads viewport width so newly drawn hidden roads start hidden immediately
     // instead of flashing through their 250 ms CSS fade-out transition on redraw.
-    this.quietRoads(this.hover ?? this.pinned);
+    this.quietRoads(this.inside ? null : this.hover ?? this.pinned);
+    this.openInside();
     // The hover settles the labels, once; settling them before it as well was work thrown away (2026-11-13).
     this.lastFixedK = Number.NaN;
     this.placeCamera(true);
     this.applyHover();
+  }
+
+  /** The pieces left undrawn while the board lies round a building's inside, and where they would stand. */
+  private readonly unseen = new Map<string, ScreenBox>();
+  /** Whether a box of the picture is in the window, or near enough that its name or its shadow is. */
+  private inWindow({ left, right, top, bottom }: ScreenBox): boolean {
+    const { x, y, k } = this.screen, near = 80 + 30 * k;
+    return right * k + x > -near && left * k + x < (this.lastViewportWidth || window.innerWidth) + near && bottom * k + y > -near && top * k + y < (this.lastViewportHeight || window.innerHeight) + near;
   }
 
   /** Captures DOM refs, parsed fixed-anchor coordinates, picture-plane silhouettes, and wire samples once per `draw()`. */
@@ -2914,6 +2937,10 @@ export class WorldMapController {
     }
   }
 
+  /** Round a room one turns, the names wait until it stands still. */
+  private settleSoon = 0;
+  private standsStill = false;
+
   /**
    * Settle nearer names first. Keep the previous position if it still fits as the camera orbits.
    * Kind and count move with the name or yield to it. Both remain available in the panel.
@@ -2921,6 +2948,12 @@ export class WorldMapController {
    */
   private settleLabels(): void {
     if (!this.world.isConnected) {
+      return;
+    }
+    // Round a room one turns, the names at its edges keep to where they rest until it stands still again.
+    window.clearTimeout(this.settleSoon);
+    if (this.inside?.open === 1 && !this.standsStill) {
+      this.settleSoon = window.setTimeout(() => { this.standsStill = true; this.settleLabels(); this.standsStill = false; }, 90);
       return;
     }
     if (shouldResetLabelSlots(this.lastSlotK, this.screen.k, this.lastSlotLod, this.lodBand)) {
@@ -3746,6 +3779,19 @@ export class WorldMapController {
     return ensureTopLabelClearance(this.camera, this.pivot, screen, placed, top + 8, height - bottomReserve - 8, width);
   }
 
+  /** Stepping back ends with the whole board before one: it comes to the middle of the window as it comes to fit, and a little farther back than that is far enough. */
+  private towardWhole(factor: number, x: number, y: number): Screen {
+    const fit = this.fitParams(true), k = Math.max(this.screen.k * factor, Math.min(0.55 * fit.k, this.screen.k)), { width, height } = this.viewport();
+    const share = 0.35 * clamp((1.5 * fit.k - k) / (0.5 * fit.k), 0, 1), held = zoomAt(this.screen, k / this.screen.k, x, y), whole = zoomAt(fit, k / fit.k, width / 2, height / 2);
+    return { k, x: held.x + (whole.x - held.x) * share, y: held.y + (whole.y - held.y) * share };
+  }
+
+  /** Coming back in by the way one went out: about the building itself, wherever the pointer is, and to where it stood. */
+  private wayBackIn({ piece, at }: { piece: string; at: Point2 }, factor: number): Screen {
+    const now = this.seen(piece)!.at, held = zoomAt(this.screen, factor, now[0] - this.svgLeft(), now[1] - this.svgTop());
+    return { k: held.k, x: held.x + 0.35 * (at[0] - now[0]), y: held.y + 0.35 * (at[1] - now[1]) };
+  }
+
   /** Fits occupied projected geometry (3D piece silhouettes and region extents) inside a screen box, ignoring bench margins. */
   private fitOccupiedInBox(left: number, top: number, right: number, bottom: number, padX: number, padTop: number, padBottom: number): Screen {
     const placed = this.model.pieces.map((piece) => this.place(piece.name));
@@ -3789,6 +3835,110 @@ export class WorldMapController {
     this.lastSlotK = Number.NaN;
     this.screen = this.fitParams();
     this.applyCamera();
+  }
+
+  /** The building one is inside of, while the board lies round its inside, and how the board was seen before that. */
+  private inside: InsideView | null = null;
+  private seenBefore: { camera: Camera; screen: Screen } | null = null;
+
+  /**
+   * The board lies round the inside of a building that another view shows, seen as that view sees it; with nothing, it is
+   * the board again, seen as it last was, or `stay`ing as it lies. It takes no pointer then and says nothing of its own.
+   */
+  lieRound(view: InsideView | null, stay = false): void {
+    const before = this.inside;
+    if (!view && !before) return;
+    // Said at every frame of a room at rest.
+    if (view && before && view.piece === before.piece && view.open === before.open && view.size === before.size && view.at[0] === before.at[0] && view.at[1] === before.at[1]
+      && view.camera.theta === before.camera.theta && view.camera.phi === before.camera.phi) return;
+    if (!before) this.seenBefore = { camera: { ...this.camera }, screen: { ...this.screen } };
+    this.inside = view;
+    this.frameToken++;
+    const container = this.root.closest<HTMLElement>(".view-container");
+    for (const layer of [this.world, container]) layer?.classList.toggle("lies-round", Boolean(view));
+    if (container) container.inert = Boolean(view);
+    if (!view) {
+      window.clearTimeout(this.turnEnds);
+      this.world.classList.remove("turning");
+      this.camGroup.style.opacity = "";
+      if (!stay) ({ camera: this.camera, screen: this.screen } = this.seenBefore!);
+      this.seenBefore = null;
+      this.draw();
+      return;
+    }
+    const { size, middle } = this.floorOf(view.piece), scale = view.size / size, k = this.screen.k, { theta, phi } = this.camera;
+    this.camera = { theta: view.camera.theta, phi: clamp(view.camera.phi, MIN_ELEVATION, TOP_DOWN) };
+    const [px, py] = project(this.camera, this.pivot, ...middle);
+    this.screen = { k: scale, x: view.at[0] - this.svgLeft() - px * scale, y: view.at[1] - this.svgTop() - py * scale };
+    if (before?.piece !== view.piece || this.turnedFrom || Math.abs(theta - this.camera.theta) > 1e-4 || Math.abs(phi - this.camera.phi) > 1e-4
+      || this.unseen.size > 0 && (view.open < 1 || [...this.unseen.values()].some((box) => this.inWindow(box)))) {
+      window.clearTimeout(this.turnEnds);
+      if (before?.open !== 1 || view.open !== 1 || before.piece !== view.piece) { this.world.classList.remove("turning"); this.draw(); return; }
+      if (performance.now() - this.drawnAs.at > REDRAW_MS) this.draw(); else this.turnPicture();
+      this.turnEnds = window.setTimeout(() => { this.world.classList.remove("turning"); this.draw(); }, REDRAW_MS);
+      return;
+    }
+    if (before.open !== view.open) this.openInside();
+    if (k === scale) this.panCamera(); else this.applyCamera();
+  }
+
+  /** How the board was drawn last, and when. */
+  private drawnAs: { camera: Camera; screen: Screen; at: number } = { camera: this.camera, screen: this.screen, at: 0 };
+  /** Where the drawing began before it was turned as it is, or nothing while it stands as it was drawn. */
+  private turnedFrom: Point2 | null = null;
+  private turnEnds = 0;
+
+  /**
+   * Round a room one turns, the board is drawn afresh a few times a second. In between the last drawing is turned as it
+   * is, as the board's plane turns: true on the ground, and near enough for the moment on what stands on it.
+   */
+  private turnPicture(): void {
+    this.turnedFrom ??= [this.svgLeft(), this.svgTop()];
+    const on = ({ camera, screen }: { camera: Camera; screen: Screen }): [Point2, Point2, Point2] => {
+      const { x, y } = this.pivot;
+      return [toScreen(screen, project(camera, this.pivot, x, y)), toScreen(screen, project(camera, this.pivot, x + 100, y)), toScreen(screen, project(camera, this.pivot, x, y + 100))];
+    };
+    const [p, px, py] = on(this.drawnAs), [q, qx, qy] = on({ camera: this.camera, screen: this.screen }), [a, b, c, d] = [px[0] - p[0], px[1] - p[1], py[0] - p[0], py[1] - p[1]], whole = a * d - b * c;
+    const across = (i: 0 | 1): [number, number] => [((qx[i] - q[i]) * d - (qy[i] - q[i]) * b) / whole, ((qy[i] - q[i]) * a - (qx[i] - q[i]) * c) / whole];
+    const [xx, xy] = across(0), [yx, yy] = across(1);
+    this.svg.style.transform = `matrix(${xx}, ${yx}, ${xy}, ${yy}, ${q[0] - xx * p[0] - xy * p[1]}, ${q[1] - yx * p[0] - yy * p[1]})`;
+    // Shadows keep a hard edge meanwhile: softening them takes most of a drawing's time.
+    this.world.classList.add("turning");
+  }
+
+  /** The longer side of a building's floor, in the board's own units, and its middle; without a name, of the whole board's ground. */
+  private floorOf(piece: string): { size: number; middle: Point3 } {
+    const { x, y, w, d } = this.bench, placed = piece ? this.place(piece) : null;
+    return placed ? { size: WORLD_LOD_BASE_PIECE_PX, middle: [placed.cx, placed.cy, placed.z0] } : { size: Math.max(w, d), middle: [x + w / 2, y + d / 2, 0] };
+  }
+
+  /** The colour of the ground a building stands on: its region's, or the board's own. */
+  groundUnder(piece: string): string {
+    const colours = this.themeColours(), region = regionsOf(this.model, piece).sort((a, b) => b.depth - a.depth)[0];
+    return region ? colours.tints[region.tint] : colours.board;
+  }
+
+  /** How the board is seen, or was before it lay round a building, and where a building's floor stands then, or without a name the whole ground. */
+  seen(piece: string): FloorSeen | null {
+    if (piece && !this.model.pieces.some((candidate) => candidate.name === piece)) return null;
+    if (!this.inside) for (const end of [...this.moves]) end();
+    this.flush();
+    const { camera, screen } = this.seenBefore ?? { camera: this.camera, screen: this.screen }, { size, middle } = this.floorOf(piece);
+    const [x, y] = toScreen(screen, project(camera, this.pivot, ...middle));
+    return { camera: { ...camera }, size: size * screen.k, at: [x + this.svgLeft(), y + this.svgTop()] };
+  }
+
+  /** The building one is inside of stands open: what is drawn of it goes as far as its inside is shown in its place. */
+  private openInside(): void {
+    if (!this.inside) return;
+    const { piece, open } = this.inside, shown = String(1 - open);
+    this.camGroup.style.opacity = piece ? "" : shown;
+    for (const node of this.camGroup.querySelectorAll<SVGElement>(`[data-piece="${CSS.escape(piece)}"]`)) {
+      node.style.opacity = shown;
+      // Its shadow is costly to blur, seen or not.
+      node.style.visibility = open === 1 ? "hidden" : "";
+    }
+    this.world.style.setProperty("--shut", shown);
   }
 
   private zoomBy(factor: number, px: number, py: number): void {
@@ -3871,18 +4021,28 @@ export class WorldMapController {
     }
     return new Promise((resolve) => {
       const start = performance.now();
+      let asked = 0;
+      const end = (): void => {
+        cancelAnimationFrame(asked);
+        this.moves.delete(end);
+        step(1);
+        resolve();
+      };
       const frame = (now: number): void => {
         const t = Math.min(1, (now - start) / ms);
-        step(t);
-        if (t < 1) {
-          requestAnimationFrame(frame);
-        } else {
-          resolve();
+        if (t === 1) {
+          end();
+          return;
         }
+        step(t);
+        asked = requestAnimationFrame(frame);
       };
-      requestAnimationFrame(frame);
+      this.moves.add(end);
+      asked = requestAnimationFrame(frame);
     });
   }
+  /** The motions of the camera under way, each to be brought to its end at once by whoever has to know where it leads. */
+  private readonly moves = new Set<() => void>();
 
   /**
    * Eases the camera to an azimuth and elevation about the centre of the view; or, given where the picture should end,
@@ -3943,8 +4103,10 @@ export class WorldMapController {
   // ==========================================================================
 
   private applyHover(): void {
-    this.sayPoint(this.touched ?? this.hover);
-    const plan = computeWorldDimming(this.model, this.doors, this.tokens, this.pieceRegionNames, this.hover, this.activePin, this.pins);
+    if (!this.inside) this.sayPoint(this.touched ?? this.hover);
+    // Round a building one is inside of, the board is as it is when nothing is asked of it.
+    const plan = this.inside ? computeWorldDimming(this.model, this.doors, this.tokens, this.pieceRegionNames, null, null, [])
+      : computeWorldDimming(this.model, this.doors, this.tokens, this.pieceRegionNames, this.hover, this.activePin, this.pins);
     const visual = plan.visual;
     const hasFocus = plan.hasFocus;
     const roads = this.roadGroups;
@@ -4195,6 +4357,7 @@ export class WorldMapController {
 
     // A pin fixes the dock before placing door names (and stays undisturbed while hovering another item). A peek fits around the names after they settle.
     this.quietRoads(visual);
+    if (this.inside) { this.settleLabels(); return; }
     if (this.activePin) this.showEvidence(this.activePin);
     else if (this.pinnedBundleId && this.bundlesActive) this.showBundleEvidenceById(this.pinnedBundleId, true);
     this.settleLabels();
@@ -4433,6 +4596,8 @@ export class WorldMapController {
       this.lastSnappedEvidenceKey = "";
       return;
     }
+    // Put away while the board lies round a building, it keeps the height it had.
+    if (!box.offsetHeight) return;
     const body = box.querySelector<HTMLElement>(".ev-body");
     if (!body || body.scrollTop > 0) return;
     const key = `${box.dataset.pin ?? ""}|${window.innerWidth}x${window.innerHeight}|${body.scrollHeight}`;
@@ -6040,7 +6205,7 @@ export class WorldMapController {
     return corners({ x: placed.x, y: placed.y, w: placed.w, d: placed.d }).map(([x, y]) => toScreen(this.screen, project(this.camera, this.pivot, x, y, placed.z0 + placed.h)));
   }
 
-  /** Opens a thing's folder in the Local Map, pulling the camera back first if the piece fills the board. */
+  /** Opens a thing's folder in the Local Map. A board that the piece fills is pulled back meanwhile, so that one returns to a map. */
   enter(name: string): void {
     const piece = this.model.pieces.find((candidate) => candidate.name === name);
     if (!piece) return;
@@ -6059,14 +6224,37 @@ export class WorldMapController {
     if (!carries) {
       this.unpin(false, true);
     }
-    const [p0, p1, , p3] = this.lidCorners(name);
-    const span = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p3[0] - p0[0], p3[1] - p0[1]);
-    const { width } = this.viewport();
-    if (width > 0 && span > 0.5 * width) {
-      const centre = this.lidCorners(name).reduce<Point2>((sum, p) => [sum[0] + p[0] / 4, sum[1] + p[1] / 4], [0, 0]);
-      this.zoomBy((0.3 * width) / span, centre[0], centre[1]);
-    }
     this.onOpenThing({ name: piece.name, folder: piece.folder, ...(carries ? { wireFiles: wireFilesOf(this.model, piece.name) } : null) });
+    this.pullBackFrom(name);
+  }
+
+  private pullBackFrom(name: string): void {
+    const { width, height } = this.viewport(), { at, size } = this.seen(name)!, across = 2 * Math.SQRT1_2 * size;
+    if (!width || across <= 0.5 * Math.min(width, height)) return;
+    const nearer = (screen: Screen): Screen => zoomAt(screen, 0.3 * Math.min(width, height) / across, at[0] - this.svgLeft(), at[1] - this.svgTop());
+    if (this.seenBefore) this.seenBefore.screen = nearer(this.seenBefore.screen);
+    else { this.screen = nearer(this.screen); this.applyCamera(); }
+  }
+
+  /** When the wheel was last turned, and whether the board was that near already when the hand began. */
+  private wheeledAt = Number.NEGATIVE_INFINITY;
+  private wasNear = false;
+  /** How near a building fills the board. */
+  private fills(): boolean {
+    const { width, height } = this.viewport();
+    return 2 * Math.SQRT1_2 * WORLD_LOD_BASE_PIECE_PX * this.screen.k >= 0.95 * Math.min(width, height);
+  }
+
+  /**
+   * Coming nearer to a building leads back into one just left. Into any other it leads once that fills the board and the
+   * hand turns the wheel anew, through the door under the pointer where one is: a hand that flings the wheel only comes close.
+   */
+  private goIn(event: WheelEvent): void {
+    const under = this.hoverAt(event.target as Element, [event.clientX - this.svgLeft(), event.clientY - this.svgTop()]), door = under?.kind === "door" ? this.doors.find((candidate) => candidate.key === under.id) : undefined;
+    const name = under?.kind === "piece" ? under.id : door?.piece;
+    if (this.onNearer?.(name) || name === undefined || !this.wasNear) return;
+    if (door) this.enterDoor(door.key);
+    else if (this.model.pieces.some((piece) => piece.name === name && piece.folder !== undefined)) this.enter(name);
   }
 
   /** Resolves a drawn door on the board to its declaring (or calling) file and real symbol in the graph. */
@@ -6296,7 +6484,7 @@ export class WorldMapController {
         }
       }
     });
-    this.disposers.push(() => window.clearTimeout(this.restTimer));
+    this.disposers.push(() => { for (const timer of [this.restTimer, this.settleSoon, this.turnEnds]) window.clearTimeout(timer); });
     this.disposers.push(() => window.clearTimeout(this.bundleRestTimer));
 
     on(this.root, "wheel", (event: WheelEvent) => {
@@ -6314,8 +6502,12 @@ export class WorldMapController {
       const svgRect = this.svg.getBoundingClientRect();
       const sx = event.clientX - svgRect.left;
       const sy = event.clientY - svgRect.top;
-      this.screen = zoomAt(this.screen, Math.exp(-event.deltaY * 0.0016), sx, sy);
+      if (event.timeStamp - this.wheeledAt > 200) this.wasNear = this.fills();
+      this.wheeledAt = event.timeStamp;
+      const factor = Math.exp(-event.deltaY * 0.0016), left = event.deltaY < 0 ? this.leftJustNow?.() : null;
+      this.screen = event.deltaY > 0 ? this.towardWhole(factor, sx, sy) : left ? this.wayBackIn(left, factor) : zoomAt(this.screen, factor, sx, sy);
       this.request("camera");
+      if (event.deltaY < 0) this.goIn(event);
     }, { passive: false });
 
     on(svg, "dblclick", (event: MouseEvent) => {
@@ -6687,11 +6879,11 @@ export class WorldMapController {
   }
 
   private svgLeft(): number {
-    return this.svg.getBoundingClientRect().left;
+    return this.turnedFrom?.[0] ?? this.svg.getBoundingClientRect().left;
   }
 
   private svgTop(): number {
-    return this.svg.getBoundingClientRect().top;
+    return this.turnedFrom?.[1] ?? this.svg.getBoundingClientRect().top;
   }
 
   /**
@@ -7232,6 +7424,17 @@ export class WorldMapController {
       enterDoor: (key) => this.enterDoor(key)
     };
   }
+}
+
+/** How often the board is drawn afresh while it is turned round a room, in milliseconds. */
+const REDRAW_MS = 110;
+
+/** How another view shows the inside of a building, for the board that lies round it. */
+export interface InsideView extends FloorSeen {
+  /** The building's name, or none for the inside of everything on the board. */
+  piece: string;
+  /** How far the building stands open, from 0, closed as on the board, to 1, its inside alone. */
+  open: number;
 }
 
 /** The handle a test or a screenshot script drives, at `window.__worldMap`. */

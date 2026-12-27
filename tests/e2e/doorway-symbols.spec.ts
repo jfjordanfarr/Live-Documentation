@@ -211,7 +211,8 @@ test("a doorway's route stays visible, beside its name and inside its card, as t
   });
   const reading = await measure();
   let current = reading;
-  for (let step = 0; step <= 3; step += 1) {
+  // A third press begins to step back from the picture (passage.spec.ts).
+  for (let step = 0; step <= 2; step += 1) {
     if (step > 0) {
       await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
       await localMapSettled(page);

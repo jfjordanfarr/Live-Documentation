@@ -120,7 +120,8 @@ test("a name's own menu opens the reader at its words, by mouse and by keyboard,
 test("zooming changes no card's box, and what a card's name opens is the same at any size", async ({ page }) => {
   await open(page, { held: [payment] }, payment);
   const layout = await layoutBoxes(page), button = (name: string) => page.getByRole("button", { name, exact: true });
-  for (const presses of [["Zoom Out", 3], ["Zoom In", 5]] as const) {
+  // Two presses out: from the third on one steps back from the plan, which is then looked at and not read (passage.spec.ts).
+  for (const presses of [["Zoom Out", 2], ["Zoom In", 4]] as const) {
     for (let press = 0; press < presses[1]; press += 1) await button(presses[0]).click();
     await localMapStill(page);
     expect(await layoutBoxes(page), `after ${presses[0]}`).toEqual(layout);

@@ -35,7 +35,8 @@ for (const picture of Object.values<PricedPicture>(PICTURES)) {
     await page.goto(picture.address);
     await searched(page);
     await picture.presses(page);
-    for (const steps of [3, 3]) {
+    // Two presses in all: a third would step back from a picture that is shown whole (passage.spec.ts).
+    for (const steps of [1, 1]) {
       await zoomOutSteps(page, steps);
       await picture.presses(page);
     }

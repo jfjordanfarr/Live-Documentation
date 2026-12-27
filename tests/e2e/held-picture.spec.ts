@@ -525,8 +525,12 @@ test("the picture never makes a name too small to read by itself, and far out a 
     parseFloat(getComputedStyle(element).fontSize) * new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a);
   expect(await size("#map-container .thing--held .symbol-label"), "three held files").toBeGreaterThanOrEqual(9);
   await page.mouse.move(720, 450);
-  for (let index = 0; index < 30; index++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(20); }
+  // As far as the picture is still read: from there on one steps back from it, out to the board (passage.spec.ts).
+  const map = page.locator("#view-map");
+  for (let index = 0; index < 30 && !await map.evaluate(view => view.hasAttribute("data-stepped-back")); index++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(220); }
+  await page.mouse.wheel(0, -120);
   await localMapStill(page);
+  await expect(map).not.toHaveAttribute("data-stepped-back");
   await expect(page.locator("#map-container .symbol-row").first()).toBeHidden();
   await expect(card(page, SHARED).locator(".local-file-name")).toBeVisible();
   expect(await size("#map-container .thing--held .local-file-name"), "the titles stay").toBeGreaterThanOrEqual(8);

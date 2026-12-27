@@ -7,7 +7,7 @@ import { spatialScope } from "../../packages/explorer/src/client/views/forceGrap
 import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkOf, newestHeld, pathLink } from "./link-state";
-import { focusEndOfTopBar } from "./shell-nav";
+import { focusEndOfTopBar, takeBoardAway } from "./shell-nav";
 import { loadGraph, localMapSettled } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta/src/";
@@ -137,6 +137,8 @@ for (const loading of [true, false]) test(`2D returns without another picture wh
 });
 
 test("scroll zooms within each perspective; only the 2D and 3D buttons change it", async ({ page }) => {
+  // Where there is a board, scrolling out of either leads to it (passage.spec.ts), and from the one into the other never.
+  await takeBoardAway(page);
   // With Group Wrappers Off (one hop in Flow), the 3D picture the bridge carries holds the subject's first hop as
   // spheres, the neighbourhood the 2D picture showed (zero hops with wrappers on holds it in bubbles); merged into what the suite saves.
   await page.addInitScript(({ key, version }) => {
@@ -390,7 +392,8 @@ test("zoomed-out 2D -> 3D transition mounts the frozen card copy with its title 
   }, { timeout: 10_000, message: "PaymentService.cs settles near the center of the 3D viewport rather than stranded in the top-right corner" }).toBe(true);
 });
 
-for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on departure and return under the ${sky} sky`, async ({ page }) => {
+for (const [sky, board] of [["light", false], ["dark", false], ["light", true]] as const) test(`the wired map tilts as one plane on departure and return under the ${sky} sky${board ? ", on the floor of its building" : ""}`, async ({ page }) => {
+  if (!board) await takeBoardAway(page);
   await page.setViewportSize({ width: 1366, height: 640 });
   await observeGraph(page);
   await page.addInitScript(({ key, sky }) => localStorage.setItem(key, sky), { key: WORLD_THEME_STORAGE_KEY, sky });
@@ -441,7 +444,7 @@ for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on d
         id: (wrapper.nextElementSibling as HTMLElement).dataset.nodeId,
         name: Number(getComputedStyle(wrapper.nextElementSibling!).opacity),
         lit: getComputedStyle(wrapper).boxShadow.includes(expected),
-        alpha: Number(getComputedStyle(wrapper).opacity), near: bottom.width, far: top.width,
+        alpha: Number(getComputedStyle(wrapper).opacity), near: bottom.width, far: top.width, rise: top.height, tall: (wrapper as HTMLElement).offsetHeight,
         shift: bottom.left + bottom.width / 2 - top.left - top.width / 2
       };
     }));
@@ -450,12 +453,24 @@ for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on d
       expect(card.alpha).toBeGreaterThan(.65);
       expect(card.name).toBeGreaterThan(.95);
       expect(card.lit, "both controllers offer HTTP routes, the client consumes one").toBe(id !== client);
-      expect(card.far).toBeGreaterThan(80);
-      expect(card.near, id).toBeGreaterThan(1.05 * card.far);
+      // The floor of the room lies a little farther off than the plan did.
+      expect(card.far).toBeGreaterThan(board ? 60 : 80);
+      if (!board) expect(card.near, id).toBeGreaterThan(1.05 * card.far);
     }
-    // Independent rotations about each card would miss this. The two controllers lean apart.
-    expect(cards.find(item => item.id === from)!.shift).toBeLessThan(-5);
-    expect(cards.find(item => item.id === to)!.shift).toBeGreaterThan(5);
+    const [first, last] = [from, to].map(id => cards.find(item => item.id === id)!);
+    if (board) {
+      // The board has no perspective, so on one floor every card leans by the same.
+      expect(Math.abs(first.shift), "the plan leans").toBeGreaterThan(5);
+      expect(first.near / first.far).toBeCloseTo(1, 2);
+      for (const card of [cards.find(item => item.id === client)!, last]) {
+        expect(card.shift / card.tall, card.id).toBeCloseTo(first.shift / first.tall, 2);
+        expect(card.rise / card.far, card.id).toBeCloseTo(first.rise / first.far, 2);
+      }
+    } else {
+      // Independent rotations about each card would miss this. The two controllers lean apart.
+      expect(first.shift).toBeLessThan(-5);
+      expect(last.shift).toBeGreaterThan(5);
+    }
     await page.clock.runFor(1600);
     await page.clock.resume();
     await expect(layer).toHaveCount(0);

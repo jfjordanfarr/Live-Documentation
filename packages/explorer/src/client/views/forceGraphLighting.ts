@@ -143,7 +143,7 @@ export function externalDoorwayOpeningCount(
 }
 
 /** Blend two `#rrggbb` palette colours in sRGB space and return a `#rrggbb` string. */
-function blendHex(a: string, b: string, t: number): string {
+export function blendHex(a: string, b: string, t: number): string {
   const clamped = Math.max(0, Math.min(1, t));
   const ca = channels(a), cb = channels(b);
   return `#${ca.map((v, i) => Math.round(v + (cb[i] - v) * clamped).toString(16).padStart(2, "0")).join("")}`;

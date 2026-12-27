@@ -171,7 +171,7 @@ From `palette.ts`, showing the dark-interior reference (`Legacy` / internal key 
 
 - **Why.** Owner, 2026-09-29: "the world map is bright and the local map is dark by default. I think that is a wonderful juxtoposition and gives one the feeling of inside-versus-outside" ([the owner's rulings](../../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#formatting-and-visual-taste)).
 - **Where.** `palette.ts`, `world.light` and `world.dark`.
-- **Status.** Holds. The owner turned down a single theme page for every view on 2026-11-16: a view's light or dark is that view's own.
+- **Status.** Holds. The owner turned down a single theme page for every view on 2026-11-16: a view's light or dark is that view's own. Since 2026-12-27 both are in sight at once: the bright board lies round the dark plan and the dark room.
 
 ### Text tones
 

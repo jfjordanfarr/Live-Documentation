@@ -19,6 +19,7 @@ import type { NestedRepository } from "../../nested-repos";
 import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
 import type { CardArrangement, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
+import type { FloorSeen, FloorView } from "../passage";
 import type { ShowComparison } from "./row-comparison";
 import type { LocalMapState, PathResult, StateStore } from "./state";
 
@@ -80,6 +81,10 @@ export interface LocalViewOptions {
   onOpenReference?: (line: WireLine) => void;
   /** Whether the camera stands at its farthest or its closest zoom, said when either changes, for the Zoom buttons. */
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
+  /** The picture lies among what is round it, told where its camera has it: the CSS transform that lays it there, or null where it stands in the plane of the screen. */
+  lay?: (floor: FloorView) => string | null;
+  /** Whether one can step back from the picture until it is a building of the board, which then sets the farthest zoom. */
+  stepsBack?: () => boolean;
   testCoverage: TestCoverageMap;
   /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */
   docCoverage?: DocCoverageMap;
@@ -177,6 +182,13 @@ export interface LocalViewApi {
   panBy(dx: number, dy: number): void;
   /** One step of a gamepad's cross along the cards and wires, as the arrow keys take it; false when there is none to take. */
   walk(dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean;
+
+  /** Lay the picture again where it stands: what lies round it has moved. */
+  restand(): void;
+  /** The picture's floor as it stands on the screen, seen straight from above. */
+  floorSeen(): FloorSeen | null;
+  /** Stand the camera so that the picture's floor is this large on the screen, its middle here; with nothing, so that the whole picture shows. */
+  standAt(standing: Pick<FloorView, "size" | "at"> | null): void;
 
   /** Smoothly zoom the 2D camera by a relative scale multiplier centered on the unobstructed viewport. */
   zoomByFactor(factor: number): void;

@@ -64,10 +64,11 @@ export const SCENARIOS: Scenario[] = [
     replaces: ["still-picture.spec.ts:334", "local-map-tone.spec.ts:55", "local-map-tone.spec.ts:82"]
   },
   {
-    name: "the processor in focus, three presses out",
+    name: "the processor in focus, two presses out",
     address: { focus: "{processor}" },
     viewport: { width: 1600, height: 1000 },
-    zoomOut: 3,
+    // A third press begins to step back from the picture (passage.spec.ts).
+    zoomOut: 2,
     floor: { subject: "{processor}", minCards: 2, minWires: 1 },
     reload: false,
     replaces: ["local-map-tone.spec.ts:55"]

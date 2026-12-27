@@ -21,7 +21,7 @@ export const SPATIAL_MIN_POLAR_ANGLE = 0.01;
 export const SPATIAL_MAX_POLAR_ANGLE = (125 * Math.PI) / 180;
 /** Resting elevation above the floor: matches World Map's `REST_ELEVATION` (30° above floor, 60° polar from `+Y`). */
 export const SPATIAL_REST_ELEVATION = REST_ELEVATION;
-/** Resting azimuth (35° off `+Z`) so fresh 3D scenes open into a crisp World-Map-matched two-wall + floor architectural corner. */
+/** Resting azimuth, the World Map's own, so that a room is first seen as its building was. */
 export { SPATIAL_REST_AZIMUTH };
 
 /** Initial upright camera position matching the World Map's resting elevation and corner-showing azimuth. */

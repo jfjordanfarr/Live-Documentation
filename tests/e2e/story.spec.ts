@@ -22,7 +22,7 @@ async function open(page: Page, query = "?view=world"): Promise<void> {
 async function stands(page: Page, step: number): Promise<void> {
   await expect(page.locator(".story-count")).toHaveText(`${step} / ${story.steps.length}`);
   await expect(page.locator(".story-words")).toHaveText(story.steps[step - 1].words);
-  await expect(page.locator("#portal-crossing")).toHaveCount(0);
+  await expect(page.locator("#views[data-passage]")).toHaveCount(0);
 }
 
 test("a story is told from the board into the files and back with one arrow that never moves", async ({ page }) => {
@@ -123,7 +123,7 @@ test("a path found in the files is told step by step, out over the board and in 
   await choose(page, "destination", "CENTRAL.ACCOUNT", { file: to });
   await expect(page.locator("#pathfind-status")).toHaveText(/^Path found: 12 files/u);
   await page.getByRole("button", { name: "Tell this path step by step" }).click();
-  const words = page.locator(".story-words"), count = page.locator(".story-count"), crossed = () => expect(page.locator("#portal-crossing")).toHaveCount(0);
+  const words = page.locator(".story-words"), count = page.locator(".story-count"), crossed = () => expect(page.locator("#views[data-passage]")).toHaveCount(0);
   await expect(words).toHaveText("12 files in 6 systems.");
   await crossed();
   expect((await onBoard(page)).held.map(id => id.split(":")[0])).toEqual(["portal>gateway", "gateway>hub", "hub>payments", "payments>sqlserver", "sqlserver>oracle"]);

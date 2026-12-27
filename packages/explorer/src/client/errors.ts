@@ -113,13 +113,18 @@ export function reportFatalExplorerError(error: unknown): void {
   (window as Window & { __liveDocsExplorerError?: unknown }).__liveDocsExplorerError = error;
 }
 
-/** Installs a `window.error` listener that delegates to {@link reportFatalExplorerError}. */
+/**
+ * Installs a `window.error` listener that delegates to {@link reportFatalExplorerError}. The browser tells one thing
+ * there that is no fault: that somebody watching sizes hears of one a frame later. Nothing has stopped then, and the
+ * page does not say so.
+ */
 export function attachGlobalErrorHandler(): void {
   window.addEventListener("error", (event: ErrorEvent) => {
     const globalWindow = window as Window & { __liveDocsExplorerError?: unknown };
     if (globalWindow.__liveDocsExplorerError) {
       return;
     }
+    if (!event.error && event.message?.startsWith("ResizeObserver loop")) return;
     const payload: unknown = event.error ?? event.message ?? event;
     reportFatalExplorerError(payload);
   });

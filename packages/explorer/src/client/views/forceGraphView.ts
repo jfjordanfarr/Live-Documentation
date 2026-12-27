@@ -149,6 +149,7 @@ import { spatialSizeScale } from "./forceGraphSizing";
 import { BURST, burstProgress, hullExit, ringedSpheres, wrappedSeeds, wrapperHull, type BodyUnit, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
+import type { FloorSeen } from "./passage";
 import { capturedSphereScreenRadius } from "./perspectiveGeometry";
 import type { ForceScene, SceneFile } from "./perspectiveTransition";
 import { getVisibleConnections, EMPTY_PIN_SET, type PinSet } from "./pin-state";
@@ -507,6 +508,8 @@ export interface ForceGraphViewOptions {
   resolveWorldDoorExit?: (fileIds: readonly string[], openDirs: readonly string[]) => WorldDoorExitTarget | null;
   /** Steps back outside from a clicked Terrarium wall door to the World Map focused on that door or piece (2026-12-07). */
   onExitToWorldMap?: (target: WorldDoorExitTarget) => void;
+  /** The room's floor as it has just been drawn, each frame while the view is shown, nothing where there is no room; whether the view frames it, not a hand; and its longer side in the room's own units. */
+  onFloor?: (floor: FloorSeen | null, framed: boolean, side: number) => void;
   /** How many files (or documents, in docs-only mode) the picture shows of those the filters allow, and when all file groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01, docs-only 2026-12-05). */
   onShown?: (shown: number, total: number, groups?: number, alone?: number, kind?: "files" | "documents") => void;
   /** How many file-to-file reference links among currently shown files are not drawn as opaque wires (2026-11-24, extended to 3D Flow C-mode 2026-12-15). */
@@ -564,6 +567,16 @@ export interface ForceGraphViewApi {
   dollyBy(delta: number): void;
   /** Keep newly opened evidence from covering the file being inspected, without changing its selected identity. */
   keepInspectionVisible(): void;
+  /** The room's floor as the camera sees it (views/passage.ts). */
+  floor(): FloorSeen | null;
+  /** Stand the camera so that it sees the floor so, as a hand would. */
+  standAt(seen: FloorSeen): void;
+  /** The colour of the ground outside the room's windows, which the light brings in with it. */
+  setGroundOutside(colour: string | null): void;
+  /** See the room otherwise than the camera does, on the way in or out. */
+  setGlance(glance: ((own: FloorSeen) => FloorSeen) | null): void;
+  /** Whether what lies round the room is drawn behind the view, and how far the room is drawn as high as its building, 0 to 1, or as flat as the ground of them all. */
+  setSurrounded(surrounded: boolean, settled?: number, flat?: boolean): void;
   /** The room the camera frames the picture in, within the view: beside the reader and clear of the history's controls. */
   cameraRoom(): { left: number; top: number; width: number; height: number };
   /**
@@ -3192,7 +3205,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     updateBuilding();
     syncBusy();
     syncPeekWires(performance.now());
-    instance.draw(pictureRevision);
+    const floor = instance.draw(pictureRevision);
+    options.onFloor?.(floor, !userNavigatedCamera, instance.floorSide());
     const nextMemSig = instance.membraneMembershipSig();
     if (nextMemSig !== lastReportedMembraneSig) {
       lastReportedMembraneSig = nextMemSig;
@@ -5103,6 +5117,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     lastPinnedFile = null;
     historyCameraIntent = "scope";
     fittingScope = true;
+    userNavigatedCamera = false;
     explicitNodeFocus = false;
     wheelTracksFocus = false;
     following = true;
@@ -7185,6 +7200,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // While Moving, a trial of 2026-12-04 (`forceGraphResolution.ts`): paced by the drawing's own time a frame.
       drawScale: () => ({ choice: state.tuning.appearance.whileMoving, drawingMs })
     });
+    setGlance(glance);
+    setSurrounded(surrounded);
+    setGroundOutside(groundOutside);
     // A context taken back by the browser (2026-12-04): Three keeps the context restorable and builds every buffer again
     // when it returns, and the next frame draws, since a restore clears the last frame's record. Meanwhile the picture and
     // its names are hidden, so that nothing invisible takes a press, and the page is told.
@@ -8318,5 +8336,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     emptyHint.remove();
   }
 
-  return { dispose, render, refreshConnections, setActive, focusNode, lightNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
+  let glance: ((own: FloorSeen) => FloorSeen) | null = null, surrounded = false, groundOutside: string | null = null;
+  const setGroundOutside = (next: string | null): void => { groundOutside = next; forceGraphInstance?.setGroundOutside(next); };
+  const floor = (): FloorSeen | null => forceGraphInstance?.floor() ?? null;
+  const standAt = (seen: FloorSeen): void => { interrupt(); zoomMotion = null; forceGraphInstance?.standAt(seen); pictureChanged(); };
+  // What is written beside the spheres follows the camera itself, and is put away while the room is seen otherwise.
+  const setGlance = (next: typeof glance): void => { glance = next; forceGraphInstance?.setGlance(next); requireElement("graph-svg").toggleAttribute("data-glance", Boolean(next)); };
+  const setSurrounded = (next: boolean, settled = 0, flat = false): void => { surrounded = next; forceGraphInstance?.setSurrounded(next); forceGraphInstance?.setSettled(settled, flat); };
+
+  return { dispose, render, refreshConnections, setActive, floor, standAt, setGlance, setSurrounded, setGroundOutside, focusNode, lightNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
 }

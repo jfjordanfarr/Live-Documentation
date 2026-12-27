@@ -5,6 +5,7 @@ import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { linkCode } from "./link-state";
+import { takeBoardAway } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -271,6 +272,8 @@ const hubs = (page: Page) => page.evaluate(() => {
 
 test("a card's node-level hubs stand at its file name's first line across zoom levels, with the lines ending squarely on them", async ({ page }) => {
   test.setTimeout(90_000);
+  // Where there is a board, a plan this small already lies among its neighbours.
+  await takeBoardAway(page);
   await ownerPicture(page);
   for (const [phase, presses] of [["reading", 0], ["mid-zoom", 3], ["far-zoom", 4]] as const) {
     for (let press = 0; press < presses; press += 1) {

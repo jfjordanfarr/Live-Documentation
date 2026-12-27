@@ -206,6 +206,8 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
 });
 
 test("3D Structure wraps direct open directories, Flow wraps independent components, and Group Wrappers Off hides membranes", async ({ page }) => {
+  // Three pictures drawn to their rest, 27 to 30 seconds of it beside three other workers: a wait, and no judgement of speed.
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", err => errors.push(String(err)));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
