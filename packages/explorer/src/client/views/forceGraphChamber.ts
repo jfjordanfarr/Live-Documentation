@@ -39,15 +39,15 @@ import {
   Quaternion,
   ShaderMaterial,
   Vector3,
+  Vector4,
   type Camera,
   type Raycaster,
   type Scene
 } from "three";
 
 import { activePalette, channels, groundKey, type Palette } from "../palette";
-import { spatialLightRig, type ChamberShape, type WorldSky } from "./forceGraphLighting";
-
-export type { ChamberShape } from "./forceGraphLighting";
+import { createSpatialLightingUniforms, MAX_WINDOW_ANCHORS, ROOM_LIGHT_PARS, ROOM_LIGHT_VERTEX_PARS, roomLightUniforms, spatialLightRig, type SpatialLightingUniforms, type WorldSky } from "./forceGraphLighting";
+import { strikes, sunWay, type ChamberBounds, type ChamberShape } from "./roomLight";
 
 /** Visual state for the 3D Local Map's Terrarium architectural chamber. */
 export type ChamberStyle = "terrarium" | "off";
@@ -113,26 +113,8 @@ export interface ChamberDoorwayPoint {
 export interface ChamberSceneInput {
   bodies: readonly ChamberBody[];
   doorways: readonly ChamberDoorwayPoint[];
-  /** True when hover/selection dimming is active in the scene. */
-  dimmingActive: boolean;
   /** True only under explicit hover or path isolation (distinct from resting frontier dimming). */
   attentionIsolated?: boolean;
-}
-
-/** Computed architectural room dimensions in world coordinates. */
-export interface ChamberBounds {
-  shape: ChamberShape;
-  cx: number;
-  cz: number;
-  /** Half-width along `X` (equals `radius` for `"drum"`). */
-  halfW: number;
-  /** Half-depth along `Z` (equals `radius` for `"drum"`). */
-  halfD: number;
-  /** Horizontal radius for `"drum"` (equals `Math.max(halfW, halfD)` for cuboids). */
-  radius: number;
-  floorY: number;
-  ceilingY: number;
-  height: number;
 }
 
 /** One spatially clustered doorway locus producing a wall-anchored aperture and light shaft. */
@@ -199,6 +181,8 @@ export interface ChamberPaletteTokens {
   floorColor: string;
   wallColor: string;
   wallLitColor: string;
+  /** What a wall or the floor gives back of the light that falls on it. */
+  plasterColor: string;
   seamColor: string;
   shadowColor: string;
   apertureCoreColor: string;
@@ -218,8 +202,6 @@ export interface SpatialChamberState {
   shadowCount: number;
   /** Distinct visible exterior doorways counted before `clusterDoorwayLoci` caps apertures at 12. */
   openingCount: number;
-  /** Monotonic opening-scaled interior ambient lift `openingCount / (openingCount + 3)` in `[0, 1)`. */
-  openingLight: number;
   apertureCount: number;
   shaftCount: number;
   drawCalls: number;
@@ -297,6 +279,7 @@ export function chamberPaletteTokens(palette: Palette, sky: WorldSky): ChamberPa
       floorColor,
       wallColor,
       wallLitColor: blendHex(scene.ground, scene.labelGround, 0.65),
+      plasterColor: scene.ground,
       seamColor: blendHex(floorColor, ground.shade, 0.14),
       shadowColor: ground.shade,
       apertureCoreColor: door.beam,
@@ -312,6 +295,7 @@ export function chamberPaletteTokens(palette: Palette, sky: WorldSky): ChamberPa
     floorColor,
     wallColor,
     wallLitColor,
+    plasterColor: blendHex(scene.ground, scene.skin, 0.46),
     seamColor: blendHex(floorColor, scene.skin, 0.14),
     shadowColor: ground.shade,
     apertureCoreColor: door.beam,
@@ -738,15 +722,6 @@ export function countDistinctDoorways(doorways: readonly ChamberDoorwayPoint[]):
   let total = 0;
   for (const n of counts.values()) total += n;
   return total;
-}
-
-/**
- * Monotonic opening-scaled ambient light cue `n / (n + 3)`: 0 for a sealed room with no exterior openings (e.g.
- * `Contracts`), 0.25 for 1 opening, 0.50 for 3 openings (e.g. `Gateway`), approaching 1 with diminishing returns.
- */
-export function chamberOpeningLight(openingCount: number): number {
-  const n = Number.isFinite(openingCount) ? Math.max(0, Math.floor(openingCount)) : 0;
-  return n === 0 ? 0 : n / (n + 3);
 }
 
 /**
@@ -1206,6 +1181,9 @@ export function computeContactShadows(
   return kept.map(({ x, z, radius, opacity, softness }) => ({ x, z, radius, opacity, softness }));
 }
 
+/** Into how many pieces a wall or the floor is cut each way: the room's light is looked up at their corners. */
+const CUTS = 12;
+
 /** Build a unit open-top cuboid (`x,z in [-1,1]`, `y in [0,1]`) with exact outward CCW normals for `THREE.BackSide`. */
 function createOpenCuboidGeometry(): BufferGeometry {
   const positions: number[] = [];
@@ -1223,11 +1201,15 @@ function createOpenCuboidGeometry(): BufferGeometry {
     part: number
   ): void => {
     const base = positions.length / 3;
-    positions.push(...p0, ...p1, ...p2, ...p3);
-    normals.push(...normal, ...normal, ...normal, ...normal);
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
-    parts.push(part, part, part, part);
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    for (let j = 0; j <= CUTS; j++) for (let i = 0; i <= CUTS; i++) {
+      const u = i / CUTS, v = j / CUTS;
+      for (let axis = 0; axis < 3; axis++) positions.push((1 - v) * ((1 - u) * p0[axis] + u * p1[axis]) + v * ((1 - u) * p3[axis] + u * p2[axis]));
+      normals.push(...normal); uvs.push(u, v); parts.push(part);
+    }
+    for (let j = 0; j < CUTS; j++) for (let i = 0; i < CUTS; i++) {
+      const a = base + j * (CUTS + 1) + i, d = a + CUTS + 1;
+      indices.push(a, a + 1, d + 1, a, d + 1, d);
+    }
   };
 
   // Floor (`y = 0`, outward normal `-Y` so BackSide automatically culls out of the way when looking up from underneath).
@@ -1255,43 +1237,41 @@ function createOpenDrumGeometry(segments = 48): BufferGeometry {
   const parts: number[] = [];
   const indices: number[] = [];
 
-  // Bottom disc (`y = 0`, outward normal `-Y`).
-  const centerIdx = 0;
+  // Bottom disc (`y = 0`, outward normal `-Y`), ring within ring.
+  const rings = CUTS / 2;
   positions.push(0, 0, 0);
   normals.push(0, -1, 0);
   uvs.push(0.5, 0.5);
   parts.push(0);
-  for (let i = 0; i <= segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
+  for (let ring = 1; ring <= rings; ring++) for (let i = 0; i <= segments; i++) {
+    const a = (i / segments) * Math.PI * 2, r = ring / rings, c = r * Math.cos(a), s = r * Math.sin(a);
     positions.push(c, 0, s);
     normals.push(0, -1, 0);
     uvs.push(0.5 + 0.5 * c, 0.5 + 0.5 * s);
     parts.push(0);
   }
   for (let i = 0; i < segments; i++) {
-    indices.push(centerIdx, centerIdx + 1 + i, centerIdx + 2 + i);
+    indices.push(0, 1 + i, 2 + i);
+    for (let ring = 0; ring < rings - 1; ring++) {
+      const inner = 1 + ring * (segments + 1) + i, outer = inner + segments + 1;
+      indices.push(inner, outer, outer + 1, inner, outer + 1, inner + 1);
+    }
   }
 
   // Curved vertical wall (`r = 1`, `y in [0,1]`, outward radial normals).
   const wallStart = positions.length / 3;
   for (let i = 0; i <= segments; i++) {
-    const u = i / segments;
-    const a = u * Math.PI * 2;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    positions.push(c, 0, s, c, 1, s);
-    normals.push(c, 0, s, c, 0, s);
-    uvs.push(u, 0, u, 1);
-    parts.push(1, 1);
+    const u = i / segments, a = u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    for (let j = 0; j <= CUTS; j++) {
+      positions.push(c, j / CUTS, s);
+      normals.push(c, 0, s);
+      uvs.push(u, j / CUTS);
+      parts.push(1);
+    }
   }
-  for (let i = 0; i < segments; i++) {
-    const a = wallStart + i * 2;
-    const d = a + 1;
-    const b = a + 2;
-    const c = a + 3;
-    indices.push(a, d, c, a, c, b);
+  for (let i = 0; i < segments; i++) for (let j = 0; j < CUTS; j++) {
+    const a = wallStart + i * (CUTS + 1) + j, b = a + CUTS + 1;
+    indices.push(a, a + 1, b + 1, a, b + 1, b);
   }
 
   const geometry = new BufferGeometry();
@@ -1321,7 +1301,8 @@ function configureChamberMesh<T extends Mesh>(mesh: T, name: string, renderOrder
 export function createSpatialChamber(
   scene: Scene,
   initialStyle: string = DEFAULT_CHAMBER_STYLE,
-  initialShape: ChamberShape = DEFAULT_CHAMBER_SHAPE
+  initialShape: ChamberShape = DEFAULT_CHAMBER_SHAPE,
+  lighting: SpatialLightingUniforms = createSpatialLightingUniforms()
 ): SpatialChamber {
   let currentStyle: ChamberStyle = normalizeChamberStyle(initialStyle);
   let currentShape: ChamberShape = initialShape;
@@ -1332,30 +1313,34 @@ export function createSpatialChamber(
   let lastBoundsStepAt = -Infinity;
   let cachedClusters: ChamberDoorwayCluster[] = [];
   let currentApertures: ChamberAperture[] = [];
-  let lastInput: ChamberSceneInput = { bodies: [], doorways: [], dimmingActive: false };
+  let lastInput: ChamberSceneInput = { bodies: [], doorways: [] };
   let isInteractive = false;
   let hoveredIndex = -1;
   let shadowCount = 0;
   let openingCount = 0;
-  let openingLight = 0;
   let apertureCount = 0;
   let shaftCount = 0;
 
   const cuboidGeometry = createOpenCuboidGeometry();
   const drumGeometry = createOpenDrumGeometry(48);
 
-  // 1. Shell material: calm Plinth-matte floor + BackSide Terrarium cutaway walls + antialiased architectural seams
-  //    + subtle opening-scaled interior ambient light (`uOpeningLight = n / (n + 3)`).
+  // 1. Shell material: calm matte floor and back walls with antialiased seams, lit by the room's own light and by the
+  //    sun that falls through its windows.
   const shellUniforms = {
     uIsDrum: { value: currentShape === "drum" ? 1 : 0 },
     uGroundLight: { value: 0 },
-    uOpeningLight: { value: 0 },
     uFloorColor: { value: new Color() },
     uWallColor: { value: new Color() },
     uWallLitColor: { value: new Color() },
     uSeamColor: { value: new Color() },
-    uApertureWashColor: { value: new Color() },
-    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() }
+    uPlaster: { value: new Color() },
+    uSun: { value: new Color() },
+    uRoomSpan: { value: 1 },
+    uSunLands: { value: Array.from({ length: MAX_WINDOW_ANCHORS }, () => new Vector4()) },
+    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
+    ...roomLightUniforms(lighting),
+    uWindowCount: lighting.uWindowCount, uWindowPos: lighting.uWindowPos, uWindowIn: lighting.uWindowIn,
+    uWindowSun: lighting.uWindowSun, uWindowHalf: lighting.uWindowHalf
   };
   const shellMaterial = new ShaderMaterial({
     transparent: true,
@@ -1368,7 +1353,20 @@ export function createSpatialChamber(
       varying vec2 vUv;
       varying float vPart;
       varying vec3 vOutwardNormal;
+      varying vec3 vWorldPos;
+      varying float vSunny;
+      uniform int uWindowCount;
+      uniform float uRoomSpan;
+      uniform vec4 uSunLands[${MAX_WINDOW_ANCHORS}];
+      ${ROOM_LIGHT_VERTEX_PARS}
       void main() {
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+        roomAt(vWorldPos);
+        // Whether sun may land by this corner; only there does a pixel ask the windows.
+        vSunny = 0.0;
+        for (int i = 0; i < ${MAX_WINDOW_ANCHORS}; i++) {
+          if (i < uWindowCount && uRoomLit > 0.5 && distance(vWorldPos, uSunLands[i].xyz) < uSunLands[i].w + 0.13 * uRoomSpan) vSunny = 1.0;
+        }
         vUv = uv;
         vPart = aPart;
         vOutwardNormal = normalize(normal);
@@ -1377,16 +1375,44 @@ export function createSpatialChamber(
     fragmentShader: `
       uniform float uIsDrum;
       uniform float uGroundLight;
-      uniform float uOpeningLight;
       uniform vec3 uFloorColor;
       uniform vec3 uWallColor;
       uniform vec3 uWallLitColor;
       uniform vec3 uSeamColor;
-      uniform vec3 uApertureWashColor;
+      uniform vec3 uPlaster;
+      uniform vec3 uSun;
       uniform vec3 uKeyLightDir;
+      uniform int uWindowCount;
+      uniform float uRoomSpan;
+      uniform vec3 uWindowPos[${MAX_WINDOW_ANCHORS}];
+      uniform vec3 uWindowIn[${MAX_WINDOW_ANCHORS}];
+      uniform vec3 uWindowSun[${MAX_WINDOW_ANCHORS}];
+      uniform vec3 uWindowHalf[${MAX_WINDOW_ANCHORS}];
+      ${ROOM_LIGHT_PARS}
       varying vec2 vUv;
       varying float vPart;
       varying vec3 vOutwardNormal;
+      varying vec3 vWorldPos;
+      varying float vSunny;
+
+      /** Sun on this spot: follow its way back and see whether it came in through a window. The farther, the softer. */
+      float sunAt(vec3 facing) {
+        float sun = 0.0;
+        for (int i = 0; i < ${MAX_WINDOW_ANCHORS}; i++) {
+          if (i >= uWindowCount) break;
+          vec3 way = uWindowSun[i], into = uWindowIn[i], back = vWorldPos - uWindowPos[i];
+          float face = -dot(way, facing), slant = dot(way, into);
+          if (face <= 0.0 || slant < 0.02) continue;
+          float along = dot(back, into) / slant;
+          if (along <= 0.0) continue;
+          vec3 at = back - way * along;
+          vec2 pane = abs(vec2(dot(at, vec3(into.z, 0.0, -into.x)), at.y)) / uWindowHalf[i].xy;
+          float soft = clamp(0.10 + 0.55 * along / uRoomSpan, 0.10, 0.70);
+          vec2 inside = 1.0 - smoothstep(vec2(0.62 - 0.5 * soft), vec2(0.62 + soft), pane * vec2(0.8, 0.9));
+          sun += inside.x * inside.y * (0.35 + 0.65 * face) * (1.0 - 0.45 * soft);
+        }
+        return min(sun, 1.0);
+      }
 
       float hairline(float dist, float widthPx) {
         float fw = max(fwidth(dist), 0.0005);
@@ -1396,11 +1422,8 @@ export function createSpatialChamber(
       void main() {
         // Because the mesh uses BackSide, inward-facing surface normal is the negation of outward geometry normal.
         vec3 inwardN = -normalize(vOutwardNormal);
-        // Opening-scaled sky-tinted ambient target: crisp luminous daylight on Paper (never yellow/muddy),
-        // and cool architectural luminance + subtle sky whisper on dark grounds (never brown over linear charcoal).
-        vec3 darkAmbient = uWallLitColor * 1.25 + uApertureWashColor * 0.015;
-        vec3 paperAmbient = mix(uWallLitColor, uApertureWashColor, 0.14);
-        vec3 skyAmbient = mix(darkAmbient, paperAmbient, uGroundLight);
+        vec3 room = roomLight(inwardN, 0.25) * uPlaster;
+        if (vSunny > 0.0) room += sunAt(inwardN) * uSun;
 
         if (vPart < 0.5) {
           // Calm Plinth-matte floor slab (automatically culled via BackSide when looking up from beneath floorY).
@@ -1418,12 +1441,11 @@ export function createSpatialChamber(
           vec2 floorDir = (vUv - 0.5) * 2.0;
           float lightGrad = clamp(0.5 + 0.5 * dot(floorDir, normalize(uKeyLightDir.xz + vec2(0.0001))), 0.0, 1.0);
           vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.14, 0.20, uGroundLight) * lightGrad);
-          float floorOpenLift = uOpeningLight * mix(0.12 + 0.14 * lightGrad, 0.07 + 0.08 * lightGrad, uGroundLight);
-          floorCol = mix(floorCol, skyAmbient, clamp(floorOpenLift, 0.0, 0.30));
-          float floorAlpha = mix(0.90, 0.92, uGroundLight);
+          floorCol = floorCol * mix(1.0, 0.72, uRoomLit) + room * 1.2;
+          float floorAlpha = max(uRoomLit, mix(0.90, 0.92, uGroundLight));
           float borderAlpha = border * mix(0.045, 0.08, uGroundLight);
           vec3 outCol = mix(floorCol, uSeamColor, clamp(borderAlpha / max(floorAlpha, 0.25), 0.0, 0.35));
-          float outAlpha = clamp(max(floorAlpha, borderAlpha), 0.0, 0.96);
+          float outAlpha = clamp(max(floorAlpha, borderAlpha), 0.0, mix(0.96, 1.0, uRoomLit));
           gl_FragColor = vec4(outCol, outAlpha);
           #include <colorspace_fragment>
           return;
@@ -1433,15 +1455,16 @@ export function createSpatialChamber(
         float h = clamp(vUv.y, 0.0, 1.0);
         float wallLight = clamp(0.5 + 0.5 * dot(inwardN, uKeyLightDir), 0.0, 1.0);
         vec3 wallCol = mix(uWallColor, uWallLitColor, wallLight * mix(0.90, 0.95, uGroundLight));
-        float wallOpenLift = uOpeningLight * mix(0.16 + 0.22 * h, 0.07 + 0.09 * h, uGroundLight) * (0.55 + 0.45 * wallLight);
-        wallCol = mix(wallCol, skyAmbient, clamp(wallOpenLift, 0.0, 0.34));
+        wallCol = wallCol * mix(1.0, 0.72, uRoomLit) + room * mix(0.72, 1.08, wallLight);
         float cornerSeam = uIsDrum > 0.5 ? 0.0 : hairline(min(vUv.x, 1.0 - vUv.x), 0.85) * 0.55;
         float baseSeam = hairline(h, 0.95) * 0.75;
-        float topFade = 1.0 - smoothstep(0.80, 1.0, h);
-        float baseFill = mix(0.70, 0.72, uGroundLight) * topFade;
+        // Against the bright of day a wall ends in an edge; against the dark it goes out.
+        float topFade = 1.0 - smoothstep(mix(0.80, 0.985, uRoomLit), 1.0, h);
+        // Solid where the room has its own light: what comes in comes through the windows.
+        float baseFill = max(uRoomLit, mix(0.70, 0.72, uGroundLight)) * topFade;
         float seamStrength = mix(0.045, 0.085, uGroundLight) * (1.0 - smoothstep(0.75, 1.0, h));
         float seam = max(cornerSeam, baseSeam) * seamStrength;
-        float outAlpha = clamp(max(baseFill, seam), 0.0, 0.90);
+        float outAlpha = clamp(max(baseFill, seam), 0.0, mix(0.90, 1.0, uRoomLit));
         if (outAlpha < 0.004) discard;
         vec3 outCol = mix(wallCol, uSeamColor, clamp(seam / max(outAlpha, 0.15), 0.0, 0.35));
         gl_FragColor = vec4(outCol, outAlpha);
@@ -1509,7 +1532,7 @@ export function createSpatialChamber(
         float coreWeight = mix(0.52, 0.08, smoothstep(0.03, 0.38, vSoftness));
         float core = exp(-3.2 * r2);
         float penumbra = exp(-2.05 * r2) * (1.0 - smoothstep(0.45, 1.0, sqrt(r2)));
-        float strength = mix(0.33, 0.155, uGroundLight);
+        float strength = mix(0.24, 0.155, uGroundLight);
         float a = (coreWeight * core + (1.0 - coreWeight) * penumbra) * vAlpha * strength;
         if (a < 0.004) discard;
         gl_FragColor = vec4(uShadowColor, clamp(a, 0.0, 0.36));
@@ -1528,6 +1551,7 @@ export function createSpatialChamber(
     uCoreColor: { value: new Color() },
     uWashColor: { value: new Color() },
     uSeamColor: { value: new Color() },
+    uOutside: { value: new Color() },
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
     uInteractive: { value: 0 },
@@ -1565,6 +1589,7 @@ export function createSpatialChamber(
       uniform vec3 uCoreColor;
       uniform vec3 uWashColor;
       uniform vec3 uSeamColor;
+      uniform vec3 uOutside;
       uniform float uGroundLight;
       uniform float uBeamDim;
       uniform float uInteractive;
@@ -1622,6 +1647,15 @@ export function createSpatialChamber(
         float edgeVis = edgeY * edgeX * graze;
         float visibility = mix(edgeVis, max(edgeVis, 0.6) * hardClipEdge, hovered);
         float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.30, uGroundLight) + frame * frameStrength) * vAlpha * dim * visibility;
+        // By day one looks out of a window into the light of the board; it dims only while something else is asked about.
+        if (uGroundLight < 0.5) {
+          float pane = inside * vAlpha * dim * visibility;
+          vec3 sky = mix(uOutside * (0.86 + 0.14 * verticalGrad), uCoreColor, 0.35 * hovered);
+          gl_FragColor = vec4(mix(col, sky, clamp(pane * 1.2, 0.0, 1.0)), max(clamp(a, 0.0, 0.9), 0.96 * pane));
+          if (gl_FragColor.a < 0.004) discard;
+          #include <colorspace_fragment>
+          return;
+        }
         if (a < 0.004) discard;
         float restCap = mix(0.22, 0.30, uGroundLight);
         float activeCap = mix(mix(0.58, 0.72, uGroundLight), 0.88, hovered);
@@ -1734,10 +1768,11 @@ export function createSpatialChamber(
         vec3 v = normalize(vViewDir);
         float edge = pow(clamp(abs(dot(n, v)), 0.0, 1.0), 1.85);
         float startFade = smoothstep(0.0, 0.12, vAlong);
-        float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
+        float endFade = mix(1.0, 0.45, vAlong);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        // Shafts show only while their own doorway is hovered, so hovering a code cluster never blasts beams across it.
-        float baseAlpha = hovered * mix(0.24, 0.28, uGroundLight);
+        // By day a faint beam goes from the window to the file that carries the opening and on to the floor; its own
+        // window hovered, it brightens. On a light ground it shows only then.
+        float baseAlpha = mix(mix(0.085, 0.0, uGroundLight), mix(0.24, 0.28, uGroundLight), hovered);
         float dim = mix(uBeamDim, 1.0, hovered);
         float a = edge * startFade * endFade * nearCam * wallFacing * roomFeather * vOpacity * dim * baseAlpha;
         if (a < 0.002) discard;
@@ -1785,7 +1820,9 @@ export function createSpatialChamber(
     shellUniforms.uWallColor.value.set(tokens.wallColor);
     shellUniforms.uWallLitColor.value.set(tokens.wallLitColor);
     shellUniforms.uSeamColor.value.set(tokens.seamColor);
-    shellUniforms.uApertureWashColor.value.set(tokens.apertureWashColor);
+    shellUniforms.uPlaster.value.set(tokens.plasterColor);
+    shellUniforms.uSun.value.set(tokens.apertureCoreColor).multiplyScalar(0.5 * rig.outsideStrength);
+    apertureUniforms.uOutside.value.set(rig.outsideColor).multiplyScalar(0.35 + 0.6 * rig.outsideStrength);
     shellUniforms.uKeyLightDir.value.set(skyDir[0], skyDir[1], skyDir[2]).normalize();
 
     shadowUniforms.uShadowColor.value.set(tokens.shadowColor);
@@ -1796,8 +1833,9 @@ export function createSpatialChamber(
     apertureUniforms.uSeamColor.value.set(tokens.seamColor);
     apertureUniforms.uGroundLight.value = lightFlag;
 
-    shaftUniforms.uShaftColor.value.set(tokens.shaftColor);
-    shaftUniforms.uCoreColor.value.set(tokens.apertureCoreColor);
+    // Sunlit air is nearly white. A beam in the sun's own colour goes olive over a grey wall.
+    shaftUniforms.uShaftColor.value.set(tokens.lightGround ? tokens.shaftColor : blendHex(tokens.apertureCoreColor, currentPalette.world.light.board, 0.6));
+    shaftUniforms.uCoreColor.value.set(tokens.lightGround ? tokens.apertureCoreColor : blendHex(tokens.apertureCoreColor, currentPalette.world.light.board, 0.45));
     shaftUniforms.uGroundLight.value = lightFlag;
   };
 
@@ -1812,8 +1850,6 @@ export function createSpatialChamber(
     currentApertures = [];
     clearHover();
     shadowCount = openingCount = apertureCount = shaftCount = 0;
-    openingLight = 0;
-    shellUniforms.uOpeningLight.value = 0;
     shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
     shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
   };
@@ -1830,11 +1866,10 @@ export function createSpatialChamber(
     // 1. Place the BackSide cutaway shell and scale interior ambient light by distinct visible openings (`n / (n + 3)`).
     if (recluster) {
       openingCount = countDistinctDoorways(lastInput.doorways);
-      openingLight = chamberOpeningLight(openingCount);
-      shellUniforms.uOpeningLight.value = openingLight;
     }
     shellMesh.position.set(bounds.cx, bounds.floorY, bounds.cz);
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
+    shellUniforms.uRoomSpan.value = 2 * bounds.halfW;
     shellMesh.updateMatrixWorld();
     shellMesh.visible = true;
 
@@ -1907,7 +1942,10 @@ export function createSpatialChamber(
 
       // Orient tapered light shaft along `+Y` from wall aperture anchor to target doorway cluster.
       tmpPos.set(ap.anchor[0], ap.anchor[1], ap.anchor[2]);
-      tmpDir.set(ap.target[0] - ap.anchor[0], ap.target[1] - ap.anchor[1], ap.target[2] - ap.anchor[2]);
+      const way = sunWay(ap), lands = strikes(ap.anchor, way, bounds);
+      // A slanting beam draws its patch out, by as much as it leans to what it strikes.
+      shellUniforms.uSunLands.value[i].set(...lands, Math.min(0.5 * bounds.halfW, Math.max(ap.width, ap.height)));
+      tmpDir.set(lands[0] - ap.anchor[0], lands[1] - ap.anchor[1], lands[2] - ap.anchor[2]);
       const length = tmpDir.length();
       if (length > 1e-4) {
         tmpDir.divideScalar(length);
@@ -2016,7 +2054,7 @@ export function createSpatialChamber(
       boundsMotion = createChamberBoundsMotion();
       lastBoundsStepAt = -Infinity;
       cachedClusters = [];
-      lastInput = { bodies: [], doorways: [], dimmingActive: false };
+      lastInput = { bodies: [], doorways: [] };
       hideAll();
     },
     setInteractive(interactive: boolean): void {
@@ -2103,7 +2141,6 @@ export function createSpatialChamber(
         bounds: currentBounds ? { ...currentBounds } : null,
         shadowCount,
         openingCount,
-        openingLight,
         apertureCount,
         shaftCount,
         drawCalls

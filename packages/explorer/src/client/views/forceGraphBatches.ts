@@ -22,36 +22,25 @@ import { createClouds, type Leaning } from "./forceGraphClouds";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import {
   applySpatialLightingUniforms,
-  CLUSTER_EMIT_OPACITY_FLOOR,
-  computeClusterLights,
-  computeDoorLights,
   createSpatialLightingUniforms,
-  DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS,
-  DOOR_BOUNCE_OPACITY_FLOOR,
   externalDoorwayOpeningCount,
-  MAX_DOOR_LIGHTS,
+  ROOM_LIGHT_PARS,
+  ROOM_LIGHT_VERTEX_PARS,
+  roomLightUniforms,
   SPATIAL_LIGHTING_FRAGMENT,
   SPATIAL_LIGHTING_FRAGMENT_PARS,
   SPATIAL_LIGHTING_VERTEX,
   SPATIAL_LIGHTING_VERTEX_PARS,
   spatialLightRig,
-  uploadClusterLights,
-  uploadDoorLights,
-  uploadWindowAnchors,
-  type ChamberShape,
-  type ClusterBounceLight,
-  type ClusterLightBody,
-  type DoorwayBounceLight,
   type DoorwayCandidateNode,
-  type DoorwayLightBody,
   type SpatialLightingUniforms,
-  type WindowAnchorPoint,
   type WorldSky
 } from "./forceGraphLighting";
 import { collectMembraneGroups, membranePaletteTokens, OUTER_SKIN_AREA_END, OUTER_SKIN_AREA_START, OUTER_SKIN_MAX_ATTENUATION, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { computeKindWeights, hullExit, mergeWrappers, unitChamberSdf, wrapperAt, type ChamberSdfMesh, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
+import type { ChamberShape, RoomBody } from "./roomLight";
 
 /** Default independent frostedness for veiled concave electron-density leaf chambers (2026-12-06; concave SDF 2026-12-14). */
 export const DEFAULT_VEIL_FROST = 0.65;
@@ -373,18 +362,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let worldSky: WorldSky = "sun";
   let roomShape: ChamberShape = "cube";
   let attentionIsolatedState = false;
-  let explicitClusterLights: readonly ClusterBounceLight[] | null = null;
-  let computedClusterLights: ClusterBounceLight[] = [];
-  let computedDoorLights: DoorwayBounceLight[] = [];
   let lightRevision = 0;
-  let lastLightSignature = "";
-  let lastLightComputeAt = -Infinity;
-  let clusterLightsPending = false;
-  let lastDoorLightSignature = "";
-  let lastDoorLightComputeAt = -Infinity;
-  let doorLightsPending = false;
-  let lastWindowCount = 0;
-  let lastLightGround = false;
   let lastChamberSignature = "";
   let membraneDataRevision = 0;
   let lastMembraneEnabledNodes = 0;
@@ -393,7 +371,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let lastMembraneFlowLinks = 0;
   let lastMembraneFlowLinkHash = 0;
   let lastUnitDoorways: ChamberDoorwayPoint[] = [];
-  let lastUnitDoorLightBodies: DoorwayLightBody[] = [];
+  let lastUnitLit: RoomBody[] = [];
+  let lastUnitPosHash = 0;
   let lastWrapperBodies: Array<ChamberBody & { seed: string }> = [];
   let hoveredUnitId: string | null = null;
   let selectedUnitId: string | null = null;
@@ -410,10 +389,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     fogUniforms.uSceneGround.value.set(scenePalette.ground);
     const rig = applySpatialLightingUniforms(lightingUniforms, palette, worldSky);
     fogUniforms.uGroundLight.value = rig.lightGround ? 1 : 0;
-    lastLightGround = rig.lightGround;
-    uploadClusterLights(lightingUniforms, explicitClusterLights ?? computedClusterLights, rig.lightGround);
-    lastDoorLightSignature = "";
-    lastDoorLightComputeAt = -Infinity;
   };
   paintSpheres();
   /**
@@ -506,9 +481,9 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // spheres, and dense crossing wire clusters never z-fight (2026-12-07).
   const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true, true), 8, true, true);
   const lineSource = new MeshLambertMaterial({ transparent: true, depthWrite: false, depthTest: true });
-  const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource, fogUniforms), 9, false, true);
+  const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource, fogUniforms, lightingUniforms.uRoomMean), 9, false, true);
   // Pooled 1-draw-call live wires for In-Place Interior Peek (`count = 0` and hidden when not peeking).
-  const peekWireMaterial = screenWireMaterial(lineSource, fogUniforms, true);
+  const peekWireMaterial = screenWireMaterial(lineSource, fogUniforms, lightingUniforms.uRoomMean, true);
   lineSource.dispose();
   let peekWireCap = 1;
   const initPeekWireGeometry = (cap: number): BufferGeometry => {
@@ -810,7 +785,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     appearanceDirty = true;
     lightRevision++;
     membraneDataRevision++;
-    lastLightComputeAt = -Infinity;
   };
   const depthOf = (x: number, y: number, z: number): number => {
     const e = projection.elements;
@@ -1064,87 +1038,14 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     lastMembraneFlowLinks = membraneFlowLinks;
     lastMembraneFlowLinkHash = membraneFlowLinkHash;
     lastChamberSignature = `${lightRevision}|${roomShape}|${attentionIsolatedState ? 1 : 0}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastWrapperBodies.length}|${lastUnitDoorways.length}|${Math.fround(lastUnitPosHash)}`;
-    syncClusterLights(nodePosHash);
-    syncDoorLights(nodePosHash);
   };
-  /** Recompute up to 6 prominent cluster bounce light sources ONLY when settled positions or appearance change (never per camera orbit frame). */
   const srgbToLinear = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-  let lastUnitLightBodies: ClusterLightBody[] = [];
-  let lastUnitPosHash = 0;
-  const syncClusterLights = (nodePosHash: number): void => {
-    if (explicitClusterLights !== null || lastLightGround) return;
-    const signature = `${lightRevision}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastUnitLightBodies.length}|${Math.fround(lastUnitPosHash)}`;
-    const now = typeof performance !== "undefined" ? performance.now() : 0;
-    if (signature === lastLightSignature) {
-      if (!clusterLightsPending) return;
-    } else {
-      lastLightSignature = signature;
-      if (now - lastLightComputeAt < 110) {
-        clusterLightsPending = true;
-        return;
-      }
-    }
-    clusterLightsPending = false;
-    lastLightComputeAt = now;
-    const bodies: ClusterLightBody[] = [];
-    const hollow = nodes.hollow!;
-    for (let i = 0; i < nodes.entries.length; i++) {
-      if (!nodes.enabled[i] || hollow[i]) continue;
-      const at = i * 5, opacity = nodes.appearance[at + 3];
-      if (opacity <= CLUSTER_EMIT_OPACITY_FLOOR) continue;
-      const p = i * 3;
-      bodies.push({
-        x: positions[p], y: positions[p + 1], z: positions[p + 2],
-        radius: nodes.appearance[at + 4],
-        r: nodes.appearance[at], g: nodes.appearance[at + 1], b: nodes.appearance[at + 2],
-        opacity
-      });
-    }
-    for (let i = 0; i < lastUnitLightBodies.length; i++) bodies.push(lastUnitLightBodies[i]);
-    computedClusterLights = computeClusterLights(bodies);
-    uploadClusterLights(lightingUniforms, computedClusterLights, false);
-  };
-  /** Recompute up to 8 local fluorescent doorway bounce emitters ONLY when settled positions or appearance change (0 orbit CPU cost). */
-  const syncDoorLights = (nodePosHash: number): void => {
-    const signature = `${lightRevision}|${worldSky}|${lastLightGround ? 1 : 0}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastUnitDoorLightBodies.length}|${Math.fround(lastUnitPosHash)}`;
-    const now = typeof performance !== "undefined" ? performance.now() : 0;
-    if (signature === lastDoorLightSignature) {
-      if (!doorLightsPending) return;
-    } else {
-      lastDoorLightSignature = signature;
-      if (now - lastDoorLightComputeAt < 110) {
-        doorLightsPending = true;
-        return;
-      }
-    }
-    doorLightsPending = false;
-    lastDoorLightComputeAt = now;
-    const bodies: DoorwayLightBody[] = [];
-    const hollow = nodes.hollow!;
-    const doorway = nodes.doorway!;
-    for (let i = 0; i < nodes.entries.length; i++) {
-      if (!nodes.enabled[i] || hollow[i] || !doorway[i]) continue;
-      const at = i * 5, opacity = nodes.appearance[at + 3];
-      if (!(opacity > DOOR_BOUNCE_OPACITY_FLOOR)) continue;
-      const p = i * 3;
-      bodies.push({
-        x: positions[p], y: positions[p + 1], z: positions[p + 2],
-        radius: drawnRadii[i] || nodes.appearance[at + 4],
-        r: nodes.appearance[at], g: nodes.appearance[at + 1], b: nodes.appearance[at + 2],
-        opacity
-      });
-    }
-    for (let i = 0; i < lastUnitDoorLightBodies.length; i++) bodies.push(lastUnitDoorLightBodies[i]);
-    computedDoorLights = computeDoorLights(bodies, activePalette(), worldSky);
-    uploadDoorLights(lightingUniforms, computedDoorLights);
-  };
   /** Update zero-copy local-space concave SDF wrappers: upload vertices only on membership change, stream DataTexture per frame. */
   const updateWrappers = (camera: Camera): void => {
     // Off, with nothing drawn, is the picture as it was before wrappers: nothing is written.
     if (wrapperLook === "off" && !wrappers.visible && !unitFiles.visible && !unitBalloons.visible) {
-      lastUnitLightBodies = [];
       lastUnitDoorways = [];
-      lastUnitDoorLightBodies = [];
+      lastUnitLit = [];
       lastWrapperBodies = [];
       lastDrawnUnitFiles = [];
       lastUnitPosHash = 0;
@@ -1597,9 +1498,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     };
     // Collect luminous interior units (open shell files + veiled community bags) for dark-ground cluster bounce,
     // plus wrapper bodies and contained doorway positions for the architectural chamber.
-    const unitBodies: ClusterLightBody[] = [];
+    const unitBodies: RoomBody[] = [];
     const unitDoors: ChamberDoorwayPoint[] = [];
-    const unitDoorLights: DoorwayLightBody[] = [];
     const wrapperBodies: Array<ChamberBody & { seed: string }> = [];
     let uHash = 0;
     for (let i = 0; i < wrapperDrawn.ranges.length; i++) {
@@ -1615,16 +1515,10 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       if (f.doorway > 0 && f.alpha > 0.01) {
         uHash += Math.fround(f.x) * 1.13 + Math.fround(f.y) * 2.37 + Math.fround(f.z) * 3.71;
         unitDoors.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, opacity: f.alpha, fileId: f.id, openingCount: f.openingCount });
-        if (!f.hollow) {
-          unitDoorLights.push({
-            x: f.x, y: f.y, z: f.z, radius: f.radius,
-            r: f.color.r, g: f.color.g, b: f.color.b, opacity: f.alpha
-          });
-        }
       }
       if (f.hollow || f.alpha <= 0.01) continue;
       uHash += Math.fround(f.x) * 1.13 + Math.fround(f.y) * 2.37 + Math.fround(f.z) * 3.71;
-      unitBodies.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, r: f.color.r, g: f.color.g, b: f.color.b, opacity: f.alpha });
+      unitBodies.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, r: f.color.r, g: f.color.g, b: f.color.b, doorway: f.doorway > 0 });
     }
     for (let i = 0; i < balloons.length; i++) {
       const b = balloons[i];
@@ -1635,14 +1529,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       if (!b.veil || b.alpha <= 0.01) continue;
       uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;
       unitBodies.push({
-        x: b.x, y: b.y, z: b.z, radius: b.radius,
-        r: srgbToLinear(b.tintR), g: srgbToLinear(b.tintG), b: srgbToLinear(b.tintB),
-        opacity: b.alpha, weight: 0.45
+        x: b.x, y: b.y, z: b.z, radius: 0.67 * b.radius,
+        r: srgbToLinear(b.tintR), g: srgbToLinear(b.tintG), b: srgbToLinear(b.tintB), doorway: false
       });
     }
-    lastUnitLightBodies = unitBodies;
+    lastUnitLit = unitBodies;
     lastUnitDoorways = unitDoors;
-    lastUnitDoorLightBodies = unitDoorLights;
     lastWrapperBodies = wrapperBodies;
     lastUnitPosHash = uHash;
   };
@@ -1928,12 +1820,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     applySpatialLightingUniforms(lightingUniforms, activePalette(), worldSky);
     applyWrapperPalette();
     applyBalloonPalette();
-    lastDoorLightSignature = "";
-    lastDoorLightComputeAt = -Infinity;
-  };
-  const setWindowAnchors = (anchors: readonly WindowAnchorPoint[]): void => {
-    lastWindowCount = anchors.length;
-    uploadWindowAnchors(lightingUniforms, anchors);
   };
   const setAttentionIsolated = (isolated: boolean): boolean => {
     const next = Boolean(isolated);
@@ -1948,19 +1834,15 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     appearanceDirty = true;
     lightRevision++;
     membraneDataRevision++;
-    lastLightComputeAt = -Infinity;
   };
   const chamberSignature = (): string => lastChamberSignature;
   const collectChamberScene = (): ChamberSceneInput => {
     const wrappedSet = new Set<string>();
     const bodies: ChamberBody[] = [];
-    let activeCount = 0;
-    let dimmedCount = 0;
     for (let i = 0; i < lastWrapperBodies.length; i++) {
       const wb = lastWrapperBodies[i];
       wrappedSet.add(wb.seed);
       bodies.push(wb);
-      if (wb.opacity > 0.35) activeCount++; else dimmedCount++;
     }
     const doorways: ChamberDoorwayPoint[] = lastUnitDoorways.slice();
     const doorwayFlags = nodes.doorway!;
@@ -1982,14 +1864,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         }
         if (!wrappedSet.has(entry.data.id)) {
           bodies.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity, doorway: isDoor });
-          if (opacity > 0.35) activeCount++; else dimmedCount++;
         }
       }
     }
     return {
       bodies,
       doorways,
-      dimmingActive: dimmedCount > 0 && dimmedCount >= activeCount,
       attentionIsolated: attentionIsolatedState
     };
   };
@@ -2058,15 +1938,16 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     return Math.min(1, nodes.appearance[index * 5 + 3] / 0.94);
   };
 
-  const setClusterLights = (lights: readonly ClusterBounceLight[] | null): void => {
-    explicitClusterLights = lights ? lights.slice() : null;
-    if (explicitClusterLights !== null) {
-      uploadClusterLights(lightingUniforms, explicitClusterLights, lastLightGround);
-    } else {
-      lastLightSignature = "";
-      lastLightComputeAt = -Infinity;
-      uploadClusterLights(lightingUniforms, computedClusterLights, lastLightGround);
+  /** Every file drawn, free or in a closed folder's skin, as something that passes light on: where it is and its colour, however dim it is drawn. */
+  const collectLit = (): RoomBody[] => {
+    const lit = lastUnitLit.slice(), wrapped = new Set(lastWrapperBodies.map(body => body.seed));
+    for (let i = 0; i < nodes.entries.length; i++) {
+      if (!nodes.enabled[i] || nodes.hollow![i] || wrapped.has(nodes.entries[i].data.id)) continue;
+      const p = 3 * i, at = 5 * i;
+      lit.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius: nodes.appearance[at + 4],
+        r: nodes.appearance[at], g: nodes.appearance[at + 1], b: nodes.appearance[at + 2], doorway: nodes.doorway![i] > 0 });
     }
+    return lit;
   };
   return {
     nodes, lines, arrows, rings, backing, wrappers, lightingUniforms,
@@ -2074,11 +1955,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper,
     pickUnitFile, setHoveredUnit, setSelectedUnit, getUnitFilePositions, getAllDrawnUnitFiles, setPeekWires,
     setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape,
-    setWindowAnchors, setAttentionIsolated,
-    doorLightCount: () => lightingUniforms.uDoorLightCount.value,
-    windowCount: () => lastWindowCount,
-    chamberSignature, collectChamberScene, membraneGeometrySignature, collectMembraneScene, nodeAlphaOf, setClusterLights,
-    invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; lastDoorLightComputeAt = -Infinity; },
+    setAttentionIsolated, chamberSignature, collectChamberScene, collectLit, membraneGeometrySignature, collectMembraneScene, nodeAlphaOf,
+    invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       ports.recolour();
@@ -2087,8 +1965,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       applyBalloonPalette();
       appearanceDirty = true;
       lightRevision++;
-      lastLightComputeAt = -Infinity;
-      lastDoorLightComputeAt = -Infinity;
     },
     dispose(): void {
     ports.dispose(); clouds.dispose();
@@ -2213,16 +2089,13 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: Spa
       uChanged: { value: new Color() },
       uHoverRim: { value: new Color() },
       uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
-      uDoorLightCount: lighting.uDoorLightCount,
-      uDoorLightPosRad: lighting.uDoorLightPosRad,
-      uDoorLightColInt: lighting.uDoorLightColInt,
-      uDoorwayWash: lighting.uDoorwayWash
+      ...roomLightUniforms(lighting)
     },
     vertexShader: `
       attribute float wrapperGroup;
       uniform sampler2D uWrapperData;
       uniform float uWrapperDataInvWidth;
-      varying vec3 vWorldPos;
+      ${ROOM_LIGHT_VERTEX_PARS}
       varying vec3 vNormal;
       varying vec3 vView;
       varying float vAlpha;
@@ -2234,7 +2107,7 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: Spa
         vec4 xform = texture2D(uWrapperData, vec2(u, 0.25));
         vec4 style = texture2D(uWrapperData, vec2(u, 0.75));
         vec3 worldPos = xform.xyz + position * xform.w;
-        vWorldPos = worldPos;
+        roomAt(worldPos);
         vec4 view = modelViewMatrix * vec4(worldPos, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-view.xyz);
@@ -2259,8 +2132,7 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: Spa
       uniform vec3 uChanged;
       uniform vec3 uHoverRim;
       uniform vec3 uKeyLightDir;
-      ${DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS}
-      varying vec3 vWorldPos;
+      ${ROOM_LIGHT_PARS}
       varying vec3 vNormal;
       varying vec3 vView;
       varying float vAlpha;
@@ -2291,30 +2163,11 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: Spa
         float paperAlpha = paperFace + 0.60 * fresnel + 0.22 * paperEdge;
         float alpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * sideFactor, 0.0, mix(0.68, 0.72, uGroundLight));
 
-        // Internal fluorescent doorway bounce softly illuminates clear glass rims from within.
-        if (uDoorLightCount > 0) {
-          vec3 doorGlow = vec3(0.0);
-          for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
-            if (di >= uDoorLightCount) break;
-            vec3 dVec = vWorldPos - uDoorLightPosRad[di].xyz;
-            float d2 = dot(dVec, dVec);
-            float rad = max(uDoorLightPosRad[di].w, 16.0);
-            if (d2 > rad * rad * 5.2) continue;
-            float dist = sqrt(max(d2, 0.0001));
-            float cut = 1.0 - smoothstep(0.55 * rad, 2.2 * rad, dist);
-            float prox = ((rad * rad) / (d2 + rad * rad * 0.55)) * cut;
-            doorGlow += uDoorLightColInt[di].rgb * (uDoorLightColInt[di].w * prox);
-          }
-          float glowMag = length(doorGlow);
-          if (glowMag > 0.001) {
-            if (uGroundLight > 0.5) {
-              float paperMix = clamp(glowMag * 0.26 * (0.35 + 0.65 * fresnel), 0.0, 0.25);
-              color = mix(color, mix(uRimColor, uDoorwayWash, 0.58), paperMix);
-            } else {
-              color += doorGlow * (0.34 + 0.78 * fresnel);
-              alpha = clamp(alpha + glowMag * (0.052 + 0.18 * fresnel) * sideFactor, 0.0, 0.78);
-            }
-          }
+        // Glass takes the light of the room at its edges.
+        if (uRoomLit > 0.5) {
+          vec3 room = roomLight(n * mat3(viewMatrix), 0.7);
+          color = color * 0.72 + room * (0.22 + 0.62 * fresnel);
+          alpha = clamp(alpha + max(room.r, max(room.g, room.b)) * (0.02 + 0.10 * fresnel) * sideFactor, 0.0, 0.78);
         }
 
         float hoverRim = vHover * pow(rim, 2.6);
@@ -2361,17 +2214,14 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number, lighting: 
       uKindTest: { value: new Color() },
       uKindDoc: { value: new Color() },
       uKindOther: { value: new Color() },
-      uDoorLightCount: lighting.uDoorLightCount,
-      uDoorLightPosRad: lighting.uDoorLightPosRad,
-      uDoorLightColInt: lighting.uDoorLightColInt,
-      uDoorwayWash: lighting.uDoorwayWash
+      ...roomLightUniforms(lighting)
     },
     vertexShader: `
       attribute float aChamberGroup;
       attribute vec4 aKindWeights;
       uniform sampler2D uBalloonData;
       uniform float uBalloonDataInvWidth;
-      varying vec3 vWorldPos;
+      ${ROOM_LIGHT_VERTEX_PARS}
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec4 vKindWeights;
@@ -2384,7 +2234,7 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number, lighting: 
         vec4 xform = texture2D(uBalloonData, vec2(u, 0.25));
         vec4 style = texture2D(uBalloonData, vec2(u, 0.75));
         vec3 worldPos = xform.xyz + position * xform.w;
-        vWorldPos = worldPos;
+        roomAt(worldPos);
         vec4 view = modelViewMatrix * vec4(worldPos, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-view.xyz);
@@ -2407,8 +2257,7 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number, lighting: 
       uniform vec3 uKindTest;
       uniform vec3 uKindDoc;
       uniform vec3 uKindOther;
-      ${DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS}
-      varying vec3 vWorldPos;
+      ${ROOM_LIGHT_PARS}
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec4 vKindWeights;
@@ -2462,38 +2311,12 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number, lighting: 
           alpha = clamp(mix(darkInner, paperInner, uGroundLight) * sideFactor, 0.0, mix(0.36, 0.28, uGroundLight));
         }
 
-        // Local fluorescent doorway bounce: warms unveiled glass rims and diffuses softly through uFrost veiled shells.
-        if (uDoorLightCount > 0) {
-          vec3 doorGlow = vec3(0.0);
-          for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
-            if (di >= uDoorLightCount) break;
-            vec3 dVec = vWorldPos - uDoorLightPosRad[di].xyz;
-            float d2 = dot(dVec, dVec);
-            float rad = max(uDoorLightPosRad[di].w, 16.0);
-            if (d2 > rad * rad * 5.2) continue;
-            float dist = sqrt(max(d2, 0.0001));
-            float cut = 1.0 - smoothstep(0.55 * rad, 2.2 * rad, dist);
-            float prox = ((rad * rad) / (d2 + rad * rad * 0.55)) * cut;
-            doorGlow += uDoorLightColInt[di].rgb * (uDoorLightColInt[di].w * prox);
-          }
-          float glowMag = length(doorGlow);
-          if (glowMag > 0.001) {
-            if (vVeil > 0.5) {
-              float scatter = 0.28 + 0.58 * frost;
-              if (uGroundLight > 0.5) {
-                color = mix(color, max(color, uDoorwayWash), clamp(glowMag * 0.26 * scatter, 0.0, 0.25));
-              } else {
-                color += doorGlow * (0.54 * scatter + 0.38 * activeFresnel);
-              }
-            } else {
-              if (uGroundLight > 0.5) {
-                color = mix(color, mix(uRimColor, uDoorwayWash, 0.55), clamp(glowMag * 0.26 * (0.35 + 0.65 * activeFresnel), 0.0, 0.25));
-              } else {
-                color += doorGlow * (0.30 + 0.68 * activeFresnel);
-                alpha = clamp(alpha + glowMag * (0.038 + 0.15 * activeFresnel), 0.0, 0.58);
-              }
-            }
-          }
+        // Clear glass takes the light of the room at its edges, frosted glass all through.
+        if (uRoomLit > 0.5) {
+          vec3 room = roomLight(n * mat3(viewMatrix), 0.7);
+          float taken = vVeil > 0.5 ? 0.30 * (0.4 + 0.6 * frost) + 0.30 * activeFresnel : 0.18 + 0.52 * activeFresnel;
+          color = color * mix(0.72, 0.80, step(0.5, vVeil)) + (vVeil > 0.5 ? mix(color, vec3(0.6), 0.4) : vec3(1.0)) * room * taken;
+          if (vVeil < 0.5) alpha = clamp(alpha + max(room.r, max(room.g, room.b)) * (0.015 + 0.08 * activeFresnel), 0.0, 0.58);
         }
 
         float edge = 1.0 - smoothstep(0.0, 2.5 * fwidth(facing), facing);
@@ -2575,11 +2398,12 @@ function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { val
 function screenWireMaterial(
   source: MeshLambertMaterial,
   fogUniforms: { uSceneGround: { value: Color }; uFogNear: { value: number }; uFogFar: { value: number }; uGroundLight: { value: number } },
+  roomMean: { value: number },
   endpointGradient = false
 ): LineMaterial {
   const material = new LineMaterial();
   material.uniforms.spatialWidthScale = { value: 1 };
-  Object.assign(material.uniforms, fogUniforms);
+  Object.assign(material.uniforms, fogUniforms, { uRoomMean: roomMean });
   // Copy the base material's blending/depth/clipping rules without replacing the line shader or its uniforms.
   Material.prototype.copy.call(material, source);
   material.vertexColors = false; // RGB comes from the instance attribute, not the line addon's endpoint colours.
@@ -2627,11 +2451,13 @@ function screenWireMaterial(
     .replace("vec4 mvPosition = ( position.y < 0.5 ) ? start : end; // this is an approximation", "vec4 mvPosition = ( position.y < 0.5 ) ? start : end;\nvViewDepth = -mvPosition.z;");
   material.fragmentShader = material.fragmentShader
     .replace("#include <color_fragment>", "")
-    .replace("uniform float opacity;", "uniform float opacity;\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uGroundLight;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;")
+    .replace("uniform float opacity;", "uniform float opacity;\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uGroundLight;\nuniform float uRoomMean;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;")
     .replace("gl_FragColor = vec4( diffuseColor.rgb, alpha );", `
       float wireFog = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * mix(0.76, 0.54, uGroundLight);
       vec3 wireColor = mix(diffuseColor.rgb * vSpatialColor, uSceneGround, wireFog);
       float wireOpacity = uGroundLight > 0.5 && vSpatialOpacity > 0.125 ? mix(vSpatialOpacity, min(0.92, pow(vSpatialOpacity, 0.80) * 1.18), 0.72) : vSpatialOpacity;
+      // A quiet line on a lit wall would sink into it: it gains as the wall does, and a strong one stays as it is.
+      wireOpacity = max(wireOpacity, min(0.72, wireOpacity * (1.0 + 2.6 * uRoomMean)));
       float outAlpha = alpha * wireOpacity * (1.0 - mix(0.70, 0.46, uGroundLight) * wireFog);
       gl_FragColor = vec4( wireColor, outAlpha );`);
   return material;

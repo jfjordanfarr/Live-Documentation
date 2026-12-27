@@ -27,13 +27,13 @@ import {
   type DirectoryConduit
 } from "./directory-conduits";
 import { isPairLine, linksOf } from "./directory-flow";
-import { measureElementBounds, measureElementsBounds, withTransformReset } from "./layout-measure";
+import { measureExtents, withTransformReset, type LayoutExtents } from "./layout-measure";
 import { effectiveReads, isMirrored, shownSpan, spanInLayout, type LayoutSpan } from "./reading-direction";
 import { returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
 import type { LocalViewRuntime, WireLayer } from "./runtime";
 import type { PathResult } from "./state";
 import { attendConnections, registerWireRoute, releaseConnections, syncWireFlowPulses } from "./symbol-highlight";
-import type { ColumnRole, LayoutExtents, LocalEdge } from "./types";
+import type { ColumnRole, LocalEdge } from "./types";
 import { setAnswer, type WireAnswer } from "./wire-answers";
 import { gatheredWidth, NODE_HUB, referencesOf, wireDescription } from "./wire-gathering";
 import { markStrokes } from "./wire-marks";
@@ -110,18 +110,6 @@ function cardEdgesOf(provider: AnchorMeasurement, consumer: AnchorMeasurement, b
   return { provider: provider.cardRight - bounds.left, consumer: consumer.cardLeft - bounds.left };
 }
 
-/** Measures layout extents using an already-reset container rect (mirrors `computeLayoutExtents`). */
-function measureExtentsInReset(contentRoot: HTMLElement | null, containerRect: DOMRect): LayoutExtents | null {
-  if (!contentRoot) return null;
-  const trackedElements = contentRoot.querySelectorAll<HTMLElement>(
-    ".layout-node, .layout-box, .node-card, .thing-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label"
-  );
-  const content = measureElementsBounds(trackedElements, containerRect);
-  if (!content) return null;
-  const focus = measureElementBounds(contentRoot.querySelector<HTMLElement>(".node-card.local-focus"), containerRect);
-  return { content, focus };
-}
-
 /**
  * Draw every Local Map scope with the shared directory-aware router. The
  * wires' elements are kept by key across drawings and their geometry written
@@ -149,7 +137,7 @@ export function drawConnections(context: ConnectionsContext): number {
 
   // SINGLE DOM-READ PASS: all geometry reads execute inside one transform reset before any DOM/SVG writes.
   const measured = withTransformReset(runtime.container, containerRect => {
-    const extents = measureExtentsInReset(runtime.contentRoot, containerRect);
+    const extents = measureExtents(runtime.contentRoot, containerRect);
     if (!extents) {
       return {
         extents: null as LayoutExtents | null,
@@ -342,7 +330,7 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
   }
   const { runtime, state, branches } = context;
   const measured = withTransformReset(runtime.container, containerRect => {
-    const extents = measureExtentsInReset(runtime.contentRoot, containerRect);
+    const extents = measureExtents(runtime.contentRoot, containerRect);
     if (!extents) {
       return {
         extents: null as LayoutExtents | null,
@@ -1476,7 +1464,7 @@ export function refreshHoverWires(context: ConnectionsContext): void {
   }
 
   const measured = withTransformReset(runtime.container, containerRect => {
-    const extents = measureExtentsInReset(runtime.contentRoot, containerRect);
+    const extents = measureExtents(runtime.contentRoot, containerRect);
     if (!extents) return { extents: null as LayoutExtents | null, reading: null as PictureReading | null, cards: [] as Array<[string, AnchorMeasurement]>, labels: [] as AnchorMeasurement[] };
     const reading = pictureReading(runtime, effectiveReads(state), containerRect);
     const { measure } = createAnchorMeasurer(runtime.container, reading, containerRect);

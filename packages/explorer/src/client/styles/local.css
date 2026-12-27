@@ -549,7 +549,16 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 /* 2D Local Map ground uses `--ground-page` so cards (`--ground-card`) keep a crisp 1.18–1.30:1 luminance hierarchy
    over `#main`'s `--ground-surface`. Accumulated dark directory sheen is capped at <= 0.03 across arbitrary nesting
    depths (`1 - 0.988 * 0.990 * 0.992 = 0.0297`) so deeper nested folders can never overtake their cards. */
-#view-map { background: var(--ground-page); }
+#view-map, .perspective-ground { --map-ground: var(--ground-page); background: var(--map-ground); }
+#view-map { transition: background-color 240ms ease-out; }
+/* The outline round everything is a wall (daylight.ts). Outside it lies what lies round the board, by day or by night;
+   inside, the map's own ground, lit about the cards that carry openings. A light palette is a drawing and has none of it. */
+html:not([data-ground="light"]) #views:has(> #view-map[data-walled]) > :is(#view-map, .perspective-ground) { --map-ground: var(--world-light-page); --daylight-rgb: var(--world-light-board-rgb); --daylight: 0.125; }
+html:not([data-ground="light"])[data-world-sky="dark"] #views:has(> #view-map[data-walled]) > :is(#view-map, .perspective-ground) { --map-ground: var(--world-dark-page); --daylight-rgb: var(--doorway-moon-beam-rgb); --daylight: 0.085; }
+html:not([data-ground="light"]) #view-map .is-wall > .local-membrane > .local-membrane-shape { fill: var(--ground-page); }
+html[data-ground="light"] .daylight { display: none; }
+.daylight { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none; }
+.daylight > i { position: absolute; border-radius: 50%; opacity: var(--strength, 1); background: radial-gradient(closest-side, rgba(var(--daylight-rgb), var(--daylight)), rgba(var(--daylight-rgb), calc(var(--daylight) * 0.62)) 30%, rgba(var(--daylight-rgb), calc(var(--daylight) * 0.22)) 64%, transparent); }
 .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; }
 .local-membrane-inner { fill: none; stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; stroke-opacity: 0.85; pointer-events: none; }
 .local-directory-band[data-nested-repo="empty"] > .local-membrane > .local-membrane-shape,
@@ -1190,10 +1199,10 @@ body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-r
   body.zoom-controls-active #view-map { height: calc(100% - 128px - var(--history-room)); }
 }
 .map-edge { position: absolute; opacity: 0; transition: opacity .25s ease; }
-.map-edge-above { left: 0; right: 0; top: 0; height: 56px; background: linear-gradient(to bottom, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
-.map-edge-below { left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(to top, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
-.map-edge-left { top: 0; bottom: 0; left: 0; width: 48px; background: linear-gradient(to right, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
-.map-edge-right { top: 0; bottom: 0; right: 0; width: 48px; background: linear-gradient(to left, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
+.map-edge-above { left: var(--content-left, 0); right: var(--content-right, 0); top: 0; height: 56px; background: linear-gradient(to bottom, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
+.map-edge-below { left: var(--content-left, 0); right: var(--content-right, 0); bottom: 0; height: 56px; background: linear-gradient(to top, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
+.map-edge-left { top: var(--content-top, 0); bottom: var(--content-bottom, 0); left: 0; width: 48px; background: linear-gradient(to right, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
+.map-edge-right { top: var(--content-top, 0); bottom: var(--content-bottom, 0); right: 0; width: 48px; background: linear-gradient(to left, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
 .map-edges[data-above="true"] .map-edge-above, .map-edges[data-below="true"] .map-edge-below,
 .map-edges[data-left="true"] .map-edge-left, .map-edges[data-right="true"] .map-edge-right { opacity: 1; }
 /* On a light ground (Paper, 2026-12-02) the shadow at night's strength is a dirty band across the cards it lies on: the
@@ -1527,7 +1536,7 @@ html[data-ground="light"] .directory-conduit {
 #map-viewport[data-comparing] #map-container .symbol-anchor[data-comparison-port] { visibility: visible; opacity: 1; }
 [data-comparison-active] .symbol-label-wrapper { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 
-/* Continuous World Map <-> Local Map portal crossing (420 ms, reduced-motion-safe): keeps the leaving view drawn
+/* Continuous World Map <-> Local Map portal crossing (reduced-motion-safe): keeps the leaving view drawn
    underneath while the arriving view reveals through an expanding clip-path (never transforming `#view-map`), with
    a pointer-transparent SVG overlay gliding the door port and wire cleanly onto the measured destination socket. */
 .view-container.portal-source {
@@ -1546,7 +1555,7 @@ html[data-ground="light"] .directory-conduit {
     z-index: 103;
 }
 #view-map.portal-dest {
-    background: var(--ground-page);
+    background: var(--map-ground);
 }
 #view-graph.portal-dest {
     background: var(--ground-surface);
@@ -1560,6 +1569,13 @@ html[data-ground="light"] .directory-conduit {
     z-index: 105;
     pointer-events: none;
     overflow: hidden;
+}
+/* The board going out of sight behind a building one enters (buildingCrossing.ts): over the board and under the inside. */
+.building-crossing-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 102;
+    pointer-events: none;
 }
 .portal-crossing svg {
     position: absolute;

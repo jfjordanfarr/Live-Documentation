@@ -136,7 +136,7 @@ import {
   type SpatialLabelGesture
 } from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
-import { externalDoorwayOpeningCount, hasServedOpening, type ChamberShape } from "./forceGraphLighting";
+import { externalDoorwayOpeningCount, hasServedOpening } from "./forceGraphLighting";
 import { collectMembraneGroups, openMembranePads } from "./forceGraphMembranes";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
@@ -153,6 +153,7 @@ import { capturedSphereScreenRadius } from "./perspectiveGeometry";
 import type { ForceScene, SceneFile } from "./perspectiveTransition";
 import { getVisibleConnections, EMPTY_PIN_SET, type PinSet } from "./pin-state";
 import { NO_REST, onTheWay, restAt, restedOn, WAY_SLACK, type PointerRest, type RestBox, type RestPoint } from "./pointerRest";
+import type { ChamberShape } from "./roomLight";
 import { wheelPixels } from "./wheel";
 
 /**
@@ -412,6 +413,21 @@ export function computeRoomDoorwayOpenings(
   return openings;
 }
 
+/**
+ * Of a scan's openings, those of the systems whose walls one stands in: a door of another system that is in the picture
+ * is a window of that system's walls and not of these, so a system without doors is a room without light. With no
+ * folders the room is the whole scan.
+ */
+export function windowsOfRoom(openings: Map<string, number>, nodes: readonly ExplorerNodePayload[], folders: readonly string[]): Map<string, number> {
+  if (folders.length === 0) return openings;
+  const windows = new Map<string, number>();
+  for (const node of nodes) {
+    const count = openings.get(node.id);
+    if (count && folders.some(folder => under(node.codeRelativePath, folder))) windows.set(node.id, count);
+  }
+  return windows;
+}
+
 /** Exterior World Map destination resolved for a hovered or clicked Terrarium wall doorway. */
 export interface WorldDoorExitTarget {
   pieceName: string;
@@ -483,8 +499,8 @@ export interface ForceGraphViewOptions {
   getPath?: () => readonly string[] | undefined;
   /** Step along an active FROM/TO path from keyboard or gamepad input (`-1` = previous hop, `1` = next hop). */
   onStepPath?: (delta: -1 | 1) => void;
-  /** World Map primitive shape (`cube`, `tile`, `drum`) owning a directory, when the bundle carries a board (2026-12-07). */
-  worldShapeOfDirectory?: (directory: string) => ChamberShape | undefined;
+  /** The system on the World Map a directory belongs to: the shape of its walls, and its folder, whose openings are its windows. */
+  worldRoomOfDirectory?: (directory: string) => { shape: ChamberShape; folder: string } | undefined;
   /** Whether the bundle carries a valid World Map board that Terrarium wall doors can step outside to (2026-12-07). */
   hasWorldMap?: () => boolean;
   /** Resolves an exterior World Map door or piece for a Terrarium wall aperture, or `null` when none applies (2026-12-07). */
@@ -1678,6 +1694,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let polaritySource: ExplorerGraphPayload | null = null;
   let doorwayShape: ChamberShape = "cube";
   let doorwayScopeKey = "";
+  /** The openings that are windows of the room one stands in. */
+  let roomWindowsById = new Map<string, number>();
   let baseFilePolarities = new Map<string, SpatialNodePolarity>();
   let doorwayOpeningsById = new Map<string, number>();
   /** Live studio visual study state preserved across renderer construction and toggled synchronously with zero re-layout. */
@@ -1792,7 +1810,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     const look = fileLook(unit.id, unit.archetype);
     const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
-    const openings = doorwayOpeningsById.get(unit.id) ?? 0;
+    const openings = roomWindowsById.get(unit.id) ?? 0;
     return {
       ...unit, color: look.color,
       ...(look.marble ? { marble: look.marble } : null),
@@ -5289,8 +5307,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const selectedAt = state.selectedNode ? fileAt(state.selectedNode.id) ?? null : null;
     const path = options.getPath?.();
     const directories = [...(state.openDirectories ?? [])].map(directoryAt).sort();
-    const resolveChamberShape = (): ChamberShape => {
-      if (!options.worldShapeOfDirectory) return "cube";
+    /** The walls one stands in, and the folders of the systems they belong to: none where the room is the whole scan. */
+    const resolveRoom = (): { shape: ChamberShape; folders: string[] } => {
+      const whole = { shape: "cube", folders: [] } as const satisfies { shape: ChamberShape; folders: string[] };
+      if (!options.worldRoomOfDirectory) return { ...whole };
       // The empty directory is the scan root. A board can give the whole scan a room of its own.
       const candidates = [...directories];
       if (!candidates.length) {
@@ -5298,18 +5318,22 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         for (const pin of pins.entries) candidates.push(parentDirectory(pin.nodeId));
         if (!candidates.length) candidates.push("");
       }
-      let unified: ChamberShape | undefined;
-      for (const dir of candidates) {
-        const shape = options.worldShapeOfDirectory(dir);
-        if (!shape) return "cube";
-        if (unified === undefined) unified = shape;
-        else if (unified !== shape) return "cube";
+      const rooms = candidates.map(options.worldRoomOfDirectory), folders = new Set<string>();
+      for (const room of rooms) {
+        if (!room) return { ...whole };
+        folders.add(room.folder);
       }
-      return unified ?? "cube";
+      const shape = rooms.every(room => room!.shape === rooms[0]!.shape) ? rooms[0]!.shape : "cube";
+      // Following a path from one system into another, one stands in both.
+      for (const file of path ?? []) {
+        const room = options.worldRoomOfDirectory(parentDirectory(file));
+        if (room) folders.add(room.folder);
+      }
+      return { shape, folders: folders.has("") ? [] : [...folders].sort() };
     };
-    const activeChamberShape = resolveChamberShape();
+    const { shape: activeChamberShape, folders: nextRoomFolders } = resolveRoom();
     const hasBoard = Boolean(options.hasWorldMap ? options.hasWorldMap() : false);
-    const nextDoorwayScopeKey = hasBoard ? JSON.stringify(directories) : "";
+    const nextDoorwayScopeKey = hasBoard ? JSON.stringify([directories, nextRoomFolders]) : "";
     if (polaritySource !== source) {
       wrappedSettings = "";
       polaritySource = source;
@@ -5317,12 +5341,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       doorwayShape = activeChamberShape;
       doorwayScopeKey = nextDoorwayScopeKey;
       doorwayOpeningsById = computeRoomDoorwayOpenings(source.nodes, activeChamberShape, directories, hasBoard);
+      roomWindowsById = windowsOfRoom(doorwayOpeningsById, source.nodes, nextRoomFolders);
       shownUnits = new WeakMap();
       allocatedShown = new WeakMap();
     } else if (doorwayShape !== activeChamberShape || doorwayScopeKey !== nextDoorwayScopeKey) {
       doorwayShape = activeChamberShape;
       doorwayScopeKey = nextDoorwayScopeKey;
       doorwayOpeningsById = computeRoomDoorwayOpenings(source.nodes, activeChamberShape, directories, hasBoard);
+      roomWindowsById = windowsOfRoom(doorwayOpeningsById, source.nodes, nextRoomFolders);
       shownUnits = new WeakMap();
       allocatedShown = new WeakMap();
       forceGraphInstance?.invalidateAppearance();
@@ -7103,7 +7129,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         nodeColor: node => fileLook(node.id, node.archetype).color,
         marble: node => fileLook(node.id, node.archetype).marble,
         hollow: node => Boolean(spatialNodeStyle(node.archetype).hollow),
-        doorwayOpenings: node => doorwayOpeningsById.get(node.id) ?? 0,
+        doorwayOpenings: node => roomWindowsById.get(node.id) ?? 0,
         changed: () => false,
         fogExempt: () => false,
         linkColor: () => rgba(activePalette().scene.wire, 0.14),

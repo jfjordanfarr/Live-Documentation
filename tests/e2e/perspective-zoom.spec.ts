@@ -493,7 +493,8 @@ for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and 
       if (!ground || !held) return false;
       const room = document.getElementById("views")!.getBoundingClientRect();
       const box = ground.getBoundingClientRect();
-      return getComputedStyle(ground).backgroundColor === getComputedStyle(document.getElementById("view-map")!).backgroundColor
+      const groundOf = (element: Element): string => getComputedStyle(element).getPropertyValue("--map-ground");
+      return !!groundOf(ground) && groundOf(ground) === groundOf(document.getElementById("view-map")!)
         && box.left === room.left && box.top === room.top && box.right === room.right && box.bottom === room.bottom
         && ground.nextElementSibling === held && getComputedStyle(ground).zIndex === getComputedStyle(held).zIndex;
     });

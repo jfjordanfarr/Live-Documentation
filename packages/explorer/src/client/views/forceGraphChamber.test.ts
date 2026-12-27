@@ -7,7 +7,6 @@ import {
   CHAMBER_SHAPES,
   CHAMBER_SHRINK_TAU_MS,
   CHAMBER_STYLES,
-  chamberOpeningLight,
   chamberPaletteTokens,
   clusterDoorwayLoci,
   computeChamberApertures,
@@ -23,9 +22,10 @@ import {
   normalizeChamberStyle,
   stepChamberBounds,
   type ChamberBody,
-  type ChamberBounds,
   type ChamberDoorwayPoint
 } from "./forceGraphChamber";
+import { createSpatialLightingUniforms } from "./forceGraphLighting";
+import type { ChamberBounds } from "./roomLight";
 
 const SKY_DIR: readonly [number, number, number] = [-0.38, 0.86, 0.48];
 
@@ -268,7 +268,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect((shadows.material as ShaderMaterial).side).toBe(FrontSide);
 
     // Sync with zero doorways: only shell + shadows draw (2 draw calls, 0 apertures, 0 shafts).
-    chamber.sync({ bodies: sampleBodies, doorways: [], dimmingActive: false });
+    chamber.sync({ bodies: sampleBodies, doorways: [] });
     const noDoorState = chamber.getState();
     expect(noDoorState.visible).toBe(true);
     expect(noDoorState.apertureCount).toBe(0);
@@ -283,8 +283,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
       doorways: [
         { x: bounds.cx - bounds.halfW + 14, y: bounds.floorY + 30, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/BackWall.ts" },
         { x: bounds.cx + bounds.halfW - 14, y: bounds.ceilingY - 25, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/FrontWall.ts" }
-      ],
-      dimmingActive: false
+      ]
     });
     const state = chamber.getState();
     expect(state.apertureCount).toBe(2);
@@ -369,13 +368,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(scene.children).toHaveLength(0);
   });
 
-  it("scales chamber interior ambient light by n / (n + 3) over distinct visible doorways before the 12-aperture cap with zero extra draw calls", () => {
-    expect(chamberOpeningLight(0)).toBe(0);
-    expect(chamberOpeningLight(-4)).toBe(0);
-    expect(chamberOpeningLight(1)).toBeCloseTo(0.25, 6);
-    expect(chamberOpeningLight(3)).toBeCloseTo(0.50, 6);
-    expect(chamberOpeningLight(9)).toBeCloseTo(0.75, 6);
-
+  it("counts distinct visible doorways before the 12-aperture cap, and reads the light it is given with no draw call of its own", () => {
     // Deduplicates by fileId (or rounded coordinates when absent) and ignores hidden/non-finite points.
     expect(countDistinctDoorways([
       { x: 10, y: 20, z: 30, radius: 6, opacity: 0.94, fileId: "a.cs" },
@@ -388,33 +381,32 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     ])).toBe(3);
 
     const scene = new Scene();
-    const chamber = createSpatialChamber(scene, "terrarium", "cube");
+    const lighting = createSpatialLightingUniforms();
+    const chamber = createSpatialChamber(scene, "terrarium", "cube", lighting);
     const shell = scene.getObjectByName("Spatial chamber shell") as Mesh;
     const shellMat = shell.material as ShaderMaterial;
+    expect(shellMat.uniforms.uRoomFill).toBe(lighting.uRoomFill);
+    expect(shellMat.uniforms.uWindowPos).toBe(lighting.uWindowPos);
 
-    // 0-opening room (e.g. Contracts): openingCount = 0, openingLight = 0.
-    chamber.sync({ bodies: sampleBodies, doorways: [], dimmingActive: false });
+    // A room without openings, such as Contracts.
+    chamber.sync({ bodies: sampleBodies, doorways: [] });
     expect(chamber.getState().openingCount).toBe(0);
-    expect(chamber.getState().openingLight).toBe(0);
-    expect(shellMat.uniforms.uOpeningLight.value).toBe(0);
+    expect(chamber.getState().apertureCount).toBe(0);
 
-    // 3-opening room (e.g. Gateway): openingCount = 3, openingLight = 0.50.
+    // A room with three, such as the Gateway.
     chamber.sync({
       bodies: sampleBodies,
       doorways: [
         { x: -60, y: 40, z: 0, radius: 8, opacity: 0.94, fileId: "Gateway/A.cs" },
         { x: 0, y: 50, z: 30, radius: 8, opacity: 0.94, fileId: "Gateway/B.cs" },
         { x: 60, y: 45, z: -20, radius: 8, opacity: 0.94, fileId: "Gateway/C.cs" }
-      ],
-      dimmingActive: false
+      ]
     });
     expect(chamber.getState().openingCount).toBe(3);
-    expect(chamber.getState().openingLight).toBeCloseTo(0.5, 6);
-    expect(shellMat.uniforms.uOpeningLight.value).toBeCloseTo(0.5, 6);
     expect(chamber.getState().drawCalls).toBeLessThanOrEqual(4);
     expect(scene.children).toHaveLength(4);
 
-    // 27 distinct doorways: apertures cap at 12, while openingCount counts all 27 -> 27 / 30 = 0.90.
+    // 27 distinct doorways: apertures cap at 12, while openingCount counts all 27.
     const many = Array.from({ length: 27 }, (_, i) => ({
       x: (i % 9) * 30 - 120,
       y: 40 + (i % 3) * 15,
@@ -423,17 +415,13 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
       opacity: 0.94,
       fileId: `svc/door-${i}.cs`
     }));
-    chamber.sync({ bodies: sampleBodies, doorways: many, dimmingActive: false });
+    chamber.sync({ bodies: sampleBodies, doorways: many });
     expect(chamber.getState().apertureCount).toBeLessThanOrEqual(MAX_CHAMBER_APERTURES);
     expect(chamber.getState().openingCount).toBe(27);
-    expect(chamber.getState().openingLight).toBeCloseTo(27 / 30, 6);
-    expect(shellMat.uniforms.uOpeningLight.value).toBeCloseTo(27 / 30, 6);
 
-    // Turning chamber off resets openingCount/openingLight cleanly.
+    // Turning chamber off resets openingCount cleanly.
     chamber.setStyle("off");
     expect(chamber.getState().openingCount).toBe(0);
-    expect(chamber.getState().openingLight).toBe(0);
-    expect(shellMat.uniforms.uOpeningLight.value).toBe(0);
 
     chamber.dispose();
   });
@@ -478,7 +466,6 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     chamber.sync({
       bodies: sampleBodies,
       doorways: [{ x: -50, y: 30, z: 10, radius: 6, opacity: 0.3116, fileId: "client/entry.ts" }],
-      dimmingActive: true,
       attentionIsolated: false
     });
     expect(shaftMat.uniforms.uBeamDim.value).toBe(1);
@@ -490,7 +477,6 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     chamber.sync({
       bodies: sampleBodies,
       doorways: [{ x: -50, y: 30, z: 10, radius: 6, opacity: 0.14, fileId: "client/entry.ts" }],
-      dimmingActive: true,
       attentionIsolated: true
     });
     expect(shaftMat.uniforms.uBeamDim.value).toBeCloseTo(0.42, 4);
@@ -507,7 +493,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     ];
     const scene = new Scene();
     const chamber = createSpatialChamber(scene, "terrarium", "cube");
-    chamber.sync({ bodies: clustered, doorways: [], dimmingActive: false });
+    chamber.sync({ bodies: clustered, doorways: [] });
     const state = chamber.getState();
     const shell = scene.getObjectByName("Spatial chamber shell") as Mesh;
     const shellMat = shell.material as ShaderMaterial;
@@ -623,7 +609,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     const scene = new Scene();
     const chamber = createSpatialChamber(scene, "terrarium", "cube");
     expect(chamber.isBoundsSettled()).toBe(true);
-    chamber.sync({ bodies: [{ x: 0, y: 0, z: 0, radius: 10, opacity: 0.94 }], doorways: [], dimmingActive: false }, { nowMs: 100 });
+    chamber.sync({ bodies: [{ x: 0, y: 0, z: 0, radius: 10, opacity: 0.94 }], doorways: [] }, { nowMs: 100 });
     expect(chamber.isBoundsSettled()).toBe(true);
     const initialFloor = chamber.getState().bounds!.floorY;
 
@@ -632,8 +618,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
         { x: 0, y: 0, z: 0, radius: 10, opacity: 0.94 },
         { x: 0, y: -300, z: 0, radius: 12, opacity: 0.94 }
       ],
-      doorways: [],
-      dimmingActive: false
+      doorways: []
     }, { nowMs: 200 });
     expect(chamber.isBoundsSettled()).toBe(false);
     const firstFloor = chamber.getState().bounds!.floorY;
@@ -647,7 +632,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
 
     // Empty sync holds the last good room bounds (zero flicker) while clearing contact shadows; reset clears completely.
     const beforeEmpty = chamber.getState().bounds!;
-    chamber.sync({ bodies: [], doorways: [], dimmingActive: false }, { nowMs: 2000 });
+    chamber.sync({ bodies: [], doorways: [] }, { nowMs: 2000 });
     expect(chamber.getState().visible).toBe(true);
     expect(chamber.getState().bounds).toEqual(beforeEmpty);
     expect(chamber.getState().shadowCount).toBe(0);
@@ -748,7 +733,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     }
   });
 
-  it("hides resting shafts until hover/attention, fades edge/grazing apertures, and skips picking grazing slivers (2026-12-17)", () => {
+  it("keeps resting beams faint until their window is hovered, fades edge/grazing apertures, and skips picking grazing slivers (2026-12-17)", () => {
     const scene = new Scene();
     const chamber = createSpatialChamber(scene, "terrarium", "cube");
     const apertureMesh = scene.getObjectByName("Spatial chamber apertures") as InstancedMesh;
@@ -756,13 +741,13 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     const shaftMesh = scene.getObjectByName("Spatial chamber shafts") as InstancedMesh;
     const shaftMat = shaftMesh.material as ShaderMaterial;
 
-    chamber.sync({ bodies: sampleBodies, doorways: [], dimmingActive: false });
+    chamber.sync({ bodies: sampleBodies, doorways: [] });
     const bounds = chamber.getState().bounds!;
     const doorways: ChamberDoorwayPoint[] = [
       { x: bounds.cx - bounds.halfW + 14, y: bounds.floorY + 30, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/BackWall.ts" },
       { x: bounds.cx + bounds.halfW - 14, y: bounds.ceilingY - 25, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/FrontWall.ts" }
     ];
-    chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: false });
+    chamber.sync({ bodies: sampleBodies, doorways });
 
     const apertures = chamber.getApertures();
     const normalAttr = shaftMesh.geometry.getAttribute("aShaftWallNormal");
@@ -778,10 +763,10 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(0);
     expect((shaftMat.uniforms.uCenter.value as Vector3).toArray()).toEqual([bounds.cx, bounds.floorY, bounds.cz]);
     expect((shaftMat.uniforms.uHalf.value as Vector3).toArray()).toEqual([bounds.halfW, bounds.height, bounds.halfD]);
-    chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: true, attentionIsolated: true });
+    chamber.sync({ bodies: sampleBodies, doorways, attentionIsolated: true });
     expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(1);
     expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(1);
-    chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: false });
+    chamber.sync({ bodies: sampleBodies, doorways });
     expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(0);
     expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(0);
 
@@ -806,7 +791,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(shaftMat.fragmentShader).toContain("if (camDot <= 0.0) discard;");
     expect(shaftMat.fragmentShader).toContain("if (roomEdge <= 0.0) discard;");
     expect(shaftMat.fragmentShader).toContain("roomFeather");
-    expect(shaftMat.fragmentShader).toContain("hovered * mix(0.24, 0.28, uGroundLight)");
+    expect(shaftMat.fragmentShader).toContain("mix(mix(0.085, 0.0, uGroundLight), mix(0.24, 0.28, uGroundLight), hovered)");
     expect(shaftMat.fragmentShader).not.toContain("max(hovered, uAttentionIsolated * vFocus)");
 
     expect(apertureMat.vertexShader).toContain("vClipPos");

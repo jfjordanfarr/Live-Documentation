@@ -125,12 +125,18 @@ test("zoomed far out, wires keep their resting opacity without any glow", async 
 test("an opened directory's outline can be seen against the map, is no stronger than a card's border, and is no filled box", async ({ page }) => {
   await openClientGrid(page);
   const read = await page.evaluate(() => {
-    const shape = document.querySelector<SVGPathElement>("#map-container .local-membrane-shape")!;
-    const layers: string[] = [];
+    const shapes = [...document.querySelectorAll<SVGPathElement>("#map-container .local-membrane-shape")], shape = shapes[0];
+    // The outline round everything stands on a ground of its own, since by day another lies outside it (daylight.spec.ts).
+    const wall = shapes.filter(one => one.closest(".is-wall") === one.closest(".local-directory-band")), layers: string[] = wall.map(one => getComputedStyle(one).fill);
     for (let layer: Element | null = shape.closest(".local-directory-band"); layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
     const card = document.querySelector<HTMLElement>("#map-container .node-card:not(.test-backed):not(.doc-backed):not(.selected)")!;
     const style = getComputedStyle(shape);
-    return { outline: style.stroke, fill: style.fill, border: getComputedStyle(card).borderTopColor, layers };
+    const probe = document.getElementById("view-map")!.appendChild(document.createElement("i"));
+    probe.style.color = "var(--ground-page)";
+    const ground = getComputedStyle(probe).color;
+    probe.remove();
+    return { outline: style.stroke, border: getComputedStyle(card).borderTopColor, layers, ground,
+      walls: wall.map(one => getComputedStyle(one).fill), fills: shapes.filter(one => !wall.includes(one)).map(one => getComputedStyle(one).fill) };
   });
   const surface = backdrop(read.layers);
   const outline = contrastRatio(parseColour(read.outline), surface), border = contrastRatio(parseColour(read.border), surface);
@@ -138,7 +144,8 @@ test("an opened directory's outline can be seen against the map, is no stronger 
   // A region is ground and a card is figure: the outline is seen, and stands a step under a card's border.
   expect.soft(outline, "the outline can be seen against the map's surface").toBeGreaterThanOrEqual(1.5);
   expect.soft(outline, "the outline is no stronger than a card's border").toBeLessThanOrEqual(border);
-  expect(parseColour(read.fill)[3], "a membrane's fill stays a trace: it is no card").toBeLessThan(0.05);
+  for (const fill of read.fills) expect(parseColour(fill)[3], "a membrane's fill stays a trace: it is no card").toBeLessThan(0.05);
+  expect(read.walls, "inside the outline round everything lies the map's own ground").toEqual([read.ground]);
 });
 
 /** This repository's folder grid of the client directory, which holds cards of every kind of backing, none the subject. */

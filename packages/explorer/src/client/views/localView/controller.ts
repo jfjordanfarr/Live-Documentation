@@ -31,6 +31,7 @@ import { type CardContext } from "./card-factory";
 import { CardReading } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshHoverWires } from "./connections";
 import { createCutSigns, type CutCard, type CutSigns } from "./cut-signs";
+import { wallOf } from "./daylight";
 import { flowNeighbours } from "./directory-flow";
 import { NO_OPEN_DIRECTORIES, type OpenDirectories } from "./directory-state";
 import { createEdgeSigns, type EdgeSigns, type FramePlace } from "./edge-signs";
@@ -472,6 +473,8 @@ export class LocalViewController implements LocalViewApi {
 
   /** The picture's bounds in the layer's pixels as last measured, which the edge signs and the settle read; null before a picture. */
   private contentBounds: Bounds | null = null;
+  /** The part of it that the shades at the edges lie on: the ground inside the wall, or everything. */
+  private shadedBounds: Bounds | null = null;
   /** The motion between the picture as laid out and mirrored, while one runs (mirror-motion.ts). */
   private mirrorMotion: MirrorMotion | null = null;
   /** The fades at the frame's edges that say the picture continues past them. */
@@ -1599,7 +1602,7 @@ export class LocalViewController implements LocalViewApi {
     const { things, pose } = this.stage ?? {};
     if (things && pose) {
       drawPicture(this, this.stage!);
-      this.applyLayoutExtents({ content: this.pictureBounds(pose), focus: null });
+      this.applyLayoutExtents({ content: this.pictureBounds(pose), focus: null, wall: this.wallBounds(pose) });
       if (!this.stage!.move) {
         this.options.onBackwardConnections?.(Number(this.overlay.dataset.backwardConnections ?? "0"));
         this.options.onUnshownConnections?.(Number(this.overlay.dataset.unshownConnections ?? "0"));
@@ -2341,6 +2344,12 @@ export class LocalViewController implements LocalViewApi {
       ...[...pose.items.values()].map(item => this.itemBounds(item))])!;
   }
 
+  /** The bounds of the outline round everything, where there is one. */
+  private wallBounds(pose: Pose): Bounds | null {
+    const { offsetLeft = 0, offsetTop = 0 } = this.contentRoot ?? {}, wall = wallOf(pose);
+    return wall && { left: offsetLeft + wall.left, top: offsetTop + wall.top, right: offsetLeft + wall.right, bottom: offsetTop + wall.bottom, width: wall.right - wall.left, height: wall.bottom - wall.top };
+  }
+
   /** A card's or a closed folder's bounds once it stands, its ring included, from the host's corner as the camera counts: a pose counts from the picture's own, a padding further in. */
   private itemBounds({ id, left, top, width, height }: PosedItem): Bounds {
     const { offsetLeft = 0, offsetTop = 0 } = this.contentRoot ?? {};
@@ -2922,6 +2931,7 @@ export class LocalViewController implements LocalViewApi {
   /** Records measured layout extents and refreshes the camera's farthest zoom floor. */
   private applyLayoutExtents(extents: LayoutExtents | null): void {
     this.contentBounds = extents?.content ?? null;
+    this.shadedBounds = extents?.wall ?? this.contentBounds;
     this.updateZoomFloor();
   }
 
@@ -3000,7 +3010,7 @@ export class LocalViewController implements LocalViewApi {
       }
     }
     const place = this.framePlaceForFrame();
-    this.edgeSigns.update(this.contentRoot ? this.contentBounds : null, this.mapTransform, place);
+    this.edgeSigns.update(this.contentRoot ? this.contentBounds : null, this.mapTransform, place, this.shadedBounds);
     this.sayCut(place);
     this.updateExitPortalsForCamera(place);
     this.answerWires();

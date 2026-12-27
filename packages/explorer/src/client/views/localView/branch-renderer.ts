@@ -25,6 +25,7 @@ import { textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
 import { cycleOrdersOf, horizontalWire, nextCycleTrial, returningLinks, standingOrders, type CycleTrial } from "./cycle-trials";
+import { lightGround } from "./daylight";
 import { ancestryButton } from "./directory-ancestry";
 import { conduitKey } from "./directory-conduits";
 import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ItemSize, type ShapeSearch } from "./directory-flow";
@@ -1906,6 +1907,7 @@ export function applyPose(stage: BranchStage, pose: Pose, bandPadding: number, a
     wrapper.style.setProperty("--wide", item.width.toFixed(0));
   }
   Object.assign(stage.root.style, { width: `${pose.pictureWidth}px`, height: `${pose.pictureHeight}px` });
+  lightGround(stage, pose, animating);
   if (!animating) {
     // The labels' needs and paths are read once every place is written, so that the page is laid out for them once.
     writeHandleNeeds(labels);

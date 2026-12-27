@@ -622,17 +622,18 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     }
   });
 
-  it("shares the doorway light by reference with no draw call of its own", () => {
+  it("shares the room's light by reference with no draw call of its own", () => {
     const scene = new Scene();
     const shared = createSpatialLightingUniforms();
     const membranes = createSpatialMembranes(scene, shared);
     const mesh = scene.getObjectByName("Spatial membranes") as Mesh;
     const mat = mesh.material as ShaderMaterial;
 
-    expect(mat.uniforms.uDoorLightCount).toBe(shared.uDoorLightCount);
-    expect(mat.uniforms.uDoorLightPosRad).toBe(shared.uDoorLightPosRad);
-    expect(mat.uniforms.uDoorLightColInt).toBe(shared.uDoorLightColInt);
-    expect(mat.fragmentShader).toContain("uDoorLightPosRad");
+    expect(mat.uniforms.uRoomLit).toBe(shared.uRoomLit);
+    expect(mat.uniforms.uRoomFill).toBe(shared.uRoomFill);
+    expect(mat.uniforms.uRoomLean).toBe(shared.uRoomLean);
+    expect(mat.vertexShader).toContain("roomAt(position)");
+    expect(mat.fragmentShader).toContain("roomLight(");
     expect(scene.children).toHaveLength(1);
 
     membranes.dispose();

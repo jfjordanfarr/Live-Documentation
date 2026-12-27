@@ -13,18 +13,13 @@
  *    (`uWindowPos`), falling back cleanly to the sky vector when the chamber is off. Physical visibility is separated from
  *    resting frontier dimming so doorways inside unhovered resting frontier shells stay visibly sunlit while hover/path
  *    isolation still calms unrelated clutter.
- * 4. **Local fluorescence neighbor bounce (`computeDoorLights`)**: up to 8 local fluorescent doorway emitters cast
- *    short-range wrap-diffuse bounce light onto immediate facing neighbor spheres and softly illuminate enclosing clear
- *    glass rims and frosted veiled shells from within — zero extra draw calls, zero shadow maps, zero orbit CPU cost,
- *    linear-space olive-drab guard on dimmed green spheres, and restrained Paper mixing (`<= 0.28`).
- * 5. **Cluster-emitted bounce illumination (`computeClusterLights`)**: in dark palettes, up to 6 prominent settled
- *    cluster centroids (spatial-grid binned in O(N) once layout settles, never per camera orbit frame) act as soft area
- *    bounce emitters in the sphere fragment shader (`max(0.0, (dot(N, L) + 0.35) / 1.35)`).
+ * 4. **The room's own light (`roomLight.ts`)**: worked out once at rest and read by every material from two small
+ *    3D textures (`ROOM_LIGHT_PARS`). On a light ground there is none: that palette is a drawing, for paper.
  *
  * Pure module: no DOM.
  */
 
-import { Color, Vector3, Vector4 } from "three";
+import { Color, Data3DTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, Vector3 } from "three";
 
 import { OPENING_KINDS, SQL_OBJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
 
@@ -37,33 +32,15 @@ import {
   type DoorwayCandidateSymbol
 } from "../../shared/graph";
 import { channels, groundKey, type Palette } from "../palette";
+import { ROOM_CELLS, sunWay, type ChamberShape, type RoomLight, type RoomWindow } from "./roomLight";
 
 export type { DoorwayCandidateEntry, DoorwayCandidateNode, DoorwayCandidateSymbol };
 
 /** Whether the World Map sky above the 3D Local Map shines daytime sunlight or nighttime moonlight. */
 export type WorldSky = "sun" | "moon";
 
-/** Shape primitive of the World Map piece this 3D Local Map inhabits (matching `board.ts` shapes). */
-export type ChamberShape = "cube" | "tile" | "drum";
-
-/** Maximum number of prominent cluster bounce light sources evaluated per fragment. */
-export const MAX_CLUSTER_LIGHTS = 6;
-
-/** Maximum number of local fluorescent doorway bounce emitters evaluated per fragment. */
-export const MAX_DOOR_LIGHTS = 8;
-
 /** Maximum number of wall-aperture world anchors uploaded for directional doorway catchlights. */
 export const MAX_WINDOW_ANCHORS = 12;
-
-/** Minimum sphere opacity required to emit cluster bounce light; dimmed spheres never emit. */
-export const CLUSTER_EMIT_OPACITY_FLOOR = 0.35;
-
-/**
- * Minimum sphere opacity required for a fluorescent doorway to cast local neighbor bounce light:
- * decoupled from resting frontier dimming (`~0.31` inside unhovered frontier shells) while still
- * quieting hover- or path-isolated clutter (`<= 0.15`).
- */
-export const DOOR_BOUNCE_OPACITY_FLOOR = 0.20;
 
 /** Default opacity split separating out-of-focus context (`< cutoff`) from crisp foreground (`>= cutoff`). */
 export const DEFAULT_FOCUS_CUTOFF = 0.45;
@@ -176,7 +153,10 @@ function blendHex(a: string, b: string, t: number): string {
 export interface SpatialLightRig {
   lightGround: boolean;
   sky: WorldSky;
+  /** Round the graph where there is no room. */
   clearColor: string;
+  /** Round a room: what stands round the board, so that one comes in from the same world. */
+  aroundRoom: string;
   ambientColor: string;
   ambientIntensity: number;
   hemisphereSkyColor: string;
@@ -190,6 +170,9 @@ export interface SpatialLightRig {
   stageBounceColor: string;
   /** Strength of light-ground stage bounce sheen (0 on dark grounds, positive on light grounds). */
   stageBounceStrength: number;
+  /** What stands outside the windows: the board by day, and the moon's light, dimmer, by night. */
+  outsideColor: string;
+  outsideStrength: number;
   /** Doorway apical beam colour for the active World Map sky. */
   doorwayBeamColor: string;
   /** Doorway soft wash colour for the active World Map sky. */
@@ -209,6 +192,7 @@ export function spatialLightRig(palette: Palette, sky: WorldSky): SpatialLightRi
       lightGround: true,
       sky,
       clearColor: scene.ground,
+      aroundRoom: scene.ground,
       ambientColor: scene.ambientLight,
       ambientIntensity: 0.42 * Math.PI,
       hemisphereSkyColor: blendHex(scene.directionalLight, door.wash, 0.14),
@@ -219,6 +203,8 @@ export function spatialLightRig(palette: Palette, sky: WorldSky): SpatialLightRi
       directionalPosition: [-0.38, 0.86, 0.48],
       stageBounceColor: blendHex(scene.ground, scene.labelGround, 0.35),
       stageBounceStrength: 1.0,
+      outsideColor: palette.world.light.board,
+      outsideStrength: 0,
       doorwayBeamColor: door.beam,
       doorwayWashColor: door.wash
     };
@@ -227,6 +213,7 @@ export function spatialLightRig(palette: Palette, sky: WorldSky): SpatialLightRi
     lightGround: false,
     sky,
     clearColor: scene.ground,
+    aroundRoom: (sky === "sun" ? palette.world.light : palette.world.dark).page,
     ambientColor: scene.ambientLight,
     ambientIntensity: 0.34 * Math.PI,
     hemisphereSkyColor: blendHex(scene.directionalLight, door.wash, 0.16),
@@ -237,406 +224,12 @@ export function spatialLightRig(palette: Palette, sky: WorldSky): SpatialLightRi
     directionalPosition: [-0.38, 0.86, 0.48],
     stageBounceColor: scene.ground,
     stageBounceStrength: 0.0,
+    // By day the light indoors is the board's, a little warmed by the sun that comes with it; files keep their colours in it.
+    outsideColor: sky === "sun" ? blendHex(palette.world.light.board, door.beam, 0.10) : door.beam,
+    outsideStrength: sky === "sun" ? 1 : 0.42,
     doorwayBeamColor: door.beam,
     doorwayWashColor: door.wash
   };
-}
-
-/** One luminous body (free sphere or shell file dot) contributing optical power to cluster bounce estimation. */
-export interface ClusterLightBody {
-  x: number;
-  y: number;
-  z: number;
-  /** Drawn radius in world units. */
-  radius: number;
-  /** Linear RGB channels (0..1) of the body's appearance colour. */
-  r: number;
-  g: number;
-  b: number;
-  /** Drawn opacity (0..1); bodies at or below {@link CLUSTER_EMIT_OPACITY_FLOOR} emit nothing. */
-  opacity: number;
-  /** Optional relative weight multiplier (defaults to 1). */
-  weight?: number;
-}
-
-/** One prominent cluster-emitted bounce light source uploaded to sphere shaders. */
-export interface ClusterBounceLight {
-  x: number;
-  y: number;
-  z: number;
-  /** Effective cluster radius in world units, governing soft inverse-square falloff. */
-  radius: number;
-  /** Linear RGB emission hue (0..1 per channel). */
-  r: number;
-  g: number;
-  b: number;
-  /** Calibrated emission intensity scalar (0..1.35). */
-  intensity: number;
-}
-
-interface GridBin {
-  key: string;
-  mass: number;
-  count: number;
-  sumX: number;
-  sumY: number;
-  sumZ: number;
-  sumR: number;
-  sumG: number;
-  sumB: number;
-  sumRadius: number;
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-  minZ: number;
-  maxZ: number;
-}
-
-/**
- * Extract up to `maxLights` (default 6) prominent cluster-emitted bounce light sources from visible bodies in O(N) time.
- *
- * Uses deterministic spatial-grid binning followed by greedy consolidation of nearby heavy bins so each major cluster
- * becomes one clean area-light centroid rather than fragmenting across adjacent grid cells. Dimmed bodies
- * (`opacity <= 0.35`) contribute zero emission. Intended to run ONLY when layout settles or membership/appearance
- * changes — never on camera orbit frames.
- */
-export function computeClusterLights(
-  bodies: readonly ClusterLightBody[],
-  maxLights: number = MAX_CLUSTER_LIGHTS
-): ClusterBounceLight[] {
-  const cap = Math.max(0, Math.min(MAX_CLUSTER_LIGHTS, Math.floor(maxLights)));
-  if (cap === 0 || bodies.length === 0) return [];
-  const opacityFloor = CLUSTER_EMIT_OPACITY_FLOOR;
-
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  let activeCount = 0;
-  for (let i = 0; i < bodies.length; i++) {
-    const body = bodies[i];
-    if (!(body.opacity > opacityFloor) || !(body.radius > 0)) continue;
-    if (!Number.isFinite(body.x) || !Number.isFinite(body.y) || !Number.isFinite(body.z)) continue;
-    activeCount++;
-    if (body.x < minX) minX = body.x;
-    if (body.x > maxX) maxX = body.x;
-    if (body.y < minY) minY = body.y;
-    if (body.y > maxY) maxY = body.y;
-    if (body.z < minZ) minZ = body.z;
-    if (body.z > maxZ) maxZ = body.z;
-  }
-  if (activeCount === 0) return [];
-
-  const diag = Math.hypot(maxX - minX, maxY - minY, maxZ - minZ);
-  const cellSize = Math.max(28, diag / 7);
-  const invCell = 1 / cellSize;
-  const bins = new Map<string, GridBin>();
-
-  for (let i = 0; i < bodies.length; i++) {
-    const body = bodies[i];
-    if (!(body.opacity > opacityFloor) || !(body.radius > 0)) continue;
-    if (!Number.isFinite(body.x) || !Number.isFinite(body.y) || !Number.isFinite(body.z)) continue;
-    // Scale emission weight smoothly by opacity above the dimming gate.
-    const opWeight = Math.min(1, (body.opacity - opacityFloor) / (0.85 - opacityFloor));
-    const weight = opWeight * (body.weight ?? 1) * body.radius * body.radius;
-    if (!(weight > 0)) continue;
-    const gx = Math.floor((body.x - minX) * invCell);
-    const gy = Math.floor((body.y - minY) * invCell);
-    const gz = Math.floor((body.z - minZ) * invCell);
-    const key = `${gx},${gy},${gz}`;
-    let bin = bins.get(key);
-    if (!bin) {
-      bin = {
-        key, mass: 0, count: 0,
-        sumX: 0, sumY: 0, sumZ: 0,
-        sumR: 0, sumG: 0, sumB: 0, sumRadius: 0,
-        minX: body.x, maxX: body.x, minY: body.y, maxY: body.y, minZ: body.z, maxZ: body.z
-      };
-      bins.set(key, bin);
-    }
-    bin.mass += weight;
-    bin.count += 1;
-    bin.sumX += body.x * weight;
-    bin.sumY += body.y * weight;
-    bin.sumZ += body.z * weight;
-    bin.sumR += Math.max(0, body.r) * weight;
-    bin.sumG += Math.max(0, body.g) * weight;
-    bin.sumB += Math.max(0, body.b) * weight;
-    bin.sumRadius += body.radius;
-    if (body.x < bin.minX) bin.minX = body.x;
-    if (body.x > bin.maxX) bin.maxX = body.x;
-    if (body.y < bin.minY) bin.minY = body.y;
-    if (body.y > bin.maxY) bin.maxY = body.y;
-    if (body.z < bin.minZ) bin.minZ = body.z;
-    if (body.z > bin.maxZ) bin.maxZ = body.z;
-  }
-
-  if (bins.size === 0) return [];
-
-  const sorted = [...bins.values()].sort((a, b) => b.mass - a.mass || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const mergeDistSq = Math.max(44, diag * 0.17) ** 2;
-  const clusters: GridBin[] = [];
-
-  for (const bin of sorted) {
-    const bx = bin.sumX / bin.mass;
-    const by = bin.sumY / bin.mass;
-    const bz = bin.sumZ / bin.mass;
-    let target: GridBin | undefined;
-    let bestDistSq = mergeDistSq;
-    for (const cluster of clusters) {
-      const cx = cluster.sumX / cluster.mass;
-      const cy = cluster.sumY / cluster.mass;
-      const cz = cluster.sumZ / cluster.mass;
-      const dSq = (bx - cx) ** 2 + (by - cy) ** 2 + (bz - cz) ** 2;
-      if (dSq < bestDistSq) {
-        bestDistSq = dSq;
-        target = cluster;
-      }
-    }
-    if (target) {
-      target.mass += bin.mass;
-      target.count += bin.count;
-      target.sumX += bin.sumX;
-      target.sumY += bin.sumY;
-      target.sumZ += bin.sumZ;
-      target.sumR += bin.sumR;
-      target.sumG += bin.sumG;
-      target.sumB += bin.sumB;
-      target.sumRadius += bin.sumRadius;
-      if (bin.minX < target.minX) target.minX = bin.minX;
-      if (bin.maxX > target.maxX) target.maxX = bin.maxX;
-      if (bin.minY < target.minY) target.minY = bin.minY;
-      if (bin.maxY > target.maxY) target.maxY = bin.maxY;
-      if (bin.minZ < target.minZ) target.minZ = bin.minZ;
-      if (bin.maxZ > target.maxZ) target.maxZ = bin.maxZ;
-    } else if (clusters.length < cap) {
-      clusters.push({ ...bin });
-    }
-  }
-
-  // Re-sort consolidated clusters by final total mass and drop tiny dust clusters (< 6% of peak cluster mass)
-  // when there are multiple clusters so weak strays do not compete with prominent emitting clusters.
-  clusters.sort((a, b) => b.mass - a.mass || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const maxMass = clusters[0].mass;
-  const kept = clusters.filter((cluster, idx) => idx === 0 || cluster.mass >= maxMass * 0.06);
-
-  return kept.map(cluster => {
-    const invMass = 1 / cluster.mass;
-    const cx = cluster.sumX * invMass;
-    const cy = cluster.sumY * invMass;
-    const cz = cluster.sumZ * invMass;
-    const meanRadius = cluster.sumRadius / Math.max(1, cluster.count);
-    const extent = 0.5 * Math.hypot(cluster.maxX - cluster.minX, cluster.maxY - cluster.minY, cluster.maxZ - cluster.minZ);
-    // Cluster bounce reach scales with both cluster span and inter-cluster scale so major clusters cast
-    // soft, readable directional bounce onto nearby smaller clusters without flooding the entire graph.
-    const radius = Math.max(48, Math.min(Math.max(diag * 0.44, 72), Math.max(extent * 1.45 + meanRadius * 2.5, diag * 0.22)));
-    const avgR = cluster.sumR * invMass;
-    const avgG = cluster.sumG * invMass;
-    const avgB = cluster.sumB * invMass;
-    const peak = Math.max(avgR, avgG, avgB);
-    // Preserve exact linear hue while lifting dark/mid linear colors toward a clear area-emitter radiance.
-    const chromaBoost = peak > 1e-4 ? Math.min(1.65, 0.96 / peak) : 0;
-    const r = Math.min(1, avgR * chromaBoost);
-    const g = Math.min(1, avgG * chromaBoost);
-    const b = Math.min(1, avgB * chromaBoost);
-    const massRatio = Math.sqrt(Math.max(0, cluster.mass / maxMass));
-    const richness = 0.42 + 0.58 * Math.min(1, Math.log2(1 + cluster.count) / 4.5);
-    const intensity = Math.min(1.25, Math.max(0.28, massRatio * richness * 1.15));
-    return { x: cx, y: cy, z: cz, radius, r, g, b, intensity };
-  });
-}
-
-/** One fluorescent doorway sphere contributing local bounce light to its immediate neighbors and enclosing shell. */
-export interface DoorwayLightBody {
-  x: number;
-  y: number;
-  z: number;
-  /** Drawn radius in world units. */
-  radius: number;
-  /** Linear RGB channels (0..1) of the doorway sphere's own appearance colour. */
-  r: number;
-  g: number;
-  b: number;
-  /** Drawn opacity (0..1); bodies at or below {@link DOOR_BOUNCE_OPACITY_FLOOR} emit nothing. */
-  opacity: number;
-}
-
-/** One local fluorescent doorway bounce emitter uploaded to spheres, shells, balloons, and membranes. */
-export interface DoorwayBounceLight {
-  x: number;
-  y: number;
-  z: number;
-  /** Local falloff reach in world units (kept tight to immediate neighbors and enclosing shell). */
-  radius: number;
-  /** Linear RGB emission hue (0..1 per channel), derived strictly from `palette.doorway[sky]` + subtle emitter tint. */
-  r: number;
-  g: number;
-  b: number;
-  /** Calibrated local emission intensity scalar. */
-  intensity: number;
-}
-
-/** World-space position of a wall-anchored chamber doorway aperture, used to aim doorway catchlights at their real window. */
-export interface WindowAnchorPoint {
-  x: number;
-  y: number;
-  z: number;
-}
-
-const srgbChannelToLinear = (value: number): number => {
-  const c = Math.max(0, Math.min(1, value / 255));
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-
-const smooth01 = (edge0: number, edge1: number, x: number): number => {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-};
-
-/**
- * Extract up to `maxLights` (default 8) local fluorescent doorway bounce emitters in O(D) time.
- *
- * Consolidates tightly co-located doorways (`max(18, 2.8 * radius)`) so adjacent doorway files inside a single
- * shell share one smooth local source, while keeping separate shells independent. Decoupled from rest-frontier
- * dimming (`> 0.20`) so unhovered resting frontier doorways still cast soft local bounce onto their neighbors,
- * while hover-isolated clutter (`<= 0.15`) stops emitting cleanly.
- */
-export function computeDoorLights(
-  bodies: readonly DoorwayLightBody[],
-  palette: Palette,
-  sky: WorldSky,
-  maxLights: number = MAX_DOOR_LIGHTS
-): DoorwayBounceLight[] {
-  const cap = Math.max(0, Math.min(MAX_DOOR_LIGHTS, Math.floor(maxLights)));
-  if (cap === 0 || bodies.length === 0) return [];
-  const opacityFloor = DOOR_BOUNCE_OPACITY_FLOOR;
-
-  const valid: DoorwayLightBody[] = [];
-  for (let i = 0; i < bodies.length; i++) {
-    const b = bodies[i];
-    if (!(b.opacity > opacityFloor) || !(b.radius > 0)) continue;
-    if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.z)) continue;
-    valid.push(b);
-  }
-  if (valid.length === 0) return [];
-
-  // Deterministic input order independent of map iteration order.
-  valid.sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z || b.radius - a.radius);
-
-  interface LocalAcc {
-    sumX: number;
-    sumY: number;
-    sumZ: number;
-    sumR: number;
-    sumG: number;
-    sumB: number;
-    weight: number;
-    maxRadius: number;
-    maxOpacity: number;
-    count: number;
-    minX: number;
-    maxX: number;
-    minY: number;
-    maxY: number;
-    minZ: number;
-    maxZ: number;
-  }
-
-  const accs: LocalAcc[] = [];
-  for (let i = 0; i < valid.length; i++) {
-    const b = valid[i];
-    const r = Math.max(3, b.radius);
-    // Weight physical placement strictly by sphere size so hover never shifts emitter centres.
-    const w = r * r;
-    let target: LocalAcc | undefined;
-    let bestDistSq = Infinity;
-    for (let j = 0; j < accs.length; j++) {
-      const c = accs[j];
-      const cx = c.sumX / c.weight;
-      const cy = c.sumY / c.weight;
-      const cz = c.sumZ / c.weight;
-      const mergeDist = Math.max(18, 2.8 * Math.max(r, c.maxRadius));
-      const dSq = (b.x - cx) ** 2 + (b.y - cy) ** 2 + (b.z - cz) ** 2;
-      if (dSq < mergeDist * mergeDist && dSq < bestDistSq) {
-        bestDistSq = dSq;
-        target = c;
-      }
-    }
-    if (target) {
-      target.sumX += b.x * w;
-      target.sumY += b.y * w;
-      target.sumZ += b.z * w;
-      target.sumR += Math.max(0, b.r) * w;
-      target.sumG += Math.max(0, b.g) * w;
-      target.sumB += Math.max(0, b.b) * w;
-      target.weight += w;
-      target.maxRadius = Math.max(target.maxRadius, r);
-      target.maxOpacity = Math.max(target.maxOpacity, b.opacity);
-      target.count += 1;
-      if (b.x < target.minX) target.minX = b.x;
-      if (b.x > target.maxX) target.maxX = b.x;
-      if (b.y < target.minY) target.minY = b.y;
-      if (b.y > target.maxY) target.maxY = b.y;
-      if (b.z < target.minZ) target.minZ = b.z;
-      if (b.z > target.maxZ) target.maxZ = b.z;
-    } else {
-      accs.push({
-        sumX: b.x * w,
-        sumY: b.y * w,
-        sumZ: b.z * w,
-        sumR: Math.max(0, b.r) * w,
-        sumG: Math.max(0, b.g) * w,
-        sumB: Math.max(0, b.b) * w,
-        weight: w,
-        maxRadius: r,
-        maxOpacity: b.opacity,
-        count: 1,
-        minX: b.x, maxX: b.x, minY: b.y, maxY: b.y, minZ: b.z, maxZ: b.z
-      });
-    }
-  }
-
-  // Rank by optical prominence (brightest/largest local doorway loci first), keeping deterministic tie-breaks.
-  const score = (c: LocalAcc): number =>
-    c.weight * (0.45 + 0.55 * smooth01(DOOR_BOUNCE_OPACITY_FLOOR, 0.82, c.maxOpacity)) * (1 + 0.25 * Math.log2(c.count));
-  accs.sort((a, b) => score(b) - score(a) || (a.sumX / a.weight) - (b.sumX / b.weight) || (a.sumY / a.weight) - (b.sumY / b.weight));
-  const kept = accs.slice(0, cap);
-
-  const lightGround = groundKey(palette) === "light";
-  const door = palette.doorway[sky];
-  const beamCh = channels(door.beam);
-  const washCh = channels(door.wash);
-  const baseR = srgbChannelToLinear(beamCh[0]) * 0.56 + srgbChannelToLinear(washCh[0]) * 0.44;
-  const baseG = srgbChannelToLinear(beamCh[1]) * 0.56 + srgbChannelToLinear(washCh[1]) * 0.44;
-  const baseB = srgbChannelToLinear(beamCh[2]) * 0.56 + srgbChannelToLinear(washCh[2]) * 0.44;
-  const basePeak = Math.max(baseR, baseG, baseB, 1e-4);
-  const normR = Math.min(1, (baseR / basePeak) * 0.96);
-  const normG = Math.min(1, (baseG / basePeak) * 0.96);
-  const normB = Math.min(1, (baseB / basePeak) * 0.96);
-
-  return kept.map(c => {
-    const invW = 1 / c.weight;
-    const cx = c.sumX * invW;
-    const cy = c.sumY * invW;
-    const cz = c.sumZ * invW;
-    const extent = 0.5 * Math.hypot(c.maxX - c.minX, c.maxY - c.minY, c.maxZ - c.minZ);
-    const radius = Math.max(16, Math.min(76, c.maxRadius * 3.8 + extent * 0.65));
-
-    // Gently tint doorway bounce by ~15% of the emitting sphere's normalized linear hue while keeping sky radiance dominant.
-    const er = c.sumR * invW;
-    const eg = c.sumG * invW;
-    const eb = c.sumB * invW;
-    const ePeak = Math.max(er, eg, eb);
-    const tintR = ePeak > 1e-4 ? er / ePeak : normR;
-    const tintG = ePeak > 1e-4 ? eg / ePeak : normG;
-    const tintB = ePeak > 1e-4 ? eb / ePeak : normB;
-    const r = Math.min(1, normR * 0.85 + tintR * 0.15);
-    const g = Math.min(1, normG * 0.85 + tintG * 0.15);
-    const b = Math.min(1, normB * 0.85 + tintB * 0.15);
-
-    const opScale = 0.48 + 0.52 * smooth01(DOOR_BOUNCE_OPACITY_FLOOR, 0.82, c.maxOpacity);
-    const groupScale = 0.85 + 0.18 * Math.log2(c.count);
-    const intensity = Math.min(1.20, opScale * groupScale * (lightGround ? 0.55 : 1.0));
-    return { x: cx, y: cy, z: cz, radius, r, g, b, intensity };
-  });
 }
 
 /** Shared shader uniforms consumed identically by `ContainedSphereMaterial`, `MeshLambertMaterial`, wrappers, balloons, and membranes. */
@@ -647,16 +240,39 @@ export interface SpatialLightingUniforms {
   uDoorwayBeam: { value: Color };
   uDoorwayWash: { value: Color };
   uKeyLightDir: { value: Vector3 };
-  uClusterCount: { value: number };
-  uClusterPosRad: { value: Vector4[] };
-  uClusterColInt: { value: Vector4[] };
-  uDoorLightCount: { value: number };
-  uDoorLightPosRad: { value: Vector4[] };
-  uDoorLightColInt: { value: Vector4[] };
+  /** 1 while the room has a light of its own, 0 on a light ground and without a room. */
+  uRoomLit: { value: number };
+  /** The room's light taken all together, by which lines gain what the walls behind them gain. */
+  uRoomMean: { value: number };
+  uRoomFill: { value: Data3DTexture };
+  uRoomLean: { value: Data3DTexture };
+  uRoomMin: { value: Vector3 };
+  uRoomSize: { value: Vector3 };
   uWindowCount: { value: number };
   uWindowPos: { value: Vector3[] };
+  /** The way into the room from each window, the way its sun takes, and half its width and height. */
+  uWindowIn: { value: Vector3[] };
+  uWindowSun: { value: Vector3[] };
+  uWindowHalf: { value: Vector3[] };
   uDimmingActive: { value: number };
   uFocusCutoff: { value: number };
+}
+
+/** What a material needs to read the room's light, shared by reference with every other. */
+export function roomLightUniforms(shared: SpatialLightingUniforms): Pick<SpatialLightingUniforms, "uRoomLit" | "uRoomFill" | "uRoomLean" | "uRoomMin" | "uRoomSize"> {
+  const { uRoomLit, uRoomFill, uRoomLean, uRoomMin, uRoomSize } = shared;
+  return { uRoomLit, uRoomFill, uRoomLean, uRoomMin, uRoomSize };
+}
+
+/** One of the two small 3D pictures a room's light is kept in. */
+function roomTexture(): Data3DTexture {
+  const [width, height, depth] = ROOM_CELLS;
+  const texture = new Data3DTexture(new Uint16Array(4 * width * height * depth), width, height, depth);
+  texture.format = RGBAFormat;
+  texture.type = HalfFloatType;
+  texture.minFilter = texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 /** Allocate one shared set of lighting uniforms for all sphere, shell, balloon, and membrane materials in a spatial scene. */
@@ -668,14 +284,17 @@ export function createSpatialLightingUniforms(): SpatialLightingUniforms {
     uDoorwayBeam: { value: new Color() },
     uDoorwayWash: { value: new Color() },
     uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
-    uClusterCount: { value: 0 },
-    uClusterPosRad: { value: Array.from({ length: MAX_CLUSTER_LIGHTS }, () => new Vector4(0, 0, 0, 32)) },
-    uClusterColInt: { value: Array.from({ length: MAX_CLUSTER_LIGHTS }, () => new Vector4(0, 0, 0, 0)) },
-    uDoorLightCount: { value: 0 },
-    uDoorLightPosRad: { value: Array.from({ length: MAX_DOOR_LIGHTS }, () => new Vector4(0, 0, 0, 24)) },
-    uDoorLightColInt: { value: Array.from({ length: MAX_DOOR_LIGHTS }, () => new Vector4(0, 0, 0, 0)) },
+    uRoomLit: { value: 0 },
+    uRoomMean: { value: 0 },
+    uRoomFill: { value: roomTexture() },
+    uRoomLean: { value: roomTexture() },
+    uRoomMin: { value: new Vector3() },
+    uRoomSize: { value: new Vector3(1, 1, 1) },
     uWindowCount: { value: 0 },
     uWindowPos: { value: Array.from({ length: MAX_WINDOW_ANCHORS }, () => new Vector3(0, 1, 0)) },
+    uWindowIn: { value: Array.from({ length: MAX_WINDOW_ANCHORS }, () => new Vector3(1, 0, 0)) },
+    uWindowSun: { value: Array.from({ length: MAX_WINDOW_ANCHORS }, () => new Vector3(0, -1, 0)) },
+    uWindowHalf: { value: Array.from({ length: MAX_WINDOW_ANCHORS }, () => new Vector3(1, 1, 0)) },
     uDimmingActive: { value: 0 },
     uFocusCutoff: { value: DEFAULT_FOCUS_CUTOFF }
   };
@@ -690,77 +309,78 @@ export function applySpatialLightingUniforms(uniforms: SpatialLightingUniforms, 
   uniforms.uDoorwayBeam.value.set(rig.doorwayBeamColor);
   uniforms.uDoorwayWash.value.set(rig.doorwayWashColor);
   uniforms.uKeyLightDir.value.set(rig.directionalPosition[0], rig.directionalPosition[1], rig.directionalPosition[2]).normalize();
-  if (rig.lightGround) uniforms.uClusterCount.value = 0;
+  if (rig.lightGround) uniforms.uRoomLit.value = uniforms.uRoomMean.value = 0;
   return rig;
 }
 
-/** Upload computed or overridden cluster bounce light sources into the shared shader uniforms. */
-export function uploadClusterLights(
-  uniforms: SpatialLightingUniforms,
-  lights: readonly ClusterBounceLight[],
-  lightGround: boolean
-): void {
-  if (lightGround || lights.length === 0) {
-    uniforms.uClusterCount.value = 0;
-    return;
-  }
-  const count = Math.min(MAX_CLUSTER_LIGHTS, lights.length);
-  uniforms.uClusterCount.value = count;
-  for (let i = 0; i < count; i++) {
-    const light = lights[i];
-    uniforms.uClusterPosRad.value[i].set(light.x, light.y, light.z, Math.max(12, light.radius));
-    uniforms.uClusterColInt.value[i].set(light.r, light.g, light.b, Math.max(0, light.intensity));
-  }
-  for (let i = count; i < MAX_CLUSTER_LIGHTS; i++) {
-    uniforms.uClusterColInt.value[i].set(0, 0, 0, 0);
+/** Give every material the light of the room, or none where there is no room or the ground is light. */
+export function uploadRoomLight(uniforms: SpatialLightingUniforms, light: RoomLight | null): void {
+  uniforms.uRoomLit.value = light && uniforms.uGroundLight.value < 0.5 ? 1 : 0;
+  let sum = 0;
+  if (uniforms.uRoomLit.value > 0) for (let i = 0; i < light!.fill.length; i += 4) sum += light!.fill[i + 1];
+  uniforms.uRoomMean.value = light ? 4 * sum / light.fill.length : 0;
+  if (!light) return;
+  uniforms.uRoomMin.value.set(...light.min);
+  uniforms.uRoomSize.value.set(...light.size);
+  for (const [texture, values] of [[uniforms.uRoomFill.value, light.fill], [uniforms.uRoomLean.value, light.lean]] as const) {
+    const halves = texture.image.data as Uint16Array;
+    for (let i = 0; i < values.length; i++) halves[i] = DataUtils.toHalfFloat(values[i]);
+    texture.needsUpdate = true;
   }
 }
 
-/** Upload computed local fluorescent doorway bounce lights into the shared shader uniform bank. */
-export function uploadDoorLights(
-  uniforms: SpatialLightingUniforms,
-  lights: readonly DoorwayBounceLight[]
-): void {
-  if (lights.length === 0) {
-    uniforms.uDoorLightCount.value = 0;
-    for (let i = 0; i < MAX_DOOR_LIGHTS; i++) {
-      uniforms.uDoorLightColInt.value[i].set(0, 0, 0, 0);
-    }
-    return;
-  }
-  const count = Math.min(MAX_DOOR_LIGHTS, lights.length);
-  uniforms.uDoorLightCount.value = count;
-  for (let i = 0; i < count; i++) {
-    const light = lights[i];
-    uniforms.uDoorLightPosRad.value[i].set(light.x, light.y, light.z, Math.max(16, light.radius));
-    uniforms.uDoorLightColInt.value[i].set(light.r, light.g, light.b, Math.max(0, light.intensity));
-  }
-  for (let i = count; i < MAX_DOOR_LIGHTS; i++) {
-    uniforms.uDoorLightColInt.value[i].set(0, 0, 0, 0);
-  }
-}
-
-/** Upload live chamber wall-aperture world anchors so doorway catchlights face their actual wall window. */
-export function uploadWindowAnchors(
-  uniforms: SpatialLightingUniforms,
-  anchors: readonly WindowAnchorPoint[]
-): void {
-  const count = Math.min(MAX_WINDOW_ANCHORS, anchors.length);
+/** Where the windows are, so that a file that carries an opening faces its own and the sun lands where it falls. */
+export function uploadWindows(uniforms: SpatialLightingUniforms, windows: readonly RoomWindow[]): void {
+  const count = Math.min(MAX_WINDOW_ANCHORS, windows.length);
   uniforms.uWindowCount.value = count;
   for (let i = 0; i < count; i++) {
-    const a = anchors[i];
-    uniforms.uWindowPos.value[i].set(a.x, a.y, a.z);
+    const { anchor, normal, width, height } = windows[i];
+    uniforms.uWindowPos.value[i].set(...anchor);
+    uniforms.uWindowIn.value[i].set(...normal);
+    uniforms.uWindowSun.value[i].set(...sunWay(windows[i]));
+    uniforms.uWindowHalf.value[i].set(0.5 * width, 0.5 * height, 0);
   }
 }
+
+/**
+ * The room's light, looked up in the vertex shader: at the middle of a file, and at each corner of a skin's or a
+ * wall's mesh. It is smooth, so that is as good as asking at every pixel, and a page drawn without a graphics card
+ * does not pay for it at every pixel.
+ */
+export const ROOM_LIGHT_VERTEX_PARS = `
+precision highp sampler3D;
+uniform float uRoomLit;
+uniform sampler3D uRoomFill;
+uniform sampler3D uRoomLean;
+uniform vec3 uRoomMin;
+uniform vec3 uRoomSize;
+varying vec3 vRoomFill;
+varying vec3 vRoomLean;
+void roomAt(vec3 place) {
+  vec3 at = clamp((place - uRoomMin) / uRoomSize, 0.0, 1.0);
+  vRoomFill = uRoomLit > 0.5 ? texture(uRoomFill, at).rgb : vec3(0.0);
+  vRoomLean = uRoomLit > 0.5 ? texture(uRoomLean, at).xyz : vec3(0.0);
+}`;
+
+/** What of it falls on a surface that faces a way (world space). \`turn\` is how much the way matters: all of it on a file, a little on a wall. */
+export const ROOM_LIGHT_PARS = `
+uniform float uRoomLit;
+varying vec3 vRoomFill;
+varying vec3 vRoomLean;
+vec3 roomLight(vec3 facing, float turn) {
+  return vRoomFill * max(0.14, 1.0 + 1.9 * turn * dot(vRoomLean, facing));
+}`;
 
 /** Vertex shader declarations for per-instance doorway illumination. */
 export const SPATIAL_LIGHTING_VERTEX_PARS = `
 attribute float spatialDoorway;
-varying float vDoorway;`;
+varying float vDoorway;
+${ROOM_LIGHT_VERTEX_PARS}`;
 
 /** Vertex shader hand-off for per-instance doorway illumination. */
 export const SPATIAL_LIGHTING_VERTEX = `
-vDoorway = spatialDoorway;`;
+vDoorway = spatialDoorway;
+roomAt((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);`;
 
 /** Fragment shader uniform and varying declarations shared by `ContainedSphereMaterial` and `MeshLambertMaterial`. */
 export const SPATIAL_LIGHTING_FRAGMENT_PARS = `
@@ -770,27 +390,15 @@ uniform vec3 uStageColor;
 uniform vec3 uDoorwayBeam;
 uniform vec3 uDoorwayWash;
 uniform vec3 uKeyLightDir;
-uniform int uClusterCount;
-uniform vec4 uClusterPosRad[${MAX_CLUSTER_LIGHTS}];
-uniform vec4 uClusterColInt[${MAX_CLUSTER_LIGHTS}];
-uniform int uDoorLightCount;
-uniform vec4 uDoorLightPosRad[${MAX_DOOR_LIGHTS}];
-uniform vec4 uDoorLightColInt[${MAX_DOOR_LIGHTS}];
+${ROOM_LIGHT_PARS}
 uniform int uWindowCount;
 uniform vec3 uWindowPos[${MAX_WINDOW_ANCHORS}];
 uniform float uDimmingActive;
 uniform float uFocusCutoff;
 varying float vDoorway;`;
 
-/**
- * Shared GLSL fragment helper for translucent membranes, wrappers, and inner chambers: accumulates local
- * fluorescent doorway bounce light from `uDoorLightPosRad` / `uDoorLightColInt` at world point `vWorldPos`.
- */
-export const DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS = `
-uniform int uDoorLightCount;
-uniform vec4 uDoorLightPosRad[${MAX_DOOR_LIGHTS}];
-uniform vec4 uDoorLightColInt[${MAX_DOOR_LIGHTS}];
-uniform vec3 uDoorwayWash;`;
+/** How much of the fixed light stays where a room has its own, and how strongly the room's falls on a file. */
+const ROOM_KEPT = 0.62, ROOM_ON_FILES = 1.5;
 
 /**
  * Fragment shader spatial perspective lighting, evaluated in linear light right before `MARBLE_SHINE`,
@@ -831,29 +439,10 @@ if (vHollow <= 0.5) {
     outgoingLight += mix(vec3(1.0), diffuseColor.rgb, 0.35) * (0.11 * spBroadSpec * spDimGate);
   }
 
-  // 2. Dark-ground cluster-emitted bounce light: up to 6 prominent clusters illuminate nearby spheres' facing sides
-  //    with soft wrap diffuse and radius-scaled inverse-square falloff (zero extra draw calls, zero shadow maps).
-  if (uGroundLight < 0.5 && uClusterCount > 0 && spDimGate > 0.001) {
-    vec3 spBounce = vec3(0.0);
-    float spInnerWarmth = 0.0;
-    for (int i = 0; i < ${MAX_CLUSTER_LIGHTS}; i++) {
-      if (i >= uClusterCount) break;
-      vec3 spLightView = (viewMatrix * vec4(uClusterPosRad[i].xyz, 1.0)).xyz;
-      vec3 spToLight = spLightView - spFragView;
-      float spDistSq = dot(spToLight, spToLight);
-      float spRad = max(uClusterPosRad[i].w, 12.0);
-      float spDist = sqrt(max(spDistSq, 0.0001));
-      vec3 spL = spToLight / spDist;
-      float spWrap = max(0.0, (dot(spNormal, spL) + 0.35) / 1.35);
-      float spFalloff = (spRad * spRad) / (spDistSq + spRad * spRad * 0.90);
-      float spCoreGate = smoothstep(0.14 * spRad, 0.58 * spRad, spDist);
-      spBounce += uClusterColInt[i].rgb * (uClusterColInt[i].w * spWrap * spFalloff * spCoreGate);
-      spInnerWarmth = max(spInnerWarmth, (1.0 - smoothstep(0.0, 0.78 * spRad, spDist)) * uClusterColInt[i].w);
-    }
-    vec3 spBounceTint = mix(vec3(0.54), diffuseColor.rgb, 0.46);
-    float spBounceRim = 0.82 + 0.58 * pow(1.0 - spNdotV, 1.6);
-    outgoingLight += spBounce * spBounceTint * (1.15 * spBounceRim * spDimGate);
-    outgoingLight += diffuseColor.rgb * (0.12 * spInnerWarmth * spDimGate);
+  // 2. The room's own light, from where the windows are and from what they light.
+  if (uRoomLit > 0.5) {
+    vec3 spRoom = roomLight(spNormal * mat3(viewMatrix), 1.0);
+    outgoingLight = outgoingLight * ${ROOM_KEPT.toFixed(2)} + mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 0.86) * spRoom * (${ROOM_ON_FILES.toFixed(2)} * mix(0.35, 1.0, spDimGate));
   }
 
   // 3. World Map sky doorway illumination: spheres serving external openings catch direct window light pointed
@@ -911,53 +500,7 @@ if (vHollow <= 0.5) {
     }
   }
 
-  // 4. Local fluorescence neighbor bounce: up to 8 sunlit/moonlit doorways illuminate immediate facing neighbors
-  //    (zero extra draw calls, zero shadow maps, decoupled from spDimGate, olive-drab guard on dimmed green spheres,
-  //    and restrained Paper mix <= 0.28).
-  if (uDoorLightCount > 0) {
-    float spBounceRecv = smoothstep(0.08, 0.32, vSpatialOpacity);
-    if (spBounceRecv > 0.001) {
-      vec3 spDoorBounce = vec3(0.0);
-      vec3 spDoorSpecCol = vec3(0.0);
-      for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
-        if (di >= uDoorLightCount) break;
-        vec3 spDLView = (viewMatrix * vec4(uDoorLightPosRad[di].xyz, 1.0)).xyz;
-        vec3 spToDL = spDLView - spFragView;
-        float spD2 = dot(spToDL, spToDL);
-        float spRad = max(uDoorLightPosRad[di].w, 16.0);
-        if (spD2 > spRad * spRad * 6.25) continue;
-        float spDist = sqrt(max(spD2, 0.0001));
-        vec3 spDL = spToDL / spDist;
-        float spSelfGate = smoothstep(0.18 * spRad, 0.36 * spRad, spDist);
-        float spWrap = max(0.0, (dot(spNormal, spDL) + 0.28) / 1.28);
-        float spSmoothCut = 1.0 - smoothstep(0.65 * spRad, 2.35 * spRad, spDist);
-        float spFalloff = ((spRad * spRad) / (spD2 + spRad * spRad * 0.45)) * spSmoothCut;
-        float spEnergy = uDoorLightColInt[di].w * spWrap * spFalloff * spSelfGate;
-        spDoorBounce += uDoorLightColInt[di].rgb * spEnergy;
-        vec3 spDHalf = normalize(spDL + spViewDir);
-        float spDSpec = pow(max(dot(spNormal, spDHalf), 0.0), 14.0) * spFalloff * spSelfGate * uDoorLightColInt[di].w;
-        spDoorSpecCol += uDoorLightColInt[di].rgb * spDSpec;
-      }
-      float spEmitterDamp = mix(1.0, 0.25, step(0.5, vDoorway));
-      // Guard linear-space hue on green-dominant spheres (e.g. dimmed test files) against olive-drab warm shift.
-      float spGreenDom = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.02), 0.0, 1.0);
-      float spBounceLum = dot(spDoorBounce, vec3(0.2126, 0.7152, 0.0722));
-      vec3 spCleanLight = mix(spDoorBounce, mix(spDoorBounce, vec3(spBounceLum), 0.58), spGreenDom * 0.78);
-      float spRimLift = 0.74 + 0.54 * pow(1.0 - spNdotV, 1.7);
-      if (uGroundLight > 0.5) {
-        float spPaperMix = clamp(length(spCleanLight) * 0.30 * spRimLift * spBounceRecv * spEmitterDamp, 0.0, 0.28);
-        vec3 spPaperWarm = mix(uStageColor, uDoorwayWash, 0.62);
-        outgoingLight = mix(outgoingLight, max(outgoingLight, spPaperWarm), spPaperMix);
-        outgoingLight += spDoorSpecCol * (0.18 * spBounceRecv * spEmitterDamp);
-      } else {
-        vec3 spRecvTint = mix(vec3(0.58), diffuseColor.rgb, 0.42);
-        outgoingLight += spCleanLight * spRecvTint * (1.22 * spRimLift * spBounceRecv * spEmitterDamp);
-        outgoingLight += spDoorSpecCol * (0.35 * spBounceRecv * spEmitterDamp);
-      }
-    }
-  }
-
-  // 5. Clear glass: what is not in question keeps a crisp edge and loses a little contrast and colour.
+  // 4. Clear glass: what is not in question keeps a crisp edge and loses a little contrast and colour.
   if (uDimmingActive > 0.5 && vSpatialOpacity < uFocusCutoff) {
     float spUnrelated = 1.0 - smoothstep(0.34, uFocusCutoff + 0.05, vSpatialOpacity);
     float spCompress = spUnrelated * mix(1.0, 0.30, step(0.5, vDoorway));

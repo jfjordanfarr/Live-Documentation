@@ -9,6 +9,7 @@
 
 import {
   AmbientLight,
+  Color,
   DirectionalLight,
   HemisphereLight,
   MOUSE,
@@ -28,10 +29,10 @@ import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type FocusedWireEndpoint, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
-import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
+import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Leaning } from "./forceGraphClouds";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
-import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
+import { spatialLightRig, uploadRoomLight, uploadWindows, worldSkyFromDataset, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { DrawDelay, drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 export type { FocusedWireEndpoint } from "./forceGraphBatches";
@@ -39,6 +40,7 @@ import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
 import { LOCAL_FIELD_OF_VIEW } from "./perspectiveGeometry";
 import type { SceneRoom } from "./perspectiveTransition";
+import { easeRoomLight, lightRoom, type ChamberShape, type RoomLight } from "./roomLight";
 
 /** Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling. */
 export const SPATIAL_DRAG_SLOP = 6;
@@ -182,6 +184,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly hemisphere = new HemisphereLight(undefined, undefined, 0.4 * Math.PI);
   private readonly directional = new DirectionalLight(undefined, 0.78 * Math.PI);
   private sky: WorldSky = "sun";
+  /** The colour drawn where the room is not. */
+  private around = "";
   private readonly skyObserver: MutationObserver | null = null;
   private pendingData = false;
   private viewWidth = 1;
@@ -189,6 +193,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private drag: { node: N; pointerId: number; x: number; y: number; plane: Plane; offset: Vector3; fixed: [number | null | undefined, number | null | undefined, number | null | undefined]; moved: boolean } | null = null;
   private middleDollyPointerId: number | null = null;
   private readonly lifetime = new AbortController();
+  private room: { key: string; at: number; ms: number; due?: boolean; shown?: RoomLight; aim?: RoomLight; eased?: number } = { key: "", at: -Infinity, ms: 0 };
 
   constructor(container: HTMLElement, private readonly options: SpatialRendererOptions<N, L>) {
     this.wrapper = document.createElement("div"); this.wrapper.className = "scene-container";
@@ -201,7 +206,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.eye.lookAt(0, 0, 0);
     this.world.add(this.ambient, this.hemisphere, this.directional);
     this.buffers = createSpatialBuffers(this.world, options.style, this.gpu, () => { this.appearance++; });
-    this.chamber = createSpatialChamber(this.world);
+    this.chamber = createSpatialChamber(this.world, undefined, undefined, this.buffers.lightingUniforms);
     this.membranes = createSpatialMembranes(this.world, this.buffers.lightingUniforms);
     this.membraneDraw = new MembraneDraw(this.membranes, () => this.invalidateAppearance());
     this.sky = typeof document !== "undefined" ? worldSkyFromDataset(document.documentElement.dataset.worldSky) : "sun";
@@ -219,7 +224,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.world.userData.spatialChamber = {
       setStyle: (style: string): void => { this.setChamberStyle(style); },
       setShape: (shape: ChamberShape): void => { this.setChamberShape(shape); },
-      getState: (): SpatialChamberState => this.chamber.getState(),
+      getState: (): SpatialChamberState & { lightMs: number } => ({ ...this.chamber.getState(), lightMs: this.room.ms }),
       getApertures: (): readonly ChamberAperture[] => this.chamber.getApertures()
     };
     this.world.userData.spatialMembranes = {
@@ -262,7 +267,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const resistance = this.options.resistance();
       const now = typeof performance === "undefined" ? Infinity : performance.now();
       const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
-      if (!this.chamber.isBoundsSettled()) this.chamberEaseTick++;
+      if (!this.chamber.isBoundsSettled() || this.roomChanging(now)) this.chamberEaseTick++;
       const pendingMembrane = this.membraneDraw.due(now) ? 1 : 0;
       return [this.revision, this.appearance, pendingChamber, this.chamberEaseTick, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
@@ -391,20 +396,12 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.appearance++;
     return this;
   }
-  /**
-   * Override the dark-palette cluster-emitted bounce lights (e.g. from explicit Leiden communities),
-   * or pass `null` to return to automatic settled-position cluster light extraction.
-   */
-  setClusterLights(lights: readonly ClusterBounceLight[] | null): this {
-    this.buffers.setClusterLights(lights);
-    this.appearance++;
-    return this;
-  }
   /** Active architectural chamber visual style (`"terrarium"` or `"off"`). */
   chamberStyle(): ChamberStyle { return this.chamber.style(); }
   /** Switch the architectural chamber visual style live without rebuilding graph buffers. */
   setChamberStyle(style: string): this {
     if (!this.chamber.setStyle(style)) return this;
+    this.paintGround();
     this.lastChamberSyncAt = -Infinity;
     this.appearance++;
     return this;
@@ -509,13 +506,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     const sig = this.buffers.chamberSignature();
     const now = typeof performance !== "undefined" ? performance.now() : 0;
     const reducedMotion = this.prefersReducedMotion();
-    const updateWindowAnchors = (): void => {
-      const apertures = this.chamber.getApertures();
-      this.buffers.setWindowAnchors(apertures.map(a => ({ x: a.anchor[0], y: a.anchor[1], z: a.anchor[2] })));
-    };
     if (sig === this.lastChamberSig && !this.chamberSyncPending) {
-      if (this.chamber.isBoundsSettled()) return;
-      if (this.chamber.stepBounds(now, undefined, reducedMotion)) updateWindowAnchors();
+      if (!this.chamber.isBoundsSettled()) this.chamber.stepBounds(now, undefined, reducedMotion);
+      else if (!this.roomChanging(now)) return;
+      this.lightRoom(now, reducedMotion);
       return;
     }
     if (sig !== this.lastChamberSig) {
@@ -523,14 +517,51 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       if (now - this.lastChamberSyncAt < 90) {
         this.chamberSyncPending = true;
         const scene = this.buffers.collectChamberScene();
-        if (this.chamber.stepBounds(now, scene.bodies, reducedMotion)) updateWindowAnchors();
+        this.chamber.stepBounds(now, scene.bodies, reducedMotion);
+        this.lightRoom(now, reducedMotion);
         return;
       }
     }
     this.chamberSyncPending = false;
     this.lastChamberSyncAt = now;
     this.chamber.sync(this.buffers.collectChamberScene(), { nowMs: now, reducedMotion });
-    updateWindowAnchors();
+    this.lightRoom(now, reducedMotion);
+  }
+
+  /** Whether the room's light still has some way to go: files moved since it was worked out, or it is swelling. */
+  private roomChanging(now: number): boolean { return Boolean(this.room.aim) || Boolean(this.room.due && now - this.room.at >= 280); }
+
+  /**
+   * The room's light, from where its walls, its windows and its files now stand: worked out at most every 280 ms while
+   * they move, once more when they rest, and shown with a swell. At rest it costs one comparison.
+   */
+  private lightRoom(now: number, reducedMotion: boolean): void {
+    const { bounds } = this.chamber.getState(), windows = this.chamber.getApertures(), { lightingUniforms } = this.buffers;
+    uploadWindows(lightingUniforms, windows);
+    if (!bounds || lightingUniforms.uGroundLight.value > 0.5) {
+      uploadRoomLight(lightingUniforms, null);
+      this.room = { key: "", at: -Infinity, ms: 0 };
+      return;
+    }
+    const bodies = this.buffers.collectLit();
+    const key = JSON.stringify([bounds, windows.map(window => [window.anchor, window.target, window.count]), this.sky, bodies.length,
+      bodies.reduce((sum, body) => sum + body.x * 1.13 + body.y * 2.37 + body.z * 3.71 + body.r * 97 + body.g * 53, 0)],
+      (_, value: unknown) => typeof value === "number" ? Math.round(value) : value);
+    const { room } = this;
+    room.due = key !== room.key;
+    if (room.due && now - room.at >= 280) {
+      const rig = spatialLightRig(activePalette(), this.sky), sky = new Color(rig.outsideColor);
+      room.key = key; room.at = now; room.due = false;
+      room.aim = lightRoom(bounds, windows, bodies, [sky.r, sky.g, sky.b], rig.outsideStrength);
+      room.ms = performance.now() - now;
+      if (!room.shown || reducedMotion) { room.shown = room.aim; room.aim = undefined; uploadRoomLight(lightingUniforms, room.shown); }
+      room.eased = now;
+    }
+    if (!room.shown || !room.aim) return;
+    const share = 1 - Math.exp(-Math.min(100, now - (room.eased ?? now)) / 130);
+    room.eased = now;
+    if (easeRoomLight(room.shown, room.aim, share)) { room.shown = room.aim; room.aim = undefined; }
+    uploadRoomLight(lightingUniforms, { ...room.shown, min: (room.aim ?? room.shown).min, size: (room.aim ?? room.shown).size });
   }
 
   /** Tell the lighting and chamber pipelines whether explicit hover or path attention is isolating part of the map. */
@@ -549,7 +580,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private paintGround(): void {
     const palette = activePalette();
     const rig = spatialLightRig(palette, this.sky);
-    this.gpu.setClearColor(rig.clearColor, 1);
+    this.around = this.chamber.style() === "off" ? rig.clearColor : rig.aroundRoom;
+    this.gpu.setClearColor(this.around, 1);
     this.ambient.color.set(rig.ambientColor);
     this.ambient.intensity = rig.ambientIntensity;
     this.hemisphere.color.set(rig.hemisphereSkyColor);
@@ -643,7 +675,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     const walls = this.eye.clone();
     walls.layers.set(CHAMBER_WALLS_LAYER);
     return {
-      frame, walls: draw(walls), scene: draw(this.eye), sky: this.sky,
+      frame, around: this.around, walls: draw(walls), scene: draw(this.eye), sky: this.sky,
       tunnels: this.membranes.captureTunnels(),
       key: this.directional.position.clone().transformDirection(this.eye.matrixWorldInverse),
       doors: new Map(this.buffers.collectChamberScene().doorways.flatMap(d => d.fileId ? [[d.fileId, d.opacity]] : []))

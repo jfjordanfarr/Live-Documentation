@@ -57,7 +57,7 @@ interface Extras {
     fileName: { colour: string; layers: string[] } | null;
     symbolName: { colour: string; layers: string[] } | null;
     prose: { colour: string; layers: string[] } | null;
-    outline: { stroke: string; fill: string; border: string; layers: string[] } | null;
+    outline: { stroke: string; fill: string | null; border: string; layers: string[] } | null;
   };
 }
 
@@ -114,11 +114,16 @@ async function readExtras(page: Page): Promise<Extras> {
     }));
     const layers = (element: Element): string[] => {
       const list: string[] = [];
-      for (let layer: Element | null = element; layer; layer = layer.parentElement) list.unshift(getComputedStyle(layer).backgroundColor);
+      for (let layer: Element | null = element; layer; layer = layer.parentElement) {
+        const outline = layer.querySelector(":scope > .local-membrane > .local-membrane-shape");
+        list.unshift(getComputedStyle(layer).backgroundColor, ...(outline ? [getComputedStyle(outline).fill] : []));
+      }
       return list;
     };
     const subject = "#map-container .node-card.local-focus";
+    // The outline round everything is a wall with a ground of its own (daylight.ts); inside it an outline is only a trace.
     const shape = document.querySelector<SVGPathElement>("#map-container .local-membrane-shape");
+    const within = document.querySelector<SVGPathElement>("#map-container .local-directory-band:not(.is-wall) > .local-membrane > .local-membrane-shape");
     const plainCard = document.querySelector<HTMLElement>("#map-container .node-card:not(.test-backed):not(.doc-backed):not(.selected)");
     const band = shape?.closest(".local-directory-band");
     /** Whether an element is drawn: it has a box, and neither it nor an ancestor hides it or fades it out. */
@@ -193,7 +198,7 @@ async function readExtras(page: Page): Promise<Extras> {
         fileName: tone(`${subject} .local-file-name-text`),
         symbolName: tone(activeSymbol),
         prose: tone(`${subject} .thing-about`),
-        outline: shape && plainCard && band ? { stroke: getComputedStyle(shape).stroke, fill: getComputedStyle(shape).fill, border: getComputedStyle(plainCard).borderTopColor, layers: layers(band) } : null
+        outline: shape && plainCard && band ? { stroke: getComputedStyle(shape).stroke, fill: within ? getComputedStyle(within).fill : null, border: getComputedStyle(plainCard).borderTopColor, layers: layers(band) } : null
       }
     };
   }, { cardSelector: LOCAL_MAP.card });
@@ -263,7 +268,7 @@ export async function readSettled(page: Page, context: { scenario: string; map: 
       prose: ratio(extras.colours.prose),
       outline: outline && surface ? contrastRatio(parseColour(outline.stroke), surface) : null,
       cardBorder: outline && surface ? contrastRatio(parseColour(outline.border), surface) : null,
-      outlineFillAlpha: outline ? parseColour(outline.fill)[3] : null,
+      outlineFillAlpha: outline?.fill ? parseColour(outline.fill)[3] : null,
       colours: extras.raw
     },
     consoleErrors: [...context.watch.consoleErrors],

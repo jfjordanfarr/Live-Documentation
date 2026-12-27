@@ -25,8 +25,9 @@ import { activePalette, channels, groundKey, type Palette } from "../palette";
 import type { SpatialLayout } from "../types";
 import {
   createSpatialLightingUniforms,
-  DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS,
-  MAX_DOOR_LIGHTS,
+  ROOM_LIGHT_PARS,
+  ROOM_LIGHT_VERTEX_PARS,
+  roomLightUniforms,
   spatialLightRig,
   type SpatialLightingUniforms,
   type WorldSky
@@ -197,10 +198,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     uGroupAlpha: { value: groupAlphas },
     uGroupFillScale: { value: groupFillScales },
     uGroupDoubleRule: { value: groupDoubleRules },
-    uDoorLightCount: lighting.uDoorLightCount,
-    uDoorLightPosRad: lighting.uDoorLightPosRad,
-    uDoorLightColInt: lighting.uDoorLightColInt,
-    uDoorwayWash: lighting.uDoorwayWash
+    ...roomLightUniforms(lighting)
   };
 
   const material = new ShaderMaterial({
@@ -214,7 +212,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       uniform float uGroupAlpha[${MAX_MEMBRANE_GROUPS}];
       uniform float uGroupFillScale[${MAX_MEMBRANE_GROUPS}];
       uniform float uGroupDoubleRule[${MAX_MEMBRANE_GROUPS}];
-      varying vec3 vWorldPos;
+      ${ROOM_LIGHT_VERTEX_PARS}
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vViewDist;
@@ -222,7 +220,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       varying float vFillScale;
       varying float vDoubleRule;
       void main() {
-        vWorldPos = position;
+        roomAt(position);
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         vViewNormal = normalize(normalMatrix * normal);
         vViewDir = normalize(-mvPos.xyz);
@@ -239,8 +237,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       uniform vec3 uRimColor;
       uniform vec3 uSpecColor;
       uniform vec3 uKeyLightDir;
-      ${DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS}
-      varying vec3 vWorldPos;
+      ${ROOM_LIGHT_PARS}
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vViewDist;
@@ -278,30 +275,11 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
           baseAlpha += rule;
         }
 
-        // Internal fluorescent doorway bounce softly warms enclosing glass rims from within.
-        if (uDoorLightCount > 0) {
-          vec3 doorGlow = vec3(0.0);
-          for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
-            if (di >= uDoorLightCount) break;
-            vec3 dVec = vWorldPos - uDoorLightPosRad[di].xyz;
-            float d2 = dot(dVec, dVec);
-            float rad = max(uDoorLightPosRad[di].w, 16.0);
-            if (d2 > rad * rad * 5.2) continue;
-            float dist = sqrt(max(d2, 0.0001));
-            float cut = 1.0 - smoothstep(0.55 * rad, 2.2 * rad, dist);
-            float prox = ((rad * rad) / (d2 + rad * rad * 0.55)) * cut;
-            doorGlow += uDoorLightColInt[di].rgb * (uDoorLightColInt[di].w * prox);
-          }
-          float glowMag = length(doorGlow);
-          if (glowMag > 0.001) {
-            if (uGroundLight > 0.5) {
-              float paperMix = clamp(glowMag * 0.26 * (0.35 + 0.65 * edge), 0.0, 0.25);
-              col = mix(col, mix(uRimColor, uDoorwayWash, 0.55), paperMix);
-            } else {
-              col += doorGlow * (0.30 + 0.74 * edge);
-              baseAlpha += clamp(glowMag * (0.042 + 0.16 * edge), 0.0, 0.16);
-            }
-          }
+        // Glass takes the light of the room at its edges.
+        if (uRoomLit > 0.5) {
+          vec3 room = roomLight(n * mat3(viewMatrix), 0.7);
+          col = col * 0.72 + room * (0.20 + 0.60 * edge);
+          baseAlpha += max(room.r, max(room.g, room.b)) * (0.015 + 0.09 * edge);
         }
 
         float outAlpha = clamp(baseAlpha * vGroupAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.72, uGroundLight));
