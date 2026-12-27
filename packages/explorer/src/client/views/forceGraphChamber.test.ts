@@ -438,7 +438,7 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     chamber.dispose();
   });
 
-  it("counts multi-opening files accurately, keeps wall window centroids invariant under hover, separates rest-frontier shafts from hover isolation, and gates DoF passes cleanly", () => {
+  it("counts multi-opening files accurately, keeps wall window centroids invariant under hover, and quiets windows only while something else is asked about", () => {
     // Multi-route controller (GET + POST = 2) + outgoing hub caller (1) = 3 openings (Gateway parity),
     // while duplicate entries for the same fileId take max rather than double-counting.
     expect(countDistinctDoorways([
@@ -469,15 +469,11 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(hoverAps[0].anchor).toEqual(restAps[0].anchor);
 
     // Resting frontier shell doorway (opacity ~0.3116, dimmingActive true, attentionIsolated false) keeps full beam
-    // legibility (uBeamDim = 1.0, shaft alpha >= 0.76), whereas original mode reproduces the pre-fix dimming cliff.
+    // legibility (uBeamDim = 1.0, shaft alpha >= 0.76).
     const scene = new Scene();
     const chamber = createSpatialChamber(scene, "terrarium", "cube");
-    const shellMesh = scene.getObjectByName("Spatial chamber shell") as Mesh;
-    const shadowMesh = scene.getObjectByName("Spatial chamber shadows") as InstancedMesh;
-    const apertureMesh = scene.getObjectByName("Spatial chamber apertures") as InstancedMesh;
     const shaftMesh = scene.getObjectByName("Spatial chamber shafts") as InstancedMesh;
     const shaftMat = shaftMesh.material as ShaderMaterial;
-    const apMat = apertureMesh.material as ShaderMaterial;
 
     chamber.sync({
       bodies: sampleBodies,
@@ -488,37 +484,15 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(shaftMat.uniforms.uBeamDim.value).toBe(1);
     expect(shaftMesh.geometry.getAttribute("aShaftParams").getZ(0)).toBeCloseTo(0.76, 5);
 
-    chamber.setOriginalMode(true);
-    expect(shaftMat.uniforms.uBeamDim.value).toBeCloseTo(0.24, 4);
-    expect(shaftMesh.geometry.getAttribute("aShaftParams").getZ(0)).toBeCloseTo(0.3116, 4);
-    chamber.setOriginalMode(false);
-    expect(shaftMat.uniforms.uBeamDim.value).toBe(1);
-
-    // DoF pass gating hides walls & floor shadows in Pass 2 (foreground) and restores them in Pass 0/1.
-    chamber.setFocusPass(2);
-    expect(shellMesh.visible).toBe(false);
-    expect(shadowMesh.visible).toBe(false);
-    expect(apMat.uniforms.uFocusPass.value).toBe(2);
-    expect(shaftMat.uniforms.uFocusPass.value).toBe(2);
-    chamber.setFocusPass(0);
-    expect(shellMesh.visible).toBe(true);
-    expect(shadowMesh.visible).toBe(true);
     expect(scene.children).toHaveLength(4);
 
-    // Pure-optical DoF mode keeps wall shafts at full physical luminance even under hover/path attention isolation,
-    // while still splitting focused vs unfocused shafts via aShaftFocus.
+    // Something else is asked about: this window stands back.
     chamber.sync({
       bodies: sampleBodies,
       doorways: [{ x: -50, y: 30, z: 10, radius: 6, opacity: 0.14, fileId: "client/entry.ts" }],
       dimmingActive: true,
       attentionIsolated: true
     });
-    expect(shaftMat.uniforms.uBeamDim.value).toBeCloseTo(0.42, 4);
-    chamber.setPureOpticalMode(true);
-    expect(shaftMat.uniforms.uBeamDim.value).toBe(1);
-    expect(shaftMesh.geometry.getAttribute("aShaftParams").getZ(0)).toBeCloseTo(0.88, 5);
-    expect(shaftMesh.geometry.getAttribute("aShaftFocus").getX(0)).toBe(0);
-    chamber.setPureOpticalMode(false);
     expect(shaftMat.uniforms.uBeamDim.value).toBeCloseTo(0.42, 4);
 
     chamber.dispose();
@@ -834,7 +808,6 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(shaftMat.fragmentShader).toContain("roomFeather");
     expect(shaftMat.fragmentShader).toContain("hovered * mix(0.24, 0.28, uGroundLight)");
     expect(shaftMat.fragmentShader).not.toContain("max(hovered, uAttentionIsolated * vFocus)");
-    expect(shaftMat.fragmentShader).toContain("mix(0.115, 0.165, uGroundLight)");
 
     expect(apertureMat.vertexShader).toContain("vClipPos");
     expect(apertureMat.vertexShader).toContain("vWallNormal");

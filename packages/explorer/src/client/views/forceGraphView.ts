@@ -136,10 +136,10 @@ import {
   type SpatialLabelGesture
 } from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
-import { externalDoorwayOpeningCount, hasServedOpening, OPTICAL_DEFOCUS_TREATMENTS, type ChamberShape, type OpticalDefocusTreatment } from "./forceGraphLighting";
+import { externalDoorwayOpeningCount, hasServedOpening, type ChamberShape } from "./forceGraphLighting";
 import { collectMembraneGroups, openMembranePads } from "./forceGraphMembranes";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
-import { SPATIAL_DRAG_SLOP, SpatialRenderer, type SpatialVisualStudyState } from "./forceGraphRenderer";
+import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isCommunityShellId, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
 import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, innerChamberSdf, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
@@ -359,23 +359,6 @@ export interface ForceGraphData {
 // ─────────────────────────────────────────────────────────────────────────
 // Factory
 // ─────────────────────────────────────────────────────────────────────────
-
-/** Live zero-relayout studio handle mounted on `window.__spatialVisualStudy` while the 3D Local Map is active. */
-export interface SpatialVisualStudyHandle {
-  readonly modes: readonly OpticalDefocusTreatment[];
-  getState(): SpatialVisualStudyState | null;
-  setTreatment(mode: OpticalDefocusTreatment): SpatialVisualStudyState | null;
-  setNeighborBounce(enabled: boolean): SpatialVisualStudyState | null;
-  peekingShells(): readonly string[];
-  selectedUnitFile(): string | null;
-  peekWireCount(): number;
-}
-
-declare global {
-  interface Window {
-    __spatialVisualStudy?: SpatialVisualStudyHandle;
-  }
-}
 
 /**
  * Compute per-file exterior opening counts for a room:
@@ -1391,7 +1374,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const lifetime = new AbortController();
   const { signal } = lifetime;
   let resizeObserver: ResizeObserver | undefined;
-  let study: SpatialVisualStudyHandle | undefined;
   const rootName = options.rootName || ".";
   const nestedReposByPath = indexNestedReposByPath(options.nestedRepositories);
   const nestedRepoDirs: ReadonlySet<string> | undefined = nestedReposByPath.size > 0
@@ -1699,8 +1681,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let baseFilePolarities = new Map<string, SpatialNodePolarity>();
   let doorwayOpeningsById = new Map<string, number>();
   /** Live studio visual study state preserved across renderer construction and toggled synchronously with zero re-layout. */
-  let studyTreatment: OpticalDefocusTreatment = "clear";
-  let studyNeighborBounce = true;
   /** Active per-node polarities (files + macro/directory/island shells) for the current 3D Flow render. */
   let flowNodePolarities = new Map<string, SpatialNodePolarity>();
   /** Popped emergent-community wrap-back chips. */
@@ -7206,35 +7186,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     forceGraphInstance.setChamberStyle(shownChamberStyle);
     forceGraphInstance.setChamberShape(shownChamberShape);
     forceGraphInstance.setChamberInteractive(Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true)));
-    forceGraphInstance.setDefocusTreatment(studyTreatment);
-    forceGraphInstance.setNeighborBounce(studyNeighborBounce);
-    if (typeof window !== "undefined") {
-      study = {
-        modes: OPTICAL_DEFOCUS_TREATMENTS,
-        getState: (): SpatialVisualStudyState | null => forceGraphInstance?.visualStudyState() ?? null,
-        setTreatment: (mode: OpticalDefocusTreatment): SpatialVisualStudyState | null => {
-          if (!OPTICAL_DEFOCUS_TREATMENTS.includes(mode)) return forceGraphInstance?.visualStudyState() ?? null;
-          studyTreatment = mode;
-          if (!forceGraphInstance) return null;
-          forceGraphInstance.setDefocusTreatment(mode);
-          pictureChanged();
-          forceGraphInstance.draw(pictureRevision);
-          return forceGraphInstance.visualStudyState();
-        },
-        setNeighborBounce: (enabled: boolean): SpatialVisualStudyState | null => {
-          studyNeighborBounce = Boolean(enabled);
-          if (!forceGraphInstance) return null;
-          forceGraphInstance.setNeighborBounce(studyNeighborBounce);
-          pictureChanged();
-          forceGraphInstance.draw(pictureRevision);
-          return forceGraphInstance.visualStudyState();
-        },
-        peekingShells: (): readonly string[] => [...peekingShells],
-        selectedUnitFile: (): string | null => selectedUnitFile?.id ?? null,
-        peekWireCount: (): number => activePeekWireCount
-      };
-      window.__spatialVisualStudy = study;
-    }
     updateForces(true);
     setPiece(firstPiece);
     refreshWrappers();
@@ -8336,7 +8287,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     window.clearTimeout(hideActionsTimer);
     // A cancelled arrival never became ready. Its continuations belong to the departing Explorer.
     readyWaiters.length = 0;
-    if (study && window.__spatialVisualStudy === study) delete window.__spatialVisualStudy;
     forceGraphInstance?.dispose();
     forceGraphInstance = null;
     emptyHint.remove();

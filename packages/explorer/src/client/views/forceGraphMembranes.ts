@@ -200,12 +200,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     uDoorLightCount: lighting.uDoorLightCount,
     uDoorLightPosRad: lighting.uDoorLightPosRad,
     uDoorLightColInt: lighting.uDoorLightColInt,
-    uDoorwayWash: lighting.uDoorwayWash,
-    uNeighborBounce: lighting.uNeighborBounce,
-    uDefocusMode: lighting.uDefocusMode,
-    uDimmingActive: lighting.uDimmingActive,
-    uFocusPass: lighting.uFocusPass,
-    uFocusCutoff: lighting.uFocusCutoff
+    uDoorwayWash: lighting.uDoorwayWash
   };
 
   const material = new ShaderMaterial({
@@ -254,22 +249,13 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
       varying float vDoubleRule;
       void main() {
         if (vGroupAlpha < 0.004) discard;
-        if (uFocusPass > 0.5) {
-          bool inFocus = vGroupAlpha >= uFocusCutoff;
-          if (uFocusPass < 1.5 && inFocus) discard;
-          if (uFocusPass > 1.5 && !inFocus) discard;
-        }
         vec3 n = normalize(vViewNormal);
         if (!gl_FrontFacing) n = -n;
         vec3 v = normalize(vViewDir);
         vec3 keyView = normalize((viewMatrix * vec4(uKeyLightDir, 0.0)).xyz);
         float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
         float rim = 1.0 - ndotv;
-        bool isOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;
-        bool isDofPure = uDefocusMode > 3.5;
-        bool isFrost = uDefocusMode > 0.5 && uDefocusMode < 1.5 && uDimmingActive > 0.5 && vGroupAlpha < uFocusCutoff;
-        float frostAmt = isFrost ? (1.0 - smoothstep(0.10, uFocusCutoff, vGroupAlpha)) : 0.0;
-        float edge = pow(rim, mix(mix(2.45, 2.75, uGroundLight), mix(2.05, 2.35, uGroundLight), frostAmt));
+        float edge = pow(rim, mix(2.45, 2.75, uGroundLight));
         float sheen = pow(max(0.0, dot(n, keyView)), 7.0);
         float glaze = 0.5 + 0.5 * dot(n, normalize(vec3(-0.55, 0.82, 0.35)));
         float sideFactor = gl_FrontFacing ? 1.0 : mix(0.22, 0.14, uGroundLight);
@@ -280,8 +266,8 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         col += uSpecColor * sheen * mix(0.12, 0.026, uGroundLight);
 
         float paperEdge = 1.0 - smoothstep(0.0, 2.2 * max(fwidth(ndotv), 0.001), ndotv);
-        float darkAlpha = (0.015 + 0.028 * glaze + 0.06 * sheen + 0.045 * frostAmt) * vFillScale + 0.34 * edge;
-        float paperAlpha = (0.005 + 0.008 * glaze + 0.018 * frostAmt) * vFillScale + 0.58 * edge + 0.22 * paperEdge;
+        float darkAlpha = (0.015 + 0.028 * glaze + 0.06 * sheen) * vFillScale + 0.34 * edge;
+        float paperAlpha = (0.005 + 0.008 * glaze) * vFillScale + 0.58 * edge + 0.22 * paperEdge;
         float baseAlpha = mix(darkAlpha, paperAlpha, uGroundLight);
         // Fine secondary Fresnel contour on Structure-mode nested-repository membranes (zero cost when 0 or in Flow).
         if (vDoubleRule > 0.5 && gl_FrontFacing) {
@@ -293,7 +279,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         }
 
         // Internal fluorescent doorway bounce softly warms enclosing glass rims from within.
-        if (!isOriginal && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
+        if (uDoorLightCount > 0) {
           vec3 doorGlow = vec3(0.0);
           for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
             if (di >= uDoorLightCount) break;
@@ -318,8 +304,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
           }
         }
 
-        float effectiveAlpha = isDofPure ? max(vGroupAlpha, 0.90 * smoothstep(0.02, 0.08, vGroupAlpha)) : vGroupAlpha;
-        float outAlpha = clamp(baseAlpha * effectiveAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.72, uGroundLight));
+        float outAlpha = clamp(baseAlpha * vGroupAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.72, uGroundLight));
         if (outAlpha < 0.004) discard;
         gl_FragColor = vec4(col, outAlpha);
         #include <colorspace_fragment>

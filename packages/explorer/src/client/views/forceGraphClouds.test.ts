@@ -23,7 +23,7 @@ describe("the cloud of a much-used file", () => {
   });
 
   it("draws one where a file is much used, small or large, shrunk with a sphere that is drawn shrunk", () => {
-    const scene = new Scene(), clouds = createClouds(scene, { uFocusPass: { value: 0 }, uFocusCutoff: { value: 0 } });
+    const scene = new Scene(), clouds = createClouds(scene);
     const mesh = scene.children[0] as unknown as { visible: boolean; geometry: { instanceCount: number; getAttribute(name: string): { getX(i: number): number; getY(i: number): number } } };
     const users = new Map([["small.ts", 80], ["large.bin", 1], ["inside.ts", 80]]);
     clouds.draw(id => ({ users: users.get(id)!, radius: 8 }), () => [

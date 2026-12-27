@@ -78,9 +78,6 @@ export function normalizeChamberStyle(style: string | undefined | null): Chamber
   return style === "off" ? "off" : "terrarium";
 }
 
-/** Minimum sphere/body opacity considered active (un-dimmed) when gauging hover dimming. */
-const ACTIVE_OPACITY_FLOOR = 0.35;
-
 /** Small inward inset placing each wall aperture quad flush in front of its interior wall to avoid coplanar z-fighting. */
 const APERTURE_WALL_INSET = 0.35;
 /** Minimum inward wall-normal · view-direction cosine below which grazing apertures fade out and stop picking. */
@@ -248,12 +245,6 @@ export interface SpatialChamber {
   reset(): void;
   setInteractive(interactive: boolean): void;
   setHoveredAperture(index: number): boolean;
-  /** Toggle pre-fix legacy shaft dimming for direct side-by-side comparison. */
-  setOriginalMode(original: boolean): void;
-  /** Toggle pure-optical DoF mode so apertures and light shafts keep full physical continuity while splitting focus passes. */
-  setPureOpticalMode(pure: boolean): void;
-  /** Gate chamber meshes across single-pass (`0`), DoF context (`1`), and DoF foreground (`2`) passes. */
-  setFocusPass(pass: 0 | 1 | 2): void;
   pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null;
   getApertures(): readonly ChamberAperture[];
   getState(): SpatialChamberState;
@@ -1541,8 +1532,7 @@ export function createSpatialChamber(
     uBeamDim: { value: 1 },
     uInteractive: { value: 0 },
     uHoveredIndex: { value: -1 },
-    uAttentionIsolated: { value: 0 },
-    uFocusPass: { value: 0 }
+    uAttentionIsolated: { value: 0 }
   };
   const apertureMaterial = new ShaderMaterial({
     transparent: true,
@@ -1580,7 +1570,6 @@ export function createSpatialChamber(
       uniform float uInteractive;
       uniform float uHoveredIndex;
       uniform float uAttentionIsolated;
-      uniform float uFocusPass;
       varying vec2 vUv;
       varying vec4 vClipPos;
       varying vec3 vWorldPos;
@@ -1598,11 +1587,6 @@ export function createSpatialChamber(
         // Wall apertures cull automatically on vanished front walls during 360° orbit.
         if (!gl_FrontFacing) discard;
         float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
-        if (uFocusPass > 0.5) {
-          bool isFocused = hovered > 0.5 || vFocus > 0.5;
-          if (uFocusPass < 1.5 && isFocused) discard;
-          if (uFocusPass > 1.5 && !isFocused) discard;
-        }
         vec2 p = vUv * 2.0 - 1.0;
         float d = sdRoundedBox(p, vec2(0.46, 0.66), 0.10);
         float fw = max(fwidth(d), 0.015);
@@ -1665,8 +1649,6 @@ export function createSpatialChamber(
     uBeamDim: { value: 1 },
     uHoveredIndex: { value: -1 },
     uAttentionIsolated: { value: 0 },
-    uOriginalMode: { value: 0 },
-    uFocusPass: { value: 0 },
     uIsDrum: { value: 0 },
     uCenter: { value: new Vector3() },
     uHalf: { value: new Vector3(120, 120, 120) }
@@ -1716,9 +1698,6 @@ export function createSpatialChamber(
       uniform float uGroundLight;
       uniform float uBeamDim;
       uniform float uHoveredIndex;
-      uniform float uAttentionIsolated;
-      uniform float uOriginalMode;
-      uniform float uFocusPass;
       uniform float uIsDrum;
       uniform vec3 uCenter;
       uniform vec3 uHalf;
@@ -1751,21 +1730,14 @@ export function createSpatialChamber(
         float roomFeather = smoothstep(0.0, max(6.0, min(uHalf.x, uHalf.z) * 0.06), roomEdge);
 
         float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
-        if (uFocusPass > 0.5) {
-          bool isFocused = hovered > 0.5 || vFocus > 0.5;
-          if (uFocusPass < 1.5 && isFocused) discard;
-          if (uFocusPass > 1.5 && !isFocused) discard;
-        }
         vec3 n = normalize(vViewNormal);
         vec3 v = normalize(vViewDir);
         float edge = pow(clamp(abs(dot(n, v)), 0.0, 1.0), 1.85);
         float startFade = smoothstep(0.0, 0.12, vAlong);
         float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        // Reveal non-original shafts strictly on direct doorway hover so hovering a code cluster never blasts beams across it.
-        float nonOriginal = hovered * mix(0.24, 0.28, uGroundLight);
-        float original = mix(0.115, 0.165, uGroundLight) * mix(1.0, 2.0, hovered);
-        float baseAlpha = mix(nonOriginal, original, uOriginalMode);
+        // Shafts show only while their own doorway is hovered, so hovering a code cluster never blasts beams across it.
+        float baseAlpha = hovered * mix(0.24, 0.28, uGroundLight);
         float dim = mix(uBeamDim, 1.0, hovered);
         float a = edge * startFade * endFade * nearCam * wallFacing * roomFeather * vOpacity * dim * baseAlpha;
         if (a < 0.002) discard;
@@ -1793,9 +1765,6 @@ export function createSpatialChamber(
   const tmpAxisY = new Vector3();
   const tmpBasis = new Matrix4();
   let skyDir: readonly [number, number, number] = [-0.38, 0.86, 0.48];
-  let originalMode = false;
-  let pureOpticalMode = false;
-  let currentFocusPass: 0 | 1 | 2 = 0;
 
   /** Right-handed orthonormal basis `(axisX, axisY, dir)` matching `PlaneGeometry(1, 1)` facing inward along `normal`. */
   const apertureBasis = (normal: readonly [number, number, number]): void => {
@@ -1867,7 +1836,7 @@ export function createSpatialChamber(
     shellMesh.position.set(bounds.cx, bounds.floorY, bounds.cz);
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
     shellMesh.updateMatrixWorld();
-    shellMesh.visible = currentFocusPass !== 2;
+    shellMesh.visible = true;
 
     // 2. Upload analytical contact shadows glued to the displayed floor plane.
     const shadows = computeContactShadows(bodies, bounds, currentStyle, skyDir, MAX_CHAMBER_SHADOWS);
@@ -1888,7 +1857,7 @@ export function createSpatialChamber(
       shadowInfoAttr.setXY(i, s.opacity, s.softness);
     }
     shadowMesh.count = shadowCount;
-    shadowMesh.visible = shadowCount > 0 && currentFocusPass !== 2;
+    shadowMesh.visible = shadowCount > 0;
     if (shadowCount > 0) {
       shadowMesh.instanceMatrix.needsUpdate = true;
       shadowInfoAttr.needsUpdate = true;
@@ -1906,21 +1875,8 @@ export function createSpatialChamber(
     apertureCount = apertures.length;
     shaftCount = apertures.length;
 
-    // Separate physical resting visibility from explicit hover/path isolation:
-    // Resting frontier shells keep legible shafts without requiring hover, while active hover/path isolation
-    // calms unrelated shafts cleanly. Original mode reproduces the pre-fix dimming behavior for A/B study.
-    let beamDim: number;
-    if (originalMode) {
-      const anyActiveDoorway = clusters.some(c => c.opacity > ACTIVE_OPACITY_FLOOR);
-      beamDim = lastInput.dimmingActive && !anyActiveDoorway ? 0.24 : 1.0;
-    } else if (pureOpticalMode) {
-      beamDim = 1.0;
-    } else if (lastInput.attentionIsolated) {
-      const anyAttendedDoorway = clusters.some(c => c.opacity > 0.22);
-      beamDim = anyAttendedDoorway ? 1.0 : 0.42;
-    } else {
-      beamDim = 1.0;
-    }
+    // Windows quiet down only while something else is asked about, and never because files merely rest dim.
+    const beamDim = lastInput.attentionIsolated && !clusters.some(c => c.opacity > 0.22) ? 0.42 : 1.0;
     apertureUniforms.uBeamDim.value = beamDim;
     apertureUniforms.uAttentionIsolated.value = lastInput.attentionIsolated ? 1 : 0;
     shaftUniforms.uBeamDim.value = beamDim;
@@ -1933,13 +1889,7 @@ export function createSpatialChamber(
 
     for (let i = 0; i < apertures.length; i++) {
       const ap = apertures[i];
-      const alpha = originalMode
-        ? Math.max(0.25, ap.opacity)
-        : pureOpticalMode
-          ? Math.max(0.88, ap.opacity)
-          : lastInput.attentionIsolated
-            ? (ap.opacity > 0.22 ? Math.max(0.76, ap.opacity) : 0.24)
-            : Math.max(0.76, ap.opacity);
+      const alpha = lastInput.attentionIsolated && !(ap.opacity > 0.22) ? 0.24 : Math.max(0.76, ap.opacity);
       const inFocus = ap.opacity >= 0.45 ? 1 : 0;
 
       tmpPos.set(
@@ -2081,27 +2031,6 @@ export function createSpatialChamber(
       apertureUniforms.uHoveredIndex.value = next;
       shaftUniforms.uHoveredIndex.value = next;
       return true;
-    },
-    setOriginalMode(original: boolean): void {
-      const next = Boolean(original);
-      if (next === originalMode) return;
-      originalMode = next;
-      shaftUniforms.uOriginalMode.value = next ? 1 : 0;
-      if (currentStyle !== "off" && lastInput.bodies.length > 0) rebuild();
-    },
-    setPureOpticalMode(pure: boolean): void {
-      const next = Boolean(pure);
-      if (next === pureOpticalMode) return;
-      pureOpticalMode = next;
-      if (currentStyle !== "off" && lastInput.bodies.length > 0) rebuild();
-    },
-    setFocusPass(pass: 0 | 1 | 2): void {
-      if (pass === currentFocusPass) return;
-      currentFocusPass = pass;
-      apertureUniforms.uFocusPass.value = pass;
-      shaftUniforms.uFocusPass.value = pass;
-      shellMesh.visible = currentBounds !== null && pass !== 2;
-      shadowMesh.visible = currentBounds !== null && shadowCount > 0 && pass !== 2;
     },
     pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null {
       if (!isInteractive || currentStyle === "off" || currentApertures.length === 0) return null;
