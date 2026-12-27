@@ -35,6 +35,8 @@ Both are on the payments estate, an invented sample.
 
 ## Open, for the owner's eye
 
+_The owner pressed them that night: "[_just_ like my "walkthroughs"](../../2026-12-26.1.md#owner--2026-12-26-2358-utc) in the world map ripoff! Awesome!" On the first point they asked [a larger question](../light-and-words/README.md#2-words-beside-the-map-not-on-it), and they read the change of brightness as [light that is missing](../light-and-words/README.md#1-light-that-comes-in-from-outside)._
+
 1. **Whose words stand where.** On the owner's map the words stand in the thing's own panel, with its links and neighbours. Here they stand on a card and take the panel's place until something is pressed, so that the arrow never moves.
 2. **Whether a story may show less.** The owner's was a cut subset. Here all neighbours of a thing are lit, the ones the story never names among them.
 3. **A connection that only the telling needs.** The owner drew a few. Here it must stand on the board first.
