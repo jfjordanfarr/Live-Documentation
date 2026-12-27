@@ -188,7 +188,7 @@ On December 19 a release candidate passed everything. Then the owner pinned two 
 
 The agent answered with measurements, and was twice told to zoom out. The first time it built the wish of December 18, already a year old: a pin leaves only what it touches. The second time two equal agents read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md). By night a name on a card opened into what it is made of.
 
-Both agents judged wires joined into roads to be clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and found it harder: *“less real estate usage but substantially more cognitive load overall”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
+Both agents judged wires joined into roads clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and found it harder: *“less real estate usage but substantially more cognitive load overall”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
 
 On December 23 [the year was read again](../AgentSessionHistory/2026/12/2026-12-23/Research/the-year-again/README.md), and two faults were mended: a page's value could not be traced to `Web.config` on two samples of four, and a second click no longer undid the first in 3D.
 
