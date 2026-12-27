@@ -5234,12 +5234,24 @@ export class WorldMapController {
     this.emitStateChange();
   }
 
-  /** Presses one thing with the way walked before it, and nothing else held: a step of a story. */
-  stand(before: readonly Hover[], h: Hover): void {
-    if (!this.isValidFocus(h)) return;
-    this.pins = before.filter((item) => this.isValidFocus(item) && !focusEquals(item, h));
-    this.activePin = null;
-    this.pin(h);
+  /** Presses one thing with the way walked before it, and nothing else held: a step of a story. With nothing to press, the whole way is shown at once, each line of it as bright. */
+  stand(before: readonly Hover[], h: Hover | null): void {
+    if (h && !this.isValidFocus(h)) return;
+    const way = before.filter((item) => this.isValidFocus(item) && !focusEquals(item, h));
+    if (h) {
+      this.pins = way;
+      this.activePin = null;
+      this.pin(h);
+      return;
+    }
+    this.clearBundleSelection();
+    this.hover = this.activePin = null;
+    this.pins = way;
+    this.evidence.dataset.pin = "";
+    this.applyHover();
+    this.revealPin(way, true);
+    this.sayPinnedThing();
+    this.emitStateChange();
   }
 
   /** Click semantics on the board: clicking the active pinned item unpins it; clicking anything else hops to it. */
@@ -5272,11 +5284,13 @@ export class WorldMapController {
   }
 
   /**
-   * Frames the pinned subject and its 1-hop neighbours at the current bearing clear of the bottom-left dock. Cancels
-   * immediately on any manual pan, orbit, wheel, or camera key so deliberate camera moves always win.
+   * Frames the pinned subject, or several at once, and its 1-hop neighbours at the current bearing clear of the
+   * bottom-left dock. Cancels immediately on any manual pan, orbit, wheel, or camera key so deliberate camera moves
+   * always win.
    */
-  private revealPin(h: Hover, animate: boolean, fromCanvas = false): void {
-    if (h.kind === "token") return;
+  private revealPin(pinned: Hover | readonly Hover[], animate: boolean, fromCanvas = false): void {
+    const focuses = "kind" in pinned ? [pinned] : pinned, h = focuses[0], pin = this.activePin;
+    if (!h || h.kind === "token") return;
     // The panel, and what stands in its place or under it.
     const standing = [this.evidence, this.lowerLeft?.()].map((element) => element?.getBoundingClientRect()).filter((box) => box !== undefined && box.width > 0) as DOMRect[];
     if (standing.length === 0) return;
@@ -5294,25 +5308,28 @@ export class WorldMapController {
       }
     }
     if (frame === undefined) {
-      const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
-      const crossing = h.kind === "crossing" ? this.model.crossings.find((candidate) => candidate.id === h.id) : undefined;
-      const regions = h.kind === "region" ? [h.id] : crossing ? [crossing.from, crossing.to] : [];
-      const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : this.model.regions.filter((region) => regions.includes(region.name)).flatMap((region) => region.pieces));
-      const subjects: ScreenBox[] = [];
-      for (const road of this.model.roads) {
-        const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
-        if (!relevant) continue;
-        pieces.add(road.from);
-        pieces.add(road.to);
-        const curve = this.roadCurves.get(road.id);
-        if (!curve) continue;
-        for (let i = 0; i <= 16; i++) {
-          const [x, y] = this.pointOnWire(curve, i / 16);
-          subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
+      const pieces = new Set<string>(), subjects: ScreenBox[] = [];
+      for (const h of focuses) {
+        const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
+        const crossing = h.kind === "crossing" ? this.model.crossings.find((candidate) => candidate.id === h.id) : undefined;
+        const regions = h.kind === "region" ? [h.id] : crossing ? [crossing.from, crossing.to] : [];
+        for (const piece of h.kind === "piece" ? [h.id] : door ? [door.piece] : this.model.regions.filter((region) => regions.includes(region.name)).flatMap((region) => region.pieces)) pieces.add(piece);
+        for (const road of this.model.roads) {
+          const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
+          if (!relevant) continue;
+          pieces.add(road.from);
+          pieces.add(road.to);
+          const curve = this.roadCurves.get(road.id);
+          if (!curve) continue;
+          for (let i = 0; i <= 16; i++) {
+            const [x, y] = this.pointOnWire(curve, i / 16);
+            subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
+          }
         }
       }
       for (const name of pieces) subjects.push(this.pieceBox(name, svgRect));
-      const minScale = width <= 760 ? 0.8 : 0.45;
+      // One thing is never stepped back from so far that it is lost; a whole way is seen whole.
+      const minScale = focuses.length > 1 ? 0.05 : width <= 760 ? 0.8 : 0.45;
       const maxScale = width <= 760 ? 1 : Math.max(1, Math.min(2.4, 2.4 / Math.max(0.05, this.screen.k)));
       frame = framePinSubjects(subjects, allPieces, dock, room, { minScale, maxScale, enlargeDeadzone: 1.15, pad: 36 });
     }
@@ -5321,7 +5338,7 @@ export class WorldMapController {
     const start = this.screen;
     let previous = start;
     const pan = (t: number): void => {
-      if (this.frameToken !== token || !focusEquals(this.pinned, h) || this.drag || this.screen !== previous || !this.world.isConnected) return;
+      if (this.frameToken !== token || !(this.activePin === pin || focusEquals(this.activePin, pin)) || this.drag || this.screen !== previous || !this.world.isConnected) return;
       const step = smooth(t);
       const factor = 1 + (frame.scale - 1) * step;
       this.screen = previous = {

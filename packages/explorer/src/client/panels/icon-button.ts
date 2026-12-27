@@ -55,6 +55,9 @@ export const CONNECTIONS_ICON = '<circle cx="5.5" cy="12" r="2.2"/><circle cx="1
 /** The item's additional commands. */
 export const MORE_ICON = '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></g>';
 
+/** Begin a story: one the board's author wrote, or a found path told step by step. */
+export const TELL_ICON = '<path d="M8 5.5v13l10.5-6.5z"/>';
+
 /** Share or open the current view (hosted link and/or portable view code). */
 export const SHARE_ICON = '<path d="M4 13v6h16v-6M12 3v12M8 7l4-4 4 4"/>';
 

@@ -28,6 +28,7 @@ import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { commitAt, commitCount, timelineOfReader } from "@live-documentation/engine/live-docs/history/sequence";
 import type { StopReasonCode } from "@live-documentation/engine/live-docs/stops";
+import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 import { openHistoryPack, type ByteRangeSource, type HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import { explorerGraphOf } from "../shared/graph";
@@ -56,7 +57,7 @@ import { activePalette, groundKey, mix } from "./palette";
 import { createArrivalBar, type ArrivalNoticeState } from "./panels/arrival-bar";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
-import { CONNECTIONS_ICON, FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
+import { CONNECTIONS_ICON, FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON, TELL_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { isEditableKeyboardTarget, localMapHelpHtml } from "./panels/map-help";
 import { createNameLine, type Named, type NameLine } from "./panels/name-line";
@@ -92,6 +93,7 @@ import {
   type LinkAsk,
   type LinkLook,
   type LinkStart,
+  type LinkStory,
   type LinkOpening
 } from "./persistence/link-format";
 import {
@@ -99,6 +101,7 @@ import {
   type LinkField,
   type LinkGround,
   type LinkResolutionResult,
+  type PathEnd,
   type ReferenceLookup,
   type ResolvedLink
 } from "./persistence/link-resolve";
@@ -237,6 +240,7 @@ function linkPastCandidatePaths(payload: Format4Payload): { files: string[]; fol
   if (ask.read && ask.read.as !== "document") collect(ask.read.of);
   collect(ask.found);
   collect(ask.reachFrom);
+  if (ask.story && "path" in ask.story) ask.story.path.forEach(collect);
   for (const { of } of ask.open ?? []) collect(of);
   for (const f of look?.popped ?? []) collect(f);
   return { files, folders, commit: ask.when !== undefined };
@@ -2033,19 +2037,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     });
     cleanups.push(() => addFolderLot.dispose());
   }
-  storyTeller = createStoryTeller(requireElement("views"), worldMapView.stories, { stand: standOnStep, shown: whatIsShown, changed: () => persistExploration() }, lifecycle.signal);
+  storyTeller = createStoryTeller(requireElement("views"), { stand: standOn, open: openToldPath, shown: whatIsShown, changed: () => persistExploration() }, lifecycle.signal);
   // The board's stories are begun beside its book, by the name their author gave them.
   if (worldMapView.stories.length > 0) {
-    const [first, ...more] = worldMapView.stories, begin = (story: number): void => void storyTeller?.go({ story, at: 0 });
-    storyButton = iconButton(more.length ? "Stories" : first.title, '<path d="M8 5.5v13l10.5-6.5z"/>');
+    const [first, ...more] = worldMapView.stories, begin = (story: ToldStory): void => void storyTeller?.go({ story, at: 0 });
+    storyButton = iconButton(more.length ? "Stories" : first.title, TELL_ICON);
     storyButton.className = "frame-story";
     const name = document.createElement("span");
     name.textContent = more.length ? String(more.length + 1) : first.title;
     storyButton.append(name);
     storyButton.addEventListener("click", () => {
-      if (!more.length) { begin(0); return; }
+      if (!more.length) { begin(first); return; }
       const box = storyButton!.getBoundingClientRect();
-      itemMenu.show({ x: box.left, y: box.bottom + 4 }, worldMapView.stories.map(({ title }, story) => ({ label: title, run: () => begin(story) })), undefined, "Stories");
+      itemMenu.show({ x: box.left, y: box.bottom + 4 }, worldMapView.stories.map(story => ({ label: story.title, run: () => begin(story) })), undefined, "Stories");
     });
   }
   /** The view and what is held in it, as one text: a story's step has been left once this changes. */
@@ -2053,6 +2057,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return JSON.stringify([state.view, state.perspective, state.held.things.map(formatHeld)]);
   }
   const isWay = (thing: Held): boolean => isReference(thing) && isBoardHeld(thing);
+  /** A step of a story, on the board or in a system; with nothing to press, a whole way at once on the board. */
+  async function standOn(thing: Held | null, before: readonly Held[], still: () => boolean): Promise<void> {
+    // A path drawn whole gives way to its telling.
+    if (state.destination) leavePath();
+    if (thing) { await standOnStep(thing, before, still); return; }
+    await outToBoard(still);
+    if (still()) worldMapView.stand(before.flatMap(held => boardHeldToFocus(held) ?? []), null);
+  }
   /**
    * What a story does at each step: it presses what the step is about, as a person would. Between two systems it goes
    * out through the door it came in by, over the board, and in at the next one (the owner, 2026-12-12). The lines
@@ -2062,7 +2074,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (isBoardHeld(thing)) {
       const focus = boardHeldToFocus(thing);
       if (!focus) return;
-      if (state.view !== "world") await outToBoard(still);
+      await outToBoard(still);
       if (!still()) return;
       worldMapView.stand(before.filter(isWay).flatMap(held => boardHeldToFocus(held) ?? []), focus);
       return;
@@ -2120,8 +2132,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     await localView.hop({ file: node.id, symbol, side: "usedBy" }, true);
     if (still()) state.selectedNode = node;
   }
-  /** Out of a system through the door it was entered by, or its roof. */
+  /** Out of a system through the door it was entered by, or its roof, where one is not on the board already; the board then stands still. */
   async function outToBoard(still: () => boolean): Promise<void> {
+    if (state.view === "world") return crossed();
     const inside = state.held.things.flatMap(held => !isReference(held) && "path" in held ? [held.path] : []);
     state.held = { things: [] };
     exitToWorldMapFn(resolveWorldDoorExitFn(inside.slice(-1), []) ?? { pieceName: "", label: "" });
@@ -2142,15 +2155,43 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const key = boardHeldToFocus(to)?.id;
     return worldMapView.doors.find(door => door.doorKey === key && under(file, door.pieceFolder))?.doorKey;
   }
-  const storyOf = (told: { title: string; step: number } | null | undefined): StoryPlace | null => {
-    const story = told ? worldMapView.stories.findIndex(each => each.title === told.title) : -1;
-    return story < 0 ? null : { story, at: Math.min(told!.step, worldMapView.stories[story].steps.length - 1) };
+  /** The path told last, and the question it answers. */
+  let toldPath: { story: ToldStory; path: readonly [PathEnd, PathEnd] } | null = null;
+  /** The path between two ends as a story nobody wrote, or nothing where none is found. */
+  const tellFound = (path: readonly [PathEnd, PathEnd]): ToldStory | undefined => {
+    const { route } = findPath(path[0], path[1], pathGround());
+    if (route.match === "none") return undefined;
+    const story = worldMapView.tell(route), [whole] = story.steps;
+    // Between two folders there may be other ways as short, and what runs between them may take none of these.
+    if (whole.all && path.some(end => end.kind === "folder")) whole.words = `One shortest way: ${whole.words}`;
+    toldPath = { story, path };
+    return story;
   };
+  /** The path being told, drawn whole with its files. */
+  function openToldPath(): void {
+    if (!toldPath) return;
+    const [from, to] = toldPath.path;
+    // What the last step pressed inside is let go: the whole path is the subject now.
+    localView.letGo();
+    state.held = { things: [from] };
+    state.selectedNode = null;
+    state.perspective = "2d";
+    state.destination = addressToDestination(to);
+    runPath();
+    // Only now, so that Back finds the board with its story still told.
+    storyTeller?.leave();
+  }
+  const storyOf = (told: ResolvedLink["story"] | undefined): StoryPlace | null => {
+    const story = !told ? undefined : "path" in told ? tellFound(told.path) : worldMapView.stories.find(each => each.title === told.title);
+    return story ? { story, at: Math.min(told!.step, story.steps.length - 1) } : null;
+  };
+  /** A story's place as a link carries it. */
+  const storyInLink = ({ story, at }: StoryPlace): LinkStory => story === toldPath?.story
+    ? { path: [formatAddress(toldPath.path[0]), formatAddress(toldPath.path[1])], step: at } : { title: story.title, step: at };
   /** Shows the story a link tells of. With nothing held, the step presses what it is about; otherwise the link's own picture stands. */
-  const tellStory = (told: { title: string; step: number } | null | undefined, held: number): void => {
-    const place = storyOf(told);
+  const tellStory = (place: StoryPlace | null, held: number): void => {
     if (!place) { if (storyTeller?.place) storyTeller.leave(); }
-    else if (held) storyTeller?.arrive(place);
+    else if (held && !place.story.steps[place.at].all) storyTeller?.arrive(place);
     else void storyTeller?.go(place);
   };
   /** The thing a path asked in the bar starts from: the board's pinned thing, while the World Map is shown and the question is carried. */
@@ -3257,6 +3298,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // A hop is inspected at the moment that supplies the path, even when the file is gone today.
     onHopClick: (_node, index) => selectPathHop(index, true),
     onStepPath: delta => stepActivePath(delta),
+    onTellPath: () => {
+      const ends = endsAsked(), story = ends && tellFound(ends);
+      if (story) void storyTeller?.go({ story, at: 0 });
+    },
     onOpenSharedView: applySharedCode
   });
   for (const input of document.querySelectorAll<HTMLInputElement>("#search-subject, #search-destination")) {
@@ -3747,8 +3792,23 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     handoffSearchFocus(openedDoc);
   }
 
+  /** The two ends of the path asked, where a story can be told between them: a file, a public name or a folder each. */
+  function endsAsked(origin = activePathOrigin(), target = state.destination ? itemOf(state.destination) : null): [PathEnd, PathEnd] | null {
+    const isEnd = (held: Held | null | undefined): held is PathEnd => !!held && !isReference(held) && (held.kind === "file" || held.kind === "row" || held.kind === "folder");
+    return isEnd(origin) && isEnd(target) ? [origin, target] : null;
+  }
+
+  /** Answers a path asked on the board there, the whole way first, where it leads from one system into another. */
+  function toldOnBoard(origin: Held | null, hit: SearchHit): boolean {
+    const ends = state.view === "world" ? endsAsked(origin, itemOf(destinationOfHit(hit))) : null, story = ends && tellFound(ends);
+    if (!story?.steps[0].all) return false;
+    void storyTeller?.go({ story, at: 0 });
+    return true;
+  }
+
   /** Ask for the path from the newest pin to what was chosen; asking is a step in the history. */
   function askPath(hit: SearchHit): void {
+    if (toldOnBoard(activePathOrigin(), hit)) return;
     pathReference = undefined;
     pathReferenceValue = null;
     pathReferenceMissing = false;
@@ -3765,6 +3825,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    * way it runs and told from the thing asked from, as every path is.
    */
   function askChain(from: { name: string; folder: string }, hit: SearchHit): void {
+    if (toldOnBoard({ kind: "folder", path: from.folder }, hit)) return;
     pathReference = undefined;
     pathReferenceValue = null;
     pathReferenceMissing = false;
@@ -4393,7 +4454,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const toldHops = against ? [...drawn].reverse() : drawn;
       activePathHops = toldHops;
       activePathHopIndex = chosenHop() ? pathStep!.index : 0;
-      searchBar.showPath(toldHops, against ? "uses" : "used-by", activePathHopIndex);
+      // A path through one reference alone has nothing more to tell, and a past moment keeps no names to tell it with.
+      searchBar.showPath(toldHops, against ? "uses" : "used-by", activePathHopIndex, !line && !shownMoment && endsAsked() !== null);
 
       const nodeIds = drawn.map(hop => hop.nodeId);
       const backward = result.repeatedFile ? 0 : referencesAgainstPath(nodeIds, ground.links);
@@ -4598,7 +4660,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   // A page that arrived in 2D asks once it is idle after its first picture, or within three seconds whatever happens.
   if (webglKnown() === undefined) whenIdle(() => { threeDOffered(); }, 3_000);
 
-  tellStory(initialResolved?.story, initialResolved?.held.length ?? 0);
+  tellStory(storyOf(initialResolved?.story), initialResolved?.held.length ?? 0);
   // Record the actual initial subject and reader before arming history, including plain and remembered entry links.
   persistExploration();
   // Back and Forward: a move to another place is an entry, and landing on one shows the place its address names.
@@ -4788,6 +4850,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const nextCommit = resolved.when;
     const nextAuthors = look?.authors === true;
 
+    const nextStory = storyOf(resolved.story);
     const candidatePayload = buildLinkPayload({
       view: nextView,
       perspective: nextPerspective,
@@ -4813,7 +4876,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       worldConnections: nextWorldConn,
       showAuthors: nextAuthors,
       tuning: nextTuning,
-      story: storyOf(resolved.story),
+      story: nextStory && storyInLink(nextStory),
       forward: nextForward
     }, { includeLook: true, omitAbsent: false });
 
@@ -4921,7 +4984,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
     }
     syncSharedSettings();
-    tellStory(resolved.story, resolved.held.length);
+    tellStory(nextStory, resolved.held.length);
     syncUrlAfterApply();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
     const askedCommit = nextCommit ?? nextForward?.when ?? null;
@@ -5346,7 +5409,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     worldConnections: boolean | undefined;
     showAuthors: boolean;
     tuning: ExplorerState["tuning"];
-    story: StoryPlace | null;
+    story: LinkStory | null;
     forward: ArrivalForward | null;
   }
 
@@ -5494,7 +5557,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (hidden.length > 0) ask.hidden = hidden;
 
     if (source.builtOn) ask.builtOn = true;
-    if (source.story) ask.story = { title: worldMapView.stories[source.story.story].title, step: source.story.at };
+    if (source.story) ask.story = source.story;
 
     let look: LinkLook | undefined;
     if (includeLook) {
@@ -5569,7 +5632,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       worldConnections: worldConn,
       showAuthors: state.showAuthors === true,
       tuning: state.tuning,
-      story: storyTeller?.place ?? null,
+      story: storyTeller?.place ? storyInLink(storyTeller.place) : null,
       forward: arrivalForward
     }, options);
   }
@@ -5685,9 +5748,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       search: searchIndex,
       reachFrom,
       stories: worldMapView.stories.map(({ title, steps }) => ({ title, steps: steps.length })),
-      onStory: story => {
+      onStory: index => {
         closeKnowledgeCenter(false, { navigate: false });
-        void storyTeller?.go({ story, at: 0 });
+        void storyTeller?.go({ story: worldMapView.stories[index], at: 0 });
       },
       onLocalVisit: search => {
         closeKnowledgeCenter(false, { navigate: false });

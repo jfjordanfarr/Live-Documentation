@@ -7,7 +7,8 @@ import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/boar
 import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import type { ToldStory } from "@live-documentation/engine/live-docs/story";
+import type { Route } from "@live-documentation/engine/live-docs/pathfind";
+import { tellPath, type ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import type { NestedRepository } from "../../nested-repos";
 import { WorldMapController, type OpenedDoor, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
@@ -100,8 +101,10 @@ export interface WorldMapView {
   focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
   /** The board's stories, each step with what it stands on. */
   stories: readonly ToldStory[];
-  /** Presses one thing of the board, with the way walked before it kept drawn, and frames it with what is one step from it. */
-  stand: (before: readonly WorldFocus[], focus: WorldFocus) => void;
+  /** A found path told as a story: over the board from one system into the next, or by its files alone where there is no board. */
+  tell: (route: Route) => ToldStory;
+  /** Presses one thing of the board, with the way walked before it kept drawn, and frames it with what is one step from it; with none, the whole way at once. */
+  stand: (before: readonly WorldFocus[], focus: WorldFocus | null) => void;
   /** What this board shows, including a linked choice, even before the first draw. */
   connections: () => boolean;
   /** The viewer's own choice on this board, independent of any link. */
@@ -168,7 +171,8 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       root,
       scannedInPage
         ? "This single-folder scan carries no multi-system board yet. Explore its files in Local Map or Knowledge Center."
-        : "This bundle carries no board. Build it with <code>npm run live-documentation:visualize -- --board &lt;board.md&gt;</code> to draw a World Map."
+        : "This bundle carries no board. Build it with <code>npm run live-documentation:visualize -- --board &lt;board.md&gt;</code> to draw a World Map.",
+      graph
     );
   }
   let parsed;
@@ -176,11 +180,11 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     parsed = parseBoard(board.text);
   } catch (error) {
     const message = error instanceof LiveDocSyntaxError ? error.message : String(error);
-    return noBoard(root, `The board at <code>${escape(board.path)}</code> is not a board: ${escape(message)}`);
+    return noBoard(root, `The board at <code>${escape(board.path)}</code> is not a board: ${escape(message)}`, graph);
   }
   const faults = lintBoard(parsed);
   if (faults.length) {
-    return noBoard(root, `The board at <code>${escape(board.path)}</code> has faults: ${faults.map((fault) => escape(fault.message)).join("; ")}`);
+    return noBoard(root, `The board at <code>${escape(board.path)}</code> has faults: ${faults.map((fault) => escape(fault.message)).join("; ")}`, graph);
   }
   const joined = deriveBoardGraph(parsed, graph, board.path, options.sampleRoots);
   const model = buildWorldModel(parsed, joined, graph, nestedRepositories);
@@ -274,6 +278,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       controller?.focusExternal(target);
     },
     stories: joined.stories ?? [],
+    tell: (route) => tellPath(route, graph, joined),
     stand: (before, focus) => {
       render();
       controller?.stand(before, focus);
@@ -323,9 +328,9 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   };
 }
 
-function noBoard(root: HTMLElement, html: string): WorldMapView {
+function noBoard(root: HTMLElement, html: string, graph: LiveDocGraph): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, stories: [], stand: () => undefined, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, stories: [], tell: (route) => tellPath(route, graph), stand: () => undefined, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

@@ -60,6 +60,7 @@ On a published map the `lz-string` compressed `?s=` query parameter carries a Fo
 | `ask.hidden` | Hidden file kinds, strictly in canonical order `["code", "tests", "assets", "docs", "unsupported"]` without duplicates (omitted when all five are shown). |
 | `ask.builtOn` | `true` when the World Map `Built on` layer is active. |
 | `ask.slice` | Derived World Map subset: `{ of, show }` where `of` lists distinct `system:` or `region:` seed addresses and `show` is `"only"`, `"uses"`, `"usedBy"`, or `"both"`. |
+| `ask.story` | The story told and the step it stands at, from 0: `{ title, step }` for one of the board, or `{ path: [from, to], step }` for a path told step by step. With nothing held, the link opens on what the step is about. Written by `link --story` and `link --told`. |
 | `start` | Required group describing where the link opens: |
 | `start.picture` | `"world"` (World Map), `"room"` (3D Local Map), `"cards"` (2D Local Map), or `"center"` (Knowledge Center). |
 | `start.arranged` | Optional `"structure"` or `"flow"` for the 3D `"room"`; omitted leaves the viewer's own arrangement. Links made before 2026-12-22 may name one for `"cards"` too. It is read and ignored, because the 2D map arranges itself by what is pinned. |

@@ -691,4 +691,14 @@ describe("scan tag independence, link-strictness, documents, history, commits, a
       { field: "held", text: "region:GONE", why: "not in this scan" }
     ]);
   });
+
+  it("tells a path only where both of its ends are in this scan, in this scan's own spelling", () => {
+    const ground = makeFixtureGround();
+    const told = (path: [string, string]) => resolveLink({ v: 4, ask: { story: { path, step: 2 } }, start: { picture: "cards" } }, ground);
+    const found = told(["src/Orders.cs#Orders.Post", "src/Client.cs"]).state.story;
+    expect(found && "path" in found && [found.path.map(formatAddress), found.step]).toEqual([["src/Orders.cs#Post", "src/Client.cs"], 2]);
+    const { state, notFound } = told(["src/Orders.cs", "src/Gone.cs"]);
+    expect(state.story).toBeNull();
+    expect(notFound).toEqual([{ field: "story", text: "src/Gone.cs", why: "not in this scan" }]);
+  });
 });

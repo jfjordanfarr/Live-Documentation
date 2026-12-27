@@ -70,6 +70,9 @@ export interface LinkSlice {
 /** One open name: a row, and each part gone into from it, by its name or its place in the list. */
 export interface LinkOpening { of: string; way?: string[] }
 
+/** What a story in a link is: one of the board, by its title, or a path told step by step, by the end it was asked from and the end asked for. */
+export type LinkStory = { title: string; step: number } | { path: [string, string]; step: number };
+
 /** What is held and what is asked. Each text is an address unless said otherwise. */
 export interface LinkAsk {
   /** The file the Local Map is about. It need not be held. */
@@ -102,8 +105,8 @@ export interface LinkAsk {
   builtOn?: true;
   /** A derived subset of the World Map board, orthogonal to pinned items and scan leave-out rules. */
   slice?: LinkSlice;
-  /** A story of the board and the step it stands at, counted from 0. With nothing held, the link opens on what that step is about. */
-  story?: { title: string; step: number };
+  /** The story told and the step it stands at, counted from 0. With nothing held, the link opens on what that step is about. */
+  story?: LinkStory;
 }
 
 /** Where the link opens. */
@@ -363,11 +366,17 @@ function askOf(value: unknown, names: Names): LinkAsk {
     ask.slice = { of: seeds, show };
   }
   if (given.story !== undefined) {
-    const story = group(given.story, "the story told", ["title", "step"]);
-    if (typeof story.title !== "string" || story.title === "" || story.title.length > MAX_ANCHOR || NEVER_IN_AN_ANCHOR.test(story.title)) refuse("the story's title does not read");
+    const story = group(given.story, "the story told", ["title", "path", "step"]);
     if (typeof story.step !== "number" || !Number.isInteger(story.step) || story.step < 0 || story.step > MAX_STEP) refuse("the story's step is not counted from 0");
-    named(names, 1);
-    ask.story = { title: story.title, step: story.step };
+    if (story.path !== undefined) {
+      const ends = list(story.path, "the path told").map(each => address(each, "an end of the path told", PATH_END, names));
+      if (ends.length !== 2 || story.title !== undefined) refuse("a path told has two ends and no title");
+      ask.story = { path: [ends[0], ends[1]], step: story.step };
+    } else {
+      if (typeof story.title !== "string" || story.title === "" || story.title.length > MAX_ANCHOR || NEVER_IN_AN_ANCHOR.test(story.title)) refuse("the story's title does not read");
+      named(names, 1);
+      ask.story = { title: story.title, step: story.step };
+    }
   }
   return ask;
 }

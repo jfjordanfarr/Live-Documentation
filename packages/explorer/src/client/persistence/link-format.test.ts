@@ -9,7 +9,8 @@ import {
   MAX_SETTING_NAME,
   packLink,
   readLinkText,
-  type Format4Payload
+  type Format4Payload,
+  type LinkAsk
 } from "./link-format";
 import { MAX_VIEW_STATE_CHARACTERS } from "./view-code";
 
@@ -577,6 +578,17 @@ describe("strict shape, name-count ceiling, and address safety", () => {
         show
       });
       expect(packLink(read.payload)).toBe(packed);
+    }
+  });
+
+  it("round-trips a story by its title or a path told by its two ends, and refuses one that is both or half", () => {
+    const pack = (story: object): string => packLink({ ask: { story } as LinkAsk, start: { picture: "world" } });
+    for (const story of [{ title: "An order", step: 2 }, { path: ["src/a.ts#Get", "lib/"], step: 3 }]) {
+      const read = readLinkText(pack(story));
+      expect(read.ok && read.payload.ask.story).toEqual(story);
+    }
+    for (const story of [{ step: 1 }, { path: ["src/a.ts"], step: 1 }, { path: ["src/a.ts", "system:hub"], step: 1 }, { path: ["src/a.ts", "src/b.ts"], title: "An order", step: 1 }, { path: ["src/a.ts", "src/b.ts"], step: -1 }]) {
+      expect(readLinkText(packRaw({ v: 4, ask: { story }, start: { picture: "world" } })).ok, JSON.stringify(story)).toBe(false);
     }
   });
 });

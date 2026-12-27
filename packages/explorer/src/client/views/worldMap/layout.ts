@@ -766,7 +766,7 @@ export function framePinSubjects(
   options: FramePinOptions = {}
 ): PinFrameAdjustment | null {
   if (!subjects.length) return null;
-  const minScale = clamp(options.minScale ?? 0.45, 0.25, 1);
+  const minScale = clamp(options.minScale ?? 0.45, 0.05, 1);
   const maxScale = Math.max(1, options.maxScale ?? 1);
   const deadzone = Math.max(1, options.enlargeDeadzone ?? 1.15);
   const pad = Math.max(0, options.pad ?? 20);

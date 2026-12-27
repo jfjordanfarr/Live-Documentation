@@ -141,7 +141,7 @@ for (const perspective of ["2d", "3d"] as const) {
     expect(question.to, "the two ends stay as given").toEqual(DEPENDENCY);
 
     // These are actual Tab stops in the visible report, outside either inactive surface.
-    // On hop 1 of 4, Previous is disabled so Tab lands on Next hop in path, then hop 1, then hop 2.
+    // First the telling of the path; on hop 1 of 4, Previous is disabled, so then Next hop in path, hop 1 and hop 2.
     await page.locator("#search-destination").focus();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
@@ -153,6 +153,8 @@ for (const perspective of ["2d", "3d"] as const) {
       await page.keyboard.press("Tab");
       await expect(page.getByRole("button", { name: "Export to PDF", exact: true })).toBeFocused();
     }
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Tell this path step by step", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Next hop in path", exact: true })).toBeFocused();
     await expect(page.locator(".pathfind-step-counter")).toHaveText("1 / 4");

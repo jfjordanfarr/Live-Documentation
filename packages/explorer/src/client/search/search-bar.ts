@@ -12,6 +12,7 @@
 import type { ExplorerNodePayload } from "../../shared/types";
 import { announce, withdraw } from "../announce";
 import { requireElement } from "../dom";
+import { iconButton, TELL_ICON } from "../panels/icon-button";
 import type { PathHop, Reach } from "../pathfind";
 import { extractCompressedFromInput, isValidCompressedSnapshot } from "../persistence/view-code";
 import { destinationScope, type SearchHit, type SearchIndex, type SearchScope } from "./graph-search";
@@ -47,6 +48,8 @@ export interface SearchBarOptions {
   onHopClick: (node: ExplorerNodePayload, index: number) => void;
   /** Step to the previous (`-1`) or next (`+1`) hop along the active path. */
   onStepPath?: (delta: -1 | 1) => void;
+  /** Tell the path shown as a story, a step at a time. */
+  onTellPath?: () => void;
   /**
    * Called when a person pastes or types a valid `ld:...` view code or Live Docs `?s=`/`#s=` URL
    * into `#search-subject` and chooses the "Open shared view" row; returns true when applied.
@@ -123,8 +126,9 @@ export interface SearchBar {
    * Draw the strip of a path's hops, in the order given, which is from the end asked from to the end asked for; an
    * empty path hides it. `told` says what joins each hop to the next, and the hops are parted by it in words:
    * "used-by", the drawing's own order, "is used by"; or "uses", a path told against the drawing (2026-11-22).
+   * `story` offers to tell it step by step.
    */
-  showPath(hops: readonly PathHop[], told?: "used-by" | "uses", activeIndex?: number): void;
+  showPath(hops: readonly PathHop[], told?: "used-by" | "uses", activeIndex?: number, story?: boolean): void;
   /** Highlight and scroll to the active hop index in the path stepper without rebuilding the strip. */
   setActiveHop(index: number | null): void;
   /** Write the status line; `tone` colours it, and `at` names the commit it was asked at when that is not today. Returns the element so that a link can be appended. */
@@ -193,7 +197,11 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   nextStepBtn.setAttribute("aria-label", "Next hop in path");
   nextStepBtn.title = "Next hop (] or Alt+Right)";
   nextStepBtn.textContent = "›";
-  stepper.append(prevStepBtn, stepCounter, nextStepBtn);
+  // The sign a story of the board is begun by.
+  const tellBtn = iconButton("Tell this path step by step", TELL_ICON);
+  tellBtn.className = "pathfind-step-btn pathfind-tell";
+  tellBtn.addEventListener("click", () => options.onTellPath?.());
+  stepper.append(tellBtn, prevStepBtn, stepCounter, nextStepBtn);
   strip.parentElement?.insertBefore(stripRow, strip);
   stripRow.append(stepper, strip);
 
@@ -428,8 +436,9 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       sayAbsence(destinationInput, destinationAbsence, asked);
     },
 
-    showPath(hops, told = "used-by", activeIndex = 0): void {
+    showPath(hops, told = "used-by", activeIndex = 0, story = false): void {
       strip.innerHTML = "";
+      tellBtn.hidden = !story;
       hopButtons = [];
       if (hops.length === 0) {
         activeHopIndex = null;

@@ -241,6 +241,7 @@ export function summarizeLinkPayload(
   if (ask.found !== undefined) countEntry(ask.found);
   if (ask.reachFrom !== undefined) countEntry(ask.reachFrom);
   for (const { of } of ask.open ?? []) countEntry(of);
+  if (ask.story && "path" in ask.story) ask.story.path.forEach(countEntry);
   if (ask.when !== undefined) {
     if (absentKeys.has(ask.when)) matchedAbsent.add(ask.when);
     else commits.add(ask.when);

@@ -252,6 +252,10 @@ function formatViewText(
     }
   }
 
+  if (state.story) {
+    const { story } = state, of = "path" in story ? `the path from ${story.path.map((end) => formatViewLineName(formatAddress(end))).join(" to ")}` : formatViewLineName(story.title);
+    lines.push(`Story: ${of}, step ${story.step + 1}`);
+  }
   if (state.to) {
     lines.push(`Path destination: ${formatViewLineName(formatAddress(state.to))}`);
   }

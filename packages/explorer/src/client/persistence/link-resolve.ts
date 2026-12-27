@@ -75,6 +75,9 @@ export interface ResolvedSlice {
   show: SliceShow;
 }
 
+/** An end of a path. */
+export type PathEnd = Address & { kind: "file" | "row" | "folder" };
+
 /** What resolved uniquely in this scan's own spelling. Pictures read only this, never raw link text. */
 export interface ResolvedLink {
   subject: (Address & { kind: "file" }) | null;
@@ -98,8 +101,8 @@ export interface ResolvedLink {
   builtOn: boolean;
   /** Resolved derived World Map subset (`null` when unsliced or when zero seeds resolved). */
   slice: ResolvedSlice | null;
-  /** The story told and its step. Whether the board tells it is the page's to say. */
-  story: { title: string; step: number } | null;
+  /** The story told and its step: one of the board, which the page finds by its title, or a path, by its two ends. */
+  story: { title: string; step: number } | { path: [PathEnd, PathEnd]; step: number } | null;
   start: LinkStart;
   /** Null when the link carried no arrangement state, leaving the recipient's own preferences intact. */
   look: ResolvedLook | null;
@@ -548,6 +551,17 @@ export function resolveLink(
     }
   }
 
+  // 10c. `story` (a path told needs both of its ends)
+  let story: ResolvedLink["story"] = ask.story && "title" in ask.story ? { ...ask.story } : null;
+  if (ask.story && "path" in ask.story) {
+    const ends = ask.story.path.flatMap(text => {
+      const parsed = parseAddress(text);
+      const resolved = parsed.ok ? resolveAddr(parsed.value, text, "story", { allowPast: false, allowDocument: false }) : undefined;
+      return resolved && isPathStartAddress(resolved) ? [resolved] : [];
+    });
+    if (ends.length === 2) story = { path: [ends[0], ends[1]], step: ask.story.step };
+  }
+
   // 11. `look` (optional as a whole; resolves popped)
   let look: ResolvedLook | null = null;
   if (payload.look !== undefined) {
@@ -604,7 +618,7 @@ export function resolveLink(
       hidden: new Set(ask.hidden ?? []),
       builtOn: ask.builtOn === true,
       slice,
-      story: ask.story ? { ...ask.story } : null,
+      story,
       start: { ...payload.start },
       look
     },

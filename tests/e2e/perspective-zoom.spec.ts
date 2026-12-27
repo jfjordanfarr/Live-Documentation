@@ -233,7 +233,9 @@ test("a thirteen-file path keeps its ordered steps and what each card says throu
   await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
   // The path's report follows the top bar in the keyboard's order, whatever else the bar holds before its end.
   await focusEndOfTopBar(page);
-  // At hop 1 of 13, Previous hop is disabled so Tab lands on Next hop before walking the hop chips.
+  // First the telling of the path. At hop 1 of 13 Previous hop is disabled, so Next hop comes before the hop chips.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Tell this path step by step", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Next hop in path", exact: true })).toBeFocused();
   for (let index = 0; index < before.length; index++) {

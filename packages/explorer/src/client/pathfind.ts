@@ -20,6 +20,8 @@ export interface PathHop {
 
 /** The route and its limits. The unproved parts refer to the order asked, even when the map is mirrored. */
 export interface PathfindResult extends Pick<Route, "match" | "unproved"> {
+  /** The engine's own answer, in the order asked. */
+  route: Route;
   drawn: PathHop[];
   against: boolean;
   repeatedFile: boolean;
@@ -117,7 +119,7 @@ export function findPath(origin: Held, target: Held, ground: PathGround, maxHops
   const drawn = result.steps.map(({ path: nodeId, row }) => ({ nodeId, node: ground.nodesById.get(nodeId)!, symbol: row?.name }));
   if (against) drawn.reverse();
   return {
-    drawn, against, match: result.match, unproved: result.unproved,
+    route: result, drawn, against, match: result.match, unproved: result.unproved,
     repeatedFile: new Set(drawn.map(hop => hop.nodeId)).size !== drawn.length,
     searchedNodes: result.search?.visited.size ?? 0,
     maxDepthReached: result.search?.frontier.some(stop => stop.reason === "max-depth") ?? false
