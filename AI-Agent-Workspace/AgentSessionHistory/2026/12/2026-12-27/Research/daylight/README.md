@@ -35,9 +35,10 @@ One question is asked of every place in a room: **how near is this to the outsid
 | Lightness of the picture inside the walls, 0 to 255 | December 26 | December 27 |
 | --- | ---: | ---: |
 | Contracts, no opening | 33 | 33 |
-| Gateway, Hub, Portal, Oracle, one window each | 33 | 69, 70, 71, 75 |
+| Gateway, Hub, Portal, two windows each | 33 | 69, 70, 71 |
+| Oracle, one window in a small round room | 33 | 75 |
 
-In one and the same room, one window gives a quarter of full light, two not quite half, five three quarters, twelve nearly all. The estate has no room with more than one, so its lit rooms look alike.
+In one and the same room, one window gives a quarter of full light, two not quite half, five three quarters, twelve nearly all. No room of the estate has more than two, so its lit rooms look alike.
 
 The light is looked up at the corners of the drawing and not at every pixel. At every pixel it was 4.4 frames a second.
 
