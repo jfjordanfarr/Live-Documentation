@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatDirectoryHubCount, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, partitionPoppedEntries, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, splitLabelCount } from "./forceGraphView";
+import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatDirectoryHubCount, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, partitionPoppedEntries, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, windowsOfRoom, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -98,6 +98,15 @@ describe("computeRoomDoorwayOpenings", () => {
       .filter(([id]) => id.startsWith("Contracts/"))
       .reduce((sum, [, count]) => sum + count, 0);
     expect(contractsTotal).toBe(0);
+  });
+
+  it("gives a room its own openings as windows and no other system's, though their files stand in the picture", () => {
+    const windows = (folder: string): string[] => [...windowsOfRoom(computeRoomDoorwayOpenings(estateNodes, "cube", [folder], true), estateNodes, [folder]).keys()].sort();
+    expect(windows("Gateway")).toEqual(["Gateway/Controllers/PaymentsController.cs", "Gateway/Web.config"]);
+    expect(windows("Hub")).toEqual(["Hub/App.config"]);
+    expect(windows("Contracts")).toEqual([]);
+    // The whole scan as one room has every opening for a window.
+    expect(windowsOfRoom(new Map([["Hub/App.config", 1], ["Gateway/Web.config", 1]]), estateNodes, []).size).toBe(2);
   });
 
   it("does not synthesize outgoing cross-room doors when no World Map board is active", () => {

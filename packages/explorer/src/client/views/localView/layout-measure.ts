@@ -28,6 +28,8 @@ export interface Bounds {
 export interface LayoutExtents {
   content: Bounds;
   focus: Bounds | null;
+  /** The outline round everything, where one stands (daylight.ts). */
+  wall?: Bounds | null;
 }
 
 /**
@@ -136,37 +138,27 @@ export function withTransformReset<T>(
   }
 }
 
-/**
- * Computes layout extents for the content and focus element.
- */
-export function computeLayoutExtents(
-  container: HTMLElement,
-  contentRoot: HTMLElement | null
-): LayoutExtents | null {
-  if (!contentRoot) {
-    return null;
-  }
+/** Measures the picture while the layer's transform is reset; the caller has the layer's own box. */
+export function measureExtents(contentRoot: HTMLElement | null, containerRect: DOMRect): LayoutExtents | null {
+  if (!contentRoot) return null;
+  // The picture is its cards, closed directories, lanes, the membranes and their labels: a membrane reaches past its
+  // members by its padding and its label stands above them, so a frame measured from the cards alone cut both (the
+  // October 23 review's finding 2; measured 2026-10-30). Offsets are from the host's own edge, which is where the
+  // layer's transform puts the origin, so nothing is subtracted from them: the host's padding was, once, and every
+  // fit landed 12 px right and down.
+  const content = measureElementsBounds(contentRoot.querySelectorAll<HTMLElement>(
+    ".layout-node, .layout-box, .node-card, .thing-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label, .local-nested-empty-root"
+  ), containerRect);
+  if (!content) return null;
+  const one = (selector: string): Bounds | null => measureElementBounds(contentRoot.querySelector<HTMLElement>(selector), containerRect);
+  // The subject's card is the focus; with no subject the picture has none and is framed whole (2026-10-30; before,
+  // the first card in the page's order stood in, which centred a directory's first file instead of the directory).
+  return { content, focus: one(".node-card.local-focus"), wall: one(".is-wall") };
+}
 
-  return withTransformReset(container, containerRect => {
-    // The picture is its cards, closed directories, lanes, the membranes and their labels: a membrane reaches past its
-    // members by its padding and its label stands above them, so a frame measured from the cards alone cut both (the
-    // October 23 review's finding 2; measured 2026-10-30). Offsets are from the host's own edge, which is where the
-    // layer's transform puts the origin, so nothing is subtracted from them: the host's padding was, once, and every
-    // fit landed 12 px right and down.
-    const trackedElements = contentRoot.querySelectorAll<HTMLElement>(
-      ".layout-node, .layout-box, .node-card, .thing-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label, .local-nested-empty-root"
-    );
-    const content = measureElementsBounds(trackedElements, containerRect);
-    if (!content) {
-      return null;
-    }
-
-    // The subject's card is the focus; with no subject the picture has none and is framed whole (2026-10-30; before,
-    // the first card in the page's order stood in, which centred a directory's first file instead of the directory).
-    const focus = measureElementBounds(contentRoot.querySelector<HTMLElement>(".node-card.local-focus"), containerRect);
-
-    return { content, focus };
-  });
+/** Measures the picture from anywhere. */
+export function computeLayoutExtents(container: HTMLElement, contentRoot: HTMLElement | null): LayoutExtents | null {
+  return contentRoot ? withTransformReset(container, containerRect => measureExtents(contentRoot, containerRect)) : null;
 }
 
 /**

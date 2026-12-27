@@ -140,7 +140,7 @@
        until its end), and only then does the page make it inert (dom.ts, settleViews): making a view inert while it is
        drawn has the browser work out the style of every element in it again, 180 ms on a map of 14,810 elements. */
     content-visibility: hidden;
-    transition: opacity 0.4s ease, content-visibility 0.4s allow-discrete;
+    transition: opacity 0.4s ease, content-visibility 0.4s allow-discrete, background-color 0.24s ease-out;
     overflow: clip;
 }
 
@@ -150,7 +150,7 @@
     opacity: 1;
     pointer-events: all;
     content-visibility: visible;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.4s ease, background-color 0.24s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1967,6 +1967,32 @@ body.force-graph-active #spatial-legend { display: block; }
     color: var(--text-strong);
 }
 
+/* The bar at the top turns with the way in and out of a building (buildingCrossing.ts): bright over the sunny board, dark
+   inside. Registered as colours, the meanings it draws with pass from the one to the other together, words and ground. */
+@property --ground-page { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ground-deep { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ground-surface { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ground-raised { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ground-card { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ground-card-hover { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ground-control { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --line-border { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --line-interactive { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --line-hover { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --text-strong { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --text-normal { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --text-secondary { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --text-muted { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --text-subtle { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --state-selected { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+    .frame-header, .pin-tray, .story-card, #name-line {
+        transition-property: --ground-page, --ground-deep, --ground-surface, --ground-raised, --ground-card, --ground-card-hover, --ground-control, --line-border, --line-interactive, --line-hover, --text-strong, --text-normal, --text-secondary, --text-muted, --text-subtle, --state-selected;
+        transition-duration: 0.36s;
+        transition-delay: 0.06s;
+        transition-timing-function: ease-in-out;
+    }
+}
 /* Match shell chrome and floating pills to the bright daytime World Map using palette world.light tokens (zero hex literals),
    including while Knowledge Center is open so the header and bottom pills never flash dark over the light board. */
 html[data-world-sky="light"] body.world-active .frame-header,
@@ -3513,7 +3539,8 @@ body.world-active .small-panel { display: none; }
 .panel-actions button[aria-pressed="true"] svg { fill: currentColor; }
 .panel-actions button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 .panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 10px 18px 14px; }
-.panel-about { margin: 0 0 10px; color: var(--text-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* The words a person wrote are said at one size, in this panel, on the board's and in a story (`.story-words`). */
+.panel-about { margin: 0 0 12px; font-size: 17px; line-height: 1.42; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 .panel-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
 .panel-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .panel-count { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-muted); }

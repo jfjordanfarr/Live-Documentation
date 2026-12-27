@@ -59,6 +59,7 @@ export interface WorldMapViewOptions {
   onOpenWire?: WorldMapOptions["onOpenWire"];
   /** Told which thing with a folder is pinned on the board, and that none is. */
   onPinnedThing?: WorldMapOptions["onPinnedThing"];
+  saidOn?: WorldMapOptions["saidOn"];
   onPoint?: WorldMapOptions["onPoint"];
   onLast?: WorldMapOptions["onLast"];
   /** True when hydrated inside the zero-CLI standalone browser scanning page. */
@@ -242,7 +243,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
           returnToOffer = rememberOffer(root, door, options.rememberHistoryEntry());
           onOpenDoor(door);
         }),
-        lowerLeft: options.lowerLeft, carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        lowerLeft: options.lowerLeft, saidOn: options.saidOn, carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);

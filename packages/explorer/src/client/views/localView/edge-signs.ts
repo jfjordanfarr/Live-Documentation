@@ -20,8 +20,12 @@ export interface FramePlace extends Frame {
 /** The signs' element and the one way to move them. */
 export interface EdgeSigns {
   readonly element: HTMLElement;
-  /** Places the signs over the frame and shows those for the edges the picture crosses at the camera given; no picture, no signs. */
-  update(content: Bounds | null, transform: MapTransform, frame: FramePlace): void;
+  /**
+   * Places the signs over the frame and shows those for the edges the picture crosses at the camera given; no picture, no
+   * signs. They lie only on `shaded`, the ground that goes on, and not on the open ground beside it, which by day is
+   * bright (daylight.ts).
+   */
+  update(content: Bounds | null, transform: MapTransform, frame: FramePlace, shaded?: Bounds | null): void;
 }
 
 /** Makes the signs inside the view, after its layers so that they paint above the map. */
@@ -37,9 +41,16 @@ export function createEdgeSigns(view: HTMLElement): EdgeSigns {
   view.append(element);
   return {
     element,
-    update(content, transform, frame) {
+    update(content, transform, frame, shaded = content) {
       Object.assign(element.style, { left: `${frame.left}px`, top: `${frame.top}px`, width: `${frame.width}px`, height: `${frame.height}px` });
       const edges = content ? hiddenEdges(content, transform, frame) : { above: false, below: false, left: false, right: false };
+      if (shaded) {
+        const { x, y, k } = transform;
+        element.style.setProperty("--content-left", `${Math.max(0, x + shaded.left * k)}px`);
+        element.style.setProperty("--content-right", `${Math.max(0, frame.width - x - shaded.right * k)}px`);
+        element.style.setProperty("--content-top", `${Math.max(0, y + shaded.top * k)}px`);
+        element.style.setProperty("--content-bottom", `${Math.max(0, frame.height - y - shaded.bottom * k)}px`);
+      }
       element.dataset.above = String(edges.above);
       element.dataset.below = String(edges.below);
       element.dataset.left = String(edges.left);

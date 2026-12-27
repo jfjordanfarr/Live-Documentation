@@ -622,24 +622,18 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     }
   });
 
-  it("shares the fluorescent doorway bounce and DoF uniform bank by reference with zero extra draw calls", () => {
+  it("shares the room's light by reference with no draw call of its own", () => {
     const scene = new Scene();
     const shared = createSpatialLightingUniforms();
     const membranes = createSpatialMembranes(scene, shared);
     const mesh = scene.getObjectByName("Spatial membranes") as Mesh;
     const mat = mesh.material as ShaderMaterial;
 
-    expect(mat.uniforms.uDoorLightCount).toBe(shared.uDoorLightCount);
-    expect(mat.uniforms.uDoorLightPosRad).toBe(shared.uDoorLightPosRad);
-    expect(mat.uniforms.uDoorLightColInt).toBe(shared.uDoorLightColInt);
-    expect(mat.uniforms.uNeighborBounce).toBe(shared.uNeighborBounce);
-    expect(mat.uniforms.uDefocusMode).toBe(shared.uDefocusMode);
-    expect(mat.uniforms.uFocusPass).toBe(shared.uFocusPass);
-    expect(mat.fragmentShader).toContain("uDoorLightPosRad");
-    expect(mat.fragmentShader).toContain("uFocusPass");
-    expect(mat.fragmentShader).toContain("bool isOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;");
-    expect(mat.fragmentShader).toContain("bool isDofPure = uDefocusMode > 3.5;");
-    expect(mat.fragmentShader).toContain("float effectiveAlpha = isDofPure");
+    expect(mat.uniforms.uRoomLit).toBe(shared.uRoomLit);
+    expect(mat.uniforms.uRoomFill).toBe(shared.uRoomFill);
+    expect(mat.uniforms.uRoomLean).toBe(shared.uRoomLean);
+    expect(mat.vertexShader).toContain("roomAt(position)");
+    expect(mat.fragmentShader).toContain("roomLight(");
     expect(scene.children).toHaveLength(1);
 
     membranes.dispose();

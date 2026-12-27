@@ -13,6 +13,7 @@ import { backingGap, backingLine, backingStrength, type SphereBacking } from "./
 import { directoryNodeId } from "./forceGraphData";
 import { pairKey } from "./forceGraphEmphasis";
 import type { MembraneGroup } from "./forceGraphMembraneSdf";
+import { groundRound } from "./localView/daylight";
 import type { SceneBody } from "./perspectiveBodies";
 import { contourPhases, movingContours, planContours, type MovingCard } from "./perspectiveContours";
 import { directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
@@ -46,6 +47,8 @@ export interface ForceScene {
 /** The same camera before and after the files arrive. Door opacities come from the submitted 3D drawing. */
 export interface SceneRoom {
   frame: DOMRect;
+  /** The colour of what lies round it. */
+  around: string;
   walls: HTMLCanvasElement;
   scene: HTMLCanvasElement;
   sky: "sun" | "moon";
@@ -108,6 +111,8 @@ interface DirectorySnapshot {
   y: number;
   scale: number;
   mirrored: boolean;
+  /** Whether it is the outline round everything, which is the room's wall (daylight.ts). */
+  wall: boolean;
 }
 
 /** Native reading geometry, captured before the view is hidden or its camera changes. */
@@ -115,6 +120,8 @@ export interface LocalScene {
   cards: CardSnapshot[];
   wires: WireSnapshot[];
   directories: DirectorySnapshot[];
+  /** The colour of the ground round the picture. */
+  ground: string;
 }
 
 /** A capture of the 2D map: its scene, complete once `copied` resolves, the copies of its cards and its directories' shells made a slice at a time. */
@@ -221,8 +228,10 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     // Only the shell travels here, its outline and its label; cards and nested bands each have one identity.
     const shape = band.querySelector<HTMLElement>(":scope > .local-membrane");
     const label = band.querySelector<HTMLElement>(":scope > .local-directory-label");
+    const wall = band.classList.contains("is-wall");
     const parts = { own: meets(rect, seen), shape: shape && meets(shape.getBoundingClientRect(), seen) ? shape : null,
-      label: label && meets(label.getBoundingClientRect(), seen) ? label : null };
+      label: label && meets(label.getBoundingClientRect(), seen) ? label : null,
+      light: wall ? band.querySelector<HTMLElement>(":scope > .daylight") : null };
     const box = { display: "block", width: `${band.offsetWidth}px`, height: `${band.offsetHeight}px`,
       boxSizing: "border-box", margin: "0", position: "absolute", transformOrigin: "0 0" };
     // Outlines that stand in one another say so in the page, or, where they stand side by side in it, by their own count.
@@ -235,7 +244,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     // shells of graph.ts's picture held the 3D press for 325 to 383 ms of its 600 to 690).
     const snapshot: DirectorySnapshot = { directory: band.dataset.directory ?? "", depth, clone: document.createElement("div"),
       path: shape?.querySelector(".local-membrane-shape")?.getAttribute("d") ?? undefined,
-      x: mirrored ? rect.right : rect.left, y: rect.top, scale: rect.width / band.offsetWidth, mirrored };
+      x: mirrored ? rect.right : rect.left, y: rect.top, scale: rect.width / band.offsetWidth, mirrored, wall };
     Object.assign(snapshot.clone.style, box);
     if (moving && (parts.own || parts.shape || parts.label)) {
       copies.push({ steps: shellCopySteps(band, parts, seen, catalog), done: copy => { Object.assign(copy.style, box); snapshot.clone = copy; } });
@@ -270,7 +279,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     channel.port1.onmessage = slice;
     slice();
   });
-  return { scene: { cards, wires, directories }, copied, cancel: () => { cancelled = true; } };
+  return { scene: { cards, wires, directories, ground: groundRound(root) }, copied, cancel: () => { cancelled = true; } };
 }
 
 /**
@@ -479,8 +488,9 @@ export function animatePerspective(
     const t = 1 - progress;
     const { flatten, wash: strength } = contourPhases(t);
     const targets = new Map<string, { opacity: number; outline: TransitionPoint[] }>();
-    for (const { clone, x, y, scale, mirrored, depth, directory } of directories) {
-      const presence = directoryOpacity(progress, depth, levels);
+    for (const { clone, x, y, scale, mirrored, depth, directory, wall } of directories) {
+      // The ground inside the wall is the floor its walls rise from: it stays until they stand.
+      const presence = wall && room ? 1 - transitionEase((progress - .46) / .2) : directoryOpacity(progress, depth, levels);
       clone.style.opacity = String(presence);
       clone.style.transform = `${plane.transform(x, y)} scale(${mirrored ? -scale : scale}, ${scale})`;
       const outline = outlines.get(directory);
@@ -489,7 +499,7 @@ export function animatePerspective(
         targets.set(directory, { opacity: presence, outline: points });
       }
     }
-    layer.style.backgroundColor = mix(palette.ground.page, palette.scene.ground, background);
+    layer.style.backgroundColor = mix(scene.ground, room?.around ?? palette.scene.ground, background);
     const positions = new Map<string, SceneFile>();
     for (const file of files) {
       const card = localForFile.get(file.id), skin = skins.get(file.id);
@@ -794,7 +804,7 @@ export function holdPerspective(root: HTMLElement): () => void {
     const ground = document.createElement("div");
     ground.className = "perspective-ground";
     ground.setAttribute("aria-hidden", "true");
-    Object.assign(ground.style, { position: "absolute", inset: "0", background: "var(--ground-page)", pointerEvents: "none" });
+    Object.assign(ground.style, { position: "absolute", inset: "0", pointerEvents: "none" });
     hold = { count: 0, height: root.style.height, borderBottom: root.style.borderBottom, ground, cover: document.createElement("div") };
     root.style.height = style.height;
     root.style.borderBottom = `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`;
@@ -1167,7 +1177,7 @@ function tagBaseline(catalog: CopyStyleCatalog, element: Element): TagBaseline {
  */
 function* shellCopySteps(
   band: HTMLElement,
-  parts: { own: boolean; shape: HTMLElement | null; label: HTMLElement | null },
+  parts: { own: boolean; shape: HTMLElement | null; label: HTMLElement | null; light: HTMLElement | null },
   seen: Box,
   catalog: CopyStyleCatalog
 ): Generator<void, HTMLElement> {
@@ -1181,6 +1191,7 @@ function* shellCopySteps(
     clone = document.createElement("div");
   }
   if (parts.shape) clone.append(yield* visualCopySteps(parts.shape, catalog, childParent, true, seen));
+  if (parts.light) clone.append(yield* visualCopySteps(parts.light, catalog, childParent, true, seen));
   if (parts.label) clone.append(yield* visualCopySteps(parts.label, catalog, childParent, true, seen));
   return clone;
 }

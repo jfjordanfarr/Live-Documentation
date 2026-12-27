@@ -457,7 +457,8 @@ for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on d
     await page.clock.runFor(1600);
     await page.clock.resume();
     await expect(layer).toHaveCount(0);
-    if (direction === "3D") await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
+    // A wait and no judgement of speed: drawn without a graphics card, the room rests some five seconds after it stands.
+    if (direction === "3D") await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   }
 });
 
@@ -493,7 +494,8 @@ for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and 
       if (!ground || !held) return false;
       const room = document.getElementById("views")!.getBoundingClientRect();
       const box = ground.getBoundingClientRect();
-      return getComputedStyle(ground).backgroundColor === getComputedStyle(document.getElementById("view-map")!).backgroundColor
+      const groundOf = (element: Element): string => getComputedStyle(element).getPropertyValue("--map-ground");
+      return !!groundOf(ground) && groundOf(ground) === groundOf(document.getElementById("view-map")!)
         && box.left === room.left && box.top === room.top && box.right === room.right && box.bottom === room.bottom
         && ground.nextElementSibling === held && getComputedStyle(ground).zIndex === getComputedStyle(held).zIndex;
     });

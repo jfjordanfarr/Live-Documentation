@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { PerspectiveCamera, Scene } from "three";
+import type { Mesh, PerspectiveCamera, Scene, ShaderMaterial } from "three";
 
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
@@ -10,7 +10,7 @@ import { parkPointer, tuningControl } from "./shell-nav";
  * (3D Flow bond-weighted covalent tunnels + 1-ref reaching blebs on tight local sub-AABBs with `C`-default
  * hidden resting intra-group wires and interactive hover/pin wire reveal vs. uniform 3D Structure direct open
  * directories, `GroupWrappers === "off"` visibility & wire fallback, zero-rebuild orbit/rest stability) and
- * opening-scaled Terrarium chamber ambient light (`openingLight = openingCount / (openingCount + 3)`, `<= 4` draw calls).
+ * the light of a room by the openings it has (`<= 4` draw calls).
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -29,7 +29,6 @@ interface ChamberStateSnapshot {
   shape: string;
   visible: boolean;
   openingCount: number;
-  openingLight: number;
   apertureCount: number;
   drawCalls: number;
 }
@@ -100,6 +99,18 @@ async function readStates(page: Page): Promise<{
       frames: win.renderedFrames ?? 0,
       meshMeta: { found, batchKind, renderOrder }
     };
+  });
+}
+
+/** How light the room is, as the walls are told: 0 in the dark, 1 at most. */
+async function roomLight(page: Page): Promise<{ mean: number }> {
+  return page.evaluate(() => {
+    let mean = 0;
+    (window as unknown as MembraneSceneWindow).renderedGraph!.scene.traverse(object => {
+      if (object.name !== "Spatial links") return;
+      mean = ((object as Mesh).material as ShaderMaterial).uniforms.uRoomMean.value as number;
+    });
+    return { mean };
   });
 }
 
@@ -234,7 +245,7 @@ test("3D Structure wraps direct open directories, Flow wraps independent compone
   expect(errors).toEqual([]);
 });
 
-test("Terrarium chamber scales openingLight by n / (n + 3) with zero extra draw calls between 0-opening and multi-opening scenes", async ({ page }) => {
+test("a room with openings of its own is lit, and one without is not", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", err => errors.push(String(err)));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
@@ -246,7 +257,8 @@ test("Terrarium chamber scales openingLight by n / (n + 3) with zero extra draw 
   const zeroState = await readStates(page);
   expect(zeroState.chamber.visible).toBe(true);
   expect(zeroState.chamber.openingCount).toBe(0);
-  expect(zeroState.chamber.openingLight).toBe(0);
+  const dark = await roomLight(page);
+  expect(dark.mean).toBeLessThan(0.03);
   expect(zeroState.chamber.drawCalls).toBeLessThanOrEqual(4);
 
   const gatewaySnap = linkCode({
@@ -261,7 +273,12 @@ test("Terrarium chamber scales openingLight by n / (n + 3) with zero extra draw 
   const litState = await readStates(page);
   expect(litState.chamber.visible).toBe(true);
   expect(litState.chamber.openingCount).toBeGreaterThanOrEqual(2);
-  expect(litState.chamber.openingLight).toBeCloseTo(litState.chamber.openingCount / (litState.chamber.openingCount + 3), 6);
+  await expect.poll(async () => (await roomLight(page)).mean, { timeout: 10_000 }).toBeGreaterThan(0.15);
+  // Contracts offers nothing to other systems: its walls have no window, though the Gateway's files stand in the picture.
+  await page.goto("/samples/estate/?view=local&mode=3d&layout=structure&dir=Contracts");
+  await waitSpatialSettled(page);
+  await expect.poll(async () => (await readStates(page)).chamber.apertureCount, { timeout: 10_000 }).toBe(0);
+  await expect.poll(async () => (await roomLight(page)).mean, { timeout: 10_000 }).toBeLessThan(0.05);
   expect(litState.chamber.drawCalls).toBeLessThanOrEqual(4);
   expect(litState.membranes.visible).toBe(true);
   expect(litState.membranes.drawCalls).toBe(1);

@@ -9,40 +9,30 @@
 
 import {
   AmbientLight,
-  BufferAttribute,
-  BufferGeometry,
+  Color,
   DirectionalLight,
-  HalfFloatType,
   HemisphereLight,
-  LinearFilter,
-  LinearSRGBColorSpace,
-  Mesh,
   MOUSE,
-  OrthographicCamera,
   PerspectiveCamera,
   Plane,
   Raycaster,
-  RGBAFormat,
   Scene,
-  ShaderMaterial,
-  UnsignedByteType,
   Vector2,
   Vector3,
-  WebGLRenderer,
-  WebGLRenderTarget
+  WebGLRenderer
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-import { activePalette, PALETTES } from "../palette";
+import { activePalette } from "../palette";
 import type { SpatialLayout } from "../types";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type FocusedWireEndpoint, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
-import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
+import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Leaning } from "./forceGraphClouds";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
-import { OPTICAL_DEFOCUS_TREATMENTS, spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type OpticalDefocusTreatment, type WorldSky } from "./forceGraphLighting";
+import { spatialLightRig, uploadRoomLight, uploadWindows, worldSkyFromDataset, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { DrawDelay, drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 export type { FocusedWireEndpoint } from "./forceGraphBatches";
@@ -50,6 +40,7 @@ import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
 import { LOCAL_FIELD_OF_VIEW } from "./perspectiveGeometry";
 import type { SceneRoom } from "./perspectiveTransition";
+import { easeRoomLight, lightRoom, type ChamberShape, type RoomLight } from "./roomLight";
 
 /** Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling. */
 export const SPATIAL_DRAG_SLOP = 6;
@@ -155,185 +146,6 @@ export interface SpatialRendererOptions<N, L> {
   drawScale?(): { choice: WhileMoving; drawingMs: number };
 }
 
-/** Calibrated Dual-Kawase downsample offset (~28% calmer than 1.0 so unfocused doorways and bounce glints remain legible). */
-export const DUAL_KAWASE_DOWN_OFFSET = 0.72;
-
-/** Calibrated Dual-Kawase upsample offset (~29% calmer than 0.85 for a gentler, cinematic background depth-of-field veil). */
-export const DUAL_KAWASE_UP_OFFSET = 0.60;
-
-/** Live telemetry snapshot exposed by `SpatialRenderer.visualStudyState()` and `window.__spatialVisualStudy.getState()`. */
-export interface SpatialVisualStudyState {
-  treatment: OpticalDefocusTreatment;
-  neighborBounce: boolean;
-  lastRenderMs: number;
-  dofActive: boolean;
-  fboPasses: number;
-  estimatedVramBytes: number;
-  doorLightCount: number;
-  windowCount: number;
-  openingCount: number;
-  openingLight: number;
-  chamberDrawCalls: number;
-  sky: WorldSky;
-  palette: string;
-}
-
-/** Lazy half-res Dual-Kawase Focus/Context Split FBO rig, allocated only while `"dof"` actively blurs context. */
-interface DualKawaseDofRig {
-  contextRT: WebGLRenderTarget;
-  downRT: WebGLRenderTarget;
-  upRT: WebGLRenderTarget;
-  quadScene: Scene;
-  quadCamera: OrthographicCamera;
-  quadGeometry: BufferGeometry;
-  quadMesh: Mesh;
-  downMat: ShaderMaterial;
-  upMat: ShaderMaterial;
-  blitMat: ShaderMaterial;
-  bufWidth: number;
-  bufHeight: number;
-  bytesPerPixel: number;
-}
-
-const FULLSCREEN_TRIANGLE_VERTEX = `
-  varying vec2 vUv;
-  void main() {
-    vUv = position.xy * 0.5 + 0.5;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }`;
-
-const DUAL_KAWASE_DOWN_FRAGMENT = `
-  uniform sampler2D uSource;
-  uniform vec2 uTexel;
-  uniform float uOffset;
-  varying vec2 vUv;
-  void main() {
-    vec2 halfpixel = uTexel * (0.5 * uOffset);
-    vec4 sum = texture2D(uSource, vUv) * 4.0;
-    sum += texture2D(uSource, vUv - halfpixel);
-    sum += texture2D(uSource, vUv + halfpixel);
-    sum += texture2D(uSource, vUv + vec2(halfpixel.x, -halfpixel.y));
-    sum += texture2D(uSource, vUv - vec2(halfpixel.x, -halfpixel.y));
-    gl_FragColor = sum * 0.125;
-  }`;
-
-const DUAL_KAWASE_UP_FRAGMENT = `
-  uniform sampler2D uSource;
-  uniform vec2 uTexel;
-  uniform float uOffset;
-  varying vec2 vUv;
-  void main() {
-    vec2 halfpixel = uTexel * (0.5 * uOffset);
-    vec4 sum = texture2D(uSource, vUv + vec2(-halfpixel.x * 2.0, 0.0));
-    sum += texture2D(uSource, vUv + vec2(-halfpixel.x, halfpixel.y)) * 2.0;
-    sum += texture2D(uSource, vUv + vec2(0.0, halfpixel.y * 2.0));
-    sum += texture2D(uSource, vUv + vec2(halfpixel.x, halfpixel.y)) * 2.0;
-    sum += texture2D(uSource, vUv + vec2(halfpixel.x * 2.0, 0.0));
-    sum += texture2D(uSource, vUv + vec2(halfpixel.x, -halfpixel.y)) * 2.0;
-    sum += texture2D(uSource, vUv + vec2(0.0, -halfpixel.y * 2.0));
-    sum += texture2D(uSource, vUv + vec2(-halfpixel.x, -halfpixel.y)) * 2.0;
-    gl_FragColor = sum / 12.0;
-  }`;
-
-const DUAL_KAWASE_BLIT_FRAGMENT = `
-  uniform sampler2D uSource;
-  varying vec2 vUv;
-  void main() {
-    gl_FragColor = texture2D(uSource, vUv);
-    #include <colorspace_fragment>
-  }`;
-
-function createDualKawaseDofRig(gpu: WebGLRenderer, bufWidth: number, bufHeight: number): DualKawaseDofRig {
-  const useHalfFloat = gpu.capabilities.isWebGL2
-    && (gpu.extensions.has("EXT_color_buffer_float") || gpu.extensions.has("EXT_color_buffer_half_float"));
-  const texType = useHalfFloat ? HalfFloatType : UnsignedByteType;
-  const bytesPerPixel = useHalfFloat ? 8 : 4;
-  const halfW = Math.max(1, Math.round(bufWidth * 0.5));
-  const halfH = Math.max(1, Math.round(bufHeight * 0.5));
-  const quarterW = Math.max(1, Math.round(halfW * 0.5));
-  const quarterH = Math.max(1, Math.round(halfH * 0.5));
-
-  const contextRT = new WebGLRenderTarget(halfW, halfH, {
-    format: RGBAFormat,
-    type: texType,
-    minFilter: LinearFilter,
-    magFilter: LinearFilter,
-    depthBuffer: true,
-    stencilBuffer: false
-  });
-  const downRT = new WebGLRenderTarget(quarterW, quarterH, {
-    format: RGBAFormat,
-    type: texType,
-    minFilter: LinearFilter,
-    magFilter: LinearFilter,
-    depthBuffer: false,
-    stencilBuffer: false
-  });
-  const upRT = new WebGLRenderTarget(halfW, halfH, {
-    format: RGBAFormat,
-    type: texType,
-    minFilter: LinearFilter,
-    magFilter: LinearFilter,
-    depthBuffer: false,
-    stencilBuffer: false
-  });
-
-  const quadGeometry = new BufferGeometry();
-  quadGeometry.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const downMat = new ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { uSource: { value: contextRT.texture }, uTexel: { value: new Vector2(1 / halfW, 1 / halfH) }, uOffset: { value: DUAL_KAWASE_DOWN_OFFSET } },
-    vertexShader: FULLSCREEN_TRIANGLE_VERTEX,
-    fragmentShader: DUAL_KAWASE_DOWN_FRAGMENT
-  });
-  const upMat = new ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { uSource: { value: downRT.texture }, uTexel: { value: new Vector2(1 / quarterW, 1 / quarterH) }, uOffset: { value: DUAL_KAWASE_UP_OFFSET } },
-    vertexShader: FULLSCREEN_TRIANGLE_VERTEX,
-    fragmentShader: DUAL_KAWASE_UP_FRAGMENT
-  });
-  const blitMat = new ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { uSource: { value: upRT.texture } },
-    vertexShader: FULLSCREEN_TRIANGLE_VERTEX,
-    fragmentShader: DUAL_KAWASE_BLIT_FRAGMENT
-  });
-  const quadScene = new Scene();
-  const quadCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const quadMesh = new Mesh(quadGeometry, blitMat);
-  quadMesh.frustumCulled = false;
-  quadScene.add(quadMesh);
-
-  return {
-    contextRT,
-    downRT,
-    upRT,
-    quadScene,
-    quadCamera,
-    quadGeometry,
-    quadMesh,
-    downMat,
-    upMat,
-    blitMat,
-    bufWidth,
-    bufHeight,
-    bytesPerPixel
-  };
-}
-
-function disposeDualKawaseDofRig(rig: DualKawaseDofRig): void {
-  rig.contextRT.dispose();
-  rig.downRT.dispose();
-  rig.upRT.dispose();
-  rig.quadGeometry.dispose();
-  rig.downMat.dispose();
-  rig.upMat.dispose();
-  rig.blitMat.dispose();
-}
-
 /** A direct Three renderer with a bounded number of scene objects, irrespective of graph size. */
 export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>> {
   private readonly world = new Scene();
@@ -364,11 +176,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
   private readonly point = new Vector3();
-  private readonly drawBufSize = new Vector2();
-  private dofRig: DualKawaseDofRig | null = null;
-  private lastRenderMs = 0;
-  private lastDofActive = false;
-  private lastFboPasses = 0;
   private revision = 0;
   private readonly paint: { render(): void };
   private readonly resetDrawDelay: () => void;
@@ -377,6 +184,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly hemisphere = new HemisphereLight(undefined, undefined, 0.4 * Math.PI);
   private readonly directional = new DirectionalLight(undefined, 0.78 * Math.PI);
   private sky: WorldSky = "sun";
+  /** The colour drawn where the room is not. */
+  private around = "";
   private readonly skyObserver: MutationObserver | null = null;
   private pendingData = false;
   private viewWidth = 1;
@@ -384,6 +193,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private drag: { node: N; pointerId: number; x: number; y: number; plane: Plane; offset: Vector3; fixed: [number | null | undefined, number | null | undefined, number | null | undefined]; moved: boolean } | null = null;
   private middleDollyPointerId: number | null = null;
   private readonly lifetime = new AbortController();
+  private room: { key: string; at: number; ms: number; seen?: string; due?: boolean; shown?: RoomLight; aim?: RoomLight; eased?: number } = { key: "", at: -Infinity, ms: 0 };
 
   constructor(container: HTMLElement, private readonly options: SpatialRendererOptions<N, L>) {
     this.wrapper = document.createElement("div"); this.wrapper.className = "scene-container";
@@ -396,7 +206,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.eye.lookAt(0, 0, 0);
     this.world.add(this.ambient, this.hemisphere, this.directional);
     this.buffers = createSpatialBuffers(this.world, options.style, this.gpu, () => { this.appearance++; });
-    this.chamber = createSpatialChamber(this.world);
+    this.chamber = createSpatialChamber(this.world, undefined, undefined, this.buffers.lightingUniforms);
     this.membranes = createSpatialMembranes(this.world, this.buffers.lightingUniforms);
     this.membraneDraw = new MembraneDraw(this.membranes, () => this.invalidateAppearance());
     this.sky = typeof document !== "undefined" ? worldSkyFromDataset(document.documentElement.dataset.worldSky) : "sun";
@@ -414,25 +224,13 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.world.userData.spatialChamber = {
       setStyle: (style: string): void => { this.setChamberStyle(style); },
       setShape: (shape: ChamberShape): void => { this.setChamberShape(shape); },
-      getState: (): SpatialChamberState => this.chamber.getState(),
+      getState: (): SpatialChamberState & { lightMs: number } => ({ ...this.chamber.getState(), lightMs: this.room.ms }),
       getApertures: (): readonly ChamberAperture[] => this.chamber.getApertures()
     };
     this.world.userData.spatialMembranes = {
       getState: (): SpatialMembranesState => this.membranes.getState()
     };
-    this.world.userData.spatialVisualStudy = {
-      modes: OPTICAL_DEFOCUS_TREATMENTS,
-      getState: (): SpatialVisualStudyState => this.visualStudyState(),
-      setTreatment: (mode: OpticalDefocusTreatment): SpatialVisualStudyState => {
-        this.setDefocusTreatment(mode);
-        return this.visualStudyState();
-      },
-      setNeighborBounce: (enabled: boolean): SpatialVisualStudyState => {
-        this.setNeighborBounce(enabled);
-        return this.visualStudyState();
-      }
-    };
-    // WebGL queues work. Time to the next frame includes the wait that lastRenderMs misses.
+    // WebGL queues work. Time to the next frame includes the wait that the call itself does not show.
     const delay = new DrawDelay();
     this.resetDrawDelay = () => {
       delay.reset();
@@ -447,17 +245,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
       this.syncChamber();
       this.syncMembranes();
-      const treatment = this.buffers.defocusTreatment();
-      if ((treatment === "dof" || treatment === "dof-pure") && this.buffers.hasDefocusedContext()) {
-        this.renderDualKawaseDof();
-      } else {
-        this.buffers.lightingUniforms.uFocusPass.value = 0;
-        this.chamber.setFocusPass(0);
-        this.gpu.render(this.world, this.eye);
-        this.lastDofActive = false;
-        this.lastFboPasses = 0;
-      }
-      this.lastRenderMs = typeof performance !== "undefined" ? Math.max(0, performance.now() - renderStart) : 0;
+      this.gpu.render(this.world, this.eye);
       if (!document.hidden) delay.submitted(renderStart);
     } };
     // The buffer's share of the canvas each way, while moving and slow (the While Moving trial): set before each frame's
@@ -479,7 +267,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const resistance = this.options.resistance();
       const now = typeof performance === "undefined" ? Infinity : performance.now();
       const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
-      if (!this.chamber.isBoundsSettled()) this.chamberEaseTick++;
+      if (!this.chamber.isBoundsSettled() || this.roomChanging()) this.chamberEaseTick++;
       const pendingMembrane = this.membraneDraw.due(now) ? 1 : 0;
       return [this.revision, this.appearance, pendingChamber, this.chamberEaseTick, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
@@ -608,20 +396,12 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.appearance++;
     return this;
   }
-  /**
-   * Override the dark-palette cluster-emitted bounce lights (e.g. from explicit Leiden communities),
-   * or pass `null` to return to automatic settled-position cluster light extraction.
-   */
-  setClusterLights(lights: readonly ClusterBounceLight[] | null): this {
-    this.buffers.setClusterLights(lights);
-    this.appearance++;
-    return this;
-  }
   /** Active architectural chamber visual style (`"terrarium"` or `"off"`). */
   chamberStyle(): ChamberStyle { return this.chamber.style(); }
   /** Switch the architectural chamber visual style live without rebuilding graph buffers. */
   setChamberStyle(style: string): this {
     if (!this.chamber.setStyle(style)) return this;
+    this.paintGround();
     this.lastChamberSyncAt = -Infinity;
     this.appearance++;
     return this;
@@ -726,13 +506,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     const sig = this.buffers.chamberSignature();
     const now = typeof performance !== "undefined" ? performance.now() : 0;
     const reducedMotion = this.prefersReducedMotion();
-    const updateWindowAnchors = (): void => {
-      const apertures = this.chamber.getApertures();
-      this.buffers.setWindowAnchors(apertures.map(a => ({ x: a.anchor[0], y: a.anchor[1], z: a.anchor[2] })));
-    };
     if (sig === this.lastChamberSig && !this.chamberSyncPending) {
-      if (this.chamber.isBoundsSettled()) return;
-      if (this.chamber.stepBounds(now, undefined, reducedMotion)) updateWindowAnchors();
+      if (!this.chamber.isBoundsSettled()) this.chamber.stepBounds(now, undefined, reducedMotion);
+      else if (!this.roomChanging()) return;
+      this.lightRoom(now, reducedMotion);
       return;
     }
     if (sig !== this.lastChamberSig) {
@@ -740,110 +517,57 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       if (now - this.lastChamberSyncAt < 90) {
         this.chamberSyncPending = true;
         const scene = this.buffers.collectChamberScene();
-        if (this.chamber.stepBounds(now, scene.bodies, reducedMotion)) updateWindowAnchors();
+        this.chamber.stepBounds(now, scene.bodies, reducedMotion);
+        this.lightRoom(now, reducedMotion);
         return;
       }
     }
     this.chamberSyncPending = false;
     this.lastChamberSyncAt = now;
     this.chamber.sync(this.buffers.collectChamberScene(), { nowMs: now, reducedMotion });
-    updateWindowAnchors();
+    this.lightRoom(now, reducedMotion);
   }
 
-  /** Lazy half-res Dual-Kawase Focus/Context Split (`0.5× → 0.25× → 0.5×`), keeping focused foreground native MSAA. */
-  private renderDualKawaseDof(): void {
-    this.gpu.getDrawingBufferSize(this.drawBufSize);
-    const bufW = Math.max(1, Math.round(this.drawBufSize.x));
-    const bufH = Math.max(1, Math.round(this.drawBufSize.y));
-    if (!this.dofRig) {
-      this.dofRig = createDualKawaseDofRig(this.gpu, bufW, bufH);
-    } else if (this.dofRig.bufWidth !== bufW || this.dofRig.bufHeight !== bufH) {
-      const halfW = Math.max(1, Math.round(bufW * 0.5));
-      const halfH = Math.max(1, Math.round(bufH * 0.5));
-      const quarterW = Math.max(1, Math.round(halfW * 0.5));
-      const quarterH = Math.max(1, Math.round(halfH * 0.5));
-      this.dofRig.contextRT.setSize(halfW, halfH);
-      this.dofRig.downRT.setSize(quarterW, quarterH);
-      this.dofRig.upRT.setSize(halfW, halfH);
-      this.dofRig.bufWidth = bufW;
-      this.dofRig.bufHeight = bufH;
+  /** Whether the room's light still has some way to go: files moved since it was worked out, or it is swelling. */
+  private roomChanging(): boolean { return Boolean(this.room.aim) || Boolean(this.room.due); }
+
+  /**
+   * The room's light, from where its walls, its windows and its files now stand: worked out while they move at most every
+   * 280 ms, and less often where it is slow, so that it takes a fortieth of the time at most; at once when they have come
+   * to rest; and shown with a swell. At rest it costs one comparison.
+   */
+  private lightRoom(now: number, reducedMotion: boolean): void {
+    const { bounds } = this.chamber.getState(), windows = this.chamber.getApertures(), { lightingUniforms } = this.buffers;
+    uploadWindows(lightingUniforms, windows);
+    if (!bounds || lightingUniforms.uGroundLight.value > 0.5) {
+      uploadRoomLight(lightingUniforms, null);
+      this.room = { key: "", at: -Infinity, ms: 0 };
+      return;
     }
-    const rig = this.dofRig;
-    const prevTarget = this.gpu.getRenderTarget();
-    const prevAutoClear = this.gpu.autoClear;
-    const prevColorSpace = this.gpu.outputColorSpace;
-    try {
-      // Pass 1: out-of-focus context into half-res linear FBO.
-      this.gpu.outputColorSpace = LinearSRGBColorSpace;
-      this.gpu.setRenderTarget(rig.contextRT);
-      this.gpu.autoClear = true;
-      this.buffers.lightingUniforms.uFocusPass.value = 1;
-      this.chamber.setFocusPass(1);
-      this.gpu.render(this.world, this.eye);
-
-      // Pass 2: Dual-Kawase downsample (0.5× -> 0.25×).
-      rig.downMat.uniforms.uSource.value = rig.contextRT.texture;
-      (rig.downMat.uniforms.uTexel.value as Vector2).set(1 / rig.contextRT.width, 1 / rig.contextRT.height);
-      rig.quadMesh.material = rig.downMat;
-      this.gpu.setRenderTarget(rig.downRT);
-      this.gpu.render(rig.quadScene, rig.quadCamera);
-
-      // Pass 3: Dual-Kawase upsample (0.25× -> 0.5×).
-      rig.upMat.uniforms.uSource.value = rig.downRT.texture;
-      (rig.upMat.uniforms.uTexel.value as Vector2).set(1 / rig.downRT.width, 1 / rig.downRT.height);
-      rig.quadMesh.material = rig.upMat;
-      this.gpu.setRenderTarget(rig.upRT);
-      this.gpu.render(rig.quadScene, rig.quadCamera);
-
-      // Composite blurred linear context to native MSAA canvas (converting to sRGB once), then draw crisp foreground over it.
-      this.gpu.outputColorSpace = prevColorSpace;
-      this.gpu.setRenderTarget(prevTarget);
-      this.gpu.autoClear = true;
-      this.gpu.clear(true, true, true);
-      rig.blitMat.uniforms.uSource.value = rig.upRT.texture;
-      rig.quadMesh.material = rig.blitMat;
-      this.gpu.autoClear = false;
-      this.gpu.render(rig.quadScene, rig.quadCamera);
-
-      this.buffers.lightingUniforms.uFocusPass.value = 2;
-      this.chamber.setFocusPass(2);
-      this.gpu.render(this.world, this.eye);
-
-      this.lastDofActive = true;
-      this.lastFboPasses = 3;
-    } finally {
-      this.buffers.lightingUniforms.uFocusPass.value = 0;
-      this.chamber.setFocusPass(0);
-      this.gpu.autoClear = prevAutoClear;
-      this.gpu.outputColorSpace = prevColorSpace;
-      this.gpu.setRenderTarget(prevTarget);
+    const bodies = this.buffers.collectLit();
+    const key = JSON.stringify([bounds, windows.map(window => [window.anchor, window.target, window.count]), this.sky, bodies.length,
+      bodies.reduce((sum, body) => sum + body.x * 1.13 + body.y * 2.37 + body.z * 3.71 + body.r * 97 + body.g * 53, 0)],
+      (_, value: unknown) => typeof value === "number" ? Math.round(value) : value);
+    const { room } = this;
+    const still = key === room.seen;
+    room.seen = key;
+    room.due = key !== room.key;
+    if (room.due && (still || now - room.at >= Math.max(280, 40 * room.ms))) {
+      const begun = performance.now();
+      const rig = spatialLightRig(activePalette(), this.sky), sky = new Color(rig.outsideColor);
+      room.key = key; room.at = now; room.due = false;
+      room.aim = lightRoom(bounds, windows, bodies, [sky.r, sky.g, sky.b], rig.outsideStrength);
+      room.ms = performance.now() - begun;
+      if (!room.shown || reducedMotion) { room.shown = room.aim; room.aim = undefined; uploadRoomLight(lightingUniforms, room.shown); }
+      room.eased = now;
     }
+    if (!room.shown || !room.aim) return;
+    const share = 1 - Math.exp(-Math.min(250, now - (room.eased ?? now)) / 90);
+    room.eased = now;
+    if (easeRoomLight(room.shown, room.aim, share)) { room.shown = room.aim; room.aim = undefined; }
+    uploadRoomLight(lightingUniforms, { ...room.shown, min: (room.aim ?? room.shown).min, size: (room.aim ?? room.shown).size });
   }
 
-  /** Active optical defocus treatment (`"clear"`, `"frost"`, `"dof"`, `"dof-pure"`, or `"original"`). */
-  defocusTreatment(): OpticalDefocusTreatment { return this.buffers.defocusTreatment(); }
-  /** Switch the optical defocus treatment live with zero re-layout. */
-  setDefocusTreatment(mode: OpticalDefocusTreatment): this {
-    if (!OPTICAL_DEFOCUS_TREATMENTS.includes(mode)) return this;
-    const changed = this.buffers.setDefocusTreatment(mode);
-    this.chamber.setOriginalMode(mode === "original");
-    this.chamber.setPureOpticalMode(mode === "dof-pure");
-    if (mode !== "dof" && mode !== "dof-pure" && this.dofRig) {
-      disposeDualKawaseDofRig(this.dofRig);
-      this.dofRig = null;
-      this.lastDofActive = false;
-      this.lastFboPasses = 0;
-    }
-    if (changed) this.appearance++;
-    return this;
-  }
-  /** Whether local fluorescent doorway neighbor bounce is enabled. */
-  neighborBounce(): boolean { return this.buffers.neighborBounce(); }
-  /** Toggle local fluorescent doorway neighbor bounce live with zero re-layout. */
-  setNeighborBounce(enabled: boolean): this {
-    if (this.buffers.setNeighborBounce(enabled)) this.appearance++;
-    return this;
-  }
   /** Tell the lighting and chamber pipelines whether explicit hover or path attention is isolating part of the map. */
   setAttentionIsolated(isolated: boolean): this {
     if (this.buffers.setAttentionIsolated(isolated)) {
@@ -851,33 +575,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.appearance++;
     }
     return this;
-  }
-  /** Live performance, VRAM, lighting, and chamber telemetry for visual studio comparisons. */
-  visualStudyState(): SpatialVisualStudyState {
-    const chamberState = this.chamber.getState();
-    let estimatedVramBytes = 0;
-    if (this.dofRig) {
-      const { contextRT, downRT, upRT, bytesPerPixel } = this.dofRig;
-      estimatedVramBytes =
-        contextRT.width * contextRT.height * (bytesPerPixel + 4) +
-        downRT.width * downRT.height * bytesPerPixel +
-        upRT.width * upRT.height * bytesPerPixel;
-    }
-    return {
-      treatment: this.buffers.defocusTreatment(),
-      neighborBounce: this.buffers.neighborBounce(),
-      lastRenderMs: Number(this.lastRenderMs.toFixed(2)),
-      dofActive: this.lastDofActive,
-      fboPasses: this.lastFboPasses,
-      estimatedVramBytes,
-      doorLightCount: this.buffers.doorLightCount(),
-      windowCount: this.buffers.windowCount(),
-      openingCount: chamberState.openingCount,
-      openingLight: chamberState.openingLight,
-      chamberDrawCalls: chamberState.drawCalls,
-      sky: this.sky,
-      palette: Object.entries(PALETTES).find(([, p]) => p === activePalette())?.[0] ?? "custom"
-    };
   }
   /** Re-read visual accessors on the next draw without advancing layout. */
   invalidateAppearance(): void { this.buffers.invalidateAppearance(); this.appearance++; }
@@ -887,7 +584,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private paintGround(): void {
     const palette = activePalette();
     const rig = spatialLightRig(palette, this.sky);
-    this.gpu.setClearColor(rig.clearColor, 1);
+    this.around = this.chamber.style() === "off" ? rig.clearColor : rig.aroundRoom;
+    this.gpu.setClearColor(this.around, 1);
     this.ambient.color.set(rig.ambientColor);
     this.ambient.intensity = rig.ambientIntensity;
     this.hemisphere.color.set(rig.hemisphereSkyColor);
@@ -974,8 +672,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const source = this.gpu.domElement, picture = document.createElement("canvas");
       picture.width = source.width;
       picture.height = source.height;
-      this.buffers.lightingUniforms.uFocusPass.value = 0;
-      this.chamber.setFocusPass(0);
       this.gpu.render(this.world, camera);
       picture.getContext("2d")!.drawImage(source, 0, 0);
       return picture;
@@ -983,7 +679,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     const walls = this.eye.clone();
     walls.layers.set(CHAMBER_WALLS_LAYER);
     return {
-      frame, walls: draw(walls), scene: draw(this.eye), sky: this.sky,
+      frame, around: this.around, walls: draw(walls), scene: draw(this.eye), sky: this.sky,
       tunnels: this.membranes.captureTunnels(),
       key: this.directional.position.clone().transformDirection(this.eye.matrixWorldInverse),
       doors: new Map(this.buffers.collectChamberScene().doorways.flatMap(d => d.fileId ? [[d.fileId, d.opacity]] : []))
@@ -1153,10 +849,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.lifetime.abort();
     this.resetDrawDelay();
     this.skyObserver?.disconnect();
-    if (this.dofRig) {
-      disposeDualKawaseDofRig(this.dofRig);
-      this.dofRig = null;
-    }
     this.orbit.dispose();
     this.chamber.dispose();
     this.membranes.dispose();

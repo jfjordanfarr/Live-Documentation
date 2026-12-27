@@ -257,33 +257,6 @@ export interface LocalSubgraph {
 }
 
 /**
- * Axis-aligned bounding rectangle in pixel coordinates, used for DOM
- * measurement of cards, columns, and the overall layout container.
- */
-export interface Bounds {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-}
-
-/**
- * The measured bounding boxes of the Local Map layout, used by
- * `fitMapToContent()` to compute an initial pan/zoom that frames all
- * visible content.
- *
- * `focus` is nullable because the center card may not yet be in the DOM
- * at measurement time (e.g. during initial render before the selected
- * node's card mounts).
- */
-export interface LayoutExtents {
-  content: Bounds;
-  focus: Bounds | null;
-}
-
-/**
  * Pan/zoom state for the Local Map viewport.
  *
  * `x` and `y` are the CSS translate offsets (in pixels), and `k` is the

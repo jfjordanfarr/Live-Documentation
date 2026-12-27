@@ -564,123 +564,30 @@ export function computeWorldDimming(
   };
 }
 
-/** Screen-space and board-space geometry of a World Map door opening, for seamless portal projection into an interior view. */
+/** Where a door of the board stands on the screen, for the way in through it and out again. In CSS pixels of the window. */
 export interface DoorPortalFrame {
-  /** Board key of the opening door (`offers:<piece>:<name>`, `uses:<from>:<to>`, or `ghost:...`). */
-  doorKey: string;
-  /** Board piece whose wall carries this door. */
-  piece: string;
-  /** Role of the opening door (`"offers"` square port or `"uses"` circle port). */
   role: "offers" | "uses";
-  /** Rendered port glyph shape (`"square"` for `offers`, `"circle"` for `uses`). */
+  /** The mark on the wall: a square where the door offers, a circle where it uses. */
   shape: "square" | "circle";
-  /** Exact viewport/client CSS-pixel center of the door port. */
   center: Point2;
-  /** Exact 4 viewport/client CSS-pixel corners `[topLeft, topRight, bottomRight, bottomLeft]` lying in the building wall plane. */
+  /** The opening, lying in the wall's plane: top left, top right, bottom right, bottom left. */
   corners: ScreenQuad;
-  /** Exact 4 viewport/client CSS-pixel corners `[topLeft, topRight, bottomRight, bottomLeft]` of the rendered 10×10 px port glyph. */
+  /** The mark, which faces the reader. */
   glyphCorners: ScreenQuad;
-  /** Rendered port radius in CSS pixels ({@link DOOR_PORT_RADIUS}). */
   portRadiusPx: number;
-  /** Exact 3D anchor of the door center in board coordinates (`[x, y, z]`). */
-  anchor: Point3;
-  /** Normalized horizontal outward normal of the host building wall in 3D board coordinates (`[nx, ny, 0]`). */
-  wallNormal: Point3;
-  /** Active World Map camera azimuth (`theta`), elevation (`phi`), both in radians, and screen zoom scale (`k`). */
-  camera: { theta: number; phi: number; k: number };
-  /** Viewport/client CSS-pixel anchor of the connected far endpoint (e.g. Portal's calling circle), or `null` when unwired. */
-  farAnchor: Point2 | null;
-  /** Metadata for the connected far endpoint door when `farAnchor` is present. */
-  farDoor?: { doorKey: string; piece: string; role: "offers" | "uses"; shape: "square" | "circle" };
-  /** Call road id linking the portal door and far endpoint when known. */
-  roadId?: string;
 }
 
-/** Minimal door geometry needed to compute a {@link DoorPortalFrame}. */
-export interface DoorPortalSource {
-  key: string;
-  piece: string;
-  role: "offers" | "uses";
-  roads: readonly string[];
-  anchor: Anchor;
-}
-
-/**
- * Pure computation of a {@link DoorPortalFrame} for a door or call road against live board geometry and camera state.
- * For a call road (`from>to:...`), the portal opening is the provider's `offers` door on `to`'s wall and `farAnchor`
- * is the consumer's `uses` circle on `from`'s wall; for a door focus, `farAnchor` is the opposite end of its active
- * or primary call wire (or `null` for unwired ghost/declared doors).
- */
+/** Work out where a door stands from the board's camera. */
 export function computeDoorPortalFrame(
-  focus: WorldFocus,
-  doors: readonly DoorPortalSource[],
-  roads: readonly Pick<WorldRoad, "id" | "from" | "to" | "kind" | "door">[],
+  door: { role: "offers" | "uses"; anchor: Anchor },
   camera: Camera,
   pivot: Pivot,
   screen: Screen,
   origin: Point2 = [0, 0],
-  activePin: WorldFocus | null = null,
   portRadiusPx = DOOR_PORT_RADIUS
-): DoorPortalFrame | null {
-  let portalDoor: DoorPortalSource | undefined;
-  let farDoor: DoorPortalSource | undefined;
-  let roadId: string | undefined;
-
-  if (focus.kind === "road") {
-    const road = roads.find((candidate) => candidate.id === focus.id);
-    if (!road || road.kind !== "call") {
-      return null;
-    }
-    const providerKey = offersDoorId(road.to, road.door?.name ?? `from ${road.from}`);
-    const consumerKey = usesDoorId(road.from, road.to);
-    portalDoor = doors.find((candidate) => candidate.key === providerKey);
-    if (!portalDoor) {
-      return null;
-    }
-    farDoor = doors.find((candidate) => candidate.key === consumerKey);
-    roadId = road.id;
-  } else if (focus.kind === "door") {
-    portalDoor = doors.find((candidate) => candidate.key === focus.id);
-    if (!portalDoor) {
-      return null;
-    }
-    const preferredRoad = activePin?.kind === "road" && portalDoor.roads.includes(activePin.id)
-      ? roads.find((candidate) => candidate.id === activePin.id && candidate.kind === "call")
-      : undefined;
-    const road = preferredRoad ?? portalDoor.roads
-      .map((id) => roads.find((candidate) => candidate.id === id && candidate.kind === "call"))
-      .find((candidate): candidate is Pick<WorldRoad, "id" | "from" | "to" | "kind" | "door"> => candidate !== undefined);
-    if (road) {
-      roadId = road.id;
-      const farKey = portalDoor.role === "offers"
-        ? usesDoorId(road.from, road.to)
-        : offersDoorId(road.to, road.door?.name ?? `from ${road.from}`);
-      farDoor = doors.find((candidate) => candidate.key === farKey);
-    }
-  } else {
-    return null;
-  }
-
-  const aperture = projectWallAperture(camera, pivot, screen, portalDoor.anchor.p, portalDoor.anchor.out, portRadiusPx, origin);
-  const farAnchor = farDoor ? screenPointOf3D(camera, pivot, screen, farDoor.anchor.p, origin) : null;
-  const shapeOf = (role: "offers" | "uses"): "square" | "circle" => (role === "offers" ? "square" : "circle");
-
-  return {
-    doorKey: portalDoor.key,
-    piece: portalDoor.piece,
-    role: portalDoor.role,
-    shape: shapeOf(portalDoor.role),
-    center: aperture.center,
-    corners: aperture.corners,
-    glyphCorners: aperture.glyphCorners,
-    portRadiusPx,
-    anchor: [...portalDoor.anchor.p] as Point3,
-    wallNormal: aperture.wallNormal,
-    camera: { theta: camera.theta, phi: camera.phi, k: screen.k },
-    farAnchor,
-    ...(farDoor ? { farDoor: { doorKey: farDoor.key, piece: farDoor.piece, role: farDoor.role, shape: shapeOf(farDoor.role) } } : {}),
-    ...(roadId !== undefined ? { roadId } : {})
-  };
+): DoorPortalFrame {
+  const { center, corners, glyphCorners } = projectWallAperture(camera, pivot, screen, door.anchor.p, door.anchor.out, portRadiusPx, origin);
+  return { role: door.role, shape: door.role === "offers" ? "square" : "circle", center, corners, glyphCorners, portRadiusPx };
 }
 
 /** The shared connections glyph used on the toolbar and wire links. Only the drawing is fixed, names come from the graph. */
@@ -934,6 +841,8 @@ export interface WorldMapOptions {
   carriesQuestion?: () => boolean;
   /** Opens a wire as the files at its two ends, pair by pair, from the link in its pinned panel. */
   onOpenWire?: (wire: { from: string; to: string; files: string[] }) => void;
+  /** What the board's author says of a wire, where they do: the sentence of a story's step that stands on it. */
+  saidOn?: (road: string) => string | undefined;
   /** Told which thing with a folder is pinned on the board, and that none is, as the pin changes. */
   onPinnedThing?: (thing: { name: string; folder: string } | null) => void;
   /** What the pointer or the keyboard is on, for the page's line of names, at once and before anything is shown for it. */
@@ -1146,6 +1055,7 @@ export class WorldMapController {
   private readonly lowerLeft: (() => HTMLElement | null) | undefined;
   private readonly onOpenWire?: WorldMapOptions["onOpenWire"];
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
+  private readonly saidOn?: WorldMapOptions["saidOn"];
   private readonly onPoint?: WorldMapOptions["onPoint"];
   private readonly onLast?: WorldMapOptions["onLast"];
   private readonly onStateChange?: WorldMapOptions["onStateChange"];
@@ -1298,6 +1208,7 @@ export class WorldMapController {
     this.lowerLeft = options.lowerLeft;
     this.onOpenWire = options.onOpenWire;
     this.onPinnedThing = options.onPinnedThing;
+    this.saidOn = options.saidOn;
     this.onPoint = options.onPoint;
     this.onLast = options.onLast;
     this.onStateChange = options.onStateChange;
@@ -4938,10 +4849,10 @@ export class WorldMapController {
       const open = full && road.lines.length && this.onOpenWire && this.carriesQuestion()
         ? `<a href="#" class="open" data-open-road="${escapeHtml(road.id)}">Open ${escapeHtml(road.from)} and ${escapeHtml(road.to)}</a>` : "";
       const tier = road.proposed ? "proposed" : road.basis === "declared" ? "declared on the board" : BASIS_WORDS[road.basis];
-      const scope = road.incidental ? "Tests or samples · " : "";
+      const scope = road.incidental ? "Tests or samples · " : "", said = this.saidOn?.(road.id);
       return {
         head: title(`${scope}${this.pinLink("piece", road.from)} ${verb} ${this.pinLink("piece", road.to)}`, tier),
-        body: `${door}${over}${crossingLine}${source}${lines}`,
+        body: `${said ? `<p class="ev-about">${escapeHtml(said)}</p>` : ""}${door}${over}${crossingLine}${source}${lines}`,
         footer: open ? `<div class="world-panel-actions">${open}</div>` : ""
       };
     }
@@ -5992,26 +5903,11 @@ export class WorldMapController {
     }
   }
 
-  /**
-   * Returns the exact screen-space and wall-plane portal frame for a door or call road (`offers:<piece>:<door>`,
-   * `uses:<from>:<to>`, or `road` focus; defaults to the currently active pin), or `null` when absent or unwired.
-   */
-  getDoorPortalFrame(focus: WorldFocus | null = this.pinned): DoorPortalFrame | null {
+  /** Where a door stands on the screen, or null where the board has none of that key. */
+  getDoorPortalFrame(key: string): DoorPortalFrame | null {
     this.flush();
-    if (!focus) {
-      return null;
-    }
-    return computeDoorPortalFrame(
-      focus,
-      this.doors,
-      this.model.roads,
-      this.camera,
-      this.pivot,
-      this.screen,
-      [this.svgLeft(), this.svgTop()],
-      this.activePin,
-      this.activeDoorPortRadius()
-    );
+    const door = this.doors.find((candidate) => candidate.key === key);
+    return door ? computeDoorPortalFrame(door, this.camera, this.pivot, this.screen, [this.svgLeft(), this.svgTop()], this.activeDoorPortRadius()) : null;
   }
 
   /** Returns keyboard focus from a closed pinned panel to its piece (a wire's source) or the board surface without re-opening a peek. */
@@ -7307,7 +7203,7 @@ export class WorldMapController {
         }
         return screenPointOf3D(this.camera, this.pivot, this.screen, door.anchor.p, [this.svgLeft(), this.svgTop()]);
       },
-      getDoorPortalFrame: (focus) => this.getDoorPortalFrame(focus),
+      getDoorPortalFrame: (key) => this.getDoorPortalFrame(key),
       lidCorners: (name) => {
         this.flush();
         const left = this.svgLeft();
@@ -7364,8 +7260,8 @@ export interface WorldMapApi {
   screenPointOf: (name: string) => Point2;
   /** Screen coordinates of a drawn door port by its key, or `null` if absent. */
   doorPointOf: (key: string) => Point2 | null;
-  /** Exact screen-space corners, wall normal, camera bearing, and far endpoint anchor for a door or call road. */
-  getDoorPortalFrame: (focus?: WorldFocus | null) => DoorPortalFrame | null;
+  /** Where a door stands on the screen, for the way in through it, or `null` if absent. */
+  getDoorPortalFrame: (key: string) => DoorPortalFrame | null;
   /** Exact viewport/client CSS-pixel corners of a piece's top lid (matching `screenPointOf` and `getDoorPortalFrame`). */
   lidCorners: (name: string) => Point2[];
   /** Whether an SVG-local point `(sx, sy)` lies inside a piece's top lid polygon. */

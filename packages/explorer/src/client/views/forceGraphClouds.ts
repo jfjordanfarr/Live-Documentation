@@ -7,7 +7,7 @@
  * scan, so the same haze means the same count everywhere.
  */
 
-import { BufferAttribute, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, type IUniform, type Scene } from "three";
+import { BufferAttribute, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, type Scene } from "three";
 
 import type { ExplorerLinkPayload } from "../../shared/types";
 import { resolveLinkEndpoint } from "../graph-helpers";
@@ -44,41 +44,31 @@ export function usersOf(links: Iterable<Pick<ExplorerLinkPayload, "source" | "ta
  * which for a cloud that thins evenly outward falls away as a bell. Unlit, and it writes no depth: it veils what stands
  * behind it and hides nothing in front.
  */
-function cloudMaterial(focus: { uFocusPass: IUniform; uFocusCutoff: IUniform }): ShaderMaterial {
+function cloudMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uCloud: { value: new Color() }, uStrength: { value: 0 }, uFocusPass: focus.uFocusPass, uFocusCutoff: focus.uFocusCutoff },
+    uniforms: { uCloud: { value: new Color() }, uStrength: { value: 0 } },
     vertexShader: `
       attribute vec4 cloudPlace;
       attribute vec3 cloudLook;
       varying vec2 vLocal;
       varying float vCore;
       varying float vAlpha;
-      varying float vRawOpacity;
       void main() {
         vec4 centre = modelViewMatrix * vec4(cloudPlace.xyz, 1.0);
         float reach = cloudPlace.w + cloudLook.y;
         vLocal = position.xy;
         vCore = cloudPlace.w / reach;
         vAlpha = cloudLook.z * cloudLook.x * smoothstep(8.0, 60.0, -centre.z);
-        vRawOpacity = cloudLook.z;
         gl_Position = projectionMatrix * (centre + vec4(position.xy * reach, 0.0, 0.0));
       }`,
     fragmentShader: `
       uniform vec3 uCloud;
       uniform float uStrength;
-      uniform float uFocusPass;
-      uniform float uFocusCutoff;
       varying vec2 vLocal;
       varying float vCore;
       varying float vAlpha;
-      varying float vRawOpacity;
       void main() {
-        if (uFocusPass > 0.5) {
-          bool inFocus = vRawOpacity >= uFocusCutoff;
-          if (uFocusPass < 1.5 && inFocus) discard;
-          if (uFocusPass > 1.5 && !inFocus) discard;
-        }
         float out_ = clamp((length(vLocal) - vCore) / max(1.0 - vCore, 0.001), 0.0, 1.0);
         float bell = exp(-4.2 * out_ * out_) * (1.0 - smoothstep(0.7, 1.0, out_));
         float alpha = bell * uStrength * vAlpha;
@@ -96,8 +86,8 @@ export interface Leaning { users: number; radius: number }
 interface Body { id: string; x: number; y: number; z: number; radius: number; alpha: number }
 
 /** All the clouds of a scene, in one draw call. They are of one colour, so the order they are drawn in does not show. */
-export function createClouds(scene: Scene, focus: { uFocusPass: IUniform; uFocusCutoff: IUniform }) {
-  const material = cloudMaterial(focus), mesh = new Mesh(new InstancedBufferGeometry(), material);
+export function createClouds(scene: Scene) {
+  const material = cloudMaterial(), mesh = new Mesh(new InstancedBufferGeometry(), material);
   mesh.name = "Spatial clouds"; mesh.frustumCulled = false; mesh.renderOrder = 9.5; mesh.visible = false; mesh.raycast = () => {};
   scene.add(mesh);
   let room = 0, place = new InstancedBufferAttribute(new Float32Array(0), 4), look = new InstancedBufferAttribute(new Float32Array(0), 3);

@@ -950,7 +950,7 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     publicSymbolsExtended?: Array<{ name: string; kind?: string; openings?: Array<{ name: string; kind: string }> }>;
   }
 
-  it("uploads spatialDoorway from publicSymbolsExtended, switches World Map sky live, computes dark-ground cluster bounce once when settled, and clears bounce on Paper", () => {
+  it("uploads spatialDoorway from publicSymbolsExtended, switches World Map sky live, and reports every file drawn as something that passes light on", () => {
     const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
     camera.position.z = 1000; camera.updateMatrixWorld();
     const buffers = createSpatialBuffers<DoorwayNode, Link>(scene, {
@@ -982,29 +982,20 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     expect(doorwayAttr.getX(buffers.nodes.entries[1].slot)).toBe(0);
     expect(doorwayAttr.getX(buffers.nodes.entries[2].slot)).toBe(0);
 
-    // Dark-ground cluster bounce populates 2 lights (controller & contract), excluding the dimmed node.
+    // Every file passes light on, a dimmed one as much as any: where the pointer is does not light a room.
     expect(buffers.lightingUniforms.uGroundLight.value).toBe(0);
-    expect(buffers.lightingUniforms.uClusterCount.value).toBe(2);
+    expect(buffers.collectLit().map(body => body.doorway)).toEqual([true, false, false]);
     const sunBeamHex = buffers.lightingUniforms.uDoorwayBeam.value.getHex();
 
-    // Switching World Map sky to moon updates doorway beam/wash immediately without altering cluster bounce.
+    // Switching World Map sky to moon updates doorway beam/wash immediately.
     buffers.setWorldSky("moon");
     expect(buffers.lightingUniforms.uDoorwayBeam.value.getHex()).not.toBe(sunBeamHex);
 
-    // Explicit cluster light override replaces automatic cluster lights cleanly; null restores automatic extraction.
-    buffers.setClusterLights([{ x: 10, y: 20, z: 30, radius: 50, r: 0.9, g: 0.4, b: 0.1, intensity: 0.85 }]);
-    expect(buffers.lightingUniforms.uClusterCount.value).toBe(1);
-    expect(buffers.lightingUniforms.uClusterPosRad.value[0].x).toBe(10);
-    buffers.setClusterLights(null);
-    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
-    expect(buffers.lightingUniforms.uClusterCount.value).toBe(2);
-
-    // Switching to Paper activates stage bounce, enables light-ground wire clarity, and disables dark cluster bounce.
+    // Switching to Paper activates stage bounce and light-ground wire clarity.
     choosePalette("paper");
     buffers.recolour();
     expect(buffers.lightingUniforms.uGroundLight.value).toBe(1);
     expect(buffers.lightingUniforms.uStageBounce.value).toBeGreaterThan(0);
-    expect(buffers.lightingUniforms.uClusterCount.value).toBe(0);
     const wireUniforms = (buffers.lines.mesh.material as unknown as { uniforms: Record<string, { value: number }> }).uniforms;
     expect(wireUniforms.uGroundLight.value).toBe(1);
 
@@ -1013,7 +1004,6 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     buffers.recolour();
     buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
     expect(buffers.lightingUniforms.uGroundLight.value).toBe(0);
-    expect(buffers.lightingUniforms.uClusterCount.value).toBe(2);
 
     // Switching roomShape to "drum" activates SQL objects as doorways and exposes them in collectChamberScene().
     const sqlNode: DoorwayNode = {
@@ -1043,50 +1033,18 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
     expect(buffers.collectChamberScene().doorways.map(d => d.fileId).sort()).toEqual(["PaymentsController.cs", "api/OrdersController.cs"]);
 
-    // Shared lighting uniform bank drives resting frontier shell doorway bounce, defocus mode switches,
-    // and unscoped vs. scoped DoF detection cleanly with zero re-layout.
-    expect(buffers.hasDefocusedContext()).toBe(false);
-    expect(buffers.doorLightCount()).toBeGreaterThan(0);
-    expect(buffers.lightingUniforms.uDoorLightCount.value).toBe(buffers.doorLightCount());
+    // The files in the closed shell pass light on too, and the shell itself does not count twice.
+    expect(buffers.collectLit()).toHaveLength(2);
 
-    // Resting frontier shell (alpha 0.38 -> file alpha 0.3116) still emits local doorway bounce AND marks context defocused.
+    // Resting frontier shell (alpha 0.38 -> file alpha 0.3116) still lights them, and clear glass begins.
     buffers.styleWrappers({ alpha: () => 0.38, scale: () => 1, hovered: null, popping: new Set() });
     buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
-    expect(buffers.hasDefocusedContext()).toBe(true);
     expect(buffers.lightingUniforms.uDimmingActive.value).toBe(1);
-    expect(buffers.doorLightCount()).toBeGreaterThan(0);
+    expect(buffers.collectLit()).toHaveLength(2);
 
-    // Toggling neighborBounce or switching to original mode updates shared uniforms immediately.
-    expect(buffers.setNeighborBounce(false)).toBe(true);
-    expect(buffers.lightingUniforms.uNeighborBounce.value).toBe(0);
-    expect(buffers.doorLightCount()).toBe(0);
-    expect(buffers.setNeighborBounce(true)).toBe(true);
-    expect(buffers.lightingUniforms.uNeighborBounce.value).toBe(1);
-    expect(buffers.doorLightCount()).toBeGreaterThan(0);
-    expect(buffers.setDefocusTreatment("frost")).toBe(true);
-    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(1);
-    expect(buffers.setDefocusTreatment("original")).toBe(true);
-    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(3);
-    expect(buffers.doorLightCount()).toBe(0);
-    expect(buffers.setDefocusTreatment("clear")).toBe(true);
-    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(0);
-    expect(buffers.doorLightCount()).toBeGreaterThan(0);
-
-    // Wrapper & balloon materials share the exact same door-light and focus uniform objects by reference.
+    // Wrapper and balloon materials share the same light by reference.
     const wrapperUniforms = (buffers.wrappers.material as ShaderMaterial).uniforms;
-    expect(wrapperUniforms.uDoorLightCount).toBe(buffers.lightingUniforms.uDoorLightCount);
-    expect(wrapperUniforms.uDefocusMode).toBe(buffers.lightingUniforms.uDefocusMode);
-    expect(wrapperUniforms.uFocusPass).toBe(buffers.lightingUniforms.uFocusPass);
-
-    // Pure-optical DoF (`"dof-pure"`, code 4) preserves full doorway bounce on dimmed shells and keeps wrapper/wire
-    // shaders decoupled from original mode (3).
-    expect(buffers.setDefocusTreatment("dof-pure")).toBe(true);
-    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(4);
-    buffers.styleWrappers({ alpha: () => 0.14, scale: () => 1, hovered: null, popping: new Set() });
-    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
-    expect(buffers.doorLightCount()).toBeGreaterThan(0);
-    expect((buffers.wrappers.material as ShaderMaterial).fragmentShader).toContain("bool isDofPure = uDefocusMode > 3.5;");
-    expect((buffers.lines.mesh.material as unknown as { fragmentShader: string }).fragmentShader).toContain("uDefocusMode > 3.5");
+    expect(wrapperUniforms.uRoomFill).toBe(buffers.lightingUniforms.uRoomFill);
 
     // In-Place Interior Peek picking: disabled at overview (empty peekingSeeds), hits interior file sphere when peeking,
     // and setHoveredUnit highlights the hovered interior file while calming siblings cleanly.

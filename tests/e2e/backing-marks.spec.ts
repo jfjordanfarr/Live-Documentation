@@ -75,7 +75,10 @@ async function readMarks(page: Page): Promise<{ cards: Marks[]; colours: Record<
       const tests = card.classList.contains("test-backed"), docs = card.classList.contains("doc-backed");
       // The grounds the card stands on, outermost first, for a mark's contrast against what is behind it.
       const layers: string[] = [];
-      for (let layer = card.parentElement; layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
+      for (let layer = card.parentElement; layer; layer = layer.parentElement) {
+        const outline = layer.querySelector(":scope > .local-membrane > .local-membrane-shape");
+        layers.unshift(getComputedStyle(layer).backgroundColor, ...(outline ? [getComputedStyle(outline).fill] : []));
+      }
       const box = card.getBoundingClientRect();
       return {
         id: card.dataset.id ?? "",
