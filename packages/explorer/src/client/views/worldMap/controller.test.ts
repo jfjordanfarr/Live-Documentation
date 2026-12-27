@@ -686,7 +686,6 @@ describe("World Map door-portal screen frame projection", () => {
         restTimer: 0,
         rest: { id: null, x: 0, y: 0, at: 0 },
         drag: null,
-        tour: { on: false },
         showConnections: false,
         under: false,
         quiet: new Set<string>(),

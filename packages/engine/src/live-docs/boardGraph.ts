@@ -21,6 +21,7 @@ import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphEdge, GraphFile, LiveDocGraph } from "./graph";
 import { MANIFEST_KINDS } from "./openings";
 import { under } from "./pathfind";
+import { resolveStories, type ToldStory } from "./story";
 
 // ============================================================================
 // The model
@@ -71,6 +72,8 @@ export interface Wire {
   dependency?: true;
   /** The technology a declared connection names. */
   over?: string;
+  /** The author says it is not built yet. */
+  proposed?: true;
 }
 
 /** Something a thing stands on that lives outside it: what a manifest names and no doc answers to. */
@@ -127,7 +130,9 @@ export interface BoardThing extends BoardEvidence {
 export interface BoardGraph {
   things: BoardThing[];
   wires: Wire[];
-  /** What the join found wanting: a `From` with no docs, a declared door nothing serves. Reports, not refusals. */
+  /** The board's stories, each step with what it stands on here; absent when the board tells none. */
+  stories?: ToldStory[];
+  /** What the join found wanting: a `From` with no docs, a declared door nothing serves, a step that stands on nothing. Reports, not refusals. */
   issues: BoardIssue[];
 }
 
@@ -244,6 +249,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
       wire.over = connection.over;
     }
     if (connection.dependency) wire.dependency = true;
+    if (connection.proposed) wire.proposed = true;
     wires.set(declaredWireId(wire), wire);
   }
 
@@ -253,7 +259,15 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
     issues.push({ message: `${unjoined.file} names ${unjoined.label}${unjoined.opening ? ` (${unjoined.opening})` : ""}, which ${unjoined.candidates.length} files of other scans serve (${unjoined.candidates.join(", ")}): joined to none` });
   }
 
-  return { things, wires: [...wires.values()].sort(compareWires), issues };
+  const sorted = [...wires.values()].sort(compareWires);
+  if (!board.stories) return { things, wires: sorted, issues };
+  const stories = resolveStories(board, things, sorted, graph, (path) => folderOf(path, boardPath));
+  for (const story of stories) {
+    story.steps.forEach((step, index) => {
+      if (step.fault !== undefined) issues.push({ message: `step ${index + 1} of ${story.title}: ${step.fault}` });
+    });
+  }
+  return { things, wires: sorted, stories, issues };
 }
 
 /** The same scan evidence can describe a system or its examples. Only the former supplies its outside face. */

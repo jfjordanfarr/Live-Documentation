@@ -51,7 +51,7 @@ function buildEnterpriseBoard(): WorldModel {
         standsOn: [],
         ghosts: [],
         symbols: 4,
-        imagined: false
+        proposed: false, sealed: false
       });
     }
     regions.push({ name: reg.name, kind: reg.name.toLowerCase(), tint: reg.tint, holds: held, pieces: held, depth: 0 });

@@ -284,7 +284,7 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
       doors,
       standsOn: [],
       ghosts: [],
-      imagined: false
+      proposed: false, sealed: false
     });
     const model = {
       pieces: [
@@ -380,8 +380,8 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
     };
     const makeModel = (lines: Array<{ from: string; to: string; kind: "import"; label: string }>, doors: WorldPiece["doors"]) => ({
       pieces: [
-        { name: "svc", shape: "cube" as const, files: [fileA.codePath, fileB.codePath], symbols: 2, doors, standsOn: [], ghosts: [], imagined: false },
-        { name: "web", shape: "cube" as const, files: [callerFile.codePath], symbols: 0, doors: [], standsOn: [], ghosts: [], imagined: false }
+        { name: "svc", shape: "cube" as const, files: [fileA.codePath, fileB.codePath], symbols: 2, doors, standsOn: [], ghosts: [], proposed: false, sealed: false },
+        { name: "web", shape: "cube" as const, files: [callerFile.codePath], symbols: 0, doors: [], standsOn: [], ghosts: [], proposed: false, sealed: false }
       ],
       roads: lines.length
         ? [{
@@ -468,9 +468,9 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
             { name: "POST api/payments", kind: "route", file: controller.codePath },
             { name: "GET api/payments/{paymentId}", kind: "route", file: controller.codePath }
           ],
-          standsOn: [], ghosts: [], imagined: false
+          standsOn: [], ghosts: [], proposed: false, sealed: false
         },
-        { name: "portal", shape: "cube" as const, files: [caller.codePath], symbols: 1, doors: [], standsOn: [], ghosts: [], imagined: false }
+        { name: "portal", shape: "cube" as const, files: [caller.codePath], symbols: 1, doors: [], standsOn: [], ghosts: [], proposed: false, sealed: false }
       ],
       roads: [
         {

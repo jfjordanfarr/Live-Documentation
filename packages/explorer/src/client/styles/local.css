@@ -1640,7 +1640,7 @@ html[data-ground="light"] .directory-conduit {
     }
     #main:has(#view-world.active .world-evidence.pinned) .pin-tray {
         right: 8px;
-        bottom: calc(33% + 86px);
+        bottom: calc(38% + 86px);
     }
 }
 .local-help-btn {

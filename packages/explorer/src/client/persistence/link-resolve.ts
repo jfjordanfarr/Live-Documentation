@@ -98,6 +98,8 @@ export interface ResolvedLink {
   builtOn: boolean;
   /** Resolved derived World Map subset (`null` when unsliced or when zero seeds resolved). */
   slice: ResolvedSlice | null;
+  /** The story told and its step. Whether the board tells it is the page's to say. */
+  story: { title: string; step: number } | null;
   start: LinkStart;
   /** Null when the link carried no arrangement state, leaving the recipient's own preferences intact. */
   look: ResolvedLook | null;
@@ -602,6 +604,7 @@ export function resolveLink(
       hidden: new Set(ask.hidden ?? []),
       builtOn: ask.builtOn === true,
       slice,
+      story: ask.story ? { ...ask.story } : null,
       start: { ...payload.start },
       look
     },

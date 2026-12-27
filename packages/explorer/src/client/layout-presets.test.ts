@@ -174,20 +174,20 @@ describe("shared packing preferences", () => {
     }
   });
 
-  it("carries Way Down only when it carries the question, and reads its absence as the folder alone (2026-11-22)", () => {
+  it("carries Way Down only when it brings the folder alone, and reads its absence as the question carried (the default since 2026-12-26)", () => {
     const plain = getDefaultTuning();
-    expect(plain.localMap.wayDown).toBe("alone");
+    expect(plain.localMap.wayDown).toBe("question");
     expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("wayDown");
-    expect(readLayoutSettings({ localMap: { wayDown: "alone" } })).toBeUndefined();
+    expect(readLayoutSettings({ localMap: { wayDown: "question" } })).toBeUndefined();
     expect(readLayoutSettings({ localMap: { wayDown: "everything" } })).toBeUndefined();
     const chosen = getDefaultTuning();
-    chosen.localMap.wayDown = "question";
+    chosen.localMap.wayDown = "alone";
     // A path asked on the board says what it is by the lever's word, so the link made there carries the lever.
     const carried = roundTripSettings(layoutSettingsOf(chosen));
-    expect(carried.look?.settings?.localMap?.wayDown).toBe("question");
-    expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.wayDown).toBe("question");
+    expect(carried.look?.settings?.localMap?.wayDown).toBe("alone");
+    expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.wayDown).toBe("alone");
     const unsaid = roundTripSettings(layoutSettingsOf(plain));
-    expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap.wayDown).toBe("alone");
+    expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap.wayDown).toBe("question");
   });
 
   it("drops retired Structure Lines values in links now that Show Connections governs wires", () => {

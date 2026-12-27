@@ -4,7 +4,8 @@
  * and prints what the World Map would draw: each scan with how many files it
  * holds and how many links the join made between them, each thing with its
  * files, doors, what it stands on and its ghosts, every wire between things
- * with its basis, and what the reading and the join found wanting.
+ * with its basis, the board's stories step by step, and what the reading and
+ * the join found wanting, a step that stands on nothing any more among it.
  *
  * The board file is read only from inside the workspace, by the engine's one
  * reader of board files (`readBoardWithin`), as a published copy reads it.
@@ -118,8 +119,11 @@ export function renderBoardReport(boardPath: string, title: string, scans: reado
   for (const entry of derived.things) {
     const kind = entry.thing.kind ? ` (${entry.thing.kind})` : "";
     const holds = entry.thing.holds.length ? `  holds ${entry.thing.holds.join(", ")}` : "";
-    const source = entry.folder !== undefined ? `  from ${entry.folder || "."}: ${entry.files.length} file${entry.files.length === 1 ? "" : "s"}` : entry.thing.from ? `  from ${entry.thing.from}` : holds ? "" : "  no folder in this scan";
+    const source = entry.folder !== undefined ? `  from ${entry.folder || "."}: ${entry.files.length} file${entry.files.length === 1 ? "" : "s"}` : entry.thing.from ? `  from ${entry.thing.from}` : holds ? "" : entry.thing.proposed ? "  proposed" : "  no folder in this scan";
     lines.push(`  ${entry.thing.name}${kind}${source}${holds}`);
+    if (entry.thing.about) {
+      lines.push(`    ${entry.thing.about}`);
+    }
     const doorCounts = new Map<string, number>();
     for (const door of entry.doors) {
       const key = `${door.kind}\u0000${door.name}`;
@@ -152,10 +156,19 @@ export function renderBoardReport(boardPath: string, title: string, scans: reado
     const door = wire.door ? `  ${wire.door.name}${wire.door.kind ? ` (${wire.door.kind})` : ""}` : "";
     const over = wire.over ? `  over ${wire.over}` : "";
     const count = wire.edges > 1 ? `  x${wire.edges}` : "";
-    lines.push(`  ${wire.from} ${wire.dependency ? "depends on" : "->"} ${wire.to}${door}${over}  [${wire.basis}]${wire.incidental ? " [tests or samples]" : ""}${count}`);
+    lines.push(`  ${wire.from} ${wire.dependency ? "depends on" : "->"} ${wire.to}${door}${over}  [${wire.basis}${wire.proposed ? ", proposed" : ""}]${wire.incidental ? " [tests or samples]" : ""}${count}`);
     if (files && wire.lines.length) {
       listed(lines, wire.lines.map((line) => `${line.from} uses ${line.to} (${line.label})`).sort());
     }
+  }
+  for (const story of derived.stories ?? []) {
+    lines.push("", `Story: ${story.title}`);
+    let when: string | undefined;
+    story.steps.forEach((step, index) => {
+      if (step.when !== when) lines.push(`  ${step.when}`);
+      when = step.when;
+      lines.push(`  ${index + 1}. ${step.to ? `${step.at} to ${step.to}` : step.at}: ${step.words}`);
+    });
   }
   const issues = [...wanting, ...derived.issues.map((issue) => issue.message)];
   if (issues.length) {

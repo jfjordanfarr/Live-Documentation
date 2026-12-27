@@ -49,7 +49,7 @@ export interface Frame {
   toggleKey(trigger?: HTMLButtonElement): void;
   closePopovers(focusTrigger?: boolean): void;
   /** Mounts (or clears) the World Map board-reader book button beside the World Map crumb. */
-  setBoardBook(button: HTMLButtonElement | null): void;
+  setBoardBook(button: HTMLButtonElement | null, ...beside: readonly HTMLElement[]): void;
   /** Refreshes visibility of `#frame-more-btn` from the visible items inside `#frame-more-menu`. */
   syncMoreMenu(): void;
 }
@@ -225,10 +225,10 @@ export function createFrame(config: FrameConfig): Frame {
     boardSlot.hidden = !showingWorld || !boardBookEl;
   };
 
-  const setBoardBook = (button: HTMLButtonElement | null): void => {
+  const setBoardBook = (button: HTMLButtonElement | null, ...beside: readonly HTMLElement[]): void => {
     boardBookEl = button;
     if (boardSlot) {
-      if (button) boardSlot.replaceChildren(button);
+      if (button) boardSlot.replaceChildren(button, ...beside);
       else boardSlot.replaceChildren();
       syncBoardSlot();
     }

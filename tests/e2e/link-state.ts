@@ -156,6 +156,8 @@ export interface CompareAsk { rows: [string, string]; with: string; front: 0 | 1
  * how the sender was looking, which a link carries only because the sender chose to.
  */
 export interface LinkAsk {
+  /** A story of the board and the step it stands at, counted from 0. */
+  story?: { title: string; step: number };
   /** 8 lower-case hexadecimal characters tagging the scan or estate the link was made on. */
   scan?: string;
   /** The file the map is about. */
@@ -251,7 +253,7 @@ export function payloadOf(ask: LinkAsk): Omit<Format4Payload, "v"> {
       ? { picture: "room", arranged: ask.room ?? "flow" }
       : { picture: startPicture };
 
-  const linkAsk: Format4Ask = {};
+  const linkAsk: Format4Ask = ask.story ? { story: ask.story } : {};
   if (ask.subject !== undefined && ask.subject !== null) {
     linkAsk.subject = fileOnly(ask.subject, "The subject");
   }
@@ -448,6 +450,7 @@ export function askOf(payload: Format4Payload): LinkRead {
   }
 
   return {
+    ...(ask.story ? { story: ask.story } : {}),
     ...(payload.scan !== undefined ? { scan: payload.scan } : {}),
     subject: ask.subject ?? null,
     held: mapHeld,

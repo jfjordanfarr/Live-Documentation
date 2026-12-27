@@ -60,7 +60,8 @@ const url = (base: string, ask: LinkAsk): string => `${base}?s=${linkCode({ star
 const opened = (...folders: string[]): LinkAsk => ({ held: folders.map(folderAddress), connections: true });
 
 export const PICTURES = {
-  folder: { name: "this repository, a folder with every connection", address: url("/", opened("packages/engine/src/live-docs")), presses: descriptions, repository: true },
+  // Two folders (2026-12-26): one alone had come to settle after a single adoption, which compares nothing from render to render.
+  folder: { name: "this repository, two folders with every connection", address: url("/", opened("packages/engine/src/live-docs", "scripts/live-documentation")), presses: descriptions, repository: true },
   path: { name: "this repository, a path", address: url("/", { held: ["scripts/live-documentation/inspect.ts"], to: "packages/stored-form/src/storedForm.ts" }), presses: descriptions, repository: true },
   estate: { name: "the estate sample, two folders and one inside them", address: url("/samples/estate/", opened("PaymentService", "Gateway")), presses: folder("PaymentService/Data") },
   estatePath: { name: "the estate sample, a path", address: url("/samples/estate/", { held: ["Contracts/PaymentRequest.cs"], to: "Portal/Services/GatewayClient.cs" }), presses: descriptions },

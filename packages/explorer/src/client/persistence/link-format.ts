@@ -102,6 +102,8 @@ export interface LinkAsk {
   builtOn?: true;
   /** A derived subset of the World Map board, orthogonal to pinned items and scan leave-out rules. */
   slice?: LinkSlice;
+  /** A story of the board and the step it stands at, counted from 0. With nothing held, the link opens on what that step is about. */
+  story?: { title: string; step: number };
 }
 
 /** Where the link opens. */
@@ -277,7 +279,7 @@ function settings(value: unknown): { kept?: LayoutSettings; dropped: string[] } 
 }
 
 function askOf(value: unknown, names: Names): LinkAsk {
-  const given = group(value, "what is asked", ["subject", "held", "to", "via", "at", "compare", "read", "found", "reachFrom", "open", "group", "when", "hidden", "builtOn", "slice"]);
+  const given = group(value, "what is asked", ["subject", "held", "to", "via", "at", "compare", "read", "found", "reachFrom", "open", "group", "when", "hidden", "builtOn", "slice", "story"]);
   const ask: LinkAsk = {};
   if (given.subject !== undefined) ask.subject = address(given.subject, "the subject", FILE, names);
   if (given.held !== undefined) {
@@ -359,6 +361,13 @@ function askOf(value: unknown, names: Names): LinkAsk {
     if (seeds.length === 0) refuse("a board slice names at least one system or region");
     const show = word(slice.show, "how the board slice reaches", SLICE_SHOWS);
     ask.slice = { of: seeds, show };
+  }
+  if (given.story !== undefined) {
+    const story = group(given.story, "the story told", ["title", "step"]);
+    if (typeof story.title !== "string" || story.title === "" || story.title.length > MAX_ANCHOR || NEVER_IN_AN_ANCHOR.test(story.title)) refuse("the story's title does not read");
+    if (typeof story.step !== "number" || !Number.isInteger(story.step) || story.step < 0 || story.step > MAX_STEP) refuse("the story's step is not counted from 0");
+    named(names, 1);
+    ask.story = { title: story.title, step: story.step };
   }
   return ask;
 }

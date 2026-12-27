@@ -1,6 +1,6 @@
 # Boards
 
-_Current as of 2026-12-16. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
+_Current as of 2026-12-26. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
 
 ## Purpose
 
@@ -9,11 +9,11 @@ Describe the board text: what a person declares about an estate in one small mar
 ## The model
 
 - **A board is a markdown file** with a title, a Metadata block (`Layer: 3`), an Authored block, and strict sections that `board.ts` renders and parses with round-trip fidelity. Because people edit the strict sections directly, they carry no `LIVE-DOC` markers and lint validates their structure instead of refusing hand edits.
-- A `Thing` is a piece or a region holding other pieces (`Holds`). `Serves` lists declared doors. `From` gives the folder to explore. A piece that has no folder in this scan might be an external service, a device or a proposal.
+- A `Thing` is a piece or a region holding other pieces (`Holds`). `Serves` lists declared doors. `From` gives the folder to explore. A piece without a folder is there and was not read, an external service or a device, unless its author marks it `Proposed`.
 - **Every name is an identity.** Pieces are named once in backticks, and every other line refers to them by name, so moving a folder edits one `From` line.
 - **A kind is any word**, mapped through the Legend to a solid shape for leaf pieces (`cube`, `tile`, `drum`, `figure`, `sheet`, or `cloud`) or a tint for regions (`blue`, `orange`, `green`, `grey`, `violet`, or `rose`). Built-in defaults cover manifest kinds (`web`, `service`, `program` → `cube`; `library` → `tile`) plus `database`, `person`, `cloud`, and `on-prem`; Legend lines override or add mappings, and the World Map's key displays the active legend.
 - **Layout is positions only**, two decimal numbers per piece in board units, written by hand or exported via "Save board". Regions need no coordinates; they wrap what they hold.
-- **Evidence.** Pieces without `From` have dashed outlines. Declared connections are dashed. An unmatched declared door has a short outward stub. The board counts problems beside the book or title and lists them in its info panel. `live-documentation:board -- --json` returns the issues and full evidence, including each reference.
+- **Evidence.** A piece without `From` is drawn as a black box, and a proposed one as clear glass. Declared connections are dashed, and proposed ones are clear tubes. An unmatched declared door has a short outward stub. The board counts problems beside the book or title and lists them in its info panel. `live-documentation:board -- --json` returns the issues and full evidence, including each reference.
 
 ## The grammar
 
@@ -21,17 +21,30 @@ Describe the board text: what a person declares about an estate in one small mar
 | --- | --- | --- |
 | Metadata | `- Layer: 3` | One layer above a file's Live Doc. |
 | Authored | `### Purpose`, `### Notes`, prose | What the board is for and what a reader must know. |
-| Things | `` #### `name` `` then `- Kind:`, `- From:`, `- Serves:`, `- Holds:`, `- Links:` in order | Name of letters, digits, `_`, `-`; kind of the same characters; path in backticks; doors as `` `name` (kind) ``; held names in backticks; external web links as `[label](https://...)` or bare `https://...` separated by `, ` (strict `http://`/`https://` without credentials or control characters). Every field is optional. |
+| Things | `` #### `name` `` then `- Kind:`, `- Proposed`, `- About:`, `- From:`, `- Serves:`, `- Holds:`, `- Links:` in order | Name of letters, digits, `_`, `-`; kind of the same characters; path in backticks; doors as `` `name` (kind) ``; held names in backticks; external web links as `[label](https://...)` or bare `https://...` separated by `, ` (strict `http://`/`https://` without credentials or control characters). `Proposed` stands alone on its line, for what is not built yet; `About` is one sentence on what the thing is for, and its panel says it. Every field is optional. |
 | Connections | `` - `a` to `b` `` or `` - `a` to `b.door` ``, optionally `` over `technology` `` | Declared wire (`basis: "declared"`). The first dot splits piece name from door name. |
 | Connections | `` - `a` depends on `b` ``, optionally `` over `technology` `` | Declared dependency between pieces, drawn on the ground. It cannot join regions or name a door. |
+| Connections | either of these, ending in `, proposed` | It is not built yet. |
 | Legend | `` - `kind` as word `` | Built-in shape or tint name. Omitted when empty. |
 | Layout | `` - `name` at x, y `` | Two board-unit coordinates. Omitted when empty. |
+| Stories | `### Title`, then `` 1. `subject`: words `` or `` 2. `a` to `b.door`: words `` | An ordered account in the author's words, one step a line. `#### That night` before a list says when its steps happen. Omitted when empty. |
 
 Empty `Things` or `Connections` sections read `_No things declared_` or `_No connections declared_`.
 
+## Stories
+
+A step names what it stands on and says one thing about it. It says nothing of the camera, of what else is shown, or of which map: the page presses the subject, and its own rule does the rest, the thing pressed and what is one step from it. This is how the owner's own map at work is told ([2026-12-26](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md)).
+
+- **The subject** is a thing or a region of the board, a door of a thing (`gateway.POST api/payments`), a connection between two (`` `a` to `b` ``), or a file, a folder or a public name in the scan, spelt from the board's folder (`Gateway/Controllers/PaymentsController.cs#Post`).
+- **Where several wires join two things**, a call comes before a dependency, and what the scan found before what a person wrote. Name the door to choose.
+- **A step that stands on nothing any more** is kept, with its reason: the board's issues name it, `scan board` prints it, and the card says it. No other thing is shown in its place.
+- **To propose a change,** copy the board, mark what is new `Proposed`, and tell a story on the copy. The board it came from stays as it was.
+
+[`story.ts`](../../packages/engine/src/live-docs/story.ts) finds the subjects, for the page and the command line alike; [World Map](world-map.md#shipped-view-and-interaction) says how a story is told on screen.
+
 ## What lint checks
 
-`lintBoard` checks syntactic and structural invariants: unique names; every name referenced by `Holds`, `Connections`, or `Layout` is declared; a piece is held by at most one region with no cycles; door kinds are valid opening kinds; external `- Links:` entries use safe labels and `http://`/`https://` URLs with no embedded credentials, whitespace, backslashes, or control/bidi characters (rejected silently from `BoardThing.links` in `boardGraph.ts` too, without echoing hostile payloads); legend words are built-in shapes or tints; layout names each piece at most once; no self-connections. Graph-dependent checks run during the join and report issues without refusing the board: a `From` with no docs, a `From` outside the workspace, or a declared connection targeting a door the target neither serves nor declares.
+`lintBoard` checks syntactic and structural invariants: unique names; every name referenced by `Holds`, `Connections`, or `Layout` is declared; a piece is held by at most one region with no cycles; door kinds are valid opening kinds; external `- Links:` entries use safe labels and `http://`/`https://` URLs with no embedded credentials, whitespace, backslashes, or control/bidi characters (rejected silently from `BoardThing.links` in `boardGraph.ts` too, without echoing hostile payloads); legend words are built-in shapes or tints; layout names each piece at most once; no self-connections; no two stories of one title; nothing proposed that has a folder. Graph-dependent checks run during the join and report issues without refusing the board: a `From` with no docs, a `From` outside the workspace, a declared connection targeting a door the target neither serves nor declares, or a step of a story that stands on nothing.
 
 ## Where a board meets the graph
 
@@ -70,6 +83,7 @@ A workspace's board comes from `board` in `.live-documentation.config.json` unle
 
 - [packages/engine/src/live-docs/board.ts](../../packages/engine/src/live-docs/board.ts)
 - [packages/engine/src/live-docs/boardGraph.ts](../../packages/engine/src/live-docs/boardGraph.ts)
+- [packages/engine/src/live-docs/story.ts](../../packages/engine/src/live-docs/story.ts)
 - [packages/engine/src/live-docs/estateGraph.ts](../../packages/engine/src/live-docs/estateGraph.ts)
 - [packages/engine/src/live-docs/graphFiles.ts](../../packages/engine/src/live-docs/graphFiles.ts)
 - [scripts/live-documentation/board.ts](../../scripts/live-documentation/board.ts)
@@ -86,6 +100,7 @@ A workspace's board comes from `board` in `.live-documentation.config.json` unle
 
 - [packages/engine/src/live-docs/board.test.ts](../../packages/engine/src/live-docs/board.test.ts)
 - [packages/engine/src/live-docs/boardGraph.test.ts](../../packages/engine/src/live-docs/boardGraph.test.ts)
+- [packages/engine/src/live-docs/story.test.ts](../../packages/engine/src/live-docs/story.test.ts)
 - [tests/integration/live-docs/board.test.ts](../../tests/integration/live-docs/board.test.ts)
 - [packages/engine/src/live-docs/estateGraph.test.ts](../../packages/engine/src/live-docs/estateGraph.test.ts)
 - [tests/integration/live-docs/estate.test.ts](../../tests/integration/live-docs/estate.test.ts)

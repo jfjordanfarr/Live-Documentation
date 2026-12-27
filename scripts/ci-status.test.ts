@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { reportOf, repositoryOf, stateOf, streakOf } from "./ci-status.mjs";
+import { reportOf, repositoryOf, scheduleWord, stateOf, streakOf } from "./ci-status.mjs";
 
 /** A workflow run as GitHub's API gives it, by the fields the report reads. */
-function run(id: number, workflowId: number, name: string, sha: string, created: string, status: string, conclusion: string | null) {
-  return { id, workflow_id: workflowId, name, head_sha: sha, created_at: created, status, conclusion, html_url: `https://github.com/o/r/actions/runs/${id}` };
+function run(id: number, workflowId: number, name: string, sha: string, created: string, status: string, conclusion: string | null, event = "push") {
+  return { id, workflow_id: workflowId, name, head_sha: sha, created_at: created, status, conclusion, event, html_url: `https://github.com/o/r/actions/runs/${id}` };
 }
 
 const CI = 1;
@@ -114,6 +114,28 @@ describe("reportOf", () => {
     const none = reportOf({ repository, sha: sha("d"), label: undefined, runs: [], jobs: new Map(), annotations: new Map(), mainRuns: [] });
     expect(none.verdict).toBe("pending");
     expect(none.lines.join("\n")).toContain("No runs yet");
+  });
+
+  it("keeps a red run on schedule standing over a green push until one on schedule judges the commit, and names what is still to run", () => {
+    const WINDOWS = 4;
+    const daily = (id: number, digit: string, date: string, conclusion: string) => run(id, WINDOWS, "Windows proof", sha(digit), `${date}T05:35:00Z`, "completed", conclusion, "schedule");
+    const pushed = [run(50, WINDOWS, "Windows proof", sha("f"), "2026-12-25T03:48:00Z", "completed", "success")];
+    const given = { repository, sha: sha("f"), label: undefined, runs: pushed, jobs: new Map(), annotations: new Map(), mainRuns: [] };
+
+    const red = reportOf({ ...given, scheduledRuns: [daily(49, "e", "2026-12-24", "failure"), daily(48, "d", "2026-12-17", "failure"), daily(47, "c", "2026-12-16", "success")] });
+    expect(red.verdict).toBe("red");
+    expect(red.lines.join("\n")).toContain("its last run, of eeeeeeeee (2026-12-24), was red");
+    expect(red.lines.join("\n")).toContain("red on every run on schedule since 2026-12-17; last green ccccccccc (2026-12-16)");
+
+    const waiting = reportOf({ ...given, scheduledRuns: [daily(49, "e", "2026-12-24", "success")] });
+    expect(waiting.verdict).toBe("green");
+    expect(waiting.lines.at(-1)).toBe("Verdict: green; still to run on schedule: Windows proof");
+
+    const judged = daily(51, "f", "2026-12-25", "success");
+    expect(scheduleWord(sha("f"), [judged])).toEqual({ lines: [], stillToRun: [] });
+    const green = reportOf({ ...given, runs: [...pushed, judged], scheduledRuns: [judged, daily(49, "e", "2026-12-24", "failure")] });
+    expect(green.verdict).toBe("green");
+    expect(green.lines.join("\n")).toMatch(/green\s+Windows proof, on schedule/u);
   });
 
   it("preserves multi-line failure summaries and surfaces Core proof fault notices and titled warnings while suppressing runner noise", () => {

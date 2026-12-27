@@ -8,7 +8,7 @@ _Current as of 2026-12-14. First minted on 2026-11-22 at the owner's request ([T
 
 **Live Documentation exists so that a person's understanding of their own software does not run away from them.**
 
-The owner, shown the market of tools that make agents faster ([owner.md](../AI-Agent-Workspace/Memory/owner.md#what-the-tool-has-to-serve), 2026-10-08): "Live Documentation's greatest relative strength is that it exists to **prevent your understanding of complex systems run away on you**"; "In a world of more and ore agent code, _understanding_ is the real bottleneck." And of their own need (2026-09-26): "I just want to be able to show non-software people what I do and they can _see it_ the way I understand it."
+The owner, shown the market of tools that make agents faster ([the owner's rulings](../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#what-the-tool-has-to-serve), 2026-10-08): "Live Documentation's greatest relative strength is that it exists to **prevent your understanding of complex systems run away on you**"; "In a world of more and ore agent code, _understanding_ is the real bottleneck." And of their own need (2026-09-26): "I just want to be able to show non-software people what I do and they can _see it_ the way I understand it."
 
 Six values serve that purpose. Each names what it has already decided and what it costs, because a value that has never made us give something up is a slogan.
 

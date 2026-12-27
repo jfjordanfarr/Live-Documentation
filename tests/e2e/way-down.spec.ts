@@ -12,11 +12,11 @@ import { goToWorldMap } from "./shell-nav";
 import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 /**
- * The way down from the World Map (Tuning → 2D Layout → Way Down; a trial of 2026-11-22). Six blind testers asked to
+ * The way down from the World Map (Tuning → 2D Layout → Way Down, of 2026-11-22). Six blind testers asked to
  * follow a payment through the estate sample named the chain of systems from the board and none reached a file:
- * "open hub" cleared every pin and opened the folder alone. At Carries The Question a thing opens with the files that
+ * "open hub" cleared every pin and opened the folder alone. At Carries The Question, the default since 2026-12-26, a thing opens with the files that
  * carry its wires pinned, a wire opens as the files at its two ends, a path is asked on the board between two things by
- * their board names, and the board's pin is kept for the way back. Folder Alone, the default, is the page as it was.
+ * their board names, and the board's pin is kept for the way back. Folder Alone is the page as it was.
  * A path is answered whichever way it runs and told from the end asked from, here as everywhere (the owner's word of
  * the same day, held for the Local Map's own bar by `local-map-path.spec.ts`).
  *
@@ -54,7 +54,7 @@ const wholeInView = (page: Page, selector: string): Promise<boolean> => page.eva
 }, selector);
 
 test.describe("The way down from the World Map", () => {
-  test("Folder Alone, the default, opens a thing's folder with nothing pinned and lets the board's pin go", async ({ browser }) => {
+  test("Folder Alone opens a thing's folder with nothing pinned and lets the board's pin go", async ({ browser }) => {
     const { page, close } = await visit(browser, "alone");
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
     await expect(page.locator("#search-destination-field"), "no path is asked from the board").toBeHidden();

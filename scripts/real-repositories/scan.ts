@@ -31,9 +31,17 @@ export type ScanFacts = Pick<CorpusResult,
 
 /** The two command lines of a scan, as a stranger types them, with the folders named in angle brackets. */
 export const STRANGER_COMMANDS = [
-  "npm run live-documentation:leave-out -- --workspace <corpus> --use-gitignore --write <run>/leave-out.txt --json",
-  "npm run live-documentation:generate -- --workspace <corpus> --leave-out <run>/leave-out.txt --stored-form <run>/scan.fpk"
+  "npm run live-documentation:leave-out -- --workspace <corpus> --use-gitignore --case-sensitive --write <run>/leave-out.txt --json",
+  "npm run live-documentation:generate -- --workspace <corpus> --leave-out <run>/leave-out.txt --case-sensitive --stored-form <run>/scan.fpk"
 ];
+
+/**
+ * The names of a leave-out list are matched one way on every machine. Left unsaid, a scan follows the machine's git:
+ * on Windows `*.ldf` also leaves out `log.LDF`, and on Linux it does not. Two machines were then asked two questions
+ * and gave two scans of the same folder, and the daily comparison of their bytes was red from 2026-12-17 to 12-26 over
+ * the seven repositories where it makes a difference.
+ */
+const NAMES_MATCHED = "--case-sensitive";
 
 /** How many lines of the error stream the table keeps; a crash's trace beyond them is counted, and kept in the run folder. */
 const WARNINGS_KEPT = 12;
@@ -60,7 +68,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
   };
   const empty = { couldNotMap: [], couldNotRead: [], unsupportedKinds: [], notices: [], warnings: [], kinds: [] };
 
-  const preview = await run("live-documentation:leave-out", ["--workspace", workspace, "--use-gitignore", "--write", leaveOutFile, "--json"], "leave-out");
+  const preview = await run("live-documentation:leave-out", ["--workspace", workspace, "--use-gitignore", NAMES_MATCHED, "--write", leaveOutFile, "--json"], "leave-out");
   let leaveOut: LeaveOutReport;
   try {
     if (preview.stoppedAt !== undefined || preview.exitCode !== 0) throw new Error(firstSaid(preview));
@@ -78,7 +86,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
   }
 
   const loadBefore = os.loadavg()[0];
-  const scan = await run("live-documentation:generate", ["--workspace", workspace, "--leave-out", leaveOutFile, "--stored-form", storedForm], "generate");
+  const scan = await run("live-documentation:generate", ["--workspace", workspace, "--leave-out", leaveOutFile, NAMES_MATCHED, "--stored-form", storedForm], "generate");
   const loadAfter = os.loadavg()[0];
   const said = readGeneratorOutput(scan.stdout, scan.stderr);
   const ended = endingOf(scan, said);

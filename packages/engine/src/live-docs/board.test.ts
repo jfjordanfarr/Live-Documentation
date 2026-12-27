@@ -100,6 +100,51 @@ describe("renderBoard and parseBoard", () => {
     expect(renderBoard(parseBoard(FULL_TEXT))).toBe(FULL_TEXT);
   });
 
+  it("write and read back what is only proposed, what a thing is for, and a story that moves in time", () => {
+    const board: Board = {
+      ...fullBoard(),
+      things: [
+        { name: "payments", kind: "service", about: "Posts payments, and nothing else.", from: "PaymentService", serves: [], holds: [] },
+        { name: "statements", kind: "service", proposed: true, about: "Writes one letter for each account.", serves: [], holds: [] }
+      ],
+      connections: [{ from: "statements", to: "payments", over: "HTTPS", proposed: true }, { from: "payments", to: "statements", proposed: true }],
+      layout: [],
+      stories: [
+        { title: "A letter every night", steps: [
+          { at: "payments", words: "All day: payments come in, `one` at a time." },
+          { at: "statements", to: "payments.GET api/day", words: "At two it asks for the day.", when: "That night" },
+          { at: "PaymentService/PaymentService.cs#Get", words: "They are read here.", when: "That night" },
+          { at: "statements", words: "The letters are gone.", when: "In the morning" }
+        ] },
+        { title: "Another", steps: [{ at: "payments", words: "One step is a story." }] }
+      ]
+    };
+    const text = renderBoard(board);
+    expect(text).toContain("#### `statements`\n- Kind: service\n- Proposed\n- About: Writes one letter for each account.\n");
+    expect(text).toContain("- `statements` to `payments` over `HTTPS`, proposed\n- `payments` to `statements`, proposed\n");
+    expect(text.slice(text.indexOf("## Stories"))).toBe([
+      "## Stories", "",
+      "### A letter every night", "",
+      "1. `payments`: All day: payments come in, `one` at a time.", "",
+      "#### That night", "",
+      "2. `statements` to `payments.GET api/day`: At two it asks for the day.",
+      "3. `PaymentService/PaymentService.cs#Get`: They are read here.", "",
+      "#### In the morning", "",
+      "4. `statements`: The letters are gone.", "",
+      "### Another", "",
+      "1. `payments`: One step is a story.", ""
+    ].join("\n"));
+    expect(parseBoard(text)).toEqual(board);
+  });
+
+  it("read a story whose steps are all numbered one, and refuse one without steps or with a line that is no step", () => {
+    const told = (story: string): string => renderBoard({ ...fullBoard(), layout: [] }).trimEnd() + `\n\n## Stories\n\n${story}\n`;
+    expect(parseBoard(told("### S\n\n1. `portal`: One.\n1. `gateway`: Two.")).stories?.[0].steps.map((step) => step.words)).toEqual(["One.", "Two."]);
+    expect(() => parseBoard(told("### S\n\n### T\n\n1. `portal`: One."))).toThrow("S has no steps");
+    expect(() => parseBoard(told("### S\n\n1. portal: One."))).toThrow("a step, as");
+    expect(() => parseBoard(told("Words."))).toThrow("a story's title");
+  });
+
   it("say when there is nothing, and leave out the sections that are empty", () => {
     const board: Board = { title: "Empty", layer: 3, authored: AUTHORED, things: [], connections: [], legend: [], layout: [] };
     const text = renderBoard(board);
@@ -121,7 +166,7 @@ describe("renderBoard and parseBoard", () => {
     ["a connection to a name with a dot in the door but a space in the thing", "- `a` to `b c.door`\n", "unexpected connection line"],
     ["a legend word with digits", "- `web` as cube2\n", "unexpected legend line"],
     ["a layout line without both numbers", "- `a` at 2\n", "unexpected layout line"],
-    ["text after the layout", "- `a` at 2, 1\n\nmore\n", "text after the Layout section"]
+    ["text after the layout", "- `a` at 2, 1\n\nmore\n", 'expected "## Stories"']
   ])("refuse %s", (_name, fragment, detail) => {
     const head = "# T\n\n## Metadata\n- Layer: 3\n\n## Authored\n### Purpose\nX.\n\n## Declared\n\n### Things\n";
     let text: string;

@@ -45,12 +45,12 @@ Six principles stand over every foundation. Each foundation's rules apply one or
 
 **1. Less work for the eye at the same information.** This is the product's definition of aesthetic quality. Whenever two treatments carry the same facts, the one that asks less of the eye wins.
 
-- **Why.** Owner, 2026-10-13: "more-aesthetically-pleasing actually means "less work for the eye and brain to perform while presenting identical information"" ([owner.md](../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste)).
+- **Why.** Owner, 2026-10-13: "more-aesthetically-pleasing actually means "less work for the eye and brain to perform while presenting identical information"" ([the owner's rulings](../../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#formatting-and-visual-taste)).
 - **Where it shows.** Each of the six designer's terms the root taught on 2026-11-15 applies it: type hierarchy, contrast budget, container hierarchy, signifiers, greeking and data-ink ([the designer's reading](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/designer-eye/README.md)).
 
 **2. Cut, don't boost: fade the irrelevant.** Attention is made by lowering everything a person is not looking at, not by raising what they are. The designer's term is **focus plus context**: the focus is kept whole while its context is kept visible but quieter (Furnas's fisheye view).
 
-- **Why.** Owner, 2025-12-03: "it's far better EQ practice to trim what you don't need versus boost what you like". Owner, 2025-12-07: "we definitely have an overall color excess problem". Both are in [owner.md](../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste).
+- **Why.** Owner, 2025-12-03: "it's far better EQ practice to trim what you don't need versus boost what you like". Owner, 2025-12-07: "we definitely have an overall color excess problem". Both are in [the owner's rulings](../../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#formatting-and-visual-taste).
 - **The limits.** Fading is the default, not a ban. The owner has asked for a glow on a pinned thing and on a commit's changed files. Those two glows are meant to be the exceptions.
 - **Status of the limits.** *Broken*: more things glow than the two. A test-backed card's ring glows in the tests' colour (`.node-card.test-backed::before`, `styles/view-shared.css`, and its legend sample), the subject card wears a glow in the selection's colour (`.node-card.local-focus`, `view-shared.css`), and there are glows at `view-shared.css` (`0 0 6px currentColor`), on the Internals pin, on the legend's samples, and on the 3D button's cue. A documented card does not glow (settled Edge and Ring design; the earlier Backing Marks → Rings lever was retired on 2026-12-06): its mark is the card's own edge, with no halo, wash, or glow. See [the glow rule](#glow-as-distinct-from-shadow).
 - **Where it shows.** Hovering a symbol in the 2D map fades the other wires to a tenth and leaves the hovered symbol's own wires at their resting strength (`styles/local.css:191–196`).
@@ -63,12 +63,12 @@ Six principles stand over every foundation. Each foundation's rules apply one or
 
 **3. Colour teaches, and may be quiet or loud on purpose.** A view in which nothing is strong teaches nothing. A choice of strength is defended by what it conveys.
 
-- **Why.** Owner, 2026-11-17: "color is a pedagogical tool that we should not be afraid to use to teach with. If you are a composer, you must permit yourself to use dynamics" ([owner.md](../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste)).
+- **Why.** Owner, 2026-11-17: "color is a pedagogical tool that we should not be afraid to use to teach with. If you are a composer, you must permit yourself to use dynamics" ([the owner's rulings](../../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#formatting-and-visual-taste)).
 - **What the record shows beside it.** The same palette looked "sleek" where its grey was the ground under blue and green accents. It looked "drab" where its grey was the figures themselves. So a view's commonest and largest marks should not be its greyest.
 
 **4. The reader's own words do the talking.** Text drawn by the product is a last resort. File names, symbol names and the reader's descriptions are the type that matters, and the type system exists to rank them.
 
-- **Why.** Owner, 2026-10-30 and 2026-11-16: "Live Documentation should give you the text that you, the author of your files, wrote" ([owner.md](../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste)).
+- **Why.** Owner, 2026-10-30 and 2026-11-16: "Live Documentation should give you the text that you, the author of your files, wrote" ([the owner's rulings](../../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#formatting-and-visual-taste)).
 - **Where else.** The rules for words on screen are in the interaction half.
 - **At a past moment, only that moment's facts.** Both maps use the test and document backing recorded at that step. Omit today's description and Read control. Where history keeps only a count, a 2D card shows “+3 symbols” as it does for rows tucked away, and its title and spoken name explain why the names are missing. Reserve “No public symbols” for a recorded zero.
   - Why: the root's review of the first 2D pass, 2026-11-19, where a past card said "No public symbols" of a file that had them and wore today's description as if it were that day's; the owner's standing "honest signs of hidden content" and "our software shuts up and the scanned materials do they talking".
@@ -169,7 +169,7 @@ From `palette.ts`, showing the dark-interior reference (`Legacy` / internal key 
 
 **Rule: bright outside, dark inside.** The World Map defaults to its light form and the Local Maps are dark. A person may set the two apart.
 
-- **Why.** Owner, 2026-09-29: "the world map is bright and the local map is dark by default. I think that is a wonderful juxtoposition and gives one the feeling of inside-versus-outside" ([owner.md](../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste)).
+- **Why.** Owner, 2026-09-29: "the world map is bright and the local map is dark by default. I think that is a wonderful juxtoposition and gives one the feeling of inside-versus-outside" ([the owner's rulings](../../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#formatting-and-visual-taste)).
 - **Where.** `palette.ts`, `world.light` and `world.dark`.
 - **Status.** Holds. The owner turned down a single theme page for every view on 2026-11-16: a view's light or dark is that view's own.
 
@@ -430,7 +430,7 @@ Counted from the stylesheets on 2026-11-18. Every word on screen is set in CSS; 
   - a status (`.loading-indicator`);
   - where a file lives (`.node-directory`);
   - in the reader, a reason the file's reader drew no line for names it read (`.dep-unlinked`, since 2026-12-04), its words italic and its edge dashed, beneath the true lines' solid ones; the names it opens to are the code's and stay upright.
-- **Why.** Owner, 2026-11-07, of the "dashed, italic quiet" of the row that gathers the references no name owns, Internals (off the card for the one day of 2026-12-22): "'As Built' is by far the most aesthetically pleasing so far" ([owner.md](../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste)). The other uses fit the same reading. No source states the general rule.
+- **Why.** Owner, 2026-11-07, of the "dashed, italic quiet" of the row that gathers the references no name owns, Internals (off the card for the one day of 2026-12-22): "'As Built' is by far the most aesthetically pleasing so far" ([the owner's rulings](../../AI-Agent-Workspace/Memory/evidence/owner-rulings.md#formatting-and-visual-taste)). The other uses fit the same reading. No source states the general rule.
 - **Checked by.** Nothing.
 - **Status.** *Proposed*, as the reading that makes its uses one rule.
 
@@ -753,7 +753,7 @@ Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and 
   - `styles/graph.css:121`, `styles/local.css:325`, `styles/shell.css:215, 451`, `styles/world.css:153`.
   - `styles/reading.css:637` adds motion only under `no-preference`.
 - **Checked by.** The interaction half's specs.
-- **Status.** Holds across 2D, 3D, and the World Map (World Map camera tweens, turning, top-down/up, and walkthroughs arrive immediately under `prefers-reduced-motion: reduce` since 2026-11-19, checked by `tests/e2e/world-map.spec.ts`; see [Interaction and Accessibility](interaction-and-accessibility.md#63-reduced-motion)). Small hover lifts such as `.control-btn:hover`'s 2 px were not traced.
+- **Status.** Holds across 2D, 3D, and the World Map (World Map camera tweens, turning, and top-down/up arrive immediately under `prefers-reduced-motion: reduce` since 2026-11-19, checked by `tests/e2e/world-map.spec.ts`; see [Interaction and Accessibility](interaction-and-accessibility.md#63-reduced-motion)). Small hover lifts such as `.control-btn:hover`'s 2 px were not traced.
 
 **Proposed rule: four durations, named by what they carry.**
 

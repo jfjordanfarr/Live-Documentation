@@ -7,11 +7,12 @@ import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/boar
 import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import type { NestedRepository } from "../../nested-repos";
 import { WorldMapController, type OpenedDoor, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
-import { buildWorldModel, type WorldSlice } from "./model";
+import { buildWorldModel, type WorldFocus, type WorldSlice } from "./model";
 
 export { countPinsByPiece, type OpenedDoor, type OpenedThing, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 export type { WorldSlice } from "./model";
@@ -38,6 +39,8 @@ export interface WorldMapViewOptions {
   onToggleAppearance?: (trigger: HTMLButtonElement) => void;
   /** Notified whenever the board sky switches between light and dark (including initial restore). */
   onThemeChange?: (theme: "light" | "dark") => void;
+  /** What stands at the lower left where the panel stands, a story's card, so that the camera keeps clear of it too. */
+  lowerLeft?: () => HTMLElement | null;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
   /** Opens a workspace-relative directory in the Local Map (e.g. from a nested repository row). */
@@ -94,6 +97,10 @@ export interface WorldMapView {
   markReference: (line: WireLine) => void;
   /** Ensures the board is rendered, fits cleanly, and pins the matching door (falling back to its piece). */
   focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
+  /** The board's stories, each step with what it stands on. */
+  stories: readonly ToldStory[];
+  /** Presses one thing of the board, with the way walked before it kept drawn, and frames it with what is one step from it. */
+  stand: (before: readonly WorldFocus[], focus: WorldFocus) => void;
   /** What this board shows, including a linked choice, even before the first draw. */
   connections: () => boolean;
   /** The viewer's own choice on this board, independent of any link. */
@@ -174,7 +181,8 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   if (faults.length) {
     return noBoard(root, `The board at <code>${escape(board.path)}</code> has faults: ${faults.map((fault) => escape(fault.message)).join("; ")}`);
   }
-  const model = buildWorldModel(parsed, deriveBoardGraph(parsed, graph, board.path, options.sampleRoots), graph, nestedRepositories);
+  const joined = deriveBoardGraph(parsed, graph, board.path, options.sampleRoots);
+  const model = buildWorldModel(parsed, joined, graph, nestedRepositories);
   const drawnDoorKeys = new Set(
     model.roads
       .filter((road) => road.kind === "call" && road.door?.name)
@@ -234,7 +242,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
           returnToOffer = rememberOffer(root, door, options.rememberHistoryEntry());
           onOpenDoor(door);
         }),
-        carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        lowerLeft: options.lowerLeft, carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);
@@ -263,6 +271,11 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     focusExternal: (target) => {
       render();
       controller?.focusExternal(target);
+    },
+    stories: joined.stories ?? [],
+    stand: (before, focus) => {
+      render();
+      controller?.stand(before, focus);
     },
     connections: () => controller?.showsConnections() ?? pendingState?.connections ?? ownConnections,
     ownConnections: () => ownConnections,
@@ -311,7 +324,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, stories: [], stand: () => undefined, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

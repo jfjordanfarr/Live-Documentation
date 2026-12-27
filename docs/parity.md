@@ -55,12 +55,13 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A path at a moment | `inspect --at <commit> --from A --to B` gives the links between the two, not a path | no: lacks part |
 | Who made a step (the authors toggle) | none | no: no command |
 | **Links** | | |
+| Tell a story of the board, or share it at a step | `scan board` prints a board's stories, step by step; `link --story <title> --step <n>` opens one there | yes |
 | Share a Local Map view with or without layout settings | `link --pin <file>` accepts pins, folders, subject, perspective, the 3D layout, Display switches, a destination and `--step`, and with `--made-of <file#Symbol/part/part>` the names that stand open. Add `--without-tuning` to use the recipient’s settings. | yes |
 | Open or inspect a shared view link, `ld:` view code, or plain address against this scan | `inspect --view <link>` (or pipe via stdin; `--json`) decodes Format 4 links and plain addresses through the page's own gate, exiting 0 when complete, 5 when names are missing or ambiguous, and 1 on refusal | yes |
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**30 of 37 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
+**31 of 38 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 

@@ -3,7 +3,7 @@
  *
  * @remarks
  * Everything here touches the DOM: the SVG the board is drawn into, the tools,
- * the panel that shows evidence, the help and the walkthrough. The numbers come
+ * the panel that shows evidence and the help. The numbers come
  * from `projection.ts`, `layout.ts` and `model.ts`, which are pure and tested;
  * this module only draws what they return and answers the pointer.
  */
@@ -901,6 +901,8 @@ export interface WorldMapOptions {
   graph: LiveDocGraph;
   /** Opens the board author’s description and declarations in the reader. */
   onReadBoard?: () => void;
+  /** What stands at the lower left where the panel stands, so that the camera keeps clear of it too. */
+  lowerLeft?: () => HTMLElement | null;
   /** Mounts (or clears) the board-reader book button beside the World Map header crumb. */
   onBoardBook?: (button: HTMLButtonElement | null) => void;
   /** Opens or closes the shared Appearance popover anchored above the World Map bottom dock. */
@@ -1112,7 +1114,7 @@ interface Drag {
 /** How dark a piece's footprint is on each board: its colour is the palette's, its strength the board's. */
 const SHADOW_STRENGTH = { light: 0.16, dark: 0.32 } as const;
 
-/** How much of a face an imagined thing keeps: enough to catch the pointer, while reading as an open hollow frame. */
+/** How much of a face a proposed thing keeps: enough to catch the pointer, while reading as clear glass. */
 const HOLLOW = 0.04;
 
 const BASIS_WORDS: Record<string, string> = {
@@ -1141,6 +1143,7 @@ export class WorldMapController {
   private readonly onOpenThing?: (thing: OpenedThing) => void;
   private readonly onOpenDoor?: (door: OpenedDoor) => void;
   private readonly carriesQuestion: () => boolean;
+  private readonly lowerLeft: (() => HTMLElement | null) | undefined;
   private readonly onOpenWire?: WorldMapOptions["onOpenWire"];
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
   private readonly onPoint?: WorldMapOptions["onPoint"];
@@ -1178,8 +1181,7 @@ export class WorldMapController {
   private readonly evidence: HTMLElement;
   private readonly helpButton: HTMLButtonElement;
   private readonly help: HTMLElement;
-  private readonly tourBox: HTMLElement;
-  /** Says the walkthrough's step aloud when it changes: the World Map's own, so that it never shares a region with the page's. */
+  /** Says a copied address aloud: the World Map's own, so that it never shares a region with the page's. */
   private readonly status: HTMLElement;
 
   private readonly lastSlots = new Map<string, LabelMove>();
@@ -1267,8 +1269,6 @@ export class WorldMapController {
   private roadSamples: Array<{ px: number; py: number; roadId: string }> = [];
   private spokeSamples: Array<{ px: number; py: number }> = [];
   private culledNames: SVGElement[] = [];
-  /** The walkthrough, and the view it began on, to which it returns. */
-  private tour: { on: boolean; at: number; start?: { camera: Camera; screen: Screen; under: boolean } } = { on: false, at: 0 };
   /** What the next frame must bring up to date for the pointer: the whole drawing, zoom+labels, or pure pan; and that frame. */
   private pending: "draw" | "camera" | "pan" | null = null;
   private frame = 0;
@@ -1295,6 +1295,7 @@ export class WorldMapController {
     this.onOpenThing = options.onOpenThing;
     this.onOpenDoor = options.onOpenDoor;
     this.carriesQuestion = options.carriesQuestion ?? (() => false);
+    this.lowerLeft = options.lowerLeft;
     this.onOpenWire = options.onOpenWire;
     this.onPinnedThing = options.onPinnedThing;
     this.onPoint = options.onPoint;
@@ -1416,9 +1417,6 @@ export class WorldMapController {
     this.tooltip.id = "world-toolbar-tooltip";
     this.tooltip.setAttribute("role", "tooltip");
     this.tooltip.hidden = true;
-    this.tourBox = element("div", "world-tour", this.world);
-    this.tourBox.innerHTML = `<div class="step"></div><div class="text"></div><div class="row"><button data-tour="back">back</button><button data-tour="next" class="primary">next</button><button data-tour="done">done</button></div>`;
-    // Outside the walkthrough's box, which is hidden when it ends: a region that is not displayed says nothing.
     this.status = element("div", "visually-hidden", this.world);
     this.status.setAttribute("role", "status");
 
@@ -1844,7 +1842,7 @@ export class WorldMapController {
     const pinnedText = pinCount > 0 ? `${pinCount} pin${pinCount === 1 ? "" : "s"}` : "";
     // The folder a piece opens is said with its name, in the scan's words: every blind tester met a box named
     // "payments" that opened PaymentService/ and said so nowhere until it was opened (2026-11-19).
-    return [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.imagined ? "" : files, pinnedText].filter(Boolean).join(", ");
+    return [piece.name, piece.kind, piece.proposed ? "proposed" : piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.proposed || piece.sealed ? "" : files, pinnedText].filter(Boolean).join(", ");
   }
 
   private buildFocusTargets(): void {
@@ -1957,23 +1955,24 @@ export class WorldMapController {
 
   private drawPiece(placed: Placed): void {
     const colours = this.themeColours();
-    // Hollow pieces have no From clause. They may already exist outside the scan.
-    const imagined = this.model.pieces.find((piece) => piece.name === placed.name)?.imagined === true;
+    // Clear glass is not built yet. Black is there and was never read (the owner's work map, 2026-12-26).
+    const piece = this.model.pieces.find((candidate) => candidate.name === placed.name);
+    const proposed = piece?.proposed === true, sealed = piece?.sealed === true;
     const footprint = placed.form === "tank" ? ring(placed.cx, placed.cy, placed.r, 0, 24).map((p) => [p[0], p[1]] as Point2) : corners({ x: placed.x, y: placed.y, w: placed.w, d: placed.d });
     // Offset shadows in projected picture-plane space (+5, +5) so upper-left light casts down-right for both cuboids and cylinders at every orbit angle.
     const shadowPoints = footprint.map(([x, y]) => {
       const [px, py] = project(this.camera, this.pivot, x, y, 0);
       return `${(px + 5).toFixed(2)},${(py + 5).toFixed(2)}`;
     }).join(" ");
-    svgElement("polygon", { class: "w-shadow", "data-piece": placed.name, filter: "url(#world-blur)", "fill-opacity": SHADOW_STRENGTH[this.theme] * (placed.z0 > FLOAT ? 0.6 : 1) * (imagined ? 0.18 : 1), points: shadowPoints }, this.layers.shadows);
-    const group = svgElement("g", { class: `w-piece${imagined ? " imagined" : ""}`, "data-piece": placed.name }, this.layers.blocks);
+    svgElement("polygon", { class: "w-shadow", "data-piece": placed.name, filter: "url(#world-blur)", "fill-opacity": SHADOW_STRENGTH[this.theme] * (placed.z0 > FLOAT ? 0.6 : 1) * (proposed ? 0.18 : 1), points: shadowPoints }, this.layers.shadows);
+    const group = svgElement("g", { class: `w-piece${proposed ? " proposed" : sealed ? " sealed" : ""}`, "data-piece": placed.name }, this.layers.blocks);
     const outlinePoints = silhouette(this.camera, this.pivot, placed).map((p) => p.join(",")).join(" ");
     if (placed.form === "tank") {
-      this.drawTank(group, placed, imagined, outlinePoints);
+      this.drawTank(group, placed, proposed, sealed, outlinePoints);
       return;
     }
-    if (imagined) {
-      svgElement("polygon", { class: "w-face imagined", points: outlinePoints, fill: colours.faceLight, "fill-opacity": HOLLOW, stroke: colours.faceEdge }, group);
+    if (proposed) {
+      svgElement("polygon", { class: "w-face glass", points: outlinePoints, fill: colours.faceLight, "fill-opacity": HOLLOW, stroke: colours.faceEdge }, group);
       const visibleFaces = cuboidFaces(this.camera, this.pivot, placed).filter(
         (face) => face.normal[2] > 0.5 || facing(this.camera, [face.normal[0], face.normal[1]]) > 0
       );
@@ -2005,12 +2004,12 @@ export class WorldMapController {
       return;
     }
     for (const face of cuboidFaces(this.camera, this.pivot, placed)) {
-      svgElement("polygon", { class: "w-face", points: face.points.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(shade(this.camera, face.normal)), "fill-opacity": 1, stroke: colours.faceEdge }, group);
+      svgElement("polygon", { class: "w-face", points: face.points.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(shade(this.camera, face.normal), sealed), "fill-opacity": 1, stroke: colours.faceEdge }, group);
     }
     svgElement("polygon", { class: "w-silhouette", points: outlinePoints, stroke: colours.faceEdge }, group);
   }
 
-  private drawTank(group: SVGElement, placed: Placed, imagined: boolean, outlinePoints: string): void {
+  private drawTank(group: SVGElement, placed: Placed, proposed: boolean, sealed: boolean, outlinePoints: string): void {
     const count = 40;
     const bottom = ring(placed.cx, placed.cy, placed.r, placed.z0, count);
     const top = ring(placed.cx, placed.cy, placed.r, placed.z0 + placed.h, count);
@@ -2022,8 +2021,8 @@ export class WorldMapController {
       ordered.push(i);
     }
     const colours = this.themeColours();
-    if (imagined) {
-      svgElement("polygon", { class: "w-face imagined", points: outlinePoints, fill: colours.faceLight, "fill-opacity": HOLLOW, stroke: colours.faceEdge }, group);
+    if (proposed) {
+      svgElement("polygon", { class: "w-face glass", points: outlinePoints, fill: colours.faceLight, "fill-opacity": HOLLOW, stroke: colours.faceEdge }, group);
       if (ordered.length > 1) {
         svgElement("polyline", { class: "w-hollow-seam", points: ordered.map((i) => this.P(top[i][0], top[i][1], top[i][2])).join(" "), stroke: colours.faceEdge }, group);
       }
@@ -2035,14 +2034,14 @@ export class WorldMapController {
       return;
     }
     const side = [...ordered.map((i) => bottom[i]), ...ordered.slice().reverse().map((i) => top[i])];
-    svgElement("polygon", { class: "w-face", points: side.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.55), "fill-opacity": 1, stroke: colours.faceEdge }, group);
-    svgElement("polygon", { class: "w-face", points: top.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.9), "fill-opacity": 1, stroke: colours.faceEdge }, group);
+    svgElement("polygon", { class: "w-face", points: side.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.55, sealed), "fill-opacity": 1, stroke: colours.faceEdge }, group);
+    svgElement("polygon", { class: "w-face", points: top.map((p) => this.P(p[0], p[1], p[2])).join(" "), fill: this.faceFill(0.9, sealed), "fill-opacity": 1, stroke: colours.faceEdge }, group);
     svgElement("polygon", { class: "w-silhouette", points: outlinePoints, stroke: colours.faceEdge }, group);
   }
 
-  private faceFill(value: number): string {
+  private faceFill(value: number, sealed: boolean): string {
     const colours = this.themeColours();
-    return mix(colours.faceDark, colours.faceLight, value);
+    return sealed ? mix(colours.sealedDark, colours.sealedLight, value) : mix(colours.faceDark, colours.faceLight, value);
   }
 
   /** Doors: one in the offering colour where a piece offers each opening a road lands on, one in the using colour where it uses another piece's. */
@@ -2309,8 +2308,12 @@ export class WorldMapController {
       const gradUrl = this.gradient(id, cubic[0], cubic[3]);
       this.drawCrossing(group, road, curve, regionRects);
       const declared = road.basis === "declared";
-      svgElement("path", { class: declared ? "w-road declared" : "w-road", d, stroke: gradUrl }, group);
-      if (!declared) {
+      const look = road.proposed ? " proposed" : declared ? " declared" : "";
+      svgElement("path", { class: `w-road${look}`, d, stroke: gradUrl }, group);
+      if (road.proposed) {
+        svgElement("path", { class: "w-road-core", d }, group);
+        if (road.over) this.labelRoad(road, curve, road.over);
+      } else if (!declared) {
         svgElement("path", { class: "w-flow", d }, group);
       } else if (road.over) {
         this.labelRoad(road, curve, road.over);
@@ -2321,10 +2324,10 @@ export class WorldMapController {
       if (hasVerticalWalls) {
         const providerPiece = geom.pieceByName.get(providerDoor.piece);
         const consumerPiece = geom.pieceByName.get(consumerDoor.piece);
-        const startPoly = providerPiece && !providerPiece.imagined && facing(this.camera, providerDoor.anchor.out) > 0.05
+        const startPoly = providerPiece && !providerPiece.proposed && facing(this.camera, providerDoor.anchor.out) > 0.05
           ? geom.silhouettes.get(providerDoor.piece)?.poly ?? null
           : null;
-        const endPoly = consumerPiece && !consumerPiece.imagined && facing(this.camera, consumerDoor.anchor.out) > 0.05
+        const endPoly = consumerPiece && !consumerPiece.proposed && facing(this.camera, consumerDoor.anchor.out) > 0.05
           ? geom.silhouettes.get(consumerDoor.piece)?.poly ?? null
           : null;
         if (startPoly || endPoly) {
@@ -2337,7 +2340,7 @@ export class WorldMapController {
               let host: Element = frontGroup;
               for (let oi = ownerOrder + 1; oi < geom.orderedPieces.length; oi += 1) {
                 const otherName = geom.orderedPieces[oi].name;
-                if (geom.pieceByName.get(otherName)?.imagined) {
+                if (geom.pieceByName.get(otherName)?.proposed) {
                   continue;
                 }
                 const otherBounds = geom.silhouettes.get(otherName)?.bounds;
@@ -2351,8 +2354,9 @@ export class WorldMapController {
               }
               const [s0, s1, s2, s3] = seg.curve;
               const segD = `M${s0[0]},${s0[1]} C${s1[0]},${s1[1]} ${s2[0]},${s2[1]} ${s3[0]},${s3[1]}`;
-              const roadPath = svgElement("path", { class: declared ? "w-road-front declared" : "w-road-front", d: segD, stroke: gradUrl }, host);
-              if (declared && seg.prefixLength > 0) {
+              const roadPath = svgElement("path", { class: `w-road-front${look}`, d: segD, stroke: gradUrl }, host);
+              if (road.proposed) svgElement("path", { class: "w-road-core", d: segD }, host);
+              if (declared && !road.proposed && seg.prefixLength > 0) {
                 this.roadFrontDashPaths.push({ node: roadPath, prefixLength: seg.prefixLength, declared: true, x: s0[0], y: s0[1], lastK: Number.NaN });
               }
               if (!declared) {
@@ -2390,7 +2394,7 @@ export class WorldMapController {
     }
     const orderedNames = geom.orderedPieces.map((piece) => piece.name);
     const boundsByName = new Map([...geom.silhouettes].map(([name, sil]) => [name, sil.bounds]));
-    const isOpaquePiece = (name: string): boolean => geom.pieceByName.get(name)?.imagined !== true;
+    const isOpaquePiece = (name: string): boolean => geom.pieceByName.get(name)?.proposed !== true;
     const doorHostCache = new Map<string, Element>();
     const doorHostFor = (ownerName: string): Element => {
       const existing = doorHostCache.get(ownerName);
@@ -2706,7 +2710,7 @@ export class WorldMapController {
         offset.innerHTML = NESTED_REPO_GLYPH_PATHS;
       }
       const sub = svgElement("text", { class: "w-sub", "data-fixed": c.join(","), "text-anchor": "middle", dy: SUB_DY }, group);
-      sub.textContent = piece.imagined ? (piece.kind ?? "") : `${piece.kind ? `${piece.kind} · ` : ""}${formatFileCount(piece.files.length)}`;
+      sub.textContent = piece.proposed || piece.sealed ? (piece.kind ?? "") : `${piece.kind ? `${piece.kind} · ` : ""}${formatFileCount(piece.files.length)}`;
     }
   }
 
@@ -4724,7 +4728,7 @@ export class WorldMapController {
 
   /**
    * Obstacles an evidence panel avoids, in view pixels: every other piece's footprint, every visible piece, door,
-   * crossing, and region label on the board, and persistent corner chrome (`?` button and active tour card), weighted
+   * crossing, and region label on the board, and persistent corner chrome (the `?` button), weighted
    * so the panel never slices through a visible name, endpoint, or control when open board space exists.
    */
   private panelAvoid(excludePiece: string | undefined, priorityPieces: ReadonlySet<string>, priorityWeight = 1): Avoid[] {
@@ -4809,7 +4813,7 @@ export class WorldMapController {
       }
     }
     const addLot = this.addFolderLotElement();
-    for (const chrome of [this.helpButton, this.tourBox, ...(addLot ? [addLot] : [])]) {
+    for (const chrome of [this.helpButton, ...(addLot ? [addLot] : [])]) {
       const r = chrome.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
         avoid.push({ box: { left: r.left - left - 6, top: r.top - top - 6, right: r.right - left + 6, bottom: r.bottom - top + 6 }, weight: 4 });
@@ -4929,11 +4933,11 @@ export class WorldMapController {
       const shown = full ? road.lines : road.lines.slice(0, 3);
       const lines = shown.map((line, index) => this.referenceRow(line, index, road, full)).join("");
       const source = road.basis === "declared" ? "" : `<div class="k">${referenceCount(road)} in this scan</div>`;
-      // The wire's own way down (Tuning's Way Down, a trial of 2026-11-22): the files at its two ends, both kept. A
+      // The wire's own way down (Tuning's Way Down): the files at its two ends, both kept. A
       // declared wire has no file behind it and offers none.
       const open = full && road.lines.length && this.onOpenWire && this.carriesQuestion()
         ? `<a href="#" class="open" data-open-road="${escapeHtml(road.id)}">Open ${escapeHtml(road.from)} and ${escapeHtml(road.to)}</a>` : "";
-      const tier = road.basis === "declared" ? "declared on the board" : BASIS_WORDS[road.basis];
+      const tier = road.proposed ? "proposed" : road.basis === "declared" ? "declared on the board" : BASIS_WORDS[road.basis];
       const scope = road.incidental ? "Tests or samples · " : "";
       return {
         head: title(`${scope}${this.pinLink("piece", road.from)} ${verb} ${this.pinLink("piece", road.to)}`, tier),
@@ -5003,7 +5007,8 @@ export class WorldMapController {
       const named = piece.standsOn.length && !full ? `<div class="src">named in ${manifests.map((manifest) => this.fileLink(manifest, inside(manifest))).join(", ")}</div>` : "";
       // What the piece is, who it talks to, the way inside, and last its files, folded behind their count when pinned
       // (2026-11-12: a newcomer found 213 file names first and "called by" and "open" ten panel-heights down).
-      const what = `<div class="k">${piece.folder === undefined ? "No folder in this scan" : escapeHtml(piece.folder || this.rootName)}</div>`;
+      const about = piece.about ? `<p class="ev-about">${escapeHtml(piece.about)}</p>` : "";
+      const what = `${about}<div class="k">${piece.proposed ? "Proposed" : piece.folder === undefined ? "No folder in this scan" : escapeHtml(piece.folder || this.rootName)}</div>`;
       const unmatchedBlock = ghosts.length === 0
         ? ""
         : full && ghosts.length >= GROUPED_UNMATCHED_MIN
@@ -5061,7 +5066,7 @@ export class WorldMapController {
         : "";
       const externalLinks = full ? this.externalLinksMarkup(piece.links) : "";
       const count = formatPieceCounts(piece.files.length, piece.symbols);
-      const files = piece.imagined
+      const files = piece.proposed || piece.sealed
         ? ""
         : full && piece.files.length
           ? list("files", `<span title="${escapeHtml(count)}">Files</span><span class="ev-count">${piece.files.length.toLocaleString("en-US")}</span>`, () => `<div class="list">${piece.files.map((file) => `<span class="f">${this.fileLink(file, inside(file))}</span>`).join("")}</div>`)
@@ -5176,7 +5181,7 @@ export class WorldMapController {
       const externalLinks = full ? this.externalLinksMarkup(region.links) : "";
       return {
         head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")),
-        body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}${externalLinks}`,
+        body: `${region.about ? `<p class="ev-about">${escapeHtml(region.about)}</p>` : ""}<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}${externalLinks}`,
         footer: regionSliceAction
       };
     }
@@ -5296,7 +5301,7 @@ export class WorldMapController {
     window.clearTimeout(this.restTimer);
     this.rest = NO_REST;
     this.hover = null;
-    if (!this.tour.on && this.pins.length === 0 && this.activePin === null && !this.beforePinView) {
+    if (this.pins.length === 0 && this.activePin === null && !this.beforePinView) {
       this.beforePinView = { camera: { ...this.camera }, screen: { ...this.screen } };
     }
     this.pins = [...this.pins.filter((item) => !focusEquals(item, h)), h];
@@ -5316,6 +5321,14 @@ export class WorldMapController {
     this.revealPin(h, true, fromCanvas);
     this.sayPinnedThing();
     this.emitStateChange();
+  }
+
+  /** Presses one thing with the way walked before it, and nothing else held: a step of a story. */
+  stand(before: readonly Hover[], h: Hover): void {
+    if (!this.isValidFocus(h)) return;
+    this.pins = before.filter((item) => this.isValidFocus(item) && !focusEquals(item, h));
+    this.activePin = null;
+    this.pin(h);
   }
 
   /** Click semantics on the board: clicking the active pinned item unpins it; clicking anything else hops to it. */
@@ -5352,9 +5365,11 @@ export class WorldMapController {
    * immediately on any manual pan, orbit, wheel, or camera key so deliberate camera moves always win.
    */
   private revealPin(h: Hover, animate: boolean, fromCanvas = false): void {
-    if (this.tour.on || (h.kind !== "piece" && h.kind !== "road" && h.kind !== "door")) return;
-    const rect = this.evidence.getBoundingClientRect();
-    if (!rect.width) return;
+    if (h.kind === "token") return;
+    // The panel, and what stands in its place or under it.
+    const standing = [this.evidence, this.lowerLeft?.()].map((element) => element?.getBoundingClientRect()).filter((box) => box !== undefined && box.width > 0) as DOMRect[];
+    if (standing.length === 0) return;
+    const rect = { top: Math.min(...standing.map((box) => box.top)), right: Math.max(...standing.map((box) => box.right)) };
     const { width, height } = this.viewport();
     const svgRect = this.svg.getBoundingClientRect();
     const dock = { left: 0, top: rect.top - svgRect.top - 16, right: rect.right - svgRect.left + 16, bottom: height };
@@ -5369,7 +5384,9 @@ export class WorldMapController {
     }
     if (frame === undefined) {
       const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
-      const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : []);
+      const crossing = h.kind === "crossing" ? this.model.crossings.find((candidate) => candidate.id === h.id) : undefined;
+      const regions = h.kind === "region" ? [h.id] : crossing ? [crossing.from, crossing.to] : [];
+      const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : this.model.regions.filter((region) => regions.includes(region.name)).flatMap((region) => region.pieces));
       const subjects: ScreenBox[] = [];
       for (const road of this.model.roads) {
         const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
@@ -5449,12 +5466,9 @@ export class WorldMapController {
     if (!button) return;
     this.evidence.querySelector("[aria-current]")?.removeAttribute("aria-current");
     button.setAttribute("aria-current", "true");
-    const panel = this.evidence.getBoundingClientRect();
+    const body = this.evidence.querySelector<HTMLElement>(".ev-body")!, list = body.getBoundingClientRect();
     const row = button.parentElement!.getBoundingClientRect();
-    const top = this.evidence.querySelector(".head")!.getBoundingClientRect().bottom;
-    if (row.top < top || row.bottom > panel.bottom) {
-      this.evidence.scrollTop += row.top - top;
-    }
+    if (row.top < list.top || row.bottom > list.bottom) body.scrollTop += row.top - list.top;
   }
 
   /** Current shareable World Map state for `?s=` links. */
@@ -5530,9 +5544,7 @@ export class WorldMapController {
     this.applyHover();
     this.evidence.scrollTop = 0;
     this.sayPinnedThing();
-    if (!this.tour.on) {
-      this.onSliceChange?.(this.getSlice());
-    }
+    this.onSliceChange?.(this.getSlice());
   }
 
   private applySliceModel(slice: WorldSlice | null): boolean {
@@ -5797,14 +5809,16 @@ export class WorldMapController {
       .w-bench { fill: ${boardFill}; stroke: ${line}; stroke-width: 1; vector-effect: non-scaling-stroke; }
       .w-face { stroke-width: 0.65; stroke-opacity: 0.55; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
       .w-silhouette { fill: none; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-      .w-piece.imagined .w-face { stroke-width: 1.5; stroke-opacity: 1; stroke-dasharray: none; }
-      .w-piece.imagined .w-hollow-seam { fill: none; stroke-width: 0.85; stroke-opacity: 0.65; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-      .w-piece.imagined .w-hollow-rim { fill: none; stroke-width: 0.9; stroke-opacity: 0.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-piece.proposed .w-face { stroke-width: 1.5; stroke-opacity: 1; stroke-dasharray: none; }
+      .w-piece.proposed .w-hollow-seam { fill: none; stroke-width: 0.85; stroke-opacity: 0.65; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-piece.proposed .w-hollow-rim { fill: none; stroke-width: 0.9; stroke-opacity: 0.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
       .w-label-leader { fill: none; stroke: ${muted}; stroke-opacity: 0.55; stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       .w-shadow { fill: ${shadeCol}; }
       .w-road, .w-road-front { fill: none; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       .w-road-front { stroke-linecap: butt; }
       .w-road.declared, .w-road-front.declared, .w-stand.declared { stroke-dasharray: 6 6; stroke-width: 2; }
+      .w-road.proposed, .w-road-front.proposed { stroke-width: 6; stroke-linecap: butt; }
+      .w-road-core { fill: none; stroke: ${boardFill}; stroke-width: 3.5; vector-effect: non-scaling-stroke; }
       .w-stand { fill: none; stroke: ${muted}; stroke-opacity: 0.85; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       .w-stand.incidental { stroke-dasharray: 2 5 9 5; }
       .w-flow, .w-flow-front { display: none; }
@@ -5910,9 +5924,7 @@ export class WorldMapController {
   }
 
   private emitStateChange(): void {
-    if (!this.tour.on) {
-      this.onStateChange?.(this.urlState());
-    }
+    this.onStateChange?.(this.urlState());
   }
 
   /**
@@ -6048,7 +6060,7 @@ export class WorldMapController {
   unpin(returnFocus = true, keepPrePin = false, focusPiece = true): void {
     const from = this.activePin;
     const hadPins = this.pins.length > 0 || from !== null;
-    const restore = returnFocus && hadPins && !this.tour.on ? this.beforePinView : null;
+    const restore = returnFocus && hadPins ? this.beforePinView : null;
     if (!keepPrePin) {
       this.beforePinView = null;
     }
@@ -6375,7 +6387,7 @@ export class WorldMapController {
     this.disposers.push(() => window.clearTimeout(this.bundleRestTimer));
 
     on(this.root, "wheel", (event: WheelEvent) => {
-      if (event.target instanceof Element && event.target.closest(".world-help, .world-evidence, .world-tour")) {
+      if (event.target instanceof Element && event.target.closest(".world-help, .world-evidence")) {
         return;
       }
       this.frameToken++;
@@ -6428,9 +6440,6 @@ export class WorldMapController {
       if (!this.moreMenu.hidden) {
         this.hideTooltip();
         this.toggleMoreMenu(false, true);
-      } else if (this.tour.on) {
-        this.hideTooltip();
-        this.endTour();
       } else if (this.help.classList.contains("on")) {
         this.hideTooltip();
         this.toggleHelp(false);
@@ -6756,17 +6765,6 @@ export class WorldMapController {
     });
 
     on(this.helpButton, "click", () => this.toggleHelp());
-    on(this.tourBox, "click", (event: MouseEvent) => {
-      const button = (event.target as Element).closest("button");
-      if (!button) {
-        return;
-      }
-      if (button.dataset.tour === "done") {
-        this.endTour();
-      } else {
-        void this.tourStep(this.tour.at + (button.dataset.tour === "next" ? 1 : -1));
-      }
-    });
     const onWindowResize = (): void => {
       this.resizeHandler();
       this.snapPinnedEvidenceHeight(true);
@@ -7213,7 +7211,7 @@ export class WorldMapController {
   }
 
   // ==========================================================================
-  // Help and the walkthrough
+  // Help
   // ==========================================================================
 
   private saveBoardHint(): string {
@@ -7222,19 +7220,14 @@ export class WorldMapController {
 
   private writeHelp(): void {
     const issues = this.model.issues.length ? `<h4>Board issues</h4><p>Issues found while matching this board against the scan.</p><ul class="w-wanting-list">${this.model.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : "";
-    this.help.innerHTML = `<h3>World Map</h3><p>Each system on the board can represent an application, service, database, or site. A hollow piece has no folder in this scan—it may be outside the scan or still planned. Click one for its facts. A tinted region groups the systems inside it.</p>${issues}
-<h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>offers</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a code dependency on the ground. A still dashed wire is a connection declared on the board. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused endpoint.</p>
+    this.help.innerHTML = `<h3>World Map</h3><p>Each system on the board can represent an application, service, database, or site. A black piece is there, and this scan has not read what is inside. A clear piece is only proposed. Click one for its facts. A tinted region groups the systems inside it.</p>${issues}
+<h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>offers</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a code dependency on the ground. A still dashed wire is a connection declared on the board, and a clear one is only proposed. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused endpoint.</p>
 <h4>Show connections</h4><p><b>Show connections</b> toggles resting wires, dependency lines, and crossings without moving anything on the board. Off keeps the board quiet and marks the button with a dot while connections stay hidden; hovering, focusing, or pinning a system reveals its own, and <b>Built on</b> still lays out shared packages and references.</p>
 <h4>Dependencies</h4><p>Dotted lines join systems whose files refer to one another. Longer dashes on the ground mark dependencies declared on the board. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. <b>Built on</b> lays out what two or more systems share.</p>
 <h4>Pinned trail</h4><p>Click a system to pin it and hop across neighbours by clicking another system or following pills in its panel—earlier hops stay gently visible beneath the active hop. Click the active pinned item again to unpin it, or press <kbd>Esc</kbd> / click Clear all to release every pin.</p>
 <h4>Inside a system</h4><p>Double-click a system or click <b>Open</b> in its pinned panel to enter the Local Map. Double-click a door, or click <b>Open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or the top bar returns to the World Map.</p>
 <h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit around the point under your pointer. Wheel to zoom. Drag a system to move it.${this.saveBoardHint()}</p>
-<p><kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>T</kbd> top-down · <kbd>F</kbd> fit · <kbd>U</kbd> built on · <kbd>G</kbd> snap · <kbd>D</kbd> dark · <kbd>R</kbd> reset, and again to put back · <kbd>Esc</kbd> let go</p><p>The keys work while the board has the keyboard: click it, or <kbd>Tab</kbd> to it.</p>
-<button data-act="tour">Walk me through it</button>`;
-    this.help.querySelector("[data-act=tour]")?.addEventListener("click", () => {
-      this.toggleHelp(false);
-      void this.startTour();
-    });
+<p><kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>T</kbd> top-down · <kbd>F</kbd> fit · <kbd>U</kbd> built on · <kbd>G</kbd> snap · <kbd>D</kbd> dark · <kbd>R</kbd> reset, and again to put back · <kbd>Esc</kbd> let go</p><p>The keys work while the board has the keyboard: click it, or <kbd>Tab</kbd> to it.</p>`;
   }
 
     /** Opens or closes the help panel. */
@@ -7247,85 +7240,6 @@ export class WorldMapController {
       this.toggleMoreMenu(false);
       this.hideTooltip();
     }
-  }
-
-  /** The walkthrough's steps: what each says, what it does, and which of the view's states it changes to show its point. */
-  private tourSteps(): Array<{ text: string; shows?: "under" | "orbit"; go: () => void | Promise<void> }> {
-    const firstPiece = this.model.pieces[0]?.name;
-    const firstRoad = this.model.roads.find((road) => road.kind === "call") ?? this.model.roads[0];
-    const { width, height } = this.viewport();
-    const point: Point2 = [width * 0.5, height * 0.42];
-    const theta = this.tour.start?.camera.theta ?? this.camera.theta;
-    return [
-      { text: "Each piece on the board is a system, database, or site, drawn by its kind. Click one to see its connections. Choose a pill to visit a neighbour or a wire to inspect the evidence.", go: () => { if (firstPiece) { this.hover = { kind: "piece", id: firstPiece }; this.lastPointer = point; this.applyHover(); } } },
-      { text: "A wire shows a connection. Hover it to see whether it comes from the scanned code or was declared on the board.", go: () => { if (firstRoad) { this.hover = { kind: "road", id: firstRoad.id }; this.lastPointer = point; this.applyHover(); } } },
-      { text: "Dotted lines show code dependencies. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. Built on shows what systems share.", shows: "under", go: () => { this.hover = null; this.applyHover(); this.setUnder(true); } },
-      { text: "Double-click a system or click Open in its pinned panel to explore its folders in the Local Map.", go: () => { const first = this.model.pieces.find((piece) => piece.folder !== undefined); if (first) { this.lastPointer = point; this.pin({ kind: "piece", id: first.name }); } } },
-      { text: "Drag to pan. Right-drag or Shift-drag to orbit around the point under your pointer. Wheel to zoom. Drag a system to move it." + this.saveBoardHint(), shows: "orbit", go: async () => { this.unpin(); await this.orbitTo(theta - (35 * Math.PI) / 180, (42 * Math.PI) / 180); } }
-    ];
-  }
-
-  /**
-   * Shows one step of the walkthrough and does what it describes. A step stands on the view the walkthrough began
-   * on, but for the one state it changes to show its point, so that stepping back undoes what the next step showed.
-   */
-  async tourStep(index: number): Promise<void> {
-    const steps = this.tourSteps();
-    this.tour.at = clamp(index, 0, steps.length - 1);
-    const step = steps[this.tour.at];
-    this.tourBox.querySelector(".step")!.textContent = `${this.tour.at + 1} of ${steps.length}`;
-    this.tourBox.querySelector(".text")!.textContent = step.text;
-    // Next and back keep the keyboard where it is, so nothing else would say that the words beside them changed.
-    this.status.textContent = `Step ${this.tour.at + 1} of ${steps.length}. ${step.text}`;
-    (this.tourBox.querySelector<HTMLButtonElement>("[data-tour=back]"))!.disabled = this.tour.at === 0;
-    (this.tourBox.querySelector<HTMLElement>("[data-tour=next]"))!.style.display = this.tour.at === steps.length - 1 ? "none" : "";
-    const start = this.tour.start;
-    if (start && step.shows !== "under" && this.under !== start.under) {
-      this.setUnder(start.under);
-    }
-    if (start && step.shows !== "orbit") {
-      await this.returnTo(start);
-    }
-    await step.go();
-  }
-
-  /** Begins the walkthrough at its first step, remembering the view it began on. */
-  async startTour(): Promise<void> {
-    this.beforePinView = null;
-    if (!this.tour.on) {
-      this.tour.start = { camera: { ...this.camera }, screen: { ...this.screen }, under: this.under };
-    }
-    this.tour.on = true;
-    this.tourBox.classList.add("on");
-    await this.tourStep(0);
-  }
-
-  /**
-   * Ends the walkthrough, lets go of what it pinned or showed, and eases the board back to the view it began on
-   * (2026-11-12: a newcomer finished it with the board left turned by its last step).
-   */
-  endTour(): void {
-    const start = this.tour.start;
-    this.tour = { on: false, at: 0 };
-    this.beforePinView = null;
-    this.tourBox.classList.remove("on");
-    this.status.textContent = "";
-    this.hover = null;
-    this.unpin();
-    if (start) {
-      if (this.under !== start.under) {
-        this.setUnder(start.under);
-      }
-      void this.returnTo(start);
-    }
-  }
-
-  /** Eases the camera, the pan and the zoom back to a view kept from before, if any of them has moved. */
-  private returnTo(view: { camera: Camera; screen: Screen }): Promise<void> {
-    const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
-    const unmoved = close(this.camera.theta, view.camera.theta) && close(this.camera.phi, view.camera.phi)
-      && close(this.screen.x, view.screen.x) && close(this.screen.y, view.screen.y) && close(this.screen.k, view.screen.k);
-    return unmoved ? Promise.resolve() : this.orbitTo(view.camera.theta, view.camera.phi, 520, view.screen);
   }
 
   // ==========================================================================
@@ -7345,7 +7259,6 @@ export class WorldMapController {
       snap: (value) => this.setSnap(value),
       theme: (theme) => this.setTheme(theme),
       help: (value) => this.toggleHelp(value),
-      tour: async (index = 0) => { await this.startTour(); await this.tourStep(index); },
       hover: (kind, id) => {
         const { width, height } = this.viewport();
         this.hover = kind ? { kind, id: id ?? "" } : null;
@@ -7421,7 +7334,6 @@ export interface WorldMapApi {
   snap: (value: boolean) => void;
   theme: (theme: "light" | "dark") => void;
   help: (value?: boolean) => void;
-  tour: (index?: number) => Promise<void>;
   hover: (kind: Hover["kind"] | null, id?: string) => void;
   pin: (kind: Hover["kind"], id: string) => void;
   unpin: () => void;
