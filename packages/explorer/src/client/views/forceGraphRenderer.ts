@@ -12,6 +12,7 @@ import {
   Color,
   DirectionalLight,
   HemisphereLight,
+  Matrix4,
   MOUSE,
   PerspectiveCamera,
   Plane,
@@ -32,15 +33,22 @@ import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatial
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Leaning } from "./forceGraphClouds";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
-import { spatialLightRig, uploadRoomLight, uploadWindows, worldSkyFromDataset, type WorldSky } from "./forceGraphLighting";
+import { blendHex, spatialLightRig, uploadRoomLight, uploadWindows, worldSkyFromDataset, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { DrawDelay, drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 export type { FocusedWireEndpoint } from "./forceGraphBatches";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
+import type { FloorSeen } from "./passage";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
 import { LOCAL_FIELD_OF_VIEW } from "./perspectiveGeometry";
 import type { SceneRoom } from "./perspectiveTransition";
 import { easeRoomLight, lightRoom, type ChamberShape, type RoomLight } from "./roomLight";
+
+/** How much of the light that comes in at a window has come up from the ground outside. */
+const GROUND_IN_LIGHT = 0.6;
+
+/** How high the buildings of the World Map stand for their width. */
+const HIGH_FOR_WIDE: Readonly<Record<ChamberShape, number>> = { cube: 1, drum: 0.7, tile: 8 / 84 };
 
 /** Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling. */
 export const SPATIAL_DRAG_SLOP = 6;
@@ -186,6 +194,15 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private sky: WorldSky = "sun";
   /** The colour drawn where the room is not. */
   private around = "";
+  /** Whether what lies round the room is drawn behind this canvas, so that nothing is drawn there. */
+  private surrounded = false;
+  /** The ground outside the windows, whose colour the light that comes in brings along. */
+  private groundOutside: string | null = null;
+  /** On the way in or out: what is seen of the room, given what the camera itself sees. */
+  private glance: ((own: FloorSeen) => FloorSeen) | null = null;
+  /** How far the room is drawn at the height of its building, whose walls it takes when that closes: 0 at its own height, 1 at the building's. */
+  private settled = 0;
+  private flat = false;
   private readonly skyObserver: MutationObserver | null = null;
   private pendingData = false;
   private viewWidth = 1;
@@ -245,7 +262,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
       this.syncChamber();
       this.syncMembranes();
-      this.gpu.render(this.world, this.eye);
+      this.drawSettled();
       if (!document.hidden) delay.submitted(renderStart);
     } };
     // The buffer's share of the canvas each way, while moving and slow (the While Moving trial): set before each frame's
@@ -545,7 +562,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       return;
     }
     const bodies = this.buffers.collectLit();
-    const key = JSON.stringify([bounds, windows.map(window => [window.anchor, window.target, window.count]), this.sky, bodies.length,
+    const key = JSON.stringify([bounds, windows.map(window => [window.anchor, window.target, window.count]), this.sky, this.groundOutside, bodies.length,
       bodies.reduce((sum, body) => sum + body.x * 1.13 + body.y * 2.37 + body.z * 3.71 + body.r * 97 + body.g * 53, 0)],
       (_, value: unknown) => typeof value === "number" ? Math.round(value) : value);
     const { room } = this;
@@ -554,7 +571,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     room.due = key !== room.key;
     if (room.due && (still || now - room.at >= Math.max(280, 40 * room.ms))) {
       const begun = performance.now();
-      const rig = spatialLightRig(activePalette(), this.sky), sky = new Color(rig.outsideColor);
+      const rig = spatialLightRig(activePalette(), this.sky), sky = new Color(this.groundOutside ? blendHex(rig.outsideColor, this.groundOutside, GROUND_IN_LIGHT) : rig.outsideColor);
       room.key = key; room.at = now; room.due = false;
       room.aim = lightRoom(bounds, windows, bodies, [sky.r, sky.g, sky.b], rig.outsideStrength);
       room.ms = performance.now() - begun;
@@ -585,7 +602,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     const palette = activePalette();
     const rig = spatialLightRig(palette, this.sky);
     this.around = this.chamber.style() === "off" ? rig.clearColor : rig.aroundRoom;
-    this.gpu.setClearColor(this.around, 1);
+    this.gpu.setClearColor(this.around, this.surrounded ? 0 : 1);
     this.ambient.color.set(rig.ambientColor);
     this.ambient.intensity = rig.ambientIntensity;
     this.hemisphere.color.set(rig.hemisphereSkyColor);
@@ -727,10 +744,99 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   /** Advance pending pointer navigation and its damping, skipping idle spherical round-trips once settled. */
   updateControls(): void { this.orbitStepper.step(); }
 
-  /** Draw only a changed uploaded picture; scene traversal stays constant in the number of graph elements. */
-  draw(revision: number): void {
+  /** Whether what lies round the room is drawn behind the canvas. */
+  setSurrounded(surrounded: boolean): void {
+    if (surrounded === this.surrounded) return;
+    this.surrounded = surrounded;
+    this.gpu.setClearColor(this.around, surrounded ? 0 : 1);
+    this.appearance++;
+  }
+  /** The colour of the ground outside the windows. */
+  setGroundOutside(colour: string | null): void {
+    if (colour === this.groundOutside) return;
+    this.groundOutside = colour;
+    // The light is worked out again, and swells into the new colour.
+    this.room.key = "";
+    this.room.due = true;
+    this.appearance++;
+  }
+  /** See the room otherwise than the camera does, for as long as this is given; the camera goes its own way meanwhile. */
+  setGlance(glance: ((own: FloorSeen) => FloorSeen) | null): void { this.glance = glance; }
+
+  /** How far the room is drawn as high as its building, 0 to 1, or as `flat` as the ground of them all. */
+  setSettled(settled: number, flat = false): void {
+    if (settled === this.settled && flat === this.flat) return;
+    this.settled = settled;
+    this.flat = flat;
+    this.appearance++;
+  }
+  /** Draws the scene, squeezed toward its floor as far as the room is settled; its lights and the spheres' roundness stay as they are. */
+  private drawSettled(): void {
+    const { bounds, shape } = this.chamber.getState(), { eye } = this;
+    if (!bounds || !this.settled) { this.gpu.render(this.world, eye); return; }
+    const high = (this.flat ? 0.02 : HIGH_FOR_WIDE[shape]) * 2 * Math.max(bounds.halfW, bounds.halfD) / bounds.height, scale = 1 + (high - 1) * this.settled;
+    eye.updateMatrixWorld();
+    eye.matrixWorldInverse.multiply(new Matrix4().set(1, 0, 0, 0, 0, scale, 0, bounds.floorY * (1 - scale), 0, 0, 1, 0, 0, 0, 0, 1));
+    eye.matrixWorldAutoUpdate = false;
+    this.gpu.render(this.world, eye);
+    eye.matrixWorldAutoUpdate = true;
+    eye.updateMatrixWorld();
+  }
+
+  /** The room's floor as the camera sees it, in the page's pixels; nothing without a room. */
+  floor(): FloorSeen | null {
+    const { bounds } = this.chamber.getState();
+    if (!bounds) return null;
+    this.eye.updateMatrixWorld();
+    const rect = this.gpu.domElement.getBoundingClientRect(), way = this.eye.getWorldDirection(new Vector3());
+    const middle = new Vector3(bounds.cx, bounds.floorY, bounds.cz), depth = middle.clone().sub(this.eye.position).dot(way);
+    if (!(depth > this.eye.near)) return null;
+    middle.project(this.eye);
+    return {
+      camera: { theta: Math.atan2(-way.x, -way.z) - Math.PI / 4, phi: Math.asin(Math.max(-1, Math.min(1, -way.y))) },
+      size: 2 * Math.max(bounds.halfW, bounds.halfD) * this.perUnit(depth),
+      at: [rect.left + (middle.x + 1) * this.viewWidth / 2, rect.top + (1 - middle.y) * this.viewHeight / 2]
+    };
+  }
+  /** The longer side of the room's floor in the scene's own units, or 0 without a room. */
+  floorSide(): number {
+    const { bounds } = this.chamber.getState();
+    return bounds ? 2 * Math.max(bounds.halfW, bounds.halfD) : 0;
+  }
+  /** Screen pixels to a unit of the scene at this depth. */
+  private perUnit(depth: number): number { return this.viewHeight / (2 * depth * Math.tan(this.eye.fov * Math.PI / 360)); }
+
+  /** The camera that sees the room's floor so. */
+  private seeing({ camera: { theta, phi }, size, at }: FloorSeen): { position: Vector3; target: Vector3 } | null {
+    const { bounds } = this.chamber.getState();
+    if (!bounds) return null;
+    const turn = theta + Math.PI / 4, up = Math.min(phi, Math.PI / 2 - SPATIAL_MIN_POLAR_ANGLE), rect = this.gpu.domElement.getBoundingClientRect();
+    const back = new Vector3(Math.cos(up) * Math.sin(turn), Math.sin(up), Math.cos(up) * Math.cos(turn));
+    const right = new Vector3(Math.cos(turn), 0, -Math.sin(turn)), above = new Vector3().crossVectors(back, right), scale = size / (2 * Math.max(bounds.halfW, bounds.halfD));
+    const target = new Vector3(bounds.cx, bounds.floorY, bounds.cz)
+      .addScaledVector(right, (rect.left + this.viewWidth / 2 - at[0]) / scale).addScaledVector(above, (at[1] - rect.top - this.viewHeight / 2) / scale);
+    return { position: target.clone().addScaledVector(back, this.viewHeight / (2 * scale * Math.tan(this.eye.fov * Math.PI / 360))), target };
+  }
+  /** Stand the camera so that it sees the room's floor so. */
+  standAt(seen: FloorSeen): void {
+    const place = this.seeing(seen);
+    if (place) this.cameraPosition(place.position, place.target);
+  }
+
+  /** Draw only a changed uploaded picture; scene traversal stays constant in the number of graph elements. Returns the floor as drawn. */
+  draw(revision: number): FloorSeen | null {
     this.revision = revision;
+    const own = this.floor(), seen = own && this.glance?.(own), place = seen && this.seeing(seen);
+    if (!place) { this.paint.render(); return own; }
+    const { position, quaternion } = this.eye.clone();
+    this.eye.position.copy(place.position);
+    this.eye.lookAt(place.target);
+    this.eye.updateMatrixWorld();
     this.paint.render();
+    this.eye.position.copy(position);
+    this.eye.quaternion.copy(quaternion);
+    this.eye.updateMatrixWorld();
+    return seen;
   }
 
   private setRay(clientX: number, clientY: number): void {

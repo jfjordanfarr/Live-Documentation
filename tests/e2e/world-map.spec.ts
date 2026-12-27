@@ -1046,7 +1046,7 @@ test.describe("World Map", () => {
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "gateway" });
   });
 
-  test("fast repeated inward wheel ticks zoom the board without leaving World Map", async ({ page }) => {
+  test("a hand that flings the wheel comes close to a piece and does not leave the World Map", async ({ page }) => {
     await openWorldMap(page, "/samples/estate/");
     const lid = await page.evaluate(() => window.__worldMap!.lidCorners("gateway"));
     const sx = lid.reduce((sum, p) => sum + p[0], 0) / 4;

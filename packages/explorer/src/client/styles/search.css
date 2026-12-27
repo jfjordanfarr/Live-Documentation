@@ -509,6 +509,14 @@ html[data-ground="light"] .search-input:focus {
     cursor: default;
 }
 
+.pathfind-step-btn[hidden] {
+    display: none;
+}
+
+.pathfind-tell {
+    margin-inline-end: 6px;
+}
+
 .pathfind-step-counter {
     min-width: 38px;
     text-align: center;

@@ -3,8 +3,8 @@ import type { Placed } from "./forceGraphLayout";
 
 type Axis = readonly [number, number, number];
 
-/** The resting eye is 35 degrees off +Z. Sharing this constant keeps placement independent of Three.js. */
-export const SPATIAL_REST_AZIMUTH = (35 * Math.PI) / 180;
+/** The resting eye looks from where the World Map is seen from, 45 degrees off +Z, so that a room stands as its building does. Sharing this constant keeps placement independent of Three.js. */
+export const SPATIAL_REST_AZIMUTH = Math.PI / 4;
 const sin = Math.sin(SPATIAL_REST_AZIMUTH), cos = Math.cos(SPATIAL_REST_AZIMUTH);
 /** World vertical, unchanged while the eye turns. */
 export const SPATIAL_FRAME_UP: Axis = [0, 1, 0];

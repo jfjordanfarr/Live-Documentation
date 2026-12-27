@@ -206,6 +206,15 @@ describe("payloadOf", () => {
     expect(state("--pin", "src/a.ts", "--to", "lib", "--step", "3").ask.at).toEqual({ step: 2, address: "lib/d.ts" });
   });
 
+  it("tells a path step by step from its two ends, holding nothing else, and can hide the authors' words", () => {
+    const told = state("--pin", "src/quiet.ts", "--to", "src/a.ts", "--told", "--step", "3", "--words", "hidden");
+    expect(told).toMatchObject({ ask: { story: { path: ["src/quiet.ts", "src/a.ts"], step: 2 } }, start: { picture: "cards" }, look: { descriptions: false } });
+    expect(told.ask.held).toBeUndefined();
+    expect(refusal("--pin", "src/quiet.ts", "--to", "src/a.ts", "--told", "--step", "4")).toContain("3 steps");
+    expect(refusal("--pin", "src/quiet.ts", "--told")).toContain("--to");
+    expect(refusal("--pin", "lib/d.ts", "--to", "src/quiet.ts", "--told")).toContain("no path");
+  });
+
   it("refuses a step without a path, past the end, or with an invalid number", () => {
     const args = ["--pin", "lib/d.ts", "--to", "src/a.ts"];
     expect(refusal("--pin", "lib/d.ts", "--step", "2")).toContain("--to");

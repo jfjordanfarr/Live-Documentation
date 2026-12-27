@@ -14,6 +14,7 @@ import { directoryNodeId } from "./forceGraphData";
 import { pairKey } from "./forceGraphEmphasis";
 import type { MembraneGroup } from "./forceGraphMembraneSdf";
 import { groundRound } from "./localView/daylight";
+import { betweenSights, floorPlane, type FloorSeen, type Plane } from "./passage";
 import type { SceneBody } from "./perspectiveBodies";
 import { contourPhases, movingContours, planContours, type MovingCard } from "./perspectiveContours";
 import { directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
@@ -282,6 +283,9 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
   return { scene: { cards, wires, directories, ground: groundRound(root) }, copied, cancel: () => { cancelled = true; } };
 }
 
+/** The floor that the plan and the room share, as either sees it, where the board lies round both (passage.ts). */
+export interface SharedFloor { flat: FloorSeen; room: FloorSeen; onSight(sight: FloorSeen): void }
+
 /**
  * Fold cards to named file tokens, then rearrange those tokens to the native
  * projection. Reverse the same sequence on approach. Canonical edges and pins
@@ -289,7 +293,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
  */
 export function animatePerspective(
   scene: LocalScene, graph: ForceScene, toGraph: boolean, focusId: string,
-  viewport: DOMRect, onFinish: () => void
+  viewport: DOMRect, onFinish: () => void, floors?: SharedFloor
 ): () => void {
   const { cards, wires, directories } = scene;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length && !directories.length) { onFinish(); return () => {}; }
@@ -298,6 +302,7 @@ export function animatePerspective(
   layer.dataset.graphFiles = String(graph.files.length);
   layer.setAttribute("aria-hidden", "true");
   layer.inert = true;
+  layer.toggleAttribute("data-surrounded", Boolean(floors));
   Object.assign(layer.style, { left: `${viewport.left}px`, top: `${viewport.top}px`, width: `${viewport.width}px`, height: `${viewport.height}px` });
   const focus = cards.find(card => card.file.id === focusId)?.file;
   const pivot = focus && meets({ left: focus.x, top: focus.y, right: focus.x, bottom: focus.y }, viewport)
@@ -455,7 +460,7 @@ export function animatePerspective(
   // the journey. A name yields as it passes a neighbour instead of jumping between slots.
   const slots = new Map<string, { width: number; height: number; offset: number }>();
   if (contours.groups.length) {
-    const tilted = tiltedMap(.52, pivot, viewport.height);
+    const tilted = floors ? floorPlane(floors.flat, floors.room, pivot) : tiltedMap(.52, pivot, viewport.height);
     const boxes: TravellingLabelBox[] = [], spheres: TravellingLabelBox[] = [];
     const ids: string[] = [];
     for (const { card, label, landmark, held } of ghosts) {
@@ -471,6 +476,9 @@ export function animatePerspective(
     const offsets = resolveTravellingLabelOffsets([...boxes, ...spheres], 6, 26);
     ids.forEach((id, i) => slots.set(id, { width: boxes[i].width, height: boxes[i].height, offset: offsets[i] }));
   }
+  // One floor: the plan lies down on that of the room as the eye goes from the one to the other, and the board with it.
+  const sightAt = (progress: number): FloorSeen => betweenSights(floors!.flat, floors!.room, transitionEase(progress / .56));
+  const planeAt = (progress: number): Plane => floors ? floorPlane(floors.flat, sightAt(progress), pivot) : tiltedMap(progress, pivot, viewport.height);
   let frameId = 0;
   const release = (): void => {
     cancelAnimationFrame(frameId);
@@ -484,7 +492,8 @@ export function animatePerspective(
     const elapsed = Math.min(1, (now - start) / 1400);
     const progress = toGraph ? elapsed : 1 - elapsed;
     const { fold, move, background } = perspectivePhases(progress);
-    const plane = tiltedMap(progress, pivot, viewport.height);
+    const plane = planeAt(progress);
+    floors?.onSight(sightAt(progress));
     const t = 1 - progress;
     const { flatten, wash: strength } = contourPhases(t);
     const targets = new Map<string, { opacity: number; outline: TransitionPoint[] }>();
@@ -499,7 +508,7 @@ export function animatePerspective(
         targets.set(directory, { opacity: presence, outline: points });
       }
     }
-    layer.style.backgroundColor = mix(scene.ground, room?.around ?? palette.scene.ground, background);
+    if (!floors) layer.style.backgroundColor = mix(scene.ground, room?.around ?? palette.scene.ground, background);
     const positions = new Map<string, SceneFile>();
     for (const file of files) {
       const card = localForFile.get(file.id), skin = skins.get(file.id);

@@ -17,6 +17,7 @@ import {
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
+import { deriveBoardGraph, type BoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
 import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readBoardWithin, readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
@@ -66,9 +67,17 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   }
 
   const { storyTitle: title, board: boardFile } = args;
-  const story = title === undefined ? undefined : await storyOf(title, workspaceRoot, boardFile === undefined ? config.board && path.resolve(workspaceRoot, config.board) : typedPath(boardFile));
-  const address = addressOf(payloadOf({ ...args, ...(story ? { story } : {}) }, graph, workspaceRoot, config, scanHash), args.base, { viewCode: args.viewCode });
+  const board = boardFile === undefined ? config.board && path.resolve(workspaceRoot, config.board) : typedPath(boardFile);
+  const story = title === undefined ? undefined : await storyOf(title, workspaceRoot, board);
+  const onBoard = args.told && board ? await boardOf(workspaceRoot, board, graph) : undefined;
+  const address = addressOf(payloadOf({ ...args, ...(story ? { story } : {}), ...(onBoard ? { onBoard } : {}) }, graph, workspaceRoot, config, scanHash), args.base, { viewCode: args.viewCode });
   console.log(args.json ? JSON.stringify({ kind: "link", address, state: stateOf(address) }, null, 2) : address);
+}
+
+/** The board over which a path is told, joined to the scan as the page joins it. */
+async function boardOf(workspaceRoot: string, board: string, graph: LiveDocGraph): Promise<BoardGraph> {
+  const { path: at, text } = await readBoardWithin(workspaceRoot, board);
+  return deriveBoardGraph(parseBoard(text), graph, at);
 }
 
 /** A story of the board by its title, and how many steps it has. */
@@ -101,7 +110,9 @@ function usage(): string {
     `  --step <n>               With --to, open at step n of the path; with --story, at step n of the story. The start is 1.\n` +
     `  --story <title>          A story of the board, at its first step or at --step. Given alone: the step says what is\n` +
     `                           shown. scan board prints a board's stories.\n` +
-    `  --board <board.md>       With --story: the board that tells it (default: the configuration's "board").\n` +
+    `  --told                   With --to: tell the path step by step, in the scan's words, out over the board and in\n` +
+    `                           again where it leads from one system into another. Opens at its first step or at --step.\n` +
+    `  --board <board.md>       With --story or --told: the board (default: the configuration's "board").\n` +
     `How it is drawn:\n` +
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
     `  --layout <layout>        With --3d: structure (by folder, the default) or flow (by the connections among the\n` +
@@ -112,6 +123,7 @@ function usage(): string {
     `  --connections <shown|hidden>  Set Show connections. Omit to use the recipient's setting.\n` +
     `                           In 2D, shown draws every connection of the opened folders and pins, and hidden\n` +
     `                           draws only the pins' own.\n` +
+    `  --words <shown|hidden>   What the code's authors wrote, on the cards (default: shown).\n` +
     `  --code <shown|hidden>    Show Code (default: shown).\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: shown).\n` +

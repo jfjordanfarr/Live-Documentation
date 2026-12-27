@@ -128,7 +128,7 @@ describe("pinTrayRows", () => {
     const css = fs.readFileSync(path.join(__dirname, "../styles/local.css"), "utf8");
     expect(css).toMatch(/\.pin-tray \.pin-tray-toggle:hover[\s\S]*?background:\s*var\(--ground-raised\);[\s\S]*?color:\s*var\(--text-strong\);/u);
     expect(css).toMatch(/\.empty-board-add-lot:hover[\s\S]*?background:\s*var\(--ground-raised\);[\s\S]*?color:\s*var\(--text-strong\);/u);
-    expect(css).toContain(".view-container.portal-settled");
+    expect(css).toContain(".view-container.passage-still");
   });
 
   it("applies dynamic boardLabelOf counts for grouped unmatched stubs and hides Clear all when empty", () => {

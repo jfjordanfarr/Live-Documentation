@@ -156,8 +156,8 @@ export interface CompareAsk { rows: [string, string]; with: string; front: 0 | 1
  * how the sender was looking, which a link carries only because the sender chose to.
  */
 export interface LinkAsk {
-  /** A story of the board and the step it stands at, counted from 0. */
-  story?: { title: string; step: number };
+  /** A story of the board, or a path told by its two ends, and the step it stands at, counted from 0. */
+  story?: { title: string; step: number } | { path: [string, string]; step: number };
   /** 8 lower-case hexadecimal characters tagging the scan or estate the link was made on. */
   scan?: string;
   /** The file the map is about. */

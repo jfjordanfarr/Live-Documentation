@@ -17,6 +17,7 @@ import path from "node:path";
 
 import { backdrop, contrastRatio, parseColour } from "../contrast";
 import { overlapsAmong, textBoxes, truncations } from "../design-audit";
+import { parkPointer } from "../shell-nav";
 import { LOCAL_MAP, localMapStill, readPicture } from "../still-picture";
 import type { Box, Reading, TextFault } from "./reading";
 
@@ -43,6 +44,7 @@ interface Extras {
   frame: Box;
   picture: Box | null;
   edgeSigns: Reading["edgeSigns"];
+  drawnTo: number | null;
   look: string | null;
   mirrored: boolean;
   cards: Array<{ id: string; subject: boolean; pinned: boolean; directory: string | null; standsFor?: string[] }>;
@@ -185,6 +187,7 @@ async function readExtras(page: Page): Promise<Extras> {
         purpose: colourOf([`${subject} .thing-about`])
       },
       frame: toBox(signs.getBoundingClientRect()),
+      drawnTo: getComputedStyle(document.getElementById("view-map")!).overflowY === "visible" ? document.getElementById("views")!.getBoundingClientRect().bottom : null,
       picture: layout ? toBox(layout.getBoundingClientRect()) : null,
       edgeSigns: { above: signs.dataset.above === "true", below: signs.dataset.below === "true", left: signs.dataset.left === "true", right: signs.dataset.right === "true" },
       look: map.dataset.look ?? null,
@@ -214,8 +217,8 @@ const ratio = (tone: { colour: string; layers: string[] } | null): number | null
 export async function readSettled(page: Page, context: { scenario: string; map: string; watch: PageWatch; names: Record<string, Record<string, string>>; shotPath: string }): Promise<Reading> {
   await localMapStill(page);
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-  // The pointer rests at the window's bottom left corner, over no card, so that no hover shapes the reading.
-  await page.mouse.move(1, viewport.height - 1);
+  // The pointer rests on the top bar, over no card, so that no hover shapes the reading.
+  await parkPointer(page);
   await page.waitForTimeout(250);
   const picture = await readPicture(page, LOCAL_MAP, context.names);
   const extras = await readExtras(page);
@@ -243,6 +246,7 @@ export async function readSettled(page: Page, context: { scenario: string; map: 
     address: `${url.pathname}${url.search}`,
     viewport,
     frame: extras.frame,
+    ...(extras.drawnTo === null ? null : { drawnTo: extras.drawnTo }),
     picture: extras.picture,
     edgeSigns: extras.edgeSigns,
     scale: picture.scale,

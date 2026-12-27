@@ -130,8 +130,9 @@ function viewsOf(subject: Subject, bundle: Bundle): View[] {
   const views: View[] = [
     { name: "2d-directory-reading", title: `2D, ${subject.directory || "the root"} open, reading look`, address: snapshot(directory), rest: "2d",
       shots: [{ name: "2d-directory-reading", title: `2D, ${subject.directory || "the root"} open, reading look` }, { name: "2d-key", title: "2D key", selector: "#map-legend" }] },
-    { name: "2d-directory-out-3", title: "2D, three presses out", address: snapshot(directory), rest: "2d", act: page => press(page, "Zoom Out", 3) },
-    { name: "2d-directory-out-full", title: "2D, fully zoomed out", address: snapshot(directory), rest: "2d", act: page => press(page, "Zoom Out", 40) },
+    { name: "2d-directory-out-3", title: bundle.hasBoard ? "2D, stepping back to the board" : "2D, three presses out", address: snapshot(directory), rest: "2d", act: page => press(page, "Zoom Out", 3) },
+    // Where there is a board one steps back until one is at it, and the board has pictures of its own below.
+    ...(bundle.hasBoard ? [] : [{ name: "2d-directory-out-full", title: "2D, fully zoomed out", address: snapshot(directory), rest: "2d" as const, act: (page: Page) => press(page, "Zoom Out", 40) }]),
     { name: "2d-pinned", title: `2D, ${path.posix.basename(subject.pinned)} pinned`, address: snapshot(pinned), rest: "2d" },
     { name: "3d-start", title: "3D at its start", address: snapshot({ ask: {}, start: { picture: "room", arranged: "flow" } }), rest: "3d",
       shots: [{ name: "3d-start", title: "3D at its start" }, { name: "3d-key", title: "3D key", selector: "#map-legend" }] },

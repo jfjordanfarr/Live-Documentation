@@ -190,11 +190,12 @@ test("a card a hover fades sheds its marks by their opacity", async ({ page }) =
   await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);
 });
 
-async function zoomOut(page: Page, presses: number): Promise<void> {
-  for (let press = 0; press < presses; press++) {
-    await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-    await page.waitForTimeout(150);
-  }
+/** As far out as the picture is still read: one press more steps back from it, out to the board (passage.spec.ts). */
+async function zoomFarOut(page: Page): Promise<void> {
+  const map = page.locator("#view-map"), press = (name: string) => page.getByRole("button", { name, exact: true }).click().then(() => page.waitForTimeout(150));
+  for (let i = 0; i < 20 && !await map.evaluate(view => view.hasAttribute("data-stepped-back")); i++) await press("Zoom Out");
+  await press("Zoom In");
+  await expect(map).not.toHaveAttribute("data-stepped-back");
   await localMapSettled(page);
 }
 
@@ -209,7 +210,7 @@ function lineOf(card: Marks, mark: "ring" | "doc"): { width: number; contrast: n
 test("at far zoom, the tests' ring and documented edge keep equal card-space stroke and stay clear of neighbouring cards", async ({ page }) => {
   test.setTimeout(120_000);
   await openGrid(page);
-  await zoomOut(page, 10);
+  await zoomFarOut(page);
   const { cards } = await readMarks(page);
   const rings = cards.filter(card => card.ring.drawn).map(card => ({ id: card.id, ...lineOf(card, "ring") }));
   const edges = cards.filter(card => card.doc.drawn).map(card => ({ id: card.id, ...lineOf(card, "doc") }));

@@ -587,6 +587,7 @@ export interface HeldList {
 /** Every link field that carries a name resolved against the scan. */
 export type LinkField =
   | "subject"
+  | "story"
   | "held"
   | "slice"
   | "to"

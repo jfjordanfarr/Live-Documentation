@@ -74,10 +74,20 @@ export async function closeKnowledgeCenter(page: Page): Promise<void> {
   await expect(button).toHaveAttribute("aria-expanded", "false");
 }
 
-/** Goes out to the World Map by the outermost crumb. */
+/** Goes out to the World Map by the outermost crumb, all the way: until one is there, what one left is still drawn. */
 export async function goToWorldMap(page: Page): Promise<void> {
   if (await activePlace(page) !== "world") await page.locator("#frame-crumbs").getByRole("button", { name: "World Map", exact: true }).click();
   await expectPlace(page, "world");
+  await expect(page.locator("#views[data-passage]")).toHaveCount(0);
+}
+
+/** Opens the pages from here on as a scan without a board gives them: the plan then stands alone, with nowhere to step back to. */
+export async function takeBoardAway(page: Page): Promise<void> {
+  await page.route("**/explorer-data.json", async route => {
+    const response = await route.fetch(), data = await response.json() as Record<string, unknown>;
+    delete data.board;
+    await route.fulfill({ response, json: data });
+  });
 }
 
 /**

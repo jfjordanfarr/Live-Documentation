@@ -267,7 +267,7 @@ test.describe("The way down from the World Map", () => {
   });
 
   for (const [from, to] of [["portal", "sqlserver"], ["sqlserver", "portal"]] as const) {
-    test(`a path asked on the board from ${from} to ${to} is answered with the Local Map's path, whichever way it runs`, async ({ browser }) => {
+    test(`a path asked on the board from ${from} to ${to} is shown there whole, and a press on its files draws them, whichever way it runs`, async ({ browser }) => {
       const { page, close } = await visit(browser, "question");
       await page.evaluate(name => window.__worldMap!.pin("piece", name), from);
       // The bar's first field shows the board's pinned thing, and the second stands as it does on the Local Map.
@@ -279,8 +279,16 @@ test.describe("The way down from the World Map", () => {
       const first = page.locator("#search-destination-results .search-row").first();
       await expect(first.locator(".search-row-name")).toHaveText(to);
       await first.click();
+      // The answer stands on the board the question was asked on: every line of the way, each as bright, and no panel.
+      await expect(page.locator(".story-words")).toHaveText(/^One shortest way: \d+ files in 5 systems\.$/u);
+      await expect(page.locator("#view-world")).toHaveClass(/active/u);
+      const whole = await page.evaluate(() => { const { pinned, pins } = window.__worldMap!.state(); return { pinned, ways: pins.map(pin => pin.id.split(":")[0]) }; });
+      const ways = ["portal>gateway", "gateway>hub", "hub>payments", "payments>sqlserver"];
+      expect(whole).toEqual({ pinned: null, ways: from === "portal" ? ways : [...ways].reverse() });
+      await page.locator(".story-files").click();
       await page.waitForSelector("#view-map.active .node-card");
       await localMapStill(page);
+      await expect(page.locator("#story-card")).toBeHidden();
       // Answered whichever end the board asked from, and told from that end: the report names the two things in the
       // order asked and the files from the first's folder to the second's. (As first built, on 2026-11-22 before the
       // owner's word on the telling, the trial exchanged the ends itself and both cases said "between sqlserver and
@@ -351,10 +359,10 @@ test.describe("The way down from the World Map", () => {
       if (from === "portal") await expect(cold.locator("#map-viewport")).toHaveAttribute("data-reads", "usesFirst");
       else await expect(cold.locator("#map-viewport")).not.toHaveAttribute("data-reads", /.*/u);
       await elsewhere.close();
-      // Back returns to the board with the thing the question started from still pinned.
+      // Back returns to the board and the way it showed.
       await page.goBack();
       await expect(page.locator("#view-world")).toHaveClass(/active/);
-      expect(await boardPin(page)).toEqual({ kind: "piece", id: from });
+      await expect(page.locator(".story-files")).toBeVisible();
       await close();
     });
   }

@@ -11,9 +11,11 @@
  */
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { addressOfRow, formatAddress, type Address } from "@live-documentation/engine/live-docs/address";
+import type { BoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { routeBetween, under, type WalkEnd } from "@live-documentation/engine/live-docs/pathfind";
+import { tellPath } from "@live-documentation/engine/live-docs/story";
 
 import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import {
@@ -60,10 +62,15 @@ export interface LinkRequest {
   step?: number;
   /** A story of the board, by its title, with how many steps the board gives it. */
   story?: { title: string; steps: number };
+  /** Tell the path to `to` step by step, over the board where one says what a system is. */
+  told?: true;
+  onBoard?: BoardGraph;
   /** Names opened into what they are made of (`--made-of`): `file#Symbol`, or `file#Symbol/part/part` to go on into a part. */
   madeOf?: readonly string[];
   /** Omission leaves the recipient's own Show connections setting in effect. */
   connections?: Shown;
+  /** The authors' words on the cards. */
+  words?: Shown;
   /** The Display switches; each not given is as a fresh page has it. */
   display: { code?: Shown; tests?: Shown; assets?: Shown; docs?: Shown; unsupported?: Shown };
 }
@@ -135,6 +142,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
       case "--view-code": parsed.viewCode = true; break;
       case "--connected": parsed.connectedGroup = true; break;
+      case "--told": parsed.told = true; break;
       case "--without-tuning": parsed.withoutTuning = true; break;
       case "--3d": parsed.threeD = true; break;
       case "--layout": {
@@ -145,12 +153,14 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
         parsed.layout = once(parsed.layout, current, value);
         break;
       }
-      case "--connections": {
+      case "--connections":
+      case "--words": {
         const value = optionValue(args, ++index, current).toLowerCase();
         if (value !== "shown" && value !== "hidden") {
-          throw new UsageError("--connections takes shown or hidden.");
+          throw new UsageError(`${current} takes shown or hidden.`);
         }
-        parsed.connections = once(parsed.connections, current, value === "shown");
+        const key = current === "--words" ? "words" : "connections";
+        parsed[key] = once(parsed[key], current, value === "shown");
         break;
       }
       case "--code":
@@ -176,8 +186,8 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && parsed.root !== undefined) {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
   }
-  if (!parsed.help && !parsed.version && parsed.board !== undefined && parsed.storyTitle === undefined) {
-    throw new UsageError("--board names where a story is told; give its title with --story.");
+  if (!parsed.help && !parsed.version && parsed.board !== undefined && parsed.storyTitle === undefined && !parsed.told) {
+    throw new UsageError("--board names where a story is told; give its title with --story, or tell a path with --told.");
   }
   if (!parsed.help && !parsed.version && parsed.viewCode && parsed.base !== undefined) {
     throw new UsageError("--view-code prints a standalone ld:... code and cannot be combined with --base.");
@@ -207,7 +217,7 @@ export function payloadOf(
   const scan = scanHash && SCAN_TAG.test(scanHash) ? { scan: scanHash } : {};
   if (request.story !== undefined) {
     const { title, steps } = request.story, step = request.step ?? 1;
-    if (request.retained.length > 0 || request.subject !== undefined || request.to !== undefined || request.madeOf?.length || request.threeD) {
+    if (request.retained.length > 0 || request.subject !== undefined || request.to !== undefined || request.madeOf?.length || request.threeD || request.told) {
       throw new UsageError("--story opens on what its step is about; give it alone, or with --step.");
     }
     if (step > steps) throw new UsageError(`This story has ${steps} steps. Give --step 1 through ${steps}.`);
@@ -219,6 +229,9 @@ export function payloadOf(
   }
   if (request.to !== undefined && request.retained.length === 0) {
     throw new UsageError("--to names the end of a path from the newest pin; give --pin or --open for its start.");
+  }
+  if (request.told && (request.to === undefined || request.threeD || request.madeOf?.length)) {
+    throw new UsageError("--told tells a path step by step: give its start with --pin or --open and its end with --to, and leave out --3d and --made-of.");
   }
   if (request.step !== undefined && request.to === undefined) {
     throw new UsageError("--step requires a path or a story. Give its destination with --to, or its title with --story.");
@@ -300,6 +313,17 @@ export function payloadOf(
     if (addressText(startThing) === toAddress) {
       throw new UsageError(`--to ${request.to} is the newest pin, where the path starts, so the path would have one end; name another end.`);
     }
+    if (request.told) {
+      const route = routeBetween(graph, walkEndOf(startThing, graph), walkEndOf(destThing, graph));
+      if (!route.steps.length) throw new UsageError("There is no path to tell between these ends.");
+      const { steps } = tellPath(route, graph, request.onBoard), step = (request.step ?? 1) - 1;
+      if (!steps[step]) throw new UsageError(`This path is told in ${steps.length} steps. Give --step 1 through ${steps.length}.`);
+      // What the step is about says what is shown, so nothing else is held.
+      return {
+        ...scan, ask: { story: { path: [addressText(startThing), toAddress], step } },
+        start: { picture: steps[step].all || steps[step].to ? "world" : "cards" }, ...(request.words === false ? { look: { descriptions: false as const } } : {})
+      };
+    }
     if (request.step !== undefined) {
       const { steps } = routeBetween(graph, walkEndOf(startThing, graph), walkEndOf(destThing, graph));
       if (!steps.length) throw new UsageError("There is no path to step through between these endpoints.");
@@ -337,6 +361,7 @@ export function payloadOf(
   if (request.connections !== undefined) {
     look.connections = { map: request.connections };
   }
+  if (request.words === false) look.descriptions = false;
   if (!request.withoutTuning) {
     look.settings = layoutSettingsOf(getDefaultTuning());
   }

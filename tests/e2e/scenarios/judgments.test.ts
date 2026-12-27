@@ -243,6 +243,14 @@ describe("laws, each against a picture that breaks it", () => {
     expect(edgeSignsHonest(reading).findings).toEqual(["a sign says more below, where the picture ends inside the frame", "the picture continues to the left with no sign"]);
   });
 
+  it("a map that goes on under its buttons ends where it is drawn to, not at its frame", () => {
+    const reading = { ...good(), drawnTo: 770 };
+    reading.picture = { x: 140, y: 250, width: 720, height: 490 };
+    expect(edgeSignsHonest(reading).findings).toEqual([]);
+    reading.picture.height = 600;
+    expect(edgeSignsHonest(reading).findings).toEqual(["the picture continues below with no sign"]);
+  });
+
   it("a subject that reaches outside the frame", () => {
     const reading = good();
     reading.cards[1].box.y = 60;

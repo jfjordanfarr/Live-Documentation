@@ -228,7 +228,7 @@ describe("World-Map-matched upright 3D camera limits and resting pose (2026-12-0
     expect(SPATIAL_MAX_POLAR_ANGLE).toBeGreaterThan(Math.PI / 2);
     expect(SPATIAL_MAX_POLAR_ANGLE).toBeLessThan(Math.PI);
     expect(SPATIAL_REST_ELEVATION).toBe(REST_ELEVATION);
-    expect(SPATIAL_REST_AZIMUTH).toBeCloseTo((35 * Math.PI) / 180, 10);
+    expect(SPATIAL_REST_AZIMUTH).toBeCloseTo(Math.PI / 4, 10);
 
     const rest = spatialRestCameraPosition(1000);
     const dist = Math.hypot(rest.x, rest.y, rest.z);
@@ -240,9 +240,9 @@ describe("World-Map-matched upright 3D camera limits and resting pose (2026-12-0
     expect(polar).toBeGreaterThan(SPATIAL_MIN_POLAR_ANGLE);
     expect(polar).toBeLessThan(SPATIAL_MAX_POLAR_ANGLE);
     expect(azimuth).toBeCloseTo(SPATIAL_REST_AZIMUTH, 10);
-    expect(rest.x).toBeGreaterThan(480);
+    // Corner on, as the World Map shows its buildings.
+    expect(rest.x).toBeCloseTo(rest.z, 6);
     expect(rest.y).toBeCloseTo(500, 6);
-    expect(rest.z).toBeGreaterThan(700);
 
     const offset = spatialRestCameraPosition(500, { x: 100, y: -40, z: 200 });
     expect(Math.hypot(offset.x - 100, offset.y + 40, offset.z - 200)).toBeCloseTo(500, 6);

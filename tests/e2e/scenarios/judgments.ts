@@ -332,13 +332,13 @@ export function framedWhole(reading: Reading): Verdict {
 
 /** The signs at the frame's edges are honest: a sign stands at exactly the edges the picture continues past. */
 export function edgeSignsHonest(reading: Reading): Verdict {
-  const { frame, picture, edgeSigns } = reading;
+  const { frame, picture, edgeSigns, drawnTo = bottom(frame) } = reading;
   const past = picture
-    ? { above: picture.y < frame.y - 1, below: bottom(picture) > bottom(frame) + 1, left: picture.x < frame.x - 1, right: right(picture) > right(frame) + 1 }
+    ? { above: picture.y < frame.y - 1, below: bottom(picture) > drawnTo + 1, left: picture.x < frame.x - 1, right: right(picture) > right(frame) + 1 }
     : { above: false, below: false, left: false, right: false };
   // Within a pixel either way the map's own rounding decides, and both answers are honest.
   const near = picture
-    ? { above: Math.abs(picture.y - frame.y) <= 1, below: Math.abs(bottom(picture) - bottom(frame)) <= 1, left: Math.abs(picture.x - frame.x) <= 1, right: Math.abs(right(picture) - right(frame)) <= 1 }
+    ? { above: Math.abs(picture.y - frame.y) <= 1, below: Math.abs(bottom(picture) - drawnTo) <= 1, left: Math.abs(picture.x - frame.x) <= 1, right: Math.abs(right(picture) - right(frame)) <= 1 }
     : { above: false, below: false, left: false, right: false };
   const findings: string[] = [];
   for (const edge of ["above", "below", "left", "right"] as const) {

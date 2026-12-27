@@ -46,7 +46,8 @@ for (const picture of [PICTURES.folder, PICTURES.estate, PICTURES.shelf, PICTURE
     await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 60_000 });
     await searched(page);
     await picture.presses(page);
-    await zoomOutSteps(page, 3);
+    // A third press would step back from a picture shown whole (passage.spec.ts).
+    await zoomOutSteps(page, 2);
     await picture.presses(page);
     const record = await recordOf(page);
     expect(record, "the search adopted a picture with the oracle on").not.toBeNull();

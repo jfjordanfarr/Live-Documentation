@@ -554,10 +554,29 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    inside, the map's own ground, lit about the cards that carry openings. A light palette is a drawing and has none of it. */
 html:not([data-ground="light"]) #views:has(> #view-map[data-walled]) > :is(#view-map, .perspective-ground) { --map-ground: var(--world-light-page); --daylight-rgb: var(--world-light-board-rgb); --daylight: 0.125; }
 html:not([data-ground="light"])[data-world-sky="dark"] #views:has(> #view-map[data-walled]) > :is(#view-map, .perspective-ground) { --map-ground: var(--world-dark-page); --daylight-rgb: var(--doorway-moon-beam-rgb); --daylight: 0.085; }
+/* The board lies round the plan or the room (views/passageStage.ts). A wall is the floor's edge, and outside it one sees
+   the board at once; a picture without one, and a drawing on paper, keep their own ground until one steps back from
+   them. How far back one stands is said to what shows it alone, so that no card is styled again on the way. */
+@property --back { syntax: "<number>"; inherits: false; initial-value: 0; }
+#views:has(> #view-world.lies-round) > #view-map { --own-ground: color-mix(in srgb, var(--map-ground) calc((1 - 6 * var(--back)) * 100%), transparent); background: var(--own-ground); box-shadow: 0 var(--strip) 0 0 var(--own-ground); border-bottom-color: transparent; }
+html:not([data-ground="light"]) #views:has(> #view-world.lies-round) > #view-map[data-walled] { --own-ground: transparent; }
+/* The buttons float, and the plan goes on under them to the edge of the window; the hand reaches it there, too. */
+@media screen { #views:has(> #view-world.lies-round) > :where(#view-map) { overflow: visible; clip-path: inset(0 0 calc(-1 * var(--strip))); } }
+#views:has(> #view-world.lies-round) > #view-map::before { content: ""; position: absolute; inset: 100% 0 auto; height: var(--strip); }
+#views:has(> #view-world.lies-round) > #name-line { background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.24); }
+#view-map[data-stepped-back] #map-viewport { pointer-events: none; }
+#view-map[data-stepped-back] .is-wall > .local-membrane > .local-membrane-shape { fill: var(--ground-page); }
+#view-map[data-stepped-back]:not([data-walled]) .local-layout { background: var(--ground-page); border-radius: 10px; }
+#view-map[data-stepped-back] > :is(.map-edges, .map-cut-signs, .map-exit-portals) { display: none; }
+/* The room's canvas is clear where the board shows round it. While the plan turns into the room the one that comes waits unseen. */
+#views:has(> #view-world.lies-round) > :is(#view-graph, .perspective-ground), #views:has(> #view-world.lies-round) #graph-svg { background: transparent; }
+#view-graph[data-stepped-back] #graph-svg :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { opacity: 0; pointer-events: none; }
+#views:has(> #view-world.lies-round):has(> .perspective-held) > .view-container.active:not(.perspective-held), body:has(> .perspective-transition[data-surrounded]) #views > .view-container.active:is(#view-map, #view-graph) { clip-path: inset(50%); }
 html:not([data-ground="light"]) #view-map .is-wall > .local-membrane > .local-membrane-shape { fill: var(--ground-page); }
 html[data-ground="light"] .daylight { display: none; }
 .daylight { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none; }
-.daylight > i { position: absolute; border-radius: 50%; opacity: var(--strength, 1); background: radial-gradient(closest-side, rgba(var(--daylight-rgb), var(--daylight)), rgba(var(--daylight-rgb), calc(var(--daylight) * 0.62)) 30%, rgba(var(--daylight-rgb), calc(var(--daylight) * 0.22)) 64%, transparent); }
+/* The light has some of the colour of the ground outside, which the building's region gives it (passageStage.ts). */
+.daylight > i { --light: color-mix(in srgb, rgb(var(--daylight-rgb)) 40%, var(--ground-outside, rgb(var(--daylight-rgb)))); --of: calc(var(--daylight) * 100%); position: absolute; border-radius: 50%; opacity: var(--strength, 1); background: radial-gradient(closest-side, color-mix(in srgb, var(--light) var(--of), transparent), color-mix(in srgb, var(--light) calc(var(--of) * 0.62), transparent) 30%, color-mix(in srgb, var(--light) calc(var(--of) * 0.22), transparent) 64%, transparent); }
 .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; }
 .local-membrane-inner { fill: none; stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; stroke-opacity: 0.85; pointer-events: none; }
 .local-directory-band[data-nested-repo="empty"] > .local-membrane > .local-membrane-shape,
@@ -1189,17 +1208,18 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    invisible, measured 2026-10-30); an honest indication of hidden content, which the frame starts a tall picture at the
    top like a page and leaves to say the rest (the owner's choice, 2026-10-30). The element stands over the map layer,
    untransformed, and takes no pointer events. */
-.map-edges { position: absolute; z-index: 30; pointer-events: none; overflow: hidden; }
+.map-edges { position: absolute; z-index: 30; pointer-events: none; }
 /* The map ends above its persistent controls, so tall cards can be panned clear of the toolbar. */
-body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-room)); border-bottom: 1px solid var(--line-border); }
+#view-map { --strip: 0px; }
+body.zoom-controls-active #view-map { --strip: calc(70px + var(--history-room)); height: calc(100% - var(--strip)); border-bottom: 1px solid var(--line-border); }
 #view-map:focus { outline: none; }
 #view-map:focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 @media (max-width: 760px) {
-  body.zoom-controls-active #view-map { height: calc(100% - 128px - var(--history-room)); }
+  body.zoom-controls-active #view-map { --strip: calc(128px + var(--history-room)); }
 }
 .map-edge { position: absolute; opacity: 0; transition: opacity .25s ease; }
 .map-edge-above { left: var(--content-left, 0); right: var(--content-right, 0); top: 0; height: 56px; background: linear-gradient(to bottom, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
-.map-edge-below { left: var(--content-left, 0); right: var(--content-right, 0); bottom: 0; height: 56px; background: linear-gradient(to top, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
+.map-edge-below { left: var(--content-left, 0); right: var(--content-right, 0); bottom: var(--under, 0); height: 56px; background: linear-gradient(to top, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
 .map-edge-left { top: var(--content-top, 0); bottom: var(--content-bottom, 0); left: 0; width: 48px; background: linear-gradient(to right, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
 .map-edge-right { top: var(--content-top, 0); bottom: var(--content-bottom, 0); right: 0; width: 48px; background: linear-gradient(to left, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
 .map-edges[data-above="true"] .map-edge-above, .map-edges[data-below="true"] .map-edge-below,
@@ -1535,59 +1555,13 @@ html[data-ground="light"] .directory-conduit {
 #map-viewport[data-comparing] #map-container .symbol-anchor[data-comparison-port] { visibility: visible; opacity: 1; }
 [data-comparison-active] .symbol-label-wrapper { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 
-/* The way between the World Map and the inside of a building (views/buildingCrossing.ts): the map one leaves stays drawn
-   under the one that comes, which is seen through the opening and is never moved itself, since it measures itself. */
-.view-container.portal-source {
-    opacity: 1;
-    content-visibility: visible;
-    transition: none;
-    z-index: 102;
-}
-.view-container.portal-source:not(.active) {
-    pointer-events: none;
-}
-.view-container.portal-dest {
-    opacity: 1;
-    content-visibility: visible;
-    transition: none;
-    z-index: 103;
-}
-#view-map.portal-dest {
-    background: var(--map-ground);
-}
-#view-graph.portal-dest {
-    background: var(--ground-surface);
-}
-.view-container.portal-settled {
-    transition: none !important;
-}
-.portal-crossing {
-    position: fixed;
-    inset: 0;
-    z-index: 105;
-    pointer-events: none;
-    overflow: hidden;
-}
-/* The 2D map's zoom buttons stand from the start of the way in, as the bar beside them does. */
-body:has(.portal-dest) #controls { z-index: 104; }
-/* The board going out of sight behind a building one enters (buildingCrossing.ts): over the board and under the inside. */
-.building-crossing-veil {
-    position: absolute;
-    inset: 0;
-    z-index: 102;
-    pointer-events: none;
-}
-.portal-crossing svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-    .portal-crossing { display: none; }
-}
+/* The way between the World Map and the inside of a building (views/passageStage.ts): the inside is drawn over the board
+   for as long as it lasts, also when it is the one being left. */
+.view-container.in-passage { opacity: 1; content-visibility: visible; transition: none; z-index: 103; }
+#views[data-passage="out"] .in-passage { pointer-events: none; }
+.view-container.passage-still { transition: none !important; }
+.door-mark { position: fixed; inset: 0; z-index: 105; pointer-events: none; overflow: hidden; }
+.door-mark svg { display: block; width: 100%; height: 100%; }
 
 /* Ground-level "+ Add another folder" lot in the standalone browser scanner's World Map, staying clear of both
    the pinned evidence card on the bottom-left and the unified Pin Tray on the bottom-right. */
@@ -1844,7 +1818,7 @@ body.local-map-active .local-help.on {
 }
 @media print {
     .empty-board-add-lot,
-    .portal-crossing,
+    .door-mark,
     .local-help-btn,
     .local-help { display: none !important; }
 }

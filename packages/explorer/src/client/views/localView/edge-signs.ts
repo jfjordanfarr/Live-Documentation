@@ -15,6 +15,8 @@ import type { MapTransform } from "./types";
 export interface FramePlace extends Frame {
   left: number;
   top: number;
+  /** How far the map is drawn on past the frame's bottom, under buttons that float on it. */
+  under?: number;
 }
 
 /** The signs' element and the one way to move them. */
@@ -42,15 +44,18 @@ export function createEdgeSigns(view: HTMLElement): EdgeSigns {
   return {
     element,
     update(content, transform, frame, shaded = content) {
+      // The map goes on under buttons that float on it, and its signs with it: past the frame, which every fit keeps to.
+      const { under = 0 } = frame;
       Object.assign(element.style, { left: `${frame.left}px`, top: `${frame.top}px`, width: `${frame.width}px`, height: `${frame.height}px` });
-      const edges = content ? hiddenEdges(content, transform, frame) : { above: false, below: false, left: false, right: false };
+      const edges = content ? hiddenEdges(content, transform, { ...frame, height: frame.height + under }) : { above: false, below: false, left: false, right: false };
       if (shaded) {
         const { x, y, k } = transform;
         element.style.setProperty("--content-left", `${Math.max(0, x + shaded.left * k)}px`);
         element.style.setProperty("--content-right", `${Math.max(0, frame.width - x - shaded.right * k)}px`);
         element.style.setProperty("--content-top", `${Math.max(0, y + shaded.top * k)}px`);
-        element.style.setProperty("--content-bottom", `${Math.max(0, frame.height - y - shaded.bottom * k)}px`);
+        element.style.setProperty("--content-bottom", `${Math.max(-under, frame.height - y - shaded.bottom * k)}px`);
       }
+      element.style.setProperty("--under", `${-under}px`);
       element.dataset.above = String(edges.above);
       element.dataset.below = String(edges.below);
       element.dataset.left = String(edges.left);

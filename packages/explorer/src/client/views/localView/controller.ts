@@ -18,6 +18,7 @@ import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { fileAllowedByFilters, isShowConnectionsEnabled, type CardArrangement, type InspectionTarget } from "../../types";
 import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
+import { ABOVE, wayBackOf, type FloorSeen, type FloorView, type WayBack } from "../passage";
 import { EMPTY_PIN_SET, INTERNAL_SYMBOL, isSymbolPinned as isExplorationPin, retainFile, type PinSet } from "../pin-state";
 import {
   buildNormalizedAnchorKey,
@@ -567,6 +568,7 @@ export class LocalViewController implements LocalViewApi {
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const frame = this.viewport.getBoundingClientRect();
       if (this.pinch.distance > 0 && distance > 0) {
+        this.zoomsByHand();
         zoomAtPointFn(this.runtime, mid.x - frame.left, mid.y - frame.top, Math.log(distance / this.pinch.distance), () => this.updateMapTransform());
       }
       this.mapTransform = { ...this.mapTransform, x: this.mapTransform.x + mid.x - this.pinch.x, y: this.mapTransform.y + mid.y - this.pinch.y };
@@ -590,6 +592,7 @@ export class LocalViewController implements LocalViewApi {
     }
     this.beginCameraGesture();
     this.wholeFitPose = null;
+    this.zoomsByHand();
     handleWheelFn(this.runtime, event, () => this.updateMapTransform());
     this.watchCamera();
   };
@@ -943,6 +946,7 @@ export class LocalViewController implements LocalViewApi {
     this.wholeFitPose = null;
     this.cancelInertia();
     this.runtime.mapUserAdjusted = true;
+    this.zoomsByHand();
     const frame = this.frameRect();
     const viewRect = this.viewport.getBoundingClientRect();
     const cx = frame.left - viewRect.left + frame.width / 2;
@@ -1024,6 +1028,7 @@ export class LocalViewController implements LocalViewApi {
       return;
     }
     this.renderOwed = false;
+    this.standFlat();
     this.leaveFolders();
     // Apply pending toolbar displacement before capturing the visible subject.
     this.keepContentPutWhenLayerMoves();
@@ -1599,6 +1604,12 @@ export class LocalViewController implements LocalViewApi {
     this.layouts++;
     // While the picture's plane turns, a measurement of the page is not the layout's: the wires wait for its rest.
     if (this.mirrorMotion?.holdsWires) return;
+    this.standFlat();
+    this.drawWires();
+    this.restand();
+  }
+
+  private drawWires(): void {
     const { things, pose } = this.stage ?? {};
     if (things && pose) {
       drawPicture(this, this.stage!);
@@ -2524,6 +2535,7 @@ export class LocalViewController implements LocalViewApi {
     this.pendingFit = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
+    this.zoomsByHand();
     zoomByFactorFn(this.runtime, 1.2, () => this.updateMapTransform());
   }
 
@@ -2534,6 +2546,7 @@ export class LocalViewController implements LocalViewApi {
     this.pendingFit = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
+    this.zoomsByHand();
     zoomByFactorFn(this.runtime, 1 / 1.2, () => this.updateMapTransform());
     this.keepWholeAtFloor();
   }
@@ -2953,7 +2966,9 @@ export class LocalViewController implements LocalViewApi {
    * gesture or a move holds the camera.
    */
   private updateZoomFloor(): void {
-    const floor = farthestScale(this.contentBounds, this.zoomFrame, this.readingReferenceScale);
+    const picture = this.zoomFrame && this.options.stepsBack?.() ? this.floorBox() : null, ladder = farthestScale(this.contentBounds, this.zoomFrame, this.readingReferenceScale);
+    // Where the picture is a building of the board, one can step back until one is at the board.
+    const floor = picture ? this.wayBack(picture, this.zoomFrame!).far / Math.max(picture.width, picture.height) : ladder;
     this.runtime.zoomFloor = floor;
     const runtime = this.runtime, moving = runtime.isDragging || this.pinch !== null || runtime.mapInertiaFrame !== 0 || runtime.mapAnimationTarget !== null || !!this.stage?.move;
     if (floor !== null && !moving && this.mapTransform.k < floor && !atScale(this.mapTransform.k, floor) && this.zoomFrame) {
@@ -3004,10 +3019,8 @@ export class LocalViewController implements LocalViewApi {
       viewport.style.setProperty("--k", this.mapTransform.k.toFixed(3));
       if (this.mapTransform.k >= FAR.titlesGrow) delete viewport.dataset.far;
       else viewport.dataset.far = this.mapTransform.k >= FAR.namesGo ? "names" : "titles";
-      viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
-      if (this.revealKeyboardFocus()) {
-        viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
-      }
+      this.restand();
+      if (!this.lying && this.revealKeyboardFocus()) this.restand();
     }
     const place = this.framePlaceForFrame();
     this.edgeSigns.update(this.contentRoot ? this.contentBounds : null, this.mapTransform, place, this.shadedBounds);
@@ -3055,6 +3068,79 @@ export class LocalViewController implements LocalViewApi {
     });
   }
 
+  /** The picture's floor, its wall or, without one, all that it draws, in the map's own units, and the pose it was read from. */
+  private floor: { pose: Pose; mirrored: boolean; box: Bounds } | null = null;
+  /** Whether the picture lies among what is round it, and is not to be read. */
+  private lying = false;
+
+  private floorBox(): Bounds | null {
+    const pose = this.stage?.pose, mirrored = isMirrored(effectiveReads(this.options.state));
+    if (!pose) return null;
+    if (this.floor?.pose !== pose || this.floor.mirrored !== mirrored) {
+      const box = this.wallBounds(pose) ?? this.pictureBounds(pose), across = mirrored ? 2 * (this.contentRoot?.offsetLeft ?? 0) + pose.pictureWidth - box.right - box.left : 0;
+      if (!this.lying) this.handScale = null;
+      this.floor = { pose, mirrored, box: { ...box, left: box.left + across, right: box.right + across } };
+    }
+    return this.floor.box;
+  }
+
+  /** How far one steps back from a floor like this, whose whole picture this frame can show. */
+  private wayBack(floor: Bounds, frame: Frame): WayBack {
+    const whole = wholeTransform(this.contentBounds ?? floor, frame, this.readingReferenceScale).k;
+    return wayBackOf(Math.max(floor.width, floor.height) * Math.min(whole, this.handScale ?? this.mapTransform.k));
+  }
+  /**
+   * The nearest that a hand has had this picture since it began to zoom, or nothing where none has: one steps back by
+   * hand alone, and a picture that turns small under a press, or is framed small by us, stays before one.
+   */
+  private handScale: number | null = null;
+  private zoomsByHand(): void {
+    this.handScale = Math.max(this.handScale ?? 0, this.mapTransform.k);
+    this.updateZoomFloor();
+  }
+
+  /** The picture's floor as it stands on the screen, seen straight from above. */
+  floorSeen(): FloorSeen | null {
+    const floor = this.floorBox(), place = floor && this.framePlaceForFrame(), view = this.cachedViewOrigin, { x, y, k } = this.mapTransform;
+    return floor && place && view ? { camera: ABOVE, size: k * Math.max(floor.width, floor.height),
+      at: [view.left + place.left + x + k * (floor.left + floor.width / 2), view.top + place.top + y + k * (floor.top + floor.height / 2)] } : null;
+  }
+
+  /** The picture is measured on the page as it stands in the plane of the screen; {@link restand} lays it again. */
+  private standFlat(): void {
+    const layer = this.container.parentElement, { x, y, k } = this.mapTransform;
+    if (layer && this.lying) layer.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${k})`;
+  }
+
+  /** Stands the layer where the camera has it: in the plane of the screen or, seen from farther back, among what lies round it. */
+  restand(): void {
+    const layer = this.container.parentElement, { x, y, k } = this.mapTransform;
+    if (!layer) return;
+    const floor = this.options.lay && this.floorBox(), seen = floor && this.floorSeen();
+    let laid: string | null = null;
+    if (floor && seen) {
+      const frame = this.framePlaceForFrame(), view = this.cachedViewOrigin!;
+      laid = this.options.lay!({ box: floor, origin: [view.left + frame.left, view.top + frame.top], wayBack: this.wayBack(floor, frame), size: seen.size, at: seen.at });
+    }
+    if (laid && !this.lying) this.wireAnswers.close();
+    this.lying = laid !== null;
+    layer.style.transform = laid ?? `translate3d(${x}px, ${y}px, 0) scale(${k})`;
+  }
+
+  /** Stand the camera so that the picture's floor is this large on the screen, its middle here; with nothing, so that the whole picture shows. */
+  standAt(standing: Pick<FloorView, "size" | "at"> | null): void {
+    const floor = this.floorBox(), place = this.framePlace(), view = this.cachedViewOrigin;
+    if (!floor || !view) return;
+    cancelAnimationFrame(this.runtime.mapAnimationFrame);
+    this.runtime.mapAnimationTarget = null;
+    this.cancelInertia();
+    if (standing) {
+      const k = standing.size / Math.max(floor.width, floor.height);
+      this.mapTransform = { k, x: standing.at[0] - view.left - place.left - k * (floor.left + floor.width / 2), y: standing.at[1] - view.top - place.top - k * (floor.top + floor.height / 2) };
+    } else this.mapTransform = wholeTransform(this.contentBounds ?? floor, place, this.readingReferenceScale);
+    this.updateMapTransform();
+  }
+
   /** Pan only as far as the focused command needs, including while its native row is moving. */
   private revealKeyboardFocus(): boolean {
     const target = this.keyboardFocusTarget;
@@ -3093,7 +3179,8 @@ export class LocalViewController implements LocalViewApi {
     this.cachedViewOrigin = { left: view.left, top: view.top };
     const left = layer.offsetLeft, top = layer.offsetTop, width = layer.offsetWidth, height = layer.offsetHeight;
     const frame = { left: view.left + left, top: view.top + top, right: view.left + left + width, bottom: view.top + top + height, width };
-    return { left, top, width: width - this.coveredWidth(frame), height: this.uncoveredHeight(frame) };
+    const open = this.uncoveredHeight(frame), under = this.options.stepsBack?.() ? this.viewport.parentElement!.getBoundingClientRect().bottom - frame.top - open : 0;
+    return { left, top, width: width - this.coveredWidth(frame), height: open, under };
   }
 
   /**

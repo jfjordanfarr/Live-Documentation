@@ -1,6 +1,6 @@
 # Words on the card, or only in the panel
 
-December 27, 2026. The owner's question of the evening before: "What would happen if we only had the text appearing in the "panel" … for where the docstring text at file level and symbol level is displayed?" Nothing is decided. The **Descriptions** button in the lower dock and the link's own setting already take the words off every card, so both pictures are one link.
+December 27, 2026. The owner's question of the evening before: "What would happen if we only had the text appearing in the "panel" … for where the docstring text at file level and symbol level is displayed?" **Decided the same day: they stay, on by default, and a link may say either** ([the owner](../../2026-12-27.1.md)). The **Descriptions** button in the lower dock and the link's own setting already take the words off every card, so both pictures are one link.
 
 ![Three files of this repository held. Left: words on the cards. Right: words off. Below: the same after a press on one name](words-on-and-off.jpg)
 

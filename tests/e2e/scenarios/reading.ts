@@ -139,6 +139,8 @@ export interface Reading {
   viewport: { width: number; height: number };
   /** The frame the map fits into: the edge signs' element, which stands exactly over it. */
   frame: Box;
+  /** How far down the window the map is drawn, where it goes on past its frame under buttons that float on it. */
+  drawnTo?: number;
   /** The whole picture's box, `.local-layout`; null on an empty map. */
   picture: Box | null;
   /** Which edges the map says the picture continues past. */

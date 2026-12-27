@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { persistedNavKey } from "../../packages/explorer/src/client/persistence/local-storage";
 import { folderAddress, linkCode, linkOf, pathLink, rowAddress } from "./link-state";
 import { usePackageBoard } from "./package-board";
-import { activePlace, crumbNames, currentCrumb, enterBuilding, expectPlace, expectSubject, goToLocalMap, goToWorldMap, knowledgeCenterButton, openKnowledgeCenter, openTuning, subjectPath } from "./shell-nav";
+import { activePlace, crumbNames, currentCrumb, enterBuilding, expectPlace, expectSubject, goToLocalMap, goToWorldMap, knowledgeCenterButton, openKnowledgeCenter, openTuning, subjectPath, takeBoardAway } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 const SUBJECT = "packages/explorer/src/client/index.ts";
@@ -222,12 +222,7 @@ test("a bundle whose docs declare one entry point lands on it", { tag: "@alone" 
 });
 
 test("a bundle without a board lands on the Local Map", async ({ page }) => {
-  await page.route("**/explorer-data.json", async route => {
-    const response = await route.fetch();
-    const bundle = await response.json();
-    delete bundle.board;
-    await route.fulfill({ response, json: bundle });
-  });
+  await takeBoardAway(page);
   await page.goto("/");
   await ready(page, "2d");
 });

@@ -379,7 +379,9 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
 | `--to <path[#symbol]>` | Path destination from the last `--pin` or `--open`. Name a different endpoint. The link carries the question even if the scan can establish only a file path |
 | `--story <title>` | A story of the board, at its first step or at `--step`. Give it alone. `scan board` prints a board's stories |
-| `--board <board.md>` | With `--story`: the board that tells it, in place of the configuration's |
+| `--told` | With `--to`: tell the path step by step, each step in the scan's own words, out over the board and in again where it leads from one system into another. Opens at the first step or at `--step` |
+| `--board <board.md>` | With `--story` or `--told`: the board, in place of the configuration's |
+| `--words <shown\|hidden>` | What the code's authors wrote, on the cards (default: shown) |
 | `--step <n>` | With `--to` or `--story`, start at a particular step. Count from 1 in the order asked. The command checks the path and position. The Explorer opens at the start if that file or symbol no longer matches that step |
 | `--made-of <path#symbol[/part/part]>` | Open a name into what it is made of, or go on into a part of it, as far down as the scan goes (repeatable). Its file is pinned where it is not. `inspect --made-of` prints the parts there are, and a part that opens into nothing is refused with those that do. For the 2D map only |
 | `--3d` | Open in 3D Local Map (default: 2D) |

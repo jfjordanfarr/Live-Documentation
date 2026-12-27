@@ -1967,7 +1967,7 @@ body.force-graph-active #spatial-legend { display: block; }
     color: var(--text-strong);
 }
 
-/* The bar at the top turns with the way in and out of a building (buildingCrossing.ts): bright over the sunny board, dark
+/* The bar at the top turns with the way in and out of a building (passageStage.ts): bright over the sunny board, dark
    inside. Registered as colours, the meanings it draws with pass from the one to the other together, words and ground. */
 @property --ground-page { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --ground-deep { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -3507,6 +3507,8 @@ body.zoom-controls-active #name-line { left: 150px; }
 .story-card button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 .story-when { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--signal-change, var(--text-normal)); }
 .story-words { margin: 4px 8px 10px 0; font-size: 17px; line-height: 1.42; overflow-wrap: anywhere; }
+/* The files of a whole way, which a press opens. */
+.story-card .story-files { display: inline; width: auto; height: auto; font: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--line-interactive); text-underline-offset: 3px; border-radius: 3px; }
 .story-fault { margin: 0 8px 10px 0; color: var(--signal-caution, var(--text-muted)); }
 .story-foot { display: flex; align-items: center; gap: 6px; margin-left: -8px; }
 .story-foot .story-next { width: 52px; height: 40px; border: 1px solid var(--line-interactive); color: var(--text-normal); }

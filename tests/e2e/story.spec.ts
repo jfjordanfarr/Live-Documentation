@@ -6,6 +6,8 @@ import path from "node:path";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 
 import { filesHeld, linkCode, linkOf } from "./link-state";
+import { choose } from "./search-bar";
+import { localMapStill } from "./still-picture";
 
 const ESTATE = "/samples/estate/index.html";
 const [story] = parseBoard(readFileSync(path.resolve(__dirname, "../integration/programs/csharp/estate/board.md"), "utf8")).stories!;
@@ -20,7 +22,7 @@ async function open(page: Page, query = "?view=world"): Promise<void> {
 async function stands(page: Page, step: number): Promise<void> {
   await expect(page.locator(".story-count")).toHaveText(`${step} / ${story.steps.length}`);
   await expect(page.locator(".story-words")).toHaveText(story.steps[step - 1].words);
-  await expect(page.locator("#portal-crossing")).toHaveCount(0);
+  await expect(page.locator("#views[data-passage]")).toHaveCount(0);
 }
 
 test("a story is told from the board into the files and back with one arrow that never moves", async ({ page }) => {
@@ -112,4 +114,43 @@ test("a wire that a step stands on says the step's sentence in its own panel, wi
   await expect(card(page)).toBeHidden();
   await pin("gateway", "contracts");
   await expect(page.locator("#view-world .world-evidence .ev-about"), "a wire nobody wrote about says nothing of ours").toHaveCount(0);
+});
+
+test("a path found in the files is told step by step, out over the board and in again, and its link opens at the step", async ({ page }) => {
+  const [from, to] = ["Portal/Scripts/portal.js", "Database/Oracle/CENTRAL.ACCOUNT.sql"];
+  await page.goto(`${ESTATE}?s=${linkCode({ held: [from], start: "cards" })}`);
+  await localMapStill(page);
+  await choose(page, "destination", "CENTRAL.ACCOUNT", { file: to });
+  await expect(page.locator("#pathfind-status")).toHaveText(/^Path found: 12 files/u);
+  await page.getByRole("button", { name: "Tell this path step by step" }).click();
+  const words = page.locator(".story-words"), count = page.locator(".story-count"), crossed = () => expect(page.locator("#views[data-passage]")).toHaveCount(0);
+  await expect(words).toHaveText("12 files in 6 systems.");
+  await crossed();
+  expect((await onBoard(page)).held.map(id => id.split(":")[0])).toEqual(["portal>gateway", "gateway>hub", "hub>payments", "payments>sqlserver", "sqlserver>oracle"]);
+  await expect.poll(() => page.evaluate(() => ["portal", "oracle"].every(name => window.__worldMap!.lidCorners(name).every(([x, y]) => x > 0 && x < innerWidth && y > 0 && y < innerHeight))), { message: "both ends of the whole way are in view" }).toBe(true);
+
+  // The first file by its own words, the next by the names that lead to it, and the way into the next system on the board.
+  await next(page).click();
+  await expect(words).toHaveText("Drives the payment form without postbacks.");
+  await crossed();
+  await expect.poll(() => filesHeld(linkOf(page))).toEqual([from]);
+  await page.locator(".story-way").fill("5");
+  await expect(words).toHaveText("GatewayClient.cs uses GET api/payments/{paymentId} and POST api/payments.");
+  await expect.poll(async () => (await onBoard(page)).pinned).toMatch(/^portal>gateway:/u);
+  await crossed();
+  await next(page).click();
+  await expect(words).toHaveText("PaymentsController.cs offers GET api/payments/{paymentId} and POST api/payments.");
+  await crossed();
+  await expect.poll(() => linkOf(page).story).toEqual({ path: [from, to], step: 5 });
+
+  const address = page.url();
+  await page.goto("about:blank");
+  await page.goto(address);
+  await expect(count).toHaveText("6 / 18");
+  await expect(page.locator('#map-container .node-card[data-id="Gateway/Controllers/PaymentsController.cs"]').first()).toBeInViewport();
+  await page.locator(".story-way").fill("1");
+  await crossed();
+  await page.locator(".story-files").click();
+  await expect(page.locator("#pathfind-status"), "its files, all in one picture").toHaveText(/^Path found: 12 files/u);
+  await expect(card(page)).toBeHidden();
 });
