@@ -102,3 +102,14 @@ test("the Knowledge Center begins with the board's stories", async ({ page }) =>
   await stands(page, 1);
   await expect(page.locator("#sources-container")).toBeHidden();
 });
+
+test("a wire that a step stands on says the step's sentence in its own panel, with no story running", async ({ page }) => {
+  const step = story.steps.find(({ at, to }) => at === "gateway" && to === "hub")!;
+  await open(page);
+  const pin = (from: string, to: string): Promise<void> => page.evaluate(([from, to]) => { const world = window.__worldMap!; world.pin("road", world.roads().find(id => id.startsWith(`${from}>${to}:`))!); }, [from, to]);
+  await pin("gateway", "hub");
+  await expect(page.locator("#view-world .world-evidence .ev-about")).toHaveText(step.words);
+  await expect(card(page)).toBeHidden();
+  await pin("gateway", "contracts");
+  await expect(page.locator("#view-world .world-evidence .ev-about"), "a wire nobody wrote about says nothing of ours").toHaveCount(0);
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crossingAt, DARK_AT, openingAt, openingOf, orderQuadCorners, outlineOf, rectQuad, type CrossingPoint } from "./buildingCrossing";
+import { between, crossingAt, DARK_AT, openingAt, openingOf, orderQuadCorners, outlineOf, rectQuad, type CrossingPoint } from "./buildingCrossing";
 
 const corners: CrossingPoint[] = [[400, 160], [460, 190], [400, 220], [340, 190]];
 const room = rectQuad({ left: 100, top: 100, right: 1100, bottom: 700 });
@@ -11,8 +11,8 @@ describe("the way into a building", () => {
   const steps = Array.from({ length: 101 }, (_, i) => crossingAt(i / 100));
 
   it("begins as the board stood and ends as the inside stands", () => {
-    expect(steps[0]).toEqual({ grown: 0, dark: 0, gone: 0, open: false });
-    expect(steps[100]).toEqual({ grown: 1, dark: 0, gone: 1, open: true });
+    expect(steps[0]).toEqual({ grown: 0, dark: 0, gone: 0, open: false, mark: 0, seen: 1 });
+    expect(steps[100]).toEqual({ grown: 1, dark: 0, gone: 1, open: true, mark: 1, seen: 0 });
   });
 
   it("never shows the inside through a roof that has yet to darken, and grows without turning back", () => {
@@ -25,8 +25,8 @@ describe("the way into a building", () => {
   });
 
   it("stands dark over the plan, with the board out of sight, before the files come out of the dark", () => {
-    const { grown, ...rest } = crossingAt(DARK_AT);
-    expect(rest).toEqual({ dark: 1, gone: 1, open: true });
+    const { grown, dark, gone, open } = crossingAt(DARK_AT);
+    expect({ dark, gone, open }).toEqual({ dark: 1, gone: 1, open: true });
     expect(grown).toBeGreaterThan(0.98);
     expect(crossingAt(DARK_AT + 0.2).dark).toBeLessThan(1);
   });
@@ -45,6 +45,20 @@ describe("the opening", () => {
     const { opening, scale, dx, dy } = openingAt(box, plan, 0.4);
     expect(scale).toBeGreaterThan(1);
     expect([box.middle[0] + dx, box.middle[1] + dy]).toEqual(opening.middle);
+  });
+});
+
+describe("a door's mark", () => {
+  it("is still seen when it reaches its row, and gone when the picture stands", () => {
+    const arrived = Array.from({ length: 101 }, (_, i) => crossingAt(i / 100)).find(({ mark }) => mark === 1)!;
+    expect(arrived.seen).toBe(1);
+  });
+
+  it("turns from the shape on the wall into that of the pin", () => {
+    const pin = { ...openingOf(rectQuad({ left: 0, top: 0, right: 10, bottom: 10 }), true) };
+    expect(between(drum, pin, 0)).toEqual(drum);
+    expect(between(drum, pin, 1)).toEqual(pin);
+    for (const [x, y] of outlineOf(between(drum, pin, 1))) expect(Math.hypot(x - 5, y - 5)).toBeCloseTo(5);
   });
 });
 

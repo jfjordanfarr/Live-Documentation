@@ -1,12 +1,15 @@
 /**
  * The way into a building of the World Map and out of it, as one steps from the sun into a room. The board draws near,
- * the building's roof opens on a dark inside, that inside grows into the plan of the room, and the files come out of the
- * dark as eyes get used to it. What lies round the plan is what lay round the board (daylight.ts), so nothing outside
- * changes but that it goes out of sight. Out of a building the same runs back.
+ * the building's roof opens on a dark inside, or the door one goes in by does, that inside grows into the plan of the
+ * room, and the files come out of the dark as eyes get used to it. A door's mark goes along to the row that serves it.
+ * What lies round the plan is what lay round the board (daylight.ts), so nothing outside changes but that it goes out
+ * of sight. Out of a building the same runs back.
  *
  * Until December 27 a picture that stood still was wiped open over a board that stood still, in 380 ms, which the owner
  * found "extremely sudden and surprising".
  */
+
+import { mix } from "../palette";
 
 /** A place on the screen, in CSS pixels. */
 export type CrossingPoint = readonly [number, number];
@@ -34,12 +37,6 @@ export function orderQuadCorners(pts: readonly CrossingPoint[]): CrossingQuad | 
   return [sorted[start], sorted[(start + 1) % 4], sorted[(start + 2) % 4], sorted[(start + 3) % 4]];
 }
 
-/** Four corners on their way to four others. */
-export function lerpQuad(from: CrossingQuad, to: CrossingQuad, t: number): CrossingQuad {
-  const at = (i: 0 | 1 | 2 | 3): CrossingPoint => [from[i][0] + (to[i][0] - from[i][0]) * t, from[i][1] + (to[i][1] - from[i][1]) * t];
-  return [at(0), at(1), at(2), at(3)];
-}
-
 /** The corners of a box of the page. */
 export function rectQuad({ left, top, right, bottom }: Pick<DOMRect, "left" | "top" | "right" | "bottom">): CrossingQuad {
   return [[left, top], [right, top], [right, bottom], [left, bottom]];
@@ -60,6 +57,9 @@ export interface CrossingMoment {
   gone: number;
   /** Whether the inside's own picture may be seen: never while the roof has yet to open. */
   open: boolean;
+  /** How far a door's mark has come toward its row, and how much of it is still seen. */
+  mark: number;
+  seen: number;
 }
 
 /** The moment at this share of the way in. */
@@ -69,7 +69,9 @@ export function crossingAt(progress: number): CrossingMoment {
     grown: easeInOutCubic(clamp01((progress - 0.06) / 0.5)),
     dark: progress < DARK_AT ? easeOutCubic(opened) : 1 - easeInOutCubic(clamp01((progress - DARK_AT) / (1 - DARK_AT))),
     gone: easeInOutCubic(clamp01((progress - 0.1) / 0.4)),
-    open: opened >= 1
+    open: opened >= 1,
+    mark: easeInOutCubic(clamp01((progress - 0.12) / 0.62)),
+    seen: 1 - easeInOutCubic(clamp01((progress - 0.8) / 0.2))
   };
 }
 
@@ -101,16 +103,18 @@ export function outlineOf({ middle, across, along, round }: Opening): CrossingPo
   });
 }
 
+/** One opening on its way to another. */
+export function between(from: Opening, to: Opening, t: number): Opening {
+  const at = (a: CrossingPoint, b: CrossingPoint): CrossingPoint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return { middle: at(from.middle, to.middle), across: at(from.across, to.across), along: at(from.along, to.along), round: from.round * (1 - t) + to.round * t };
+}
+
 /** The roof on its way to the plan, and the board that comes near with it: how much larger, and how far it has moved. */
 export function openingAt(roof: Opening, plan: Opening, grown: number): { opening: Opening; scale: number; dx: number; dy: number } {
   const wide = ({ across, along }: Opening): number => 2 * (Math.abs(across[0]) + Math.abs(along[0]));
   const nearest = Math.min(2.4, Math.max(1.2, 0.7 * wide(plan) / Math.max(1, wide(roof))));
-  const between = (from: CrossingPoint, to: CrossingPoint): CrossingPoint => [from[0] + (to[0] - from[0]) * grown, from[1] + (to[1] - from[1]) * grown];
-  const middle = between(roof.middle, plan.middle);
-  return {
-    opening: { middle, across: between(roof.across, plan.across), along: between(roof.along, plan.along), round: roof.round * (1 - grown) + plan.round * grown },
-    scale: 1 + (nearest - 1) * grown, dx: middle[0] - roof.middle[0], dy: middle[1] - roof.middle[1]
-  };
+  const opening = between(roof, plan, grown);
+  return { opening, scale: 1 + (nearest - 1) * grown, dx: opening.middle[0] - roof.middle[0], dy: opening.middle[1] - roof.middle[1] };
 }
 
 /** Draws the crossing over the two views while it runs. */
@@ -119,12 +123,25 @@ export interface BuildingCrossing {
   remove(): void;
 }
 
+/** The mark of the door one goes through: a square where it offers, a circle where it uses. */
+export interface DoorMark {
+  /** The mark as it stands on the wall. */
+  shape: Opening;
+  /** The middle of the pin it goes to, and that pin's radius, read at each moment since the picture inside still settles. */
+  pin(): { x: number; y: number; radius: number } | null;
+  /** Its line and its ground, on the board and inside. */
+  line: readonly [string, string];
+  ground: readonly [string, string];
+}
+
 /** What the crossing draws with. */
 export interface BuildingCrossingParts {
   /** The view of the inside, which is shown through the opening and never moved, since it measures itself. */
   local: HTMLElement;
   world: HTMLElement;
+  /** What opens: the roof, or the door on the wall. */
   roof: Opening;
+  door?: DoorMark;
   /** The drawing over both views, in the window's own pixels. */
   svg: SVGSVGElement;
   /** The colour of the inside before eyes are used to it, and of what lies round the board. */
@@ -133,7 +150,7 @@ export interface BuildingCrossingParts {
 }
 
 /** Begin a crossing. Nothing of it is left on the page once it is removed. */
-export function createBuildingCrossing({ local, world, roof, svg, inside, around }: BuildingCrossingParts): BuildingCrossing {
+export function createBuildingCrossing({ local, world, roof, door, svg, inside, around }: BuildingCrossingParts): BuildingCrossing {
   const board = world.querySelector<SVGSVGElement>(".world-svg"), at = board?.getBoundingClientRect();
   if (board && at) board.style.transformOrigin = `${roof.middle[0] - at.left}px ${roof.middle[1] - at.top}px`;
   const veil = document.createElement("div");
@@ -143,9 +160,12 @@ export function createBuildingCrossing({ local, world, roof, svg, inside, around
   const plate = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
   for (const [name, value] of Object.entries({ fill: inside, stroke: inside, "stroke-width": "1.5", "stroke-linejoin": "round" })) plate.setAttribute(name, value);
   svg.append(plate);
+  const mark = door && document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+  if (mark) { mark.setAttribute("stroke-width", "2"); mark.setAttribute("stroke-linejoin", "round"); svg.append(mark); }
+  const pointsOf = (outline: readonly CrossingPoint[]): string => outline.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   return {
     draw(progress) {
-      const view = local.getBoundingClientRect(), { grown, dark, gone, open } = crossingAt(progress);
+      const view = local.getBoundingClientRect(), { grown, dark, gone, open, mark: went, seen } = crossingAt(progress);
       // The plan of the room is the outline round everything, where the 2D map draws one; else the inside fills the view.
       const wall = local.querySelector<HTMLElement>(".is-wall > .local-membrane")?.getBoundingClientRect();
       const plan = openingOf(rectQuad(wall?.width && wall.height ? {
@@ -156,13 +176,23 @@ export function createBuildingCrossing({ local, world, roof, svg, inside, around
       // Below the 2D map stand its buttons, on the page's own ground.
       veil.style.background = `linear-gradient(${around}, ${around}) 0 0 / 100% ${view.height}px no-repeat, var(--ground-surface)`;
       veil.style.opacity = gone.toFixed(3);
-      plate.setAttribute("points", outline.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+      plate.setAttribute("points", pointsOf(outline));
       plate.setAttribute("opacity", dark.toFixed(3));
+      if (mark && door) {
+        // It leaves the wall with the building it stands on, and ends on the pin of its row.
+        const { shape } = door, onWall: Opening = { ...shape, middle: [shape.middle[0] + dx, shape.middle[1] + dy], across: [shape.across[0] * scale, shape.across[1] * scale], along: [shape.along[0] * scale, shape.along[1] * scale] };
+        const pin = door.pin(), onRow = pin ? { middle: [pin.x, pin.y] as const, across: [pin.radius, 0] as const, along: [0, pin.radius] as const, round: shape.round } : onWall;
+        mark.setAttribute("points", pointsOf(outlineOf(between(onWall, onRow, went))));
+        mark.setAttribute("stroke", mix(...door.line, went));
+        mark.setAttribute("fill", mix(...door.ground, went));
+        mark.setAttribute("opacity", seen.toFixed(3));
+      }
       local.style.clipPath = !open ? "inset(50%)" : grown < 1 ? clipTo(outline, view) : "";
     },
     remove() {
       veil.remove();
       plate.remove();
+      mark?.remove();
       if (board) board.style.transform = board.style.transformOrigin = "";
       local.style.clipPath = "";
     }

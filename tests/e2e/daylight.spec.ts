@@ -78,7 +78,7 @@ test("a building opens at its roof, its inside grows to the plan, and nothing of
   for (const side of ["left", "right", "top", "bottom"] as const) expect(Math.abs(first.box[side] - roof[side]), `the opening's ${side} side`).toBeLessThan(6);
   expect(first.clip, "nothing of the inside is seen through a roof that is not dark yet").toBe("inset(50%)");
 
-  await page.clock.runFor(400);
+  await page.clock.runFor(440);
   const dark = await opening();
   expect(dark.dark, "dark at first, as to eyes that come in from the sun").toBeGreaterThan(0.9);
   const wall = await page.locator("#view-map .is-wall > .local-membrane").evaluate(shape => { const { left, right } = shape.getBoundingClientRect(); return { left: Math.max(0, left), right: Math.min(innerWidth, right) }; });
@@ -88,4 +88,27 @@ test("a building opens at its roof, its inside grows to the plan, and nothing of
   await page.clock.runFor(700);
   await expect(page.locator("#portal-crossing, .building-crossing-veil")).toHaveCount(0);
   expect(await page.evaluate(() => [document.getElementById("view-map")!.style.clipPath, document.querySelector<SVGSVGElement>("#view-world .world-svg")!.style.transform])).toEqual(["", ""]);
+});
+
+test("a door opens where it stands on the wall, and its mark goes along to the pin of the row that serves it", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/samples/estate/?view=world");
+  await page.waitForFunction(() => window.__worldMap?.ready === true);
+  await page.evaluate(() => { window.__worldMap!.instant(true); window.__worldMap!.pin("door", "offers:gateway:POST api/payments"); });
+  const middleOf = (index: number): Promise<{ x: number; y: number }> => page.locator("#portal-crossing polygon").nth(index).evaluate(shape => {
+    const { left, right, top, bottom } = shape.getBoundingClientRect();
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+  });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+  await page.locator('#view-world .world-evidence [data-open-door="offers:gateway:POST api/payments"]').click();
+  const [opening, mark] = [await middleOf(0), await middleOf(1)];
+  expect(Math.hypot(opening.x - mark.x, opening.y - mark.y), "the opening lies about the door's mark").toBeLessThan(2);
+
+  await page.clock.runFor(640);
+  const pin = await page.locator(`.node-card[data-id="${CONTROLLER}"] [data-key="Post"] .symbol-anchor.dot.outbound`).evaluate(dot => {
+    const { left, right, top, bottom } = dot.getBoundingClientRect();
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+  });
+  const arrived = await middleOf(1);
+  expect(Math.hypot(arrived.x - pin.x, arrived.y - pin.y), "the mark ends on its row").toBeLessThan(3);
 });

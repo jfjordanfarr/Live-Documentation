@@ -1536,9 +1536,8 @@ html[data-ground="light"] .directory-conduit {
 #map-viewport[data-comparing] #map-container .symbol-anchor[data-comparison-port] { visibility: visible; opacity: 1; }
 [data-comparison-active] .symbol-label-wrapper { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 
-/* Continuous World Map <-> Local Map portal crossing (reduced-motion-safe): keeps the leaving view drawn
-   underneath while the arriving view reveals through an expanding clip-path (never transforming `#view-map`), with
-   a pointer-transparent SVG overlay gliding the door port and wire cleanly onto the measured destination socket. */
+/* The way between the World Map and the inside of a building (views/buildingCrossing.ts): the map one leaves stays drawn
+   under the one that comes, which is seen through the opening and is never moved itself, since it measures itself. */
 .view-container.portal-source {
     opacity: 1;
     content-visibility: visible;
@@ -1570,6 +1569,8 @@ html[data-ground="light"] .directory-conduit {
     pointer-events: none;
     overflow: hidden;
 }
+/* The 2D map's zoom buttons stand from the start of the way in, as the bar beside them does. */
+body:has(.portal-dest) #controls { z-index: 104; }
 /* The board going out of sight behind a building one enters (buildingCrossing.ts): over the board and under the inside. */
 .building-crossing-veil {
     position: absolute;

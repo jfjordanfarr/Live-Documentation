@@ -8,7 +8,6 @@
  */
 
 import type { Pose, PosedBox } from "./branch-motion";
-import type { BranchStage } from "./branch-renderer";
 
 /** How far the light of one opening reaches, in the map's own units, and how much farther each doubling takes it. */
 const REACH = 320, FARTHER = 70;
@@ -48,8 +47,11 @@ function openingsOn(card: Element | null | undefined): number {
   return count;
 }
 
+/** The elements of the picture: the layer, its outlines by key, and its cards by file. */
+export interface Ground { root: HTMLElement; boxes: ReadonlyMap<string, HTMLElement>; wrappers: ReadonlyMap<string, HTMLElement> }
+
 /** Light the ground of the picture as it stands in this pose. While it moves, the wall and the windows stay the ones they were. */
-export function lightGround(stage: BranchStage, pose: Pose, moving: boolean): void {
+export function lightGround(stage: Ground, pose: Pose, moving: boolean): void {
   const view = stage.root.closest<HTMLElement>("#view-map"), before = stage.root.querySelector<HTMLElement>(".is-wall");
   const wall = moving && before ? [...pose.boxes.values()].find(box => stage.boxes.get(box.key) === before) ?? wallOf(pose) : wallOf(pose);
   const element = wall ? stage.boxes.get(wall.key) : undefined;
