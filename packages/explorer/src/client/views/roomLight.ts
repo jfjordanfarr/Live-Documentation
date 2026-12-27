@@ -151,7 +151,8 @@ export function easeRoomLight(shown: RoomLight, aim: RoomLight, share: number): 
       if (Math.abs(left) > far) far = Math.abs(left);
     }
   }
-  return far * (1 - share) < 0.004;
+  // What is left is under a hundredth, which nobody sees come at once.
+  return far * (1 - share) < 0.01;
 }
 
 /** Files that stand together give light as one, so that thousands cost no more than a few. */

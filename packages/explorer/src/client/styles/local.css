@@ -550,7 +550,6 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    over `#main`'s `--ground-surface`. Accumulated dark directory sheen is capped at <= 0.03 across arbitrary nesting
    depths (`1 - 0.988 * 0.990 * 0.992 = 0.0297`) so deeper nested folders can never overtake their cards. */
 #view-map, .perspective-ground { --map-ground: var(--ground-page); background: var(--map-ground); }
-#view-map { transition: background-color 240ms ease-out; }
 /* The outline round everything is a wall (daylight.ts). Outside it lies what lies round the board, by day or by night;
    inside, the map's own ground, lit about the cards that carry openings. A light palette is a drawing and has none of it. */
 html:not([data-ground="light"]) #views:has(> #view-map[data-walled]) > :is(#view-map, .perspective-ground) { --map-ground: var(--world-light-page); --daylight-rgb: var(--world-light-board-rgb); --daylight: 0.125; }

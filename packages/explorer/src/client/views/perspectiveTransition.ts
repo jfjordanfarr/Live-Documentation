@@ -13,6 +13,7 @@ import { backingGap, backingLine, backingStrength, type SphereBacking } from "./
 import { directoryNodeId } from "./forceGraphData";
 import { pairKey } from "./forceGraphEmphasis";
 import type { MembraneGroup } from "./forceGraphMembraneSdf";
+import { groundRound } from "./localView/daylight";
 import type { SceneBody } from "./perspectiveBodies";
 import { contourPhases, movingContours, planContours, type MovingCard } from "./perspectiveContours";
 import { directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
@@ -278,12 +279,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     channel.port1.onmessage = slice;
     slice();
   });
-  return { scene: { cards, wires, directories, ground: shownGround(root) }, copied, cancel: () => { cancelled = true; } };
-}
-
-/** The colour of the ground round the picture on the 2D map: by day, that of what lies round the board. */
-function shownGround(root: HTMLElement): string {
-  return getComputedStyle(root).getPropertyValue("--map-ground").trim() || activePalette().ground.page;
+  return { scene: { cards, wires, directories, ground: groundRound(root) }, copied, cancel: () => { cancelled = true; } };
 }
 
 /**

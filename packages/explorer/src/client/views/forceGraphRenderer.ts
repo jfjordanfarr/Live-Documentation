@@ -193,7 +193,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private drag: { node: N; pointerId: number; x: number; y: number; plane: Plane; offset: Vector3; fixed: [number | null | undefined, number | null | undefined, number | null | undefined]; moved: boolean } | null = null;
   private middleDollyPointerId: number | null = null;
   private readonly lifetime = new AbortController();
-  private room: { key: string; at: number; ms: number; due?: boolean; shown?: RoomLight; aim?: RoomLight; eased?: number } = { key: "", at: -Infinity, ms: 0 };
+  private room: { key: string; at: number; ms: number; seen?: string; due?: boolean; shown?: RoomLight; aim?: RoomLight; eased?: number } = { key: "", at: -Infinity, ms: 0 };
 
   constructor(container: HTMLElement, private readonly options: SpatialRendererOptions<N, L>) {
     this.wrapper = document.createElement("div"); this.wrapper.className = "scene-container";
@@ -267,7 +267,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const resistance = this.options.resistance();
       const now = typeof performance === "undefined" ? Infinity : performance.now();
       const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
-      if (!this.chamber.isBoundsSettled() || this.roomChanging(now)) this.chamberEaseTick++;
+      if (!this.chamber.isBoundsSettled() || this.roomChanging()) this.chamberEaseTick++;
       const pendingMembrane = this.membraneDraw.due(now) ? 1 : 0;
       return [this.revision, this.appearance, pendingChamber, this.chamberEaseTick, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
@@ -508,7 +508,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     const reducedMotion = this.prefersReducedMotion();
     if (sig === this.lastChamberSig && !this.chamberSyncPending) {
       if (!this.chamber.isBoundsSettled()) this.chamber.stepBounds(now, undefined, reducedMotion);
-      else if (!this.roomChanging(now)) return;
+      else if (!this.roomChanging()) return;
       this.lightRoom(now, reducedMotion);
       return;
     }
@@ -529,13 +529,12 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   }
 
   /** Whether the room's light still has some way to go: files moved since it was worked out, or it is swelling. */
-  private roomChanging(now: number): boolean { return Boolean(this.room.aim) || Boolean(this.room.due && now - this.room.at >= this.roomWait()); }
-  /** How long one working-out holds: at least 280 ms, and longer where it is slow, so that it takes a fortieth of the time at most. */
-  private roomWait(): number { return Math.max(280, 40 * this.room.ms); }
+  private roomChanging(): boolean { return Boolean(this.room.aim) || Boolean(this.room.due); }
 
   /**
-   * The room's light, from where its walls, its windows and its files now stand: worked out at most every 280 ms while
-   * they move, once more when they rest, and shown with a swell. At rest it costs one comparison.
+   * The room's light, from where its walls, its windows and its files now stand: worked out while they move at most every
+   * 280 ms, and less often where it is slow, so that it takes a fortieth of the time at most; at once when they have come
+   * to rest; and shown with a swell. At rest it costs one comparison.
    */
   private lightRoom(now: number, reducedMotion: boolean): void {
     const { bounds } = this.chamber.getState(), windows = this.chamber.getApertures(), { lightingUniforms } = this.buffers;
@@ -550,8 +549,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       bodies.reduce((sum, body) => sum + body.x * 1.13 + body.y * 2.37 + body.z * 3.71 + body.r * 97 + body.g * 53, 0)],
       (_, value: unknown) => typeof value === "number" ? Math.round(value) : value);
     const { room } = this;
+    const still = key === room.seen;
+    room.seen = key;
     room.due = key !== room.key;
-    if (room.due && now - room.at >= this.roomWait()) {
+    if (room.due && (still || now - room.at >= Math.max(280, 40 * room.ms))) {
       const begun = performance.now();
       const rig = spatialLightRig(activePalette(), this.sky), sky = new Color(rig.outsideColor);
       room.key = key; room.at = now; room.due = false;
@@ -561,7 +562,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       room.eased = now;
     }
     if (!room.shown || !room.aim) return;
-    const share = 1 - Math.exp(-Math.min(100, now - (room.eased ?? now)) / 130);
+    const share = 1 - Math.exp(-Math.min(250, now - (room.eased ?? now)) / 90);
     room.eased = now;
     if (easeRoomLight(room.shown, room.aim, share)) { room.shown = room.aim; room.aim = undefined; }
     uploadRoomLight(lightingUniforms, { ...room.shown, min: (room.aim ?? room.shown).min, size: (room.aim ?? room.shown).size });

@@ -140,7 +140,7 @@
        until its end), and only then does the page make it inert (dom.ts, settleViews): making a view inert while it is
        drawn has the browser work out the style of every element in it again, 180 ms on a map of 14,810 elements. */
     content-visibility: hidden;
-    transition: opacity 0.4s ease, content-visibility 0.4s allow-discrete;
+    transition: opacity 0.4s ease, content-visibility 0.4s allow-discrete, background-color 0.24s ease-out;
     overflow: clip;
 }
 
@@ -150,7 +150,7 @@
     opacity: 1;
     pointer-events: all;
     content-visibility: visible;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.4s ease, background-color 0.24s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

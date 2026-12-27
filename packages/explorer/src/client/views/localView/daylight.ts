@@ -7,6 +7,7 @@
  * cards while they move and pays no heed to the pointer. On a light palette there is none of it: that one is for paper.
  */
 
+import { activePalette, groundKey } from "../../palette";
 import type { Pose, PosedBox } from "./branch-motion";
 
 /** How far the light of one opening reaches, in the map's own units, and how much farther each doubling takes it. */
@@ -49,6 +50,13 @@ function openingsOn(card: Element | null | undefined): number {
 
 /** The elements of the picture: the layer, its outlines by key, and its cards by file. */
 export interface Ground { root: HTMLElement; boxes: ReadonlyMap<string, HTMLElement>; wrappers: ReadonlyMap<string, HTMLElement> }
+
+/** The colour of the ground round the picture on the 2D map, as the stylesheet's `--map-ground` has it: outside a wall, that of what lies round the board. */
+export function groundRound(view: HTMLElement): string {
+  const palette = activePalette();
+  if (!view.hasAttribute("data-walled") || groundKey(palette) === "light") return palette.ground.page;
+  return (document.documentElement.dataset.worldSky === "dark" ? palette.world.dark : palette.world.light).page;
+}
 
 /** Light the ground of the picture as it stands in this pose. While it moves, the wall and the windows stay the ones they were. */
 export function lightGround(stage: Ground, pose: Pose, moving: boolean): void {
