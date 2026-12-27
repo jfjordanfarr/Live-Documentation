@@ -34,6 +34,8 @@ test.use({ viewport: { width: 1400, height: 900 } });
 const bundleOf = async (page: import("@playwright/test").Page): Promise<Bundle> => (await page.request.get("/explorer-data.json")).json() as Promise<Bundle>;
 
 test("the 3D picture draws both citing and related documents under unified Show Docs, from document to file for citations", async ({ page }) => {
+  // It draws every file of this repository twice, and each drawing may take the 30 s it is given below.
+  test.setTimeout(90_000);
   const bundle = await bundleOf(page);
   const files = bundle.graph.files;
   const isDocId = (id: string): boolean => id.startsWith("related:") || isDocumentArchetypeLike(files[id]?.archetype);

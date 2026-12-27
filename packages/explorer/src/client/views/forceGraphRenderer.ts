@@ -529,7 +529,9 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   }
 
   /** Whether the room's light still has some way to go: files moved since it was worked out, or it is swelling. */
-  private roomChanging(now: number): boolean { return Boolean(this.room.aim) || Boolean(this.room.due && now - this.room.at >= 280); }
+  private roomChanging(now: number): boolean { return Boolean(this.room.aim) || Boolean(this.room.due && now - this.room.at >= this.roomWait()); }
+  /** How long one working-out holds: at least 280 ms, and longer where it is slow, so that it takes a fortieth of the time at most. */
+  private roomWait(): number { return Math.max(280, 40 * this.room.ms); }
 
   /**
    * The room's light, from where its walls, its windows and its files now stand: worked out at most every 280 ms while
@@ -549,11 +551,12 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       (_, value: unknown) => typeof value === "number" ? Math.round(value) : value);
     const { room } = this;
     room.due = key !== room.key;
-    if (room.due && now - room.at >= 280) {
+    if (room.due && now - room.at >= this.roomWait()) {
+      const begun = performance.now();
       const rig = spatialLightRig(activePalette(), this.sky), sky = new Color(rig.outsideColor);
       room.key = key; room.at = now; room.due = false;
       room.aim = lightRoom(bounds, windows, bodies, [sky.r, sky.g, sky.b], rig.outsideStrength);
-      room.ms = performance.now() - now;
+      room.ms = performance.now() - begun;
       if (!room.shown || reducedMotion) { room.shown = room.aim; room.aim = undefined; uploadRoomLight(lightingUniforms, room.shown); }
       room.eased = now;
     }

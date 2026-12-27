@@ -457,7 +457,8 @@ for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on d
     await page.clock.runFor(1600);
     await page.clock.resume();
     await expect(layer).toHaveCount(0);
-    if (direction === "3D") await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
+    // A wait and no judgement of speed: drawn without a graphics card, the room rests some five seconds after it stands.
+    if (direction === "3D") await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   }
 });
 
