@@ -37,6 +37,8 @@ describe("the reader's own settings beside what the page shows", () => {
       { ...shown, showDescriptions: false, showConnections: { "2d": true } }
     )).toEqual(["file filters", "layout settings", "descriptions", "connections"]);
     expect(sharedDisplayChanges(own, { ...own, showConnections: { world: true } })).toEqual(["connections"]);
+    expect(sharedDisplayChanges({ ...own, board: "light" }, { ...own, board: "dark" })).toEqual(["dark board"]);
+    expect(sharedDisplayChanges({ ...own, board: "dark" }, { ...own, board: "light" })).toEqual(["light board"]);
     expect(sharedDisplayChanges({ ...own, showConnections: { "2d": true } },
       { ...own, showConnections: { "2d": false } })).toEqual(["connections"]);
   });

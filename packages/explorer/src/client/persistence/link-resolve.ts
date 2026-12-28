@@ -595,6 +595,7 @@ export function resolveLink(
       ...(rawLook.dialog !== undefined ? { dialog: rawLook.dialog } : {}),
       ...(rawLook.descriptions !== undefined ? { descriptions: rawLook.descriptions } : {}),
       ...(rawLook.connections !== undefined ? { connections: { ...rawLook.connections } } : {}),
+      ...(rawLook.board !== undefined ? { board: rawLook.board } : {}),
       ...(rawLook.authors !== undefined ? { authors: rawLook.authors } : {}),
       ...(rawLook.settings !== undefined ? { settings: rawLook.settings } : {}),
       popped

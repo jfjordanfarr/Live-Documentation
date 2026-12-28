@@ -291,6 +291,14 @@ describe("payloadOf", () => {
     expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "lib", "--pop", "lib/")).toBe("--pop lib/ is named twice; name it once.");
   });
 
+  it("says the board's light where it is asked for, in a map, a told path and a story", () => {
+    expect(state("--pin", "src/a.ts").look?.board).toBeUndefined();
+    expect(state("--pin", "src/a.ts", "--dark-board", "on").look?.board).toBe("dark");
+    expect(state("--pin", "src/a.ts", "--dark-board", "off", "--without-tuning").look).toEqual({ board: "light" });
+    expect(state("--pin", "src/quiet.ts", "--to", "src/a.ts", "--told", "--dark-board", "on").look).toEqual({ board: "dark" });
+    expect(() => parseLinkArgs(["--pin", "src/a.ts", "--dark-board", "night"])).toThrow("--dark-board takes on or off.");
+  });
+
   it("honours explicit --connections even when the recipient has changed a surface default", () => {
     expect(state("--pin", "src/a.ts", "--connections", "hidden").look?.connections).toEqual({ map: false });
     expect(state("--pin", "src/a.ts", "--connections", "shown").look?.connections).toEqual({ map: true });

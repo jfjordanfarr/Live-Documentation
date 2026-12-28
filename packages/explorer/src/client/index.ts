@@ -176,7 +176,7 @@ import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
 import { countPinsByPiece, createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState, type WorldSlice } from "./views/worldMap";
-import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
+import { readStoredWorldTheme, shownWorldTheme, syncWorldSky, type BoardLight } from "./views/worldMap/controller";
 import { mountAddFolderLot } from "./views/worldMap/empty-board";
 import { buildWorldModel, focusHeld, ghostDoorId, heldFocus, offersDoorId, onThisBoard, usesDoorId, type WorldFocus, type WorldModel } from "./views/worldMap/model";
 import { resolveWindowExit, type WindowExitSelection } from "./views/worldMap/way-down";
@@ -993,7 +993,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
   applyPalette(state.tuning.appearance.palette);
   applyMarbles(state.tuning.appearance.marbles);
-  syncWorldSky(readStoredWorldTheme());
+  syncWorldSky((bundle.board ? initialLook?.board : undefined) ?? readStoredWorldTheme());
 
   // What the address brought is shown and never saved: the reader's own settings are held apart from the screen, and
   // only what their own act on a control changes is written into them and saved (the owner, 2026-11-16: "Opening a sent
@@ -1780,7 +1780,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const markOf = (doorKey: string | undefined, pin: () => PortalContact | null): DoorMark | null => {
     const frame = doorKey === undefined ? null : worldMapView.api?.getDoorPortalFrame(doorKey);
     if (!frame) return null;
-    const pal = activePalette(), board = readStoredWorldTheme() === "dark" ? pal.world.dark : pal.world.light;
+    const pal = activePalette(), board = shownWorldTheme() === "dark" ? pal.world.dark : pal.world.light;
     return {
       onWall: () => { const now = worldMapView.api?.getDoorPortalFrame(doorKey!); return now ? markShape(now.glyphCorners, now.shape === "circle") : null; },
       pin, line: [board[frame.role], pal.role[frame.role]], ground: [board.board, pal.ground.card]
@@ -1934,6 +1934,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     },
     onThemeChange: () => {
       frame?.sync();
+      if (sharePopoverHandle) syncSharedSettings();
     },
     initialState: worldUrlStateOf(state.held, state.builtOn, initialWorldConnections, worldSlice),
     initialSlice: worldSlice,
@@ -2683,12 +2684,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     sharePopover.setSharedSettings(sharedDisplayChanges({
       ...ownSettings.own(),
       showDescriptions: ownShowDescriptions,
-      showConnections: { ...ownShowConnections, world: worldMapView.ownConnections() }
+      showConnections: { ...ownShowConnections, world: worldMapView.ownConnections() },
+      board: worldMapView.ownTheme()
     }, {
       filters: state.filters,
       tuning: state.tuning,
       showDescriptions: state.showDescriptions,
-      showConnections: { ...state.showConnections, world: worldMapView.connections() }
+      showConnections: { ...state.showConnections, world: worldMapView.connections() },
+      board: worldMapView.theme()
     }));
   }
 
@@ -2701,6 +2704,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.showDescriptions = ownShowDescriptions;
     state.showConnections = { ...ownShowConnections, world: worldMapView.ownConnections() };
     worldMapView.showConnections(worldMapView.ownConnections());
+    worldMapView.showTheme(worldMapView.ownTheme());
     ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
     syncFilterControls();
     syncSharedSettings();
@@ -4753,6 +4757,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (nextWorldConn !== undefined) {
       nextShowConnectionsMap.world = nextWorldConn;
     }
+    const nextBoardLight = bundle.board ? look?.board ?? worldMapView.ownTheme() : undefined;
 
     const nextHeld: HeldList = { things: resolved.held };
     const nextDrawn = projectDrawn(nextHeld);
@@ -4830,6 +4835,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       showDescriptions: nextShowDescriptions,
       showConnections: nextShowConnectionsMap,
       worldConnections: nextWorldConn,
+      boardLight: lightInAddress(nextBoardLight),
       showAuthors: nextAuthors,
       tuning: nextTuning,
       story: nextStory && storyInLink(nextStory),
@@ -4894,6 +4900,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     pathReferenceMissing = nextPathReferenceMissing;
     worldSlice = nextWorldSlice;
     const nextWorldState = worldUrlStateOf(nextHeld, nextBuiltOn, nextWorldConn, nextWorldSlice);
+    if (nextBoardLight) worldMapView.showTheme(nextBoardLight);
     if (bundle.board && nextView !== "world") worldMapView.applyUrlState(nextWorldState);
     state.reachFrom = nextReachFrom;
     state.showAuthors = nextAuthors;
@@ -5350,6 +5357,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     showDescriptions: boolean;
     showConnections: ShowConnectionsMap;
     worldConnections: boolean | undefined;
+    boardLight: BoardLight | undefined;
     showAuthors: boolean;
     tuning: ExplorerState["tuning"];
     story: LinkStory | null;
@@ -5530,6 +5538,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
       if (Object.keys(connections).length > 0) builtLook.connections = connections;
 
+      if (source.boardLight) builtLook.board = source.boardLight;
+
       if (source.showAuthors) builtLook.authors = true;
 
       const settings = layoutSettingsOf(source.tuning);
@@ -5546,7 +5556,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     };
   }
 
-  /** All portable exploration state projected from its application owner into canonical Format 4 in one place. */
+  /** The page's own address says the board's light only where it is not the reader's own, so that Back does not undo their choice. */
+  function lightInAddress(light: BoardLight | undefined): BoardLight | undefined {
+    return bundle.board && light !== worldMapView.ownTheme() ? light : undefined;
+  }
+
+  /** All portable exploration state projected from its application owner into canonical Format 4 in one place: for the page's own address, or with `options` for a link to share. */
   function pageLink(options?: { includeLook?: boolean; omitAbsent?: boolean }): Omit<Format4Payload, "v"> {
     const worldConn = bundle.board ? worldMapView.connections() : undefined;
     const builtOn = bundle.board ? (worldMapView.urlState()?.under === true || state.builtOn === true) : state.builtOn === true;
@@ -5573,6 +5588,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       showDescriptions: state.showDescriptions !== false,
       showConnections: state.showConnections ?? {},
       worldConnections: worldConn,
+      // A link to share says it outright, since its reader may have chosen the other.
+      boardLight: options && bundle.board ? worldMapView.theme() : lightInAddress(worldMapView.theme()),
       showAuthors: state.showAuthors === true,
       tuning: state.tuning,
       story: storyTeller?.place ? storyInLink(storyTeller.place) : null,

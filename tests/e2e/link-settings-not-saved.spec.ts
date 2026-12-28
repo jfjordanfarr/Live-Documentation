@@ -1,8 +1,8 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION, type PersistedUi } from "../../packages/explorer/src/client/persistence/local-storage";
-import { folderAddress, type LinkAsk, linkCode, linkOf, readLink } from "./link-state";
-import { openTuning, setDisplay } from "./shell-nav";
+import { codeIn, folderAddress, type LinkAsk, linkCode, linkOf, readLink } from "./link-state";
+import { goToWorldMap, openTuning, setDisplay } from "./shell-nav";
 import { panIntoView } from "./still-picture";
 
 /**
@@ -123,7 +123,7 @@ for (const blocked of [false, true]) {
     await share(page).click();
     const code = await page.getByLabel("View code", { exact: true }).inputValue();
     const sent = readLink(code);
-    expect(sent.board).toEqual({ pinned: "system:gateway", connections: false });
+    expect(sent.board).toEqual({ pinned: "system:gateway", connections: false, light: "light" });
     await page.keyboard.press("Escape");
     await connections.click();
     await expect(connections).toHaveAttribute("aria-pressed", "true");
@@ -152,6 +152,58 @@ for (const blocked of [false, true]) {
     await expect(panel).toContainText("gateway");
   });
 }
+
+test("a link opens on the board by night, in the board and in a map, and the reader's own day stays saved", async ({ page, browser, baseURL }) => {
+  const sky = (at: Page, light: "light" | "dark") => expect(at.locator("html")).toHaveAttribute("data-world-sky", light);
+  const kept = (at: Page): Promise<string | null> => at.evaluate(() => localStorage.getItem("live-docs.world.theme"));
+  await page.goto("/samples/estate/");
+  await page.locator('#world-root .w-piece[data-piece="gateway"]').waitFor();
+  await page.locator("#world-root .world").focus();
+  await page.keyboard.press("d");
+  await sky(page, "dark");
+  await expect(share(page), "their own choice is no shared setting").toHaveAttribute("title", "Share view");
+  expect(readLink(codeIn(page.url()) ?? "").board?.light, "the page's own address does not repeat it").toBeUndefined();
+  await share(page).click();
+  const code = await page.getByLabel("View code", { exact: true }).inputValue();
+  expect(readLink(code).board?.light).toBe("dark");
+  await page.getByLabel("Include how I arranged it").uncheck();
+  expect(readLink(await page.getByLabel("View code", { exact: true }).inputValue()).board?.light).toBeUndefined();
+
+  const other = await browser.newContext({ baseURL });
+  try {
+    const guest = await other.newPage();
+    await guest.goto(`/samples/estate/?s=${code.replace(/^ld:/u, "")}`);
+    await guest.locator('#world-root .w-piece[data-piece="gateway"]').waitFor();
+    await sky(guest, "dark");
+    await expect(guest.locator("#world-root .world"), "the board itself is dark").toHaveAttribute("data-theme", "dark");
+    expect(await kept(guest)).toBeNull();
+    await expect(share(guest)).toHaveAccessibleDescription(/dark board/);
+    await share(guest).click();
+    await restore(guest).click();
+    await sky(guest, "light");
+    await expect(share(guest)).toHaveAttribute("title", "Share view");
+    await guest.goBack();
+    await sky(guest, "dark");
+
+    // A map of one system, by moonlight; the reader's own hand on the board's light is what is saved, and Back keeps it.
+    await guest.goto(`/samples/estate/?s=${linkCode({ start: "cards", held: ["Contracts/PaymentRequest.cs"], board: { light: "dark" } })}`);
+    await guest.locator('#map-container .node-card[data-id="Contracts/PaymentRequest.cs"]').waitFor();
+    await sky(guest, "dark");
+    await guest.reload();
+    await guest.locator('#map-container .node-card[data-id="Contracts/PaymentRequest.cs"]').waitFor();
+    await sky(guest, "dark");
+    expect(await kept(guest)).toBeNull();
+    await goToWorldMap(guest);
+    await sky(guest, "dark");
+    await guest.locator("#world-root .world").focus();
+    await guest.keyboard.press("d");
+    await sky(guest, "light");
+    expect(await kept(guest)).toBe("light");
+    await expect(share(guest)).toHaveAttribute("title", "Share view");
+  } finally {
+    await other.close();
+  }
+});
 
 test("a code without layout settings uses the reader’s choices on arrival, paste and return", async ({ browser, baseURL }) => {
   const { page, close } = await reader(browser, baseURL);

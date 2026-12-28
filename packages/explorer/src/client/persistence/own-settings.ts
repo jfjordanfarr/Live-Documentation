@@ -32,6 +32,7 @@ export interface Settings {
 interface Display extends Settings {
   showDescriptions?: boolean;
   showConnections?: ShowConnectionsMap;
+  board?: "light" | "dark";
 }
 
 /** Name only effective differences. The starting picture, its arrangement and individual disclosures travel with it. */
@@ -46,6 +47,7 @@ export function sharedDisplayChanges(own: Display, shown: Display): string[] {
   if (CONNECTION_SURFACES.some(surface =>
     isShowConnectionsEnabled(own.showConnections, surface) !== isShowConnectionsEnabled(shown.showConnections, surface)
   )) changes.push("connections");
+  if (own.board !== shown.board) changes.push(shown.board === "dark" ? "dark board" : "light board");
   return changes;
 }
 

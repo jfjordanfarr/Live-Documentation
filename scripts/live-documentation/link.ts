@@ -124,6 +124,8 @@ function usage(): string {
     `                           In 2D, shown draws every connection of the opened folders and pins, and hidden\n` +
     `                           draws only the pins' own.\n` +
     `  --words <shown|hidden>   What the code's authors wrote, on the cards (default: shown).\n` +
+    `  --dark-board <on|off>    The World Map's board by night or by day, whose light also falls into the maps of its\n` +
+    `                           systems. Omit to use the recipient's setting.\n` +
     `  --code <shown|hidden>    Show Code (default: shown).\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: shown).\n` +

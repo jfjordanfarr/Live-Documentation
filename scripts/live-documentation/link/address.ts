@@ -71,6 +71,8 @@ export interface LinkRequest {
   connections?: Shown;
   /** The authors' words on the cards. */
   words?: Shown;
+  /** The board by night or by day, and with it the light in its maps; omission leaves the recipient's own. */
+  darkBoard?: boolean;
   /** The Display switches; each not given is as a fresh page has it. */
   display: { code?: Shown; tests?: Shown; assets?: Shown; docs?: Shown; unsupported?: Shown };
 }
@@ -163,6 +165,12 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
         parsed[key] = once(parsed[key], current, value === "shown");
         break;
       }
+      case "--dark-board": {
+        const value = optionValue(args, ++index, current).toLowerCase();
+        if (value !== "on" && value !== "off") throw new UsageError("--dark-board takes on or off.");
+        parsed.darkBoard = once(parsed.darkBoard, current, value === "on");
+        break;
+      }
       case "--code":
       case "--tests":
       case "--assets":
@@ -221,7 +229,7 @@ export function payloadOf(
       throw new UsageError("--story opens on what its step is about; give it alone, or with --step.");
     }
     if (step > steps) throw new UsageError(`This story has ${steps} steps. Give --step 1 through ${steps}.`);
-    return { ...scan, ask: { story: { title, step: step - 1 } }, start: { picture: "world" } };
+    return { ...scan, ask: { story: { title, step: step - 1 } }, start: { picture: "world" }, ...(request.darkBoard === undefined ? {} : { look: boardLight(request) }) };
   }
   const openings = openingsOf(request.madeOf ?? [], graph, workspaceRoot, config);
   if (openings.length > 0 && request.threeD) {
@@ -321,7 +329,8 @@ export function payloadOf(
       // What the step is about says what is shown, so nothing else is held.
       return {
         ...scan, ask: { story: { path: [addressText(startThing), toAddress], step } },
-        start: { picture: steps[step].all || steps[step].to ? "world" : "cards" }, ...(request.words === false ? { look: { descriptions: false as const } } : {})
+        start: { picture: steps[step].all || steps[step].to ? "world" : "cards" },
+        ...(request.words === false || request.darkBoard !== undefined ? { look: { ...(request.words === false ? { descriptions: false as const } : {}), ...boardLight(request) } } : {})
       };
     }
     if (request.step !== undefined) {
@@ -356,7 +365,7 @@ export function payloadOf(
     ...(hidden.length > 0 ? { hidden } : {})
   };
 
-  const look: LinkLook = {};
+  const look: LinkLook = boardLight(request);
   if (poppedDirs.size > 0) look.popped = [...poppedDirs].sort();
   if (request.connections !== undefined) {
     look.connections = { map: request.connections };
@@ -373,6 +382,9 @@ export function payloadOf(
     ...(Object.keys(look).length > 0 ? { look } : {})
   };
 }
+
+/** The board's light, where one was asked for. */
+const boardLight = ({ darkBoard }: LinkRequest): LinkLook => darkBoard === undefined ? {} : { board: darkBoard ? "dark" : "light" };
 
 /** A name to stand open on its file's card, and the way of parts gone into from it, in the link's own spelling. */
 interface Opening { path: string; of: string; way: string[] }

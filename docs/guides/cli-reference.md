@@ -394,6 +394,7 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
 | `--connections <shown\|hidden>` | Set **Show connections** for the opening map. In 2D, `shown` draws every connection of the opened folders and pins; `hidden` draws only the pins’ own. Omit this option to use the recipient’s setting. An explicit choice always travels with the link, even with `--without-tuning` |
+| `--dark-board <on\|off>` | The World Map's board by night or by day, whose light also falls into the maps of its systems. Works with `--story` and `--told` too. Omit it to use the recipient's setting |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |

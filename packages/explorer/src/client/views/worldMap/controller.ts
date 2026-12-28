@@ -858,6 +858,8 @@ export interface WorldMapOptions {
   initialState: BoardDisplayState;
   /** Only a deliberate choice on this board changes the viewer's preference. */
   rememberConnections: (value: boolean) => void;
+  /** The board's light that the reader chose, kept apart from the one a link shows. */
+  rememberTheme: (theme: BoardLight) => void;
   /** Initial derived World Map slice restored from `ask.slice`. */
   initialSlice?: WorldSlice | null;
   /** Notified when pins, Built on, or Show Connections changes. */
@@ -1046,6 +1048,7 @@ export class WorldMapController {
   private readonly boardPath: string;
   private readonly storageKey: string | null;
   private readonly rememberConnections: WorldMapOptions["rememberConnections"];
+  private readonly rememberTheme: WorldMapOptions["rememberTheme"];
   private readonly fullModel: WorldModel;
   private model: WorldModel;
   private activeSlice: WorldSlice | null = null;
@@ -1134,7 +1137,7 @@ export class WorldMapController {
   private beforePinView: { camera: Camera; screen: Screen } | null = null;
   private under = false;
   private snap = false;
-  private theme: "light" | "dark" = "light";
+  private theme: BoardLight = "light";
   /** Whether resting connections between things are drawn (`false` by default, as on every map). */
   private showConnections = false;
   /**
@@ -1203,6 +1206,7 @@ export class WorldMapController {
     this.boardPath = options.boardPath;
     this.storageKey = options.storageKey;
     this.rememberConnections = options.rememberConnections;
+    this.rememberTheme = options.rememberTheme;
     this.fullModel = options.model;
     this.model = options.model;
     this.graph = options.graph;
@@ -1344,7 +1348,7 @@ export class WorldMapController {
     this.positions = this.loadPositions();
     this.bench = this.benchAround();
     this.pivot = { x: this.bench.x + this.bench.w / 2, y: this.bench.y + this.bench.d / 2 };
-    this.restoreTheme();
+    this.takeLight(shownWorldTheme());
     this.setConnectionVisibility(options.initialState.connections);
     if (options.initialState.under === true) {
       this.under = true;
@@ -7107,31 +7111,23 @@ export class WorldMapController {
   }
 
   /** Switches between the light board and the dark one, remembering the choice. */
-  setTheme(theme: "light" | "dark"): void {
-    this.theme = theme;
-    this.world.dataset.theme = theme;
-    syncWorldSky(theme);
-    try {
-      window.localStorage.setItem(WORLD_THEME_STORAGE_KEY, theme);
-    } catch {
-      // Storage may be unavailable.
-    }
-    this.syncButtons();
-    this.onThemeChange?.(this.theme);
+  setTheme(theme: BoardLight): void {
+    this.rememberTheme(theme);
+    this.displayTheme(theme);
+    this.emitStateChange();
+  }
+
+  /** Shows the light board or the dark one, as a link asks, and leaves the reader's own choice as it is. */
+  displayTheme(theme: BoardLight): void {
+    if (this.theme === theme) return;
+    this.takeLight(theme);
     this.draw();
   }
 
-  private restoreTheme(): void {
-    try {
-      const stored = window.localStorage.getItem(WORLD_THEME_STORAGE_KEY);
-      if (stored === "dark" || stored === "light") {
-        this.theme = stored;
-      }
-    } catch {
-      // Storage may be unavailable.
-    }
-    this.world.dataset.theme = this.theme;
-    syncWorldSky(this.theme);
+  private takeLight(theme: BoardLight): void {
+    this.theme = theme;
+    this.world.dataset.theme = theme;
+    syncWorldSky(theme);
     this.syncButtons();
     this.onThemeChange?.(this.theme);
   }
@@ -7540,11 +7536,14 @@ function basename(path: string): string {
   return path.split("/").pop() ?? path;
 }
 
+/** The board by day or by night. */
+export type BoardLight = "light" | "dark";
+
 /** LocalStorage key persisting the World Map's light/dark sky board theme. */
 export const WORLD_THEME_STORAGE_KEY = "live-docs.world.theme";
 
 /** Reads the remembered World Map sky theme (`"light"` daytime default, or `"dark"` moonlit board). */
-export function readStoredWorldTheme(): "light" | "dark" {
+export function readStoredWorldTheme(): BoardLight {
   try {
     return window.localStorage.getItem(WORLD_THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
   } catch {
@@ -7552,8 +7551,13 @@ export function readStoredWorldTheme(): "light" | "dark" {
   }
 }
 
+/** The board's light as the page shows it now: the reader's own, or a link's. */
+export function shownWorldTheme(): BoardLight {
+  return typeof document !== "undefined" && document.documentElement.dataset.worldSky === "dark" ? "dark" : "light";
+}
+
 /** Synchronizes `html[data-world-sky]` so 2D doorway sunlight/moonlight tracks the World Map's sky across deep zoom. */
-export function syncWorldSky(theme: "light" | "dark"): void {
+export function syncWorldSky(theme: BoardLight): void {
   if (typeof document !== "undefined") {
     document.documentElement.dataset.worldSky = theme;
   }
