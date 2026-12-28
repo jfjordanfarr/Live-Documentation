@@ -41,3 +41,4 @@ Which rooms, in which order: the one under the pointer, then those held, then th
 - 0.3 to 0.5 s pass between a press on a building and the start of the flight, while the plan is laid out.
 - Turning a room with the board behind it: 33 ms a frame, 17 without the board.
 - Added on December 28: the press on **3D** over this repository returns in 390 to 578 ms (nine runs). Its case in `force-graph-focus.spec.ts` allows 500, so it failed in four of the nine.
+- Said by the owner on December 28, after trying the wheel between the World Map and a building: "very stuttery renders when things update, but the idea is solid". They named no place. The likeliest are the two above, the board drawn behind a turning room and the plan laid out before a flight; measure before mending.
