@@ -1,97 +1,52 @@
 /**
- * Carries the silhouettes of visible Flow Tunnels into real Directory Contours.
- * The field is temporary, in CSS pixels, and follows the very same projections
- * as the moving file tokens and cards. Neither layout takes input from it.
+ * Turns the skin round a folder in the room into its outline on the plan, one shape all the way (2026-12-28: a skin in
+ * the one means what an outline means in the other). The field is temporary, in CSS pixels, and follows the very same
+ * projections as the moving balls and cards. Neither layout takes input from it.
  */
 
-import { pairKey } from "./forceGraphEmphasis";
-import { minimumSpanningEdges, type MembraneGroup } from "./forceGraphMembraneSdf";
+import { groupFieldParams, type MembraneGroup } from "./forceGraphMembraneSdf";
 import { transitionEase, type TransitionPoint as Point } from "./perspectiveGeometry";
 
-interface Member {
-  id: string;
+/**
+ * A skin of the room in the pixels it was seen in: how far it stands from the middle of what it holds, and what ties that
+ * together. A closed folder in it (`gathers`) is made on the way, of the files that have cards on the plan.
+ */
+export interface FolderShape {
   folder: string;
-  halo: number;
+  members: readonly { id: string; stands: number; gathers?: boolean }[];
+  ties: readonly (readonly [string, string])[];
+  neck: number;
+  blend: number;
 }
 
-interface Pair {
-  a: Member;
-  b: Member;
-}
-
-interface Folder {
-  members: Member[];
-  seams: Pair[];
-}
-
-/** Only free spheres with an exact file card participate. Ignore closed boxes and out-of-frame projections. */
-export function planContours(
-  tunnels: readonly MembraneGroup[], cards: ReadonlyMap<string, { directory: string; file: Point }>
-) {
-  const bridges = new Map<string, number>();
-  const folders = new Map<string, Folder>();
-  const groups = tunnels.flatMap(({ nodes, edges }) => {
-    const members = nodes.map(({ id, haloScale }) => {
-      const card = cards.get(id);
-      return card ? { id, folder: card.directory, halo: haloScale ?? 1 } : null;
-    });
-    const present = members.filter((m): m is Member => m !== null);
-    if (!present.length) return [];
-    const bonds: (Pair & { count: number })[] = [];
-    for (const edge of edges) {
-      const a = members[edge.a], b = members[edge.b];
-      if (!a || !b) continue;
-      const count = edge.refCount ?? 1;
-      bonds.push({ a, b, count });
-      if (a.folder !== b.folder) bridges.set(pairKey(a.id, b.id), count);
+/**
+ * The skins drawn in the room, for as much of what they hold as was seen, by how wide each ball was drawn; `inside` tells
+ * the files of a closed folder that have cards of their own on the plan.
+ */
+export function folderShapes(skins: readonly MembraneGroup[], radiusOf: (id: string) => number | undefined, inside: (id: string) => readonly string[] = () => []): FolderShape[] {
+  return skins.flatMap(({ nodes, edges, directoryPath }) => {
+    const seen = nodes.flatMap(node => { const drawn = radiusOf(node.id); return drawn === undefined ? [] : [{ ...node, drawn }]; });
+    if (!seen.length || !directoryPath) return [];
+    const { neck, k, padOf } = groupFieldParams(nodes), scale = seen.reduce((sum, { drawn, radius }) => sum + drawn / radius, 0) / seen.length, ids = new Set(seen.map(({ id }) => id));
+    const members: FolderShape["members"][number][] = [], ties: (readonly [string, string])[] = edges.flatMap(({ a, b }) => ids.has(nodes[a].id) && ids.has(nodes[b].id) ? [[nodes[a].id, nodes[b].id] as const] : []);
+    for (const node of seen) {
+      const files = inside(node.id), pad = padOf(node) * scale;
+      members.push({ id: node.id, stands: node.drawn + pad, ...(files.length ? { gathers: true } : null) });
+      for (const file of files) { members.push({ id: file, stands: (radiusOf(file) ?? 0) + pad }); ties.push([node.id, file]); }
     }
-
-    // Form a seam only between siblings leaving the same tunnel. Choose it once,
-    // in their final order on the page, so passing a neighbour cannot change it.
-    const byFolder = new Map<string, Member[]>();
-    for (const member of present) {
-      const siblings = byFolder.get(member.folder) ?? [];
-      siblings.push(member);
-      byFolder.set(member.folder, siblings);
-    }
-    const seams: Pair[] = [];
-    for (const [id, siblings] of byFolder) {
-      const folder = folders.get(id) ?? { members: [], seams: [] };
-      folder.members.push(...siblings);
-      folders.set(id, folder);
-      if (!id || siblings.length < 2) continue;
-      const tree = minimumSpanningEdges(siblings.map(m => ({ ...cards.get(m.id)!.file, z: 0 })));
-      for (const { a, b } of tree) {
-        const seam = { a: siblings[a], b: siblings[b] };
-        folder.seams.push(seam);
-        seams.push(seam);
-      }
-    }
-    return [{ members: present, bonds, seams }];
+    return [{ folder: directoryPath, neck: neck * scale, blend: Math.max(4, k * scale), members, ties }];
   });
-  return { groups, folders, bridges };
 }
 
-/** The clock runs from the room to the cards. The reverse journey simply reads it backwards. */
-export function contourPhases(t: number) {
-  const ramp = (start: number, end: number): number => transitionEase((t - start) / (end - start));
-  return {
-    pinch: ramp(.27, .45),
-    join: ramp(.09, .28),
-    split: ramp(.4, .48),
-    flatten: ramp(.5, .83),
-    wash: ramp(.28, .48) * (1 - ramp(.70, .96))
-  };
-}
+/** How far a skin has become its outline, from the room (0) to the plan (1). The reverse journey reads it backwards. */
+export const flattened = (t: number): number => transitionEase((t - .5) / .33);
 
-/** A moving sphere and the corners of the page unfolding at its anchor. */
-export interface MovingCard extends Point {
-  radius: number;
-  /** Projected corners of the unfolding card. Empty when the file is still a sphere. */
+/** A ball on its way, and the corners of the card that unfolds from it; none while it is a ball. */
+export interface MovingThing extends Point {
   corners: Point[];
 }
 
-/** A distance field over just the moving file silhouettes and the connections joining them. */
+/** One part of a field: a point, a line or a polygon, and how far it reaches. */
 interface Shape {
   points: Point[];
   radius: number;
@@ -99,51 +54,32 @@ interface Shape {
 
 type Frame = { left: number; top: number; right: number; bottom: number };
 
-/** Trace each source independently until the necks withdraw, then trace each arriving folder once. */
+/** How far a skin stands off a card. */
+const OFF_CARD = 8;
+
+/** Trace each skin as it stands at this moment: round the balls, round the cards that come out of them, and then as the outline itself. */
 export function movingContours(
-  plan: ReturnType<typeof planContours>, cards: ReadonlyMap<string, MovingCard>,
-  targets: ReadonlyMap<string, { outline: Point[]; opacity: number }>, frame: Frame, t: number, fold: number,
+  shapes: readonly FolderShape[], things: ReadonlyMap<string, MovingThing>,
+  targets: ReadonlyMap<string, { outline: Point[]; opacity: number }>, frame: Frame, t: number, fold: number, move: number,
   paint: (loops: Point[][], opacity: number) => void
 ): void {
-  const { pinch, join, split, flatten } = contourPhases(t);
-  const body = ({ id, halo }: Member): Shape => {
-    const card = cards.get(id)!;
-    return { points: card.corners.length ? card.corners : [card], radius: 8 + fold * (card.radius + 8 * halo) };
-  };
-  const fields: Array<NonNullable<ReturnType<typeof fieldOf>>> = [];
-  const queue = (shapes: Shape[], opacity: number, outline: Point[] = [], morph = 0): void => {
-    if (opacity <= 0) return;
-    if (morph === 1) { paint([outline], opacity); return; }
-    const field = fieldOf(shapes, outline, morph, opacity, frame);
+  const flat = flattened(t), fields: Array<NonNullable<ReturnType<typeof fieldOf>>> = [];
+  for (const { folder, members, ties, neck, blend } of shapes) {
+    const target = targets.get(folder);
+    // A skin that has no outline on the plan goes as the cards open.
+    const opacity = target ? 1 - target.opacity : fold, morph = target ? flat : 0;
+    if (opacity <= 0) continue;
+    if (morph === 1) { paint([target!.outline], opacity); continue; }
+    const parts = members.flatMap(({ id, stands, gathers }): Shape[] => {
+      const thing = things.get(id);
+      return thing ? [{ points: thing.corners.length ? thing.corners : [thing], radius: gathers ? move * stands : OFF_CARD + fold * (stands - OFF_CARD) }] : [];
+    });
+    for (const [a, b] of ties) { const from = things.get(a), to = things.get(b); if (from && to) parts.push({ points: [from, to], radius: neck }); }
+    const field = fieldOf(parts, blend, target?.outline ?? [], morph, opacity, frame);
     if (field) fields.push(field);
-  };
-  // Pull the tips apart instead of squeezing a long chord to subpixel thickness.
-  const tips = (shapes: Shape[], { a, b }: Pair, radius: number, extent: number, single = false): void => {
-    if (!extent) return;
-    const from = cards.get(a.id)!, to = cards.get(b.id)!;
-    const length = Math.hypot(to.x - from.x, to.y - from.y);
-    for (const [p, q] of [[from, to], [to, from]]) {
-      // One reference reaches across only a little of the intervening space, even at a large zoom.
-      const reach = extent * (single ? Math.min(.34, (p.radius + 24) / length) : .5);
-      shapes.push({ points: [p, { x: p.x + (q.x - p.x) * reach, y: p.y + (q.y - p.y) * reach }], radius });
-    }
-  };
-  if (split < 1) for (const { members, bonds, seams } of plan.groups) {
-    const shapes = members.map(body);
-    for (const edge of bonds) tips(shapes, edge, Math.min(24, 11 + 4 * Math.log2(edge.count)), 1 - pinch, edge.count === 1);
-    for (const seam of seams) tips(shapes, seam, 13, join);
-    queue(shapes, 1 - split);
-  }
-  if (split > 0) for (const [directory, { members, seams }] of plan.folders) {
-    const target = targets.get(directory);
-    // Loose files at the root have no folder outline. Let their silhouette go as the card opens.
-    if ((!target && fold === 0) || target?.opacity === 1) continue;
-    const shapes = members.map(body);
-    for (const seam of seams) tips(shapes, seam, 13, join);
-    queue(shapes, split * (target ? 1 - target.opacity : fold), target?.outline, target ? flatten : 0);
   }
 
-  // Share one sampling budget across the visible frame, including the overlap of the two passes.
+  // Share one sampling budget across everything the frame shows.
   const cost = fields.reduce((sum, f) => sum + f.width * f.height * f.cost, 0);
   const step = Math.max(3, Math.sqrt(cost / 225_000));
   for (const field of fields) paint(trace(field, step), field.opacity);
@@ -167,7 +103,7 @@ function distance(x: number, y: number, points: readonly Point[]): number {
 }
 
 /** Sample only the visible part, with a rim outside the frame so cropped contours close off screen. */
-function fieldOf(shapes: Shape[], target: Point[], morph: number, opacity: number, frame: Frame) {
+function fieldOf(shapes: Shape[], blend: number, target: Point[], morph: number, opacity: number, frame: Frame) {
   const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   let cost = 0;
   for (const { points, radius } of morph ? [...shapes, { points: target, radius: 0 }] : shapes) {
@@ -182,11 +118,11 @@ function fieldOf(shapes: Shape[], target: Point[], morph: number, opacity: numbe
   const x0 = Math.max(frame.left, bounds.left) - 16, y0 = Math.max(frame.top, bounds.top) - 16;
   const width = Math.min(frame.right, bounds.right) + 16 - x0, height = Math.min(frame.bottom, bounds.bottom) + 16 - y0;
   if (!(width > 0 && height > 0)) return null;
-  return { shapes, target, morph, opacity, cost, x0, y0, width, height };
+  return { shapes, blend, target, morph, opacity, cost, x0, y0, width, height };
 }
 
 function trace(field: NonNullable<ReturnType<typeof fieldOf>>, step: number): Point[][] {
-  const { shapes, target, morph, width, height, x0, y0 } = field;
+  const { shapes, blend, target, morph, width, height, x0, y0 } = field;
   const nx = Math.max(3, Math.ceil(width / step)), ny = Math.max(3, Math.ceil(height / step));
   const dx = width / nx, dy = height / ny;
   const stride = nx + 1;
@@ -198,9 +134,9 @@ function trace(field: NonNullable<ReturnType<typeof fieldOf>>, step: number): Po
       let d = Infinity;
       for (const shape of shapes) {
         const next = distance(x, y, shape.points) - shape.radius;
-        // Smooth union with a one-token-wide blend at the neck.
-        const blend = Math.max(0, 16 - Math.abs(d - next));
-        d = Math.min(d, next) - blend * blend / 64;
+        // Smooth union, as the skin itself is made.
+        const near = Math.max(0, blend - Math.abs(d - next));
+        d = Math.min(d, next) - near * near / (4 * blend);
       }
       if (morph > 0) d += (distance(x, y, target) - d) * morph;
       values[row * stride + col] = d;

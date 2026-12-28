@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
-import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MAX_DIRECTED_CURVATURE, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, TAIL_TICKS, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, folderGathers, HAND_TICKS, linkPulls, MAX_DIRECTED_CURVATURE, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, TAIL_TICKS, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { SPATIAL_FRAME_FORWARD } from "./forceGraphLayoutVariants";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
 import { DEFAULT_DOOR_PULL, FLOW_POLARITY_PRESETS, MAX_DOOR_PULL, type SpatialNodePolarity } from "./forceGraphPolarity";
@@ -804,6 +804,35 @@ describe("the reveal of a picture", () => {
     simulation.tick();
     expect(motion.still).toBe(true);
     expect(Math.max(...placesOf(pair).flat().map((value, i) => Math.abs(value - rest.flat()[i])))).toBeLessThan(1e-3 * sizeOf(pair));
+  });
+});
+
+describe("a folder draws its own together in Flow (2026-12-28)", () => {
+  const tuning = getDefaultTuning().forceGraph;
+  const things: SpatialNode[] = [...["src/a.ts", "src/b.ts", "src/view/c.ts", "src/view/d.ts", "docs/e.md"].map(id => ({ id, publicSymbols: [] })),
+    { id: "shell:docs", codeRelativePath: "docs", publicSymbols: [], shellFiles: 9 }, { id: "community:x", codeRelativePath: "src/a.ts", publicSymbols: [], shellFiles: 9 }] as SpatialNode[];
+  const radii = things.map(node => spatialNodeRadius(node, tuning));
+
+  it("gathers what each folder holds, a closed folder with the files beside it, and no group of files that use one another", () => {
+    const gathers = folderGathers(things, radii, tuning);
+    expect(gathers.map(({ members }) => members.map(i => things[i].id))).toEqual([["docs/e.md", "shell:docs"], ["src/a.ts", "src/b.ts", "src/view/c.ts", "src/view/d.ts"], ["src/view/c.ts", "src/view/d.ts"]]);
+    // It lets them stand as wide as the ball that they would fill.
+    for (const { members, reach } of gathers) expect(reach).toBeGreaterThan(Math.max(...members.map(i => radii[i])));
+    expect(spatialFieldOf(things, [], tuning, "flow").gathers).toHaveLength(3);
+    expect(spatialFieldOf(things, [], tuning, "structure").gathers).toHaveLength(0);
+  });
+
+  it("brings files of one folder nearer that nothing joins", () => {
+    const link = (source: string, target: string): SpatialLink => ({ source, target, count: 1, kind: "dependency" });
+    // A chain that goes from the one folder to the other and back.
+    const chain = ["one/a", "two/a", "one/b", "two/b", "one/c", "two/c"], links = chain.slice(1).map((id, i) => link(chain[i], id));
+    const spread = (folder: (id: string) => string): number => {
+      const { nodes, still } = easeSpatialLayout(chain.map(id => ({ id: folder(id), publicSymbols: [] })), links.map(each => ({ ...each, source: folder(each.source as string), target: folder(each.target as string) })), tuning, "flow");
+      expect(still).toBe(true);
+      const [a, , , , c] = nodes;
+      return Math.hypot(a.x! - c.x!, a.y! - c.y!, a.z! - c.z!);
+    };
+    expect(spread(id => id)).toBeLessThan(.95 * spread(id => id.replace("/", "-")));
   });
 });
 

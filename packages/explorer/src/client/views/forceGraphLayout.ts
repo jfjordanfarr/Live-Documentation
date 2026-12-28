@@ -26,8 +26,8 @@ import {
   type SpatialNodePolarity
 } from "./forceGraphPolarity";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
-import { defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
-import { parentDirectory } from "./localView/directory-bands";
+import { defaultHops, isCommunityShellId, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
+import { foldersHolding, parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
 
 /** The documented interface and mutable position of a file, or of a directory hub, in the spatial layout. */
@@ -838,27 +838,22 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
 
 /**
  * What one folder holds draws together in Flow (2026-12-28), so that the skin round it is one body and not a tube through
- * the whole picture. A folder of folders draws its own together too, and a folder that holds everything shown, or the
- * same things as one inside it, adds nothing. A folder is left alone within the ball that its spheres would fill.
+ * the whole picture; a folder of folders draws its own together too. A folder is left alone within the ball that its
+ * spheres would fill.
  */
 export function folderGathers(nodes: readonly SpatialNode[], radii: ArrayLike<number>, tuning: ForceGraphTuning): FieldGather[] {
-  if (!(tuning.folderPull > 0)) return [];
-  const holds = new Map<string, number[]>();
-  nodes.forEach((node, i) => {
-    const path = (node as { codeRelativePath?: string }).codeRelativePath ?? node.id;
-    for (let at = node.shellFiles !== undefined ? path : parentDirectory(path); at; at = parentDirectory(at)) (holds.get(at) ?? holds.set(at, []).get(at)!).push(i);
-  });
-  const seen = new Set<number>(), gathers: FieldGather[] = [];
-  // Folders that hold the same things follow one another, outermost first, and each holds more than the next.
-  for (const [, members] of [...holds].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
-    if (members.length < 2 || members.length === nodes.length) continue;
-    const key = members.length * nodes.length + members[0];
-    if (seen.has(key)) continue;
-    seen.add(key);
-    gathers.push({ members, strength: tuning.linkStrength * tuning.folderPull, reach: Math.cbrt(members.reduce((sum, i) => sum + (radii[i] + tuning.linkGap / 2) ** 3, 0) / PACKED) });
-  }
-  return gathers;
+  // What stands for a group of files that use one another has files of many folders.
+  const homes = nodes.map(node => { if (isCommunityShellId(node.id)) return ""; const path = (node as { codeRelativePath?: string }).codeRelativePath ?? node.id; return node.shellFiles !== undefined ? path : parentDirectory(path); });
+  return foldersHolding(homes).map(({ members }) => ({ members, strength: tuning.linkStrength * FOLDER_PULL,
+    reach: Math.cbrt(members.reduce((sum, i) => sum + (radii[i] + tuning.linkGap / 2) ** 3, 0) / PACKED) }));
 }
+
+/**
+ * How hard a folder draws its own together, beside a line. Half is enough: over twelve pictures each of six codebases it
+ * took 6 to 20 percent off the bare tube of the skins and made the lines a little shorter, and eight times as much did no
+ * more (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-28/Research/through-the-room/README.md).
+ */
+const FOLDER_PULL = 0.5;
 
 /** The share of a ball that spheres thrown into it fill. */
 const PACKED = 0.6;

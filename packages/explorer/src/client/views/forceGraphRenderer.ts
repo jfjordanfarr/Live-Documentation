@@ -489,8 +489,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   }
   /** Rendered membrane group index for `nodeId` (`-1` when absent or membranes hidden). */
   membraneGroupOf(nodeId: string): number { return this.membranes.groupIndexOf(nodeId); }
-  /** Active Flow membrane clusters currently visible on screen (used for Flow cluster landmarks). */
-  flowMembraneGroups(): readonly MembraneGroup[] { return this.membranes.captureTunnels(); }
+  /** The skins round open folders that the picture shows now. */
+  openSkins(): readonly MembraneGroup[] { return this.membranes.captureSkins(); }
   /** Signature of the currently built membrane membership, updated whenever rendered membrane groups change. */
   membraneMembershipSig(): string { return this.membraneDraw.membershipSig(); }
   /** Defer large-graph membrane rebuilds until reveal & physics settle, flushing once cleanly at rest. */
@@ -501,7 +501,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private syncMembranes(): void {
     if (!this.membraneEnabled) return;
     const now = typeof performance !== "undefined" ? performance.now() : 0;
-    this.membraneDraw.sync(now, this.buffers.membraneGeometrySignature(this.membraneMode),
+    this.membraneDraw.sync(now, this.buffers.membraneGeometrySignature(),
       () => this.buffers.collectMembraneScene(this.membraneMode, true, this.membraneLoneNames));
     this.membranes.syncAlphas(
       id => this.buffers.nodeAlphaOf(id),
@@ -693,7 +693,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     walls.layers.set(CHAMBER_WALLS_LAYER);
     return {
       frame, around: this.around, walls: draw(walls), scene: draw(this.eye), sky: this.sky,
-      tunnels: this.membranes.captureTunnels(),
+      skins: this.membranes.captureSkins(),
       key: this.directional.position.clone().transformDirection(this.eye.matrixWorldInverse),
       doors: new Map(this.buffers.collectChamberScene().doorways.flatMap(d => d.fileId ? [[d.fileId, d.opacity]] : []))
     };

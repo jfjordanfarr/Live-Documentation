@@ -53,7 +53,6 @@ export {
   type BodySdfNode,
   type BodySdfOptions,
   type MembraneCollectInput,
-  type MembraneCollectLink,
   type MembraneCollectNode,
   type MembraneEdge,
   type MembraneGeometry,
@@ -96,8 +95,8 @@ export interface SpatialMembranes {
   syncGeometry(input: MembraneSceneInput): void;
   syncAlphas(alphaOf: (nodeId: string) => number, includeHub?: (hubId: string, directoryPath: string) => boolean, camera?: Camera): boolean;
   groupIndexOf(nodeId: string): number;
-  /** Flow Tunnels that survived the mesh budget and are visible in the submitted picture. */
-  captureTunnels(): readonly MembraneGroup[];
+  /** The skins round open folders that survived the mesh budget and are visible in the submitted picture. */
+  captureSkins(): readonly MembraneGroup[];
   getState(): SpatialMembranesState;
   dispose(): void;
 }
@@ -166,7 +165,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
   let currentMode: SpatialLayout = "structure";
   let currentRanges: MembraneGroupRange[] = [];
   let groupBounds: Array<{ cx: number; cy: number; cz: number; radius: number }> = [];
-  let tunnels: readonly MembraneGroup[] = [];
+  let drawn: readonly MembraneGroup[] = [];
   let vertexCount = 0;
   let triangleCount = 0;
   let lastBuildMs = 0;
@@ -324,7 +323,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
 
   const syncGeometry = (input: MembraneSceneInput): void => {
     currentMode = input.mode;
-    tunnels = [];
+    drawn = [];
     memberGroups.clear();
     if (!input.enabled || input.groups.length === 0) {
       currentRanges = [];
@@ -339,10 +338,8 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
 
     const built = buildMembraneGeometry(input.groups);
     currentRanges = built.ranges;
-    if (currentMode === "flow") {
-      const submitted = new Set(currentRanges.map(range => range.id));
-      tunnels = input.groups.filter(group => submitted.has(group.id));
-    }
+    const submitted = new Set(currentRanges.map(range => range.id));
+    drawn = input.groups.filter(group => submitted.has(group.id));
     vertexCount = built.positions.length / 3;
     triangleCount = built.indices.length / 3;
     lastBuildMs = built.buildMs;
@@ -451,7 +448,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
   });
 
   const groupIndexOf = (nodeId: string): number => (mesh.visible ? (memberGroups.get(nodeId) ?? -1) : -1);
-  const captureTunnels = (): readonly MembraneGroup[] => mesh.visible ? tunnels.filter((_, index) => groupAlphas[index] > 0) : [];
+  const captureSkins = (): readonly MembraneGroup[] => mesh.visible ? drawn.filter((_, index) => groupAlphas[index] > 0) : [];
 
   const dispose = (): void => {
     memberGroups.clear();
@@ -460,5 +457,5 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     material.dispose();
   };
 
-  return { setPalette, setDoubleRuleDirs, syncGeometry, syncAlphas, groupIndexOf, captureTunnels, getState, dispose };
+  return { setPalette, setDoubleRuleDirs, syncGeometry, syncAlphas, groupIndexOf, captureSkins, getState, dispose };
 }

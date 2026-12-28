@@ -813,6 +813,17 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
     expect(structureCells(tree.nodes, tree.links, new Set([directoryNodeId(""), "root.ts"]))).toEqual({ cells: [], lone: [] });
   });
 
+  it("keeps a folder's one file in the folder's place when that file is asked about, so that a press moves nothing", () => {
+    const hub = directoryNodeId("packages/explorer/views"), file = "packages/explorer/views/c.ts";
+    const held = shownOf(["packages/explorer"], 1, [file]);
+    expect(held.has(hub) && held.has(file)).toBe(true);
+    const lone = { hub, file, parent: directoryNodeId("packages/explorer") };
+    expect(loneOf(shownOf(["packages/explorer"]))).toContainEqual(lone);
+    expect(loneOf(held)).toContainEqual(lone);
+    // Asked about itself, the folder stands beside its file.
+    expect(structureCells(tree.nodes, tree.links, held, new Set([hub])).lone).not.toContainEqual(lone);
+  });
+
   it("pops a bubble where its skin showed its files and its subdirectories' bubbles, each the body its hub's bubble then has", () => {
     const packages = bodyShape(directoryNodeId("packages"), filesOf("packages"), tuning, undefined, "packages");
     const place = { x: 100, y: -20, z: 7 };

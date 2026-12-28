@@ -11,6 +11,7 @@ import {
   dampedFollowAlpha,
   focusedCameraPosition,
   frameCameraSpheres,
+  middleSeen,
   orbitCameraBy,
   OrbitStepper,
   panCameraBy,
@@ -22,7 +23,9 @@ import {
   SPATIAL_REST_AZIMUTH,
   SPATIAL_REST_ELEVATION,
   spatialRestCameraPosition,
+  stepBackFactor,
   subjectCentroid,
+  towardWhole,
   wheelZoomCamera
 } from "./forceGraphCamera";
 import { REST_ELEVATION } from "./worldMap/projection";
@@ -511,5 +514,37 @@ describe("orbit-preserving damped subject tracking and multi-surface camera step
     const denseEdgesResult = clearLandingSightlines(camera, rest, target, viewport, occludedBodies, manyEdges, 4);
     expect(denseEdgesResult.deltaAzimuthDeg).toBe(0);
     expect(denseEdgesResult.deltaElevationDeg).toBe(0);
+  });
+});
+
+describe("a pressed ball that stays under the hand", () => {
+  const viewport = { width: 800, height: 600, insets: { left: 0, right: 0, top: 50, bottom: 80 } };
+  const camera = new PerspectiveCamera(60, 800 / 600, .1, 100000);
+  camera.position.set(0, 0, 200); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const about = { x: 60, y: 20, z: 0 }, ball = (x: number, y: number, z: number) => ({ center: { x, y, z }, radius: 5 });
+
+  it("moves the camera only where something it is joined to would be out of sight, and then no farther than needed", () => {
+    expect(stepBackFactor(camera, about, [ball(60, 20, 0), ball(-40, 0, 10)], viewport)).toBe(1);
+    const all = [ball(60, 20, 0), ball(-260, 0, 10)], factor = stepBackFactor(camera, about, all, viewport);
+    expect(factor).toBeGreaterThan(1.2);
+    // The eye goes straight away from the pressed ball, which so keeps its place; the farthest one just comes into view.
+    const from = new Vector3(about.x, about.y, about.z), stepped = camera.clone();
+    stepped.position.copy(from.clone().addScaledVector(camera.position.clone().sub(from), factor)); stepped.updateMatrixWorld();
+    const seen = (point: { x: number; y: number; z: number }, by: PerspectiveCamera): Vector3 => new Vector3(point.x, point.y, point.z).project(by);
+    expect(seen(about, stepped).distanceTo(seen(about, camera))).toBeLessThan(.02);
+    expect(seen(all[1].center, stepped).x).toBeGreaterThan(-1);
+    expect(seen(all[1].center, stepped).x).toBeLessThan(-.9);
+  });
+
+  it("never steps back more than it may", () => {
+    expect(stepBackFactor(camera, about, [ball(-5000, 0, 0)], viewport, 3)).toBe(3);
+  });
+
+  it("finds the middle as the camera sees it, and goes no farther toward the whole than it is let", () => {
+    const { x, y } = middleSeen(camera, [ball(-10, 0, 0), ball(50, 40, 0), ball(0, 0, 0)]);
+    expect([x, y]).toEqual([20, 20]);
+    const near = { camera: { x: 0, y: 0, z: 100 }, target: { x: 0, y: 0, z: 0 } }, whole = { camera: { x: 0, y: 0, z: 300 }, target: { x: 0, y: 0, z: 0 } };
+    expect(towardWhole(near, whole, 1.5).camera.z).toBeCloseTo(150);
+    expect(towardWhole(near, whole, 5)).toEqual(whole);
   });
 });

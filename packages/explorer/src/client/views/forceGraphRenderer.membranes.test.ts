@@ -26,12 +26,12 @@ describe("membrane lifetime", () => {
     draw.sync(0, "first", () => scene(mode, "old"));
     expect(mesh.getState().visible).toBe(true);
     expect(mesh.groupIndexOf("old")).toBe(0);
-    expect(mesh.captureTunnels()).toHaveLength(mode === "flow" ? 1 : 0);
+    expect(mesh.captureSkins()).toHaveLength(1);
 
     draw.setDeferred(true, next);
     expect(mesh.getState()).toMatchObject({ mode: next, visible: false, drawCalls: 0, groupCount: 0 });
     expect(mesh.groupIndexOf("old")).toBe(-1);
-    expect(mesh.captureTunnels()).toEqual([]);
+    expect(mesh.captureSkins()).toEqual([]);
     expect(draw.membershipSig()).toBe("off");
     const collect = vi.fn(() => scene(next, "new"));
     draw.sync(1, "moving", collect);

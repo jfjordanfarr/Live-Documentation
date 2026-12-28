@@ -16,7 +16,7 @@ import type { MembraneGroup } from "./forceGraphMembraneSdf";
 import { groundRound } from "./localView/daylight";
 import { betweenSights, floorPlane, type FloorSeen, type Plane } from "./passage";
 import type { SceneBody } from "./perspectiveBodies";
-import { contourPhases, movingContours, planContours, type MovingCard } from "./perspectiveContours";
+import { flattened, folderShapes, movingContours, type MovingThing } from "./perspectiveContours";
 import { directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
 
 /** Screen-space correspondence between native cards and native force positions. */
@@ -55,8 +55,8 @@ export interface SceneRoom {
   sky: "sun" | "moon";
   key: { x: number; y: number; z: number };
   doors: ReadonlyMap<string, number>;
-  /** The rendered Flow Tunnels, including connections whose individual wires are hidden. */
-  tunnels: readonly MembraneGroup[];
+  /** The skins drawn round open folders. */
+  skins: readonly MembraneGroup[];
 }
 
 /** What stands on the 2D map and can go somewhere in 3D: files, on cards or on lines of a folder's list, folders and open names. A file with both goes by its card. */
@@ -362,13 +362,15 @@ export function animatePerspective(
   const files = [...graph.files, ...inside.values()];
   // A closed folder of 3D and its outline here are one skin, which turns from the one shape into the other. Folders that
   // hold only one another are one outline here, so the outermost inside it stands for a folder that has none of its own.
+  // The rest of a folder that stands open beside it is inside that folder's own skin, which has the outline.
+  const open = new Set(room?.skins.map(({ directoryPath }) => directoryPath));
   const skins = new Map(bodies.flatMap(({ id, folder: own, body }) => {
-    const within = own === undefined ? [] : directories.filter(({ directory }) => directory === own || directory.startsWith(`${own}/`)).sort((a, b) => a.depth - b.depth || a.directory.length - b.directory.length);
+    const within = own === undefined || open.has(own) ? [] : directories.filter(({ directory }) => directory === own || directory.startsWith(`${own}/`)).sort((a, b) => a.depth - b.depth || a.directory.length - b.directory.length);
     const [folder, next] = within, outline = folder?.path && (folder.directory === own || !next || next.directory.startsWith(`${folder.directory}/`)) ? pathOutline(folder.path.replace(/Z\s*$/u, "")) : null;
     if (!outline || outline.length < 3 || body!.boundary.length < 3) return [];
     const { x, y, scale, mirrored } = folder, page = outline.map(point => ({ x: x + point.x * (mirrored ? -scale : scale), y: y + point.y * scale }));
     const [left, right, top, bottom] = [Math.min(...page.map(p => p.x)), Math.max(...page.map(p => p.x)), Math.min(...page.map(p => p.y)), Math.max(...page.map(p => p.y))];
-    return [[id, { folder, middle: { x: (left + right) / 2, y: (top + bottom) / 2 }, rim: matchedRims(page, body!.boundary) }] as const];
+    return [[id, { folder, middle: { x: (left + right) / 2, y: (top + bottom) / 2 }, across: (right - left) / 2, down: (bottom - top) / 2, rim: matchedRims(page, body!.boundary) }] as const];
   }));
   const bodyPaths = new Map(graph.files.flatMap(file => {
     if (!file.body) return [];
@@ -406,12 +408,21 @@ export function animatePerspective(
   const local = new Map(cards.map(card => [card.file.id, card]));
   const correspondences = perspectiveCorrespondences([...local.keys()], new Set(projected.keys()), graph.directoryRepresentatives);
   const localForFile = new Map([...correspondences].map(([localId, graphId]) => [graphId, local.get(localId)!]));
-  const contours = planContours(room?.tunnels ?? [], new Map((room?.tunnels.length ? graph.files : []).flatMap(file => {
-    const card = local.get(file.id);
-    return card && !file.body ? [[file.id, card] as const] : [];
-  })));
+  // An open folder's skin is its outline here. What it holds that has no card, as the ball that stands for the folder
+  // itself, comes out of the middle of what has one: the rest of a folder, of its own files.
+  const carded = new Map(bodies.map(({ id, body }) => [id, body!.units.flatMap(unit => localForFile.has(unit.id) ? [unit.id] : [])]));
+  const shapes = folderShapes(room?.skins ?? [], id => projected.get(id)?.radius, id => skins.has(id) ? [] : carded.get(id) ?? []), homes = new Map<string, TransitionPoint>();
+  const middleOf = (ids: readonly string[]): TransitionPoint | null => {
+    const at = ids.flatMap(id => localForFile.get(id)?.file ?? skins.get(id)?.middle ?? []);
+    return at.length ? { x: at.reduce((sum, { x }) => sum + x, 0) / at.length, y: at.reduce((sum, { y }) => sum + y, 0) / at.length } : null;
+  };
+  for (const { members } of shapes) for (const { id } of members) if (!localForFile.has(id) && !skins.has(id)) {
+    const home = middleOf(carded.get(id) ?? []) ?? middleOf(members.map(member => member.id));
+    if (home) homes.set(id, home);
+  }
+  const shaped = new Set(shapes.map(({ folder }) => folder));
   const outlines = new Map(directories.flatMap(({ directory, path }) => {
-    if (!path || !contours.folders.has(directory)) return [];
+    if (!path || !shaped.has(directory)) return [];
     // The far end of a folder can still enter the tilted plane when the flat map crops it.
     const outline = pathOutline(path.replace(/Z$/, ""));
     return outline?.length ? [[directory, outline] as const] : [];
@@ -432,23 +443,6 @@ export function animatePerspective(
   }
   layer.dataset.symbolWires = String(wires.length);
   layer.dataset.filePairs = String(pairs.size);
-  // One soft layer below the wires. Even where many routes coincide, their wash is composited only once.
-  const crossings = new Map<WireSnapshot, number>();
-  for (const [key, count] of contours.bridges) {
-    const wire = pairs.get(key)?.filter(w => w.route).sort((a, b) => b.opacity - a.opacity)[0];
-    if (wire) crossings.set(wire, count);
-  }
-  const wash = crossings.size ? document.createElement("canvas").getContext("2d") : null;
-  if (wash) {
-    wash.canvas.className = "perspective-crossings";
-    wash.canvas.width = Math.ceil(viewport.width / 2);
-    wash.canvas.height = Math.ceil(viewport.height / 2);
-    Object.assign(wash.canvas.style, { width: "100%", height: "100%", position: "absolute", filter: "blur(6px)" });
-    wash.scale(wash.canvas.width / viewport.width, wash.canvas.height / viewport.height);
-    wash.translate(-viewport.left, -viewport.top);
-    wash.lineCap = wash.lineJoin = "round";
-    layer.insertBefore(wash.canvas, canvas);
-  }
   const ghosts = cards.map(card => {
     let wrapper: HTMLElement | null = null;
     if (card.clone) {
@@ -479,7 +473,7 @@ export function animatePerspective(
   // Assign each file one side at the narrowest point of the turn. Keep it there throughout
   // the journey. A name yields as it passes a neighbour instead of jumping between slots.
   const slots = new Map<string, { width: number; height: number; offset: number }>();
-  if (contours.groups.length) {
+  if (shapes.length) {
     const tilted = floors ? floorPlane(floors.flat, floors.room, pivot) : tiltedMap(.52, pivot, viewport.height);
     const boxes: TravellingLabelBox[] = [], spheres: TravellingLabelBox[] = [];
     const ids: string[] = [];
@@ -504,7 +498,6 @@ export function animatePerspective(
     cancelAnimationFrame(frameId);
     layer.remove();
     canvas.width = 0;
-    if (wash) wash.canvas.width = 0;
     if (room) room.walls.width = room.scene.width = 0;
   };
   const start = performance.now();
@@ -522,8 +515,7 @@ export function animatePerspective(
     const { fold, move, background } = perspectivePhases(progress);
     const plane = planeAt(progress);
     floors?.onSight(sightAt(progress));
-    const t = 1 - progress;
-    const { flatten, wash: strength } = contourPhases(t);
+    const t = 1 - progress, flatten = flattened(t);
     const targets = new Map<string, { opacity: number; outline: TransitionPoint[] }>();
     for (const { clone, x, y, scale, mirrored, depth, directory, wall } of directories) {
       // The ground inside the wall is the floor its walls rise from: it stays until they stand.
@@ -541,27 +533,40 @@ export function animatePerspective(
     for (const each of files) {
       const file = away.has(each.id) ? { ...each, ...floors!.buildingOf(each.id) } : each;
       const card = localForFile.get(file.id), skin = skins.get(file.id);
-      const point = card ? plane.project(card.file) : skin && plane.project(skin.middle);
+      const from = card?.file ?? skin?.middle ?? homes.get(file.id), point = from && plane.project(from);
       positions.set(file.id, point ? { ...file, x: point.x + (file.x - point.x) * move, y: point.y + (file.y - point.y) * move } : file);
     }
     context.clearRect(0, 0, viewport.width, viewport.height);
     if (room) room.walls.style.opacity = String(transitionEase((progress - .22) / .34));
     const lightGround = groundKey(palette) === "light";
-    if (contours.groups.length && progress > 0 && progress < 1) {
-      const moving = new Map<string, MovingCard>();
-      for (const { members } of contours.groups) for (const { id } of members) {
-        const card = local.get(id)!, file = positions.get(id)!;
-        const left = card.file.x - card.offsetX * (1 - fold), top = card.file.y - card.offsetY * (1 - fold);
-        const right = left + card.width * card.scale * (1 - fold), bottom = top + card.height * card.scale * (1 - fold);
-        const corners = fold === 1 ? [] : [
-          { x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }
-        ].map(plane.project);
-        moving.set(id, { x: file.x, y: file.y, radius: file.radius, corners });
+    /** Every folder's skin looks the same on the way, open or closed: like glass in the room, like a line on the plan. */
+    const paintSkin = (weight: number, rim = .8, lit = false): void => {
+      context.fillStyle = lit ? palette.history.changed : lightGround ? palette.ground.shade : palette.scene.skin;
+      context.globalAlpha = weight * (.1 - .08 * flatten);
+      context.fill("evenodd");
+      context.strokeStyle = lit ? palette.history.changed : mix(palette.scene.skin, palette.line.membrane, flatten);
+      context.lineWidth = 4;
+      context.globalAlpha = weight * .16 * (1 - flatten);
+      context.stroke();
+      context.lineWidth = 1.7 - .7 * flatten;
+      context.globalAlpha = rim * weight;
+      context.stroke();
+      context.lineWidth = 1;
+    };
+    if (shapes.length && progress > 0 && progress < 1) {
+      const moving = new Map<string, MovingThing>();
+      for (const { members } of shapes) for (const { id } of members) {
+        if (moving.has(id)) continue;
+        const card = localForFile.get(id), skin = skins.get(id), { x, y } = positions.get(id)!, whole = 1 - fold;
+        // The corners draw in to where the ball stands.
+        const box = card ? { left: card.file.x - card.offsetX * whole, top: card.file.y - card.offsetY * whole, right: card.file.x + (card.width * card.scale - card.offsetX) * whole, bottom: card.file.y + (card.height * card.scale - card.offsetY) * whole }
+          : skin && { left: skin.middle.x - skin.across * whole, top: skin.middle.y - skin.down * whole, right: skin.middle.x + skin.across * whole, bottom: skin.middle.y + skin.down * whole };
+        moving.set(id, { x, y, corners: fold === 1 || !box ? [] : [{ x: box.left, y: box.top }, { x: box.right, y: box.top }, { x: box.right, y: box.bottom }, { x: box.left, y: box.bottom }].map(plane.project) });
       }
       context.save();
       context.translate(-viewport.left, -viewport.top);
       context.lineJoin = "round";
-      movingContours(contours, moving, targets, viewport, t, fold, (loops, weight) => {
+      movingContours(shapes, moving, targets, viewport, t, fold, move, (loops, weight) => {
         if (!loops.length || weight <= 0) return;
         context.beginPath();
         for (const loop of loops) {
@@ -574,51 +579,20 @@ export function animatePerspective(
           }
           context.closePath();
         }
-        context.fillStyle = lightGround ? palette.ground.shade : palette.scene.skin;
-        context.globalAlpha = weight * (.1 - .08 * flatten);
-        context.fill("evenodd");
-        context.strokeStyle = mix(palette.scene.skin, palette.line.membrane, flatten);
-        context.lineWidth = 4;
-        context.globalAlpha = weight * .16 * (1 - flatten);
-        context.stroke();
-        context.lineWidth = 1.7 - .7 * flatten;
-        // At the split, two matching half-strength strokes must add up to one full rim.
-        context.globalAlpha = 1 - Math.pow(.2, weight);
-        context.stroke();
+        paintSkin(weight);
       });
       context.restore();
     }
-    if (wash) {
-      wash.canvas.style.opacity = String(strength * (lightGround ? .25 : .27));
-      wash.clearRect(viewport.left, viewport.top, viewport.width, viewport.height);
-    }
     layer.dataset.wireFold = String(fold);
     for (const [key, group] of pairs) {
-      if (fold === 1 && !(strength && contours.bridges.has(key))) continue;
+      if (fold === 1) break;
       const path = pathPairs.has(key);
       for (const wire of group) {
         const provider = local.get(wire.provider)?.file;
         const consumer = local.get(wire.consumer)?.file;
         if (!provider || !consumer) continue;
-        const count = strength && crossings.get(wire);
-        if (fold === 1 && !count) continue;
-        // Once gathered, the line travels with the two tokens, beyond the tilted plane.
-        const points = fold === 1 ? [positions.get(provider.id)!, positions.get(consumer.id)!]
-          : gatherWire(wire.points, provider, consumer, fold).map(plane.project);
+        const points = gatherWire(wire.points, provider, consumer, fold).map(plane.project);
         const a = points[0], b = points[points.length - 1];
-        if (wash && count) {
-          const tint = wash.createLinearGradient(a.x, a.y, b.x, b.y);
-          tint.addColorStop(0, mix(palette.role.offers, palette.scene.skin, .3));
-          tint.addColorStop(1, mix(palette.role.uses, palette.scene.skin, .3));
-          wash.strokeStyle = tint;
-          wash.globalAlpha = wire.opacity;
-          wash.lineWidth = Math.min(20, 11 + 2.8 * Math.log2(count)) * (1.25 - .4 * flatten);
-          wash.beginPath();
-          wash.moveTo(a.x, a.y);
-          for (const point of points) wash.lineTo(point.x, point.y);
-          wash.stroke();
-        }
-        if (fold === 1) continue;
         const gathered = graphPairs.has(key) ? (path ? 1 : .32) / group.length : 0;
         context.globalAlpha = wire.opacity * (1 - fold) + gathered * fold;
         context.lineWidth = wire.width * (1 - fold) + (path ? 2 : 1) * fold;
@@ -699,17 +673,11 @@ export function animatePerspective(
       const presence = localForFile.has(file.id) ? fold : background;
       const skin = primitive.unit ? undefined : skins.get(primitive.id);
       if (skin) {
-        const { x, y } = projected.get(primitive.id)!, native = body.kind === "balloon" ? { fill: .015, stroke: .315 } : { fill: .05, stroke: .27 };
-        const weight = 1 - directoryOpacity(progress, skin.folder.depth, levels);
+        const { x, y } = projected.get(primitive.id)!;
         context.beginPath();
         for (const [from, to] of skin.rim) { const at = plane.project(from); context.lineTo(at.x + (x + to.x - at.x) * move - viewport.left, at.y + (y + to.y - at.y) * move - viewport.top); }
         context.closePath();
-        const drawn = body.lit ? palette.history.changed : palette.scene.skin;
-        context.fillStyle = drawn; context.strokeStyle = mix(palette.line.membrane, drawn, move);
-        context.globalAlpha = weight * (.02 + (body.alpha * native.fill - .02) * move);
-        context.fill();
-        context.globalAlpha = weight * (1 + (body.alpha * native.stroke - 1) * move ** 3);
-        context.stroke();
+        paintSkin(1 - directoryOpacity(progress, skin.folder.depth, levels), .8 + (body.alpha * .4 - .8) * move ** 3, body.lit);
         continue;
       }
       context.save(); context.translate(file.x - viewport.left, file.y - viewport.top);

@@ -109,7 +109,6 @@ import {
   dockSpatialAccessory,
   executePeekedFilePress,
   fallbackSpatialLabelBox,
-  flowClusterLandmarkName,
   flowClusterLandmarkTooltip,
   INTERIOR_PEEK_ENTER_PX,
   INTERIOR_PEEK_EXIT_PX,
@@ -1679,7 +1678,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let communityTooltips = new Map<string, string>();
   let mixedCommunityIds = new Set<string>();
   const peekLabels = new Map<string, HTMLButtonElement>();
-  const flowLandmarkChips = new Map<string, HTMLButtonElement>();
+  const folderSkinChips = new Map<string, HTMLButtonElement>();
   let allocatedShown = new WeakMap<readonly BodyUnit[], SpatialWrapperUnit[]>();
   let wrapped = new Map<string, string>();
   /** A burst's clock starts at the first frame after its pop, since the pop's own render can outlast the burst (found 2026-11-05). */
@@ -3352,23 +3351,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             enabled: true
           };
         });
-        const collectLinks = state.spatialLayout === "flow"
-          ? instance.graphData().links
-              .filter(link => linkVisibleFn(link))
-              .map(link => ({
-                sourceId: resolveLinkEndpoint(link.source),
-                targetId: resolveLinkEndpoint(link.target),
-                kind: link.kind,
-                count: link.count,
-                forward: link.forward,
-                backward: link.backward,
-                enabled: true
-              }))
-          : [];
         const groups = collectMembraneGroups({
           mode: state.spatialLayout,
           nodes: collectNodes,
-          links: collectLinks,
           wrappedSeeds: new Set(wrapped.keys()),
           loneNames: new Set(loneNames.keys())
         });
@@ -4079,78 +4064,41 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     for (const [key, chip] of peekLabels) {
       if (!activePeekIds.has(key)) { chip.remove(); peekLabels.delete(key); labelSizes.delete(chip); }
     }
-    // Flow cluster landmarks: give multi-file unwrapped Flow membrane clusters a readable, priority-culled landmark name
-    // derived from their dominant folder prefix or hub file (never synthetic "Cluster N").
-    const activeLandmarkIds = new Set<string>();
-    if (state.spatialLayout === "flow" && !scanRootFlowActive && !shellPicker) {
-      const flowGroups = instance.flowMembraneGroups();
-      for (let g = 0; g < flowGroups.length; g++) {
-        const grp = flowGroups[g];
-        if (grp.nodes.length < 3) continue;
-        if (focusedId && grp.alphaMemberIds.includes(focusedId)) continue;
-        let sx = 0, sy = 0, sz = 0;
-        let hubNode = grp.nodes[0];
-        for (let m = 0; m < grp.nodes.length; m++) {
-          const n = grp.nodes[m];
-          sx += n.x; sy += n.y; sz += n.z;
-          if (n.radius > hubNode.radius) hubNode = n;
-        }
-        const cx = sx / grp.nodes.length, cy = sy / grp.nodes.length, cz = sz / grp.nodes.length;
-        point.set(cx, cy, cz);
-        projected.copy(point).applyMatrix4(projection);
-        if (projected.z < -1 || projected.z > 1) continue;
-        const lx = (projected.x + 1) * frame.width / 2;
-        const ly = (1 - projected.y) * frame.height / 2;
-        if (lx < 16 || ly < 16 || lx > frame.width - 16 || ly > frame.height - 16) continue;
-        let span = 0;
-        for (let m = 0; m < grp.nodes.length; m++) {
-          const n = grp.nodes[m];
-          const d = Math.hypot(n.x - cx, n.y - cy, n.z - cz) + n.radius;
-          if (d > span) span = d;
-        }
-        edge.copy(point).addScaledVector(right, span).applyMatrix4(projection);
-        const lr = Math.abs(edge.x - projected.x) * frame.width / 2;
-        if (lr < 26) continue;
-        const memberPaths = grp.alphaMemberIds.map(id => dataById.get(id)?.codeRelativePath ?? nodeCache.get(id)?.codeRelativePath ?? id);
-        const hubPath = dataById.get(hubNode.id)?.codeRelativePath ?? nodeCache.get(hubNode.id)?.codeRelativePath ?? hubNode.id;
-        const landmarkName = flowClusterLandmarkName(memberPaths, hubPath);
-        const key = `flow-landmark:${grp.id}`;
-        activeLandmarkIds.add(key);
-        let chip = flowLandmarkChips.get(key);
-        if (!chip) {
-          chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "force-graph-label";
-          chip.dataset.kind = "flow-landmark";
-          chip.dataset.context = "true";
-          bindSpatialLabel(chip, {
-            captureId: () => chip!.dataset.hubId,
-            onActivate: (id, point) => { if (id && isPressable(id)) activateNode(id, point); }
-          });
-          container.append(chip);
-          flowLandmarkChips.set(key, chip);
-        }
-        chip.dataset.hubId = hubNode.id;
-        const landmarkTooltip = flowClusterLandmarkTooltip(memberPaths);
-        const landmarkMixed = isMixedFlowCluster(memberPaths);
-        const hubInfo = dataById.get(hubNode.id) ?? nodeCache.get(hubNode.id);
-        const landmarkNested = nestedReposByPath.size > 0 && !landmarkMixed
-          ? nestedReposByPath.get(hubInfo?.directoryPath ?? (hubInfo?.shellFiles !== undefined ? hubPath : parentDirectory(hubPath)))
-          : undefined;
-        const baseLandmarkTitle = landmarkTooltip ?? `${landmarkName} · ${grp.nodes.length.toLocaleString("en-US")} connected files`;
-        chip.title = landmarkNested ? `${baseLandmarkTitle} · ${formatNestedRepoStatus(landmarkNested, rootName)}` : baseLandmarkTitle;
-        if (landmarkTooltip) chip.setAttribute("aria-label", `${landmarkName} — ${landmarkTooltip}`);
-        else if (chip.hasAttribute("aria-label")) chip.removeAttribute("aria-label");
-        writeName(chip, landmarkName, false, landmarkMixed, landmarkNested);
-        const size = labelSizes.get(chip);
-        if (!size || size.text !== landmarkName || size.availableWidth !== frame.width) chip.hidden = false;
-        measuring.push({ id: key, x: lx, y: ly, radius: Math.min(lr, 72), clear: 0, priority: 4.3, label: chip, name: landmarkName });
-        buttons.set(key, chip);
+    // Each skin round an open folder in Flow is named for that folder, as its outline in the plan is, wherever there is room.
+    const shownFolders = new Set<string>();
+    if (state.spatialLayout === "flow" && !scanRootFlowActive && !shellPicker) for (const { directoryPath, nodes, alphaMemberIds } of instance.openSkins()) {
+      if (!directoryPath) continue;
+      const [cx, cy, cz] = (["x", "y", "z"] as const).map(axis => nodes.reduce((sum, node) => sum + node[axis], 0) / nodes.length);
+      point.set(cx, cy, cz);
+      projected.copy(point).applyMatrix4(projection);
+      if (projected.z < -1 || projected.z > 1) continue;
+      const lx = (projected.x + 1) * frame.width / 2, ly = (1 - projected.y) * frame.height / 2;
+      if (lx < 16 || ly < 16 || lx > frame.width - 16 || ly > frame.height - 16) continue;
+      edge.copy(point).addScaledVector(right, Math.max(...nodes.map(node => Math.hypot(node.x - cx, node.y - cy, node.z - cz) + node.radius))).applyMatrix4(projection);
+      const lr = Math.abs(edge.x - projected.x) * frame.width / 2;
+      if (lr < 26) continue;
+      const key = `folder-skin:${directoryPath}`;
+      shownFolders.add(key);
+      let chip = folderSkinChips.get(key);
+      if (!chip) {
+        chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "force-graph-label";
+        chip.dataset.kind = "folder-skin";
+        chip.dataset.context = "true";
+        chip.addEventListener("click", event => { event.stopPropagation(); if (event.detail === 0 || !isBuilding()) options.onOpenDirectory(directoryPath); });
+        container.append(chip);
+        folderSkinChips.set(key, chip);
       }
+      const name = directoryPath.split("/").pop()!, nested = nestedReposByPath.get(directoryPath), title = `${directoryPath} · ${alphaMemberIds.length.toLocaleString("en-US")} here`;
+      chip.title = nested ? `${title} · ${formatNestedRepoStatus(nested, rootName)}` : title;
+      writeName(chip, name, false, false, nested);
+      const size = labelSizes.get(chip);
+      if (!size || size.text !== name || size.availableWidth !== frame.width) chip.hidden = false;
+      measuring.push({ id: key, x: lx, y: ly, radius: Math.min(lr, 72), clear: 0, priority: 4.3, label: chip, name });
+      buttons.set(key, chip);
     }
-    for (const [key, chip] of flowLandmarkChips) {
-      if (!activeLandmarkIds.has(key)) { chip.remove(); flowLandmarkChips.delete(key); labelSizes.delete(chip); }
-    }
+    for (const [key, chip] of folderSkinChips) if (!shownFolders.has(key)) { chip.remove(); folderSkinChips.delete(key); labelSizes.delete(chip); }
     // Finish all DOM writes before measuring any new name. A large reveal otherwise forces a layout per new label.
     for (const { label, name, ...candidate } of measuring) {
       const role = label.dataset.hoverRole ?? "";
@@ -4246,7 +4194,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     for (const [directory, chip] of poppedChips) chip.hidden = !placements.has(`popped:${directory}`);
     for (const [cid, chip] of poppedCommunityChips) chip.hidden = !placements.has(`popped-comm:${cid}`);
     for (const [key, chip] of peekLabels) chip.hidden = !placements.has(key);
-    for (const [key, chip] of flowLandmarkChips) chip.hidden = !placements.has(key);
+    for (const [key, chip] of folderSkinChips) chip.hidden = !placements.has(key);
     const hullPts: Array<{ x: number; y: number }> = [];
     const placedEntries = [...placements.entries()];
     const otherPlacedBoxes: LabelBox[] = [];
