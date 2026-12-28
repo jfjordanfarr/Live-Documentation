@@ -1,6 +1,6 @@
 # The owner
 
-_December 26, 2026. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
+_December 26, 2026, with what December 27 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
 
 ## Who they are
 
@@ -42,7 +42,8 @@ Hold a change against this list before handing it over. Nobody kept one until no
 | Its later versions: 19 to 23 ordered steps, for a proposal that was rejected, revised and agreed | "[perfected for understanding](../AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L354)" | In the product since December 26 as [stories](../../docs/architecture/boards.md#stories): "[_just_ like my "walkthroughs"](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md#owner--2026-12-26-2358-utc)" |
 | Six offline pages, one question each (December 12) | "[phenomenal](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L1424)" | In `dist/` only |
 | A payment followed through 23 stops, world to symbol and back (December 12) | "[Total blast](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L2688)" | In `dist/` only |
-| Stepping along a path, one file after another | "[simmering pedagogical magic](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L1377)" | In 2D, in the older look |
+| One light from the city into the room and onto the plan (December 27) | "[HOLY MOLY, yes!](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc)" | In the product |
+| Stepping along a path, one file after another | "[simmering pedagogical magic](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L1377)" | Told from the search bar since December 27, over the board and in again: "[the singular best "walkthrough" experience](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1850-utc--sent-while-claude-was-working)" |
 | A press that holds the light, the small panel, the line of names | "[THIS IS THE WAY!](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc)" | In the product |
 | Lines from pin to pin; badges; Internals | "[soooooo much better](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc)" | Back since December 23 |
 | Folder outlines round what is held, across the columns | "[by quite a wide margin](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-0240-utc)" | Back since December 24 |
@@ -59,7 +60,7 @@ Hold a change against this list before handing it over. Nobody kept one until no
 
 ## What it should not be
 
-Refused, or tried and set aside. Do not bring these back as new: a language model in the product; a server, an account or a telemetry counter; an editor of code; warnings that chase the author; explaining text or tutorials on screen; a view that changes by itself on zooming; guessed links drawn as facts; a grouping that looks like a folder and is none ([Dec 3](../AgentSessionHistory/2026/12/2026-12-03/2026-12-03.1.record.md#L1543)); scenery that measures nothing; coloured or tapered 3D wires; tables and matrices as a way to compare; one number that scores a picture; time estimates; support for our own old formats before release.
+Refused, or tried and set aside. Do not bring these back as new: a language model in the product; a server, an account or a telemetry counter; an editor of code; warnings that chase the author; explaining text or tutorials on screen; a view that switches by itself on zooming (since [Dec 27](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1854-utc--sent-while-claude-was-working) a wheel may lead from one map into the next, if every picture between shows both); guessed links drawn as facts; a grouping that looks like a folder and is none ([Dec 3](../AgentSessionHistory/2026/12/2026-12-03/2026-12-03.1.record.md#L1543)); scenery that measures nothing; coloured or tapered 3D wires; tables and matrices as a way to compare; one number that scores a picture; time estimates; support for our own old formats before release.
 
 ## How they work with an agent
 
@@ -86,6 +87,7 @@ An idea of theirs is something to try, not an order. A verdict after using somet
 
 - Fade what is not meant; do not brighten what is.
 - Never shrink a name below reading size. Show fewer things.
+- What they love in motion is a known thing that stays itself while it changes (["holy", read whole](../AgentSessionHistory/2026/12/2026-12-27/Research/one-map/README.md)).
 - Bright outside, dark inside. A palette chooses its colours; no code assumes a hue.
 - Natural-like, not nature-like, and never sterile: "I don't want my voice to be too loud".
 - "There is not one perfect sauce, only perfect _sauces_": let people choose where taste differs, and retire a setting once one value wins by a mile.

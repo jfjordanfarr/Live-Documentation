@@ -1,6 +1,6 @@
 # Where the project is going
 
-_December 27, 2026. Start with [what comes next](#next), then [what is still open](#open-with-the-owner). [The specs](../../docs/architecture/explorer-shell.md) describe today's product, [the decisions log](../../docs/architecture/architectural-decisions.md#purpose) explains consequential choices, [the narrative](narrative.md) follows changes of mind, and [ideas](ideas.md) holds what nobody has chosen yet. What each day built is in that day's summary and in git, not here._
+_December 28, 2026. Start with [what comes next](#next), then [what is still open](#open-with-the-owner). [The specs](../../docs/architecture/explorer-shell.md) describe today's product, [the decisions log](../../docs/architecture/architectural-decisions.md#purpose) explains consequential choices, [the narrative](narrative.md) follows changes of mind, and [ideas](ideas.md) holds what nobody has chosen yet. What each day built is in that day's summary and in git, not here._
 
 ## Next
 

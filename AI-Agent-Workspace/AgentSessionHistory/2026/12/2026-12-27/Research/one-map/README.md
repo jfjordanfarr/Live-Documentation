@@ -50,3 +50,14 @@ The folding and rising exist: `perspectiveTransition.ts` plays them by the clock
 **To be found out by eye:** whether a name can still be read at the angle where a card becomes a sphere; and whether the ends of the many lines between rows gather into one line between files as calmly by hand as they do by the clock.
 
 **What it would cost.** Someone who holds the right button on a card today gets its menu. A press that does not move would keep that.
+
+## Where to begin in the code
+
+Written at the close, for whoever starts it.
+
+- **What plays the folding today.** `animatePerspective` in [`perspectiveTransition.ts`](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts). Everything in a frame follows from one number, `progress`, and only `frame` makes that number from the clock. Give the clock to its caller, and a hand can supply the number instead. The plan has finished turning at 0.56, cards fold between 0.22 and 0.52, and spheres rise between 0.52 and 0.94 (`perspectivePhases`).
+- **What it needs before it can draw:** copies of the cards (`captureLocalScene`) and the spheres where 3D's camera sees them (`captureScene`). `changePerspective` in `index.ts` gathers both, waits for `whenReady()`, and tells the passage with `passage.turn(true)`.
+- **What lays the plan and the board meanwhile:** `sharedFloor` and `betweenSights` in [`passage.ts`](../../../../../../../packages/explorer/src/client/views/passage.ts) and [`passageStage.ts`](../../../../../../../packages/explorer/src/client/views/passageStage.ts). A plan that leans before its room is ready is what the wheel already does.
+- **One direction at first.** The spheres are a picture taken from one place, the room's resting view. So the right-drag should lean up and down along the one way between the plan and that view, and turn sideways only once one is in the room, where the live 3D camera takes over.
+- **What takes the right button in 2D:** the item's menu (`contextMenu` in `localView/controller.ts`), and nothing else; a drag there answers only to the left button.
+- **Guards to write first:** let go below a small angle and the plan lies flat with nothing pressed or moved; a full lean and back leaves the same picture, pins and address; a right press that does not move still opens the menu (Windows asks for a menu when the button is let go, Linux and macOS already when it goes down); with less motion asked for, the two buttons do it at once.
