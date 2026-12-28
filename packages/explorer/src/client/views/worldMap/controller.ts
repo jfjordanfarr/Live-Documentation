@@ -824,14 +824,14 @@ export interface WorldMapOptions {
   /** Shows both ends of an individual scanned reference in the Local Map. */
   onOpenReference?: (line: WireLine) => void;
   /**
-   * Opens a thing's folder in the Local Map: a double-click, keyboard activation, or the link in its pinned
-   * panel (never on wheel zoom). Where the way down carries the question, includes the files carrying its wires.
+   * Opens a thing's folder in the Local Map: a double-click, keyboard activation, the link in its pinned panel, or
+   * the wheel once it fills the board. Where the way down carries the question, includes the files carrying its wires.
    */
   onOpenThing?: (thing: OpenedThing) => void;
   /** The wheel has brought the board nearer, about this building where one is under the pointer; says whether another view took over from there. */
   onNearer?: (name: string | undefined) => boolean;
-  /** The building the hand on the wheel has just stepped back out of, and where on the screen its floor stood. */
-  leftJustNow?: () => { piece: string; at: Point2 } | null;
+  /** The building the hand on the wheel has just stepped back out of, and where on the screen its floor stood and how large. */
+  leftJustNow?: () => { piece: string; at: Point2; size: number } | null;
   /**
    * Opens a World Map door directly in the 2D Local Map, pinned and focused on its declaring file and
    * real symbol (or primary calling file for a `uses` door): double-click a door ring, follow `open` in a pinned
@@ -3786,10 +3786,15 @@ export class WorldMapController {
     return { k, x: held.x + (whole.x - held.x) * share, y: held.y + (whole.y - held.y) * share };
   }
 
-  /** Coming back in by the way one went out: about the building itself, wherever the pointer is, and to where it stood. */
-  private wayBackIn({ piece, at }: { piece: string; at: Point2 }, factor: number): Screen {
-    const now = this.seen(piece)!.at, held = zoomAt(this.screen, factor, now[0] - this.svgLeft(), now[1] - this.svgTop());
-    return { k: held.k, x: held.x + 0.35 * (at[0] - now[0]), y: held.y + 0.35 * (at[1] - now[1]) };
+  /**
+   * Coming back in by the way one went out: about the building itself, wherever the pointer is, so that it stands where
+   * it stood by the time it is as large as it was. From there on one looks closer about the pointer, as inside.
+   */
+  private wayBackIn({ piece, at, size }: { piece: string; at: Point2; size: number }, factor: number, pointer: Point2): Screen {
+    const { at: now, size: small } = this.seen(piece)!, held = zoomAt(this.screen, factor, now[0] - this.svgLeft(), now[1] - this.svgTop());
+    const past = Math.max(1, small * factor / size), share = past > 1 ? 1 : Math.log(factor) / Math.log(size / small);
+    const [x, y] = [0, 1].map((axis) => share * (pointer[axis] + (at[axis] - pointer[axis]) * past - now[axis]));
+    return { k: held.k, x: held.x + x, y: held.y + y };
   }
 
   /** Fits occupied projected geometry (3D piece silhouettes and region extents) inside a screen box, ignoring bench margins. */
@@ -6505,7 +6510,7 @@ export class WorldMapController {
       if (event.timeStamp - this.wheeledAt > 200) this.wasNear = this.fills();
       this.wheeledAt = event.timeStamp;
       const factor = Math.exp(-event.deltaY * 0.0016), left = event.deltaY < 0 ? this.leftJustNow?.() : null;
-      this.screen = event.deltaY > 0 ? this.towardWhole(factor, sx, sy) : left ? this.wayBackIn(left, factor) : zoomAt(this.screen, factor, sx, sy);
+      this.screen = event.deltaY > 0 ? this.towardWhole(factor, sx, sy) : left ? this.wayBackIn(left, factor, [event.clientX, event.clientY]) : zoomAt(this.screen, factor, sx, sy);
       this.request("camera");
       if (event.deltaY < 0) this.goIn(event);
     }, { passive: false });

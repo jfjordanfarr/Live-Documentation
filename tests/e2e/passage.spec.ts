@@ -37,8 +37,9 @@ const moment = (page: Page, name = "gateway"): Promise<Moment> => page.evaluate(
 
 async function wheel(page: Page, turns: number): Promise<void> {
   await page.mouse.wheel(0, turns * 120);
-  // A turn of the wheel is eased over 180 ms.
+  // A turn of the wheel is eased over 180 ms. The frame that ends it may come later where several browsers draw at once.
   await page.waitForTimeout(260);
+  await page.evaluate(() => new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
 }
 
 async function visit(page: Page): Promise<void> {
@@ -145,9 +146,9 @@ test("out, in and out again: the board's panel stands as it stood, and nothing i
 
 test("the hand that stepped out far leads back in to where it left, and one that has moved on looks at the board", async ({ page }) => {
   await visit(page);
-  const { left, right, top, bottom } = (await moment(page)).wall!, before = [(left + right) / 2, (top + bottom) / 2];
+  const before = (await moment(page)).wall!, hand = { x: 900, y: 200 };
   // Beside the building, not over it.
-  await page.mouse.move(900, 200);
+  await page.mouse.move(hand.x, hand.y);
   const out = async (): Promise<void> => {
     for (let i = 0; i < 20 && (await moment(page)).view === "view-map"; i++) await wheel(page, 1);
     for (let i = 0; i < 4; i++) await wheel(page, 1);
@@ -157,12 +158,57 @@ test("the hand that stepped out far leads back in to where it left, and one that
   for (let i = 0; i < 24 && ((await moment(page)).view === "view-world" || (await moment(page)).back > 0); i++) await wheel(page, -1);
   const again = await moment(page);
   expect(again).toMatchObject({ view: "view-map", back: 0 });
-  expect(Math.hypot((again.wall!.left + again.wall!.right) / 2 - before[0], (again.wall!.top + again.wall!.bottom) / 2 - before[1]), "the plan stands about where it stood").toBeLessThan(160);
+  // The wheel looks closer about the pointer, so a plan that is not yet as large as it was stands that much nearer to it.
+  const now = again.wall!, share = (now.right - now.left) / (before.right - before.left), away = (at: "x" | "y", from: number, to: number, first: number, last: number): number => (from + to) / 2 - hand[at] - share * ((first + last) / 2 - hand[at]);
+  expect(Math.hypot(away("x", now.left, now.right, before.left, before.right), away("y", now.top, now.bottom, before.top, before.bottom)), "the plan stands where it stood").toBeLessThan(12);
 
   await out();
   await page.mouse.move(1200, 120, { steps: 4 });
   for (let i = 0; i < 6; i++) await wheel(page, -1);
   expect((await moment(page)).view).toBe("view-world");
+});
+
+test("a plan one has stepped back from takes no press in its parts: a press brings it back whole and opens nothing", async ({ page }) => {
+  // Until December 28 a folder under the pointer opened as well, since the folders take the pointer for themselves.
+  await visit(page);
+  const { left, right, top, bottom } = (await moment(page)).wall!, held = page.locator("#map-viewport .node-card"), cards = await held.count(), crumbs = await page.locator("#frame-crumbs").innerText();
+  await page.mouse.move((left + right) / 2, (top + bottom) / 2);
+  for (let i = 0; i < 12 && (await moment(page)).back < 0.3; i++) await wheel(page, 1);
+  const taken = await page.evaluate(() => {
+    const wall = document.querySelector("#view-map .is-wall > .local-membrane")!.getBoundingClientRect(), layer = document.getElementById("map-viewport")!;
+    return Array.from({ length: 400 }, (_, i) => document.elementFromPoint(wall.left + (i % 20 + 0.5) / 20 * wall.width, wall.top + (Math.floor(i / 20) + 0.5) / 20 * wall.height)).filter(element => layer.contains(element)).length;
+  });
+  expect(taken, "nothing in it is under the hand").toBe(0);
+  const now = (await moment(page)).wall!;
+  await page.mouse.click((now.left + now.right) / 2, (now.top + now.bottom) / 2);
+  await expect.poll(async () => (await moment(page)).back).toBe(0);
+  await localMapStill(page);
+  expect(await held.count()).toBe(cards);
+  expect(await page.locator("#frame-crumbs").innerText()).toBe(crumbs);
+});
+
+test("whoever steps out of one building and goes into another sees that other one", async ({ page }) => {
+  // Until December 28 the plan of the first stood there again, under the name of the second.
+  await page.goto("/samples/estate/?view=world");
+  await page.waitForFunction(() => window.__worldMap?.ready === true);
+  const into = async (name: string): Promise<string[]> => {
+    const [x, y] = await page.evaluate(piece => window.__worldMap!.screenPointOf(piece), name);
+    await page.mouse.dblclick(x, y);
+    await expect(page.locator("#view-map")).toHaveClass(/active/u);
+    await expect(page.locator("#views[data-passage]")).toHaveCount(0);
+    await localMapStill(page);
+    return page.locator("#map-viewport .node-card").evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.id!));
+  };
+  const first = await into("portal");
+  expect(first.some(id => id.startsWith("Portal/"))).toBe(true);
+  await page.mouse.move(640, 330);
+  for (let i = 0; i < 20 && (await moment(page)).view === "view-map"; i++) await wheel(page, 1);
+  // On, until the whole board is in the window.
+  for (let i = 0; i < 6; i++) await wheel(page, 1);
+  expect((await moment(page)).view).toBe("view-world");
+  const second = await into("hub");
+  expect(second.some(id => id.startsWith("Hub/")), second.join(", ")).toBe(true);
+  expect(second).not.toEqual(first);
 });
 
 test("a fling comes close to a building and no further, and the other way ends with the whole board in the window", async ({ page }) => {

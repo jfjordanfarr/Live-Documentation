@@ -1672,6 +1672,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // The line that counts what is not pinned stands before the map is drawn, so that the arrival is framed in the room
     // the line leaves it: set after, the line pushed the map down and the opened folder's label under itself.
     wayDownNote = left ? { pins: pinsKey(), text: left } : null;
+    // Another picture is owed before the map is shown. Shown alone, it keeps the one it had: whoever had been in one
+    // building and came out by the wheel or by the board's button found that one again in the next (until December 28).
+    localView.render();
     changePerspective(entry.perspective, null);
     // A folder entered is framed with what its lines reach in 2D, and as its directory's scope in 3D.
     if (folder !== null && state.perspective === "2d") localView.arriveWithLines(folder);

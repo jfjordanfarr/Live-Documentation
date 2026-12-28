@@ -564,7 +564,8 @@ html:not([data-ground="light"]) #views:has(> #view-world.lies-round) > #view-map
 @media screen { #views:has(> #view-world.lies-round) > :where(#view-map) { overflow: visible; clip-path: inset(0 0 calc(-1 * var(--strip))); } }
 #views:has(> #view-world.lies-round) > #view-map::before { content: ""; position: absolute; inset: 100% 0 auto; height: var(--strip); }
 #views:has(> #view-world.lies-round) > #name-line { background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.24); }
-#view-map[data-stepped-back] #map-viewport { pointer-events: none; }
+/* Its cards and folders take the pointer back for themselves, so each is told. */
+#view-map[data-stepped-back] #map-viewport, #view-map[data-stepped-back] #map-viewport * { pointer-events: none; }
 #view-map[data-stepped-back] .is-wall > .local-membrane > .local-membrane-shape { fill: var(--ground-page); }
 #view-map[data-stepped-back]:not([data-walled]) .local-layout { background: var(--ground-page); border-radius: 10px; }
 #view-map[data-stepped-back] > :is(.map-edges, .map-cut-signs, .map-exit-portals) { display: none; }

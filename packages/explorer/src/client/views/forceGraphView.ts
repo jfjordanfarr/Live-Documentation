@@ -1932,7 +1932,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /**
    * The building (2026-11-15, `forceGraphBuilding.ts`): when it began and when its work last stopped, the phase the
    * container shows, whether a perspective change into this view is playing, and whether the pointer has moved since
-   * building last began, from where its events last stood.
+   * building last began or one last stepped back, from where its events last stood.
    */
   let building: Building = NOT_BUILDING;
   let shownBuilding: "idle" | "begun" | "shown" = "idle";
@@ -2788,6 +2788,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     markCanvas(null);
     updateAttention();
     refreshActionStrip();
+  }
+
+  /**
+   * As the wheel leads back from the room, or in again, it passes under a pointer that stands still. What comes
+   * beneath it is not what a hand points at: it is not lit, and the rest does not fade for it, until the pointer moves.
+   */
+  function countPointerStill(): void {
+    movedSinceBuilding = false;
+    if (pointerPosition) releasePointerHover();
   }
 
   function getSubjectAnchor(nodeId: string): { x: number; y: number } | null {
@@ -7699,6 +7708,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const controls = instance.controls() as { target: Vector3 };
       const previous = zoomMotion;
       const delta = wheelPixels(event.deltaY, event.deltaMode, container.clientHeight);
+      if (delta > 0 || settledBy > 0) countPointerStill();
       const startCam = previous?.to ?? camera.position;
       const pivot = previous?.toTarget ?? controls.target;
       const rect = instance.renderer().domElement.getBoundingClientRect();
@@ -8337,12 +8347,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   let glance: ((own: FloorSeen) => FloorSeen) | null = null, surrounded = false, groundOutside: string | null = null;
+  /** How far one has stepped back from the room, 0 to 1. */
+  let settledBy = 0;
   const setGroundOutside = (next: string | null): void => { groundOutside = next; forceGraphInstance?.setGroundOutside(next); };
   const floor = (): FloorSeen | null => forceGraphInstance?.floor() ?? null;
   const standAt = (seen: FloorSeen): void => { interrupt(); zoomMotion = null; forceGraphInstance?.standAt(seen); pictureChanged(); };
   // What is written beside the spheres follows the camera itself, and is put away while the room is seen otherwise.
   const setGlance = (next: typeof glance): void => { glance = next; forceGraphInstance?.setGlance(next); requireElement("graph-svg").toggleAttribute("data-glance", Boolean(next)); };
-  const setSurrounded = (next: boolean, settled = 0, flat = false): void => { surrounded = next; forceGraphInstance?.setSurrounded(next); forceGraphInstance?.setSettled(settled, flat); };
+  const setSurrounded = (next: boolean, settled = 0, flat = false): void => {
+    surrounded = next;
+    forceGraphInstance?.setSurrounded(next);
+    forceGraphInstance?.setSettled(settled, flat);
+    settledBy = settled;
+  };
 
   return { dispose, render, refreshConnections, setActive, floor, standAt, setGlance, setSurrounded, setGroundOutside, focusNode, lightNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, arriveForLayout, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
 }

@@ -136,7 +136,8 @@ describe("the files that differ from the last commit", () => {
       let state = seed * 2654435761;
       const random = (below: number): number => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        return state % below;
+        // The high bits: the low ones repeat so soon that a move staged by git never came up (until 2026-12-28).
+        return Math.floor(state / 2 ** 32 * below);
       };
       const root = repository();
       write(root, ".gitignore", "skip-*\n");
@@ -160,7 +161,8 @@ describe("the files that differ from the last commit", () => {
       expect(read, `seed ${seed}`).toEqual(byStatus(root));
       expect(read.length, `seed ${seed}`).toBeGreaterThan(10);
     }
-  });
+    // It starts git more than fifty times. GitHub's Windows machine once took longer than the usual five seconds for fewer.
+  }, 30_000);
 
   it("are found in a repository whose ids are SHA-256", async () => {
     let root: string;
