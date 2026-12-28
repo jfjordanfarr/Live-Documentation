@@ -28,7 +28,7 @@ About 150 names from each, taken evenly from the whole scan.
 
 ## Left
 
-- **The page's own field was the last piece.** Until that night the scan kept a form's id and none of its fields, so the way began at the portal's model. A form with an id now has the values it sends as its parts. Not read: a form without an id, and the server controls of a Web Forms page, whose names (`txtAmount`) seldom are the value's own.
+- **The page's own field was the last piece.** Until that night the scan kept a form's id and none of its fields, so the way began at the portal's model. A form with an id now has the values it sends as its parts. In BlogEngine 19 of 22 forms with named fields have an id, in DNN 3 of 80. Not read: a form without an id, and the server controls of a Web Forms page, whose names (`txtAmount`) seldom are the value's own.
 - The function in `portal.js` that takes `amount` is not among the places: the scan does not keep what an inner function takes.
 - A setting's way from `Web.config` to a script is read as real use already, and is not part of this.
 - Whether **Show all** should also be told as a story, step by step.
