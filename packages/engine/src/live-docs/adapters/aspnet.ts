@@ -19,10 +19,11 @@ import type { SourceNotice } from "../coreTypes";
 import { ADDRESS_KIND, SERVICE_CONTRACT_KIND } from "../openings";
 import { asmxServicesOf, svcServicesOf } from "./csharp";
 import { folderOf, isProjectFile, joinWorkspacePath, lookUpWorkspaceFile, nearestProjectFolder, workspaceFile } from "./dotnetPaths";
-import { extractElementIds, withoutHtmlComments } from "./html";
+import { elementSymbols, withoutHtmlComments } from "./html";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { projectKind, projectSdk } from "./project";
 import { inSpaces } from "./spaces";
+import { PATH_REASONS } from "./webPaths";
 
 const SCRIPT_SRC_PATTERN = /<script[^>]*?src\s*=\s*"([^"]+)"[^>]*?>/gi;
 const SERVER_COMMENT = /<%--[\s\S]*?--%>/gu;
@@ -148,7 +149,7 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
     const result: SourceAnalysisResult = {
       symbols: [
         ...svcSymbols,
-        ...(extension === ".svc" ? [] : extractElementIds(markup).map((id) => ({ name: id, kind: "variable", exportType: "named" })))
+        ...(extension === ".svc" ? [] : elementSymbols(markup))
       ],
       dependencies: dedupeDependencies(dependencies)
     };
@@ -368,14 +369,6 @@ async function resolveScriptManagerReferences(
   return { dependencies, notices };
 }
 
-/** Why a directive's path has no link. */
-export const DIRECTIVE_REASONS = {
-  several:   "paths several projects hold, left unlinked",
-  none:      "paths no file in the workspace holds, left unlinked",
-  caseTwins: "paths two files match without regard to case, left unlinked",
-  siteRoot:  "paths from the site's root, left unlinked"
-} as const;
-
 /** A directive's path, resolved to a workspace file or left unlinked for a reason. */
 export type DirectivePath = { file: string } | { reason: string };
 
@@ -414,14 +407,14 @@ export async function resolveDirectivePath(
   const own = ownProject === undefined ? undefined : applications.get(ownProject);
   if (own?.core && (slashed.startsWith("/") || slashed.startsWith("~/"))) {
     const lookup = lookUpWorkspaceFile(joinWorkspacePath(own.root, slashed.replace(/^~?\//u, "")), fileIndex);
-    return "file" in lookup ? lookup : { reason: "ambiguous" in lookup ? DIRECTIVE_REASONS.caseTwins : DIRECTIVE_REASONS.none };
+    return "file" in lookup ? lookup : { reason: "ambiguous" in lookup ? PATH_REASONS.caseTwins : PATH_REASONS.none };
   }
-  if (slashed.startsWith("/")) return { reason: DIRECTIVE_REASONS.siteRoot };
+  if (slashed.startsWith("/")) return { reason: PATH_REASONS.siteRoot };
   if (!slashed.startsWith("~/")) {
     const lookup = lookUpWorkspaceFile(joinWorkspacePath(folderOf(thisFile), slashed), fileIndex);
-    return "file" in lookup ? lookup : { reason: "ambiguous" in lookup ? DIRECTIVE_REASONS.caseTwins : DIRECTIVE_REASONS.none };
+    return "file" in lookup ? lookup : { reason: "ambiguous" in lookup ? PATH_REASONS.caseTwins : PATH_REASONS.none };
   }
-  if (!fileIndex) return { reason: DIRECTIVE_REASONS.none };
+  if (!fileIndex) return { reason: PATH_REASONS.none };
   const fromRoot = slashed.slice(2);
   const roots = new Set(Array.from(applications.values(), (application) => application.root));
   if (ownProject !== undefined) roots.add(own?.root ?? ownProject);
@@ -431,7 +424,7 @@ export async function resolveDirectivePath(
     if ("file" in lookup) holders.push(lookup.file);
   }
   if (holders.length === 1) return { file: holders[0] };
-  return { reason: holders.length > 1 ? DIRECTIVE_REASONS.several : DIRECTIVE_REASONS.none };
+  return { reason: holders.length > 1 ? PATH_REASONS.several : PATH_REASONS.none };
 }
 
 /** A web application project: whether it is an ASP.NET Core one, and the folder it serves `~/` from. */

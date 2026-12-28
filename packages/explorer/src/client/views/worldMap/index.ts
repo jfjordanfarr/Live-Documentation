@@ -10,7 +10,7 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { tellPath, type ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import type { NestedRepository } from "../../nested-repos";
-import { WorldMapController, type InsideView, type OpenedDoor, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
+import { readStoredWorldTheme, shownWorldTheme, syncWorldSky, WorldMapController, WORLD_THEME_STORAGE_KEY, type BoardLight, type InsideView, type OpenedDoor, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel, type WorldFocus, type WorldSlice } from "./model";
 import type { FloorSeen } from "./projection";
@@ -121,8 +121,12 @@ export interface WorldMapView {
   ownConnections: () => boolean;
   /** Restore only the displayed wires without saving a preference, moving the camera or changing pins. */
   showConnections: (value: boolean) => void;
-  /** Active World Map board sky theme (`"light"` or `"dark"`). */
-  theme: () => "light" | "dark";
+  /** Active World Map board sky theme (`"light"` or `"dark"`), a linked one included. */
+  theme: () => BoardLight;
+  /** The viewer's own choice of it, independent of any link. */
+  ownTheme: () => BoardLight;
+  /** Show the board by day or by night without saving a preference. */
+  showTheme: (theme: BoardLight) => void;
   /** Switches the World Map board sky between light and dark. */
   toggleTheme: () => void;
   /** Current shareable World Map state (`pinned`, `pins`, `under`, `connections`) for `?s=` links; undefined when no board exists. */
@@ -248,6 +252,15 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       // The choice still lives for this board's lifetime.
     }
   };
+  let ownTheme = readStoredWorldTheme();
+  const rememberTheme = (theme: BoardLight): void => {
+    ownTheme = theme;
+    try {
+      window.localStorage.setItem(WORLD_THEME_STORAGE_KEY, theme);
+    } catch {
+      // The choice still lives for this board's lifetime.
+    }
+  };
   const displayState = (): WorldMapOptions["initialState"] => ({ ...pendingState, connections: pendingState?.connections ?? ownConnections });
   const render = (): void => {
     if (!controller) {
@@ -257,7 +270,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
           returnToOffer = rememberOffer(root, door, options.rememberHistoryEntry(), options.landed);
           onOpenDoor(door);
         }),
-        lowerLeft: options.lowerLeft, saidOn: options.saidOn, carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, initialState: displayState(), rememberConnections, initialSlice: pendingSlice, onStateChange, onSliceChange });
+        lowerLeft: options.lowerLeft, saidOn: options.saidOn, carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, initialState: displayState(), rememberConnections, rememberTheme, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
       if (pendingPinCounts) {
         controller.setRetainedPinCounts(pendingPinCounts);
@@ -308,7 +321,12 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       pendingState = { ...pendingState, connections: value };
       controller?.displayConnections(value);
     },
-    theme: () => controller?.getTheme() ?? (document.documentElement.dataset.worldSky === "dark" ? "dark" : "light"),
+    theme: shownWorldTheme,
+    ownTheme: () => ownTheme,
+    showTheme: (theme) => {
+      syncWorldSky(theme);
+      controller?.displayTheme(theme);
+    },
     toggleTheme: () => {
       if (controller) {
         controller.setTheme(controller.getTheme() === "dark" ? "light" : "dark");
@@ -349,7 +367,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string, graph: LiveDocGraph): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, stories: [], tell: (route) => tellPath(route, graph), stand: () => undefined, lieRound: () => undefined, seen: () => null, groundUnder: () => null, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, stories: [], tell: (route) => tellPath(route, graph), stand: () => undefined, lieRound: () => undefined, seen: () => null, groundUnder: () => null, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", ownTheme: () => "light", showTheme: () => undefined, toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

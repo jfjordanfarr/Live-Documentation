@@ -366,6 +366,7 @@ describe("hostile links and format 4 security boundaries", () => {
       ["unknown field inside look", JSON.stringify({ v: 4, ask: {}, start: { picture: "cards" }, look: { rogue: true } })],
       ["unknown field inside ask.read", JSON.stringify({ v: 4, ask: { read: { of: "src/Orders.cs", rogue: 1 } }, start: { picture: "cards" } })],
       ["unknown field inside ask.at", JSON.stringify({ v: 4, ask: { held: ["src/Orders.cs"], to: "src/Ledger.cs", at: { step: 0, address: "src/Orders.cs", rogue: 1 } }, start: { picture: "cards" } })],
+      ["a light the board does not have", JSON.stringify({ v: 4, ask: {}, start: { picture: "world" }, look: { board: "dusk" } })],
       ["unknown field inside look.connections", JSON.stringify({ v: 4, ask: {}, start: { picture: "cards" }, look: { connections: { map: true, rogue: false } } })],
       ["number where subject text belongs", JSON.stringify({ v: 4, ask: { subject: 42 }, start: { picture: "cards" } })],
       ["number where held text belongs", JSON.stringify({ v: 4, ask: { held: [123] }, start: { picture: "cards" } })],

@@ -26,7 +26,7 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 | **Rust** | `rust.ts`, `rust.rustdoc.ts` | `.rs` | `web-tree-sitter`; public items/impls/traits/variants, rustdoc (`# Arguments`, `# Returns`, `# Errors`, `# Panics`), Cargo crate-root module tree & `use` re-exports |
 | **C / C++** | `c.ts` | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.inl` | `web-tree-sitter` (C++ grammar); non-`static` file-scope declarations, class members, Doxygen, measured `#include` resolution (`include/` and `src/` ancestors) |
 | **Ruby** | `ruby.ts` | `.rb` | Hand-written scanner; classes/modules/methods, `require` / `require_relative` (comment-guarded) |
-| **HTML / CSS / JSON** | `html.ts`, `css.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, JSON key paths (`:`), `package.json` manifest & entries |
+| **HTML / CSS / JSON** | `html.ts`, `css.ts`, `webPaths.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, each address read as a browser reads it and found without regard to case or escapes, JSON key paths (`:`), `package.json` manifest & entries |
 | **Markdown** | `markdown.ts` | `.md`, `.markdown` | CommonMark (`markdownLinks.ts`, `githubSlugger.ts`); headings as public symbols, opening prose as file description, section prose as symbol summaries, and relative links resolved to workspace files, assets, and `#anchor` targets |
 | **Package Manifests** | `manifest.ts`, `cargo.ts`, `pyproject.ts`, `gomod.ts`, `pom.xml` (`pom.ts`) | `Cargo.toml`, `pyproject.toml`, `go.mod`, `pom.xml` | Workspace & external dependency declarations as Live Docs |
 
@@ -49,6 +49,18 @@ Not followed yet:
 - A function kept in another file. An imported one is listed as unread in its own file. One shared by classic scripts through the page is listed there too, but a path from the calling script does not mention it, because [the scan draws no lines between classic scripts](../../tests/integration/live-docs/classic-scripts-oracle.test.ts).
 - An id ASP.NET rewrites as it renders the page (`ctl00_Main_Total`), and the script inside a page, including one that loads other scripts with a function call.
 - An id that no nearby page holds. Nothing is said, since scripts often make such elements themselves.
+
+## Which file is missing?
+
+A reader that looks for a file by its path and finds none says so ([`missingFiles.ts`](../../packages/engine/src/live-docs/missingFiles.ts) gathers what they say). It says it only where the text names a file, so that a red line on the map is worth looking at:
+
+- **It says it of** a relative address in a page, a style sheet or a document whose last part has a file's ending (`css/gone.css`), a script's relative import, a project that a project or a solution names, a page directive's path, and a PowerShell load from the script's own folder.
+- **It does not say it of** what a server answers for (`/contact`, `help/`, `about`), what a template fills in (`{{ url }}`, `$(Shared)`), a path that leaves the scanned folder, an ASP.NET handler (`WebResource.axd`), a C or C++ `#include` (the compiler's search path is not in the text), or a package.
+- **An address from the top of a site** (`/vendor/jquery.js`) is looked for in each folder above the page and in the usual roots (`public`, `wwwroot`). Where it is not found it counts as a value known at runtime, since no file here says where the top is.
+- **Case and escapes.** `Images/Logo.PNG` finds `images/logo.png` where one file matches, and `my%20logo.png` finds `my logo.png`. Where two files differ by case alone, neither is linked.
+- **A path that the leave-out list leaves out** is counted and never named, as everywhere.
+
+What it means is only that no file stands there now. A build may make it later (`_framework/blazor.webassembly.js`). [What this found in public projects](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-28/Research/missing-files/README.md).
 
 ## Which C# method reads a setting?
 
@@ -115,9 +127,10 @@ A person opens a data model to see what is in it, then opens what that is made o
 | Java, Go, Python, Rust, C++ | the fields, choices and methods a type shows other files, what a function or a method takes and gives, the type an alias stands for |
 | C | a structure's fields, an enumeration's choices, what a function takes and gives, the type an alias stands for |
 | PowerShell | each parameter with its type, the words a `ValidateSet` allows, optional unless marked mandatory; what `OutputType` says a function gives; a class's properties and methods |
+| HTML and ASP.NET pages | the values that a form with an id sends: each `input`, `select` and `textarea` by the name it is sent under, or else by its id, with the `type` an input has. So a value can be followed from the page where a person types it (2026-12-28) |
 | Ruby | what a method takes, a `Struct`'s fields, what a class or a module holds; names only, since Ruby writes no types |
 
-Not read yet: the base a C++ or a PowerShell class builds on, and the variables a page's own markup declares.
+Not read yet: the base a C++ or a PowerShell class builds on, and the variables a page's own markup declares, a form without an id, the server controls of a Web Forms page as fields of its form, and what Razor makes of `asp-for`.
 
 Four rules hold for every reader. It keeps names and shapes and never a value, a default or a line of source. What a type is made of stands once, on the symbol that declares it, and every other place names that symbol. A type the source leaves to be inferred is left unsaid, never guessed. A type's name leads only to a type the file declares, or to one in a file it uses by that name: `time.Time` leads nowhere when no file scanned declares it, whatever else is called `Time` ([compose.ts](../../packages/engine/src/live-docs/compose.ts)). One rule says where a part leads, for the maps and for `live-documentation inspect --made-of` alike ([madeOf.ts](../../packages/engine/src/live-docs/madeOf.ts)).
 

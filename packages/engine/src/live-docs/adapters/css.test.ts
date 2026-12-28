@@ -324,7 +324,8 @@ describe("CSS Adapter", () => {
 
       expect(result).not.toBeNull();
       expect(result!.dependencies).toHaveLength(1);
-      expect(result!.dependencies[0].specifier).toBe("nonexistent/missing.png");
+      // It keeps its slash: `/missing.png` is not the `missing.png` beside the sheet.
+      expect(result!.dependencies[0].specifier).toBe("/nonexistent/missing.png");
       expect(result!.dependencies[0].resolvedPath).toBeUndefined();
     });
 

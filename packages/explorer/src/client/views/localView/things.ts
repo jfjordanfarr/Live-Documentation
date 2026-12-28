@@ -208,21 +208,29 @@ export function firstView(boxes: readonly Box[], first: readonly Box[], room: Ro
     dy: along(top, bottom, middle(at.top, at.bottom, room.height), room.top, room.height, room.top - top * k) };
 }
 
+/** The part of the room that a panel leaves clear, on whichever side of it these boxes can be shown largest. */
+export function besidePanel(room: Room, panel: Room, boxes: readonly Box[]): Room {
+  const right = room.left + room.width, bottom = room.top + room.height, past = panel.left + panel.width, under = panel.top + panel.height;
+  if (!boxes.length || panel.left >= right || past <= room.left || panel.top >= bottom || under <= room.top) return room;
+  const sides: Room[] = [{ ...room, left: past, width: right - past }, { ...room, width: panel.left - room.left }, { ...room, height: panel.top - room.top }, { ...room, top: under, height: bottom - under }];
+  return sides.reduce((best, side) => Math.min(1, fitting(boxes, side)) > Math.min(1, fitting(boxes, best)) ? side : best);
+}
+
 /**
  * Move only as far as shows what came out. `must` comes into view; `near` joins it, nearest first, while names stay
  * readable. The pressed point stays where it is on the screen as long as names can be read. For a sheet it may rise into
  * the empty space above, with `keep` still in view and unless it is told not to rise, before names get small; and past the least size that is read, the
  * picture slides the least that shows what must be seen and, as far as they fit with it, the `titles`. Where nothing was
- * pressed (null), all of it moves freely.
+ * pressed (null), all of it moves freely. `smallest` is that least size, and 0 where a person asked to see all of it.
  */
-export function stepBack(from: View, pressed: Pressed | null, must: readonly Box[], near: readonly Box[], keep: readonly Box[], room: Room, rises = true, titles: readonly Box[] = []): View {
+export function stepBack(from: View, pressed: Pressed | null, must: readonly Box[], near: readonly Box[], keep: readonly Box[], room: Room, rises = true, titles: readonly Box[] = [], smallest = READ_SCALE): View {
   const seen = [...must];
   const scaleOf = (boxes: readonly Box[]): number => fitting(boxes, room);
   const least = Math.min(READ_SCALE, from.k);
   for (const box of [...titles, ...near]) if (scaleOf([...seen, box]) >= least) seen.push(box);
   if (!pressed && !seen.length) return from;
   const { still, risen } = !seen.length ? { still: Infinity, risen: Infinity } : pressed ? roomFor(pressed, seen, keep, room) : { still: scaleOf(seen), risen: 0 };
-  const k = Math.min(from.k, Math.max(still, near.length || !rises ? 0 : Math.min(risen, EASY_SCALE), READ_SCALE));
+  const k = Math.min(from.k, Math.max(still, near.length || !rises ? 0 : Math.min(risen, EASY_SCALE), smallest));
   const middle = { x: room.left + room.width / 2, y: room.top + room.height / 2 };
   const dx = pressed ? pressed.screenX - pressed.x * k : middle.x - (middle.x - from.dx) / from.k * k;
   const dy = pressed ? pressed.screenY - pressed.y * k : middle.y - (middle.y - from.dy) / from.k * k;

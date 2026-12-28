@@ -1,0 +1,40 @@
+diff --git a/packages/explorer/src/client/views/forceGraphMembraneSdf.ts b/packages/explorer/src/client/views/forceGraphMembraneSdf.ts
+index a5fa1c2e8..f49cd6583 100644
+--- a/packages/explorer/src/client/views/forceGraphMembraneSdf.ts
++++ b/packages/explorer/src/client/views/forceGraphMembraneSdf.ts
+@@ -14,6 +14,9 @@
+ import type { SpatialLayout } from "../types";
+ import { parentDirectory } from "./localView/directory-bands";
+ 
++/** TRIAL of December 28, 2026: `?skins=folder` or `?skins=none`, as the page was opened. */
++const TRIAL = typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("skins") ?? "";
++
+ /** Maximum independent membrane groups merged into the single-draw-call mesh. */
+ export const MAX_MEMBRANE_GROUPS = 24;
+ 
+@@ -248,6 +251,25 @@ export function collectMembraneGroups(input: MembraneCollectInput): MembraneGrou
+         : Math.min(1.85, 0.88 + 0.30 * Math.log1p(inDegree) + 0.12 * Math.log1p(inboundRefs));
+     }
+ 
++    // TRIAL: a skin is a folder in Flow too: the outermost one, below what everything here has in common, that holds two or more.
++    const trial = TRIAL;
++    if (trial === "none") return [];
++    if (trial === "folder") {
++      // A closed bubble is a part of its folder as a file is.
++      const all = nodes.filter(n => n.enabled && Number.isFinite(n.x) && n.radius > 0), spheres = new Map(all.map(n => [n.id, eligible.get(n.id) ?? { id: n.id, x: n.x, y: n.y, z: n.z, radius: n.radius, weight: 1 }]));
++      const paths = all.map(n => ({ id: n.id, folders: (n.shellFiles !== undefined ? n.codeRelativePath : parentDirectory(n.codeRelativePath)).split("/").filter(Boolean) }));
++      let common = paths[0]?.folders ?? [];
++      for (const { folders } of paths) { let i = 0; while (i < common.length && common[i] === folders[i]) i++; common = common.slice(0, i); }
++      const by = new Map<string, string[]>();
++      for (const { id, folders } of paths) { const key = folders[common.length]; if (key === undefined) continue; (by.get(key) ?? by.set(key, []).get(key)!).push(id); }
++      for (const [key, ids] of [...by].sort()) {
++        if (ids.length < MIN_MEMBRANE_GROUP_SIZE) continue;
++        ids.sort();
++        const group = ids.map(id => ({ ...spheres.get(id)!, haloScale: 1 }));
++        groups.push({ id: `flow:${key}`, nodes: group, edges: minimumSpanningEdges(group), alphaMemberIds: ids, directoryPath: [...common, key].join("/") });
++      }
++      return groups.sort((x, y) => y.nodes.length - x.nodes.length || (x.id < y.id ? -1 : 1)).slice(0, MAX_MEMBRANE_GROUPS);
++    }
+     const rawPairs = [...pairRefCounts.values()];
+     const visited = new Set<string>();
+     const sortedIds = [...eligible.keys()].sort();

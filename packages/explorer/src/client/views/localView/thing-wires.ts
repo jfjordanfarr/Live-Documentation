@@ -7,6 +7,7 @@
  * Every place comes from the picture's pose, so a moving frame reads nothing from the page.
  */
 
+import { isMissing } from "../../missing-files";
 import type { PosedItem } from "./branch-motion";
 import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
 import { layRoads, roadShape, trackOf, type Laid, type RoadLine, type Track } from "./line-roads";
@@ -45,6 +46,8 @@ export interface ThingWires {
   roadWidth: number;
   /** The lines a panel holds lit, by their keys; null where it holds none. */
   lit: ReadonlySet<string> | null;
+  /** The places here where the name followed stands, each tied to the one before it. */
+  alike: ReadonlyArray<readonly [Attention, Attention]>;
   mirrorAxis: number | null;
   /** How present a thing is while it fades in, from 0 to 1. */
   presence(thing: string): number;
@@ -217,6 +220,7 @@ export function drawThingWires(wires: ThingWires): Reached {
       element.classList.toggle("thing-line--maybe", line.asked && links.every(link => picture.isMaybe(link)));
       element.classList.toggle("thing-line--bright", on && at?.key !== null);
       element.classList.toggle("thing-line--back", links.some(link => back.has(link)));
+      element.classList.toggle("thing-line--missing", isMissing(edge.targetId));
       attendWire(layer, seen, key, { providerId: edge.targetId, consumerId: edge.sourceId, from: start.port, to: finish.port }, moving ? null : wires.answer(carried(links)), "none", SVG, undefined, moving);
       reached.ends.add(endKey(line.from, a, "outbound")).add(endKey(line.to, b, "inbound"));
       if (!on) continue;
@@ -255,9 +259,9 @@ export function drawThingWires(wires: ThingWires): Reached {
   }
 
   // Two standings of one file are tied while either is pointed at, by a thread that keeps clear of the cards as every line does.
-  const tie = (a: Attention, b: Attention): void => {
+  const tie = (a: Attention, b: Attention, alike = false): void => {
     const [first, last] = [a, b].sort((p, q) => items.get(p.thing)!.left - items.get(q.thing)!.left), ends = [first, last].map(({ thing, key }, index) => pinAt(items.get(thing)!, key === null ? undefined : picture.names.get(thing)?.get(key), index ? "left" : "right", key === null).port);
-    const tether = elementFor(layer, seen, JSON.stringify(["tether", first.thing, last.thing]), () => { const made = document.createElementNS(SVG, "path"); made.classList.add("thing-tether"); return made; });
+    const tether = elementFor(layer, seen, JSON.stringify(alike ? ["alike", first, last] : ["tether", first.thing, last.thing]), () => { const made = document.createElementNS(SVG, "path"); made.classList.add(alike ? "thing-alike" : "thing-tether"); return made; });
     tether.setAttribute("d", drawWay(ends[0], ends[1], moving ? null : wayOf({ from: first.thing, to: last.thing }, ends[0], ends[1], picture, wires.standing), items));
   };
   if (standings.length > 1) {
@@ -265,6 +269,11 @@ export function drawThingWires(wires: ThingWires): Reached {
     for (const { thing, key } of standings) { reached.things.add(thing); if (key !== null) reached.names.push({ thing, key }); }
   }
   for (const [sheet, { thing, file }] of picture.shows) if (attention && items.has(sheet) && items.has(thing) && (attention.thing === sheet || standings.some(each => each.thing === thing && (each.key === null || thing !== file && each.key === file)))) tie({ thing: sheet, key: null }, { thing, key: thing === file ? null : file });
+
+  for (const ends of wires.alike) if (ends.every(({ thing }) => items.has(thing))) {
+    tie(...ends, true);
+    for (const { thing, key } of ends) { reached.things.add(thing); if (key !== null) reached.names.push({ thing, key }); }
+  }
 
   for (const [id, from] of picture.out) {
     const parent = items.get(from.thing), item = items.get(id), line = picture.names.get(from.thing)?.get(from.key);

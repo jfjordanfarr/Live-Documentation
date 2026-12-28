@@ -14,12 +14,12 @@
 
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
-import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
-import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, SourceAnalysisResult } from "../core";
-import type { LanguageAdapter } from "./index";
+import type { PublicSymbolEntry, SourceNotice, SymbolPart } from "../coreTypes";
+import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
+import { webDependencies } from "./webPaths";
 
 // ============================================================================
 // Patterns
@@ -125,185 +125,6 @@ function endOfTag(text: string, start: number): number {
 }
 
 // ============================================================================
-// URL Filtering
-// ============================================================================
-
-const EXTERNAL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
-const DATA_URI = /^data:/i;
-const PROTOCOL_RELATIVE = /^\/\//;
-
-/**
- * Determines whether a URL should be skipped (external, data URI, etc.).
- */
-function shouldSkipUrl(url: string): boolean {
-  if (!url || url.trim().length === 0) {
-    return true;
-  }
-  if (EXTERNAL_SCHEME.test(url) && !url.startsWith("file:")) {
-    return true;
-  }
-  if (PROTOCOL_RELATIVE.test(url)) {
-    return true;
-  }
-  if (DATA_URI.test(url)) {
-    return true;
-  }
-  if (url.startsWith("#")) {
-    return true;
-  }
-  return false;
-}
-
-// ============================================================================
-// Path Resolution
-// ============================================================================
-
-/**
- * Strips query string and fragment from a URL path.
- */
-function stripQueryAndFragment(url: string): string {
-  let value = url;
-  const hashIndex = value.indexOf("#");
-  if (hashIndex !== -1) {
-    value = value.slice(0, hashIndex);
-  }
-  const queryIndex = value.indexOf("?");
-  if (queryIndex !== -1) {
-    value = value.slice(0, queryIndex);
-  }
-  return value;
-}
-
-function fileExistsSync(filePath: string, files: ListedFiles | undefined): boolean {
-  return pathKind(filePath, files) === "file";
-}
-
-/**
- * Common web document root folder names.
- *
- * @remarks
- * Web projects often serve static assets from a dedicated folder (e.g., `public/`,
- * `wwwroot/`, `static/`). When resolving server-root-relative paths, we check
- * these folders at each ancestor level in addition to the ancestor itself.
- */
-const COMMON_DOC_ROOTS = ["public", "wwwroot", "static", "dist", "assets", "web", "client"];
-
-/**
- * Finds the effective document root for server-root-relative paths.
- *
- * @remarks
- * When an HTML file references `/styles/site.css`, the leading `/` refers to the
- * web server's document root, not necessarily the workspace root. This function
- * searches upward from the source file's directory to find an ancestor directory
- * (or a common static folder within an ancestor) that contains the referenced path.
- *
- * For example, if `styles/site.css` references `/images/bg.png` and the file is at
- * `workspace/public/images/bg.png`:
- * - Checks: `styles/images/bg.png` — no
- * - Checks: `styles/public/images/bg.png` — no
- * - Checks: `workspace/images/bg.png` — no
- * - Checks: `workspace/public/images/bg.png` — ✓
- *
- * @param sourceDir - Directory containing the source file
- * @param relativePath - The path without the leading `/` (e.g., "images/bg.png")
- * @param workspaceRoot - Workspace root (stop point for upward search)
- *
- * @returns The document root path if found, otherwise undefined
- */
-function findDocumentRoot(
-  sourceDir: string,
-  relativePath: string,
-  workspaceRoot: string,
-  files: ListedFiles | undefined
-): string | undefined {
-  const normalizedWorkspaceRoot = path.resolve(workspaceRoot);
-  let current = path.resolve(sourceDir);
-
-  // Walk up from sourceDir to workspaceRoot
-  while (current.length >= normalizedWorkspaceRoot.length) {
-    // Check the ancestor directly
-    const directCandidate = path.join(current, relativePath);
-    if (fileExistsSync(directCandidate, files)) {
-      return current;
-    }
-
-    // Check common document root folders within this ancestor
-    for (const docRoot of COMMON_DOC_ROOTS) {
-      const docRootCandidate = path.join(current, docRoot, relativePath);
-      if (fileExistsSync(docRootCandidate, files)) {
-        return path.join(current, docRoot);
-      }
-    }
-
-    const parent = path.dirname(current);
-    if (parent === current) {
-      // Reached filesystem root
-      break;
-    }
-    current = parent;
-  }
-
-  return undefined;
-}
-
-/**
- * Resolves a resource path relative to the HTML file or workspace root.
- *
- * @remarks
- * For server-root-relative paths (starting with `/`), this function first tries
- * the workspace root, then searches upward from the source file to find an
- * ancestor directory that serves as the effective document root.
- *
- * @param rawPath - The raw path from the HTML attribute
- * @param sourceDir - Directory containing the HTML file
- * @param workspaceRoot - Workspace root for absolute paths
- *
- * @returns Workspace-relative path if the file exists, otherwise the normalized specifier
- */
-function resolveResourcePath(
-  rawPath: string,
-  sourceDir: string,
-  workspaceRoot: string,
-  files: ListedFiles | undefined
-): { specifier: string; resolvedPath: string | undefined } {
-  const cleaned = stripQueryAndFragment(rawPath.trim());
-  const normalised = cleaned.replace(/\\/g, "/");
-
-  let candidate: string;
-
-  if (normalised.startsWith("/")) {
-    // Server-root-relative path — try workspace root first
-    const relativePath = normalised.slice(1);
-    candidate = path.join(workspaceRoot, relativePath);
-
-    // If not found at workspace root, search for document root
-    if (!fileExistsSync(candidate, files)) {
-      const docRoot = findDocumentRoot(sourceDir, relativePath, workspaceRoot, files);
-      if (docRoot) {
-        candidate = path.join(docRoot, relativePath);
-      }
-    }
-  } else {
-    // Relative path from source file
-    candidate = path.join(sourceDir, normalised);
-  }
-
-  // Check if file exists
-  const exists = fileExistsSync(candidate, files);
-  const resolvedPath = exists
-    ? normalizeWorkspacePath(path.relative(workspaceRoot, candidate))
-    : undefined;
-
-  return {
-    // A filesystem lookup removes the leading slash, but an unresolved URL
-    // must retain it: `/` is a valid reference, and `/missing` differs from
-    // `missing`. A query-only reference has no pathname to normalize.
-    specifier: resolvedPath ?? (normalised || rawPath.trim()),
-    resolvedPath
-  };
-}
-
-// ============================================================================
 // Dependency Extraction
 // ============================================================================
 
@@ -324,36 +145,10 @@ function extractHtmlDependencies(params: {
   content: string;
   absolutePath: string;
   workspaceRoot: string;
-  files: ListedFiles | undefined;
-}): DependencyEntry[] {
+  files: WorkspaceFileIndex | undefined;
+}): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const { content, absolutePath, workspaceRoot, files } = params;
-  const sourceDir = path.dirname(absolutePath);
-  const dependencies: DependencyEntry[] = [];
-  const seen = new Set<string>();
-
-  // Helper to add a dependency if not already seen
-  const addDependency = (rawPath: string, _kind: "stylesheet" | "script" | "asset") => {
-    const url = rawPath.trim();
-    if (shouldSkipUrl(url)) {
-      return;
-    }
-
-    const { specifier, resolvedPath } = resolveResourcePath(url, sourceDir, workspaceRoot, files);
-
-    // Use resolved path for deduplication if available, otherwise specifier
-    const key = resolvedPath ?? specifier;
-    if (seen.has(key)) {
-      return;
-    }
-    seen.add(key);
-
-    dependencies.push({
-      specifier,
-      resolvedPath,
-      symbols: [],
-      kind: "import"
-    });
-  };
+  const addresses: string[] = [];
 
   // Extract all resource attributes
   let match: RegExpExecArray | null;
@@ -371,18 +166,13 @@ function extractHtmlDependencies(params: {
 
     if (attr === "srcset") {
       // Handle srcset with multiple URLs
-      for (const url of parseSrcset(value)) {
-        addDependency(url, "asset");
-      }
+      addresses.push(...parseSrcset(value));
     } else {
-      addDependency(value, "asset");
+      addresses.push(value);
     }
   }
 
-  // Sort dependencies by specifier for consistent output
-  dependencies.sort((a, b) => compareText(a.specifier, b.specifier));
-
-  return dependencies;
+  return webDependencies(addresses, path.dirname(absolutePath), workspaceRoot, files);
 }
 
 // ============================================================================
@@ -400,32 +190,56 @@ function extractHtmlDependencies(params: {
  */
 const HTML_ID_ATTR = /\bid\s*=\s*(?:"(?<dq>[^"]+)"|'(?<sq>[^']+)')/gi;
 
+/** The controls of a form that hold a value, and the kinds of `<input>` that only press something. */
+const FORM_TAG = /<(?<end>\/?)(?<name>form|input|select|textarea)(?=[\s/>])/giu;
+const PRESSES: ReadonlySet<string> = new Set(["submit", "button", "reset", "image"]);
+/** A name that a page writes out, and not code that makes one as it is served. */
+const WRITTEN_NAME = /^[\p{L}_][\p{L}\p{N}_.$:[\]-]*$/u;
+
+/** The value of an attribute of one tag. */
+function attributeOf(tag: string, name: string): string | undefined {
+  const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "iu").exec(tag);
+  return match?.[1] ?? match?.[2] ?? match?.[3];
+}
+
 /**
- * Every element id in a markup file, sorted and unique. Shared with the ASP.NET
+ * What each form that has an id is made of: the values it sends, by the names it sends them under, in the order of the
+ * page. A field that has only an id is known by that, as a script reads it. Buttons of one group send one value.
+ */
+function formFields(content: string): Map<string, SymbolPart[]> {
+  const forms = new Map<string, SymbolPart[]>();
+  let open: string | undefined;
+  for (const { index, groups } of content.matchAll(FORM_TAG)) {
+    const element = groups!.name.toLowerCase(), tag = content.slice(index, endOfTag(content, index + 1));
+    if (element === "form") {
+      open = groups!.end ? undefined : attributeOf(tag, "id");
+      continue;
+    }
+    const form = attributeOf(tag, "form") ?? open, type = element === "input" ? attributeOf(tag, "type")?.toLowerCase() : undefined;
+    const id = attributeOf(tag, "id"), name = attributeOf(tag, "name") ?? id;
+    if (groups!.end || !form || !name || !WRITTEN_NAME.test(name) || PRESSES.has(type ?? "")) continue;
+    const fields = forms.get(form) ?? forms.set(form, []).get(form)!;
+    if (!fields.some((field) => field.name === name)) fields.push({ name, ...(type ? { type } : {}), ...(id ? { symbol: { name: id } } : {}) });
+  }
+  return forms;
+}
+
+/**
+ * Every element id in a markup file, sorted and unique, a form with its fields. Shared with the ASP.NET
  * markup adapter so that a script's `getElementById` link lands on a symbol the
  * target doc actually publishes, whatever the markup dialect.
  */
-export function extractElementIds(content: string): string[] {
-  const ids: string[] = [];
-  const seen = new Set<string>();
-  let match: RegExpExecArray | null;
-  HTML_ID_ATTR.lastIndex = 0;
-  while ((match = HTML_ID_ATTR.exec(content)) !== null) {
-    const id = match.groups?.dq ?? match.groups?.sq;
-    if (id && !seen.has(id)) {
-      seen.add(id);
-      ids.push(id);
-    }
-  }
-  ids.sort((a, b) => compareText(a, b));
-  return ids;
+export function elementSymbols(content: string): PublicSymbolEntry[] {
+  const ids = new Set<string>(), forms = formFields(content);
+  for (const { groups } of content.matchAll(HTML_ID_ATTR)) ids.add((groups?.dq ?? groups?.sq)!);
+  return [...ids].sort(compareText).map((id) => ({ name: id, kind: "variable", exportType: "named", ...(forms.has(id) ? { parts: forms.get(id)! } : {}) }));
 }
 
 // ============================================================================
 // Adapter Export
 // ============================================================================
 
-/** Language adapter for HTML (`.html`, `.htm`). Extracts resource attributes such as `<script src>`, `<link href>` and `<img src>` as dependencies. Extracts element `id` attributes as public symbols. Neither is read inside an HTML comment ({@link withoutHtmlComments}). */
+/** Language adapter for HTML (`.html`, `.htm`). Extracts resource attributes such as `<script src>`, `<link href>` and `<img src>` as dependencies. Extracts element `id` attributes as public symbols, a form with the fields it sends. Neither is read inside an HTML comment ({@link withoutHtmlComments}). */
 export const htmlAdapter: LanguageAdapter = {
   id: "html",
   extensions: [".html", ".htm"],
@@ -433,18 +247,17 @@ export const htmlAdapter: LanguageAdapter = {
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     const content = withoutHtmlComments(await readSourceText(absolutePath, fileIndex));
 
-    const dependencies = extractHtmlDependencies({
+    const { dependencies, notices } = extractHtmlDependencies({
       content,
       absolutePath,
       workspaceRoot,
       files: fileIndex
     });
 
-    const ids = extractElementIds(content);
-
     return {
-      symbols: ids.map(id => ({ name: id, kind: "variable", exportType: "named" })),
-      dependencies
+      symbols: elementSymbols(content),
+      dependencies,
+      ...(notices.length > 0 ? { notices } : {})
     };
   }
 };

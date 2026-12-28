@@ -203,6 +203,9 @@ live-documentation inspect --held packages/generator/src/generator.ts#generateLi
 # What a data model is made of, through every file that declares a part of it, down to plain types
 live-documentation inspect --made-of packages/explorer/src/shared/types.ts#ExplorerGraphPayload
 
+# Where the name of one field goes on, from the contract to the database column
+live-documentation inspect --follow Contracts/PaymentRequest.cs#PaymentRequest/Amount
+
 # Decode a shared Format 4 link or ld: view code against this scan (or pipe directly from `link --view-code`)
 live-documentation link --pin packages/explorer/src/client/palette.ts --view-code | live-documentation inspect --view --json
 
@@ -213,13 +216,14 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
 | Flag | Description |
 | --- | --- |
 | `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--at`, `--between`, or `--root`) |
-| `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol`; requires `--to`) |
+| `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol`; requires `--to`). Alone, the path of a file that is not there answers with the files that name it (`{ kind: "missing", path, namedBy }` with `--json`) |
 | `--to <path[#symbol]>` | Destination artifact: file, directory, or symbol |
 | `--reachable` | List every file reachable from `--from` by hop count; without `--from`, report entry points, reached files, unreachable files, unsupported/unread files, test-only files, and `leftUnlinked` reasons |
 | `--stops` | Unified reading-stop inventory across the whole scan (or scoped to `--from <file\|dir>`), grouped into the eight closed reasons (`Unanswered`, `Ambiguous`, `Runtime value`, `Internal code`, `Not read`, `Unsupported`, `Left out` [count only], `Unresolved`) |
 | `--held <address>` | List every scanned reference among one or more held items (repeat `--held` for each file, directory, `path#Symbol`, or `internals:path`) and count connections beyond them (`{ kind: "held", held, files, among, beyond, notRead }` with `--json`) |
 | `--beyond` | With `--held`, list the references to and from files outside the held set instead of only counting them |
 | `--made-of <address>` | What a symbol (`path#Symbol`), or each symbol of a file, is made of: a type's fields, what a function takes and gives, the values an enumeration allows, a table's columns, a JSON file's keys. Each has its type, followed through the files that declare it to the last plain one, or to `--max-depth`. It shows no values (`{ kind: "made-of", symbols: [{ address, symbolKind, parts }] }` with `--json`) |
+| `--follow <address>` | Where the name of one part of a symbol goes on (`path#Symbol/part`, as `--made-of` lists them): the same name in any case and spelling, in the files that use one another, each under the one it was come to from, with the files between them that do not have it. A likeness of names, and no proof that the value goes there (`{ kind: "same-name", start, places: [{ address, part, type, from, through }] }` with `--json`) |
 | `--view [link\|-]` | Decode a shared view against this scan. Omit the value or use `-` for stdin. A differing scan tag produces a note. Retired settings are listed as skipped. See exit codes below. |
 | `--groups` | Standalone: list all disconnected components of today's graph |
 | `--communities` | Standalone: partition the main connected component into emergent Leiden communities (the same computation 3D Flow uses) |
@@ -390,6 +394,7 @@ live-documentation link --pin packages/engine/src/live-docs/graph.ts --3d --layo
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
 | `--connections <shown\|hidden>` | Set **Show connections** for the opening map. In 2D, `shown` draws every connection of the opened folders and pins; `hidden` draws only the pins’ own. Omit this option to use the recipient’s setting. An explicit choice always travels with the link, even with `--without-tuning` |
+| `--dark-board <on\|off>` | The World Map's board by night or by day, whose light also falls into the maps of its systems. Works with `--story` and `--told` too. Omit it to use the recipient's setting |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |

@@ -131,6 +131,8 @@ export interface LinkLook {
   descriptions?: false;
   /** Resting connections shown or hidden where the sender changed it: on the board, and on the Local Map picture the link opens. */
   connections?: { world?: boolean; map?: boolean };
+  /** The board by day or by night, whose light also falls into the maps of its systems; unsaid where the page has no board. */
+  board?: "light" | "dark";
   /** The history's step panel names each commit's author. */
   authors?: true;
   /** Layout settings, all of them or some; the reader's own stand for the rest. */
@@ -392,7 +394,7 @@ function startOf(value: unknown): LinkStart {
 }
 
 function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[]): LinkLook | undefined {
-  const given = group(value, "how it was looked at", ["room", "cards", "picture", "dialog", "rows", "unfolded", "popped", "descriptions", "described", "connections", "authors", "settings"]);
+  const given = group(value, "how it was looked at", ["room", "cards", "picture", "dialog", "rows", "unfolded", "popped", "descriptions", "described", "connections", "board", "authors", "settings"]);
   const look: LinkLook = {};
   // "rows", "described" and "unfolded" are read and passed over: until 2026-12-22 cards unfolded their rows and
   // descriptions in place, and a closed folder those of its files that joined a pin.
@@ -425,6 +427,7 @@ function lookOf(value: unknown, start: LinkStart, names: Names, dropped: string[
     }
     if (Object.keys(shown).length > 0) look.connections = shown;
   }
+  if (given.board !== undefined) look.board = word(given.board, "the board's light", ["light", "dark"] as const);
   if (given.authors !== undefined) look.authors = only(given.authors, "the authors", true);
   if (given.settings !== undefined) {
     const read = settings(given.settings);

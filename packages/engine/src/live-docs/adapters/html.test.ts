@@ -297,6 +297,26 @@ describe("HTML Adapter", () => {
       ]);
     });
 
+    it("gives a form that has an id the values it sends, once each and in the order of the page", async () => {
+      const htmlPath = path.join(tempDir, "pay.html");
+      fs.writeFileSync(htmlPath, `<form id="pay" action="/pay">
+        <input name="accountNumber" type="text" placeholder="a > b"><input NAME='amount' type="NUMBER" step=0.01>
+        <select name="currency"><option>EUR</select> <textarea id="note">name="no"</textarea>
+        <input type="radio" name="speed" value="1"><input type="radio" name="speed" value="2">
+        <input type="hidden" id="tokenField" name="token"><input type="submit" name="go"><input name="<%= Made %>"><input>
+        <!-- <input name="gone"> -->
+      </form>
+      <input name="outside"><input name="reference" form="pay">
+      <form><input name="nameless"></form>`);
+      const { symbols } = (await htmlAdapter.analyze({ absolutePath: htmlPath, workspaceRoot: tempDir }))!;
+      expect(symbols.map((symbol) => symbol.name)).toEqual(["note", "pay", "tokenField"]);
+      expect(symbols[1].parts).toEqual([
+        { name: "accountNumber", type: "text" }, { name: "amount", type: "number" }, { name: "currency" }, { name: "note", symbol: { name: "note" } },
+        { name: "speed", type: "radio" }, { name: "token", type: "hidden", symbol: { name: "tokenField" } }, { name: "reference" }
+      ]);
+      expect(symbols[0].parts).toBeUndefined();
+    });
+
     it("returns empty symbols array", async () => {
       const htmlPath = path.join(tempDir, "index.html");
       fs.writeFileSync(htmlPath, "<!DOCTYPE html><html></html>");

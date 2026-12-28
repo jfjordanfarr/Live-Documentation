@@ -27,6 +27,7 @@ import { graphCommunities } from "@live-documentation/engine/live-docs/communiti
 import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
+import { missingFilesIn } from "@live-documentation/engine/live-docs/missingFiles";
 import {
   fileGroups,
   getNeighbors,
@@ -47,6 +48,7 @@ import {
   emitDualDirectionResult,
   emitNeighbourResult,
   emitGroups,
+  emitMissing,
   emitNotFound,
   emitPathResult,
   emitReachableFromEntries,
@@ -59,10 +61,11 @@ import {
   EXIT_NO_PATH,
   EXIT_VIEW_INCOMPLETE
 } from "./inspect/emit";
+import { emitFollow, readFollow } from "./inspect/follow";
 import { emitHeld, readHeld } from "./inspect/held";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
 import { emitMadeOf, readMadeOf } from "./inspect/madeOf";
-import { addressText, filesOf, readThing, type Thing } from "./inspect/resolve";
+import { addressText, filesOf, normalizeInputIdentifier, readThing, type Thing } from "./inspect/resolve";
 import { evaluateInspectView, parseViewInput } from "./inspect/view";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
@@ -94,6 +97,8 @@ interface ParsedArgs {
   beyond: boolean;
   /** The symbol or file `--made-of` names: what it is made of, down to plain types, is the answer. */
   madeOf?: string;
+  /** The part of a symbol `--follow` names: where its name goes on along the uses between files is the answer. */
+  follow?: string;
   /** Shared Format 4 link, `ld:` view code, plain Explorer address, or `-` to read from standard input. */
   view?: string;
   direction: Direction;
@@ -110,7 +115,7 @@ const KNOWN_INSPECT_FLAGS = new Set([
   "-h", "--help", "-v", "--version", "--json", "--verbose",
   "--workspace", "--from-stored-form", "--config", "--root",
   "--from", "--to", "--words", "--reachable", "--groups",
-  "--communities", "--stops", "--held", "--beyond", "--made-of", "--view",
+  "--communities", "--stops", "--held", "--beyond", "--made-of", "--follow", "--view",
   "--direction", "--at", "--between", "--max-depth"
 ]);
 
@@ -194,6 +199,12 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
+  if (args.follow !== undefined && (args.madeOf !== undefined || args.groups || args.communities || args.stops || args.held.length > 0 || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined || args.words || args.maxDepth !== undefined || args.view !== undefined)) {
+    console.error("--follow says where the name of one part of a symbol goes on, as today's scan has it; it takes --json and nothing else.");
+    process.exit(1);
+    return;
+  }
+
   if (args.beyond && args.held.length === 0) {
     console.error("--beyond lists what joins held things to other files; name the things with --held.");
     process.exit(1);
@@ -206,8 +217,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
-  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0 && args.madeOf === undefined && args.view === undefined) {
-    console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --made-of what a symbol is made of, --view inspects a shared link, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
+  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0 && args.madeOf === undefined && args.follow === undefined && args.view === undefined) {
+    console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --made-of what a symbol is made of, --follow where the name of a part goes on, --view inspects a shared link, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
     process.exit(1);
     return;
   }
@@ -342,6 +353,11 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
+  if (args.follow !== undefined) {
+    emitFollow(readFollow(args.follow, workspaceRoot, configInput, graph), graph, args.json);
+    return;
+  }
+
   const direction = args.direction;
   const reachDepth = args.maxDepth ?? DEFAULT_MAX_DEPTH;
 
@@ -364,7 +380,13 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const from = args.from!;
 
   const start = readThing(from, workspaceRoot, configInput, graph);
-  if (!start) throw new UsageError(`Unable to resolve --from '${from}'.`);
+  if (!start) {
+    // A file that is not there can still be asked about: the scan knows who names it.
+    const missing = normalizeInputIdentifier(from, workspaceRoot), by = missingFilesIn(Object.values(graph.files)).find((each) => each.missing === missing)?.namedBy;
+    if (!by || args.to || args.stops || args.reachable) throw new UsageError(`Unable to resolve --from '${from}'.`);
+    emitMissing(missing, by, args.json);
+    return;
+  }
   const fromId = labelOf(start);
 
   if (args.stops) {
@@ -675,6 +697,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--follow": {
+        parsed.follow = optionValue(argv, ++index, current);
+        break;
+      }
+
       case "--beyond": {
         parsed.beyond = true;
         break;
@@ -762,6 +789,10 @@ function usage(): string {
     `                           JSON file's keys, each with its type, followed through the files that declare them\n` +
     `                           down to plain types. Values are never shown: the scan holds none. --max-depth stops\n` +
     `                           it sooner. With --json: { kind: "made-of", symbols: [{ address, symbolKind, parts }] }.\n` +
+    `  --follow <address>       Where the name of one part goes on (path#Symbol/part): the same name, in any case and\n` +
+    `                           spelling, in the files that use one another, each under the one it was come to from.\n` +
+    `                           A likeness of names and no proof that the value goes there. With --json:\n` +
+    `                           { kind: "same-name", start, places: [{ address, part, type, from, through }] }.\n` +
     `  --view [link|-]          Decode a Format 4 link, ld: view code, or plain Explorer address against this scan\n` +
     `                           (omit value or pass - to read from standard input). Exit 0 when every asked name\n` +
     `                           resolves uniquely (scan mismatch writes a calm note to stderr; retired settings are\n` +
@@ -821,6 +852,7 @@ function usage(): string {
     `  ${cmd} --reachable --json\n` +
     `  ${cmd} --held src/shared/ --held src/cli.ts\n` +
     `  ${cmd} --made-of src/model.ts#Order\n` +
+    `  ${cmd} --follow src/model.ts#Order/total\n` +
     `  ${cmd} --groups\n` +
     `  ${cmd} --communities\n` +
     `  ${cmd} --at abc1234 --from src/core.ts\n` +

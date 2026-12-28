@@ -53,6 +53,7 @@ import { blobByteRangeSource, httpRangeByteRangeSource } from "./history/sources
 import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
 import { renderMarkdown } from "./markdown";
+import { missingOnMap, withMissing } from "./missing-files";
 import { activePalette } from "./palette";
 import { createArrivalBar, type ArrivalNoticeState } from "./panels/arrival-bar";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
@@ -175,7 +176,7 @@ import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
 import { countPinsByPiece, createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState, type WorldSlice } from "./views/worldMap";
-import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
+import { readStoredWorldTheme, shownWorldTheme, syncWorldSky, type BoardLight } from "./views/worldMap/controller";
 import { mountAddFolderLot } from "./views/worldMap/empty-board";
 import { buildWorldModel, focusHeld, ghostDoorId, heldFocus, offersDoorId, onThisBoard, usesDoorId, type WorldFocus, type WorldModel } from "./views/worldMap/model";
 import { resolveWindowExit, type WindowExitSelection } from "./views/worldMap/way-down";
@@ -449,6 +450,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   for (const docNode of projectRelatedDocuments(graphData, relatedDocLinks).nodes) {
     if (!nodesById.has(docNode.id)) nodesById.set(docNode.id, docNode);
   }
+
+  // The files that others name and that are not there. No list of files has them: only a held file's picture and the small panel.
+  const missing = missingOnMap(files), shownNode = (id: string): ExplorerNodePayload | undefined => nodesById.get(id) ?? missing.byId.get(id);
 
   // Parse the bundle's board once for strict address and board-road resolution.
   const boardModel: WorldModel | null = (() => {
@@ -989,7 +993,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
   applyPalette(state.tuning.appearance.palette);
   applyMarbles(state.tuning.appearance.marbles);
-  syncWorldSky(readStoredWorldTheme());
+  syncWorldSky((bundle.board ? initialLook?.board : undefined) ?? readStoredWorldTheme());
 
   // What the address brought is shown and never saved: the reader's own settings are held apart from the screen, and
   // only what their own act on a control changes is written into them and saved (the owner, 2026-11-16: "Opening a sent
@@ -1249,9 +1253,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let lastRenderedMirrored = isMirrored(effectiveReads(state));
   /** The line of names and the small panel, one of each for every view; both stand once the views do. */
   let nameLine: NameLine | null = null, smallPanel: SmallPanel | null = null;
-  const namedOf = ({ file, symbol }: PanelSubject): Named | null => {
-    const node = nodesById.get(file);
-    return !node ? null : symbol === null ? { name: node.name, home: folderOf(node.codeRelativePath), kind: "file" } : { name: sayName(symbol), home: node.codeRelativePath, kind: "name" };
+  const namedOf = ({ file, symbol, part }: PanelSubject): Named | null => {
+    const node = shownNode(file), line = part === undefined ? null : part.slice(part.lastIndexOf("/") + 1);
+    if (node && line !== null) return { name: decodeURIComponent(line), home: node.codeRelativePath, kind: "name" };
+    return !node ? null : symbol === null ? { name: node.name, home: node.standsIn ?? folderOf(node.codeRelativePath), kind: "file" } : { name: sayName(symbol), home: node.codeRelativePath, kind: "name" };
   };
   /** What was pressed last in each view, which only that view can go back to. */
   const lastIn = new Map<ViewName, Parameters<NameLine["last"]>[0]>();
@@ -1272,7 +1277,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (!subject) { smallPanel?.hide(); return; }
     smallPanel?.show(subject);
     const what = namedOf(subject);
-    if (what) sayLast("map", { ...what, go: () => { if (state.perspective === "3d") forceGraphView.focusNode(subject.file); else void localView.hop({ ...subject, side: "usedBy" }, true); } });
+    if (what) sayLast("map", { ...what, go: () => { if (state.perspective === "3d") forceGraphView.focusNode(subject.file); else if (subject.part !== undefined) localView.goToPart({ file: subject.file, name: what.name, of: "", key: subject.part }); else void localView.hop({ ...subject, side: "usedBy" }, true); } });
   };
   // The board that a plan lies on is made after the 2D map is.
   let layFloor: (floor: FloorView) => string | null = () => null, layRoom: (floor: FloorSeen | null, framed: boolean, side: number) => void = () => undefined, insideOf: () => string | undefined = () => undefined;
@@ -1371,7 +1376,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     testCoverage,
     docCoverage,
     relatedDocLinks,
-    nodesById
+    nodesById,
+    scanned: files,
+    missing
   });
   syncStatsLine();
 
@@ -1459,12 +1466,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   window.addEventListener("pointerdown", event => { lastPress = { x: event.clientX, y: event.clientY, at: performance.now() }; }, { capture: true, passive: true, signal: lifecycle.signal });
   nameLine = createNameLine(requireElement("views"));
   smallPanel = createSmallPanel(requireElement("views"), {
-    graph: graphData,
-    node: file => nodesById.get(file),
+    graph: withMissing(graphData, missing),
+    node: shownNode,
     endpoint: resolveLinkEndpoint,
-    allowed: file => { const node = nodesById.get(file); return !!node && fileAllowedByFilters(node.archetype, state.filters); },
+    allowed: file => { const node = shownNode(file); return !!node && fileAllowedByFilters(node.archetype, state.filters); },
     about: (node, symbol) => localView.aboutOf(node, symbol ?? undefined),
-    isPinned: ({ file, symbol }) => (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file && pin.symbol === (symbol ?? "*")),
+    isPinned: ({ file, symbol, part }) => part === undefined && (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file && pin.symbol === (symbol ?? "*")),
     isMirrored: () => state.perspective === "2d" && isMirrored(effectiveReads(state)),
     spotOf: ({ file, symbol }) => state.perspective === "2d" ? localView.spotOf(file, symbol) : lastPress && performance.now() - lastPress.at < 1000 ? lastPress : null,
     heightOf: file => state.perspective === "2d" ? localView.heightOf(file) : (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file) ? 0 : null,
@@ -1475,10 +1482,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     go: end => {
       if (state.perspective === "2d") { void localView.hop(end); return; }
       forceGraphView.lightNode(null);
+      // The room has no frame for a file that is not there: the panel says who names it.
+      if (missing.byId.has(end.file)) { showHeld({ file: end.file, symbol: null }); return; }
       if (!(state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === end.file)) retainNode(end.file);
       showHeld({ file: end.file, symbol: null });
       forceGraphView.focusNode(end.file);
     },
+    followed: subject => state.perspective === "2d" ? localView.followed(subject) : null,
+    showsAll: part => localView.showsAll(part),
+    toggleAll: part => localView.toggleAll(part),
+    goToPart: part => localView.goToPart(part),
     closed: () => localView.letGo()
   }, lifecycle.signal);
 
@@ -1767,7 +1780,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const markOf = (doorKey: string | undefined, pin: () => PortalContact | null): DoorMark | null => {
     const frame = doorKey === undefined ? null : worldMapView.api?.getDoorPortalFrame(doorKey);
     if (!frame) return null;
-    const pal = activePalette(), board = readStoredWorldTheme() === "dark" ? pal.world.dark : pal.world.light;
+    const pal = activePalette(), board = shownWorldTheme() === "dark" ? pal.world.dark : pal.world.light;
     return {
       onWall: () => { const now = worldMapView.api?.getDoorPortalFrame(doorKey!); return now ? markShape(now.glyphCorners, now.shape === "circle") : null; },
       pin, line: [board[frame.role], pal.role[frame.role]], ground: [board.board, pal.ground.card]
@@ -1921,6 +1934,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     },
     onThemeChange: () => {
       frame?.sync();
+      if (sharePopoverHandle) syncSharedSettings();
     },
     initialState: worldUrlStateOf(state.held, state.builtOn, initialWorldConnections, worldSlice),
     initialSlice: worldSlice,
@@ -2670,12 +2684,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     sharePopover.setSharedSettings(sharedDisplayChanges({
       ...ownSettings.own(),
       showDescriptions: ownShowDescriptions,
-      showConnections: { ...ownShowConnections, world: worldMapView.ownConnections() }
+      showConnections: { ...ownShowConnections, world: worldMapView.ownConnections() },
+      board: worldMapView.ownTheme()
     }, {
       filters: state.filters,
       tuning: state.tuning,
       showDescriptions: state.showDescriptions,
-      showConnections: { ...state.showConnections, world: worldMapView.connections() }
+      showConnections: { ...state.showConnections, world: worldMapView.connections() },
+      board: worldMapView.theme()
     }));
   }
 
@@ -2688,6 +2704,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.showDescriptions = ownShowDescriptions;
     state.showConnections = { ...ownShowConnections, world: worldMapView.ownConnections() };
     worldMapView.showConnections(worldMapView.ownConnections());
+    worldMapView.showTheme(worldMapView.ownTheme());
     ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
     syncFilterControls();
     syncSharedSettings();
@@ -4740,6 +4757,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (nextWorldConn !== undefined) {
       nextShowConnectionsMap.world = nextWorldConn;
     }
+    const nextBoardLight = bundle.board ? look?.board ?? worldMapView.ownTheme() : undefined;
 
     const nextHeld: HeldList = { things: resolved.held };
     const nextDrawn = projectDrawn(nextHeld);
@@ -4817,6 +4835,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       showDescriptions: nextShowDescriptions,
       showConnections: nextShowConnectionsMap,
       worldConnections: nextWorldConn,
+      boardLight: lightInAddress(nextBoardLight),
       showAuthors: nextAuthors,
       tuning: nextTuning,
       story: nextStory && storyInLink(nextStory),
@@ -4881,6 +4900,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     pathReferenceMissing = nextPathReferenceMissing;
     worldSlice = nextWorldSlice;
     const nextWorldState = worldUrlStateOf(nextHeld, nextBuiltOn, nextWorldConn, nextWorldSlice);
+    if (nextBoardLight) worldMapView.showTheme(nextBoardLight);
     if (bundle.board && nextView !== "world") worldMapView.applyUrlState(nextWorldState);
     state.reachFrom = nextReachFrom;
     state.showAuthors = nextAuthors;
@@ -5337,6 +5357,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     showDescriptions: boolean;
     showConnections: ShowConnectionsMap;
     worldConnections: boolean | undefined;
+    boardLight: BoardLight | undefined;
     showAuthors: boolean;
     tuning: ExplorerState["tuning"];
     story: LinkStory | null;
@@ -5517,6 +5538,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
       if (Object.keys(connections).length > 0) builtLook.connections = connections;
 
+      if (source.boardLight) builtLook.board = source.boardLight;
+
       if (source.showAuthors) builtLook.authors = true;
 
       const settings = layoutSettingsOf(source.tuning);
@@ -5533,7 +5556,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     };
   }
 
-  /** All portable exploration state projected from its application owner into canonical Format 4 in one place. */
+  /** The page's own address says the board's light only where it is not the reader's own, so that Back does not undo their choice. */
+  function lightInAddress(light: BoardLight | undefined): BoardLight | undefined {
+    return bundle.board && light !== worldMapView.ownTheme() ? light : undefined;
+  }
+
+  /** All portable exploration state projected from its application owner into canonical Format 4 in one place: for the page's own address, or with `options` for a link to share. */
   function pageLink(options?: { includeLook?: boolean; omitAbsent?: boolean }): Omit<Format4Payload, "v"> {
     const worldConn = bundle.board ? worldMapView.connections() : undefined;
     const builtOn = bundle.board ? (worldMapView.urlState()?.under === true || state.builtOn === true) : state.builtOn === true;
@@ -5560,6 +5588,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       showDescriptions: state.showDescriptions !== false,
       showConnections: state.showConnections ?? {},
       worldConnections: worldConn,
+      // A link to share says it outright, since its reader may have chosen the other.
+      boardLight: options && bundle.board ? worldMapView.theme() : lightInAddress(worldMapView.theme()),
       showAuthors: state.showAuthors === true,
       tuning: state.tuning,
       story: storyTeller?.place ? storyInLink(storyTeller.place) : null,

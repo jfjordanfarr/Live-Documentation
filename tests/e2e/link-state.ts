@@ -143,8 +143,8 @@ function isMapFolder(thing: Held): boolean {
 /** The file kinds the Display switches show. One left unsaid is shown, as on a fresh page. */
 export interface Display { code?: boolean; tests?: boolean; assets?: boolean; docs?: boolean; unsupported?: boolean }
 
-/** What the World Map's board carries: the pin in hand, the pins before it (oldest first), the Built on layer and its connections. */
-export interface Board { pinned?: string | null; trail?: readonly string[]; builtOn?: boolean; connections?: boolean }
+/** What the World Map's board carries: the pin in hand, the pins before it (oldest first), the Built on layer, its connections and its light. */
+export interface Board { pinned?: string | null; trail?: readonly string[]; builtOn?: boolean; connections?: boolean; light?: "light" | "dark" }
 
 /** Two held rows compared against a third held thing; `front` chooses which row a path starts from. */
 export interface CompareAsk { rows: [string, string]; with: string; front: 0 | 1 }
@@ -367,6 +367,7 @@ export function payloadOf(ask: LinkAsk): Omit<Format4Payload, "v"> {
   if (ask.descriptions === false) {
     look.descriptions = false;
   }
+  if (ask.board?.light !== undefined) look.board = ask.board.light;
   if (ask.connections !== undefined || ask.board?.connections !== undefined) {
     look.connections = {
       ...(ask.board?.connections !== undefined ? { world: ask.board.connections } : {}),
@@ -419,7 +420,8 @@ export function askOf(payload: Format4Payload): LinkRead {
     ...(boardHeld.length > 0 ? { pinned: boardHeld[boardHeld.length - 1] } : {}),
     ...(boardHeld.length > 1 ? { trail: boardHeld.slice(0, -1) } : {}),
     ...(ask.builtOn ? { builtOn: true } : {}),
-    ...(look?.connections?.world !== undefined ? { connections: look.connections.world } : {})
+    ...(look?.connections?.world !== undefined ? { connections: look.connections.world } : {}),
+    ...(look?.board !== undefined ? { light: look.board } : {})
   };
 
   const hidden = new Set(ask.hidden ?? []);

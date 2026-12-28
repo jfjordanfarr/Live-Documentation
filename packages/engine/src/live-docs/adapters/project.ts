@@ -11,7 +11,7 @@
  * `name@version`; and its assembly references, external by name, except one whose `HintPath` names the very file
  * one project of the scan builds, which is linked to that project's file as a project reference is
  * (`dotnetProjects`; one that settles on no one project, where the scan builds an assembly of that name, is said
- * as a notice). Compiled
+ * as a notice). A project named by a path inside the scanned folder where no file is, is said as a notice too. Compiled
  * files are not listed: a system is a folder, and the folder already says
  * which files belong to it. The folder, and whether the project is a test
  * project, go to the first pass's test index (`tests`), by which a file of a
@@ -28,6 +28,7 @@ import { folderOf, joinWorkspacePath, workspaceFile } from "./dotnetPaths";
 import { ASSEMBLY_REFERENCE_REASON, projectProperty, projectReach } from "./dotnetProjects";
 import { withoutXmlComments } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
+import { isMissing, PATH_REASONS } from "./webPaths";
 
 const PROJECT_REFERENCE  = /<ProjectReference\b[^>]*?\bInclude\s*=\s*"([^"]+)"/giu;
 const PACKAGE_REFERENCE  = /<PackageReference\b([^>]*?)(?:\/>|>([\s\S]*?)<\/PackageReference>)/giu;
@@ -74,6 +75,7 @@ export const projectAdapter: LanguageAdapter = {
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const symbols: PublicSymbolEntry[] = [{ name: projectName(thisFile, content), kind: projectKind(content), location: { line: 1, character: 1 } }];
 
+    const notices: SourceNotice[] = [];
     const projects = new Map<string, DependencyEntry>();
     for (const match of content.matchAll(PROJECT_REFERENCE)) {
       const referenced = workspaceFile(joinWorkspacePath(folderOf(thisFile), match[1]), fileIndex);
@@ -82,13 +84,13 @@ export const projectAdapter: LanguageAdapter = {
       } else {
         const name = projectStem(match[1]);
         projects.set(name, { specifier: name, symbols: [], kind: "import" });
+        if (isMissing(match[1], folderOf(thisFile), fileIndex)) notices.push({ reason: PATH_REASONS.none, subject: match[1], path: match[1] });
       }
     }
 
     // A reference to the very file one project of the scan builds, by its `HintPath`, is a reference to that project
     // (`dotnetProjects`); one whose path settles on no one project, where a project builds an assembly of that name, is
     // said and stays a name.
-    const notices: SourceNotice[] = [];
     const builtBy = new Set<string>();
     for (const reference of (await projectReach(workspaceRoot, fileIndex)).assemblyReferencesOf(thisFile)) {
       if (reference.project !== undefined) {

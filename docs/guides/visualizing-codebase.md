@@ -22,7 +22,7 @@ A fresh page opens on the **World Map** when it carries a board. Otherwise it op
 Use the board to see several systems at once. A cube represents a service, a tile a library and a drum a database. A black piece is there, and this scan has not read what is inside. A clear one is only proposed. Look at the doors and the wires between them to see where systems meet. **Built on** reveals dependencies below the pieces.
 
 - **Show connections** toggles the roads between pieces. The pieces stay in place.
-- **Dark board** switches between day and night independently of your colour palette.
+- **Dark board** switches between day and night independently of your colour palette. A link from **Share view** opens on the board as you see it, and leaves the other person's own setting as it was.
 - **Move around.** Drag the background to pan, right-drag or Shift-drag to orbit, and scroll to zoom. Drag a piece to move it. Hover to peek or click to pin its details. Double-click a system or choose **Open** in its panel to enter its Local Map. Double-click a door to follow its symbol into the 2D map.
 - **Save board** downloads a new board file with the positions you chose. This command is absent in read-only copies.
 

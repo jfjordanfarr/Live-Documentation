@@ -102,7 +102,7 @@ test("a name opens into what it is made of, name after name down to plain types,
   }
   await expect(sheet(page, root).locator(".thing-row", { hasText: "nodes" }), "a field says its type").toContainText("ExplorerNodePayload[]");
   await expect(sheet(page, `${root}/nodes`), "a list stands as a stack").toHaveClass(/thing-sheet--many/u);
-  await expect(line(page, `${root}/${way.join("/")}/typeName`), "a plain type is a last word, and no button").toHaveJSProperty("tagName", "DIV");
+  await expect(line(page, `${root}/${way.join("/")}/typeName`), "a plain type is a last word, and opens nothing").not.toHaveAttribute("aria-expanded", /./u);
   expect(linkOf(page).open, "the address carries the way to the last open name, and so every one on it").toEqual([{ of: rowAddress(SHARED, "ExplorerGraphPayload"), way }]);
   for (const [index, target] of [...pressed.entries()].reverse()) {
     await press(page, target);
@@ -373,7 +373,7 @@ for (const [held, pressed] of [
   [[SHARED], "packages/explorer/src/client/index.ts"],
   [[SHARED], "scripts/layout-lab/spatial.ts"],
   [["packages/engine/src/live-docs/processMark.ts"], "packages/engine/src/tooling/extractionCache.ts"],
-  [["packages/engine/src/live-docs/heuristics/dom.ts", "packages/engine/src/tooling/workspaceProbes.ts"], "packages/engine/src/live-docs/adapters/css.ts"]
+  [["packages/engine/src/live-docs/heuristics/dom.ts", "packages/engine/src/tooling/workspaceProbes.ts"], "packages/engine/src/live-docs/adapters/webPaths.ts"]
 ] as const) test(`${pressed.split("/").pop()}, held beside ${held.map(file => file.split("/").pop()).join(" and ")}, comes out in view and leaves its line under the hand`, async ({ page }) => {
   await open(page, { held: [...held] });
   const before = await standing(page), row = page.locator(`#map-container .thing-folder .thing-row[data-key="${pressed}"]`).first(), box = (await row.boundingBox())!, at = { x: box.x + 20, y: box.y + box.height / 2 };

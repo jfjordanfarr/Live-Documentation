@@ -81,6 +81,7 @@ describe("link format 4 constants and canonical round-trip", () => {
         popped: ["."],
         descriptions: false,
         connections: { world: false, map: true },
+        board: "dark",
         authors: true,
         settings: {
           localMap: { columnGap: 96, step: "whole" },
