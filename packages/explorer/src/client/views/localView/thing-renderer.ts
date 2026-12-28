@@ -98,6 +98,8 @@ export interface ThingsPicture {
   first: boolean;
   /** The camera a person who opens this picture arrives at, in the window as it is now. */
   arrival(): MapTransform;
+  /** The camera after a press on a file's name that lies here on the screen, so far into its card: as near as shows it and, as far as they fit, those round it. */
+  about(file: string, across: number, at: { x: number; y: number }): MapTransform | null;
   /** Whether the picture is drawn reflected. Every box here is in the layout's own across, so a reflected card's lines are measured from its other edge. */
   mirrored: boolean;
   /** What is asked for: what is held, and what is open. */
@@ -575,7 +577,13 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const goalCamera = cameraOf(goal, origin);
 
   const things: ThingsPicture = { places, folders: outlines, laid, columns: new Map([...wide].flatMap(([id, count]) => count > 1 && directories.has(id) ? [[id, Array.from({ length: count }, (_, column) => column * (CARD + lanes))] as const] : [])), origin, lines: all, busiest, names, sheets, out, opened: new Set(opened), nameAt, apart: disambiguateHopContexts([...standsIn.keys()]), held: isHeld, twins, shows, isFile: id => files.has(id), isMaybe: link => asks(link) === "maybe", camera: goalCamera, first: !previousPose && !press, mirrored, asks: asksNow, trail,
-    arrival: () => { const now = screenOf(controller); return cameraOf(firstView(boxes, heldNow(), now.room), origin, now); } };
+    arrival: () => { const now = screenOf(controller); return cameraOf(firstView(boxes, heldNow(), now.room), origin, now); },
+    about: (file, across, { x, y }) => {
+      const now = screenOf(controller), place = places.get(file), { left, width } = now.room;
+      if (!place) return null;
+      const pressed = { x: place.left + (mirrored ? place.width - across : across), y: place.top + HEAD / 2, screenX: mirrored ? 2 * left + width - x : x, screenY: y };
+      return cameraOf(stepBack({ k: 1, dx: pressed.screenX - pressed.x, dy: pressed.screenY - pressed.y }, pressed, [place], nearestFirst(file, places, out, all, held), [], now.room), origin, now);
+    } };
   stage.things = things;
   stage.turned = previousPose !== null && stage.picture !== null && stage.picture !== "things";
   stage.framed = true;

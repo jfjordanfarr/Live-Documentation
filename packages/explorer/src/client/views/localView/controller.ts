@@ -483,6 +483,15 @@ export class LocalViewController implements LocalViewApi {
     this.drawConnections();
   }
 
+  /** Stand the camera as after a press on this file, its name here on the screen, and slide nothing. */
+  standAbout(nodeId: string, at: { x: number; y: number }): void {
+    const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(nodeId)}"]`), name = this.getSubjectAnchor(nodeId), k = this.mapTransform.k;
+    const camera = card && name && this.stage?.things?.about(nodeId, (name.x - card.getBoundingClientRect().left) / k, at);
+    if (!camera) { this.placeSubjectAnchor(nodeId, at); return; }
+    this.placeCamera(camera);
+    this.drawConnections();
+  }
+
   /** The picture's bounds in the layer's pixels as last measured, which the edge signs and the settle read; null before a picture. */
   private contentBounds: Bounds | null = null;
   /** The part of it that the shades at the edges lie on: the ground inside the wall, or everything. */

@@ -16,7 +16,7 @@ import {
   SPATIAL_FRAME_FORWARD, SPATIAL_FRAME_RIGHT, transverseOf
 } from "./forceGraphLayoutVariants";
 import { nodeScaleValue, type NodeScaleReference } from "./forceGraphNodeScale";
-import { diagonalOf, SpatialField, SpatialMotion, type FieldDirectedEdge, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
+import { diagonalOf, SpatialField, SpatialMotion, type FieldDirectedEdge, type FieldGather, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
 import {
   characteristicFieldRadius,
   DEFAULT_DOOR_PULL,
@@ -27,6 +27,7 @@ import {
 } from "./forceGraphPolarity";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
 import { defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
+import { parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
 
 /** The documented interface and mutable position of a file, or of a directory hub, in the spatial layout. */
@@ -831,8 +832,36 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     held,
     chargeWeight,
     gravityWeight,
-    fieldPolarity);
+    fieldPolarity,
+    layout === "flow" ? folderGathers(nodes, radii, tuning) : []);
 }
+
+/**
+ * What one folder holds draws together in Flow (2026-12-28), so that the skin round it is one body and not a tube through
+ * the whole picture. A folder of folders draws its own together too, and a folder that holds everything shown, or the
+ * same things as one inside it, adds nothing. A folder is left alone within the ball that its spheres would fill.
+ */
+export function folderGathers(nodes: readonly SpatialNode[], radii: ArrayLike<number>, tuning: ForceGraphTuning): FieldGather[] {
+  if (!(tuning.folderPull > 0)) return [];
+  const holds = new Map<string, number[]>();
+  nodes.forEach((node, i) => {
+    const path = (node as { codeRelativePath?: string }).codeRelativePath ?? node.id;
+    for (let at = node.shellFiles !== undefined ? path : parentDirectory(path); at; at = parentDirectory(at)) (holds.get(at) ?? holds.set(at, []).get(at)!).push(i);
+  });
+  const seen = new Set<number>(), gathers: FieldGather[] = [];
+  // Folders that hold the same things follow one another, outermost first, and each holds more than the next.
+  for (const [, members] of [...holds].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+    if (members.length < 2 || members.length === nodes.length) continue;
+    const key = members.length * nodes.length + members[0];
+    if (seen.has(key)) continue;
+    seen.add(key);
+    gathers.push({ members, strength: tuning.linkStrength * tuning.folderPull, reach: Math.cbrt(members.reduce((sum, i) => sum + (radii[i] + tuning.linkGap / 2) ** 3, 0) / PACKED) });
+  }
+  return gathers;
+}
+
+/** The share of a ball that spheres thrown into it fill. */
+const PACKED = 0.6;
 
 /**
  * A sphere's mass in the field (2026-11-07, third round): a file's is one, a directory shell's the cube root of the files
@@ -1124,6 +1153,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const baseTether = field.settings.tether, perMass = Math.max(baseTether, FILTER_STAYING_TETHER), strength = source.strength();
     const springs = new Float64Array(nodes.length);
     for (const spring of field.springs) { springs[spring.a] += spring.strength; springs[spring.b] += spring.strength; }
+    for (const { members, strength } of field.gathers) for (const i of members) springs[i] += strength;
     for (const edge of field.polarity?.directedEdges ?? []) {
       springs[edge.up] += 2 * edge.strength;
       springs[edge.down] += 2 * edge.strength;

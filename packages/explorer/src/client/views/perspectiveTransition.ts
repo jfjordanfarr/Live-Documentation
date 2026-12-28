@@ -151,10 +151,10 @@ const COPY_SLICE = 16, COPY_SLICE_MOST = 100;
  * picture still ({@link holdPerspective}), and `copied` says when they are done (2026-11-07: made at once, they had held
  * the page for seconds).
  */
-export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCapture {
+export function captureLocalScene(root: HTMLElement, frame: DOMRect, byHand = false): LocalCapture {
   const started = performance.now();
   const copies: { steps: Generator<void, HTMLElement>; done: (copy: HTMLElement) => void }[] = [];
-  const moving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const moving = byHand || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // What the transition can show of a copy: its frame, grown so that a part standing a little past its box is kept.
   const seen = { left: frame.left - SEEN_MARGIN, top: frame.top - SEEN_MARGIN, right: frame.right + SEEN_MARGIN, bottom: frame.bottom + SEEN_MARGIN };
   const catalog = copyStyleCatalog(root.ownerDocument);
@@ -284,19 +284,36 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
 }
 
 /** The floor that the plan and the room share, as either sees it, where the board lies round both (passage.ts). */
-export interface SharedFloor { flat: FloorSeen; room: FloorSeen; onSight(sight: FloorSeen): void }
+export interface SharedFloor {
+  flat: FloorSeen;
+  room: FloorSeen;
+  onSight(sight: FloorSeen): void;
+  /** Where the building stands now that holds a file from outside the room; nothing for a file of the room itself. */
+  buildingOf(file: string): TransitionPoint | null;
+}
+
+/** A hand that turns the one picture into the other in place of the clock (handTurn.ts). */
+export interface Turning {
+  /** How far the picture has come by now, 0 where it began to 1 at the other. */
+  follow(now: number): number;
+  /** Whether the hand wants it back where it began, and what happens once it is. */
+  readonly home: boolean;
+  back(): void;
+}
 
 /**
  * Fold cards to named file tokens, then rearrange those tokens to the native
  * projection. Reverse the same sequence on approach. Canonical edges and pins
- * are not changed by this temporary, non-interactive drawing.
+ * are not changed by this temporary, non-interactive drawing. It runs by the
+ * clock, or as far as a hand turns it.
  */
 export function animatePerspective(
   scene: LocalScene, graph: ForceScene, toGraph: boolean, focusId: string,
-  viewport: DOMRect, onFinish: () => void, floors?: SharedFloor
+  viewport: DOMRect, onFinish: () => void, floors?: SharedFloor, hand?: Turning
 ): () => void {
   const { cards, wires, directories } = scene;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length && !directories.length) { onFinish(); return () => {}; }
+  // A hand moves what it moves, as it does a map it drags; only what would run by itself is left out where less motion is asked for.
+  if (!hand && window.matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length && !directories.length) { onFinish(); return () => {}; }
   const layer = document.createElement("div");
   layer.className = "perspective-transition local-map-host";
   layer.dataset.graphFiles = String(graph.files.length);
@@ -339,6 +356,9 @@ export function animatePerspective(
     const body = bodies.find(each => each.folder === folder);
     if (body) { inside.set(id, { id, name: id.split("/").pop()!, x: body.x, y: body.y, radius: 2, color: activePalette().scene.skin }); break; }
   }
+  // A file of another system comes from that system's building, which stands outside, and goes back into it.
+  const away = new Set([...absent].filter(id => !inside.has(id) && floors?.buildingOf(id)));
+  for (const id of away) inside.set(id, { id, name: id.split("/").pop()!, x: 0, y: 0, radius: 5, color: activePalette().scene.skin, alpha: 0 });
   const files = [...graph.files, ...inside.values()];
   // A closed folder of 3D and its outline here are one skin, which turns from the one shape into the other. Folders that
   // hold only one another are one outline here, so the outermost inside it stands for a folder that has none of its own.
@@ -488,8 +508,16 @@ export function animatePerspective(
     if (room) room.walls.width = room.scene.width = 0;
   };
   const start = performance.now();
+  /** How far it was drawn last: a hand at rest leaves the picture standing. */
+  let drawn = -1;
   const frame = (now: number): void => {
-    const elapsed = Math.min(1, (now - start) / 1400);
+    const elapsed = hand ? hand.follow(now) : Math.min(1, (now - start) / 1400);
+    if (hand && elapsed === drawn) {
+      if (hand.home) { release(); hand.back(); return; }
+      frameId = requestAnimationFrame(frame);
+      return;
+    }
+    drawn = elapsed;
     const progress = toGraph ? elapsed : 1 - elapsed;
     const { fold, move, background } = perspectivePhases(progress);
     const plane = planeAt(progress);
@@ -510,7 +538,8 @@ export function animatePerspective(
     }
     if (!floors) layer.style.backgroundColor = mix(scene.ground, room?.around ?? palette.scene.ground, background);
     const positions = new Map<string, SceneFile>();
-    for (const file of files) {
+    for (const each of files) {
+      const file = away.has(each.id) ? { ...each, ...floors!.buildingOf(each.id) } : each;
       const card = localForFile.get(file.id), skin = skins.get(file.id);
       const point = card ? plane.project(card.file) : skin && plane.project(skin.middle);
       positions.set(file.id, point ? { ...file, x: point.x + (file.x - point.x) * move, y: point.y + (file.y - point.y) * move } : file);

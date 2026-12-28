@@ -561,6 +561,8 @@ export interface ForceGraphTuning {
   flowPolarity: FlowPolarity;
   /** How strongly exterior doorways pull their branches outward toward the chamber walls in 3D Flow (`0` = off, default `1.5`, 2026-12-07). */
   doorPull: number;
+  /** How strongly the files of one folder draw together in 3D Flow, as a share of a reference's pull, so that a skin round them holds no others. */
+  folderPull: number;
   /** Architectural 3D World-Primitive chamber mode (defaults to `CHAMBER_STYLE_CHOICES[0]` = `"terrarium"`, 2026-12-07). */
   chamberStyle: ChamberStyleChoice;
 }

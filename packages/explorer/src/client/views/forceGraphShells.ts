@@ -1985,10 +1985,11 @@ export interface StructureCell {
  *
  * No bubble shows one cell (the owner, November 7: "Make no embryos which appear to have only one cell"): a hub at the
  * frontier with one file under it is no bubble; that file stands in the hub's place, on the hub's wire to its parent
- * (`lone`), as a bubble's packing holds a subdirectory of one file as that file.
+ * (`lone`), as a bubble's packing holds a subdirectory of one file as that file. It stands for the hub when it is asked
+ * about too, so that holding it moves nothing; only a hub that is itself `opened` stands beside its one file.
  */
 export function structureCells(nodes: ReadonlyArray<{ id: string; directoryPath?: string }>,
-  links: ReadonlyArray<{ source: string | { id: string }; target: string | { id: string }; kind?: string }>, shown: ReadonlySet<string>):
+  links: ReadonlyArray<{ source: string | { id: string }; target: string | { id: string }; kind?: string }>, shown: ReadonlySet<string>, opened: ReadonlySet<string> = new Set()):
   { cells: StructureCell[]; lone: Array<{ hub: string; file: string; parent?: string }> } {
   const end = (endpoint: string | { id: string }): string => (typeof endpoint === "string" ? endpoint : endpoint.id);
   const children = new Map<string, string[]>(), parents = new Map<string, string>();
@@ -2002,6 +2003,10 @@ export function structureCells(nodes: ReadonlyArray<{ id: string; directoryPath?
   for (const node of nodes) {
     if (node.directoryPath === undefined || !shown.has(node.id)) continue;
     const below = children.get(node.id) ?? [];
+    if (below.length === 1 && !hubs.has(below[0]) && shown.has(below[0]) && !opened.has(node.id)) {
+      lone.push({ hub: node.id, file: below[0], ...(parents.has(node.id) ? { parent: parents.get(node.id) } : {}) });
+      continue;
+    }
     if (!below.length || below.some(id => shown.has(id))) continue;
     // Every leaf beneath it, whatever the depth, but what the picture shows apart from it: a pinned file, or a directory
     // opened deep inside, whose chain of hubs the hops did not join to this one, stands for itself and is not held twice.

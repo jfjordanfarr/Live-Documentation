@@ -55,6 +55,7 @@ export interface WorldMapViewOptions {
   /** Opens a thing's folder in the Local Map, by the wheel, a double-click or the link in its pinned panel. */
   onOpenThing?: WorldMapOptions["onOpenThing"];
   onNearer?: WorldMapOptions["onNearer"];
+  onApproach?: WorldMapOptions["onApproach"];
   leftJustNow?: WorldMapOptions["leftJustNow"];
   /** Opens a door directly in the 2D Local Map, pinned and focused on its real symbol. */
   onOpenDoor?: WorldMapOptions["onOpenDoor"];
@@ -265,7 +266,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onNearer, leftJustNow: options.leftJustNow,
+        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onNearer, onApproach: options.onApproach, leftJustNow: options.leftJustNow,
         onOpenDoor: onOpenDoor && (door => {
           returnToOffer = rememberOffer(root, door, options.rememberHistoryEntry(), options.landed);
           onOpenDoor(door);

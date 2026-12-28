@@ -830,6 +830,8 @@ export interface WorldMapOptions {
   onOpenThing?: (thing: OpenedThing) => void;
   /** The wheel has brought the board nearer, about this building where one is under the pointer; says whether another view took over from there. */
   onNearer?: (name: string | undefined) => boolean;
+  /** The wheel comes nearer to this building, whose room may be made ready. */
+  onApproach?: (building: { name: string; folder: string }) => void;
   /** The building the hand on the wheel has just stepped back out of, and where on the screen its floor stood and how large. */
   leftJustNow?: () => { piece: string; at: Point2; size: number } | null;
   /**
@@ -876,6 +878,9 @@ export interface OpenedThing {
   name: string;
   folder: string;
   wireFiles?: string[];
+  /** Whether the wheel has led into it, and so into its room, and the file of the door that was under the pointer. */
+  byHand?: boolean;
+  doorFile?: string;
 }
 
 /** A door as its way down hands it to the page: resolved to its declaring (or calling) file and real public symbol. */
@@ -1059,6 +1064,7 @@ export class WorldMapController {
   private readonly onOpenReference?: WorldMapOptions["onOpenReference"];
   private readonly onOpenThing?: (thing: OpenedThing) => void;
   private readonly onNearer?: (name: string | undefined) => boolean;
+  private readonly onApproach?: WorldMapOptions["onApproach"];
   private readonly leftJustNow?: WorldMapOptions["leftJustNow"];
   private readonly onOpenDoor?: (door: OpenedDoor) => void;
   private readonly carriesQuestion: () => boolean;
@@ -1215,6 +1221,7 @@ export class WorldMapController {
     this.onOpenReference = options.onOpenReference;
     this.onOpenThing = options.onOpenThing;
     this.onNearer = options.onNearer;
+    this.onApproach = options.onApproach;
     this.leftJustNow = options.leftJustNow;
     this.onOpenDoor = options.onOpenDoor;
     this.carriesQuestion = options.carriesQuestion ?? (() => false);
@@ -6215,7 +6222,7 @@ export class WorldMapController {
   }
 
   /** Opens a thing's folder in the Local Map. A board that the piece fills is pulled back meanwhile, so that one returns to a map. */
-  enter(name: string): void {
+  enter(name: string, byHand?: { doorFile?: string }): void {
     const piece = this.model.pieces.find((candidate) => candidate.name === name);
     if (!piece) return;
     if (piece.folder === undefined) {
@@ -6233,7 +6240,7 @@ export class WorldMapController {
     if (!carries) {
       this.unpin(false, true);
     }
-    this.onOpenThing({ name: piece.name, folder: piece.folder, ...(carries ? { wireFiles: wireFilesOf(this.model, piece.name) } : null) });
+    this.onOpenThing({ name: piece.name, folder: piece.folder, ...(carries ? { wireFiles: wireFilesOf(this.model, piece.name) } : null), ...(byHand ? { byHand: true, ...byHand } : null) });
     this.pullBackFrom(name);
   }
 
@@ -6261,9 +6268,12 @@ export class WorldMapController {
   private goIn(event: WheelEvent): void {
     const under = this.hoverAt(event.target as Element, [event.clientX - this.svgLeft(), event.clientY - this.svgTop()]), door = under?.kind === "door" ? this.doors.find((candidate) => candidate.key === under.id) : undefined;
     const name = under?.kind === "piece" ? under.id : door?.piece;
-    if (this.onNearer?.(name) || name === undefined || !this.wasNear) return;
-    if (door) this.enterDoor(door.key);
-    else if (this.model.pieces.some((piece) => piece.name === name && piece.folder !== undefined)) this.enter(name);
+    if (this.onNearer?.(name) || name === undefined) return;
+    const folder = this.model.pieces.find((piece) => piece.name === name)?.folder;
+    if (folder === undefined) return;
+    if (!this.wasNear) { this.onApproach?.({ name, folder }); return; }
+    const file = door && this.doorTarget(door)?.file;
+    this.enter(name, file ? { doorFile: file } : {});
   }
 
   /** Resolves a drawn door on the board to its declaring (or calling) file and real symbol in the graph. */

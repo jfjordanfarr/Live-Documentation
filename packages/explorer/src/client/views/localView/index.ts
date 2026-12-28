@@ -26,6 +26,7 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     getSubjectAnchor: nodeId => controller.getSubjectAnchor(nodeId),
     placeSubjectAnchor: (nodeId, anchor) => controller.placeSubjectAnchor(nodeId, anchor),
     settleIntoFrame: options => controller.settleIntoFrame(options),
+    standAbout: (nodeId, at) => controller.standAbout(nodeId, at),
     keepInspectionVisible: target => controller.keepInspectionVisible(target),
     drawConnections: () => controller.drawConnections(),
     refreshConnections: () => controller.refreshConnections(),

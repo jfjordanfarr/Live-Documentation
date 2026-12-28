@@ -257,11 +257,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     document.addEventListener("visibilitychange", this.resetDrawDelay, { signal });
     this.paint = { render: (): void => {
       const renderStart = typeof performance !== "undefined" ? performance.now() : 0;
-      const resistance = this.options.resistance();
-      if (this.pendingData) { this.buffers.setData(this.data); this.pendingData = false; }
-      this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
-      this.syncChamber();
-      this.syncMembranes();
+      this.upload();
       this.drawSettled();
       if (!document.hidden) delay.submitted(renderStart);
     } };
@@ -683,8 +679,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
    * settled shadows, shafts and the native sphere lighting belong to the moment the files arrive.
    * Draw directly, without advancing the orbit, layout or size policy, then leave the normal frame up.
    */
-  captureRoom(frame: DOMRect): SceneRoom | undefined {
-    if (this.gpu.getContext().isContextLost() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  captureRoom(frame: DOMRect, byHand = false): SceneRoom | undefined {
+    if (this.gpu.getContext().isContextLost() || !byHand && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const draw = (camera: PerspectiveCamera): HTMLCanvasElement => {
       const source = this.gpu.domElement, picture = document.createElement("canvas");
       picture.width = source.width;
@@ -803,6 +799,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     const { bounds } = this.chamber.getState();
     return bounds ? 2 * Math.max(bounds.halfW, bounds.halfD) : 0;
   }
+  /** The corners of the room's floor, none without a room. */
+  floorCorners(): CameraPoint[] {
+    const { bounds } = this.chamber.getState();
+    return bounds ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x: bounds.cx + x * bounds.halfW, y: bounds.floorY, z: bounds.cz + z * bounds.halfD })) : [];
+  }
   /** Screen pixels to a unit of the scene at this depth. */
   private perUnit(depth: number): number { return this.viewHeight / (2 * depth * Math.tan(this.eye.fov * Math.PI / 360)); }
 
@@ -821,6 +822,35 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   standAt(seen: FloorSeen): void {
     const place = this.seeing(seen);
     if (place) this.cameraPosition(place.position, place.target);
+  }
+
+  /** Has the graphics driver make what the picture is drawn with, beside the page's own work rather than in the midst of a first drawing. */
+  async warm(): Promise<void> {
+    this.upload();
+    await this.gpu.compileAsync(this.world, this.eye);
+    // Three asks each program for its parts when it first draws with it, and the answer waits for all that was drawn
+    // before: some half a second for a first picture. Asked before anything is drawn, nothing waits.
+    for (const program of [...this.gpu.info.programs ?? []] as unknown as { getUniforms(): unknown; getAttributes(): unknown }[]) {
+      if (this.gpu.getContext().isContextLost()) return;
+      program.getUniforms();
+      program.getAttributes();
+      await new Promise(resolve => setTimeout(resolve));
+    }
+  }
+  /** Resolves once what has been drawn stands, so that a copy taken of it waits for nothing. */
+  async drawn(): Promise<void> {
+    const gl = this.gpu.getContext() as WebGL2RenderingContext, done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    while (done && !gl.isContextLost() && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(resolve => setTimeout(resolve, 16));
+    gl.deleteSync(done);
+  }
+  /** Brings the scene to the picture that is asked for, for the next drawing. */
+  private upload(): void {
+    const resistance = this.options.resistance();
+    if (this.pendingData) { this.buffers.setData(this.data); this.pendingData = false; }
+    this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
+    this.syncChamber();
+    this.syncMembranes();
   }
 
   /** Draw only a changed uploaded picture; scene traversal stays constant in the number of graph elements. Returns the floor as drawn. */

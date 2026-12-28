@@ -71,6 +71,18 @@ export interface FieldLift {
 }
 
 /**
+ * What draws together about its own middle, one energy `strength/2 · max(0, d - reach)²` per member at distance d from the
+ * middle of them all: the files of one folder in 3D Flow, whose skin is then one compact body (2026-12-28). Within `reach`
+ * a member is left alone, so that a big folder is not pressed harder than a small one. The middle moves with them, so the
+ * pulls add up to nothing.
+ */
+export interface FieldGather {
+  members: readonly number[];
+  reach: number;
+  strength: number;
+}
+
+/**
  * One conservative directed vertical ordering hinge on a code dependency (`up` uses `down`, 2026-12-08):
  * smooth C^1 one-sided quadratic potential `U = 0.5 * strength * max(0, height - (y_up - y_down))^2`.
  * Vanishes identically once `up` stands at least `height` above `down`, so dependency chains stack
@@ -261,7 +273,7 @@ export class SpatialField {
    */
   constructor(readonly radii: Float64Array, readonly springs: readonly FieldSpring[], readonly settings: FieldSettings, private readonly direction: PairDirection,
     readonly softness?: Float64Array, readonly mass?: Float64Array, readonly lifts: readonly FieldLift[] = [],
-    readonly chargeWeight?: Float64Array, readonly gravityWeight?: Float64Array, readonly polarity?: FieldPolarity) {
+    readonly chargeWeight?: Float64Array, readonly gravityWeight?: Float64Array, readonly polarity?: FieldPolarity, readonly gathers: readonly FieldGather[] = []) {
     if (!radii.every(radius => Number.isFinite(radius) && radius > 0)) throw new Error("Every sphere needs a finite positive radius.");
     if (softness && (softness.length !== radii.length || !softness.every(value => Number.isFinite(value) && value > 0 && value <= 1))) {
       throw new Error("A sphere's softness is a share of the collision's stiffness, above zero and at most one, one per sphere.");
@@ -340,6 +352,10 @@ export class SpatialField {
       if (!(Number.isFinite(lift.height) && lift.line > 0 && Number.isFinite(lift.line) && Number.isFinite(lift.strength) && lift.strength >= 0)) throw new Error("A lift needs a finite height, a positive line and a finite nonnegative strength.");
       const ends = [lift.m, lift.h, lift.p];
       if (!ends.every(index => Number.isInteger(index) && index >= 0 && index < radii.length) || new Set(ends).size !== 3) throw new Error("A lift needs three distinct valid sphere indices.");
+    }
+    for (const { members, reach, strength } of gathers) {
+      if (!(members.length > 1 && new Set(members).size === members.length && members.every(index => Number.isInteger(index) && index >= 0 && index < radii.length))) throw new Error("A gathering needs two or more distinct valid sphere indices.");
+      if (!(Number.isFinite(reach) && reach >= 0 && Number.isFinite(strength) && strength >= 0)) throw new Error("A gathering needs a finite nonnegative reach and strength.");
     }
     const separation = settings.componentSeparation ?? 0;
     if (!Number.isFinite(separation) || separation < 0 || separation > 1) throw new Error("Component separation must be between zero and one.");
@@ -448,6 +464,22 @@ export class SpatialField {
       const a2 = (ax * ax + ay * ay + az * az) / (line * line), b2 = (bx * bx + by * by + bz * bz) / (line * line), bend = 2 * Math.abs(q) / line;
       const d2 = ((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2) / (line * line);
       scratch.stiffness[lift.m] += lift.strength * (b2 + bend); scratch.stiffness[lift.h] += lift.strength * (d2 + 2 * bend); scratch.stiffness[lift.p] += lift.strength * (a2 + bend);
+    }
+    // The slope of a gathering's energy: each member's own pull toward the middle, less the mean of them all.
+    for (const { members, reach, strength } of this.gathers) {
+      const count = members.length;
+      let cx = 0, cy = 0, cz = 0, mx = 0, my = 0, mz = 0;
+      for (const i of members) { cx += x[3 * i] / count; cy += x[3 * i + 1] / count; cz += x[3 * i + 2] / count; }
+      for (const i of members) {
+        const dx = x[3 * i] - cx, dy = x[3 * i + 1] - cy, dz = x[3 * i + 2] - cz, d = Math.hypot(dx, dy, dz), past = d - reach;
+        scratch.stiffness[i] += 2 * strength;
+        if (past <= 0) continue;
+        if (measureEnergy) energy += strength * past * past / 2;
+        const k = strength * past / d;
+        out[3 * i] -= k * dx; out[3 * i + 1] -= k * dy; out[3 * i + 2] -= k * dz;
+        mx += k * dx / count; my += k * dy / count; mz += k * dz / count;
+      }
+      for (const i of members) { out[3 * i] += mx; out[3 * i + 1] += my; out[3 * i + 2] += mz; }
     }
     // A one-sided vertical hinge acts only below the requested rise.
     const directedEdges = this.polarity?.directedEdges;

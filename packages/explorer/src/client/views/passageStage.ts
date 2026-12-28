@@ -7,9 +7,11 @@
 import { settleViews } from "../dom";
 import { drawDoorMark, type DoorMark } from "./doorMark";
 import type { ForceGraphViewApi } from "./forceGraphView";
+import { HandTurn } from "./handTurn";
 import type { LocalViewApi } from "./localView/types";
 import { ABOVE, backFrom, betweenSights, cameraAt, easeInOut, EVERYTHING, layPlan, openAt, wayBackOf, type FloorSeen, type FloorView } from "./passage";
 import type { SharedFloor } from "./perspectiveTransition";
+import { wheelPixels } from "./wheel";
 import type { WorldMapView } from "./worldMap";
 
 /** How long the way in takes, and the way out, which leads to a place already known. */
@@ -31,6 +33,13 @@ export interface PassageOptions {
   building(): string | undefined;
   /** Makes the board the view shown, or the inside shown last, moving nothing. */
   show(what: "board" | "inside"): void;
+  /** Turns the plan into the room, or the room into the plan that holds a file, as far as the hand on the wheel does. */
+  turn(hand: HandTurn): void;
+  /** Where on the screen the building stands that holds this file, unless one is inside of it. */
+  buildingOf(file: string): { x: number; y: number } | null;
+  /** Whether this browser draws rooms at all, and whether that of this plan stands ready; it is made ready from the first time this is asked. */
+  rooms(): boolean;
+  roomReady(): boolean;
 }
 
 /** A way in or out by a press. */
@@ -49,6 +58,10 @@ export interface Passage {
   layRoom(floor: FloorSeen | null, framed: boolean, side: number): void;
   /** The plan and the room turn into each other: each is left alone until they have. */
   turn(on: boolean): void;
+  /** The wheel comes nearer in the room; says whether the room turns into a plan from there: that of the file under the hand, or the one that the same hand has just stepped back from. */
+  into(nearer: { pixels: number; nearness: number; file: { id: string; at: { x: number; y: number } } | null }): boolean;
+  /** Leads a turn by hand on to its end, the nearer one unless it is said which; says whether one was under way. */
+  lead(to?: Inside): boolean;
   /** The one floor they share meanwhile, or nothing where no board lies round them. */
   sharedFloor(): SharedFloor | undefined;
   /** The building the same hand has just stepped back out of, and where its floor stood then and how large: the wheel leads back in by the same way. Nothing once the hand has moved on. */
@@ -64,6 +77,9 @@ export interface Passage {
   landed(): Promise<void>;
   dispose(): void;
 }
+
+/** Coming nearer leads into a file from the third turn of the wheel on, as stepping back from a plan leads into its room. */
+const INTO_FROM = Math.exp(-0.0015 * 200);
 
 const calm = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const part = (t: number, from: number, to: number): number => easeInOut(Math.max(0, Math.min(1, (t - from) / (to - from))));
@@ -150,12 +166,15 @@ export function createPassage(page: PassageOptions): Passage {
   };
 
   // Any press on the board is a new beginning, and ends the way out to it; a hand still turning the wheel does not steer a flight.
-  views.addEventListener("pointerdown", () => { steppedOutOf = null; if (views.dataset.passage === "out") landing(); }, { capture: true, signal });
+  views.addEventListener("pointerdown", () => { steppedOutOf = null; fromPlan = false; if (views.dataset.passage === "out") landing(); }, { capture: true, signal });
   views.addEventListener("wheel", event => {
     pointer = { x: event.clientX, y: event.clientY };
     if (flight) { event.preventDefault(); event.stopPropagation(); }
   }, { capture: true, passive: false, signal });
-  views.addEventListener("pointermove", event => { if (hand && Math.hypot(event.clientX - hand.x, event.clientY - hand.y) > 8) hand = null; }, { capture: true, passive: true, signal });
+  views.addEventListener("pointermove", event => {
+    if (hand && Math.hypot(event.clientX - hand.x, event.clientY - hand.y) > 8) hand = null;
+    if (fromPlan && !turner && pointer && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 8) fromPlan = false;
+  }, { capture: true, passive: true, signal });
 
   // A plan that lies on the board is looked at, not read: whoever presses it, or reaches it by keyboard, has it before them again.
   const comeBack = (): void => { if (!flight && page.shown() === "plan" && planView.hasAttribute("data-stepped-back")) plan.fitWhole(); };
@@ -167,11 +186,63 @@ export function createPassage(page: PassageOptions): Passage {
   }, { signal });
   layer.addEventListener("focusin", comeBack, { signal });
 
+  /** The hand that turns the plan and the room into each other, for as long as it does. */
+  let turner: HandTurn | null = null;
+  /** Whether the hand on the wheel has stepped back from the plan into its room, and has not left its place since. */
+  let fromPlan = false;
+  const turnBy = (next: HandTurn): void => {
+    turner = next;
+    page.turn(next);
+  };
+  // While it turns nothing under it takes the hand: the wheel turns it, and a press leads it on.
+  const overViews = (event: MouseEvent): boolean => { const { left, right, top, bottom } = views.getBoundingClientRect(); return event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom; };
+  const onTurn = (event: MouseEvent): boolean => {
+    if (!turner || !turning || !overViews(event) || event.target instanceof Element && event.target.closest("button, a, input")) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  };
+  document.addEventListener("wheel", event => { wheeled = performance.now(); if (onTurn(event)) turner!.turn(wheelPixels(event.deltaY, event.deltaMode, views.clientHeight)); }, { capture: true, passive: false, signal });
+  document.addEventListener("pointerdown", event => { onTurn(event); }, { capture: true, signal });
+  document.addEventListener("click", event => { if (onTurn(event)) passage.lead(); }, { capture: true, signal });
+  /** When the wheel was last turned. */
+  let wheeled = Number.NEGATIVE_INFINITY;
+
   const passage: Passage = {
+    into({ pixels, nearness, file }) {
+      if (turner || flight || page.shown() !== "room") return false;
+      const back = fromPlan && nearness < 1.02;
+      if (!back && (!file || nearness > INTO_FROM)) return false;
+      const next = new HandTurn(false, back || !file ? undefined : { file: file.id, at: file.at });
+      next.turn(pixels);
+      turnBy(next);
+      return true;
+    },
+    lead(to) {
+      if (!turner || !turning) return false;
+      turner.lead(to && Number((to === "room") === turner.out));
+      return true;
+    },
     layPlan(floor) {
       if (turning || !flight && page.shown() !== "plan") return null;
       const name = flight?.building ?? page.building(), seen = name === undefined ? null : board.seen(name), back = flight?.back ?? backFrom(floor.size, floor.wayBack);
       const above: FloorSeen = { camera: ABOVE, size: floor.size, at: floor.at };
+      // Whoever steps back from the plan by the wheel stands in its room next, and from there goes out to the board.
+      if (!flight && page.rooms()) {
+        lay("plan", name, above, 0);
+        if (turner || floor.size > floor.wayBack.near || !page.roomReady()) return null;
+        const next = turner = new HandTurn(true);
+        next.turn(Math.log(floor.wayBack.near / floor.size) / 0.0015);
+        queueMicrotask(() => {
+          if (page.shown() !== "plan" || turner !== next) { turner = null; return; }
+          plan.standAt({ size: 1.001 * floor.wayBack.near, at: floor.at });
+          fromPlan = true;
+          turnBy(next);
+          // Two fingers and the button have no way to go on turning, so it goes on by itself.
+          if (performance.now() - wheeled > 400) next.lead(1);
+        });
+        return null;
+      }
       // It is the floor seen from above, and lies down on the board as one steps back from it.
       const sight = !seen ? null : flight ? flight.sight(above) : name === EVERYTHING ? betweenSights(above, seen, easeInOut(back)) : { ...above, camera: cameraAt(back, seen.camera) };
       if (!lay("plan", name, sight, back) || !sight || !back) return null;
@@ -196,12 +267,13 @@ export function createPassage(page: PassageOptions): Passage {
     turn(on) {
       if (turning === on) return;
       turning = on;
+      if (!on) turner = null;
       if (on) room.setSurrounded(page.building() !== undefined && plan.floorSeen() !== null);
       else plan.restand();
     },
     sharedFloor() {
       const flat = plan.floorSeen(), floor = room.floor(), name = page.building();
-      return turning && flat && floor && name !== undefined && board.seen(name) ? { flat, room: floor, onSight: sight => { lay("plan", name, sight, 0); } } : undefined;
+      return turning && flat && floor && name !== undefined && board.seen(name) ? { flat, room: floor, onSight: sight => { lay("plan", name, sight, 0); }, buildingOf: file => page.buildingOf(file) } : undefined;
     },
     leftJustNow: () => steppedOutOf && hand && page.building() === steppedOutOf.building ? { piece: steppedOutOf.building, at: steppedOutOf.at, size: steppedOutOf.size } : null,
     nearer(under) {

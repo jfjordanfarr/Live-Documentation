@@ -153,6 +153,8 @@ export interface LocalViewApi {
   placeSubjectAnchor(nodeId: string, anchor: { x: number; y: number }): void;
   /** After a hold, slide the picture the least that brings it into the frame at its scale (optionally zooming out to fit a newly shrunk dock frame). */
   settleIntoFrame(options?: { zoomOutToFit?: boolean }): void;
+  /** Stand the camera as after a press on this file, its name here on the screen, and slide nothing. */
+  standAbout(nodeId: string, at: { x: number; y: number }): void;
   /** Keep a newly opened side reader drawer from covering the inspected 2D file card or directory handle. */
   keepInspectionVisible(target: InspectionTarget): void;
   drawConnections(): void;

@@ -14,6 +14,34 @@
 import type { SpatialLayout } from "../types";
 import { parentDirectory } from "./localView/directory-bands";
 
+/** TRIAL of December 28, 2026, `?skins=folder` or `?skins=closed`. */
+export const TRIAL = typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("skins") ?? "";
+
+/**
+ * The skins of the folders that these things stand in, as the plan draws its outlines: one round each folder that holds
+ * two of them or more, and one skin where folders hold the same things. A folder inside another has its own inside that
+ * one's. A closed folder is a part of the one it stands in, as a file is.
+ */
+export function folderSkins(things: readonly { id: string; folder: string; node: MembraneNode }[]): MembraneGroup[] {
+  const holds = new Map<string, number[]>();
+  things.forEach(({ folder }, i) => { for (let at = folder; at; at = parentDirectory(at)) (holds.get(at) ?? holds.set(at, []).get(at)!).push(i); });
+  const all = things.length, groups = new Map<string, { folder: string; members: number[] }>();
+  // What holds everything here is the room, or as good as it.
+  for (const [folder, members] of [...holds].sort((a, b) => b[0].length - a[0].length || (a[0] < b[0] ? -1 : 1))) {
+    if (members.length < MIN_MEMBRANE_GROUP_SIZE || members.length === all) continue;
+    const key = members.join();
+    if (!groups.has(key)) groups.set(key, { folder, members });
+  }
+  const inside = (outer: number[], inner: number[]): boolean => inner.length < outer.length && inner.every(i => outer.includes(i));
+  const list = [...groups.values()];
+  return list.map(({ folder, members }) => {
+    /** How many skins lie one in another inside this one: it leaves them room. */
+    const depth = (of: number[]): number => Math.max(0, ...list.filter(each => inside(of, each.members)).map(each => 1 + depth(each.members)));
+    const nodes = members.map(i => ({ ...things[i].node, haloScale: 1 + 0.9 * depth(members) }));
+    return { id: `folder:${folder}`, nodes, edges: minimumSpanningEdges(nodes), alphaMemberIds: members.map(i => things[i].id), directoryPath: folder };
+  });
+}
+
 /** Maximum independent membrane groups merged into the single-draw-call mesh. */
 export const MAX_MEMBRANE_GROUPS = 24;
 
@@ -102,6 +130,8 @@ export interface MembraneCollectInput {
   askedHubIds?: ReadonlySet<string>;
   /** Direct parent directories of files deleted in the current History step (allowed to keep their membrane un-dimmed). */
   directDeletedDirs?: ReadonlySet<string>;
+  /** What an open skin goes round in Flow. */
+  skins?: string;
 }
 
 /** One group's slice inside the merged single-draw-call {@link MembraneGeometry}. */
@@ -194,6 +224,13 @@ export function collectMembraneGroups(input: MembraneCollectInput): MembraneGrou
       if (!n.enabled || n.shellFiles !== undefined || wrappedSeeds.has(n.id)) continue;
       if (!Number.isFinite(n.x) || !Number.isFinite(n.y) || !Number.isFinite(n.z) || !(n.radius > 0)) continue;
       eligible.set(n.id, { id: n.id, x: n.x, y: n.y, z: n.z, radius: n.radius, weight: 1 });
+    }
+    const form = input.skins ?? TRIAL;
+    if (form === "closed") return [];
+    if (form === "folder") {
+      const things = nodes.filter(n => n.enabled && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z) && n.radius > 0).sort((a, b) => a.id < b.id ? -1 : 1)
+        .map(n => ({ id: n.id, folder: n.shellFiles !== undefined ? n.codeRelativePath : parentDirectory(n.codeRelativePath), node: { id: n.id, x: n.x, y: n.y, z: n.z, radius: n.radius, weight: 1 } }));
+      return folderSkins(things).sort((a, b) => b.nodes.length - a.nodes.length || (a.id < b.id ? -1 : 1)).slice(0, MAX_MEMBRANE_GROUPS);
     }
     if (eligible.size < MIN_MEMBRANE_GROUP_SIZE) return [];
 
