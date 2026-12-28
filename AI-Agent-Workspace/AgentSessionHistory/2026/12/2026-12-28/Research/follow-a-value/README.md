@@ -2,9 +2,9 @@
 
 December 28, 2026. The fifth item of [what the owner chose on December 26](../../../../../../Memory/direction.md#chosen-on-december-26). Its root is [November 17, 2025](../../../../../2025/11/2025-11-17/2025-11-17.md#L493): to start from a value on a page and "locate _its original true plain string value_". "We will know that our tool has succeded when we can pull off that important trick."
 
-![Amount of a payment request pressed and all its places shown: the table's column, the procedure's parameter, the entity, the argument, the contract and the portal's model](amount.jpg)
+![The field amount of the payment page pressed and all its places shown, joined by a dotted thread: the portal's model, the contract, the entity and the table's column, the argument and the procedure's parameter](amount.jpg)
 
-**How it goes.** Press `Amount` on the card of `PaymentRequest.cs`. The panel lists five places of the same name, each under the one it was come to from. **Show all** brings them out, with a dotted thread from one to the next. **Hide** puts everything back. Or press them one after another. `inspect --follow Contracts/PaymentRequest.cs#PaymentRequest/Amount` prints the same.
+**How it goes.** On the card of the page `Default.aspx`, open `paymentForm` and press `amount`. The panel lists six places of the same name, each under the one it was come to from: the portal's model, the contract, the entity and its column, the argument and the procedure's parameter. **Show all** brings them out, with a dotted thread from one to the next, and steps back until all of them are seen beside the panel. **Hide** puts everything back. Or press them one after another. `inspect --follow Portal/Pages/Default.aspx#paymentForm/amount` prints the same.
 
 **Why a likeness.** The code that passes a value on says so inside a method, and no reader of ours reads that for certain. What is certain is that the same name stands in files that use one another. So it is dotted, stands in no count and on no path, and the words say "of the same name".
 
@@ -28,6 +28,7 @@ About 150 names from each, taken evenly from the whole scan.
 
 ## Left
 
-- The page's own `<input name="amount">` and the function in `portal.js` are not among the places: the scan does not keep a form's fields, nor what an inner function takes.
+- **The page's own field was the last piece.** Until that night the scan kept a form's id and none of its fields, so the way began at the portal's model. A form with an id now has the values it sends as its parts. Not read: a form without an id, and the server controls of a Web Forms page, whose names (`txtAmount`) seldom are the value's own.
+- The function in `portal.js` that takes `amount` is not among the places: the scan does not keep what an inner function takes.
 - A setting's way from `Web.config` to a script is read as real use already, and is not part of this.
 - Whether **Show all** should also be told as a story, step by step.
