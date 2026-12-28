@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { uncover } from "./force-graph-press";
 import { linkCode } from "./link-state";
 import { loadGraph } from "./still-picture";
 
@@ -34,8 +35,8 @@ const map = (page: Page) => page.locator("#graph-svg");
  */
 const FOLLOWED = 0.6;
 
-type Places = Map<string, { x: number; y: number; z: number; sx: number; sy: number }>;
-const places = async (page: Page): Promise<Places> => new Map((await renderedNodes(page)).map(node => [node.id, { ...node.world, sx: node.x, sy: node.y }]));
+type Places = Map<string, { x: number; y: number; z: number }>;
+const places = async (page: Page): Promise<Places> => new Map((await renderedNodes(page)).map(node => [node.id, node.world]));
 const moved = (from: Places, to: Places, id: string): number => {
   const a = from.get(id)!, b = to.get(id)!;
   return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -49,16 +50,17 @@ test("files tied to a dragged sphere swing after it while the hand still moves, 
   const graph = await loadGraph(page, "/");
   const id = (end: string | { id: string }): string => typeof end === "string" ? end : end.id;
   const tied = new Set(graph.links.flatMap(link => id(link.source) === PIN ? [id(link.target)] : id(link.target) === PIN ? [id(link.source)] : []));
+  // Where the pinned sphere itself shows: a user of it may have come to stand before its middle.
+  const at = await uncover(page, PIN);
+  await expect(map(page)).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
   const before = await places(page);
   const neighbours = [...tied].filter(file => before.has(file));
   expect(neighbours.length, "files tied to the pinned file stand in the picture as spheres").toBeGreaterThan(3);
-  const at = before.get(PIN)!;
-  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, { x: at.sx, y: at.sy }), "the pinned sphere stands over the bare canvas").toBe("CANVAS");
 
   // The hand takes the sphere and carries it across the picture in forty moves, never pausing.
-  await page.mouse.move(at.sx, at.sy);
+  await page.mouse.move(at.x, at.y);
   await page.mouse.down();
-  for (let step = 1; step <= 40; step++) await page.mouse.move(at.sx + step * 7, at.sy - step * 3);
+  for (let step = 1; step <= 40; step++) await page.mouse.move(at.x + step * 7, at.y - step * 3);
   // Read at once, the button still down: where the tied files are while the hand has only just arrived.
   const carried = await places(page);
   const hand = moved(before, carried, PIN);
