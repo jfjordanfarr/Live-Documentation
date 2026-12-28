@@ -160,7 +160,8 @@ describe("the files that differ from the last commit", () => {
       expect(read, `seed ${seed}`).toEqual(byStatus(root));
       expect(read.length, `seed ${seed}`).toBeGreaterThan(10);
     }
-  });
+    // It starts git some thirty times. That takes a quarter of a second on Linux, and on GitHub's Windows machine once more than the usual five.
+  }, 30_000);
 
   it("are found in a repository whose ids are SHA-256", async () => {
     let root: string;
