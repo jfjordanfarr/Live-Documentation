@@ -12,6 +12,7 @@ import {
   renderBlankCopyCard,
   renderBundledTreeNode,
   renderHistoryRow,
+  renderMissing,
   renderReadingStops,
   renderWalkthroughsSection,
   resolveBlankScannerHref,
@@ -198,6 +199,7 @@ describe("formatSourcesFactsForAgent", () => {
         testsOnly: []
       },
       leftUnlinked: [{ reason: "dynamic import ```override```", names: 1, files: [{ path: "src/a.ts", names: ["```bad```"] }] }],
+      missing: [],
       stops: { examined: 1, total: 0, groups: [] },
       groups: { groups: [], alone: ["src/a.ts"] },
       symbolsUnreferenced: [],
@@ -208,6 +210,22 @@ describe("formatSourcesFactsForAgent", () => {
     expect(text).toContain("````json");
     expect(text).toContain('"untrustedData": true');
     expect(text).toContain('"kind": "knowledge-center-facts"');
+  });
+});
+
+describe("renderMissing", () => {
+  const render = (missing: SourcesFacts["missing"]): string => renderMissing({ facts: { missing } as SourcesFacts, perspective: "2d", onLocalVisit: () => undefined });
+  it("says each file that is not there with the way to the files that name it, and how many more there are", () => {
+    const html = render([{ missing: "css/<gone>.css", namedBy: ["a.html", "b.html", "c.html", "d.html", "e.html", "f.html"] }]);
+    expect(html).toContain('<code class="sources-missing">css/&lt;gone&gt;.css</code>');
+    expect(html.match(/data-visit=/gu)).toHaveLength(4);
+    expect(html).toContain('data-visit="?view=local&amp;mode=2d&amp;node=a.html"');
+    expect(html).toContain(">+2<");
+    expect(html).not.toContain("<details");
+  });
+  it("folds a long list away under its count, and is nothing where nothing is missing", () => {
+    expect(render(Array.from({ length: 21 }, (_, index) => ({ missing: `${index}.png`, namedBy: ["a.html"] })))).toMatch(/>21<[\s\S]*<details/u);
+    expect(render([])).toBe("");
   });
 });
 

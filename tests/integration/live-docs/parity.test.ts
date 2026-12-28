@@ -66,6 +66,14 @@ beforeAll(async () => {
     logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
   workspaces.names = names;
 
+  // A page that names a style sheet which is not there.
+  const missing = fs.mkdtempSync(path.join(os.tmpdir(), "parity-missing-"));
+  fs.mkdirSync(path.join(missing, "site"));
+  fs.writeFileSync(path.join(missing, "site", "index.html"), "<link rel=\"stylesheet\" href=\"css/gone.css\">", "utf8");
+  await generateLiveDocs({ workspaceRoot: missing, config: normalizeLiveDocumentationConfig({}),
+    logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
+  workspaces.missing = missing;
+
   const history = fs.mkdtempSync(path.join(os.tmpdir(), "parity-history-"));
   const ids = buildRepository(history, SCRIPT.slice(0, 2));
   commits.first = ids[0];

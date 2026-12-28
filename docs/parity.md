@@ -37,6 +37,8 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A folder opened: its files and how they connect inside and out | `inspect --held <directory>/` lists every reference among its files, and counts the other files they use and are used by; `--beyond` lists those references | yes |
 | Several pinned files with every reference among them | `inspect --held A --held B --held C#Symbol` lists every reference among the held files and symbols, and counts for each what joins it to other files. A held symbol also shows its file's references that name no symbol, each printed as the file; `--held internals:A` holds only those | yes |
 | A name opened into what it is made of: its fields with their types, then theirs, down to plain types | `inspect --made-of <file#Symbol>` (or a file, for each of its symbols; `--json`); `link --made-of <file#Symbol/part/part>` hands over the map with it open | yes |
+| A line of an open name pressed: everywhere the same name goes on along the uses between files, as a likeness | `inspect --follow <file#Symbol/part>` (`--json`) | yes |
+| A file that others name and that is not there: the empty frame beside what names it, and the list of them all in the Knowledge Center | `inspect --from <where it would stand>` says who names it (`--json`); `inspect --stops` lists them all under `Unanswered` | yes |
 | **Search and the path** | | |
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
 | The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
@@ -61,7 +63,7 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**31 of 38 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
+**33 of 40 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 

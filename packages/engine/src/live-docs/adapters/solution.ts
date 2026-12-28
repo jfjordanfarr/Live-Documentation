@@ -5,7 +5,7 @@
  * A solution's dependencies are the projects it names, linked to their project
  * files, found in any case as Windows reads them (see `dotnetPaths`), or kept
  * by the project's name when the file is not in the scan, as a project
- * reference is. Solution folders group projects in Visual Studio's tree and
+ * reference is, and said as a notice where the scanned folder should hold it. Solution folders group projects in Visual Studio's tree and
  * name no file, so they are not read. Configurations, platforms and the items
  * a solution folder lists are not dependencies.
  */
@@ -14,10 +14,12 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, SourceAnalysisResult } from "../core";
+import type { SourceNotice } from "../coreTypes";
 import { folderOf, joinWorkspacePath, workspaceFile } from "./dotnetPaths";
 import { withoutXmlComments } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 import { projectStem, referencedProjectName } from "./project";
+import { isMissing, PATH_REASONS } from "./webPaths";
 
 /** `Project("{type}") = "Name", "Path", "{guid}"`, one line of a `.sln` file. */
 const SLN_PROJECT = /^\s*Project\s*\(\s*"\{([0-9A-Fa-f-]+)\}"\s*\)\s*=\s*"([^"]*)"\s*,\s*"([^"]*)"/gmu;
@@ -42,7 +44,7 @@ export const solutionAdapter: LanguageAdapter = {
   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
     const content  = await readSourceText(absolutePath, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
-    const projects = new Map<string, DependencyEntry>();
+    const projects = new Map<string, DependencyEntry>(), notices: SourceNotice[] = [];
     for (const written of solutionProjects(content, path.extname(absolutePath).toLowerCase())) {
       const referenced = workspaceFile(joinWorkspacePath(folderOf(thisFile), written), fileIndex);
       if (referenced) {
@@ -50,11 +52,13 @@ export const solutionAdapter: LanguageAdapter = {
       } else {
         const name = projectStem(written.replace(/[\\/]+$/u, ""));
         if (name) projects.set(name, { specifier: name, symbols: [], kind: "import" });
+        if (isMissing(written, folderOf(thisFile), fileIndex)) notices.push({ reason: PATH_REASONS.none, subject: written, path: written });
       }
     }
     return {
       symbols:      [],
-      dependencies: Array.from(projects.values()).sort((left, right) => compareText(left.specifier, right.specifier))
+      dependencies: Array.from(projects.values()).sort((left, right) => compareText(left.specifier, right.specifier)),
+      ...(notices.length > 0 ? { notices } : {})
     };
   }
 };

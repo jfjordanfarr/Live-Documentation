@@ -387,7 +387,7 @@ export function formatSourcesFactsForAgent(facts: SourcesFacts): string {
   return formatAgentQuotedData("knowledge-center-facts", facts);
 }
 
-function mapLink(config: SourcesViewConfig, style: string, search: string, label: string): string {
+function mapLink(config: Pick<SourcesViewConfig, "onLocalVisit">, style: string, search: string, label: string): string {
   return config.onLocalVisit
     ? `<button type="button" class="${style}" data-visit="${escapeHtml(search)}">${escapeHtml(label)}</button>`
     : `<a class="${style}" href="${escapeHtml(search)}">${escapeHtml(label)}</a>`;
@@ -479,6 +479,28 @@ export function renderReadingStops(
         : '<p class="sources-empty">0</p>'}
       ${activeGroup ? renderStopGroupItems(activeGroup, shownLimit) : ""}
       ${copyControl}
+    </section>`;
+}
+
+/** More missing files than this are folded away under their count. */
+const MISSING_SHOWN = 20;
+/** How many of the files that name a missing one are said. */
+const NAMERS_SHOWN = 4;
+
+/** The files that are named and not there, each with the way to what names it, which the map then shows with the hole beside it. */
+export function renderMissing(config: Pick<SourcesViewConfig, "facts" | "perspective" | "onLocalVisit">): string {
+  const { missing } = config.facts, picture = config.perspective === "3d" ? "room" : "cards";
+  if (!missing.length) return "";
+  const rows = missing.map(({ missing: path, namedBy }) => {
+    const more = namedBy.length - NAMERS_SHOWN;
+    return `<li class="sources-stop-row"><code class="sources-missing">${escapeHtml(path)}</code><div class="sources-stop-row-head">${
+      namedBy.slice(0, NAMERS_SHOWN).map(file => mapLink(config, "sources-seed", writePlainAddress({ file }, picture), file)).join("")}${more > 0 ? `<span class="sources-count">+${more.toLocaleString()}</span>` : ""}</div></li>`;
+  }).join("");
+  const list = `<ul class="sources-list" data-list="missing">${rows}</ul>`;
+  return `
+    <section class="sources-panel" data-section="missing">
+      <h2><span class="sources-title">Missing files</span><span class="sources-count">${missing.length.toLocaleString()}</span></h2>
+      ${missing.length > MISSING_SHOWN ? `<details class="sources-group"><summary><span class="sources-group-name">Named, and not there</span></summary>${list}</details>` : list}
     </section>`;
 }
 
@@ -951,6 +973,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
       ${renderWalkthroughsSection(walkthroughs)}
       ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
       ${renderShape(config, rootName)}
+      ${renderMissing(config)}
       ${renderReadingStops(facts.stops, selectedStop, stopShownLimit)}
       ${renderNestedRepositories(config, rootName)}
       ${renderUse(facts)}

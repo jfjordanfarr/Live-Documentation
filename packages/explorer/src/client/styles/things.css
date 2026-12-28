@@ -113,6 +113,11 @@
 .connections-layer .connection-path.thing-line--faint { opacity: 0.1; }
 /* The way back of two files that use each other, in the colour of the 3D button, which counts it. */
 .connections-layer .connection-path.thing-line--back { stroke: var(--signal-cue); }
+/* A file that is named and is not there: an empty frame where it should stand, and the line to it broken. */
+.local-column .thing-card.thing-missing { border: 1.5px dashed var(--signal-error); background: none; }
+#map-container .local-column .thing-missing .local-file-name { color: var(--text-muted) !important; }
+#map-container .local-column .thing-missing > .symbol-anchor.hub { background: var(--ground-deep); border: 1.5px solid var(--signal-error); }
+.connections-layer .connection-path.thing-line--missing { stroke: var(--signal-error); stroke-dasharray: 5 5; }
 .connections-layer.symbol-hover-active .connection-path.thing-line:not(.connection-highlighted) { opacity: 0.1; }
 .connections-lit.symbol-hover-active .thing-folder:not(.card-highlighted) { opacity: var(--hover-dim-symbols, 0.5); }
 .thing-tie { fill: color-mix(in srgb, var(--link-file) 11%, transparent); stroke: color-mix(in srgb, var(--link-file) 28%, transparent); stroke-width: 1px; }
@@ -235,4 +240,6 @@
 .thing-twin-sign { flex: none; align-self: center; margin: 0 0 0 auto; padding: 2px; border: 0; background: none; color: var(--text-muted); cursor: pointer; line-height: 0; border-radius: 4px; }
 .thing-twin-sign:is(:hover, :focus-visible) { color: var(--state-selected); }
 .thing-twin-sign:focus-visible { outline: 2px solid var(--state-selected); }
+/* The same name in two places. It is a likeness and no line of the code, so it is neither whole nor in a role's colour. */
+.connections-layer .thing-alike { fill: none; stroke: var(--text-normal); stroke-width: 2.4px; stroke-dasharray: 0.1 6.5; stroke-linecap: round; pointer-events: none; }
 .connections-layer .thing-tether { fill: none; stroke: var(--text-muted); stroke-width: 1.2px; stroke-dasharray: 1.5 5; stroke-linecap: round; pointer-events: none; }

@@ -313,6 +313,8 @@ export function candidatePaths(specifier: string, sourcePath: string, context?: 
     if (joined !== undefined) bases.add(joined);
   };
   const variants = new Set([written, written.replace(/[?#].*$/u, "")]);
+  // A page may write a name with its spaces and accents escaped, which is the same name.
+  for (const each of [...variants]) try { variants.add(decodeURIComponent(each)); } catch { /* No escape: the name as it is. */ }
   for (const each of variants) {
     if (variable) {
       const rest = each.slice(variable[0].length).replace(/^\/+/u, "");

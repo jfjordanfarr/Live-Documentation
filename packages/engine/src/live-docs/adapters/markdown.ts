@@ -37,8 +37,10 @@ import type {
   SourceAnalysisResult,
   WorkspaceSymbolIndex
 } from "../coreTypes";
+import { workspaceFile } from "./dotnetPaths";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
+import { namesAFile, PATH_REASONS } from "./webPaths";
 
 // ============================================================================
 // Block & Line Patterns (CommonMark 0.31.2)
@@ -793,7 +795,7 @@ function resolveWorkspaceLinkTarget(
   fileIndex: WorkspaceFileIndex | undefined
 ): string | undefined {
   if (fileIndex !== undefined) {
-    return fileIndex.has(candidatePath) ? candidatePath : undefined;
+    return workspaceFile(candidatePath, fileIndex);
   }
 
   return pathKind(path.resolve(workspaceRoot, candidatePath)) === "file"
@@ -959,6 +961,7 @@ export const markdownAdapter: LanguageAdapter = {
     // Resolve CommonMark links fresh against current workspace files and `#anchor` symbol targets.
     const sourceDir = path.posix.dirname(sourcePath);
     const buckets = new Map<string, { symbols: Set<string>; symbolTargets: Record<string, string> }>();
+    const missing = new Set<string>();
 
     for (const rawLink of facts.rawLinks) {
       const candidatePath = normalizeLinkCandidate(rawLink.path, sourceDir);
@@ -968,6 +971,7 @@ export const markdownAdapter: LanguageAdapter = {
 
       const resolvedPath = resolveWorkspaceLinkTarget(candidatePath, workspaceRoot, fileIndex);
       if (!resolvedPath || resolvedPath === sourcePath) {
+        if (!resolvedPath && namesAFile(rawLink.path)) missing.add(rawLink.path);
         continue;
       }
 
@@ -1009,7 +1013,8 @@ export const markdownAdapter: LanguageAdapter = {
     return {
       ...(facts.description !== undefined ? { description: facts.description } : {}),
       symbols: [...facts.symbols],
-      dependencies
+      dependencies,
+      ...(missing.size > 0 ? { notices: [...missing].sort(compareText).map((written) => ({ reason: PATH_REASONS.none, subject: written, path: written })) } : {})
     };
   }
 };

@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { analyzeWithLanguageAdapters } from "./index";
+import { PATH_REASONS } from "./webPaths";
 
 describe("solutionAdapter", () => {
   let workspaceRoot: string;
@@ -46,7 +47,8 @@ describe("solutionAdapter", () => {
         { specifier: "Shop.Data.pgsql/Shop.Data.pgSQL.csproj", resolvedPath: "Shop.Data.pgsql/Shop.Data.pgSQL.csproj", symbols: ["Shop.Data.pgSQL"], kind: "import" },
         { specifier: "Shop.Net", symbols: [], kind: "import" },
         { specifier: "Shop.Web/Shop.Web.csproj", resolvedPath: "Shop.Web/Shop.Web.csproj", symbols: ["Shop.Web"], kind: "import" }
-      ]
+      ],
+      notices: [{ reason: PATH_REASONS.none, subject: "Shop.Net\\Shop.Net.csproj", path: "Shop.Net\\Shop.Net.csproj" }]
     });
   });
 

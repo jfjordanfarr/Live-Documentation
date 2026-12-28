@@ -7,7 +7,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { DIRECTIVE_REASONS } from "./adapters/aspnet";
 import {
   ASMX_REASONS,
   SERVICE_CONTRACT_REASONS,
@@ -16,6 +15,7 @@ import {
   WCF_SERVICE_REASONS
 } from "./adapters/csharp";
 import { ENTITY_MODEL_REASONS, WCF_ADDRESS_REASONS } from "./adapters/dotnetConfig";
+import { PATH_REASONS } from "./adapters/webPaths";
 import type { GraphEdge, GraphFile, LiveDocGraph } from "./graph";
 import { LEFT_OUT_NOTICE } from "./leftOutPaths";
 import { ASSEMBLY_REFERENCE_REASON, SQL_SEVERAL_CREATORS } from "./openings";
@@ -65,7 +65,7 @@ describe("eight closed stop reasons", () => {
 
   it("maps every exported engine reader reason constant exhaustively with no duplicate entries", () => {
     const exportedReasons: string[] = [
-      ...Object.values(DIRECTIVE_REASONS),
+      ...Object.values(PATH_REASONS),
       ...Object.values(TYPE_NAME_REASONS),
       VARIABLE_OR_TYPE_REASON,
       ...Object.values(SERVICE_CONTRACT_REASONS),
@@ -106,7 +106,7 @@ describe("eight closed stop reasons", () => {
 
     expect(foundSentences.length).toBeGreaterThanOrEqual(25);
     const liveSentences = new Set<string>([
-      ...Object.values(DIRECTIVE_REASONS),
+      ...Object.values(PATH_REASONS),
       ...Object.values(TYPE_NAME_REASONS),
       VARIABLE_OR_TYPE_REASON,
       ...Object.values(SERVICE_CONTRACT_REASONS),
@@ -157,7 +157,7 @@ describe("eight closed stop reasons", () => {
           leftUnlinked: [
             { reason: SQL_SEVERAL_CREATORS, names: ["dbo.usp_Purge"] },
             { reason: VARIABLE_OR_TYPE_REASON, names: ["Widget"] },
-            { reason: DIRECTIVE_REASONS.siteRoot, names: ["/Content/app.js"] }
+            { reason: PATH_REASONS.siteRoot, names: ["/Content/app.js"] }
           ]
         }),
         "Broken/Parse.cs": file("Broken/Parse.cs", {
@@ -203,12 +203,12 @@ describe("eight closed stop reasons", () => {
         codePath: "b/Orders.cs",
         leftUnlinked: [
           { reason: SQL_SEVERAL_CREATORS, names: ["dbo.A"] },
-          { reason: DIRECTIVE_REASONS.siteRoot, names: ["/a.js", "/b.js"] }
+          { reason: PATH_REASONS.siteRoot, names: ["/a.js", "/b.js"] }
         ]
       }
     ]);
     expect(grouped.map((entry) => [entry.reason, classifyReaderReason(entry.reason), entry.names])).toEqual([
-      [DIRECTIVE_REASONS.siteRoot, "runtime-value", 2],
+      [PATH_REASONS.siteRoot, "runtime-value", 2],
       [SQL_SEVERAL_CREATORS, "ambiguous", 1]
     ]);
   });

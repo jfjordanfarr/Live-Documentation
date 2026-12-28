@@ -26,7 +26,7 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 | **Rust** | `rust.ts`, `rust.rustdoc.ts` | `.rs` | `web-tree-sitter`; public items/impls/traits/variants, rustdoc (`# Arguments`, `# Returns`, `# Errors`, `# Panics`), Cargo crate-root module tree & `use` re-exports |
 | **C / C++** | `c.ts` | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.inl` | `web-tree-sitter` (C++ grammar); non-`static` file-scope declarations, class members, Doxygen, measured `#include` resolution (`include/` and `src/` ancestors) |
 | **Ruby** | `ruby.ts` | `.rb` | Hand-written scanner; classes/modules/methods, `require` / `require_relative` (comment-guarded) |
-| **HTML / CSS / JSON** | `html.ts`, `css.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, JSON key paths (`:`), `package.json` manifest & entries |
+| **HTML / CSS / JSON** | `html.ts`, `css.ts`, `webPaths.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, each address read as a browser reads it and found without regard to case or escapes, JSON key paths (`:`), `package.json` manifest & entries |
 | **Markdown** | `markdown.ts` | `.md`, `.markdown` | CommonMark (`markdownLinks.ts`, `githubSlugger.ts`); headings as public symbols, opening prose as file description, section prose as symbol summaries, and relative links resolved to workspace files, assets, and `#anchor` targets |
 | **Package Manifests** | `manifest.ts`, `cargo.ts`, `pyproject.ts`, `gomod.ts`, `pom.xml` (`pom.ts`) | `Cargo.toml`, `pyproject.toml`, `go.mod`, `pom.xml` | Workspace & external dependency declarations as Live Docs |
 
@@ -49,6 +49,18 @@ Not followed yet:
 - A function kept in another file. An imported one is listed as unread in its own file. One shared by classic scripts through the page is listed there too, but a path from the calling script does not mention it, because [the scan draws no lines between classic scripts](../../tests/integration/live-docs/classic-scripts-oracle.test.ts).
 - An id ASP.NET rewrites as it renders the page (`ctl00_Main_Total`), and the script inside a page, including one that loads other scripts with a function call.
 - An id that no nearby page holds. Nothing is said, since scripts often make such elements themselves.
+
+## Which file is missing?
+
+A reader that looks for a file by its path and finds none says so ([`missingFiles.ts`](../../packages/engine/src/live-docs/missingFiles.ts) gathers what they say). It says it only where the text names a file, so that a red line on the map is worth looking at:
+
+- **It says it of** a relative address in a page, a style sheet or a document whose last part has a file's ending (`css/gone.css`), a script's relative import, a project that a project or a solution names, a page directive's path, and a PowerShell load from the script's own folder.
+- **It does not say it of** what a server answers for (`/contact`, `help/`, `about`), what a template fills in (`{{ url }}`, `$(Shared)`), a path that leaves the scanned folder, an ASP.NET handler (`WebResource.axd`), a C or C++ `#include` (the compiler's search path is not in the text), or a package.
+- **An address from the top of a site** (`/vendor/jquery.js`) is looked for in each folder above the page and in the usual roots (`public`, `wwwroot`). Where it is not found it counts as a value known at runtime, since no file here says where the top is.
+- **Case and escapes.** `Images/Logo.PNG` finds `images/logo.png` where one file matches, and `my%20logo.png` finds `my logo.png`. Where two files differ by case alone, neither is linked.
+- **A path that the leave-out list leaves out** is counted and never named, as everywhere.
+
+What it means is only that no file stands there now. A build may make it later (`_framework/blazor.webassembly.js`). [What this found in public projects](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-28/Research/missing-files/README.md).
 
 ## Which C# method reads a setting?
 
