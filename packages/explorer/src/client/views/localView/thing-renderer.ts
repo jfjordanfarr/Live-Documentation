@@ -17,7 +17,7 @@ import { directoryIndex, type BranchGraph } from "./branches";
 import { fillPins } from "./connections";
 import type { LocalViewController } from "./controller";
 import { parentDirectory } from "./directory-bands";
-import { threadsHere } from "./followed-part";
+import { openLine, threadsHere } from "./followed-part";
 import { BELOW, CARD, HEAD, LANES, layoutHeld, linesBack, SIDE, STEP, TIGHTNESS, WEIGHTS, type Box, type Hand, type HeldCard, type HeldFolder, type HeldLine } from "./held-layout";
 import { effectiveReads, isMirrored } from "./reading-direction";
 import { isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
@@ -25,7 +25,7 @@ import { buildSelfLoopEdges } from "./subgraph-builder";
 import { createFileThing, createFolderThing, createMissingThing, createSheet, cutMiddles, quietNames, REST, type FolderEntry } from "./thing-card";
 import { drawFolders, folderKey, NAME, NAME_IN, posedFolder } from "./thing-folders";
 import { drawThingWires, inParts, roadEnds } from "./thing-wires";
-import { extent, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, type CameOut, type Pressed, type Room, type View } from "./things";
+import { besidePanel, extent, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, type CameOut, type Pressed, type Room, type View } from "./things";
 import { cheapestSplit, isTwin, originOf, type Split, type Thread, type Twin } from "./twins";
 import type { LocalEdge, MapTransform } from "./types";
 import { referencesOf } from "./wire-gathering";
@@ -140,6 +140,7 @@ export function heldFiles(controller: LocalViewController): string[] {
 export function renderThings(controller: LocalViewController, stage: BranchStage): boolean {
   const { root } = stage, { state } = controller.options, graph = controller.heldGraph;
   let press = controller.takePress();
+  const allAsked = controller.takeAllAsked();
   quietStage(controller, stage);
   const old = stage.things, previousPose = stage.pose;
   if (!old) controller.forgetHover();
@@ -549,6 +550,18 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const boxes: Box[] = [whole];
   let goal: View;
   if (undo) goal = undo.view;
+  // Every place of one name was asked for: all of them are shown, beside the panel that lists them, however small that makes them.
+  else if (allAsked) {
+    const lines = [allAsked.from, ...allAsked.places.map(part => openLine(part, { sheets }))].flatMap(at => at && places.has(at.thing) ? [at] : []);
+    const tooHigh = (at: Box): boolean => at.height * READ_SCALE > room.height;
+    // Of a thing higher than the window its line is enough; a sheet is shown with the card it hangs from, whose title names its file.
+    const must = lines.flatMap(({ thing, key }): Box[] => {
+      const at = places.get(thing)!, line = names.get(thing)?.get(key ?? ""), above = places.get(sheets.get(thing)?.from ?? "");
+      return [tooHigh(at) && line ? { ...at, top: at.top + line.top - STEP, height: line.height + 2 * STEP } : at, ...above && !tooHigh(above) ? [above] : []];
+    });
+    const panel = document.getElementById("small-panel")?.getBoundingClientRect(), clear = !panel?.width ? room : besidePanel(room, { left: (mirrored ? middle - panel.right : panel.left) - EDGE, top: panel.top - EDGE, width: panel.width + 2 * EDGE, height: panel.height + 2 * EDGE }, must);
+    goal = stepBack(view, null, must, [], [], clear, true, [], 0);
+  }
   // A press on another picture's card, a path's, brings this one about round the same card under the same pointer.
   else if (underHand) goal = viewAfter();
   else if (!previousPose) goal = firstView(boxes, heldNow(), room);

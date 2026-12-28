@@ -127,9 +127,10 @@ A person opens a data model to see what is in it, then opens what that is made o
 | Java, Go, Python, Rust, C++ | the fields, choices and methods a type shows other files, what a function or a method takes and gives, the type an alias stands for |
 | C | a structure's fields, an enumeration's choices, what a function takes and gives, the type an alias stands for |
 | PowerShell | each parameter with its type, the words a `ValidateSet` allows, optional unless marked mandatory; what `OutputType` says a function gives; a class's properties and methods |
+| HTML and ASP.NET pages | the values that a form with an id sends: each `input`, `select` and `textarea` by the name it is sent under, or else by its id, with the `type` an input has. So a value can be followed from the page where a person types it (2026-12-28) |
 | Ruby | what a method takes, a `Struct`'s fields, what a class or a module holds; names only, since Ruby writes no types |
 
-Not read yet: the base a C++ or a PowerShell class builds on, and the variables a page's own markup declares.
+Not read yet: the base a C++ or a PowerShell class builds on, and the variables a page's own markup declares, a form without an id, the server controls of a Web Forms page as fields of its form, and what Razor makes of `asp-for`.
 
 Four rules hold for every reader. It keeps names and shapes and never a value, a default or a line of source. What a type is made of stands once, on the symbol that declares it, and every other place names that symbol. A type the source leaves to be inferred is left unsaid, never guessed. A type's name leads only to a type the file declares, or to one in a file it uses by that name: `time.Time` leads nowhere when no file scanned declares it, whatever else is called `Time` ([compose.ts](../../packages/engine/src/live-docs/compose.ts)). One rule says where a part leads, for the maps and for `live-documentation inspect --made-of` alike ([madeOf.ts](../../packages/engine/src/live-docs/madeOf.ts)).
 

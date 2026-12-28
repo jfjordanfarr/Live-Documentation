@@ -16,7 +16,7 @@ import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, SourceAnalysisResult } from "../core";
-import type { SourceNotice } from "../coreTypes";
+import type { PublicSymbolEntry, SourceNotice, SymbolPart } from "../coreTypes";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
 import { webDependencies } from "./webPaths";
@@ -190,32 +190,56 @@ function extractHtmlDependencies(params: {
  */
 const HTML_ID_ATTR = /\bid\s*=\s*(?:"(?<dq>[^"]+)"|'(?<sq>[^']+)')/gi;
 
+/** The controls of a form that hold a value, and the kinds of `<input>` that only press something. */
+const FORM_TAG = /<(?<end>\/?)(?<name>form|input|select|textarea)(?=[\s/>])/giu;
+const PRESSES: ReadonlySet<string> = new Set(["submit", "button", "reset", "image"]);
+/** A name that a page writes out, and not code that makes one as it is served. */
+const WRITTEN_NAME = /^[\p{L}_][\p{L}\p{N}_.$:[\]-]*$/u;
+
+/** The value of an attribute of one tag. */
+function attributeOf(tag: string, name: string): string | undefined {
+  const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "iu").exec(tag);
+  return match?.[1] ?? match?.[2] ?? match?.[3];
+}
+
 /**
- * Every element id in a markup file, sorted and unique. Shared with the ASP.NET
+ * What each form that has an id is made of: the values it sends, by the names it sends them under, in the order of the
+ * page. A field that has only an id is known by that, as a script reads it. Buttons of one group send one value.
+ */
+function formFields(content: string): Map<string, SymbolPart[]> {
+  const forms = new Map<string, SymbolPart[]>();
+  let open: string | undefined;
+  for (const { index, groups } of content.matchAll(FORM_TAG)) {
+    const element = groups!.name.toLowerCase(), tag = content.slice(index, endOfTag(content, index + 1));
+    if (element === "form") {
+      open = groups!.end ? undefined : attributeOf(tag, "id");
+      continue;
+    }
+    const form = attributeOf(tag, "form") ?? open, type = element === "input" ? attributeOf(tag, "type")?.toLowerCase() : undefined;
+    const id = attributeOf(tag, "id"), name = attributeOf(tag, "name") ?? id;
+    if (groups!.end || !form || !name || !WRITTEN_NAME.test(name) || PRESSES.has(type ?? "")) continue;
+    const fields = forms.get(form) ?? forms.set(form, []).get(form)!;
+    if (!fields.some((field) => field.name === name)) fields.push({ name, ...(type ? { type } : {}), ...(id ? { symbol: { name: id } } : {}) });
+  }
+  return forms;
+}
+
+/**
+ * Every element id in a markup file, sorted and unique, a form with its fields. Shared with the ASP.NET
  * markup adapter so that a script's `getElementById` link lands on a symbol the
  * target doc actually publishes, whatever the markup dialect.
  */
-export function extractElementIds(content: string): string[] {
-  const ids: string[] = [];
-  const seen = new Set<string>();
-  let match: RegExpExecArray | null;
-  HTML_ID_ATTR.lastIndex = 0;
-  while ((match = HTML_ID_ATTR.exec(content)) !== null) {
-    const id = match.groups?.dq ?? match.groups?.sq;
-    if (id && !seen.has(id)) {
-      seen.add(id);
-      ids.push(id);
-    }
-  }
-  ids.sort((a, b) => compareText(a, b));
-  return ids;
+export function elementSymbols(content: string): PublicSymbolEntry[] {
+  const ids = new Set<string>(), forms = formFields(content);
+  for (const { groups } of content.matchAll(HTML_ID_ATTR)) ids.add((groups?.dq ?? groups?.sq)!);
+  return [...ids].sort(compareText).map((id) => ({ name: id, kind: "variable", exportType: "named", ...(forms.has(id) ? { parts: forms.get(id)! } : {}) }));
 }
 
 // ============================================================================
 // Adapter Export
 // ============================================================================
 
-/** Language adapter for HTML (`.html`, `.htm`). Extracts resource attributes such as `<script src>`, `<link href>` and `<img src>` as dependencies. Extracts element `id` attributes as public symbols. Neither is read inside an HTML comment ({@link withoutHtmlComments}). */
+/** Language adapter for HTML (`.html`, `.htm`). Extracts resource attributes such as `<script src>`, `<link href>` and `<img src>` as dependencies. Extracts element `id` attributes as public symbols, a form with the fields it sends. Neither is read inside an HTML comment ({@link withoutHtmlComments}). */
 export const htmlAdapter: LanguageAdapter = {
   id: "html",
   extensions: [".html", ".htm"],
@@ -230,10 +254,8 @@ export const htmlAdapter: LanguageAdapter = {
       files: fileIndex
     });
 
-    const ids = extractElementIds(content);
-
     return {
-      symbols: ids.map(id => ({ name: id, kind: "variable", exportType: "named" })),
+      symbols: elementSymbols(content),
       dependencies,
       ...(notices.length > 0 ? { notices } : {})
     };

@@ -1355,11 +1355,22 @@ export class LocalViewController implements LocalViewApi {
   showsAll({ key }: FollowedPart): boolean {
     return this.broughtOut?.name === key && this.broughtOut.sheets.every(sheet => this.openSheets.has(sheet));
   }
-  /** Open the names that the nearest places of this one are parts of, all at once, or close those that this opened. The light stays where it is. */
+  /** The places that were asked for all at once, for the picture that brings them out; taken once. */
+  private allAsked: readonly AlikePart[] | null = null;
+  /** Take the places whose picture this is, if a press asked for all of them, and what their name was followed from. */
+  takeAllAsked(): { from: Attention | null; places: readonly AlikePart[] } | null {
+    const places = this.allAsked;
+    this.allAsked = null;
+    return places && { from: this.holding, places };
+  }
+  /** Open the names that the nearest places of this one are parts of, all at once, or close those that this opened. The light stays where it is, and the view steps back as far as shows them all. */
   toggleAll(part: FollowedPart): void {
     const things = this.stage?.things, shown = this.showsAll(part);
     if (!things) return;
-    const sheets = shown ? this.broughtOut!.sheets : [...new Set(part.alike.slice(0, AT_ONCE).filter(each => !openLine(each, things)).map(each => sheetOfLine(each.key)))];
+    const places = part.alike.slice(0, AT_ONCE), sheets = shown ? this.broughtOut!.sheets : [...new Set(places.filter(each => !openLine(each, things)).map(each => sheetOfLine(each.key)))];
+    this.allAsked = shown ? null : places;
+    // It was pressed in the panel: nothing on the map is under the hand.
+    this.press = null;
     this.broughtOut = shown ? null : { name: part.key, sheets };
     this.takeTheView();
     for (const sheet of sheets) if (shown) this.openSheets.delete(sheet); else this.openSheets.add(sheet);
@@ -1372,6 +1383,7 @@ export class LocalViewController implements LocalViewApi {
   /** Go to a place where the same name stands: open the name it is a part of, where that is not open, and hold the light on it. */
   goToPart(part: AlikePart): void {
     const here = (): Attention | null => this.stage?.things ? openLine(part, this.stage.things) : null;
+    this.press = null;
     if (!here()) this.toggleSheet(sheetOfLine(part.key));
     const at = here();
     if (!at) return;

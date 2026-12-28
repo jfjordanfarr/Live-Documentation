@@ -19,7 +19,7 @@ import type { SourceNotice } from "../coreTypes";
 import { ADDRESS_KIND, SERVICE_CONTRACT_KIND } from "../openings";
 import { asmxServicesOf, svcServicesOf } from "./csharp";
 import { folderOf, isProjectFile, joinWorkspacePath, lookUpWorkspaceFile, nearestProjectFolder, workspaceFile } from "./dotnetPaths";
-import { extractElementIds, withoutHtmlComments } from "./html";
+import { elementSymbols, withoutHtmlComments } from "./html";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { projectKind, projectSdk } from "./project";
 import { inSpaces } from "./spaces";
@@ -149,7 +149,7 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
     const result: SourceAnalysisResult = {
       symbols: [
         ...svcSymbols,
-        ...(extension === ".svc" ? [] : extractElementIds(markup).map((id) => ({ name: id, kind: "variable", exportType: "named" })))
+        ...(extension === ".svc" ? [] : elementSymbols(markup))
       ],
       dependencies: dedupeDependencies(dependencies)
     };

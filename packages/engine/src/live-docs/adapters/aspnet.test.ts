@@ -88,7 +88,7 @@ describe("aspNetMarkupAdapter", () => {
         "<form id=\"serverForm\" runat=\"server\">",
         "  <asp:HiddenField ID=\"PaymentsEnabledHidden\" runat=\"server\" />",
         "</form>",
-        "<form id=\"paymentForm\"><p id='paymentStatus'></p></form>"
+        "<form id=\"paymentForm\"><input name=\"amount\" type=\"number\" /><p id='paymentStatus'></p></form>"
       ].join("\n"),
       "utf8"
     );
@@ -104,6 +104,7 @@ describe("aspNetMarkupAdapter", () => {
       "paymentStatus",
       "serverForm"
     ]);
+    expect(analysis?.symbols[0].parts, "the form with what it sends").toEqual([{ name: "amount", type: "number" }]);
   });
 
   /** Writes the files given, and returns the workspace's file index: those files and the others named. */

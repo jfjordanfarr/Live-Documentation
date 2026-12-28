@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parentDirectory } from "./directory-bands";
-import { firstView, foldersOut, gather, READ_SCALE, stepBack, withThoseOut, type Room, type Touch } from "./things";
+import { besidePanel, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, withThoseOut, type Room, type Touch } from "./things";
 
 /** The same numbers on every run, so that a failure can be found again. */
 function dice(seed: number): (below: number) => number {
@@ -164,5 +164,23 @@ describe("how the camera answers", () => {
     const vast = { left: 0, top: 0, width: 9000, height: 9000 }, pressed = { x: 0, y: 0, screenX: 400, screenY: 400 };
     expect(stepBack({ k: 1, dx: 400, dy: 400 }, pressed, [vast], [], [], room).k).toBe(READ_SCALE);
     expect(stepBack({ k: 0.4, dx: 400, dy: 400 }, pressed, [vast], [], [], room).k).toBe(0.4);
+  });
+});
+
+describe("everything asked for at once", () => {
+  const window: Room = { left: 0, top: 0, width: 1500, height: 800 }, panel: Room = { left: 0, top: 400, width: 400, height: 400 };
+  it("is shown on the side of the panel where it is largest", () => {
+    expect(besidePanel(window, panel, [{ left: 0, top: 0, width: 900, height: 900 }])).toEqual({ left: 400, top: 0, width: 1100, height: 800 });
+    expect(besidePanel(window, panel, [{ left: 0, top: 0, width: 3000, height: 300 }])).toEqual({ left: 0, top: 0, width: 1500, height: 400 });
+    expect(besidePanel(window, { ...panel, left: 1100 }, [{ left: 0, top: 0, width: 900, height: 900 }])).toEqual({ left: 0, top: 0, width: 1100, height: 800 });
+    expect(besidePanel(window, { ...panel, top: 900 }, [{ left: 0, top: 0, width: 900, height: 900 }]), "a panel outside the room takes nothing of it").toEqual(window);
+  });
+  it("is shown whole, below the size that is read where it must be", () => {
+    const boxes = [{ left: 0, top: 0, width: 200, height: 200 }, { left: 2800, top: 1500, width: 200, height: 200 }], from = { k: 1, dx: 100, dy: 100 };
+    expect(stepBack(from, null, boxes, [], [], window).k).toBe(READ_SCALE);
+    const view = stepBack(from, null, boxes, [], [], window, true, [], 0);
+    for (const box of boxes) expect(inView(box, view, window)).toBe(true);
+    // What is in view already moves nothing.
+    expect(stepBack(from, null, boxes.slice(0, 1), [], [], window, true, [], 0)).toEqual(from);
   });
 });
