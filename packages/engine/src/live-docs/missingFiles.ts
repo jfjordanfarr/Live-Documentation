@@ -20,6 +20,9 @@ export const MISSING_FILE_REASONS: ReadonlySet<string> = new Set([
   "loads whose path the text fixes but no file of the workspace holds, left unlinked"
 ]);
 
+/** What ASP.NET answers with a handler of its own (`WebResource.axd`): an address that looks like a file's and never is one. */
+const HANDLER = /\.axd$/iu;
+
 /** A file that is named and not there. */
 export interface MissingFile {
   /** Its path as it is written. */
@@ -48,6 +51,7 @@ export function missingFilesOf(file: { codePath: string; leftUnlinked?: readonly
   for (const { reason, names } of file.leftUnlinked ?? []) {
     if (!MISSING_FILE_REASONS.has(reason)) continue;
     for (const written of names) {
+      if (HANDLER.test(written)) continue;
       const place = placeOf(written, folder), key = place ?? written;
       if (!found.has(key)) found.set(key, { written, ...(place !== undefined ? { path: place } : {}) });
     }

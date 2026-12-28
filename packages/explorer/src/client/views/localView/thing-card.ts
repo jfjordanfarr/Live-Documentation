@@ -343,6 +343,8 @@ export interface SheetActions {
   /** Read on where the card cuts its author's words off. */
   read: () => void | Promise<void>;
   toggle: (key: string) => void;
+  /** Hold the light on a line, which then says where its name goes on. */
+  hold: (key: string) => void;
   /** For a type of another file that stands here too: the way to it. */
   twin?: () => void;
 }
@@ -397,12 +399,13 @@ export function createSheet(sheet: Sheet, about: string | undefined, actions: Sh
   list.className = "thing-names thing-parts";
   const declared = new Map((sheet.home.publicSymbolsExtended ?? []).map(symbol => [symbol.name, symbol]));
   for (const { key, part, holds, gives, symbol } of sheet.parts) {
-    const row = document.createElement(holds ? "button" : "div");
+    // A line that holds more opens. One that holds a value itself can be followed to where its name goes on.
+    const isValue = !holds && part.name !== "" && (part.role === undefined || part.role === "takes"), row = document.createElement(holds || isValue ? "button" : "div");
     row.className = "thing-row";
     if (row instanceof HTMLButtonElement) {
       row.type = "button";
-      row.setAttribute("aria-expanded", String(actions.open.has(key)));
-      row.addEventListener("click", event => { event.stopPropagation(); actions.toggle(key); });
+      row.setAttribute(holds ? "aria-expanded" : "aria-pressed", String(holds > 0 && actions.open.has(key)));
+      row.addEventListener("click", event => { event.stopPropagation(); if (holds) actions.toggle(key); else actions.hold(key); });
     }
     row.dataset.key = key;
     row.classList.toggle("thing-open", actions.open.has(key));

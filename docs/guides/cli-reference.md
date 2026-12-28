@@ -203,6 +203,9 @@ live-documentation inspect --held packages/generator/src/generator.ts#generateLi
 # What a data model is made of, through every file that declares a part of it, down to plain types
 live-documentation inspect --made-of packages/explorer/src/shared/types.ts#ExplorerGraphPayload
 
+# Where the name of one field goes on, from the contract to the database column
+live-documentation inspect --follow Contracts/PaymentRequest.cs#PaymentRequest/Amount
+
 # Decode a shared Format 4 link or ld: view code against this scan (or pipe directly from `link --view-code`)
 live-documentation link --pin packages/explorer/src/client/palette.ts --view-code | live-documentation inspect --view --json
 
@@ -220,6 +223,7 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
 | `--held <address>` | List every scanned reference among one or more held items (repeat `--held` for each file, directory, `path#Symbol`, or `internals:path`) and count connections beyond them (`{ kind: "held", held, files, among, beyond, notRead }` with `--json`) |
 | `--beyond` | With `--held`, list the references to and from files outside the held set instead of only counting them |
 | `--made-of <address>` | What a symbol (`path#Symbol`), or each symbol of a file, is made of: a type's fields, what a function takes and gives, the values an enumeration allows, a table's columns, a JSON file's keys. Each has its type, followed through the files that declare it to the last plain one, or to `--max-depth`. It shows no values (`{ kind: "made-of", symbols: [{ address, symbolKind, parts }] }` with `--json`) |
+| `--follow <address>` | Where the name of one part of a symbol goes on (`path#Symbol/part`, as `--made-of` lists them): the same name in any case and spelling, in the files that use one another, each under the one it was come to from, with the files between them that do not have it. A likeness of names, and no proof that the value goes there (`{ kind: "same-name", start, places: [{ address, part, type, from, through }] }` with `--json`) |
 | `--view [link\|-]` | Decode a shared view against this scan. Omit the value or use `-` for stdin. A differing scan tag produces a note. Retired settings are listed as skipped. See exit codes below. |
 | `--groups` | Standalone: list all disconnected components of today's graph |
 | `--communities` | Standalone: partition the main connected component into emergent Leiden communities (the same computation 3D Flow uses) |

@@ -17,6 +17,7 @@ import { requireElement } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { isMissing, withMissing } from "../../missing-files";
+import type { PanelSubject } from "../../panels/small-panel";
 import { fileAllowedByFilters, isShowConnectionsEnabled, type CardArrangement, type InspectionTarget } from "../../types";
 import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
 import { ABOVE, wayBackOf, type FloorSeen, type FloorView, type WayBack } from "../passage";
@@ -45,6 +46,7 @@ import {
   type FocusedWireEndpoint,
   type PortalRect
 } from "./exit-portals";
+import { AT_ONCE, followedPart, lineOfName, openLine, sheetOfLine, type AlikePart, type FollowedPart } from "./followed-part";
 import {
   computeLayoutExtents,
   computeFitTransform,
@@ -82,7 +84,7 @@ import {
   getAnchor as fetchAnchor,
   registerAnchor as storeAnchor
 } from "./runtime";
-import { alreadyOpen, sheetFile } from "./sheets";
+import { alreadyOpen, sheetFile, sheetOf } from "./sheets";
 import {
   type StateStore,
   type LocalMapState,
@@ -1306,7 +1308,9 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /** The file, and the name in it, that a place in the picture stands for; a folder's line stands for its file. */
-  private subjectOf({ thing: standing, key }: Attention): { file: string; symbol: string | null } | null {
+  private subjectOf({ thing: standing, key }: Attention): PanelSubject | null {
+    const sheet = this.stage?.things?.sheets.get(standing);
+    if (sheet) return key !== null && sheet.parts.some(line => line.key === key) ? { file: sheet.home.id, symbol: null, part: key } : null;
     const thing = originOf(standing), node = this.nodeOf(thing);
     if (node) return { file: thing, symbol: key !== null && key !== NAME && (key === INTERNAL_SYMBOL || !!node.publicSymbols?.includes(key)) ? key : null };
     return key !== null && this.nodeOf(key) ? { file: key, symbol: null } : null;
@@ -1326,6 +1330,55 @@ export class LocalViewController implements LocalViewApi {
       this.drawConnections();
     }
     this.options.onHold?.(this.holding && this.subjectOf(this.holding));
+  }
+
+  /** What was last followed, and where its name led. A large scan takes some tenths of a second to answer, so a name is followed when it is pressed, and not when it is passed over. */
+  private lastFollowed: { name: string; part: FollowedPart | null } | null = null;
+  /** A line of an open sheet, or a public name that is a part of another, with everywhere its name goes on; null for any other, and at a moment of the history. */
+  followed({ file, symbol, part }: PanelSubject): FollowedPart | null {
+    const files = this.moment ? undefined : this.options.scanned, fileOf = (id: string): ExplorerNodePayload | undefined => this.options.nodesById.get(id), node = fileOf(file);
+    if (!files || !node || part === undefined && symbol === null) return null;
+    const name = JSON.stringify([file, symbol, part]);
+    if (this.lastFollowed?.name === name) return this.lastFollowed.part;
+    const line = part === undefined ? lineOfName(node, symbol!, fileOf) : { sheet: sheetOf(sheetOfLine(part), fileOf), key: part };
+    this.lastFollowed = { name, part: line?.sheet ? followedPart(line.sheet, line.key, files, fileOf) : null };
+    return this.lastFollowed.part;
+  }
+  /** Where the name attended to leads, if it is the one held. */
+  followedAt(at: Attention): FollowedPart | null {
+    const subject = at.key !== null && this.holding?.thing === at.thing && this.holding.key === at.key ? this.subjectOf(at) : null;
+    return subject && this.followed(subject);
+  }
+  /** The sheets that were opened together to show every place of one name, and the name; the same press closes them. */
+  private broughtOut: { name: string; sheets: readonly string[] } | null = null;
+  /** Whether every place of this name was brought out, and nothing of it closed since. */
+  showsAll({ key }: FollowedPart): boolean {
+    return this.broughtOut?.name === key && this.broughtOut.sheets.every(sheet => this.openSheets.has(sheet));
+  }
+  /** Open the names that the nearest places of this one are parts of, all at once, or close those that this opened. The light stays where it is. */
+  toggleAll(part: FollowedPart): void {
+    const things = this.stage?.things, shown = this.showsAll(part);
+    if (!things) return;
+    const sheets = shown ? this.broughtOut!.sheets : [...new Set(part.alike.slice(0, AT_ONCE).filter(each => !openLine(each, things)).map(each => sheetOfLine(each.key)))];
+    this.broughtOut = shown ? null : { name: part.key, sheets };
+    this.takeTheView();
+    for (const sheet of sheets) if (shown) this.openSheets.delete(sheet); else this.openSheets.add(sheet);
+    const change = this.captureHeldChange();
+    this.render();
+    change.afterRender();
+    this.options.onSheetsChange();
+    this.options.onHold?.(this.holding && this.subjectOf(this.holding));
+  }
+  /** Go to a place where the same name stands: open the name it is a part of, where that is not open, and hold the light on it. */
+  goToPart(part: AlikePart): void {
+    const here = (): Attention | null => this.stage?.things ? openLine(part, this.stage.things) : null;
+    if (!here()) this.toggleSheet(sheetOfLine(part.key));
+    const at = here();
+    if (!at) return;
+    this.holding = null;
+    this.hold(at);
+    const line = this.stageWrapper(at.thing)?.querySelector(`[data-key="${CSS.escape(at.key!)}"]`);
+    if (line && !this.stage?.move) flashLine(this, line);
   }
 
   /** How far down the picture a file stands, as a card or as a line of its folder; null where it does not. */

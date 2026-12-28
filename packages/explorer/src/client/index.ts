@@ -1253,8 +1253,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let lastRenderedMirrored = isMirrored(effectiveReads(state));
   /** The line of names and the small panel, one of each for every view; both stand once the views do. */
   let nameLine: NameLine | null = null, smallPanel: SmallPanel | null = null;
-  const namedOf = ({ file, symbol }: PanelSubject): Named | null => {
-    const node = shownNode(file);
+  const namedOf = ({ file, symbol, part }: PanelSubject): Named | null => {
+    const node = shownNode(file), line = part === undefined ? null : part.slice(part.lastIndexOf("/") + 1);
+    if (node && line !== null) return { name: decodeURIComponent(line), home: node.codeRelativePath, kind: "name" };
     return !node ? null : symbol === null ? { name: node.name, home: node.standsIn ?? folderOf(node.codeRelativePath), kind: "file" } : { name: sayName(symbol), home: node.codeRelativePath, kind: "name" };
   };
   /** What was pressed last in each view, which only that view can go back to. */
@@ -1276,7 +1277,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (!subject) { smallPanel?.hide(); return; }
     smallPanel?.show(subject);
     const what = namedOf(subject);
-    if (what) sayLast("map", { ...what, go: () => { if (state.perspective === "3d") forceGraphView.focusNode(subject.file); else void localView.hop({ ...subject, side: "usedBy" }, true); } });
+    if (what) sayLast("map", { ...what, go: () => { if (state.perspective === "3d") forceGraphView.focusNode(subject.file); else if (subject.part !== undefined) localView.goToPart({ file: subject.file, name: what.name, of: "", key: subject.part }); else void localView.hop({ ...subject, side: "usedBy" }, true); } });
   };
   // The board that a plan lies on is made after the 2D map is.
   let layFloor: (floor: FloorView) => string | null = () => null, layRoom: (floor: FloorSeen | null, framed: boolean, side: number) => void = () => undefined, insideOf: () => string | undefined = () => undefined;
@@ -1376,6 +1377,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     docCoverage,
     relatedDocLinks,
     nodesById,
+    scanned: files,
     missing
   });
   syncStatsLine();
@@ -1469,7 +1471,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     endpoint: resolveLinkEndpoint,
     allowed: file => { const node = shownNode(file); return !!node && fileAllowedByFilters(node.archetype, state.filters); },
     about: (node, symbol) => localView.aboutOf(node, symbol ?? undefined),
-    isPinned: ({ file, symbol }) => (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file && pin.symbol === (symbol ?? "*")),
+    isPinned: ({ file, symbol, part }) => part === undefined && (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file && pin.symbol === (symbol ?? "*")),
     isMirrored: () => state.perspective === "2d" && isMirrored(effectiveReads(state)),
     spotOf: ({ file, symbol }) => state.perspective === "2d" ? localView.spotOf(file, symbol) : lastPress && performance.now() - lastPress.at < 1000 ? lastPress : null,
     heightOf: file => state.perspective === "2d" ? localView.heightOf(file) : (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file) ? 0 : null,
@@ -1486,6 +1488,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       showHeld({ file: end.file, symbol: null });
       forceGraphView.focusNode(end.file);
     },
+    followed: subject => state.perspective === "2d" ? localView.followed(subject) : null,
+    showsAll: part => localView.showsAll(part),
+    toggleAll: part => localView.toggleAll(part),
+    goToPart: part => localView.goToPart(part),
     closed: () => localView.letGo()
   }, lifecycle.signal);
 

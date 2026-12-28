@@ -17,6 +17,7 @@ import { directoryIndex, type BranchGraph } from "./branches";
 import { fillPins } from "./connections";
 import type { LocalViewController } from "./controller";
 import { parentDirectory } from "./directory-bands";
+import { threadsHere } from "./followed-part";
 import { BELOW, CARD, HEAD, LANES, layoutHeld, linesBack, SIDE, STEP, TIGHTNESS, WEIGHTS, type Box, type Hand, type HeldCard, type HeldFolder, type HeldLine } from "./held-layout";
 import { effectiveReads, isMirrored } from "./reading-direction";
 import { isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
@@ -347,7 +348,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     const pinned = new Set(controller.pins.entries.filter(pin => pin.nodeId === sheet.home.id).map(pin => pin.symbol));
     const about = (symbol !== undefined ? controller.aboutOf(sheet.home, symbol) : undefined) ?? sheet.summary;
     wanted.set(key, { kind: "sheet", signature: JSON.stringify([about, [...open], [...pinned], sheet.many, shows.get(key)]),
-      build: () => createSheet(sheet, about, { open, pinned, close: () => controller.toggleSheet(key), toggle: part => controller.toggleSheet(part), read: () => controller.readNode(sheet.home, symbol), toHome: () => controller.options.onPressPin(sheet.home.id, "*"), ...(shows.has(key) ? { twin: () => controller.goToThing(shows.get(key)!.thing, sheet.home.id) } : {}) }) });
+      build: () => createSheet(sheet, about, { open, pinned, close: () => controller.toggleSheet(key), toggle: part => controller.toggleSheet(part), hold: part => controller.hold({ thing: key, key: part }), read: () => controller.readNode(sheet.home, symbol), toHome: () => controller.options.onPressPin(sheet.home.id, "*"), ...(shows.has(key) ? { twin: () => controller.goToThing(shows.get(key)!.thing, sheet.home.id) } : {}) }) });
   }
 
   const boxesBefore = stage.pose ? new Map([...stage.wrappers].flatMap(([id, wrapper]) => old?.names.has(id) || wrapper.firstElementChild ? [[id, old?.names.get(id) ?? namesIn(wrapper, mirrored)] as const] : [])) : new Map<string, Map<string, NameBox>>();
@@ -832,9 +833,11 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
   // A folder's line whose file or folder stands on its own is about that one, wherever it stands.
   const stands = pointed?.key != null && !files.has(originOf(pointed.thing)) && !things.sheets.has(pointed.thing) && things.places.has(pointed.key);
   const attention = stands ? { thing: pointed.key!, key: null } : pointed;
+  // The name held in an open sheet is tied to where the same name stands here.
+  const followed = attention !== null ? controller.followedAt(attention) : null, alike = followed ? threadsHere(followed, attention!, things) : [];
   const reached = drawThingWires({
     runtime: controller.runtime, picture: things, items: inParts(pose.items, things.columns), standing: inParts(stage.move?.to.items ?? pose.items, things.columns), offset: { left: root.offsetLeft, top: root.offsetTop },
-    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, roads: controller.options.state.tuning.localMap.roads, roadWidth: roadWidthOf(things.busiest, controller.options.state.tuning.localMap.roadWidth), lit: controller.litLines, mirrorAxis: things.mirrored ? root.offsetLeft : null,
+    size: { width: pose.pictureWidth, height: pose.pictureHeight }, attention, everything: controller.showsEverything, held: controller.heldLine, moving: stage.move !== null, roads: controller.options.state.tuning.localMap.roads, roadWidth: roadWidthOf(things.busiest, controller.options.state.tuning.localMap.roadWidth), lit: controller.litLines, alike, mirrorAxis: things.mirrored ? root.offsetLeft : null,
     presence: id => { const opacity = stage.wrappers.get(id)?.style.opacity; return opacity ? Number(opacity) : 1; },
     answer: carries => ({ words: wireWords(carries, name), carries: [...carries], names: new Map(carries.flatMap(edge => [[edge.sourceId, name(edge.sourceId)], [edge.targetId, name(edge.targetId)]] as const)) })
   });
@@ -846,7 +849,7 @@ export function drawPicture(controller: LocalViewController, stage: BranchStage)
     if (ends.includes(attention!.key) && ends[0] !== ends[1]) for (const key of ends) if (key !== null) reached.names.push({ thing: attention!.thing, key });
   }
   // Pointing at a sheet's own line changes nothing beyond the sheet. What was opened, and what it came out of, never steps back.
-  const lights = attention !== null && !things.sheets.has(attention.thing) && reached.things.size > 1;
+  const lights = attention !== null && (!things.sheets.has(attention.thing) || alike.length > 0) && reached.things.size > 1;
   root.classList.toggle("things--attended", lights);
   const opened = new Set([...things.out].flatMap(([id, from]) => [id, from.thing]));
   for (const [id, wrapper] of stage.wrappers) wrapper.classList.toggle("thing--reached", lights && (reached.things.has(id) || opened.has(id)));

@@ -25,6 +25,10 @@ describe("the files that are named and not there", () => {
     expect(of("web/Page.aspx", "~/Controls/Cart.ascx")).toEqual([{ written: "~/Controls/Cart.ascx" }]);
   });
 
+  it("takes a handler's address for no file", () => {
+    expect(of("admin/admin.master", "admin.res.axd", "WebResource.AXD")).toEqual([]);
+  });
+
   it("says a file once, however often and however it is written", () => {
     expect(of("site/index.html", "gone.css", "./gone.css")).toEqual([{ written: "gone.css", path: "site/gone.css" }]);
   });

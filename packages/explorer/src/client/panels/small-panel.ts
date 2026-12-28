@@ -10,6 +10,7 @@ import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../shared/types";
 import { setSeamedText } from "../dom";
 import { isMissing } from "../missing-files";
+import { asChain, AT_ONCE, type AlikePart, type FollowedPart } from "../views/localView/followed-part";
 import { INTERNAL_SYMBOL } from "../views/pin-state";
 import { CLOSE_ICON, iconButton, PIN_ICON } from "./icon-button";
 
@@ -17,8 +18,8 @@ const READ_ICON = '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8
 
 /** One end of a connection, as the panel names it. */
 export interface PanelEnd { file: string; symbol: string | null; /** Whether what is asked about uses it, or it uses that. */ side: "uses" | "usedBy" }
-/** What the panel is about. */
-export interface PanelSubject { file: string; symbol: string | null }
+/** What the panel is about: a file, a public name of it, or one line of what a name is made of, by the way to that line. */
+export interface PanelSubject { file: string; symbol: string | null; part?: string }
 /** The connections of a file or a name, each far end once, by the file it lives in. */
 export type PanelEnds = Record<PanelEnd["side"], Map<string, string[]>>;
 
@@ -57,6 +58,11 @@ export interface SmallPanelHost {
   /** Light the line to this end alone; null gives the whole light back. */
   light(end: PanelEnd | null): void;
   go(end: PanelEnd): void;
+  /** A line of an open name, or a name that is a part of another, with everywhere its name goes on. */
+  followed(subject: PanelSubject): FollowedPart | null;
+  showsAll(part: FollowedPart): boolean;
+  toggleAll(part: FollowedPart): void;
+  goToPart(part: AlikePart): void;
   closed(): void;
   /** What is pressed on the map for it, where the picture was drawn again since. */
   buttonOf(subject: PanelSubject): HTMLElement | null;
@@ -65,6 +71,8 @@ export interface SmallPanelHost {
 /** The panel, and what stands in it. */
 export interface SmallPanel { show(subject: PanelSubject): void; hide(): void; refresh(): void; readonly subject: PanelSubject | null; readonly isPinned: boolean; readonly element: HTMLElement }
 
+/** So many places of the same name are said, the nearest; the rest are counted. */
+const ALIKE_SHOWN = 12;
 /** What a name is called on the page. */
 export const sayName = (symbol: string): string => symbol === INTERNAL_SYMBOL ? "Internals" : symbolName({ name: symbol });
 /** The folder a file lies in. */
@@ -136,10 +144,66 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
     return column;
   };
 
+  /** Where the same name goes on: the places in the order one comes to them, each under the one before it. */
+  const placesOf = (part: FollowedPart): HTMLElement => {
+    const all = document.createElement("div"), count = document.createElement("div"), list = document.createElement("div");
+    all.className = "panel-likeness";
+    count.className = "panel-count panel-count--alike";
+    count.textContent = part.alike.length ? `${part.alike.length} of the same name` : "No other of this name along its uses";
+    count.title = "The same name, in the files that use one another. The scan does not show that the value goes there.";
+    if (part.alike.length > 1) {
+      const shown = host.showsAll(part), press = document.createElement("button");
+      press.type = "button";
+      press.className = "panel-all";
+      press.textContent = shown ? "Hide" : part.alike.length > AT_ONCE ? `Show ${AT_ONCE}` : "Show all";
+      press.setAttribute("aria-pressed", String(shown));
+      press.addEventListener("click", () => host.toggleAll(part));
+      count.append(press);
+    }
+    list.className = "panel-alike";
+    for (const { part: each, depth } of asChain(part.alike.slice(0, ALIKE_SHOWN))) {
+      const button = document.createElement("button"), name = document.createElement("b"), home = document.createElement("span");
+      button.type = "button";
+      button.className = "panel-end panel-end--alike";
+      button.style.setProperty("--depth", String(Math.min(depth, 6)));
+      name.textContent = each.name;
+      setSeamedText(home, sayName(each.of));
+      button.title = `${each.file}\n${sayName(each.of)}: ${each.name}${each.type ? ` (${each.type})` : ""}`;
+      button.append(name, home);
+      button.addEventListener("click", () => host.goToPart(each));
+      list.append(button);
+    }
+    all.append(count, list);
+    if (part.alike.length > ALIKE_SHOWN) all.append(Object.assign(document.createElement("div"), { className: "panel-count", textContent: `+${(part.alike.length - ALIKE_SHOWN).toLocaleString()}` }));
+    return all;
+  };
+
+  /** A line of what a name is made of: what it is, and where the same name goes on. */
+  const drawPart = (part: FollowedPart): void => {
+    const head = document.createElement("div"), title = document.createElement("h2"), tier = document.createElement("div"), actions = document.createElement("div"), close = iconButton("Close", CLOSE_ICON), body = document.createElement("div");
+    head.className = "panel-head";
+    actions.className = "panel-actions";
+    body.className = "panel-body";
+    setSeamedText(title, part.name);
+    if (part.type) title.append(Object.assign(document.createElement("span"), { className: "panel-type", textContent: part.type }));
+    tier.className = "panel-tier";
+    setSeamedText(tier, `${sayName(part.of)} \u00b7 ${part.file}`);
+    close.title = "Close (Esc)";
+    close.addEventListener("click", () => { hide(); host.closed(); });
+    actions.append(close);
+    head.append(title, actions, tier);
+    if (part.summary) body.append(Object.assign(document.createElement("p"), { className: "panel-about", textContent: part.summary }));
+    body.append(placesOf(part));
+    panel.classList.remove("small-panel--missing");
+    panel.setAttribute("aria-label", part.name);
+    panel.replaceChildren(head, body);
+  };
+
   const draw = (): void => {
-    const node = subject && host.node(subject.file);
-    panel.hidden = !node;
-    if (!subject || !node) return;
+    const node = subject && host.node(subject.file), part = subject?.part === undefined ? null : host.followed(subject);
+    panel.hidden = !node || subject?.part !== undefined && !part;
+    if (!subject || !node || panel.hidden) return;
+    if (part) { drawPart(part); return; }
     const at = subject, head = document.createElement("div"), title = document.createElement("h2"), tier = document.createElement("div"), actions = document.createElement("div");
     head.className = "panel-head";
     actions.className = "panel-actions";
@@ -171,6 +235,9 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
     both.append(...isHole ? sides.slice(1) : host.isMirrored() ? sides.reverse() : sides);
     both.addEventListener("pointerleave", () => host.light(null));
     body.append(both);
+    // A property of a class is a public name too: its own name leads on as it does from the open class.
+    const named = at.symbol === null ? null : host.followed(at);
+    if (named?.alike.length) body.append(placesOf(named));
     panel.setAttribute("aria-label", title.textContent ?? "");
     const kept = panel.querySelector(".panel-body")?.scrollTop ?? 0, buttons = [...panel.querySelectorAll("button")], on = buttons.findIndex(button => button === document.activeElement);
     panel.replaceChildren(head, body);
@@ -185,7 +252,7 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
   return {
     show(next) { const active = document.activeElement instanceof HTMLElement ? document.activeElement : null, inside = isInside(), byKey = !inside && !!active?.matches(":focus-visible") && !!active.closest("#view-map");
       if (byKey) asked = active;
-      if (next.file !== subject?.file || next.symbol !== subject.symbol) panel.replaceChildren(); subject = next; draw(); const spot = host.spotOf(next); standAside(panel, spot ? [spotAt(spot)] : []);
+      if (next.file !== subject?.file || next.symbol !== subject.symbol || next.part !== subject.part) panel.replaceChildren(); subject = next; draw(); const spot = host.spotOf(next); standAside(panel, spot ? [spotAt(spot)] : []);
       // Asked for with the keyboard, it is where the keyboard goes on from.
       if (byKey || inside) panel.focus({ preventScroll: true }); },
     hide, refresh: draw,

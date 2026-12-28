@@ -55,7 +55,7 @@ Not followed yet:
 A reader that looks for a file by its path and finds none says so ([`missingFiles.ts`](../../packages/engine/src/live-docs/missingFiles.ts) gathers what they say). It says it only where the text names a file, so that a red line on the map is worth looking at:
 
 - **It says it of** a relative address in a page, a style sheet or a document whose last part has a file's ending (`css/gone.css`), a script's relative import, a project that a project or a solution names, a page directive's path, and a PowerShell load from the script's own folder.
-- **It does not say it of** what a server answers for (`/contact`, `help/`, `about`), what a template fills in (`{{ url }}`, `$(Shared)`), a path that leaves the scanned folder, a C or C++ `#include` (the compiler's search path is not in the text), or a package.
+- **It does not say it of** what a server answers for (`/contact`, `help/`, `about`), what a template fills in (`{{ url }}`, `$(Shared)`), a path that leaves the scanned folder, an ASP.NET handler (`WebResource.axd`), a C or C++ `#include` (the compiler's search path is not in the text), or a package.
 - **An address from the top of a site** (`/vendor/jquery.js`) is looked for in each folder above the page and in the usual roots (`public`, `wwwroot`). Where it is not found it counts as a value known at runtime, since no file here says where the top is.
 - **Case and escapes.** `Images/Logo.PNG` finds `images/logo.png` where one file matches, and `my%20logo.png` finds `my logo.png`. Where two files differ by case alone, neither is linked.
 - **A path that the leave-out list leaves out** is counted and never named, as everywhere.

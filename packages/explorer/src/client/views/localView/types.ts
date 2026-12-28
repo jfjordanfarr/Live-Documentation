@@ -5,6 +5,7 @@
  */
 
 import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
+import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 
 import type { RelatedDocLink } from "../../../shared/staticExplorerData";
 import type {
@@ -17,10 +18,12 @@ import type {
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import type { MissingOnMap } from "../../missing-files";
 import type { NestedRepository } from "../../nested-repos";
+import type { PanelSubject } from "../../panels/small-panel";
 import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
 import type { CardArrangement, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
 import type { FloorSeen, FloorView } from "../passage";
+import type { AlikePart, FollowedPart } from "./followed-part";
 import type { ShowComparison } from "./row-comparison";
 import type { LocalMapState, PathResult, StateStore } from "./state";
 
@@ -50,9 +53,9 @@ export interface LocalViewOptions {
   /** Shared exploration actions are owned by the application; this view supplies only their 2D presentation. */
   onPressPin: (nodeId: string, symbol: string) => void;
   /** What the pointer or the keyboard is on, for the page's line of names. */
-  onPoint?: (what: { file: string; symbol: string | null } | { directory: string } | { says: string; lines: number } | null) => void;
+  onPoint?: (what: PanelSubject | { directory: string } | { says: string; lines: number } | null) => void;
   /** The light is held on a file or a name, or let go. */
-  onHold?: (subject: { file: string; symbol: string | null } | null) => void;
+  onHold?: (subject: PanelSubject | null) => void;
   onUnpinNode: (nodeId: string) => void;
   onCloseNode: (nodeId: string) => void;
   onOpenDirectory: (directory: string) => void;
@@ -97,6 +100,8 @@ export interface LocalViewOptions {
   bottomObstructions?: () => readonly DOMRect[];
   /** Map of node IDs to node payloads for type reference navigation. */
   nodesById: Map<string, ExplorerNodePayload>;
+  /** Today's files as the scan has them, along whose uses the name of a value is followed. */
+  scanned?: Readonly<Record<string, GraphFile>>;
   /** The files of today that are named and not there, for the picture of what is held. */
   missing?: MissingOnMap;
   /** Canonical text and link destinations, shared with the full reader. */
@@ -206,6 +211,13 @@ export interface LocalViewApi {
   keepPlace(file: string, symbol: string | null): void;
   /** Go to the far end of a line of what is held, and pin it; the way back pins only what the picture no longer has. */
   hop(end: { file: string; symbol: string | null; side: "uses" | "usedBy" }, back?: boolean): Promise<void>;
+  /** A line of an open sheet, or a public name that is a part of another, with everywhere its name goes on; null for any other. */
+  followed(subject: PanelSubject): FollowedPart | null;
+  /** Whether every place of the name was brought out together, and the press that does it or takes it back. */
+  showsAll(part: FollowedPart): boolean;
+  toggleAll(part: FollowedPart): void;
+  /** Go to a place where the same name stands: open the name it is a part of, where that is not open, and hold the light on it. */
+  goToPart(part: AlikePart): void;
   /** How far down the picture a file stands; null where it does not. */
   heightOf(file: string): number | null;
   /** What a file's, or one of its names', author wrote of it. */
