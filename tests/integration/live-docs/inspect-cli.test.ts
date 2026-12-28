@@ -258,7 +258,7 @@ describe("Live Docs inspect CLI", () => {
 
     const text = runInspectCli(fixtures.leftUnlinked, ["--from", "App/Orders.cs"]);
     assert.strictEqual(text.exitCode, 0, `inspect exited ${text.exitCode}:\n${text.stderr || text.stdout}`);
-    assert.match(text.stdout, /^App\/Orders\.cs left 1 name unlinked \(not drawn\), as its doc says why:\n {2}names several scripts create, left unlinked\n {4}dbo\.usp_Purge$/mu);
+    assert.match(text.stdout, /^App\/Orders\.cs left 1 name unlinked, as its doc says why:\n {2}names several scripts create, left unlinked\n {4}dbo\.usp_Purge$/mu);
 
     const scan = runInspectCli(fixtures.leftUnlinked, ["--reachable", "--json"]);
     assert.strictEqual(scan.exitCode, 0, `inspect exited ${scan.exitCode}:\n${scan.stderr || scan.stdout}`);
