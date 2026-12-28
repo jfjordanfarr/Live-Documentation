@@ -46,7 +46,15 @@ test("stepping back from the room leads out to the board, and the same hand in a
   await page.waitForTimeout(800);
   await page.mouse.move(640, 330);
   const seen: Awaited<ReturnType<typeof moment>>[] = [];
-  for (let i = 0; i < 24 && seen.at(-1)?.view !== "view-world"; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(280); seen.push(await moment(page)); }
+  let lit = 0;
+  for (let i = 0; i < 24 && seen.at(-1)?.view !== "view-world"; i++) {
+    await page.mouse.wheel(0, 120);
+    // Longer than the rest that a hover asks for.
+    await page.waitForTimeout(500);
+    seen.push(await moment(page));
+    if (await page.locator("#view-graph.active #graph-svg[data-hovered-node='true']").count()) lit++;
+  }
+  expect(lit, "what passes under a still pointer is not lit").toBe(0);
   expect(seen.at(-1)!.view).toBe("view-world");
   expect(seen.some(({ room, building }) => room > 0.05 && building > 0.05), "a half open building is a picture one can stop at").toBe(true);
   for (const { view, room, building } of seen) if (view === "view-graph") expect(room + building).toBeGreaterThan(0.95);

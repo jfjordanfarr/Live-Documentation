@@ -51,8 +51,8 @@ export interface Passage {
   turn(on: boolean): void;
   /** The one floor they share meanwhile, or nothing where no board lies round them. */
   sharedFloor(): SharedFloor | undefined;
-  /** The building the same hand has just stepped back out of, and where its floor stood then: the wheel leads back in by the same way. Nothing once the hand has moved on. */
-  leftJustNow(): { piece: string; at: FloorSeen["at"] } | null;
+  /** The building the same hand has just stepped back out of, and where its floor stood then and how large: the wheel leads back in by the same way. Nothing once the hand has moved on. */
+  leftJustNow(): { piece: string; at: FloorSeen["at"]; size: number } | null;
   /** The board has come nearer by the wheel, about this building where one is under the pointer; says whether that led back into the one just stepped out of. */
   nearer(name: string | undefined): boolean;
   fly(flight: Flight): void;
@@ -203,10 +203,11 @@ export function createPassage(page: PassageOptions): Passage {
       const flat = plan.floorSeen(), floor = room.floor(), name = page.building();
       return turning && flat && floor && name !== undefined && board.seen(name) ? { flat, room: floor, onSight: sight => { lay("plan", name, sight, 0); } } : undefined;
     },
-    leftJustNow: () => steppedOutOf && hand && page.building() === steppedOutOf.building ? { piece: steppedOutOf.building, at: steppedOutOf.at } : null,
+    leftJustNow: () => steppedOutOf && hand && page.building() === steppedOutOf.building ? { piece: steppedOutOf.building, at: steppedOutOf.at, size: steppedOutOf.size } : null,
     nearer(under) {
       const name = steppedOutOf?.building, seen = name !== undefined && page.building() === name && (under === name || hand) ? board.seen(name) : null;
-      if (!seen || seen.size <= steppedOutOf!.size) return false;
+      // Exactly as far back as one stepped out one is still at the board, whichever way the last digit is rounded.
+      if (!seen || seen.size <= 1.001 * steppedOutOf!.size) return false;
       steppedOutOf = null;
       exchange(boardView, () => {
         page.show("inside");
