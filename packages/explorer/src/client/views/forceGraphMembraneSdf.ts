@@ -78,14 +78,12 @@ export interface MembraneCollectNode {
   enabled: boolean;
 }
 
-/** Context for mode-symmetric membrane group extraction. */
+/** What the skins of a picture are read from. */
 export interface MembraneCollectInput {
   mode: SpatialLayout;
   nodes: readonly MembraneCollectNode[];
-  /** What wears a skin of its own already: in Structure left out of a folder's, in Flow a part of it if it is a folder. */
+  /** What wears a skin of its own already: a part of the folder's round it if it is a folder. */
   wrappedSeeds: ReadonlySet<string>;
-  /** Single-file collapsed subdirectories (`loneNames`) excluded from parent directory membranes in Structure. */
-  loneNames?: ReadonlySet<string>;
   /** Directory hub IDs explicitly asked about or hovered (allowed to keep their own directory membrane un-dimmed). */
   askedHubIds?: ReadonlySet<string>;
   /** Direct parent directories of files deleted in the current History step (allowed to keep their membrane un-dimmed). */
@@ -161,21 +159,47 @@ export function minimumSpanningEdges(nodes: readonly Pick<MembraneNode, "x" | "y
   return edges;
 }
 
+/** What stands in a picture and in which folder: a file, a closed folder, or the hub that stands for an open one in Structure. */
+export interface FolderThing {
+  folder: string;
+  kind: "file" | "closed" | "hub";
+  node: MembraneNode;
+}
+
+const skinOf = (folder: string, nodes: readonly MembraneNode[], edges: readonly MembraneEdge[], alphaMemberIds: readonly string[], hubId?: string): MembraneGroup =>
+  ({ id: `folder:${folder}`, nodes, edges, alphaMemberIds, directoryPath: folder, ...(hubId === undefined ? null : { hubId }) });
+
 /**
- * The skins round the folders that these things stand in, as the plan draws its outlines (`foldersHolding`). A folder in
- * another has its own skin inside that one's. A closed folder is a part of the one it stands in, as a file is.
+ * The skins round the folders that these things stand in, as the plan draws its outlines (`foldersHolding`): a folder in
+ * another has its own skin inside that one's, and a closed folder is a part of the one it stands in, as a file is.
  */
-export function folderSkins(things: readonly { folder: string; closed?: boolean; node: MembraneNode }[]): MembraneGroup[] {
-  const folders = foldersHolding(things.map(({ folder }) => folder)), balls = things.flatMap(({ closed, node }) => closed ? [] : [node.radius]);
+export function folderSkins(things: readonly FolderThing[]): MembraneGroup[] {
+  const folders = foldersHolding(things.map(({ folder }) => folder)), balls = things.flatMap(({ kind, node }) => kind === "file" ? [node.radius] : []);
   const grain = balls.length ? medianInPlace(balls) : undefined, wearing = new Set(folders.map(({ folder }) => folder));
   return folders.map(({ folder, members }) => {
     const nodes = members.map((i): MembraneNode => {
-      const { folder: home, closed, node } = things[i];
+      const { folder: home, kind, node } = things[i];
       let within = 0;
       for (let at = home; at !== folder; at = parentDirectory(at)) within += Number(wearing.has(at));
-      return { ...node, within, ...(closed && grain !== undefined ? { grain } : null) };
+      return { ...node, within, ...(kind === "closed" && grain !== undefined ? { grain } : null) };
     });
-    return { id: `folder:${folder}`, nodes, edges: minimumSpanningEdges(nodes), alphaMemberIds: nodes.map(({ id }) => id), directoryPath: folder };
+    return skinOf(folder, nodes, minimumSpanningEdges(nodes), nodes.map(({ id }) => id));
+  });
+}
+
+/**
+ * In Structure each folder stands apart, and its spokes say what else is in it, so a skin goes round a folder's hub and
+ * its own files alone: one in another, as many deep as the folders are, hid them (tried 2026-12-28). A skin is as bright as
+ * its files, and not as its hub, which History lights for whatever changed anywhere below it, unless the hub is asked for.
+ */
+function ownSkins(things: readonly FolderThing[], hubCounts: (hub: string, folder: string) => boolean): MembraneGroup[] {
+  const files = new Map<string, MembraneNode[]>(), hubs = new Map(things.flatMap(({ folder, kind, node }) => kind === "hub" ? [[folder, node] as const] : []));
+  for (const { folder, kind, node } of things) if (kind === "file") (files.get(folder) ?? files.set(folder, []).get(folder)!).push(node);
+  return [...files].flatMap(([folder, own]) => {
+    // What holds everything here is the room itself.
+    if (own.length < MIN_MEMBRANE_GROUP_SIZE || things.every(({ folder: home, kind }) => kind === "hub" || home === folder || !folder || home.startsWith(`${folder}/`))) return [];
+    const hub = hubs.get(folder), ids = own.map(({ id }) => id);
+    return hub ? [skinOf(folder, [hub, ...own], own.map((_, i) => ({ a: 0, b: i + 1, weight: 1 })), hubCounts(hub.id, folder) ? [...ids, hub.id] : ids, hub.id)] : [skinOf(folder, own, minimumSpanningEdges(own), ids)];
   });
 }
 
@@ -183,90 +207,18 @@ export function folderSkins(things: readonly { folder: string; closed?: boolean;
 const SKIN_IN_SKIN = 0.9;
 
 /**
- * Extract independent membrane groups cleanly for either 3D layout mode:
- * - **Flow:** the folders that what is shown stands in, one skin in another ({@link folderSkins}).
- * - **Structure (S1):** each open directory holding `>= 2` direct visible free file spheres (`parentDirectory === dir`,
- *   strictly excluding collapsed `loneNames` single-file subdirectories), wrapped with its hub along real containment
- *   spokes while deriving dimming alpha strictly from direct files (plus explicitly asked/hovered/direct-deletion hubs)
- *   so ancestor hub propagation under History Dim never keeps untouched root directories lit.
- *
- * Groups are sorted deterministically by descending node count (tie-broken by `id`) and capped at {@link MAX_MEMBRANE_GROUPS}.
+ * The skins of a picture as it is drawn, the fullest first and at most {@link MAX_MEMBRANE_GROUPS}. What stands for files
+ * that use one another has files of many folders, and is in none.
  */
-export function collectMembraneGroups(input: MembraneCollectInput): MembraneGroup[] {
-  const { mode, nodes, wrappedSeeds, loneNames, askedHubIds, directDeletedDirs } = input;
-  const groups: MembraneGroup[] = [];
-
-  if (mode === "flow") {
-    // What stands for a group of files that use one another, whose files are of many folders, is in none.
-    const things = nodes.filter(n => n.enabled && (!wrappedSeeds.has(n.id) || n.shellFiles !== undefined && !isCommunityShellId(n.id)) && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z) && n.radius > 0)
-      .sort((a, b) => a.id < b.id ? -1 : 1)
-      .map(n => ({ folder: n.shellFiles !== undefined ? n.codeRelativePath : parentDirectory(n.codeRelativePath), closed: n.shellFiles !== undefined, node: { id: n.id, x: n.x, y: n.y, z: n.z, radius: n.radius, weight: 1 } }));
-    groups.push(...folderSkins(things));
-  } else {
-    // 3D Structure (S1): direct open-directory ownership, zero concentric double-skins, zero loneNames leakage.
-    const hubsByDir = new Map<string, MembraneCollectNode>();
-    const directFilesByDir = new Map<string, MembraneCollectNode[]>();
-
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      if (!n.enabled || n.shellFiles !== undefined || wrappedSeeds.has(n.id)) continue;
-      if (!Number.isFinite(n.x) || !Number.isFinite(n.y) || !Number.isFinite(n.z) || !(n.radius > 0)) continue;
-      if (n.directoryPath !== undefined) {
-        hubsByDir.set(n.directoryPath, n);
-        continue;
-      }
-      if (loneNames?.has(n.id)) continue;
-      const dir = parentDirectory(n.codeRelativePath);
-      let bucket = directFilesByDir.get(dir);
-      if (!bucket) { bucket = []; directFilesByDir.set(dir, bucket); }
-      bucket.push(n);
-    }
-
-    for (const [dir, directFiles] of directFilesByDir) {
-      if (directFiles.length < MIN_MEMBRANE_GROUP_SIZE) continue;
-      directFiles.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-      const hub = hubsByDir.get(dir);
-      const alphaMemberIds = directFiles.map(f => f.id);
-      if (hub && (askedHubIds?.has(hub.id) || directDeletedDirs?.has(dir))) {
-        alphaMemberIds.push(hub.id);
-      }
-
-      if (hub) {
-        // The scan root is already enclosed by the chamber and linked to its direct files by containment spokes;
-        // omit its hub-and-direct-files capsule skin while keeping spheres, spokes, picking, shadows, closed
-        // directory skins, and every non-root open directory skin intact.
-        if (dir === "") continue;
-        const groupNodes: MembraneNode[] = [
-          { id: hub.id, x: hub.x, y: hub.y, z: hub.z, radius: hub.radius, weight: 1 },
-          ...directFiles.map(f => ({ id: f.id, x: f.x, y: f.y, z: f.z, radius: f.radius, weight: 1 }))
-        ];
-        const groupEdges: MembraneEdge[] = directFiles.map((_, idx) => ({ a: 0, b: idx + 1, weight: 1 }));
-        groups.push({
-          id: `structure:${dir}`,
-          nodes: groupNodes,
-          edges: groupEdges,
-          alphaMemberIds,
-          hubId: hub.id,
-          directoryPath: dir
-        });
-      } else {
-        const groupNodes: MembraneNode[] = directFiles.map(f => ({
-          id: f.id, x: f.x, y: f.y, z: f.z, radius: f.radius, weight: 1
-        }));
-        groups.push({
-          id: `structure:${dir}`,
-          nodes: groupNodes,
-          edges: minimumSpanningEdges(groupNodes),
-          alphaMemberIds,
-          directoryPath: dir
-        });
-      }
-    }
-  }
-
-  groups.sort((a, b) => b.nodes.length - a.nodes.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  if (groups.length > MAX_MEMBRANE_GROUPS) groups.length = MAX_MEMBRANE_GROUPS;
-  return groups;
+export function collectMembraneGroups({ mode, nodes, wrappedSeeds, askedHubIds, directDeletedDirs }: MembraneCollectInput): MembraneGroup[] {
+  const things = nodes.filter(n => n.enabled && (!wrappedSeeds.has(n.id) || n.shellFiles !== undefined && !isCommunityShellId(n.id)) && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z) && n.radius > 0)
+    .sort((a, b) => a.id < b.id ? -1 : 1)
+    .map(({ id, x, y, z, radius, codeRelativePath, directoryPath, shellFiles }): FolderThing => {
+      const node = { id, x, y, z, radius, weight: 1 };
+      return shellFiles !== undefined ? { folder: directoryPath ?? codeRelativePath, kind: "closed", node } : directoryPath !== undefined ? { folder: directoryPath, kind: "hub", node } : { folder: parentDirectory(codeRelativePath), kind: "file", node };
+    });
+  const skins = mode === "flow" ? folderSkins(things) : ownSkins(things, (hub, folder) => Boolean(askedHubIds?.has(hub) || directDeletedDirs?.has(folder)));
+  return skins.sort((a, b) => b.nodes.length - a.nodes.length || (a.id < b.id ? -1 : 1)).slice(0, MAX_MEMBRANE_GROUPS);
 }
 
 /** One SDF sphere or capsule primitive compiled for fast rasterization & analytic gradient evaluation. */

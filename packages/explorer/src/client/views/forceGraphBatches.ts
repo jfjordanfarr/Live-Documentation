@@ -1863,12 +1863,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const membraneGeometrySignature = (): string =>
     `${membraneDataRevision}|${wrapperLook}|${wrapperSeeds.length}|${lastMembraneEnabledNodes}|${Math.fround(lastMembranePosHash)}|${Math.fround(lastMembraneRadHash)}`;
 
-  const collectMembraneScene = (
-    mode: SpatialLayout,
-    enabled: boolean,
-    loneNames: ReadonlySet<string>
-  ): MembraneSceneInput => {
-    if (!enabled) return { enabled: false, mode, groups: [] };
+  const collectMembraneScene = (mode: SpatialLayout): MembraneSceneInput => {
     const collectNodes: MembraneCollectNode[] = [];
     for (let i = 0; i < nodes.entries.length; i++) {
       const data = nodes.entries[i].data as SpatialNode & {
@@ -1890,12 +1885,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         enabled: nodes.enabled[i] === 1 || data.shellFiles !== undefined
       });
     }
-    const groups = collectMembraneGroups({
-      mode,
-      nodes: collectNodes,
-      wrappedSeeds: wrapperLook === "off" ? new Set() : new Set(wrapperSeeds),
-      loneNames
-    });
+    const groups = collectMembraneGroups({ mode, nodes: collectNodes, wrappedSeeds: wrapperLook === "off" ? new Set() : new Set(wrapperSeeds) });
     return { enabled: true, mode, groups };
   };
 

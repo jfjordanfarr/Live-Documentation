@@ -572,7 +572,7 @@ html:not([data-ground="light"]) #views:has(> #view-world.lies-round) > #view-map
 /* The room's canvas is clear where the board shows round it. While the plan turns into the room the one that comes waits unseen. */
 #views:has(> #view-world.lies-round) > :is(#view-graph, .perspective-ground), #views:has(> #view-world.lies-round) #graph-svg { background: transparent; }
 #view-graph[data-stepped-back] #graph-svg :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { opacity: 0; pointer-events: none; }
-#views:has(> #view-world.lies-round):has(> .perspective-held) > .view-container.active:not(.perspective-held), body:has(> .perspective-transition[data-surrounded]) #views > .view-container.active:is(#view-map, #view-graph) { clip-path: inset(50%); }
+#views:has(> #view-world.lies-round):has(> .perspective-held) > .view-container.active:not(.perspective-held), body:has(> .perspective-transition[data-surrounded]) #views > .view-container.active:is(#view-map, #view-graph):not(.perspective-plan) { clip-path: inset(50%); }
 html:not([data-ground="light"]) #view-map .is-wall > .local-membrane > .local-membrane-shape { fill: var(--ground-page); }
 html[data-ground="light"] .daylight { display: none; }
 .daylight { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none; }
@@ -1387,6 +1387,13 @@ html[data-ground="light"] .directory-conduit {
 }
 
 .perspective-transition { position: fixed; z-index: 104; overflow: hidden; pointer-events: auto; }
+/* What stands behind the plan as it turns into the room or comes out of it, and the plan itself, between that and the
+   layer above. Nothing on it is pressed or slides by itself meanwhile. */
+.perspective-behind { position: fixed; z-index: 104; overflow: hidden; pointer-events: none; }
+#views > #view-map.perspective-plan { opacity: 1; content-visibility: visible; transition: none; z-index: 104; background: transparent; box-shadow: none; border-color: transparent; pointer-events: none; }
+#view-map.perspective-plan > :not(#map-viewport) { visibility: hidden; }
+#view-map.perspective-plan #map-viewport { will-change: transform; }
+#view-map.perspective-plan :is(.local-column, .node-card, .thing-card, .thing-row, .local-directory-closed) { transition: none; }
 /* The source of a change of perspective, held as it stands over the destination while that draws its first frame
    (perspectiveTransition.ts, holdPerspective): shown at once and stacked where its copy's cover stood, the transition's
    layer, appended to the page after it, above it. */

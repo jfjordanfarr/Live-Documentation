@@ -136,7 +136,7 @@ import {
 import { markShape, type DoorMark } from "./views/doorMark";
 import { canExpandConnected, isCommunityShellId } from "./views/forceGraphScope";
 import { createForceGraphView, formatDoorTooltipParts, type WorldDoorExitTarget } from "./views/forceGraphView";
-import type { HandTurn } from "./views/handTurn";
+import { HandTurn } from "./views/handTurn";
 import {
   describeHeld,
   drawnFrom,
@@ -1800,6 +1800,24 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const crossOut = (left: Leaving): void => {
     if (left) passage.fly({ into: false, building: left.building, inside: left.inside, door: markOf(left.doorKey, () => left.contact) });
   };
+  /**
+   * Whoever leaves a plan for the board by a press passes through its room as the wheel does, where that stands ready;
+   * a room that still had to be made would keep them waiting. The room is only passed through: coming back leads to the plan.
+   */
+  const throughRoom = (go: (left: Leaving) => void): void => {
+    if (passage.passesRoom()) {
+      const hand = new HandTurn(true);
+      hand.lead(1);
+      passingThrough = true;
+      changePerspective("3d", state.selectedNode, hand);
+      pendingPerspective = () => {
+        const left = leaving();
+        passingThrough = false;
+        state.perspective = "2d";
+        go(left);
+      };
+    } else go(leaving());
+  };
   /** Into a building, once its inside is the view shown, through a door or else through its roof. */
   const crossIn = (building: string | undefined, door?: { key: string; file: string; symbol: string | undefined; role: "offers" | "uses" }): void => {
     if (state.view === "map") passage.fly({
@@ -2321,15 +2339,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     return { pieceName: "", label: "World Map" };
   };
-  exitToWorldMapFn = (target: WorldDoorExitTarget, left = leaving()): void => {
+  exitToWorldMapFn = (target: WorldDoorExitTarget, given?: Leaving): void => {
     if (!hasWorldMapBoard()) return;
-    historyControl.leave();
-    setActiveView("world", state.perspective);
-    state.view = "world";
-    renderCurrentView("show");
-    persistExploration();
-    worldMapView.focusExternal(target);
-    crossOut(left && { ...left, building: left.building ?? target.pieceName, doorKey: target.doorKey ?? left.doorKey });
+    const exit = (left: Leaving): void => {
+      historyControl.leave();
+      setActiveView("world", state.perspective);
+      state.view = "world";
+      renderCurrentView("show");
+      persistExploration();
+      worldMapView.focusExternal(target);
+      crossOut(left && { ...left, building: left.building ?? target.pieceName, doorKey: target.doorKey ?? left.doorKey });
+    };
+    if (given) exit(given); else throughRoom(exit);
   };
   // Ctrl+C with nothing selected copies the thing attended to (2026-12-02, the owner: "The best softwares are the ones
   // which are just copypaste heaven"): a drawn id copies its file's path in the picture shown, a board thing its folder.
@@ -2575,15 +2596,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         }
       : undefined,
     onWorld: () => {
-      const left = leaving();
       closeKnowledgeCenter(false, { navigate: false });
-      historyControl.leave();
-      viewBehindSources = "world";
-      setActiveView("world", state.perspective);
-      state.view = "world";
-      renderCurrentView("show");
-      persistExploration();
-      crossOut(left);
+      throughRoom(left => {
+        historyControl.leave();
+        viewBehindSources = "world";
+        setActiveView("world", state.perspective);
+        state.view = "world";
+        renderCurrentView("show");
+        persistExploration();
+        crossOut(left);
+      });
     },
     onDirectory: directory => {
       closeKnowledgeCenter(false, { navigate: false });
@@ -4131,20 +4153,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (state.view === "map" && state.perspective === "2d" && !document.hidden) makeRoom("");
     }, 2_000), 900);
   }
-  let changingPerspective = false, byHand = false;
+  let changingPerspective = false, byHand = false, passingThrough = false;
   let pendingPerspective: (() => void) | null = null;
   let perspectiveEpoch = 0;
   let transitionDestination: LocalMapPerspective | null = null;
   let releasePerspectiveCover = (): void => {};
   let cancelPerspectiveAnimation = (): void => {};
-  let cancelPerspectiveCapture = (): void => {};
 
   function cancelPerspectiveChange(): void {
     perspectiveEpoch++;
     releasePerspectiveCover();
     cancelPerspectiveAnimation();
-    cancelPerspectiveCapture();
-    changingPerspective = byHand = false;
+    changingPerspective = byHand = passingThrough = false;
     passage.turn(false);
     pendingPerspective = null;
     transitionDestination = null;
@@ -4171,9 +4191,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const sourceSurface = previous === "2d" ? "map" : "graph";
     const pressed = performance.now();
     const began = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-    // The transition draws inside the destination's frame, so the cards it copies are those whose boxes meet that frame.
-    const sourceCapture = previous === "2d" ? captureLocalScene(requireElement("view-map"), requireElement(`view-${destination}`).getBoundingClientRect(), Boolean(hand)) : null;
-    if (sourceCapture) cancelPerspectiveCapture = sourceCapture.cancel;
+    const sourceScene = previous === "2d" ? captureLocalScene(requireElement("view-map")) : null;
     // A stalled renderer can take seconds to copy one more picture. Return directly to
     // the same map, keeping the subject's position if 3D had finished arriving.
     const direct = previous === "3d" && perspective === "2d"
@@ -4193,7 +4211,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (hand?.into) localView.prepareArrival();
     const source = previous === "2d" ? localView : previous === "3d" ? forceGraphView : null;
     // A pin-only exploration has an identity to hold too, without turning that pin into the selected subject.
-    const visualId = chosenHop()?.nodeId ?? target?.id ?? state.pins?.entries.at(-1)?.nodeId;
+    const visualId = hand?.into?.file ?? chosenHop()?.nodeId ?? target?.id ?? state.pins?.entries.at(-1)?.nodeId;
     let anchor = hand?.into ? hand.into.at : visualId && source && !reversing ? source.getSubjectAnchor(visualId) : null;
     // Since 2026-11-19 the moment of the history holds across a switch of perspective: both maps draw it.
     state.selectedNode = target;
@@ -4211,7 +4229,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     const lent = document.activeElement;
     const returnFocus = (): void => { if (began && began !== lent && document.activeElement === lent) giveQuietFocus(began); };
-    if (perspective === "3d" && sourceCapture) forceGraphView.revealForTransition(sourceCapture.scene.cards.map(card => card.file.id));
+    if (perspective === "3d" && sourceScene) forceGraphView.revealForTransition(sourceScene.cards.map(card => card.file.id));
     performance.measure("live-docs:switch-render", { start: rendering });
     persistExploration();
     if (!hand && visualId && anchor) {
@@ -4222,10 +4240,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     const ready = perspective === "3d" ? forceGraphView.whenReady() : Promise.resolve();
     // The destination is placed about the subject once it has drawn; on the way to 3D its picture is read then and held
-    // still until the transition has played, as before the cards' copies were made in slices. Left running while they
-    // were copied, the 3D view flew its camera on toward the subject unseen, behind the held map, so that the transition
-    // arrived at a picture the camera had already left, without the files now behind it (the gate of 2026-11-08); held,
-    // its flight goes on from where the transition leaves it.
+    // still until the transition has played, and its camera's flight goes on from where the transition leaves it.
     const arrived = ready.then(() => {
       if (epoch !== perspectiveEpoch) return null;
       if (hand && perspective === "3d") forceGraphView.standFramed();
@@ -4238,11 +4253,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       forceGraphView.setActive(false);
       return graph;
     });
-    // The transition starts when the destination has drawn and the cards' copies, made in slices while the source is
-    // held still, are done: on the way to 3D those of the source, read at the press; on the way to 2D those of the map
-    // just drawn, read once it is placed.
-    void Promise.all([arrived, sourceCapture?.copied]).then(([arrivedGraph]) => {
-      if (epoch !== perspectiveEpoch) { sourceCapture?.cancel(); releaseCover(); return; }
+    // The transition starts when the destination has drawn.
+    void arrived.then(arrivedGraph => {
+      if (epoch !== perspectiveEpoch) { releaseCover(); return; }
       if (!previous || previous === perspective || reversing) {
         transitionDestination = null;
         changingPerspective = false;
@@ -4254,6 +4267,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       }
       const finishSwitch = (): void => {
         if (epoch !== perspectiveEpoch) return;
+        releaseCover();
         transitionDestination = null;
         changingPerspective = byHand = false;
         passage.turn(false);
@@ -4267,32 +4281,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         else if (perspective === "2d") localView.settleIntoFrame();
         else forceGraphView.settleIntoFrame();
         const pending = pendingPerspective; pendingPerspective = null; pending?.();
+        makeRoomSoon();
       };
       if (direct) { finishSwitch(); return; }
-      const capturing = performance.now();
       // Where the board lies round both, the plan goes on under the buttons, and the window alone cuts what moves.
-      const drawnIn = (): DOMRect => requireElement(passage.sharedFloor() ? "view-graph" : `view-${destination}`).getBoundingClientRect();
-      const capture = perspective === "3d" ? sourceCapture! : captureLocalScene(requireElement("view-map"), drawnIn(), Boolean(hand));
-      performance.measure("live-docs:switch-capture-destination", { start: capturing });
-      cancelPerspectiveCapture = capture.cancel;
-      // On the way to 2D the map is shown under the held 3D picture while its cards are copied; the hold's cover takes
-      // the pointer meanwhile, and the map's keys are held back, so that it takes no input until the transition has
-      // begun. (Making it inert instead recomputed the style of every element of the map twice, half a second here.)
-      const map = requireElement("view-map");
-      const holdKeys = (event: Event): void => { event.preventDefault(); event.stopPropagation(); };
-      if (perspective === "2d") map.addEventListener("keydown", holdKeys, true);
-      void capture.copied.then(() => {
-        map.removeEventListener("keydown", holdKeys, true);
-        if (epoch !== perspectiveEpoch) { releaseCover(); return; }
-        const graph = perspective === "3d" ? arrivedGraph! : sourceGraph!;
-        forceGraphView.setActive(false);
-        const named = visualId ?? "";
-        const starting = performance.now();
-        cancelPerspectiveAnimation = animatePerspective(capture.scene, graph, perspective === "3d", named, drawnIn(), finishSwitch, passage.sharedFloor(),
-          hand && { follow: now => hand.follow(now), get home() { return hand.home; }, back: () => { cancelPerspectiveChange(); back?.(); } });
-        performance.measure("live-docs:switch-animation-setup", { start: starting });
-        releaseCover();
-      });
+      const drawnIn = requireElement(passage.sharedFloor() ? "view-graph" : `view-${destination}`).getBoundingClientRect();
+      const scene = sourceScene ?? captureLocalScene(requireElement("view-map"));
+      forceGraphView.setActive(false);
+      const starting = performance.now();
+      cancelPerspectiveAnimation = animatePerspective(scene, perspective === "3d" ? arrivedGraph! : sourceGraph!, perspective === "3d", visualId ?? "", drawnIn, finishSwitch, passage.sharedFloor(),
+        hand && { follow: now => hand.follow(now), get home() { return hand.home; }, back: () => { cancelPerspectiveChange(); back?.(); } });
+      performance.measure("live-docs:switch-animation-setup", { start: starting });
+      // The plan that turns is the plan itself: on the way to 3D it is held until it has.
+      if (perspective === "2d") releaseCover();
     });
     highlightSelectedCards();
     performance.measure("live-docs:switch-press", { start: pressed });
@@ -5688,7 +5689,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   /** Keep independent branches and explicitly open evidence in the portable Format 4 link. */
   function persistExploration(leavingPath = false): void {
-    if (lifecycle.signal.aborted) return;
+    if (lifecycle.signal.aborted || passingThrough) return;
     if (leavingPath) leavePath();
     if (state.connectedGroup && !canExpandConnected(state)) state.connectedGroup = false;
     syncPerspectiveControls();

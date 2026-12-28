@@ -3351,12 +3351,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             enabled: true
           };
         });
-        const groups = collectMembraneGroups({
-          mode: state.spatialLayout,
-          nodes: collectNodes,
-          wrappedSeeds: new Set(wrapped.keys()),
-          loneNames: new Set(loneNames.keys())
-        });
+        const groups = collectMembraneGroups({ mode: state.spatialLayout, nodes: collectNodes, wrappedSeeds: new Set(wrapped.keys()) });
         if (groups.length > 0) membranePads = openMembranePads(groups);
       }
       const rawSpheres = drawnNodes.filter(node => !ids || ids.has(node.id))
@@ -8333,7 +8328,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     instance.setMembraneContext({
       layout: state.spatialLayout,
       enabled: wrapping(),
-      loneNames: new Set(loneNames.keys()),
       askedHubIds,
       directDeletedDirs,
       ...(nestedRepoDirs ? { doubleRuleDirs: nestedRepoDirs } : {})

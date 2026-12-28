@@ -56,6 +56,8 @@ export interface Passage {
   layPlan(floor: FloorView): string | null;
   /** The room has been drawn with its floor so, or without one, as the view frames it or as a hand has it; its longer side is so long in the room's own units. */
   layRoom(floor: FloorSeen | null, framed: boolean, side: number): void;
+  /** Whether whoever leaves the plan now by a press passes through its room: where there is a board, the room stands ready and motion is wanted. */
+  passesRoom(): boolean;
   /** The plan and the room turn into each other: each is left alone until they have. */
   turn(on: boolean): void;
   /** The wheel comes nearer in the room; says whether the room turns into a plan from there: that of the file under the hand, or the one that the same hand has just stepped back from. */
@@ -202,11 +204,12 @@ export function createPassage(page: PassageOptions): Passage {
     event.stopPropagation();
     return true;
   };
-  document.addEventListener("wheel", event => { wheeled = performance.now(); if (onTurn(event)) turner!.turn(wheelPixels(event.deltaY, event.deltaMode, views.clientHeight)); }, { capture: true, passive: false, signal });
-  document.addEventListener("pointerdown", event => { onTurn(event); }, { capture: true, signal });
+  document.addEventListener("wheel", event => { wheeling = true; if (onTurn(event)) turner!.turn(wheelPixels(event.deltaY, event.deltaMode, views.clientHeight)); }, { capture: true, passive: false, signal });
+  document.addEventListener("pointerdown", event => { wheeling = false; onTurn(event); }, { capture: true, signal });
+  document.addEventListener("keydown", () => { wheeling = false; }, { capture: true, signal });
   document.addEventListener("click", event => { if (onTurn(event)) passage.lead(); }, { capture: true, signal });
-  /** When the wheel was last turned. */
-  let wheeled = Number.NEGATIVE_INFINITY;
+  /** Whether it is the wheel that last moved anything here. */
+  let wheeling = false;
 
   const passage: Passage = {
     into({ pixels, nearness, file }) {
@@ -238,8 +241,8 @@ export function createPassage(page: PassageOptions): Passage {
           plan.standAt({ size: 1.001 * floor.wayBack.near, at: floor.at });
           fromPlan = true;
           turnBy(next);
-          // Two fingers and the button have no way to go on turning, so it goes on by itself.
-          if (performance.now() - wheeled > 400) next.lead(1);
+          // Two fingers, the button and the keys have no way to go on turning, so it goes on by itself.
+          if (!wheeling) next.lead(1);
         });
         return null;
       }
@@ -263,6 +266,10 @@ export function createPassage(page: PassageOptions): Passage {
       glanceBack(name, back);
       if (back < 0.9) stoodIn = true;
       else if (back >= 1 && stoodIn) { stoodIn = false; glanceBack(name, 0); stepOut("room", name, floor); }
+    },
+    passesRoom() {
+      const name = page.building();
+      return page.shown() === "plan" && !turning && !flight && !calm() && name !== undefined && board.seen(name) !== null && page.rooms() && page.roomReady();
     },
     turn(on) {
       if (turning === on) return;

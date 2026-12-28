@@ -174,13 +174,13 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(), nodes: [at("src/a.ts", 0), at("src/b.ts", 20)] })).toEqual([]);
   });
 
-  it("suppresses the root direct-file hub capsule while enforcing Structure direct-file ownership, loneNames exclusion, and ancestor-hub History dimming", () => {
+  it("goes round a folder's hub and its own files in Structure, never round the room, and is as bright as those files, not as the hub", () => {
     const nodes: MembraneCollectNode[] = [
       // Root directory with 2 direct files and root hub -> suppressed in Structure (spokes/chamber remain).
       { id: "directory:", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "", directoryPath: "", enabled: true },
       { id: "README.md", x: -20, y: 10, z: 0, radius: 5, codeRelativePath: "README.md", enabled: true },
       { id: "package.json", x: 20, y: 10, z: 0, radius: 5, codeRelativePath: "package.json", enabled: true },
-      // Parent directory with 1 direct file + 1 single-file subfolder (`loneNames`) attached via containment -> MUST NOT wrap!
+      // Parent directory with 1 direct file + 1 single-file subfolder -> MUST NOT wrap!
       { id: "directory:mixed", x: 100, y: 0, z: 0, radius: 6, codeRelativePath: "mixed", directoryPath: "mixed", enabled: true },
       { id: "mixed/direct.ts", x: 90, y: 15, z: 0, radius: 5, codeRelativePath: "mixed/direct.ts", enabled: true },
       { id: "mixed/sub/only.ts", x: 115, y: 15, z: 0, radius: 5, codeRelativePath: "mixed/sub/only.ts", enabled: true },
@@ -198,13 +198,14 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       mode: "structure",
       nodes,
       wrappedSeeds: new Set(),
-      loneNames: new Set(["mixed/sub/only.ts"]),
       askedHubIds: new Set(),
       directDeletedDirs: new Set()
     });
 
-    // Root (`structure:`) is omitted when the root hub exists; `mixed` has only 1 direct file -> excluded!
-    expect(groups.map(g => g.id)).toEqual(["structure:packages/app", "structure:packages/shared"]);
+    // The root holds everything here, which is the room itself; `mixed` has only 1 direct file -> excluded!
+    expect(groups.map(g => g.id)).toEqual(["folder:packages/app", "folder:packages/shared"]);
+    // So does a folder that one stands in alone.
+    expect(collectMembraneGroups({ mode: "structure", nodes: nodes.filter(({ id }) => id.includes("packages/app")), wrappedSeeds: new Set() })).toEqual([]);
     const shared = groups[1];
     // Non-root groups include their hub in SDF geometry (`[hub, ...directFiles]`) for containment spoke bridging.
     expect(shared.nodes.map(n => n.id)).toEqual(["directory:packages/shared", "packages/shared/x.ts", "packages/shared/y.ts"]);
@@ -249,10 +250,9 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       mode: "structure",
       nodes,
       wrappedSeeds: new Set(),
-      loneNames: new Set(["mixed/sub/only.ts"]),
       directDeletedDirs: new Set(["packages/shared"])
     });
-    expect(withDeletion.find(g => g.id === "structure:packages/shared")?.alphaMemberIds).toContain("directory:packages/shared");
+    expect(withDeletion.find(g => g.id === "folder:packages/shared")?.alphaMemberIds).toContain("directory:packages/shared");
 
     membranes.dispose();
     expect(scene.children).toHaveLength(0);

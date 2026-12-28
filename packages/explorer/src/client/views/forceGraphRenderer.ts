@@ -174,7 +174,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private membraneEnabled = true;
   private membraneGeomContextKey = "";
   private membraneAlphaContextKey = "";
-  private membraneLoneNames: ReadonlySet<string> = new Set();
   private membraneAskedHubs: ReadonlySet<string> = new Set();
   private membraneDirectDeletedDirs: ReadonlySet<string> = new Set();
   private data: { nodes: N[]; links: L[] } = { nodes: [], links: [] };
@@ -461,20 +460,18 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   setMembraneContext(context: {
     layout: SpatialLayout;
     enabled: boolean;
-    loneNames: ReadonlySet<string>;
     askedHubIds: ReadonlySet<string>;
     directDeletedDirs: ReadonlySet<string>;
     doubleRuleDirs?: ReadonlySet<string>;
   }): this {
     this.membraneMode = context.layout;
     this.membraneEnabled = context.enabled;
-    this.membraneLoneNames = context.loneNames;
     this.membraneAskedHubs = context.askedHubIds;
     this.membraneDirectDeletedDirs = context.directDeletedDirs;
     if (this.membranes.setDoubleRuleDirs(context.doubleRuleDirs)) {
       this.appearance++;
     }
-    const nextGeomKey = JSON.stringify([context.layout, context.enabled, [...context.loneNames].sort()]);
+    const nextGeomKey = JSON.stringify([context.layout, context.enabled]);
     const nextAlphaKey = `${[...context.askedHubIds].sort().join(",")}|${[...context.directDeletedDirs].sort().join(",")}`;
     if (nextGeomKey !== this.membraneGeomContextKey) {
       this.membraneGeomContextKey = nextGeomKey;
@@ -502,7 +499,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     if (!this.membraneEnabled) return;
     const now = typeof performance !== "undefined" ? performance.now() : 0;
     this.membraneDraw.sync(now, this.buffers.membraneGeometrySignature(),
-      () => this.buffers.collectMembraneScene(this.membraneMode, true, this.membraneLoneNames));
+      () => this.buffers.collectMembraneScene(this.membraneMode));
     this.membranes.syncAlphas(
       id => this.buffers.nodeAlphaOf(id),
       (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir),
