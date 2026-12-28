@@ -7,6 +7,7 @@
  * Every place comes from the picture's pose, so a moving frame reads nothing from the page.
  */
 
+import { isMissing } from "../../missing-files";
 import type { PosedItem } from "./branch-motion";
 import { attendWire, elementFor, gradientFor, layerOf, placeOverlay } from "./connections";
 import { layRoads, roadShape, trackOf, type Laid, type RoadLine, type Track } from "./line-roads";
@@ -217,6 +218,7 @@ export function drawThingWires(wires: ThingWires): Reached {
       element.classList.toggle("thing-line--maybe", line.asked && links.every(link => picture.isMaybe(link)));
       element.classList.toggle("thing-line--bright", on && at?.key !== null);
       element.classList.toggle("thing-line--back", links.some(link => back.has(link)));
+      element.classList.toggle("thing-line--missing", isMissing(edge.targetId));
       attendWire(layer, seen, key, { providerId: edge.targetId, consumerId: edge.sourceId, from: start.port, to: finish.port }, moving ? null : wires.answer(carried(links)), "none", SVG, undefined, moving);
       reached.ends.add(endKey(line.from, a, "outbound")).add(endKey(line.to, b, "inbound"));
       if (!on) continue;

@@ -9,6 +9,7 @@ import { symbolName } from "@live-documentation/engine/live-docs/document";
 
 import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../shared/types";
 import { setSeamedText } from "../dom";
+import { isMissing } from "../missing-files";
 import { INTERNAL_SYMBOL } from "../views/pin-state";
 import { CLOSE_ICON, iconButton, PIN_ICON } from "./icon-button";
 
@@ -100,9 +101,10 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
     button.type = "button";
     button.className = `panel-end panel-end--${end.side}`;
     button.classList.toggle("panel-end--away", !stands);
+    button.classList.toggle("panel-end--missing", isMissing(end.file));
     words.textContent = text;
     button.append(words);
-    button.title = text === title ? title : `${text}\n${title}`;
+    button.title = isMissing(end.file) ? `No file here: ${host.node(end.file)!.codeRelativePath}` : text === title ? title : `${text}\n${title}`;
     button.addEventListener("pointerenter", () => host.light(end));
     button.addEventListener("focus", () => { if (button.matches(":focus-visible")) host.light(end); });
     button.addEventListener("click", () => host.go(end));
@@ -143,17 +145,19 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
     actions.className = "panel-actions";
     setSeamedText(title, at.symbol === null ? node.name : sayName(at.symbol));
     tier.className = "panel-tier";
-    setSeamedText(tier, at.symbol === null ? folderOf(node.codeRelativePath) : node.codeRelativePath);
+    setSeamedText(tier, at.symbol === null ? node.standsIn ?? folderOf(node.codeRelativePath) : node.codeRelativePath);
     tier.title = node.codeRelativePath;
-    const isPinned = host.isPinned(at), pin = iconButton(isPinned ? "Unpin" : "Pin", PIN_ICON), read = iconButton("Read", READ_ICON), close = iconButton("Close", CLOSE_ICON);
+    // The empty place of a file has nothing to read and cannot be held: it stands as long as what names it does.
+    const isHole = isMissing(at.file), isPinned = host.isPinned(at), pin = iconButton(isPinned ? "Unpin" : "Pin", PIN_ICON), read = iconButton("Read", READ_ICON), close = iconButton("Close", CLOSE_ICON);
+    panel.classList.toggle("small-panel--missing", isHole);
     pin.setAttribute("aria-pressed", String(isPinned));
     pin.addEventListener("click", () => host.pin(at));
     read.addEventListener("click", () => host.read(at));
     close.title = "Close (Esc)";
     close.addEventListener("click", () => { hide(); host.closed(); });
-    actions.append(pin, read, close);
+    actions.append(...isHole ? [] : [pin, read], close);
     head.append(title, actions, tier);
-    const about = host.about(node, at.symbol), body = document.createElement("div");
+    const about = isHole ? "No file here." : host.about(node, at.symbol), body = document.createElement("div");
     body.className = "panel-body";
     if (about) {
       const words = document.createElement("p");
@@ -164,7 +168,7 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
     const ends = endsOf(host.graph.links, at, end => host.endpoint(end), file => host.allowed(file)), sides = [side("uses", ends.uses), side("usedBy", ends.usedBy)];
     const both = document.createElement("div");
     both.className = "panel-sides";
-    both.append(...host.isMirrored() ? sides.reverse() : sides);
+    both.append(...isHole ? sides.slice(1) : host.isMirrored() ? sides.reverse() : sides);
     both.addEventListener("pointerleave", () => host.light(null));
     body.append(both);
     panel.setAttribute("aria-label", title.textContent ?? "");

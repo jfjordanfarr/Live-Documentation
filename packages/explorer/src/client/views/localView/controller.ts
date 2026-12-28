@@ -16,6 +16,7 @@ import type {
 import { requireElement } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
+import { isMissing, withMissing } from "../../missing-files";
 import { fileAllowedByFilters, isShowConnectionsEnabled, type CardArrangement, type InspectionTarget } from "../../types";
 import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
 import { ABOVE, wayBackOf, type FloorSeen, type FloorView, type WayBack } from "../passage";
@@ -378,6 +379,14 @@ export class LocalViewController implements LocalViewApi {
     const graph = showDocs ? withRelatedDocuments(base, links) : base;
     this.cachedDocGraph = { base, links, showDocs, graph };
     return graph;
+  }
+  /** The graph that what is held is drawn from: today's has the files in it that are named and not there. */
+  get heldGraph(): ExplorerGraphPayload {
+    return this.moment ? this.graph : withMissing(this.graph, this.options.missing);
+  }
+  /** A file by its name, or the empty place of one. */
+  private nodeOf(id: string): ExplorerNodePayload | undefined {
+    return this.options.nodesById.get(id) ?? this.options.missing?.byId.get(id);
   }
   /** The subject as it stands at the moment shown; null where it does not stand there. */
   get subject(): ExplorerNodePayload | null {
@@ -1298,9 +1307,9 @@ export class LocalViewController implements LocalViewApi {
 
   /** The file, and the name in it, that a place in the picture stands for; a folder's line stands for its file. */
   private subjectOf({ thing: standing, key }: Attention): { file: string; symbol: string | null } | null {
-    const files = this.options.nodesById, thing = originOf(standing);
-    if (files.has(thing)) return { file: thing, symbol: key !== null && key !== NAME && (key === INTERNAL_SYMBOL || !!files.get(thing)?.publicSymbols?.includes(key)) ? key : null };
-    return key !== null && files.has(key) ? { file: key, symbol: null } : null;
+    const thing = originOf(standing), node = this.nodeOf(thing);
+    if (node) return { file: thing, symbol: key !== null && key !== NAME && (key === INTERNAL_SYMBOL || !!node.publicSymbols?.includes(key)) ? key : null };
+    return key !== null && this.nodeOf(key) ? { file: key, symbol: null } : null;
   }
 
   /** Hold the light where it is pressed, and move nothing. The same press lets it go; null lets go of whatever is held. */
@@ -1399,9 +1408,11 @@ export class LocalViewController implements LocalViewApi {
       while (token && this.cameraEase === token) await new Promise(requestAnimationFrame);
     }
     const line = stands();
-    if (!(back && line) && !this.isPinned(file, symbol ?? "*")) {
-      this.keepPlace(file, symbol);
-      this.options.onPressPin(file, symbol ?? "*");
+    // An empty place cannot be held itself. It stands beside what names it, which is held in its stead where it does not stand yet.
+    const [holds, name] = isMissing(file) ? [card ? null : this.holding && this.subjectOf(this.holding)?.file, null] : [file, symbol];
+    if (!(back && line) && holds && !this.isPinned(holds, name ?? "*")) {
+      this.keepPlace(holds, name);
+      this.options.onPressPin(holds, name ?? "*");
     }
     this.holding = null;
     this.hold({ thing: file, key: symbol });
@@ -1688,7 +1699,7 @@ export class LocalViewController implements LocalViewApi {
       y: bounds.top + bounds.height / 2
     });
     const names = wireNames(branches.subgraph.nodes);
-    const nameOf = (id: string): string => names.get(id) ?? this.options.nodesById.get(id)?.name ?? id.split("/").pop() ?? id;
+    const nameOf = (id: string): string => names.get(id) ?? this.nodeOf(id)?.name ?? id.split("/").pop() ?? id;
 
     const wires: FocusedWireEndpoint[] = [];
     const pushPair = (providerId: string, consumerId: string, onlyFromId?: string): void => {

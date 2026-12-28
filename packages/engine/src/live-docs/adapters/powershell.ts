@@ -115,6 +115,7 @@ import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
 import { functionParts, typeParts } from "./powershell.parts";
 import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
+import { isMissing } from "./webPaths";
 
 // ---------------------------------------------------------------------------
 // Facts about one file
@@ -1865,6 +1866,8 @@ function scriptLoads(facts: FileFacts, directory: string, files: WorkspaceFileIn
 /** Why a load draws nothing, as the notices say it. */
 const UNFIXED_LOAD = "dot-sources and imports whose path the text does not fix, left unlinked";
 const UNFOUND_LOAD = "loads whose path the text fixes but no file of the workspace holds, left unlinked";
+/** The beginning of a path that is reckoned from the script's own folder. */
+const BESIDE = /^(?:\$\{PSScriptRoot\}|\$PSScriptRoot|\.{1,2})(?=[\\/])/iu;
 
 /**
  * The dependencies of a script or module: what it loads, each under its file
@@ -1879,7 +1882,9 @@ function toDependencies(facts: FileFacts, sourcePath: string, files: WorkspaceFi
   const notices: SourceNotice[] = facts.unfixed.map(({ subject, text }) => ({ reason: UNFIXED_LOAD, subject, path: text }));
   for (const load of scriptLoads(facts, path.posix.dirname(sourcePath), files)) {
     const specifier = load.to ?? load.written?.trim();
-    if (!specifier && files !== undefined && load.computed !== undefined) notices.push({ reason: UNFOUND_LOAD, subject: load.computed, path: load.computed });
+    const unfound = load.to || files === undefined ? undefined : !specifier ? load.computed
+      : BESIDE.test(specifier) && isMissing(specifier.replace(SCRIPT_ROOT, "."), path.posix.dirname(sourcePath), files) ? specifier : undefined;
+    if (unfound !== undefined) notices.push({ reason: UNFOUND_LOAD, subject: unfound, path: unfound });
     if (!specifier || load.to === sourcePath || dependencies.has(specifier)) continue;
     dependencies.set(specifier, { specifier, resolvedPath: load.to, symbols: [], kind: "import" });
   }

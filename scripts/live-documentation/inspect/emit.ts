@@ -439,7 +439,7 @@ export function emitNeighbourResult(
   }
   if (leftUnlinked.length > 0) {
     const names = leftUnlinked.reduce((sum, group) => sum + group.names.length, 0);
-    console.log(`${clean(from)} left ${names} name${names === 1 ? "" : "s"} unlinked (not drawn), as its doc says why:`);
+    console.log(`${clean(from)} left ${names} name${names === 1 ? "" : "s"} unlinked, as its doc says why:`);
     for (const group of leftUnlinked) {
       console.log(`  ${clean(group.reason)}`);
       for (const name of group.names.slice(0, NEIGHBOURS_LISTED)) console.log(`    ${clean(name)}`);
@@ -464,6 +464,16 @@ export function emitNeighbourResult(
   if (verbose && file?.description) {
     console.log(`Description:\n${sanitizeTerminalText(file.description).split("\n").map((line) => `  ${line}`).join("\n")}`);
   }
+}
+
+/** The answer for a file that is not there: the files that name it. */
+export function emitMissing(missing: string, namedBy: readonly string[], json: boolean): void {
+  if (json) {
+    console.log(stringifyTerminalSafeJson({ kind: "missing" as const, path: missing, namedBy }));
+    return;
+  }
+  console.log(`No file at ${clean(missing)}. ${namedBy.length} file${namedBy.length === 1 ? " names" : "s name"} it:`);
+  for (const file of namedBy) console.log(`  ${clean(file)}`);
 }
 
 /**

@@ -215,6 +215,32 @@ export function createFileThing(context: CardContext, node: ExplorerNodePayload,
   return card;
 }
 
+/** The empty place of a file that is named and is not there: its name, in a frame with nothing in it. */
+export function createMissingThing(node: ExplorerNodePayload, hold: () => void): HTMLElement {
+  const card = document.createElement("div"), hub = document.createElement("div"), title = document.createElement("div"), name = document.createElement("button"), text = document.createElement("span");
+  card.className = "node-card thing-card thing-file thing-missing";
+  card.dataset.id = node.id;
+  card.tabIndex = -1;
+  card.setAttribute("role", "group");
+  hub.className = "symbol-anchor hub outbound";
+  title.className = "node-title";
+  name.type = "button";
+  name.className = "local-file-name";
+  name.title = `No file here: ${node.codeRelativePath}`;
+  card.setAttribute("aria-label", name.title);
+  name.setAttribute("aria-label", name.title);
+  name.setAttribute("aria-pressed", "false");
+  name.addEventListener("click", event => { event.stopPropagation(); hold(); });
+  text.className = "local-file-name-text";
+  setSeamedText(text, node.name);
+  name.append(text);
+  title.append(name);
+  card.append(hub, title);
+  sayTitleWidth(card, node.name);
+  card.addEventListener("click", event => event.stopPropagation());
+  return card;
+}
+
 /** One file or folder that a folder's card names or counts. */
 export interface FolderEntry {
   id: string;

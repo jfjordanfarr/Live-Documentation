@@ -60,6 +60,7 @@ const NON_CODE_ARCHETYPES: ReadonlySet<string> = new Set([
   "related-doc",
   "document",
   "directory",
+  "missing",
   "shell",
   "root-unsupported"
 ]);

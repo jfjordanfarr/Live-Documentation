@@ -15,6 +15,7 @@ import type {
   ExplorerSymbolBinding
 } from "../../../shared/types";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
+import type { MissingOnMap } from "../../missing-files";
 import type { NestedRepository } from "../../nested-repos";
 import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
@@ -96,6 +97,8 @@ export interface LocalViewOptions {
   bottomObstructions?: () => readonly DOMRect[];
   /** Map of node IDs to node payloads for type reference navigation. */
   nodesById: Map<string, ExplorerNodePayload>;
+  /** The files of today that are named and not there, for the picture of what is held. */
+  missing?: MissingOnMap;
   /** Canonical text and link destinations, shared with the full reader. */
   readingLinks?: ReaderLinkContext;
   onReadTarget?: (target: InspectionTarget, fragment?: string) => void;

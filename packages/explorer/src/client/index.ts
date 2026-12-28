@@ -53,6 +53,7 @@ import { blobByteRangeSource, httpRangeByteRangeSource } from "./history/sources
 import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
 import { renderMarkdown } from "./markdown";
+import { missingOnMap, withMissing } from "./missing-files";
 import { activePalette } from "./palette";
 import { createArrivalBar, type ArrivalNoticeState } from "./panels/arrival-bar";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
@@ -449,6 +450,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   for (const docNode of projectRelatedDocuments(graphData, relatedDocLinks).nodes) {
     if (!nodesById.has(docNode.id)) nodesById.set(docNode.id, docNode);
   }
+
+  // The files that others name and that are not there. No list of files has them: only a held file's picture and the small panel.
+  const missing = missingOnMap(files), shownNode = (id: string): ExplorerNodePayload | undefined => nodesById.get(id) ?? missing.byId.get(id);
 
   // Parse the bundle's board once for strict address and board-road resolution.
   const boardModel: WorldModel | null = (() => {
@@ -1250,8 +1254,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   /** The line of names and the small panel, one of each for every view; both stand once the views do. */
   let nameLine: NameLine | null = null, smallPanel: SmallPanel | null = null;
   const namedOf = ({ file, symbol }: PanelSubject): Named | null => {
-    const node = nodesById.get(file);
-    return !node ? null : symbol === null ? { name: node.name, home: folderOf(node.codeRelativePath), kind: "file" } : { name: sayName(symbol), home: node.codeRelativePath, kind: "name" };
+    const node = shownNode(file);
+    return !node ? null : symbol === null ? { name: node.name, home: node.standsIn ?? folderOf(node.codeRelativePath), kind: "file" } : { name: sayName(symbol), home: node.codeRelativePath, kind: "name" };
   };
   /** What was pressed last in each view, which only that view can go back to. */
   const lastIn = new Map<ViewName, Parameters<NameLine["last"]>[0]>();
@@ -1371,7 +1375,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     testCoverage,
     docCoverage,
     relatedDocLinks,
-    nodesById
+    nodesById,
+    missing
   });
   syncStatsLine();
 
@@ -1459,10 +1464,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   window.addEventListener("pointerdown", event => { lastPress = { x: event.clientX, y: event.clientY, at: performance.now() }; }, { capture: true, passive: true, signal: lifecycle.signal });
   nameLine = createNameLine(requireElement("views"));
   smallPanel = createSmallPanel(requireElement("views"), {
-    graph: graphData,
-    node: file => nodesById.get(file),
+    graph: withMissing(graphData, missing),
+    node: shownNode,
     endpoint: resolveLinkEndpoint,
-    allowed: file => { const node = nodesById.get(file); return !!node && fileAllowedByFilters(node.archetype, state.filters); },
+    allowed: file => { const node = shownNode(file); return !!node && fileAllowedByFilters(node.archetype, state.filters); },
     about: (node, symbol) => localView.aboutOf(node, symbol ?? undefined),
     isPinned: ({ file, symbol }) => (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === file && pin.symbol === (symbol ?? "*")),
     isMirrored: () => state.perspective === "2d" && isMirrored(effectiveReads(state)),
@@ -1475,6 +1480,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     go: end => {
       if (state.perspective === "2d") { void localView.hop(end); return; }
       forceGraphView.lightNode(null);
+      // The room has no frame for a file that is not there: the panel says who names it.
+      if (missing.byId.has(end.file)) { showHeld({ file: end.file, symbol: null }); return; }
       if (!(state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === end.file)) retainNode(end.file);
       showHeld({ file: end.file, symbol: null });
       forceGraphView.focusNode(end.file);

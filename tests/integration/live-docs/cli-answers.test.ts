@@ -496,6 +496,24 @@ describe("live-documentation:inspect --held", () => {
   });
 });
 
+describe("a file that is named and is not there", () => {
+  it("is asked about by its path, and answered with who names it", async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "cli-missing-"));
+    folders.push(folder);
+    fs.mkdirSync(path.join(folder, "site"));
+    fs.writeFileSync(path.join(folder, "site", "index.html"), "<link rel=\"stylesheet\" href=\"css/gone.css\"><a href=\"/contact\">Contact</a>", "utf8");
+    fs.writeFileSync(path.join(folder, "README.md"), "# Site\n\nIts colours are in [the sheet](site/css/gone.css).\n", "utf8");
+    await generateLiveDocs({ workspaceRoot: folder, config: normalizeLiveDocumentationConfig({}), logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
+    const said = cli("inspect.ts", folder, ["--from", "site/css/gone.css"]);
+    assert.strictEqual(said.status, 0, said.stderr);
+    assert.strictEqual(said.stdout, "No file at site/css/gone.css. 2 files name it:\n  README.md\n  site/index.html\n");
+    assert.deepStrictEqual(JSON.parse(cli("inspect.ts", folder, ["--from", "site/css/gone.css", "--json"]).stdout), { kind: "missing", path: "site/css/gone.css", namedBy: ["README.md", "site/index.html"] });
+    // A name that nothing names is still refused, and so is a way to or from a file that is not there.
+    assert.strictEqual(cli("inspect.ts", folder, ["--from", "site/css/never.css"]).status, 1);
+    assert.strictEqual(cli("inspect.ts", folder, ["--from", "site/css/gone.css", "--to", "README.md"]).status, 1);
+  });
+});
+
 describe("every address a scan gives a row", () => {
   it("is read back as that row, by the command line and by a link's strict reading, on the estate and the names samples", async () => {
     const config = normalizeLiveDocumentationConfig({});

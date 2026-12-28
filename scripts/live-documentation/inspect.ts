@@ -27,6 +27,7 @@ import { graphCommunities } from "@live-documentation/engine/live-docs/communiti
 import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
+import { missingFilesIn } from "@live-documentation/engine/live-docs/missingFiles";
 import {
   fileGroups,
   getNeighbors,
@@ -47,6 +48,7 @@ import {
   emitDualDirectionResult,
   emitNeighbourResult,
   emitGroups,
+  emitMissing,
   emitNotFound,
   emitPathResult,
   emitReachableFromEntries,
@@ -62,7 +64,7 @@ import {
 import { emitHeld, readHeld } from "./inspect/held";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
 import { emitMadeOf, readMadeOf } from "./inspect/madeOf";
-import { addressText, filesOf, readThing, type Thing } from "./inspect/resolve";
+import { addressText, filesOf, normalizeInputIdentifier, readThing, type Thing } from "./inspect/resolve";
 import { evaluateInspectView, parseViewInput } from "./inspect/view";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
@@ -364,7 +366,13 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
   const from = args.from!;
 
   const start = readThing(from, workspaceRoot, configInput, graph);
-  if (!start) throw new UsageError(`Unable to resolve --from '${from}'.`);
+  if (!start) {
+    // A file that is not there can still be asked about: the scan knows who names it.
+    const missing = normalizeInputIdentifier(from, workspaceRoot), by = missingFilesIn(Object.values(graph.files)).find((each) => each.missing === missing)?.namedBy;
+    if (!by || args.to || args.stops || args.reachable) throw new UsageError(`Unable to resolve --from '${from}'.`);
+    emitMissing(missing, by, args.json);
+    return;
+  }
   const fromId = labelOf(start);
 
   if (args.stops) {

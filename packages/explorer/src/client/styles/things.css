@@ -113,6 +113,11 @@
 .connections-layer .connection-path.thing-line--faint { opacity: 0.1; }
 /* The way back of two files that use each other, in the colour of the 3D button, which counts it. */
 .connections-layer .connection-path.thing-line--back { stroke: var(--signal-cue); }
+/* A file that is named and is not there: an empty frame where it should stand, and the line to it broken. */
+.local-column .thing-card.thing-missing { border: 1.5px dashed var(--signal-error); background: none; }
+#map-container .local-column .thing-missing .local-file-name { color: var(--text-muted) !important; }
+#map-container .local-column .thing-missing > .symbol-anchor.hub { background: var(--ground-deep); border: 1.5px solid var(--signal-error); }
+.connections-layer .connection-path.thing-line--missing { stroke: var(--signal-error); stroke-dasharray: 5 5; }
 .connections-layer.symbol-hover-active .connection-path.thing-line:not(.connection-highlighted) { opacity: 0.1; }
 .connections-lit.symbol-hover-active .thing-folder:not(.card-highlighted) { opacity: var(--hover-dim-symbols, 0.5); }
 .thing-tie { fill: color-mix(in srgb, var(--link-file) 11%, transparent); stroke: color-mix(in srgb, var(--link-file) 28%, transparent); stroke-width: 1px; }

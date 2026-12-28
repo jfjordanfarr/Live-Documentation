@@ -181,6 +181,8 @@ export interface ExplorerNodePayload {
     dependencies: ExplorerDependencyReference[];
     dependents: string[];
     missingDependencies: ExplorerDependencyReference[];
+    /** The folder it is drawn in, for a file that is not there and whose own folder may not be either (`client/missing-files.ts`). */
+    standsIn?: string;
     /**
      * The documented headings of the file's public rows, in the doc's order: the `name` of each entry of
      * `publicSymbolsExtended`, held a second time. Empty at a step of the history (see `symbolCount`).

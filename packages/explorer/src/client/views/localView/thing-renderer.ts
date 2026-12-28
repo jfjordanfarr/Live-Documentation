@@ -6,6 +6,7 @@
  */
 
 import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
+import { isMissing } from "../../missing-files";
 import { unsupportedReason } from "../../panels/sources-facts";
 import { disambiguateHopContexts } from "../../search/path-hops";
 import { askedByPins, getVisibleConnections, INTERNAL_SYMBOL, retainFile, type PinSet } from "../pin-state";
@@ -20,7 +21,7 @@ import { BELOW, CARD, HEAD, LANES, layoutHeld, linesBack, SIDE, STEP, TIGHTNESS,
 import { effectiveReads, isMirrored } from "./reading-direction";
 import { isUnder, sheetFile, sheetKey, sheetOf, sheetSymbol, type Sheet } from "./sheets";
 import { buildSelfLoopEdges } from "./subgraph-builder";
-import { createFileThing, createFolderThing, createSheet, cutMiddles, quietNames, REST, type FolderEntry } from "./thing-card";
+import { createFileThing, createFolderThing, createMissingThing, createSheet, cutMiddles, quietNames, REST, type FolderEntry } from "./thing-card";
 import { drawFolders, folderKey, NAME, NAME_IN, posedFolder } from "./thing-folders";
 import { drawThingWires, inParts, roadEnds } from "./thing-wires";
 import { extent, firstView, foldersOut, gather, inView, READ_SCALE, stepBack, type CameOut, type Pressed, type Room, type View } from "./things";
@@ -136,7 +137,7 @@ export function heldFiles(controller: LocalViewController): string[] {
 
 /** Draw the picture for what is held now; false when nothing of it stands in the scan. */
 export function renderThings(controller: LocalViewController, stage: BranchStage): boolean {
-  const { root } = stage, { state } = controller.options, graph = controller.graph;
+  const { root } = stage, { state } = controller.options, graph = controller.heldGraph;
   let press = controller.takePress();
   quietStage(controller, stage);
   const old = stage.things, previousPose = stage.pose;
@@ -145,7 +146,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const held = heldFiles(controller);
   if (!held.length) return false;
   const include = (id: string): boolean => { const node = files.get(id); return !!node && controller.shouldIncludeNode(node); };
-  const directoryOf = (id: string): string => parentDirectory(files.get(id)?.codeRelativePath ?? id);
+  const directoryOf = (id: string): string => files.get(id)?.standsIn ?? parentDirectory(files.get(id)?.codeRelativePath ?? id);
 
   // What the held files touch. A file held by an open name alone is asked about whole.
   let asked: PinSet = controller.asked;
@@ -263,7 +264,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
   const wideOf = (columns: number): number => columns * CARD + (columns - 1) * lanes;
 
   // Build or keep each thing's card.
-  const contents = directoryContents(graph, controller);
+  const contents = directoryContents(controller.graph, controller);
   const weight = (id: string): number => (files.get(id)?.dependencies.length ?? 0) + (files.get(id)?.dependents.length ?? 0);
   const focus = focusedLine(root);
   const entering: HTMLElement[] = [], rebuilt = new Set<string>();
@@ -284,7 +285,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
       kind: "file",
       signature: JSON.stringify([other, standsHeld, [...names].sort(), order, [...open], controller.quietShown.has(id), columns, about, filtered.get(id), presentation.subject, presentation.filePinned, presentation.retained, presentation.showTests,
         presentation.testBacking.map(test => test.id), presentation.docBacking.length, presentation.symbolOrder, (node.publicSymbols ?? []).filter(symbol => presentation.isDirectlyPinned(symbol))]),
-      build: () => createFileThing(context, node, { held: standsHeld, touched: names, order, open, alone: unconnected, about, filtered: standsHeld ? filtered.get(id) : undefined, toggleSheet: symbol => controller.toggleSheet(sheetKey(file, symbol)),
+      build: () => isMissing(file) ? createMissingThing(node, () => context.holdNode(node)) : createFileThing(context, node, { held: standsHeld, touched: names, order, open, alone: unconnected, about, filtered: standsHeld ? filtered.get(id) : undefined, toggleSheet: symbol => controller.toggleSheet(sheetKey(file, symbol)),
         quiet: { shown: controller.quietShown.has(id), toggle: () => controller.toggleQuiet(id) }, columns,
         ...(other !== null ? { twin: { id: again ? id : undefined, held: isHeld.has(file), go: () => controller.goToThing(other, file) } } : {}) })
     });
