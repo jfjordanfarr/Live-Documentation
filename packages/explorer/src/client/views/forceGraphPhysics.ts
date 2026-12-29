@@ -472,8 +472,9 @@ export class SpatialField {
       for (const i of members) { cx += x[3 * i] / count; cy += x[3 * i + 1] / count; cz += x[3 * i + 2] / count; }
       for (const i of members) {
         const dx = x[3 * i] - cx, dy = x[3 * i + 1] - cy, dz = x[3 * i + 2] - cz, d = Math.hypot(dx, dy, dz), past = d - reach;
-        scratch.stiffness[i] += 2 * strength;
         if (past <= 0) continue;
+        // The energy bends by no more than its strength, and taking off the mean adds nothing.
+        scratch.stiffness[i] += strength;
         if (measureEnergy) energy += strength * past * past / 2;
         const k = strength * past / d;
         out[3 * i] -= k * dx; out[3 * i + 1] -= k * dy; out[3 * i + 2] -= k * dz;

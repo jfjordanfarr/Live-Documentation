@@ -14,7 +14,7 @@ import { directoryNodeId } from "./forceGraphData";
 import { pairKey } from "./forceGraphEmphasis";
 import type { MembraneGroup } from "./forceGraphMembraneSdf";
 import { groundRound } from "./localView/daylight";
-import { betweenSights, floorPlane, type FloorSeen, type Plane } from "./passage";
+import { betweenSights, floorPlane, keeping, type FloorSeen, type Plane } from "./passage";
 import type { SceneBody } from "./perspectiveBodies";
 import { flattened, folderShapes, movingContours, type MovingThing } from "./perspectiveContours";
 import { directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
@@ -61,6 +61,9 @@ export interface SceneRoom {
 
 /** What stands on the 2D map and can go somewhere in 3D: files, on cards or on lines of a folder's list, folders and open names. A file with both goes by its card. */
 const TRAVELLERS = ".node-card, .thing-folder .thing-row:not(.thing-open), .thing-sheet, .local-directory-closed";
+
+/** A card and its ball that lie no farther apart than this on the screen are one thing under the eye, or under the hand. */
+const STANDS_STILL_PX = 8;
 
 /** What the 3D picture calls the thing a card stands for. An open name has nothing there. */
 function travellerId(card: HTMLElement): string {
@@ -383,11 +386,24 @@ export function animatePerspective(
   });
   document.body.append(layer);
   const liftOf = (file: Pick<SceneFile, "body" | "radius">): number => (file.body ? file.radius : Math.min(MAX_TRANSITION_SPHERE_RADIUS, file.radius)) + 10;
+  // Where one file stands at the same place of the screen in both, it stays there all the way, and everything moves round it.
+  // Its card lies on one place of the floor and its ball stands over another. So the floor goes along for as long as there
+  // are cards on it, and gets to where the room has it as they shrink into balls and leave it.
+  const ball = focus && files.find(({ id }) => id === (correspondences.get(focusId) ?? focusId)), keepsStill = ball !== undefined && Math.hypot(ball.x - pivot.x, ball.y - pivot.y) < STANDS_STILL_PX;
+  // One floor: the plan lies down on that of the room as the eye goes from the one to the other, and the board with it.
+  const sightAt = (progress: number): FloorSeen => {
+    const sight = betweenSights(floors!.flat, floors!.room, transitionEase(progress / .56));
+    if (!keepsStill) return sight;
+    const { x, y } = floorPlane(floors!.flat, sight, pivot).project(pivot), along = 1 - transitionEase((progress - .3) / .36);
+    return { ...sight, at: [sight.at[0] + (pivot.x - x) * along, sight.at[1] + (pivot.y - y) * along] };
+  };
+  const floorAt = (progress: number): Plane => floors ? floorPlane(floors.flat, sightAt(progress), pivot) : tiltedMap(progress, pivot, viewport.height);
+  const planeAt = (progress: number): Plane => keepsStill ? keeping(floorAt(progress), pivot) : floorAt(progress);
   // Assign each file one side at the narrowest point of the turn. Keep it there throughout
   // the journey. A name yields as it passes a neighbour instead of jumping between slots.
   const slots = new Map<string, { width: number; height: number; offset: number }>();
   if (shapes.length) {
-    const tilted = floors ? floorPlane(floors.flat, floors.room, pivot) : tiltedMap(.52, pivot, viewport.height);
+    const tilted = planeAt(.56);
     const boxes: TravellingLabelBox[] = [], spheres: TravellingLabelBox[] = [];
     const ids: string[] = [];
     for (const { card, label, landmark, held } of ghosts) {
@@ -403,9 +419,6 @@ export function animatePerspective(
     const offsets = resolveTravellingLabelOffsets([...boxes, ...spheres], 6, 26);
     ids.forEach((id, i) => slots.set(id, { width: boxes[i].width, height: boxes[i].height, offset: offsets[i] }));
   }
-  // One floor: the plan lies down on that of the room as the eye goes from the one to the other, and the board with it.
-  const sightAt = (progress: number): FloorSeen => betweenSights(floors!.flat, floors!.room, transitionEase(progress / .56));
-  const planeAt = (progress: number): Plane => floors ? floorPlane(floors.flat, sightAt(progress), pivot) : tiltedMap(progress, pivot, viewport.height);
   let frameId = 0;
   const release = (): void => {
     cancelAnimationFrame(frameId);
@@ -415,7 +428,7 @@ export function animatePerspective(
     sheet.style.transform = sheetStyle;
     for (const { element, title } of cards) { element.style.removeProperty("transform-origin"); element.style.removeProperty("scale"); title?.style.removeProperty("opacity"); }
     for (const element of fading.keys()) { element.style.removeProperty("opacity"); element.style.removeProperty("box-shadow"); }
-    for (const element of [...ties, ...directories.flatMap(({ parts }) => parts), ...lines ? [lines] : []]) element.style.removeProperty("opacity");
+    for (const element of [...ties, ...directories.flatMap(({ parts }) => parts), ...lines ? [lines] : []]) { element.style.removeProperty("opacity"); element.style.removeProperty("translate"); }
     canvas.width = 0;
     if (room) room.walls.width = room.scene.width = 0;
   };
@@ -440,10 +453,15 @@ export function animatePerspective(
     // The lines are the plan's own until they gather, and then they are drawn from ball to ball above it.
     if (lines) lines.style.opacity = fold > 0 ? "0" : "";
     for (const tie of ties) tie.style.opacity = String(1 - fold);
+    const under = keepsStill && floors ? floorAt(progress).project(pivot) : pivot, lying = new DOMMatrixReadOnly(sheet.style.transform);
+    const slid = new DOMMatrixReadOnly([lying.a, lying.b, lying.c, lying.d, 0, 0]).inverse().transformPoint({ x: under.x - pivot.x, y: under.y - pivot.y });
     for (const { parts, x, y, scale, mirrored, depth, directory, wall } of directories) {
       // The ground inside the wall is the floor its walls rise from: it stays until they stand.
       const presence = wall && room ? 1 - transitionEase((progress - .46) / .2) : directoryOpacity(progress, depth, levels);
-      for (const part of parts) part.style.opacity = String(presence);
+      for (const part of parts) {
+        part.style.opacity = String(presence);
+        if (wall && keepsStill) part.style.translate = `${mirrored ? -slid.x : slid.x}px ${slid.y}px`;
+      }
       const outline = outlines.get(directory);
       if (outline && t > .4) {
         const points = presence === 1 ? [] : outline.map(p => plane.project({ x: x + p.x * (mirrored ? -scale : scale), y: y + p.y * scale }));

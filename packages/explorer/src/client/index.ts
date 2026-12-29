@@ -407,6 +407,10 @@ interface ArrivalForward {
 
 const SCAN_TAG_PATTERN = /^[0-9a-f]{8}$/u;
 const COMMIT_HEX_PATTERN = /^[0-9a-f]{7,64}$/u;
+/** A room that takes longer than this to draw once is not led through (the measure by which 3D is called slow, `DrawDelay`). */
+const SLOW_ROOM_MS = 500;
+/** How long the hand rests before a room is made ready that nobody has asked for yet. */
+const STILL_HAND_MS = 900;
 
 function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mountOptions: MountExplorerOptions): () => void {
   const lifecycle = new AbortController();
@@ -762,6 +766,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (before === undefined && threeDControlsBuilt) threeDAnswered(offered);
     return offered && !threeDLost;
   };
+  /** Whether a room takes so long to draw here that one is not led through it: the wheel then leads from the plan straight to the board, where there is one. */
+  let roomsAreSlow = false;
+  /** Whether stepping back from a plan leads into its room, as far as is known without asking the browser. */
+  const roomsLead = (): boolean => threeDNotRefused() && !roomsAreSlow;
   /** Whether 3D is to be offered as things stand: yes until the browser has been asked and said no, or holds it back. */
   const threeDNotRefused = (): boolean => webglKnown() !== false && !threeDLost;
 
@@ -1312,7 +1320,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     readingLinks: { files, nodesById, bundledMarkdown },
     referencesFor: link => references.forLink(link, pathReference),
     lay: floor => layFloor(floor),
-    stepsBack: () => insideOf() !== undefined,
+    stepsBack: () => insideOf() !== undefined || roomsLead(),
     onOpenReference: line => openReference(line),
     onReadTarget: (target, fragment) => {
       openInspection(target);
@@ -2001,7 +2009,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     },
     onOpenThing: openThingInLocalMap,
     onNearer: name => passage.nearer(name),
-    onApproach: ({ name, folder }) => makeRoom(name, folder),
+    onApproach: ({ name, folder }) => makeRoom(name, true, folder),
     leftJustNow: () => passage.leftJustNow(),
     onOpenDoor: openDoorInLocalMap,
     carriesQuestion,
@@ -2044,9 +2052,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const building = thingHolding(file), stands = building === undefined || building === insideOf() ? undefined : document.querySelector(`#view-world .w-piece[data-piece="${CSS.escape(building)}"]`)?.getBoundingClientRect();
       return stands?.width ? { x: stands.x + stands.width / 2, y: stands.y + stands.height / 2 } : null;
     },
-    rooms: () => threeDOffered(),
+    rooms: () => threeDOffered() && !roomsAreSlow,
     roomReady: () => {
-      if (state.view === "map" && state.perspective === "2d") makeRoom("");
+      if (state.view === "map" && state.perspective === "2d") makeRoom("", true);
       return Boolean(roomAhead?.ready && roomAhead.of === "");
     },
     turn: hand => {
@@ -4126,10 +4134,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    * The room that a person may turn to next, being made ready or standing ready: that of the plan that is shown (""), or
    * of the building that the wheel comes nearer to. None once anything that is asked has changed.
    */
-  let roomAhead: { of: string; ready: boolean } | null = null, roomTimer = 0;
-  function makeRoom(of: string, folder?: string): void {
-    if (roomAhead?.of === of || changingPerspective || !threeDOffered()) return;
-    const mine = { of, ready: false }, view = state.view, start = performance.now();
+  let roomAhead: { of: string; ready: boolean; asked: boolean } | null = null, roomTimer = 0;
+  /** @param asked whether somebody is on their way to it now; else it is made in what time the page has left. */
+  function makeRoom(of: string, asked: boolean, folder?: string): void {
+    if (roomAhead?.of === of) { roomAhead.asked ||= asked; return; }
+    if (changingPerspective || !threeDOffered() || roomsAreSlow) return;
+    const mine = { of, ready: false, asked }, view = state.view, start = performance.now();
     roomAhead = mine;
     const asking = folder === undefined ? undefined : (render: () => void): void => {
       const { held, selectedNode } = state;
@@ -4137,21 +4147,26 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       state.selectedNode = null;
       try { render(); } finally { state.held = held; state.selectedNode = selectedNode; }
     };
-    void forceGraphView.prepare(() => roomAhead === mine && state.view === view && !changingPerspective, asking).then(ready => {
+    void forceGraphView.prepare(() => roomAhead === mine && state.view === view && !changingPerspective, asking, () => mine.asked ? 0 : performance.now() - handMoved < 300 ? 250 : 34).then(drawing => {
+      if (drawing !== null && drawing > SLOW_ROOM_MS) roomsAreSlow = true;
       if (roomAhead !== mine) return;
-      mine.ready = ready;
+      mine.ready = drawing !== null && !roomsAreSlow;
       performance.measure("live-docs:room-ahead", { start });
       // A hand that has stepped back from the plan meanwhile goes on.
       if (!of) localView.restand();
     });
   }
-  /** Once a plan has stood still for a while its room is made ready, so that the way through it waits for nothing. */
+  /** When the hand last did anything. */
+  let handMoved = 0;
+  for (const kind of ["pointermove", "pointerdown", "wheel", "keydown"]) window.addEventListener(kind, () => { handMoved = performance.now(); }, { capture: true, passive: true, signal: lifecycle.signal });
+  /** Once a plan and the hand over it have both been still for a while its room is made ready, so that the way through it waits for nothing. */
   function makeRoomSoon(): void {
     window.clearTimeout(roomTimer);
-    if (state.view !== "map" || state.perspective !== "2d" || !hasWorldMapBoard() || webglKnown() === false) return;
-    roomTimer = window.setTimeout(() => whenIdle(() => {
-      if (state.view === "map" && state.perspective === "2d" && !document.hidden) makeRoom("");
-    }, 2_000), 900);
+    if (state.view !== "map" || state.perspective !== "2d" || !roomsLead()) return;
+    roomTimer = window.setTimeout(() => {
+      if (performance.now() - handMoved < STILL_HAND_MS) { makeRoomSoon(); return; }
+      whenIdle(() => { if (state.view === "map" && state.perspective === "2d" && !document.hidden) makeRoom("", false); }, 2_000);
+    }, STILL_HAND_MS);
   }
   let changingPerspective = false, byHand = false, passingThrough = false;
   let pendingPerspective: (() => void) | null = null;

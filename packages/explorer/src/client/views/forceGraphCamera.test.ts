@@ -23,6 +23,7 @@ import {
   SPATIAL_REST_AZIMUTH,
   SPATIAL_REST_ELEVATION,
   spatialRestCameraPosition,
+  slideFromUnder,
   stepBackFactor,
   subjectCentroid,
   towardWhole,
@@ -534,6 +535,25 @@ describe("a pressed ball that stays under the hand", () => {
     expect(seen(about, stepped).distanceTo(seen(about, camera))).toBeLessThan(.02);
     expect(seen(all[1].center, stepped).x).toBeGreaterThan(-1);
     expect(seen(all[1].center, stepped).x).toBeLessThan(-.9);
+  });
+
+  it("comes as near as shows them all where it is let, and no nearer than that", () => {
+    const small = [ball(60, 20, 0), ball(52, 20, 0)], factor = stepBackFactor(camera, about, small, viewport, 4, .05);
+    expect(factor).toBeLessThan(.5);
+    expect(factor).toBeGreaterThan(.05);
+    // A little nearer, and one of them would be out of view.
+    const at = (share: number): PerspectiveCamera => { const from = new Vector3(about.x, about.y, about.z), stepped = camera.clone(); stepped.position.copy(from.clone().addScaledVector(camera.position.clone().sub(from), share)); stepped.updateMatrixWorld(); return stepped; };
+    expect(stepBackFactor(at(factor * 1.01), about, small, viewport)).toBe(1);
+    expect(stepBackFactor(at(factor * .97), about, small, viewport)).toBeGreaterThan(1);
+    expect(stepBackFactor(camera, about, small, viewport, 4, .6)).toBe(.6);
+    expect(stepBackFactor(camera, about, [ball(-5000, 0, 0)], viewport, 3, .1)).toBe(3);
+  });
+
+  it("slides the least that brings what it is joined to out from under a panel in the corner", () => {
+    const panel = { left: 16, right: 416, top: 324, bottom: 724 };
+    expect(slideFromUnder(panel, [{ x: 500, y: 600, radius: 10 }, { x: 200, y: 300, radius: 10 }])).toEqual({ x: 0, y: 0 });
+    expect(slideFromUnder(panel, [{ x: 330, y: 480, radius: 14 }, { x: 390, y: 700, radius: 4 }])).toEqual({ x: 100, y: 0 });
+    expect(slideFromUnder(panel, [{ x: 200, y: 340, radius: 10 }])).toEqual({ x: 0, y: -26 });
   });
 
   it("never steps back more than it may", () => {

@@ -110,10 +110,11 @@ export function towardWhole(near: { camera: CameraPoint; target: CameraPoint }, 
 
 /**
  * How many times as far the camera must stand from a point, that point staying where it is on the screen, for all these
- * spheres to come into view: 1 where they are in view already, and never more than `most`.
+ * spheres to come into view: 1 where they are in view already, and never more than `most`. With `least` below 1 it is
+ * as near as the camera can stand with all of them in view, and no nearer than that.
  */
 export function stepBackFactor(camera: PerspectiveCamera, about: CameraPoint, spheres: readonly CameraSphere[],
-  viewport: { width: number; height: number; insets: { left: number; right: number; top: number; bottom: number } }, most = 4): number {
+  viewport: { width: number; height: number; insets: { left: number; right: number; top: number; bottom: number } }, most = 4, least = 1): number {
   const axis = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyQuaternion(camera.quaternion);
   const right = axis(1, 0, 0), up = axis(0, 1, 0), ahead = axis(0, 0, -1), eye = camera.position;
   const along = (point: CameraPoint, from: CameraPoint, way: Vector3): number => (point.x - from.x) * way.x + (point.y - from.y) * way.y + (point.z - from.z) * way.z;
@@ -127,11 +128,19 @@ export function stepBackFactor(camera: PerspectiveCamera, about: CameraPoint, sp
     const [sx, sy, rx, ry] = [(x * back + part.x) / (far * across), (y * back + part.y) / (far * tangent), part.radius / (far * across), part.radius / (far * tangent)];
     return sx - rx >= left && sx + rx <= rightmost && sy - ry >= bottom && sy + ry <= top;
   });
-  if (holds(1)) return 1;
+  if (holds(least)) return least;
   if (!holds(most)) return most;
-  let [near, far] = [1, most];
+  let [near, far] = least < 1 && holds(1) ? [least, 1] : [1, most];
   for (let i = 0; i < 20; i++) { const middle = (near + far) / 2; if (holds(middle)) far = middle; else near = middle; }
   return far;
+}
+
+/** By how much the least a picture must slide, to the right or up, for none of these to lie under a panel in the lower left corner. */
+export function slideFromUnder(panel: { left: number; right: number; top: number; bottom: number }, things: readonly { x: number; y: number; radius: number }[]): { x: number; y: number } {
+  const under = things.filter(({ x, y, radius }) => x + radius > panel.left && x - radius < panel.right && y + radius > panel.top && y - radius < panel.bottom);
+  if (!under.length) return { x: 0, y: 0 };
+  const right = Math.max(...under.map(({ x, radius }) => panel.right - x + radius)), up = Math.max(...under.map(({ y, radius }) => y + radius - panel.top));
+  return right <= up ? { x: right, y: 0 } : { x: 0, y: -up };
 }
 
 /** Maximum visible straight edges evaluated by {@link clearLandingSightlines} so dense scenes stay untouched. */

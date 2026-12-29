@@ -9,7 +9,7 @@ import { spatialScope } from "../../packages/explorer/src/client/views/forceGrap
 import { allocatePictureUnits, bodyShape, DRAWN_FILES, MIN_NESTED_LEVEL_SCALE, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
-import { openTuning } from "./shell-nav";
+import { openTuning, takeBoardAway } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -143,6 +143,8 @@ test("a click on a bubble opens its directory: its hub stands with its files and
   await observeGraph(page);
   await choose(page, "skin", 1);
   await page.clock.install();
+  // Without a board, so that the systems stand in one room.
+  await takeBoardAway(page);
   await page.goto(entry(ESTATE));
   const before = await expectedCells(page, 1, [], ESTATE), after = await expectedCells(page, 1, ["Portal"], ESTATE);
   const id = directoryNodeId("Portal");

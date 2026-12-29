@@ -2,7 +2,7 @@
 import { Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { createSpatialMembranes, type MembraneSceneInput } from "./forceGraphMembranes";
+import { createSpatialMembranes, type MembraneSceneInput, type SpatialMembranes } from "./forceGraphMembranes";
 import { MembraneDraw } from "./forceGraphRenderer";
 
 function scene(mode: "structure" | "flow", file: string): MembraneSceneInput {
@@ -19,19 +19,19 @@ function setup() {
   return { mesh, wires, draw: new MembraneDraw(mesh, wires) };
 }
 
+const skinned = (mesh: SpatialMembranes): string[] => mesh.captureSkins().flatMap(skin => skin.nodes.map(node => node.id));
+
 describe("membrane lifetime", () => {
   it.each(["structure", "flow"] as const)("hides %s immediately and installs only the final picture on release", mode => {
     const { draw, mesh, wires } = setup();
     const next = mode === "structure" ? "flow" : "structure";
     draw.sync(0, "first", () => scene(mode, "old"));
     expect(mesh.getState().visible).toBe(true);
-    expect(mesh.groupIndexOf("old")).toBe(0);
-    expect(mesh.captureSkins()).toHaveLength(1);
+    expect(skinned(mesh)).toEqual(["a", "old"]);
 
     draw.setDeferred(true, next);
     expect(mesh.getState()).toMatchObject({ mode: next, visible: false, drawCalls: 0, groupCount: 0 });
-    expect(mesh.groupIndexOf("old")).toBe(-1);
-    expect(mesh.captureSkins()).toEqual([]);
+    expect(skinned(mesh)).toEqual([]);
     expect(draw.membershipSig()).toBe("off");
     const collect = vi.fn(() => scene(next, "new"));
     draw.sync(1, "moving", collect);
@@ -43,8 +43,7 @@ describe("membrane lifetime", () => {
     draw.sync(1000, "final", collect);
     expect(collect).toHaveBeenCalledTimes(1);
     expect(mesh.getState()).toMatchObject({ mode: next, visible: true, drawCalls: 1 });
-    expect(mesh.groupIndexOf("old")).toBe(-1);
-    expect(mesh.groupIndexOf("new")).toBe(0);
+    expect(skinned(mesh)).toEqual(["a", "new"]);
     expect(wires).toHaveBeenCalledTimes(3);
     mesh.dispose();
   });
@@ -62,7 +61,7 @@ describe("membrane lifetime", () => {
     draw.sync(120, "next", collect);
     expect(draw.due(400)).toBe(false);
     expect(collect).toHaveBeenCalledTimes(1);
-    expect(mesh.groupIndexOf("replacement")).toBe(0);
+    expect(skinned(mesh)).toEqual(["a", "replacement"]);
     expect(draw.membershipSig()).not.toBe(first);
     mesh.dispose();
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ABOVE, backFrom, betweenSights, cameraAt, floorPlane, layPlan, openAt, wayBackOf, type FloorSeen } from "./passage";
+import { ABOVE, backFrom, betweenSights, cameraAt, floorPlane, keeping, layPlan, openAt, wayBackOf, type FloorSeen } from "./passage";
 import { project, REST_ELEVATION, type Camera } from "./worldMap/projection";
 
 const board: Camera = { theta: 0, phi: REST_ELEVATION };
@@ -95,5 +95,15 @@ describe("two sights of one floor", () => {
     expect(leant.project({ x: 600, y: 350 })).toEqual({ x: 300, y: 200 });
     expect(plane.incidence({ y: 0, z: 1 })).toBeCloseTo(1, 9);
     expect(leant.incidence({ y: 1, z: 0 })).toBeCloseTo(Math.cos(REST_ELEVATION), 9);
+  });
+
+  it("carry a sheet that leaves the floor so that one point of it stays where it is, leaning as the floor does", () => {
+    const pivot = { x: 200, y: 500 }, leant = floorPlane(from, to, pivot), sheet = keeping(leant, pivot), other = { x: 640, y: 130 };
+    expect(sheet.project(pivot).x).toBeCloseTo(200, 9);
+    expect(sheet.project(pivot).y).toBeCloseTo(500, 9);
+    for (const axis of ["x", "y"] as const) expect(sheet.project(other)[axis] - sheet.project(pivot)[axis]).toBeCloseTo(leant.project(other)[axis] - leant.project(pivot)[axis], 9);
+    expect(sheet.incidence({ y: 1, z: 0 })).toBe(leant.incidence({ y: 1, z: 0 }));
+    const { x, y } = leant.project(pivot);
+    expect(sheet.transform(1, 2)).toBe(`translate(${200 - x}px, ${500 - y}px) ${leant.transform(1, 2)}`);
   });
 });

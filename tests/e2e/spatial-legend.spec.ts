@@ -6,6 +6,7 @@ import type { SpatialDrawEntry } from "../../packages/explorer/src/client/views/
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { farthestPlan } from "./plan-zoom";
 import { choosePalette, closeKey, expectPlace, expectShownInKey, goToWorldMap, openKey, setDisplay } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
@@ -193,12 +194,12 @@ test("each row of the 2D key is a sample and two words at most across zoom level
   await page.goto(`/?s=${linkCode({ start: "cards", held: ["scripts/"], connections: true })}`);
   await still(page);
   const shown: Record<string, string[]> = {};
-  let pressed = 0;
-  for (const [phase, presses] of [["reading", 0], ["mid-zoom", 3], ["far-zoom", 7]] as const) {
-    for (; pressed < presses; pressed += 1) {
+  for (const phase of ["reading", "mid-zoom", "far-zoom"] as const) {
+    if (phase === "mid-zoom") for (let press = 0; press < 3; press += 1) {
       await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
       await still(page);
     }
+    if (phase === "far-zoom") await farthestPlan(page);
     // A press on the map's own buttons closes the key: it is opened for each reading.
     await openKey(page);
     const rows = await rowsOf(page, "#local-legend");

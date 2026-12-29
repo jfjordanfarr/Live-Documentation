@@ -4,6 +4,9 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { linkCode } from "./link-state";
 import { localMapSettled, panIntoView } from "./still-picture";
 
+/** A map this small turns into its room before it is as far out as the marks in the line need; where no 3D is drawn it goes on. */
+test.use({ launchOptions: { args: ["--disable-3d-apis"] } });
+
 /**
  * Hidden Files, a trial of 2026-11-17 behind Tuning → 2D Layout (the owner: "Could those be represented as cute little
  * cells that could be clicked on to expand them into fuller-sized nodes?"), updated 2026-12-01 so small cells are

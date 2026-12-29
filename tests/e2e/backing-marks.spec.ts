@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backdrop, contrastRatio, parseColour } from "./contrast";
 import { folderAddress, linkCode } from "./link-state";
+import { farthestPlan } from "./plan-zoom";
 import { parkPointer } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
@@ -190,15 +191,6 @@ test("a card a hover fades sheds its marks by their opacity", async ({ page }) =
   await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);
 });
 
-/** As far out as the picture is still read: one press more steps back from it, out to the board (passage.spec.ts). */
-async function zoomFarOut(page: Page): Promise<void> {
-  const map = page.locator("#view-map"), press = (name: string) => page.getByRole("button", { name, exact: true }).click().then(() => page.waitForTimeout(150));
-  for (let i = 0; i < 20 && !await map.evaluate(view => view.hasAttribute("data-stepped-back")); i++) await press("Zoom Out");
-  await press("Zoom In");
-  await expect(map).not.toHaveAttribute("data-stepped-back");
-  await localMapSettled(page);
-}
-
 /** A mark's line on screen: its width at the camera's scale, and its colour's contrast against what it stands on. */
 function lineOf(card: Marks, mark: "ring" | "doc"): { width: number; contrast: number } {
   const drawn = mark === "ring" ? card.ring : card.doc;
@@ -210,7 +202,7 @@ function lineOf(card: Marks, mark: "ring" | "doc"): { width: number; contrast: n
 test("at far zoom, the tests' ring and documented edge keep equal card-space stroke and stay clear of neighbouring cards", async ({ page }) => {
   test.setTimeout(120_000);
   await openGrid(page);
-  await zoomFarOut(page);
+  await farthestPlan(page);
   const { cards } = await readMarks(page);
   const rings = cards.filter(card => card.ring.drawn).map(card => ({ id: card.id, ...lineOf(card, "ring") }));
   const edges = cards.filter(card => card.doc.drawn).map(card => ({ id: card.id, ...lineOf(card, "doc") }));

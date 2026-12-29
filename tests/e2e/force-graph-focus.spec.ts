@@ -113,7 +113,7 @@ const PRESS_BOUND = 500;
 
 /**
  * The longest the page may leave a timer waiting from the press's return until the transition's layer goes, in
- * milliseconds: the switch's later work (the cards' copies, made in slices of 16 ms, and the transition's frames) must
+ * milliseconds: the switch's later work (reading the map in slices of 16 ms, and the transition's frames) must
  * leave the page answering. The fixed bundle's longest wait was 0.19 to 0.32 s on this machine (2026-11-08), where the 3D
  * picture's software renderer draws a frame in a few hundred milliseconds; before the fix the copies alone held the page
  * for seconds in one task.
@@ -178,9 +178,9 @@ async function timedPress(page: Page, label: "2D" | "3D") {
         titles[name.dataset.nodeId!] = name.textContent!;
         if (Number(name.style.opacity) > 0) names.add(name.dataset.nodeId!);
       }
-      const drawn = [...layer.querySelectorAll<HTMLElement>(".perspective-card")];
+      const drawn = [...document.querySelectorAll<HTMLElement>("#view-map.perspective-plan .node-card")].map(card => Number(getComputedStyle(card).scale));
       cards = Math.max(cards, drawn.length);
-      folding ||= drawn.some(card => Number(card.style.opacity) > 0 && Number(card.style.opacity) < 1);
+      folding ||= drawn.some(scale => scale > 0 && scale < 1);
       requestAnimationFrame(watch);
     };
     const channel = new MessageChannel(), started = performance.now();

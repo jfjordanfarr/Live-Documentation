@@ -3052,7 +3052,7 @@ export class LocalViewController implements LocalViewApi {
    */
   private updateZoomFloor(): void {
     const picture = this.zoomFrame && this.options.stepsBack?.() ? this.floorBox() : null, ladder = farthestScale(this.contentBounds, this.zoomFrame, this.readingReferenceScale);
-    // Where the picture is a building of the board, one can step back until one is at the board.
+    // Where the picture has a room, or is a building of the board, one can step back until one is there.
     const floor = picture ? this.wayBack(picture, this.zoomFrame!).far / Math.max(picture.width, picture.height) : ladder;
     this.runtime.zoomFloor = floor;
     const runtime = this.runtime, moving = runtime.isDragging || this.pinch !== null || runtime.mapInertiaFrame !== 0 || runtime.mapAnimationTarget !== null || !!this.stage?.move;

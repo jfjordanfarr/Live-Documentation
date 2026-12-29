@@ -85,6 +85,7 @@ import {
   frameCameraSpheres,
   middleSeen,
   towardWhole,
+  slideFromUnder,
   stepBackFactor,
   orbitCameraBy,
   panCameraBy,
@@ -143,7 +144,7 @@ import { collectMembraneGroups, openMembranePads } from "./forceGraphMembranes";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isCommunityShellId, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
+import { canExpandConnected, componentLandmarks, componentMembers, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isCommunityShellId, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
 import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, innerChamberSdf, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
@@ -180,6 +181,8 @@ const WRAPPER_BUDGET = 8;
 const PACKING_BUDGET = 24;
 /** How many times as far as shows what is in a room the camera may stand for its floor to be seen too. */
 const ROOM_BACK = 1.35;
+/** The nearest the camera comes by itself to what was pressed, as a share of how far it stood. */
+const COMES_NEARER = .1;
 /** The most things a picture may hold for every name in it to be said at rest, where they find room. */
 const NAMED_WHOLE = 24;
 /** The slice of the page's time that a picture made while another view is shown takes at once. */
@@ -561,10 +564,11 @@ export interface ForceGraphViewApi {
   revealForTransition(nodeIds: readonly string[]): void;
   whenReady(): Promise<void>;
   /**
-   * Brings a picture to rest and into its frame while another view is shown, for as long as it is wanted; says whether it
-   * got there. It is the picture of what is asked while `asking` runs what it is given.
+   * Brings a picture to rest and into its frame while another view is shown, for as long as it is wanted, and tells
+   * how long it took to draw then; null where it did not get there. It is the picture of what is asked while `asking`
+   * runs what it is given. `pause` says how many milliseconds the page has for itself between two slices.
    */
-  prepare(wanted: () => boolean, asking?: (render: () => void) => void): Promise<boolean>;
+  prepare(wanted: () => boolean, asking?: (render: () => void) => void, pause?: () => number): Promise<number | null>;
   /** Stand the camera where it frames the picture, at once. */
   standFramed(): void;
   /** Go on by the wheel, as a hand on the picture would: back where it is positive. */
@@ -2847,11 +2851,18 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   /** What a hand has pressed, and where in the view it stood then, as shares of it: it stays there while the picture changes round it. */
-  let underHand: { id: string; at: { x: number; y: number } } | null = null;
+  let underHand: { id: string; at: { x: number; y: number }; nears: boolean; returns: boolean; left: number } | null = null;
+  /** How many times nearer the camera has come to what was pressed last, and stands still: a second press there takes it back as far. */
+  let pressedLast = { id: "", nearer: 1 };
 
-  /** Whatever is pressed stays under the hand, and the camera steps back from it only as far as shows what it is wired to. */
+  /**
+   * Whatever is pressed stays under the hand. The camera steps back from it only as far as shows what it is wired to, and
+   * comes nearer only where the whole picture would stand less than half as large as it can, as when one group is pressed
+   * among all of them.
+   */
   function keepUnderHand(id: string, at: { x: number; y: number }): void {
-    underHand = { id, at };
+    underHand = { id, at, nears: false, returns: pressedLast.id === id, left: pressedLast.nearer };
+    pressedLast = { id, nearer: 1 };
     following = false;
     trackingLocked = false;
     trackingAnchor = null;
@@ -2865,19 +2876,40 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (!instance || !underHand || !node || !Number.isFinite(node.x) || !(camera instanceof PerspectiveCamera)) { underHand = null; return; }
     const point = { x: node.x!, y: node.y!, z: node.z! }, { target } = instance.controls() as { target: Vector3 };
     alignSubject(point, underHand.at);
-    const wired = new Set([underHand.id]), scale = spatialSizeScale(target, camera, instance.height(), state.tuning.forceGraph.nodeZoomResistance), { nodes, links } = instance.graphData();
+    const wired = new Set<string>(), scale = spatialSizeScale(target, camera, instance.height(), state.tuning.forceGraph.nodeZoomResistance), { nodes, links } = instance.graphData();
     for (const link of links) if (linkVisibleFn(link)) {
       const [a, b] = [resolveLinkEndpoint(link.source), resolveLinkEndpoint(link.target)];
       if (a === underHand.id) wired.add(b); else if (b === underHand.id) wired.add(a);
     }
-    const insets = cameraInsets(), margin = 28;
-    const back = stepBackFactor(camera, point, nodes.filter(each => wired.has(each.id) && Number.isFinite(each.x)).map(each => ({ center: { x: each.x!, y: each.y!, z: each.z! }, radius: visualWorldRadiusOf(each, scale) })),
-      { width: instance.width(), height: instance.height(), insets: { left: insets.left + margin, right: insets.right + margin, top: insets.top + margin, bottom: insets.bottom + margin } });
-    if (back > 1.002) {
-      const { x, y, z } = target, next = wheelZoomCamera(instance.cameraPosition(), { x, y, z }, point, Math.log(back) * dampedFollowAlpha(dtMs, 160, reducedMotion) / .0015);
+    const insets = cameraInsets(), margin = 28, frame = requireElement("graph-svg").getBoundingClientRect(), panel = document.getElementById("small-panel")?.getBoundingClientRect();
+    const viewport = { width: instance.width(), height: instance.height(), insets: { left: insets.left + margin, right: insets.right + margin, top: insets.top + margin, bottom: insets.bottom + margin } };
+    const pressed = underHand.id, spheres = nodes.filter(each => each.id !== pressed && Number.isFinite(each.x)).map(each => ({ id: each.id, center: { x: each.x!, y: each.y!, z: each.z! }, radius: visualWorldRadiusOf(each, scale) }));
+    let back = underHand.returns ? underHand.left : stepBackFactor(camera, point, spheres.filter(({ id }) => wired.has(id)), viewport);
+    const whole = !packing.size && reveal.shown >= reveal.order.length;
+    if (!underHand.returns && back <= 1.002 && whole && spheres.length) {
+      const nearest = ROOM_BACK * stepBackFactor(camera, point, spheres, viewport, 4, COMES_NEARER / ROOM_BACK);
+      underHand.nears ||= nearest < .5;
+      if (underHand.nears) back = Math.min(1, nearest);
+    }
+    // It leaves the hand only for what would lie under the panel that tells of it, and by the least.
+    const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    const slide = panel?.width ? slideFromUnder({ left: panel.left - frame.left, right: panel.right - frame.left + margin, top: panel.top - frame.top - margin, bottom: panel.bottom - frame.top }, spheres.filter(({ id }) => wired.has(id)).map(({ center: { x, y, z }, radius }) => {
+      const at = instance.graph2ScreenCoords(x, y, z), edge = instance.graph2ScreenCoords(x + right.x * radius, y + right.y * radius, z + right.z * radius);
+      return { ...at, radius: Math.hypot(edge.x - at.x, edge.y - at.y) };
+    })) : { x: 0, y: 0 };
+    const slides = Math.hypot(slide.x, slide.y) > 1;
+    if (slides) {
+      const part = dampedFollowAlpha(dtMs, 160, reducedMotion);
+      underHand.at = { x: underHand.at.x + part * slide.x / frame.width, y: underHand.at.y + part * slide.y / frame.height };
+      alignSubject(point, underHand.at);
+    }
+    if (Math.abs(Math.log(back)) > .002) {
+      const { x, y, z } = target, way = Math.log(back) * dampedFollowAlpha(dtMs, 160, reducedMotion), next = wheelZoomCamera(instance.cameraPosition(), { x, y, z }, point, way / .0015);
       instance.cameraPosition(next.camera, next.target);
       alignSubject(point, underHand.at);
-    } else if (!simulationRunning && !packing.size && reveal.shown >= reveal.order.length) underHand = null;
+      underHand.left /= Math.exp(way);
+      pressedLast.nearer /= Math.exp(way);
+    } else if (!simulationRunning && whole && !slides) underHand = null;
   }
 
   function placeSubjectAnchor(todayId: string, anchor: { x: number; y: number }): void {
@@ -3423,7 +3455,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         framing = useSavedBearing && landingBearingDir
           ? frameAlongBearing(landingBearingDir)
           : frameCameraSpheres(camera, spheres, viewport, frameMargin, centered);
-        const whole = room && framing && frameCameraSpheres(camera, room, viewport, frameMargin, middleSeen(camera, room));
+        // The subject stays in the middle.
+        const whole = room && framing && frameCameraSpheres(camera, room, viewport, frameMargin, centered ?? middleSeen(camera, room));
         if (whole && framing) framing = towardWhole(framing, whole, ROOM_BACK);
         if (framing && needLandingSightline) {
           landingSightlineApplied = true;
@@ -6668,6 +6701,18 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       return pinnedScope.has(a) && pinnedScope.has(b);
     };
+    /** The balls that use one another, directly or through others, numbered: at rest the lines between them are counted, not drawn. */
+    const clusters = new Map<string, number>();
+    if (state.spatialLayout === "flow" && wrapping()) {
+      const isBall = (id: string): boolean => { const node = liveNodes.get(id); return node !== undefined && node.shellFiles === undefined && !wrapped.has(id); };
+      const beside = connectedNeighbours(graphNodes, graphLinks, link =>
+        isReferenceLink(link) && isBall(resolveLinkEndpoint(link.source)) && isBall(resolveLinkEndpoint(link.target)));
+      let number = 0;
+      for (const group of componentMembers(beside).values()) {
+        if (group.length > 1) for (const id of group) clusters.set(id, number);
+        number++;
+      }
+    }
     const computeWirePolicy = (
       link: ForceGraphLink,
       onPath: boolean,
@@ -6677,14 +6722,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     ): "normal" | "trail" | "whisper" | "hide" => {
       if (state.spatialLayout !== "flow" || onPath || !isReferenceLink(link)) return "normal";
       const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
-      const gA = wrapping() ? (forceGraphInstance?.membraneGroupOf(a) ?? -1) : -1;
-      const intra = gA >= 0 && gA === (forceGraphInstance?.membraneGroupOf(b) ?? -1);
+      const cluster = clusters.get(a), intra = cluster !== undefined && cluster === clusters.get(b);
       if (hovered) {
         if (a === hovered || b === hovered) return "normal";
-        if (intra) {
-          const hoveredGroup = forceGraphInstance?.membraneGroupOf(hovered) ?? -1;
-          return gA === hoveredGroup ? "whisper" : (showConns ? "whisper" : "hide");
-        }
+        if (intra) return cluster === clusters.get(hovered) || showConns ? "whisper" : "hide";
         return "normal";
       }
       if (engaged.ids.size > 0) {
@@ -7147,6 +7188,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       focusMotion = null;
       subjectAnchor = null;
       underHand = null;
+      pressedLast = { id: "", nearer: 1 };
       zoomMotion = null;
       if (releaseTracking) {
         trackingLocked = false;
@@ -7858,9 +7900,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * The picture comes to rest unseen, so that whoever turns to it finds it standing (the owner, December 27). It takes
    * slices of the page's time and gives way between them. Its motion is the one a person would watch, tick for tick, but
    * for the pieces it enters in, one a tick as it does headlessly; and it is drawn twice, for what only a drawing builds.
+   *
+   * @param wanted whether it still is; @param pause how many milliseconds the page has for itself between two slices.
+   * @returns how long the picture took to draw, in milliseconds; null where none came of it.
    */
-  async function prepare(wanted: () => boolean, asking: (render: () => void) => void = run => run()): Promise<boolean> {
-    if (active || signal.aborted) return active;
+  async function prepare(wanted: () => boolean, asking: (render: () => void) => void = run => run(), pause: () => number = () => 0): Promise<number | null> {
+    const shown = (): number | null => active ? 0 : null;
+    if (active || signal.aborted) return shown();
     const renderAside = (): void => { preparing = true; try { asking(render); } finally { preparing = false; } };
     renderAside();
     const going = (): boolean => wanted() && !active && !signal.aborted;
@@ -7870,7 +7916,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       while (!rests && performance.now() < until) {
         if (packing.size) { if (packBodies()) renderAside(); continue; }
         // Where nothing is to be drawn there is no picture.
-        if (!forceGraphInstance) return false;
+        if (!forceGraphInstance) return null;
         if (simulationRunning) simulation.tick();
         spheresOnScreen = forceGraphInstance.graphData().nodes.length;
         grow();
@@ -7884,15 +7930,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         forceGraphInstance!.draw(pictureRevision);
         standFramed();
         pictureChanged();
+        await forceGraphInstance!.drawn();
+        const drawing = performance.now();
         forceGraphInstance!.draw(pictureRevision);
         await forceGraphInstance!.drawn();
         ready = true;
         for (const resolve of readyWaiters.splice(0)) resolve();
-        return true;
+        return performance.now() - drawing;
       }
-      await new Promise(resolve => setTimeout(resolve));
+      await new Promise(resolve => setTimeout(resolve, pause()));
     }
-    return active;
+    return shown();
   }
 
   function standFramed(): void {

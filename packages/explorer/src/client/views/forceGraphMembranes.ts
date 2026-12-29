@@ -94,7 +94,6 @@ export interface SpatialMembranes {
   setDoubleRuleDirs(dirs?: ReadonlySet<string>): boolean;
   syncGeometry(input: MembraneSceneInput): void;
   syncAlphas(alphaOf: (nodeId: string) => number, includeHub?: (hubId: string, directoryPath: string) => boolean, camera?: Camera): boolean;
-  groupIndexOf(nodeId: string): number;
   /** The skins round open folders that survived the mesh budget and are visible in the submitted picture. */
   captureSkins(): readonly MembraneGroup[];
   getState(): SpatialMembranesState;
@@ -319,12 +318,9 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     }
   };
 
-  const memberGroups = new Map<string, number>();
-
   const syncGeometry = (input: MembraneSceneInput): void => {
     currentMode = input.mode;
     drawn = [];
-    memberGroups.clear();
     if (!input.enabled || input.groups.length === 0) {
       currentRanges = [];
       groupBounds = [];
@@ -343,13 +339,6 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     vertexCount = built.positions.length / 3;
     triangleCount = built.indices.length / 3;
     lastBuildMs = built.buildMs;
-    for (let g = 0; g < built.ranges.length; g++) {
-      const range = built.ranges[g];
-      for (let m = 0; m < range.alphaMemberIds.length; m++) {
-        memberGroups.set(range.alphaMemberIds[m], range.groupIndex);
-      }
-      if (range.hubId !== undefined) memberGroups.set(range.hubId, range.groupIndex);
-    }
 
     if (built.ranges.length === 0 || built.indices.length === 0) {
       geometry.setDrawRange(0, 0);
@@ -447,15 +436,13 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
     drawCalls: mesh.visible ? 1 : 0
   });
 
-  const groupIndexOf = (nodeId: string): number => (mesh.visible ? (memberGroups.get(nodeId) ?? -1) : -1);
   const captureSkins = (): readonly MembraneGroup[] => mesh.visible ? drawn.filter((_, index) => groupAlphas[index] > 0) : [];
 
   const dispose = (): void => {
-    memberGroups.clear();
     mesh.removeFromParent();
     geometry.dispose();
     material.dispose();
   };
 
-  return { setPalette, setDoubleRuleDirs, syncGeometry, syncAlphas, groupIndexOf, captureSkins, getState, dispose };
+  return { setPalette, setDoubleRuleDirs, syncGeometry, syncAlphas, captureSkins, getState, dispose };
 }

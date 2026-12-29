@@ -810,16 +810,23 @@ describe("the reveal of a picture", () => {
 describe("a folder draws its own together in Flow (2026-12-28)", () => {
   const tuning = getDefaultTuning().forceGraph;
   const things: SpatialNode[] = [...["src/a.ts", "src/b.ts", "src/view/c.ts", "src/view/d.ts", "docs/e.md"].map(id => ({ id, publicSymbols: [] })),
-    { id: "shell:docs", codeRelativePath: "docs", publicSymbols: [], shellFiles: 9 }, { id: "community:x", codeRelativePath: "src/a.ts", publicSymbols: [], shellFiles: 9 }] as SpatialNode[];
+    { id: "shell:docs", codeRelativePath: "docs", publicSymbols: [], shellFiles: 9 }] as SpatialNode[];
   const radii = things.map(node => spatialNodeRadius(node, tuning));
 
-  it("gathers what each folder holds, a closed folder with the files beside it, and no group of files that use one another", () => {
+  it("gathers what each folder holds, a closed folder with the files beside it", () => {
     const gathers = folderGathers(things, radii, tuning);
     expect(gathers.map(({ members }) => members.map(i => things[i].id))).toEqual([["docs/e.md", "shell:docs"], ["src/a.ts", "src/b.ts", "src/view/c.ts", "src/view/d.ts"], ["src/view/c.ts", "src/view/d.ts"]]);
     // It lets them stand as wide as the ball that they would fill.
     for (const { members, reach } of gathers) expect(reach).toBeGreaterThan(Math.max(...members.map(i => radii[i])));
     expect(spatialFieldOf(things, [], tuning, "flow").gathers).toHaveLength(3);
     expect(spatialFieldOf(things, [], tuning, "structure").gathers).toHaveLength(0);
+    // Without skins there is nothing to gather them for.
+    expect(spatialFieldOf(things, [], { ...tuning, groupWrappers: "off" }, "flow").gathers).toHaveLength(0);
+  });
+
+  it("gathers no folder where something stands for a group of files that use one another, whose files are of these folders too", () => {
+    expect(spatialFieldOf(things, [], tuning, "flow", node => node.id === "src/view/d.ts" ? 40 : undefined).gathers).toHaveLength(0);
+    expect(spatialFieldOf([...things, { id: "community:x", codeRelativePath: "src/a.ts", publicSymbols: [], shellFiles: 9 } as SpatialNode], [], tuning, "flow").gathers).toHaveLength(0);
   });
 
   it("brings files of one folder nearer that nothing joins", () => {

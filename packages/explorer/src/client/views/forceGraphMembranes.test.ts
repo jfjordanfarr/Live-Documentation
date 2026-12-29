@@ -155,11 +155,12 @@ describe("3D electron-density membranes (2026-12-14)", () => {
 
   it("draws one skin round each folder in Flow, one in another as the plan's outlines are, whatever uses what", () => {
     const at = (path: string, x: number, more: Partial<MembraneCollectNode> = {}): MembraneCollectNode => ({ id: path, x, y: 0, z: 0, radius: 5, codeRelativePath: path, enabled: true, ...more });
-    const groups = collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(["src/seed.ts", "shell:src/lib", "community:hub"]), nodes: [
+    const nodes = [
       at("src/a.ts", 0), at("src/b.ts", 20), at("src/view/c.ts", 60), at("src/view/d.ts", 80), at("docs/deep/e.md", 200), at("solo.ts", -80), at("src/hidden.ts", 40, { enabled: false }),
-      // What stands for files that use one another is of no folder; the rest of a folder, drawn closed, stands in it.
-      at("src/seed.ts", 300), { ...at("src/x.ts", 330, { shellFiles: 9, radius: 30 }), id: "community:hub" }, { ...at("src/lib", 120, { shellFiles: 12, radius: 18 }), id: "shell:src/lib" }
-    ] });
+      // The rest of a folder, drawn closed, stands in it.
+      { ...at("src/lib", 120, { shellFiles: 12, radius: 18 }), id: "shell:src/lib" }
+    ];
+    const groups = collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(["shell:src/lib"]), nodes });
     expect(groups.map(({ directoryPath, nodes }) => [directoryPath, nodes.map(({ id }) => id)])).toEqual([
       ["src", ["shell:src/lib", "src/a.ts", "src/b.ts", "src/view/c.ts", "src/view/d.ts"]], ["src/view", ["src/view/c.ts", "src/view/d.ts"]]
     ]);
@@ -170,6 +171,9 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(pads.get("src/view/c.ts")).toBeGreaterThan(1.5 * pads.get("src/a.ts")!);
     expect(pads.get("shell:src/lib")).toBe(pads.get("src/a.ts"));
     expect(view.nodes.every(({ within }) => within === 0)).toBe(true);
+    // What stands for files that use one another has files of these folders too, so that none of them is all here.
+    for (const seed of [at("src/seed.ts", 300), { ...at("src/x.ts", 330, { shellFiles: 9, radius: 30 }), id: "community:hub" }])
+      expect(collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(["shell:src/lib", seed.id]), nodes: [...nodes, seed] })).toEqual([]);
     // A folder that holds everything here is the room, and one file makes no skin.
     expect(collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(), nodes: [at("src/a.ts", 0), at("src/b.ts", 20)] })).toEqual([]);
   });

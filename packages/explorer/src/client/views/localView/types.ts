@@ -87,7 +87,7 @@ export interface LocalViewOptions {
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
   /** The picture lies among what is round it, told where its camera has it: the CSS transform that lays it there, or null where it stands in the plane of the screen. */
   lay?: (floor: FloorView) => string | null;
-  /** Whether one can step back from the picture until it is a building of the board, which then sets the farthest zoom. */
+  /** Whether one can step back from the picture into its room or until it is a building of the board, which then sets the farthest zoom. */
   stepsBack?: () => boolean;
   testCoverage: TestCoverageMap;
   /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */

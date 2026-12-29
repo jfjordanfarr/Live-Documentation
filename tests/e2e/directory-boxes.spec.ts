@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { folderAddress, linkCode } from "./link-state";
+import { farthestPlan } from "./plan-zoom";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -57,11 +58,8 @@ const read = (page: Page) => page.evaluate(() => {
   return { k, out };
 });
 
-const ZOOM_STEPS: ReadonlyArray<{ press: number; name: "reading" | "mid" | "far" }> = [
-  { press: 0, name: "reading" },
-  { press: 3, name: "mid" },
-  { press: 7, name: "far" }
-];
+/** At reading size, one press of Zoom Out from there, and as far out as the plan is read. */
+const SCALES = ["reading", "mid", "far"] as const;
 
 for (const picture of PICTURES) {
   test(`${picture.name}: at every zoom scale each directory's box, label and controls keep their layout size`, async ({ page }) => {
@@ -75,16 +73,13 @@ for (const picture of PICTURES) {
     await localMapStill(page);
     const readings: Record<string, Reading> = {};
     const scales: Record<string, number> = {};
-    for (let press = 0; press <= 7; press++) {
-      if (press) {
-        await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-        await localMapStill(page);
-      }
-      const step = ZOOM_STEPS.find(candidate => candidate.press === press);
-      if (!step) continue;
+    for (const name of SCALES) {
+      if (name === "mid") await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
+      if (name === "far") await farthestPlan(page);
+      await localMapStill(page);
       const { k, out } = await read(page);
-      readings[step.name] = out;
-      scales[step.name] = k;
+      readings[name] = out;
+      scales[name] = k;
     }
     expect(scales.reading, "Zoom Out shrinks scale from reading to mid").toBeGreaterThan(scales.mid);
     expect(scales.mid, "Zoom Out shrinks scale from mid to far").toBeGreaterThan(scales.far);

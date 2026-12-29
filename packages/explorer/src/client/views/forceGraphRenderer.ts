@@ -484,8 +484,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     }
     return this;
   }
-  /** Rendered membrane group index for `nodeId` (`-1` when absent or membranes hidden). */
-  membraneGroupOf(nodeId: string): number { return this.membranes.groupIndexOf(nodeId); }
   /** The skins round open folders that the picture shows now. */
   openSkins(): readonly MembraneGroup[] { return this.membranes.captureSkins(); }
   /** Signature of the currently built membrane membership, updated whenever rendered membrane groups change. */

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { type LinkAsk, linkCode, rowAddress } from "./link-state";
+import { farthestPlan } from "./plan-zoom";
 import { openKey } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
@@ -114,7 +115,7 @@ test("zoomed far out, wires keep their resting opacity without any glow", async 
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
   });
   await open(page, estate({ held: [rowAddress(payment, "PaymentService")] }), payment);
-  await zoomOut(page, 7);
+  await farthestPlan(page);
   // A line that may not belong to what is pinned is faint on purpose, at every distance.
   const drawn = (await wires(page)).filter(wire => !wire.classes.some(name => ["bundle-run", "thing-line--maybe"].includes(name)));
   expect(drawn.length, "wires remain drawn at far zoom").toBeGreaterThan(0);

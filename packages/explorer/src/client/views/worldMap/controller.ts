@@ -3896,6 +3896,11 @@ export class WorldMapController {
     }
     if (before.open !== view.open) this.openInside();
     if (k === scale) this.panCamera(); else this.applyCamera();
+    if (view.open < 1) return;
+    // As large as it lies round a room, soft shadows made each picture of a glide take three times as long.
+    this.world.classList.add("turning");
+    window.clearTimeout(this.turnEnds);
+    this.turnEnds = window.setTimeout(() => this.world.classList.remove("turning"), REDRAW_MS);
   }
 
   /** How the board was drawn last, and when. */

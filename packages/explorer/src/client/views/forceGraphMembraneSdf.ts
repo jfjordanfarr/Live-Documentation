@@ -207,11 +207,13 @@ function ownSkins(things: readonly FolderThing[], hubCounts: (hub: string, folde
 const SKIN_IN_SKIN = 0.9;
 
 /**
- * The skins of a picture as it is drawn, the fullest first and at most {@link MAX_MEMBRANE_GROUPS}. What stands for files
- * that use one another has files of many folders, and is in none.
+ * The skins of a picture as it is drawn, the fullest first and at most {@link MAX_MEMBRANE_GROUPS}. Where a body stands for
+ * files that use one another, it has files of many folders: a skin round what is left of one would say that this is all
+ * of it, so there is none.
  */
 export function collectMembraneGroups({ mode, nodes, wrappedSeeds, askedHubIds, directDeletedDirs }: MembraneCollectInput): MembraneGroup[] {
-  const things = nodes.filter(n => n.enabled && (!wrappedSeeds.has(n.id) || n.shellFiles !== undefined && !isCommunityShellId(n.id)) && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z) && n.radius > 0)
+  if (mode === "flow" && nodes.some(n => wrappedSeeds.has(n.id) && (n.shellFiles === undefined || isCommunityShellId(n.id)))) return [];
+  const things = nodes.filter(n => n.enabled && (!wrappedSeeds.has(n.id) || n.shellFiles !== undefined) && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z) && n.radius > 0)
     .sort((a, b) => a.id < b.id ? -1 : 1)
     .map(({ id, x, y, z, radius, codeRelativePath, directoryPath, shellFiles }): FolderThing => {
       const node = { id, x, y, z, radius, weight: 1 };

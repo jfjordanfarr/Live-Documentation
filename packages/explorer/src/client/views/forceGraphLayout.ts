@@ -833,17 +833,20 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     chargeWeight,
     gravityWeight,
     fieldPolarity,
-    layout === "flow" ? folderGathers(nodes, radii, tuning) : []);
+    layout === "flow" && tuning.groupWrappers !== "off" && !nodes.some(node => isCommunityShellId(node.id) || clearance?.(node) !== undefined) ? folderGathers(nodes, radii, tuning) : []);
 }
 
 /**
- * What one folder holds draws together in Flow (2026-12-28), so that the skin round it is one body and not a tube through
- * the whole picture; a folder of folders draws its own together too. A folder is left alone within the ball that its
- * spheres would fill.
+ * What one folder holds draws together in Flow where skins are drawn (2026-12-28), so that the skin round it is one body
+ * and not a tube through the whole picture; a folder of folders draws its own together too. A folder is left alone within the ball that its
+ * spheres would fill. In a picture where a body, or the one file with a room of its own, stands for files that use one
+ * another, no folder is all here, so none wears a skin and none gathers.
  */
 export function folderGathers(nodes: readonly SpatialNode[], radii: ArrayLike<number>, tuning: ForceGraphTuning): FieldGather[] {
-  // What stands for a group of files that use one another has files of many folders.
-  const homes = nodes.map(node => { if (isCommunityShellId(node.id)) return ""; const path = (node as { codeRelativePath?: string }).codeRelativePath ?? node.id; return node.shellFiles !== undefined ? path : parentDirectory(path); });
+  const homes = nodes.map(node => {
+    const path = (node as { codeRelativePath?: string }).codeRelativePath ?? node.id;
+    return node.shellFiles !== undefined ? path : parentDirectory(path);
+  });
   return foldersHolding(homes).map(({ members }) => ({ members, strength: tuning.linkStrength * FOLDER_PULL,
     reach: Math.cbrt(members.reduce((sum, i) => sum + (radii[i] + tuning.linkGap / 2) ** 3, 0) / PACKED) }));
 }

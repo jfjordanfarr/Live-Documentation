@@ -96,6 +96,16 @@ export function floorPlane(flat: FloorSeen, now: FloorSeen, pivot: { x: number; 
   };
 }
 
+/** The same plane, moved along with this point of the page so that the point stays where it is on the screen. */
+export function keeping(plane: Plane, point: { x: number; y: number }): Plane {
+  const to = plane.project(point), x = point.x - to.x, y = point.y - to.y;
+  return {
+    project: each => { const at = plane.project(each); return { x: at.x + x, y: at.y + y }; },
+    transform: (left, top) => `translate(${x}px, ${y}px) ${plane.transform(left, top)}`,
+    incidence: light => plane.incidence(light)
+  };
+}
+
 /** A plan as its own view has it: its box in its own units, how large it stands on the screen and where, and what that view reads it from. */
 export interface FloorView extends Omit<FloorSeen, "camera"> {
   box: Box;

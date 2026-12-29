@@ -1,0 +1,16 @@
+/** How far out a plan is read. One notch farther the plan turns into its room, or, in a browser without 3D, lies down on the board. */
+import type { Page } from "@playwright/test";
+
+import { localMapSettled } from "./still-picture";
+
+/** Steps back from the plan until it would leave, and stands at the last picture before that. */
+export async function farthestPlan(page: Page): Promise<void> {
+  const frame = (await page.locator("#view-map").boundingBox())!;
+  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  const leaves = (): Promise<boolean> => page.locator("#view-map").evaluate(view => view.classList.contains("perspective-plan") || view.classList.contains("perspective-held") || view.hasAttribute("data-stepped-back"));
+  const turn = async (pixels: number): Promise<void> => { await page.mouse.wheel(0, pixels); await page.waitForTimeout(220); };
+  for (let i = 0; i < 60 && !await leaves(); i++) await turn(60);
+  for (let i = 0; i < 30 && await leaves(); i++) await turn(-60);
+  if (await leaves()) throw new Error("The plan did not come back.");
+  await localMapSettled(page);
+}

@@ -3,14 +3,13 @@ import type { Mesh, PerspectiveCamera, Scene, ShaderMaterial } from "three";
 
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
-import { parkPointer, tuningControl } from "./shell-nav";
+import { parkPointer, takeBoardAway, tuningControl } from "./shell-nav";
 
 /**
- * Slices 1 & 2A (2026-12-14): Mode-symmetric single-draw-call 3D electron-density `"Spatial membranes"`
- * (3D Flow bond-weighted covalent tunnels + 1-ref reaching blebs on tight local sub-AABBs with `C`-default
- * hidden resting intra-group wires and interactive hover/pin wire reveal vs. uniform 3D Structure direct open
- * directories, `GroupWrappers === "off"` visibility & wire fallback, zero-rebuild orbit/rest stability) and
- * the light of a room by the openings it has (`<= 4` draw calls).
+ * The skins of 3D, all of them one draw call: in Flow round every folder, one in another as on the plan (2026-12-28), in
+ * Structure round an open folder's own files. Also the lines that Flow leaves out at rest and shows on hover and for a
+ * pin, that nothing is built again while the picture turns or rests, what Group Wrappers Off leaves, and the light of a
+ * room by the openings it has.
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -205,7 +204,7 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
   expect(errors).toEqual([]);
 });
 
-test("3D Structure wraps direct open directories, Flow wraps independent components, and Group Wrappers Off hides membranes", async ({ page }) => {
+test("3D Structure wraps an open folder's own files, Flow every folder of two files or more, and Group Wrappers Off hides membranes", async ({ page }) => {
   // Three pictures drawn to their rest, 27 to 30 seconds of it beside three other workers: a wait, and no judgement of speed.
   test.setTimeout(90_000);
   const errors: string[] = [];
@@ -213,6 +212,8 @@ test("3D Structure wraps direct open directories, Flow wraps independent compone
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   await observeGraph(page);
+  // Without a board the systems stand in one room; with one each has its own, and a room has no skin round all it holds.
+  await takeBoardAway(page);
   await page.goto("/samples/estate/?view=local&mode=3d&layout=structure&dir=Gateway");
   await waitSpatialSettled(page);
 
@@ -233,7 +234,7 @@ test("3D Structure wraps direct open directories, Flow wraps independent compone
   await expect.poll(async () => (await readStates(page)).membranes.visible, { timeout: 10_000 }).toBe(true);
   expect((await readStates(page)).membranes.drawCalls).toBe(1);
 
-  // In Estate Whole 3D Flow, 2 disconnected components render as 2 independent groups in 1 draw call.
+  // Every file of the estate in Flow: one skin for each folder that holds two or more of them, all in one draw call.
   await page.goto("/samples/estate/?view=local&mode=3d&layout=flow");
   await waitSpatialSettled(page);
   await page.getByRole("button", { name: "Whole", exact: true }).click();
@@ -242,7 +243,12 @@ test("3D Structure wraps direct open directories, Flow wraps independent compone
   const flowWhole = await readStates(page);
   expect(flowWhole.membranes.visible).toBe(true);
   expect(flowWhole.membranes.mode).toBe("flow");
-  expect(flowWhole.membranes.groupCount).toBe(2);
+  const files = (await renderedNodes(page)).map(node => node.id), holding = new Map<string, string[]>();
+  for (const file of files) for (let end = file.lastIndexOf("/"); end > 0; end = file.lastIndexOf("/", end - 1)) holding.set(file.slice(0, end), [...holding.get(file.slice(0, end)) ?? [], file]);
+  // Two folders that hold the same files are one shape, as on the plan.
+  const folders = new Set([...holding.values()].filter(held => held.length > 1 && held.length < files.length).map(held => held.join()));
+  expect(folders.size, "the estate has folders in folders").toBeGreaterThan(5);
+  expect(flowWhole.membranes.groupCount).toBe(folders.size);
   expect(flowWhole.membranes.drawCalls).toBe(1);
   expect(errors).toEqual([]);
 });

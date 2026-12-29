@@ -4,6 +4,9 @@ import { LAST_STEP, STEP_RATIO } from "../../packages/explorer/src/client/views/
 import { folderAddress, type LinkAsk, linkCode } from "./link-state";
 import { localMapStill } from "./still-picture";
 
+/** How far out a plan goes that has no room: in a browser that draws no 3D. Elsewhere it turns into its room (passage-room-3d.spec.ts). */
+test.use({ launchOptions: { args: ["--disable-3d-apis"] } });
+
 /**
  * Farthest zoom limits in the 2D Local Map of a scan without a board: zooming out stops at the last step
  * (`STEP_RATIO ** -LAST_STEP`), or where the whole map stands inside the frame with a margin when that is farther, and
@@ -68,7 +71,7 @@ test("zooming out a small map stops cleanly at the last zoom step", async ({ pag
   expect(scales, "no press after the last step does anything").toHaveLength(1 + Math.ceil(Math.log(scales[0] / lastStep) / Math.log(STEP_RATIO) - 1e-6));
 });
 
-test("where there is a board, Zoom Out leads out to it", async ({ page }) => {
+test("where there is a board and no 3D, Zoom Out leads out to it", async ({ page }) => {
   await open(page, { held: ["PaymentService/PaymentService.cs"] }, "/samples/estate/");
   const zoomOut = page.getByRole("button", { name: "Zoom Out", exact: true }), world = page.locator("#view-world");
   for (let i = 0; i < 20 && !await world.evaluate(view => view.classList.contains("active")); i++) await zoomOut.click();
