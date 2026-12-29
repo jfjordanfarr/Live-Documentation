@@ -59,7 +59,7 @@ import type {
   ExplorerLinkPayload,
   ExplorerNodePayload
 } from "../../shared/types";
-import { requireElement } from "../dom";
+import { requireElement, whenHeld } from "../dom";
 import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../history/moment";
 import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type Renames } from "../history/rekey";
@@ -5760,7 +5760,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         pendingEnergy = energy;
         container.setAttribute("aria-busy", "true");
         updateBuilding(true);
-        if (!packingFrame) packingFrame = requestAnimationFrame(packOn);
+        // A picture made while another view is shown packs in its own time (`prepare`): packed here it would take itself for the one shown.
+        if (!packingFrame && !preparing) packingFrame = requestAnimationFrame(packOn);
         return;
       }
       wrappedSettings = settings;
@@ -7167,9 +7168,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
 
     let press: { x: number; y: number; id: string | undefined; rapidInspectId?: string; peekFileId?: string; peekSeedId?: string; choices?: readonly string[]; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
-    let holdTimer = 0;
+    let letGo = (): void => {};
     cancelCanvasPress = (): void => {
-      window.clearTimeout(holdTimer);
+      letGo();
       press = null;
     };
     cancelPress = (): void => {
@@ -7535,11 +7536,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       const started = press;
       if (started.button === 0 && started.id && currentAction(started.id)) {
-        holdTimer = window.setTimeout(() => {
+        letGo = whenHeld(() => {
           if (press !== started || activePointers.size !== 1 || isBuilding()) return;
           started.held = true;
           showActions(started.id!, { x: started.x, y: started.y });
-        }, 550);
+        });
       }
     }, { capture: true, signal });
     container.addEventListener("pointermove", event => {
@@ -7571,7 +7572,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // that have never produced a hover frame.
     container.addEventListener("pointerup", event => {
       lastReleasedPointerId = event.pointerId;
-      window.clearTimeout(holdTimer);
+      letGo();
       const allowRapidMouse = Boolean(press?.rapidInspectId && event.pointerType === "mouse");
       if (!allowRapidMouse && performance.now() < suppressNextCanvasPressUntil) { cancelCanvasPress(); return; }
       if (!press || press.held || activePointers.size !== 1 || event.pointerId !== press.pointerId

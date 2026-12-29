@@ -3,6 +3,9 @@ import type { Page } from "@playwright/test";
 
 import { localMapSettled } from "./still-picture";
 
+/** Waits until the plan's room stands ready behind it. While it is made the page is busy for moments, once for a quarter of a second and longer beside other tests. */
+export const roomReady = (page: Page): Promise<unknown> => page.waitForFunction(() => performance.getEntriesByName("live-docs:room-ahead").length > 0, null, { timeout: 20_000 });
+
 /** Steps back from the plan until it would leave, and stands at the last picture before that. */
 export async function farthestPlan(page: Page): Promise<void> {
   const frame = (await page.locator("#view-map").boundingBox())!;

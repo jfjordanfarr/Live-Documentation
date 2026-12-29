@@ -13,7 +13,7 @@ import type {
   ExplorerGraphPayload,
   ExplorerNodePayload
 } from "../../../shared/types";
-import { requireElement } from "../../dom";
+import { requireElement, whenHeld } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { isMissing, withMissing } from "../../missing-files";
@@ -3592,7 +3592,7 @@ export class LocalViewController implements LocalViewApi {
   private bindItemEvents(): void {
     type Press = { pointerId: number; x: number; y: number; target: HTMLElement; cancelled: boolean; held: boolean };
     let press: Press | null = null;
-    let timer = 0;
+    let letGo = (): void => {};
     let multiPointerGesture = false;
     const pressed = new Set<number>();
     const entitySelector = ".node-card, .thing-card, .local-directory-label, .local-directory-closed";
@@ -3602,8 +3602,7 @@ export class LocalViewController implements LocalViewApi {
       }
       return null;
     };
-    const clearTimer = (): void => { window.clearTimeout(timer); timer = 0; };
-    const cancel = (): void => { clearTimer(); if (press) press.cancelled = true; };
+    const cancel = (): void => { letGo(); if (press) press.cancelled = true; };
     const context = (target: HTMLElement, anchor: { x: number; y: number }): boolean => {
       const card = target.closest<HTMLElement>(".node-card");
       const node = card?.dataset.id ? this.options.nodesById.get(card.dataset.id) : undefined;
@@ -3643,7 +3642,7 @@ export class LocalViewController implements LocalViewApi {
     const pointerDown = (event: PointerEvent): void => {
       this.keyboardFocusTarget = null;
       pressed.add(event.pointerId);
-      clearTimer();
+      letGo();
       if (pressed.size > 1) { multiPointerGesture = true; cancel(); return; }
       multiPointerGesture = false;
       press = null;
@@ -3654,8 +3653,7 @@ export class LocalViewController implements LocalViewApi {
       // The primary action of a visible command remains that command; only entity surfaces have a held gesture.
       if (target.closest(".thing-sheet, button:not(.local-file-name):not(.symbol-label):not(.local-directory-handle), a, input, select")) return;
       const pending = press;
-      timer = window.setTimeout(() => {
-        timer = 0;
+      letGo = whenHeld(() => {
         if (press !== pending || pending.cancelled || !target.isConnected || !this.isShown()) return;
         pending.held = true;
         // A directory's body can begin a pan. A stationary hold ends that press before showing its actions.
@@ -3667,7 +3665,7 @@ export class LocalViewController implements LocalViewApi {
         const lifted = (click: MouseEvent): void => { if (click.detail !== 0) { click.preventDefault(); click.stopImmediatePropagation(); } };
         window.addEventListener("click", lifted, { capture: true, once: true });
         window.addEventListener("pointerdown", () => window.removeEventListener("click", lifted, true), { capture: true, once: true });
-      }, 550);
+      });
     };
     const pointerMove = (event: PointerEvent): void => {
       if (press?.pointerId === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) cancel();
@@ -3676,7 +3674,7 @@ export class LocalViewController implements LocalViewApi {
       pressed.delete(event.pointerId);
       if (press?.pointerId === event.pointerId) {
         pointerMove(event);
-        clearTimer();
+        letGo();
         if (event.type === "pointercancel") press.cancelled = true;
       }
     };
@@ -3686,7 +3684,7 @@ export class LocalViewController implements LocalViewApi {
     };
     const click = (event: MouseEvent): void => {
       const suppress = event.detail !== 0 && (multiPointerGesture || (press && (press.cancelled || press.held)));
-      clearTimer();
+      letGo();
       press = null;
       if (suppress) { event.preventDefault(); event.stopImmediatePropagation(); }
       else notePress(event);
@@ -3696,7 +3694,7 @@ export class LocalViewController implements LocalViewApi {
       if (!this.isShown() || !target?.closest(entitySelector)) return;
       event.preventDefault();
       event.stopPropagation();
-      clearTimer();
+      letGo();
       if (press?.held || press?.cancelled) return;
       if (press) press.held = true;
       const rect = target.getBoundingClientRect();
@@ -3831,7 +3829,7 @@ export class LocalViewController implements LocalViewApi {
     window.addEventListener("blur", blur);
     document.addEventListener("visibilitychange", visibility);
     this.disposeItemEvents = () => {
-      clearTimer();
+      letGo();
       this.viewport.removeEventListener("pointerdown", pointerDown, true);
       this.viewport.removeEventListener("mousedown", mouseDown, true);
       this.viewport.removeEventListener("click", click, true);

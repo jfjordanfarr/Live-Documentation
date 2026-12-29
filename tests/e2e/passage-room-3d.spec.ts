@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { roomReady } from "./plan-zoom";
 import { localMapStill } from "./still-picture";
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -33,7 +34,6 @@ async function visit(page: Page): Promise<void> {
   await localMapStill(page);
   await roomReady(page);
 }
-const roomReady = (page: Page): Promise<unknown> => page.waitForFunction(() => performance.getEntriesByName("live-docs:room-ahead").length > 0, null, { timeout: 20_000 });
 
 /** Turns the wheel until this is so, and tells every moment on the way. */
 async function until(page: Page, pixels: number, done: (now: Moment) => boolean, most = 40): Promise<Moment[]> {
@@ -67,6 +67,16 @@ test("one hand leads from the plan through its room out to the board, and the sa
   const end = await moment(page);
   expect(end.cards).toEqual(start.cards);
   expect(end.left).not.toContain("perspective-");
+});
+
+test("a room with many closed folders is made ready behind its plan, and stands still there", async ({ page }) => {
+  await page.goto(`/?s=${linkCode({ start: "cards", held: ["packages/explorer/src/client/"] })}`);
+  await page.locator("#view-map.active .node-card").first().waitFor();
+  await roomReady(page);
+  // Its bodies are packed on the way. A room that took itself for the picture shown went on drawing behind the plan and held up every key and every drag.
+  await page.waitForTimeout(800);
+  expect(await page.locator("#graph-svg").evaluate(room => ({ steps: room.dataset.motionSubsteps, drawn: room.dataset.motionUndrawn, balls: room.querySelectorAll("canvas").length }))).toEqual({ steps: undefined, drawn: undefined, balls: 1 });
+  await expect(page.locator("#view-map")).toHaveClass(/active/);
 });
 
 test("the plan can be stopped anywhere on its way, and nothing of the way is left on it when it is back", async ({ page }) => {

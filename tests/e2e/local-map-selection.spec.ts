@@ -1,5 +1,6 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
+import { roomReady } from "./plan-zoom";
 import { localMapStill, localRetainUrl, showEveryConnection } from "./still-picture";
 
 /**
@@ -279,8 +280,10 @@ test("when zoomed out, a symbol's name dragged across inside its card reads back
  * for on 2026-11-30 holds in every direction: the selection stays in the card it began in.
  */
 test("when zoomed out, a drag that leaves the card stays in it, and keeps the name when let go after it, onto the ground or over another card", async ({ page }) => {
+  // Each step of this hand waits for the page: held up at the first, it would rest on the name long enough to ask for its menu.
   // With every connection shown the cards between other cards keep the rows whose names are dragged here.
   await zoomedOut(page, "main.ts", true);
+  await roomReady(page);
   const name = await symbolName(page, true);
   expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
   const ground = await groundSpot(page);
