@@ -7,6 +7,7 @@ import { spatialScope } from "../../packages/explorer/src/client/views/forceGrap
 import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkOf, newestHeld, pathLink } from "./link-state";
+import { farthestPlan } from "./plan-zoom";
 import { focusEndOfTopBar, takeBoardAway } from "./shell-nav";
 import { loadGraph, localMapSettled } from "./still-picture";
 
@@ -43,61 +44,6 @@ test("a row of a whole file narrows the pin to it and back", async ({ page }) =>
   await expect(other).toHaveClass(/symbol-pinned/);
   await expect(card.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(`#map-container .thing-outline[data-directory="${ROOT.replace(/\/$/u, "")}"]`)).toHaveCount(1);
-});
-
-test("perspective copies preserve every computed SVG declaration sparsely without custom properties, animations, or live hooks", async ({ page }) => {
-  await page.goto(`/?view=local&node=${ROOT}helpers.ts`);
-  // At rest, so that the reading and the copy see the map at one band: the card ladder declares some of a card's custom
-  // properties only from the middle band out (--title-room-h, --title-scale), and the arrival passes through the middle
-  // band on its way in, so a reading taken while its camera still moved found them set where the copy, made at rest,
-  // had none (the gates of 2026-11-07).
-  await localMapSettled(page);
-  const expected = await page.locator(`${cardSelector} .local-file-pin svg path`).evaluate(element => {
-    const source = element as SVGElement;
-    source.id = "transition-source-marker";
-    source.setAttribute("data-transition-source", "marker");
-    source.setAttribute("onclick", "void 0");
-    // A value that holds the punctuation of a declaration block, on a property a copy carries; and a custom property,
-    // which a copy does not carry (below).
-    source.style.fontFamily = '"left;right:still"';
-    source.style.setProperty("--snapshot-punctuation", '"left;right:still"');
-    source.style.strokeDasharray = "1px, 2px";
-    const computed = getComputedStyle(source);
-    const names = Array.from(computed);
-    // A copy carries no custom property since 2026-11-23, never replays live animations, and since 2026-11-24 emits
-    // only sparse declarations that differ from a neutral baseline or inherited parent style while keeping every
-    // computed non-custom property identical inside the transition layer. Whether the pointer reaches it is left out:
-    // nothing points at a copy, and the map's own answer changes as its view is put away.
-    return Object.fromEntries(names
-      .filter(name => !name.startsWith("--") && name !== "interactivity" && name !== "pointer-events" && name !== "animation" && !name.startsWith("animation-"))
-      .map(name => [name, computed.getPropertyValue(name)]));
-  });
-  expect(expected["font-family"]).toBe('"left;right:still"');
-  expect(expected["stroke-dasharray"]).toBe("1px, 2px");
-  expect(Object.keys(expected).length, "the computed declarations a copy is compared by").toBeGreaterThan(300);
-  await page.getByRole("button", { name: "3D", exact: true }).click();
-  const bridge = page.locator(".perspective-transition[data-graph-files]");
-  await expect(bridge).toBeVisible();
-  const ghost = bridge.locator(`.perspective-card:has(+ .perspective-file-name[data-node-id="${ROOT}helpers.ts"])`);
-  const copyReport = await ghost.locator('button[aria-label="Pin helpers.ts"] svg path').evaluate((element, names) => {
-    const target = element as SVGElement;
-    const computed = getComputedStyle(target);
-    return {
-      computed: Object.fromEntries(names.map(name => [name, computed.getPropertyValue(name)])),
-      animationName: computed.getPropertyValue("animation-name"),
-      inlineCount: target.style.length,
-      customProps: Array.from(target.style).filter(name => name.startsWith("--"))
-    };
-  }, Object.keys(expected));
-  expect(copyReport.computed).toEqual(expected);
-  expect(copyReport.animationName).toBe("none");
-  expect(copyReport.inlineCount, "sparse copy emits far fewer inline declarations than all computed properties").toBeLessThan(80);
-  expect(copyReport.customProps, "the custom properties a copy carries").toEqual([]);
-  await expect(bridge).toHaveAttribute("aria-hidden", "true");
-  await expect(bridge).toHaveAttribute("inert", "");
-  await expect(bridge.locator("[id], [data-transition-source], [onclick]")).toHaveCount(0);
-  await expect(page.locator("#transition-source-marker")).toHaveCount(1);
-  await expect(bridge).toHaveCount(0);
 });
 
 for (const loading of [true, false]) test(`2D returns without another picture when 3D is ${loading ? "still opening" : "drawing slowly"}`, async ({ page }) => {
@@ -284,7 +230,8 @@ test("a path's lines gather by file pair, and its folders' outlines go and come 
     // The sampler stands before the click and records every frame from the layer's first to its last: installed after
     // four round trips to a page busy drawing the transition, it could miss the fold window entirely (2026-11-05).
     const recording = page.evaluate(async () => {
-      const samples: Array<{ fold: number; root: number; children: number[]; childDirs: string[] }> = [];
+      const samples: Array<{ fold: number; outer: number; inner: number }> = [];
+      const shown = (directory: string): number => Number(getComputedStyle(document.querySelector(`#map-container .local-directory-band[data-directory="${directory}"] > .local-membrane`)!).opacity);
       let wires = 0, pairs = 0;
       await new Promise<void>(resolve => {
         let seen = false;
@@ -294,14 +241,7 @@ test("a path's lines gather by file pair, and its folders' outlines go and come 
           seen = true;
           wires = Number(layer.dataset.symbolWires);
           pairs = Number(layer.dataset.filePairs);
-          const root = layer.querySelector<HTMLElement>('[data-transition-directory=""]')!;
-          const children = [...layer.querySelectorAll<HTMLElement>('[data-depth="1"]')];
-          samples.push({
-            fold: Number(layer.dataset.wireFold),
-            root: Number(root.style.opacity),
-            children: children.map(child => Number(child.style.opacity)),
-            childDirs: children.map(child => child.dataset.transitionDirectory ?? "")
-          });
+          samples.push({ fold: Number(layer.dataset.wireFold), outer: shown("Portal"), inner: shown("Portal/Controllers") });
           requestAnimationFrame(sample);
         }; requestAnimationFrame(sample);
       });
@@ -314,35 +254,13 @@ test("a path's lines gather by file pair, and its folders' outlines go and come 
     expect(pairs).toBeLessThan(nativeWires);
     expect(frames.length).toBeGreaterThan(5);
     expect(frames.some(frame => frame.fold > 0 && frame.fold < 1)).toBe(true);
-    expect(frames.every(frame => frame.children.length >= 2
-      && frame.childDirs.includes("Gateway")
-      && frame.childDirs.includes("Portal")
-      && frame.children.every(child => child >= frame.root))).toBe(true);
-    if (button === "2D") {
-      expect(frames.some(frame => frame.root === 0 && frame.children.some(child => child > 0))).toBe(true);
-    }
+    expect(frames.filter(frame => frame.inner < frame.outer), "a folder's outline never goes before that of the folder it is in").toEqual([]);
+    if (button === "2D") expect(frames.some(frame => frame.outer === 0 && frame.inner > 0)).toBe(true);
   }
   expect(await page.locator("#map-connections .connection-path").count()).toBe(nativeWires);
 });
 
-test("nested directory animation represents each ancestor once, without loose-file pseudo-membranes", async ({ page }) => {
-  await page.goto(pathLink("/samples/estate/", "Database/Oracle/CENTRAL.ACCOUNT.sql", "Portal/Pages/Default.aspx"));
-  await localMapSettled(page);
-  const names = await page.locator("#map-container .local-directory-band").evaluateAll(bands => bands.map(band => (band as HTMLElement).dataset.directory));
-  expect(new Set(names).size).toBe(names.length);
-  expect(names).toEqual(expect.arrayContaining(["", "Database", "Database/Oracle", "Portal", "Portal/Controllers", "Hub"]));
-  await page.getByRole("button", { name: "3D", exact: true }).click();
-  const bridge = page.locator(".perspective-transition[data-graph-files]");
-  await expect(bridge).toBeVisible();
-  const shells = await bridge.locator("[data-transition-directory]").evaluateAll(bands => bands.map(band => ({ name: (band as HTMLElement).dataset.transitionDirectory, depth: Number((band as HTMLElement).dataset.depth) })));
-  expect(shells.map(shell => shell.name)).toEqual(names);
-  expect(shells.find(shell => shell.name === "")?.depth).toBe(0);
-  expect(shells.find(shell => shell.name === "Hub")?.depth).toBe(1);
-  expect(shells.find(shell => shell.name === "Portal/Controllers")?.depth).toBe(2);
-  await expect(bridge).toHaveCount(0);
-});
-
-test("zoomed-out 2D -> 3D transition mounts the frozen card copy with its title and settles an off-center subject cleanly into 3D center", async ({ page }) => {
+test("the held file of a plan seen from farther back, away from the middle there, comes to rest in the middle of its room", async ({ page }) => {
   test.setTimeout(60_000);
   await observeGraph(page);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -350,38 +268,13 @@ test("zoomed-out 2D -> 3D transition mounts the frozen card copy with its title 
   await page.goto(`/samples/estate/?view=local&node=${encodeURIComponent(service)}`);
   await expect(page.locator(`#map-container .node-card[data-id="${service}"]`)).toBeVisible();
   await localMapSettled(page);
-  for (let press = 0; press < 3; press += 1) {
-    await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-  }
-  await localMapSettled(page);
-  await page.waitForTimeout(300);
-
-  const copyProbe = page.evaluate(async (id: string) => {
-    return await new Promise<{ found: boolean; hasTitle: boolean; sample: string }>(resolve => {
-      const deadline = performance.now() + 8000;
-      const poll = (): void => {
-        const label = document.querySelector<HTMLElement>(`.perspective-transition[data-graph-files] .perspective-file-name[data-node-id="${CSS.escape(id)}"]`);
-        const card = label?.previousElementSibling?.matches(".perspective-card") ? label.previousElementSibling : null;
-        if (label || performance.now() > deadline) {
-          const text = card?.textContent ?? "";
-          resolve({ found: Boolean(card), hasTitle: text.includes("PaymentService.cs"), sample: text.slice(0, 160) });
-          return;
-        }
-        requestAnimationFrame(poll);
-      };
-      requestAnimationFrame(poll);
-    });
-  }, service);
-
+  await farthestPlan(page);
   await page.getByRole("button", { name: "3D", exact: true }).click();
-  const copied = await copyProbe;
-  expect(copied.found, "frozen copy of PaymentService.cs mounted in transition layer").toBe(true);
-  expect(copied.hasTitle, `frozen copy carries PaymentService.cs title (got: ${JSON.stringify(copied.sample)})`).toBe(true);
   await expect(page.locator("#view-graph")).toHaveClass(/active/);
   await expect(page.locator(".perspective-transition")).toHaveCount(0);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
 
-  // After the 2D -> 3D morph completes, the camera releases the 2D corner anchor and settles the subject cleanly into the center band.
+  // Once the plan has become the room, the camera lets go of where the file stood on the plan.
   const canvas = (await page.locator("#graph-svg").boundingBox())!;
   await expect.poll(async () => {
     const subject = (await renderedNodes(page)).find(node => node.id === service);
@@ -425,26 +318,24 @@ for (const [sky, board] of [["light", false], ["dark", false], ["light", true]] 
     // Stop in the card fold in both directions. Measure the real projected edges in the browser.
     const elapsed = Number(await layer.getAttribute("data-progress"));
     await page.clock.runFor(Math.round(((direction === "3D" ? .3 : .7) - elapsed) * 1400));
-    const cards = await layer.locator(".perspective-card").evaluateAll(wrappers => wrappers.map(wrapper => {
+    const cards = await page.locator("#map-container .node-card[data-id]").evaluateAll(elements => elements.map(card => {
       const edge = (top: string): DOMRect => {
         const line = document.createElement("span");
         Object.assign(line.style, { position: "absolute", left: "0", width: "100%", height: "0", top });
-        wrapper.append(line);
+        card.append(line);
         const rect = line.getBoundingClientRect();
         line.remove();
         return rect;
       };
-      const top = edge("0"), bottom = edge("100%");
+      const id = (card as HTMLElement).dataset.id!, top = edge("0"), bottom = edge("100%"), column = getComputedStyle(card.closest(".local-column")!);
       const beam = document.createElement("span");
       beam.style.color = "var(--doorway-beam)";
-      wrapper.append(beam);
+      card.append(beam);
       const expected = getComputedStyle(beam).color.match(/\d+/g)!.join(", ");
       beam.remove();
       return {
-        id: (wrapper.nextElementSibling as HTMLElement).dataset.nodeId,
-        name: Number(getComputedStyle(wrapper.nextElementSibling!).opacity),
-        lit: getComputedStyle(wrapper).boxShadow.includes(expected),
-        alpha: Number(getComputedStyle(wrapper).opacity), near: bottom.width, far: top.width, rise: top.height, tall: (wrapper as HTMLElement).offsetHeight,
+        id, name: Number(getComputedStyle(document.querySelector(`.perspective-file-name[data-node-id="${CSS.escape(id)}"]`)!).opacity), lit: column.boxShadow.includes(expected),
+        alpha: Number(column.opacity), near: bottom.width, far: top.width, rise: top.height, tall: (card as HTMLElement).offsetHeight,
         shift: bottom.left + bottom.width / 2 - top.left - top.width / 2
       };
     }));
@@ -479,7 +370,7 @@ for (const [sky, board] of [["light", false], ["dark", false], ["light", true]] 
   }
 });
 
-for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and reunite along the visible routes${mirrored ? " of a mirrored map in a narrow window" : ""}`, async ({ page }) => {
+for (const mirrored of [false, true]) test(`the outlines of a plan become the skins of its folders, and come back${mirrored ? " of a mirrored map in a narrow window" : ""}`, async ({ page }) => {
   await page.setViewportSize({ width: mirrored ? 760 : 1366, height: mirrored ? 800 : 640 });
   await page.clock.install();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -524,14 +415,11 @@ for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and 
       expect(elapsed).toBeLessThan(target);
       await page.clock.runFor(Math.round((target - elapsed) * 1400));
     };
-    const wash = layer.locator(".perspective-crossings");
-    // Models is still folded in the room. The two matched controllers and GatewayClient
-    // keep moving, while the unmatched model cards remain ordinary copies.
+    // The building's own wall becomes the room's walls and no skin.
+    const outlines = () => page.locator("#map-container .local-directory-band:not(.is-wall) > .local-membrane").evaluateAll(all => [...new Set(all.map(each => Number(getComputedStyle(each).opacity)))]);
+    if (direction === "3D") expect(Math.min(...await outlines()), "the plan has its outlines as it begins to turn").toBeGreaterThan(.9);
+    // The files of Models have cards on the plan and stand in their folder's skin, still closed, in the room.
     await expect(layer.locator(".perspective-file-name")).toHaveCount(5);
-    if (direction === "3D") {
-      await stop(.97);
-      await expect(wash).toHaveCSS("opacity", "0");
-    }
     await stop(.74);
     // In this window the spheres have nearly vanished. Read the actual rim pixels from the canvas.
     const rim = await layer.locator(".perspective-files").evaluate((canvas: HTMLCanvasElement) => {
@@ -541,18 +429,7 @@ for (const mirrored of [false, true]) test(`Flow Tunnels split into folders and 
       return count;
     });
     expect(rim).toBeGreaterThan(150);
-    const trail = await wash.evaluate((canvas: HTMLCanvasElement) => {
-      const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-      let count = 0;
-      for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 40) count++;
-      return { count, alpha: Number(getComputedStyle(canvas).opacity) };
-    });
-    expect(trail.count).toBeGreaterThan(150);
-    expect(trail.alpha).toBeGreaterThan(.1);
-    if (direction === "2D") {
-      await stop(.97);
-      await expect(wash).toHaveCSS("opacity", "0");
-    }
+    expect(await outlines(), "each folder is one shape: where its skin is drawn, the plan's outline is not").toEqual([0]);
     await page.clock.runFor(1400);
     await page.clock.resume();
     await expect(layer).toHaveCount(0);

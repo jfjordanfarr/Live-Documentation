@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { workspaceListing } from "../../tooling/workspaceListing";
 import { cssAdapter } from "./css";
 import { htmlAdapter } from "./html";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -22,7 +23,9 @@ describe("the files that an address leads to", () => {
       await mkdir(path.dirname(path.join(root, name)), { recursive: true });
       await writeFile(path.join(root, name), content, "utf8");
     }
-    const result = await adapter.analyze({ absolutePath: path.join(root, file), workspaceRoot: root, fileIndex: new Set([file, ...others]) as WorkspaceFileIndex });
+    // The run answers from its list what lies at a path, and never asks a disk that may take one case for another, as Windows does.
+    const fileIndex: WorkspaceFileIndex = Object.assign(new Set([file, ...others]), workspaceListing(root, [file, ...others]));
+    const result = await adapter.analyze({ absolutePath: path.join(root, file), workspaceRoot: root, fileIndex });
     return {
       links: result!.dependencies.flatMap((entry) => entry.resolvedPath ?? []),
       missing: (result!.notices ?? []).filter((notice) => notice.reason === PATH_REASONS.none).map((notice) => notice.subject),

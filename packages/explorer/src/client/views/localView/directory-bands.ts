@@ -34,6 +34,27 @@ export function parentDirectory(filePath: string): string {
   return lastSlash > 0 ? filePath.substring(0, lastSlash) : "";
 }
 
+/**
+ * The folders that hold two or more of these things, by the folder each stands in: a folder with folders in it holds
+ * what they hold. Folders that hold the same things are one, the innermost, as the plan draws one outline for them, and
+ * what holds everything here is the room itself, so it is left out. Each comes before any folder in it.
+ */
+export function foldersHolding(homes: readonly string[]): { folder: string; members: number[] }[] {
+  const holds = new Map<string, number[]>();
+  homes.forEach((home, i) => { for (let at = home; at; at = parentDirectory(at)) { const held = holds.get(at); if (held) held.push(i); else holds.set(at, [i]); } });
+  const found: { folder: string; members: number[] }[] = [];
+  // Of the folders round one thing no two hold the same number of things, unless they hold the same things.
+  const last = new Map<string, { folder: string; members: number[] }>();
+  for (const [folder, members] of [...holds].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+    if (members.length < 2 || members.length === homes.length) continue;
+    const key = `${members[0]}:${members.length}`, same = last.get(key);
+    if (same) { same.folder = folder; continue; }
+    const each = { folder, members };
+    last.set(key, each); found.push(each);
+  }
+  return found;
+}
+
 // ─── Directory Band Computation ────────────────────────────────────
 
 /**

@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { capturedSphereScreenRadius, directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, travellingLabelClearance } from "./perspectiveGeometry";
+import { capturedSphereScreenRadius, directoryOpacity, gatherWire, matchedRims, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, travellingLabelClearance } from "./perspectiveGeometry";
 
 describe("one plane for cards and wires", () => {
   const pivot = { x: 764, y: 285 }, height = 500;
@@ -89,17 +89,6 @@ describe("native perspective correspondence", () => {
     expect(tokenLabelPresence(0.75)).toBeGreaterThan(0);
     expect(tokenLabelPresence(0.75)).toBeLessThan(1);
     expect(tokenLabelPresence(1)).toBe(1);
-  });
-
-  it("decodes CSSOM pseudo-element content strings including multi-line escapes and rejects none/normal", () => {
-    expect(parseCssContent("none")).toBeNull();
-    expect(parseCssContent("normal")).toBeNull();
-    expect(parseCssContent("")).toBeNull();
-    expect(parseCssContent('""')).toBe("");
-    expect(parseCssContent('"PaymentService.cs"')).toBe("PaymentService.cs");
-    expect(parseCssContent('"Payment\\a Service.cs"')).toBe("Payment\nService.cs");
-    expect(parseCssContent('"Payment\\00000aService.cs"')).toBe("Payment\nService.cs");
-    expect(parseCssContent('"a\\"b\\\\c"')).toBe('a"b\\c');
   });
 });
 

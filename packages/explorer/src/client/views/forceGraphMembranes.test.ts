@@ -15,7 +15,6 @@ import {
   openMembranePads,
   outerSkinFillScale,
   projectedSphereAreaFraction,
-  type MembraneCollectLink,
   type MembraneCollectNode,
   type MembraneGroup
 } from "./forceGraphMembranes";
@@ -154,49 +153,38 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(buddingNearMid).toBe(0);
   });
 
-  it("extracts connected components in Flow while excluding singletons, containment links, and collapsed wrappers", () => {
-    const nodes: MembraneCollectNode[] = [
-      { id: "a.ts", x: 0, y: 0, z: 0, radius: 5, codeRelativePath: "src/a.ts", enabled: true },
-      { id: "b.ts", x: 20, y: 0, z: 0, radius: 5, codeRelativePath: "src/b.ts", enabled: true },
-      { id: "c.ts", x: 100, y: 0, z: 0, radius: 5, codeRelativePath: "other/c.ts", enabled: true },
-      { id: "d.ts", x: 120, y: 0, z: 0, radius: 5, codeRelativePath: "other/d.ts", enabled: true },
-      { id: "e.ts", x: 140, y: 0, z: 0, radius: 5, codeRelativePath: "other/e.ts", enabled: true },
-      { id: "solo.ts", x: -80, y: 0, z: 0, radius: 5, codeRelativePath: "solo.ts", enabled: true },
-      { id: "wrapped-seed.ts", x: 200, y: 0, z: 0, radius: 5, codeRelativePath: "w/seed.ts", enabled: true },
-      { id: "shell:lib", x: 240, y: 0, z: 0, radius: 18, codeRelativePath: "lib", shellFiles: 12, enabled: true }
+  it("draws one skin round each folder in Flow, one in another as the plan's outlines are, whatever uses what", () => {
+    const at = (path: string, x: number, more: Partial<MembraneCollectNode> = {}): MembraneCollectNode => ({ id: path, x, y: 0, z: 0, radius: 5, codeRelativePath: path, enabled: true, ...more });
+    const nodes = [
+      at("src/a.ts", 0), at("src/b.ts", 20), at("src/view/c.ts", 60), at("src/view/d.ts", 80), at("docs/deep/e.md", 200), at("solo.ts", -80), at("src/hidden.ts", 40, { enabled: false }),
+      // The rest of a folder, drawn closed, stands in it.
+      { ...at("src/lib", 120, { shellFiles: 12, radius: 18 }), id: "shell:src/lib" }
     ];
-    const links: MembraneCollectLink[] = [
-      { sourceId: "a.ts", targetId: "b.ts", kind: "import", enabled: true },
-      { sourceId: "c.ts", targetId: "d.ts", kind: "import", enabled: true },
-      { sourceId: "d.ts", targetId: "e.ts", kind: "import", enabled: true },
-      { sourceId: "b.ts", targetId: "c.ts", kind: "containment", enabled: true },
-      { sourceId: "a.ts", targetId: "wrapped-seed.ts", kind: "import", enabled: true },
-      { sourceId: "a.ts", targetId: "shell:lib", kind: "import", enabled: true }
-    ];
-
-    const groups = collectMembraneGroups({
-      mode: "flow",
-      nodes,
-      links,
-      wrappedSeeds: new Set(["wrapped-seed.ts"])
-    });
-
-    // Sorted by descending member count: {c,d,e} (3) before {a,b} (2); solo, wrapped-seed, and shell excluded.
-    expect(groups.map(g => g.nodes.map(n => n.id))).toEqual([
-      ["c.ts", "d.ts", "e.ts"],
-      ["a.ts", "b.ts"]
+    const groups = collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(["shell:src/lib"]), nodes });
+    expect(groups.map(({ directoryPath, nodes }) => [directoryPath, nodes.map(({ id }) => id)])).toEqual([
+      ["src", ["shell:src/lib", "src/a.ts", "src/b.ts", "src/view/c.ts", "src/view/d.ts"]], ["src/view", ["src/view/c.ts", "src/view/d.ts"]]
     ]);
-    expect(groups[0].edges).toHaveLength(2);
-    expect(groups[1].edges).toHaveLength(1);
+    const [src, view] = groups;
+    expect(src.edges).toHaveLength(4);
+    // The outer skin leaves room for the inner one, and stands off a wide closed folder as it does off a ball.
+    const own = groupFieldParams(src.nodes).padOf, pads = new Map(src.nodes.map(node => [node.id, own(node)]));
+    expect(pads.get("src/view/c.ts")).toBeGreaterThan(1.5 * pads.get("src/a.ts")!);
+    expect(pads.get("shell:src/lib")).toBe(pads.get("src/a.ts"));
+    expect(view.nodes.every(({ within }) => within === 0)).toBe(true);
+    // What stands for files that use one another has files of these folders too, so that none of them is all here.
+    for (const seed of [at("src/seed.ts", 300), { ...at("src/x.ts", 330, { shellFiles: 9, radius: 30 }), id: "community:hub" }])
+      expect(collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(["shell:src/lib", seed.id]), nodes: [...nodes, seed] })).toEqual([]);
+    // A folder that holds everything here is the room, and one file makes no skin.
+    expect(collectMembraneGroups({ mode: "flow", wrappedSeeds: new Set(), nodes: [at("src/a.ts", 0), at("src/b.ts", 20)] })).toEqual([]);
   });
 
-  it("suppresses the root direct-file hub capsule while enforcing Structure direct-file ownership, loneNames exclusion, and ancestor-hub History dimming", () => {
+  it("goes round a folder's hub and its own files in Structure, never round the room, and is as bright as those files, not as the hub", () => {
     const nodes: MembraneCollectNode[] = [
       // Root directory with 2 direct files and root hub -> suppressed in Structure (spokes/chamber remain).
       { id: "directory:", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "", directoryPath: "", enabled: true },
       { id: "README.md", x: -20, y: 10, z: 0, radius: 5, codeRelativePath: "README.md", enabled: true },
       { id: "package.json", x: 20, y: 10, z: 0, radius: 5, codeRelativePath: "package.json", enabled: true },
-      // Parent directory with 1 direct file + 1 single-file subfolder (`loneNames`) attached via containment -> MUST NOT wrap!
+      // Parent directory with 1 direct file + 1 single-file subfolder -> MUST NOT wrap!
       { id: "directory:mixed", x: 100, y: 0, z: 0, radius: 6, codeRelativePath: "mixed", directoryPath: "mixed", enabled: true },
       { id: "mixed/direct.ts", x: 90, y: 15, z: 0, radius: 5, codeRelativePath: "mixed/direct.ts", enabled: true },
       { id: "mixed/sub/only.ts", x: 115, y: 15, z: 0, radius: 5, codeRelativePath: "mixed/sub/only.ts", enabled: true },
@@ -209,23 +197,19 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       { id: "packages/shared/x.ts", x: -15, y: -65, z: 0, radius: 5, codeRelativePath: "packages/shared/x.ts", enabled: true },
       { id: "packages/shared/y.ts", x: 15, y: -65, z: 0, radius: 5, codeRelativePath: "packages/shared/y.ts", enabled: true }
     ];
-    const links: MembraneCollectLink[] = [
-      { sourceId: "directory:mixed", targetId: "mixed/direct.ts", kind: "containment", enabled: true },
-      { sourceId: "directory:mixed", targetId: "mixed/sub/only.ts", kind: "containment", enabled: true }
-    ];
 
     const groups = collectMembraneGroups({
       mode: "structure",
       nodes,
-      links,
       wrappedSeeds: new Set(),
-      loneNames: new Set(["mixed/sub/only.ts"]),
       askedHubIds: new Set(),
       directDeletedDirs: new Set()
     });
 
-    // Root (`structure:`) is omitted when the root hub exists; `mixed` has only 1 direct file -> excluded!
-    expect(groups.map(g => g.id)).toEqual(["structure:packages/app", "structure:packages/shared"]);
+    // The root holds everything here, which is the room itself; `mixed` has only 1 direct file -> excluded!
+    expect(groups.map(g => g.id)).toEqual(["folder:packages/app", "folder:packages/shared"]);
+    // So does a folder that one stands in alone.
+    expect(collectMembraneGroups({ mode: "structure", nodes: nodes.filter(({ id }) => id.includes("packages/app")), wrappedSeeds: new Set() })).toEqual([]);
     const shared = groups[1];
     // Non-root groups include their hub in SDF geometry (`[hub, ...directFiles]`) for containment spoke bridging.
     expect(shared.nodes.map(n => n.id)).toEqual(["directory:packages/shared", "packages/shared/x.ts", "packages/shared/y.ts"]);
@@ -269,21 +253,18 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     const withDeletion = collectMembraneGroups({
       mode: "structure",
       nodes,
-      links,
       wrappedSeeds: new Set(),
-      loneNames: new Set(["mixed/sub/only.ts"]),
       directDeletedDirs: new Set(["packages/shared"])
     });
-    expect(withDeletion.find(g => g.id === "structure:packages/shared")?.alphaMemberIds).toContain("directory:packages/shared");
+    expect(withDeletion.find(g => g.id === "folder:packages/shared")?.alphaMemberIds).toContain("directory:packages/shared");
 
     membranes.dispose();
     expect(scene.children).toHaveLength(0);
   });
 
   it("deterministically keeps the largest MAX_MEMBRANE_GROUPS groups and stays under MAX_MEMBRANE_VERTICES on a 500-node stress scene", () => {
-    // 30 disconnected groups of varying sizes (2..31) shuffled in reverse order.
+    // 30 folders of varying sizes (2..31) shuffled in reverse order.
     const collectNodes: MembraneCollectNode[] = [];
-    const collectLinks: MembraneCollectLink[] = [];
     for (let g = 0; g < 30; g++) {
       const size = g + 2;
       for (let i = 0; i < size; i++) {
@@ -297,22 +278,13 @@ describe("3D electron-density membranes (2026-12-14)", () => {
           codeRelativePath: id,
           enabled: true
         });
-        if (i > 0) {
-          collectLinks.push({
-            sourceId: `g${String(g).padStart(2, "0")}/f${String(i - 1).padStart(2, "0")}.ts`,
-            targetId: id,
-            kind: "import",
-            enabled: true
-          });
-        }
       }
     }
 
-    const forward = collectMembraneGroups({ mode: "flow", nodes: collectNodes, links: collectLinks, wrappedSeeds: new Set() });
+    const forward = collectMembraneGroups({ mode: "flow", nodes: collectNodes, wrappedSeeds: new Set() });
     const reversed = collectMembraneGroups({
       mode: "flow",
       nodes: collectNodes.slice().reverse(),
-      links: collectLinks.slice().reverse(),
       wrappedSeeds: new Set()
     });
     expect(forward).toHaveLength(MAX_MEMBRANE_GROUPS);
@@ -329,15 +301,15 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(built.buildMs).toBeLessThan(5_000);
   });
 
-  it("maintains continuous Nyquist-safe covalent bridges even across a 1000-unit component span", () => {
+  it("keeps a skin whole between two balls however far apart they stand", () => {
     const wide = buildMembraneGeometry([
       {
-        id: "flow:wide",
+        id: "folder:wide",
         nodes: [
           { id: "a", x: -500, y: 0, z: 0, radius: 6, weight: 1 },
           { id: "b", x: 500, y: 0, z: 0, radius: 6, weight: 1 }
         ],
-        edges: [{ a: 0, b: 1, weight: 1, refCount: 2 }],
+        edges: [{ a: 0, b: 1, weight: 1 }],
         alphaMemberIds: ["a", "b"]
       }
     ]);
@@ -346,115 +318,6 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       if (Math.abs(wide.positions[i]) < 150) bridgeVerts++;
     }
     expect(bridgeVerts).toBeGreaterThan(20);
-  });
-
-  it("sculpts 1-symbol Flow ties as directional reaching blebs on tight local sub-AABBs and thickens multi-symbol covalent necks monotonically", () => {
-    // 1. A 1-symbol tie across an open gap produces opposing reaching blebs (open midpoint gap, not a fat bridge)
-    //    AND splits detached nodes onto tight local sub-AABBs sharing one logical groupIndex (high local vertex smoothness).
-    const weakPair = buildMembraneGeometry([{
-      id: "flow:weak-wide",
-      nodes: [
-        { id: "a", x: -220, y: 0, z: 0, radius: 6, weight: 1 },
-        { id: "b", x: 220, y: 0, z: 0, radius: 6, weight: 1 }
-      ],
-      edges: [{ a: 0, b: 1, weight: 1, refCount: 1 }],
-      alphaMemberIds: ["a", "b"]
-    }]);
-    expect(weakPair.ranges).toHaveLength(1);
-    let midVerts = 0;
-    let aReachRight = -Infinity;
-    let aReachLeft = Infinity;
-    for (let i = 0; i < weakPair.positions.length; i += 3) {
-      const x = weakPair.positions[i];
-      expect(weakPair.groups[i / 3]).toBe(0);
-      if (Math.abs(x) < 60) midVerts++;
-      if (x < 0) {
-        if (x > aReachRight) aReachRight = x;
-        if (x < aReachLeft) aReachLeft = x;
-      }
-    }
-    expect(midVerts).toBe(0);
-    // Tight sub-AABB yields rich smooth teardrops (> 400 verts across the two nodes) and directional reaching toward `b` (+X).
-    expect(weakPair.positions.length / 3).toBeGreaterThan(400);
-    expect(aReachRight - (-220)).toBeGreaterThan((-220) - aReachLeft + 1.5);
-
-    // 1b. Close 1-symbol neighbours stay in one smooth-max volume so separate sub-AABB shells never intersect
-    //     (every surface vertex clears both node sphere cores with zero interior penetration).
-    const closeWeak = buildMembraneGeometry([{
-      id: "flow:weak-close",
-      nodes: [
-        { id: "a", x: -18, y: 0, z: 0, radius: 6, weight: 1 },
-        { id: "b", x: 18, y: 0, z: 0, radius: 6, weight: 1 },
-        { id: "far", x: 240, y: 0, z: 0, radius: 6, weight: 1 }
-      ],
-      edges: [
-        { a: 0, b: 1, weight: 1, refCount: 1 },
-        { a: 1, b: 2, weight: 1, refCount: 1 }
-      ],
-      alphaMemberIds: ["a", "b", "far"]
-    }]);
-    for (let i = 0; i < closeWeak.positions.length; i += 3) {
-      const px = closeWeak.positions[i], py = closeWeak.positions[i + 1], pz = closeWeak.positions[i + 2];
-      expect(Math.hypot(px + 18, py, pz), "no shell penetrates node a").toBeGreaterThan(6);
-      expect(Math.hypot(px - 18, py, pz), "no shell penetrates node b").toBeGreaterThan(6);
-    }
-
-    // 2. Multi-symbol covalent bonds (`refCount >= 2`) thicken monotonically with `refCount`.
-    const measureMidRadius = (refCount: number): number => {
-      const built = buildMembraneGeometry([{
-        id: `flow:bond-${refCount}`,
-        nodes: [
-          { id: "a", x: -42, y: 0, z: 0, radius: 6, weight: 1 },
-          { id: "b", x: 42, y: 0, z: 0, radius: 6, weight: 1 }
-        ],
-        edges: [{ a: 0, b: 1, weight: 1, refCount }],
-        alphaMemberIds: ["a", "b"]
-      }], 32);
-      let maxR = 0;
-      for (let i = 0; i < built.positions.length; i += 3) {
-        if (Math.abs(built.positions[i]) < 6) {
-          const r = Math.hypot(built.positions[i + 1], built.positions[i + 2]);
-          if (r > maxR) maxR = r;
-        }
-      }
-      return maxR;
-    };
-    const neck2 = measureMidRadius(2);
-    const neck16 = measureMidRadius(16);
-    expect(neck2).toBeGreaterThan(0);
-    expect(neck16).toBeGreaterThan(neck2 * 1.25);
-
-    // 3. collectMembraneGroups assigns higher inbound fan-in haloScale to multi-caller providers in Flow,
-    //    while keeping Structure 100% uniform (`haloScale === undefined`).
-    const flowGroups = collectMembraneGroups({
-      mode: "flow",
-      nodes: [
-        { id: "hub.ts", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "src/hub.ts", enabled: true },
-        { id: "c1.ts", x: 40, y: 0, z: 0, radius: 5, codeRelativePath: "src/c1.ts", enabled: true },
-        { id: "c2.ts", x: -40, y: 0, z: 0, radius: 5, codeRelativePath: "src/c2.ts", enabled: true }
-      ],
-      links: [
-        { sourceId: "c1.ts", targetId: "hub.ts", kind: "import", count: 8, forward: 8, backward: 0, enabled: true },
-        { sourceId: "c2.ts", targetId: "hub.ts", kind: "import", count: 5, forward: 5, backward: 0, enabled: true }
-      ],
-      wrappedSeeds: new Set()
-    });
-    const hub = flowGroups[0].nodes.find(n => n.id === "hub.ts")!;
-    const leaf = flowGroups[0].nodes.find(n => n.id === "c1.ts")!;
-    expect(hub.haloScale!).toBeGreaterThan(leaf.haloScale! * 1.5);
-    expect(flowGroups[0].edges.map(e => e.refCount).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([5, 8]);
-
-    const structGroups = collectMembraneGroups({
-      mode: "structure",
-      nodes: [
-        { id: "directory:src", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "src", directoryPath: "src", enabled: true },
-        { id: "src/hub.ts", x: 10, y: 10, z: 0, radius: 6, codeRelativePath: "src/hub.ts", enabled: true },
-        { id: "src/c1.ts", x: -10, y: 10, z: 0, radius: 5, codeRelativePath: "src/c1.ts", enabled: true }
-      ],
-      links: [],
-      wrappedSeeds: new Set()
-    });
-    expect(structGroups[0].nodes.every(n => n.haloScale === undefined)).toBe(true);
   });
 
   it("caps redundant interior chords on a 1,400-node / 4,800-edge Whole mega-component without stalling", () => {
@@ -475,7 +338,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     for (let i = 0; i < 3_401; i++) {
       edges.push({ a: (i * 13) % 1_400, b: (i * 37 + 19) % 1_400, weight: 1 });
     }
-    const built = buildMembraneGeometry([{ id: "flow:whole", nodes, edges, alphaMemberIds: nodes.map(n => n.id) }]);
+    const built = buildMembraneGeometry([{ id: "folder:whole", nodes, edges, alphaMemberIds: nodes.map(n => n.id) }]);
     expect(built.ranges).toHaveLength(1);
     expect(built.positions.length / 3).toBeGreaterThan(100);
     expect(built.positions.length / 3).toBeLessThanOrEqual(MAX_MEMBRANE_VERTICES);
@@ -653,7 +516,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       enabled: true,
       mode: "flow",
       groups: [{
-        id: "flow:wide",
+        id: "folder:wide",
         nodes: [
           { id: "a", x: -40, y: 0, z: 0, radius: 10 },
           { id: "b", x: 40, y: 0, z: 0, radius: 10 }
@@ -690,7 +553,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     // Single-node groups never render an open membrane and receive zero framing pad.
     expect(openMembranePads([{ id: "structure:lone", nodes: [{ id: "only", x: 0, y: 0, z: 0, radius: 10 }], edges: [], alphaMemberIds: ["only"] }]).size).toBe(0);
 
-    // Close 3-file directory: each member lies within rA + rB + k, so pad includes padFor(r) + 0.25 * k.
+    // Close 3-file directory: each member lies within rA + rB + k, so pad includes padOf + 0.25 * k.
     const closeNodes = [
       { id: "a", x: 0, y: 0, z: 0, radius: 10 },
       { id: "b", x: 24, y: 0, z: 0, radius: 10 },
@@ -698,18 +561,18 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     ];
     const closeParams = groupFieldParams(closeNodes);
     const closePads = openMembranePads([{ id: "structure:libs/shared-auth", nodes: closeNodes, edges: [], alphaMemberIds: ["a", "b", "c"] }]);
-    expect(closePads.get("a")).toBeCloseTo(closeParams.padFor(10) + 0.25 * closeParams.k, 6);
-    expect(closePads.get("c")).toBeCloseTo(closeParams.padFor(12) + 0.25 * closeParams.k, 6);
+    expect(closePads.get("a")).toBeCloseTo(closeParams.padOf({ radius: 10 }) + 0.25 * closeParams.k, 6);
+    expect(closePads.get("c")).toBeCloseTo(closeParams.padOf({ radius: 12 }) + 0.25 * closeParams.k, 6);
 
-    // Distant pair well beyond rA + rB + k gets padFor(r) alone (no smooth-max overshoot).
+    // Distant pair well beyond rA + rB + k gets padOf alone (no smooth-max overshoot).
     const farNodes = [
       { id: "x", x: 0, y: 0, z: 0, radius: 10 },
       { id: "y", x: 500, y: 0, z: 0, radius: 10 },
       { id: "z", x: 0, y: 0, z: 500, radius: 10, weight: 0 }
     ];
     const farParams = groupFieldParams(farNodes);
-    const farPads = openMembranePads([{ id: "flow:far", nodes: farNodes, edges: [], alphaMemberIds: ["x", "y"] }]);
-    expect(farPads.get("x")).toBeCloseTo(farParams.padFor(10), 6);
+    const farPads = openMembranePads([{ id: "folder:far", nodes: farNodes, edges: [], alphaMemberIds: ["x", "y"] }]);
+    expect(farPads.get("x")).toBeCloseTo(farParams.padOf({ radius: 10 }), 6);
     expect(farPads.has("z")).toBe(false);
   });
 });

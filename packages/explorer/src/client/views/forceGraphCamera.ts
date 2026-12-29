@@ -91,6 +91,58 @@ export function frameCameraSpheres(
   return { camera: target.clone().addScaledVector(back, distance), target };
 }
 
+/** The middle of these spheres as the camera sees them, and not as the axes of their space have it: a floor seen slantwise reaches farther down than its corners' mean. */
+export function middleSeen(camera: Camera, spheres: readonly CameraSphere[]): CameraPoint {
+  const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(([x, y, z]) => new Vector3(x, y, z).applyQuaternion(camera.quaternion)), middle = new Vector3();
+  for (const axis of axes) {
+    const along = spheres.map(({ center, radius }) => ({ at: center.x * axis.x + center.y * axis.y + center.z * axis.z, radius }));
+    middle.addScaledVector(axis, (Math.min(...along.map(({ at, radius }) => at - radius)) + Math.max(...along.map(({ at, radius }) => at + radius))) / 2);
+  }
+  return { x: middle.x, y: middle.y, z: middle.z };
+}
+
+/** From where the near things are framed toward where the whole is, no farther than `most` times as far away. */
+export function towardWhole(near: { camera: CameraPoint; target: CameraPoint }, whole: { camera: CameraPoint; target: CameraPoint }, most: number): { camera: CameraPoint; target: CameraPoint } {
+  const far = ({ camera: c, target: t }: typeof near): number => Math.hypot(c.x - t.x, c.y - t.y, c.z - t.z), [from, to] = [far(near), far(whole)];
+  const share = to <= most * from ? 1 : (most - 1) * from / (to - from), mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, z: a.z + (b.z - a.z) * share });
+  return { camera: mix(near.camera, whole.camera), target: mix(near.target, whole.target) };
+}
+
+/**
+ * How many times as far the camera must stand from a point, that point staying where it is on the screen, for all these
+ * spheres to come into view: 1 where they are in view already, and never more than `most`. With `least` below 1 it is
+ * as near as the camera can stand with all of them in view, and no nearer than that.
+ */
+export function stepBackFactor(camera: PerspectiveCamera, about: CameraPoint, spheres: readonly CameraSphere[],
+  viewport: { width: number; height: number; insets: { left: number; right: number; top: number; bottom: number } }, most = 4, least = 1): number {
+  const axis = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyQuaternion(camera.quaternion);
+  const right = axis(1, 0, 0), up = axis(0, 1, 0), ahead = axis(0, 0, -1), eye = camera.position;
+  const along = (point: CameraPoint, from: CameraPoint, way: Vector3): number => (point.x - from.x) * way.x + (point.y - from.y) * way.y + (point.z - from.z) * way.z;
+  const tangent = Math.tan(camera.getEffectiveFOV() * Math.PI / 360), across = tangent * camera.aspect, { width, height, insets } = viewport;
+  const [x, y, depth] = [along(about, eye, right), along(about, eye, up), along(about, eye, ahead)];
+  const [left, rightmost, bottom, top] = [-1 + 2 * insets.left / width, 1 - 2 * insets.right / width, -1 + 2 * insets.bottom / height, 1 - 2 * insets.top / height];
+  const parts = spheres.map(({ center, radius }) => ({ x: along(center, about, right), y: along(center, about, up), depth: along(center, about, ahead), radius }));
+  const holds = (back: number): boolean => parts.every(part => {
+    const far = depth * back + part.depth;
+    if (far <= camera.near + part.radius) return false;
+    const [sx, sy, rx, ry] = [(x * back + part.x) / (far * across), (y * back + part.y) / (far * tangent), part.radius / (far * across), part.radius / (far * tangent)];
+    return sx - rx >= left && sx + rx <= rightmost && sy - ry >= bottom && sy + ry <= top;
+  });
+  if (holds(least)) return least;
+  if (!holds(most)) return most;
+  let [near, far] = least < 1 && holds(1) ? [least, 1] : [1, most];
+  for (let i = 0; i < 20; i++) { const middle = (near + far) / 2; if (holds(middle)) far = middle; else near = middle; }
+  return far;
+}
+
+/** By how much the least a picture must slide, to the right or up, for none of these to lie under a panel in the lower left corner. */
+export function slideFromUnder(panel: { left: number; right: number; top: number; bottom: number }, things: readonly { x: number; y: number; radius: number }[]): { x: number; y: number } {
+  const under = things.filter(({ x, y, radius }) => x + radius > panel.left && x - radius < panel.right && y + radius > panel.top && y - radius < panel.bottom);
+  if (!under.length) return { x: 0, y: 0 };
+  const right = Math.max(...under.map(({ x, radius }) => panel.right - x + radius)), up = Math.max(...under.map(({ y, radius }) => y + radius - panel.top));
+  return right <= up ? { x: right, y: 0 } : { x: 0, y: -up };
+}
+
 /** Maximum visible straight edges evaluated by {@link clearLandingSightlines} so dense scenes stay untouched. */
 export const SIGHTLINE_MAX_EDGES = 250;
 /** Maximum visible bodies evaluated by {@link clearLandingSightlines} so dense scenes stay untouched. */

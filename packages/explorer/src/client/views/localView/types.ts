@@ -87,7 +87,7 @@ export interface LocalViewOptions {
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
   /** The picture lies among what is round it, told where its camera has it: the CSS transform that lays it there, or null where it stands in the plane of the screen. */
   lay?: (floor: FloorView) => string | null;
-  /** Whether one can step back from the picture until it is a building of the board, which then sets the farthest zoom. */
+  /** Whether one can step back from the picture into its room or until it is a building of the board, which then sets the farthest zoom. */
   stepsBack?: () => boolean;
   testCoverage: TestCoverageMap;
   /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */
@@ -153,6 +153,8 @@ export interface LocalViewApi {
   placeSubjectAnchor(nodeId: string, anchor: { x: number; y: number }): void;
   /** After a hold, slide the picture the least that brings it into the frame at its scale (optionally zooming out to fit a newly shrunk dock frame). */
   settleIntoFrame(options?: { zoomOutToFit?: boolean }): void;
+  /** Stand the camera as after a press on this file, its name here on the screen, and slide nothing. */
+  standAbout(nodeId: string, at: { x: number; y: number }): void;
   /** Keep a newly opened side reader drawer from covering the inspected 2D file card or directory handle. */
   keepInspectionVisible(target: InspectionTarget): void;
   drawConnections(): void;

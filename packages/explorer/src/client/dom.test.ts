@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyPalette, giveFocus, giveQuietFocus, hasProgrammaticFocus } from "./dom";
+import { applyPalette, giveFocus, giveQuietFocus, hasProgrammaticFocus, whenHeld } from "./dom";
 import { activePalette, choosePalette, DEFAULT_PALETTE, GRAPHITE_VIVID, PAPER } from "./palette";
 
 describe("applyPalette", () => {
@@ -112,5 +112,31 @@ describe("giveQuietFocus", () => {
     giveQuietFocus(crumb as unknown as Element);
     giveFocus(crumb as unknown as Element);
     expect(crumb.getAttribute("data-focus-programmatic")).toBeNull();
+  });
+});
+
+describe("a press that is held", () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("waits for the next frame, by which the page has heard where the hand went while it was busy", () => {
+    vi.useFakeTimers();
+    let frame: (() => void) | undefined;
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal("requestAnimationFrame", (call: () => void) => { frame = call; return 1; });
+    vi.stubGlobal("cancelAnimationFrame", () => { frame = undefined; });
+    const held = vi.fn();
+    whenHeld(held);
+    vi.advanceTimersByTime(549);
+    expect(frame).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    expect(held).not.toHaveBeenCalled();
+    frame!();
+    expect(held).toHaveBeenCalledOnce();
+    // A move heard between the two calls it off.
+    const letGo = whenHeld(held);
+    vi.advanceTimersByTime(550);
+    expect(frame).toBeDefined();
+    letGo();
+    expect(frame).toBeUndefined();
   });
 });

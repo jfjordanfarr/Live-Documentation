@@ -451,7 +451,8 @@ test.describe("Wire Answers", () => {
     await page.mouse.move(both!.x - 30, both!.y - 30);
     await page.mouse.move(both!.x, both!.y, { steps: 3 });
     await page.waitForTimeout(REST_DWELL + 150);
-    expect(await page.evaluate(() => document.querySelector<SVGElement>(".wire-band.wire-shown")?.dataset.connectionKey ?? null), "the wire the pointer is on answers, not the later one whose reach also holds it").toBe(both!.key);
+    // The page may be busy just then, making the picture's room ready: which wire answers is asked here, and not how soon.
+    await expect.poll(() => page.evaluate(() => document.querySelector<SVGElement>(".wire-band.wire-shown")?.dataset.connectionKey ?? null), { message: "the wire the pointer is on answers, not the later one whose reach also holds it" }).toBe(both!.key);
     await context.close();
   });
 

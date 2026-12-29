@@ -12,7 +12,8 @@
  */
 
 import type { SpatialLayout } from "../types";
-import { parentDirectory } from "./localView/directory-bands";
+import { isCommunityShellId } from "./forceGraphScope";
+import { foldersHolding, parentDirectory } from "./localView/directory-bands";
 
 /** Maximum independent membrane groups merged into the single-draw-call mesh. */
 export const MAX_MEMBRANE_GROUPS = 24;
@@ -26,9 +27,6 @@ export const MIN_MEMBRANE_GROUP_SIZE = 2;
 /** Maximum capsule chords rasterized inside one mega-group (all nodes keep full spheres; keeps 1,400-node Whole graphs fast). */
 export const MAX_GROUP_CAPSULE_EDGES = 250;
 
-/** Max group node count for tight sub-AABB splitting along strong covalent bonds (keeps detached 1-ref blebs glass-smooth). */
-const SUB_AABB_SPLIT_LIMIT = 120;
-
 /** One weighted node inside a membrane group (ready for continuous `weight in [0, 1]` History/morph transitions). */
 export interface MembraneNode {
   id: string;
@@ -38,8 +36,10 @@ export interface MembraneNode {
   radius: number;
   /** Optional smooth contribution weight in `[0, 1]` (defaults to `1`). */
   weight?: number;
-  /** Optional semantic halo multiplier derived from inbound fan-in in 3D Flow (`1` in 3D Structure). */
-  haloScale?: number;
+  /** How many skins inside this one stand round the node already, each of which this one leaves room for. */
+  within?: number;
+  /** For a closed folder, the size of a ball in it: what is round it is drawn for balls, however wide the folder is. */
+  grain?: number;
 }
 
 /** One weighted internal capsule edge connecting two node indices within a membrane group. */
@@ -48,20 +48,20 @@ export interface MembraneEdge {
   b: number;
   /** Optional smooth contribution weight in `[0, 1]` (defaults to `1`). */
   weight?: number;
-  /** Summed reference count along this pair (`>= 2` forms covalent tunnels; `1` forms directional reaching blebs in 3D Flow). */
+  /** How many references run along this pair, which thickens the neck of a closed body (`bakeBodySdf`). */
   refCount?: number;
 }
 
-/** One independent cluster or open directory whose SDF is rasterized in its own local AABB grid. */
+/** One open folder whose SDF is rasterized in its own local AABB grid. */
 export interface MembraneGroup {
   id: string;
   nodes: readonly MembraneNode[];
   edges: readonly MembraneEdge[];
-  /** Node IDs governing this group's `uGroupAlpha` dimming (strictly direct files in Structure so ancestor hubs don't leak). */
+  /** Node IDs governing this group's `uGroupAlpha` dimming (in Structure the direct files alone, so that ancestor hubs don't leak). */
   alphaMemberIds: readonly string[];
   /** Optional directory hub ID for Structure groups (included in dimming only when explicitly asked/hovered or direct deletion home). */
   hubId?: string;
-  /** Optional directory path for Structure groups. */
+  /** The folder it goes round. */
   directoryPath?: string;
 }
 
@@ -78,26 +78,12 @@ export interface MembraneCollectNode {
   enabled: boolean;
 }
 
-/** One visible link considered when grouping visible spheres into membranes. */
-export interface MembraneCollectLink {
-  sourceId: string;
-  targetId: string;
-  kind?: string;
-  count?: number;
-  forward?: number;
-  backward?: number;
-  enabled: boolean;
-}
-
-/** Context for mode-symmetric membrane group extraction. */
+/** What the skins of a picture are read from. */
 export interface MembraneCollectInput {
   mode: SpatialLayout;
   nodes: readonly MembraneCollectNode[];
-  links: readonly MembraneCollectLink[];
-  /** Collapsed `Spatial wrappers` seeds excluded from free-sphere membranes to avoid double-wrapping. */
+  /** What wears a skin of its own already: a part of the folder's round it if it is a folder. */
   wrappedSeeds: ReadonlySet<string>;
-  /** Single-file collapsed subdirectories (`loneNames`) excluded from parent directory membranes in Structure. */
-  loneNames?: ReadonlySet<string>;
   /** Directory hub IDs explicitly asked about or hovered (allowed to keep their own directory membrane un-dimmed). */
   askedHubIds?: ReadonlySet<string>;
   /** Direct parent directories of files deleted in the current History step (allowed to keep their membrane un-dimmed). */
@@ -173,191 +159,68 @@ export function minimumSpanningEdges(nodes: readonly Pick<MembraneNode, "x" | "y
   return edges;
 }
 
+/** What stands in a picture and in which folder: a file, a closed folder, or the hub that stands for an open one in Structure. */
+export interface FolderThing {
+  folder: string;
+  kind: "file" | "closed" | "hub";
+  node: MembraneNode;
+}
+
+const skinOf = (folder: string, nodes: readonly MembraneNode[], edges: readonly MembraneEdge[], alphaMemberIds: readonly string[], hubId?: string): MembraneGroup =>
+  ({ id: `folder:${folder}`, nodes, edges, alphaMemberIds, directoryPath: folder, ...(hubId === undefined ? null : { hubId }) });
+
 /**
- * Extract independent membrane groups cleanly for either 3D layout mode:
- * - **Flow:** connected components of `>= 2` eligible visible free spheres using visible non-containment links.
- * - **Structure (S1):** each open directory holding `>= 2` direct visible free file spheres (`parentDirectory === dir`,
- *   strictly excluding collapsed `loneNames` single-file subdirectories), wrapped with its hub along real containment
- *   spokes while deriving dimming alpha strictly from direct files (plus explicitly asked/hovered/direct-deletion hubs)
- *   so ancestor hub propagation under History Dim never keeps untouched root directories lit.
- *
- * Groups are sorted deterministically by descending node count (tie-broken by `id`) and capped at {@link MAX_MEMBRANE_GROUPS}.
+ * The skins round the folders that these things stand in, as the plan draws its outlines (`foldersHolding`): a folder in
+ * another has its own skin inside that one's, and a closed folder is a part of the one it stands in, as a file is.
  */
-export function collectMembraneGroups(input: MembraneCollectInput): MembraneGroup[] {
-  const { mode, nodes, links, wrappedSeeds, loneNames, askedHubIds, directDeletedDirs } = input;
-  const groups: MembraneGroup[] = [];
+export function folderSkins(things: readonly FolderThing[]): MembraneGroup[] {
+  const folders = foldersHolding(things.map(({ folder }) => folder)), balls = things.flatMap(({ kind, node }) => kind === "file" ? [node.radius] : []);
+  const grain = balls.length ? medianInPlace(balls) : undefined, wearing = new Set(folders.map(({ folder }) => folder));
+  return folders.map(({ folder, members }) => {
+    const nodes = members.map((i): MembraneNode => {
+      const { folder: home, kind, node } = things[i];
+      let within = 0;
+      for (let at = home; at !== folder; at = parentDirectory(at)) within += Number(wearing.has(at));
+      return { ...node, within, ...(kind === "closed" && grain !== undefined ? { grain } : null) };
+    });
+    return skinOf(folder, nodes, minimumSpanningEdges(nodes), nodes.map(({ id }) => id));
+  });
+}
 
-  if (mode === "flow") {
-    const eligible = new Map<string, MembraneNode>();
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      if (!n.enabled || n.shellFiles !== undefined || wrappedSeeds.has(n.id)) continue;
-      if (!Number.isFinite(n.x) || !Number.isFinite(n.y) || !Number.isFinite(n.z) || !(n.radius > 0)) continue;
-      eligible.set(n.id, { id: n.id, x: n.x, y: n.y, z: n.z, radius: n.radius, weight: 1 });
-    }
-    if (eligible.size < MIN_MEMBRANE_GROUP_SIZE) return [];
+/**
+ * In Structure each folder stands apart, and its spokes say what else is in it, so a skin goes round a folder's hub and
+ * its own files alone: one in another, as many deep as the folders are, hid them (tried 2026-12-28). A skin is as bright as
+ * its files, and not as its hub, which History lights for whatever changed anywhere below it, unless the hub is asked for.
+ */
+function ownSkins(things: readonly FolderThing[], hubCounts: (hub: string, folder: string) => boolean): MembraneGroup[] {
+  const files = new Map<string, MembraneNode[]>(), hubs = new Map(things.flatMap(({ folder, kind, node }) => kind === "hub" ? [[folder, node] as const] : []));
+  for (const { folder, kind, node } of things) if (kind === "file") (files.get(folder) ?? files.set(folder, []).get(folder)!).push(node);
+  return [...files].flatMap(([folder, own]) => {
+    // What holds everything here is the room itself.
+    if (own.length < MIN_MEMBRANE_GROUP_SIZE || things.every(({ folder: home, kind }) => kind === "hub" || home === folder || !folder || home.startsWith(`${folder}/`))) return [];
+    const hub = hubs.get(folder), ids = own.map(({ id }) => id);
+    return hub ? [skinOf(folder, [hub, ...own], own.map((_, i) => ({ a: 0, b: i + 1, weight: 1 })), hubCounts(hub.id, folder) ? [...ids, hub.id] : ids, hub.id)] : [skinOf(folder, own, minimumSpanningEdges(own), ids)];
+  });
+}
 
-    const adj = new Map<string, Set<string>>();
-    const pairRefCounts = new Map<string, { a: string; b: string; refCount: number }>();
-    const inboundCallers = new Map<string, Set<string>>();
-    const inboundRefTotals = new Map<string, number>();
-    const recordInbound = (target: string, caller: string, refs: number): void => {
-      if (!(refs > 0) || !eligible.has(target)) return;
-      let callers = inboundCallers.get(target);
-      if (!callers) { callers = new Set(); inboundCallers.set(target, callers); }
-      callers.add(caller);
-      inboundRefTotals.set(target, (inboundRefTotals.get(target) ?? 0) + refs);
-    };
+/** How much farther a skin stands off for each skin that lies in it. */
+const SKIN_IN_SKIN = 0.9;
 
-    for (let i = 0; i < links.length; i++) {
-      const link = links[i];
-      if (!link.enabled || link.kind === "containment") continue;
-      const a = link.sourceId;
-      const b = link.targetId;
-      if (a === b) continue;
-      const refCount = Math.max(1, link.count ?? 1);
-      // Count inbound calls from ANY visible caller (including collapsed bubbles) for honest provider fan-in.
-      if (link.forward !== undefined || link.backward !== undefined) {
-        if ((link.forward ?? 0) > 0) recordInbound(b, a, link.forward ?? 0);
-        if ((link.backward ?? 0) > 0) recordInbound(a, b, link.backward ?? 0);
-      } else {
-        recordInbound(b, a, refCount);
-      }
-      if (!eligible.has(a) || !eligible.has(b)) continue;
-      const key = a < b ? `${a}\0${b}` : `${b}\0${a}`;
-      const existing = pairRefCounts.get(key);
-      if (existing) {
-        existing.refCount += refCount;
-      } else {
-        pairRefCounts.set(key, { a, b, refCount });
-        let setA = adj.get(a);
-        if (!setA) { setA = new Set(); adj.set(a, setA); }
-        setA.add(b);
-        let setB = adj.get(b);
-        if (!setB) { setB = new Set(); adj.set(b, setB); }
-        setB.add(a);
-      }
-    }
-
-    // Restrained inbound fan-in node padding: lean around leaf consumers, plumper around high fan-in providers.
-    for (const [id, node] of eligible) {
-      const inDegree = inboundCallers.get(id)?.size ?? 0;
-      const inboundRefs = inboundRefTotals.get(id) ?? 0;
-      node.haloScale = inDegree === 0
-        ? 0.72
-        : Math.min(1.85, 0.88 + 0.30 * Math.log1p(inDegree) + 0.12 * Math.log1p(inboundRefs));
-    }
-
-    const rawPairs = [...pairRefCounts.values()];
-    const visited = new Set<string>();
-    const sortedIds = [...eligible.keys()].sort();
-    for (const startId of sortedIds) {
-      if (visited.has(startId)) continue;
-      const neighbors = adj.get(startId);
-      if (!neighbors || neighbors.size === 0) {
-        visited.add(startId);
-        continue;
-      }
-      const compIds: string[] = [startId];
-      visited.add(startId);
-      for (let q = 0; q < compIds.length; q++) {
-        const cur = compIds[q];
-        const nextSet = adj.get(cur);
-        if (!nextSet) continue;
-        for (const nb of nextSet) {
-          if (!visited.has(nb)) {
-            visited.add(nb);
-            compIds.push(nb);
-          }
-        }
-      }
-      if (compIds.length < MIN_MEMBRANE_GROUP_SIZE) continue;
-      compIds.sort();
-      const indexOf = new Map<string, number>();
-      const compNodes: MembraneNode[] = compIds.map((id, idx) => {
-        indexOf.set(id, idx);
-        return eligible.get(id)!;
-      });
-      const compEdges: MembraneEdge[] = [];
-      for (let i = 0; i < rawPairs.length; i++) {
-        const ia = indexOf.get(rawPairs[i].a);
-        const ib = indexOf.get(rawPairs[i].b);
-        if (ia !== undefined && ib !== undefined) {
-          compEdges.push({ a: ia, b: ib, weight: 1, refCount: rawPairs[i].refCount });
-        }
-      }
-      groups.push({
-        id: `flow:${compIds[0]}`,
-        nodes: compNodes,
-        edges: compEdges,
-        alphaMemberIds: compIds
-      });
-    }
-  } else {
-    // 3D Structure (S1): direct open-directory ownership, zero concentric double-skins, zero loneNames leakage.
-    const hubsByDir = new Map<string, MembraneCollectNode>();
-    const directFilesByDir = new Map<string, MembraneCollectNode[]>();
-
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      if (!n.enabled || n.shellFiles !== undefined || wrappedSeeds.has(n.id)) continue;
-      if (!Number.isFinite(n.x) || !Number.isFinite(n.y) || !Number.isFinite(n.z) || !(n.radius > 0)) continue;
-      if (n.directoryPath !== undefined) {
-        hubsByDir.set(n.directoryPath, n);
-        continue;
-      }
-      if (loneNames?.has(n.id)) continue;
-      const dir = parentDirectory(n.codeRelativePath);
-      let bucket = directFilesByDir.get(dir);
-      if (!bucket) { bucket = []; directFilesByDir.set(dir, bucket); }
-      bucket.push(n);
-    }
-
-    for (const [dir, directFiles] of directFilesByDir) {
-      if (directFiles.length < MIN_MEMBRANE_GROUP_SIZE) continue;
-      directFiles.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-      const hub = hubsByDir.get(dir);
-      const alphaMemberIds = directFiles.map(f => f.id);
-      if (hub && (askedHubIds?.has(hub.id) || directDeletedDirs?.has(dir))) {
-        alphaMemberIds.push(hub.id);
-      }
-
-      if (hub) {
-        // The scan root is already enclosed by the chamber and linked to its direct files by containment spokes;
-        // omit its hub-and-direct-files capsule skin while keeping spheres, spokes, picking, shadows, closed
-        // directory skins, and every non-root open directory skin intact.
-        if (dir === "") continue;
-        const groupNodes: MembraneNode[] = [
-          { id: hub.id, x: hub.x, y: hub.y, z: hub.z, radius: hub.radius, weight: 1 },
-          ...directFiles.map(f => ({ id: f.id, x: f.x, y: f.y, z: f.z, radius: f.radius, weight: 1 }))
-        ];
-        const groupEdges: MembraneEdge[] = directFiles.map((_, idx) => ({ a: 0, b: idx + 1, weight: 1 }));
-        groups.push({
-          id: `structure:${dir}`,
-          nodes: groupNodes,
-          edges: groupEdges,
-          alphaMemberIds,
-          hubId: hub.id,
-          directoryPath: dir
-        });
-      } else {
-        const groupNodes: MembraneNode[] = directFiles.map(f => ({
-          id: f.id, x: f.x, y: f.y, z: f.z, radius: f.radius, weight: 1
-        }));
-        groups.push({
-          id: `structure:${dir}`,
-          nodes: groupNodes,
-          edges: minimumSpanningEdges(groupNodes),
-          alphaMemberIds,
-          directoryPath: dir
-        });
-      }
-    }
-  }
-
-  groups.sort((a, b) => b.nodes.length - a.nodes.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  if (groups.length > MAX_MEMBRANE_GROUPS) groups.length = MAX_MEMBRANE_GROUPS;
-  return groups;
+/**
+ * The skins of a picture as it is drawn, the fullest first and at most {@link MAX_MEMBRANE_GROUPS}. Where a body stands for
+ * files that use one another, it has files of many folders: a skin round what is left of one would say that this is all
+ * of it, so there is none.
+ */
+export function collectMembraneGroups({ mode, nodes, wrappedSeeds, askedHubIds, directDeletedDirs }: MembraneCollectInput): MembraneGroup[] {
+  if (mode === "flow" && nodes.some(n => wrappedSeeds.has(n.id) && (n.shellFiles === undefined || isCommunityShellId(n.id)))) return [];
+  const things = nodes.filter(n => n.enabled && (!wrappedSeeds.has(n.id) || n.shellFiles !== undefined) && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z) && n.radius > 0)
+    .sort((a, b) => a.id < b.id ? -1 : 1)
+    .map(({ id, x, y, z, radius, codeRelativePath, directoryPath, shellFiles }): FolderThing => {
+      const node = { id, x, y, z, radius, weight: 1 };
+      return shellFiles !== undefined ? { folder: directoryPath ?? codeRelativePath, kind: "closed", node } : directoryPath !== undefined ? { folder: directoryPath, kind: "hub", node } : { folder: parentDirectory(codeRelativePath), kind: "file", node };
+    });
+  const skins = mode === "flow" ? folderSkins(things) : ownSkins(things, (hub, folder) => Boolean(askedHubIds?.has(hub) || directDeletedDirs?.has(folder)));
+  return skins.sort((a, b) => b.nodes.length - a.nodes.length || (a.id < b.id ? -1 : 1)).slice(0, MAX_MEMBRANE_GROUPS);
 }
 
 /** One SDF sphere or capsule primitive compiled for fast rasterization & analytic gradient evaluation. */
@@ -395,9 +258,10 @@ export function groupFieldParams(nodes: readonly MembraneNode[]): {
   pitch: number;
   neck: number;
   k: number;
-  padFor: (radius: number) => number;
+  /** How far the skin stands off a node. */
+  padOf: (node: Pick<MembraneNode, "radius" | "grain" | "within">) => number;
 } {
-  const radii = nodes.map(n => Math.max(0.5, n.radius));
+  const radii = nodes.map(n => Math.max(0.5, n.grain ?? n.radius));
   const medianRadius = medianInPlace(radii.slice());
 
   let pitch: number;
@@ -427,13 +291,13 @@ export function groupFieldParams(nodes: readonly MembraneNode[]): {
   const basePad = Math.max(medianRadius * 0.65, Math.min(pitch * 0.24, medianRadius * 3.0));
   const neck = Math.max(medianRadius * 0.72, Math.min(pitch * 0.21, medianRadius * 2.3));
   const k = Math.max(medianRadius * 1.0, Math.min(pitch * 0.40, medianRadius * 3.6));
-  const padFor = (radius: number): number => Math.max(radius * 0.55, basePad);
-  return { medianRadius, pitch, neck, k, padFor };
+  const padOf: ReturnType<typeof groupFieldParams>["padOf"] = ({ radius, grain, within = 0 }) => Math.max(Math.max(0.5, grain ?? radius) * 0.55, basePad) * (1 + SKIN_IN_SKIN * within);
+  return { medianRadius, pitch, neck, k, padOf };
 }
 
 /**
  * Extra radial framing allowance (world units) for each node in a `>= 2`-member open membrane group.
- * Matches `buildGroupMesh`'s `padFor(rn)` plus the smooth-max `smax` blend overshoot (`0.25 * k`) when a sibling in
+ * Matches `buildGroupMesh`'s `padOf` plus the smooth-max `smax` blend overshoot (`0.25 * k`) when a sibling in
  * the same group sits within `rA + rB + k`. `uGroupDoubleRule` is fragment-only and adds zero geometric radius.
  */
 export function openMembranePads(groups: readonly MembraneGroup[]): Map<string, number> {
@@ -441,16 +305,14 @@ export function openMembranePads(groups: readonly MembraneGroup[]): Map<string, 
   for (const group of groups) {
     const { nodes } = group;
     if (nodes.length < MIN_MEMBRANE_GROUP_SIZE) continue;
-    const semanticBonds = group.id.startsWith("flow:");
-    const { k, padFor } = groupFieldParams(nodes);
+      const { k, padOf } = groupFieldParams(nodes);
     const radii = new Float64Array(nodes.length);
     const basePads = new Float64Array(nodes.length);
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
       const rn = Math.max(0.5, n.radius);
-      const haloScale = semanticBonds && n.haloScale !== undefined ? n.haloScale : 1;
-      basePads[i] = w > 0.001 ? padFor(rn) * haloScale * w : 0;
+      basePads[i] = w > 0.001 ? padOf(n) * w : 0;
       radii[i] = rn * w + basePads[i];
     }
     const denseGroup = nodes.length > 128;
@@ -687,35 +549,6 @@ function makePrimitive(
     loY: ay < by ? ay : by, hiY: ay > by ? ay : by,
     loZ: az < bz ? az : bz, hiZ: az > bz ? az : bz
   };
-}
-
-/** Merge one or more tight sub-AABB meshes belonging to the same logical group into one buffer. */
-function mergeSubMeshes(parts: readonly BuiltGroupMesh[]): BuiltGroupMesh | null {
-  if (parts.length === 0) return null;
-  if (parts.length === 1) return parts[0];
-  let totalVerts = 0;
-  let totalIndices = 0;
-  for (let i = 0; i < parts.length; i++) {
-    totalVerts += parts[i].positions.length / 3;
-    totalIndices += parts[i].indices.length;
-  }
-  const positions = new Float32Array(totalVerts * 3);
-  const normals = new Float32Array(totalVerts * 3);
-  const indices = new Uint32Array(totalIndices);
-  let vOff = 0;
-  let iOff = 0;
-  for (let p = 0; p < parts.length; p++) {
-    const part = parts[p];
-    const vCount = part.positions.length / 3;
-    positions.set(part.positions, vOff * 3);
-    normals.set(part.normals, vOff * 3);
-    for (let j = 0; j < part.indices.length; j++) {
-      indices[iOff + j] = part.indices[j] + vOff;
-    }
-    vOff += vCount;
-    iOff += part.indices.length;
-  }
-  return { positions, normals, indices };
 }
 
 /**
@@ -1113,8 +946,7 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
   const { nodes, edges } = group;
   if (nodes.length < MIN_MEMBRANE_GROUP_SIZE) return null;
 
-  const semanticBonds = group.id.startsWith("flow:");
-  const { neck, k: rawK, padFor } = groupFieldParams(nodes);
+  const { neck, k: rawK, padOf } = groupFieldParams(nodes);
   const cellsMax = Math.max(10, Math.floor(maxGridAxis));
 
   const rawNodeRadii = new Float32Array(nodes.length);
@@ -1123,206 +955,9 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
     const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
     if (w <= 0.001) continue;
     const rn = Math.max(0.5, n.radius);
-    const haloScale = semanticBonds && n.haloScale !== undefined ? n.haloScale : 1;
-    rawNodeRadii[i] = (rn + padFor(rn) * haloScale) * w;
+    rawNodeRadii[i] = (rn + padOf(n)) * w;
   }
 
-  // In small/medium 3D Flow groups, split strong-bond (`refCount >= 2`) or touching sub-islands onto tight local AABBs
-  // so detached 1-ref reaching blebs stay glass-smooth without wasting empty air voxels.
-  if (semanticBonds && nodes.length <= SUB_AABB_SPLIT_LIMIT) {
-    const parent = new Int32Array(nodes.length);
-    for (let i = 0; i < nodes.length; i++) parent[i] = i;
-    const find = (x: number): number => {
-      let cur = x;
-      while (parent[cur] !== cur) {
-        parent[cur] = parent[parent[cur]];
-        cur = parent[cur];
-      }
-      return cur;
-    };
-    const unite = (a: number, b: number): void => {
-      const ra = find(a);
-      const rb = find(b);
-      if (ra !== rb) parent[ra] = rb;
-    };
-
-    // Merge endpoints connected by covalent bonds (`refCount >= 2`) or 1-ref pairs whose reaching blebs + smooth-max
-    // halo could approach each other, so separate sub-AABBs can NEVER intersect with a double-wall glass seam.
-    const edgeMergeGap = Math.max(neck * 2.8, rawK * 2.2);
-    for (let i = 0; i < edges.length; i++) {
-      const edge = edges[i];
-      const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
-      if (w <= 0.001) continue;
-      const a = nodes[edge.a];
-      const b = nodes[edge.b];
-      if (!a || !b) continue;
-      const refCount = Math.max(1, edge.refCount ?? 1);
-      if (refCount >= 2) {
-        unite(edge.a, edge.b);
-        continue;
-      }
-      const dist = Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + (b.z - a.z) ** 2);
-      if (dist - rawNodeRadii[edge.a] - rawNodeRadii[edge.b] <= edgeMergeGap) {
-        unite(edge.a, edge.b);
-      }
-    }
-    // Also merge any two nodes whose padded envelopes + bleb/smooth-max reach could overlap, even without a direct edge,
-    // guaranteeing every emitted sub-AABB shell is strictly disjoint in 3D space.
-    const pairClearance = Math.max(rawK * 1.6, neck * 2.0);
-    for (let i = 0; i < nodes.length; i++) {
-      if (rawNodeRadii[i] <= 0) continue;
-      const a = nodes[i];
-      for (let j = i + 1; j < nodes.length; j++) {
-        if (rawNodeRadii[j] <= 0 || find(i) === find(j)) continue;
-        const b = nodes[j];
-        const touch = rawNodeRadii[i] + rawNodeRadii[j] + pairClearance;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dz = b.z - a.z;
-        if (dx * dx + dy * dy + dz * dz <= touch * touch) unite(i, j);
-      }
-    }
-
-    const buckets = new Map<number, number[]>();
-    for (let i = 0; i < nodes.length; i++) {
-      if (rawNodeRadii[i] <= 0) continue;
-      const root = find(i);
-      let list = buckets.get(root);
-      if (!list) { list = []; buckets.set(root, list); }
-      list.push(i);
-    }
-
-    if (buckets.size > 1) {
-      interface BlebSpec { from: number; to: number; weight: number; }
-      const subEdges = new Map<number, MembraneEdge[]>();
-      const subBlebs = new Map<number, BlebSpec[]>();
-      for (const root of buckets.keys()) {
-        subEdges.set(root, []);
-        subBlebs.set(root, []);
-      }
-
-      for (let i = 0; i < edges.length; i++) {
-        const edge = edges[i];
-        const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
-        if (w <= 0.001 || rawNodeRadii[edge.a] <= 0 || rawNodeRadii[edge.b] <= 0) continue;
-        const ra = find(edge.a);
-        const rb = find(edge.b);
-        if (ra === rb) {
-          subEdges.get(ra)!.push(edge);
-        } else {
-          // Cross-sub-island 1-ref tie: emit opposing reaching blebs into each endpoint's tight local AABB.
-          subBlebs.get(ra)!.push({ from: edge.a, to: edge.b, weight: w });
-          subBlebs.get(rb)!.push({ from: edge.b, to: edge.a, weight: w });
-        }
-      }
-
-      const subMeshes: BuiltGroupMesh[] = [];
-      for (const [root, memberIndices] of buckets) {
-        const localEdges = subEdges.get(root)!;
-        const localBlebs = subBlebs.get(root)!;
-        const subAxis = memberIndices.length === 1
-          ? Math.min(cellsMax, 20)
-          : memberIndices.length <= 4
-            ? Math.min(cellsMax, 28)
-            : cellsMax;
-
-        // Estimate tight local grid step for this sub-island.
-        let sMinX = Infinity;
-        let sMaxX = -Infinity;
-        let sMinY = Infinity;
-        let sMaxY = -Infinity;
-        let sMinZ = Infinity;
-        let sMaxZ = -Infinity;
-        for (let m = 0; m < memberIndices.length; m++) {
-          const idx = memberIndices[m];
-          const n = nodes[idx];
-          const reach = rawNodeRadii[idx] + rawK;
-          if (n.x - reach < sMinX) sMinX = n.x - reach;
-          if (n.x + reach > sMaxX) sMaxX = n.x + reach;
-          if (n.y - reach < sMinY) sMinY = n.y - reach;
-          if (n.y + reach > sMaxY) sMaxY = n.y + reach;
-          if (n.z - reach < sMinZ) sMinZ = n.z - reach;
-          if (n.z + reach > sMaxZ) sMaxZ = n.z + reach;
-        }
-        const subSpan = Math.max(1e-3, sMaxX - sMinX, sMaxY - sMinY, sMaxZ - sMinZ);
-        const subStep = subSpan / Math.max(6, subAxis - 4);
-        const subNeck = Math.max(neck, subStep * 1.32);
-        const subK = Math.max(rawK, subStep * 1.55);
-
-        const primitives: SdfPrimitive[] = [];
-        for (let e = 0; e < localEdges.length; e++) {
-          const edge = localEdges[e];
-          const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
-          const a = nodes[edge.a];
-          const b = nodes[edge.b];
-          const refCount = Math.max(1, edge.refCount ?? 1);
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const dz = b.z - a.z;
-          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (refCount === 1) {
-            const gap = dist - rawNodeRadii[edge.a] - rawNodeRadii[edge.b];
-            if (dist > 1e-4 && gap > subStep * 1.4) {
-              const blebR = Math.max(subNeck * 0.56, subStep * 1.12) * w;
-              const protrude = Math.min(gap * 0.28, subNeck * 1.65);
-              const invD = 1 / dist;
-              const dirX = dx * invD;
-              const dirY = dy * invD;
-              const dirZ = dz * invD;
-              const reachA = Math.max(subStep * 0.5, rawNodeRadii[edge.a] + protrude - blebR);
-              const reachB = Math.max(subStep * 0.5, rawNodeRadii[edge.b] + protrude - blebR);
-              primitives.push(makePrimitive(a.x, a.y, a.z, a.x + dirX * reachA, a.y + dirY * reachA, a.z + dirZ * reachA, blebR));
-              primitives.push(makePrimitive(b.x, b.y, b.z, b.x - dirX * reachB, b.y - dirY * reachB, b.z - dirZ * reachB, blebR));
-            } else if (gap > 0) {
-              primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, Math.max(subNeck * 0.55, subStep * 1.12) * w));
-            }
-            continue;
-          }
-          const bondFactor = Math.min(1.65, 0.72 + 0.28 * Math.log2(refCount));
-          const r = Math.max(subNeck * bondFactor, subStep * 1.22) * w;
-          primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, r));
-        }
-
-        for (let bIdx = 0; bIdx < localBlebs.length; bIdx++) {
-          const bleb = localBlebs[bIdx];
-          const a = nodes[bleb.from];
-          const b = nodes[bleb.to];
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const dz = b.z - a.z;
-          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (dist <= 1e-4) continue;
-          const rA = Math.max(rawNodeRadii[bleb.from], subStep * 1.25);
-          const gap = Math.max(0, dist - rA - rawNodeRadii[bleb.to]);
-          const blebR = Math.max(subNeck * 0.52, subStep * 1.15) * bleb.weight;
-          const protrude = Math.min(gap * 0.28, subNeck * 1.55);
-          if (protrude <= 0.1) continue;
-          const invD = 1 / dist;
-          const reachA = Math.max(subStep * 0.4, rA + protrude - blebR);
-          primitives.push(makePrimitive(
-            a.x, a.y, a.z,
-            a.x + dx * invD * reachA, a.y + dy * invD * reachA, a.z + dz * invD * reachA,
-            blebR
-          ));
-        }
-
-        for (let m = 0; m < memberIndices.length; m++) {
-          const idx = memberIndices[m];
-          const n = nodes[idx];
-          const floorR = subStep * ((n.haloScale ?? 1) < 1 ? 1.25 : 1.45);
-          const r = Math.max(rawNodeRadii[idx], floorR);
-          primitives.push(makePrimitive(n.x, n.y, n.z, n.x, n.y, n.z, r));
-        }
-
-        const builtSub = rasterizePrimitives(primitives, subK, subAxis);
-        if (builtSub) subMeshes.push(builtSub);
-      }
-
-      return mergeSubMeshes(subMeshes);
-    }
-  }
-
-  // Single-AABB pass (3D Structure, single-backbone Flow groups, and large >120-node mega-components).
   let estMinX = Infinity;
   let estMaxX = -Infinity;
   let estMinY = Infinity;
@@ -1350,8 +985,7 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
   const nodeRadii = new Float32Array(nodes.length);
   for (let i = 0; i < nodes.length; i++) {
     if (rawNodeRadii[i] <= 0) continue;
-    const floorR = semanticBonds && (nodes[i].haloScale ?? 1) < 1 ? estStep * 1.25 : minNodeRadius;
-    nodeRadii[i] = Math.max(rawNodeRadii[i], floorR);
+    nodeRadii[i] = Math.max(rawNodeRadii[i], minNodeRadius);
   }
 
   // Select capsule edges: keep every edge on normal groups (`<= MAX_GROUP_CAPSULE_EDGES`); on huge mega-groups
@@ -1418,38 +1052,7 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
     const a = nodes[edge.a];
     const b = nodes[edge.b];
     if (!a || !b) continue;
-    if (!semanticBonds) {
-      primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, effectiveNeck * w));
-      continue;
-    }
-    const refCount = Math.max(1, edge.refCount ?? 1);
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const dz = b.z - a.z;
-    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (refCount === 1) {
-      const rA = nodeRadii[edge.a];
-      const rB = nodeRadii[edge.b];
-      const gap = dist - rA - rB;
-      if (dist > 1e-4 && gap > estStep * 1.4) {
-        const blebR = Math.max(effectiveNeck * 0.56, estStep * 1.10) * w;
-        const protrude = Math.min(gap * 0.28, effectiveNeck * 1.65);
-        const invD = 1 / dist;
-        const dirX = dx * invD;
-        const dirY = dy * invD;
-        const dirZ = dz * invD;
-        const reachA = Math.max(estStep * 0.5, rA + protrude - blebR);
-        const reachB = Math.max(estStep * 0.5, rB + protrude - blebR);
-        primitives.push(makePrimitive(a.x, a.y, a.z, a.x + dirX * reachA, a.y + dirY * reachA, a.z + dirZ * reachA, blebR));
-        primitives.push(makePrimitive(b.x, b.y, b.z, b.x - dirX * reachB, b.y - dirY * reachB, b.z - dirZ * reachB, blebR));
-      } else if (gap > 0) {
-        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, Math.max(effectiveNeck * 0.55, estStep * 1.12) * w));
-      }
-      continue;
-    }
-    const bondFactor = Math.min(1.65, 0.72 + 0.28 * Math.log2(refCount));
-    const r = Math.max(effectiveNeck * bondFactor, estStep * 1.22) * w;
-    primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, r));
+    primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, effectiveNeck * w));
   }
   for (let i = 0; i < nodes.length; i++) {
     const r = nodeRadii[i];

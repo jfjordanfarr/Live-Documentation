@@ -16,7 +16,7 @@ import {
   SPATIAL_FRAME_FORWARD, SPATIAL_FRAME_RIGHT, transverseOf
 } from "./forceGraphLayoutVariants";
 import { nodeScaleValue, type NodeScaleReference } from "./forceGraphNodeScale";
-import { diagonalOf, SpatialField, SpatialMotion, type FieldDirectedEdge, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
+import { diagonalOf, SpatialField, SpatialMotion, type FieldDirectedEdge, type FieldGather, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
 import {
   characteristicFieldRadius,
   DEFAULT_DOOR_PULL,
@@ -26,7 +26,8 @@ import {
   type SpatialNodePolarity
 } from "./forceGraphPolarity";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
-import { defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
+import { defaultHops, isCommunityShellId, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
+import { foldersHolding, parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
 
 /** The documented interface and mutable position of a file, or of a directory hub, in the spatial layout. */
@@ -831,8 +832,34 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     held,
     chargeWeight,
     gravityWeight,
-    fieldPolarity);
+    fieldPolarity,
+    layout === "flow" && tuning.groupWrappers !== "off" && !nodes.some(node => isCommunityShellId(node.id) || clearance?.(node) !== undefined) ? folderGathers(nodes, radii, tuning) : []);
 }
+
+/**
+ * What one folder holds draws together in Flow where skins are drawn (2026-12-28), so that the skin round it is one body
+ * and not a tube through the whole picture; a folder of folders draws its own together too. A folder is left alone within the ball that its
+ * spheres would fill. In a picture where a body, or the one file with a room of its own, stands for files that use one
+ * another, no folder is all here, so none wears a skin and none gathers.
+ */
+export function folderGathers(nodes: readonly SpatialNode[], radii: ArrayLike<number>, tuning: ForceGraphTuning): FieldGather[] {
+  const homes = nodes.map(node => {
+    const path = (node as { codeRelativePath?: string }).codeRelativePath ?? node.id;
+    return node.shellFiles !== undefined ? path : parentDirectory(path);
+  });
+  return foldersHolding(homes).map(({ members }) => ({ members, strength: tuning.linkStrength * FOLDER_PULL,
+    reach: Math.cbrt(members.reduce((sum, i) => sum + (radii[i] + tuning.linkGap / 2) ** 3, 0) / PACKED) }));
+}
+
+/**
+ * How hard a folder draws its own together, beside a line. Half is enough: over twelve pictures each of six codebases it
+ * took 6 to 20 percent off the bare tube of the skins and made the lines a little shorter, and eight times as much did no
+ * more (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-28/Research/through-the-room/README.md).
+ */
+const FOLDER_PULL = 0.5;
+
+/** The share of a ball that spheres thrown into it fill. */
+const PACKED = 0.6;
 
 /**
  * A sphere's mass in the field (2026-11-07, third round): a file's is one, a directory shell's the cube root of the files
@@ -1124,6 +1151,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const baseTether = field.settings.tether, perMass = Math.max(baseTether, FILTER_STAYING_TETHER), strength = source.strength();
     const springs = new Float64Array(nodes.length);
     for (const spring of field.springs) { springs[spring.a] += spring.strength; springs[spring.b] += spring.strength; }
+    for (const { members, strength } of field.gathers) for (const i of members) springs[i] += strength;
     for (const edge of field.polarity?.directedEdges ?? []) {
       springs[edge.up] += 2 * edge.strength;
       springs[edge.down] += 2 * edge.strength;

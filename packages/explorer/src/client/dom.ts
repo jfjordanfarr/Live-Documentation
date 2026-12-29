@@ -248,3 +248,16 @@ export function setKnowledgeCenterOverlay(open: boolean): void {
 export function setSeamedText(element: HTMLElement, text: string): void {
   element.replaceChildren(...seamsOf(text).flatMap((segment, index) => index ? [document.createElement("wbr"), segment] : [segment]));
 }
+
+/** How long a press rests on a thing until it is held, in milliseconds. */
+const HELD_MS = 550;
+
+/**
+ * Calls once a press has been held, and answers with how to call it off. A page that was busy meanwhile has not heard yet
+ * where the hand has gone, and hears it before its next frame: a drag begun just then is a drag and no hold.
+ */
+export function whenHeld(held: () => void): () => void {
+  let frame = 0;
+  const timer = window.setTimeout(() => { frame = requestAnimationFrame(held); }, HELD_MS);
+  return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
+}

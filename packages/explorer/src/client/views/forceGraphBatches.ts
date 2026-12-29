@@ -36,7 +36,7 @@ import {
   type SpatialLightingUniforms,
   type WorldSky
 } from "./forceGraphLighting";
-import { collectMembraneGroups, membranePaletteTokens, OUTER_SKIN_AREA_END, OUTER_SKIN_AREA_START, OUTER_SKIN_MAX_ATTENUATION, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
+import { collectMembraneGroups, membranePaletteTokens, OUTER_SKIN_AREA_END, OUTER_SKIN_AREA_START, OUTER_SKIN_MAX_ATTENUATION, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { computeKindWeights, hullExit, mergeWrappers, unitChamberSdf, wrapperAt, type ChamberSdfMesh, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
@@ -368,8 +368,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let lastMembraneEnabledNodes = 0;
   let lastMembranePosHash = 0;
   let lastMembraneRadHash = 0;
-  let lastMembraneFlowLinks = 0;
-  let lastMembraneFlowLinkHash = 0;
   let lastUnitDoorways: ChamberDoorwayPoint[] = [];
   let lastUnitLit: RoomBody[] = [];
   let lastUnitPosHash = 0;
@@ -862,7 +860,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       drawnRadii[i] = r;
       const posTerm = Math.fround(x) * 1.13 + Math.fround(y) * 2.37 + Math.fround(z) * 3.71;
       nodePosHash += posTerm;
-      if (nodes.enabled[i]) {
+      if (nodes.enabled[i] || node.shellFiles !== undefined) {
         membraneEnabledNodes++;
         membranePosHash += posTerm;
         membraneRadHash += Math.fround(baseRadius) * (i + 1);
@@ -936,17 +934,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       }
       return drawnRadii[index];
     };
-    let membraneFlowLinks = 0;
-    let membraneFlowLinkHash = 0;
     for (const i of lines.ordered) {
       const a = lineEnds[2 * i], b = lineEnds[2 * i + 1];
-      if (lines.enabled[i] && nodes.enabled[a] && nodes.enabled[b]) {
-        const kind = (lines.entries[i].data as { kind?: string }).kind;
-        if (kind !== "containment") {
-          membraneFlowLinks++;
-          membraneFlowLinkHash += (a + 1) * 31 + (b + 1) * 17;
-        }
-      }
       clipStart.fromArray(clips, a * 4); clipEnd.fromArray(clips, b * 4);
       // The wire runs from the drawn surface of one sphere to the other's (2026-10-30): it neither pierces its own
       // spheres nor is cut by them, and two spheres that touch or overlap have no wire between them to draw. A bubble's
@@ -1035,8 +1024,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     lastMembraneEnabledNodes = membraneEnabledNodes;
     lastMembranePosHash = membranePosHash;
     lastMembraneRadHash = membraneRadHash;
-    lastMembraneFlowLinks = membraneFlowLinks;
-    lastMembraneFlowLinkHash = membraneFlowLinkHash;
     lastChamberSignature = `${lightRevision}|${roomShape}|${attentionIsolatedState ? 1 : 0}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastWrapperBodies.length}|${lastUnitDoorways.length}|${Math.fround(lastUnitPosHash)}`;
   };
   const srgbToLinear = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -1873,17 +1860,10 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       attentionIsolated: attentionIsolatedState
     };
   };
-  const membraneGeometrySignature = (mode: SpatialLayout): string =>
-    mode === "flow"
-      ? `${membraneDataRevision}|${wrapperLook}|${wrapperSeeds.length}|${lastMembraneEnabledNodes}|${Math.fround(lastMembranePosHash)}|${Math.fround(lastMembraneRadHash)}|${lastMembraneFlowLinks}|${Math.fround(lastMembraneFlowLinkHash)}`
-      : `${membraneDataRevision}|${wrapperLook}|${wrapperSeeds.length}|${lastMembraneEnabledNodes}|${Math.fround(lastMembranePosHash)}|${Math.fround(lastMembraneRadHash)}`;
+  const membraneGeometrySignature = (): string =>
+    `${membraneDataRevision}|${wrapperLook}|${wrapperSeeds.length}|${lastMembraneEnabledNodes}|${Math.fround(lastMembranePosHash)}|${Math.fround(lastMembraneRadHash)}`;
 
-  const collectMembraneScene = (
-    mode: SpatialLayout,
-    enabled: boolean,
-    loneNames: ReadonlySet<string>
-  ): MembraneSceneInput => {
-    if (!enabled) return { enabled: false, mode, groups: [] };
+  const collectMembraneScene = (mode: SpatialLayout): MembraneSceneInput => {
     const collectNodes: MembraneCollectNode[] = [];
     for (let i = 0; i < nodes.entries.length; i++) {
       const data = nodes.entries[i].data as SpatialNode & {
@@ -1901,40 +1881,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         codeRelativePath: data.codeRelativePath ?? data.id,
         directoryPath: data.directoryPath,
         shellFiles: data.shellFiles,
-        enabled: nodes.enabled[i] === 1
+        // A closed folder is drawn by its skin and not as a sphere, but it stands there.
+        enabled: nodes.enabled[i] === 1 || data.shellFiles !== undefined
       });
     }
-    const collectLinks: MembraneCollectLink[] = [];
-    if (mode === "flow") {
-      for (let i = 0; i < lines.entries.length; i++) {
-        if (!lines.enabled[i]) continue;
-        const a = lineEnds[2 * i];
-        const b = lineEnds[2 * i + 1];
-        const linkData = lines.entries[i].data as { kind?: string; count?: number; forward?: number; backward?: number };
-        collectLinks.push({
-          sourceId: nodes.entries[a].data.id,
-          targetId: nodes.entries[b].data.id,
-          kind: linkData.kind,
-          count: linkData.count,
-          forward: linkData.forward,
-          backward: linkData.backward,
-          enabled: true
-        });
-      }
-    }
-    const groups = collectMembraneGroups({
-      mode,
-      nodes: collectNodes,
-      links: collectLinks,
-      wrappedSeeds: wrapperLook === "off" ? new Set() : new Set(wrapperSeeds),
-      loneNames
-    });
+    const groups = collectMembraneGroups({ mode, nodes: collectNodes, wrappedSeeds: wrapperLook === "off" ? new Set() : new Set(wrapperSeeds) });
     return { enabled: true, mode, groups };
   };
 
   const nodeAlphaOf = (id: string): number => {
     const index = nodeIndex.get(id);
-    if (index === undefined || !nodes.enabled[index]) return 0;
+    if (index === undefined || !nodes.enabled[index] && nodes.entries[index].data.shellFiles === undefined) return 0;
     return Math.min(1, nodes.appearance[index * 5 + 3] / 0.94);
   };
 

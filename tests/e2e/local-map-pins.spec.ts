@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { folderAddress, heldKey, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
+import { farthestPlan } from "./plan-zoom";
 import { rootNameOf } from "./shell-nav";
 import { localMapSettled, localMapStill } from "./still-picture";
 
@@ -213,12 +214,12 @@ test("releasing the last pinned symbol on a card leaves the file pinned whole, t
 });
 
 test("ancestor disclosure stays readable after zooming and opens an ancestor", async ({ page }) => {
-  // Its subject is the disclosure three presses out from reading size, not the arrival, whose pull-back (the default
+  // Its subject is the disclosure farther out than reading size, not the arrival, whose pull-back (the default
   // since 2026-11-22) was still easing under the case's presses and moved the button it went to press.
   await page.goto(sharedUrl({ start: "cards", held: [folderAddress(SRC)] }));
   await localMapSettled(page);
   await openTray(page);
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
+  await farthestPlan(page);
   await page.getByRole("button", { name: `Show directory ${SRC}`, exact: true }).click();
   await page.getByRole("button", { name: `Ancestors of ${SRC}`, exact: true }).click();
   const disclosure = page.getByRole("dialog", { name: `Ancestors of ${SRC}`, exact: true });

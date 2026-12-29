@@ -4,6 +4,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { directoryNodeId } from "../../packages/explorer/src/client/views/forceGraphData";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { takeBoardAway } from "./shell-nav";
 
 /**
  * Structure Members (settled on Hand, 2026-12-06): an open hub's members stand in a hand in front of it, away from
@@ -41,6 +42,8 @@ test("an open hub's members always stand in a hand in front of it, away from the
   test.setTimeout(180_000);
   await observeGraph(page);
   await choose(page);
+  // Without a board the portal stands in one room with the other systems, and so has a root to lean away from.
+  await takeBoardAway(page);
   await page.goto(entry());
   await settled(page);
   await expect(page.locator("#tuning-force-structure-members")).toHaveCount(0);

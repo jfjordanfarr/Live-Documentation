@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { parentDirectory, computeDirectoryBands } from "./directory-bands";
+import { computeDirectoryBands, foldersHolding, parentDirectory } from "./directory-bands";
 
 describe("parentDirectory", () => {
   it("returns parent path for nested file", () => {
@@ -13,6 +13,18 @@ describe("parentDirectory", () => {
 
   it("handles deeply nested paths", () => {
     expect(parentDirectory("a/b/c/d.ts")).toBe("a/b/c");
+  });
+});
+
+describe("foldersHolding", () => {
+  it("names each folder that holds two or more, outermost first, and folders that hold the same things once, by the innermost", () => {
+    expect(foldersHolding(["a/b/c", "a/b/c", "a/b/d", "x", ""])).toEqual([{ folder: "a/b", members: [0, 1, 2] }, { folder: "a/b/c", members: [0, 1] }]);
+    expect(foldersHolding(["a-z", "a/b", "a/b", "a"])).toEqual([{ folder: "a", members: [1, 2, 3] }, { folder: "a/b", members: [1, 2] }]);
+  });
+
+  it("leaves out what holds everything here, which is the room itself", () => {
+    expect(foldersHolding(["a/b", "a/b"])).toEqual([]);
+    expect(foldersHolding([])).toEqual([]);
   });
 });
 

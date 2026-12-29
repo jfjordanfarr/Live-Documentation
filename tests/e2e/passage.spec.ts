@@ -1,10 +1,13 @@
-/** The way between a building of the World Map and its plan, by the wheel and by a press: one floor all the way, and both always in sight. */
+/**
+ * The way between a building of the World Map and its plan where the browser draws no 3D, by the wheel and by a press: one
+ * floor all the way, and both always in sight. Where it does, the way leads through the room (passage-room-3d.spec.ts).
+ */
 import { expect, test, type Page } from "@playwright/test";
 
 import { linkCode } from "./link-state";
 import { localMapStill } from "./still-picture";
 
-test.use({ viewport: { width: 1280, height: 800 } });
+test.use({ launchOptions: { args: ["--disable-3d-apis"] }, viewport: { width: 1280, height: 800 } });
 
 const CONTROLLER = "Gateway/Controllers/PaymentsController.cs";
 

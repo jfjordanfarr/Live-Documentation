@@ -237,6 +237,35 @@ describe("a lift of the field", () => {
   });
 });
 
+describe("what draws together about its own middle", () => {
+  const gathered = (gathers: ConstructorParameters<typeof SpatialField>[10]) => new SpatialField(Float64Array.from([4, 6, 5, 4]), [{ a: 0, b: 1, rest: 40, strength: .25 }], SETTINGS, UP,
+    undefined, undefined, undefined, undefined, undefined, undefined, gathers);
+  const x = Float64Array.from([0, 0, 0, 90, 20, -10, 60, 95, 12, -70, -14, 31]);
+
+  it("pulls with forces equal to its energy's slope, which sum to nothing, and leaves alone what is within its reach", () => {
+    const field = gathered([{ members: [0, 1, 2], reach: 25, strength: .3 }]), plain = gathered([]), force = new Float64Array(12), without = new Float64Array(12);
+    const { stiffness } = field.forces(x, force);
+    expect(stiffness).toBeGreaterThan(plain.forces(x, without).stiffness);
+    for (let k = 0; k < x.length; k++) {
+      const plus = x.slice(), minus = x.slice(), step = 1e-5;
+      plus[k] += step; minus[k] -= step;
+      expect(force[k]).toBeCloseTo(-(energyAt(field, plus) - energyAt(field, minus)) / (2 * step), 5);
+    }
+    for (let axis = 0; axis < 3; axis++) {
+      expect(Math.abs([0, 1, 2].reduce((sum, i) => sum + force[3 * i + axis] - without[3 * i + axis], 0))).toBeLessThan(1e-9);
+      expect(force[9 + axis]).toBe(without[9 + axis]);
+    }
+    gathered([{ members: [0, 1, 2], reach: 500, strength: .3 }]).forces(x, force);
+    expect(force).toEqual(without);
+  });
+
+  it("refuses one member, a member twice and a reach that is no length", () => {
+    expect(() => gathered([{ members: [1], reach: 5, strength: 1 }])).toThrow("two or more");
+    expect(() => gathered([{ members: [1, 1], reach: 5, strength: 1 }])).toThrow("two or more");
+    expect(() => gathered([{ members: [0, 1], reach: NaN, strength: 1 }])).toThrow("finite nonnegative reach");
+  });
+});
+
 describe("the damped motion through it", () => {
   it("preserves one full Verlet step exactly when no subdivision is needed", () => {
     const { field, x } = scene({ ...SETTINGS, charge: 0, collisionStiffness: 0 });
