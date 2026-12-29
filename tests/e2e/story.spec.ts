@@ -154,3 +154,18 @@ test("a path found in the files is told step by step, out over the board and in 
   await expect(page.locator("#pathfind-status"), "its files, all in one picture").toHaveText(/^Path found: 12 files/u);
   await expect(card(page)).toBeHidden();
 });
+
+test("a step holds what it is about and lights its lines, also where the picture had it as one line of a folder's list or showed none of its lines", async ({ page }) => {
+  const VIEWS = "packages/explorer/src/client/views", file = `${VIEWS}/handTurn.ts`, lit = () => page.locator("#map-connections .thing-line--bright").count();
+  await page.goto(`/?s=${linkCode({ story: { path: [`${VIEWS}/passageStage.ts`, `${file}#HandTurn`], step: 0 } })}`);
+  await expect(page.locator(".story-count")).toHaveText("1 / 2");
+  await localMapStill(page);
+  await expect(page.locator(`#map-container .thing-folder .thing-row[data-key="${file}"]`), "the file stands as a line alone").toHaveCount(1);
+  await expect(page.locator(`#map-container .node-card[data-id="${file}"]`)).toHaveCount(0);
+  await next(page).click();
+  const line = page.locator(`#map-container .node-card[data-id="${file}"] [data-key="HandTurn"]`);
+  await expect(line).toBeInViewport();
+  await expect(line).toHaveClass(/thing-holding/u);
+  await expect.poll(lit).toBeGreaterThan(0);
+  await expect.poll(() => linkOf(page).held?.length ?? linkOf(page).pins.length).toBe(2);
+});

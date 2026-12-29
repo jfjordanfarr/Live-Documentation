@@ -2167,7 +2167,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       state.held = { things };
       renderCurrentView();
     }
-    await localView.hop({ file: node.id, symbol, side: "usedBy" }, true);
+    // It is held, as a link to the step holds it: what stood beside an earlier step may show no more of it than a line.
+    await localView.hop({ file: node.id, symbol, side: "usedBy" });
     if (still()) state.selectedNode = node;
   }
   /** Out of a system through the door it was entered by, or its roof, where one is not on the board already; the board then stands still. */
