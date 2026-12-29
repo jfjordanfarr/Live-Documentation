@@ -1,6 +1,6 @@
 # The owner
 
-_December 26, 2026, with what December 27 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
+_December 26, 2026, with what December 27 and 28 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
 
 ## Who they are
 
@@ -43,6 +43,7 @@ Hold a change against this list before handing it over. Nobody kept one until no
 | Six offline pages, one question each (December 12) | "[phenomenal](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L1424)" | In `dist/` only |
 | A payment followed through 23 stops, world to symbol and back (December 12) | "[Total blast](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L2688)" | In `dist/` only |
 | One light from the city into the room and onto the plan (December 27) | "[HOLY MOLY, yes!](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc)" | In the product |
+| The wheel that leads out of one map into the next (December 28) | "[the idea is solid. This is a real improvement](../AgentSessionHistory/2026/12/2026-12-28/2026-12-28.1.md#owner--2026-12-28-0337-utc)", with stutters | In the product |
 | Stepping along a path, one file after another | "[simmering pedagogical magic](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L1377)" | Told from the search bar since December 27, over the board and in again: "[the singular best "walkthrough" experience](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1850-utc--sent-while-claude-was-working)" |
 | A press that holds the light, the small panel, the line of names | "[THIS IS THE WAY!](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc)" | In the product |
 | Lines from pin to pin; badges; Internals | "[soooooo much better](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc)" | Back since December 23 |

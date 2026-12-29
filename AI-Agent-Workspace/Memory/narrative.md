@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through December 26. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through December 28. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -170,23 +170,23 @@ A payment window could take someone following POST back outside to GET; the shar
 
 ### Grand unification by seven peers (December 16, 2026)
 
-A seven-agent team (Neon, Astra, Fable) built a [Rejection Ledger](../AgentSessionHistory/2026/12/2026-12-16/Research/rejection-ledger/README.md) and [83 verbal latches](../AgentSessionHistory/2026/12/2026-12-16/Research/verbal-latches/README.md), ran 18 visual probes ([synthesis](../AgentSessionHistory/2026/12/2026-12-16/Research/grand-unification/README.md)), and rejected weak folder gravity and silent homology annealing. It locked Git to 10 read-only forms, added a door-indexed estate graph, retired the sidebar into a single-frame shell, and shipped Layout v5, Link Format 4, a five-verb CLI, contested-press 3D picking, one-wire peeling, stationary Compare, and monochrome facing Print.
+A seven-agent team (Neon, Astra, Fable) built a [Rejection Ledger](../AgentSessionHistory/2026/12/2026-12-16/Research/rejection-ledger/README.md) and [83 verbal latches](../AgentSessionHistory/2026/12/2026-12-16/Research/verbal-latches/README.md), ran 18 visual probes ([synthesis](../AgentSessionHistory/2026/12/2026-12-16/Research/grand-unification/README.md)), and rejected weak folder gravity and silent homology annealing. It locked Git to 10 read-only forms, retired the sidebar into a single-frame shell, and shipped Link Format 4, a five-verb CLI, stationary Compare and Print.
 
-Seeing plumbing about 85% unified and visuals about 20%, the owner backed an Astra-led visual unification ([Turns 14–24](../AgentSessionHistory/2026/12/2026-12-16/2026-12-16.1.record.md#turn-14-2026-12-16t142023z)): colour PDFs, daylight through doorways, clear glass, a crossing between maps, one file that works in Teams. Their own map had just run there and gone to the CTO. ([Retrospective](../AgentSessionHistory/2026/12/2026-12-16/Research/retrospective/README.md).)
+Seeing plumbing about 85% unified and visuals about 20%, the owner backed an Astra-led visual unification ([Turns 14–24](../AgentSessionHistory/2026/12/2026-12-16/2026-12-16.1.record.md#turn-14-2026-12-16t142023z)): colour PDFs, daylight through doorways, clear glass, a crossing between maps, one file that works in Teams. Their own map had just run there and gone to the CTO.
 
 ### Real-Explorer hillclimbing, safe boundaries, and live relays (December 17, 2026)
 
-The owner rejected three standalone continuity prototypes (*“only perfect sauces”*, [Turn 4](../AgentSessionHistory/2026/12/2026-12-17/2026-12-17.1.record.md#turn-4-2026-12-17t062516z); [prototypes](../AgentSessionHistory/2026/12/2026-12-17/Probes/radical-prototypes/README.md)) and sent the work back inside the real Explorer. Four merges followed: a hybrid 3D layout ([study](../AgentSessionHistory/2026/12/2026-12-17/Probes/exp-b-spatial-memory/README.md)), one way to drag, a memory for poses, and a scan that never runs Git inside a nested repository ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-17.1.SUMMARIZED.md)). The team gained written roles and tags that say who decided a thing, after agents’ defaults had been repeated as the owner’s law.
+The owner rejected three standalone continuity prototypes (*“only perfect sauces”*, [Turn 4](../AgentSessionHistory/2026/12/2026-12-17/2026-12-17.1.record.md#turn-4-2026-12-17t062516z)) and sent the work back inside the real Explorer. A hybrid 3D layout ([study](../AgentSessionHistory/2026/12/2026-12-17/Probes/exp-b-spatial-memory/README.md)) and a scan that never runs Git inside a nested repository followed ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-17.1.SUMMARIZED.md)). The team gained written roles and tags that say who decided a thing, after agents’ defaults had been repeated as the owner’s law.
 
 ### Release hardening, visual transformation, and interactive prototypes (December 18, 2026)
 
-Fresh readers audited the release: a standalone command bundle, two rounds of security mends, Windows fixes that passed there on December 23 ([audits](../AgentSessionHistory/2026/12/2026-12-18/Research/release-readiness/README.md)). Astra directed a visual pass over all five surfaces, never accepted by the owner. They shared the World Map rules of their day job and asked that Flow [emerge from Structure as pins build up](../AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L1303). Four models [advised against it](../AgentSessionHistory/2026/12/2026-12-18/Research/structure-to-flow-churn/README.md), and it was not built ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-18.1.SUMMARIZED.md)).
+Fresh readers [audited the release](../AgentSessionHistory/2026/12/2026-12-18/Research/release-readiness/README.md). Astra directed a visual pass over all five surfaces, never accepted by the owner. They shared the World Map rules of their day job and asked that Flow [emerge from Structure as pins build up](../AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L1303). Four models [advised against it](../AgentSessionHistory/2026/12/2026-12-18/Research/structure-to-flow-churn/README.md), and it was not built ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-18.1.SUMMARIZED.md)).
 
 ### Every check passed, and then somebody looked (December 19 to 24, 2026)
 
 On December 19 a release candidate passed everything. Then the owner pinned two files: [*“This feels like nightmare fuel!”*](../AgentSessionHistory/2026/12/2026-12-19/2026-12-19.1.record.md#turn-3-2026-12-19t162110981z) They opened December 22 with one agent of the next model.
 
-The agent answered with measurements, and was twice told to zoom out. The first time it built the wish of December 18, already a year old: a pin leaves only what it touches. The second time two equal agents read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md). By night a name on a card opened into what it is made of.
+The agent answered with measurements, and was twice told to zoom out. The first time it built the wish of December 18, already a year old: a pin leaves only what it touches. The second time two equal agents read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md).
 
 Both agents judged wires joined into roads clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and found it harder: *“less real estate usage but substantially more cognitive load overall”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
 
@@ -201,6 +201,10 @@ The next root read every session in order, the agents' side too, before Memory o
 ### One light, one floor (December 27, 2026)
 
 The World Map's daylight came into the rooms of 3D and onto the 2D map: [“HOLY MOLY, yes!”](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc) A found path was told like a story. Then the owner's hand turned the wheel to leave a room, and could not. By night the plan lay on [the floor of its building](../AgentSessionHistory/2026/12/2026-12-27/Research/one-floor/README.md) with the board round it, and the wheel led out and in, by a rule the owner gave after such crossings had failed twice. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-27.1.SUMMARIZED.md).)
+
+### Through the room (December 28, 2026)
+
+The owner doubted that 2D and 3D could join as 3D and the city had, and kept a name ready for 2D alone, the "Isolate board". Then they settled what a skin means, [“the membrane in one must mean the same thing as a membrane in the other”](../AgentSessionHistory/2026/12/2026-12-28/2026-12-28.1.md#owner--2026-12-28-2112-utc), and asked to go through the room always. That night the plan itself leaned back and [became its room](../AgentSessionHistory/2026/12/2026-12-28/Research/through-the-room/README.md), and a ball became its card under the hand. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-28.1.SUMMARIZED.md).)
 
 ## Harnesses and models
 
@@ -218,10 +222,10 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 | 2026-11-27 to 12-04 | Claude Code (11-27–12-01, 12-02–04) & Antigravity (12-01–02) | Fable 5.2 root + Opus 5.5 builders/fault-line readers; Gemini 4 Neon root + search-less playtesters (12-01–02) |
 | 2026-12-04 to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/researchers; Dec 6 `/swarm` Opus/Sonnet 5.5 icon census; Dec 10–11 eyes-only `agy` |
 | 2026-12-12 to 12-15 | Antigravity ↔ Codex ([Dec 12 Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4)) | GPT-6.3 Astra (Dec 12–14), Gemini 4 Neon XHigh with builder and historian (Dec 14–15), [back to Codex](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-24) on Dec 15 |
-| 2026-12-16 | Antigravity + Codex + Claude Code | 7-agent cross-model team (Gemini 4 Neon XHigh root/historian/pedagogy, GPT-6.3 Astra XHigh visual lead/sign-off, 3 Claude Fable 5.2 XHigh code/security/premise peers + Neon handoff after Fable 429) + blind testers |
-| 2026-12-17 | Antigravity + Codex | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers, persistent GPT-6.3 Astra (Codex CLI) visual peer, disposable blind Neon verifiers |
+| 2026-12-16 | Antigravity + Codex + Claude Code | 7-agent cross-model team (Gemini 4 Neon XHigh root/historian/pedagogy, GPT-6.3 Astra XHigh visual lead/sign-off, 3 Claude Fable 5.2 XHigh peers) + blind testers |
+| 2026-12-17 | Antigravity + Codex | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers, GPT-6.3 Astra (Codex CLI) visual peer, blind Neon verifiers |
 | 2026-12-18 | Antigravity + Codex + Claude Code | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers; GPT-6.3 Astra XHigh (Codex CLI) visual direction; Claude Fable 5.2 & Opus 5.5 XHigh audits; blind Neon verifiers |
-| 2026-12-22 to 12-27 | Claude Code | Claude Opus 5.6 root and one equal peer; a third built the search on Dec 24; on Dec 26 root and two fresh readers; on Dec 27 the root alone |
+| 2026-12-22 to 12-28 | Claude Code | Claude Opus 5.6 root and one equal peer; a third built the search on Dec 24; on Dec 26 root and two fresh readers; since Dec 27 the root alone |
 
 ## Where the rules came from
 
@@ -229,6 +233,6 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 
 ## About this account
 
-**Origin & limits.** Built Oct 16, 2026 by seventeen Opus 5.5 readers checking Git and exports; Copilot “Copy All” omits patches and most terminal output ([refused command](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576)), Nov 2025 Antigravity captures omit agent prose, and from Oct 2026 agents kept verbatim records beside exports (no private reasoning used). Earlier Gemini 3 summaries and the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) drifted on offsets and called a self-grading benchmark “mathematical proof”; this narrative replaced them ([Sept 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md)).
+**Origin & limits.** Built Oct 16, 2026 by seventeen Opus 5.5 readers checking Git and exports; Copilot “Copy All” omits patches and most terminal output ([refused command](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576)), Nov 2025 Antigravity captures omit agent prose, and from Oct 2026 agents kept verbatim records beside exports. Earlier Gemini 3 summaries and the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) drifted on offsets and called a self-grading benchmark “mathematical proof”; this narrative replaced them ([Sept 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md)).
 
-**Condensations & retrospectives.** On Nov 19, 2026 five Opus 5.5 editors condensed 36 chapters (214 KB) to eleven ([method](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md)), and [the narrative playtest](../scripts/playtest/README.md#the-narrative-playtest) fixed [seven factual errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md). On [Dec 13–15](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) the Historian audited 3,998 owner messages across 158 dev days against Git (174 revised summaries + [April 1](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md)) and authored ten monthly summaries (`2025-10`–`2026-11`). Keep turning points here, evidence in chapters, and daily detail in summaries.
+**Condensations & retrospectives.** On Nov 19, 2026 five Opus 5.5 editors condensed 36 chapters (214 KB) to eleven ([method](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md)), and [the narrative playtest](../scripts/playtest/README.md#the-narrative-playtest) fixed [seven factual errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md). On [Dec 13–15](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) the Historian audited 3,998 owner messages across 158 dev days against Git (174 revised summaries) and authored ten monthly summaries (`2025-10`–`2026-11`). Keep turning points here, evidence in chapters, and daily detail in summaries.

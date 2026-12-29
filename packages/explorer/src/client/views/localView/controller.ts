@@ -1481,15 +1481,16 @@ export class LocalViewController implements LocalViewApi {
       const token = this.cameraEase;
       while (token && this.cameraEase === token) await new Promise(requestAnimationFrame);
     }
-    const line = stands();
+    // A line of a folder's list stands for a file, and for none of its names; nor does a card that folds the name away.
+    const line = stands(), had = back && line !== null && (symbol === null || !this.stage?.things || line.dataset.key === symbol);
     // An empty place cannot be held itself. It stands beside what names it, which is held in its stead where it does not stand yet.
     const [holds, name] = isMissing(file) ? [card ? null : this.holding && this.subjectOf(this.holding)?.file, null] : [file, symbol];
-    if (!(back && line) && holds && !this.isPinned(holds, name ?? "*")) {
+    if (!had && holds && !this.isPinned(holds, name ?? "*")) {
       this.keepPlace(holds, name);
       this.options.onPressPin(holds, name ?? "*");
     }
     this.holding = null;
-    this.hold({ thing: file, key: symbol });
+    this.hold(had && line.closest(".thing-folder") ? { thing: thingOf(line)!, key: file } : { thing: file, key: symbol });
   }
 
   /** The line whose words are pinned open. */

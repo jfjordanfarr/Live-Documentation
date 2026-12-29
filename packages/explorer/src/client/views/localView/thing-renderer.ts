@@ -510,7 +510,8 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     // A file that is pinned is asked for its answer, and one that fits is shown whole.
     const answer = outlines[0], fits = key === null && fresh.length > 0 && answer.width * READ_SCALE <= room.width && answer.height * READ_SCALE <= room.height;
     const widened = place !== undefined && was.has(thing) && place.width > was.get(thing)!.width;
-    const must = fits ? [answer] : widened ? [beginning(place)] : !previousPose ? key === null && place ? [place] : [] : came.length ? came.map(id => toShow(id, places.get(id)!)) : key === null && place && (fresh.length || grew) ? [old ? beginning(place) : toShow(thing, place)] : [];
+    const shown = came.map(id => toShow(id, places.get(id)!));
+    const must = fits ? [answer] : widened ? [...shown, beginning(place)] : !previousPose ? key === null && place ? [place] : [] : shown.length ? shown : key === null && place && (fresh.length || grew) ? [old ? beginning(place) : toShow(thing, place)] : [];
     const keep = key === NAME ? outlineOf(thing) : undefined;
     const near = fresh.some(id => !out.has(id) && !opened.has(id)) ? nearestFirst(thing, places, out, all, held) : [], stays = keep ? [{ ...keep.segments[keep.named], width: CARD, height: HEAD }] : wayDown(thing, key);
     const showing = (what: readonly Box[], titles: readonly Box[] = []): View => stepBack(view, underHand, what, near, stays, room, key !== NAME, titles);

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { cameToRest, observeGraph, renderedNodes } from "./force-graph-observation";
-import { filesHeld, type LinkAsk, linkCode, linkOf } from "./link-state";
+import { filesHeld, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -83,6 +83,38 @@ test("a name in the panel lights its own line alone, and pressing it goes there,
     await localMapStill(page);
     expect(linkOf(page).pins.length).toBeGreaterThan(before);
   }
+});
+
+test("the way back to a file that stands as one line of its folder's list holds that line again, and pins nothing", async ({ page }) => {
+  await open(page, { held: ["packages/explorer/src/shared/types.ts"] }, "/");
+  const line = page.locator('#map-container .thing-folder[data-directory="scripts/layout-lab"] .thing-row').first(), pins = linkOf(page).pins;
+  await line.click();
+  await expect(line).toHaveClass(/thing-holding/u);
+  await page.keyboard.press("Escape");
+  await expect(line).not.toHaveClass(/thing-holding/u);
+  await page.mouse.move(700, 840);
+  await nameLine(page).click();
+  await localMapStill(page);
+  await expect(line).toHaveClass(/thing-holding/u);
+  await expect(line).toBeInViewport({ ratio: 0.99 });
+  expect(linkOf(page).pins).toEqual(pins);
+});
+
+test("the way back to a name whose card has gone brings the card again, in sight and with the light on the name", async ({ page }) => {
+  const VIEWS = "packages/explorer/src/client/views", file = `${VIEWS}/passage.ts`, card = page.locator(`#map-container .node-card[data-id="${file}"]`);
+  await open(page, { held: [rowAddress(`${VIEWS}/passageStage.ts`, "createPassage"), rowAddress(file, "keeping")] }, "/");
+  await nameOn(page, file, "keeping").click();
+  await page.keyboard.press("Escape");
+  await card.locator(".node-title").hover();
+  await card.getByRole("button", { name: "Close passage.ts" }).click();
+  await localMapStill(page);
+  await expect(card, "it is one line of its folder's list again").toHaveCount(0);
+  await page.mouse.move(700, 840);
+  await nameLine(page).click();
+  await localMapStill(page);
+  await expect(nameOn(page, file, "keeping")).toBeInViewport({ ratio: 0.99 });
+  await expect(nameOn(page, file, "keeping")).toHaveAttribute("aria-pressed", "true");
+  expect((await bright(page)).length).toBeGreaterThan(0);
 });
 
 test("the panel never lies over what it is about", async ({ page }) => {
