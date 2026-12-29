@@ -6036,7 +6036,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     openDeeper.textContent = `Open ${deeperPath.split("/").pop() || rootName}`;
     openDeeper.setAttribute("aria-label", `Open ${deeperPath || rootName}`);
     openDeeper.title = `Show every eligible file under ${deeperPath || rootName}`;
-    options.onShown?.(
+    if (!preparing) options.onShown?.(
       docsOnly ? picture.nodes.filter(isDoc).length : picture.nodes.filter(isScannedFile).length,
       docsOnly ? totalDocs : totalScannedFiles,
       groupSizes ? groupSizes.filter(size => size > 1).length : undefined,
@@ -6774,8 +6774,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       return { opaque, unshown };
     };
+    // A picture made while another view is shown says nothing of itself: it is drawn anew before anybody sees it.
     const reportUnshown = (count: number): void => {
-      if (count === reportedUnshown) return;
+      if (preparing || count === reportedUnshown) return;
       reportedUnshown = count;
       options.onUnshownConnections?.(count);
     };

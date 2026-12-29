@@ -19,7 +19,8 @@ const moment = (page: Page) => page.evaluate(() => {
   return {
     view: document.querySelector(".view-container.active")!.id, turned: layer ? Number(layer.dataset.progress) : null,
     round: document.getElementById("view-world")!.classList.contains("lies-round"), left: map.className, lies: document.getElementById("map-viewport")!.style.transform,
-    cards: [...map.querySelectorAll<HTMLElement>(".node-card")].map(card => card.dataset.id!).sort()
+    cards: [...map.querySelectorAll<HTMLElement>(".node-card")].map(card => card.dataset.id!).sort(),
+    asked: `${document.querySelector(".pin-tray-toggle")?.textContent} ${document.querySelector<HTMLInputElement>("#search-subject")!.value} ${location.search}`
   };
 });
 type Moment = Awaited<ReturnType<typeof moment>>;
@@ -123,7 +124,8 @@ async function intoRoom(page: Page, building: string): Promise<void> {
   await page.waitForFunction(() => window.__worldMap?.ready === true);
   const [x, y] = await page.evaluate(name => window.__worldMap!.screenPointOf(name), building);
   await page.mouse.move(x, y);
-  await until(page, -100, inRoom);
+  const nearer = (await until(page, -100, inRoom)).filter(({ view }) => view === "view-world");
+  expect(new Set(nearer.map(({ asked }) => asked)).size, "coming nearer holds nothing and says nothing of the room that is made ready").toBe(1);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
   await page.waitForTimeout(600);
 }
