@@ -61,3 +61,25 @@ What is left of it is drawing the finished room once and reading where the lines
 ## A glide in the room
 
 Since a room holds its own building's files alone, it is smaller, so the board round it is drawn larger, and with it the soft shadows of the buildings. While the camera glided, one picture took 50 ms in the payments sample, 17 of them the night before. The shadows keep a hard edge while the board moves round a room, as they did already while it turned: 17 ms again.
+
+## Told as three stories
+
+Asked for by the owner on the morning after: "create one or more "walkthrough"/"story" links for me to understand how you pulled this off". [Three stories](stories.md) of 10, 7 and 8 steps stand on the code itself, on the map of this repository: from the map to its room, into a ball, out to the World Map. At any step the wheel can be turned back, and the map one is reading [does what the sentence says](story-by-hand.jpg). They are a trial and not on [this repository's own board](../../../../../../../board.md). To build the page again, from the repository's root:
+
+```bash
+(cat board.md; echo; cat AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-28/Research/through-the-room/stories.md) > stories.board.md
+npm run live-documentation:board -- stories.board.md            # says which step stands on nothing any more
+npm run live-documentation:visualize -- --from-stored-form .live-documentation/scan.fpk --workspace . --board stories.board.md --single-file dist/stories.html --read-only
+npm run live-documentation:link -- --story "Into a ball" --board stories.board.md --base file:///…/dist/stories.html
+rm stories.board.md
+```
+
+Walking them found what the payments sample is too small to show, where nearly every file has a card. Of the 25 steps five were wrong on the code of the evening:
+
+- **Three opened nothing.** The file stood as one line of its folder's list, which counted as standing there. Nothing opened and nothing lit.
+- **Two lit nothing.** The card stood open, and none of the name's own lines were drawn. A step is now held as a link to it holds it.
+- **Once these were mended, one card came out beyond the edge of the window.** The list it came out of grew wider by the same press, and the map showed the list and forgot the card.
+
+All 25 now stand in the window, each name with its lines lit.
+
+A file with some ninety names is a poor thing for a step to stand on: its card is three windows high. The second story began on one, and begins now on the file that decides.
