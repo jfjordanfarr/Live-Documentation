@@ -8,6 +8,8 @@ export const roomReady = (page: Page): Promise<unknown> => page.waitForFunction(
 
 /** Steps back from the plan until it would leave, and stands at the last picture before that. */
 export async function farthestPlan(page: Page): Promise<void> {
+  // A plan whose room is not ready yet only grows smaller, and is far past its turn once the room is.
+  if (await page.getByRole("button", { name: "3D", exact: true }).isVisible()) await roomReady(page);
   const frame = (await page.locator("#view-map").boundingBox())!;
   await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
   const leaves = (): Promise<boolean> => page.locator("#view-map").evaluate(view => view.classList.contains("perspective-plan") || view.classList.contains("perspective-held") || view.hasAttribute("data-stepped-back"));
