@@ -84,7 +84,10 @@ test("the plan can be stopped anywhere on its way, and nothing of the way is lef
   await page.mouse.move(640, 330);
   await until(page, 60, ({ turned }) => turned !== null);
   await turnTo(page, 0.4);
-  const held = (await moment(page)).turned!;
+  // The picture comes after the hand within some frames, and then waits for it.
+  let held = -1;
+  await expect.poll(async () => { const now = (await moment(page)).turned!, stands = now === held; held = now; return stands; }, { intervals: [250] }).toBe(true);
+  expect(held).toBeCloseTo(0.4, 1);
   await page.waitForTimeout(700);
   expect((await moment(page)).turned, "it stays where the hand left it").toBe(held);
   // Half a card, half a ball: the card itself has shrunk toward its name on a plan that leans.
