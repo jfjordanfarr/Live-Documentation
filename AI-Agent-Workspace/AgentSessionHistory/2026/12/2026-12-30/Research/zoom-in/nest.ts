@@ -45,10 +45,6 @@ export function packFolder(files: readonly Leaf[], uses: Uses, cloudOf: Readonly
   }
   return assemble(path, [...(base ? [base.split("/").pop()!] : []), ...chain].join("/"), units, uses, cloudOf);
 }
-/** Files that belong together by use alone, as one body with no folder in it: `partOf` gives the smaller clouds in it, which stand as its lobes. */
-export function packTogether(files: readonly Leaf[], uses: Uses, partOf: ReadonlyMap<string, number>): Folder {
-  const body = assemble("", "", files.map(file => ({ x: 0, y: 0, z: 0, radius: file.radius, file: file.path })), uses, partOf); turnFolders(body, uses, []); return body;
-}
 function assemble(path: string, name: string, units: Unit[], uses: Uses, cloudOf: ReadonlyMap<string, number>): Folder {
   const lobes = PLAN.lobes ? lobesOf(units, uses, cloudOf) : null;
   if (!lobes) return stand(path, name, units, uses);

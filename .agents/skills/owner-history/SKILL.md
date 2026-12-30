@@ -24,6 +24,14 @@ Things here change their names. The "roads" of December were "guitar strings" in
 
 How we work together is kept apart from the product: add `--about session` for it.
 
+## Look, too, where it is a picture
+
+Words find what you already have in mind. On December 30 two searches for light and windows went well, and the room drawn from them hid the files, which nobody had written down because it had always been so. Before you draw anew what has been drawn before:
+
+1. Read [what the owner loved in 3D and what they turned down](../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-30/Research/old-and-new/README.md#what-the-owner-loved-and-what-they-turned-down), with eighty days of pictures beside it.
+2. Look at the old view itself, on the same data as yours. `node AI-Agent-Workspace/scripts/as-it-was.mjs` builds and photographs the Explorer of any past day; about a minute a day.
+3. Ask both the same questions, those for which people used the old one. What only the old one answers is a loss: mend it, or name it when you hand the new one over, with the two pictures side by side.
+
 ## What an answer is worth
 
 - **A message is what the owner said that day.** It may be a wish, a guess or a question. Newer words replace older ones, and a thing seen and judged outweighs a thing imagined. Quote it with its date, and use your own judgement.

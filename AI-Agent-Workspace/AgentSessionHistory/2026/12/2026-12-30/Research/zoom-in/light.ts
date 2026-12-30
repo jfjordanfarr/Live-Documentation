@@ -13,7 +13,7 @@ export interface Lit { all: Rgb; side: Rgb; way: Point }
  * A window: a neighbour's way in, or our way out to it, on the wall that faces it. Square where others call in and round
  * where we call out, the shapes the two have on every map; a pane for each thing behind it. `out` points away from the room, and `to` names who is there: nobody on the board, or several where a wall has no room for one each.
  */
-export interface Window { at: Point; out: Point; wide: number; high: number; round: boolean; count: number; panes: number; files: string[]; to: string[] }
+export interface Window { at: Point; out: Point; wide: number; high: number; round: boolean; count: number; /** Of these, how many come in, and how many go out. */ ins: number; outs: number; panes: number; files: string[]; to: string[] }
 /**
  * How large a window is, as shares of its wall's shorter side. One way is a hole whose shape can still be told, and pressed,
  * when the building stands no larger than a hand's breadth; four hundred and more never open a wall by more than half its
