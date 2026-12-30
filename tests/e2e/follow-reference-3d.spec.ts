@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { commitsOf } from "./history-fixture";
 import { linkCode, linkOf, pathLink, rowAddress } from "./link-state";
+import { roomReady } from "./plan-zoom";
 import { goToWorldMap } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
@@ -209,7 +210,10 @@ test("the return control clears the address and follows the step on a narrow sha
     await expect(strip).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".symbol-doorway .symbol-label-text").filter({ hasText: address })).toBeInViewport({ ratio: 1 });
     expect(linkOf(page).pins).toEqual([rowAddress(gateway, "PaymentHub")]);
-    // The arriving camera centres App.config. The other file is still in frame, near the left edge.
+    // The arriving camera centres App.config. The other file is still in frame, near the left edge. Whoever has read for
+    // a moment finds the room made ready behind the map, and its files stand a little otherwise than after a quick press:
+    // there the start of the path had no name, because the folder round it had taken the one place beside it.
+    await roomReady(page);
     await page.getByRole("button", { name: "3D", exact: true }).click();
     const frame = page.locator("#graph-svg");
     await expect(frame).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });

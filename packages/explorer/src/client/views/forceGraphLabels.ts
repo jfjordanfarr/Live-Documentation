@@ -136,6 +136,13 @@ export interface SpatialLabel extends SpatialLabelBody {
   pinRemembered?: boolean;
 }
 
+/**
+ * The rank of a name that was asked for: a pin, the inspected file, either end of a path. It comes before the folders
+ * round it, which stand at 1: with one rank for both the alphabet chose, and on a narrow screen a folder took the only
+ * place there was for the file the reader had asked about.
+ */
+export const ASKED_NAME = 0.5;
+
 /** Inputs that decide whether a 3D node participates in label placement and at what priority. */
 export interface LabelAttentionInput {
   id: string;
@@ -170,7 +177,7 @@ export function spatialLabelAttention(input: LabelAttentionInput): LabelAttentio
   }
   const isHovered = id === hoveredId || id === inspectedActionId || isActionTarget;
   const isPartner = !isHovered && !!hoveredId && !!attentionNodes?.has(id);
-  const priority = id === focusedId ? 0 : isHovered ? 1 : isPartner ? Math.min(basePriority, 2) : basePriority;
+  const priority = id === focusedId ? 0 : isHovered ? Math.min(basePriority, 1) : isPartner ? Math.min(basePriority, 2) : basePriority;
   return { isHovered, isPartner, isFadedByHover: false, priority };
 }
 

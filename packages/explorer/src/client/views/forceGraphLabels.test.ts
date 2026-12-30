@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ASKED_NAME,
   advanceSpatialLabelGesture,
   beginSpatialLabelGesture,
   disambiguateFlowClusterNames,
@@ -49,6 +50,20 @@ describe("spatial names", () => {
     const placed = placeSpatialLabels(names, { width: 240, height: 160 }, [], new Map());
     expect(placed.get("subject")).toEqual({ x: 65, y: 107, width: 110, height: 28, side: 0 });
     expect(placed.get("context")).toEqual({ x: 65, y: 45, width: 110, height: 28, side: 1 });
+  });
+
+  it("names the start of a path before the folder it lies in, and farther off where nothing is free beside its ball", () => {
+    // The payments estate at 320 px: the step shown is App.config, and the path comes from Web.config at the left edge.
+    const screen = { width: 320, height: 513 };
+    const shown: SpatialLabel = { id: "Hub/App.config", priority: 0, x: 160, y: 194.5, radius: 5, width: 107, height: 32 };
+    const start: SpatialLabel = { id: "Gateway/Web.config", priority: ASKED_NAME, x: 45, y: 198.5, radius: 4, width: 241, height: 32, allowOuterRings: true };
+    const folder: SpatialLabel = { id: "directory:Gateway", priority: 1, x: 73.5, y: 196, radius: 3, width: 69, height: 32 };
+    expect([...placeSpatialLabels([folder, { ...start, priority: 1 }, shown], screen, [], new Map()).keys()], "with one rank the alphabet chose").toContain(folder.id);
+    expect(placeSpatialLabels([folder, start, shown], screen, [], new Map()).get(start.id)?.y).toBeCloseTo(150.5);
+    const taken = [{ x: 0, y: 140, width: 60, height: 40 }];
+    expect(placeSpatialLabels([folder, { ...start, allowOuterRings: false }, shown], screen, taken, new Map()).has(start.id)).toBe(false);
+    const off = placeSpatialLabels([folder, start, shown], screen, taken, new Map()).get(start.id)!;
+    expect(off.y - start.y, "below, on a stem").toBeGreaterThan(20);
   });
 
   it("lets moving files pass behind a subject, then clears them without jumping across it", () => {
@@ -285,6 +300,15 @@ describe("spatial names", () => {
       attentionNodes
     });
     expect(hovered).toEqual({ isHovered: true, isPartner: false, isFadedByHover: false, priority: 1 });
+
+    expect(spatialLabelAttention({
+      id: "hovered",
+      basePriority: ASKED_NAME,
+      focusedId: null,
+      hoveredId: "hovered",
+      inspectedActionId: null,
+      attentionNodes
+    }).priority, "a pin that is pointed at keeps its rank").toBe(ASKED_NAME);
 
     const partner = spatialLabelAttention({
       id: "partner-a",
