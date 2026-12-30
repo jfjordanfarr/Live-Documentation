@@ -1,6 +1,6 @@
 # The owner
 
-_December 26, 2026, with what December 27 and 28 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
+_December 26, 2026, with what December 27, 28 and 30 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
 
 ## Who they are
 
@@ -79,6 +79,8 @@ They want an equal who pushes back. "Use your best judgment" is meant, and outra
 **A bad day:** the last message taken as the whole wish; a night of building out of sight; "verified" by counts; ten questions the archive answers. "Each AI agent tends to overemphasize" the words of the prompt "while failing to account for everything the user _didn't_ say that they wished to preserve" ([Dec 24](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2057-utc--sent-while-claude-was-working)).
 
 **Cut before adding.** "A great audio engineer EQs primarily by cutting rather than boosting." Boosting is another note to tell us what we should already know. Cutting is making it "damn-near deterministic to find the same fact again from the same given questions" ([Dec 26](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md)).
+
+**They see whether one can find one's way; an agent sees blemishes.** Of thirteen faults an agent found by filming its own hand: "I don't disagree with your nits", but none was the most glaring "with respect to completely orienting myself and navigating through complex systems as a human user", and "I disagree with your prognosis of your ability to provide humanlike judgment" ([Dec 30](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md)). So look first at the whole way: where am I, what stands round me, how did I come here. Their "ugh" at a moment of a film may mean another thing than the agent's; ask which.
 
 An idea of theirs is something to try, not an order. A verdict after using something counts for more than any wish before it, their own included. Silence is not consent. Send films as direct links to `.webm` (VP8) files. Say "they" of the owner, "it" of any model.
 

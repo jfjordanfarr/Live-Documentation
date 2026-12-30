@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zoom in</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#dde0e4;font:13px/1.42 "Segoe UI",system-ui,-apple-system,sans-serif;color:#e6e8ec}
+#view,#scene,#lines,#labels{position:absolute;inset:0;width:100%;height:100%}#view{cursor:grab;touch-action:none}#lines,#labels{pointer-events:none}#labels{overflow:hidden}
+.name{position:absolute;left:0;top:0;white-space:nowrap;padding:2px 7px;border-radius:5px;background:rgba(13,15,19,.86);color:#e9ebef;font-size:12px}.name i{font-style:normal;color:#98a1ae;margin-left:7px}
+.name.folder{border:1px solid #4a5361;color:#f1d9b4}.name.held{border:1px solid #dfe3ea;font-weight:600;z-index:2}.name.system{background:none;color:#14181e;font-weight:700;font-size:14px;text-align:center;text-shadow:0 0 4px #fff,0 0 4px #fff}.name.system i{display:block;margin:0;font-weight:400;font-size:11.5px;color:#4c5563}
+#bar{position:absolute;left:12px;top:10px;right:12px;display:flex;gap:8px;pointer-events:none}#bar>*{pointer-events:auto}
+#crumbs,#tools{display:flex;align-items:center;background:#101216;border-radius:9px;padding:3px;box-shadow:0 4px 18px rgba(0,0,0,.25);min-width:0}#tools{margin-left:auto;flex:none}
+button{font:inherit;color:#dfe3e9;background:none;border:0;border-radius:6px;padding:7px 10px;cursor:pointer;white-space:nowrap;text-decoration:none}button:hover{background:#262a32}button:disabled{opacity:.4;cursor:default;background:none}button:focus-visible,a:focus-visible{outline:2px solid #7cc4ff;outline-offset:-2px}.on{background:#2d3b4c}
+#crumbs button{overflow:hidden;text-overflow:ellipsis}#crumbs button+button::before{content:"/";color:#6d7683;margin-right:10px}#crumbs button:last-child{font-weight:600}
+#panel{position:absolute;left:12px;bottom:12px;width:380px;max-height:46vh;overflow:auto;background:#101216;border:1px solid #333944;border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}#panel[hidden]{display:none}
+#panel h2{font-size:16px;margin:0 60px 2px 0;overflow-wrap:anywhere}#panel p{margin:0 0 8px;color:#c4c9d1}#panel .path{font-size:11.5px;color:#8b94a1;overflow-wrap:anywhere}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:3px 10px;border:1px solid #3a414d;border-radius:99px;background:#1a1d23}.pill::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot);margin-right:7px}.to2d{position:absolute;right:12px;top:10px;border:1px solid #3a414d}
+.plan{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;pointer-events:none;will-change:transform;color-scheme:dark}
+</style></head><body><div id="view"><canvas id="scene"></canvas><canvas id="lines"></canvas></div><div id="labels"></div><iframe class="plan" title="2D map" tabindex="-1"></iframe><iframe class="plan" title="2D map" tabindex="-1"></iframe>
+<div id="bar"><nav id="crumbs"></nav><div id="tools"><span id="trips"></span><button id="lens" title="The same without perspective">Flat lens</button><button id="home">World Map</button></div></div><aside id="panel" hidden></aside>
+<script type="application/json" id="data">__DATA__</script><script>__CODE__</script></body></html>

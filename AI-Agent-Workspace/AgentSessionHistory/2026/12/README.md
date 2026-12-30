@@ -175,4 +175,4 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 ## December 30, session 1 — Claude Code
 
 - [Transcript](2026-12-30/2026-12-30.1.md), written by software from Claude Code's log, and [work notes](2026-12-30/2026-12-30.1.record.md) by the agent. On `day/2026-12-30`; no session on December 29.
-- Study: [watching our own motion](2026-12-30/Research/watching-motion/README.md), three walks by mouse on film and thirteen things noticed (7 MB).
+- Studies: [watching our own motion](2026-12-30/Research/watching-motion/README.md), three walks by mouse on film and thirteen things noticed (7 MB) · [one zoom from the World Map to a file and back](2026-12-30/Research/zoom-in/README.md), a trial on real scans.
