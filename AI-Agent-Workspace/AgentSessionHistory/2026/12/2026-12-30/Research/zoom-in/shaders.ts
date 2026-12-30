@@ -88,15 +88,25 @@ export const bonds = (): ShaderMaterial => new ShaderMaterial({ transparent: tru
       vec3 c = mix(vTone, vec3(.70, .82, 1.), .30) * (.62 + .38 * (1. - d)); gl_FragColor = vec4(c, dense * vMuch * mix(.34, .72, vStrong) * (1. - .70 * uChange));\n${OUT} }` });
 
 /**
- * What a system stands on: threads that hang under its building, as on the World Map, and go on through the floor into the
- * room, where they shine from below like lamps in a pool. One quad of many steps each, bent a little, no two alike.
+ * What a system stands on: every package one curved strip that faces the eye. Up in the room it is a stem that glows, as
+ * much as the package is used; under the building it is a root, dark by day, that glows by night with what comes down to
+ * it. `end` says what the far end is: 1 a tip, 0 goes on, -1 open, for what comes after it was not read. A wire is drawn the
+ * same way, in dashes, so that what goes through a wall and what goes through a floor are of one make.
  */
-export const strands = (dark: Color, lightOf: Vector3): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uOpen: { value: 0 }, uOut: { value: 1 }, uFloor: { value: 0 }, uDrop: { value: 0 }, uDark: { value: dark }, uPale: { value: lightOf }, uEye: eyeOpen, uChange: change, uPixel: least },
-  vertexShader: `uniform float uFloor, uDrop, uPixel; attribute vec3 foot; attribute vec3 how; varying float vUp; varying float vS; varying float vMuch;
-    void main(){ float t = position.x, high = how.x, y = uFloor - uDrop * how.z + t * (uDrop * how.z + high); vUp = (y - uFloor) / max(1e-3, high); float up = max(0., vUp), sway = .10 * high; vec3 p = vec3(foot.x + sin(up * 3.1 + foot.z) * sway * up, y, foot.y + cos(up * 2.6 + foot.z * 1.7) * sway * up);
-      vec4 at = modelViewMatrix * vec4(p, 1.); float wide = max(how.y * mix(1., .55, up) * (up > 0. ? 3.2 : 1.), uPixel * -at.z * (up > 0. ? 2.6 : .8)); vec4 above = modelViewMatrix * vec4(p + vec3(0., 1., 0.), 1.); vec2 d = normalize(above.xy / -above.z - at.xy / -at.z + vec2(0., 1e-5)); at.xy += vec2(-d.y, d.x) * position.y * wide; vS = position.y; vMuch = how.z; gl_Position = projectionMatrix * at; }`,
-  fragmentShader: `uniform vec3 uDark, uPale; uniform float uOpen, uOut, uChange; varying float vUp; varying float vS; varying float vMuch;
-    void main(){ float s = abs(vS); if (vUp < 0.) { gl_FragColor = vec4(uDark, (1. - smoothstep(.55, 1., s)) * .9 * uOut); } else { float end = smoothstep(1., .90, vUp), core = smoothstep(.36, .12, s), glow = pow(max(0., 1. - s), 2.2); vec3 c = mix(uPale, vec3(1.), .55 * core) ; gl_FragColor = vec4(c, (core * .85 + glow * .38) * end * mix(.45, 1., vUp) * uOpen * (1. - .6 * uChange)); }\n${OUT} }` });
+export const roots = (dark: Color, colour: Vector3, lightOf: Vector3): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uOpen: { value: 0 }, uOut: { value: 1 }, uNight: { value: 0 }, uBusy: { value: 1 }, uDark: { value: dark }, uPale: { value: colour }, uGlow: { value: lightOf }, uChange: change, uPixel: least },
+  vertexShader: `uniform float uPixel; attribute vec4 a, b, c, d; attribute vec4 how; varying float vT; varying float vS; varying float vGlow; varying float vEnd; varying float vHot; varying float vRoom; varying float vHair; varying float vLong;
+    vec3 on(float t){ float u = 1. - t; return u * u * u * a.xyz + 3. * u * u * t * b.xyz + 3. * u * t * t * c.xyz + t * t * t * d.xyz; }
+    void main(){ float t = position.x; vRoom = how.x; vEnd = how.y; vHot = how.z; vLong = how.w; vT = t; vS = position.y; vGlow = mix(c.w, d.w, t); vec3 p = on(t), q = on(t + .02) - on(t - .02); vec4 at = modelViewMatrix * vec4(p, 1.); vec3 way = mat3(modelViewMatrix) * q;
+      float wide = mix(a.w, b.w, t) * (1. + .6 * vHot), least = uPixel * -at.z * mix(.62, .9, vHot); vHair = min(1., wide / least); wide = max(wide, least) * (vRoom > .5 ? 3.2 * mix(1., .55, t) : 1. + 2.2 * vGlow); vec2 dir = normalize(way.xy - at.xy * way.z / at.z + vec2(0., 1e-6)); at.xy += vec2(-dir.y, dir.x) * position.y * wide; gl_Position = projectionMatrix * at; }`,
+  fragmentShader: `uniform vec3 uDark, uPale, uGlow; uniform float uOpen, uOut, uNight, uBusy, uChange; varying float vT; varying float vS; varying float vGlow; varying float vEnd; varying float vHot; varying float vRoom; varying float vHair; varying float vLong;
+    void main(){ float s = abs(vS); if (vLong > 0. && fract(vT * vLong / 6. + .25) > .56) discard; float much = max(vGlow, .55 * vHot);
+      if (vRoom > .5) { float end = smoothstep(1., .90, vT), core = smoothstep(.36, .12, s), glow = pow(max(0., 1. - s), 2.2); vec3 c = mix(uGlow, vec3(1.), .55 * core * much); gl_FragColor = vec4(c, (core * .85 + glow * .38 * mix(uBusy, 1., vHot)) * end * mix(.45, 1., vT) * mix(.20, 1., pow(much, .75)) * uOpen * (1. - .6 * uChange)); }
+      else { float inner = 1. / (1. + 2.2 * vGlow), body = 1. - smoothstep(inner * .7, inner, s), halo = pow(max(0., 1. - s), 2.) * uNight * much * .30 * uBusy, fade = vEnd < -.5 ? 1. - smoothstep(.35, 1., vT) : 1.; vec3 lit = mix(uDark, mix(uPale, vec3(1.), .30 * much * uNight), max(pow(much, .8) * mix(.8, 1., uNight), vHot * .9));
+        float alpha = body * mix(.45, .95, vHair); alpha = alpha + (1. - alpha) * halo; gl_FragColor = vec4(mix(uPale, lit, body), alpha * fade * uOut); }\n${OUT} }` });
+/** The light that falls from the roots on the board below them, and on the underside of the building. */
+export const pool = (light: unknown): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uLight: { value: light }, uMuch: { value: 0 } },
+  vertexShader: "varying vec2 vAt; void main(){ vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+  fragmentShader: `uniform sampler2D uLight; uniform float uMuch; varying vec2 vAt; void main(){ vec3 c = texture2D(uLight, vAt).rgb * uMuch; gl_FragColor = vec4(1. - exp(-c), 1.);\n${OUT} }` });
 
 /** How many neighbours of a folder are told apart, the most used first. */
 export const PORES = 12;

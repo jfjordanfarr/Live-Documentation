@@ -23,26 +23,11 @@ const at = new Map([...model.positions, ...autoPlace(groups, model.positions.val
 const placed = new Map<string, Placed>(model.pieces.map(piece => [piece.name, placePiece(piece.name, piece.shape, unitsToPixels(at.get(piece.name)!))]));
 const files: Record<string, { archetype: string; description?: string; symbols: { name: string; kind?: string }[]; outbound: string[]; inbound: string[] }> = graph.files;
 const { radius, cloud, ties, uses: used, cloudOf } = measuresOf(graph), size = new Map([...radius].map(([path, r]) => [path, r + cloud.get(path)!]));
-/** A package that a system stands on: where it comes up through the floor, how high, and how many of the files use it by name. */
-interface Strand { name: string; used: number; x: number; z: number; high: number }
-/**
- * What is under a system comes up through its floor. Each package stands below the files that use it, and reaches the higher
- * the more there are; one that is only declared, and used by no file that was read, is a stub at the edge. Bare names, such
- * as `lodash/fp`, count for the package they are of.
- */
-function strandsUnder(labels: readonly string[], own: readonly string[], stand: ReadonlyMap<string, readonly number[]>, half: readonly number[]): Strand[] {
-  const nameOf = (label: string): string => { const at = label.lastIndexOf("@"); return at > 0 ? label.slice(0, at) : label; }, names = [...new Set(labels.map(nameOf))], users = new Map(names.map(name => [name, [] as string[]]));
-  for (const path of own) for (const label of new Set(((files[path] as unknown as { edges?: { label: string; to?: string }[] }).edges ?? []).filter(edge => edge.to === undefined).map(edge => edge.label.split("/").slice(0, edge.label.startsWith("@") ? 2 : 1).join("/")))) if (!labels.some(each => each === label && each.includes("@", 1))) users.get(label)?.push(path);
-  const most = Math.max(1, ...[...users.values()].map(list => list.length)), wide = 0.86, gap = Math.min(0.17, 1.25 / Math.sqrt(names.length + 1)) * Math.min(half[0], half[2]);
-  const list = names.sort((a, b) => users.get(b)!.length - users.get(a)!.length || (a < b ? -1 : 1)).map((name, i): Strand => { const by = users.get(name)!.flatMap(path => stand.has(path) ? [stand.get(path)!] : []), turn = i * 2.39996; const edge = 0.62 + 0.24 * ((i * 0.618) % 1); return { name, used: users.get(name)!.length, x: by.length ? by.reduce((sum, p) => sum + p[0], 0) / by.length : Math.cos(turn) * half[0] * edge, z: by.length ? by.reduce((sum, p) => sum + p[1], 0) / by.length : Math.sin(turn) * half[2] * edge, high: users.get(name)!.length ? 0.10 + 0.20 * Math.log2(1 + users.get(name)!.length) / Math.log2(1 + most) : 0.035 }; });
-  for (let round = 0; round < 120; round++) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j], dx = b.x - a.x || 0.01 * (i + 1), dz = b.z - a.z || 0.013 * (j + 1), d = Math.hypot(dx, dz); if (d >= gap) continue; const by = (gap - d) / d / 2; a.x -= dx * by; a.z -= dz * by; b.x += dx * by; b.z += dz * by; } for (const one of list) { one.x = Math.max(-wide * half[0], Math.min(wide * half[0], one.x)); one.z = Math.max(-wide * half[2], Math.min(wide * half[2], one.z)); } }
-  return list;
-}
 const loose = new Map<string, number[]>(), started = performance.now(), index = new Map<string, number>(), list: unknown[] = [];
 const systems = model.pieces.map(piece => {
   const box = placed.get(piece.name)!, folder = piece.folder === "." ? "" : piece.folder;
   const own = piece.sealed || folder === undefined ? [] : Object.keys(files).filter(path => folder === "" || path.startsWith(`${folder}/`)).sort();
-  let nest: Folder | null = null, stands: Strand[] = []; const windows: Window[] = [];
+  let nest: Folder | null = null; const windows: Window[] = [];
   if (own.length > 1) {
     const uses = new Map(own.map(path => [path, used.get(path)!]));
     nest = packFolder(own.map(path => ({ path, radius: size.get(path)! })), uses, cloudOf);
@@ -79,10 +64,9 @@ const systems = model.pieces.map(piece => {
       here.forEach((window, i) => { const { u, v, side } = at[i]; windows.push({ at: wx ? [wx * half[0], v, u] : [u, v, wz * half[2]], out: [wx, 0, wz], wide: side, high: side, round: true, count: window.count, ins: window.ins, outs: window.outs, panes: 1, files: window.files, to: window.to }); });
     }
     windows.sort((a, b) => b.count - a.count);
-    stands = strandsUnder(piece.standsOn.map(item => item.label), own, new Map([...stand].map(([path, p]) => [path, [p[0] * scale, p[2] * scale]])), half);
   }
   for (const path of own) if (!index.has(path)) { index.set(path, list.length); list.push(path); }
-  return { name: piece.name, kind: piece.kind, about: piece.about, sealed: piece.sealed, region: piece.region, form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest, windows, /* What a system stood on in earlier days was not read. */ stands: daysFile ? [] : stands };
+  return { name: piece.name, kind: piece.kind, about: piece.about, sealed: piece.sealed, region: piece.region, form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest, windows, stands: [] /* beneath.mts tells what a system stands on. What it stood on in earlier days was not read. */ };
 });
 /**
  * Every day of a history grows out of the day before: what stays begins where it stood, what comes begins beside what it is

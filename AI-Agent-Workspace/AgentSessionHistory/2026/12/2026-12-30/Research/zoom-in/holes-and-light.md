@@ -61,15 +61,12 @@ _December 30, 2026. How large a window is, what one sees through a skin, and how
 
 "SBOM cruft … jutted into the 3D local map and emitted their own eerie form of light … something to the effect of pool lights at night" ([the owner, today](../../2026-12-30.1.md)). The World Map has hung a system's packages under its building since September ("a long beard of stuff dangling beneath it"), and "[t]he SBOM cruft and the dependencies live on the bottom" was the owner's correction of December 7. The trial had left the threads out altogether, which nobody had noticed. Now each goes through the floor:
 
-- **One thread for each package** the system declares.
-- **It stands below the files that use it,** and reaches the higher the more there are, by the logarithm.
+- **One thread for each package** the system declares. It stands below the files that use it, and reaches the higher the more there are.
 - **A stub at the edge is a passenger:** declared, and used by name in no file that was read. Of the 66 packages of `eslint-plugin-jsdoc` that is 50, most of them for its own building and testing.
 - **It lights what is above it.** The light of all together is kept in measure, so that hundreds of packages make a pool and no flood.
-- **Its colour is of no kind of file,** and is not the gold of change. In the product it has to come from the palette.
 - **It grows quiet inside a folder,** as everything does that is not of the place one is in.
-- **Its name** comes when the pointer rests on it, with the number of files that use it.
 
-It says nothing yet of a package with a known weakness, which is what the owner wants from it in the end. That needs a list of weaknesses, and we read none.
+The picture is of the first try. Asked by the owner in the evening which of it is measured, I found that part of it was not. What each thing says now, and how it goes on outside: [Roots](roots.md).
 
 ## The darkest room
 
@@ -80,8 +77,8 @@ Measured by it, the trial had it backwards: that room was the **lightest** of th
 | Room | Windows | Packages | By day | By night |
 | --- | ---: | ---: | --- | --- |
 | `stored-form` | 0 | 0 | 0.8 and 1.0 | the same |
-| `jsdoc` | 0 | 66 | 0.5 and 0.8, beside its pools of light | the same |
-| `import-x` | 0 | 14 | 0.6 and 4.1 | the same |
+| `jsdoc` | 0 | 66 | 0.5 and 1.1, beside its pools of light | 0.5 and 1.2 |
+| `import-x` | 0 | 14 | 0.8 and 5.6 | 0.8 and 6.0 |
 | the payments gateway | 2 | 3 | 6.3 and 11.9 | 1.1 and 2.4 |
 | the payments portal | 2 | 4 | 10.3 and 13.5 | 1.3 and 2.5 |
 
@@ -156,7 +153,7 @@ The second form had solid skins, each with a hole for every neighbour: square wh
 
 ## Open
 
-- **Circles alone in the product, too?** Not changed; it is for the owner's eye. On a card the side already says which way a line goes, and so does its colour, so the square is a third sign for the same thing. On the board there is no side, only colour; there one round window for both ways, as in this trial, would do without either.
+- **Circles alone in the product, too.** The owner is "open either way … I personally think circles reads cleaner" (December 30, evening). So circles, when the pins are next worked on; not changed yet. On a card the side already says which way a line goes, and so does its colour, so the square is a third sign for the same thing. On the board there is no side, only colour; there one round window for both ways, as in this trial, would do without either.
 
 ![The World Map and the cards of GatewayClient, each twice: as today, with squares where something is offered, and with circles alone](circles-alone.jpg)
 
