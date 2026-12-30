@@ -3648,9 +3648,12 @@ export class LocalViewController implements LocalViewApi {
       press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, target, cancelled: false, held: false };
       // The primary action of a visible command remains that command; only entity surfaces have a held gesture.
       if (target.closest(".thing-sheet, button:not(.local-file-name):not(.symbol-label):not(.local-directory-handle), a, input, select")) return;
-      const pending = press;
+      const pending = press, before = getSelection()?.toString();
       letGo = whenHeld(() => {
         if (press !== pending || pending.cancelled || !target.isConnected || !this.isShown()) return;
+        // A slow hand that has its first letter within the 6 px a click may wander is selecting, and no menu comes between.
+        const chosen = getSelection()?.toString();
+        if (chosen && chosen !== before && event.pointerType !== "touch") return;
         pending.held = true;
         // A directory's body can begin a pan. A stationary hold ends that press before showing its actions.
         this.pointers.delete(pending.pointerId);

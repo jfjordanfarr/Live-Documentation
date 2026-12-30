@@ -62,7 +62,8 @@ test("a system without openings stays dark, and a light palette has no light of 
 /**
  * Where a step brings another folder to be the outermost outline, that outline only fades in, and the one before had already
  * lost its dark ground: the board outside shone through the whole map for a third of a second, on 7 of the 22 steps of three
- * stories (2026-12-30). So at every frame of such a move some wall stands whole.
+ * stories (2026-12-30). So at every frame of such a move some wall stands whole. And what comes in is drawn as strong as the
+ * move has it: a style's own fade against it showed every new outline whole at first, then not at all, then coming.
  */
 test("the board outside never shines through the plan while another folder comes to be its wall", async ({ page }) => {
   await page.goto(`/?s=${linkCode({ start: "cards", subject: "packages/explorer/src/client/views/localView/network-simplex.ts" })}`);
@@ -71,8 +72,10 @@ test("the board outside never shines through the plan while another folder comes
   const wallOf = (): Promise<string | undefined> => page.evaluate(() => document.querySelector<HTMLElement>("#view-map .is-wall")?.dataset.directory);
   const before = await wallOf();
   await page.evaluate(() => {
-    const seen = { least: 1, frames: 0 }; (window as unknown as { wallsSeen: typeof seen }).wallsSeen = seen;
-    const look = (): void => { seen.frames++; seen.least = Math.min(seen.least, Math.max(0, ...[...document.querySelectorAll("#view-map .is-wall")].map(wall => Number(getComputedStyle(wall).opacity)))); requestAnimationFrame(look); };
+    const seen = { least: 1, frames: 0, apart: 0, coming: 0 }; (window as unknown as { wallsSeen: typeof seen }).wallsSeen = seen;
+    const look = (): void => { seen.frames++; seen.least = Math.min(seen.least, Math.max(0, ...[...document.querySelectorAll("#view-map .is-wall")].map(wall => Number(getComputedStyle(wall).opacity))));
+      for (const one of document.querySelectorAll<HTMLElement>("#view-map .local-directory-band[data-entering]")) { seen.coming++; seen.apart = Math.max(seen.apart, Math.abs(Number(getComputedStyle(one).opacity) - Number(one.style.opacity))); }
+      requestAnimationFrame(look); };
     requestAnimationFrame(look);
   });
   const card = page.locator('.node-card[data-id$="localView/branches.ts"]');
@@ -80,8 +83,10 @@ test("the board outside never shines through the plan while another folder comes
   await card.locator(".local-file-pin").click();
   await expect.poll(wallOf, { message: "another folder is the wall by now, or this test shows nothing" }).not.toBe(before);
   await localMapStill(page);
-  const seen = await page.evaluate(() => (window as unknown as { wallsSeen: { least: number; frames: number } }).wallsSeen);
+  const seen = await page.evaluate(() => (window as unknown as { wallsSeen: { least: number; frames: number; apart: number; coming: number } }).wallsSeen);
   expect(seen.frames).toBeGreaterThan(5);
   expect(seen.least, "some wall stands whole at every frame").toBeGreaterThan(0.97);
   expect(await page.locator("#view-map .is-wall").count(), "one wall is left").toBe(1);
+  expect(seen.coming, "outlines came in").toBeGreaterThan(0);
+  expect(seen.apart, "each is drawn as strong as the move has it").toBeLessThan(0.02);
 });

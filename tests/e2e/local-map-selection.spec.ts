@@ -258,6 +258,8 @@ const symbolName = (page: Page, requireFlankingCards = false) => page.evaluate(n
 
 test("when zoomed out, a symbol's name dragged across inside its card reads back as written", async ({ page }) => {
   await zoomedOut(page);
+  // As below: this hand waits for the page at each step, and held up at its first it would ask for the name's menu.
+  await roomReady(page);
   const name = await symbolName(page);
   expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
   // From its first letter: a row's name begins beside the row's dot, which is not text.
@@ -268,6 +270,27 @@ test("when zoomed out, a symbol's name dragged across inside its card reads back
   const selected = await selectionNow(page);
   expect(selected.text).toBe(name!.written);
   expect(selected.cards).toEqual([name!.card]);
+});
+
+test("a hand that is slow over the first letter selects, and no menu comes between", async ({ page }) => {
+  await zoomedOut(page);
+  await roomReady(page);
+  const name = await symbolName(page);
+  expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
+  await page.mouse.move(name!.left + 1, name!.y);
+  await page.mouse.down();
+  await page.mouse.move(name!.left + 6, name!.y, { steps: 3 });
+  expect((await selectionNow(page)).text, "the first letter is chosen, within the 6 px a click may wander").toBe(name!.written[0]);
+  await page.waitForTimeout(900);
+  await expect(page.locator(".item-menu:visible")).toHaveCount(0);
+  await page.mouse.move(name!.right + 1, name!.y, { steps: 10 });
+  await page.mouse.up();
+  expect((await selectionNow(page)).text).toBe(name!.written);
+  // Held where it is, the same press asks for the menu, on a name that is still selected as on any.
+  await page.mouse.move(name!.left + 1, name!.y);
+  await page.mouse.down();
+  await expect(page.locator(".item-menu:visible")).toHaveCount(1);
+  await page.mouse.up();
 });
 
 /**
