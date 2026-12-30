@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 
 const [from, out] = process.argv.slice(2);
-const style = "html,body,#main,#views,#view-map,.view-container,.viewport-layer{background:transparent!important}#frame-header,.perspective-controls,.pin-tray,.local-help-btn,#controls,#explorer-loading,.perspective-ground{display:none!important}.world.lies-round{visibility:hidden!important}html,#views,#views>*{--map-ground:transparent!important}#views{top:0!important}";
+const style = "html,body,#main,#views,#view-map,.view-container,.viewport-layer{background:transparent!important}#frame-header,.perspective-controls,.pin-tray,.local-help-btn,#controls,#explorer-loading,.perspective-ground{display:none!important}.world.lies-round{visibility:hidden!important}.local-directory-band.is-wall>.local-membrane>.local-membrane-shape{fill:var(--trial-floor,#0e0f12)!important}html,#views,#views>*{--map-ground:transparent!important}#views{top:0!important}";
 const script = `(() => {
   let depth = 0, quiet = true; const say = what => parent.postMessage(what, "*"), here = () => location.search + location.hash, real = window.matchMedia.bind(window);
   // While it is out of sight the map stands at once where it will stand, instead of moving there.
@@ -25,7 +25,8 @@ const script = `(() => {
   /** Says where everything stands once it stands still. */
   const tell = to => { let last = "", calm = 0, tries = 0, set = false; const look = () => { const now = seen(), text = JSON.stringify(now); calm = text === last && now.cards.length && (!to || now.subject === to) ? calm + 1 : 0; last = text; if (calm === 1 && !set) { set = true; middle(); } if (calm >= 3) say({ shown: to ?? now.subject, ...now }); else if (++tries < 400) requestAnimationFrame(look); }; requestAnimationFrame(look); };
   addEventListener("message", event => {
-    if (event.source !== parent) return; const { to, live } = event.data ?? {};
+    if (event.source !== parent) return; const { to, live, floor } = event.data ?? {};
+    if (typeof floor === "string") { document.documentElement.style.setProperty("--trial-floor", floor); return; }
     if (typeof live === "boolean") { quiet = !live; return; }
     if (typeof to !== "string") return;
     depth = 0; history.replaceState(history.state, "", "?view=local&node=" + encodeURIComponent(to)); dispatchEvent(new PopStateEvent("popstate", { state: history.state })); tell(to);

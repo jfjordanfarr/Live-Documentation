@@ -4,7 +4,7 @@ _December 26, 2026, with what December 27, 28 and 30 added. Read this first. It 
 
 ## Who they are
 
-The only human contributor. Product manager, architect and first user; they expect the agent to be the lead developer who owns every line. A senior full-stack developer who was a published life scientist and has made games and music, and who reads software through all three. Borderline aphantasic: they cannot picture a layout from prose, and that is part of why they want this tool. By day they build payment applications for a legal enterprise on WebForms, WCF, SQL Server and Oracle; [the estate sample](../../tests/integration/programs/csharp/estate/board.md) is a miniature of it. There is no deadline.
+The only human contributor. Product manager, architect and first user; they expect the agent to be the lead developer who owns every line. A senior full-stack developer who was a published life scientist and has made games and music, and who reads software through all three. Borderline aphantasic: they cannot picture a layout from prose, and that is part of why they want this tool. By day they build payment applications for a legal enterprise on WebForms, WCF, SQL Server and Oracle; [the estate sample](../../tests/integration/programs/csharp/estate/board.md) is a miniature of it. There is no deadline, and a working day may last longer than a day. They live on US Eastern time: when they say good night, a night of work is open, and they look in the morning.
 
 ## What the tool has to serve
 
@@ -44,6 +44,7 @@ Hold a change against this list before handing it over. Nobody kept one until no
 | A payment followed through 23 stops, world to symbol and back (December 12) | "[Total blast](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L2688)" | In `dist/` only |
 | One light from the city into the room and onto the plan (December 27) | "[HOLY MOLY, yes!](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc)" | In the product |
 | The wheel that leads out of one map into the next (December 28) | "[the idea is solid. This is a real improvement](../AgentSessionHistory/2026/12/2026-12-28/2026-12-28.1.md#owner--2026-12-28-0337-utc)", with stutters | In the product |
+| Going in through skin after skin, in one scene (December 30) | "[Yep. That's it.](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md)", and of the last stretch, "still harsh" | A trial page |
 | Stepping along a path, one file after another | "[simmering pedagogical magic](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L1377)" | Told from the search bar since December 27, over the board and in again: "[the singular best "walkthrough" experience](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1850-utc--sent-while-claude-was-working)" |
 | A press that holds the light, the small panel, the line of names | "[THIS IS THE WAY!](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc)" | In the product |
 | Lines from pin to pin; badges; Internals | "[soooooo much better](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc)" | Back since December 23 |
