@@ -5649,8 +5649,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (!absentRequest) {
           ({ cells: heldCells, lone } = structureCells(data.nodes, data.links, new Set(scope.hops.keys()), members));
           const still = new Set(heldCells.map(cell => cell.id));
-          // When Whole opens every directory recursively at once, place newly revealed subtrees along structureSpokes
-          // rather than cramming multi-level children into departing bubble shells (2026-11-24).
+          // Whole opens every directory at once: the newly revealed subtrees grow from their hubs, rather than being
+          // crammed, several levels of them, into the bubbles that leave (2026-11-24).
           if (!wholeRoot) for (const id of cells.keys()) if (!still.has(id) && scope.hops.has(id)) popCell(id);
         }
         for (const cell of heldCells) plans.push({ id: cell.id, files: cell.files, directory: cell.directory });
@@ -5846,7 +5846,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         scopeBeyond = new Map([...scope.beyond].filter(([id]) => !cells.has(id) && !loneNames.has(id) && scopeHops.has(id)));
         // Each open hub packed with its children in a hand facing away from its parent (root uses the active layout variant), apart by the link gap.
-        spokesOf = structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap);
+        // A hand is at least twice as wide as the widest hand in it, so with every folder open at once each level doubles the
+        // last: the twelve levels of this repository threw its files 90,000 units out, past what the camera sees, and Whole
+        // and History showed no room at all (found 2026-12-30). There the tree hangs by its springs alone, as without skins.
+        spokesOf = wholeRoot ? null : structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap);
       }
     } else {
       cancelPacking();
