@@ -12,8 +12,13 @@ import { readLinkText } from "../../../../../../../packages/explorer/src/client/
 import { FILLS, PALE, shineOf, beside, DAY, glowOf, handDown, lightness, NIGHT, openRoom, own, reaches, shine, WIDEST, type Body, type Neighbour, type Point, type Rgb, type Room, type Window } from "./light";
 import { skinAt } from "./grow";
 import { FORMS, keyOf, runners, shapeUnder, sharedBy, type Beneath, type Curve, type Form } from "./roots";
+import { Bubbles, specks } from "./water";
+import type { Moment, Note, Ring, Score, Voice } from "../sound/cadence";
+import { Desk } from "../sound/desk";
+import { ask as askFor, FIRST, write as writeOut, type Answer, type Heard, type Question } from "../sound/piece";
+import { Instrument, render, type Player } from "../sound/instrument";
 import type { SkinAsked, SkinMade } from "./skins";
-import { balls as ballMaterialOf, bonds as bondsOf, change, clouds as cloudsOf, eyeOpen, glare, type Holes, least, near, outside, PORES, RIM, shaft, skin, pool as poolOf, roots as rootsOf, sunColour, swell, through, walls, web as webOf } from "./shaders";
+import { balls as ballMaterialOf, bonds as bondsOf, change, clouds as cloudsOf, eyeOpen, glare, type Holes, least, near, outside, pluck, PORES, RIM, shaft, skin, pool as poolOf, roots as rootsOf, sunColour, swell, through, walls, web as webOf } from "./shaders";
 
 type SlimUnit = [number, number, number, number, SlimFolder | number];
 interface SlimFolder { p: string; n: string; h: number; r: number; c: number; u: SlimUnit[] }
@@ -26,6 +31,10 @@ interface Data {
   /** How much two files use one another, by their places in `files`: in how many names, both ways together. */
   ties?: [number, number, number][];
   trips: { name: string; stops: { file: string; words?: string }[] }[];
+  /** Changes one after another, to be heard; by their files' places in `files`. */
+  moments?: Moment[];
+  /** The pitches that were found for them already, so that nobody waits for it: a file's place, and its pitch in octaves. */
+  pitches?: [number, number][];
   /** What a change touched, and what it is called. */
   changed?: { name: string; files: string[] };
   /** The days of a history: on each what came, what left, what changed, and what each of those uses from then on, by their places in `paths`. */
@@ -84,8 +93,10 @@ data.files.forEach(([path, , , , uses]) => { const from = byPath.get(path); if (
 const changed = new Set((data.changed?.files ?? []).flatMap(path => byPath.get(path) ?? [])), changedIn = new Map<Folder | System, number>();
 function countChanged(): void { changedIn.clear(); for (const file of changed) { for (let folder: Folder | null = file.folder; folder; folder = folder.parent) changedIn.set(folder, (changedIn.get(folder) ?? 0) + 1); changedIn.set(file.folder.system, (changedIn.get(file.folder.system) ?? 0) + 1); } }
 countChanged();
-const goldOf = (thing: Folder | System): number => { const count = changedIn.get(thing); if (count && data.days) return 0.08 + 0.92 * Math.sqrt(count / Math.max(1, "root" in thing ? thing.root!.count : thing.count)); return count ? 0.24 + 0.76 * Math.min(1, Math.log(count) / Math.log(50)) : 0; };
+const goldOf = (thing: Folder | System): number => { const count = changedIn.get(thing); if (count && goes_on) return 0.08 + 0.92 * Math.sqrt(count / Math.max(1, "root" in thing ? thing.root!.count : thing.count)); return count ? 0.24 + 0.76 * Math.min(1, Math.log(count) / Math.log(50)) : 0; };
 let showsChange = false;
+/** Whether change is what the page goes through, day by day or one after another: then it does not dim all the rest anew each time. */
+const goes_on = Boolean(data.days || data.moments);
 const deepest = Math.max(0, ...folders.map(folder => folder.depth));
 
 // ---- the scene ----
@@ -372,8 +383,8 @@ function heeding(dt: number): boolean {
   const dim = 0.74 ** chain.reduce((sum, folder) => sum + folder.sunk, 0); if (Math.abs(dim - through.value) < 0.004) through.value = dim; else { through.value += (dim - through.value) * slow; left = true; }
   const golden = showsChange ? 1 : 0; if (Math.abs(golden - change.value) < 0.01) change.value = golden; else { change.value += (golden - change.value) * slow; left = true; }
   const beside = of?.parent ?? null, shares = held && held.cloud >= 0 ? shareIn(held.cloud) : null, near = new Set<Folder>(); if (held) for (const file of [held, ...kin]) for (let folder: Folder | null = file.folder; folder; folder = folder.parent) near.add(folder);
-  for (const folder of folders) ease(folder, held ? near.has(folder) ? 1 : 0.42 + 0.5 * Math.sqrt(shares?.get(folder) ?? 0) : of && folder.parent === beside && folder !== of && !tied.has(folder) ? 0.34 : !of && showsChange && !changedIn.has(folder) && !data.days ? 0.36 : 1);
-  for (const file of files) ease(file, held ? file === held || kin.has(file) ? 1 : held.cloud >= 0 && file.cloud === held.cloud ? 0.66 : 0.4 : of && file.folder === beside && !tied.has(file) ? 0.34 : !of && showsChange && !changed.has(file) ? data.days ? 0.92 : 0.4 : 1);
+  for (const folder of folders) ease(folder, held ? near.has(folder) ? 1 : 0.42 + 0.5 * Math.sqrt(shares?.get(folder) ?? 0) : of && folder.parent === beside && folder !== of && !tied.has(folder) ? 0.34 : !of && showsChange && !changedIn.has(folder) && !goes_on ? 0.36 : 1);
+  for (const file of files) ease(file, held ? file === held || kin.has(file) ? 1 : held.cloud >= 0 && file.cloud === held.cloud ? 0.66 : 0.4 : of && file.folder === beside && !tied.has(file) ? 0.34 : !of && showsChange && !changed.has(file) ? data.moments ? 0.62 : goes_on ? 0.92 : 0.4 : 1);
   return left;
 }
 function decide(): void {
@@ -436,7 +447,7 @@ function decide(): void {
   tone.needsUpdate = true;
   // The eye: how bright it is where one is, from the board through each skin one has gone into. It opens in the dark, as far as eyes do, and takes a moment.
   let bright = Math.log(night ? 0.42 : 1); for (const system of systems) if (system.open > 0) bright = mix(bright, Math.log(Math.max(WIDEST, system.bright)), system.open); for (const folder of chain) bright = mix(bright, Math.log(Math.max(0.012, folder.bright)), folder.sunk * (1 - 0.4 * flat));
-  wanted = Math.exp(-0.70 * bright) * mix(1, /* Where no window is, it is the same by day and by night. */ systems.some(system => system.open > 0.5 && system.windows.length) ? board().indoors : systems.some(system => system.open > 0.5) ? BOARDS.night.indoors : board().indoors, Math.max(0, ...systems.map(system => system.open))) * 0.94 ** chain.reduce((sum, folder) => sum + folder.sunk, 0) * (1 - 0.35 * flat) * (1 - (data.days ? 0.25 : 0.62) * change.value * Math.max(0, ...systems.map(system => system.open))); // What changed is looked for in the dark.
+  wanted = Math.exp(-0.70 * bright) * mix(1, /* Where no window is, it is the same by day and by night. */ systems.some(system => system.open > 0.5 && system.windows.length) ? board().indoors : systems.some(system => system.open > 0.5) ? BOARDS.night.indoors : board().indoors, Math.max(0, ...systems.map(system => system.open))) * 0.94 ** chain.reduce((sum, folder) => sum + folder.sunk, 0) * (1 - 0.35 * flat) * (1 - (data.days ? 0.25 : data.moments ? 0.58 : 0.62) * change.value * Math.max(0, ...systems.map(system => system.open))); // What changed is looked for in the dark.
 }
 // Indoors is darker than outdoors to an eye that has got used to it: the walls of a room by day are a middle grey, and never white.
 let wanted = 1; let settling = false; const adapting = (): boolean => settling;
@@ -637,7 +648,7 @@ function names(dt: number): boolean {
   // Of the files, those of the folder one is in have their names, unless another ball stands before them.
   const inner = freed.t > 0.5 ? undefined : [...chain].reverse().find(folder => folder.open > 0.5), beside = inner || freed.t > 0.5 ? (inner ? filesOf.get(inner) ?? [] : files).filter(file => file.px > 14).map(file => ({ file, ...onScreen(file.at) })) : [];
   for (const file of files) {
-    const mine = file === held || file === pointed, related = held && kin.has(file), here = freed.t > 0.7 && file.px > 5 && file.there || showsChange && !held && !data.days && changed.has(file);
+    const mine = file === held || file === pointed, related = held && kin.has(file), here = freed.t > 0.7 && file.px > 5 && file.there || showsChange && !held && !data.days && changed.has(file) && (!data.moments || changed.size <= 9);
     if (!mine && !related && !here && (file.folder !== inner || file.light < 0.5 || file.px < 7 || file.folder.open < 0.6)) continue;
     if (file.folder.open < 0.35 && !mine && !here && !related) continue;
     const p = onScreen(file.at); if (p.deep < distance * 0.4) continue;
@@ -956,7 +967,7 @@ function panel(): void {
   // A story tells of its file itself; whoever holds another meanwhile has that one's panel over it.
   if (!held && grasped) { if (told) storyCard.hidden = true; card.hidden = false; card.replaceChildren(...(grasped.wire ? ofWire(grasped.wire) : ofRoot(grasped.curve!))); return; }
   if (told && held?.path === told.trip.stops[told.at]?.file) { card.hidden = true; storyCard.hidden = false; return; } if (told) storyCard.hidden = Boolean(held);
-  const lists = !held && showsChange && !data.days && !told; card.hidden = !held && !lists; if (lists) { // What changed, by name: resting on one shows where it is.
+  const lists = !held && showsChange && !goes_on && !told; card.hidden = !held && !lists; if (lists) { // What changed, by name: resting on one shows where it is.
     const byFolder = new Map<string, File[]>(); for (const file of [...changed].sort((a, b) => a.path < b.path ? -1 : 1)) { const at = file.path.slice(0, file.path.lastIndexOf("/")) || "."; (byFolder.get(at) ?? byFolder.set(at, []).get(at)!).push(file); }
     card.replaceChildren(says("h2", data.changed!.name), says("p", `${changed.size} files`, "path"), ...[...byFolder].map(([at, list]) => { const box = document.createElement("div"); box.append(says("b", at, "at"), ...list.map(file => pill(file, "#ffe638"))); return box; })); return; }
   if (!held) return; const file = held;
@@ -1003,7 +1014,7 @@ function keepPace(ms: number): void {
 /** Once at rest: as fine as a picture may be that holds nobody up for longer than a blink. */
 function rest(): void { if (frame) return; const whole = Math.min(1, drawnAt * Math.sqrt(280 / Math.max(17, usual))); if (whole > drawnAt * 1.05) { drawAt(whole); renderer.render(scene, camera); } }
 function step(now: number): void {
-  frame = 0; const dt = Math.max(0, Math.min(120, now - last)); if (ran) keepPace(Math.min(1000, now - last)); ran = dirty; pace.push(now - last); if (pace.length > 240) pace.shift(); last = now;
+  frame = 0; const before = { at: eye.at.clone(), span: eye.span, turn: eye.turn }, carried = Boolean(flight || turning); const dt = Math.max(0, Math.min(120, now - last)); if (ran) keepPace(Math.min(1000, now - last)); ran = dirty; pace.push(now - last); if (pace.length > 240) pace.shift(); last = now;
   if (flight) { if (!flight(now)) { flight = null; const done = landed; landed = null; done?.(); } dirty = true; }
   if (zoom) {
     const span = Math.exp(mix(Math.log(eye.span), Math.log(zoom.goal), 1 - Math.exp(-dt / 85)));
@@ -1013,6 +1024,7 @@ function step(now: number): void {
   if (turning) { const t = Math.min(1, (now - turning.begun) / turning.time); flat = mix(turning.from, turning.to, t * t * (3 - 2 * t)); dirty = true; if (t === 1) { flat = turning.to; turning = null; const then = turned; turned = null; if (flat === 0) then?.(); } }
   else if (flat !== flatGoal) { flat = mix(flat, flatGoal, 1 - Math.exp(-dt / 90)); if (Math.abs(flat - flatGoal) < 0.002) flat = flatGoal; dirty = true; }
   else if (flat > 0 && flat < 1) { if (now - touched > 650) lay(flat > 0.5 ? 1 : 0); dirty = true; } // Nobody is left half way.
+  if (sounding(dt, before, carried)) dirty = true; if (watery(dt)) dirty = true;
   if (drifting(Math.min(dt, 34))) dirty = true;
   if (arriving(Math.min(dt, 60))) dirty = true;
   settling = adapt(Math.min(dt, 34)); if (heeding(Math.min(dt, 34))) settling = true; if (settling) dirty = true;
@@ -1021,8 +1033,62 @@ function step(now: number): void {
   if (dirty) { dirty = false; drawAt(fine); aim(); decide(); reach = reaching(); renderer.render(scene, camera); if (names(Math.min(dt, 34))) dirty = true; lines(); way(); }
   // Skins are worked out ahead, beside the page, the ones that look largest first.
   if (owed()) feed();
-  if (dirty || adapting() || coming || freed.t !== freed.goal || flight || zoom || turning || flat !== flatGoal || (flat > 0 && flat < 1)) frame = requestAnimationFrame(step);
+  if (dirty || adapting() || player || rising || coming || freed.t !== freed.goal || flight || zoom || turning || flat !== flatGoal || (flat > 0 && flat < 1)) frame = requestAnimationFrame(step);
   else if (drawnAt < 1) { clearTimeout(resting); resting = window.setTimeout(rest, 140); }
+}
+// ---- water: specks and bubbles in the room one is in ----
+const rooms = systems.filter(system => system.root).map(system => {
+  const own = specks(system.at, system.size, least), used = system.stands.filter(({ used }) => used).map(root => ({ much: shineOf(root.used), users: root.by.flatMap(i => byPath.get(data.files[i as number]?.[0]) ?? []).filter(file => file.folder.system === system), top: new Vector3(system.at.x + root.x, system.at.y - system.size.y / 2 + root.high * system.size.y, system.at.z + root.z) }));
+  const bubbles = new Bubbles(() => used, least); scene.add(own, bubbles.mesh); return { system, own, bubbles, stir: 0 };
+});
+let rising = false; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The specks show as fast as one moves among them. Bubbles rise while somebody is there, and for a little while after; then the page is at rest and costs nothing. */
+function watery(dt: number): boolean {
+  rising = false; for (const each of rooms) {
+    const { system, own, bubbles } = each, inside = smooth(0.5, 1, system.open) * (1 - smooth(0, 0.4, flat)) * (1 - loosened()); const stirs = flight || zoom || drag?.moved ? 1 : 0; each.stir += (stirs - each.stir) * (1 - Math.exp(-dt / (stirs ? 160 : 700)));
+    own.material.uniforms.uShown.value = inside * mix(0.10, 0.34, each.stir) * Math.min(1, through.value * 1.1); own.visible = inside > 0.02; if (inside > 0.02 && each.stir > 0.02) rising = true;
+    bubbles.mesh.visible = inside > 0.02; if (inside > 0.02 && !calm && bubbles.rise(Math.min(dt, 50), performance.now() - moved < 14000 || Boolean(player), inside * Math.min(1, through.value * 1.2) * (held ? 0.4 : 1))) rising = true; else if (inside > 0.02 && !calm && (performance.now() - moved < 14000 || player)) rising = true;
+  } return rising;
+}
+// ---- sound: off until asked for. A change is a figure of notes; and where one is carried, not where one goes oneself, there is air ----
+let sound: Instrument | null = null, player: Player | null = null, wind = 0; const struck = new Map<File, { at: number; much: number }>();
+const heights = ((): [number, number] => { const list = files.map(file => file.at.y).sort((a, b) => a - b); return [list[Math.floor(list.length * 0.02)] ?? 0, list[Math.floor(list.length * 0.98)] ?? 1]; })();
+const fileOf = (i: number): File | undefined => byPath.get(data.paths ? data.paths[i] : data.files[i]?.[0]);
+const piece: Moment[] = data.moments ?? (data.days ?? []).map(({ came, changed, left }, i) => ({ at: i, came, changed, left }));
+const heightOf = new Map(files.map(file => [file, file.at.y]));
+/** All that can be heard of each file, by its place in the piece's own list. */
+const heardOf = ((): Map<number, Heard> => {
+  const map = new Map<number, Heard>(); if (!piece.length) return map; const paths = data.paths ?? data.files.map(([path]) => path), placeOf = new Map(paths.map((path, i) => [path, i])), kinds: Record<string, Voice> = { implementation: "code", test: "test", document: "words" }, sizes = files.map(file => file.r).sort((a, b) => a - b), [small, large] = [sizes[0], sizes[Math.floor(sizes.length * 0.99)]], [low, high] = heights, root = systems.find(system => system.root)!.root!;
+  for (const file of files) map.set(placeOf.get(file.path)!, { kind: kinds[file.kind] ?? "thing", place: Math.max(0, Math.min(1, (heightOf.get(file)! - low) / Math.max(1e-6, high - low))), size: Math.max(0, Math.min(1, (file.r - small) / Math.max(1e-6, large - small))), used: Math.min(1, Math.log2(1 + file.usedBy.length) / 7), side: Math.max(-1, Math.min(1, ((file.home.x - root.at.x) * Math.cos(Math.PI / 4) - (file.home.z - root.at.z) * Math.sin(Math.PI / 4)) / root.r)), uses: file.uses.map(to => [placeOf.get(to.path)!, 0.35 + 0.65 * Math.min(1, Math.log2(strengthOf.get(pairOf(file.path, to.path)) ?? 1) / 5)] as const) });
+  return map;
+})();
+declare const TUNER: string; let written: Score | null = null, asked = 0, again: (() => void) | null = null; const hearings = new Map<number, { question: Question; done: () => void }>();
+const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript" })); let tuner: Worker | null = null;
+/** Who tunes. One that is still at an older question is let go, since nobody waits for that answer any more. */
+function freshTuner(): Worker { if (tuner && hearings.size) { tuner.terminate(); tuner = null; for (const { done } of hearings.values()) done(); hearings.clear(); } if (!tuner) { tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer } }: MessageEvent<{ id: number; answer: Answer }>) => { const one = hearings.get(id); hearings.delete(id); if (one && id === asked) { found(one.question, answer); one.done(); } }; } return tuner; }
+let settled: { question: Question; answer: Answer } | null = null; function found(question: Question, answer: Answer): void { settled = { question, answer }; written = writeOut(heardOf, piece, question, answer); desk?.told(answer); }
+/** Has the pitches found for the settings as they are, beside the page; and then what is heard is written anew. */
+function tuneNow(): Promise<void> { const question = askFor(heardOf, piece, desk!.settings), id = ++asked, known = !settled && data.pitches ? new Map(data.pitches) : null; const by = freshTuner(); return new Promise(done => { hearings.set(id, { question, done }); by.postMessage({ id, question, ...(known ? { known: Float64Array.from(question.items, ({ file }) => known.get(file) ?? 0) } : {}) }); }); }
+const desk = piece.length ? new Desk(document.getElementById("scale")!, piece.some(({ lines }) => lines), what => { if (what === "sound") { if (sound) sound.voicing = desk!.settings; return; } const go = (): void => { if (sound) sound.voicing = desk!.settings; again?.(); }; if (what === "time" && settled) { const question = { ...settled.question, settings: desk!.settings }; written = writeOut(heardOf, piece, question, settled.answer); go(); } else void tuneNow().then(go); }) : null;
+if (desk) { const button = document.getElementById("scales")!, box = document.getElementById("scale")!; button.hidden = false; button.onclick = () => { box.hidden = !box.hidden; button.classList.toggle("on", !box.hidden); button.setAttribute("aria-expanded", String(!box.hidden)); }; void tuneNow(); }
+/** A note is heard, and its file lights up and fades as it does; one that only rings along glows. */
+function strike({ files: list }: Note | Ring, whole: boolean): void { const now = performance.now(); for (const i of list) { const file = fileOf(i); if (file && (whole || !struck.has(file))) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } wake(false); }
+function sounding(dt: number, before: { at: Vector3; span: number; turn: number }, carried: boolean): boolean {
+  if (sound) { // As fast as what one sees goes by: across, inward, and round.
+    const speed = carried && dt > 0 ? 1000 / dt * (eye.at.distanceTo(before.at) / eye.span * 0.9 + Math.abs(Math.log(eye.span / before.span)) * 0.55 + Math.abs(eye.turn - before.turn) * 0.35) : 0; wind += (speed - wind) * (1 - Math.exp(-dt / 130)); if (wind < 0.002) wind = 0; sound.wind(wind, Math.max(0, ...systems.map(system => system.open)) * (1 - 0.6 * flat)); }
+  if (data.moments && (struck.size || player)) { const now = performance.now(); for (const [file, one] of struck) { const much = one.much * Math.exp(-(now - one.at) / 780); if (much < 0.03) { struck.delete(file); changed.delete(file); wayOf.setW(file.index, 0); } else { changed.add(file); wayOf.setW(file.index, much); } } wayOf.needsUpdate = true; }
+  return Boolean(player) || struck.size > 0 || wind > 0.01;
+}
+const soundButton = document.getElementById("sound")!; soundButton.onclick = () => { if (sound) { stopPlaying?.(); const old = sound.context as AudioContext; sound = null; setTimeout(() => void old.close(), 700); } else { stopPlaying?.(); sound = new Instrument(new AudioContext(), desk?.settings ?? FIRST); } soundButton.classList.toggle("on", Boolean(sound)); soundButton.setAttribute("aria-pressed", String(Boolean(sound))); wake(); };
+let stopPlaying: (() => void) | null = null;
+if (data.moments) {
+  pluck.value = 1; const bar = document.getElementById("days")!, slide = bar.querySelector("input")!, name = bar.querySelector("output")!, play = bar.querySelector("button")!, moments = data.moments; bar.hidden = false; bar.classList.add("wordy"); slide.max = String(moments.length - 1); slide.setAttribute("aria-label", "Change"); changed.clear(); countChanged();
+  const show = (k: number): void => { slide.value = String(k); const { at, words } = moments[k], day = document.createElement("b"), said = document.createElement("span"); day.textContent = new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric" }); said.textContent = words ?? ""; name.replaceChildren(day, said); };
+  const begun = (k: number): void => { show(k); changed.clear(); for (const file of struck.keys()) changed.add(file); for (const list of [moments[k].came, moments[k].changed, moments[k].left]) for (const i of list) { const file = fileOf(i); if (file) changed.add(file); } countChanged(); for (const system of systems) shineIn(system); if (k === moments.length - 1) setTimeout(() => { if (Number(slide.value) === moments.length - 1) stopPlaying?.(); }, 1000 * (written!.length - written!.starts[k])); wake(false); };
+  stopPlaying = () => { player?.stop(); player = null; showsChange = false; document.body.classList.remove("changing"); struck.clear(); changed.clear(); countChanged(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; play.classList.remove("on"); play.setAttribute("aria-label", "Play"); play.textContent = "\u25b6"; wake(false); };
+  play.onclick = () => { if (player) { stopPlaying!(); return; } if (!written) { void tuneNow().then(() => play.click()); return; } if (!sound) soundButton.click(); const from = Number(slide.value) >= moments.length - 1 ? 0 : Number(slide.value); void (sound!.context as AudioContext).resume(); showsChange = true; document.body.classList.add("changing"); play.classList.add("on"); play.setAttribute("aria-label", "Stop"); play.textContent = "\u25a0"; player = sound!.play(written, from ? written.starts[from] : 0, strike, begun); wake(); };
+  again = () => { if (player) { stopPlaying!(); play.click(); } };
+  slide.oninput = () => { const k = Number(slide.value), on = Boolean(player); stopPlaying!(); show(k); if (on) play.click(); }; show(0);
 }
 // ---- a history: from day to day files come and go, and what stays moves only as far as what it is tied to has changed ----
 let today = -1, coming = false, onward = 1;
@@ -1061,10 +1127,10 @@ function arriving(dt: number): boolean {
 if (data.days) {
   const bar = document.getElementById("days")!, slide = bar.querySelector("input")!, name = bar.querySelector("output")!, play = bar.querySelector("button")!; let timer = 0; bar.hidden = false; slide.max = String(data.days.length - 1);
   const show = (day: number): void => { goToDay(day); slide.value = String(day); const { name: words, came, left, changed: touched } = data.days![day]; name.textContent = words; name.title = `${came.length} came, ${left.length} left, ${touched.length} changed`; };
-  const stop = (): void => { clearInterval(timer); timer = 0; play.classList.remove("on"); play.setAttribute("aria-label", "Play"); play.textContent = "\u25b6"; };
+  const stop = (): void => { clearInterval(timer); timer = 0; player?.stop(); player = null; play.classList.remove("on"); play.setAttribute("aria-label", "Play"); play.textContent = "\u25b6"; };
   slide.oninput = () => { stop(); show(Number(slide.value)); };
-  play.onclick = () => { if (timer) { stop(); return; } if (today === data.days!.length - 1) show(0); play.classList.add("on"); play.setAttribute("aria-label", "Stop"); play.textContent = "\u25a0"; timer = window.setInterval(() => { if (today >= data.days!.length - 1) stop(); else show(today + 1); }, data.days!.length > 20 ? 1900 : 2300); };
-  setTimeout(() => show(0));
+  play.onclick = () => { if (timer) { stop(); return; } if (today === data.days!.length - 1) show(0); play.classList.add("on"); play.setAttribute("aria-label", "Stop"); play.textContent = "\u25a0"; if (sound && written) { const score = written; timer = 1; void (sound.context as AudioContext).resume(); const from = today <= 0 ? 0 : today; player = sound.play(score, from ? score.starts[from] : 0, () => undefined, k => { show(k); if (k === data.days!.length - 1) setTimeout(() => { if (today === k) stop(); }, 1000 * (score.length - score.starts[k])); }); wake(); return; } timer = window.setInterval(() => { if (today >= data.days!.length - 1) stop(); else show(today + 1); }, data.days!.length > 20 ? 1900 : 2300); };
+  setTimeout(() => show(0)); stopPlaying = () => { if (timer) stop(); }; again = () => { if (player) { stop(); play.click(); } };
 }
 const unbaked = [...folders], begunAt = performance.now();
 /** Whether a skin is still to be made. In a history, where every day has its own, only those are made finely that look large. */
@@ -1084,4 +1150,4 @@ build(); pores(); weave(); light(); resize(); Object.assign(eye, home()); { cons
 { if (folders[0]) bake(folders[0]); const all: Mesh[] = []; scene.traverse(each => { if (each instanceof Mesh) all.push(each); }); const was = all.map(each => each.visible); for (const each of all) { each.visible = true; each.frustumCulled = false; } renderer.render(scene, camera); all.forEach((each, i) => { each.visible = was[i]; }); }
 wake();
 if (data.page) frames.forEach((map, i) => { map.element.src = addressOf(data.trips[0]?.stops[i]?.file ?? files[0].path); });
-Object.assign(window, { trial: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plant: (to: Form) => { form = to; build(); light(); wake(); } } });
+Object.assign(window, { trial: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plant: (to: Form) => { form = to; build(); light(); wake(); } } });
