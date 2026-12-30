@@ -109,7 +109,7 @@ The light that the room keeps, our own repository and `import-x`:
 
 ![Three steps: the wire from portal to gateway is pressed and a panel says what goes over it; riding along it toward the round window; and inside, at PaymentsController](riding-a-wire.jpg)
 
-"I would love for world map connectors to be first-class clickable citizens which form a panel when clicked and can be followed to their respective destinations" (the owner, that night). The product's World Map has had the panel since the autumn; the trial had left it out.
+"I would love for world map connectors to be first-class clickable citizens which form a panel when clicked and can be followed to their respective destinations" (the owner, that night). The product's World Map has such a panel; the trial had left it out.
 
 - **Point at a wire** and it says whom it joins. **Press it** and a panel tells each way that goes over it, by its address, how that is known, and the file at either end. The other wires stand back.
 - **Press an end** and one rides there. The camera is on the wire itself, a little behind the place one looks at, and so goes out by the one window and in by the other. On December 22 the owner had hoped to "travel along that connector wire, following its full path from start to destination, in reasonable time", and not to lose control by it: the wheel or a drag takes over at any moment.
