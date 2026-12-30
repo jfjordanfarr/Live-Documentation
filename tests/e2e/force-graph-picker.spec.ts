@@ -79,7 +79,7 @@ async function contestedPoint(page: Page): Promise<{ x: number; y: number }> {
 
   // Align the camera along the line from REAR_SEED through FRONT_SEED so both translucent skins
   // stack along the sightline, matching the occluded history · 32 geometry.
-  const aligned = await page.evaluate(({ rearSeed, frontSeed }) => {
+  const rearAt = await page.evaluate(({ rearSeed, frontSeed }) => {
     const observed = (window as unknown as ObservedSceneWindow).renderedGraph!;
     const wrappers = observed.scene.getObjectByName("Spatial wrappers") as { userData: { spatialWrappers?: { ranges: WrapperRange[] } } } | undefined;
     const ranges = wrappers?.userData.spatialWrappers?.ranges ?? [];
@@ -94,24 +94,25 @@ async function contestedPoint(page: Page): Promise<{ x: number; y: number }> {
     cam.position.set(rear.x + (dx / apart) * dist, rear.y + (dy / apart) * dist, rear.z + (dz / apart) * dist);
     cam.lookAt(rear.x, rear.y, rear.z);
     cam.updateMatrixWorld(true);
-    const rect = document.querySelector("#graph-svg canvas")!.getBoundingClientRect();
-    const projected = cam.position.clone().set(rear.x, rear.y, rear.z).project(cam);
-    return {
-      x: rect.left + (projected.x + 1) * rect.width / 2,
-      y: rect.top + (1 - projected.y) * rect.height / 2
-    };
+    return { x: rear.x, y: rear.y, z: rear.z };
   }, { rearSeed: REAR_SEED, frontSeed: FRONT_SEED });
 
-  expect(aligned, `both ${REAR_SEED} and ${FRONT_SEED} shells are present`).not.toBeNull();
-  // Wait for camera & labels to settle on the aligned sightline.
+  expect(rearAt, `both ${REAR_SEED} and ${FRONT_SEED} shells are present`).not.toBeNull();
+  // Wait for camera & labels to settle on the aligned sightline. The map keeps the camera where it was put and turns it
+  // toward its own middle, so where the rear shell stands on the canvas is asked only once that is done.
   await page.waitForTimeout(450);
+  const aligned = await page.evaluate(at => {
+    const cam = (window as unknown as ObservedSceneWindow).renderedGraph!.camera, rect = document.querySelector("#graph-svg canvas")!.getBoundingClientRect();
+    const projected = cam.position.clone().set(at.x, at.y, at.z).project(cam);
+    return { x: rect.left + (projected.x + 1) * rect.width / 2, y: rect.top + (1 - projected.y) * rect.height / 2 };
+  }, rearAt!);
 
   // A small grid around the aligned rear centre. The front shell's skin must be met first and the rear's after it:
   // a point where the two are met in the other order, or where either is missed, is not the contested press.
   const probes: Array<{ x: number; y: number }> = [];
   for (let dy = -36; dy <= 36; dy += 6) {
     for (let dx = -36; dx <= 36; dx += 6) {
-      probes.push({ x: aligned!.x + dx, y: aligned!.y + dy });
+      probes.push({ x: aligned.x + dx, y: aligned.y + dy });
     }
   }
   const enters = (reading: RayReading, seed: string): number | undefined => reading.skins.find(skin => skin.seed === seed)?.enter;

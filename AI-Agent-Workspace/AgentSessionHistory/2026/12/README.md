@@ -171,3 +171,8 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 
 - [Transcript](2026-12-28/2026-12-28.1.md), written by software from Claude Code's log, [work notes](2026-12-28/2026-12-28.1.record.md) by the agent, and the [daily summary](Summarized/2026-12-28.1.SUMMARIZED.md). Opened at 00:42 UTC on `day/2026-12-28`; five prompts; closed at the owner's word of 04:23 UTC on December 29. One Opus 5.6 root, alone.
 - Studies: [the wheel, notch by notch](2026-12-28/Research/wheel/README.md) · [a file that is named and not there](2026-12-28/Research/missing-files/README.md) · [one value, followed by its name](2026-12-28/Research/follow-a-value/README.md) · [three forms of one skin](2026-12-28/Research/one-skin/README.md) · [through the room, and three stories of how](2026-12-28/Research/through-the-room/README.md).
+
+## December 30, session 1 — Claude Code
+
+- [Transcript](2026-12-30/2026-12-30.1.md), written by software from Claude Code's log, and [work notes](2026-12-30/2026-12-30.1.record.md) by the agent. On `day/2026-12-30`; no session on December 29.
+- Studies: [watching our own motion](2026-12-30/Research/watching-motion/README.md), three walks by mouse on film and thirteen things noticed (7 MB) · [one zoom from the World Map to a file and back](2026-12-30/Research/zoom-in/README.md), a trial on real scans in two forms, with [how large a window is and how light gets in](2026-12-30/Research/zoom-in/holes-and-light.md), what a change touched as light, and [fifteen months of this repository in one room](2026-12-30/Research/zoom-in/README.md#fifteen-months-in-one-room) · [what Structure and Flow are, and how they can go](2026-12-30/Research/structure-and-flow/README.md).

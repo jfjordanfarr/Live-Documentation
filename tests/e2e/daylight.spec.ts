@@ -58,3 +58,30 @@ test("a system without openings stays dark, and a light palette has no light of 
   expect(paper.lit).toEqual([]);
   expect(paper.board.opacity, "a drawing on paper has nothing round it").toBe("0");
 });
+
+/**
+ * Where a step brings another folder to be the outermost outline, that outline only fades in, and the one before had already
+ * lost its dark ground: the board outside shone through the whole map for a third of a second, on 7 of the 22 steps of three
+ * stories (2026-12-30). So at every frame of such a move some wall stands whole.
+ */
+test("the board outside never shines through the plan while another folder comes to be its wall", async ({ page }) => {
+  await page.goto(`/?s=${linkCode({ start: "cards", subject: "packages/explorer/src/client/views/localView/network-simplex.ts" })}`);
+  await page.locator("#view-map.active .node-card").first().waitFor();
+  await localMapStill(page);
+  const wallOf = (): Promise<string | undefined> => page.evaluate(() => document.querySelector<HTMLElement>("#view-map .is-wall")?.dataset.directory);
+  const before = await wallOf();
+  await page.evaluate(() => {
+    const seen = { least: 1, frames: 0 }; (window as unknown as { wallsSeen: typeof seen }).wallsSeen = seen;
+    const look = (): void => { seen.frames++; seen.least = Math.min(seen.least, Math.max(0, ...[...document.querySelectorAll("#view-map .is-wall")].map(wall => Number(getComputedStyle(wall).opacity)))); requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  });
+  const card = page.locator('.node-card[data-id$="localView/branches.ts"]');
+  await card.hover();
+  await card.locator(".local-file-pin").click();
+  await expect.poll(wallOf, { message: "another folder is the wall by now, or this test shows nothing" }).not.toBe(before);
+  await localMapStill(page);
+  const seen = await page.evaluate(() => (window as unknown as { wallsSeen: { least: number; frames: number } }).wallsSeen);
+  expect(seen.frames).toBeGreaterThan(5);
+  expect(seen.least, "some wall stands whole at every frame").toBeGreaterThan(0.97);
+  expect(await page.locator("#view-map .is-wall").count(), "one wall is left").toBe(1);
+});

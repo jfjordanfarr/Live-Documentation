@@ -96,9 +96,9 @@ export function floorPlane(flat: FloorSeen, now: FloorSeen, pivot: { x: number; 
   };
 }
 
-/** The same plane, moved along with this point of the page so that the point stays where it is on the screen. */
-export function keeping(plane: Plane, point: { x: number; y: number }): Plane {
-  const to = plane.project(point), x = point.x - to.x, y = point.y - to.y;
+/** The same plane, moved so that this point of the page stays where it is on the screen, or stands at another. */
+export function keeping(plane: Plane, point: { x: number; y: number }, at = point): Plane {
+  const to = plane.project(point), x = at.x - to.x, y = at.y - to.y;
   return {
     project: each => { const at = plane.project(each); return { x: at.x + x, y: at.y + y }; },
     transform: (left, top) => `translate(${x}px, ${y}px) ${plane.transform(left, top)}`,

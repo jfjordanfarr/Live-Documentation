@@ -224,6 +224,8 @@ export interface Turning {
   /** Whether the hand wants it back where it began, and what happens once it is. */
   readonly home: boolean;
   back(): void;
+  /** Set where it leads into one file, which then goes straight from where its ball stands to its card, or back. */
+  readonly into?: object;
 }
 
 /**
@@ -389,16 +391,23 @@ export function animatePerspective(
   // Where one file stands at the same place of the screen in both, it stays there all the way, and everything moves round it.
   // Its card lies on one place of the floor and its ball stands over another. So the floor goes along for as long as there
   // are cards on it, and gets to where the room has it as they shrink into balls and leave it.
-  const ball = focus && files.find(({ id }) => id === (correspondences.get(focusId) ?? focusId)), keepsStill = ball !== undefined && Math.hypot(ball.x - pivot.x, ball.y - pivot.y) < STANDS_STILL_PX;
+  const ball = focus && files.find(({ id }) => id === (correspondences.get(focusId) ?? focusId)), still = ball !== undefined && Math.hypot(ball.x - pivot.x, ball.y - pivot.y) < STANDS_STILL_PX;
+  // What a hand leads into goes there the straight way where its card has no room at that same place.
+  const straight = ball !== undefined && !still && focus === pivot && Boolean(hand?.into), led = still || straight;
+  const held = (progress: number): TransitionPoint => {
+    if (!straight) return pivot;
+    const along = transitionEase(progress);
+    return { x: pivot.x + (ball.x - pivot.x) * along, y: pivot.y + (ball.y - pivot.y) * along };
+  };
   // One floor: the plan lies down on that of the room as the eye goes from the one to the other, and the board with it.
   const sightAt = (progress: number): FloorSeen => {
     const sight = betweenSights(floors!.flat, floors!.room, transitionEase(progress / .56));
-    if (!keepsStill) return sight;
-    const { x, y } = floorPlane(floors!.flat, sight, pivot).project(pivot), along = 1 - transitionEase((progress - .3) / .36);
-    return { ...sight, at: [sight.at[0] + (pivot.x - x) * along, sight.at[1] + (pivot.y - y) * along] };
+    if (!led) return sight;
+    const { x, y } = floorPlane(floors!.flat, sight, pivot).project(pivot), to = held(progress), along = 1 - transitionEase((progress - .3) / .36);
+    return { ...sight, at: [sight.at[0] + (to.x - x) * along, sight.at[1] + (to.y - y) * along] };
   };
   const floorAt = (progress: number): Plane => floors ? floorPlane(floors.flat, sightAt(progress), pivot) : tiltedMap(progress, pivot, viewport.height);
-  const planeAt = (progress: number): Plane => keepsStill ? keeping(floorAt(progress), pivot) : floorAt(progress);
+  const planeAt = (progress: number): Plane => led ? keeping(floorAt(progress), pivot, held(progress)) : floorAt(progress);
   // Assign each file one side at the narrowest point of the turn. Keep it there throughout
   // the journey. A name yields as it passes a neighbour instead of jumping between slots.
   const slots = new Map<string, { width: number; height: number; offset: number }>();
@@ -453,14 +462,14 @@ export function animatePerspective(
     // The lines are the plan's own until they gather, and then they are drawn from ball to ball above it.
     if (lines) lines.style.opacity = fold > 0 ? "0" : "";
     for (const tie of ties) tie.style.opacity = String(1 - fold);
-    const under = keepsStill && floors ? floorAt(progress).project(pivot) : pivot, lying = new DOMMatrixReadOnly(sheet.style.transform);
-    const slid = new DOMMatrixReadOnly([lying.a, lying.b, lying.c, lying.d, 0, 0]).inverse().transformPoint({ x: under.x - pivot.x, y: under.y - pivot.y });
+    const under = led && floors ? floorAt(progress).project(pivot) : pivot, over = led && floors ? held(progress) : pivot, lying = new DOMMatrixReadOnly(sheet.style.transform);
+    const slid = new DOMMatrixReadOnly([lying.a, lying.b, lying.c, lying.d, 0, 0]).inverse().transformPoint({ x: under.x - over.x, y: under.y - over.y });
     for (const { parts, x, y, scale, mirrored, depth, directory, wall } of directories) {
       // The ground inside the wall is the floor its walls rise from: it stays until they stand.
       const presence = wall && room ? 1 - transitionEase((progress - .46) / .2) : directoryOpacity(progress, depth, levels);
       for (const part of parts) {
         part.style.opacity = String(presence);
-        if (wall && keepsStill) part.style.translate = `${mirrored ? -slid.x : slid.x}px ${slid.y}px`;
+        if (wall && led) part.style.translate = `${mirrored ? -slid.x : slid.x}px ${slid.y}px`;
       }
       const outline = outlines.get(directory);
       if (outline && t > .4) {

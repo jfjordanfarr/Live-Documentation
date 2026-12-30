@@ -34,12 +34,13 @@ export interface PortalRect {
   bottom: number;
 }
 
-/** The usable viewport frame inside `#view-map`. */
+/** The usable viewport frame inside `#view-map`, and how far the map is drawn on below it, under what floats there. */
 export interface PortalFrame {
   left: number;
   top: number;
   width: number;
   height: number;
+  under?: number;
 }
 
 /**
@@ -82,6 +83,8 @@ export interface ExitPortalInput {
   wires: readonly FocusedWireEndpoint[];
   /** Occupied frame-local rectangles along the viewport border (e.g., visible `.map-cut-sign` pills). */
   obstacles?: readonly PortalRect[];
+  /** What floats on the map below the frame, frame-local. A partner there that none of these covers is in plain sight. */
+  covers?: readonly PortalRect[];
   /** Current pointer position in frame-local pixels: no portal may spawn over the active pointer. */
   pointer?: PortalPoint | null;
   /** Distance (px) beyond the frame before a partner is treated as off-screen. Default: 12. */
@@ -211,6 +214,12 @@ function isRectVisibleInFrame(rect: PortalRect, frame: PortalFrame): boolean {
  * Whether a partner lies off-screen beyond `margin`: its target point stands past the
  * frame plus `margin`, and its card box does not intrude more than `margin` into the frame.
  */
+/** Whether a point stands below the frame where the map is drawn on and nothing lies over it: beside a story's card, not under it. */
+function isSeenBelow(target: PortalPoint, frame: PortalFrame, covers: readonly PortalRect[], margin: number): boolean {
+  return target.y > frame.height && target.y < frame.height + (frame.under ?? 0) - margin && target.x > margin && target.x < frame.width - margin
+    && !covers.some(({ left, top, right, bottom }) => target.x > left - margin && target.x < right + margin && target.y > top - margin && target.y < bottom + margin);
+}
+
 function isPartnerOffScreen(target: PortalPoint, partnerRect: PortalRect, frame: PortalFrame, margin: number): boolean {
   const centerOutside = target.x < -margin || target.x > frame.width + margin
     || target.y < -margin || target.y > frame.height + margin;
@@ -422,6 +431,7 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
     reflectionAxis = 0,
     wires,
     obstacles = [],
+    covers = [],
     pointer = null,
     offScreenMargin = DEFAULT_OFF_SCREEN_MARGIN,
     edgeInset = DEFAULT_EDGE_INSET,
@@ -455,7 +465,7 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
 
     const toFrame = layoutToFrame(wire.to, transform, mirrored, reflectionAxis);
     const partnerRect = boundsToFrame(wire.partnerBounds, transform, mirrored, reflectionAxis);
-    if (!isPartnerOffScreen(toFrame, partnerRect, frame, offScreenMargin)) continue;
+    if (!isPartnerOffScreen(toFrame, partnerRect, frame, offScreenMargin) || isSeenBelow(toFrame, frame, covers, offScreenMargin)) continue;
 
     if (card) cards.push(card);
     const distance = Math.hypot(toFrame.x - fromFrame.x, toFrame.y - fromFrame.y);

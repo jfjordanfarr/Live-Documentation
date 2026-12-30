@@ -1393,7 +1393,7 @@ html[data-ground="light"] .directory-conduit {
 #views > #view-map.perspective-plan { opacity: 1; content-visibility: visible; transition: none; z-index: 104; background: transparent; box-shadow: none; border-color: transparent; pointer-events: none; }
 #view-map.perspective-plan > :not(#map-viewport) { visibility: hidden; }
 #view-map.perspective-plan #map-viewport { will-change: transform; }
-#view-map.perspective-plan :is(.local-column, .node-card, .thing-card, .thing-row, .local-directory-closed) { transition: none; }
+#view-map.perspective-plan :is(.connections-layer, .local-column, .node-card, .thing-card, .thing-row, .local-directory-closed) { transition: none; }
 /* The source of a change of perspective, held as it stands over the destination while that draws its first frame
    (perspectiveTransition.ts, holdPerspective): shown at once and stacked where its copy's cover stood, the transition's
    layer, appended to the page after it, above it. */

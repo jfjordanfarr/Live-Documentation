@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
-import { persistedNavKey } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { linkCode, linkOf } from "./link-state";
@@ -182,42 +181,47 @@ test("in 3D the cue is off, and back in 2D it lights again", async ({ page }) =>
 });
 
 /**
- * The cue's press enters Flow (2026-12-04). The cue counts connections that only Flow draws in 3D, and a press that entered
- * Structure drew none of them: 0 of the 9 it counted on branch-renderer.ts, pictured that day
- * (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Screenshots/structure-and-flow). So a press of the lit button
- * from a picture whose 3D choice is Structure, the default, enters Flow, chosen and remembered as a press of Flow is, the
- * subject kept; a press of the dark button keeps Structure.
+ * The button leads to the room the wheel leads to (2026-12-30). Since 2026-12-04 a press of the lit button had chosen Flow by
+ * itself, because Structure draws none of the connections the cue counts, while the wheel kept Structure: two rooms for one
+ * place, of which the owner said "To me this is very big". Flow stays one press away, and is kept once it is chosen.
  */
-test("the lit 3D button pressed with Structure chosen opens Flow, chosen and remembered; the dark one keeps Structure", async ({ page }) => {
+test("the 3D button keeps the arrangement chosen, lit or dark, a name held or not, and Flow once chosen is kept", async ({ page }) => {
   await showEveryConnection(page);
   test.setTimeout(90_000);
   const flow = page.getByRole("button", { name: "Flow", exact: true });
   const structure = page.getByRole("button", { name: "Structure", exact: true });
-  const address = () => linkOf(page);
-  const savedLayout = (): Promise<unknown> => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}").spatialLayout, persistedNavKey("/samples/estate/explorer-data.json"));
-  // A 2D link as the link command writes one: the 3D choice it carries is Structure, a fresh page's.
-  const linked = (file: string): string => `/samples/estate/?s=${linkCode({ start: "cards", room: "structure", subject: file, held: [file], orderStated: true })}`;
+  const room = page.locator("#graph-svg");
+  const linked = (file: string, held = file): string => `/samples/estate/?s=${linkCode({ start: "cards", room: "structure", subject: file, held: [held], orderStated: true })}`;
 
   await page.goto(linked("PaymentService/PaymentService.cs"));
   await still(page);
   await expect(button(page)).toHaveClass(/has-backward-wires/);
   await button(page).click();
   await expect(button(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(flow, "the cue's press enters Flow").toHaveAttribute("aria-pressed", "true");
-  await expect(structure).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#graph-svg")).toHaveAttribute("data-spatial-layout", "flow");
-  await expect.poll(() => address().room, { message: "the address carries Flow" }).toBe("flow");
-  expect(address().subject, "the subject stays the subject").toBe("PaymentService/PaymentService.cs");
-  await expect.poll(savedLayout, { message: "remembered as a press of Flow is" }).toBe("flow");
+  await expect(structure, "the lit button keeps Structure").toHaveAttribute("aria-pressed", "true");
+  await expect(room).toHaveAttribute("data-spatial-layout", "structure");
+  expect(linkOf(page).subject, "the subject stays the subject").toBe("PaymentService/PaymentService.cs");
 
-  // A picture with no returning connection: the button is dark, and its press keeps the Structure the link carries.
+  // Flow is a press away, and whoever chose it comes back to it.
+  await flow.click();
+  await expect(room).toHaveAttribute("data-spatial-layout", "flow");
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await still(page);
+  await button(page).click();
+  await expect(room, "Flow once chosen is kept").toHaveAttribute("data-spatial-layout", "flow");
+
   await page.goto(linked("Portal/Services/GatewayClient.cs"));
   await still(page);
   await expect(button(page)).not.toHaveClass(/has-backward-wires/);
   await button(page).click();
-  await expect(button(page)).toHaveAttribute("aria-pressed", "true");
   await expect(structure, "the dark button keeps Structure").toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#graph-svg")).toHaveAttribute("data-spatial-layout", "structure");
+  await expect(room).toHaveAttribute("data-spatial-layout", "structure");
+
+  await page.goto(linked("PaymentService/PaymentService.cs", "PaymentService/PaymentService.cs#Post"));
+  await still(page);
+  await button(page).click();
+  await expect(structure, "a held name keeps Structure").toHaveAttribute("aria-pressed", "true");
+  await expect(room).toHaveAttribute("data-spatial-layout", "structure");
 });
 
 test("showing every connection of a cycle-free folder produces zero transient amber flash on wires or the 3D button (2026-12-05)", async ({ page }) => {

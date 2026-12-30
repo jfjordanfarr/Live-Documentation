@@ -165,6 +165,8 @@ export interface LocalViewApi {
   zoomOut(): void;
   /** Return to reading size: the file arrived at or the newest pin, a path at its current step, or the picture's start. */
   resetZoom(): void;
+  /** The same where the picture stands too small to be read, and nothing otherwise. */
+  comeNear(): void;
   /** Show the whole picture. It then stays whole as pins come and go, until the person moves the camera. */
   fitWhole(): void;
   /** Frame a folder arrived at from the World Map with the cards its lines reach (a trial, 2026-11-22). */

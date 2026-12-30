@@ -2018,7 +2018,8 @@ export function startMove(controller: LocalViewController, stage: BranchStage, f
       for (const { element, from, to } of move.heights ?? []) element.style.height = `${from + (to - from) * eased}px`;
       for (const element of move.entering) element.style.opacity = String(eased);
       for (const lane of move.enteringLanes ?? []) lane.style.opacity = String(eased);
-      for (const element of move.leaving) element.style.opacity = String(1 - eased);
+      // A wall that goes lies under the one that comes until that one is there (daylight.ts).
+      for (const element of move.leaving) if (!element.classList.contains("is-wall")) element.style.opacity = String(1 - eased);
       for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
       for (const part of move.parts ?? []) part(1 - eased);
       stage.pose = frame;
@@ -2077,11 +2078,11 @@ function endMove(stage: BranchStage, finished: boolean): void {
   }
   for (const part of move.parts ?? []) part(0);
   for (const { element } of move.heights ?? []) { element.style.height = ""; element.style.overflow = ""; }
+  delete stage.root.dataset.moving; // Before the last pose, which takes the ground from a wall that is one no more.
   if (finished) {
     applyPose(stage, move.to, move.bandPadding, false);
     stage.pose = move.to;
   }
-  delete stage.root.dataset.moving;
   stage.move = null;
 }
 

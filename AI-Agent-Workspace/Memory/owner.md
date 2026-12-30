@@ -1,10 +1,10 @@
 # The owner
 
-_December 26, 2026, with what December 27 and 28 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
+_December 26, 2026, with what December 27, 28 and 30 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
 
 ## Who they are
 
-The only human contributor. Product manager, architect and first user; they expect the agent to be the lead developer who owns every line. A senior full-stack developer who was a published life scientist and has made games and music, and who reads software through all three. Borderline aphantasic: they cannot picture a layout from prose, and that is part of why they want this tool. By day they build payment applications for a legal enterprise on WebForms, WCF, SQL Server and Oracle; [the estate sample](../../tests/integration/programs/csharp/estate/board.md) is a miniature of it. There is no deadline.
+The only human contributor. Product manager, architect and first user; they expect the agent to be the lead developer who owns every line. A senior full-stack developer who was a published life scientist and has made games and music, and who reads software through all three. Borderline aphantasic: they cannot picture a layout from prose, and that is part of why they want this tool. By day they build payment applications for a legal enterprise on WebForms, WCF, SQL Server and Oracle; [the estate sample](../../tests/integration/programs/csharp/estate/board.md) is a miniature of it. There is no deadline, and a working day may last longer than a day. They live on US Eastern time: when they say good night, a night of work is open, and they look in the morning.
 
 ## What the tool has to serve
 
@@ -44,6 +44,7 @@ Hold a change against this list before handing it over. Nobody kept one until no
 | A payment followed through 23 stops, world to symbol and back (December 12) | "[Total blast](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#L2688)" | In `dist/` only |
 | One light from the city into the room and onto the plan (December 27) | "[HOLY MOLY, yes!](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc)" | In the product |
 | The wheel that leads out of one map into the next (December 28) | "[the idea is solid. This is a real improvement](../AgentSessionHistory/2026/12/2026-12-28/2026-12-28.1.md#owner--2026-12-28-0337-utc)", with stutters | In the product |
+| Going in through skin after skin, in one scene (December 30) | "[Yep. That's it.](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md)", and of the last stretch, "still harsh" | A trial page |
 | Stepping along a path, one file after another | "[simmering pedagogical magic](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L1377)" | Told from the search bar since December 27, over the board and in again: "[the singular best "walkthrough" experience](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1850-utc--sent-while-claude-was-working)" |
 | A press that holds the light, the small panel, the line of names | "[THIS IS THE WAY!](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc)" | In the product |
 | Lines from pin to pin; badges; Internals | "[soooooo much better](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc)" | Back since December 23 |
@@ -79,6 +80,8 @@ They want an equal who pushes back. "Use your best judgment" is meant, and outra
 **A bad day:** the last message taken as the whole wish; a night of building out of sight; "verified" by counts; ten questions the archive answers. "Each AI agent tends to overemphasize" the words of the prompt "while failing to account for everything the user _didn't_ say that they wished to preserve" ([Dec 24](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2057-utc--sent-while-claude-was-working)).
 
 **Cut before adding.** "A great audio engineer EQs primarily by cutting rather than boosting." Boosting is another note to tell us what we should already know. Cutting is making it "damn-near deterministic to find the same fact again from the same given questions" ([Dec 26](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md)).
+
+**They see whether one can find one's way; an agent sees blemishes.** Of thirteen faults an agent found by filming its own hand: "I don't disagree with your nits", but none was the most glaring "with respect to completely orienting myself and navigating through complex systems as a human user", and "I disagree with your prognosis of your ability to provide humanlike judgment" ([Dec 30](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md)). So look first at the whole way: where am I, what stands round me, how did I come here. Their "ugh" at a moment of a film may mean another thing than the agent's; ask which.
 
 An idea of theirs is something to try, not an order. A verdict after using something counts for more than any wish before it, their own included. Silence is not consent. Send films as direct links to `.webm` (VP8) files. Say "they" of the owner, "it" of any model.
 

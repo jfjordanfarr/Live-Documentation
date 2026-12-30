@@ -583,7 +583,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
       const now = screenOf(controller), place = places.get(file), { left, width } = now.room;
       if (!place) return null;
       const pressed = { x: place.left + (mirrored ? place.width - across : across), y: place.top + HEAD / 2, screenX: mirrored ? 2 * left + width - x : x, screenY: y };
-      return cameraOf(stepBack({ k: 1, dx: pressed.screenX - pressed.x, dy: pressed.screenY - pressed.y }, pressed, [place], nearestFirst(file, places, out, all, held), [], now.room), origin, now);
+      return cameraOf(stepBack({ k: 1, dx: pressed.screenX - pressed.x, dy: pressed.screenY - pressed.y }, pressed, [isHigh(file) ? beginning(place) : place], nearestFirst(file, places, out, all, held), [], now.room), origin, now);
     } };
   stage.things = things;
   stage.turned = previousPose !== null && stage.picture !== null && stage.picture !== "things";

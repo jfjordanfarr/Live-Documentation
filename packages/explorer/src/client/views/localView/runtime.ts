@@ -80,6 +80,8 @@ export interface LocalViewRuntime {
   mapAnimationFrame: number;
   /** Where a running camera animation is heading, so that a shift applied while it runs is not lost; null when none runs. */
   mapAnimationTarget: MapTransform | null;
+  /** The camera's ease to a frame while it is under way, and whether it is a ride along a wire; any other move of the camera ends it. */
+  mapEase: { readonly ride: boolean } | null;
   /**
    * The farthest scale the camera may take, from the map's extents, the frame and the reading scale (`farthestScale` in
    * zoom-limits.ts); null until the map is measured, when only a guard keeps the scale positive.
@@ -116,6 +118,7 @@ export function createRuntime(
     mapInertiaFrame: 0,
     mapAnimationFrame: 0,
     mapAnimationTarget: null,
+    mapEase: null,
     zoomFloor: null,
     mapHasInitialFit: false,
     mapUserAdjusted: false,

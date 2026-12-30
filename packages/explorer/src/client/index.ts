@@ -2068,6 +2068,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         persistExploration();
       };
       if (file !== undefined) {
+        // What was lit before is no longer what one goes to.
+        localView.letGo();
         retainLocalHeld([{ kind: "file", path: file }]);
         localView.render();
       }
@@ -2169,7 +2171,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     // It is held, as a link to the step holds it: what stood beside an earlier step may show no more of it than a line.
     await localView.hop({ file: node.id, symbol, side: "usedBy" });
-    if (still()) state.selectedNode = node;
+    if (!still()) return;
+    state.selectedNode = node;
+    localView.comeNear();
   }
   /** Out of a system through the door it was entered by, or its roof, where one is not on the board already; the board then stands still. */
   async function outToBoard(still: () => boolean): Promise<void> {
@@ -2497,19 +2501,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   graphButton.textContent = "3D";
   graphButton.title = "Local Map in 3D";
   graphButton.addEventListener("click", () => {
-    // The cue counts connections the 2D picture cannot draw in order, which only Flow draws in 3D; Structure draws none of
-    // them (pictured 2026-12-04: 0 of 9 on this repository's branch-renderer.ts). So its press enters Flow, chosen and
-    // remembered as a press of Flow is; an active symbol-level pin also enters 3D Flow so its symbol
-    // neighborhood stays visible instead of collapsing to folder Structure. Without either, keep the 3D choice as it stands.
-    const hasSymbolPin = (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.symbol !== "*");
-    if (
-      state.perspective === "2d"
-      && state.spatialLayout === "structure"
-      && !changingPerspective
-      && (shownStrength !== "none" || hasSymbolPin)
-    ) {
-      state.spatialLayout = "flow";
-    }
+    // The room is the one the wheel leads to: whoever has not chosen Flow stands in Structure (the owner, 2026-12-30, of
+    // the wheel and this button leading to two rooms: "To me this is very big"). Since 2026-12-04 a press here had chosen
+    // Flow by itself wherever a name was held or a connection ran backward.
     if (threeDNotRefused()) movedByLoss = false;
     changePerspective("3d");
   });
@@ -4306,7 +4300,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       forceGraphView.setActive(false);
       const starting = performance.now();
       cancelPerspectiveAnimation = animatePerspective(scene, perspective === "3d" ? arrivedGraph! : sourceGraph!, perspective === "3d", visualId ?? "", drawnIn, finishSwitch, passage.sharedFloor(),
-        hand && { follow: now => hand.follow(now), get home() { return hand.home; }, back: () => { cancelPerspectiveChange(); back?.(); } });
+        hand && { follow: now => hand.follow(now), get home() { return hand.home; }, into: hand.into, back: () => { cancelPerspectiveChange(); back?.(); } });
       performance.measure("live-docs:switch-animation-setup", { start: starting });
       // The plan that turns is the plan itself: on the way to 3D it is held until it has.
       if (perspective === "2d") releaseCover();

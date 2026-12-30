@@ -1,0 +1,57 @@
+This repository, from each evening to the next
+2026-12-02, 2971 files, 14 new, 0 gone           the middle file moved  2.1% of the width | nine in ten less than  4.7%
+2026-12-03, 3378 files, 407 new, 0 gone          the middle file moved  3.7% of the width | nine in ten less than  6.7%
+2026-12-04, 3731 files, 357 new, 4 gone          the middle file moved  4.0% of the width | nine in ten less than  7.7%
+2026-12-05, 3759 files, 28 new, 0 gone           the middle file moved  1.6% of the width | nine in ten less than  3.7%
+2026-12-06, 3835 files, 80 new, 4 gone           the middle file moved  1.2% of the width | nine in ten less than  2.1%
+2026-12-07, 3864 files, 29 new, 0 gone           the middle file moved  1.0% of the width | nine in ten less than  3.0%
+2026-12-08, 3952 files, 88 new, 0 gone           the middle file moved  2.5% of the width | nine in ten less than  4.3%
+2026-12-09, 1971 files, 5 new, 1986 gone         the middle file moved 24.0% of the width | nine in ten less than 43.4%
+2026-12-10, 1976 files, 40 new, 35 gone          the middle file moved  9.5% of the width | nine in ten less than 19.5%
+2026-12-11, 1977 files, 52 new, 51 gone          the middle file moved  3.3% of the width | nine in ten less than  6.3%
+2026-12-12, 1995 files, 19 new, 1 gone           the middle file moved  6.8% of the width | nine in ten less than 17.6%
+2026-12-13, 2002 files, 7 new, 0 gone            the middle file moved  2.8% of the width | nine in ten less than  4.8%
+2026-12-14, 2006 files, 4 new, 0 gone            the middle file moved  1.9% of the width | nine in ten less than  4.3%
+2026-12-15, 2017 files, 11 new, 0 gone           the middle file moved  4.3% of the width | nine in ten less than  6.8%
+2026-12-16, 2063 files, 47 new, 1 gone           the middle file moved  5.9% of the width | nine in ten less than 12.5%
+
+This repository, 2,171 files
+the same again                                   the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without SKILL.md                                 the middle file moved  6.2% of the width | nine in ten less than  8.1%
+without types.rs                                 the middle file moved  4.0% of the width | nine in ten less than  9.8%
+without camera-intent.ts                         the middle file moved  3.6% of the width | nine in ten less than  6.5%
+without tuning-reset.ts                          the middle file moved  3.6% of the width | nine in ten less than  6.0%
+without one in a hundred                         the middle file moved  9.0% of the width | nine in ten less than 12.9%
+without one in a hundred                         the middle file moved  2.6% of the width | nine in ten less than  5.6%
+without its tests                                the middle file moved 36.4% of the width | nine in ten less than 49.4%
+
+BugNET, 2,700 files
+the same again                                   the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without .gitattributes                           the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without IMAP_r_u_Status.cs                       the middle file moved  0.1% of the width | nine in ten less than  0.5%
+without ProjectCustomFields.ascx.ro-RO           the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without RegisterExternalLogin.aspx.des           the middle file moved  0.4% of the width | nine in ten less than  0.7%
+without one in a hundred                         the middle file moved  2.2% of the width | nine in ten less than  4.4%
+without one in a hundred                         the middle file moved 19.2% of the width | nine in ten less than 42.2%
+without its tests                                the middle file moved 22.6% of the width | nine in ten less than 32.7%
+
+Subtext, 2,717 files
+the same again                                   the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without .gitattributes                           the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without Ninject.xml                              the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without EntryList.ascx                           the middle file moved  0.0% of the width | nine in ten less than  0.1%
+without close.gif                                the middle file moved  0.8% of the width | nine in ten less than  1.4%
+without one in a hundred                         the middle file moved 16.4% of the width | nine in ten less than 30.5%
+without one in a hundred                         the middle file moved 16.6% of the width | nine in ten less than 28.1%
+without its tests                                the middle file moved 16.2% of the width | nine in ten less than 31.0%
+
+BlogEngine.NET, 2,248 files
+the same again                                   the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without .gitignore                               the middle file moved  0.0% of the width | nine in ten less than  0.0%
+without MSSQLUpgradeFrom2.5to2.6.sql             the middle file moved  0.3% of the width | nine in ten less than  0.5%
+without rw.png                                   the middle file moved  1.9% of the width | nine in ten less than  2.8%
+without ar.png                                   the middle file moved  0.0% of the width | nine in ten less than  0.1%
+without one in a hundred                         the middle file moved  5.9% of the width | nine in ten less than  9.7%
+without one in a hundred                         the middle file moved 25.6% of the width | nine in ten less than 30.0%
+without its tests                                the middle file moved  7.1% of the width | nine in ten less than 17.0%
+

@@ -34,6 +34,7 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     zoomIn: () => controller.zoomIn(),
     zoomOut: () => controller.zoomOut(),
     resetZoom: () => controller.resetZoom(),
+    comeNear: () => controller.comeNear(),
     fitWhole: () => controller.fitWhole(),
     captureHeldChange: () => controller.captureHeldChange(),
     arriveWithLines: directory => controller.arriveWithLines(directory),

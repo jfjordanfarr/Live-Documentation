@@ -58,12 +58,17 @@ export function groundRound(view: HTMLElement): string {
   return (document.documentElement.dataset.worldSky === "dark" ? palette.world.dark : palette.world.light).page;
 }
 
-/** Light the ground of the picture as it stands in this pose. While it moves, the wall and the windows stay the ones they were. */
+/**
+ * Light the ground of the picture as it stands in this pose. While it moves, the wall and the windows stay the ones they
+ * were; and where another folder comes to be the wall, the one before keeps its ground until the move has ended, since
+ * the new one only fades in: without it the board outside shone through the whole map for a third of a second (2026-12-30).
+ */
 export function lightGround(stage: Ground, pose: Pose, moving: boolean): void {
-  const view = stage.root.closest<HTMLElement>("#view-map"), before = stage.root.querySelector<HTMLElement>(".is-wall");
+  const walls = [...stage.root.querySelectorAll<HTMLElement>(".is-wall")], underWay = stage.root.dataset.moving === "true";
+  const view = stage.root.closest<HTMLElement>("#view-map"), before = walls[walls.length - 1];
   const wall = moving && before ? [...pose.boxes.values()].find(box => stage.boxes.get(box.key) === before) ?? wallOf(pose) : wallOf(pose);
   const element = wall ? stage.boxes.get(wall.key) : undefined;
-  if (before && before !== element) { before.classList.remove("is-wall"); before.querySelector(":scope > .daylight")?.remove(); }
+  if (!underWay) for (const old of walls) if (old !== element) { old.classList.remove("is-wall"); old.querySelector(":scope > .daylight")?.remove(); }
   view?.toggleAttribute("data-walled", Boolean(element));
   if (!wall || !element) return;
   element.classList.add("is-wall");

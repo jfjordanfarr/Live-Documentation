@@ -106,6 +106,13 @@ export function interpolateMapTransform(from: MapTransform, to: MapTransform, ea
   };
 }
 
+/** Ends whatever moves the camera, where it stands: the frame asked for, where it was going, and an ease that somebody waits for. */
+export function stopCamera(runtime: LocalViewRuntime): void {
+  cancelAnimationFrame(runtime.mapAnimationFrame);
+  runtime.mapAnimationTarget = null;
+  runtime.mapEase = null;
+}
+
 /**
  * Animates the map transform to a target value.
  */
@@ -116,7 +123,7 @@ export function animateMapTransform(
   suppressUserState = false,
   durationMs = DEFAULT_ANIMATION_DURATION_MS
 ): void {
-  cancelAnimationFrame(runtime.mapAnimationFrame);
+  stopCamera(runtime);
   // The target lives on the runtime so that whoever shifts the camera while the
   // animation runs (for example, the layer shifting under a grown toolbar) can shift it too.
   runtime.mapAnimationTarget = {
@@ -287,8 +294,7 @@ export function handleWheel(
     const x = event.clientX - rect.left, y = event.clientY - rect.top;
     const target = { x: x - (x - from.x) * k / from.k, y: y - (y - from.y) * k / from.k, k };
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      cancelAnimationFrame(runtime.mapAnimationFrame);
-      runtime.mapAnimationTarget = null;
+      stopCamera(runtime);
       runtime.mapTransform = target;
       onTransformChange();
     } else animateMapTransform(runtime, target, onTransformChange, false, WHEEL_ZOOM_DURATION_MS);
@@ -322,8 +328,7 @@ export function startDrag(
   // A drag takes the camera from an animation, whose destination goes with it: left standing, it said that the camera
   // was still on its way (2026-11-06), which held the layout's search, sent the next wheel zoom from that destination
   // and kept the camera's motion from ending.
-  cancelAnimationFrame(runtime.mapAnimationFrame);
-  runtime.mapAnimationTarget = null;
+  stopCamera(runtime);
   runtime.lastDragPosition = { x: clientX, y: clientY, time: performance.now() };
   runtime.dragVelocity = { x: 0, y: 0 };
   viewport.style.cursor = "grabbing";

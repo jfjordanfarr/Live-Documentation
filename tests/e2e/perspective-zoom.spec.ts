@@ -230,7 +230,7 @@ test("a path's lines gather by file pair, and its folders' outlines go and come 
     // The sampler stands before the click and records every frame from the layer's first to its last: installed after
     // four round trips to a page busy drawing the transition, it could miss the fold window entirely (2026-11-05).
     const recording = page.evaluate(async () => {
-      const samples: Array<{ fold: number; outer: number; inner: number }> = [];
+      const samples: Array<{ fold: number; lines: number; outer: number; inner: number }> = [], own = document.getElementById("map-connections")!;
       const shown = (directory: string): number => Number(getComputedStyle(document.querySelector(`#map-container .local-directory-band[data-directory="${directory}"] > .local-membrane`)!).opacity);
       let wires = 0, pairs = 0;
       await new Promise<void>(resolve => {
@@ -241,7 +241,7 @@ test("a path's lines gather by file pair, and its folders' outlines go and come 
           seen = true;
           wires = Number(layer.dataset.symbolWires);
           pairs = Number(layer.dataset.filePairs);
-          samples.push({ fold: Number(layer.dataset.wireFold), outer: shown("Portal"), inner: shown("Portal/Controllers") });
+          samples.push({ fold: Number(layer.dataset.wireFold), lines: Number(getComputedStyle(own).opacity), outer: shown("Portal"), inner: shown("Portal/Controllers") });
           requestAnimationFrame(sample);
         }; requestAnimationFrame(sample);
       });
@@ -254,6 +254,7 @@ test("a path's lines gather by file pair, and its folders' outlines go and come 
     expect(pairs).toBeLessThan(nativeWires);
     expect(frames.length).toBeGreaterThan(5);
     expect(frames.some(frame => frame.fold > 0 && frame.fold < 1)).toBe(true);
+    expect(frames.filter(frame => frame.lines !== (frame.fold > 0 ? 0 : 1)), "the lines are the map's own or drawn above it, and never neither").toEqual([]);
     expect(frames.filter(frame => frame.inner < frame.outer), "a folder's outline never goes before that of the folder it is in").toEqual([]);
     if (button === "2D") expect(frames.some(frame => frame.outer === 0 && frame.inner > 0)).toBe(true);
   }

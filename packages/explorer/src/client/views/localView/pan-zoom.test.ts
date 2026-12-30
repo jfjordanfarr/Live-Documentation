@@ -7,7 +7,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { clamp, easeOutCubic, handleWheel, interpolateMapTransform, WHEEL_ZOOM_DURATION_MS, zoomAtPoint } from "./pan-zoom";
+import { animateMapTransform, clamp, easeOutCubic, handleWheel, interpolateMapTransform, WHEEL_ZOOM_DURATION_MS, zoomAtPoint } from "./pan-zoom";
 import type { LocalViewRuntime } from "./runtime";
 import type { MapTransform } from "./types";
 import { UNMEASURED_FLOOR } from "./zoom-limits";
@@ -237,6 +237,18 @@ describe("pan-zoom", () => {
         expect(runtime.mapAnimationTarget).toBe(moving ? target : null);
       }
     }
+  });
+
+  // A step of a story waited for ever for an ease that another move of the camera had cut off (2026-12-30).
+  it("ends an ease that somebody waits for as soon as another move takes the camera", () => {
+    vi.stubGlobal("requestAnimationFrame", vi.fn(() => 7));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    try {
+      const runtime = { mapTransform: { x: 0, y: 0, k: 1 }, mapAnimationTarget: { x: 9, y: 9, k: 1 }, mapEase: { ride: false }, zoomFloor: 0.16 } as LocalViewRuntime;
+      animateMapTransform(runtime, { x: 40, y: 0, k: 1 }, () => {});
+      expect(runtime.mapEase).toBeNull();
+      expect(runtime.mapAnimationTarget).toEqual({ x: 40, y: 0, k: 1 });
+    } finally { vi.unstubAllGlobals(); }
   });
 
   describe("interpolateMapTransform", () => {
