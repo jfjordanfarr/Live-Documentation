@@ -67,7 +67,7 @@ And two that are read without being told: **near means tied**, and **above means
 | Only what this touches | Hold it: the 2D map is exactly that picture | In the product since Dec 22 |
 | All lines at once | "Lines": out of each closed folder's holes to whom they lead | In the trial |
 | What changed | Light of its own, in gold, through every skin round it | [In the trial](../zoom-in/holes-and-light.md#light-of-its-own-what-changed), for one day |
-| Growth through the history | One arrangement that a file joins or leaves | Open, see below |
+| Growth through the history | One arrangement for all its days, in which files come and go and nothing moves | Measured below, not drawn |
 
 ## Measured
 
@@ -98,6 +98,8 @@ The sixth is the payments estate, too small for Flow to be compared: with packed
 **Do lobes and holes say which folders are not one?** Lobes do, since they are drawn from the clouds. I first hoped that holes alone would: a folder most of whose ties lead out should be a sieve and not a thing. For folders badly split (less than three quarters of their files in one cloud) that tells the split one from the whole one 76 times in 100, where a coin gives 50. For folders counted with all below them it is a coin. So the clouds are needed, and stay ([`whole.mts`](../zoom-in/whole.mts)).
 
 **Does a place stay where it was learned?** Packed anew after each of fifteen working days of this repository, from December 2 to 16, the middle file moved between 1 and 6 percent of the picture's width on twelve of them. On the other three it was 7, 10 and 24: at 24, half of all files had left that day. The first way of packing was far more restless, 4 to 13 percent for one single file taken out. Now every file starts at a place that comes from its name alone. Taking out one file in a hundred at random is harder than a real day, and moves the middle file 2 to 26 percent, by codebase and draw. Where it is much, the clouds themselves have changed. [All numbers](../zoom-in/steady.txt).
+
+**Can a whole history be shown without anything moving?** Yes, and it costs nothing that matters. All 4,145 files that this repository had on any of those fifteen days were packed once, together, with all the ties they had on any of them. Then each evening was asked whether its files still stand beside what they work with. The nearest is tied for 35 to 42 percent, and one of five for 67 to 78, and packed for that evening alone it is the same within a point or two. The price is empty places, where something was or is yet to come: hardly any before December 9, when half of the files left, and a room 1.6 times as wide after. An empty place also says something: growth is a place that fills. [All fifteen days](../zoom-in/through-time.txt).
 
 ## Why this closes the gap when a pull did not
 
@@ -131,7 +133,7 @@ Each step can be judged by itself, and nothing old goes before the new thing in 
 | | Step | Before it begins | What it takes off the screen |
 | --- | --- | --- | --- |
 | 1 | **The owner looks at the trial.** Does the last stretch hold? Are holes and lobes read without being told? | This page | Nothing |
-| 2 | **Settle the arrangement.** Steady when the clouds change, too; large scans in a second or two (this repository takes one, DNN Platform with 10,854 files four and a half); the history, where files come and go | 1 says yes | Nothing |
+| 2 | **Settle the arrangement.** Steady when the clouds change, too; large scans in a second or two (this repository takes one, DNN Platform with 10,854 files four and a half); the history drawn in one arrangement, as measured above | 1 says yes | Nothing |
 | 3 | **One room in the product.** The packing goes into the engine beside the communities, so that page and command line have the same places. The 3D view draws it with skins, holes and light, under the board's own camera. What works in today's room must work there: hold, search, a path, a story, History, links, print, keyboard, touch, no graphics card | 2 | For whoever tries it, both arrangements |
 | 4 | **It becomes the only one.** Buttons, `S` and `F` beside each other, the forces, the octree, the polarity, their levers and their tests go. Old links open in the one room with everything they held | Two days of use by the owner without a wish to go back | Structure and Flow in 3D; hubs and spokes; drifting |
 | 5 | **The 2D map's grid of a folder** takes its order from the same packing, so that the two agree on who stands beside whom | 4 | The last of the pair, in 2D |

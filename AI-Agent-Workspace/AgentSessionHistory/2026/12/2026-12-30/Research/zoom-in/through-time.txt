@@ -1,0 +1,16 @@
+2026-12-02 to 2026-12-16: 4145 files in all, packed once in 5.0 s, nothing moves from day to day
+2026-12-02  2971 files | one arrangement for all days: nearest is tied 42%, one of five 78% | packed for this day alone: 42%, 78% | the room is 1.19 times as wide
+2026-12-03  3378 files | one arrangement for all days: nearest is tied 38%, one of five 72% | packed for this day alone: 38%, 71% | the room is 1.04 times as wide
+2026-12-04  3731 files | one arrangement for all days: nearest is tied 36%, one of five 68% | packed for this day alone: 36%, 68% | the room is 1.00 times as wide
+2026-12-05  3759 files | one arrangement for all days: nearest is tied 36%, one of five 68% | packed for this day alone: 36%, 68% | the room is 1.00 times as wide
+2026-12-06  3835 files | one arrangement for all days: nearest is tied 35%, one of five 67% | packed for this day alone: 35%, 67% | the room is 1.00 times as wide
+2026-12-07  3864 files | one arrangement for all days: nearest is tied 35%, one of five 67% | packed for this day alone: 35%, 66% | the room is 1.00 times as wide
+2026-12-08  3952 files | one arrangement for all days: nearest is tied 36%, one of five 67% | packed for this day alone: 36%, 66% | the room is 0.99 times as wide
+2026-12-09  1971 files | one arrangement for all days: nearest is tied 38%, one of five 70% | packed for this day alone: 37%, 71% | the room is 1.65 times as wide
+2026-12-10  1976 files | one arrangement for all days: nearest is tied 38%, one of five 70% | packed for this day alone: 37%, 71% | the room is 1.62 times as wide
+2026-12-11  1977 files | one arrangement for all days: nearest is tied 38%, one of five 71% | packed for this day alone: 38%, 72% | the room is 1.62 times as wide
+2026-12-12  1995 files | one arrangement for all days: nearest is tied 38%, one of five 70% | packed for this day alone: 38%, 71% | the room is 1.61 times as wide
+2026-12-13  2002 files | one arrangement for all days: nearest is tied 38%, one of five 70% | packed for this day alone: 38%, 71% | the room is 1.64 times as wide
+2026-12-14  2006 files | one arrangement for all days: nearest is tied 38%, one of five 70% | packed for this day alone: 37%, 71% | the room is 1.61 times as wide
+2026-12-15  2017 files | one arrangement for all days: nearest is tied 38%, one of five 70% | packed for this day alone: 36%, 71% | the room is 1.61 times as wide
+2026-12-16  2063 files | one arrangement for all days: nearest is tied 38%, one of five 71% | packed for this day alone: 36%, 71% | the room is 1.65 times as wide

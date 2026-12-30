@@ -77,7 +77,7 @@ The page now says `data-server-no-reload` on its body, which that extension resp
 4. Where a folder lies over several of the clouds that use alone makes (`inspect --communities`), each share is packed by itself, and the lumps are brought together until they nearly touch.
 5. At last every folder turns as one body until what is in it faces what it is tied to elsewhere, users stand above what they use, and ways out face their windows.
 
-[What that is worth](../structure-and-flow/README.md#measured), and [how steady it is](steady.txt).
+[What that is worth](../structure-and-flow/README.md#measured), [how steady it is](steady.txt), and [what one arrangement for a whole history costs](through-time.txt).
 
 ## Wrong turns
 
@@ -133,4 +133,4 @@ echo '{"page":"Zoom-in-Map.html","trips":[{"name":"A trip","stops":["path/of/a/f
 node build.mjs scene.json trips.json Zoom-in.html
 ```
 
-`nest.ts` packs, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `steady.mts`, `whole.mts` and `pace.mjs` measure.
+`nest.ts` packs, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `steady.mts`, `through-time.mts`, `whole.mts` and `pace.mjs` measure.
