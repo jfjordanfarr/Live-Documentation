@@ -10,7 +10,7 @@ import fs from "node:fs";
 const [from, out] = process.argv.slice(2);
 const style = "html,body,#main,#views,#view-map,.view-container,.viewport-layer{background:transparent!important}#frame-header,.perspective-controls,.pin-tray,.local-help-btn,#controls,#explorer-loading,.perspective-ground{display:none!important}.world.lies-round{visibility:hidden!important}.local-directory-band.is-wall>.local-membrane>.local-membrane-shape{fill:var(--trial-floor,#0e0f12)!important}html,#views,#views>*{--map-ground:transparent!important}#views{top:0!important}";
 const script = `(() => {
-  let depth = 0, quiet = true; const say = what => parent.postMessage(what, "*"), here = () => location.search + location.hash, real = window.matchMedia.bind(window);
+  const gold = document.createElement("style"); let depth = 0, quiet = true; const say = what => parent.postMessage(what, "*"), here = () => location.search + location.hash, real = window.matchMedia.bind(window);
   // Its own 3D room is never shown here, and was made ready behind the map just as somebody was on the way.
   const context = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : context.call(this, kind, ...rest); };
   // While it is out of sight the map stands at once where it will stand, instead of moving there.
@@ -31,6 +31,7 @@ const script = `(() => {
     if (event.source !== parent) return; const { to, live, floor } = event.data ?? {};
     if (typeof floor === "string") { document.documentElement.style.setProperty("--trial-floor", floor); return; }
     if (typeof live === "boolean") { quiet = !live; return; }
+    if (Array.isArray(event.data?.changed)) { gold.textContent = event.data.changed.map(id => ".node-card[data-id=" + JSON.stringify(id) + "]").join(",") + (event.data.changed.length ? "{outline:1.6px solid #ffe638!important;outline-offset:-1px}" + event.data.changed.map(id => ".thing-row[data-key=" + JSON.stringify(id) + "] :is(button,span)").join(",") + "{color:#ffe638!important}" : ""); if (!gold.isConnected) document.head.append(gold); return; }
     if (typeof to !== "string") return;
     depth = 0; history.replaceState(history.state, "", "?view=local&node=" + encodeURIComponent(to)); dispatchEvent(new PopStateEvent("popstate", { state: history.state })); tell(to);
   });

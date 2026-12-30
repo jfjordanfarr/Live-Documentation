@@ -66,6 +66,7 @@ And two that are read without being told: **near means tied**, and **above means
 | Much used | The size of the hole; the haze round a file | The hole is in the trial, the haze is not |
 | Only what this touches | Hold it: the 2D map is exactly that picture | In the product since Dec 22 |
 | All lines at once | "Lines": out of each closed folder's holes to whom they lead | In the trial |
+| What changed | Light of its own, in gold, through every skin round it | [In the trial](../zoom-in/holes-and-light.md#light-of-its-own-what-changed), for one day |
 | Growth through the history | One arrangement that a file joins or leaves | Open, see below |
 
 ## Measured
@@ -144,7 +145,7 @@ Each step can be judged by itself, and nothing old goes before the new thing in 
 
 - Whether a person sees a lobe as "this belongs together". Nobody but me has looked.
 - Whether holes on many small skins are more than decoration at first sight. Pointing at a folder draws the lines from its holes, and that made it plain to me; it may be needed always.
-- How it feels on a weak machine, or by touch.
+- How it feels on a laptop with a small graphics card, or by touch. With none at all it draws [6 to 9 pictures a second](../zoom-in/README.md#what-it-costs).
 - Whether the clouds of an unknown codebase are as good as those here. They have been checked on this one.
 
 ## Read for this

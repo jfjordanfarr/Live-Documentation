@@ -80,6 +80,22 @@ A folder with very many neighbours is rare and says something: it is a hub or a 
 
 The last point is what took the harshness out of the last stretch. Before, a light room turned into a dark map within a third of a second. Now the way from the board to a card gets darker all along, and little of it is left for the end.
 
+## Light of its own: what changed
+
+Since light is what comes through, something that gives light can be found from outside. That is what one wants of a change: which building, which folder, which file.
+
+![Twenty-four pictures of a walk along one day's change: a gold window on the board, one folder glowing after another, nine gold files among blue ones, and at last the 2D map with the changed cards in gold](along-a-change.jpg)
+
+Press **Changed** in `Zoom-in.html`. It shows the 24 scanned files that December 30 changed in this repository, against `main`.
+
+- **A changed file gives gold light.** Gold is the owner's word for change on every map: "Change is Golden … perhaps they could glow gold" ([Nov 22](../../../../11/2026-11-22/2026-11-22.1.record.md#L1997)). And of all the ways to show what light falls on, "Fluorescent" was "my very favorite" ([Dec 15](../../../2026-12-15/2026-12-15.1.record.md#L1944)).
+- **Every skin round it glows from within,** the more files the brighter, by the logarithm, as holes are measured. A number in gold stands beside each name, so nobody has to judge a brightness.
+- **On the board the window is lit.** The daylight indoors is turned down meanwhile, and what did not change grows quiet.
+- **It goes on into the 2D map.** There the changed cards have a gold edge and the changed names in a list are gold. So one sees what else uses the thing that changed and was *not* changed with it, which a list of changed files does not say. The owner had asked for a change that a colleague can see, "very very easily legible to team members of any skill level", in the same message.
+- **It has nothing to do with night.** The owner has wondered whether day and night should mean something, and answered it: what runs by night is a part of the map to choose, "independent of whether day/night is toggled" ([Dec 18](../../../2026-12-18/2026-12-18.1.record.md#L1431)). This light looks the same by both.
+
+What it does not do yet: two points in time to choose from, files that went away, and lines that came or went. The Explorer's history file knows all three.
+
 ## A skin becomes an outline
 
 Each skin's silhouette is taken as it is seen from where one stands, dents and all, and every point of the skin keeps its bearing from the middle while the silhouette goes over into the outline of the same folder in the 2D map. Three things were needed besides:
@@ -90,12 +106,11 @@ Each skin's silhouette is taken as it is seen from where one stands, dents and a
 
 ## Measured
 
-- **Pace,** 1600 × 900 with a graphics card: wheel in 24 and out 26 notches, 2 of 474 frames over 34 ms. A walk of 16 seconds: 10 of 901, the longest 350, when the next 2D map is laid out.
+- **Pace,** 1600 × 900 with a graphics card: 60 pictures a second by wheel and on a trip, the longest 33 and 50 ms. Without any card 6 to 9 a second. [More](README.md#what-it-costs).
 - **Change from picture to picture,** the share of the window that differs, on the walk through this repository: at most 33 percent, where the first form of tonight had 83. Such a jump was always one of three: a skin that lost its light at once when one left its folder, the outside that brightened at once, and a graphics card that met a new material in mid flight.
-- **Not measured:** a machine without a graphics card, and touch.
+- **Not measured:** a laptop with a small graphics card, and touch.
 
 ## Open
 
 - **A hole says how much, not what.** Whether it carries calls, reads or types is not in it.
-- **A window by night** could be lit from inside, which would show from the board who is busy. Nothing in the scan says how busy a system is, so what would the light mean?
 - **Holes that face away.** One sees about half of them. Pointing shows all, and going round shows the rest.

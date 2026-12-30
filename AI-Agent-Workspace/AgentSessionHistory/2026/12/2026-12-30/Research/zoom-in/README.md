@@ -4,13 +4,13 @@ _December 30, 2026. A trial page on real scans, not in the product. The owner as
 
 Everything stands in one scene under one camera: the board, each system's folders inside its building, each file inside its folder. The wheel goes in and out of it. No view is ever swapped for another until the very last step, where the built 2D map takes over in the place its cards have already reached.
 
-**To open:** `dist/December-30/Zoom-in.html` (this repository, 2,171 files) and `Zoom-in-Payments.html` (the payments estate). Each needs its `…-Map.html` beside it. `Zoom-in-DNN-Platform.html` is a public codebase of 10,854 files, to see what the packing makes of code nobody here has written; it has no 2D maps. Three films stand there too: `Zoom-in.webm`, `Zoom-in-Payments.webm` and `Zoom-in-by-hand.webm`.
+**To open:** `dist/December-30/Zoom-in.html` (this repository, 2,171 files) and `Zoom-in-Payments.html` (the payments estate). Each needs its `…-Map.html` beside it. `Zoom-in-DNN-Platform.html` is a public codebase of 10,854 files, to see what the packing makes of code nobody here has written; it has no 2D maps. Four films stand there too: `Zoom-in.webm`, `Zoom-in-Payments.webm`, `Zoom-in-by-hand.webm` and `Zoom-in-Changed.webm`.
 
 **Beside this page:** [holes and light](holes-and-light.md), and [what this means for Structure and Flow](../structure-and-flow/README.md).
 
 ![Twenty-four pictures of the walk through this repository: the board, the building's skins opening one inside another down to `localView`, its files turning into cards and back, then out again and into the next folder, and at last the board](the-way-here.jpg)
 
-The same through five systems of the estate: [the way of one payment](the-way-through-the-estate.jpg). And [by hand](by-hand.jpg): the wheel in, a file held, what belongs with it called together, sent home again, and out.
+The same through five systems of the estate: [the way of one payment](the-way-through-the-estate.jpg). And [by hand](by-hand.jpg): the wheel in, a file held, what belongs with it called together, sent home again, and out. And [along what a day changed](along-a-change.jpg).
 
 ## What holds it together
 
@@ -24,6 +24,7 @@ A skin is a folder, and a hole in a skin is a relation across it. The owner, of 
 | Two things side by side | They work with each other |
 | One above another | The upper uses the lower |
 | Light | How near a way out is |
+| Gold, on request | [What a change touched](holes-and-light.md#light-of-its-own-what-changed), from the building's window down to the file |
 
 ## What was asked, and where the trial has it
 
@@ -33,6 +34,7 @@ A skin is a folder, and a hole in a skin is a relation across it. The owner, of 
 | "the absence of the remainder of its world feels a little wrong" (today) | The rest never leaves. It grows quiet the further in one is, and stays faintly behind the 2D map |
 | "The root most-common membrane to all members of the to-be-shown 2D local map could be known before arriving" (today) | It is. A walk goes to the skin that holds everything the next 2D map shows, and that skin is the last to open |
 | "warp the root membrane(s) such that they become the directories around the cards" (today) | [Its silhouette, dents and all, goes over into the outline](holes-and-light.md#a-skin-becomes-an-outline). Where no folder holds everything, the room's walls do |
+| "The transition is still harsh" (today) | Part of it was the light, and part of it a halt: [see below](#a-halt-looks-like-a-cut) |
 | "care more about lighting continuity" (today) | [Light handed down from the sky through the windows from skin to skin](holes-and-light.md#light-handed-down); the way in gets darker all along, and not at its end |
 | "the membrane in one must mean the same thing as a membrane in the other" ([Dec 28](../../../2026-12-28/2026-12-28.1.md)) | One folder is one skin and becomes one outline, by its path |
 | "the most direct directories around those nodes would draw first, and then the common directories" ([Oct 3](../../../../10/2026-10-03/2026-10-03.1.record.md)) | The innermost skins go flat first and the common one last; the other way round on leaving |
@@ -48,6 +50,16 @@ A fresh agent that knew nothing of the page used it by mouse and by looking at 3
 - **Pointing at a folder decided it:** "Yes, this changed the holes: each is one partner."
 - **What was wrong, and is mended:** the dots at the ends of lines sat now on one side and now on the other, so that no direction could be read. A line now has a point, always at the thing that is used. Ends had no names; now each has one, and where a line leaves the window the name stands at the edge. The two columns of the small panel had no words. Folders beside the way opened by themselves. With a 2D map in front, the path at the top left out the folders of its file. The panel had no cross.
 - **What was wrong, and is not:** `explorer`, `src` and `client` are nearly as large as one another, so three notches go through all three.
+
+## A halt looks like a cut
+
+Just before the cards landed, nothing moved for up to half a second, and then everything stood there. A trace of the page said why, three times over:
+
+- **The browser painted the 2D map for the first time** when it was to be seen: 444 ms. Now a map that is ready lies there already, too faint to see.
+- **The Explorer inside the page made its own 3D room ready** while one was on the way, up to 553 ms at a time, and that room is never shown here. It no longer does.
+- **The graphics card met shapes it had not drawn before.** The last stretch is now drawn once, out of sight, while nobody goes anywhere.
+
+What is left on the whole trip is one of 50 to 90 ms while a map is being read. Two more things made the last stretch one movement: the single line between two files opens into the lines that the map draws from name to name, and the cards' names are written in the map's own type from the start.
 
 ## Why the page kept starting over
 
@@ -91,10 +103,12 @@ For 570 files (29%) it is the whole repository, often because one document names
 On this machine with its graphics card, window 1600 × 900:
 
 - Packing all 2,171 files: about a second, once, when the page is made. DNN Platform, with 10,854 files, takes four and a half.
-- Working out every skin: 3 seconds of work in the browser, in small pieces while nobody moves (0.3 in the estate).
-- By wheel, 24 notches in and 26 out: 2 of 474 frames over 34 ms. In DNN Platform, while its skins were still being worked out, 23 of 726, the longest 130.
-- On a walk of 16 seconds: 10 of 901 frames over 34 ms, the longest 350. They come when the next 2D map is laid out, mostly while one is being read.
-- This page is ready after 9 seconds, mostly because it loads the whole built Explorer twice in frames, which the product would not.
+- Working out every skin: 3 seconds of work in the browser, in small pieces while nobody moves (0.3 in the estate). Each is first made roughly, for afar, so that all of them stand within a moment.
+- By wheel, 14 notches in and 16 out: 60 pictures a second, the longest took 33 ms. In DNN Platform 51 a second, the longest 183.
+- On a trip of 14 seconds: 60 a second, the longest 50 ms, while the next 2D map is laid out.
+- A trip can begin after 4 to 6 seconds, mostly because the page loads the whole built Explorer twice in frames, which the product would not.
+
+**Without any graphics card,** where the processor draws every picture: 6 to 7 pictures a second in this repository and 8 to 9 in the payments estate. The page then draws a third as fine while something moves and gives up the smoothing of edges, and it is as fine as it can be once it rests. Before that it was 4. That is the worst there is: a poor laptop has a small graphics card, which none of us has here to measure. The Explorer of today leaves its 3D room out where one picture takes too long, and the same rule can hold for this.
 
 ## What was learned
 
@@ -108,14 +122,14 @@ On this machine with its graphics card, window 1600 × 900:
 - It is a page of its own: no search, no history, no keyboard way through the scene.
 - A folder that holds a single file has no skin of its own. Three of the estate's 38 files stand outside every system of its board and are not in the scene.
 - `tests` fills most of this repository's building, because it holds more than half of the files.
-- Only this machine was measured. The page has not been tried without a graphics card or on a touch screen.
+- Only this machine was measured, with its graphics card and without. The page has not been tried on a touch screen.
 
 ## To make it again
 
 ```bash
 npx tsx prepare.mts <a built Explorer's explorer-data.json> scene.json [a folder to leave out of the front window]
 node frame.mjs <a one-file Explorer.html> Zoom-in-Map.html
-echo '{"page":"Zoom-in-Map.html","trips":[{"name":"A trip","stops":["path/of/a/file.ts","home"]}]}' > trips.json
+echo '{"page":"Zoom-in-Map.html","trips":[{"name":"A trip","stops":["path/of/a/file.ts","home"]}],"changed":{"name":"December 30","files":["path/of/a/file.ts"]}}' > trips.json
 node build.mjs scene.json trips.json Zoom-in.html
 ```
 
