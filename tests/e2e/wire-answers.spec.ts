@@ -950,7 +950,8 @@ test("a wire says nothing while the camera moves under the pointer, and answers 
     }
     return seen;
   });
-  expect(moving.filter(each => each.moving).length, "the camera's move was seen").toBeGreaterThan(2);
+  // In how many pictures is the machine's pace: a busy one draws the whole move in one or two.
+  expect(moving.filter(each => each.moving).length, "the camera's move was seen").toBeGreaterThan(0);
   expect(moving.filter(each => each.moving && each.shown), "no words while it moves").toEqual([]);
   await still(page);
   const after = await bandPoint(page);

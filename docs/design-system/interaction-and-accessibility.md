@@ -197,7 +197,7 @@ A pointer or keyboard preview temporarily shows one file’s connections. Leavin
 - **Where** — `copy/subject.ts`, `copy/keyboard.ts`, `copy/clipboard.ts`, `views/worldMap/controller.ts` and [the original audit](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/copying/README.md).
 - **Checked by** — `copy/subject.test.ts` and `tests/e2e/copy.spec.ts` in Chromium, including a card on a page opened from disk.
 
-**Contextual commands are one list, reached five ways.** More, right-click, a stationary hold of 550 ms, the ContextMenu key and Shift+F10 open the same menu of the item's commands.
+**Contextual commands are one list, reached five ways.** More, right-click, a stationary hold of 550 ms, the ContextMenu key and Shift+F10 open the same menu of the item's commands. A mouse press that has begun to select text is no hold, however still it stands.
 - Why: *At least two ways*; the platform conventions for a context menu (Windows: ContextMenu and Shift+F10; touch: long press); WAI-ARIA Authoring Practices, Menu Button pattern.
 - Where: `views/localView/controller.ts:1639` and `views/forceGraphView.ts:2084` (the 550 ms hold); `panels/item-menu.ts` (the menu).
 - Status: holds in 2D and 3D.
