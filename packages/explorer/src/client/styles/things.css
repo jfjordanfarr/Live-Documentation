@@ -154,7 +154,9 @@
 .things .thing-outline > .local-directory-label:is(:hover, :focus-within) .local-directory-controls > button { opacity: 1; }
 .things .thing-outline > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.028); stroke: var(--line-interactive); }
 .things .thing-outline[data-depth="0"] > .local-membrane > .local-membrane-shape { stroke: var(--line-membrane); fill: rgba(var(--ground-sheen-rgb), 0.012); }
-.things .thing-outline { transition: opacity 120ms ease-out; }
+/* Only where attention dims it. A move sets the strength of a new outline at every frame, and a fade of its own against
+   that drew each one at full strength first; and a wall is whole at once, since the one before it goes in the same frame. */
+.things:not([data-moving]) .thing-outline:not(.is-wall) { transition: opacity 120ms ease-out; }
 .things.things--attended > .thing-outline:not(.thing--reached) { opacity: 0.35; }
 
 /* Every card has one width, and every line of it is one row of the map, so that pins stand level from card to card. */

@@ -179,9 +179,13 @@ test("Fit, pressed, frames everything the 2D map shows inside its zoom limits; t
   const fit = page.locator(".perspective-controls button:visible").first();
   await expect(fit).toHaveAccessibleName("Fit current scope");
   await expect(fit).toHaveAttribute("title", "Fit everything the map shows");
+  // The camera's eased move, not a jump. It is over in a moment, so the page keeps what was said meanwhile.
+  await page.locator("#map-container").evaluate(map => {
+    const said: string[] = (window as unknown as { cameraSaid: string[] }).cameraSaid = [];
+    new MutationObserver(() => said.push(map.getAttribute("data-camera") ?? "")).observe(map, { attributes: true, attributeFilter: ["data-camera"] });
+  });
   await fit.click();
-  // The camera's eased move, not a jump.
-  await expect(page.locator("#map-container")).toHaveAttribute("data-camera", "moving");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { cameraSaid: string[] }).cameraSaid)).toContain("moving");
   await settled(page);
   const frame = await frameOf(page), picture = await pictureOf(page);
   const { horizontal, vertical } = framePadding(frame);

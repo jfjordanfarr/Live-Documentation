@@ -104,6 +104,7 @@ import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, t
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import {
+  ASKED_NAME,
   advanceSpatialLabelGesture,
   beginSpatialLabelGesture,
   disambiguateFlowClusterNames,
@@ -3803,7 +3804,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       const size = labelSizes.get(label);
       if (!size || size.text !== displayName || size.availableWidth !== frame.width || size.role !== hoverRole) label.hidden = false;
-      const allowOuterRings = priority <= 4
+      const allowOuterRings = priority === ASKED_NAME || priority <= 4
         && (node.shellFiles !== undefined || (isWrapped(node.id) && (scopeGroups.get(node.id) ?? 0) >= 2));
       const pinRemembered = !shellPicker && (hoveredId !== null || restedId !== null || actionTargetId !== null || isHovered);
       measuring.push({
@@ -6629,7 +6630,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     labelPriorities = new Map(graphNodes.map(node => [node.id,
       pins.entries.some(pin => pin.nodeId === node.id) || node.id === inspected || pinnedShells.has(node.id) || !hasQuestion && asked.has(node.id) && state.spatialLayout === "structure"
-        || node.id === path?.[0] || node.id === path?.[path.length - 1] ? 1
+        || node.id === path?.[0] || node.id === path?.[path.length - 1] ? ASKED_NAME
       : state.tuning.history.changeEmphasis !== "none" && changedNames.has(node.id) ? 2
       : node.directoryPath !== undefined && directoryRoots.has(node.id) ? 1
       : flowRootPriority.has(node.id) ? flowRootPriority.get(node.id)!
