@@ -4,7 +4,7 @@ _December 30, 2026, late. A trial, made on a branch of its own as the owner sugg
 
 **The owner's verdict,** after more than an hour at the desk: "Water looks good. I absolutely recognize a change when I hear it again. It's astounding." Their settings are what it begins with now.
 
-**To open:** `dist/December-30-Sound/`: `Nine-days.html` (74 changes, 3 minutes), `December.html` (605 changes, 17 minutes), `Another-codebase.html` (webpack-dev-server, its last 90 changes, 3 minutes), `Fifteen-months.html` (the history, day by day, 3 minutes) and `Payments.html` (the air). Films with sound: `Nine-days.webm`, `Arrow-to-arrow.webm`. `Nine-days-as-tuned.html` is the piece exactly as the owner heard it when they tuned it, before files kept their notes. **Desk**, beside **Sound**, turns everything that was chosen.
+**To open:** `dist/December-30-Sound/`: `Nine-days.html` (74 changes, 3 minutes), `December.html` (605 changes, 17 minutes), `Another-codebase.html` (webpack-dev-server, its last 90 changes, 3 minutes), `Fifteen-months.html` (the history, day by day, 3 minutes) and `Payments.html` (the air). Films with sound: `Nine-days.webm`, `Arrow-to-arrow.webm`. **Desk**, beside **Sound**, turns everything that was chosen.
 
 **I cannot hear it.** What is said here was measured, and looked at as a picture. Whether it is beautiful only an ear can tell.
 
@@ -64,19 +64,19 @@ Chance is the smoothest, since notes far apart cannot rub; but then height says 
 
 The owner knows a change again by its sound. Then it has to sound the same tomorrow, and it did not. Notes were found for each piece alone, and **of the files in both the nine days and December only 28% had the same note in both.** One could know a change again within a piece, and not from one piece to the next.
 
-So a file now finds its note **on the day it comes**, among those that are there already, and keeps it. The notes are found from the whole history, whichever stretch of it is played. The nine days, 467 files:
+**An instrument is tuned to what is played on it, by the person who tunes it, and then it keeps its tuning.** So it is here. The files of the piece at the desk, and those they are tied to, settle first and all at once, just as they were heard. All others find their notes round them, in the order in which they came, and from then on every file keeps its note, until somebody tunes anew. Nothing is stored for it but from when to when that piece went. The nine days are, to the last of their 953 files, as the owner tuned them, and December and every other stretch of our history has the same notes.
 
-| Notes found | Rough together | The same note as one it changes with | Off its height, octaves | Same in another stretch of time |
-| --- | ---: | ---: | ---: | ---: |
-| for the piece alone, as before | 0.039 | 8% | 0.27 | 37% |
-| for the whole history at once | 0.037 | 8% | 0.36 | 54% |
-| in the order they came | 0.039 | 6% | 0.24 | **100%** |
+**The first way was the lesser one, and an ear heard it.** Each file had found its note on the day it came, and only among those that were there. The owner, side by side: "A little high/sharp at first, but filled out nicely quickly. My tuned one was a little better." I had written that it "costs the ear nothing that can be measured". I had measured only how rough it is. What was lost was something else: files that change together had often come to share a note, so that a change repeats and settles; the opening had 2,244 vibrations four times over, and 667 three times. On the day it comes no file knows yet with what it will change later. So nearly each had a note of its own, and the piece began with a run down from 3,563.
 
-It costs the ear nothing that can be measured, there and in two other pieces (`kept.mts`). Two things were learned on the way. Files that are not committed yet have to come last: when they came first, one new file moved the notes of nearly all others. And finding the notes day by day is better than commit by commit, for where no scale is given, the few files of a first commit agree on none.
+| Notes found | Rough together | The same note as one it changes with | Same in another stretch of time |
+| --- | ---: | ---: | ---: |
+| for the piece alone, as first | 0.037 | 8% | 40% |
+| in the order they came | 0.039 | 6% | 100% |
+| round the piece that was tuned | as tuned | as tuned | **100%** |
 
-**The nine days sound a little different from what the owner tuned,** once: 3.2 semitones to a file on average, while of two files that change together the same one is still the higher in 93 of 100 cases. From now on they stay.
+The last line was tried by tuning at the first half of a piece and letting the rest come, in all three pieces (`kept.mts`). Six other ways were measured for the nine days, such as counting late changes for more than early ones; none came as near to what the owner had tuned, and to keep that itself is simpler than all of them. Two things were learned on the way. Files that are not committed yet have to come last: when they came first, one new file moved the notes of nearly all others. And the piece has to be noted to the moment and not to the day, or the next commit that evening moves them.
 
-**Still to do in the product:** a file's size is measured against the others', so when the largest files grow, all heights shift a little: in most weeks of this autumn fewer than 1 file in 20 by half an octave, but in one of them 1 in 3. The product has to find each note with the sizes of the day the file came, which a scan that holds the history knows; the trial has only today's.
+**Still to do in the product:** a file's size is measured against the others', so when the largest files grow, all heights shift a little: in most weeks of this autumn fewer than 1 file in 20 by half an octave, but in one of them 1 in 3. The product has to find the notes with the sizes, and the ties, that the files had when it was tuned or when they came, which a scan that holds the history knows; the trial has only today's.
 
 ## The owner's settings
 
@@ -124,10 +124,18 @@ What follows is how it is made. Voices, harmony and swell are as it first began;
 
 ## Air, and water
 
-- **The air** is heard only where one is carried: on a ride along a wire, on a step of a story, on a press that takes one somewhere. The first form of it was too much. The owner, riding from wire to wire: outside it is "needlessly noisy", it "keeps playing even when I arrive at my destination and sit still sometimes", and it "should be _barely_ perceptible"; "I expect acceleration to have impact on it, and I notice that we tend to do a rather linear-speed path from point to point." All of it could be measured:
+- **The air** is heard only where one is carried: on a ride along a wire, on a step of a story, on a press that takes one somewhere. It took three forms. The first was too much. The owner, riding from wire to wire: outside it is "needlessly noisy", it "keeps playing even when I arrive at my destination and sit still sometimes", and it "should be _barely_ perceptible"; "I expect acceleration to have impact on it, and I notice that we tend to do a rather linear-speed path from point to point." All of it could be measured:
   - **It went on** because the page stops drawing once nothing moves, and only the next picture would have turned the sound down. Now each picture asks for a moment of air and no more. Whoever stops asking hears nothing: tried with a drag in the middle of a ride, and with pictures that stop altogether.
-  - **It stood at one loudness,** about 38 decibels under full scale for the whole ride. Now it swells while one speeds up, is strongest for half a second at about 46, and lets go as soon as one slows down, so that it is gone before one arrives. The notes stand at about 15.
-  - **It hissed,** with its middle at 850 Hz outside. Now that is about 350, and 200 to 250 in a room.
+  - **It stood at one loudness** for the whole ride. Now it swells while one speeds up, is strongest for about a second, and lets go as soon as one slows down, so that it is gone before one arrives.
+  - **It was dull and not fine.** I took "noisy" for too bright and made the second form duller and softer: "I can't hear the air anymore", and of the first, it "felt lo-fi before reaching liquid anyway. Its max frequency seemed quite low, and so it didn't gently tickle like passing air." It was so: its noise had next to nothing up high, and went through what takes the high end off the notes as well. The third form is made of air at an ear: every height up to where hearing ends, not the same in both ears, and never quite even, for moving air comes in small swirls. Outside nine tenths of it lie over 2,000 Hz; under water only what is under 330 is left.
+
+  | On one ride, as an ear weighs it (A) | First | Second | Third |
+  | --- | ---: | ---: | ---: |
+  | Outside, at its strongest | −42 dB | −61 dB | −53 dB |
+  | Of it over 2,000 Hz | under 10% | none | 90% |
+  | In the room | −54 dB | −65 dB | −60 dB |
+
+  The notes stand at about −15.
 - **A ride speeds up and slows down.** For three seconds of a ride of seven, what one saw go by had gone at one speed. Now the whole way is laid out first, and one is carried along it as a hand moves to what it reaches for: slowly off, fastest in the middle, slowly in ([Flash and Hogan, 1985](https://pmc.ncbi.nlm.nih.gov/articles/PMC6565116)). Far is as the eye has it, so a bend or a turn is taken more slowly than a straight. Flights go by the same law.
 - **Out through the window, not over it.** Where a wire rises, the camera was held above it and looked past the window; the picture was almost black for a moment. It may sink below the wire now, and the opening stays in sight.
 - **Light loses its red** on its way through the room, as in water, the more the farther.

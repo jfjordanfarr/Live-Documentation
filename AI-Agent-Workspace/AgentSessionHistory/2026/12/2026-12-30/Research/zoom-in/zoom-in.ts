@@ -14,7 +14,7 @@ import { skinAt } from "./grow";
 import { FORMS, keyOf, runners, shapeUnder, sharedBy, type Beneath, type Curve, type Form } from "./roots";
 import { Bubbles, specks } from "./water";
 import type { Moment, Note, Ring, Score, Voice } from "../sound/cadence";
-import type { Touched } from "../sound/tune";
+import type { Touched, Tuned } from "../sound/tune";
 import { Desk } from "../sound/desk";
 import { ask as askFor, write as writeOut, type Answer, type Heard, type Question } from "../sound/piece";
 import { Instrument, render, type Player } from "../sound/instrument";
@@ -36,6 +36,8 @@ interface Data {
   moments?: Moment[];
   /** What changed before the first of them, since a file has the note it found when it came. */
   past?: Touched[];
+  /** From when to when the piece went at which somebody tuned, where that was another one. */
+  tuned?: Tuned;
   /** The pitches that were found for them already, so that nobody waits for it: a file's place, and its pitch in octaves. */
   pitches?: [number, number][];
   /** What a change touched, and what it is called. */
@@ -1081,7 +1083,7 @@ const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript
 function freshTuner(): Worker { if (tuner && hearings.size) { tuner.terminate(); tuner = null; for (const { done } of hearings.values()) done(); hearings.clear(); } if (!tuner) { tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer } }: MessageEvent<{ id: number; answer: Answer }>) => { const one = hearings.get(id); hearings.delete(id); if (one && id === asked) { found(one.question, answer); one.done(); } }; } return tuner; }
 let settled: { question: Question; answer: Answer } | null = null; function found(question: Question, answer: Answer): void { settled = { question, answer }; written = writeOut(heardOf, piece, question, answer); desk.told(answer); }
 /** Has the pitches found for the settings as they are, beside the page; and then what is heard is written anew. */
-function tuneNow(): Promise<void> { const question = askFor(heardOf, piece, desk.settings, data.past), id = ++asked, known = !settled && data.pitches ? new Map(data.pitches) : null; const by = freshTuner(); return new Promise(done => { hearings.set(id, { question, done }); by.postMessage({ id, question, ...(known ? { known: Float64Array.from(question.items, ({ file }) => known.get(file) ?? 0) } : {}) }); }); }
+function tuneNow(): Promise<void> { const question = askFor(heardOf, piece, desk.settings, data.past, data.tuned), id = ++asked, known = !settled && data.pitches ? new Map(data.pitches) : null; const by = freshTuner(); return new Promise(done => { hearings.set(id, { question, done }); by.postMessage({ id, question, ...(known ? { known: Float64Array.from(question.items, ({ file }) => known.get(file) ?? 0) } : {}) }); }); }
 const desk = new Desk(document.getElementById("scale")!, piece.length > 0, piece.some(({ lines }) => lines), what => { if (what === "sound") { if (sound) sound.voicing = desk.settings; return; } const go = (): void => { if (sound) sound.voicing = desk.settings; again?.(); }; if (what === "time" && settled) { const question = { ...settled.question, settings: desk.settings }; written = writeOut(heardOf, piece, question, settled.answer); go(); } else void tuneNow().then(go); });
 { const button = document.getElementById("scales")!, box = document.getElementById("scale")!; button.hidden = !piece.length; button.onclick = () => { box.hidden = !box.hidden; button.classList.toggle("on", !box.hidden); button.setAttribute("aria-expanded", String(!box.hidden)); }; if (piece.length) void tuneNow(); }
 /** A note is heard, and its file lights up and fades as it does; one that only rings along glows. */

@@ -4,8 +4,8 @@
  * are measured pull at once and what gives up least is what one hears. A file is drawn to a height, which is
  * where it stands in the room unless another measure is chosen for it. Files that use one another, and files that change together, want to sound well together, by how rough two tones
  * are to an ear; those that change together also want to be near one another, so that a change is a figure and not a
- * scatter; and no two that belong together may be the same note, or nobody could tell them apart. A file finds its note on
- * the day it comes and keeps it, so that it is the same in every piece.
+ * scatter; and no two that belong together may be the same note, or nobody could tell them apart. A file keeps the note it
+ * found, so that it is the same in every piece.
  */
 /** What the pulls are worth against one another. */
 export interface Pulls { height: number; use: number; together: number; near: number; apart: number }
@@ -75,21 +75,29 @@ export function tune(heights: ArrayLike<number>, uses: readonly Pair[], partners
   }
   return Float64Array.from(at, p => p / FINE);
 }
-/** Files that changed together, and on which day. */
-export interface Touched { day: number; files: readonly number[] }
+/** Files that changed together, and when, in milliseconds. */
+export interface Touched { at: number; files: readonly number[] }
+const dayOf = ({ at }: Touched): number => Math.floor(at / 864e5);
+/** When the first and the last change were made of the piece at which somebody tuned. To the moment, since what is committed later the same day must move nothing. */
+export type Tuned = readonly [from: number, to: number];
 /**
- * The pitches of all files, found in the order in which they came. Those of one day settle together, among all that are there
- * already, and from then on they keep their notes. So a file has the same note whichever stretch of time one listens to, and
- * nothing that happens later can take it away. It costs next to nothing in how well they sound together (tuned.mts).
+ * The pitches of all files. An instrument is tuned to what is played on it when somebody tunes it: so the files of those days,
+ * and what they are tied to, settle first and all at once, just as they were heard. All others find their notes round them, in
+ * the order in which they came, and from then on every file keeps its note. So it has the same one whichever stretch of time
+ * one listens to, and nothing that happens later can take it away, until somebody tunes anew.
  */
-export function settle(heights: ArrayLike<number>, uses: readonly Pair[], touched: readonly Touched[], scale: Scale | null = null, pulls = PULLS, range = RANGE): Float64Array {
-  const n = heights.length, pitches = new Float64Array(n).fill(NaN), usesOf: [number, number][][] = Array.from(pitches, () => []), known = (file: number): boolean => !Number.isNaN(pitches[file]); for (const [a, b, much] of uses) { usesOf[a].push([b, much]); usesOf[b].push([a, much]); }
+export function settle(heights: ArrayLike<number>, uses: readonly Pair[], touched: readonly Touched[], tuned: Tuned | null, scale: Scale | null = null, pulls = PULLS, range = RANGE): Float64Array {
+  const n = heights.length, pitches = new Float64Array(n).fill(NaN), outOf: [number, number][][] = Array.from(pitches, () => []), into: [number, number][][] = Array.from(pitches, () => []), known = (file: number): boolean => !Number.isNaN(pitches[file]); for (const [a, b, much] of uses) { outOf[a].push([b, much]); into[b].push([a, much]); }
   const join = (fresh: readonly number[], changes: readonly (readonly number[])[]): void => {
     const list = [...fresh], at = new Map(fresh.map((file, i) => [file, i])), place = (file: number): number => { let i = at.get(file); if (i === undefined) { i = list.length; at.set(file, i); list.push(file); } return i; }, isNew = new Set(fresh), ties: Pair[] = [];
-    for (const file of fresh) for (const [other, much] of usesOf[file]) if (isNew.has(other) ? file < other : known(other)) ties.push([place(file), place(other), much]);
-    const partners = together(changes).filter(([a, b]) => isNew.has(a) || isNew.has(b)).map(([a, b, much]): Pair => [place(a), place(b), much]), found = tune(list.map(file => heights[file]), ties, partners, scale, pulls, range, list.map(file => pitches[file])); fresh.forEach((file, i) => { pitches[file] = found[i]; });
+    for (const file of fresh) { for (const [to, much] of outOf[file]) if (isNew.has(to) || known(to)) ties.push([place(file), place(to), much]); for (const [from, much] of into[file]) if (known(from)) ties.push([place(from), place(file), much]); }
+    const partners = together(changes).filter(([a, b]) => (isNew.has(a) || isNew.has(b)) && (isNew.has(a) || known(a)) && (isNew.has(b) || known(b))).map(([a, b, much]): Pair => [place(a), place(b), much]), found = tune(list.map(file => heights[file]), ties, partners, scale, pulls, range, list.map(file => pitches[file])); fresh.forEach((file, i) => { pitches[file] = found[i]; });
   };
-  for (let from = 0; from < touched.length;) { let to = from; while (to < touched.length && touched[to].day === touched[from].day) to++; const changes = touched.slice(from, to).map(({ files }) => files), fresh = [...new Set(changes.flat())].filter(file => !known(file)); if (fresh.length) join(fresh, changes); from = to; }
+  if (tuned) {
+    const [from, to] = tuned, came = new Map<number, number>(); for (const { at, files } of touched) for (const file of files) if (!came.has(file)) came.set(file, at);
+    const changes = touched.filter(({ at }) => at >= from && at <= to).map(({ files }) => files), first = new Set(changes.flat()), there = (file: number): boolean => (came.get(file) ?? Infinity) <= to; for (const file of [...first]) { for (const [other] of outOf[file]) if (there(other)) first.add(other); for (const [other] of into[file]) if (there(other)) first.add(other); } if (first.size) join([...first], changes);
+  }
+  for (let from = 0; from < touched.length;) { let to = from; while (to < touched.length && dayOf(touched[to]) === dayOf(touched[from])) to++; const changes = touched.slice(from, to).map(({ files }) => files), fresh = [...new Set(changes.flat())].filter(file => !known(file)); if (fresh.length) join(fresh, changes); from = to; }
   // Those of which no change is known come last, so that nobody has listened to them: one that is not committed yet must not move the others tomorrow.
   const left = Array.from(pitches, (_, i) => i).filter(i => !known(i)); if (left.length) join(left, []);
   return pitches;

@@ -27,14 +27,14 @@ function room(context: BaseAudioContext, seconds: number): AudioBuffer {
 export interface Player { stop(): void; /** Seconds into the piece. */ now(): number }
 /** Every third of an octave a pluck is written out; between, it is played a little faster or slower. */
 const GRID = 3, LOUD = 0.85;
-/** How strong the air is at its strongest, against one: some thirty decibels under the notes. */
-const AIR = 0.02;
+/** How strong the air is, against one: some thirty decibels under the notes. */
+const AIR = 0.024;
 export class Instrument {
-  private readonly out: GainNode; private readonly wet: GainNode; private readonly kept = new Map<string, AudioBuffer>(); private air: { gain: GainNode; tone: BiquadFilterNode; water: BiquadFilterNode } | null = null;
-  private readonly soft: BiquadFilterNode;
+  private readonly out: GainNode; private readonly wet: GainNode; private readonly kept = new Map<string, AudioBuffer>(); private air: { gain: GainNode; body: GainNode; tone: BiquadFilterNode; water: BiquadFilterNode } | null = null;
+  private readonly soft: BiquadFilterNode; /** Past what takes the high end off the notes. */ private readonly straight: AudioNode;
   constructor(readonly context: BaseAudioContext, private how: Voicing, to: AudioNode = context.destination) {
     const soft = context.createBiquadFilter(), limit = context.createDynamicsCompressor(), low = context.createBiquadFilter(); this.out = context.createGain(); this.out.gain.value = LOUD;
-    soft.type = "highshelf"; soft.frequency.value = 3600; low.type = "highpass"; low.frequency.value = 38; limit.threshold.value = -16; limit.ratio.value = 4; limit.attack.value = 0.006; limit.release.value = 0.25; limit.knee.value = 14; this.out.connect(low).connect(soft).connect(limit).connect(to); this.last = limit;
+    soft.type = "highshelf"; soft.frequency.value = 3600; low.type = "highpass"; low.frequency.value = 38; limit.threshold.value = -16; limit.ratio.value = 4; limit.attack.value = 0.006; limit.release.value = 0.25; limit.knee.value = 14; this.straight = limit; this.out.connect(low).connect(soft).connect(limit).connect(to); this.last = limit;
     const hall = context.createConvolver(), thin = context.createBiquadFilter(); hall.buffer = room(context, 3.2); thin.type = "highpass"; thin.frequency.value = 200; this.wet = context.createGain(); this.wet.connect(thin).connect(hall).connect(this.out); this.soft = soft; this.voicing = how;
   }
   set voicing(how: Voicing) { this.how = how; const at = this.context.currentTime; this.wet.gain.setTargetAtTime(0.95 * how.room, at, 0.1); this.soft.gain.setTargetAtTime(-24 * (1 - how.bright), at, 0.1); }
@@ -52,16 +52,28 @@ export class Instrument {
     for (const [k, share] of [[1, 1], [2, 0.22]] as const) { const source = context.createOscillator(), own = context.createGain(); source.frequency.value = hertz * k; own.gain.value = share; source.connect(own).connect(gain); source.start(at); source.stop(at + rise + long + 0.05); }
   }
   private noise: AudioBuffer | null = null;
-  private hiss(): AudioBuffer { if (this.noise) return this.noise; const { sampleRate: rate } = this.context, buffer = this.context.createBuffer(1, 4 * rate, rate), data = buffer.getChannelData(0); let a = 0, b = 0, c = 0; for (let i = 0; i < data.length; i++) { const w = Math.random() * 2 - 1; a = 0.997 * a + 0.029 * w; b = 0.985 * b + 0.032 * w; c = 0.95 * c + 0.048 * w; data[i] = (a + b + c + 0.02 * w) * 1.1; } const n = Math.floor(rate / 4); for (let i = 0; i < n; i++) { const k = i / n; data[i] = data[i] * k + data[data.length - n + i] * (1 - k); } return this.noise = buffer; }
+  /**
+   * Air at an ear: every height of it, up to where hearing ends, and not the same in both ears. It is never quite even, for
+   * moving air comes in small swirls, some a tenth of a second long and some a whole one; without them it is a hiss.
+   */
+  private hiss(): AudioBuffer {
+    if (this.noise) return this.noise; const { sampleRate: rate } = this.context, n = 7 * rate, buffer = this.context.createBuffer(2, n, rate), seam = Math.floor(rate / 3), swirl = (every: number): ((i: number) => number) => { const count = Math.max(4, Math.round(n / (every * rate))), at = Array.from({ length: count }, () => Math.random()); return i => { const x = i / n * count, k = Math.floor(x), f = x - k, s = f * f * (3 - 2 * f); return at[k % count] * (1 - s) + at[(k + 1) % count] * s; }; };
+    for (const c of [0, 1]) { const data = buffer.getChannelData(c), small = swirl(0.09), large = swirl(0.8); for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (0.35 + 0.45 * small(i) + 0.55 * large(i)); for (let i = 0; i < seam; i++) { const k = i / seam; data[i] = data[i] * Math.sqrt(k) + data[n - seam + i] * Math.sqrt(1 - k); } }
+    return this.noise = buffer;
+  }
   /**
    * The air one is carried through, hardly to be heard. It swells while one speeds up and lets go as soon as one slows down,
    * so it is gone before one arrives; under water it is dull and close. Each call says what is to be heard for a moment only:
    * whoever stops calling hears nothing, whatever the reason.
    */
   wind(speed: number, push: number, under: number): void {
-    const { context, how: { air } } = this; if (!this.air) { if (!speed) return; const source = context.createBufferSource(), tone = context.createBiquadFilter(), water = context.createBiquadFilter(), gain = context.createGain(); source.buffer = this.hiss(); source.loop = true; tone.type = "bandpass"; tone.Q.value = 0.8; water.type = "lowpass"; water.Q.value = 0.5; gain.gain.value = 0; source.connect(tone).connect(water).connect(gain).connect(this.out); source.start(); this.air = { gain, tone, water }; }
-    const { gain, tone, water } = this.air, at = context.currentTime, much = Math.min(1.3, speed / 3), rush = Math.max(-0.95, Math.min(1.5, air.rush * push / 2.5)), level = air.loud * much ** 1.6 * (1 + rush);
-    gain.gain.cancelScheduledValues(at); gain.gain.setTargetAtTime(level * AIR * (1 + 0.9 * under), at, 0.07); gain.gain.setTargetAtTime(0, at + 0.2, 0.1); tone.frequency.setTargetAtTime((170 + 430 * air.bright * much) * 2 ** (0.45 * rush), at, 0.09); water.frequency.setTargetAtTime(1500 * (240 / 1500) ** under, at, 0.10);
+    const { context, how: { air } } = this; if (!this.air) {
+      if (!speed) return; const source = context.createBufferSource(), fine = context.createBiquadFilter(), tone = context.createBiquadFilter(), deep = context.createBiquadFilter(), body = context.createGain(), water = context.createBiquadFilter(), gain = context.createGain(); source.buffer = this.hiss(); source.loop = true; source.loopStart = 0; source.loopEnd = source.buffer.duration - 1 / 3;
+      // What tickles is over two thousand; what gives it a body is under six hundred, and is all that is left of it under water.
+      fine.type = "highpass"; fine.frequency.value = 1900; fine.Q.value = 0.4; tone.type = "lowpass"; tone.Q.value = 0.3; deep.type = "lowpass"; deep.frequency.value = 520; deep.Q.value = 0.3; water.type = "lowpass"; water.Q.value = 0.8; gain.gain.value = 0; source.connect(fine).connect(tone).connect(water); source.connect(deep).connect(body).connect(water); water.connect(gain).connect(this.straight); source.start(); this.air = { gain, body, tone, water };
+    }
+    const { gain, body, tone, water } = this.air, at = context.currentTime, much = Math.min(1.3, speed / 3), rush = Math.max(-0.95, Math.min(1.5, air.rush * push / 2.5)), level = air.loud * much ** 1.3 * (1 + 0.7 * rush);
+    gain.gain.cancelScheduledValues(at); gain.gain.setTargetAtTime(level * AIR, at, 0.08); gain.gain.setTargetAtTime(0, at + 0.2, 0.1); body.gain.setTargetAtTime(0.7 + 4.3 * under, at, 0.1); tone.frequency.setTargetAtTime(Math.min(18000, (2600 + 11000 * air.bright * much) * 2 ** (0.6 * rush)), at, 0.09); water.frequency.setTargetAtTime(20000 * (330 / 20000) ** under, at, 0.10);
   }
   /** Plays a piece from a place in it, a little ahead of the ear, and says what is heard when it is heard. */
   play(score: Score, from: number, heard: (note: Note | Ring, struck: boolean) => void, begun: (change: number) => void): Player {
