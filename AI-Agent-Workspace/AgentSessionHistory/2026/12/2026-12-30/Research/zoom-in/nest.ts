@@ -45,10 +45,6 @@ export function packFolder(files: readonly Leaf[], uses: Uses, cloudOf: Readonly
   }
   return assemble(path, [...(base ? [base.split("/").pop()!] : []), ...chain].join("/"), units, uses, cloudOf);
 }
-/** Files that belong together by use alone, as one body with no folder in it: `partOf` gives the smaller clouds in it, which stand as its lobes. */
-export function packTogether(files: readonly Leaf[], uses: Uses, partOf: ReadonlyMap<string, number>): Folder {
-  const body = assemble("", "", files.map(file => ({ x: 0, y: 0, z: 0, radius: file.radius, file: file.path })), uses, partOf); turnFolders(body, uses, []); return body;
-}
 function assemble(path: string, name: string, units: Unit[], uses: Uses, cloudOf: ReadonlyMap<string, number>): Folder {
   const lobes = PLAN.lobes ? lobesOf(units, uses, cloudOf) : null;
   if (!lobes) return stand(path, name, units, uses);
@@ -175,7 +171,7 @@ function partsOf(count: number, ties: readonly Tie[]): number[] {
 
 type Point = [number, number, number];
 /** A file that has a way out of its system, and where that way leads as seen from the system's middle. */
-export interface Door { file: string; toward: Point }
+export interface Door { file: string; toward: Point; /** How hard it is drawn that way, against a file that a window leads to; below zero it is sent the other way. */ pull?: number }
 /** How much each reason to turn counts: a tie to something outside the folder, one user above what it uses, a way out. */
 const OUTSIDE = 1, ABOVE = 0.35, DOOR = 4, SWEEPS = 6;
 

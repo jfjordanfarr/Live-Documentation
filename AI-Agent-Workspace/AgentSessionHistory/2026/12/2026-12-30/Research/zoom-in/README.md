@@ -1,55 +1,88 @@
 # One zoom, from the World Map to a file's 2D map and back
 
-_December 30, 2026. A trial page on real scans, not in the product. The owner asked for it in [the second message of the day](../../2026-12-30.1.md): "I've never seen us actually just try to _zoom the heck in_". Of its first form they said "Yep. That's it", and that it "still needs to care more about lighting continuity and the ability to warp the root membrane(s) such that they become the directories around the cards well. The transition is still harsh." This is the second form, of the night after._
+_December 30, 2026. A trial page on real scans, not in the product. The owner asked for it in [the second message of the day](../../2026-12-30.1.md): "I've never seen us actually just try to _zoom the heck in_". This is its third form, made in the afternoon after the owner had tried the second: the last stretch had become "smooth", and the room before it had lost what they read in it. [What the second form lost, seen beside what came before](../old-and-new/README.md)._
 
 Everything stands in one scene under one camera: the board, each system's folders inside its building, each file inside its folder. The wheel goes in and out of it. No view is ever swapped for another until the very last step, where the built 2D map takes over in the place its cards have already reached.
 
-**To open:** `dist/December-30/Zoom-in.html` (this repository, 2,171 files) and `Zoom-in-Payments.html` (the payments estate). Each needs its `…-Map.html` beside it. `Zoom-in-DNN-Platform.html` is a public codebase of 10,854 files, to see what the packing makes of code nobody here has written; it has no 2D maps. `Zoom-in-History.html` shows [fifteen months of this repository](#fifteen-months-in-one-room). Five films stand there too: `Zoom-in.webm`, `Zoom-in-Payments.webm`, `Zoom-in-by-hand.webm`, `Zoom-in-Changed.webm` and `Zoom-in-History.webm`.
+**To open:** `dist/December-30-Night/Zoom-in.html` (this repository, 2,171 files), `Zoom-in-Payments.html` (the payments estate), `Zoom-in-History.html` (this repository on 37 days) and `Zoom-in-Libraries.html` (three libraries without a window). The first two need their `…-Map.html` beside them. As it was before the owner's words of the evening on light and density it stands in `dist/December-30-Evening/`, and the second form in `dist/December-30/`.
 
-**Beside this page:** [holes and light](holes-and-light.md), and [what this means for Structure and Flow](../structure-and-flow/README.md).
+**Beside this page:** [windows, glass and light](holes-and-light.md), [old and new side by side](../old-and-new/README.md), and [what this means for Structure and Flow](../structure-and-flow/README.md).
 
-![Twenty-four pictures of the walk through this repository: the board, the building's skins opening one inside another down to `localView`, its files turning into cards and back, then out again and into the next folder, and at last the board](the-way-here.jpg)
+![The whole of this repository in its building: some two thousand small balls in blue, green, purple and orange, seen through the glass skins of the folders they lie in](whole.jpg)
 
-The same through five systems of the estate: [the way of one payment](the-way-through-the-estate.jpg). And [by hand](by-hand.jpg): the wheel in, a file held, what belongs with it called together, sent home again, and out. And [along what a day changed](along-a-change.jpg).
-
-## What holds it together
-
-A skin is a folder, and a hole in a skin is a relation across it. The owner, of that sentence: "that is indeed exactly the core of it, isn't it?" ([today](../../2026-12-30.1.md)). The parts are old and mostly theirs: opaque but for the windows, clouds that must become the outlines, discovery one step at a time. New is that one rule makes them all, at every size.
+## What one sees, and what it says
 
 | What one sees | What it says |
 | --- | --- |
-| A skin | A folder. A building's wall is the outermost one |
-| A hole in it | A relation across it: square where others come in, round where we go out, facing whom it leads to, larger for more |
-| A lobe | What belongs together inside, by use alone. A folder of several lobes is not one thing |
-| Two things side by side | They work with each other |
+| A ball | A file: its kind by colour, and by size what it offers |
+| The cloud round a ball | How many files use it |
+| [Density between two balls](holes-and-light.md#density-how-much-two-files-use-one-another) | How much they use one another: a thread for one name, a neck for twenty |
+| A ball that shines | The sun or the moon falls on it through a window: it has a way out. What stands beside it is lit by it |
+| A glass skin | A folder. Everything in it is seen through it, so many dots mean many files, and skins in skins mean depth |
+| Two things near each other | They use one another |
 | One above another | The upper uses the lower |
-| Light | How near a way out is |
-| Gold, on request | [What a change touched](holes-and-light.md#light-of-its-own-what-changed), from the building's window down to the file |
+| A thin line | One file uses another. Point at a folder, and its lines come forward, with a pin where each goes through the skin |
+| Gold | [What a change touched](holes-and-light.md#light-of-its-own-what-changed): every such file, at once, from anywhere |
+
+**Folders** lets go of all folders. Each file drifts to where its uses alone would have it, and what belongs together by use stands as one body, with what is tied to nothing round about. The same press brings the folders back. It is the picture that Flow gives today, as something one does and not as a second place to be in.
+
+![The same files with the folders let go: a few large groups joined by many lines, and small islands around them](without-folders.jpg)
+
+## Every distance is measured
+
+The second form packed each folder as tightly as it would go. That put tied files beside each other and made all gaps alike, so a gap said nothing. The owner missed "the many numerous 'gravities' which help separate these spheres and give them breathing room _using actual measurements_". `grow.ts` begins from the packing, in which nothing is tangled, and then lets these pull and push for three hundred steps:
+
+- **Two files that use one another** draw near, the nearer the more names they use of each other.
+- **Two that do not** keep half as much again between them.
+- **A folder** draws its own together, and moves as one body when what is in it is pulled from outside.
+- **Every skin takes its room.** Between two files there is space for each skin that lies between them, and more air between folders that hold folders. No skin goes through another.
+- **Users rise** above what they use.
+- **What a window leads to goes to that window,** what it uses stands behind it, and [what no window reaches is at the back](holes-and-light.md#what-stands-nearest-to-a-window).
+
+Asked of every file with at least one tie, by [`nearness.mts`](nearness.txt):
+
+| | Nearest is one it is tied to | One of the five nearest is | Gaps, from the 10th to the 90th in a hundred, against the middle one |
+| --- | ---: | ---: | --- |
+| **This repository,** Structure of today | 18% | 43% | 0.82 to 1.5 |
+| Flow of today | 21% | 56% | 0.61 to 2.1 |
+| second form, packed | 38% | 72% | 0.95 to 1.2 |
+| **third form** | **56%** | **71%** | 0.61 to 1.4 |
+| **third form, folders let go** | **72%** | **80%** | 0.63 to 1.3 |
+| **BlogEngine.NET,** packed | 31% | 56% | 0.95 to 1.3 |
+| third form | 39% | 58% | 0.99 to 1.4 |
+| folders let go | 77% | 87% | 0.78 to 1.1 |
+
+**What a distance does not say well** is *how much* two files use one another; [density says it](holes-and-light.md#density-how-much-two-files-use-one-another). By rank, more use goes with a shorter line only weakly: 0.22 here, where 1 would be always and 0 chance. Today's Explorer does no better (0.21 and 0.20). In BlogEngine.NET the gaps hardly differ at all, since most of its files are used by few. A file has many ties and can stand near only a few.
 
 ## What was asked, and where the trial has it
 
 | The owner's words | In the trial |
 | --- | --- |
-| "individually pops through membranes until it reaches the point of interest" (today) | A skin opens as it comes to fill the window, and only the one that is gone into. The rest stay closed |
+| "individually pops through membranes until it reaches the point of interest" (today) | A skin opens as it comes to fill the window, and only the one that is gone into |
 | "the absence of the remainder of its world feels a little wrong" (today) | The rest never leaves. It grows quiet the further in one is, and stays faintly behind the 2D map |
-| "The root most-common membrane to all members of the to-be-shown 2D local map could be known before arriving" (today) | It is. A walk goes to the skin that holds everything the next 2D map shows, and that skin is the last to open |
-| "warp the root membrane(s) such that they become the directories around the cards" (today) | [Its silhouette, dents and all, goes over into the outline](holes-and-light.md#a-skin-becomes-an-outline). Where no folder holds everything, the room's walls do |
-| "The transition is still harsh" (today) | Part of it was the light, and part of it a halt: [see below](#a-halt-looks-like-a-cut) |
-| "care more about lighting continuity" (today) | [Light handed down from the sky through the windows from skin to skin](holes-and-light.md#light-handed-down); the way in gets darker all along, and not at its end |
+| "a person can see the whole microorganism at once" (today, afternoon) | Every file is seen from the moment the building opens |
+| "allow me to take it at my own pace" (today, afternoon) | A trip is a story: a card with a sentence, Back and Next, and the arrow keys. Nothing goes on by itself, and one may walk about between two steps |
+| "harder … to see which actual files changed" (today, afternoon) | Changed files are gold balls through every skin, with their names in a list |
+| "warp the root membrane(s) such that they become the directories around the cards" (today) | [Its silhouette, dents and all, goes over into the outline](holes-and-light.md#a-skin-becomes-an-outline) |
+| "care more about lighting continuity" (today) | [Light handed down from the sky through the windows from skin to skin](holes-and-light.md#light-handed-down) |
 | "the membrane in one must mean the same thing as a membrane in the other" ([Dec 28](../../../2026-12-28/2026-12-28.1.md)) | One folder is one skin and becomes one outline, by its path |
-| "the most direct directories around those nodes would draw first, and then the common directories" ([Oct 3](../../../../10/2026-10-03/2026-10-03.1.record.md)) | The innermost skins go flat first and the common one last; the other way round on leaving |
-| "where the other nodes all finally reappear, and then rewrap membranes on my way out" (today) | The same way back, by wheel, by Escape or by the walk |
-| "creating 3D imposters over and over, wrapping them at each bubble layer" ([Dec 12](../../../2026-12-12/2026-12-12.1.record.md)) | Every folder is packed once from its files up, before anything is looked at. A file is a flat disc shaded as a ball |
+| "creating 3D imposters over and over, wrapping them at each bubble layer" ([Dec 12](../../../2026-12-12/2026-12-12.1.record.md)) | A file is a flat disc shaded as a ball, so all of them can be drawn always. A skin is a surface, worked out once |
 
-## What a stranger made of it
+## Fifteen months in one room
 
-A fresh agent that knew nothing of the page used it by mouse and by looking at 37 pictures, before the last changes. It is an agent and no colleague, and the owner has [good reason to doubt](../../../../../../Memory/owner.md#how-they-work-with-an-agent) what an agent finds easy.
+`Zoom-in-History.html` holds this repository on 37 days, about one a week, from October 16, 2025 to today. In the second form all days shared one arrangement and nothing ever moved, which I had praised as calm. It also meant that a codebase could not change its shape. Now **each day grows out of the day before:** a file stays where it stood, a new one comes in beside what it uses, and the pulls and pushes run on for a while. The old skins fade as the new ones come. On a middle day a file moves 3.6 percent of the picture's width.
 
-- **Read without being told:** skins are folders in folders (sure, once names came); holes are ways to other folders (more likely than not); larger is more. It named the same groups inside `client` that the lobes are meant to show, "[e]mpty space and the bulges of the outer skin made me see them", and added: "I cannot say why they belong together."
-- **Not read:** the waist between two lumps, and brightness, which "told me nothing about the code".
-- **Pointing at a folder decided it:** "Yes, this changed the holes: each is one partner."
-- **What was wrong, and is mended:** the dots at the ends of lines sat now on one side and now on the other, so that no direction could be read. A line now has a point, always at the thing that is used. Ends had no names; now each has one, and where a line leaves the window the name stands at the edge. The two columns of the small panel had no words. Folders beside the way opened by themselves. With a 2D map in front, the path at the top left out the folders of its file. The panel had no cross.
-- **What was wrong, and is not:** `explorer`, `src` and `client` are nearly as large as one another, so three notches go through all three.
+- Gold is what came or changed since the day before, file by file.
+- **Folders** works here, too: the same fifteen months as groups by use.
+- **The building grows with what it holds,** in eighths of the largest it ever is, on the ground where it stands. It gives way only when a quarter of it would be empty, so the walls stand still on 32 of 36 steps. Seen from the World Map, that is a history of the board with one building in it. With several, a building that grows needs room that its neighbours have; the owner has called this "always just … a dream" with "tons of 'gotchas'", and it is not tried.
+
+[How it stands beside the histories of today's Explorer](../old-and-new/README.md).
+
+The same payment through five systems, step by step: [the way through the estate](the-way-through-the-estate.jpg). And [what a day changed](what-changed.jpg).
+
+## What a stranger made of the second form
+
+A fresh agent that knew nothing of the page used it by mouse and by looking at 37 pictures. It is an agent and no colleague, and the owner has [good reason to doubt](../../../../../../Memory/owner.md#how-they-work-with-an-agent) what an agent finds easy. It read skins as folders and holes as ways to other folders. What it could **not** read was the waist between two lumps, and brightness, which "told me nothing about the code". Neither it nor I said that something was missing: whoever has not seen the old picture cannot. The third form has not been shown to a stranger.
 
 ## A halt looks like a cut
 
@@ -67,39 +100,13 @@ What is left on the whole trip is one of 50 to 90 ms while a map is being read. 
 
 The page now says `data-server-no-reload` on its body, which that extension respects. With the extension's own script: one change in the workspace, two loads before, one now. The Explorer's own pages never had this, since they let no foreign script run.
 
-## How a folder is packed
-
-`nest.ts`, once for each folder, from the innermost out:
-
-1. Every body starts at a place that comes from its name alone.
-2. Small at first, so that they can pass one another, the bodies go to what they are tied to; then they grow to their own size.
-3. What is tied to things outside the folder goes toward its rim.
-4. Where a folder lies over several of the clouds that use alone makes (`inspect --communities`), each share is packed by itself, and the lumps are brought together until they nearly touch.
-5. At last every folder turns as one body until what is in it faces what it is tied to elsewhere, users stand above what they use, and ways out face their windows.
-
-[What that is worth](../structure-and-flow/README.md#measured), [how steady it is](steady.txt), and [what one arrangement for a whole history costs](through-time.txt).
-
 ## Wrong turns
 
-- The first form opened a file's own ball like a porthole onto its 2D map. The owner, before it was ever run: "hopefully what you're really envisioning is continuity of membrane(s), no?" They were right. A file's ball does not hold its neighbours, so the porthole said something the code does not say.
-- Bodies set down one after another, each beside what it is most tied to, stood as well as now and were restless: one file less moved the middle one by 4 to 13 percent of the picture's width.
+- The first form opened a file's own ball like a porthole onto its 2D map. The owner, before it was ever run: "hopefully what you're really envisioning is continuity of membrane(s), no?" A file's ball does not hold its neighbours, so the porthole said something the code does not say.
+- Solid skins with holes in them, square and round, and panes in the windows. [What was wrong with them](holes-and-light.md#what-the-owner-said-of-the-holes).
+- One arrangement for a whole history, in which nothing moved, and nothing could be seen to grow.
+- **A measure that the picture had been made for.** "Is the nearest file a tied one?" is passed by equal gaps as well as by measured ones, and I had counted every tie as one, however often it was used. It could not see what was missing.
 - Light as it would really be made a white room. An eye that gets used to the dark must be told how dark a room should look.
-- Holes with broad bright rims on skin within skin were a net of white bands. Now a rim is thin, and an open skin's rims are faint.
-
-## Fifteen months in one room
-
-![Six moments of this repository. On the left the whole room on November 22, 2025, on November 22, 2026 and today, with a ball named .mdmd that is by far the largest and then gone. On the right the folder packages on November 2, 2025 with server, shared and extension, on December 7 with scripts between them, and on October 18, 2026 with explorer, engine and generator in other places](fifteen-months.jpg)
-
-`Zoom-in-History.html` holds this repository on 37 days, about one a week, from its first commit on October 16, 2025 to today: 6,166 files that ever stood on one of them, packed together once. Press play or pull the slider. **Nothing moves.** Files come out of their place and go back into it, each skin is as large as what is in it that day, and gold is what came or changed since the day before, the more of a folder the brighter.
-
-What I saw in it, without having looked for it:
-
-- One folder, the documents that were once written for every file, was larger than all the rest together, for more than a year, and left within a week in December.
-- `packages` was `server`, `shared` and `extension` to begin with. In October 2026 `engine`, `explorer` and `generator` came up in other places, and the old ones went. One product took another's place, and one sees it because the places did not move.
-
-[What one arrangement for all days costs](../structure-and-flow/README.md#measured) had been measured before: nothing in who stands beside whom, and some empty room.
-
-A step takes 12 to 131 ms at once and then runs at full pace. Not in it: the 2D maps of a day, and lines that came or went.
 
 ## What holds everything a 2D map shows
 
@@ -115,44 +122,34 @@ For 570 files (29%) it is the whole repository, often because one document names
 
 ## What it costs
 
-On this machine with its graphics card, window 1600 × 900:
+On this machine with its graphics card:
 
-- Packing all 2,171 files: about a second, once, when the page is made. DNN Platform, with 10,854 files, takes four and a half.
-- Working out every skin: 3 seconds of work in the browser, in small pieces while nobody moves (0.3 in the estate). Each is first made roughly, for afar, so that all of them stand within a moment.
-- By wheel, 14 notches in and 16 out: 60 pictures a second, the longest took 33 ms. In DNN Platform 51 a second, the longest 183.
-- On a trip of 14 seconds: 60 a second, the longest 50 ms, while the next 2D map is laid out.
-- A trip can begin after 4 to 6 seconds, mostly because the page loads the whole built Explorer twice in frames, which the product would not.
-
-**Without any graphics card,** where the processor draws every picture: 6 to 7 pictures a second in this repository and 8 to 9 in the payments estate. The page then draws a third as fine while something moves and gives up the smoothing of edges, and it is as fine as it can be once it rests. Before that it was 4. That is the worst there is: a poor laptop has a small graphics card, which none of us has here to measure. The Explorer of today leaves its 3D room out where one picture takes too long, and the same rule can hold for this.
-
-## What was learned
-
-- **Nothing may be laid out while one looks.** The room of today releases a folder's files into moving physics when it opens. Here each stands where it always stood, so a place can be learned.
-- **The wheel must always lead into something.** Zooming to the bare point under the pointer took the hand into empty space within 13 notches. Now it goes to what is pointed at, or to the nearest thing, and brings it to the middle.
-- **The lens is long from afar and wide inside.** From afar the board looks nearly as today; inside there is depth. "Flat lens" in the corner takes the depth away, for comparison.
-- **What cannot be seen must not hide anything.** Files that had almost faded still stood before the skins behind them and cut dark specks into them.
+- **Arranging** this repository's 2,171 files takes about eight seconds, once, when the page is made, and as long again without folders. That is too slow for a scan of a large codebase as it stands: BlogEngine.NET, 2,248 files, took 16. The Explorer's own forces have faster code to borrow.
+- **Working out the skins** takes four to five seconds beside the page, by up to six helpers, while one can already move. In the history the skins of a day are there after about 0.6 seconds.
+- **By hand and on a trip,** 1600 × 900: 60 pictures a second; the longest took 125 ms, while a 2D map was being read.
+- **Without any graphics card:** about 4 pictures a second inside the building, where the second form had 6 to 7. That is what glass costs: every file is drawn, and every skin is looked through. A machine without a card would want fewer skins.
 
 ## What it does not do
 
-- It is a page of its own: no search, no history, no keyboard way through the scene.
+- It is a page of its own: no search, no keyboard way through the scene, and in the history no 2D maps.
+- **A file cannot be dragged.** The owner would rather have it and can live without it; files with true sunlight on them may have to stay put. The pulls and pushes are there, so it can be tried.
 - A folder that holds a single file has no skin of its own. Three of the estate's 38 files stand outside every system of its board and are not in the scene.
-- `tests` fills most of this repository's building, because it holds more than half of the files.
-- Only this machine was measured, with its graphics card and without. The page has not been tried on a touch screen.
+- Only this machine was measured. The page has not been tried on a touch screen.
 
 ## To make it again
 
 ```bash
 npx tsx prepare.mts <a built Explorer's explorer-data.json> scene.json [a folder to leave out of the front window]
 node frame.mjs <a one-file Explorer.html> Zoom-in-Map.html
-echo '{"page":"Zoom-in-Map.html","trips":[{"name":"A trip","stops":["path/of/a/file.ts","home"]}],"changed":{"name":"December 30","files":["path/of/a/file.ts"]}}' > trips.json
+echo '{"page":"Zoom-in-Map.html","trips":[{"name":"A trip","stops":[{"file":"path/of/a/file.ts","words":"What to see here."}]}],"changed":{"name":"December 30","files":["path/of/a/file.ts"]}}' > trips.json
 node build.mjs scene.json trips.json Zoom-in.html
 ```
 
-For a history, `days.mts` makes one scan of all its days first, and `prepare.mts` packs that:
+For a history, `days.mts` makes one scan of all its days first, and `prepare.mts` arranges day after day and writes the places into `days.json`:
 
 ```bash
 npx tsx days.mts history.fpk <a built Explorer's explorer-data.json> 60 all-days.json days.json
-npx tsx prepare.mts all-days.json scene.json && node build.mjs scene.json days.json Zoom-in-History.html
+npx tsx prepare.mts all-days.json scene.json tests/ days.json && node build.mjs scene.json days.json Zoom-in-History.html
 ```
 
-`nest.ts` packs, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `steady.mts`, `through-time.mts`, `whole.mts` and `pace.mjs` measure.
+`measures.ts` reads what is measured, `nest.ts` packs, `grow.ts` lets the measures pull and push, `skins.ts` works out skins, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `outward.mts`, `whole.mts` and `pace.mjs` measure; `steady.mts` and `through-time.mts` measured the packing of the second form.

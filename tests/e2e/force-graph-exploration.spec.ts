@@ -228,3 +228,18 @@ for (const groupWrappers of ["skin", "off"] as const) {
     expect((await renderedNodes(page)).map(node => node.id).sort(), "local membership returns after withdrawing only the root opening").toEqual(local);
   });
 }
+
+test("a tree many folders deep, opened whole, stands in sight with skins as without", async ({ page }) => {
+  // Each open folder kept twice the room of the one in it, so that twelve levels of them threw the files 90,000 units
+  // out and the room was gone (from November 8, seen once the board lay round the room, found 2026-12-30).
+  test.setTimeout(90_000);
+  await observeGraph(page);
+  const reach: number[] = [];
+  for (const groupWrappers of ["off", "skin"] as const) {
+    await page.goto(`/?s=${linkCode({ start: "room", room: "structure", held: ["."], settings: { forceGraph: { groupWrappers } } })}`);
+    const files = (await loadGraph(page, "/")).nodes.length;
+    await expect.poll(async () => (await renderedNodes(page)).length, { timeout: 30_000 }).toBeGreaterThan(files);
+    reach.push(Math.max(...(await renderedNodes(page)).map(({ world: { x, y, z } }) => Math.hypot(x, y, z))));
+  }
+  expect(reach[1]).toBeLessThan(3 * reach[0]);
+});

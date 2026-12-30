@@ -3,7 +3,8 @@
  * @description The light of the trial, worked out once, since nothing in it moves. The sky and the ground outside come in by
  * a system's windows and light its room. What reaches a folder's skin is handed on to what is in it, less what the skin and
  * its neighbours keep, and so on inward. What gives light of its own, a file with a way out, is handed the other way, so
- * that every skin round it glows a little and one sees from outside that there is something in it. Plain arithmetic.
+ * that every skin round it glows a little and one sees from outside that there is something in it. And every file gives a
+ * little in its own colour, so that many together are bright, and what stands beside them is lit by them. Plain arithmetic.
  */
 export type Rgb = [number, number, number];
 export type Point = [number, number, number];
@@ -13,7 +14,7 @@ export interface Lit { all: Rgb; side: Rgb; way: Point }
  * A window: a neighbour's way in, or our way out to it, on the wall that faces it. Square where others call in and round
  * where we call out, the shapes the two have on every map; a pane for each thing behind it. `out` points away from the room, and `to` names who is there: nobody on the board, or several where a wall has no room for one each.
  */
-export interface Window { at: Point; out: Point; wide: number; high: number; round: boolean; count: number; panes: number; files: string[]; to: string[] }
+export interface Window { at: Point; out: Point; wide: number; high: number; round: boolean; count: number; /** Of these, how many come in, and how many go out. */ ins: number; outs: number; panes: number; files: string[]; to: string[] }
 /**
  * How large a window is, as shares of its wall's shorter side. One way is a hole whose shape can still be told, and pressed,
  * when the building stands no larger than a hand's breadth; four hundred and more never open a wall by more than half its
@@ -36,14 +37,24 @@ const clamp = (v: number): number => Math.max(0, Math.min(1, v)), smooth = (a: n
 export const lightness = (c: Rgb): number => 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2];
 /** What a skin lets through, and what a folder and a file that stand in the light's way keep of it. */
 const PASS = 0.90, KEEPS = 0.34, FILE_KEEPS = 0.72;
+/**
+ * What there is where nothing comes in and nothing stands below: a system without a window and without a package. No room is
+ * darker, and in this one the files must still find each other by the little light each has of its own.
+ */
+const DARKEST: Rgb = [0.0020, 0.0022, 0.0027];
+/** As far as an eye opens. Past that a dark room stays dark: how dark says how little it has to do with anything else. */
+export const WIDEST = 0.017;
 /** How strongly a file with a way out shines, how strongly the light bounces about in a room, and how much a window lets in. */
-const SHINE = 2.6, BOUNCE = 1.5, PANE = 2.4;
+const SHINE = 7, BOUNCE = 1.5, PANE = 2.4;
+/** How much each file gives of its own, how much of that reaches what stands beside it, and how much the walls. */
+export const PALE: Rgb = [0.30, 1.0, 0.78]; // The light of what a system stands on: like that of things deep down, and of no kind of file.
+const EMIT = 0.026, NEAR = 1.9, LAMP = 0.16;
 
-export interface Room { middle: Point; half: Point; round: boolean; windows: { window: Window; sky: Rgb; ground: Rgb }[]; about: Rgb; bodies: Body[] }
+export interface Room { middle: Point; half: Point; round: boolean; windows: { window: Window; sky: Rgb; ground: Rgb }[]; about: Rgb; bodies: Body[]; /** What gives light in the room itself, as its walls see it. */ lamps: Body[] }
 
 /** A room and what comes in by its windows: the sky above, the coloured ground of its region below, less what its neighbours hide. */
 export function openRoom(middle: Point, half: Point, round: boolean, windows: readonly Window[], floor: Rgb, neighbours: readonly Neighbour[], sky: Sky, bodies: Body[]): Room {
-  let about: Rgb = [0.012, 0.013, 0.016];
+  let about: Rgb = [...DARKEST];
   const seen = windows.map(window => {
     let above = sky.sky, hidden = 0;
     for (const { at, size, colour } of neighbours) {
@@ -54,7 +65,7 @@ export function openRoom(middle: Point, half: Point, round: boolean, windows: re
     about = add(about, add(times(pane.sky, 0.5), pane.ground, 0.5), BOUNCE * window.wide * window.high / (8 * (half[0] * half[1] + half[1] * half[2] + half[0] * half[2])) * 1.4); void hidden;
     return pane;
   });
-  return { middle, half, round, windows: seen, about, bodies };
+  return { middle, half, round, windows: seen, about, bodies, lamps: [] };
 }
 
 /** What reaches a place in a room, facing any way or, with `normal`, one way. `not` is a body one is in, which hides nothing from it. */
@@ -69,7 +80,15 @@ export function reaches(room: Room, p: Point, normal: Point | null, not: Body | 
     const area = window.wide * window.high * PANE, up = clamp(0.5 + 0.9 * d[1] / far), part = area * out * face * through / (Math.PI * far * far + area), light = add(times(sky, up), ground, 1 - up);
     side = add(side, light, part); const k = lightness(light) * part; way[0] += d[0] / far * k; way[1] += d[1] / far * k; way[2] += d[2] / far * k;
   }
+  if (normal) for (const lamp of room.lamps) { const d: Point = [lamp.at[0] - p[0], lamp.at[1] - p[1], lamp.at[2] - p[2]], far2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, face = (d[0] * normal[0] + d[1] * normal[1] + d[2] * normal[2]) / Math.sqrt(far2); if (face > 0) side = add(side, lamp.glow, LAMP * face * lamp.r ** 2 / (far2 + lamp.r ** 2)); }
   const l = Math.hypot(...way) || 1; return { all: room.about, side, way: [way[0] / l, way[1] / l, way[2] / l] };
+}
+
+/** What a body gets of the light that those beside it give, and from which side. */
+export function beside(unit: Body, others: readonly Body[]): { near: Rgb; from: Point } {
+  let near: Rgb = [0, 0, 0]; const from: Point = [0, 0, 0];
+  for (const other of others) { if (other === unit || lightness(other.glow) < 0.002) continue; const d: Point = [other.at[0] - unit.at[0], other.at[1] - unit.at[1], other.at[2] - unit.at[2]], far = Math.hypot(...d) || 1e-6, k = Math.min(1, (other.r / far) ** 2) * NEAR; if (k < 0.002) continue; near = add(near, other.glow, k); const w = k * lightness(other.glow); for (const i of [0, 1, 2]) from[i] += d[i] / far * w; }
+  return { near, from };
 }
 
 /** The glow of what is in a body, as its skin shows it. */
@@ -82,18 +101,19 @@ export function glowOf(body: Body): Rgb {
 export function handDown(body: Body): void {
   const { all, side, way } = body.lit;
   for (const unit of body.inner) {
-    let through = 1, open = 1, near: Rgb = [0, 0, 0]; const from: Point = [0, 0, 0];
+    let through = 1, open = 1; const { near, from } = beside(unit, body.inner);
     for (const other of body.inner) {
       if (other === unit) continue;
       const d: Point = [other.at[0] - unit.at[0], other.at[1] - unit.at[1], other.at[2] - unit.at[2]], far2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, far = Math.sqrt(far2) || 1e-6, along = d[0] * way[0] + d[1] * way[1] + d[2] * way[2];
       if (along > 0) through *= 1 - (other.file ? FILE_KEEPS : KEEPS) * smooth(other.r * 1.25, other.r * 0.45, Math.sqrt(Math.max(0, far2 - along * along)));
       open *= 1 - (other.file ? 0.62 : 0.32) * (1 - Math.sqrt(1 - Math.min(0.98, (other.r / far) ** 2)));
-      const k = Math.min(1, (other.r / far) ** 2) * 1.1; if (k > 0.002 && lightness(other.glow) > 0.002) { near = add(near, other.glow, k); const w = k * lightness(other.glow); from[0] += d[0] / far * w; from[1] += d[1] / far * w; from[2] += d[2] / far * w; }
     }
     const own = lightness(side) * PASS * through, w: Point = [way[0] * own + from[0], way[1] * own + from[1], way[2] * own + from[2]], l = Math.hypot(...w) || 1;
     unit.lit = { all: times(all, PASS * (0.30 + 0.70 * open)), side: add(times(side, PASS * through), near), way: [w[0] / l, w[1] / l, w[2] / l] };
     if (!unit.file) handDown(unit);
   }
 }
-/** What a sunlit file gives off: the same sun that fills its room, so it goes with how light the room is. */
-export const shine = (sky: Sky, room: Room, depth: number): Rgb => times(sky.sun, SHINE * lightness(room.about) / Math.max(0.01, lightness(sky.sun)) * 0.94 ** depth);
+/** What every file gives off, in its own colour, less of it the lighter its room is to begin with. */
+export const own = (colour: Rgb): Rgb => times(add(times(colour, 0.7), [0.3, 0.3, 0.3]), EMIT);
+/** What a file gives back that the sun or the moon falls on: it takes the light and shines with it in its own colour, as fluorescent things do. */
+export const shine = (sky: Sky, room: Room, depth: number, colour: Rgb): Rgb => add(times(sky.sun, 0.45), colour, 0.55 * lightness(sky.sun) / Math.max(0.05, lightness(colour))).map(v => v * SHINE * lightness(room.about) / Math.max(0.01, lightness(sky.sun)) * 0.94 ** depth) as Rgb;

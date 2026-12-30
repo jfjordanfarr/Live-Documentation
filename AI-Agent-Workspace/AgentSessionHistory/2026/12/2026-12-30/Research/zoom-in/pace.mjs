@@ -11,6 +11,6 @@ console.log(process.argv[2], soft ? "software" : "graphics card", "| skins worke
 await p.waitForTimeout(1200);
 const watch = () => p.evaluate(() => { window.gaps = []; let last = performance.now(); const f = n => { window.gaps.push(n - last); last = n; window.raf = requestAnimationFrame(f); }; window.raf = requestAnimationFrame(f); });
 const tell = async name => { const g = (await p.evaluate(() => { cancelAnimationFrame(window.raf); return window.gaps; })).slice(1).sort((a, b) => a - b); console.log(" ", name, "frames", g.length, "median", g[g.length >> 1]?.toFixed(1), "p95", g[Math.floor(g.length * .95)]?.toFixed(1), "worst", g.at(-1)?.toFixed(0), "over 34 ms:", g.filter(x => x > 34).length); };
-await watch(); await p.click("#trips button"); await p.waitForTimeout(16000); await tell("trip, 16 s"); await p.click("#home"); await p.waitForTimeout(3500);
+await watch(); await p.click("#trips button"); await p.waitForTimeout(7000); await tell("first step of a trip, 7 s"); await p.click("#home"); await p.waitForTimeout(3500);
 await p.mouse.move(470, 150); await watch(); for (let i = 0; i < 24; i++) { await p.mouse.wheel(0, -100); await p.waitForTimeout(110); } await p.waitForTimeout(500); for (let i = 0; i < 26; i++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(110); } await tell("wheel in 24 and out 26");
 console.log(errors.slice(0, 3)); await b.close();

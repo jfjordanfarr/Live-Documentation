@@ -6,7 +6,7 @@
 import { AdditiveBlending, BackSide, Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from "three";
 
 /** What every material reads: how wide the eye stands open, how far off the place looked at is, how much of the room still comes through the skins one has gone into, and how far what changed has been made to shine. */
-export const eyeOpen = { value: 1 }, glare = { value: 1 }, near = { value: 1 }, sunColour = { value: new Vector3(1, 0.9, 0.7) }, sunFrom = { value: new Vector3(-0.5, 0.8, 0.3) }, through = { value: 1 }, change = { value: 0 };
+export const eyeOpen = { value: 1 }, glare = { value: 1 }, near = { value: 1 }, sunColour = { value: new Vector3(1, 0.9, 0.7) }, sunFrom = { value: new Vector3(-0.5, 0.8, 0.3) }, through = { value: 1 }, change = { value: 0 }, /** How large a file is drawn at least, in the world's measure at arm's length: one that is there is seen. */ least = { value: 0 }, /** How much larger still one that changed is, as long as they are few. */ swell = { value: 1.5 };
 const FADE = "float veil(float depth, float near){ return smoothstep(near * .30, near * .62, depth); }", EYE = "uniform float uEye; vec3 seen(vec3 c){ return 1. - exp(-uEye * 2.1 * c); }", OUT = "#include <colorspace_fragment>\n",
   // What changed gives light of its own, in the one colour that change has on every map. It adds to what the eye sees already, and never more than there is room for.
   GOLD = "uniform float uChange; vec3 lit(vec3 c, float gold){ return 1. - (1. - c) * (1. - vec3(1., .78, .06) * min(1., gold * uChange)); }";
@@ -48,41 +48,78 @@ export const walls = (light: unknown, half: Vector3, round: boolean, holes: Hole
       gl_FragColor = vec4(lit(seen(c * uThrough), gold * uThrough * uThrough), 1. - gap);\n${OUT} }` });
 
 /** The files: each two triangles that face the eye, shaded as a ball in the light that reaches it. Those that have nearly gone are drawn apart, since what cannot be seen must not hide what stands behind it. */
-export const balls = (faint: boolean): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: !faint, uniforms: { uFaint: { value: faint ? 1 : 0 }, uNear: near, uEye: eyeOpen, uSunny: sunColour, uChange: change },
-  vertexShader: `uniform float uFaint, uNear; ${FADE} attribute vec4 where; attribute vec4 tone; attribute vec4 all; attribute vec3 one; attribute vec4 way; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep;
-    void main(){ vAt = position.xy; vTone = tone; vAll = all; vOne = one; vWay = mat3(viewMatrix) * way.xyz; vGold = way.w; vec4 mid = modelViewMatrix * vec4(where.xyz, 1.); vDeep = -mid.z; mid.xy += position.xy * where.w * 1.03; gl_Position = projectionMatrix * mid; float shown = tone.a * veil(vDeep, uNear); if (shown < .012 || (shown < .6) != (uFaint > .5)) gl_Position = vec4(2., 2., 2., 1.); }`,
+export const balls = (faint: boolean): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: !faint, uniforms: { uFaint: { value: faint ? 1 : 0 }, uNear: near, uEye: eyeOpen, uSunny: sunColour, uChange: change, uLeast: least, uSwell: swell },
+  vertexShader: `uniform float uFaint, uNear, uLeast, uSwell, uChange; ${FADE} attribute vec4 where; attribute vec4 tone; attribute vec4 all; attribute vec3 one; attribute vec4 way; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep;
+    void main(){ vAt = position.xy; vTone = tone; vAll = all; vOne = one; vWay = mat3(viewMatrix) * way.xyz; vGold = way.w; vec4 mid = modelViewMatrix * vec4(where.xyz, 1.); vDeep = -mid.z; float r = where.w > 0. ? max(where.w, uLeast * vDeep * (1. + uSwell * vGold * uChange)) : 0.; mid.xy += position.xy * r * 1.03; gl_Position = projectionMatrix * mid; float shown = tone.a * veil(vDeep, uNear); if (shown < .012 || (shown < .6) != (uFaint > .5)) gl_Position = vec4(2., 2., 2., 1.); }`,
   fragmentShader: `uniform float uNear; uniform vec3 uSunny; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep; ${FADE} ${EYE} ${GOLD}
     void main(){ float rr = dot(vAt, vAt); if (rr > 1.) discard; vec3 n = vec3(vAt, sqrt(1. - rr)); float edge = smoothstep(1., 1. - max(.02, fwidth(rr) * 1.6), rr), turn = dot(n, vWay), wrap = clamp(.42 + .58 * turn, 0., 1.);
-      vec3 light = vAll.rgb * (.75 + .25 * n.y) + vOne * wrap * wrap * 1.35, c = vTone.rgb * light + vOne * pow(max(0., dot(reflect(vec3(0., 0., -1.), n), vWay)), 14.) * .30;
-      vec3 sunlit = (vTone.rgb * uSunny * 1.38 + uSunny * .03) * (.38 + .74 * wrap) + uSunny * pow(wrap, 7.) * .07;
-      float a = vTone.a * edge * veil(vDeep, uNear); if (a < .01) discard; gl_FragColor = vec4(lit(mix(seen(c), max(seen(c), sunlit), vAll.w) * (1. - .85 * vGold * uChange), vGold * (.62 + .38 * n.z)), a);\n${OUT} }` });
+      vec3 light = vAll.rgb * (1.15 + .3 * n.y) + vOne * wrap * wrap * 1.35, c = vTone.rgb * light + vOne * pow(max(0., dot(reflect(vec3(0., 0., -1.), n), vWay)), 14.) * .30;
+      // What the sun or the moon falls on takes the light and shines with it in its own colour, by day and by night.
+      vec3 sunlit = mix(vTone.rgb, vec3(1.), .14) * 1.10 * (.86 + .22 * wrap) + uSunny * pow(wrap, 5.) * .16;
+      // What stands farther off in the room is a little dimmer, so that near and far are told apart at rest.
+      float far = mix(1., .58, smoothstep(.82, 1.45, vDeep / uNear)); c *= far;
+      float a = vTone.a * edge * veil(vDeep, uNear); if (a < .01) discard; vec3 own = vTone.rgb * (.44 + .30 * n.z + .18 * max(0., n.y)) * far; 
+      // It is seen by its own colour, and on the side toward a light by that light as well: what stands beside something that shines says so.
+      vec3 fromSide = seen(mix(vTone.rgb, vec3(1.), .22) * vOne * smoothstep(.35, 1., wrap) * 2.2); own = 1. - (1. - min(own, vec3(.98))) * (1. - fromSide * far); gl_FragColor = vec4(lit(mix(max(seen(c), own), max(seen(c), sunlit), vAll.w) * (1. - .85 * vGold * uChange), vGold * (.62 + .38 * n.z)), a);\n${OUT} }` });
 
-/** How many pores a skin can have: one for each neighbour and direction, the largest first. */
+/** The cloud round a file, as wide and as dense as many others use it: size is what a file offers, and this is what is asked of it. */
+export const clouds = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNear: near, uEye: eyeOpen, uChange: change },
+  vertexShader: `uniform float uNear; ${FADE} attribute vec4 where; attribute vec4 tone; attribute vec4 all; attribute vec3 one; attribute float halo; attribute vec4 way; varying vec2 vAt; varying float vIn; varying float vMuch; varying vec3 vLight; varying vec3 vTone; varying float vGold; varying float vShine;
+    void main(){ vAt = position.xy; float beam = all.w * where.w * .9, reach = max(halo, beam), wide = where.w + reach * 1.7; vShine = all.w; vIn = where.w / max(1e-4, wide); vGold = way.w; vTone = tone.rgb; vLight = all.rgb + one * .6; vec4 mid = modelViewMatrix * vec4(where.xyz, 1.); vMuch = min(1., reach / max(1e-4, where.w + reach) * 1.7) * tone.a * veil(-mid.z, uNear); mid.xy += position.xy * wide; gl_Position = projectionMatrix * mid; if (reach < 1e-4 || where.w < 1e-4 || vMuch < .02) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: `uniform float uChange; varying vec2 vAt; varying float vIn; varying float vMuch; varying vec3 vLight; varying vec3 vTone; varying float vGold; varying float vShine; ${EYE}
+    void main(){ float d = length(vAt); if (d > 1.) discard; float out1 = clamp((d - vIn) / max(1e-3, 1. - vIn), 0., 1.), a = pow(1. - out1, 2.4) * vMuch * mix(.17, .50, vShine) * (1. - .75 * uChange * (1. - vGold)); gl_FragColor = vec4(mix(seen((mix(vTone, vec3(.62, .78, 1.), .30) * .9) * vLight * 1.2), mix(vTone, vec3(1.), .12), vShine), a);\n${OUT} }` });
+
+/** The ties between files, each a thin line, as faint as `uStrength` and as what it joins. */
+export const web = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uStrength: { value: 0.1 }, uNear: near }, vertexShader: `uniform float uNear; ${FADE} attribute float seen; varying float vSeen; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vSeen = seen * veil(-mv.z, uNear); gl_Position = projectionMatrix * mv; }`, fragmentShader: `uniform float uStrength; varying float vSeen; void main(){ gl_FragColor = vec4(.66, .76, .90, vSeen * uStrength);\n${OUT} }` });
+
+/**
+ * The density between two files that use one another: as thick as they do. Of one name it is a thin thread drawn out from
+ * either side and nearly gone in the middle, of twenty a neck as wide as the files. It thins with the way it has to go.
+ */
+export const bonds = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNear: near, uChange: change, uPixel: least },
+  vertexShader: `uniform float uNear, uPixel; ${FADE} attribute vec4 a; attribute vec4 b; attribute vec3 toneA; attribute vec3 toneB; attribute vec3 how; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt;
+    void main(){ vec4 A = modelViewMatrix * vec4(a.xyz, 1.), B = modelViewMatrix * vec4(b.xyz, 1.); float t = position.x; vec4 mid = mix(A, B, t); vec2 d = B.xy / -B.z - A.xy / -A.z; vec2 dir = length(d) > 1e-6 ? normalize(d) : vec2(1., 0.); float small = min(a.w, b.w), gap = max(0., distance(a.xyz, b.xyz) - a.w - b.w), far = gap / (a.w + b.w);
+      vStrong = how.x; vWaist = mix(.10, .96, how.x) / (1. + .10 * far * (1. - .6 * how.x)); float wide = small * mix(.55, 1.30, how.x), pixel = uPixel * -mid.z, thin = wide * vWaist / pixel; wide = max(wide, pixel * how.x); mid.xy += vec2(-dir.y, dir.x) * position.y * wide; vT = t; vS = position.y; vTone = mix(toneA, toneB, t);
+      // How far from the middle of either file, in its own radius: a file's cloud begins at its rim.
+      vAt = vec4((mid.xy / mid.z * A.z - A.xy) / a.w, (mid.xy / mid.z * B.z - B.xy) / b.w);
+      vMuch = how.y * veil(-mid.z, uNear) / (1. + far * mix(.55, .06, how.x)) * smoothstep(.10, .55, thin + how.x * .4); gl_Position = projectionMatrix * mid; if (vMuch < .02 || small <= 0. || A.z > -1e-3 || B.z > -1e-3) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: `uniform float uChange; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt;
+    void main(){ if (dot(vAt.xy, vAt.xy) < .96 || dot(vAt.zw, vAt.zw) < .96) discard; float along = abs(2. * vT - 1.), wide = vWaist + (1. - vWaist) * pow(along, 2.6), d = abs(vS) / wide; if (d > 1.) discard; float dense = pow(1. - d * d, 1.4) * mix(mix(.10, 1., pow(along, 1.6)), 1., vStrong);
+      vec3 c = mix(vTone, vec3(.70, .82, 1.), .30) * (.62 + .38 * (1. - d)); gl_FragColor = vec4(c, dense * vMuch * mix(.34, .72, vStrong) * (1. - .70 * uChange));\n${OUT} }` });
+
+/**
+ * What a system stands on: threads that hang under its building, as on the World Map, and go on through the floor into the
+ * room, where they shine from below like lamps in a pool. One quad of many steps each, bent a little, no two alike.
+ */
+export const strands = (dark: Color, lightOf: Vector3): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uOpen: { value: 0 }, uOut: { value: 1 }, uFloor: { value: 0 }, uDrop: { value: 0 }, uDark: { value: dark }, uPale: { value: lightOf }, uEye: eyeOpen, uChange: change, uPixel: least },
+  vertexShader: `uniform float uFloor, uDrop, uPixel; attribute vec3 foot; attribute vec3 how; varying float vUp; varying float vS; varying float vMuch;
+    void main(){ float t = position.x, high = how.x, y = uFloor - uDrop * how.z + t * (uDrop * how.z + high); vUp = (y - uFloor) / max(1e-3, high); float up = max(0., vUp), sway = .10 * high; vec3 p = vec3(foot.x + sin(up * 3.1 + foot.z) * sway * up, y, foot.y + cos(up * 2.6 + foot.z * 1.7) * sway * up);
+      vec4 at = modelViewMatrix * vec4(p, 1.); float wide = max(how.y * mix(1., .55, up) * (up > 0. ? 3.2 : 1.), uPixel * -at.z * (up > 0. ? 2.6 : .8)); vec4 above = modelViewMatrix * vec4(p + vec3(0., 1., 0.), 1.); vec2 d = normalize(above.xy / -above.z - at.xy / -at.z + vec2(0., 1e-5)); at.xy += vec2(-d.y, d.x) * position.y * wide; vS = position.y; vMuch = how.z; gl_Position = projectionMatrix * at; }`,
+  fragmentShader: `uniform vec3 uDark, uPale; uniform float uOpen, uOut, uChange; varying float vUp; varying float vS; varying float vMuch;
+    void main(){ float s = abs(vS); if (vUp < 0.) { gl_FragColor = vec4(uDark, (1. - smoothstep(.55, 1., s)) * .9 * uOut); } else { float end = smoothstep(1., .90, vUp), core = smoothstep(.36, .12, s), glow = pow(max(0., 1. - s), 2.2); vec3 c = mix(uPale, vec3(1.), .55 * core) ; gl_FragColor = vec4(c, (core * .85 + glow * .38) * end * mix(.45, 1., vUp) * uOpen * (1. - .6 * uChange)); }\n${OUT} }` });
+
+/** How many neighbours of a folder are told apart, the most used first. */
 export const PORES = 12;
 /** The angles at which a skin's outline is kept while it warps. */
 export const RIM = 64;
-/** A folder's skin: lit from the side the light comes from, let through from behind, glowing where something in it has a way out. */
+/** A folder's skin: clear glass, seen by its rim, where it turns away from the eye. What is in it is seen through it, a little dimmer for each skin. */
 export const skin = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide,
   uniforms: { uNear: near, uEye: eyeOpen, uOpen: { value: 0 }, uShown: { value: 1 }, uHot: { value: 0 }, uAll: { value: new Vector3() }, uSide: { value: new Vector3() }, uWay: { value: new Vector3(0, 1, 0) }, uGlow: { value: new Vector3() }, uChange: change, uGold: { value: 0 },
-    uFlat: { value: 0 }, uDeep: { value: 1 }, uFrom: { value: new Vector4() }, uTo: { value: new Vector4() }, uRim: { value: new Float32Array(RIM).fill(1) }, uPore: { value: Array.from({ length: PORES }, () => new Vector4()) }, uKind: { value: new Float32Array(PORES) }, uPores: { value: 0 } },
+    uFlat: { value: 0 }, uDeep: { value: 1 }, uFrom: { value: new Vector4() }, uTo: { value: new Vector4() }, uRim: { value: new Float32Array(RIM).fill(1) } },
   // On its way to its outline on the 2D map a skin goes flat toward the eye. Each point keeps its bearing from the middle and
   // its share of the way out to the skin's own silhouette, so that the silhouette, dents and all, becomes the outline.
-  vertexShader: `uniform float uFlat, uDeep, uRim[${RIM}]; uniform vec4 uFrom, uTo; varying vec3 vN; varying vec3 vV; varying vec3 vFrom; varying float vDeep;
-    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vFrom = position;
+  vertexShader: `uniform float uFlat, uDeep, uRim[${RIM}]; uniform vec4 uFrom, uTo; varying vec3 vN; varying vec3 vV; varying float vDeep;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal;
       if (uFlat > 0.) { float z = max(1e-4, -mv.z); vec2 q = mv.xy / z * uDeep - uFrom.xy; float r = length(q), a = (atan(q.y, q.x) / 6.2831853 + .5) * ${RIM}., f = floor(a); int i = int(f) % ${RIM}; float rim = mix(uRim[i], uRim[(i + 1) % ${RIM}], a - f);
         vec2 d = r > 1e-6 ? q / r : vec2(1., 0.); float share = min(1., r / max(1e-6, rim)), out1 = min(uTo.z / max(1e-4, abs(d.x)), uTo.w / max(1e-4, abs(d.y)));
         vec2 to = mix(uFrom.xy + q, uTo.xy + d * share * out1, uFlat); float deep = mix(z, uDeep, uFlat); mv.xyz = vec3(to * deep / uDeep, -deep); vN = normalize(mix(normalize(vN), vec3(0., 0., 1.), uFlat * .55)); }
       vV = -mv.xyz; vDeep = -mv.z; gl_Position = projectionMatrix * mv; }`,
-  // A pore is a hole in the skin toward a neighbour that something in the folder is tied to: square where the neighbour comes in,
-  // round where one goes out to it, with a lit lip. Through it one sees what is behind, as through a window of a building.
-  fragmentShader: `uniform float uNear, uOpen, uShown, uHot, uFlat, uGold; uniform vec3 uAll, uSide, uWay, uGlow; uniform vec4 uPore[${PORES}]; uniform float uKind[${PORES}]; uniform int uPores; varying vec3 vN; varying vec3 vV; varying vec3 vFrom; varying float vDeep;
-    float pore(vec3 from){ float best = 9.; vec3 f = normalize(from); for (int i = 0; i < ${PORES}; i++) { if (i >= uPores) break; vec3 o = uPore[i].xyz; float d = dot(f, o); if (d < .2) continue; vec3 a = normalize(cross(abs(o.y) > .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.), o)), b = cross(o, a); vec2 q = vec2(dot(f, a), dot(f, b)) / d / uPore[i].w; best = min(best, uKind[i] > .5 ? length(q) : max(abs(q.x), abs(q.y))); } return best; }
+  fragmentShader: `uniform float uNear, uOpen, uShown, uHot, uFlat, uGold; uniform vec3 uAll, uSide, uWay, uGlow; varying vec3 vN; varying vec3 vV; varying float vDeep;
     ${FADE} ${EYE} ${GOLD}
-    void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), v = normalize(vV); float face = abs(dot(n, v)), rim = pow(1. - face, 2.4), wrap = clamp(.40 + .60 * dot(n, uWay), 0., 1.), behind = pow(max(0., dot(-v, uWay)), 3.);
-      vec3 light = uAll + uSide * (.10 + 1.15 * wrap * wrap), hue = vec3(.60, .70, .82), c = hue * (light * (.66 + 1.5 * rim) + uSide * behind * .5) + uGlow * (.25 + .35 * face) + hue * uHot * .06;
-      float shut = gl_FrontFacing ? mix(.965, .99, rim) : 0., open = .012 + rim * .34, at = pore(vFrom);
-      if (at < 1.2) { float w = fwidth(at), lip = smoothstep(1.13 + w, 1.10, at) * smoothstep(1. - w, 1., at), hole = smoothstep(1., 1. - w, at), clear = 1. - smoothstep(.0, .25, uFlat); shut *= 1. - .92 * hole; open *= 1. - .85 * hole * clear; float lit = lip * smoothstep(.45, .12, w) * clear * mix(gl_FrontFacing ? .9 : .2, .20, uOpen); shut = max(shut, lit); open = max(open, lit); c = mix(c, hue * (uAll * 1.7 + uSide * 1.3) + uGlow * .8, lip * .7); }
-      gl_FragColor = vec4(lit(seen(c), uGold * (gl_FrontFacing ? .14 + .60 * face * face : .10) * mix(1., .22, uOpen)), mix(shut, open, uOpen) * uShown * mix(veil(vDeep, uNear), 1., step(.001, uFlat)));\n${OUT} }` });
+    void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), v = normalize(vV); float face = abs(dot(n, v)), rim = pow(1. - face, 2.6), wrap = clamp(.40 + .60 * dot(n, uWay), 0., 1.), spark = gl_FrontFacing ? pow(max(0., dot(reflect(-v, n), uWay)), 28.) : 0.;
+      vec3 light = uAll + uSide * (.18 + 1.1 * wrap * wrap), hue = vec3(.66, .78, .92), c = hue * light * (.45 + 1.7 * rim) + uSide * spark * 1.6 + uGlow * .35 + hue * uHot * .10;
+      float shut = (gl_FrontFacing ? .012 + .60 * rim + .30 * spark : .006 + .10 * rim) + uHot * .05, open = .008 + rim * .20 + .08 * spark, far = mix(1., .55, smoothstep(.85, 1.5, vDeep / uNear));
+      gl_FragColor = vec4(lit(seen(c), uGold * .55 * rim * (gl_FrontFacing ? 1. : .4) * mix(1., .3, uOpen)), mix(shut, open, uOpen) * far * uShown * mix(veil(vDeep, uNear), 1., step(.001, uFlat)));\n${OUT} }` });
 
 /** The light in the air between a window and the file it falls on: as much of it as the eye looks through, less the further from the window. */
 export const shaft = (planes: readonly Vector4[], from: Vector3, to: Vector3, wide: number): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: BackSide, blending: AdditiveBlending, uniforms: { uSunny: sunColour, uShown: { value: 0 }, uPlane: { value: planes }, uFrom: { value: from }, uTo: { value: to }, uWide: { value: wide } },
