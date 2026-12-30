@@ -12,7 +12,7 @@ import { autoPlace, placePiece, rectAround, unitsToPixels, type Placed } from ".
 import { packFolder, turnFolders, type Door, type Folder } from "./nest";
 import { byUse, Growth, GROW, type Tie } from "./grow";
 import { cloudAt, cloudsIn, measuresOf } from "./measures";
-import { GLAZED, sideOf, type Window } from "./light";
+import { FILLS, GLAZED, sideOf, type Window } from "./light";
 
 Object.assign(GROW, JSON.parse(process.env.GROW ?? "{}"));
 const [from, out, not = "", daysFile] = process.argv.slice(2), data = JSON.parse(fs.readFileSync(from, "utf8")), graph = data.graph;
@@ -54,7 +54,7 @@ const systems = model.pieces.map(piece => {
     const grown = new Growth(nest, ties, size, doors).run(); grown.write(); const { pairs, most } = grown.tooClose(); if (pairs) console.log(piece.name, pairs, "pairs too close, by", most.toFixed(2), "at most");
     // The same files by use alone, let go from where they stand. What belongs together by use is one body now, as a folder was.
     const free = new Growth(byUse(own, ties, cloudOf, size), ties, size, doors, new Map(grown.paths.map((path, i) => [path, [grown.x[i], grown.y[i], grown.z[i]]])), GROW.apartByUse).run(); free.paths.forEach((path, i) => loose.set(path, [free.x[i], free.y[i], free.z[i]])); }
-    const scale = 0.47 * Math.min(box.w, box.d, box.h) / nest.radius, half = [box.w / 2, box.h / 2, box.d / 2], stand = new Map<string, [number, number, number]>(), lay = (at: Folder, x: number, y: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, y + unit.y, z + unit.z); else stand.set(unit.file!, [x + unit.x, y + unit.y, z + unit.z]); }; lay(nest, 0, 0, 0);
+    const scale = FILLS * Math.min(box.w, box.d, box.h) / nest.radius, half = [box.w / 2, box.h / 2, box.d / 2], stand = new Map<string, [number, number, number]>(), lay = (at: Folder, x: number, y: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, y + unit.y, z + unit.z); else stand.set(unit.file!, [x + unit.x, y + unit.y, z + unit.z]); }; lay(nest, 0, 0, 0);
     for (const [wx, wz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const here = wanted.filter(({ way }) => way[0] === wx && way[1] === wz); if (!here.length) continue;
       const long = wx ? half[2] : half[0], short = Math.min(long, half[1]), sides = here.map(({ count }) => sideOf(count) * short), glazed = sides.reduce((sum, side) => sum + side * side, 0) / (long * half[1]), less = Math.min(1, Math.sqrt(GLAZED / glazed));
@@ -108,7 +108,7 @@ const result = {
   title: model.title,
   regions: model.regions.map(region => ({ name: region.name, tint: region.tint, depth: region.depth, rect: rectAround(region.pieces.map(name => { const p = placed.get(name)!; return { x: p.x, y: p.y, w: p.w, d: p.d }; }), 74 - 18 * region.depth) })),
   systems: systems.map(({ nest, ...rest }) => ({ ...rest, nest: nest && slim(nest) })),
-  roads: model.roads.filter(road => road.kind === "call" || road.count > 0).map(road => ({ from: road.from, to: road.to, kind: road.kind, over: road.over })),
+  roads: model.roads.filter(road => road.kind === "call" || road.count > 0).map(road => ({ from: road.from, to: road.to, kind: road.kind, over: road.over, door: road.door, basis: road.basis, lines: [...new Map(road.lines.filter(line => index.has(line.from) && index.has(line.to)).map(line => [`${line.from}\0${line.to}`, [index.get(line.from), index.get(line.to)]])).values()] })),
   files: (list as string[]).map(path => [path, files[path].archetype, files[path].symbols?.length ?? 0, (files[path].symbols ?? []).slice(0, 14).map(symbol => symbol.name), (files[path].outbound ?? []).map(to => index.get(to)).filter(to => to !== undefined), wordsOf(path), cloudOf.get(path) ?? -1, +cloud.get(path)!.toFixed(1), (loose.get(path) ?? []).map(v => +v.toFixed(1))]),
   // How much each two files use one another: in how many names, both ways together.
   ties: ties.flatMap(({ a, b, count }) => { const i = index.get(a), j = index.get(b); return i === undefined || j === undefined ? [] : [[i, j, count]]; })

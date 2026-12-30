@@ -4,7 +4,7 @@ _December 30, 2026. A trial page on real scans, not in the product. The owner as
 
 Everything stands in one scene under one camera: the board, each system's folders inside its building, each file inside its folder. The wheel goes in and out of it. No view is ever swapped for another until the very last step, where the built 2D map takes over in the place its cards have already reached.
 
-**To open:** `dist/December-30-Night/Zoom-in.html` (this repository, 2,171 files), `Zoom-in-Payments.html` (the payments estate), `Zoom-in-History.html` (this repository on 37 days) and `Zoom-in-Libraries.html` (three libraries without a window). The first two need their `…-Map.html` beside them. With roots under the buildings and wires through the windows, all but the history stand in `dist/December-30-Roots/`. As it was before the owner's words of the evening on light and density it stands in `dist/December-30-Evening/`, and the second form in `dist/December-30/`.
+**To open:** `dist/December-30-Night/Zoom-in.html` (this repository, 2,171 files), `Zoom-in-Payments.html` (the payments estate), `Zoom-in-History.html` (this repository on 37 days) and `Zoom-in-Libraries.html` (three libraries without a window). The first two need their `…-Map.html` beside them. **The newest are in `dist/December-30-Room/`,** five pages and two films: with roots under the buildings, wires to ride on, and air to go round in. As it was before the owner's words of the evening on light and density it stands in `dist/December-30-Evening/`, and the second form in `dist/December-30/`.
 
 **Beside this page:** [windows, glass and light](holes-and-light.md), [roots: what a system stands on](roots.md), [old and new side by side](../old-and-new/README.md), and [what this means for Structure and Flow](../structure-and-flow/README.md).
 
@@ -23,6 +23,7 @@ Everything stands in one scene under one camera: the board, each system's folder
 | One above another | The upper uses the lower |
 | A thin line | One file uses another. Point at a folder, and its lines come forward, with a pin where each goes through the skin |
 | A root under a building, a stem on its floor | [A package it stands on](roots.md): the brighter the more files use it, the thicker the more it brings along |
+| A wire through a window | [What goes from system to system](holes-and-light.md#a-wire-one-can-take-hold-of-and-ride). Press it, and ride it to either end |
 | Gold | [What a change touched](holes-and-light.md#light-of-its-own-what-changed): every such file, at once, from anywhere |
 
 **Folders** lets go of all folders. Each file drifts to where its uses alone would have it, and what belongs together by use stands as one body, with what is tied to nothing round about. The same press brings the folders back. It is the picture that Flow gives today, as something one does and not as a second place to be in.
@@ -154,4 +155,4 @@ npx tsx days.mts history.fpk <a built Explorer's explorer-data.json> 60 all-days
 npx tsx prepare.mts all-days.json scene.json tests/ days.json && node build.mjs scene.json days.json Zoom-in-History.html
 ```
 
-`measures.ts` reads what is measured, `nest.ts` packs, `grow.ts` lets the measures pull and push, `beneath.mts` reads what a system stands on and `roots.ts` gives it its shape, `skins.ts` works out skins, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `outward.mts`, `whole.mts` and `pace.mjs` measure; `steady.mts` and `through-time.mts` measured the packing of the second form.
+`measures.ts` reads what is measured, `nest.ts` packs, `grow.ts` lets the measures pull and push, `beneath.mts` reads what a system stands on and `roots.ts` gives it its shape, `skins.ts` works out skins, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `outward.mts`, `whole.mts`, `pace.mjs` and `turning.mjs` measure; `steady.mts` and `through-time.mts` measured the packing of the second form.

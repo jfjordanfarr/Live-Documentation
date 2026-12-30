@@ -7,7 +7,7 @@
 import { shineOf } from "./light";
 
 /** A package a system declares: how many of its files use it by name, where it comes through the floor, how high it reaches as a share of the room, and what it brings along, each once, with whichever brings it (-1 for the package itself). */
-export interface Beneath { name: string; version?: string; used: number; x: number; z: number; high: number; /** How many further packages come with it, at any remove, or null where nothing says so. */ brings: number | null; below: [name: string, by: number][]; /** It has a building of its own on this board. */ own?: true }
+export interface Beneath { name: string; version?: string; used: number; x: number; z: number; high: number; /** Which files those are: by path, and in a scene by their places in it. */ by: (string | number)[]; /** How many further packages come with it, at any remove, or null where nothing says so. */ brings: number | null; below: [name: string, by: number][]; /** It has a building of its own on this board. */ own?: true }
 export type Form = "roots" | "vines" | "crust";
 export const FORMS: readonly Form[] = ["roots", "vines", "crust"];
 type Spot = readonly [number, number, number];
@@ -77,7 +77,7 @@ export function sharedBy(systems: readonly { name: string; at: readonly [number,
 export function runners(shared: readonly Shared[], under: readonly (readonly Curve[])[], ground: (x: number, z: number) => number, floorOf: (system: number) => number): Curve[] {
   return shared.flatMap(({ key, at, ends, home }) => ends.flatMap(({ system, root }): Curve[] => {
     const own = under[system].find(curve => curve.root === root); if (!own) return [];
-    const [x, y, z] = own.to, low = ground(x, z), end = ground(...at), dx = at[0] - x, dz = at[1] - z, far = Math.hypot(dx, dz) || 1, ux = dx / far, uz = dz / far, turn = Math.min(16, far * 0.3), foot: Spot = [x + ux * turn, low, z + uz * turn], glow = own.glow[1], wide = own.wide[1] * 1.15, both = { open: false, key, name: root.name, root };
+    const [x, y, z] = own.to, low = ground(x, z), end = ground(...at), dx = at[0] - x, dz = at[1] - z, far = Math.hypot(dx, dz) || 1, ux = dx / far, uz = dz / far, turn = Math.min(16, far * 0.3), foot: Spot = [x + ux * turn, low, z + uz * turn], glow = own.glow[1], wide = own.wide[1] * 1.15, both = { open: false, key, name: own.name, root };
     const down: Curve = { ...both, from: own.to, bend: [x, y + (low - y) * 0.6, z], bend2: [x + ux * turn * 0.35, low, z + uz * turn * 0.35], to: foot, wide: [wide, wide], glow: [glow, glow * 0.8], on: own };
     const side = 0.10 * far, last: Spot = home === null ? [at[0], end, at[1]] : [at[0] - ux * 14, end, at[1] - uz * 14];
     const along: Curve = { ...both, from: foot, bend: [foot[0] + ux * far * 0.25, low, foot[2] + uz * far * 0.25], bend2: [last[0] - ux * far * 0.25 - uz * side, end, last[2] - uz * far * 0.25 + ux * side], to: last, wide: [wide, wide], glow: [glow * 0.8, glow * 0.8], on: down };

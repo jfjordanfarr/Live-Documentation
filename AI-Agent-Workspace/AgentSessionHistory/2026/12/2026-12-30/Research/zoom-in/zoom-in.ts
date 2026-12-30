@@ -9,7 +9,7 @@ import { bakeBodySdf, type BodySdfNode, type BodySdfOptions } from "../../../../
 import { parseAddress } from "../../../../../../../packages/engine/src/live-docs/address";
 import { pathOutline, sampleOutline } from "../../../../../../../packages/explorer/src/client/views/perspectiveGeometry";
 import { readLinkText } from "../../../../../../../packages/explorer/src/client/persistence/link-format";
-import { PALE, shineOf, beside, DAY, glowOf, handDown, lightness, NIGHT, openRoom, own, reaches, shine, WIDEST, type Body, type Neighbour, type Point, type Rgb, type Room, type Window } from "./light";
+import { FILLS, PALE, shineOf, beside, DAY, glowOf, handDown, lightness, NIGHT, openRoom, own, reaches, shine, WIDEST, type Body, type Neighbour, type Point, type Rgb, type Room, type Window } from "./light";
 import { skinAt } from "./grow";
 import { FORMS, keyOf, runners, shapeUnder, sharedBy, type Beneath, type Curve, type Form } from "./roots";
 import type { SkinAsked, SkinMade } from "./skins";
@@ -21,7 +21,7 @@ interface Data {
   title: string; page?: string;
   regions: { name: string; tint: string; depth: number; rect: { x: number; y: number; w: number; d: number } }[];
   systems: { name: string; kind?: string; about?: string; sealed: boolean; form: string; box: number[]; nest: SlimFolder | null; windows: Window[]; /** What it stands on: see beneath.mts. */ stands?: Beneath[] }[];
-  roads: { from: string; to: string; kind: string; over?: string }[];
+  roads: { from: string; to: string; kind: string; over?: string; /** What it reaches there, how that is known, and which file of the one with which of the other. */ door?: { name: string; kind: string }; basis?: string; lines?: [number, number][] }[];
   files: [string, string, number, string[], number[], string, number, number, [number, number, number]][];
   /** How much two files use one another, by their places in `files`: in how many names, both ways together. */
   ties?: [number, number, number][];
@@ -31,7 +31,7 @@ interface Data {
   /** The days of a history: on each what came, what left, what changed, and what each of those uses from then on, by their places in `paths`. */
   paths?: string[]; days?: { name: string; came: number[]; left: number[]; changed: number[]; uses: number[][]; /** Where each file that is there stands, in the order of its place in `paths`: tenths, three to a file; and where it stands with no folders. */ at: string; free?: string; /** How large the building is, as a share of the largest it ever is. */ room?: number }[];
 }
-interface Folder { path: string; name: string; at: Vector3; r: number; count: number; depth: number; parent: Folder | null; system: System; slim: SlimFolder; scale: number; open: number; light: number; px: number; mesh: Mesh<BufferGeometry, ShaderMaterial> | null; /** Its shape as one sees it from afar, and from near. */ rough: BufferGeometry | null; smooth: BufferGeometry | null; /** How often it has been given a new shape to have: one that is worked out for an earlier one is let go. */ made: number; /** All that is in it at any depth, and how far its skin stands off from them. */ within: File[]; off: number; /** How far the place one looks at is from the nearest file in it. */ gap: number; body: Body; bright: number; pores: Pore[]; heed: number; aside: number; entered: number; /** How far its skin has come out, on a new day; and how much it counts from where one is: whole for one that can be gone into next, and less for each skin in between. */ born: number; rank: number; rim: Rim | null }
+interface Folder { path: string; name: string; at: Vector3; r: number; count: number; depth: number; parent: Folder | null; system: System; slim: SlimFolder; scale: number; open: number; /** How far one has gone into it, and not only come up to it: only then does the rest of the room grow quiet. */ sunk: number; light: number; px: number; mesh: Mesh<BufferGeometry, ShaderMaterial> | null; /** Its shape as one sees it from afar, and from near. */ rough: BufferGeometry | null; smooth: BufferGeometry | null; /** How often it has been given a new shape to have: one that is worked out for an earlier one is let go. */ made: number; /** All that is in it at any depth, and how far its skin stands off from them. */ within: File[]; off: number; /** How far the place one looks at is from the nearest file in it. */ gap: number; body: Body; bright: number; pores: Pore[]; heed: number; aside: number; entered: number; /** How far its skin has come out, on a new day; and how much it counts from where one is: whole for one that can be gone into next, and less for each skin in between. */ born: number; rank: number; rim: Rim | null }
 /** A hole in a skin: which way, whether out of it or into it, how wide, whom it leads to, by how many uses, and how far off the skin is there. */
 interface Pore { at: Vector3; out: boolean; wide: number; to: { who: Folder | File | Vector3; count: number }[]; count: number; far: number }
 interface File { /** The cloud round it, by how many use it; and where it stands by use alone, with no folders. */ halo: number; loose: Vector3; /** Where it stood the day before. */ from: Vector3; /** How far it has come in, from 0 where it is not there on this day to 1. */ here: number; there: boolean; home: Vector3; heed: number; cloud: number; path: string; name: string; at: Vector3; r: number; folder: Folder; kind: string; names: string[]; count: number; uses: File[]; usedBy: File[]; words: string; light: number; px: number; index: number; body: Body }
@@ -42,7 +42,7 @@ const data: Data = JSON.parse(document.getElementById("data")!.textContent!);
 const KINDS: Record<string, string> = { implementation: "#3f97f0", test: "#8db543", document: "#b36bd4", asset: "#e0a040", unsupported: "#7b828c" };
 /** The board by day and by night, in the Explorer's own colours; `root` is midway between its two colours for a connector. */
 const BOARDS = {
-  day: { page: "#dde0e4", rim: "#f6f7f9", face: "#eef1f6", edge: "#6b7686", sealed: "#3b424d", sealedEdge: "#20252d", shade: 0.2, shadow: "#4a5a70", indoors: 0.42, road: "#046aac", uses: "#008e60", root: "#047e8c", tints: { blue: "#caddf2", orange: "#f4d9bd", green: "#c1e6d4", grey: "#d7dbe0", violet: "#e2d9f2", rose: "#f3d3db" } as Record<string, string> },
+  day: { page: "#dde0e4", rim: "#f6f7f9", face: "#eef1f6", edge: "#6b7686", sealed: "#3b424d", sealedEdge: "#20252d", shade: 0.28, shadow: "#4a5a70", indoors: 0.33, road: "#046aac", uses: "#008e60", root: "#0b9aa8", tints: { blue: "#caddf2", orange: "#f4d9bd", green: "#c1e6d4", grey: "#d7dbe0", violet: "#e2d9f2", rose: "#f3d3db" } as Record<string, string> },
   night: { page: "#0d0f12", rim: "#1d222a", face: "#7f90aa", edge: "#a5afc0", sealed: "#14181f", sealedEdge: "#39414e", shade: 0.42, shadow: "#000000", indoors: 0.17, road: "#5ed6f7", uses: "#50f2a8", root: "#91ebde", tints: { blue: "#2b3b4f", orange: "#46382a", green: "#283e33", grey: "#343942", violet: "#403455", rose: "#51343b" } as Record<string, string> }
 };
 let night = false; const board = (): typeof BOARDS.day => night ? BOARDS.night : BOARDS.day;
@@ -58,7 +58,7 @@ for (const source of data.systems) {
   const system: System = { name: source.name, kind: source.kind, about: source.about, at, size, full: { at: at.clone(), size: size.clone() }, share: 1, had: 1, shadow: null, sealed: source.sealed, form: source.form, root: null, open: 0, px: 0, shell: null!, edges: null!, inside: null, windows: source.windows ?? [], room: null, bright: 1, shafts: [], floor: [1, 1, 1], stands: source.stands ?? [], under: null, pools: [], busy: 1 };
   systems.push(system);
   const place = (slim: SlimFolder, middle: Vector3, scale: number, parent: Folder | null, depth: number): Folder => {
-    const folder: Folder = { path: slim.p, name: slim.n || source.name, at: middle, r: slim.r * scale, count: slim.c, depth, parent, system, slim, scale, open: 0, light: 1, px: 0, mesh: null, rough: null, smooth: null, made: 0, within: [], off: skinAt(slim.h) * scale, gap: 0, body: { at: [middle.x, middle.y, middle.z], r: slim.r * scale, file: false, glow: [0, 0, 0], lit: DARK, inner: [] }, bright: 1, pores: [], heed: 1, aside: 1, entered: parent ? 0 : 1, born: 1, rank: 1, rim: null };
+    const folder: Folder = { path: slim.p, name: slim.n || source.name, at: middle, r: slim.r * scale, count: slim.c, depth, parent, system, slim, scale, open: 0, sunk: 0, light: 1, px: 0, mesh: null, rough: null, smooth: null, made: 0, within: [], off: skinAt(slim.h) * scale, gap: 0, body: { at: [middle.x, middle.y, middle.z], r: slim.r * scale, file: false, glow: [0, 0, 0], lit: DARK, inner: [] }, bright: 1, pores: [], heed: 1, aside: 1, entered: parent ? 0 : 1, born: 1, rank: 1, rim: null };
     folders.push(folder); folderBy.set(`${source.name}:${slim.p}`, folder);
     for (const [x, y, z, r, what] of slim.u) {
       const there = new Vector3(x, y, z).multiplyScalar(scale).add(middle);
@@ -73,7 +73,7 @@ for (const source of data.systems) {
   };
   // A folder keeps out as much light as so many files packed close would, however wide they stand.
   const weigh = (body: Body): number => body.file ? body.r ** 3 : (body.r = Math.min(body.r, 1.7 * Math.cbrt(body.inner.reduce((sum, inner) => sum + weigh(inner), 0)))) ** 3;
-  if (source.nest) system.root = place(source.nest, at, 0.47 * Math.min(w, h, d) / source.nest.r, null, 0);
+  if (source.nest) system.root = place(source.nest, at, FILLS * Math.min(w, h, d) / source.nest.r, null, 0);
   if (system.root) weigh(system.root.body);
 }
 data.files.forEach(([path, , , , uses]) => { const from = byPath.get(path); if (from) for (const to of uses) { const file = byPath.get(data.files[to][0]); if (file && file !== from) { from.uses.push(file); file.usedBy.push(from); } } });
@@ -142,10 +142,10 @@ function plant(): void {
     const stems = stands.map((root, i) => { const tall = root.high * size.y, x = at.x + root.x, z = at.z + root.z, lean = 0.10 * tall, own = under.find(curve => curve.root === root)!, glow = shineOf(root.used), k = i * 1.7; return { room: true, curve: { from: [x, floor, z], bend: [x, floor + tall * 0.35, z], bend2: [x + Math.sin(k) * lean, floor + tall * 0.7, z + Math.cos(k * 1.7) * lean], to: [x + Math.sin(k + 1) * lean, floor + tall, z + Math.cos(k * 1.7 + 1) * lean], wide: [own.wide[0], own.wide[0]], glow: [glow, glow], open: false, key: root.name, name: own.name, root, on: null } satisfies Curve }; });
     curves.push(...stems.map(({ curve }) => curve)); system.under = meshOf([...under.map(curve => ({ curve, room: false })), ...stems], dark, system.busy); ground.add(system.under);
     // What falls on the board, and on the underside.
-    const N = 48, wide = 2, texels = new Uint16Array(N * N * 4), lamps = under.filter(curve => curve.on === null && curve.glow[0] > 0 && curve.root.name === curve.key), high = 0.24 * size.x;
+    const N = 48, wide = night ? 2 : 1.35, texels = new Uint16Array(N * N * 4), lamps = under.filter(curve => curve.on === null && curve.glow[0] > 0 && curve.root.name === curve.key), high = 0.24 * size.x;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = at.x + ((i + 0.5) / N - 0.5) * size.x * wide, z = at.z + ((j + 0.5) / N - 0.5) * size.z * wide, edge = 1 - smooth(0.55, 1, 2 * Math.hypot((i + 0.5) / N - 0.5, (j + 0.5) / N - 0.5)); let sum = 0; for (const lamp of lamps) sum += lamp.glow[0] / (1 + ((lamp.to[0] - x) ** 2 + (lamp.to[2] - z) ** 2) / high ** 2) ** 1.5; for (let c = 0; c < 3; c++) texels[4 * (j * N + i) + c] = DataUtils.toHalfFloat(PALE[c] * sum * system.busy * edge); texels[4 * (j * N + i) + 3] = DataUtils.toHalfFloat(1); }
     const light = new DataTexture(texels, N, N, RGBAFormat, HalfFloatType); light.minFilter = light.magFilter = LinearFilter; light.needsUpdate = true;
-    system.pools = [false, true].map(below => { const mesh = new Mesh(new PlaneGeometry(size.x * (below ? 1 : wide), size.z * (below ? 1 : wide)), poolOf(light)), uv = mesh.geometry.getAttribute("uv") as BufferAttribute, p = mesh.geometry.getAttribute("position") as BufferAttribute; for (let k = 0; k < 4; k++) { uv.setXY(k, p.getX(k) / size.x / wide + 0.5, p.getY(k) / size.z / wide + 0.5); p.setXYZ(k, p.getX(k), 0, p.getY(k)); } mesh.geometry.setIndex(below ? [0, 1, 2, 1, 3, 2] : [0, 2, 1, 1, 2, 3]); mesh.material.side = DoubleSide; mesh.position.set(at.x, below ? floor - 0.2 : boardAt(at.x, at.z) - 0.4, at.z); mesh.renderOrder = below ? 62 : -18; mesh.material.uniforms.uMuch.value = night ? below ? 0.09 : 0.055 : 0; mesh.visible = night; ground.add(mesh); return mesh; });
+    system.pools = [false, true].map(below => { const mesh = new Mesh(new PlaneGeometry(size.x * (below ? 1 : wide), size.z * (below ? 1 : wide)), poolOf(light, !night)), uv = mesh.geometry.getAttribute("uv") as BufferAttribute, p = mesh.geometry.getAttribute("position") as BufferAttribute; for (let k = 0; k < 4; k++) { uv.setXY(k, p.getX(k) / size.x / wide + 0.5, p.getY(k) / size.z / wide + 0.5); p.setXYZ(k, p.getX(k), 0, p.getY(k)); } mesh.geometry.setIndex(below ? [0, 1, 2, 1, 3, 2] : [0, 2, 1, 1, 2, 3]); mesh.material.side = DoubleSide; mesh.position.set(at.x, below ? floor - 0.2 : boardAt(at.x, at.z) - 0.4, at.z); mesh.renderOrder = below ? 62 : -18; mesh.material.uniforms.uMuch.value = night ? below ? 0.09 : 0.055 : below ? 0.12 : 0.12; ground.add(mesh); return mesh; });
   }
   runs = along.length ? meshOf(along.map(curve => ({ curve, room: false })), dark, 1) : null; if (runs) { runs.renderOrder = -15; ground.add(runs); }
   wire();
@@ -156,23 +156,29 @@ function plant(): void {
  * Where more files stand behind a window than can be told apart it ends just inside.
  */
 let wires: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null;
+/** A wire as one can take hold of it: whom it joins, all that goes over it, and its whole way, from what calls to what is called. */
+interface Strung { key: string; from: System; to: System; roads: Data["roads"]; over: Curve; ins: Curve[]; outs: Curve[] }
+let strung: Strung[] = [];
 function wire(): void {
+  strung = [];
   if (wires) { ground.remove(wires); wires.geometry.dispose(); wires.material.dispose(); }
   // A building that grows does so from the ground where it stands, and its windows with it.
   const onWall = (system: System, x: number, y: number, z: number): Vector3 => { const { full, had, share } = system, g = mix(had, share, near01(onward)); return new Vector3(x, y, z).multiplyScalar(g).add(new Vector3(full.at.x, full.at.y - full.size.y / 2 * (1 - g), full.at.z)); };
-  type P = [number, number, number]; const list: { curve: Curve; room: boolean; long?: number }[] = [], seen = new Set<string>(), NONE: Beneath = { name: "", used: 0, x: 0, z: 0, high: 0, brings: null, below: [] }, W = 0.42;
-  const lay = (from: Vector3, bend: Vector3, bend2: Vector3, to: Vector3, wide: [number, number], dashed: boolean, open = false): void => { const a = (v: Vector3): P => [v.x, v.y, v.z]; list.push({ room: false, long: dashed ? from.distanceTo(to) * 1.04 : 0, curve: { from: a(from), bend: a(bend), bend2: a(bend2), to: a(to), wide, glow: [1, 1], open, key: "", name: "", root: NONE, on: null } }); };
-  const point = (at: Vector3, way: Vector3): void => { const back = at.clone().addScaledVector(way, -4.2); lay(back, back.clone().lerp(at, 0.33), back.clone().lerp(at, 0.67), at, [1.5, 0.02], false); };
+  type P = [number, number, number]; const list: { curve: Curve; room: boolean; long?: number }[] = [], seen = new Set<string>(), NONE: Beneath = { name: "", used: 0, x: 0, z: 0, high: 0, by: [], brings: null, below: [] }, W = 0.42;
+  const lay = (from: Vector3, bend: Vector3, bend2: Vector3, to: Vector3, wide: [number, number], dashed: boolean, open = false): Curve => { const a = (v: Vector3): P => [v.x, v.y, v.z]; list.push({ room: false, long: dashed ? from.distanceTo(to) * 1.04 : 0, curve: { from: a(from), bend: a(bend), bend2: a(bend2), to: a(to), wide, glow: [1, 1], open, key, name: "", root: NONE, on: null } }); return list[list.length - 1].curve; };
+  let key = ""; const point = (at: Vector3, way: Vector3): void => { const back = at.clone().addScaledVector(way, -4.2); lay(back, back.clone().lerp(at, 0.33), back.clone().lerp(at, 0.67), at, [1.5, 0.02], false); };
   for (const { from, to, kind } of data.roads) {
     const a = systems.find(s => s.name === from), b = systems.find(s => s.name === to); if (kind !== "call" || !a || !b || seen.has(`${from}>${to}`)) continue; seen.add(`${from}>${to}`);
-    const both = seen.has(`${to}>${from}`); if (both) continue;
+    if (seen.has(`${to}>${from}`)) continue; key = `${from} ${to}`;
     const end = (own: System, other: System): { at: Vector3; out: Vector3; files: File[] } => { const window = own.windows.find(each => each.to.includes(other.name)); if (window) return { at: onWall(own, ...window.at), out: new Vector3(...window.out), files: window.files.flatMap(path => byPath.get(path) ?? []) }; const d = other.at.clone().sub(own.at), x = Math.abs(d.x) > Math.abs(d.z), out = new Vector3(x ? Math.sign(d.x) : 0, 0, x ? 0 : Math.sign(d.z)); return { at: onWall(own, out.x * own.full.size.x / 2, 0, out.z * own.full.size.z / 2), out, files: [] }; };
     const s = end(a, b), e = end(b, a), far = s.at.distanceTo(e.at), k = Math.min(70, far * 0.42), rise = new Vector3(0, far * 0.07, 0);
-    lay(s.at, s.at.clone().addScaledVector(s.out, k).add(rise), e.at.clone().addScaledVector(e.out, k).add(rise), e.at, [W, W], true); if (!e.files.length) point(e.at, e.out.clone().negate());
-    for (const [{ at, out, files }, inward] of [[s, false], [e, true]] as const) { const few = files.length <= 6; for (const file of few ? files : [null]) { const goal = file ? file.at.clone().addScaledVector(at.clone().sub(file.at).normalize(), file.r + (inward ? 0.4 : 0)) : at.clone().addScaledVector(out, -14), d = at.distanceTo(goal), bend = at.clone().addScaledVector(out, -0.4 * d), bend2 = goal.clone().lerp(bend, 0.35); lay(at, bend, bend2, goal, [W, W * 0.8], true, !file); if (file && inward) point(goal, goal.clone().sub(bend2).normalize()); } }
+    const own: Strung = { key, from: a, to: b, roads: data.roads.filter(road => road.kind === "call" && (road.from === from && road.to === to || road.from === to && road.to === from)), over: lay(s.at, s.at.clone().addScaledVector(s.out, k).add(rise), e.at.clone().addScaledVector(e.out, k).add(rise), e.at, [W, W], true), ins: [], outs: [] }; strung.push(own); if (!e.files.length) point(e.at, e.out.clone().negate());
+    for (const [{ at, out, files }, inward] of [[s, false], [e, true]] as const) { const few = files.length <= 6; for (const file of few ? files : [null]) { const goal = file ? file.at.clone().addScaledVector(at.clone().sub(file.at).normalize(), file.r + (inward ? 0.4 : 0)) : at.clone().addScaledVector(out, -14), d = at.distanceTo(goal), bend = at.clone().addScaledVector(out, -0.4 * d), bend2 = goal.clone().lerp(bend, 0.35); (inward ? own.ins : own.outs).push(lay(at, bend, bend2, goal, [W, W * 0.8], true, !file)); if (file && inward) point(goal, goal.clone().sub(bend2).normalize()); } }
   }
-  wires = list.length ? meshOf(list, board().road, 1, board().road) : null; if (wires) { wires.renderOrder = 4; ground.add(wires); }
+  wires = list.length ? meshOf(list, board().road, 1, board().road) : null; if (wires) { wires.material.uniforms.uLamp.value = 0; wires.renderOrder = 4; ground.add(wires); lightWires(); }
 }
+/** The wire that is pointed at or held stands out, and the others stand back while one is held. */
+function lightWires(): void { if (!wires) return; const how = wires.geometry.getAttribute("how") as InstancedBufferAttribute, of = grasped?.wire?.key, near = touchedWire?.wire.key; (wires.userData.list as Curve[]).forEach((curve, i) => how.setZ(i, curve.key === near || curve.key === of ? 1 : of ? -1 : 0)); how.needsUpdate = true; }
 const linear = (colour: string): Rgb => { const c = new Color(colour); return [c.r, c.g, c.b]; };
 /** The files that the sun or the moon falls on, through a window. */
 const sunlit = new Set<File>();
@@ -329,6 +335,8 @@ const chainOf = (point: Vector3): Folder[] => { const chain: Folder[] = []; cons
 function measureGaps(point: Vector3): void { for (const folder of folders) folder.gap = Infinity; for (const file of files) if (file.there) { const d = file.at.distanceTo(point) - file.r - file.halo; for (let folder: Folder | null = file.folder; folder && d < folder.gap; folder = folder.parent) folder.gap = d; } }
 const childrenOf = new Map<Folder, Folder[]>(); for (const folder of folders) if (folder.parent) (childrenOf.get(folder.parent) ?? childrenOf.set(folder.parent, []).get(folder.parent)!).push(folder);
 const filesOf = new Map<Folder, File[]>(); for (const file of files) (filesOf.get(file.folder) ?? filesOf.set(file.folder, []).get(file.folder)!).push(file);
+/** How large a folder looks, its half against the window's height, when its skin opens; and when one is so far in that the rest grows quiet. One can go all round a thing, near, with the whole room still in its light. */
+const OPENS = data.days ? [0.46, 0.64] : [0.34, 0.50], SINKS = data.days ? [0.46, 0.64] : [0.60, 0.95];
 let chain: Folder[] = [], kin = new Set<File>(), tied = new Set<Pore["to"][number]["who"]>();
 /**
  * The same files with no folders: every skin goes, and each file drifts to where its uses alone would have it. A file keeps
@@ -361,7 +369,7 @@ function heeding(dt: number): boolean {
   const ease = (thing: Folder | File, goal: number): void => { if (Math.abs(goal - thing.heed) < 0.01) { thing.heed = goal; return; } thing.heed += (goal - thing.heed) * k; left = true; };
   // One passes from folder to folder while one flies, and what stood aside comes back as gently as the other goes.
   const within = new Set(chain), slow = 1 - Math.exp(-dt / 190); for (const folder of folders) { const goal = folder.parent && !within.has(folder) && chain.length ? asideOf(folder) : 1; if (Math.abs(goal - folder.aside) < 0.01) folder.aside = goal; else { folder.aside += (goal - folder.aside) * slow; left = true; } const inside = !folder.parent || within.has(folder) ? 1 : 0; if (Math.abs(inside - folder.entered) < 0.01) folder.entered = inside; else { folder.entered += (inside - folder.entered) * slow; left = true; } }
-  const dim = 0.74 ** chain.reduce((sum, folder) => sum + folder.open, 0); if (Math.abs(dim - through.value) < 0.004) through.value = dim; else { through.value += (dim - through.value) * slow; left = true; }
+  const dim = 0.74 ** chain.reduce((sum, folder) => sum + folder.sunk, 0); if (Math.abs(dim - through.value) < 0.004) through.value = dim; else { through.value += (dim - through.value) * slow; left = true; }
   const golden = showsChange ? 1 : 0; if (Math.abs(golden - change.value) < 0.01) change.value = golden; else { change.value += (golden - change.value) * slow; left = true; }
   const beside = of?.parent ?? null, shares = held && held.cloud >= 0 ? shareIn(held.cloud) : null, near = new Set<Folder>(); if (held) for (const file of [held, ...kin]) for (let folder: Folder | null = file.folder; folder; folder = folder.parent) near.add(folder);
   for (const folder of folders) ease(folder, held ? near.has(folder) ? 1 : 0.42 + 0.5 * Math.sqrt(shares?.get(folder) ?? 0) : of && folder.parent === beside && folder !== of && !tied.has(folder) ? 0.34 : !of && showsChange && !changedIn.has(folder) && !data.days ? 0.36 : 1);
@@ -377,7 +385,7 @@ function decide(): void {
     system.open = system.root ? smooth(0.17, 0.42, system.px / height) * (1 - smooth(1.05, 1.9, off)) : 0;
     const shell = system.shell.material; shell.uniforms.uAlpha.value = 1 - system.open; shell.uniforms.uLit.value = goldOf(system) * (1 - smooth(0.02, 0.35, system.open)); shell.depthWrite = system.open < 0.02; system.shell.visible = system.open < 0.99; shell.transparent = system.open > 0.001;
     (system.edges.material as LineBasicMaterial).opacity = mix(1, 0.3, system.open);
-    if (system.inside) system.inside.visible = system.px > 24; if (system.under) system.under.material.uniforms.uOut.value = (1 - system.open) * (1 - smooth(0, 0.3, flat)); for (const mesh of system.pools) mesh.visible = night && system.open < 0.98; if (wires) wires.material.uniforms.uOut.value = (held ? 0.4 : 1) * (1 - smooth(0, 0.3, flat)) * mix(1, 0.6, smooth(0, 1, chain.length - 1)); if (system.under) system.under.material.uniforms.uOpen.value = Math.max(system.open, system.windows.length ? smooth(0.05, 0.12, system.px / height) : 0) * Math.max(0.10, Math.min(1, (through.value / 0.74) ** 3)) /* Inside a folder what is under the whole house grows quiet. */ * (held ? 0.5 : 1) * (1 - 0.8 * smooth(0, 0.6, flat));
+    if (system.inside) system.inside.visible = system.px > 24; if (system.under) system.under.material.uniforms.uOut.value = (1 - system.open) * (1 - smooth(0, 0.3, flat)); for (const mesh of system.pools) mesh.visible = system.open < 0.98; if (wires) wires.material.uniforms.uOut.value = (held ? 0.4 : 1) * (1 - smooth(0, 0.3, flat)) * (data.days ? 1 - Math.max(...systems.map(each => each.open)) : 1) * mix(1, 0.6, smooth(0, 1, chain.length - 1)); if (system.under) system.under.material.uniforms.uOpen.value = Math.max(system.open, system.windows.length ? smooth(0.05, 0.12, system.px / height) : 0) * Math.max(0.10, Math.min(1, (through.value / 0.74) ** 3)) /* Inside a folder what is under the whole house grows quiet. */ * (held ? 0.5 : 1) * (1 - 0.8 * smooth(0, 0.6, flat));
     for (const { mesh } of system.shafts) { const shown = smooth(0.25, 0.9, system.open) * (night ? 0.8 : 1) * 0.4 * mix(0.25, 1, smooth(0.10, 0.7, eye.span / system.size.y)) * (1 - 0.9 * smooth(0, 0.6, flat)); mesh.material.uniforms.uShown.value = shown; mesh.visible = shown > 0.01; }
   }
   // Folders come before what they hold, so each finds its holder decided.
@@ -387,9 +395,10 @@ function decide(): void {
     folder.px = inChain.has(folder) ? folder.r * perUnit / distance : z > 0 ? folder.r * perUnit / z : 0;
     // A folder opens as it comes to fill the window, and only the one that is gone into: what is closed stays closed until then.
     // A building's wall is the skin of its outermost folder, so that one opens with it and has no other.
-    folder.open = holder ? (data.days ? smooth(0.46, 0.64, folder.px / height) : smooth(0.28, 0.46, folder.px / height)) * folder.entered : smooth(0.4, 0.9, folder.system.open);
+    folder.open = holder ? smooth(OPENS[0], OPENS[1], folder.px / height) * folder.entered : smooth(0.4, 0.9, folder.system.open);
+    folder.sunk = holder ? folder.open * smooth(SINKS[0], SINKS[1], folder.px / height) : folder.open;
     // On the last stretch a skin opens for what the 2D map shows in it, however small it looks from here.
-    const height2d = plan?.holders.get(folder); if (height2d !== undefined) folder.open = Math.max(folder.open, smooth(0, 0.22, flat));
+    const height2d = plan?.holders.get(folder); if (height2d !== undefined) folder.sunk = folder.open = Math.max(folder.open, smooth(0, 0.22, flat));
     const outside = holder && inChain.has(holder) && !inChain.has(folder) ? 1 : 1;
     // Through a window one sees the outermost skins of a building while it is still shut, once it is near enough to look in.
     const seen = !folder.count ? 0 : holder ? holder.light * mix(0.9, 1, holder.open) : Math.max(smooth(0.05, 0.6, folder.system.open), folder.system.windows.length ? smooth(0.05, 0.12, folder.system.px / height) : 0);
@@ -413,7 +422,7 @@ function decide(): void {
     file.px = z > 0 ? file.r * file.here * perUnit / z : 0;
     // Every file is seen, however many skins are round it: each skin takes a little, so that what is deep inside is dimmer.
     let light = mix(folder.light, folder.system.root!.light, calls) * file.heed * mix(0.92, 1, folder.open);
-    if (chain.length && folder !== chain[chain.length - 1] && inChain.has(folder)) light *= mix(1, folder === chain[chain.length - 2] ? 0.62 : 0.3, chain[chain.indexOf(folder) + 1]?.open ?? 0);
+    if (chain.length && folder !== chain[chain.length - 1] && inChain.has(folder)) light *= mix(1, folder === chain[chain.length - 2] ? 0.62 : 0.3, chain[chain.indexOf(folder) + 1]?.sunk ?? 0);
     if (held && (kin.has(file) || file === held) || changed.has(file) && showsChange) light = Math.max(light, 0.85 * folder.system.root!.light);
     file.light = file.here * light; any ||= file.light > 0.012;
     tone.setW(file.index, !plan ? file.light : onPlan.has(file) ? file.light * (1 - smooth(0, 0.08, flat)) : file.light * (1 - 0.9 * smooth(0, 0.6, flat)));
@@ -426,8 +435,8 @@ function decide(): void {
   { const how = dense.geometry.getAttribute("how") as InstancedBufferAttribute; dense.visible = any && flat < 0.3; if (dense.visible) { const quietly = 1 - smooth(0, 0.3, flat); pairs.forEach(({ a, b }, i) => how.setY(i, Math.min(a.light, b.light) * quietly * (!held || a === held || b === held ? 1 : 0.35))); how.needsUpdate = true; } }
   tone.needsUpdate = true;
   // The eye: how bright it is where one is, from the board through each skin one has gone into. It opens in the dark, as far as eyes do, and takes a moment.
-  let bright = Math.log(night ? 0.42 : 1); for (const system of systems) if (system.open > 0) bright = mix(bright, Math.log(Math.max(WIDEST, system.bright)), system.open); for (const folder of chain) bright = mix(bright, Math.log(Math.max(0.012, folder.bright)), folder.open * (1 - 0.4 * flat));
-  wanted = Math.exp(-0.70 * bright) * mix(1, /* Where no window is, it is the same by day and by night. */ systems.some(system => system.open > 0.5 && system.windows.length) ? board().indoors : systems.some(system => system.open > 0.5) ? BOARDS.night.indoors : board().indoors, Math.max(0, ...systems.map(system => system.open))) * 0.94 ** chain.reduce((sum, folder) => sum + folder.open, 0) * (1 - 0.35 * flat) * (1 - (data.days ? 0.25 : 0.62) * change.value * Math.max(0, ...systems.map(system => system.open))); // What changed is looked for in the dark.
+  let bright = Math.log(night ? 0.42 : 1); for (const system of systems) if (system.open > 0) bright = mix(bright, Math.log(Math.max(WIDEST, system.bright)), system.open); for (const folder of chain) bright = mix(bright, Math.log(Math.max(0.012, folder.bright)), folder.sunk * (1 - 0.4 * flat));
+  wanted = Math.exp(-0.70 * bright) * mix(1, /* Where no window is, it is the same by day and by night. */ systems.some(system => system.open > 0.5 && system.windows.length) ? board().indoors : systems.some(system => system.open > 0.5) ? BOARDS.night.indoors : board().indoors, Math.max(0, ...systems.map(system => system.open))) * 0.94 ** chain.reduce((sum, folder) => sum + folder.sunk, 0) * (1 - 0.35 * flat) * (1 - (data.days ? 0.25 : 0.62) * change.value * Math.max(0, ...systems.map(system => system.open))); // What changed is looked for in the dark.
 }
 // Indoors is darker than outdoors to an eye that has got used to it: the walls of a room by day are a middle grey, and never white.
 let wanted = 1; let settling = false; const adapting = (): boolean => settling;
@@ -454,7 +463,7 @@ function rimOfRoom(system: System): Rim { const { x, y, z } = system.size, rim =
 function asideOf(folder: Folder): number {
   const depth = folder.depth, beside = chain[depth];
   if (!beside || beside.parent !== folder.parent) return 1;
-  return mix(1, 0.30, beside.open);
+  return mix(1, 0.30, beside.sunk);
 }
 
 // ---- the 2D map: the skin that holds all it shows is known before one arrives, and is the last that opens ----
@@ -617,7 +626,7 @@ const tags = new Map<Thing | string, { element: HTMLElement; seen: number; lit: 
 /** Which names there is room for. One comes and goes in a tenth of a second and gives way only to one that matters clearly more, so that none blinks while things pass one another. Says whether any is still on its way. */
 function names(dt: number): boolean {
   labels.style.opacity = String(1 - smooth(0, 0.2, flat)); card.style.opacity = String(1 - smooth(0.05, 0.4, flat)); card.style.pointerEvents = flat > 0.1 ? "none" : "auto";
-  const wanted: Name[] = [];
+  const wanted: Name[] = []; document.body.classList.toggle("inside", systems.some(system => system.open > 0.5));
   for (const system of systems) { const p = onScreen(system.at), top = Math.min(...[-0.5, 0.5].flatMap(a => [-0.5, 0.5].map(b => onScreen(new Vector3(system.at.x + a * system.size.x, system.at.y + system.size.y / 2, system.at.z + b * system.size.z)).y))) - 20; if (system.open < 0.5 && Math.max(system.size.x, system.size.y) * perUnit / Math.max(1, p.deep) > 18) wanted.push({ thing: system, text: system.name, ...tally(system, system.kind), x: p.x, y: top, weight: 1e6 * (1 - system.open), kind: "system" }); }
   for (const folder of folders) {
     if (freed.t > 0.3 || !folder.count || !folder.parent || folder.light < (pointed === folder ? 0.1 : 0.42) || folder.px < 15 || folder.open > 0.8 || folder.px > height) continue;
@@ -636,6 +645,7 @@ function names(dt: number): boolean {
     if (flat > 0.3) continue;
     wanted.push({ thing: file, text: file.name, x: p.x, y: file.px > 20 ? p.y : p.y + Math.max(2, file.px) + 13, weight: file.px * file.light * (file.folder === inner ? 2 : here ? 1 + leadOf(file) : 1) + (mine ? 2e7 : related ? 1e4 : here && freed.t < 0.5 ? 20 : 0), kind: mine ? "file held" : showsChange && changed.has(file) ? "file changed" : "file" });
   }
+  if (touchedWire && !grasped?.wire) { const p = onScreen(touchedWire.at), { from, to, roads } = touchedWire.wire; wanted.push({ thing: `wire ${from.name} ${to.name}`, text: `${from.name} \u2192 ${to.name}`, ...(roads.length > 1 ? { more: String(roads.length) } : {}), x: p.x, y: p.y - 18, weight: 6e7, kind: "file held" }); }
   if (touchedThread) { const p = onScreen(touchedThread.at); wanted.push({ thing: `package ${touchedThread.name}`, text: touchedThread.name, ...(touchedThread.used ? { more: String(touchedThread.used) } : {}), x: p.x, y: p.y - 14, weight: 5e7, kind: "file held" }); }
   // Whoever a line leads to has a name; where it leads off the screen, at the edge it leaves by.
   const asked = held ?? pointed; if (asked) { const from = onScreen(asked.at), low = height - 26;
@@ -745,7 +755,7 @@ function way(): void {
 
 // ---- the hand ----
 interface Stand { at: Vector3; span: number; turn?: number; lift?: number }
-const around = (thing: Thing): Stand => isFile(thing) ? { at: thing.at.clone(), span: thing.r * 7.5 } : isFolder(thing) ? { at: thing.at.clone(), span: thing.r * 2.35 } : thing.root ? { at: thing.at.clone(), span: thing.root.r * 2.35 } : { at: thing.at.clone(), span: Math.max(thing.size.x, thing.size.y) * 2.6 };
+const around = (thing: Thing): Stand => isFile(thing) ? { at: thing.at.clone(), span: thing.r * 7.5 } : isFolder(thing) ? { at: thing.at.clone(), span: thing.r * 2.0 } : thing.root ? { at: thing.at.clone(), span: thing.root.r * (data.days ? 2.35 : 2.7) } : { at: thing.at.clone(), span: Math.max(thing.size.x, thing.size.y) * 2.6 };
 function home(): Stand {
   const turn = Math.PI / 4, lift = 0.56, right = new Vector3(Math.cos(turn), 0, -Math.sin(turn)), rise = new Vector3(-Math.sin(lift) * Math.sin(turn), Math.cos(lift), -Math.sin(lift) * Math.cos(turn)), seen = [[Infinity, -Infinity], [Infinity, -Infinity]];
   const all = [...data.regions.map(({ rect }) => rect), ...systems.map(({ at, size }) => ({ x: at.x - size.x * 0.7, y: at.z - size.z * 0.7, w: size.x * 1.4, d: size.z * 1.4 }))];
@@ -785,6 +795,15 @@ function under(x: number, y: number): Thing | null {
   if (best ?? over) return best ?? over;
   for (const system of systems) if (system.open < 0.5) { const p = onScreen(system.at), r = system.px * 1.15; if (Math.abs(p.x - x) < r && Math.abs(p.y - y) < r * 1.05 && p.deep < first) { first = p.deep; best = system; } }
   return best;
+}
+/**
+ * A drag of the right button. As long as one has gone into nothing in a room, one goes round the middle of what grows there,
+ * wherever one looks at it from, so that it stays before one and comes no nearer; and otherwise round the place one looks at.
+ */
+function turnBy(turn: number, lift: number): void {
+  const axes = (): Vector3[] => { const [s, c, l, m] = [Math.sin(eye.turn), Math.cos(eye.turn), Math.sin(eye.lift), Math.cos(eye.lift)]; return [new Vector3(c, 0, -s), new Vector3(-l * s, m, -l * c), new Vector3(-m * s, -l, -m * c)]; };
+  const room = systems.find(system => system.open > 0.5 && system.root), middle = room && !held && flat === 0 && chain.every(folder => !folder.parent || folder.sunk < 0.15) ? room.root!.at : eye.at, off = eye.at.clone().sub(middle), along = axes().map(axis => axis.dot(off));
+  eye.turn += turn; eye.lift = Math.max(0.08, Math.min(1.5, eye.lift + lift)); if (middle !== eye.at) { const at = middle.clone(); axes().forEach((axis, i) => at.addScaledVector(axis, along[i])); eye.at.copy(at); }
 }
 const view = document.getElementById("view")!; let mouse = { x: 0, y: 0 };
 /** What the wheel goes into. As long as it goes on turning and the pointer rests, it keeps to the place first pointed at. */
@@ -829,9 +848,44 @@ view.addEventListener("pointerdown", event => { drag = { x: event.clientX, y: ev
 view.addEventListener("pointermove", event => {
   const box = view.getBoundingClientRect(); mouse = { x: event.clientX - box.left, y: event.clientY - box.top };
   if (drag) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 5) return; drag.moved = true; drag.x = event.clientX; drag.y = event.clientY; flight = null; zoom = null;
-    if (drag.button === 2) { eye.turn -= dx * 0.006; eye.lift = Math.max(0.08, Math.min(1.5, eye.lift + dy * 0.005)); } else { const k = eye.span / height; eye.at.addScaledVector(side, -dx * k).addScaledVector(up, dy * k); } wake(); return; }
-  const now = under(mouse.x, mouse.y), thread = now && isFile(now) ? null : threadAt(mouse.x, mouse.y, now); if (now !== pointed || thread !== touchedThread) { pointed = now; touchedThread = thread; touch(); view.style.cursor = now ? "pointer" : "grab"; wake(); }
+    if (drag.button === 2) turnBy(-dx * 0.006, dy * 0.005); else { const k = eye.span / height; eye.at.addScaledVector(side, -dx * k).addScaledVector(up, dy * k); } wake(); return; }
+  const now = under(mouse.x, mouse.y), hung = now && isFile(now) ? null : wireAt(mouse.x, mouse.y, now), thread = hung || now && isFile(now) ? null : threadAt(mouse.x, mouse.y, now); if (now !== pointed || thread !== touchedThread || hung?.wire.key !== touchedWire?.wire.key) { pointed = now; touchedThread = thread; touchedWire = hung; touch(); lightWires(); view.style.cursor = now || thread || hung ? "pointer" : "grab"; wake(); }
 });
+/** The wire under the pointer, and where on it. What stands before it on the screen comes first. */
+let touchedWire: { wire: Strung; at: Vector3 } | null = null;
+function wireAt(x: number, y: number, over: Thing | null): typeof touchedWire {
+  if (flat > 0.1) return null; let best: typeof touchedWire = null, least = 9; const front = over && !isFile(over) && !isFolder(over) ? deep(over.at) - over.size.x * 0.5 : Infinity, inside = systems.find(system => system.open > 0.6);
+  for (const wire of strung) for (const curve of [wire.over, ...(inside === wire.from ? wire.outs : []), ...(inside === wire.to ? wire.ins : [])]) { let was = onScreen(new Vector3(...curve.from)); for (let k = 1; k <= 14; k++) { const p = onCurve(curve, k / 14), now = onScreen(p), dx = now.x - was.x, dy = now.y - was.y, t = Math.max(0, Math.min(1, ((x - was.x) * dx + (y - was.y) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - was.x - dx * t, y - was.y - dy * t); if (was.deep > 0 && now.deep > 0 && d < least && now.deep < front) { least = d; best = { wire, at: p }; } was = now; } }
+  return best;
+}
+/** What one has taken hold of that is no file: a wire, or a package by one of its roots. */
+let grasped: { wire?: Strung; curve?: Curve } | null = null;
+function grasp(what: typeof grasped): void { if (held) hold(null); grasped = what; touch(); lightWires(); panel(); wake(); }
+/** The way along a wire, from the file that calls to the one that is called, or the other way about, as points and how far along each is. */
+function wayAlong(wire: Strung, back: boolean, file?: File): { points: Vector3[]; long: number[] } {
+  const near = (list: Curve[], file?: File): Curve | undefined => file ? list.find(({ to }) => new Vector3(...to).distanceTo(file.at) < file.r * 1.6 + 1) ?? list[0] : list[0], sampled = (curve: Curve | undefined, turned: boolean): Vector3[] => curve ? Array.from({ length: 25 }, (_, i) => onCurve(curve, turned ? 1 - i / 24 : i / 24)) : [];
+  const points = [...sampled(near(wire.outs, back ? file : undefined), true), ...sampled(wire.over, false), ...sampled(near(wire.ins, back ? undefined : file), false)]; if (back) points.reverse(); const goal = file ?? (back ? wire.from : wire.to); if (isFile(goal) || goal.root) points.push(goal.at.clone());
+  const long = [0]; points.forEach((p, i) => { if (i) long.push(long[i - 1] + p.distanceTo(points[i - 1])); }); return { points, long };
+}
+/**
+ * Along a wire, the whole way, as somebody goes who rides on it: the camera is on the wire too, a little behind the place one
+ * looks at, and so it goes out by the one window and in by the other. The wheel or a drag takes over at any time.
+ */
+function ride(wire: Strung, back: boolean, file?: File): void {
+  if (freed.goal) free(false); if (flat > 0) { lay(0, 1300); turned = () => ride(wire, back, file); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fly(around(file ?? (back ? wire.from : wire.to)), () => { if (file) hold(file); }); return; }
+  zoom = null; const { points, long } = wayAlong(wire, back, file), whole = long[long.length - 1], end = around(file ?? (back ? wire.from : wire.to)), at = (far: number): Vector3 => { const d = Math.max(0, Math.min(whole, far)); let i = 1; while (i < long.length - 1 && long[i] < d) i++; return points[i - 1].clone().lerp(points[i], (d - long[i - 1]) / Math.max(1e-6, long[i] - long[i - 1])); };
+  // From the place on it that is nearest to where one is, so that nobody is taken back to go forward.
+  let first = 0, least = Infinity; for (let k = 0; k <= 60; k++) { const d = at(whole * k / 60).distanceTo(eye.at); if (d < least - 0.5) { least = d; first = whole * k / 60; } } if (first > whole * 0.8) first = 0;
+  const from = { at: eye.at.clone(), span: eye.span, turn: eye.turn, lift: eye.lift }, time = 1500 + Math.min(5200, (whole - first) * 17), begun = performance.now(), BEHIND = 40; let turn = eye.turn;
+  landed = () => { if (file) hold(file); };
+  flight = now => {
+    const t = Math.min(1, (now - begun) / time), e = near01(t), s = mix(first, whole, e), /* First to the wire, while one still sees far, and only then up to it: so it is in the middle from the start, and no moment is empty. */ there = smooth(0, 0.16, t), join = smooth(0.04, 0.34, t), leave = smooth(0.80, 1, t), place = at(s), way = place.clone().sub(at(s - BEHIND)); if (way.lengthSq() < 9) way.copy(at(first + 12)).sub(at(first)); way.normalize();
+    const goalTurn = Math.atan2(-way.x, -way.z), goalLift = Math.max(0.06, Math.asin(Math.max(-1, Math.min(1, -way.y)))), nearest = turn + Math.atan2(Math.sin(goalTurn - turn), Math.cos(goalTurn - turn)); turn = nearest;
+    eye.at.copy(place).addScaledVector(new Vector3(0, 1, 0), 1.4 * (1 - leave)).lerp(from.at, 1 - there); eye.span = Math.exp(mix(mix(Math.log(from.span), Math.log(34), join), Math.log(end.span), leave)); eye.turn = mix(from.turn, from.turn + Math.atan2(Math.sin(nearest - from.turn), Math.cos(nearest - from.turn)), join); eye.lift = mix(from.lift, mix(goalLift, 0.24, leave), join); if (t === 1) eye.at.copy(end.at); return t < 1;
+  };
+  wake();
+}
 /** The package that is under the pointer, in a room one is in, under a building or on the board. */
 let touchedThread: { curve: Curve; used: number; name: string; at: Vector3 } | null = null;
 const onCurve = ({ from, bend, bend2, to }: Curve, t: number): Vector3 => { const u = 1 - t, [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return new Vector3(...[0, 1, 2].map(i => a * from[i] + b * bend[i] + c * bend2[i] + d * to[i]) as [number, number, number]); };
@@ -844,16 +898,16 @@ function threadAt(x: number, y: number, over: Thing | null): typeof touchedThrea
 /** Whoever is pointed at shines, wherever it stands: under this system and under every other that has it too, with all that leads from it up to the code. */
 let shining: Curve | null = null;
 function touch(): void {
-  const of = touchedThread?.curve ?? null; if (of === shining) return; shining = of; const lit = new Set<Curve>(), roots = new Set<Beneath>();
+  const of = touchedThread?.curve ?? grasped?.curve ?? null; if (of === shining) return; shining = of; const lit = new Set<Curve>(), roots = new Set<Beneath>();
   if (of) for (const curve of curves) if (curve.key === of.key) for (let each: Curve | null = curve; each; each = each.on) { lit.add(each); roots.add(each.root); }
   for (const mesh of [...systems.map(({ under }) => under), runs]) if (mesh) { const how = mesh.geometry.getAttribute("how") as InstancedBufferAttribute; (mesh.userData.list as Curve[]).forEach((curve, i) => how.setZ(i, lit.has(curve) || curve.to[1] > curve.from[1] && curve.on === null && roots.has(curve.root) ? 1 : 0)); how.needsUpdate = true; }
 }
-view.addEventListener("pointerup", () => { const was = drag; drag = null; if (was && !was.moved && was.button === 0) press(under(mouse.x, mouse.y)); });
+view.addEventListener("pointerup", () => { const was = drag; drag = null; if (was && !was.moved && was.button === 0) { const now = under(mouse.x, mouse.y); if (now && isFile(now)) press(now); else if (touchedWire) grasp(grasped?.wire?.key === touchedWire.wire.key ? null : { wire: touchedWire.wire }); else if (touchedThread) grasp(grasped?.curve === touchedThread.curve ? null : { curve: touchedThread.curve }); else press(now); } });
 view.addEventListener("pointerleave", () => { if (pointed && !drag) { pointed = null; wake(); } });
-function hold(file: File | null): void { held = file; if (file) { subject = file; setTimeout(() => { if (held === file) ask(file); }, 50); } kin = new Set(file ? [...file.uses, ...file.usedBy] : []); panel(); wake(); }
+function hold(file: File | null): void { held = file; if (grasped) { grasped = null; touch(); lightWires(); } if (file) { subject = file; setTimeout(() => { if (held === file) ask(file); }, 50); } kin = new Set(file ? [...file.uses, ...file.usedBy] : []); panel(); wake(); }
 /** A press on what is shut opens it where it is, by going there. A press on a file holds it, and moves nothing; the same press lets go. */
 function press(thing: Thing | null): void {
-  if (!thing) { if (held) hold(null); return; }
+  if (!thing) { if (held || grasped) hold(null); return; }
   if (isFile(thing)) { hold(held === thing ? null : thing); return; }
   fly(around(thing));
 }
@@ -868,6 +922,7 @@ addEventListener("keydown", event => {
   if (event.target instanceof HTMLInputElement) return;
   if (told && (event.key === "ArrowRight" || event.key === "ArrowLeft")) { event.preventDefault(); turnTo(told.at + (event.key === "ArrowRight" ? 1 : -1)); return; }
   if (flat > 0 && event.key === "Escape") lay(0);
+  else if (event.key === "Escape" && grasped) hold(null);
   else if (event.key === "Escape" || event.key === "Backspace") { const open = [...chain].reverse().find(folder => folder.open > 0.5); fly(open?.parent ? around(open.parent) : open ? home() : home()); }
   else if (event.key === "+" || event.key === "=") nearer(1 / 1.35, mouse.x || width / 2, mouse.y || height / 2); else if (event.key === "-") nearer(1.35, width / 2, height / 2);
 });
@@ -876,8 +931,30 @@ addEventListener("keydown", event => {
 const card = document.getElementById("panel")!;
 const pill = (other: File, colour: string): HTMLElement => { const button = document.createElement("button"); button.className = "pill"; button.style.setProperty("--dot", colour); button.textContent = other.name; button.title = other.path; button.onclick = () => goTo(other); button.onpointerenter = () => { pointed = other; wake(); }; button.onpointerleave = () => { if (pointed === other) { pointed = null; wake(); } }; return button; };
 const says = (tag: string, text: string, kind = ""): HTMLElement => { const element = document.createElement(tag); element.textContent = text; element.className = kind; return element; };
+const letGo = (): HTMLElement => { const shut = document.createElement("button"); shut.textContent = "\u00d7"; shut.className = "to2d shut"; shut.setAttribute("aria-label", "Let go"); shut.onclick = () => hold(null); return shut; };
+/** Something in a panel that takes one there. */
+const goes = (text: string, title: string, colour: string, go: () => void): HTMLElement => { const button = document.createElement("button"); button.className = "pill"; button.style.setProperty("--dot", colour); button.textContent = text; button.title = title; button.onclick = go; return button; };
+/** How a wire is known, in the words of the World Map's own panel. */
+const KNOWN: Record<string, string> = { source: "from source", contract: "from a service contract", configuration: "from configuration", declared: "declared on this board" };
+/** A wire: whom it joins, and over it each way there is, with the file at either end. To press an end is to ride there. */
+function ofWire(wire: Strung): HTMLElement[] {
+  const to = (end: HTMLElement): HTMLElement => { const pair = document.createElement("span"); pair.className = "to"; pair.append("\u2192", end); return pair; };
+  const head = document.createElement("div"); head.className = "ends"; head.append(goes(wire.from.name, `Along the wire to ${wire.from.name}`, USES, () => ride(wire, true)), to(goes(wire.to.name, `Along the wire to ${wire.to.name}`, OFFERS, () => ride(wire, false))));
+  return [letGo(), head, ...wire.roads.map(({ from, door, over, basis, lines }) => {
+    const box = document.createElement("div"), back = from !== wire.from.name; box.className = "way"; box.append(says("b", door?.name ?? over ?? ""), says("p", [door && over ? over : "", KNOWN[basis ?? ""] ?? ""].filter(Boolean).join(" \u00b7 "), "path"));
+    for (const [i, j] of lines ?? []) { const a = byPath.get(data.files[i][0]), b = byPath.get(data.files[j][0]); if (!a || !b) continue; const row = document.createElement("div"); row.className = "ends"; row.append(goes(a.name, a.path, USES, () => ride(wire, !back, a)), to(goes(b.name, b.path, OFFERS, () => ride(wire, back, b)))); box.append(row); }
+    return box; })];
+}
+/** A package: who brought it, down from the one that is declared; which files use that one; and what else on the board has it. */
+function ofRoot(curve: Curve): HTMLElement[] {
+  const line: Curve[] = []; for (let each: Curve | null = curve; each; each = each.on) if (each.key !== line[0]?.key) line.unshift(each); const { root } = curve, home = systems.find(system => system.stands.includes(root))!, alone = curve.key === root.name, users = root.by.flatMap(i => byPath.get(data.files[i as number]?.[0]) ?? []), others = systems.filter(system => system !== home && system.stands.some(each => each.name === curve.key || each.below.some(([name]) => keyOf(name) === curve.key)));
+  const list = (word: string, colour: string, items: HTMLElement[]): HTMLElement[] => { if (!items.length) return []; const box = document.createElement("div"), head = says("b", word); head.style.color = colour; head.style.display = "block"; box.append(head, ...items); return [box]; };
+  return [letGo(), says("h2", curve.name), says("p", home.name, "path"), ...(alone ? [] : list("brought by", USES, line.slice(0, -1).map(each => goes(each.name, each.name, USES, () => grasp({ curve: each }))))),
+    ...(root.brings && alone ? [says("p", `${root.brings} more come with it`)] : []), ...list(`${alone ? "used by" : `${root.name} is used by`} ${users.length}`, OFFERS, users.slice(0, 40).map(file => pill(file, OFFERS))), ...list("also under", OFFERS, others.map(system => goes(system.name, system.name, OFFERS, () => fly({ ...around({ ...system, root: null } as System), at: system.at.clone().setY(system.at.y - system.size.y * 0.45) }))))];
+}
 function panel(): void {
   // A story tells of its file itself; whoever holds another meanwhile has that one's panel over it.
+  if (!held && grasped) { if (told) storyCard.hidden = true; card.hidden = false; card.replaceChildren(...(grasped.wire ? ofWire(grasped.wire) : ofRoot(grasped.curve!))); return; }
   if (told && held?.path === told.trip.stops[told.at]?.file) { card.hidden = true; storyCard.hidden = false; return; } if (told) storyCard.hidden = Boolean(held);
   const lists = !held && showsChange && !data.days && !told; card.hidden = !held && !lists; if (lists) { // What changed, by name: resting on one shows where it is.
     const byFolder = new Map<string, File[]>(); for (const file of [...changed].sort((a, b) => a.path < b.path ? -1 : 1)) { const at = file.path.slice(0, file.path.lastIndexOf("/")) || "."; (byFolder.get(at) ?? byFolder.set(at, []).get(at)!).push(file); }
@@ -885,9 +962,8 @@ function panel(): void {
   if (!held) return; const file = held;
   const column = (word: string, list: File[], colour: string): HTMLElement => { const box = document.createElement("div"), head = says("b", `${word} ${list.length}`); head.style.color = colour; box.append(head, ...list.slice(0, 40).map(other => pill(other, colour))); return box; };
   const two = document.createElement("div"); two.className = "two"; two.append(column("uses", file.uses, USES), column("used by", file.usedBy, OFFERS));
-  const shut = document.createElement("button"); shut.textContent = "\u00d7"; shut.className = "to2d shut"; shut.setAttribute("aria-label", "Let go"); shut.onclick = () => hold(null);
   const link = document.createElement("button"); link.textContent = "2D"; link.className = "to2d"; link.onclick = () => goTo(file);
-  card.replaceChildren(shut, ...(data.page ? [link] : []), says("h2", file.name), says("p", file.path, "path"), ...(file.words && !told ? [says("p", file.words)] : []), two);
+  card.replaceChildren(letGo(), ...(data.page ? [link] : []), says("h2", file.name), says("p", file.path, "path"), ...(file.words && !told ? [says("p", file.words)] : []), two);
 }
 // ---- a way to be shown, at one's own pace: every step waits, and between two steps one may go anywhere ----
 const trips = document.getElementById("trips")!, storyCard = document.getElementById("story")!;
@@ -1008,4 +1084,4 @@ build(); pores(); weave(); light(); resize(); Object.assign(eye, home()); { cons
 { if (folders[0]) bake(folders[0]); const all: Mesh[] = []; scene.traverse(each => { if (each instanceof Mesh) all.push(each); }); const was = all.map(each => each.visible); for (const each of all) { each.visible = true; each.frustumCulled = false; } renderer.render(scene, camera); all.forEach((each, i) => { each.visible = was[i]; }); }
 wake();
 if (data.page) frames.forEach((map, i) => { map.element.src = addressOf(data.trips[0]?.stops[i]?.file ?? files[0].path); });
-Object.assign(window, { trial: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, plant: (to: Form) => { form = to; build(); light(); wake(); } } });
+Object.assign(window, { trial: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plant: (to: Form) => { form = to; build(); light(); wake(); } } });

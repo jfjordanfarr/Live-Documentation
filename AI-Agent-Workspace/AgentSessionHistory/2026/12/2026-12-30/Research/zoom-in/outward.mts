@@ -4,6 +4,7 @@
  * from a file that a window leads to, against how far from that window it stands. And what is seen first from without.
  * npx tsx outward.mts <scene.json>...
  */
+import { FILLS } from "./light";
 import fs from "node:fs";
 
 type Slim = { u: [number, number, number, number, Slim | number][] };
@@ -12,7 +13,7 @@ const together = (a: number[], b: number[]): number => { const x = rank(a), y = 
 for (const file of process.argv.slice(2)) {
   const scene = JSON.parse(fs.readFileSync(file, "utf8")) as { files: [string, string, number, string[], number[]][]; systems: { name: string; box: number[]; nest: (Slim & { r: number }) | null; windows: { at: number[]; files: string[]; to: string[]; count: number }[] }[] }, index = new Map(scene.files.map(([path], i) => [path, i]));
   for (const { name, box, nest, windows } of scene.systems) {
-    if (!nest || !windows.length) continue; const scale = 0.47 * Math.min(box[2], box[3], box[4]) / nest.r, at = new Map<number, number[]>(), lay = (folder: Slim, x: number, y: number, z: number): void => { for (const [a, b, c, , what] of folder.u) if (typeof what === "number") at.set(what, [(x + a) * scale, (y + b) * scale, (z + c) * scale]); else lay(what, x + a, y + b, z + c); }; lay(nest, 0, 0, 0);
+    if (!nest || !windows.length) continue; const scale = FILLS * Math.min(box[2], box[3], box[4]) / nest.r, at = new Map<number, number[]>(), lay = (folder: Slim, x: number, y: number, z: number): void => { for (const [a, b, c, , what] of folder.u) if (typeof what === "number") at.set(what, [(x + a) * scale, (y + b) * scale, (z + c) * scale]); else lay(what, x + a, y + b, z + c); }; lay(nest, 0, 0, 0);
     const steps = new Map<number, number>(), queue = windows.flatMap(window => window.files.map(path => index.get(path)!)).filter(i => at.has(i)); for (const i of queue) steps.set(i, 0); for (const i of queue) for (const j of scene.files[i][4]) if (at.has(j) && !steps.has(j)) { steps.set(j, steps.get(i)! + 1); queue.push(j); }
     const reached = [...steps.keys()], far = (i: number): number => Math.min(...windows.map(window => Math.hypot(...at.get(i)!.map((v, k) => v - window.at[k])))), mean = (list: number[]): string => (list.reduce((sum, v) => sum + v, 0) / Math.max(1, list.length) / box[2] * 100).toFixed(0).padStart(3), by = [0, 1, 2, 3].map(n => reached.filter(i => n === 3 ? steps.get(i)! >= 3 : steps.get(i) === n));
     const nearest = [...at.keys()].sort((a, b) => far(a) - far(b)).slice(0, Math.max(3, Math.min(12, Math.ceil(at.size / 20))));

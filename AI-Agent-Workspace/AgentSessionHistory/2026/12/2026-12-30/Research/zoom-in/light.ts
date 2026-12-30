@@ -17,10 +17,12 @@ export interface Lit { all: Rgb; side: Rgb; way: Point }
 export interface Window { at: Point; out: Point; wide: number; high: number; round: boolean; count: number; /** Of these, how many come in, and how many go out. */ ins: number; outs: number; panes: number; files: string[]; to: string[] }
 /**
  * How large a window is, as shares of its wall's shorter side. One way is a hole whose shape can still be told, and pressed,
- * when the building stands no larger than a hand's breadth; four hundred and more never open a wall by more than half its
- * height. Between the two it grows by the count's logarithm: what a person can take from a size is one, a few, many.
+ * when the building stands no larger than a hand's breadth; four hundred and more never open a wall by more than two fifths of
+ * its height. Between the two it grows by the count's logarithm: what a person can take from a size is one, a few, many.
  */
-export const LEAST = 0.15, MOST = 0.50, MANY = 400, GLAZED = 0.36, PANES = 5;
+export const LEAST = 0.15, MOST = 0.38, MANY = 400, GLAZED = 0.30, PANES = 5;
+/** How far from the middle of its room to the nearest wall what grows in there may reach. The rest is air, to go round it in. */
+export const FILLS = 0.38;
 export const sideOf = (count: number): number => LEAST + (MOST - LEAST) * Math.min(1, Math.log(Math.max(1, count)) / Math.log(MANY));
 /** Panes across and down: one for each way as long as a pane can be told apart, and then as many as can. */
 export const panesOf = (count: number): number => Math.max(1, Math.min(PANES, Math.ceil(Math.sqrt(count)), Math.floor(sideOf(count) / 0.075)));
