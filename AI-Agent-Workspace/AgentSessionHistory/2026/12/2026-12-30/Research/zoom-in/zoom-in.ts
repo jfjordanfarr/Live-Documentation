@@ -7,6 +7,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataTexture, DataUtils, EdgesGeometry, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LineBasicMaterial, LineSegments, Matrix3, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, type ShaderMaterial, Vector3, Vector4, WebGLRenderer } from "three";
 import { bakeBodySdf } from "../../../../../../../packages/explorer/src/client/views/forceGraphMembraneSdf";
 import { parseAddress } from "../../../../../../../packages/engine/src/live-docs/address";
+import { pathOutline, sampleOutline } from "../../../../../../../packages/explorer/src/client/views/perspectiveGeometry";
 import { readLinkText } from "../../../../../../../packages/explorer/src/client/persistence/link-format";
 import { DAY, glowOf, handDown, lightness, NIGHT, openRoom, reaches, shine, type Lit, type Body, type Neighbour, type Point, type Rgb, type Room, type Window } from "./light";
 import { balls as ballMaterialOf, eyeOpen, glare, type Holes, near, outside, PORES, RIM, shaft, skin, sunColour, through, walls } from "./shaders";
@@ -69,7 +70,8 @@ data.files.forEach(([path, , , , uses]) => { const from = byPath.get(path); if (
 const deepest = Math.max(0, ...folders.map(folder => folder.depth));
 
 // ---- the scene ----
-const canvas = document.getElementById("scene") as HTMLCanvasElement, over = document.getElementById("lines") as HTMLCanvasElement, pen = over.getContext("2d")!, labels = document.getElementById("labels")!;
+const canvas = document.getElementById("scene") as HTMLCanvasElement, over = document.getElementById("lines") as HTMLCanvasElement, labels = document.getElementById("labels")!;
+let pen = over.getContext("2d")!;
 const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 0.01, 1e5);
@@ -335,8 +337,13 @@ function asideOf(folder: Folder): number {
 interface Box { x: number; y: number; w: number; h: number; title?: { x: number; y: number; w: number; size: number } }
 /** A built 2D map in a frame of its own. There are two, so that the next can be laid out while the other is read. */
 interface Map2d { element: HTMLIFrameElement; standing: boolean; asked: string; shown: string; live: boolean; since: number }
-interface Plan { cards: Map<string, Box>; folders: Map<string, Box>; files: File[]; common: Folder | null; holders: Map<Folder, number>; tallest: number }
+/** A line of the 2D map from the name that is used to the one that uses it, as so many points on the screen. */
+interface Wire { used: File; user: File; points: { x: number; y: number }[] }
+const WIRE = 20;
+interface Plan { wires: Wire[]; cards: Map<string, Box>; folders: Map<string, Box>; files: File[]; common: Folder | null; holders: Map<Folder, number>; tallest: number }
 const frames: Map2d[] = [...document.querySelectorAll<HTMLIFrameElement>(".plan")].map(element => ({ element, standing: false, asked: "", shown: "", live: false, since: 0 })), plans = new Map<string, Plan>();
+/** The type the map writes its cards' names in, as it says itself, at one pixel. */
+let titleFont = "600 1px system-ui, sans-serif";
 let queue: string[] = [], subject: File | null = null, flat = 0, flatGoal = 0, turning: { from: number; to: number; begun: number; time: number } | null = null, touched = 0;
 const showing = (path: string | undefined): Map2d | undefined => path ? frames.find(each => each.shown === path) : undefined, inFront = (): Map2d | undefined => flat > 0.02 ? showing(subject?.path) : undefined;
 const steer = (map: Map2d, path: string): void => { map.asked = path; map.shown = ""; map.since = performance.now(); map.element.contentWindow!.postMessage({ to: path }, "*"); };
@@ -346,11 +353,13 @@ function ask(file: File): void { if (frames.some(each => each.asked === file.pat
 function commonOf(list: readonly File[]): Folder | null { let folder: Folder | null = list[0]?.folder ?? null; while (folder && !list.every(file => contains(folder!, file))) folder = folder.parent; return folder; }
 /** What a file's 2D map shows, as far as it is known before the map itself says so: the file and all it is tied to. */
 const membersOf = (file: File): File[] => plans.get(file.path)?.files ?? [file, ...file.uses, ...file.usedBy];
-function learn(path: string, cards: [string, ...number[]][], outlines: [string, ...number[]][]): void {
+type Drawn = [string, string, string, number, number, number, number];
+function learn(path: string, cards: [string, ...number[]][], outlines: [string, ...number[]][], drawn: Drawn[]): void {
   const list = cards.map(([name]) => byPath.get(name)).filter((file): file is File => Boolean(file)), common = commonOf(list), holders = new Map<Folder, number>();
   for (const file of list) { let height = 0; for (let folder: Folder | null = file.folder; folder; folder = folder.parent) { holders.set(folder, Math.max(holders.get(folder) ?? 0, height++)); if (folder === common) break; } }
   const boxes = (rows: [string, ...number[]][]): Map<string, Box> => new Map(rows.map(([name, x, y, w, h, tx, ty, tw, th, size]) => [name, { x, y, w, h, ...(size ? { title: { x: tx - x, y: ty - y + th / 2, w: tw, size } } : {}) }]));
-  plans.set(path, { cards: boxes(cards), folders: boxes(outlines), files: list, common, holders, tallest: Math.max(1, ...holders.values()) });
+  const wires = drawn.flatMap(([user, used, d, a, b, x, y]): Wire[] => { const from = byPath.get(used), to = byPath.get(user), outline = from && to && from !== to ? pathOutline(d) : null; return from && to && outline ? [{ used: from, user: to, points: sampleOutline(outline, WIRE).map(point => ({ x: point.x * a + x, y: point.y * b + y })) }] : []; });
+  plans.set(path, { wires, cards: boxes(cards), folders: boxes(outlines), files: list, common, holders, tallest: Math.max(1, ...holders.values()) });
 }
 /** Where one stands to have a file's 2D map before one: at the skin that holds everything on it. */
 function before(file: File): Stand { const common = commonOf(membersOf(file)); return common ? { at: common.at.clone(), span: common.r * 2.12 } : around(file.folder.system); }
@@ -368,16 +377,17 @@ let toldFloor = "";
 function showPlan(): void {
   const front = flat > 0.8 ? showing(subject?.path) : undefined, plan = planNow(); if (front && plan) { const floor = groundAt(plan); if (floor !== toldFloor) { toldFloor = floor; front.element.contentWindow?.postMessage({ floor }, "*"); } } else toldFloor = "";
   for (const map of frames) {
-    map.element.style.visibility = map === front ? "visible" : "hidden"; map.element.style.opacity = String(smooth(0.86, 1, flat));
+    // A map that stands ready is there already, too faint to be seen: its first painting took half a second, just as the cards came to rest.
+    map.element.style.visibility = map === front || map.shown ? "visible" : "hidden"; map.element.style.opacity = String(map === front ? smooth(0.86, 1, flat) : 0.002);
     const live = map === front && flat > 0.995 && !turning; if (live === map.live) continue;
     map.live = live; map.element.style.pointerEvents = live ? "auto" : "none"; map.element.contentWindow?.postMessage({ live }, "*"); if (live) map.element.focus(); else view.focus();
   }
 }
 addEventListener("message", event => {
   const map = frames.find(each => each.element.contentWindow === event.source); if (!map || !event.data) return;
-  const said = event.data as { ready?: boolean; shown?: string; cards?: [string, ...number[]][]; folders?: [string, ...number[]][]; out?: number; mode?: number; leave?: boolean; where?: string };
+  const said = event.data as { ready?: boolean; font?: string; shown?: string; cards?: [string, ...number[]][]; folders?: [string, ...number[]][]; lines?: Drawn[]; out?: number; mode?: number; leave?: boolean; where?: string };
   if (said.ready) { map.standing = true; if (map === frames[0]) { queue = [...new Set(data.trips.flatMap(trip => trip.stops).filter(stop => byPath.has(stop)))]; if (held) ask(held); else more(); } else more(); wake(false); }
-  if (said.shown && said.cards) { learn(said.shown, said.cards, said.folders ?? []); if (said.shown === map.asked) map.shown = said.shown; if (!held) more(); wake(false); }
+  if (said.shown && said.cards) { if (said.font) titleFont = said.font; learn(said.shown, said.cards, said.folders ?? [], said.lines ?? []); if (said.shown === map.asked) map.shown = said.shown; if (!held) more(); wake(false); }
   if (said.where !== undefined) follow(map, said.where);
   if (said.out) nearer(Math.exp(Math.min(240, said.out * (said.mode === 1 ? 33 : 1)) * 0.0021), width / 2, height / 2);
   if (said.leave) { stopTrip?.(); lay(0); }
@@ -387,7 +397,15 @@ function more(): void {
   if (flight || zoom || turning || drag || performance.now() - moved < 900) { clearTimeout(waiting); waiting = window.setTimeout(more, 300); return; }
   const next = queue.find(path => !plans.has(path)); if (next) { if (frames[0].asked !== next) steer(frames[0], next); return; }
   document.documentElement.dataset.ahead = String(plans.size); if (frames[1].standing) for (const button of trips.querySelectorAll("button")) button.disabled = false;
-  const first = byPath.get(queue[0] ?? ""); if (first) ask(first);
+  const first = byPath.get(queue[0] ?? ""); if (first) { ask(first); rehearse(first); }
+}
+/** The first drawing of its kind holds everything up while the graphics card gets ready for it, so the last stretch is drawn once where nobody sees it. */
+let rehearsed = false;
+function rehearse(file: File): void {
+  if (rehearsed) return; rehearsed = true;
+  const was = { pen, subject, flat }, sheet = document.createElement("canvas"); sheet.width = over.width; sheet.height = over.height; pen = sheet.getContext("2d")!; pen.scale(devicePixelRatio, devicePixelRatio);
+  subject = file; for (flat of [0.05, 0.25, 0.5, 0.75, 0.92]) drawTurning();
+  pen.getImageData(0, 0, 1, 1); ({ pen, subject, flat } = was);
 }
 let waiting = 0, moved = 0;
 const addressOf = (path: string): string => `${data.page!}?view=local&node=${encodeURIComponent(path)}`;
@@ -408,7 +426,7 @@ function comesFrom(file: File): { x: number; y: number; r: number } {
   return { x: Math.max(-2 * r, Math.min(width + 2 * r, at.deep > 0 ? at.x : width - at.x)), y: Math.max(-2 * r, Math.min(height + 2 * r, at.deep > 0 ? at.y : height - at.y)), r };
 }
 const between = (from: { x: number; y: number; r: number }, to: Box, t: number, corner: number): { x: number; y: number; w: number; h: number; c: number } => { const w = mix(2 * from.r, to.w, t), h = mix(2 * from.r, to.h, t); return { x: mix(from.x, to.x + to.w / 2, t) - w / 2, y: mix(from.y, to.y + to.h / 2, t) - h / 2, w, h, c: Math.min(w / 2, h / 2, mix(from.r, corner, t)) }; };
-const INKS = new Map<string, Color>(), inkOf = (kind: string): Color => INKS.get(kind) ?? INKS.set(kind, new Color(KINDS[kind] ?? KINDS.unsupported)).get(kind)!, CARD = new Color("#26272d"), EDGE = new Color("#474c57"), blend = new Color();
+const INKS = new Map<string, Color>(), inkOf = (kind: string): Color => INKS.get(kind) ?? INKS.set(kind, new Color(KINDS[kind] ?? KINDS.unsupported)).get(kind)!, CARD = new Color("#26272d"), wireInk = new Color(), OFFER = new Color(OFFERS), USE = new Color(USES), EDGE = new Color("#474c57"), blend = new Color();
 /** Where a rounded rectangle's edge is from its middle, at a bearing. */
 function edgeOf(box: Box, dx: number, dy: number, corner: number): [number, number] {
   const w = box.w / 2, h = box.h / 2, k = Math.min(w / Math.max(1e-6, Math.abs(dx)), h / Math.max(1e-6, Math.abs(dy))), x = dx * k, y = dy * k, c = Math.min(corner, w, h), ex = Math.abs(x) - (w - c), ey = Math.abs(y) - (h - c);
@@ -436,26 +454,40 @@ function drawTurning(): void {
   }
   const at = new Map<File, ReturnType<typeof between>>(), t = smooth(0.10, 0.94, flat);
   for (const file of plan.files) at.set(file, between(comesFrom(file), plan.cards.get(file.path)!, t, 7));
+  // Between two files there is one line, from the side of the one to the side of the other, which opens into as many as the map draws from name to name.
+  type Flying = ReturnType<typeof between>; const side = (box: Flying, other: Flying): number => box.x + box.w * smooth(-box.w, box.w, other.x + other.w / 2 - box.x - box.w / 2);
+  const between2 = (used: Flying, user: Flying): ((f: number) => { x: number; y: number }) => { const a = { x: side(used, user), y: used.y + used.h / 2 }, b = { x: side(user, used), y: user.y + user.h / 2 }, bend = Math.max(12, Math.abs(b.x - a.x) * 0.5) * (a.x <= b.x ? 1 : -1); return f => { const g = 1 - f, p = g * g * g, q = 3 * g * g * f, r = 3 * g * f * f, s = f * f * f; return { x: p * a.x + q * (a.x + bend) + r * (b.x - bend) + s * b.x, y: (p + q) * a.y + (r + s) * b.y }; }; };
+  const open = smooth(0.42, 0.95, flat), drawn = new Set<File>(), line = (points: { x: number; y: number }[], strength: number, ends: number, mine: string): void => {
+    const [a, b] = [points[0], points.at(-1)!], ink = pen.createLinearGradient(a.x, a.y, b.x, b.y); ink.addColorStop(0, `#${wireInk.set(mine).lerp(OFFER, ends).getHexString()}`); ink.addColorStop(1, `#${wireInk.set(mine).lerp(USE, ends).getHexString()}`);
+    pen.globalAlpha = strength; pen.strokeStyle = ink; pen.beginPath(); points.forEach((point, i) => { if (i) pen.lineTo(point.x, point.y); else pen.moveTo(point.x, point.y); }); pen.stroke();
+  };
+  pen.lineWidth = 1.8; pen.lineJoin = "round"; const many = new Map<string, number>(); for (const { used, user } of plan.wires) many.set(`${used.path}\0${user.path}`, 1 + (many.get(`${used.path}\0${user.path}`) ?? 0));
+  for (const { used, user, points } of plan.wires) {
+    const a = at.get(used), b = at.get(user); if (!a || !b) continue; const straight = between2(a, b), mine = used === subject || user === subject; if (mine) { drawn.add(used); drawn.add(user); }
+    // Drawn over one another they are no brighter than one, and as they part each has the map's own strength.
+    const alone = 1 - (1 - 0.85) ** (1 / many.get(`${used.path}\0${user.path}`)!); line(points.map((point, i) => { const from = straight(i / WIRE); return { x: mix(from.x, point.x, open), y: mix(from.y, point.y, open) }; }), gone * mix(mine ? alone * smooth(0.02, 0.3, flat) : 0, 0.7, open), open, used === subject ? OFFERS : USES);
+  }
   const me = at.get(subject);
-  if (me) for (const file of plan.files) if (file !== subject) {
+  if (me) for (const file of plan.files) if (file !== subject && !drawn.has(file)) {
     const box = at.get(file)!, uses = subject.uses.includes(file); if (!uses && !subject.usedBy.includes(file)) continue;
-    const left = box.x + box.w / 2 < me.x + me.w / 2, a = { x: left ? me.x : me.x + me.w, y: me.y + me.h / 2 }, b = { x: left ? box.x + box.w : box.x, y: box.y + box.h / 2 }, bend = Math.max(12, Math.abs(b.x - a.x) * 0.5) * (left ? -1 : 1);
-    pen.globalAlpha = gone * smooth(0.02, 0.3, flat) * 0.85; pen.strokeStyle = uses ? USES : OFFERS; pen.lineWidth = 1.8; pen.beginPath(); pen.moveTo(a.x, a.y); pen.bezierCurveTo(a.x + bend, a.y, b.x - bend, b.y, b.x, b.y); pen.stroke();
+    const straight = uses ? between2(box, me) : between2(me, box); line(Array.from({ length: WIRE + 1 }, (_, i) => straight(i / WIRE)), gone * 0.85 * smooth(0.02, 0.3, flat) * (1 - smooth(0.6, 0.95, flat)), 0, uses ? USES : OFFERS);
   }
   for (const [file, box] of at) {
     const ink = inkOf(file.kind), start = new Color(seenAs(ink, file.body, 1.5)), as = blend.copy(start).lerp(CARD, smooth(0.10, 0.86, t)); pen.globalAlpha = gone * smooth(0, 0.08, flat);
     pen.beginPath(); pen.roundRect(box.x, box.y, box.w, box.h, box.c); pen.fillStyle = `#${as.getHexString()}`; pen.fill();
     if (t < 0.9) { const light = pen.createRadialGradient(box.x + box.w * 0.36, box.y + box.h * 0.26, 0, box.x + box.w / 2, box.y + box.h / 2, Math.max(box.w, box.h) * 0.62); light.addColorStop(0, `rgba(255,255,255,${0.2 * (1 - t)})`); light.addColorStop(1, `rgba(0,0,0,${0.42 * (1 - t)})`); pen.fillStyle = light; pen.fill(); }
     pen.lineWidth = mix(2, 1, t); pen.strokeStyle = `#${blend.copy(start).lerp(EDGE, smooth(0.5, 1, t)).getHexString()}`; pen.stroke();
-    const words = gone * smooth(0.55, 0.85, t); if (words > 0.02) { pen.globalAlpha = words; pen.fillStyle = "#f1f3f6"; const card = plan.cards.get(file.path)!, title = card.title ?? { x: 10, y: 18, w: card.w - 20, size: 13 }, scale = box.w / card.w; pen.font = `600 ${title.size * scale}px "Segoe UI", system-ui, sans-serif`; pen.textBaseline = "middle"; pen.fillText(file.name, box.x + title.x * scale, box.y + title.y * box.h / card.h, Math.max(10, title.w * scale)); }
+    const words = gone * smooth(0.55, 0.85, t); if (words > 0.02) { pen.globalAlpha = words; pen.fillStyle = "#f1f3f6"; const card = plan.cards.get(file.path)!, title = card.title ?? { x: 10, y: 18, w: card.w - 20, size: 13 }, scale = box.w / card.w; pen.font = titleFont.replace("1px", `${title.size * scale}px`); pen.textBaseline = "middle"; pen.fillText(file.name, box.x + title.x * scale, box.y + title.y * box.h / card.h, Math.max(10, title.w * scale)); }
   }
   pen.globalAlpha = 1;
 }
 
 // ---- names, lines, the way one came ----
-const pool: HTMLElement[] = [];
-interface Name { thing: Thing; text: string; more?: string; x: number; y: number; weight: number; kind: string }
-function names(): void {
+interface Name { thing: Thing | string; text: string; more?: string; x: number; y: number; weight: number; kind: string }
+/** The names in sight, each by what it names: how far it has come out, and where it stands from that. */
+const tags = new Map<Thing | string, { element: HTMLElement; seen: number; lit: number; dx: number; dy: number }>();
+/** Which names there is room for. One comes and goes in a tenth of a second and gives way only to one that matters clearly more, so that none blinks while things pass one another. Says whether any is still on its way. */
+function names(dt: number): boolean {
   labels.style.opacity = String(1 - smooth(0, 0.2, flat)); card.style.opacity = String(1 - smooth(0.05, 0.4, flat)); card.style.pointerEvents = flat > 0.1 ? "none" : "auto";
   const wanted: Name[] = [];
   for (const system of systems) { const p = onScreen(system.at), top = Math.min(...[-0.5, 0.5].flatMap(a => [-0.5, 0.5].map(b => onScreen(new Vector3(system.at.x + a * system.size.x, system.at.y + system.size.y / 2, system.at.z + b * system.size.z)).y))) - 20; if (system.open < 0.5 && Math.max(system.size.x, system.size.y) * perUnit / Math.max(1, p.deep) > 18) wanted.push({ thing: system, text: system.name, more: system.kind, x: p.x, y: top, weight: 1e6 * (1 - system.open), kind: "system" }); }
@@ -482,23 +514,33 @@ function names(): void {
       if (x < left || x > right || y < top || y > low) { const dx = x - from.x, dy = y - from.y, k = Math.min(dx > 0 ? (right - from.x) / dx : dx < 0 ? (left - from.x) / dx : 9, dy > 0 ? (low - from.y) / dy : dy < 0 ? (top - from.y) / dy : 9); x = from.x + dx * Math.max(0, Math.min(1, k)); y = from.y + dy * Math.max(0, Math.min(1, k)); }
       else if (!(who instanceof Vector3) && isFile(who) && who.px <= 20) y += who.px + 13;
       const old = wanted.findIndex(each => each.thing === who); if (old >= 0) wanted.splice(old, 1);
-      wanted.push({ thing: who instanceof Vector3 ? asked : who, text: name, ...(count > 1 ? { more: String(count) } : {}), x, y, weight: 3e6 + count, kind: `end ${out ? "used" : "user"}` });
+      wanted.push({ thing: who instanceof Vector3 ? name : who, text: name, ...(count > 1 ? { more: String(count) } : {}), x, y, weight: 3e6 + count, kind: `end ${out ? "used" : "user"}` });
     } }
+  for (const name of wanted) if ((tags.get(name.thing)?.seen ?? 0) > 0.5) name.weight *= 1.7;
   wanted.sort((a, b) => b.weight - a.weight);
-  const taken: [number, number, number, number][] = held ? [[0, card.offsetTop, card.offsetLeft + card.offsetWidth, height]] : []; let used = 0; // Nothing over the panel.
+  const taken: [number, number, number, number][] = held ? [[0, card.offsetTop, card.offsetLeft + card.offsetWidth, height]] : [], now = new Set<Thing | string>(); // Nothing over the panel.
   for (const name of wanted) {
-    if (used >= 46) break;
+    if (now.size >= 46) break;
     if (name.x < -80 || name.x > width + 80 || name.y < 30 || name.y > height + 20) continue;
     const w = 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + 16, h = name.kind === "system" ? 36 : 22, box: [number, number, number, number] = [name.x - w / 2, name.y - h / 2, name.x + w / 2, name.y + h / 2];
-    if (taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2)) continue;
-    taken.push(box);
-    const element = pool[used] ?? (pool[used] = labels.appendChild(document.createElement("div"))); used++;
-    if (element.dataset.text !== name.text + name.kind + name.more) { element.dataset.text = name.text + name.kind + name.more; element.className = `name ${name.kind}`; element.textContent = name.text; if (name.more) { const more = document.createElement("i"); more.textContent = name.more; element.append(more); } }
-    element.style.transform = `translate(${Math.round(name.x)}px, ${Math.round(name.y)}px) translate(-50%, -50%)`;
-    element.style.opacity = String(name.kind === "folder" ? Math.min(1, (name.thing as Folder).light * 1.4) * (1 - smooth(0.55, 0.8, (name.thing as Folder).open)) : name.kind === "system" ? 1 - smooth(0.2, 0.5, (name.thing as System).open) : 1);
-    element.hidden = false;
+    if (now.has(name.thing) || taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2)) continue;
+    taken.push(box); now.add(name.thing);
+    let one = tags.get(name.thing); if (!one) { one = { element: labels.appendChild(document.createElement("div")), seen: 0, lit: 1, dx: 0, dy: 0 }; tags.set(name.thing, one); }
+    const { element } = one, words = `${name.text} ${name.kind} ${name.more}`;
+    if (element.dataset.text !== words) { element.dataset.text = words; element.className = `name ${name.kind}`; element.textContent = name.text; if (name.more) { const more = document.createElement("i"); more.textContent = name.more; element.append(more); } }
+    one.lit = name.kind === "folder" ? Math.min(1, (name.thing as Folder).light * 1.4) * (1 - smooth(0.55, 0.8, (name.thing as Folder).open)) : name.kind === "system" ? 1 - smooth(0.2, 0.5, (name.thing as System).open) : 1;
+    const from = typeof name.thing === "string" ? { x: 0, y: 0 } : onScreen(name.thing.at); one.dx = name.x - from.x; one.dy = name.y - from.y;
   }
-  for (let i = used; i < pool.length; i++) pool[i].hidden = true;
+  let moving = false;
+  for (const [thing, one] of tags) {
+    const goal = now.has(thing) ? 1 : 0; one.seen = goal ? Math.min(1, one.seen + dt / 130) : Math.max(0, one.seen - dt / 110);
+    if (one.seen === 0 && !goal) { one.element.remove(); tags.delete(thing); continue; }
+    if (one.seen !== goal) moving = true;
+    const from = typeof thing === "string" ? { x: 0, y: 0 } : onScreen(thing.at);
+    one.element.style.transform = `translate(${Math.round(from.x + one.dx)}px, ${Math.round(from.y + one.dy)}px) translate(-50%, -50%)`;
+    one.element.style.opacity = String(one.seen * one.lit);
+  }
+  return moving;
 }
 /** What stands for a file to whoever looks from here: itself, or the outermost skin round it that is still shut. */
 function standsFor(file: File, from: File): Thing {
@@ -731,7 +773,7 @@ function step(now: number): void {
   settling = adapt(Math.min(dt, 34)); if (heeding(Math.min(dt, 34))) settling = true; if (settling) dirty = true;
   // What the pointer rests on changes while the picture moves under it.
   if (dirty && !drag && flat === 0 && mouse.x) { const now = flight ? null : under(mouse.x, mouse.y); if (now !== pointed) { pointed = now; view.style.cursor = now ? "pointer" : "grab"; } }
-  if (dirty) { dirty = false; aim(); decide(); reach = reaching(); renderer.render(scene, camera); names(); lines(); way(); }
+  if (dirty) { dirty = false; aim(); decide(); reach = reaching(); renderer.render(scene, camera); if (names(Math.min(dt, 34))) dirty = true; lines(); way(); }
   // Skins are worked out ahead, the ones that look largest first, a few thousandths of a second at a time.
   if (unbaked.length) { const until = performance.now() + (flight || zoom || drag ? 3 : 9); unbaked.sort((a, b) => b.px - a.px || a.depth - b.depth); while (unbaked.length && performance.now() < until) { const folder = unbaked.shift()!; const t = performance.now(); bake(folder); baking += performance.now() - t; if (folder.px > 8) dirty = true; } if (!unbaked.length) { document.documentElement.dataset.ready = String(Math.round(baking)); } }
   if (dirty || adapting() || (together && together.t !== together.goal) || flight || zoom || turning || flat !== flatGoal || (flat > 0 && flat < 1) || unbaked.length) frame = requestAnimationFrame(step);
