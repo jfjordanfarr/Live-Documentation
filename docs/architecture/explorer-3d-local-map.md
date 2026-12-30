@@ -1,6 +1,6 @@
 # Explorer 3D Local Map
 
-_Current as of 2026-12-27. The 3D Local Map's spec. Paired with [Explorer Shell](explorer-shell.md), [2D Local Map](explorer-2d-local-map.md), [Visual Foundations](../design-system/visual-foundations.md), and [Interaction and Accessibility](../design-system/interaction-and-accessibility.md)._
+_Current as of 2026-12-30. The 3D Local Map's spec. Paired with [Explorer Shell](explorer-shell.md), [2D Local Map](explorer-2d-local-map.md), [Visual Foundations](../design-system/visual-foundations.md), and [Interaction and Accessibility](../design-system/interaction-and-accessibility.md)._
 
 ## 1. Renderer and Visual Encoding
 
@@ -32,6 +32,8 @@ The map draws with Three.js. `forceGraphRenderer.ts`, `forceGraphBatches.ts`, `f
 ## 2. Layouts: Structure and Flow
 
 Both layouts share the `Structure` / `Flow` spatial-arrangement buttons with 2D (`STRUCTURE_ICON` / `FLOW_ICON`, **Structure** default on fresh visits), paired with the orthogonal **Show connections** toggle (`CONNECTIONS_ICON`):
+
+**The wheel and the 3D button lead into the same room** (2026-12-30): the arrangement chosen, Structure for whoever has chosen none. From December 4 the button had chosen Flow by itself where a name was held or a connection ran backward, and the wheel had not; the owner, of the two rooms: "To me this is very big". Flow is one press away.
 
 ### Structure (default)
 - Arranges the declared directory hierarchy as a tree of `kind.directory` hubs joined by containment lines, pairing compact upper-arc root-file packing (preventing loose root files from fanning into sprawling radial tentacles) with Flow layout under the hybrid default.
