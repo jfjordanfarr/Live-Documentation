@@ -120,6 +120,16 @@ describe("exit-portals", () => {
       expect(portals).toEqual([]);
     });
 
+    it("makes no portal for a partner below the frame that nothing covers, as beside a story's card", () => {
+      const frame = { ...FRAME, height: 500, under: 300 }, card = { left: 16, top: 508, right: 416, bottom: 760 };
+      const portals = computeExitPortals({ frame, transform: IDENTITY, covers: [card], wires: [
+        wireTo("beside.ts", "beside.ts", { x: 500, y: 200 }, { x: 700, y: 640 }),
+        wireTo("under.ts", "under.ts", { x: 500, y: 200 }, { x: 200, y: 640 }),
+        wireTo("past.ts", "past.ts", { x: 500, y: 200 }, { x: 700, y: 900 })
+      ] });
+      expect(portals.map(({ partnerId }) => partnerId).sort()).toEqual(["past.ts", "under.ts"]);
+    });
+
     it("projects off-screen partners with correct edge, role, and WCAG SC 2.5.3 Label in Name", () => {
       const offersWire = wireTo("src/provider.ts", "provider.ts", { x: 500, y: 400 }, { x: -300, y: 400 }, "offers");
       const usesWire = wireTo("src/consumer.ts", "consumer.ts", { x: 500, y: 400 }, { x: 1400, y: 400 }, "uses");

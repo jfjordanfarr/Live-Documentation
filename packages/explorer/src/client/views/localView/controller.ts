@@ -1957,6 +1957,7 @@ export class LocalViewController implements LocalViewApi {
       mirrored: false,
       wires: this.portalWires,
       obstacles,
+      covers: place.under ? (this.options.bottomObstructions?.() ?? []).map(({ left, top, right, bottom }) => ({ left: left - originX, top: top - originY, right: right - originX, bottom: bottom - originY })) : [],
       pointer
     });
     this.exitPortals.update(portals, place, { sticky: false });
