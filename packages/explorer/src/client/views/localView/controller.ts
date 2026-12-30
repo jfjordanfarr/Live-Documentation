@@ -74,7 +74,8 @@ import {
   handleDragMove,
   handleDragEnd,
   handleWheel as handleWheelFn,
-  startDrag
+  startDrag,
+  stopCamera
 } from "./pan-zoom";
 import { effectiveReads, isMirrored, READS_ATTRIBUTE, writeReads } from "./reading-direction";
 import { compareRows, type ComparisonHandle, type RowComparison } from "./row-comparison";
@@ -304,10 +305,8 @@ export class LocalViewController implements LocalViewApi {
    */
   private layouts = 0;
   private cutMeasuredAt = -1;
-  /** The camera's ease in progress, by a token that a newer ease or the person's input replaces; 0 when none. */
-  private cameraEase = 0;
-  /** The ease that is a ride along a wire: while it is under way, the card it goes to is not brought into view another way. */
-  private riding = 0;
+  /** How many times somebody asked to go to the far end of a line: only the last one asked holds what it leads to. */
+  private hops = 0;
   /** The person takes the camera: an ease ends where it stands, and a path's frame still owed is no longer. */
   private readonly takeTheView = (): void => {
     this.pathFramePending = false;
@@ -470,8 +469,7 @@ export class LocalViewController implements LocalViewApi {
 
   /** Keep the file under the person's eye while the surrounding representation changes. */
   placeSubjectAnchor(nodeId: string, anchor: { x: number; y: number }): void {
-    cancelAnimationFrame(this.runtime.mapAnimationFrame);
-    this.runtime.mapAnimationTarget = null;
+    stopCamera(this.runtime);
     this.cancelInertia();
     const current = this.getSubjectAnchor(nodeId);
     if (!current) return;
@@ -1057,8 +1055,7 @@ export class LocalViewController implements LocalViewApi {
     // A path left by a press on one of its cards keeps that card under the pointer; left any other way, the view before it returns.
     if (!path && pressed !== undefined && this.stage?.things?.places.has(pressed)) this.explorationCamera = null;
     if (!path && this.explorationCamera) {
-      cancelAnimationFrame(this.runtime.mapAnimationFrame);
-      this.runtime.mapAnimationTarget = null;
+      stopCamera(this.runtime);
       this.mapTransform = { ...this.explorationCamera.transform };
       const layerTop = this.measureLayerTop();
       this.mapTransform.y += this.explorationCamera.layerTop - layerTop;
@@ -1278,8 +1275,7 @@ export class LocalViewController implements LocalViewApi {
   /** Put the camera where the held picture needs it; that picture frames itself, so nothing else does. */
   placeCamera(camera: MapTransform): void {
     this.cancelInertia();
-    cancelAnimationFrame(this.runtime.mapAnimationFrame);
-    this.runtime.mapAnimationTarget = null;
+    stopCamera(this.runtime);
     this.mapTransform = { ...camera };
     this.mapInitialTransform = { ...camera };
     this.mapHasInitialFit = true;
@@ -1473,13 +1469,15 @@ export class LocalViewController implements LocalViewApi {
   /** Go to the far end of a line: ride there where it is out of view, pin it, and hold the light on it. The way back pins only what the picture no longer has. */
   async hop(end: { file: string; symbol: string | null; side: "uses" | "usedBy" }, back = false, band = this.wireAnswers.bandTo(end.file)): Promise<void> {
     const { file, symbol } = end;
+    const mine = ++this.hops;
     this.wireAnswers.lightLines(null);
     const stands = (): HTMLElement | null => this.standsAt(file, symbol);
     const card = stands()?.closest<HTMLElement>(".thing-card");
     if (card) {
       this.goTo(thingOf(card)!, band, true);
-      const token = this.cameraEase;
-      while (token && this.cameraEase === token) await new Promise(requestAnimationFrame);
+      const ease = this.runtime.mapEase;
+      while (ease && this.runtime.mapEase === ease) await new Promise(requestAnimationFrame);
+      if (mine !== this.hops) return;
     }
     // A line of a folder's list stands for a file, and for none of its names; nor does a card that folds the name away.
     const line = stands(), had = back && line !== null && (symbol === null || !this.stage?.things || line.dataset.key === symbol);
@@ -2217,9 +2215,8 @@ export class LocalViewController implements LocalViewApi {
     const runtime = this.runtime;
     if (sameCamera(runtime.mapAnimationTarget ?? this.mapTransform, next)) return;
     this.cancelInertia();
-    cancelAnimationFrame(runtime.mapAnimationFrame);
+    stopCamera(runtime);
     if (prefersReducedMotion()) {
-      runtime.mapAnimationTarget = null;
       this.mapTransform = { ...next };
       ride?.at(1);
       this.updateMapTransform();
@@ -2227,15 +2224,14 @@ export class LocalViewController implements LocalViewApi {
       return;
     }
     const start = { ...this.mapTransform }, began = performance.now(), duration = ride?.ms ?? cameraEaseMs(start, next, frame);
-    const token = ++this.cameraEase;
-    this.riding = ride ? token : 0;
+    const ease = runtime.mapEase = { ride: Boolean(ride) };
     runtime.mapAnimationTarget = { ...next };
     const tick = (now: number): void => {
       const to = runtime.mapAnimationTarget;
-      if (this.cameraEase !== token || !to) return;
+      if (runtime.mapEase !== ease || !to) return;
       const t = Math.min(1, (now - began) / duration);
       this.mapTransform = ride && (t < 1 || sameCamera(to, next)) ? ride.at(t) : t >= 1 ? { ...to } : poseBetween(start, to, easeInOutCubic(t), frame);
-      if (t >= 1) { runtime.mapAnimationTarget = null; this.cameraEase = 0; }
+      if (t >= 1) stopCamera(runtime);
       this.updateMapTransform();
       if (t < 1) runtime.mapAnimationFrame = requestAnimationFrame(tick);
       else this.drawConnections();
@@ -2291,10 +2287,8 @@ export class LocalViewController implements LocalViewApi {
 
   /** End the camera's ease where it stands. */
   private cancelEase(): void {
-    if (!this.cameraEase) return;
-    this.cameraEase = 0;
-    cancelAnimationFrame(this.runtime.mapAnimationFrame);
-    this.runtime.mapAnimationTarget = null;
+    if (!this.runtime.mapEase) return;
+    stopCamera(this.runtime);
     this.watchCamera();
   }
 
@@ -2327,8 +2321,7 @@ export class LocalViewController implements LocalViewApi {
           // An anchored action owns this arrival, including when leaving a path requested an incidental pending fit.
           this.focusRequest = null;
           this.readingFrameTarget = null;
-          cancelAnimationFrame(this.runtime.mapAnimationFrame);
-          this.runtime.mapAnimationTarget = null;
+          stopCamera(this.runtime);
           this.mapHasInitialFit = true;
           this.mapUserAdjusted = true;
           const top = this.viewport.getBoundingClientRect().top + this.framePlace().top;
@@ -2423,8 +2416,7 @@ export class LocalViewController implements LocalViewApi {
     this.mapInitialTransform = { ...target };
     if (stands) this.wholeFitPose = this.mapInitialTransform;
     this.cancelInertia();
-    cancelAnimationFrame(this.runtime.mapAnimationFrame);
-    this.runtime.mapAnimationTarget = null;
+    stopCamera(this.runtime);
     if (move) move.camera = { from: { ...camera }, to: target };
     else {
       this.mapTransform = target;
@@ -2465,8 +2457,7 @@ export class LocalViewController implements LocalViewApi {
     const frame = this.frameRect();
     const next = this.fromInsetFrame(wholeTransform(this.pictureBounds(pose), frame, this.readingReferenceScale), frame);
     this.cancelInertia();
-    cancelAnimationFrame(this.runtime.mapAnimationFrame);
-    this.runtime.mapAnimationTarget = null;
+    stopCamera(this.runtime);
     this.mapInitialTransform = { ...next };
     this.wholeFitPose = this.mapInitialTransform;
     return next;
@@ -2671,6 +2662,11 @@ export class LocalViewController implements LocalViewApi {
     if (this.getActivePath()) this.fitMapToPath();
     else if (things) this.animateCamera(things.arrival());
     else this.fitMapToContent();
+  }
+
+  /** Return to reading size where the picture stands too small to be read, as after somebody has stepped back from it. */
+  comeNear(): void {
+    if (this.mapTransform.k < READ_SCALE) this.resetZoom();
   }
 
   /**
@@ -3217,8 +3213,7 @@ export class LocalViewController implements LocalViewApi {
   standAt(standing: Pick<FloorView, "size" | "at"> | null): void {
     const floor = this.floorBox(), place = this.framePlace(), view = this.cachedViewOrigin;
     if (!floor || !view) return;
-    cancelAnimationFrame(this.runtime.mapAnimationFrame);
-    this.runtime.mapAnimationTarget = null;
+    stopCamera(this.runtime);
     this.cancelInertia();
     if (standing) {
       const k = standing.size / Math.max(floor.width, floor.height);
@@ -3231,7 +3226,8 @@ export class LocalViewController implements LocalViewApi {
   private revealKeyboardFocus(): boolean {
     const target = this.keyboardFocusTarget;
     if (!this.isShown() || !target?.isConnected || target !== document.activeElement) return false;
-    if (this.cameraEase && this.riding === this.cameraEase) return false;
+    // While one rides along a wire, the card it leads to is not brought into view another way.
+    if (this.runtime.mapEase?.ride) return false;
     const box = target.getBoundingClientRect();
     if (!box.width || !box.height) return false;
     const place = this.framePlace(), view = this.viewport.getBoundingClientRect();
@@ -3426,8 +3422,7 @@ export class LocalViewController implements LocalViewApi {
     this.cancelInertia();
     if ((newcomer || options?.zoomOutToFit) && prefersReducedMotion()) {
       // Where the person prefers reduced motion the step's pan is a cut.
-      cancelAnimationFrame(this.runtime.mapAnimationFrame);
-      this.runtime.mapAnimationTarget = null;
+      stopCamera(this.runtime);
       this.mapTransform = target;
       this.updateMapTransform();
       this.drawConnections();
@@ -3470,8 +3465,7 @@ export class LocalViewController implements LocalViewApi {
     if (shift < 0.5) return;
     this.readingFrameTarget = null;
     // The box was measured where the camera stands now, so a move in flight ends there and the shift is taken from it.
-    cancelAnimationFrame(this.runtime.mapAnimationFrame);
-    this.runtime.mapAnimationTarget = null;
+    stopCamera(this.runtime);
     this.easeCamera({ ...this.mapTransform, x: this.mapTransform.x - shift }, this.frameRect());
   }
 
@@ -4045,8 +4039,7 @@ export class LocalViewController implements LocalViewApi {
     const card = subject ? this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`) : null;
     if (this.reading && card) {
       this.readingFrameTarget = subject ? { nodeId: subject } : null;
-      cancelAnimationFrame(this.runtime.mapAnimationFrame);
-      this.runtime.mapAnimationTarget = null;
+      stopCamera(this.runtime);
       this.cancelInertia();
       if (this.stage?.move) {
         this.focusRequest = `.node-card[data-id="${CSS.escape(subject!)}"]`;
@@ -4136,8 +4129,7 @@ export class LocalViewController implements LocalViewApi {
     else if (this.renderedPath) this.easeCamera(next, frame);
     else {
       // A new path replaces the previous scene. Open straight on the chosen rows.
-      cancelAnimationFrame(this.runtime.mapAnimationFrame);
-      this.runtime.mapAnimationTarget = null;
+      stopCamera(this.runtime);
       this.mapTransform = next;
       this.updateMapTransform();
     }

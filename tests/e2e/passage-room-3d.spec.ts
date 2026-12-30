@@ -130,6 +130,24 @@ async function intoRoom(page: Page, building: string): Promise<void> {
   await page.waitForTimeout(600);
 }
 
+/** Notes in every frame of a turn where a file's name stands, its card's own name, and how far the turn has come. */
+const follow = (page: Page, file: string) => page.evaluateHandle(id => {
+  const seen = { names: [] as number[][], titles: [] as number[][], shares: [] as number[] };
+  const look = (): void => {
+    const layer = document.querySelector<HTMLElement>(".perspective-transition"), name = layer?.querySelector<HTMLElement>(`.perspective-file-name[data-node-id="${CSS.escape(id)}"]`);
+    const title = document.querySelector(`#map-viewport .node-card[data-id="${CSS.escape(id)}"] .local-file-name`)?.getBoundingClientRect();
+    if (layer && name && title) {
+      seen.names.push([parseFloat(name.style.left), parseFloat(name.style.top)]);
+      seen.titles.push([title.x + title.width / 2, title.y + title.height / 2]);
+      seen.shares.push(Number(layer.dataset.progress));
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+  return seen;
+}, file);
+const spread = (points: number[][]): number => Math.max(...points.map(([x, y]) => Math.hypot(x - points[0][0], y - points[0][1])));
+
 test("the wheel on a building opens its room, which holds only its own files, and on a ball there that file's card, under the pointer", async ({ page }) => {
   await intoRoom(page, "gateway");
   const nodes = await renderedNodes(page), files = nodes.filter(({ directory }) => directory === undefined);
@@ -140,23 +158,9 @@ test("the wheel on a building opens its room, which holds only its own files, an
   await page.mouse.move(ball.x, ball.y, { steps: 4 });
   await expect(room).toBeVisible();
   // On the way everything moves round it, and it stays: its name in one place, and its card's own name in one place.
-  const stood = await page.evaluateHandle(id => {
-    const seen = { names: [] as number[][], titles: [] as number[][], shares: [] as number[] };
-    const look = (): void => {
-      const layer = document.querySelector<HTMLElement>(".perspective-transition"), name = layer?.querySelector<HTMLElement>(`.perspective-file-name[data-node-id="${CSS.escape(id)}"]`);
-      const title = document.querySelector(`#map-viewport .node-card[data-id="${CSS.escape(id)}"] .local-file-name`)?.getBoundingClientRect();
-      if (layer && name && title) {
-        seen.names.push([parseFloat(name.style.left), parseFloat(name.style.top)]);
-        seen.titles.push([title.x + title.width / 2, title.y + title.height / 2]);
-        seen.shares.push(Number(layer.dataset.progress));
-      }
-      requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-    return seen;
-  }, ball.id);
+  const stood = await follow(page, ball.id);
   await until(page, -60, ({ view, turned }) => view === "view-map" && turned === null);
-  const { names, titles, shares } = await stood.jsonValue(), spread = (points: number[][]): number => Math.max(...points.map(([x, y]) => Math.hypot(x - points[0][0], y - points[0][1])));
+  const { names, titles, shares } = await stood.jsonValue();
   expect(shares.filter(share => share > 0.1 && share < 0.9).length, "pictures taken on the way").toBeGreaterThan(5);
   // A name moves up or down a little where a neighbour's comes near.
   expect(spread(names.map(([x]) => [x, 0]))).toBeLessThan(2);
@@ -169,6 +173,31 @@ test("the wheel on a building opens its room, which holds only its own files, an
   // The same hand turns back out of it, and nothing more is held than before.
   await until(page, 60, inRoom);
   await expect(page.getByRole("button", { name: /pins?$/u }).first()).toBeVisible();
+});
+
+test("a ball goes the straight way to its card, though the card is higher than the window or has no room there, and another file is held", async ({ page }) => {
+  test.setTimeout(90_000);
+  const VIEWS = "packages/explorer/src/client/views";
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await observeGraph(page);
+  await page.goto(`/?s=${linkCode({ start: "cards", held: [`${VIEWS}/passageStage.ts`] })}`);
+  await page.locator("#view-map.active .node-card").first().waitFor();
+  await localMapStill(page);
+  await roomReady(page);
+  await page.mouse.move(640, 300);
+  for (const file of [`${VIEWS}/forceGraphView.ts`, `${VIEWS}/perspectiveTransition.ts`]) {
+    await until(page, 100, inRoom);
+    await page.waitForTimeout(1500);
+    const ball = (await renderedNodes(page)).find(({ id }) => id === file)!;
+    await page.mouse.move(ball.x, ball.y, { steps: 4 });
+    const went = await follow(page, file);
+    await until(page, -60, ({ view, turned }) => view === "view-map" && turned === null);
+    const { titles, shares } = await went.jsonValue(), from = titles[0], to = titles.at(-1)!, far = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    expect(shares.filter(share => share > 0.1 && share < 0.9).length, "pictures taken on the way").toBeGreaterThan(5);
+    // The way so far and the way still to go are together as long as the straight way: nothing leads round.
+    expect(Math.max(...titles.map(([x, y]) => Math.hypot(x - from[0], y - from[1]) + Math.hypot(to[0] - x, to[1] - y))), file).toBeLessThan(far + 4);
+    if (file.endsWith("forceGraphView.ts")) expect(far, "the beginning of a high card is enough, and it has room").toBeLessThan(12);
+  }
 });
 
 test("a pressed ball stays where it is under the hand, and a second press there lets go of it", async ({ page }) => {

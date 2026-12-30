@@ -2068,6 +2068,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         persistExploration();
       };
       if (file !== undefined) {
+        // What was lit before is no longer what one goes to.
+        localView.letGo();
         retainLocalHeld([{ kind: "file", path: file }]);
         localView.render();
       }
@@ -2169,7 +2171,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     // It is held, as a link to the step holds it: what stood beside an earlier step may show no more of it than a line.
     await localView.hop({ file: node.id, symbol, side: "usedBy" });
-    if (still()) state.selectedNode = node;
+    if (!still()) return;
+    state.selectedNode = node;
+    localView.comeNear();
   }
   /** Out of a system through the door it was entered by, or its roof, where one is not on the board already; the board then stands still. */
   async function outToBoard(still: () => boolean): Promise<void> {
@@ -4296,7 +4300,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       forceGraphView.setActive(false);
       const starting = performance.now();
       cancelPerspectiveAnimation = animatePerspective(scene, perspective === "3d" ? arrivedGraph! : sourceGraph!, perspective === "3d", visualId ?? "", drawnIn, finishSwitch, passage.sharedFloor(),
-        hand && { follow: now => hand.follow(now), get home() { return hand.home; }, back: () => { cancelPerspectiveChange(); back?.(); } });
+        hand && { follow: now => hand.follow(now), get home() { return hand.home; }, into: hand.into, back: () => { cancelPerspectiveChange(); back?.(); } });
       performance.measure("live-docs:switch-animation-setup", { start: starting });
       // The plan that turns is the plan itself: on the way to 3D it is held until it has.
       if (perspective === "2d") releaseCover();

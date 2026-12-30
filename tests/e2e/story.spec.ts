@@ -169,3 +169,32 @@ test("a step holds what it is about and lights its lines, also where the picture
   await expect.poll(lit).toBeGreaterThan(0);
   await expect.poll(() => linkOf(page).held?.length ?? linkOf(page).pins.length).toBe(2);
 });
+
+test("the next step is shown to be read, however far back the listener has gone from the last one", async ({ page }) => {
+  test.setTimeout(60_000);
+  const VIEWS = "packages/explorer/src/client/views", file = `${VIEWS}/handTurn.ts`;
+  const inside = page.locator("#view-map.active"), away = page.getByRole("button", { name: "Back to this step" }), back = card(page).getByRole("button", { name: "Back", exact: true });
+  await page.goto(`/?s=${linkCode({ story: { path: [`${VIEWS}/passageStage.ts`, `${file}#HandTurn`], step: 0 } })}`);
+  await expect(page.locator(".story-count")).toHaveText("1 / 2");
+  await localMapStill(page);
+  // A few turns of the wheel only make the map smaller; from more of them one stands in its room, and comes back by the arrow.
+  for (const turns of [4, 14]) {
+    await page.mouse.move(900, 300);
+    for (let turn = 0; turn < turns; turn++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(250); }
+    if (turns > 4) {
+      await expect(page.locator("#view-graph.active")).toBeVisible();
+      await away.click();
+      await expect(away).toBeHidden();
+    }
+    await expect(inside).toBeVisible();
+    await next(page).click();
+    const line = page.locator(`#map-container .node-card[data-id="${file}"] [data-key="HandTurn"]`);
+    await expect(line, `after ${turns} turns back`).toHaveClass(/thing-holding/u);
+    await localMapStill(page);
+    await expect(line).toBeInViewport();
+    expect(await line.evaluate(row => row.getBoundingClientRect().height / (row as HTMLElement).offsetHeight), "the scale at which names are read").toBeGreaterThan(0.69);
+    await expect(inside, "and no room opens by itself").toBeVisible();
+    await back.click();
+    await localMapStill(page);
+  }
+});

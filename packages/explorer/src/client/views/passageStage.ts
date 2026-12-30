@@ -205,11 +205,13 @@ export function createPassage(page: PassageOptions): Passage {
     return true;
   };
   document.addEventListener("wheel", event => { wheeling = true; if (onTurn(event)) turner!.turn(wheelPixels(event.deltaY, event.deltaMode, views.clientHeight)); }, { capture: true, passive: false, signal });
-  document.addEventListener("pointerdown", event => { wheeling = false; onTurn(event); }, { capture: true, signal });
-  document.addEventListener("keydown", () => { wheeling = false; }, { capture: true, signal });
+  document.addEventListener("pointerdown", event => { wheeling = steppingBack = false; onTurn(event); }, { capture: true, signal });
+  document.addEventListener("keydown", () => { wheeling = steppingBack = false; }, { capture: true, signal });
   document.addEventListener("click", event => { if (onTurn(event)) passage.lead(); }, { capture: true, signal });
   /** Whether it is the wheel that last moved anything here. */
   let wheeling = false;
+  /** The plan's scale as last laid, and whether it has grown smaller since the hand last pressed anything: a room that is ready late still takes a hand on, and never one that has asked for something else meanwhile. */
+  let scale = 0, steppingBack = false;
 
   const passage: Passage = {
     into({ pixels, nearness, file }) {
@@ -230,10 +232,13 @@ export function createPassage(page: PassageOptions): Passage {
       if (turning || !flight && page.shown() !== "plan") return null;
       const name = flight?.building ?? page.building(), seen = name === undefined ? null : board.seen(name), back = flight?.back ?? backFrom(floor.size, floor.wayBack);
       const above: FloorSeen = { camera: ABOVE, size: floor.size, at: floor.at };
+      const before = scale;
+      scale = floor.size / Math.max(floor.box.width, floor.box.height);
+      if (scale !== before) steppingBack = scale < before;
       // Whoever steps back from the plan by the wheel stands in its room next, and from there goes out to the board.
       if (!flight && page.rooms()) {
         lay("plan", name, above, 0);
-        if (turner || floor.size > floor.wayBack.near || !page.roomReady()) return null;
+        if (turner || !steppingBack || floor.size > floor.wayBack.near || !page.roomReady()) return null;
         const next = turner = new HandTurn(true);
         next.turn(Math.log(floor.wayBack.near / floor.size) / 0.0015);
         queueMicrotask(() => {
