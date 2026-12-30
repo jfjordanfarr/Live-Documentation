@@ -14,8 +14,9 @@ import { skinAt } from "./grow";
 import { FORMS, keyOf, runners, shapeUnder, sharedBy, type Beneath, type Curve, type Form } from "./roots";
 import { Bubbles, specks } from "./water";
 import type { Moment, Note, Ring, Score, Voice } from "../sound/cadence";
+import type { Touched } from "../sound/tune";
 import { Desk } from "../sound/desk";
-import { ask as askFor, FIRST, write as writeOut, type Answer, type Heard, type Question } from "../sound/piece";
+import { ask as askFor, write as writeOut, type Answer, type Heard, type Question } from "../sound/piece";
 import { Instrument, render, type Player } from "../sound/instrument";
 import type { SkinAsked, SkinMade } from "./skins";
 import { balls as ballMaterialOf, bonds as bondsOf, change, clouds as cloudsOf, eyeOpen, glare, type Holes, least, near, outside, pluck, PORES, RIM, shaft, skin, pool as poolOf, roots as rootsOf, sunColour, swell, through, walls, web as webOf } from "./shaders";
@@ -33,6 +34,8 @@ interface Data {
   trips: { name: string; stops: { file: string; words?: string }[] }[];
   /** Changes one after another, to be heard; by their files' places in `files`. */
   moments?: Moment[];
+  /** What changed before the first of them, since a file has the note it found when it came. */
+  past?: Touched[];
   /** The pitches that were found for them already, so that nobody waits for it: a file's place, and its pitch in octaves. */
   pitches?: [number, number][];
   /** What a change touched, and what it is called. */
@@ -777,6 +780,13 @@ function home(): Stand {
 let zoom: { over: Vector3; into: Vector3 | null; goal: number } | null = null, flight: ((now: number) => boolean) | null = null, landed: (() => void) | null = null;
 const most = (): number => home().span * 1.5;
 /** One smooth way from here to there that steps back as far as the two are apart and comes in again (van Wijk and Nuij's). */
+/**
+ * How far one has come at each moment of a flight or a ride: slowly off, fastest in the middle, slowly in, with no jolt
+ * anywhere, as a hand moves to what it reaches for (Flash and Hogan, 1985). Far is as the eye has it: what goes by across
+ * the picture, how much larger or smaller it grows, and how far it turns; so a bend is taken more slowly than a straight.
+ */
+const carriedTo = (t: number): number => t * t * t * (10 + t * (6 * t - 15));
+const seenBetween = (a: { at: Vector3; span: number; turn: number }, b: { at: Vector3; span: number; turn: number }): number => Math.hypot(a.at.distanceTo(b.at) / Math.sqrt(a.span * b.span), 0.6 * Math.log(b.span / a.span), 0.35 * (b.turn - a.turn));
 function fly(to: Stand, done?: () => void): void {
   if (flat > 0) { lay(0, 1300); turned = () => fly(to, done); return; } // Out of a 2D map first, the way one came.
   zoom = null; landed = null;
@@ -789,7 +799,7 @@ function fly(to: Stand, done?: () => void): void {
   }
   const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.max(420, Math.min(7500, 980 * length)), begun = performance.now(), turn = to.turn ?? from.turn, lift = to.lift ?? from.lift;
   landed = done ?? null;
-  flight = now => { const t = Math.min(1, (now - begun) / time), e = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, [along, span] = stand(e * length); eye.at.lerpVectors(from.at, to.at, t === 1 ? 1 : along); eye.span = t === 1 ? w1 : span; eye.turn = mix(from.turn, turn, e); eye.lift = mix(from.lift, lift, e); return t < 1; };
+  flight = now => { const t = Math.min(1, (now - begun) / time), e = carriedTo(t), [along, span] = stand(e * length); eye.at.lerpVectors(from.at, to.at, t === 1 ? 1 : along); eye.span = t === 1 ? w1 : span; eye.turn = mix(from.turn, turn, e); eye.lift = mix(from.lift, lift, e); return t < 1; };
   wake();
 }
 /** The thing under the pointer: a file large enough to be hit, however many skins are round it, else the outermost folder that is shut and whose skin it is over, else a building. */
@@ -814,7 +824,7 @@ function under(x: number, y: number): Thing | null {
 function turnBy(turn: number, lift: number): void {
   const axes = (): Vector3[] => { const [s, c, l, m] = [Math.sin(eye.turn), Math.cos(eye.turn), Math.sin(eye.lift), Math.cos(eye.lift)]; return [new Vector3(c, 0, -s), new Vector3(-l * s, m, -l * c), new Vector3(-m * s, -l, -m * c)]; };
   const room = systems.find(system => system.open > 0.5 && system.root), middle = room && !held && flat === 0 && chain.every(folder => !folder.parent || folder.sunk < 0.15) ? room.root!.at : eye.at, off = eye.at.clone().sub(middle), along = axes().map(axis => axis.dot(off));
-  eye.turn += turn; eye.lift = Math.max(0.08, Math.min(1.5, eye.lift + lift)); if (middle !== eye.at) { const at = middle.clone(); axes().forEach((axis, i) => at.addScaledVector(axis, along[i])); eye.at.copy(at); }
+  eye.turn += turn; eye.lift = Math.max(Math.min(0.08, eye.lift), Math.min(1.5, eye.lift + lift)); if (middle !== eye.at) { const at = middle.clone(); axes().forEach((axis, i) => at.addScaledVector(axis, along[i])); eye.at.copy(at); }
 }
 const view = document.getElementById("view")!; let mouse = { x: 0, y: 0 };
 /** What the wheel goes into. As long as it goes on turning and the pointer rests, it keeps to the place first pointed at. */
@@ -888,13 +898,16 @@ function ride(wire: Strung, back: boolean, file?: File): void {
   zoom = null; const { points, long } = wayAlong(wire, back, file), whole = long[long.length - 1], end = around(file ?? (back ? wire.from : wire.to)), at = (far: number): Vector3 => { const d = Math.max(0, Math.min(whole, far)); let i = 1; while (i < long.length - 1 && long[i] < d) i++; return points[i - 1].clone().lerp(points[i], (d - long[i - 1]) / Math.max(1e-6, long[i] - long[i - 1])); };
   // From the place on it that is nearest to where one is, so that nobody is taken back to go forward.
   let first = 0, least = Infinity; for (let k = 0; k <= 60; k++) { const d = at(whole * k / 60).distanceTo(eye.at); if (d < least - 0.5) { least = d; first = whole * k / 60; } } if (first > whole * 0.8) first = 0;
-  const from = { at: eye.at.clone(), span: eye.span, turn: eye.turn, lift: eye.lift }, time = 1500 + Math.min(5200, (whole - first) * 17), begun = performance.now(), BEHIND = 40; let turn = eye.turn;
+  const from = { at: eye.at.clone(), span: eye.span, turn: eye.turn, lift: eye.lift }, BEHIND = 40; let turn = eye.turn;
   landed = () => { if (file) hold(file); };
-  flight = now => {
-    const t = Math.min(1, (now - begun) / time), e = near01(t), s = mix(first, whole, e), /* First to the wire, while one still sees far, and only then up to it: so it is in the middle from the start, and no moment is empty. */ there = smooth(0, 0.16, t), join = smooth(0.04, 0.34, t), leave = smooth(0.80, 1, t), place = at(s), way = place.clone().sub(at(s - BEHIND)); if (way.lengthSq() < 9) way.copy(at(first + 12)).sub(at(first)); way.normalize();
-    const goalTurn = Math.atan2(-way.x, -way.z), goalLift = Math.max(0.06, Math.asin(Math.max(-1, Math.min(1, -way.y)))), nearest = turn + Math.atan2(Math.sin(goalTurn - turn), Math.cos(goalTurn - turn)); turn = nearest;
-    eye.at.copy(place).addScaledVector(new Vector3(0, 1, 0), 1.4 * (1 - leave)).lerp(from.at, 1 - there); eye.span = Math.exp(mix(mix(Math.log(from.span), Math.log(34), join), Math.log(end.span), leave)); eye.turn = mix(from.turn, from.turn + Math.atan2(Math.sin(nearest - from.turn), Math.cos(nearest - from.turn)), join); eye.lift = mix(from.lift, mix(goalLift, 0.24, leave), join); if (t === 1) eye.at.copy(end.at); return t < 1;
+  const stand = (t: number): { at: Vector3; span: number; turn: number; lift: number } => {
+    const s = mix(first, whole, t), /* First to the wire, while one still sees far, and only then up to it: so it is in the middle from the start, and no moment is empty. */ there = smooth(0, 0.16, t), join = smooth(0.04, 0.34, t), leave = smooth(0.80, 1, t), place = at(s), way = place.clone().sub(at(s - BEHIND)); if (way.lengthSq() < 9) way.copy(at(first + 12)).sub(at(first)); way.normalize();
+    const goalTurn = Math.atan2(-way.x, -way.z), goalLift = Math.max(-0.5, Math.asin(Math.max(-1, Math.min(1, -way.y)))), nearest = turn + Math.atan2(Math.sin(goalTurn - turn), Math.cos(goalTurn - turn)); turn = nearest;
+    const spot = place.clone().addScaledVector(new Vector3(0, 1, 0), 1.4 * (1 - leave)).lerp(from.at, 1 - there).lerp(end.at, leave), span = Math.exp(mix(mix(Math.log(from.span), Math.log(34), join), Math.log(end.span), leave)); return { at: spot, span, turn: mix(from.turn, from.turn + Math.atan2(Math.sin(nearest - from.turn), Math.cos(nearest - from.turn)), join), lift: mix(from.lift, mix(goalLift, 0.24, leave), join) };
   };
+  // The way is laid out first, and then gone along so that what goes by speeds up and slows down as it does on a flight.
+  const stands = Array.from({ length: 481 }, (_, i) => stand(i / 480)), sums = [0]; for (let i = 1; i < stands.length; i++) sums.push(sums[i - 1] + seenBetween(stands[i - 1], stands[i])); const all = sums[480], time = Math.min(8500, 1200 + 640 * all), begun = performance.now(); let i = 1;
+  flight = now => { const t = Math.min(1, (now - begun) / time), s = all * carriedTo(t); while (i < 480 && sums[i] < s) i++; const a = stands[i - 1], b = stands[i], k = Math.max(0, Math.min(1, (s - sums[i - 1]) / Math.max(1e-9, sums[i] - sums[i - 1]))); eye.at.lerpVectors(a.at, b.at, k); eye.span = mix(a.span, b.span, k); eye.turn = mix(a.turn, b.turn, k); eye.lift = mix(a.lift, b.lift, k); return t < 1; };
   wake();
 }
 /** The package that is under the pointer, in a room one is in, under a building or on the board. */
@@ -1033,7 +1046,7 @@ function step(now: number): void {
   if (dirty) { dirty = false; drawAt(fine); aim(); decide(); reach = reaching(); renderer.render(scene, camera); if (names(Math.min(dt, 34))) dirty = true; lines(); way(); }
   // Skins are worked out ahead, beside the page, the ones that look largest first.
   if (owed()) feed();
-  if (dirty || adapting() || player || rising || coming || freed.t !== freed.goal || flight || zoom || turning || flat !== flatGoal || (flat > 0 && flat < 1)) frame = requestAnimationFrame(step);
+  if (dirty || adapting() || player || wind > 0 || rising || coming || freed.t !== freed.goal || flight || zoom || turning || flat !== flatGoal || (flat > 0 && flat < 1)) frame = requestAnimationFrame(step);
   else if (drawnAt < 1) { clearTimeout(resting); resting = window.setTimeout(rest, 140); }
 }
 // ---- water: specks and bubbles in the room one is in ----
@@ -1051,10 +1064,10 @@ function watery(dt: number): boolean {
   } return rising;
 }
 // ---- sound: off until asked for. A change is a figure of notes; and where one is carried, not where one goes oneself, there is air ----
-let sound: Instrument | null = null, player: Player | null = null, wind = 0; const struck = new Map<File, { at: number; much: number }>();
+let sound: Instrument | null = null, player: Player | null = null, wind = 0, push = 0; const struck = new Map<File, { at: number; much: number }>();
 const heights = ((): [number, number] => { const list = files.map(file => file.at.y).sort((a, b) => a - b); return [list[Math.floor(list.length * 0.02)] ?? 0, list[Math.floor(list.length * 0.98)] ?? 1]; })();
 const fileOf = (i: number): File | undefined => byPath.get(data.paths ? data.paths[i] : data.files[i]?.[0]);
-const piece: Moment[] = data.moments ?? (data.days ?? []).map(({ came, changed, left }, i) => ({ at: i, came, changed, left }));
+const piece: Moment[] = data.moments ?? (data.days ?? []).map(({ came, changed, left }, i) => ({ at: i, day: i, came, changed, left }));
 const heightOf = new Map(files.map(file => [file, file.at.y]));
 /** All that can be heard of each file, by its place in the piece's own list. */
 const heardOf = ((): Map<number, Heard> => {
@@ -1066,20 +1079,20 @@ declare const TUNER: string; let written: Score | null = null, asked = 0, again:
 const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript" })); let tuner: Worker | null = null;
 /** Who tunes. One that is still at an older question is let go, since nobody waits for that answer any more. */
 function freshTuner(): Worker { if (tuner && hearings.size) { tuner.terminate(); tuner = null; for (const { done } of hearings.values()) done(); hearings.clear(); } if (!tuner) { tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer } }: MessageEvent<{ id: number; answer: Answer }>) => { const one = hearings.get(id); hearings.delete(id); if (one && id === asked) { found(one.question, answer); one.done(); } }; } return tuner; }
-let settled: { question: Question; answer: Answer } | null = null; function found(question: Question, answer: Answer): void { settled = { question, answer }; written = writeOut(heardOf, piece, question, answer); desk?.told(answer); }
+let settled: { question: Question; answer: Answer } | null = null; function found(question: Question, answer: Answer): void { settled = { question, answer }; written = writeOut(heardOf, piece, question, answer); desk.told(answer); }
 /** Has the pitches found for the settings as they are, beside the page; and then what is heard is written anew. */
-function tuneNow(): Promise<void> { const question = askFor(heardOf, piece, desk!.settings), id = ++asked, known = !settled && data.pitches ? new Map(data.pitches) : null; const by = freshTuner(); return new Promise(done => { hearings.set(id, { question, done }); by.postMessage({ id, question, ...(known ? { known: Float64Array.from(question.items, ({ file }) => known.get(file) ?? 0) } : {}) }); }); }
-const desk = piece.length ? new Desk(document.getElementById("scale")!, piece.some(({ lines }) => lines), what => { if (what === "sound") { if (sound) sound.voicing = desk!.settings; return; } const go = (): void => { if (sound) sound.voicing = desk!.settings; again?.(); }; if (what === "time" && settled) { const question = { ...settled.question, settings: desk!.settings }; written = writeOut(heardOf, piece, question, settled.answer); go(); } else void tuneNow().then(go); }) : null;
-if (desk) { const button = document.getElementById("scales")!, box = document.getElementById("scale")!; button.hidden = false; button.onclick = () => { box.hidden = !box.hidden; button.classList.toggle("on", !box.hidden); button.setAttribute("aria-expanded", String(!box.hidden)); }; void tuneNow(); }
+function tuneNow(): Promise<void> { const question = askFor(heardOf, piece, desk.settings, data.past), id = ++asked, known = !settled && data.pitches ? new Map(data.pitches) : null; const by = freshTuner(); return new Promise(done => { hearings.set(id, { question, done }); by.postMessage({ id, question, ...(known ? { known: Float64Array.from(question.items, ({ file }) => known.get(file) ?? 0) } : {}) }); }); }
+const desk = new Desk(document.getElementById("scale")!, piece.length > 0, piece.some(({ lines }) => lines), what => { if (what === "sound") { if (sound) sound.voicing = desk.settings; return; } const go = (): void => { if (sound) sound.voicing = desk.settings; again?.(); }; if (what === "time" && settled) { const question = { ...settled.question, settings: desk.settings }; written = writeOut(heardOf, piece, question, settled.answer); go(); } else void tuneNow().then(go); });
+{ const button = document.getElementById("scales")!, box = document.getElementById("scale")!; button.hidden = !piece.length; button.onclick = () => { box.hidden = !box.hidden; button.classList.toggle("on", !box.hidden); button.setAttribute("aria-expanded", String(!box.hidden)); }; if (piece.length) void tuneNow(); }
 /** A note is heard, and its file lights up and fades as it does; one that only rings along glows. */
 function strike({ files: list }: Note | Ring, whole: boolean): void { const now = performance.now(); for (const i of list) { const file = fileOf(i); if (file && (whole || !struck.has(file))) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } wake(false); }
 function sounding(dt: number, before: { at: Vector3; span: number; turn: number }, carried: boolean): boolean {
   if (sound) { // As fast as what one sees goes by: across, inward, and round.
-    const speed = carried && dt > 0 ? 1000 / dt * (eye.at.distanceTo(before.at) / eye.span * 0.9 + Math.abs(Math.log(eye.span / before.span)) * 0.55 + Math.abs(eye.turn - before.turn) * 0.35) : 0; wind += (speed - wind) * (1 - Math.exp(-dt / 130)); if (wind < 0.002) wind = 0; sound.wind(wind, Math.max(0, ...systems.map(system => system.open)) * (1 - 0.6 * flat)); }
+    const speed = carried && dt > 0 ? 1000 / dt * seenBetween(before, eye) : 0, was = wind; wind += (speed - wind) * (1 - Math.exp(-dt / 90)); if (wind < 0.02) wind = 0; if (dt > 0) push += ((wind - was) * 1000 / dt - push) * (1 - Math.exp(-dt / 160)); if (!wind) push = 0; sound.wind(wind, push, Math.max(0, ...systems.map(system => system.open)) * (1 - 0.6 * flat)); }
   if (data.moments && (struck.size || player)) { const now = performance.now(); for (const [file, one] of struck) { const much = one.much * Math.exp(-(now - one.at) / 780); if (much < 0.03) { struck.delete(file); changed.delete(file); wayOf.setW(file.index, 0); } else { changed.add(file); wayOf.setW(file.index, much); } } wayOf.needsUpdate = true; }
-  return Boolean(player) || struck.size > 0 || wind > 0.01;
+  return Boolean(player) || struck.size > 0 || wind > 0;
 }
-const soundButton = document.getElementById("sound")!; soundButton.onclick = () => { if (sound) { stopPlaying?.(); const old = sound.context as AudioContext; sound = null; setTimeout(() => void old.close(), 700); } else { stopPlaying?.(); sound = new Instrument(new AudioContext(), desk?.settings ?? FIRST); } soundButton.classList.toggle("on", Boolean(sound)); soundButton.setAttribute("aria-pressed", String(Boolean(sound))); wake(); };
+const soundButton = document.getElementById("sound")!; soundButton.onclick = () => { if (sound) { stopPlaying?.(); const old = sound.context as AudioContext; sound = null; setTimeout(() => void old.close(), 700); } else { stopPlaying?.(); sound = new Instrument(new AudioContext(), desk.settings); } if (!piece.length) { const button = document.getElementById("scales")!; button.hidden = !sound; if (!sound) { document.getElementById("scale")!.hidden = true; button.classList.remove("on"); button.setAttribute("aria-expanded", "false"); } } soundButton.classList.toggle("on", Boolean(sound)); soundButton.setAttribute("aria-pressed", String(Boolean(sound))); wake(); };
 let stopPlaying: (() => void) | null = null;
 if (data.moments) {
   pluck.value = 1; const bar = document.getElementById("days")!, slide = bar.querySelector("input")!, name = bar.querySelector("output")!, play = bar.querySelector("button")!, moments = data.moments; bar.hidden = false; bar.classList.add("wordy"); slide.max = String(moments.length - 1); slide.setAttribute("aria-label", "Change"); changed.clear(); countChanged();

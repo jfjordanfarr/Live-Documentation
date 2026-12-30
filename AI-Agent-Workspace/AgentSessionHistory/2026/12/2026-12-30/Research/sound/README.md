@@ -1,10 +1,12 @@
 # Change one can hear, and a room of water
 
-_December 30, 2026, late. A trial on a branch of its own, `trial/sound-and-water`, as the owner suggested; not in the product, and off until somebody presses **Sound**. The owner's words are in [the day's conversation](../../2026-12-30.1.md)._
+_December 30, 2026, late. A trial, made on a branch of its own as the owner suggested, and merged into the day once they had heard it; not in the product, and off until somebody presses **Sound**. The owner's words are in [the day's conversation](../../2026-12-30.1.md)._
 
-**To open:** `dist/December-30-Sound/`: `Nine-days.html` (74 changes, 4 and a half minutes), `December.html` (605 changes, 27 minutes), `Another-codebase.html` (webpack-dev-server, its last 90 changes, 4 minutes), `Fifteen-months.html` (the history, day by day, 5 minutes) and `Payments.html` (the air). Films with sound: `Nine-days.webm`, `Riding-with-air.webm`. **Desk**, beside the slider, turns everything that was chosen.
+**The owner's verdict,** after more than an hour at the desk: "Water looks good. I absolutely recognize a change when I hear it again. It's astounding." Their settings are what it begins with now.
 
-**I cannot hear it.** What is said here was measured, and looked at as a picture. Whether it is beautiful, or can be remembered, only an ear can tell.
+**To open:** `dist/December-30-Sound/`: `Nine-days.html` (74 changes, 3 minutes), `December.html` (605 changes, 17 minutes), `Another-codebase.html` (webpack-dev-server, its last 90 changes, 3 minutes), `Fifteen-months.html` (the history, day by day, 3 minutes) and `Payments.html` (the air). Films with sound: `Nine-days.webm`, `Arrow-to-arrow.webm`. `Nine-days-as-tuned.html` is the piece exactly as the owner heard it when they tuned it, before files kept their notes. **Desk**, beside **Sound**, turns everything that was chosen.
+
+**I cannot hear it.** What is said here was measured, and looked at as a picture. Whether it is beautiful only an ear can tell.
 
 ## What may sound
 
@@ -58,6 +60,38 @@ Chance is the smoothest, since notes far apart cannot rub; but then height says 
 
 **The range** is five octaves and a half, from 65 to 2,760 vibrations a second. I had first drawn it in for the sake of small speakers. The owner: "Don't limit yourself too harshly on frequency range until you are confident in the inadequacy". They were right: every note has six overtones, so a low one keeps its pitch on a small speaker, and the wider the range the fewer files share a note.
 
+## A file keeps its note
+
+The owner knows a change again by its sound. Then it has to sound the same tomorrow, and it did not. Notes were found for each piece alone, and **of the files in both the nine days and December only 28% had the same note in both.** One could know a change again within a piece, and not from one piece to the next.
+
+So a file now finds its note **on the day it comes**, among those that are there already, and keeps it. The notes are found from the whole history, whichever stretch of it is played. The nine days, 467 files:
+
+| Notes found | Rough together | The same note as one it changes with | Off its height, octaves | Same in another stretch of time |
+| --- | ---: | ---: | ---: | ---: |
+| for the piece alone, as before | 0.039 | 8% | 0.27 | 37% |
+| for the whole history at once | 0.037 | 8% | 0.36 | 54% |
+| in the order they came | 0.039 | 6% | 0.24 | **100%** |
+
+It costs the ear nothing that can be measured, there and in two other pieces (`kept.mts`). Two things were learned on the way. Files that are not committed yet have to come last: when they came first, one new file moved the notes of nearly all others. And finding the notes day by day is better than commit by commit, for where no scale is given, the few files of a first commit agree on none.
+
+**The nine days sound a little different from what the owner tuned,** once: 3.2 semitones to a file on average, while of two files that change together the same one is still the higher in 93 of 100 cases. From now on they stay.
+
+**Still to do in the product:** a file's size is measured against the others', so when the largest files grow, all heights shift a little: in most weeks of this autumn fewer than 1 file in 20 by half an octave, but in one of them 1 in 3. The product has to find each note with the sizes of the day the file came, which a scan that holds the history knows; the trial has only today's.
+
+## The owner's settings
+
+| | |
+| --- | --- |
+| Low note | A large file, as large as its ball is drawn |
+| Loud | A large change |
+| Scale | Dorian: C D E♭ F G A B♭ |
+| Range | Seven octaves from 42 vibrations a second, the most the desk allowed |
+| Voices | Code and tests nearly pure tones, code the louder; documents and the rest plucked |
+| Pulls | Sounding well with what it uses and with what changes with it, both as strong as the desk allowed; close by |
+| Time | Half as fast again, half drawn into step, **nothing rings along** |
+
+So their two thoughts, big files low and big changes low, became two measures that are heard apart: *which* file by the note, and *how much* by the loudness. With nothing ringing along, the harmony of untouched files and the swell before a large change are gone, and those files no longer glow in the gold of change, which was not quite true of them. Three knobs had been turned to their very end, so the ends were mine and not theirs: the pulls now go to 8 instead of 3 and the range to eight octaves. At 6 the piece was smoother still (0.02 instead of 0.04) and had fewer notes, 21 instead of 35.
+
 ## The desk
 
 ![The desk beside the room: buttons to shuffle, undo, keep and copy; what makes a note low; what makes it loud; twelve keys filled as high as the piece stands on them; fourteen scales by name; range; voices](the-desk.jpg)
@@ -68,11 +102,14 @@ Chance is the smoothest, since notes far apart cannot rub; but then height says 
 - **What makes it loud:** being used by many, a large change, or all alike.
 - **The scale:** found, thirteen by name, or key by key. The keys are filled as high as the piece stands on them. Akebono and five-note major are what steel tongue drums are often tuned to.
 - **Range, voices, pulls, time and space.** Six voices, one for each kind of file.
-- **Shuffle** draws all of it anew. **Undo** goes back, sixty turns if need be. **Keep** holds a setting in this browser, so that several can be compared. **Copy** gives it as text, which can be sent.
+- **The air,** also on a page where no change can be played.
+- **Shuffle** draws all of it anew. **Undo** goes back, sixty turns if need be. **Keep** holds a setting in this browser, so that several can be compared. **Copy** gives it as text, which can be sent, and **Paste** takes it.
 
 ## Nor the tune, the beat or the chords
 
-![Forty seconds of the nine days. Each dot is a file, blue code, green tests, purple documents; the higher the dot the higher the note. Dots stand on a few level lines, and each change is a valley or a slope of its own. Pale lines are files that nobody touched and that ring along](what-sounds.jpg)
+![Forty-five seconds of the nine days in the owner's settings. Each dot is a file, blue code, green tests, purple documents; the higher the dot the higher the note. Dots stand on level lines, the steps of the scale; a large change is a slope or a valley through all of them, a small one a figure of a few notes](what-sounds.jpg)
+
+What follows is how it is made. Voices, harmony and swell are as it first began; the owner's settings above have changed them.
 
 - **The order within a change** goes from file to file as they use one another, by the shortest way for the ear, and what is used tends to come before what uses it.
 - **The time between two notes** is longer where the next has nothing to do with the last. So a commit that did two things sounds like two things.
@@ -87,7 +124,12 @@ Chance is the smoothest, since notes far apart cannot rub; but then height says 
 
 ## Air, and water
 
-- **The air** is heard only where one is carried: on a ride along a wire, on a step of a story, on a press that takes one somewhere. It is as strong as one is fast. On a ride from `portal` to `gateway`, measured: silence at rest; about 850 Hz at its middle and some 35 decibels under full scale outside; and from the moment one is through the wall about 250 Hz.
+- **The air** is heard only where one is carried: on a ride along a wire, on a step of a story, on a press that takes one somewhere. The first form of it was too much. The owner, riding from wire to wire: outside it is "needlessly noisy", it "keeps playing even when I arrive at my destination and sit still sometimes", and it "should be _barely_ perceptible"; "I expect acceleration to have impact on it, and I notice that we tend to do a rather linear-speed path from point to point." All of it could be measured:
+  - **It went on** because the page stops drawing once nothing moves, and only the next picture would have turned the sound down. Now each picture asks for a moment of air and no more. Whoever stops asking hears nothing: tried with a drag in the middle of a ride, and with pictures that stop altogether.
+  - **It stood at one loudness,** about 38 decibels under full scale for the whole ride. Now it swells while one speeds up, is strongest for half a second at about 46, and lets go as soon as one slows down, so that it is gone before one arrives. The notes stand at about 15.
+  - **It hissed,** with its middle at 850 Hz outside. Now that is about 350, and 200 to 250 in a room.
+- **A ride speeds up and slows down.** For three seconds of a ride of seven, what one saw go by had gone at one speed. Now the whole way is laid out first, and one is carried along it as a hand moves to what it reaches for: slowly off, fastest in the middle, slowly in ([Flash and Hogan, 1985](https://pmc.ncbi.nlm.nih.gov/articles/PMC6565116)). Far is as the eye has it, so a bend or a turn is taken more slowly than a straight. Flights go by the same law.
+- **Out through the window, not over it.** Where a wire rises, the camera was held above it and looked past the window; the picture was almost black for a moment. It may sink below the wire now, and the opening stays in sight.
 - **Light loses its red** on its way through the room, as in water, the more the farther.
 - **Specks** hang in it. They show while one moves among them, and hardly at rest, so that nobody takes one for a file.
 - **Bubbles are no ornament.** I had written this evening that bubbles "would say nothing, so there are none". Here one leaves the stem of a package and rises to a file that uses it, and more of them leave what is used more. They rise while somebody is there and for fourteen seconds after; then the page rests.
@@ -100,12 +142,13 @@ Three works do something near this, by what their summaries say; none of the pap
 
 ## What it does not do, and what is chosen
 
-- **Chosen and not measured:** all that stands on the desk. What it begins with is my choice, made without ears.
-- **The tuning is one for a whole piece.** A later day may tune a file otherwise. A file that should be known by its note for years would have to keep it, as it keeps its place in the history.
+- **Chosen and not measured:** all that stands on the desk. What it begins with is the owner's choice, by ear, but for the air, which is mine and made without ears.
+- **A file that moves** to another folder counts as a new one and finds a new note.
 - **The fifteen months** are heard by the day, and most of those days touched files from the bottom of the room to the top. They are runs more than tunes.
-- **Nobody has yet been asked** whether they know a change again by its sound. That is the claim it stands on, and it can be tried: play three changes, and ask which of them one saw.
+- **One person** has been asked whether they know a change again by its sound, and they do. Whether somebody does who has not spent an hour at the desk is not known.
 
 ```bash
 node commits.mjs <repository> scene.json commits.json 2026-12-20
 npx tsx tuned.mts scene.json commits.json
+npx tsx kept.mts scene.json commits.json
 ```

@@ -12,7 +12,7 @@
  */
 import type { Pair } from "./tune";
 /** A change: when it was made, which files came, changed or left, and what its author called it. */
-export interface Moment { at: number; came: number[]; changed: number[]; left: number[]; words?: string; /** How many lines of each were touched, in the order of those that came, changed and left. */ lines?: number[] }
+export interface Moment { at: number; came: number[]; changed: number[]; left: number[]; words?: string; /** How many lines of each were touched, in the order of those that came, changed and left. */ lines?: number[]; /** Which day it was, where `at` does not say. */ day?: number }
 export type Voice = "code" | "test" | "words" | "thing";
 export type Fate = "came" | "changed" | "left";
 /** What a file sounds like: its pitch in octaves, its voice by its kind, how loud by how many use it, left or right as it stands. */
@@ -51,9 +51,9 @@ export function cadence(moments: readonly Moment[], toneIn: (file: number, chang
     const crowd = 1 / Math.sqrt(Math.max(1, n / Math.max(0.5, at - start) / 7)), stirred = new Map<number, { much: number; at: number }>();
     way.forEach(({ files, how, tone }, i) => { score.notes.push({ at: times[i], hertz: hertz(tone.pitch), voice: tone.voice, loud: tone.loud * crowd, side: tone.side, how, files }); for (const file of files) { const others = kin.get(file); if (others) for (const [other, much] of others) { if (taken.has(other)) continue; const one = stirred.get(other), more = tone.loud * much / Math.sqrt(others.size); if (one) one.much += more; else stirred.set(other, { much: more, at: times[i] }); } } });
     // What is tied to them rings along: the few that are stirred most.
-    for (const [file, { much, at: first }] of [...stirred].sort((a, b) => b[1].much - a[1].much).slice(0, 7)) { const tone = toneOf(file); if (tone) score.rings.push({ at: first + 0.05, rise: 0.35, hertz: hertz(tone.pitch), loud: Math.min(1, 1.5 * much) * along, long: 2.4 + Math.min(3, at - start), side: tone.side, files: [file] }); }
+    if (along) for (const [file, { much, at: first }] of [...stirred].sort((a, b) => b[1].much - a[1].much).slice(0, 7)) { const tone = toneOf(file); if (tone) score.rings.push({ at: first + 0.05, rise: 0.35, hertz: hertz(tone.pitch), loud: Math.min(1, 1.5 * much) * along, long: 2.4 + Math.min(3, at - start), side: tone.side, files: [file] }); }
     // Before a large one its own notes are heard coming, those first that most of the others are tied to.
-    if (many >= LARGE) { const rise = 0.42 * log2(many) + 0.5, weight = (file: number): number => [...kin.get(file) ?? []].reduce((all, [other, much]) => all + (taken.has(other) ? much : 0), 0); for (const { file, tone } of [...way].sort((a, b) => weight(b.file) - weight(a.file)).slice(0, 6)) score.rings.push({ at: Math.max(0, start - rise), rise, hertz: hertz(tone.pitch), loud: Math.min(1, log2(many) / 9) * Math.min(1, along), long: 1.6, side: tone.side, files: [file] }); }
+    if (along && many >= LARGE) { const rise = 0.42 * log2(many) + 0.5, weight = (file: number): number => [...kin.get(file) ?? []].reduce((all, [other, much]) => all + (taken.has(other) ? much : 0), 0); for (const { file, tone } of [...way].sort((a, b) => weight(b.file) - weight(a.file)).slice(0, 6)) score.rings.push({ at: Math.max(0, start - rise), rise, hertz: hertz(tone.pitch), loud: Math.min(1, log2(many) / 9) * Math.min(1, along), long: 1.6, side: tone.side, files: [file] }); }
     score.starts.push(start); now = at + 0.12; score.ends.push(now);
   });
   score.rings.sort((a, b) => a.at - b.at); score.length = now + 5;

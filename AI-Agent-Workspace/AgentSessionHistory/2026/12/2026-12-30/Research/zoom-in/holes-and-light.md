@@ -113,6 +113,7 @@ The light that the room keeps, our own repository and `import-x`:
 
 - **Point at a wire** and it says whom it joins. **Press it** and a panel tells each way that goes over it, by its address, how that is known, and the file at either end. The other wires stand back.
 - **Press an end** and one rides there. The camera is on the wire itself, a little behind the place one looks at, and so goes out by the one window and in by the other. On December 22 the owner had hoped to "travel along that connector wire, following its full path from start to destination, in reasonable time", and not to lose control by it: the wheel or a drag takes over at any moment.
+- **It speeds up and slows down,** and goes through the window and not over it, since the owner found the first form "rather linear-speed" ([how, and the air one hears](../sound/README.md#air-and-water)).
 - **Press a file in the panel** and one rides to that file and holds it.
 - **A root can be pressed too:** which package brought this one in, step by step up to the one we declare; which files use that; and which other system has it.
 - With less motion asked for in the system's settings, one is simply there.

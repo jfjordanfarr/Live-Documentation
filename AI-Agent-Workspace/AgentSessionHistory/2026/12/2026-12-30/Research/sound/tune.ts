@@ -4,7 +4,8 @@
  * are measured pull at once and what gives up least is what one hears. A file is drawn to a height, which is
  * where it stands in the room unless another measure is chosen for it. Files that use one another, and files that change together, want to sound well together, by how rough two tones
  * are to an ear; those that change together also want to be near one another, so that a change is a figure and not a
- * scatter; and no two that belong together may be the same note, or nobody could tell them apart.
+ * scatter; and no two that belong together may be the same note, or nobody could tell them apart. A file finds its note on
+ * the day it comes and keeps it, so that it is the same in every piece.
  */
 /** What the pulls are worth against one another. */
 export interface Pulls { height: number; use: number; together: number; near: number; apart: number }
@@ -49,25 +50,47 @@ export function together(changes: readonly (readonly number[])[]): Pair[] {
 export interface Scale { steps: readonly number[]; home: number }
 /** The note of the octave where most of what is heard stands: what an ear takes for home. */
 export function homeOf(pitches: ArrayLike<number>, often: ArrayLike<number>): number { const bins = new Float64Array(FINE); for (let i = 0; i < pitches.length; i++) for (const [d, much] of [[-2, 0.5], [-1, 0.8], [0, 1], [1, 0.8], [2, 0.5]]) bins[(Math.round(pitches[i] * FINE) + d + FINE) % FINE] += much * often[i]; return bins.indexOf(Math.max(...bins)) / FINE; }
-/** The pitch of each file, in octaves above the lowest. One after another each file takes the pitch that suits it best among the others as they are, at first with much chance in it and then with less and less, as a metal settles that cools slowly. */
-export function tune(heights: ArrayLike<number>, uses: readonly Pair[], partners: readonly Pair[], scale: Scale | null = null, pulls = PULLS, range = RANGE, rounds = scale ? 14 : 26): Float64Array {
+/** The pitch of each file, in octaves above the lowest; those that are held already have theirs, and the rest listen to them. One after another each file takes the pitch that suits it best among the others as they are, at first with much chance in it and then with less and less, as a metal settles that cools slowly. */
+export function tune(heights: ArrayLike<number>, uses: readonly Pair[], partners: readonly Pair[], scale: Scale | null = null, pulls = PULLS, range = RANGE, held: ArrayLike<number> | null = null, rounds = scale ? 14 : 26): Float64Array {
   const { reach: REACH, rough } = earFor(range), levelOf = (p: number, q: number): Float64Array => rough[Math.round((p + q) / 2 / FINE * LEVELS)];
-  // With a scale set by somebody a file may only take one of its steps. Which one is still for the pulls to say.
-  const may = scale && Uint8Array.from({ length: REACH + 1 }, (_, p) => scale.steps.some(step => Math.abs(((p - Math.round((scale.home % 1) * FINE) - step * FINE / 12) % FINE + FINE) % FINE) < 0.5) ? 1 : 0);
+  // The places a note may have: all, or with a scale set by somebody only its steps. Which one is still for the pulls to say.
+  const spots = Int32Array.from(Array.from({ length: REACH + 1 }, (_, p) => p).filter(p => !scale || scale.steps.some(step => Math.abs(((p - Math.round((scale.home % 1) * FINE) - step * FINE / 12) % FINE + FINE) % FINE) < 0.5))), from = (p: number): number => { let i = scale ? Math.max(0, Math.floor(p / (REACH + 1) * spots.length) - 12) : p; while (i < spots.length && spots[i] < p) i++; return i; };
   let seed = 20261230; const random = (): number => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2 ** 32; };
-  const n = heights.length, home = Int32Array.from(heights, height => Math.round(Math.max(0, Math.min(1, height)) * REACH)), at = Int32Array.from(home), kin: { to: number; use: number; co: number }[][] = Array.from(home, () => []), known = new Map<number, { a: { to: number; use: number; co: number }; b: { to: number; use: number; co: number } }>();
+  const home = Int32Array.from(heights, height => Math.round(Math.max(0, Math.min(1, height)) * REACH)), holds = (i: number): boolean => held !== null && !Number.isNaN(held[i]), at = Int32Array.from(home, (height, i) => holds(i) ? Math.round(held![i] * FINE) : height), kin: { to: number; use: number; co: number }[][] = Array.from(home, () => []), known = new Map<number, { a: { to: number; use: number; co: number }; b: { to: number; use: number; co: number } }>();
   const join = (list: readonly Pair[], what: "use" | "co"): void => { for (const [a, b, much] of list) { const key = Math.min(a, b) * 1e5 + Math.max(a, b); let both = known.get(key); if (!both) { both = { a: { to: b, use: 0, co: 0 }, b: { to: a, use: 0, co: 0 } }; known.set(key, both); kin[a].push(both.a); kin[b].push(both.b); } both.a[what] += much; both.b[what] += much; } }; join(uses, "use"); join(partners, "co");
   // Nobody listens to more than two dozen at a time.
   for (const list of kin) if (list.length > 26) { list.sort((p, q) => q.use + q.co - p.use - p.co); list.length = 26; }
-  const /* An octave higher is half the same note again: that is how people hear it. */ alike = (semitones: number): number => Math.exp(-((semitones / 0.9) ** 2)), apart = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => { const d = Math.abs(i - REACH) / FINE * 12; return d < 6 ? alike(d) : OCTAVE * alike(Math.min(d % 12, 12 - d % 12)); }), near = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => Math.min(1.4, Math.abs(i - REACH) / FINE)), cost = new Float64Array(REACH + 1), order = Array.from(home, (_, i) => i);
+  const /* An octave higher is half the same note again: that is how people hear it. */ alike = (semitones: number): number => Math.exp(-((semitones / 0.9) ** 2)), apart = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => { const d = Math.abs(i - REACH) / FINE * 12; return d < 6 ? alike(d) : OCTAVE * alike(Math.min(d % 12, 12 - d % 12)); }), near = Float64Array.from({ length: 2 * REACH + 1 }, (_, i) => Math.min(1.4, Math.abs(i - REACH) / FINE)), cost = new Float64Array(REACH + 1), order = Array.from(home, (_, i) => i).filter(i => !holds(i));
+  // What a file hears from those that hold their notes, and from its own height, is the same in every round.
+  const steady: (Float64Array | undefined)[] = [], sums = kin.map(list => { let sum = 0; for (const { use, co } of list) sum += use + co; return sum; }), moving = kin.map(list => held ? list.filter(({ to }) => !holds(to)) : list), hears = (i: number, list: typeof kin[number], low: number, high: number, step: number): void => { const share = 1 / Math.sqrt(1 + sums[i]); for (const { to, use, co } of list) { const there = at[to], sound = share * (pulls.use * use + pulls.together * co), closer = share * co * pulls.near, other = share * (use + co) * pulls.apart; for (let k = low; k < high; k += step) { const p = spots[k], d = REACH + p - there; cost[k] += sound * levelOf(p, there)[d] + closer * near[d] + other * apart[d]; } } };
   for (let round = 0; round < rounds; round++) {
-    const heat = round < rounds - 5 ? 0.30 * (1 - round / (rounds - 5)) ** 2 + 0.004 : 0; for (let i = n - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const heat = round < rounds - 5 ? 0.30 * (1 - round / (rounds - 5)) ** 2 + 0.004 : 0; for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const i of order) {
-      const list = kin[i], low = Math.max(0, home[i] - Math.round(1.1 * FINE)), high = Math.min(REACH, home[i] + Math.round(1.1 * FINE)); let sum = 0; for (const { use, co } of list) sum += use + co; const share = 1 / Math.sqrt(1 + sum); let least = Infinity; const step = heat > 0.03 && !may ? 2 : 1; /* Coarsely while it is hot. */
-      for (let p = low; p <= high; p += step) { if (may && !may[p]) { cost[p] = Infinity; continue; } let e = pulls.height * ((p - home[i]) / FINE) ** 2; for (const { to, use, co } of list) { const d = REACH + p - at[to]; e += share * ((pulls.use * use + pulls.together * co) * levelOf(p, at[to])[d] + co * pulls.near * near[d] + (use + co) * pulls.apart * apart[d]); } cost[p] = e; if (e < least) least = e; }
-      let pick = low; if (heat) { let all = 0; for (let p = low; p <= high; p += step) all += Math.exp((least - cost[p]) / heat); let r = random() * all; for (let p = low; p <= high; p += step) if ((r -= Math.exp((least - cost[p]) / heat)) <= 0) { pick = p; break; } } else for (let p = low; p <= high; p++) if (cost[p] === least) { pick = p; break; }
+      const low = from(Math.max(0, home[i] - Math.round(1.1 * FINE))), high = from(Math.min(REACH, home[i] + Math.round(1.1 * FINE)) + 1), step = heat > 0.03 && !scale ? 2 : 1; let least = Infinity; // Coarsely while it is hot.
+      let own = steady[i]; if (!own) { for (let k = low; k < high; k++) cost[k] = pulls.height * ((spots[k] - home[i]) / FINE) ** 2; if (held) hears(i, kin[i].filter(({ to }) => holds(to)), low, high, 1); own = steady[i] = cost.slice(low, high); }
+      for (let k = low; k < high; k += step) cost[k] = own[k - low]; hears(i, moving[i], low, high, step); for (let k = low; k < high; k += step) if (cost[k] < least) least = cost[k];
+      let pick = home[i]; if (heat) { let all = 0; for (let k = low; k < high; k += step) all += Math.exp((least - cost[k]) / heat); let r = random() * all; for (let k = low; k < high; k += step) if ((r -= Math.exp((least - cost[k]) / heat)) <= 0) { pick = spots[k]; break; } } else for (let k = low; k < high; k++) if (cost[k] === least) { pick = spots[k]; break; }
       at[i] = pick;
     }
   }
   return Float64Array.from(at, p => p / FINE);
+}
+/** Files that changed together, and on which day. */
+export interface Touched { day: number; files: readonly number[] }
+/**
+ * The pitches of all files, found in the order in which they came. Those of one day settle together, among all that are there
+ * already, and from then on they keep their notes. So a file has the same note whichever stretch of time one listens to, and
+ * nothing that happens later can take it away. It costs next to nothing in how well they sound together (tuned.mts).
+ */
+export function settle(heights: ArrayLike<number>, uses: readonly Pair[], touched: readonly Touched[], scale: Scale | null = null, pulls = PULLS, range = RANGE): Float64Array {
+  const n = heights.length, pitches = new Float64Array(n).fill(NaN), usesOf: [number, number][][] = Array.from(pitches, () => []), known = (file: number): boolean => !Number.isNaN(pitches[file]); for (const [a, b, much] of uses) { usesOf[a].push([b, much]); usesOf[b].push([a, much]); }
+  const join = (fresh: readonly number[], changes: readonly (readonly number[])[]): void => {
+    const list = [...fresh], at = new Map(fresh.map((file, i) => [file, i])), place = (file: number): number => { let i = at.get(file); if (i === undefined) { i = list.length; at.set(file, i); list.push(file); } return i; }, isNew = new Set(fresh), ties: Pair[] = [];
+    for (const file of fresh) for (const [other, much] of usesOf[file]) if (isNew.has(other) ? file < other : known(other)) ties.push([place(file), place(other), much]);
+    const partners = together(changes).filter(([a, b]) => isNew.has(a) || isNew.has(b)).map(([a, b, much]): Pair => [place(a), place(b), much]), found = tune(list.map(file => heights[file]), ties, partners, scale, pulls, range, list.map(file => pitches[file])); fresh.forEach((file, i) => { pitches[file] = found[i]; });
+  };
+  for (let from = 0; from < touched.length;) { let to = from; while (to < touched.length && touched[to].day === touched[from].day) to++; const changes = touched.slice(from, to).map(({ files }) => files), fresh = [...new Set(changes.flat())].filter(file => !known(file)); if (fresh.length) join(fresh, changes); from = to; }
+  // Those of which no change is known come last, so that nobody has listened to them: one that is not committed yet must not move the others tomorrow.
+  const left = Array.from(pitches, (_, i) => i).filter(i => !known(i)); if (left.length) join(left, []);
+  return pitches;
 }

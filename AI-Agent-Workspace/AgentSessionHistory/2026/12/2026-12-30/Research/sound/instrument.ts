@@ -12,8 +12,8 @@ export const SOUNDS = {
   Pluck: { ring: 0.9, sooner: 1.1, high: 1, edge: 0.005 }, Glass: { ring: 0.7, sooner: 0.55, high: 0.8, edge: 0.003 }, Steel: { ring: 1.7, sooner: 0.7, high: 0.62, edge: 0.009 }, Wood: { ring: 0.24, sooner: 2.2, high: 0.6, edge: 0.004 }, Breath: { ring: 1.5, sooner: 0.35, high: 0.45, edge: 0.075 }, Pure: { ring: 1.1, sooner: 1.5, high: 0.12, edge: 0.012 }
 } as const;
 export type Sound = keyof typeof SOUNDS;
-/** How each kind of file sounds and how loud, how much of the room is heard, and how much of the high end is kept. */
-export interface Voicing { voices: Record<Voice, { sound: Sound; loud: number }>; room: number; bright: number }
+/** How each kind of file sounds and how loud, how much of the room is heard, how much of the high end is kept, and the air: how loud, how much speeding up swells it, how bright. */
+export interface Voicing { voices: Record<Voice, { sound: Sound; loud: number }>; room: number; bright: number; air: { loud: number; rush: number; bright: number } }
 function pluck(rate: number, sound: Sound, f: number): Float32Array<ArrayBuffer> {
   const { ring: long, sooner, high, edge } = SOUNDS[sound], low = Math.max(0, Math.min(1, 1 - Math.log2(f / 65) / 5.4)), ring = long * (0.55 + 0.75 * low), n = Math.ceil(Math.min(5.5, ring * 5 + 0.1) * rate), out = new Float32Array(n), phase = OVERTONES.map(() => 0); let most = 0;
   for (let i = 0; i < n; i++) { const t = i / rate, rise = t < edge ? 0.5 - 0.5 * Math.cos(Math.PI * t / edge) : 1, sway = sound === "Breath" ? 1 + 0.002 * Math.sin(2 * Math.PI * 4.6 * t) : 1; let v = 0; for (let k = 0; k < OVERTONES.length; k++) { if (f * (k + 1) > 12000) break; phase[k] += 2 * Math.PI * f * (k + 1) * sway / rate; v += OVERTONES[k] * (k ? high : 1) * Math.exp(-t * (1 + sooner * k) / ring) * Math.sin(phase[k]); } out[i] = v * rise * Math.min(1, (n - i) / (0.03 * rate)); most = Math.max(most, Math.abs(out[i])); }
@@ -27,6 +27,8 @@ function room(context: BaseAudioContext, seconds: number): AudioBuffer {
 export interface Player { stop(): void; /** Seconds into the piece. */ now(): number }
 /** Every third of an octave a pluck is written out; between, it is played a little faster or slower. */
 const GRID = 3, LOUD = 0.85;
+/** How strong the air is at its strongest, against one: some thirty decibels under the notes. */
+const AIR = 0.02;
 export class Instrument {
   private readonly out: GainNode; private readonly wet: GainNode; private readonly kept = new Map<string, AudioBuffer>(); private air: { gain: GainNode; tone: BiquadFilterNode; water: BiquadFilterNode } | null = null;
   private readonly soft: BiquadFilterNode;
@@ -51,10 +53,15 @@ export class Instrument {
   }
   private noise: AudioBuffer | null = null;
   private hiss(): AudioBuffer { if (this.noise) return this.noise; const { sampleRate: rate } = this.context, buffer = this.context.createBuffer(1, 4 * rate, rate), data = buffer.getChannelData(0); let a = 0, b = 0, c = 0; for (let i = 0; i < data.length; i++) { const w = Math.random() * 2 - 1; a = 0.997 * a + 0.029 * w; b = 0.985 * b + 0.032 * w; c = 0.95 * c + 0.048 * w; data[i] = (a + b + c + 0.02 * w) * 1.1; } const n = Math.floor(rate / 4); for (let i = 0; i < n; i++) { const k = i / n; data[i] = data[i] * k + data[data.length - n + i] * (1 - k); } return this.noise = buffer; }
-  /** The air one is carried through: as strong as one is fast, and once one is under water dull and close. */
-  wind(speed: number, under: number): void {
-    const { context } = this; if (!this.air) { if (speed < 0.01) return; const source = context.createBufferSource(), tone = context.createBiquadFilter(), water = context.createBiquadFilter(), gain = context.createGain(); source.buffer = this.hiss(); source.loop = true; tone.type = "bandpass"; tone.Q.value = 0.55; water.type = "lowpass"; water.Q.value = 0.9; gain.gain.value = 0; source.connect(tone).connect(water).connect(gain).connect(this.out); source.start(); this.air = { gain, tone, water }; }
-    const { gain, tone, water } = this.air, at = context.currentTime, much = 1 - Math.exp(-speed); gain.gain.setTargetAtTime(much * (0.075 + 0.11 * under), at, 0.12); tone.frequency.setTargetAtTime(320 + 900 * much, at, 0.12); water.frequency.setTargetAtTime(9000 * (260 / 9000) ** under, at, 0.10);
+  /**
+   * The air one is carried through, hardly to be heard. It swells while one speeds up and lets go as soon as one slows down,
+   * so it is gone before one arrives; under water it is dull and close. Each call says what is to be heard for a moment only:
+   * whoever stops calling hears nothing, whatever the reason.
+   */
+  wind(speed: number, push: number, under: number): void {
+    const { context, how: { air } } = this; if (!this.air) { if (!speed) return; const source = context.createBufferSource(), tone = context.createBiquadFilter(), water = context.createBiquadFilter(), gain = context.createGain(); source.buffer = this.hiss(); source.loop = true; tone.type = "bandpass"; tone.Q.value = 0.8; water.type = "lowpass"; water.Q.value = 0.5; gain.gain.value = 0; source.connect(tone).connect(water).connect(gain).connect(this.out); source.start(); this.air = { gain, tone, water }; }
+    const { gain, tone, water } = this.air, at = context.currentTime, much = Math.min(1.3, speed / 3), rush = Math.max(-0.95, Math.min(1.5, air.rush * push / 2.5)), level = air.loud * much ** 1.6 * (1 + rush);
+    gain.gain.cancelScheduledValues(at); gain.gain.setTargetAtTime(level * AIR * (1 + 0.9 * under), at, 0.07); gain.gain.setTargetAtTime(0, at + 0.2, 0.1); tone.frequency.setTargetAtTime((170 + 430 * air.bright * much) * 2 ** (0.45 * rush), at, 0.09); water.frequency.setTargetAtTime(1500 * (240 / 1500) ** under, at, 0.10);
   }
   /** Plays a piece from a place in it, a little ahead of the ear, and says what is heard when it is heard. */
   play(score: Score, from: number, heard: (note: Note | Ring, struck: boolean) => void, begun: (change: number) => void): Player {
