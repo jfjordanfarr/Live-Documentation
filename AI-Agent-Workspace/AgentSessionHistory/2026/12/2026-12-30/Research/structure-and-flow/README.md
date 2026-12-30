@@ -67,7 +67,7 @@ And two that are read without being told: **near means tied**, and **above means
 | Only what this touches | Hold it: the 2D map is exactly that picture | In the product since Dec 22 |
 | All lines at once | "Lines": out of each closed folder's holes to whom they lead | In the trial |
 | What changed | Light of its own, in gold, through every skin round it | [In the trial](../zoom-in/holes-and-light.md#light-of-its-own-what-changed), for one day |
-| Growth through the history | One arrangement for all its days, in which files come and go and nothing moves | Measured below, not drawn |
+| Growth through the history | One arrangement for all its days, in which files come and go and nothing moves | [In a page of its own](../zoom-in/README.md#fifteen-months-in-one-room), measured below |
 
 ## Measured
 
@@ -133,7 +133,7 @@ Each step can be judged by itself, and nothing old goes before the new thing in 
 | | Step | Before it begins | What it takes off the screen |
 | --- | --- | --- | --- |
 | 1 | **The owner looks at the trial.** Does the last stretch hold? Are holes and lobes read without being told? | This page | Nothing |
-| 2 | **Settle the arrangement.** Steady when the clouds change, too; large scans in a second or two (this repository takes one, DNN Platform with 10,854 files four and a half); the history drawn in one arrangement, as measured above | 1 says yes | Nothing |
+| 2 | **Settle the arrangement.** Steady when the clouds change, too; large scans in a second or two (this repository takes one, DNN Platform with 10,854 files four and a half); the history in one arrangement, as in the trial | 1 says yes | Nothing |
 | 3 | **One room in the product.** The packing goes into the engine beside the communities, so that page and command line have the same places. The 3D view draws it with skins, holes and light, under the board's own camera. What works in today's room must work there: hold, search, a path, a story, History, links, print, keyboard, touch, no graphics card | 2 | For whoever tries it, both arrangements |
 | 4 | **It becomes the only one.** Buttons, `S` and `F` beside each other, the forces, the octree, the polarity, their levers and their tests go. Old links open in the one room with everything they held | Two days of use by the owner without a wish to go back | Structure and Flow in 3D; hubs and spokes; drifting |
 | 5 | **The 2D map's grid of a folder** takes its order from the same packing, so that the two agree on who stands beside whom | 4 | The last of the pair, in 2D |

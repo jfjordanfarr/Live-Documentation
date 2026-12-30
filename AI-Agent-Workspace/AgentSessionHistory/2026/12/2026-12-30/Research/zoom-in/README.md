@@ -4,7 +4,7 @@ _December 30, 2026. A trial page on real scans, not in the product. The owner as
 
 Everything stands in one scene under one camera: the board, each system's folders inside its building, each file inside its folder. The wheel goes in and out of it. No view is ever swapped for another until the very last step, where the built 2D map takes over in the place its cards have already reached.
 
-**To open:** `dist/December-30/Zoom-in.html` (this repository, 2,171 files) and `Zoom-in-Payments.html` (the payments estate). Each needs its `…-Map.html` beside it. `Zoom-in-DNN-Platform.html` is a public codebase of 10,854 files, to see what the packing makes of code nobody here has written; it has no 2D maps. Four films stand there too: `Zoom-in.webm`, `Zoom-in-Payments.webm`, `Zoom-in-by-hand.webm` and `Zoom-in-Changed.webm`.
+**To open:** `dist/December-30/Zoom-in.html` (this repository, 2,171 files) and `Zoom-in-Payments.html` (the payments estate). Each needs its `…-Map.html` beside it. `Zoom-in-DNN-Platform.html` is a public codebase of 10,854 files, to see what the packing makes of code nobody here has written; it has no 2D maps. `Zoom-in-History.html` shows [fifteen months of this repository](#fifteen-months-in-one-room). Five films stand there too: `Zoom-in.webm`, `Zoom-in-Payments.webm`, `Zoom-in-by-hand.webm`, `Zoom-in-Changed.webm` and `Zoom-in-History.webm`.
 
 **Beside this page:** [holes and light](holes-and-light.md), and [what this means for Structure and Flow](../structure-and-flow/README.md).
 
@@ -86,6 +86,21 @@ The page now says `data-server-no-reload` on its body, which that extension resp
 - Light as it would really be made a white room. An eye that gets used to the dark must be told how dark a room should look.
 - Holes with broad bright rims on skin within skin were a net of white bands. Now a rim is thin, and an open skin's rims are faint.
 
+## Fifteen months in one room
+
+![Six moments of this repository. On the left the whole room on November 22, 2025, on November 22, 2026 and today, with a ball named .mdmd that is by far the largest and then gone. On the right the folder packages on November 2, 2025 with server, shared and extension, on December 7 with scripts between them, and on October 18, 2026 with explorer, engine and generator in other places](fifteen-months.jpg)
+
+`Zoom-in-History.html` holds this repository on 37 days, about one a week, from its first commit on October 16, 2025 to today: 6,166 files that ever stood on one of them, packed together once. Press play or pull the slider. **Nothing moves.** Files come out of their place and go back into it, each skin is as large as what is in it that day, and gold is what came or changed since the day before, the more of a folder the brighter.
+
+What I saw in it, without having looked for it:
+
+- One folder, the documents that were once written for every file, was larger than all the rest together, for more than a year, and left within a week in December.
+- `packages` was `server`, `shared` and `extension` to begin with. In October 2026 `engine`, `explorer` and `generator` came up in other places, and the old ones went. One product took another's place, and one sees it because the places did not move.
+
+[What one arrangement for all days costs](../structure-and-flow/README.md#measured) had been measured before: nothing in who stands beside whom, and some empty room.
+
+A step takes 12 to 131 ms at once and then runs at full pace. Not in it: the 2D maps of a day, and lines that came or went.
+
 ## What holds everything a 2D map shows
 
 `common.mjs` asks this of each file with at least one neighbour (1,982 here, 34 in the estate):
@@ -131,6 +146,13 @@ npx tsx prepare.mts <a built Explorer's explorer-data.json> scene.json [a folder
 node frame.mjs <a one-file Explorer.html> Zoom-in-Map.html
 echo '{"page":"Zoom-in-Map.html","trips":[{"name":"A trip","stops":["path/of/a/file.ts","home"]}],"changed":{"name":"December 30","files":["path/of/a/file.ts"]}}' > trips.json
 node build.mjs scene.json trips.json Zoom-in.html
+```
+
+For a history, `days.mts` makes one scan of all its days first, and `prepare.mts` packs that:
+
+```bash
+npx tsx days.mts history.fpk <a built Explorer's explorer-data.json> 60 all-days.json days.json
+npx tsx prepare.mts all-days.json scene.json && node build.mjs scene.json days.json Zoom-in-History.html
 ```
 
 `nest.ts` packs, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `steady.mts`, `through-time.mts`, `whole.mts` and `pace.mjs` measure.

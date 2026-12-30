@@ -23,13 +23,15 @@ interface Data {
   trips: { name: string; stops: string[] }[];
   /** What a change touched, and what it is called. */
   changed?: { name: string; files: string[] };
+  /** The days of a history: on each what came, what left, what changed, and what each of those uses from then on, by their places in `paths`. */
+  paths?: string[]; days?: { name: string; came: number[]; left: number[]; changed: number[]; uses: number[][] }[];
   /** Each cloud as one body: how large, and where each of its files stands in it. */
   gathers: { r: number; at: [number, number, number, number][] }[];
 }
-interface Folder { path: string; name: string; at: Vector3; r: number; count: number; depth: number; parent: Folder | null; system: System; slim: SlimFolder; scale: number; open: number; light: number; px: number; mesh: Mesh<BufferGeometry, ShaderMaterial> | null; /** Its shape as one sees it from afar, and from near. */ rough: BufferGeometry | null; smooth: BufferGeometry | null; body: Body; bright: number; pores: Pore[]; heed: number; aside: number; entered: number; rim: Rim | null }
+interface Folder { path: string; name: string; at: Vector3; r: number; count: number; depth: number; parent: Folder | null; system: System; slim: SlimFolder; scale: number; open: number; light: number; px: number; mesh: Mesh<BufferGeometry, ShaderMaterial> | null; /** Its shape as one sees it from afar, and from near. */ rough: BufferGeometry | null; smooth: BufferGeometry | null; /** Whether what it holds has changed since its shape was made. */ stale: boolean; /** The ball round what is in it on this day, from its own middle and in its own measure. */ now: { x: number; y: number; z: number; r: number }; body: Body; bright: number; pores: Pore[]; heed: number; aside: number; entered: number; rim: Rim | null }
 /** A hole in a skin: which way, whether out of it or into it, how wide, whom it leads to, by how many uses, and how far off the skin is there. */
 interface Pore { at: Vector3; out: boolean; wide: number; to: { who: Folder | File | Vector3; count: number }[]; count: number; far: number }
-interface File { home: Vector3; heed: number; cloud: number; path: string; name: string; at: Vector3; r: number; folder: Folder; kind: string; names: string[]; count: number; uses: File[]; usedBy: File[]; words: string; light: number; px: number; index: number; body: Body }
+interface File { /** How far it has come in, from 0 where it is not there on this day to 1. */ here: number; there: boolean; home: Vector3; heed: number; cloud: number; path: string; name: string; at: Vector3; r: number; folder: Folder; kind: string; names: string[]; count: number; uses: File[]; usedBy: File[]; words: string; light: number; px: number; index: number; body: Body }
 interface System { name: string; kind?: string; about?: string; at: Vector3; size: Vector3; sealed: boolean; form: string; root: Folder | null; open: number; px: number; shell: Mesh<BufferGeometry, ShaderMaterial>; edges: LineSegments; inside: Mesh<BufferGeometry, ShaderMaterial> | null; windows: Window[]; room: Room | null; bright: number; shafts: { mesh: Mesh<BufferGeometry, ShaderMaterial>; file: File }[]; floor: Rgb }
 type Thing = Folder | File | System;
 
@@ -53,13 +55,13 @@ for (const source of data.systems) {
   const system: System = { name: source.name, kind: source.kind, about: source.about, at, size, sealed: source.sealed, form: source.form, root: null, open: 0, px: 0, shell: null!, edges: null!, inside: null, windows: source.windows ?? [], room: null, bright: 1, shafts: [], floor: [1, 1, 1] };
   systems.push(system);
   const place = (slim: SlimFolder, middle: Vector3, scale: number, parent: Folder | null, depth: number): Folder => {
-    const folder: Folder = { path: slim.p, name: slim.n || source.name, at: middle, r: slim.r * scale, count: slim.c, depth, parent, system, slim, scale, open: 0, light: 1, px: 0, mesh: null, rough: null, smooth: null, body: { at: [middle.x, middle.y, middle.z], r: slim.r * scale, file: false, glow: [0, 0, 0], lit: DARK, inner: [] }, bright: 1, pores: [], heed: 1, aside: 1, entered: parent ? 0 : 1, rim: null };
+    const folder: Folder = { path: slim.p, name: slim.n || source.name, at: middle, r: slim.r * scale, count: slim.c, depth, parent, system, slim, scale, open: 0, light: 1, px: 0, mesh: null, rough: null, smooth: null, stale: false, now: { x: 0, y: 0, z: 0, r: slim.r }, body: { at: [middle.x, middle.y, middle.z], r: slim.r * scale, file: false, glow: [0, 0, 0], lit: DARK, inner: [] }, bright: 1, pores: [], heed: 1, aside: 1, entered: parent ? 0 : 1, rim: null };
     folders.push(folder); folderBy.set(`${source.name}:${slim.p}`, folder);
     for (const [x, y, z, r, what] of slim.u) {
       const there = new Vector3(x, y, z).multiplyScalar(scale).add(middle);
       if (typeof what === "number") {
         const [path, kind, count, names, , words, cloud] = data.files[what];
-        const file: File = { home: there.clone(), heed: 1, cloud, path, name: path.split("/").pop()!, at: there, r: r * scale, folder, kind, names, count, uses: [], usedBy: [], words, light: 1, px: 0, index: files.length, body: { at: [there.x, there.y, there.z], r: r * scale, file: true, glow: [0, 0, 0], lit: DARK, inner: [] } };
+        const file: File = { here: 1, there: true, home: there.clone(), heed: 1, cloud, path, name: path.split("/").pop()!, at: there, r: r * scale, folder, kind, names, count, uses: [], usedBy: [], words, light: 1, px: 0, index: files.length, body: { at: [there.x, there.y, there.z], r: r * scale, file: true, glow: [0, 0, 0], lit: DARK, inner: [] } };
         folder.body.inner.push(file.body);
         files.push(file); byPath.set(path, file);
       } else folder.body.inner.push(place(what, there, scale, folder, depth + 1).body);
@@ -74,8 +76,9 @@ data.files.forEach(([path, , , , uses]) => { const from = byPath.get(path); if (
  * more changed in there, the brighter, by the logarithm, as holes are measured. So one sees from the board where to go in.
  */
 const changed = new Set((data.changed?.files ?? []).flatMap(path => byPath.get(path) ?? [])), changedIn = new Map<Folder | System, number>();
-for (const file of changed) { for (let folder: Folder | null = file.folder; folder; folder = folder.parent) changedIn.set(folder, (changedIn.get(folder) ?? 0) + 1); changedIn.set(file.folder.system, (changedIn.get(file.folder.system) ?? 0) + 1); }
-const goldOf = (thing: Folder | System): number => { const count = changedIn.get(thing); return count ? 0.24 + 0.76 * Math.min(1, Math.log(count) / Math.log(50)) : 0; };
+function countChanged(): void { changedIn.clear(); for (const file of changed) { for (let folder: Folder | null = file.folder; folder; folder = folder.parent) changedIn.set(folder, (changedIn.get(folder) ?? 0) + 1); changedIn.set(file.folder.system, (changedIn.get(file.folder.system) ?? 0) + 1); } }
+countChanged();
+const goldOf = (thing: Folder | System): number => { const count = changedIn.get(thing); if (count && data.days) return 0.08 + 0.92 * Math.sqrt(count / Math.max(1, "root" in thing ? thing.root!.count : thing.count)); return count ? 0.24 + 0.76 * Math.min(1, Math.log(count) / Math.log(50)) : 0; };
 let showsChange = false;
 const deepest = Math.max(0, ...folders.map(folder => folder.depth));
 
@@ -132,7 +135,7 @@ function light(): void {
       const k = 4 * (j * 6 * TILE + tile * TILE + i); for (let c = 0; c < 3; c++) { const value = all[c] * corner + side[c] * 1.6; sum += value; texels[k + c] = DataUtils.toHalfFloat(value); } texels[k + 3] = DataUtils.toHalfFloat(1);
     }
     system.bright = sum / (18 * TILE * TILE); system.inside.material.uniforms.uDaylight.value.set(...sky.sky);
-    { const own = [...changed].filter(file => file.folder.system === system), mid = own.reduce((sum, file) => sum.add(file.at), new Vector3()).divideScalar(Math.max(1, own.length)).sub(at); system.inside.material.uniforms.uGold.value.set(mid.x, mid.y, mid.z, 0.24 * goldOf(system)); }
+    shineIn(system);
     const texture = new DataTexture(texels, 6 * TILE, TILE, RGBAFormat, HalfFloatType); texture.minFilter = texture.magFilter = LinearFilter; texture.needsUpdate = true; system.inside.material.uniforms.uLight.value = texture;
     // The light in the air, from each window to the file it falls on.
     for (const old of system.shafts) scene.remove(old.mesh); system.shafts = [];
@@ -151,6 +154,8 @@ function light(): void {
   for (const folder of folders) { const { all, side } = folder.body.lit; folder.bright = lightness(all) + 0.6 * lightness(side); if (folder.mesh) takeLight(folder); }
   files.forEach((file, i) => { const { all, side, way } = file.body.lit; allOf.setXYZW(i, ...all, lightness(file.body.glow) > 0.01 ? 1 : 0); oneOf.setXYZ(i, ...side); wayOf.setXYZW(i, ...way, changed.has(file) ? 1 : 0); }); allOf.needsUpdate = oneOf.needsUpdate = wayOf.needsUpdate = true;
 }
+/** The light on a room's walls of what changed in there. */
+function shineIn(system: System): void { if (!system.inside) return; const own = [...changed].filter(file => file.folder.system === system), mid = own.reduce((sum, file) => sum.add(file.at), new Vector3()).divideScalar(Math.max(1, own.length)).sub(system.at); system.inside.material.uniforms.uGold.value.set(mid.x, mid.y, mid.z, 0.24 * goldOf(system)); }
 /**
  * The pores of every folder's skin: where what is in it uses something outside, or is used from there. One for each neighbour,
  * the outermost folder there that does not hold this one too, and each direction; the larger the more uses it carries.
@@ -173,6 +178,7 @@ function pores(): void {
     for (let round = 0; round < 40; round++) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j], need = (a.wide + b.wide) * 1.5, gap = b.at.clone().sub(a.at); if (gap.lengthSq() < 1e-6) gap.set(0.01 * (i + 1), 0.02, -0.01 * j); const far = gap.length(); if (far >= need) continue; gap.multiplyScalar((need - far) / far / 2); a.at.sub(gap).normalize(); b.at.add(gap).normalize(); }
     folder.pores = list;
   }
+  for (const folder of folders) if (!found.has(folder)) folder.pores = [];
 }
 function takeLight(folder: Folder): void { const { uAll, uSide, uGlow } = folder.mesh!.material.uniforms, { lit, glow } = folder.body; uAll.value.set(...lit.all); uSide.value.set(...lit.side); uGlow.value.set(...glow).multiplyScalar(0.55); folder.mesh!.material.uniforms.uGold.value = goldOf(folder); }
 
@@ -188,11 +194,17 @@ const drawnFiles = [false, true].map(faint => { const balls = new Mesh(discs, ba
  * first roughly for all, which is quick and enough for whatever looks no larger than a thumb, and then as smooth as it is seen from near.
  */
 function bake(folder: Folder): void {
-  const { u, r } = folder.slim, rough = !folder.rough, shape = bakeBodySdf(u.map(([x, y, z, radius]) => ({ x, y, z, radius })), { margin: 0.45 + 0.022 * r, maxGridAxis: rough ? 15 : folder.depth < 3 && u.length <= 12 ? 64 : u.length > 40 ? 30 : u.length > 12 ? 36 : 44, maxRadius: r * 1.06, ...(folder.slim.t.length ? { edges: folder.slim.t.map(([a, b, refCount]) => ({ a, b, refCount })) } : {}) });
+  // Only what is there has a place in it; what one looks at is made smooth at once.
+  const isThere = ([, , , , what]: SlimUnit): boolean => typeof what === "number" ? byPath.get(data.files[what][0])!.there : folderBy.get(`${folder.system.name}:${what.p}`)!.count > 0, order = new Map<number, number>(), u = folder.slim.u.flatMap((unit, i): SlimUnit[] => { if (!isThere(unit)) return []; order.set(i, order.size); const [x, y, z, , what] = unit; if (typeof what === "number") return [unit]; const { now } = folderBy.get(`${folder.system.name}:${what.p}`)!; return [[x + now.x, y + now.y, z + now.z, now.r, what]]; }); if (!u.length) { folder.stale = false; return; }
+  const { r } = folder.slim, rough = !folder.rough || folder.stale && folder.px <= 42, ties = folder.slim.t.filter(([a, b]) => order.has(a) && order.has(b)), shape = bakeBodySdf(u.map(([x, y, z, radius]) => ({ x, y, z, radius })), { margin: 0.45 + 0.022 * r, maxGridAxis: rough ? 15 : folder.depth < 3 && u.length <= 12 ? 64 : u.length > 40 ? 30 : u.length > 12 ? 36 : 44, maxRadius: r * 1.06, ...(ties.length ? { edges: ties.map(([a, b, refCount]) => ({ a: order.get(a)!, b: order.get(b)!, refCount })) } : {}) });
   const geometry = new BufferGeometry(); geometry.setAttribute("position", new BufferAttribute(Float32Array.from(shape.positions), 3)); geometry.setAttribute("normal", new BufferAttribute(Float32Array.from(shape.normals), 3)); geometry.setIndex(new BufferAttribute(shape.triangles, 1));
-  if (rough) folder.rough = geometry; else folder.smooth = geometry;
+  if (folder.stale) { folder.rough?.dispose(); folder.smooth?.dispose(); folder.rough = geometry; folder.smooth = rough ? null : geometry; folder.stale = false; folder.rim = null; } else if (rough) folder.rough = geometry; else folder.smooth = geometry;
   if (!folder.mesh) { const mesh = folder.mesh = new Mesh(geometry, skin()); mesh.position.copy(folder.at); mesh.scale.setScalar(folder.scale); mesh.renderOrder = 2 + 2 * (deepest - folder.depth); mesh.visible = false; scene.add(mesh); takeLight(folder); }
-  const { uPore, uKind, uPores } = folder.mesh.material.uniforms; folder.pores.forEach((pore, i) => { const { at, out, wide } = pore; let best = 0.5; for (let k = 0; k < shape.positions.length; k += 3) { const x = shape.positions[k], y = shape.positions[k + 1], z = shape.positions[k + 2], l = Math.hypot(x, y, z) || 1, along = (x * at.x + y * at.y + z * at.z) / l; if (along > best) { best = along; pore.far = l * folder.scale; } } uPore.value[i].set(at.x, at.y, at.z, wide); uKind.value[i] = out ? 1 : 0; }); uPores.value = folder.pores.length;
+  cutHoles(folder, shape.positions);
+}
+/** Puts a folder's holes where they are on its skin. */
+function cutHoles(folder: Folder, places: ArrayLike<number>): void {
+  const { uPore, uKind, uPores } = folder.mesh!.material.uniforms; folder.pores.forEach((pore, i) => { const { at, out, wide } = pore; let best = 0.5; for (let k = 0; k < places.length; k += 3) { const x = places[k], y = places[k + 1], z = places[k + 2], l = Math.hypot(x, y, z) || 1, along = (x * at.x + y * at.y + z * at.z) / l; if (along > best) { best = along; pore.far = l * folder.scale; } } uPore.value[i].set(at.x, at.y, at.z, wide); uKind.value[i] = out ? 1 : 0; }); uPores.value = folder.pores.length;
 }
 
 // ---- where one stands: a point, how much of the world the window is high there, and the direction ----
@@ -292,7 +304,7 @@ function decide(): void {
     const height2d = plan?.holders.get(folder); if (height2d !== undefined) folder.open = Math.max(folder.open, smooth(0, 0.22, flat));
     const outside = holder && inChain.has(holder) && !inChain.has(folder) ? 1 : 1;
     // Through a window one sees the outermost skins of a building while it is still shut, once it is near enough to look in.
-    const seen = holder ? holder.light * mix(0.34, 1, holder.open) : Math.max(smooth(0.05, 0.6, folder.system.open), folder.system.windows.length ? smooth(0.05, 0.12, folder.system.px / height) : 0);
+    const seen = !folder.count ? 0 : holder ? holder.light * mix(0.34, 1, holder.open) : Math.max(smooth(0.05, 0.6, folder.system.open), folder.system.windows.length ? smooth(0.05, 0.12, folder.system.px / height) : 0);
     // What one has left behind stays, and grows quiet the further in one is.
     folder.light = seen * folder.aside * outside * folder.heed;
     const deeper = inChain.has(folder) ? chain[folder.depth - chain[0].depth + 1] : undefined, deepest2 = deeper && chain[folder.depth - chain[0].depth + 2];
@@ -309,12 +321,12 @@ function decide(): void {
   let any = false;
   for (const file of files) {
     const folder = file.folder, z = deep(file.at);
-    file.px = z > 0 ? file.r * perUnit / z : 0;
+    file.px = z > 0 ? file.r * file.here * perUnit / z : 0;
     let light = folder.light * file.heed * mix(0.42, 1, folder.open) * (chain.length && !inChain.has(folder) ? 1 : 1);
     if (chain.length && folder !== chain[chain.length - 1] && inChain.has(folder)) light *= mix(1, folder === chain[chain.length - 2] ? 0.62 : 0.3, chain[chain.indexOf(folder) + 1]?.open ?? 0);
     if (held && (kin.has(file) || file === held)) light = Math.max(light, folder.light);
     if (calls) light = file.cloud === together!.cloud ? mix(light, held && !kin.has(file) && file !== held ? 0.72 : 1, calls) : light * (1 - 0.94 * calls);
-    file.light = light * smooth(0.35, 1.2, file.px); any ||= file.light > 0.012;
+    file.light = file.here * light * smooth(0.35, 1.2, file.px); any ||= file.light > 0.012;
     tone.setW(file.index, !plan ? file.light : onPlan.has(file) ? file.light * (1 - smooth(0, 0.08, flat)) : file.light * (1 - 0.9 * smooth(0, 0.6, flat)));
   }
   for (const balls of drawnFiles) balls.visible = any;
@@ -516,7 +528,7 @@ function names(dt: number): boolean {
   for (const folder of folders) {
     if (isCalledNow() || !folder.parent || folder.light < (pointed === folder ? 0.1 : 0.42) || folder.px < 15 || folder.open > 0.8 || folder.px > height) continue;
     if ((folder.parent.open) < 0.45) continue;
-    const p = onScreen(folder.at); wanted.push({ thing: folder, text: folder.name, ...tally(folder, String(folder.count)), x: p.x, y: p.y, weight: folder.px * folder.light * 3 + (pointed === folder ? 1e7 : 0), kind: "folder" });
+    const p = onScreen(data.days ? new Vector3(folder.now.x, folder.now.y, folder.now.z).multiplyScalar(folder.scale).add(folder.at) : folder.at); wanted.push({ thing: folder, text: folder.name, ...tally(folder, String(folder.count)), x: p.x, y: p.y, weight: folder.px * folder.light * 3 + (pointed === folder ? 1e7 : 0), kind: "folder" });
   }
   // Of the files, those of the folder one is in have their names, unless another ball stands before them.
   const inner = isCalledNow() ? undefined : [...chain].reverse().find(folder => folder.open > 0.5), beside = inner || isCalledNow() ? (inner ? filesOf.get(inner) ?? [] : together!.members.map(({ file }) => file)).filter(file => file.px > 14).map(file => ({ file, ...onScreen(file.at) })) : [];
@@ -808,14 +820,54 @@ function step(now: number): void {
   else if (flat !== flatGoal) { flat = mix(flat, flatGoal, 1 - Math.exp(-dt / 90)); if (Math.abs(flat - flatGoal) < 0.002) flat = flatGoal; dirty = true; }
   else if (flat > 0 && flat < 1) { if (now - touched > 650) lay(flat > 0.5 ? 1 : 0); dirty = true; } // Nobody is left half way.
   if (calling(Math.min(dt, 34))) dirty = true;
+  if (arriving(Math.min(dt, 60))) dirty = true;
   settling = adapt(Math.min(dt, 34)); if (heeding(Math.min(dt, 34))) settling = true; if (settling) dirty = true;
   // What the pointer rests on changes while the picture moves under it.
   if (dirty && !drag && flat === 0 && mouse.x) { const now = flight ? null : under(mouse.x, mouse.y); if (now !== pointed) { pointed = now; view.style.cursor = now ? "pointer" : "grab"; } }
   if (dirty) { dirty = false; drawAt(fine); aim(); decide(); reach = reaching(); renderer.render(scene, camera); if (names(Math.min(dt, 34))) dirty = true; lines(); way(); }
   // Skins are worked out ahead, the ones that look largest first, a few thousandths of a second at a time.
-  if (unbaked.length) { const until = performance.now() + (flight || zoom || drag ? 3 : 9); unbaked.sort((a, b) => Number(Boolean(a.rough)) - Number(Boolean(b.rough)) || b.px - a.px || a.depth - b.depth); while (unbaked.length && performance.now() < until) { const folder = unbaked[0]; const t = performance.now(); bake(folder); if (folder.smooth) unbaked.shift(); else unbaked.push(unbaked.shift()!); baking += performance.now() - t; if (folder.px > 8) dirty = true; } if (!unbaked.length) { document.documentElement.dataset.ready = String(Math.round(baking)); } }
-  if (dirty || adapting() || (together && together.t !== together.goal) || flight || zoom || turning || flat !== flatGoal || (flat > 0 && flat < 1) || unbaked.length) frame = requestAnimationFrame(step);
+  if (unbaked.length) { const until = performance.now() + (flight || zoom || drag ? 3 : 9); unbaked.sort((a, b) => Number(Boolean(a.rough) && !a.stale) - Number(Boolean(b.rough) && !b.stale) || b.px - a.px || a.depth - b.depth); while (unbaked.length && performance.now() < until) { const folder = unbaked[0]; const t = performance.now(); bake(folder); if (folder.smooth || !folder.count) unbaked.shift(); else unbaked.push(unbaked.shift()!); baking += performance.now() - t; if (folder.px > 8) dirty = true; } if (!unbaked.length) { document.documentElement.dataset.ready = String(Math.round(baking)); } }
+  if (dirty || adapting() || coming || (together && together.t !== together.goal) || flight || zoom || turning || flat !== flatGoal || (flat > 0 && flat < 1) || unbaked.length) frame = requestAnimationFrame(step);
   else if (drawnAt < 1) { clearTimeout(resting); resting = window.setTimeout(rest, 140); }
+}
+// ---- a history: every file it ever had has its one place, so that from day to day files come and go and nothing moves ----
+let today = -1, coming = false;
+function goToDay(day: number): void {
+  if (!data.days || !data.paths || day === today) return;
+  const there = new Set<number>(), uses = new Map<number, number[]>(); for (const { came, left, uses: now } of data.days.slice(0, day + 1)) { for (const i of came) there.add(i); for (const i of left) there.delete(i); for (const [i, ...to] of now) uses.set(i, to); }
+  const fileAt = (i: number): File | undefined => byPath.get(data.paths![i]), before = new Set(files.filter(file => file.there)), inside = new Map(folders.map(folder => [folder, folder.count]));
+  for (const file of files) { file.there = false; file.uses = []; file.usedBy = []; } for (const i of there) { const file = fileAt(i); if (file) file.there = true; }
+  for (const i of there) { const from = fileAt(i); for (const j of uses.get(i) ?? []) { const to = fileAt(j); if (from && to?.there && to !== from) { from.uses.push(to); to.usedBy.push(from); } } }
+  for (const folder of folders) folder.count = 0; for (const file of files) if (file.there) for (let folder: Folder | null = file.folder; folder; folder = folder.parent) folder.count++;
+  // As large as what is in it on this day, from the innermost out.
+  const was = new Map(folders.map(folder => [folder, folder.now]));
+  for (const folder of [...folders].reverse()) {
+    const balls = folder.slim.u.flatMap(([x, y, z, r, what]): number[][] => { if (typeof what === "number") return byPath.get(data.files[what][0])!.there ? [[x, y, z, r]] : []; const inner = folderBy.get(`${folder.system.name}:${what.p}`)!; return inner.count ? [[x + inner.now.x, y + inner.now.y, z + inner.now.z, inner.now.r]] : []; }); if (!balls.length) { folder.now = { x: 0, y: 0, z: 0, r: 0 }; continue; }
+    // The smallest ball round them, nearly: from the middle of them step by step toward whichever sticks out the most.
+    const c = [0, 1, 2].map(k => balls.reduce((sum, ball) => sum + ball[k], 0) / balls.length); let far = 0; for (let step = 0; step < 60; step++) { let most = balls[0]; far = 0; for (const ball of balls) { const d = Math.hypot(ball[0] - c[0], ball[1] - c[1], ball[2] - c[2]) + ball[3]; if (d > far) { far = d; most = ball; } } for (const k of [0, 1, 2]) c[k] += (most[k] - c[k]) * 0.5 / (step + 2); }
+    far = Math.max(...balls.map(ball => Math.hypot(ball[0] - c[0], ball[1] - c[1], ball[2] - c[2]) + ball[3])); folder.now = { x: c[0], y: c[1], z: c[2], r: Math.min(folder.slim.r * 1.02, far + 0.6 + 0.022 * far) };
+  }
+  // The shape of a folder is made anew where something came into it or left it.
+  const anew = new Set<Folder>(); for (const file of files) if (file.there !== before.has(file)) anew.add(file.folder); for (const folder of folders) { const a = was.get(folder)!, b = folder.now; if (folder.parent && (Boolean(folder.count) !== Boolean(inside.get(folder)) || Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) + Math.abs(a.r - b.r) > 0.03 * b.r)) anew.add(folder.parent); } for (const folder of anew) { folder.stale = true; if (!unbaked.includes(folder)) unbaked.push(folder); }
+  changed.clear(); if (day > 0) for (const i of [...data.days[day].came, ...data.days[day].changed]) { const file = fileAt(i); if (file) changed.add(file); } countChanged();
+  files.forEach((file, i) => wayOf.setW(i, changed.has(file) ? 1 : 0)); wayOf.needsUpdate = true; showsChange = day > 0; document.body.classList.toggle("changing", showsChange);
+  if (today === -1) for (const file of files) { file.here = file.there ? 1 : 0; where.setW(file.index, file.r * file.here); }
+  today = day; coming = true; where.needsUpdate = true; pores(); for (const folder of folders) if (folder.mesh) { takeLight(folder); if (!folder.stale) cutHoles(folder, folder.mesh.geometry.getAttribute("position").array); } for (const system of systems) shineIn(system);
+  if (held && !held.there) hold(null); else if (held) hold(held); wake();
+}
+/** Files come out of nothing at their place, and go back into it. */
+function arriving(dt: number): boolean {
+  if (!coming) return false; coming = false;
+  for (const file of files) { const goal = file.there ? 1 : 0; if (file.here === goal) continue; file.here = Math.max(0, Math.min(1, file.here + (goal - file.here > 0 ? dt : -dt) / 520)); where.setW(file.index, file.r * near01(file.here)); coming = true; }
+  where.needsUpdate = true; return true;
+}
+if (data.days) {
+  const bar = document.getElementById("days")!, slide = bar.querySelector("input")!, name = bar.querySelector("output")!, play = bar.querySelector("button")!; let timer = 0; bar.hidden = false; slide.max = String(data.days.length - 1);
+  const show = (day: number): void => { goToDay(day); slide.value = String(day); const { name: words, came, left, changed: touched } = data.days![day]; name.textContent = words; name.title = `${came.length} came, ${left.length} left, ${touched.length} changed`; };
+  const stop = (): void => { clearInterval(timer); timer = 0; play.classList.remove("on"); play.setAttribute("aria-label", "Play"); play.textContent = "\u25b6"; };
+  slide.oninput = () => { stop(); show(Number(slide.value)); };
+  play.onclick = () => { if (timer) { stop(); return; } if (today === data.days!.length - 1) show(0); play.classList.add("on"); play.setAttribute("aria-label", "Stop"); play.textContent = "\u25a0"; timer = window.setInterval(() => { if (today >= data.days!.length - 1) stop(); else show(today + 1); }, data.days!.length > 20 ? 1400 : 2100); };
+  setTimeout(() => show(0));
 }
 const unbaked = [...folders]; let baking = 0;
 function resize(): void { plans.clear(); for (const map of frames) map.asked = map.shown = ""; if (frames[0].standing) more(); width = view.clientWidth; height = view.clientHeight; renderer.setSize(width, height, false); over.width = width * devicePixelRatio; over.height = height * devicePixelRatio; wake(); }
