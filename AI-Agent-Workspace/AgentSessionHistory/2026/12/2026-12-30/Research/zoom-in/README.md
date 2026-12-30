@@ -4,7 +4,7 @@ _December 30, 2026. A trial page on real scans, not in the product. The owner as
 
 Everything stands in one scene under one camera: the board, each system's folders inside its building, each file inside its folder. The wheel goes in and out of it. No view is ever swapped for another until the very last step, where the built 2D map takes over in the place its cards have already reached.
 
-**To open:** `dist/December-30-Evening/Zoom-in.html` (this repository, 2,171 files), `Zoom-in-Payments.html` (the payments estate) and `Zoom-in-History.html` (this repository on 37 days). The first two need their `…-Map.html` beside them. The second form still stands in `dist/December-30/`.
+**To open:** `dist/December-30-Night/Zoom-in.html` (this repository, 2,171 files), `Zoom-in-Payments.html` (the payments estate), `Zoom-in-History.html` (this repository on 37 days) and `Zoom-in-Libraries.html` (three libraries without a window). The first two need their `…-Map.html` beside them. As it was before the owner's words of the evening on light and density it stands in `dist/December-30-Evening/`, and the second form in `dist/December-30/`.
 
 **Beside this page:** [windows, glass and light](holes-and-light.md), [old and new side by side](../old-and-new/README.md), and [what this means for Structure and Flow](../structure-and-flow/README.md).
 
@@ -16,6 +16,8 @@ Everything stands in one scene under one camera: the board, each system's folder
 | --- | --- |
 | A ball | A file: its kind by colour, and by size what it offers |
 | The cloud round a ball | How many files use it |
+| [Density between two balls](holes-and-light.md#density-how-much-two-files-use-one-another) | How much they use one another: a thread for one name, a neck for twenty |
+| A ball that shines | The sun or the moon falls on it through a window: it has a way out. What stands beside it is lit by it |
 | A glass skin | A folder. Everything in it is seen through it, so many dots mean many files, and skins in skins mean depth |
 | Two things near each other | They use one another |
 | One above another | The upper uses the lower |
@@ -34,7 +36,8 @@ The second form packed each folder as tightly as it would go. That put tied file
 - **Two that do not** keep half as much again between them.
 - **A folder** draws its own together, and moves as one body when what is in it is pulled from outside.
 - **Every skin takes its room.** Between two files there is space for each skin that lies between them, and more air between folders that hold folders. No skin goes through another.
-- **Users rise** above what they use, and files with a way out go toward their window.
+- **Users rise** above what they use.
+- **What a window leads to goes to that window,** what it uses stands behind it, and [what no window reaches is at the back](holes-and-light.md#what-stands-nearest-to-a-window).
 
 Asked of every file with at least one tie, by [`nearness.mts`](nearness.txt):
 
@@ -49,7 +52,7 @@ Asked of every file with at least one tie, by [`nearness.mts`](nearness.txt):
 | third form | 39% | 58% | 0.99 to 1.4 |
 | folders let go | 77% | 87% | 0.78 to 1.1 |
 
-**What a distance still does not say well** is *how much* two files use one another. By rank, more use goes with a shorter line only weakly: 0.22 here, where 1 would be always and 0 chance. Today's Explorer does no better (0.21 and 0.20). In BlogEngine.NET the gaps hardly differ at all, since most of its files are used by few. A file has many ties and can stand near only a few.
+**What a distance does not say well** is *how much* two files use one another; [density says it](holes-and-light.md#density-how-much-two-files-use-one-another). By rank, more use goes with a shorter line only weakly: 0.22 here, where 1 would be always and 0 chance. Today's Explorer does no better (0.21 and 0.20). In BlogEngine.NET the gaps hardly differ at all, since most of its files are used by few. A file has many ties and can stand near only a few.
 
 ## What was asked, and where the trial has it
 
@@ -71,6 +74,7 @@ Asked of every file with at least one tie, by [`nearness.mts`](nearness.txt):
 
 - Gold is what came or changed since the day before, file by file.
 - **Folders** works here, too: the same fifteen months as groups by use.
+- **The building grows with what it holds,** in eighths of the largest it ever is, on the ground where it stands. It gives way only when a quarter of it would be empty, so the walls stand still on 32 of 36 steps. Seen from the World Map, that is a history of the board with one building in it. With several, a building that grows needs room that its neighbours have; the owner has called this "always just … a dream" with "tons of 'gotchas'", and it is not tried.
 
 [How it stands beside the histories of today's Explorer](../old-and-new/README.md).
 
@@ -148,4 +152,4 @@ npx tsx days.mts history.fpk <a built Explorer's explorer-data.json> 60 all-days
 npx tsx prepare.mts all-days.json scene.json tests/ days.json && node build.mjs scene.json days.json Zoom-in-History.html
 ```
 
-`measures.ts` reads what is measured, `nest.ts` packs, `grow.ts` lets the measures pull and push, `skins.ts` works out skins, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `whole.mts` and `pace.mjs` measure; `steady.mts` and `through-time.mts` measured the packing of the second form.
+`measures.ts` reads what is measured, `nest.ts` packs, `grow.ts` lets the measures pull and push, `skins.ts` works out skins, `light.ts` lights, `shaders.ts` draws, `zoom-in.ts` is the page, and `frame.mjs` makes the built map ready to stand inside it. `nearness.mts`, `outward.mts`, `whole.mts` and `pace.mjs` measure; `steady.mts` and `through-time.mts` measured the packing of the second form.

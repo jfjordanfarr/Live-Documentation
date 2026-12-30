@@ -54,20 +54,49 @@ export const balls = (faint: boolean): ShaderMaterial => new ShaderMaterial({ tr
   fragmentShader: `uniform float uNear; uniform vec3 uSunny; varying float vGold; varying vec2 vAt; varying vec4 vTone; varying vec4 vAll; varying vec3 vOne; varying vec3 vWay; varying float vDeep; ${FADE} ${EYE} ${GOLD}
     void main(){ float rr = dot(vAt, vAt); if (rr > 1.) discard; vec3 n = vec3(vAt, sqrt(1. - rr)); float edge = smoothstep(1., 1. - max(.02, fwidth(rr) * 1.6), rr), turn = dot(n, vWay), wrap = clamp(.42 + .58 * turn, 0., 1.);
       vec3 light = vAll.rgb * (1.15 + .3 * n.y) + vOne * wrap * wrap * 1.35, c = vTone.rgb * light + vOne * pow(max(0., dot(reflect(vec3(0., 0., -1.), n), vWay)), 14.) * .30;
-      vec3 sunlit = (vTone.rgb * uSunny * 1.38 + uSunny * .03) * (.38 + .74 * wrap) + uSunny * pow(wrap, 7.) * .07;
+      // What the sun or the moon falls on takes the light and shines with it in its own colour, by day and by night.
+      vec3 sunlit = mix(vTone.rgb, vec3(1.), .14) * 1.10 * (.86 + .22 * wrap) + uSunny * pow(wrap, 5.) * .16;
       // What stands farther off in the room is a little dimmer, so that near and far are told apart at rest.
       float far = mix(1., .58, smoothstep(.82, 1.45, vDeep / uNear)); c *= far;
-      float a = vTone.a * edge * veil(vDeep, uNear); if (a < .01) discard; vec3 own = vTone.rgb * (.56 + .34 * n.z + .20 * max(0., n.y)) * far; gl_FragColor = vec4(lit(mix(max(seen(c), own), max(seen(c), sunlit), vAll.w) * (1. - .85 * vGold * uChange), vGold * (.62 + .38 * n.z)), a);\n${OUT} }` });
+      float a = vTone.a * edge * veil(vDeep, uNear); if (a < .01) discard; vec3 own = vTone.rgb * (.44 + .30 * n.z + .18 * max(0., n.y)) * far; 
+      // It is seen by its own colour, and on the side toward a light by that light as well: what stands beside something that shines says so.
+      vec3 fromSide = seen(mix(vTone.rgb, vec3(1.), .22) * vOne * smoothstep(.35, 1., wrap) * 2.2); own = 1. - (1. - min(own, vec3(.98))) * (1. - fromSide * far); gl_FragColor = vec4(lit(mix(max(seen(c), own), max(seen(c), sunlit), vAll.w) * (1. - .85 * vGold * uChange), vGold * (.62 + .38 * n.z)), a);\n${OUT} }` });
 
 /** The cloud round a file, as wide and as dense as many others use it: size is what a file offers, and this is what is asked of it. */
 export const clouds = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNear: near, uEye: eyeOpen, uChange: change },
-  vertexShader: `uniform float uNear; ${FADE} attribute vec4 where; attribute vec4 tone; attribute vec4 all; attribute vec3 one; attribute float halo; attribute vec4 way; varying vec2 vAt; varying float vIn; varying float vMuch; varying vec3 vLight; varying vec3 vTone; varying float vGold;
-    void main(){ vAt = position.xy; float wide = where.w + halo * 1.7; vIn = where.w / max(1e-4, wide); vGold = way.w; vTone = tone.rgb; vLight = all.rgb + one * .6; vec4 mid = modelViewMatrix * vec4(where.xyz, 1.); vMuch = min(1., halo / max(1e-4, where.w + halo) * 1.7) * tone.a * veil(-mid.z, uNear); mid.xy += position.xy * wide; gl_Position = projectionMatrix * mid; if (halo < 1e-4 || where.w < 1e-4 || vMuch < .02) gl_Position = vec4(2., 2., 2., 1.); }`,
-  fragmentShader: `uniform float uChange; varying vec2 vAt; varying float vIn; varying float vMuch; varying vec3 vLight; varying vec3 vTone; varying float vGold; ${EYE}
-    void main(){ float d = length(vAt); if (d > 1.) discard; float out1 = clamp((d - vIn) / max(1e-3, 1. - vIn), 0., 1.), a = pow(1. - out1, 2.4) * vMuch * .17 * (1. - .75 * uChange * (1. - vGold)); gl_FragColor = vec4(seen((mix(vTone, vec3(.62, .78, 1.), .30) * .9) * vLight * 1.2), a);\n${OUT} }` });
+  vertexShader: `uniform float uNear; ${FADE} attribute vec4 where; attribute vec4 tone; attribute vec4 all; attribute vec3 one; attribute float halo; attribute vec4 way; varying vec2 vAt; varying float vIn; varying float vMuch; varying vec3 vLight; varying vec3 vTone; varying float vGold; varying float vShine;
+    void main(){ vAt = position.xy; float beam = all.w * where.w * .9, reach = max(halo, beam), wide = where.w + reach * 1.7; vShine = all.w; vIn = where.w / max(1e-4, wide); vGold = way.w; vTone = tone.rgb; vLight = all.rgb + one * .6; vec4 mid = modelViewMatrix * vec4(where.xyz, 1.); vMuch = min(1., reach / max(1e-4, where.w + reach) * 1.7) * tone.a * veil(-mid.z, uNear); mid.xy += position.xy * wide; gl_Position = projectionMatrix * mid; if (reach < 1e-4 || where.w < 1e-4 || vMuch < .02) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: `uniform float uChange; varying vec2 vAt; varying float vIn; varying float vMuch; varying vec3 vLight; varying vec3 vTone; varying float vGold; varying float vShine; ${EYE}
+    void main(){ float d = length(vAt); if (d > 1.) discard; float out1 = clamp((d - vIn) / max(1e-3, 1. - vIn), 0., 1.), a = pow(1. - out1, 2.4) * vMuch * mix(.17, .50, vShine) * (1. - .75 * uChange * (1. - vGold)); gl_FragColor = vec4(mix(seen((mix(vTone, vec3(.62, .78, 1.), .30) * .9) * vLight * 1.2), mix(vTone, vec3(1.), .12), vShine), a);\n${OUT} }` });
 
 /** The ties between files, each a thin line, as faint as `uStrength` and as what it joins. */
 export const web = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uStrength: { value: 0.1 }, uNear: near }, vertexShader: `uniform float uNear; ${FADE} attribute float seen; varying float vSeen; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vSeen = seen * veil(-mv.z, uNear); gl_Position = projectionMatrix * mv; }`, fragmentShader: `uniform float uStrength; varying float vSeen; void main(){ gl_FragColor = vec4(.66, .76, .90, vSeen * uStrength);\n${OUT} }` });
+
+/**
+ * The density between two files that use one another: as thick as they do. Of one name it is a thin thread drawn out from
+ * either side and nearly gone in the middle, of twenty a neck as wide as the files. It thins with the way it has to go.
+ */
+export const bonds = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNear: near, uChange: change, uPixel: least },
+  vertexShader: `uniform float uNear, uPixel; ${FADE} attribute vec4 a; attribute vec4 b; attribute vec3 toneA; attribute vec3 toneB; attribute vec3 how; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt;
+    void main(){ vec4 A = modelViewMatrix * vec4(a.xyz, 1.), B = modelViewMatrix * vec4(b.xyz, 1.); float t = position.x; vec4 mid = mix(A, B, t); vec2 d = B.xy / -B.z - A.xy / -A.z; vec2 dir = length(d) > 1e-6 ? normalize(d) : vec2(1., 0.); float small = min(a.w, b.w), gap = max(0., distance(a.xyz, b.xyz) - a.w - b.w), far = gap / (a.w + b.w);
+      vStrong = how.x; vWaist = mix(.10, .96, how.x) / (1. + .10 * far * (1. - .6 * how.x)); float wide = small * mix(.55, 1.30, how.x), pixel = uPixel * -mid.z, thin = wide * vWaist / pixel; wide = max(wide, pixel * how.x); mid.xy += vec2(-dir.y, dir.x) * position.y * wide; vT = t; vS = position.y; vTone = mix(toneA, toneB, t);
+      // How far from the middle of either file, in its own radius: a file's cloud begins at its rim.
+      vAt = vec4((mid.xy / mid.z * A.z - A.xy) / a.w, (mid.xy / mid.z * B.z - B.xy) / b.w);
+      vMuch = how.y * veil(-mid.z, uNear) / (1. + far * mix(.55, .06, how.x)) * smoothstep(.10, .55, thin + how.x * .4); gl_Position = projectionMatrix * mid; if (vMuch < .02 || small <= 0. || A.z > -1e-3 || B.z > -1e-3) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: `uniform float uChange; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt;
+    void main(){ if (dot(vAt.xy, vAt.xy) < .96 || dot(vAt.zw, vAt.zw) < .96) discard; float along = abs(2. * vT - 1.), wide = vWaist + (1. - vWaist) * pow(along, 2.6), d = abs(vS) / wide; if (d > 1.) discard; float dense = pow(1. - d * d, 1.4) * mix(mix(.10, 1., pow(along, 1.6)), 1., vStrong);
+      vec3 c = mix(vTone, vec3(.70, .82, 1.), .30) * (.62 + .38 * (1. - d)); gl_FragColor = vec4(c, dense * vMuch * mix(.34, .72, vStrong) * (1. - .70 * uChange));\n${OUT} }` });
+
+/**
+ * What a system stands on: threads that hang under its building, as on the World Map, and go on through the floor into the
+ * room, where they shine from below like lamps in a pool. One quad of many steps each, bent a little, no two alike.
+ */
+export const strands = (dark: Color, lightOf: Vector3): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uOpen: { value: 0 }, uOut: { value: 1 }, uFloor: { value: 0 }, uDrop: { value: 0 }, uDark: { value: dark }, uPale: { value: lightOf }, uEye: eyeOpen, uChange: change, uPixel: least },
+  vertexShader: `uniform float uFloor, uDrop, uPixel; attribute vec3 foot; attribute vec3 how; varying float vUp; varying float vS; varying float vMuch;
+    void main(){ float t = position.x, high = how.x, y = uFloor - uDrop * how.z + t * (uDrop * how.z + high); vUp = (y - uFloor) / max(1e-3, high); float up = max(0., vUp), sway = .10 * high; vec3 p = vec3(foot.x + sin(up * 3.1 + foot.z) * sway * up, y, foot.y + cos(up * 2.6 + foot.z * 1.7) * sway * up);
+      vec4 at = modelViewMatrix * vec4(p, 1.); float wide = max(how.y * mix(1., .55, up) * (up > 0. ? 3.2 : 1.), uPixel * -at.z * (up > 0. ? 2.6 : .8)); vec4 above = modelViewMatrix * vec4(p + vec3(0., 1., 0.), 1.); vec2 d = normalize(above.xy / -above.z - at.xy / -at.z + vec2(0., 1e-5)); at.xy += vec2(-d.y, d.x) * position.y * wide; vS = position.y; vMuch = how.z; gl_Position = projectionMatrix * at; }`,
+  fragmentShader: `uniform vec3 uDark, uPale; uniform float uOpen, uOut, uChange; varying float vUp; varying float vS; varying float vMuch;
+    void main(){ float s = abs(vS); if (vUp < 0.) { gl_FragColor = vec4(uDark, (1. - smoothstep(.55, 1., s)) * .9 * uOut); } else { float end = smoothstep(1., .90, vUp), core = smoothstep(.36, .12, s), glow = pow(max(0., 1. - s), 2.2); vec3 c = mix(uPale, vec3(1.), .55 * core) ; gl_FragColor = vec4(c, (core * .85 + glow * .38) * end * mix(.45, 1., vUp) * uOpen * (1. - .6 * uChange)); }\n${OUT} }` });
 
 /** How many neighbours of a folder are told apart, the most used first. */
 export const PORES = 12;

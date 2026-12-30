@@ -171,7 +171,7 @@ function partsOf(count: number, ties: readonly Tie[]): number[] {
 
 type Point = [number, number, number];
 /** A file that has a way out of its system, and where that way leads as seen from the system's middle. */
-export interface Door { file: string; toward: Point }
+export interface Door { file: string; toward: Point; /** How hard it is drawn that way, against a file that a window leads to; below zero it is sent the other way. */ pull?: number }
 /** How much each reason to turn counts: a tie to something outside the folder, one user above what it uses, a way out. */
 const OUTSIDE = 1, ABOVE = 0.35, DOOR = 4, SWEEPS = 6;
 

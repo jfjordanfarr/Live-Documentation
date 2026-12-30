@@ -18,6 +18,8 @@ _December 30, 2026. The owner asked for a film of the earlier histories in 3D, "
 
 **What I had praised last night was the one thing it could do:** nothing moves. The other four questions I did not ask, since I had looked at the old histories only in words. The owner needed one look.
 
+**One loss that nobody named until the evening:** the board of the trial had no threads under its buildings, which today's World Map has for the packages a system stands on. They are back, and [go through the floor](../zoom-in/holes-and-light.md#from-below-what-a-system-stands-on).
+
 **What the old ones still do better.** A bag of cells is a clear, round, single thing with air about it, and there are few of them; the body of now has more in it and is harder to take in at a glance. And the Explorer joins its groups by lines as thick as they are used, which the trial shows only when asked.
 
 ## Eighty days in 3D

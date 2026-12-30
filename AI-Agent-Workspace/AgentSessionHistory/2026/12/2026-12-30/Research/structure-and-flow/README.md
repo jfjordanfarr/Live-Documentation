@@ -47,13 +47,13 @@ Three things stand out when it is read whole.
 
 ## One picture that answers both
 
-Five signs, and each has one meaning from the World Map down to a file.
+Six signs, and each has one meaning from the World Map down to a file.
 
 - **A skin is a folder,** of clear glass. A building's wall is the outermost one, and has windows instead.
 - **Near means tied,** and **above means uses.** Every distance is made by what is measured, and none by packing alone.
-- **A cloud round a file** is as large as the number of files that use it: "electron density", in the owner's word.
+- **Density**, the owner's "electron density": round a file as much as others use it, and between two files [as much as they use one another](../zoom-in/holes-and-light.md#density-how-much-two-files-use-one-another).
 - **A line is a relation,** faint until asked for. Where it goes through a skin it has a pin.
-- **Light** falls from the windows inward, and gold is what changed.
+- **Light** falls in by the windows, and what it falls on shines and lights what stands beside it. Gold is what changed.
 
 | What Flow answers today | Where the answer goes | State |
 | --- | --- | --- |
@@ -106,6 +106,17 @@ On December 16 a pull between folder-mates was added to Flow's forces. It brough
 - **A folder is a body.** What pulls one of its files from outside pulls mostly the whole folder, so folders that work together come together, and nobody has to leave home for it.
 - **Every skin has its room.** The space between two files grows with the skins between them, so skins never cross, and air tells folders apart.
 - **What crosses is shown as crossing.** Of all ties, 60 to 83 percent in these codebases lead to a file of another folder. They need no nearness, because they have a line of their own.
+
+## What the new room keeps to
+
+From the owner, [this evening](../../2026-12-30.1.md), of what they "would prefer not to carry forward" from today's room:
+
+- **The walls stay where they are.** They hold everything in the scanned system. Today they close in when less is shown and give way when a file is dragged against them (`computeChamberBounds` in `forceGraphChamber.ts` follows whatever is in the room).
+- **Nothing leaves the room.** A file cannot be taken past a wall, if it can be dragged at all.
+- **Nothing is taken away to show something else,** as far as that can be had. The rest grows quiet. The owner "could be open to" taking it away; the trial has not needed it.
+- **Whoever arrives at a file sees its neighbourhood.** That is what they want the unwrapping to end in: "to be able to arrive at a node … and have a fair idea of its neighborhood". In the trial three things say it: what is near, how dense it is between, and whose light falls on it.
+
+The trial has the first three by how it is made: its room is the building of the World Map, whose size does not depend on what is asked for.
 
 ## What would be lost
 

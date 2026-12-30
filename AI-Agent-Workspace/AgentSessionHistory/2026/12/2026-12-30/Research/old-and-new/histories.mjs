@@ -3,7 +3,7 @@
  * @description Records a history from its first day to its last as a person sees it, one step after another at an even pace,
  * and lays several such recordings beside each other for side-by-side.mjs.
  *
- * node histories.mjs record <explorer|trial|loose> <address> <folder> <days> [ms for each day]     an Explorer's address opens on the first day; loose is the trial with its folders let go
+ * node histories.mjs record <explorer|trial|loose|board> <address> <folder> <days> [ms for each day]     an Explorer's address opens on the first day; loose is the trial with its folders let go, board the trial seen from its World Map
  * node histories.mjs plan <days.json> <plan.json> <folder>=<label>…                                three in a row
  */
 import fs from "node:fs";
@@ -16,6 +16,7 @@ if (what === "record") {
   await page.goto(address); if (kind === "explorer") await page.waitForSelector(".history-track", { timeout: 60_000 }); else await page.waitForFunction(() => document.documentElement.dataset.ready, undefined, { timeout: 60_000 }); await page.waitForTimeout(4000);
   await page.addStyleTag({ content: ".history-step-panel, .perspective-controls, .history-scrubber, .pin-tray, header, #days, #bar { opacity: 0 !important; }" });
   if (kind === "loose") { await page.click("#folders", { force: true }); await page.waitForTimeout(2500); }
+  if (kind === "board") { await page.evaluate("trial.fly(trial.home())"); await page.waitForTimeout(3500); }
   const step = async day => { if (kind !== "explorer") await page.evaluate(day => { const slide = document.querySelector("#days input"); slide.value = String(day); slide.oninput(); }, day); else if (day) { await page.evaluate(() => document.querySelector(".history-track").focus()); await page.keyboard.press("ArrowRight"); } };
   const session = await page.context().newCDPSession(page), log = []; let began = 0, at = 0, count = 0;
   session.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { session.send("Page.screencastFrameAck", { sessionId }).catch(() => undefined); const file = `${String(count++).padStart(5, "0")}.jpg`; fs.writeFileSync(path.join(folder, file), Buffer.from(data, "base64")); log.push({ step: at, t: Math.round(metadata.timestamp * 1000 - began), file }); });

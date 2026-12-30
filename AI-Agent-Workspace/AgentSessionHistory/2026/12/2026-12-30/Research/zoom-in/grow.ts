@@ -18,7 +18,7 @@ export const GROW = {
   skin: 4, thicker: 2.6, air: 10, airier: 0.6,
   /** How much of a pull between files of two folders moves the folders as bodies; the rest moves the two files. */
   body: 0.8,
-  spring: 0.5, charge: 20, reach: 420, gather: 0.6, /** How hard a folder round a folder draws, against the inner one. */ outer: 1, full: 0.5, gravity: 0.014, /** How much harder the middle draws from above and below, so that users standing over what they use make no tower. */ level: 4, above: 0.03, door: 0.9, steps: 300, fast: 12,
+  spring: 0.5, charge: 20, reach: 420, gather: 0.6, /** How hard a folder round a folder draws, against the inner one. */ outer: 1, full: 0.5, gravity: 0.014, /** How much harder the middle draws from above and below, so that users standing over what they use make no tower. */ level: 4, above: 0.03, door: 2.5, /** What a window leads to is drawn to it, what that uses less, and so on by this share at each step; what no window reaches is sent the other way, by so much. */ inward: 0.55, hidden: 0.35, steps: 300, fast: 12,
   /** As how many folders deep a body counts that is held together by use alone: its distance from the next such body. */
   apartByUse: 14
 };
@@ -40,7 +40,7 @@ interface Fold { folder: Folder; parent: number; height: number; from: number; t
 export class Growth {
   readonly folds: Fold[] = []; readonly paths: string[] = []; readonly home: Int32Array; readonly x: Float64Array; readonly y: Float64Array; readonly z: Float64Array;
   /** How large each file is with the cloud round it. */
-  readonly size: Float64Array; private readonly springs: { a: number; b: number; own: number; room: number; rest: number; pull: number; ofA: number; ofB: number; bias: number; up: number }[] = []; private readonly doors: { i: number; x: number; y: number; z: number }[] = [];
+  readonly size: Float64Array; private readonly springs: { a: number; b: number; own: number; room: number; rest: number; pull: number; ofA: number; ofB: number; bias: number; up: number }[] = []; private readonly doors: { i: number; x: number; y: number; z: number; pull: number }[] = [];
 
   constructor(readonly root: Folder, ties: readonly Tie[], sizes: ReadonlyMap<string, number>, doors: readonly Door[], startsAt?: ReadonlyMap<string, readonly [number, number, number]>, /** How many folders deep each folder is to count: where that is not to change from day to day, or one number for all. */ heights?: ReadonlyMap<string, number> | number) {
     const spots: number[][] = [], homes: number[] = [];
@@ -55,7 +55,7 @@ export class Growth {
     this.paths.forEach((path, i) => { const [x, y, z] = startsAt?.get(path) ?? spots[i]; this.x[i] = x; this.y[i] = y; this.z[i] = z; });
     const index = new Map(this.paths.map((path, i) => [path, i])), degree = new Float64Array(n), list = ties.flatMap(({ a, b, count, up }) => { const i = index.get(a), j = index.get(b); if (i === undefined || j === undefined || i === j) return []; degree[i]++; degree[j]++; return [{ i, j, count, up }]; });
     for (const { i, j, count, up } of list) this.springs.push({ a: i, b: j, own: this.size[i] + this.size[j], room: this.between(i, j) + GROW.apart, rest: this.size[i] + this.size[j] + this.between(i, j) + GROW.gap / (1 + GROW.coupling * Math.log2(count)), ofA: this.ends(i, j)[0], ofB: this.ends(i, j)[1], pull: 1 / Math.min(degree[i], degree[j]), bias: degree[i] / (degree[i] + degree[j]), up: Math.sign(up) });
-    for (const { file, toward } of doors) { const i = index.get(file); if (i !== undefined) this.doors.push({ i, x: toward[0], y: toward[1], z: toward[2] }); }
+    for (const { file, toward, pull = 1 } of doors) { const i = index.get(file); if (i !== undefined) this.doors.push({ i, x: toward[0], y: toward[1], z: toward[2], pull }); }
   }
 
   private skin(height: number): number { return !height ? 0 : skinAt(height) + GROW.air / 2 * (1 + GROW.airier * (height - 1)); }
@@ -111,7 +111,7 @@ export class Growth {
           if (ofB >= 0) { const w = 7 * ofB, by = -k * GROW.body * 0.5; whole[w] += dx * by; whole[w + 1] += dy * by; whole[w + 2] += dz * by; } if (ofA >= 0) { const w = 7 * ofA, by = k * GROW.body * 0.5; whole[w] += dx * by; whole[w + 1] += dy * by; whole[w + 2] += dz * by; }
           // What uses something stands above it.
           if (up) { const low = 0.35 * rest - up * (y[a] - y[b]); if (low > 0) { const lift = up * GROW.above * alpha * low * Math.min(1, pull * 3); vy[a] += lift * (1 - bias); vy[b] -= lift * bias; } } }
-        for (const { i, x: dx, y: dy, z: dz } of this.doors) { vx[i] += dx * GROW.door * alpha; vy[i] += dy * GROW.door * alpha; vz[i] += dz * GROW.door * alpha; }
+        for (const { i, x: dx, y: dy, z: dz, pull } of this.doors) { const k = GROW.door * pull * alpha; vx[i] += dx * k; vy[i] += dy * k; vz[i] += dz * k; }
       }
       // A folder that is pulled or pushed goes with all that is in it, and no faster than a file: a small one that found
       // itself inside a large one was thrown out as far as all of it together pushed.
