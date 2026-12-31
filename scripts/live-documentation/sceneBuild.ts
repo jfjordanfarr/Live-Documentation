@@ -6,12 +6,16 @@
  * Only files that the scan holds are named, whatever else a change touched, so what a person left out stays out.
  */
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { folderMovesOf, pathInTheEnd } from "@live-documentation/engine/live-docs/history/lineage";
 import { graphOfShape } from "@live-documentation/engine/live-docs/history/queries";
+import { changeAt, timelineOfReader } from "@live-documentation/engine/live-docs/history/sequence";
+import { renameShape, type Shape } from "@live-documentation/engine/live-docs/history/shape";
+import { sizeReferenceOf, Stirring } from "@live-documentation/engine/live-docs/history/stir";
 import { changesOf } from "@live-documentation/engine/live-docs/history/touched";
 import type { LockFile } from "@live-documentation/engine/live-docs/lockFiles";
 import { memoryByteRangeSource, openHistoryPack } from "@live-documentation/stored-form/history";
 
-import type { SceneData, SlimWhen } from "../../packages/explorer/src/client/scene/payload";
+import type { Called, SceneData, SlimWhen } from "../../packages/explorer/src/client/scene/payload";
 import { placeScene } from "../../packages/explorer/src/client/scene/place";
 import type { Moment } from "../../packages/explorer/src/client/scene/sound/cadence";
 import { heardIn, momentsOf } from "../../packages/explorer/src/client/scene/sound/heard";
@@ -41,44 +45,67 @@ export interface SceneAsked {
 
 type Files = LiveDocGraph["files"];
 
-/** Every file there ever was, each as it was last seen, and of every day what came, left and changed. */
-async function historyOf(bytes: Uint8Array, today: LiveDocGraph, most: number | undefined): Promise<{ graph: LiveDocGraph; paths: string[]; days: SlimWhen[]; from: number; to: number; whole: boolean }> {
+/**
+ * Every file there ever was, each as it was last seen, and of every day what came, left and changed. What a folder held that
+ * was moved whole later on stands where that folder is in the end, so that a building has its own past and not only what
+ * came after it got its present name; `was` keeps what each such file was called until then.
+ */
+async function historyOf(bytes: Uint8Array, today: LiveDocGraph, most: number | undefined): Promise<{ graph: LiveDocGraph; paths: string[]; days: SlimWhen[]; was: Called[]; from: number; to: number; whole: boolean }> {
   const pack = await openHistoryPack(memoryByteRangeSource(bytes)); if (!pack.ok) throw new Error(`The history could not be opened: ${pack.reason}`);
   const reader = pack.value, evenings = new Map<string, number>();
-  const nameOf = (day: string, years: boolean): string => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC", ...(years ? { year: "numeric" } : {}) });
+  // A history read once a month is told in months.
+  const monthly = reader.head.source.sampling.rule === "monthly", nameOf = (day: string, years: boolean): string => monthly ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC", ...(years ? { year: "numeric" } : {}) });
   reader.commits.forEach((commit, step) => { if (step <= reader.stepCount) evenings.set(new Date(commit.date).toISOString().slice(0, 10), step); });
   let list = [...evenings];
   if (most && list.length > most) { const every = (list.length - 1) / (most - 1), all = list; list = Array.from({ length: most }, (_, i) => all[Math.round(i * every)]); }
-  const ever: Files = {}, days: { day: string; came: string[]; left: string[]; changed: string[]; uses: Map<string, string[]> }[] = [];
+  const ever: Files = {}, days: { day: string; came: string[]; left: string[]; changed: string[]; moved: number; uses: Map<string, string[]>; stirs: Map<string, number> }[] = [];
+  // How much each step moved is told of the day it lies in, also where only some of the days are shown.
+  await reader.ensureAllShapeChunks(); const line = timelineOfReader(reader), begun = await reader.shapeAt(0), walk = new Stirring(begun, sizeReferenceOf((await reader.shapeAt(reader.stepCount)).files.values())), moves = folderMovesOf(line); let walked = 0;
+  const atEnd = (much: Map<string, number>, step: number, gone: ReadonlySet<string> = new Set()): Map<string, number> => new Map([...much].map(([at, each]) => [pathInTheEnd(moves, at, gone.has(at) ? step - 1 : step), each])); let stirs = atEnd(walk.begin(begun.edges), 0);
+  /** The files of a step where they stand in the end; two that would stand in one place stay what they were called. */
+  const settled = (shape: Shape, step: number): { shape: Shape; called: Map<string, string> } => {
+    const called = new Map<string, string>(), pairs: [string, string][] = []; if (!moves.some(move => move.step > step)) return { shape, called };
+    for (const at of shape.files.keys()) { const end = pathInTheEnd(moves, at, step); if (end !== at && !shape.files.has(end) && !called.has(end)) { called.set(end, at); pairs.push([at, end]); } } return { shape: renameShape(shape, pairs), called };
+  };
+  const was: [at: string, before: number, path: string][] = []; let calledBefore = new Map<string, string>();
   const says = (one: Files[string]): string => `${one.symbols.map(symbol => symbol.name).sort().join()}|${[...one.outbound].sort().join()}`;
   let before: Files = {};
   for (const [day, step] of list) {
-    const { files } = graphOfShape(await reader.shapeAt(step)), now = Object.keys(files);
+    const { shape, called } = settled(await reader.shapeAt(step), step), { files } = graphOfShape(shape), now = Object.keys(files), k = days.length;
     for (const at of now) {
       const known = Object.hasOwn(ever, at) ? ever[at] : undefined, one = files[at];
       if (!known) { ever[at] = one; continue; }
       const edges = new Map([...known.edges, ...one.edges].map(edge => [`${edge.to ?? ""}|${edge.label}|${edge.toSymbol ?? ""}|${edge.kind ?? ""}`, edge]));
       ever[at] = { ...known, ...one, outbound: [...new Set([...known.outbound, ...one.outbound])], inbound: [...new Set([...known.inbound, ...one.inbound])], edges: [...edges.values()], symbols: one.symbols.length >= known.symbols.length ? one.symbols : known.symbols };
     }
-    const had = before, came = now.filter(at => !Object.hasOwn(had, at)), changed = days.length ? now.filter(at => Object.hasOwn(had, at) && says(had[at]) !== says(files[at])) : [];
-    days.push({ day, came, left: Object.keys(had).filter(at => !Object.hasOwn(files, at)), changed, uses: new Map([...came, ...changed].map(at => [at, files[at].outbound.filter(to => Object.hasOwn(files, to) && to !== at)])) });
+    const had = before, came = now.filter(at => !Object.hasOwn(had, at)), left = Object.keys(had).filter(at => !Object.hasOwn(files, at)), anew = days.length ? now.filter(at => Object.hasOwn(had, at) && says(had[at]) !== says(files[at])) : [];
+    // A name ends on the day the folder was moved, or with the file.
+    const other = [...calledBefore].filter(([at, path]) => called.get(at) !== path); for (const [at, path] of other) was.push([at, k, path]); const moved = other.filter(([at]) => Object.hasOwn(files, at)).map(([at]) => at); calledBefore = called;
+    // What was written in, grew or shrank has changed, whether it uses anything else now or not.
+    const touched = new Set([...anew, ...moved]); while (walked < step) { const change = changeAt(line, ++walked); for (const at of [...change.modified, ...change.resized.map(([at]) => at), ...change.bytesChanged.map(([at]) => at), ...change.renamed.map(([, to]) => to)]) touched.add(pathInTheEnd(moves, at, walked)); for (const [at, much] of atEnd(walk.by(change), walked, new Set(change.dead))) stirs.set(at, (stirs.get(at) ?? 0) + much); }
+    const much = stirs; stirs = new Map();
+    days.push({ day, stirs: much, came, left, changed: days.length ? [...touched].filter(at => Object.hasOwn(had, at) && Object.hasOwn(files, at)) : [], moved: moved.length, uses: new Map([...came, ...anew].map(at => [at, files[at].outbound.filter(to => Object.hasOwn(files, to) && to !== at)])) });
     before = files;
   }
+  for (const [at, path] of calledBefore) was.push([at, days.length, path]);
   // Today's scan knows more of what is there now than the history does: its names, its packages, and what was left unread.
   for (const [at, one] of Object.entries(today.files)) if (Object.hasOwn(ever, at)) ever[at] = { ...one, outbound: ever[at].outbound, inbound: ever[at].inbound };
   const paths = Object.keys(ever).sort(), place = new Map(paths.map((at, i) => [at, i])), short = (some: Iterable<string>): number[] => [...some].map(at => place.get(at)!), years = list[0][0].slice(0, 4) !== list.at(-1)![0].slice(0, 4);
-  return { from: Date.parse(reader.commits[0].date), to: Date.parse(reader.commits.at(-1)!.date), whole: !reader.head.window, graph: { ...today, files: ever }, paths, days: days.map(({ day, came, left, changed, uses }) => ({ name: nameOf(day, years), at: Date.parse(`${day}T23:59:59.999Z`), came: short(came), left: short(left), changed: short(changed), uses: [...uses].map(([at, to]) => [place.get(at)!, ...short(to)]) })) };
+  return { from: Date.parse(reader.commits[0].date), to: Date.parse(reader.commits.at(-1)!.date), whole: !reader.head.window, graph: { ...today, files: ever }, paths, was: was.map(([at, day, path]) => [place.get(at)!, day, path]), days: days.map(({ day, came, left, changed, moved, uses, stirs: much }) => ({ name: nameOf(day, years), at: Date.parse(`${day}T23:59:59.999Z`), came: short(came), left: short(left), changed: short(changed), ...(moved ? { moved } : {}), uses: [...uses].map(([at, to]) => [place.get(at)!, ...short(to)]), stirs: [...much].flatMap(([at, each]) => { const i = place.get(at), tenths = Math.round(each * 10); return i === undefined || !tenths ? [] : [i, tenths]; }) })) };
 }
 
 /** Makes the scene of a scan, with as much of its past as is asked for. */
 export async function buildScene({ graph, board, lock = null, aside, history, days, git, since, until, last, tuned, say = () => undefined }: SceneAsked): Promise<SceneData> {
   let read: Awaited<ReturnType<typeof historyOf>> | undefined;
   if (history) { read = await historyOf(history, graph, days); say(`${read.paths.length} files over ${read.days.length} days, ${read.days[0].name} to ${read.days.at(-1)!.name}`); }
-  const data = placeScene({ graph: read?.graph ?? graph, board, lock, aside, history: read && { paths: read.paths, days: read.days }, say });
+  const data: SceneData = placeScene({ graph: read?.graph ?? graph, board, lock, aside, history: read && { paths: read.paths, days: read.days }, say });
+  if (read?.was.length) data.was = read.was;
   if (git) {
-    const places = new Map((data.paths ?? data.files.map(([at]) => at)).map((at, i) => [at, i])), { inside, changes: all } = await changesOf(git), from = since ? Date.parse(`${since}T00:00:00Z`) : read?.from ?? -Infinity, to = until ? Date.parse(`${until}T23:59:59Z`) : read?.to ?? Infinity;
+    const places = new Map((data.paths ?? data.files.map(([at]) => at)).map((at, i) => [at, i])), { inside, changes: all } = await changesOf(git), named = new Map<string, Called[]>(), from = since ? Date.parse(`${since}T00:00:00Z`) : read?.from ?? -Infinity, to = until ? Date.parse(`${until}T23:59:59Z`) : read?.to ?? Infinity;
+    for (const each of data.was ?? []) (named.get(each[2]) ?? named.set(each[2], []).get(each[2])!).push(each);
     const moments = all.flatMap(({ at, words, ...fates }): Moment[] => {
-      const of = (rows: [string, number][]): [number, number][] => rows.flatMap(([file, lines]): [number, number][] => { const i = places.get(inside + file); return i === undefined ? [] : [[i, lines]]; }), came = of(fates.came), changed = of(fates.changed), left = of(fates.left);
+      // A folder was moved on the day that ends after the change, or on one still to come: until then a file has the name it had.
+      const day = data.days?.findIndex(each => each.at >= at) ?? -1, of = (rows: [string, number][]): [number, number][] => rows.flatMap(([file, lines]): [number, number][] => { const i = named.get(inside + file)?.find(([, before]) => day >= 0 && before >= day)?.[0] ?? places.get(inside + file); return i === undefined ? [] : [[i, lines]]; }), came = of(fates.came), changed = of(fates.changed), left = of(fates.left);
       return came.length + changed.length + left.length ? [{ at, words, came: came.map(one => one[0]), changed: changed.map(one => one[0]), left: left.map(one => one[0]), lines: [...came, ...changed, ...left].map(one => one[1]) }] : [];
     });
     const heard = moments.filter(({ at }) => at >= from && at <= to), told = last ? heard.slice(-last) : heard;

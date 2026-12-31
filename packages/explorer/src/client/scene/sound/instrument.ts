@@ -10,8 +10,8 @@ import type { Asked, Mixed } from "./strips";
 
 declare const STRIPS: string;
 
-/** How each kind of file sounds and how loud, how much of the room is heard, how much of the high end is kept, and the air: how loud, how much speeding up swells it, how bright. */
-export interface Voicing { voices: Record<Voice, { sound: Sound; loud: number }>; room: number; bright: number; air: { loud: number; rush: number; bright: number } }
+/** How loud all of it is; how each kind of file sounds and how loud, how much of the room is heard, how much of the high end is kept, and the air: how loud, how much speeding up swells it, how bright. */
+export interface Voicing { voices: Record<Voice, { sound: Sound; loud: number }>; volume: number; room: number; bright: number; air: { loud: number; rush: number; bright: number } }
 /** The room it sounds in: noise that dies away, darker the longer it lasts. */
 function room(context: BaseAudioContext, seconds: number): AudioBuffer {
   const { sampleRate: rate } = context, n = Math.ceil(seconds * rate), buffer = context.createBuffer(2, n, rate); let seed = 7; const random = (): number => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2 ** 31 - 1; };
@@ -34,14 +34,14 @@ export class Instrument {
   private readonly out: GainNode; private readonly wet: GainNode; private readonly box: ConvolverNode; private air: { gain: GainNode; body: GainNode; tone: BiquadFilterNode; water: BiquadFilterNode } | null = null;
   private readonly soft: BiquadFilterNode; /** Past what takes the high end off the notes. */ private readonly straight: AudioNode;
   constructor(readonly context: BaseAudioContext, private how: Voicing, to: AudioNode = context.destination) {
-    const soft = context.createBiquadFilter(), limit = context.createDynamicsCompressor(), low = context.createBiquadFilter(); this.out = context.createGain(); this.out.gain.value = LOUD;
+    const soft = context.createBiquadFilter(), limit = context.createDynamicsCompressor(), low = context.createBiquadFilter(); this.out = context.createGain(); this.out.gain.value = LOUD * how.volume;
     soft.type = "highshelf"; soft.frequency.value = 3600; low.type = "highpass"; low.frequency.value = 38; limit.threshold.value = -16; limit.ratio.value = 4; limit.attack.value = 0.006; limit.release.value = 0.25; limit.knee.value = 14; this.straight = limit; this.out.connect(low).connect(soft).connect(limit).connect(to); this.last = limit;
     const hall = context.createConvolver(), thin = context.createBiquadFilter(); hall.buffer = room(context, 3.2); thin.type = "highpass"; thin.frequency.value = 200; this.wet = context.createGain(); this.wet.connect(thin).connect(hall).connect(this.out); this.soft = soft;
     // What one hears of a room from outside has first gone to and fro between its walls. One small room does for all of them, since what each sends into it has its own walls and side already.
     this.box = context.createConvolver(); this.box.buffer = room(context, 0.7); const on = context.createGain(); on.gain.value = SENT; this.box.connect(this.out); this.box.connect(on).connect(this.wet); this.voicing = how;
   }
   /** How it sounds from now on. */
-  set voicing(how: Voicing) { const other = JSON.stringify(how.voices) !== JSON.stringify(this.how.voices); this.how = how; const at = this.context.currentTime; this.wet.gain.setTargetAtTime(0.95 * how.room, at, 0.1); this.soft.gain.setTargetAtTime(-24 * (1 - how.bright), at, 0.1); if (other) this.anew?.(); }
+  set voicing(how: Voicing) { const other = JSON.stringify(how.voices) !== JSON.stringify(this.how.voices); this.how = how; const at = this.context.currentTime; this.out.gain.setTargetAtTime(LOUD * how.volume, at, 0.05); this.wet.gain.setTargetAtTime(0.95 * how.room, at, 0.1); this.soft.gain.setTargetAtTime(-24 * (1 - how.bright), at, 0.1); if (other) this.anew?.(); }
   /** Has what is still to come mixed again, once a voice has changed. */
   private anew: (() => void) | null = null;
   /** What is heard, for whoever keeps it. */

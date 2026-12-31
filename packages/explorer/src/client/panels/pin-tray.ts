@@ -464,6 +464,7 @@ export function createPinTray(options: PinTrayOptions): {
         (next?.querySelector<HTMLButtonElement>(".pin-tray-release") ?? toggle).focus({ preventScroll: true });
       }
       count.textContent = heldCountWords(items);
+      tray.dataset.count = String(items.length);
       currentCompareCandidates = activeScale === "map" ? (options.compareCandidates?.() ?? []) : [];
       const compareMeta = describeCompareControl(currentCompareCandidates);
       if (!compareMeta.visible && compareBtn === document.activeElement) {

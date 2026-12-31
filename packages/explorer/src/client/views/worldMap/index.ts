@@ -122,6 +122,8 @@ export interface WorldMapView {
   ownConnections: () => boolean;
   /** Restore only the displayed wires without saving a preference, moving the camera or changing pins. */
   showConnections: (value: boolean) => void;
+  /** The viewer chose Show connections: it is kept, also while another view shows the board. */
+  chooseConnections: (value: boolean) => void;
   /** Active World Map board sky theme (`"light"` or `"dark"`), a linked one included. */
   theme: () => BoardLight;
   /** The viewer's own choice of it, independent of any link. */
@@ -322,6 +324,10 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       pendingState = { ...pendingState, connections: value };
       controller?.displayConnections(value);
     },
+    chooseConnections: (value) => {
+      if (controller) controller.setConnections(value);
+      else rememberConnections(value);
+    },
     theme: shownWorldTheme,
     ownTheme: () => ownTheme,
     showTheme: (theme) => {
@@ -331,6 +337,10 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     toggleTheme: () => {
       if (controller) {
         controller.setTheme(controller.getTheme() === "dark" ? "light" : "dark");
+      } else {
+        const other = shownWorldTheme() === "dark" ? "light" : "dark";
+        rememberTheme(other);
+        syncWorldSky(other);
       }
     },
     urlState: () => controller?.urlState() ?? pendingState,
@@ -368,7 +378,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string, graph: LiveDocGraph): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, stories: [], tell: (route) => tellPath(route, graph), stand: () => undefined, lieRound: () => undefined, seen: () => null, groundUnder: () => null, connections: () => false, ownConnections: () => false, showConnections: () => undefined, theme: () => "light", ownTheme: () => "light", showTheme: () => undefined, toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, stories: [], tell: (route) => tellPath(route, graph), stand: () => undefined, lieRound: () => undefined, seen: () => null, groundUnder: () => null, connections: () => false, ownConnections: () => false, showConnections: () => undefined, chooseConnections: () => undefined, theme: () => "light", ownTheme: () => "light", showTheme: () => undefined, toggleTheme: () => undefined, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, setRetainedPinCounts: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

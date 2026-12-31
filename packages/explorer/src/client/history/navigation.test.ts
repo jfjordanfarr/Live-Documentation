@@ -37,8 +37,15 @@ it("stops at the marks inside a selected interval and its two ends, and beyond i
   expect(rangedTickModel(input, [0, 19]).stops).toEqual([0, 3, 8, 12, 15, 19]);
   // The interval's ends are stops; past them the coarse pair goes on to the history's marks (2026-11-19).
   expect(rangedTickModel(input, [5, 13]).stops).toEqual([0, 3, 5, 8, 12, 13, 15, 19]);
-  expect(rangedTickModel(input, [5, 13]).plays).toBe("stops");
-  expect(rangedTickModel(input, [16, 19])).toMatchObject({ stops: [0, 3, 8, 12, 15, 16, 19], plays: "steps" });
+  expect(rangedTickModel(input, [5, 13]).plays).toEqual([5, 8, 12, 13]);
+  expect(rangedTickModel(input, [16, 19])).toMatchObject({ stops: [0, 3, 8, 12, 15, 16, 19], plays: null });
+});
+
+it("measures how tall a mark stands against the tallest of the interval, so that what is small in a whole history can be large in a part of it", () => {
+  const dates = Array.from({ length: 20 }, (_, i) => new Date(Date.UTC(2026, 9, 1 + i)).toISOString()), much = dates.map((_, i) => i === 1 ? 900 : i === 8 ? 5 : 0.1);
+  const input = { dates, ticks: { major: [], minor: [], much }, pinned: false, granularity: "auto" as const, axis: "time" as const }, whole = rangedTickModel(input, [0, 19]), part = rangedTickModel(input, [5, 13]);
+  expect(whole.ticks[8].tall).toBeLessThan(0.45);
+  expect(part.ticks.find(({ step }) => step === 8)?.tall).toBe(1);
 });
 
 it("chooses the automatic granularity over the interval's own steps, so that a narrower range resolves months into single commits", () => {

@@ -28,7 +28,9 @@ export interface SlimSystem {
   days?: SlimDay[]; fine?: number;
 }
 /** A day of a history: what came, what left, what changed, and what each of those uses from then on, all by place in the list of paths. */
-export interface SlimWhen { name: string; /** When it ended. */ at: number; came: number[]; left: number[]; changed: number[]; uses: number[][] }
+export interface SlimWhen { name: string; /** When it ended. */ at: number; came: number[]; left: number[]; changed: number[]; /** How many of those only went along with a folder that was moved whole. */ moved?: number; uses: number[][]; /** How much each file moved on that day, in tenths, one after another: its place and how much (the engine's `stir.ts`). */ stirs?: number[] }
+/** What a file was called until a day, from the day before that or an earlier such day on: its place in the list of paths, the day by its place in `days`, and the path. */
+export type Called = [file: number, before: number, path: string];
 /** A wire of the board. */
 export interface SlimRoad { from: string; to: string; kind: string; over?: string; door?: { name: string; kind: string }; basis?: string; /** Which file of the one reaches which of the other. */ lines?: [number, number][]; proposed?: boolean }
 /** A region of the board and the ground it covers. */
@@ -37,7 +39,7 @@ export interface SlimRegion { name: string; tint: string; depth: number; rect: {
 export interface Stop { file?: string; folder?: string; system?: string; region?: string; wire?: [string, string]; /** When it was, as a day the history knows. */ day?: number; title?: string; words?: string }
 /** Everything the scene draws. */
 export interface SceneData {
-  title: string; /** The 2D map that the last skin opens onto, where there is one. */ page?: string; /** How many of the files that map knows, from the first on, where others came later. */ mapped?: number;
+  title: string;
   regions: SlimRegion[]; systems: SlimSystem[]; roads: SlimRoad[]; files: SlimFile[];
   /** How much two files use one another, by their places in `files`: in how many names, both ways together. */
   ties?: [number, number, number][];
@@ -52,5 +54,6 @@ export interface SceneData {
   pitches?: [number, number][];
   /** What a change touched, and what it is called. */
   changed?: { name: string; files: string[] };
-  paths?: string[]; days?: SlimWhen[];
+  /** Every file there ever was, by where it stands in the end; every day; and what was called otherwise until its folder was moved. */
+  paths?: string[]; days?: SlimWhen[]; was?: Called[];
 }

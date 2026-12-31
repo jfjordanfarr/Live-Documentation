@@ -66,7 +66,9 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
       if (history) { const grown = growDays(nest, own, doors); nest.radius = grown.most; days = grown.days; fine = grown.fine; } else {
         const grown = new Growth(nest, mine, size, doors).run(); grown.write();
         // The same files by use alone, let go from where they stand. What belongs together by use is one body now, as a folder was.
-        const free = new Growth(byUse(own, mine, cloudOf, size), mine, size, doors, new Map(grown.paths.map((path, i) => [path, [grown.x[i], grown.y[i], grown.z[i]]])), GROW.apartByUse).run(); free.paths.forEach((path, i) => loose.set(path, [free.x[i], free.y[i], free.z[i]]));
+        const free = new Growth(byUse(own, mine, cloudOf, size), mine, size, doors, new Map(grown.paths.map((path, i) => [path, [grown.x[i], grown.y[i], grown.z[i]]])), GROW.apartByUse).run(), wide = Math.max(1, ...free.paths.map((path, i) => Math.hypot(free.x[i], free.y[i], free.z[i]) + size.get(path)!));
+        // They stay between the walls, as they do on every day of a history.
+        const less = Math.min(1, nest.radius / wide); free.paths.forEach((path, i) => loose.set(path, [free.x[i] * less, free.y[i] * less, free.z[i] * less]));
       }
       hangWindows(windows, wanted, nest, box);
     }
@@ -148,7 +150,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
     regions: model.regions.map(region => ({ name: region.name, tint: region.tint, depth: region.depth, rect: rectAround(region.pieces.map(name => { const p = placed.get(name)!; return { x: p.x, y: p.y, w: p.w, d: p.d }; }), 74 - 18 * region.depth)! })),
     systems, roads: model.roads.filter(road => road.kind === "call" || road.count > 0).map(road => ({ from: road.from, to: road.to, kind: road.kind, over: road.over, door: road.door && { name: road.door.name, kind: road.door.kind ?? "" }, basis: road.basis, lines: [...new Map(road.lines.filter(line => index.has(line.from) && index.has(line.to)).map(line => [`${line.from}\0${line.to}`, [index.get(line.from)!, index.get(line.to)!] as [number, number]])).values()] })),
     files: list.map((path): SlimFile => [path, files[path].archetype ?? "unsupported", files[path].symbols.length, files[path].symbols.slice(0, 14).map(symbol => symbol.name), files[path].outbound.flatMap(to => index.get(to) ?? []), wordsOf(path), cloudOf.get(path) ?? -1, +cloud.get(path)!.toFixed(1), (loose.get(path) ?? [0, 0, 0]).map(v => +v.toFixed(1)) as [number, number, number]]),
-    ties: ties.flatMap(({ a, b, count }): [number, number, number][] => { const i = index.get(a), j = index.get(b); return i === undefined || j === undefined ? [] : [[i, j, count]]; }), trips: (joined.stories ?? []).map(tripOf),
+    ties: ties.flatMap(({ a, b, count }): [number, number, number][] => { const i = index.get(a), j = index.get(b); return i === undefined || j === undefined ? [] : [[i, j, count]]; }), trips: (joined.stories ?? []).map(({ title, steps }) => ({ name: title, stops: steps.map(stopOf) })),
     ...(history ? { paths: history.paths, days: history.days } : {})
   };
 }
@@ -158,13 +160,13 @@ export function shortly(text: string, most = 220): string {
   const plain = text.replace(/\[([^\]]+)\]\([^)\s]*\)/gu, "$1").replace(/`+([^`]+)`+/gu, "$1").replace(/\*\*([^*]+)\*\*/gu, "$1").replace(/\s+/gu, " ").trim(); if (plain.length <= most) return plain;
   const head = plain.slice(0, most), end = Math.max(head.lastIndexOf(". "), head.lastIndexOf("? "), head.lastIndexOf("! ")); return end > most * 0.4 ? head.slice(0, end + 1) : `${head.slice(0, Math.max(1, head.lastIndexOf(" "))).replace(/[\s,;:.(-]+$/u, "")}\u2026`;
 }
-/** A story of the board as a way through the scene. A day it names in words, `#### May 30, 2026`, is a day of the history. */
-function tripOf({ title, steps }: ToldStory): SceneData["trips"][number] {
-  return { name: title, stops: steps.map(({ held, words, when }): Stop => {
-    const day = when && /\d{4}/u.test(when) ? Date.parse(/^\d{4}-/u.test(when) ? `${when}T23:59:59.999Z` : `${when} 23:59:59.999 UTC`) : NaN, stop: Stop = { words, ...(Number.isNaN(day) ? {} : { day }), ...(when ? { title: when } : {}) }, read = held === undefined ? null : parseHeld(held); if (!read?.ok) return stop; const at = read.value;
-    if (isReference(at)) { const end = (one: Address): string => "name" in one ? one.name.split(".")[0] : one.path; return { ...stop, wire: [end(at.from), end(at.to)] }; }
-    switch (at.kind) { case "file": case "row": case "internals": return { ...stop, file: at.path }; case "folder": return { ...stop, folder: at.path.replace(/\/$/u, "") }; case "region": return { ...stop, region: at.name }; default: return { ...stop, system: at.name.split(".")[0] }; }
-  }) };
+/** The last moment of a month, `May 2026`. */
+const endOfMonth = (words: string): number => { const first = new Date(Date.parse(`1 ${words} UTC`)); return Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1) - 1; };
+/** Where a step of a story stands in the scene. A day it names in words, `#### May 30, 2026`, is a day of the history, and a month, `#### May 2026`, its last. */
+export function stopOf({ held, words, when }: Pick<ToldStory["steps"][number], "held" | "words" | "when">): Stop {
+  const day = when && /\d{4}/u.test(when) ? /^\p{L}+ \d{4}$/u.test(when) ? endOfMonth(when) : Date.parse(/^\d{4}-/u.test(when) ? `${when}T23:59:59.999Z` : `${when} 23:59:59.999 UTC`) : NaN, stop: Stop = { words, ...(Number.isNaN(day) ? {} : { day }), ...(when ? { title: when } : {}) }, read = held === undefined ? null : parseHeld(held); if (!read?.ok) return stop; const at = read.value;
+  if (isReference(at)) { const end = (one: Address): string => "name" in one ? one.name.split(".")[0] : one.path; return { ...stop, wire: [end(at.from), end(at.to)] }; }
+  switch (at.kind) { case "file": case "row": case "internals": return { ...stop, file: at.path }; case "folder": return { ...stop, folder: at.path.replace(/\/$/u, "") }; case "region": return { ...stop, region: at.name }; default: return { ...stop, system: at.name.split(".")[0] }; }
 }
 interface Wanted { to: string[]; ins: number; outs: number; way: [number, number]; files: string[]; count: number }
 /** The ground a building takes: its middle, and how wide it is. */

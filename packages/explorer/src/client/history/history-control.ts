@@ -18,7 +18,7 @@ import type { ShapeTimeline } from "@live-documentation/engine/live-docs/history
 import { stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
 import { changeAt, commitAt, commitCount, headOf, seek, timelineOfReader, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
 import { stepFileRoles } from "@live-documentation/engine/live-docs/history/shape";
-import { followPath, followPins, ticksFor, type FollowedPath, type Pins, type Ticks } from "@live-documentation/engine/live-docs/history/ticks";
+import { followPath, followPins, stirsFor, ticksFor, type FollowedPath, type Pins, type Ticks } from "@live-documentation/engine/live-docs/history/ticks";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import type { BundledHistory } from "../../shared/staticExplorerData";
@@ -540,7 +540,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       if (range) range = slideToHold(range, cursor.step);
       if (cursor.step >= (range?.[1] ?? cursor.last)) { pause(); return; }
       // With something pinned, by default, from one mark to the next; otherwise a step at a time.
-      rest(shownModel?.plays === "stops" ? nextStop(shownModel, cursor.step, 1) : cursor.step + 1);
+      rest(shownModel?.plays ? nextStop(shownModel.plays, cursor.step, 1) : cursor.step + 1);
     }, 1000 / playingRate);
     refresh();
   }
@@ -555,6 +555,8 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
   let roomShown = false;
   let panelVisible = false;
   function setRoom(visible: boolean): void {
+    // The bar of time in the one scene asks for its room by the same name while this one is away.
+    if (!visible && !roomShown) return;
     roomShown = visible;
     options.room.style.setProperty("--history-room", visible ? `${scrubber.element.offsetHeight + ROOM_GAP}px` : "0px");
   }
@@ -572,7 +574,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     if (!visible) return;
     if (!sequence || !cursor || !reader) {
       scrubber.sync({
-        steps: 0, step: 0, range: [0, 0], commits: [], model: { granularity: "step", positions: [], ticks: [], stops: [0], plays: "steps", ruler: [] }, axis: context.tuning.axis, dates: [],
+        steps: 0, step: 0, range: [0, 0], commits: [], model: { granularity: "step", positions: [], ticks: [], stops: [0], plays: null, ruler: [] }, axis: context.tuning.axis, dates: [],
         valueText: "", date: "", hash: "", truncated: null, playing: false, rate: context.tuning.playRate, authors: { carried: false, shown: false }, details: detailsShown,
         notice: notice ?? "Loading the history",
         loading: notice === null
@@ -588,6 +590,8 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       ticksKey = key;
       if (!pins.files.length && !pins.directories.length) {
         ticks = ticksFor(history, pins);
+        // How much each step moved is known once all of them are read.
+        if (allShapeChunksLoaded(activeReader)) ticks.much = stirsFor(history, pins); else void ensureAllShapes();
       } else if (!allShapeChunksLoaded(activeReader)) {
         // Compute ticks once remaining SHAPE_CHUNKs finish loading (zero ROWS_CHUNK or WORDS_PART reads).
         ticks = { major: [], minor: [] };
@@ -601,13 +605,14 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
           const origin = pastOriginOf(history, id);
           at(origin?.step ?? cursor.last).files.push(origin?.path ?? id);
         }
-        const major = new Set<number>(), minor = new Set<number>();
+        const major = new Set<number>(), minor = new Set<number>(), much = history.commits.map(() => 0);
         for (const [anchor, group] of groups) {
           const found = ticksFor(history, group, anchor);
+          stirsFor(history, group, anchor).forEach((each, tick) => { much[tick] += each; });
           found.major.forEach(tick => major.add(tick));
           found.minor.forEach(tick => minor.add(tick));
         }
-        ticks = { major: [...major].sort((a, b) => a - b), minor: [...minor].filter(tick => !major.has(tick)).sort((a, b) => a - b) };
+        ticks = { major: [...major].sort((a, b) => a - b), minor: [...minor].filter(tick => !major.has(tick)).sort((a, b) => a - b), much };
       }
     }
     const dates = history.commits.map(entry => entry.date);

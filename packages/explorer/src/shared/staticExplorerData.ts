@@ -164,6 +164,8 @@ export interface EmbeddedScanMeta extends Pick<StaticExplorerData, "board" | "sa
     layout?: Placement[];
     /** A lightweight share without the scan worker or grammars. */
     readOnly?: boolean;
+    /** Where the empty scanner lies beside a published file, for whoever wants a map of their own. */
+    blankScannerHref?: string;
     /** ISO timestamp when the scan was performed. */
     scannedAt?: string;
     /** Whether the leave-out list matched names without regard to case. */

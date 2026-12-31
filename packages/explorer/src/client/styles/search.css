@@ -401,6 +401,7 @@ html[data-ground="light"] .search-input:focus {
     position: relative;
     flex: none;
     z-index: 100;
+    background: var(--ground-page);
     max-height: min(260px, 35dvh);
     overflow-y: auto;
 }

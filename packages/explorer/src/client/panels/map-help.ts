@@ -1,4 +1,4 @@
-/** Pointer and keyboard controls for the 2D and 3D Local Map help popover. */
+/** Pointer and keyboard controls for the help note of the map, in the scene and in its 2D and 3D views. */
 
 /** Primary drag binding described in the spatial help. */
 export type SpatialDragMode = "pan" | "orbit";
@@ -51,6 +51,18 @@ export function localMapHelpHtml(perspective: "2d" | "3d", mode: SpatialDragMode
     "<p><kbd>?</kbd> toggles this note. <kbd>/</kbd> searches files and symbols.</p>"
   ].join("");
 }
+
+/** The help note of the one scene, from the whole board to a file. */
+export const sceneHelpHtml = (): string => [
+  "<h3>The map</h3>",
+  "<h4>Move</h4>",
+  "<p><b>Wheel</b> goes in, to what the pointer is on: a building, a folder in it, a file. The other way it leads out again.</p>",
+  "<p><b>Drag</b> moves the picture. <b>Right-drag</b> or <kbd>Shift</kbd>-drag turns it.</p>",
+  "<p><b>Press</b> a building or a folder to go in. Press a file to see what it is joined to; two quick presses open it.</p>",
+  "<p><kbd>Esc</kbd> closes what is open and then leads out, step by step.</p>",
+  "<h4>Keys</h4>",
+  "<p><kbd>F</kbd> all of it &middot; <kbd>Q</kbd> <kbd>E</kbd> turn &middot; <kbd>T</kbd> from above &middot; <kbd>D</kbd> night &middot; <kbd>M</kbd> sound &middot; <kbd>/</kbd> search &middot; <kbd>?</kbd> this note</p>"
+].join("");
 
 /** Returns true when a keyboard event originates inside an editable field where single-character shortcuts must not fire. */
 export function isEditableKeyboardTarget(target: EventTarget | null): boolean {

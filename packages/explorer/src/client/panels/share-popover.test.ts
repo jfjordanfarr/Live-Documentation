@@ -96,7 +96,7 @@ describe("buildSharePopoverModel", () => {
 
 describe("applySharedViewInput", () => {
   it("accepts ld: view codes, ?s= URLs, #s= URLs, and bare compressed snapshots and invokes onApplyCode", () => {
-    const onApply = vi.fn(() => true);
+    const onApply = vi.fn((_code: string, _typed: string) => true);
 
     expect(applySharedViewInput(`ld:${sampleCompressed}`, onApply)).toEqual({ ok: true, compressed: sampleCompressed });
     expect(applySharedViewInput(`https://docs.example.com/?csf=1&s=${sampleCompressed}`, onApply)).toEqual({ ok: true, compressed: sampleCompressed });
@@ -104,7 +104,7 @@ describe("applySharedViewInput", () => {
     expect(applySharedViewInput(sampleCompressed, onApply)).toEqual({ ok: true, compressed: sampleCompressed });
     expect(onApply).toHaveBeenCalledTimes(4);
     for (const call of onApply.mock.calls) {
-      expect(call).toEqual([sampleCompressed]);
+      expect([call[0], call[1].includes(sampleCompressed)]).toEqual([sampleCompressed, true]);
     }
   });
 

@@ -26,7 +26,8 @@ export function rangedTickModel(input: TickModelInput, range: HistoryRange): Tic
   const whole = tickModel(input);
   const local = tickModel({ ...input, dates: input.dates.slice(first, last + 1), ticks: {
     major: input.ticks.major.filter(step => step >= first && step <= last).map(step => step - first),
-    minor: input.ticks.minor.filter(step => step >= first && step <= last).map(step => step - first)
+    minor: input.ticks.minor.filter(step => step >= first && step <= last).map(step => step - first),
+    ...(input.ticks.much ? { much: input.ticks.much.slice(first, last + 1) } : {})
   } });
   return {
     ...local,
@@ -35,6 +36,7 @@ export function rangedTickModel(input: TickModelInput, range: HistoryRange): Tic
       // The first visible step is not the history's base and retains its actual change weight.
       ...(tick.step === 0 && input.pinned ? { weight: input.ticks.major.includes(first) ? "major" as const : input.ticks.minor.includes(first) ? "minor" as const : "quiet" as const } : {}) })),
     stops: [...whole.stops.filter(step => step < first), ...local.stops.map(step => step + first), ...whole.stops.filter(step => step > last)],
+    plays: local.plays?.map(step => step + first) ?? null,
     ruler: local.ruler.map(label => ({ ...label, step: label.step + first }))
   };
 }

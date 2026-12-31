@@ -9,7 +9,7 @@
  * npm run readme:films -- [--only enter,grow] [--site dist/explorer] [--with-history <site>] [--out docs/films] [--keep <folder>]
  * ```
  *
- * Needs a built site (`npm run live-documentation:visualize`), the estate sample (`npm run e2e:bundles`) and ImageMagick's
+ * Needs a built site (`npm run live-documentation:visualize`) and ImageMagick's
  * `convert`, which the development container has. `--with-history` names a site that carries a prepared history (`--scene`).
  */
 import { chromium, type CDPSession, type Page } from "@playwright/test";
@@ -103,12 +103,14 @@ class Hand {
 const ESTATE = "tests/integration/programs/csharp/estate";
 
 /** One film: where it plays (a code after `s=` is one of `npm run live-documentation:link -- --pin <file>`) and what is done. */
-interface Film { name: string; quality?: number; site: "own" | "estate" | "history"; where: string; /** Before the clock is stopped and the first picture taken. */ ready?(page: Page): Promise<void>; play(hand: Hand): Promise<void> }
+interface Film { name: string; quality?: number; site: "own" | "history"; where: string; /** Before the clock is stopped and the first picture taken. */ ready?(page: Page): Promise<void>; play(hand: Hand): Promise<void> }
 
 /** What the scene says of itself to whoever films it. */
 interface Scene { state(): { flat: number }; fly(to: unknown): void; home(): unknown; goTo(file: unknown): void; byPath: Map<string, unknown>; eye: { span: number } }
 const inScene = (page: Page): Promise<unknown> => page.waitForFunction(() => "__scene" in window, undefined, { timeout: 60_000 });
 
+/** The first of the names that say where one is: all of the board. */
+const OUT = "#scene-crumbs .frame-crumb";
 const FILMS: readonly Film[] = [
   {
     // From the whole board through a wall and a folder's skin down to one file's 2D map, and out again.
@@ -118,14 +120,7 @@ const FILMS: readonly Film[] = [
       await hand.move({ x: 760, y: 380 }, 500); await hand.move({ x: 560, y: 350 }, 1700, { button: "right" }); await hand.wait(300);
       await page.evaluate(() => { const { __scene } = window as unknown as { __scene: Scene }; __scene.goTo(__scene.byPath.get("packages/engine/src/live-docs/dependencies.ts")); });
       for (let i = 0; i < 90 && await flat() < 1; i++) await hand.wait(FRAME); await hand.move({ x: 725, y: 470 }, 900); await hand.wait(900);
-      await hand.press("#view-scene #home", 600, 5200);
-    }
-  },
-  {
-    // One payment through six systems: a story of the board, told from place to place.
-    name: "payment", site: "estate", where: "?scene=/", async play(hand) {
-      await hand.wait(700); await hand.press("#view-scene #trips button", 900, 2600); const next = "#view-scene #story .next";
-      await hand.press(next, 700, 5200); await hand.press(next, 200, 4200); await hand.press(next, 200, 3400); await hand.press(next, 200, 5200);
+      await hand.press(OUT, 600, 5200);
     }
   },
   {
@@ -148,18 +143,18 @@ const FILMS: readonly Film[] = [
     // Somebody puts a second folder on the board, in the scanning page, and the way between the two is found.
     name: "plant", site: "own", where: "live-documentation-scanner.html", async ready(page) {
       await page.evaluate(() => { delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker; });
-      await page.setInputFiles("#scanner-folder-input", path.resolve(ESTATE, "Portal")); await page.locator("#scanner-start-scan").click(); await page.locator(".frame-scene").click(); await inScene(page); await page.waitForTimeout(1500); await page.locator("#view-scene #home").click(); await page.waitForTimeout(4000);
+      await page.setInputFiles("#scanner-folder-input", path.resolve(ESTATE, "Portal")); await page.locator("#scanner-start-scan").click(); await page.locator(".frame-scene").click(); await inScene(page); await page.waitForTimeout(1500); await page.locator(OUT).click(); await page.waitForTimeout(4000);
     }, async play(hand) {
-      const { page } = hand, panel = "#view-scene #panel"; await hand.wait(600); await hand.move({ x: 262, y: 566 }, 1100); await hand.wait(700); await hand.click(1700);
-      await hand.press(`${panel} .act`, 700, 300); await page.setInputFiles("#view-scene #newcomer-folder", path.resolve(ESTATE, "Gateway")); await hand.until(async () => /Read them/u.test(await page.locator(panel).innerText()), "the list of what is read"); await hand.wait(900);
-      await page.evaluate(() => { (window as unknown as { __before: unknown }).__before = (window as unknown as { __scene: unknown }).__scene; }); await hand.press(`${panel} .act`, 500, 700); await hand.until(() => page.evaluate(() => { const { __before, __scene } = window as unknown as { __before: unknown; __scene: unknown }; return Boolean(__scene) && __scene !== __before; }), "the board with both"); await hand.wait(5200);
-      await hand.press("#view-scene #home", 900, 4200);
+      const { page } = hand, panel = ".scene-card"; await hand.wait(600); await hand.move({ x: 262, y: 566 }, 1100); await hand.wait(700); await hand.click(1700);
+      await hand.press(`${panel} .scene-act`, 700, 300); await page.setInputFiles(".scene-card #newcomer-folder", path.resolve(ESTATE, "Gateway")); await hand.until(async () => /Read them/u.test(await page.locator(panel).innerText()), "the list of what is read"); await hand.wait(900);
+      await page.evaluate(() => { (window as unknown as { __before: unknown }).__before = (window as unknown as { __scene: unknown }).__scene; }); await hand.press(`${panel} .scene-act`, 500, 700); await hand.until(() => page.evaluate(() => { const { __before, __scene } = window as unknown as { __before: unknown; __scene: unknown }; return Boolean(__scene) && __scene !== __before; }), "the board with both"); await hand.wait(5200);
+      await hand.press(OUT, 900, 4200);
     }
   },
   {
     // A year in a quarter of a minute: every day of a repository's past, in the room it fills.
     name: "grow", site: "history", where: "?scene=live-documentation&day=2025-10-16", quality: 52, async play(hand) {
-      await hand.wait(500); await hand.press("#view-scene .play", 700, 0); await hand.wait(178_000, undefined, 14);
+      await hand.wait(500); await hand.press('.scene-time button[aria-label="Play"]', 700, 0); await hand.wait(178_000, undefined, 14);
     }
   }
 ];
@@ -183,7 +178,7 @@ async function main(): Promise<void> {
   fs.mkdirSync(out, { recursive: true });
   try {
     for (const film of films) {
-      const root = film.site === "estate" ? path.join("dist/explorer", "samples", "estate") : film.site === "history" ? history ?? site : site, served = await serve(path.resolve(root)), folder = path.join(work, film.name); fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(folder, { recursive: true });
+      const root = film.site === "history" ? history ?? site : site, served = await serve(path.resolve(root)), folder = path.join(work, film.name); fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(folder, { recursive: true });
       const context = await browser.newContext({ viewport: SIZE, deviceScaleFactor: 1 }), page = await context.newPage(), started = performance.now(); page.on("pageerror", error => console.error(`${film.name}: ${error.message}`));
       try {
         await page.clock.install(); await page.goto(`${served.origin}/${film.where.startsWith("?") ? "index.html" : ""}${film.where}`); if (film.where.includes("scene")) await inScene(page); await film.ready?.(page); await page.waitForTimeout(3000);

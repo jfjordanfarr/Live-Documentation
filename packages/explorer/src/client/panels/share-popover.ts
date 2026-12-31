@@ -68,6 +68,8 @@ export interface ShareRequestOptions {
 /** Both copy fields use a single snapshot. Only a hosted page supplies a link. */
 export interface ShareValues {
   snapshotCode: string;
+  /** What the code says after itself, as an address would: where one stands in the scene. */
+  beyond?: string;
   shareLink: string | null;
   /** Distinct link spellings from an incoming link that are absent on this scan (never echoed as raw text). */
   absentNames?: readonly string[];
@@ -102,8 +104,8 @@ export type OpenSharedViewResult =
 export interface SharePopoverOptions {
   /** Produces the outgoing link & code for the requested arrangement and missing-name flags. */
   getShareValues: (request: ShareRequestOptions) => ShareValues;
-  /** Applies a validated compressed snapshot string to the Explorer; returns true when applied. */
-  onApplyCode: (compressed: string) => boolean;
+  /** Applies a validated compressed snapshot string to the Explorer, with the text it was found in; returns true when applied. */
+  onApplyCode: (compressed: string, raw: string) => boolean;
   /** Reapply the viewer's own display settings while keeping the shared question open. */
   onUseOwnSettings: () => void;
   /** Optional predicate validating extracted compressed snapshots; defaults to {@link isValidCompressedSnapshot}. */
@@ -152,7 +154,7 @@ export function buildSharePopoverModel(input: ShareValues): SharePopoverModel {
   return {
     showShareLink,
     shareLink: summary ? normalizedLink : null,
-    viewCode: summary ? viewCode : "",
+    viewCode: summary ? viewCode + (input.beyond ? `&${input.beyond}` : "") : "",
     summary,
     summaryLine: summary ? formatLinkSummary(summary) : null,
     viewCodeLabel: showShareLink ? "View code" : "Copy view code",
@@ -168,7 +170,7 @@ export function buildSharePopoverModel(input: ShareValues): SharePopoverModel {
  */
 export function applySharedViewInput(
   raw: string,
-  onApplyCode: (compressed: string) => boolean,
+  onApplyCode: (compressed: string, raw: string) => boolean,
   validate?: (compressed: string) => boolean
 ): OpenSharedViewResult {
   const candidate = extractCompressedFromInput(raw, () => true);
@@ -187,7 +189,7 @@ export function applySharedViewInput(
     return { ok: false, error: INVALID_SHARE_INPUT_ERROR };
   }
   try {
-    return onApplyCode(candidate)
+    return onApplyCode(candidate, raw)
       ? { ok: true, compressed: candidate }
       : { ok: false, error: INVALID_SHARE_INPUT_ERROR };
   } catch {

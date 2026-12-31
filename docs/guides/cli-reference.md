@@ -230,6 +230,7 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
 | `--at <commit>` | Inspect a recorded historical commit (`--from`, `--from` + `--to`, or `--reachable`; takes no `--direction`) |
 | `--words` | With `--at` and `--from`, print the file's descriptions and symbol summaries at that commit |
 | `--between <a> <b>` | Compare two recorded historical commits (standalone; takes no `--from`, `--to`, `--reachable`, or `--direction`) |
+| `--landmarks` | The first step of the history and its largest, by [how much moved on the map](../architecture/change-over-time.md#how-much-a-step-moved), as the Explorer's bar of time marks them. With `--from <dir>`, those of that folder, under every name it had (standalone otherwise; needs a [history](#history)) |
 | `--direction <outbound\|inbound\|both>` | Traversal direction (`outbound` default for `--from` alone and `--reachable`; with `--to`, omitting `--direction` checks `outbound` then `inbound`) |
 | `--max-depth <n>` | Maximum hops. By default `--to` searches without a depth limit and `--reachable` stops at 25 hops. |
 | `--json` | Emit machine-readable JSON |
@@ -344,13 +345,14 @@ npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1  # or any s
 | `--from-stored-form <file>` | Read the graph from an explicit scan. Repeat with `--single-file` for several scans in one HTML file |
 | `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; supports `--history` with `--workspace` to embed a lazy base64 `history.fpk`; cannot be combined with `--no-scanner`) |
 | `--read-only` | With `--single-file`, omit the scanner worker and grammars |
+| `--scanner <address>` | With `--single-file --read-only`, where the empty scanner lies beside a map that is put on a site, such as `./live-documentation-scanner.html` (made by `pack --blank`). **Scan** and **Blank copy** lead there while the map is read over the web |
 | `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/` in the current directory) |
 | `--config <file>` | Configuration override |
 | `--leave-out <file>` | Apply a leave-out list alongside today's ignore rules when bundling workspace documents and verifying history. The list applies from the workspace root and from each scan’s root |
 | `--ignore-case`, `--case-sensitive` | Repeat the case choice used with `--leave-out`. Without a choice, both ways of matching must keep a path. This includes exceptions such as `!docs/guide.md` |
 | `--board <file>` | Include this board (parsed and syntax-checked) and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
 | `--history <none\|all\|since <date>\|last <n>>` | History to include. A site includes all available history by default. A single file includes none by default |
-| `--scene` | Prepare [the one scene](visualizing-codebase.md#one-scene) of a site ahead of time, with every day of the history it carries and the sound of every change. Takes a minute or two for a long history. Without it the page places today's files itself |
+| `--scene` | Prepare [the one scene](visualizing-codebase.md#one-scene) of a site ahead of time, with every day of the history it carries and the sound of every change. Takes a minute or two for a long history. Without it the page places today's files itself. With `--single-file` the page opens on it |
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
 | `-p, --pretty` | Pretty-print exported JSON data |
 

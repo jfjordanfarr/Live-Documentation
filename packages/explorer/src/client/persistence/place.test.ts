@@ -111,6 +111,12 @@ describe("placeOf", () => {
     expect(placeOf(otherTarget)).not.toBe(placeOf(front0));
   });
 
+  it("in the one scene is where one stands there, whatever else the address carries, and its day is none of it", () => {
+    expect(placeOf("?scene=packages/engine")).not.toBe(placeOf("?scene=/"));
+    expect(placeOf("?view=world&scene=packages/engine&above&day=2026-11-20")).toBe(placeOf("?scene=packages/engine"));
+    expect(placeOf("?view=world&scene")).toBe(placeOf("?view=world"));
+  });
+
   it("ignores foreign query parameters and handles empty or malformed queries cleanly", () => {
     expect(placeOf("?view=world&data=other.json")).toBe(placeOf("?view=world"));
     expect(placeOf("")).toBe(placeOf("?s=not-a-valid-link"));

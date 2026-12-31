@@ -67,6 +67,8 @@ interface CliOptions {
     noScanner: boolean;
     /** Prepare the one scene ahead, with its past and its sound. */
     scene: boolean;
+    /** Where the empty scanner lies beside a single file that is published, for whoever wants a map of their own. */
+    scanner?: string;
 }
 
 /** Filename of the blank single-file scanning page written beside `index.html` in hosted static builds. */
@@ -104,6 +106,8 @@ function parseArgs(args: string[]): CliOptions {
             options.prettyPrint = true;
         } else if (arg === "--no-scanner") {
             options.noScanner = true;
+        } else if (arg === "--scanner") {
+            options.scanner = optionValue(args, ++i, arg);
         } else if (arg === "--scene") {
             options.scene = true;
         } else if (arg === "--config") {
@@ -171,6 +175,8 @@ function usage(): string {
         "                             history. Without it the page places today's files itself, and has no past to show.",
         "                             A single file with a prepared scene opens on it.",
         "  --no-scanner               Omit the blank single-file scanner HTML beside index.html.",
+        "  --scanner <address>        For a single read-only file on a website: where that site keeps an empty scanner",
+        "                             (pack --blank), such as ./live-documentation-scanner.html. The map then offers it.",
         "  -p, --pretty               Indent the JSON data, for reading it.",
         "  --stack                    Print the full error stack trace on failure.",
         "  -h, --help                 Print this help.",
@@ -322,6 +328,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     if (options.singleFile !== undefined && options.noScanner) {
         throw new UsageError("--no-scanner cannot be combined with --single-file.");
     }
+    if (options.scanner !== undefined && !options.readOnly) {
+        throw new UsageError("--scanner requires --read-only: any other file can scan by itself.");
+    }
     if (options.readOnly && options.singleFile === undefined) {
         throw new UsageError("--read-only requires --single-file <file.html>.");
     }
@@ -423,7 +432,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                 source: "saved" as const,
                 ...(board ? { board } : {}),
                 ...(sampleRoots.length ? { sampleRoots } : {}),
-                ...(options.readOnly ? { readOnly: true } : {})
+                ...(options.readOnly ? { readOnly: true } : {}),
+                ...(options.scanner !== undefined ? { blankScannerHref: options.scanner } : {})
             };
 
             const built = await buildScannerHtml({
@@ -434,7 +444,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                     : { embedScan: { bytes: first.rawBytes, meta } }),
                 ...(embedBundledDocs ? { embedBundledDocs } : {}),
                 ...(embedHistory ? { embedHistory } : {}),
-                ...(options.scene ? { embedScene: await sceneFor(explicitWorkspace, config, folderName)({ graph, ...copy }) } : {})
+                ...(options.scene ? { embedScene: await sceneFor(explicitWorkspace, config, folderName)(copy) } : {})
             });
             console.log(`Wrote self-contained Explorer HTML: ${sanitizeSingleLineTerminalText(built.outputFile)} (${formatBytes(built.sizeBytes)}${several ? `, ${namedScans.length} scans` : ""})`);
             if (!hasWorkspace) {

@@ -53,9 +53,14 @@
 .history-lane { position: absolute; inset: 0; }
 .history-lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--line-border); }
 .history-ticks { position: absolute; inset: 0; }
-.history-tick { position: absolute; top: 50%; width: 1px; height: 8px; transform: translate(-50%, -50%); background: var(--text-panel-subtle); opacity: .45; }
-.history-tick.is-minor { height: 12px; opacity: .85; background: var(--text-panel-muted); }
-.history-tick.is-major { width: 2px; height: 18px; opacity: 1; background: var(--state-selected); }
+/* A mark stands as tall as its step is large, by the logarithm (the engine's stir.ts; the owner, 2026-12-31); the few that are
+   landmarks are thick. Until the whole history is read each kind of mark has one height. */
+.history-tick { position: absolute; top: 50%; width: 1px; height: calc(4px + 20px * var(--tall, 0.2)); transform: translate(-50%, -50%); background: var(--text-panel-subtle); opacity: .45; }
+.history-tick.is-minor { --tall: 0.4; opacity: .85; background: var(--text-panel-muted); }
+.history-tick.is-major { --tall: 0.7; width: 2px; opacity: 1; background: var(--state-selected); }
+.history-under { position: absolute; top: calc(100% + 1px); z-index: 2; transform: translateX(-50%); padding: 3px 8px; border: 1px solid var(--line-border); border-radius: 5px; background: var(--ground-deep); color: var(--text-normal); font-size: 12px; white-space: nowrap; pointer-events: none; }
+.history-under[hidden] { display: none; }
+.history-tick.is-landmark { width: 3px; border-radius: 1.5px; opacity: 1; }
 .history-thumb { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--text-strong); box-shadow: 0 0 0 2px var(--ground-deep), 0 0 0 3px var(--state-selected); pointer-events: none; }
 .history-thumb[hidden] { display: none; }
 /* The step shown, when a zoom has left it outside the range (2026-11-19): the thumb's look at the nearer end of the

@@ -76,13 +76,13 @@ describe("tickModel", () => {
     expect(model.ticks.map((tick) => tick.weight)).toEqual(["quiet", "minor", "major", "quiet", "minor", "major", "quiet", "quiet"]);
     // The marks, minor and major both (2026-11-19; before, the major alone), with the beginning and the end.
     expect(model.stops).toEqual([0, 1, 2, 4, 5, 7]);
-    expect(nextStop(model, 3, 1)).toBe(4);
-    expect(nextStop(model, 5, 1), "past the last mark, the end").toBe(7);
-    expect(nextStop(model, 6, 1)).toBe(7);
-    expect(nextStop(model, 7, 1), "at the end, the end").toBe(7);
-    expect(nextStop(model, 3, -1)).toBe(2);
-    expect(nextStop(model, 1, -1)).toBe(0);
-    expect(nextStop(model, 0, -1)).toBe(0);
+    expect(nextStop(model.stops, 3, 1)).toBe(4);
+    expect(nextStop(model.stops, 5, 1), "past the last mark, the end").toBe(7);
+    expect(nextStop(model.stops, 6, 1)).toBe(7);
+    expect(nextStop(model.stops, 7, 1), "at the end, the end").toBe(7);
+    expect(nextStop(model.stops, 3, -1)).toBe(2);
+    expect(nextStop(model.stops, 1, -1)).toBe(0);
+    expect(nextStop(model.stops, 0, -1)).toBe(0);
   });
 
   it("with nothing pinned stops at every drawn tick: every step, or a period's last step where the ticks are grouped", () => {
@@ -93,18 +93,18 @@ describe("tickModel", () => {
   it("with pins that touched nothing stops at the beginning and the end alone, so that the coarse knob goes to the end", () => {
     const model = tickModel({ dates: daily(6), ticks: { major: [], minor: [] }, pinned: true, granularity: "auto", axis: "steps" });
     expect(model.stops).toEqual([0, 5]);
-    expect(nextStop(model, 2, 1)).toBe(5);
-    expect(nextStop(model, 2, -1)).toBe(0);
+    expect(nextStop(model.stops, 2, 1)).toBe(5);
+    expect(nextStop(model.stops, 2, -1)).toBe(0);
   });
 
   it("plays the marks with something pinned under the automatic or the salient granularity, and every step otherwise", () => {
     const plays = (pinned: boolean, granularity: "auto" | "salient" | "step" | "day" | "week" | "month", ticks = { major: [2], minor: [4] }) =>
       tickModel({ dates: daily(7), ticks, pinned, granularity, axis: "steps" }).plays;
-    expect(plays(true, "auto")).toBe("stops");
-    expect(plays(true, "salient")).toBe("stops");
-    for (const granularity of ["step", "day", "week", "month"] as const) expect(plays(true, granularity), granularity).toBe("steps");
-    expect(plays(false, "auto")).toBe("steps");
-    expect(plays(true, "auto", { major: [], minor: [] }), "pins that touched nothing play every step").toBe("steps");
+    expect(plays(true, "auto")).toEqual([0, 2, 4, 6]);
+    expect(plays(true, "salient")).toEqual([0, 2, 4, 6]);
+    for (const granularity of ["step", "day", "week", "month"] as const) expect(plays(true, granularity), granularity).toBeNull();
+    expect(plays(false, "auto")).toBeNull();
+    expect(plays(true, "auto", { major: [], minor: [] }), "pins that touched nothing play every step").toBeNull();
   });
 
   it("keeps only the salient ticks, and the beginning, when asked", () => {
@@ -145,6 +145,30 @@ describe("tickModel", () => {
     expect(automaticGranularity({ dates, ticks: EVERY(dates.length - 1), pinned: false, axis: "steps" })).toBe("month");
     // The beginning stands alone, then one tick per month.
     expect(tickModel({ dates, ticks: EVERY(dates.length - 1), pinned: false, granularity: "auto", axis: "steps" }).ticks.length).toBe(37);
+  });
+});
+
+describe("marks as large as what they stand for", () => {
+  const much = [30, 0.1, 9, 0.4, 0, 60, 58, 0.2];
+  it("stands the largest at full height and the others by the logarithm, and with nothing pinned stops at the landmarks alone", () => {
+    const model = tickModel({ dates: daily(8), ticks: { ...EVERY(7), much }, pinned: false, granularity: "step", axis: "steps" }), tall = model.ticks.map((tick) => tick.tall!);
+    expect(tall[5]).toBe(1); expect(tall[4]).toBe(0); expect(tall[2]).toBeGreaterThan(0.6); expect(tall[1]).toBeLessThan(0.15);
+    // What follows at once on a great change is the rest of it, and no landmark of its own.
+    expect(model.ticks[6].landmark).toBe(false);
+    expect(model.ticks.map((tick) => tick.weight === "major")).toEqual(model.ticks.map((tick) => tick.landmark));
+    expect(model.stops).toEqual([0, 2, 5, 7]);
+  });
+
+  it("gives a period all that its steps moved together", () => {
+    const model = tickModel({ dates: gapped, ticks: { ...EVERY(6), much: [1, 0, 2, 3, 3, 3, 3] }, pinned: false, granularity: "month", axis: "time" });
+    expect(model.ticks.map((tick) => tick.tall)).toEqual([expect.closeTo(Math.log1p(8) / Math.log1p(96)), expect.closeTo(Math.log1p(16) / Math.log1p(96)), 1]);
+  });
+
+  it("with something pinned that hundreds of steps touched, the coarse knob goes from landmark to landmark and play through all of them", () => {
+    const count = 400, major = Array.from({ length: count - 1 }, (_, i) => i + 1), model = tickModel({ dates: daily(count), ticks: { major, minor: [], much: Array.from({ length: count }, (_, i) => i % 40 === 0 ? 50 + i : 0.3) }, pinned: true, granularity: "step", axis: "steps" });
+    expect(model.stops.length).toBeLessThanOrEqual(13);
+    expect(model.stops).toContain(360);
+    expect(tickModel({ dates: daily(count), ticks: { major, minor: [] }, pinned: true, granularity: "auto", axis: "steps" }).plays).toHaveLength(count);
   });
 });
 

@@ -49,6 +49,7 @@ import { writeClipboard } from "./copy/clipboard";
 import { focusQuietly } from "./dom";
 import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGroup } from "./large-folder-warning";
 import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
+import { mountHostedBlankCopyBar, resolveBlankScannerHref } from "./panels/sources-view";
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import type { SceneBegin } from "./scene/in-explorer";
 import type { Arrival } from "./scene/scan-here";
@@ -4100,6 +4101,12 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const folderLabel = payload.meta.folderName || "Scanned folder";
 
     if (readOnly) {
+      // On a website that keeps an empty scanner beside its maps, this one offers it: to be opened there, or taken home.
+      const scanner = window.location.protocol.startsWith("http") ? resolveBlankScannerHref(payload.meta.blankScannerHref, window.location.href, window.location.origin) : undefined;
+      if (scanner) {
+        mountHostedBlankCopyBar(slot, scanner);
+        return;
+      }
       const provenanceChip = el(
         "div",
         {

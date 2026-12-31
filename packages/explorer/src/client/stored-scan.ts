@@ -468,6 +468,7 @@ function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
       if (layout.length) meta.layout = layout;
     }
     if (typeof record.readOnly === "boolean") meta.readOnly = record.readOnly;
+    if (typeof record.blankScannerHref === "string") meta.blankScannerHref = record.blankScannerHref;
     if (typeof record.scannedAt === "string") meta.scannedAt = record.scannedAt;
     // A copy saved before 2026-12-03 carries the leave-out list's text as `leaveOutList`: it is ignored, and never
     // written again, since a pattern names what the person left out (the owner's decision of that day).

@@ -63,7 +63,8 @@ export interface SmallPanelHost {
   showsAll(part: FollowedPart): boolean;
   toggleAll(part: FollowedPart): void;
   goToPart(part: AlikePart): void;
-  closed(): void;
+  /** Says whether the key that closed it has done all it should. */
+  closed(): boolean | void;
   /** What is pressed on the map for it, where the picture was drawn again since. */
   buttonOf(subject: PanelSubject): HTMLElement | null;
 }
@@ -125,7 +126,7 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
     column.classList.toggle("panel-side--none", ends.size === 0);
     count.className = "panel-count";
     const all = subject!.symbol === null ? ends.size : [...ends.values()].reduce((sum, names) => sum + names.length, 0);
-    count.textContent = String(all);
+    count.textContent = `${which === "uses" ? "Uses" : "Used by"} ${all.toLocaleString("en-US")}`;
     count.title = which === "uses" ? "What it uses" : "What uses it";
     column.append(count);
     // As they stand on the map, from the top down; then what is not on it, by name.
@@ -246,7 +247,7 @@ export function createSmallPanel(parent: HTMLElement, host: SmallPanelHost, sign
     if (on >= 0) ([...panel.querySelectorAll("button")].find(button => button.title === buttons[on].title && button.textContent === buttons[on].textContent) ?? panel.querySelectorAll("button")[on] ?? panel).focus({ preventScroll: true });
   };
   // Escape closes it after whatever stands above it: those answer the key first and say so.
-  window.addEventListener("keydown", event => { if (event.key === "Escape" && !event.defaultPrevented && !panel.hidden) { hide(); host.closed(); } }, { signal });
+  window.addEventListener("keydown", event => { if (event.key === "Escape" && !event.defaultPrevented && !panel.hidden) { hide(); if (host.closed()) event.preventDefault(); } }, { signal });
   const isInside = (): boolean => panel.contains(document.activeElement);
   const hide = (): void => { if (isInside() && asked) (asked.isConnected ? asked : subject && host.buttonOf(subject))?.focus({ preventScroll: true }); asked = null; subject = null; panel.hidden = true; panel.replaceChildren(); };
   return {

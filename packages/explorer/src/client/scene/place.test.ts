@@ -5,7 +5,7 @@ import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-do
 
 import { boardOf } from "./one-folder";
 import type { SceneData, SlimFolder } from "./payload";
-import { apart, placeScene, roomFor, shortly, SPOT, spotsFor } from "./place";
+import { apart, placeScene, roomFor, shortly, SPOT, spotsFor, stopOf } from "./place";
 
 const file = (codePath: string, uses: string[] = [], used: string[] = []): GraphFile => ({ codePath, archetype: "implementation", outbound: uses, inbound: used, symbols: [], edges: uses.map(to => ({ to, label: to })) }) as unknown as GraphFile;
 /** So many files in three folders, each using the one before it. */
@@ -16,6 +16,18 @@ function graphOf(count: number, root = ""): LiveDocGraph {
 const ballsOf = (folder: SlimFolder, at: [number, number, number] = [0, 0, 0]): { at: [number, number, number]; r: number; file: number }[] => folder.u.flatMap(([x, y, z, r, what]) => { const here: [number, number, number] = [at[0] + x, at[1] + y, at[2] + z]; return typeof what === "number" ? [{ at: here, r, file: what }] : ballsOf(what, here); });
 const boxOf = (scene: SceneData, name: string): number[] => scene.systems.find(system => system.name === name)!.box;
 
+describe("a step of a story", () => {
+  it("stands on the day it names, on the last of the month it names, or on none", () => {
+    expect(new Date(stopOf({ words: "", when: "May 30, 2026" }).day!).toISOString()).toBe("2026-05-30T23:59:59.999Z"); expect(new Date(stopOf({ words: "", when: "2026-05-30" }).day!).toISOString()).toBe("2026-05-30T23:59:59.999Z");
+    expect(new Date(stopOf({ words: "", when: "February 2024" }).day!).toISOString()).toBe("2024-02-29T23:59:59.999Z"); expect(new Date(stopOf({ words: "", when: "December 2018" }).day!).toISOString()).toBe("2018-12-31T23:59:59.999Z");
+    expect(stopOf({ words: "", when: "That night" }).day).toBeUndefined();
+  });
+
+  it("stands at a file, a folder, a building or along a way", () => {
+    expect(stopOf({ words: "", held: "a/b.ts#Run" }).file).toBe("a/b.ts"); expect(stopOf({ words: "", held: "a/" }).folder).toBe("a"); expect(stopOf({ words: "", held: "system:shop" }).system).toBe("shop"); expect(stopOf({ words: "", held: "system:shop -> system:bank" }).wire).toEqual(["shop", "bank"]);
+  });
+});
+
 describe("the places of a scene", () => {
   it("stand on whole spots of the ground, more of them for more files, with every file inside and none in another", () => {
     const sides = [12, 60, 400].map(count => {
@@ -25,6 +37,10 @@ describe("the places of a scene", () => {
       return wide;
     });
     expect(sides[0]).toBeLessThanOrEqual(2 * SPOT); expect(sides[1] % SPOT).toBe(0); expect(sides[2] % SPOT).toBe(0); expect(sides[0]).toBeLessThan(sides[1]); expect(sides[1]).toBeLessThan(sides[2]);
+  });
+
+  it("without folders still lie between the walls", () => {
+    const scene = placeScene({ graph: graphOf(90), board: boardOf("shop") }), { r } = scene.systems[0].nest!; for (const [path, , , , , , , halo, loose] of scene.files) expect(Math.hypot(...loose) + halo, path).toBeLessThanOrEqual(r * 1.001);
   });
 
   it("are the same for the same files, and are those the board's layout names", () => {

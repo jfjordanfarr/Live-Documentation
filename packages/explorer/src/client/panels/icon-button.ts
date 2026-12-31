@@ -63,3 +63,17 @@ export const SHARE_ICON = '<path d="M4 13v6h16v-6M12 3v12M8 7l4-4 4 4"/>';
 
 /** Palette and visual appearance switcher shared by the header trigger and World Map dock. */
 export const APPEARANCE_ICON = '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>';
+
+/** Turn the picture a quarter to the left, as an open circular arrow. */
+export const TURN_LEFT_ICON = '<path d="M8.25 5.5A7.5 7.5 0 1 0 15.75 5.5"/><path d="M16.65 8.9 15.75 5.5 19.15 4.6"/>';
+/** The same to the right. */
+export const TURN_RIGHT_ICON = '<path d="M15.75 5.5A7.5 7.5 0 1 1 8.25 5.5"/><path d="M7.35 8.9 8.25 5.5 4.85 4.6"/>';
+
+/** Look straight down: a cube with its top face filled. */
+export const FROM_ABOVE_ICON = '<path d="M12 3 20 7.5 12 12 4 7.5Z" fill="currentColor"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9"/>';
+
+/** Hear what changes: a loudspeaker, with its waves while it sounds. */
+export const SOUND_ICON = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><g class="waves"><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/></g><path class="still" d="m15.5 10 4 4m0-4-4 4"/>';
+
+/** Light what a change touched. */
+export const CHANGED_ICON = '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="3"/>';
