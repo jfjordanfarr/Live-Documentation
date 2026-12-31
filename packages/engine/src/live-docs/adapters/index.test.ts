@@ -29,7 +29,7 @@ describe("the adapter registry", () => {
         expect(extension, adapter.id).toMatch(/^\.[a-z0-9]+$/u);
       }
       for (const name of adapter.fileNames ?? []) {
-        expect(name, adapter.id).toMatch(/^[^/\\]+\.[^/\\]+$/u);
+        expect(name, adapter.id).toMatch(/^[A-Za-z][^/\\]*$/u);
       }
     }
   });

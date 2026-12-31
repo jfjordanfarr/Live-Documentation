@@ -132,6 +132,7 @@ function actsForASummary(text: string): boolean {
  */
 const ACTING_UNKEYED: Record<string, string> = {
   // Since 2026-12-31, for the one scene and its sound.
+  "packages/engine/src/live-docs/history/locks.ts": "reads for a published copy what each change stood on; no summary reads it",
   "packages/engine/src/live-docs/history/touched.ts": "counts for a published copy how many lines each change touched; no summary reads it",
   "packages/generator/src/history/generatorIdentity.ts": "computes the key itself; its git calls read this tool's checkout, never a commit's tree",
   // Since 2026-11-20, in place of writing the head's whole tree for the check.
@@ -208,6 +209,7 @@ describe("the lens's key", () => {
     const acting = historyModules().filter((file) => actsForASummary(readFileSync(path.join(repository, file), "utf8")));
     expect(acting.sort()).toEqual([
       "packages/engine/src/live-docs/history/git.ts",
+      "packages/engine/src/live-docs/history/locks.ts",
       "packages/engine/src/live-docs/history/touched.ts",
       "packages/generator/src/history/generatorIdentity.ts",
       "packages/generator/src/history/headCheck.ts",

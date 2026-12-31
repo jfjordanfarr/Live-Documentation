@@ -6,10 +6,16 @@
  * half of the granularity seam (the plan's C14; the owner, 2026-10-17: "there
  * is no one right granularity, depending on the size of the history").
  *
- * A major tick is a step that changed the shape of what is pinned, or, with
- * nothing pinned, any step; a minor tick a step in which the version control
+ * How tall a tick stands says how much its step moved (`stir.ts` in the
+ * engine; the owner, 2026-12-31: "the very **size** of the demarcation line(s)
+ * used for sliding through such commits could be based on such a
+ * measurement"), and the landmarks among them are found by the same measure.
+ *
+ * With something pinned, a major tick is a step that changed the shape of what
+ * is pinned; a minor tick a step in which the version control
  * saw a pinned file's content change and the graph saw nothing; every other
- * step is quiet and drawn faint, so that the whole history stays in view. A
+ * step is quiet and drawn faint, so that the whole history stays in view. With
+ * nothing pinned the landmarks are major and every other step is minor. A
  * coarser granularity groups the steps by calendar period (UTC) and draws one
  * tick per period, at the period's last step, carrying the heaviest weight of
  * its steps. The automatic choice is the finest granularity whose ticks fit
@@ -20,7 +26,8 @@
  * coarse adjustment and then the fine adjustment. The demarcating lines of the
  * commit history markers give me the same tactile impression of those
  * microscope focus knobs"): with something pinned, the steps that touched what
- * is pinned, major and minor both; with nothing pinned, the drawn ticks; the
+ * is pinned, major and minor both, or the landmarks among them where there are
+ * more than {@link MARK_BUDGET}; with nothing pinned, the landmarks; the
  * beginning and the end always. The coarse buttons and Page Up and Page Down
  * move between them; the fine buttons and the arrows move a step; play, with
  * something pinned under the automatic or the salient granularity, moves
@@ -31,12 +38,15 @@
  * @module tick-model
  */
 
+import { landmarksOf, tallOf } from "@live-documentation/engine/live-docs/history/stir";
 import type { Ticks } from "@live-documentation/engine/live-docs/history/ticks";
 
 import type { HistoryAxis, HistoryGranularity } from "../types";
 
 /** How many ticks a track shows at most before the automatic choice coarsens them. */
 export const TICK_BUDGET = 120;
+/** How many marks the coarse knob goes through one by one; where there are more it goes from landmark to landmark. */
+export const MARK_BUDGET = 24;
 
 /** What the model is made from. */
 export interface TickModelInput {
@@ -44,7 +54,7 @@ export interface TickModelInput {
   dates: readonly string[];
   /** The engine's ticks for the pins: the steps that changed the shape of what is pinned, and the content-only ones. */
   ticks: Ticks;
-  /** Whether anything is pinned; with nothing pinned every step is a major tick, the beginning among them. */
+  /** Whether anything is pinned; with nothing pinned, and until it is known how much each step moved, every step is a major tick, the beginning among them. */
   pinned: boolean;
   granularity: HistoryGranularity;
   axis: HistoryAxis;
@@ -61,6 +71,10 @@ export interface Tick {
   weight: TickWeight;
   /** How many steps the tick stands for: one, or a period's. */
   steps: number;
+  /** How tall it stands against the tallest, from 0 to 1, by how much its steps moved; absent while that is not known. */
+  tall?: number;
+  /** Whether it is one of the few that a person would name as the turning points. */
+  landmark?: boolean;
 }
 
 /** One label of the ruler beneath the ticks. */
@@ -85,8 +99,8 @@ export interface TickModel {
    * steps that touched it, major and minor; with nothing pinned the drawn ticks' steps; the beginning and the end always.
    */
   stops: number[];
-  /** What play moves along: the marks, with something pinned under the automatic or the salient granularity, or every step. */
-  plays: "stops" | "steps";
+  /** The steps that touched what is pinned, where play goes through them alone: with something pinned under the automatic or the salient granularity. Null where it goes through every step. */
+  plays: number[] | null;
   ruler: RulerLabel[];
 }
 
@@ -233,24 +247,28 @@ function labelText(date: Date, unit: "year" | "month" | "day", first: boolean): 
 /** The model the scrubber draws from. */
 export function tickModel(input: TickModelInput): TickModel {
   const granularity = input.granularity === "auto" ? automaticGranularity(input) : input.granularity;
-  const positions = positionsOf(input.dates, input.axis);
-  const ticks: Tick[] = ticksAt(input, granularity).map((tick) => ({ ...tick, position: positions[tick.step] }));
-  const last = input.dates.length - 1;
-  const marked = input.pinned
-    ? [...input.ticks.major, ...input.ticks.minor].filter((step) => step >= 0 && step <= last)
-    : ticks.filter((tick) => tick.weight !== "quiet").map((tick) => tick.step);
-  const stops = [...new Set([0, ...marked, Math.max(0, last)])].sort((a, b) => a - b);
-  // Play follows the marks where a person pinned something and chose no granularity that names its own unit; where the
-  // pins touched nothing in the range it plays every step, as with nothing pinned.
-  const plays = input.pinned && marked.length > 0 && (input.granularity === "auto" || input.granularity === "salient") ? "stops" : "steps";
-  return { granularity, positions, ticks, stops, plays, ruler: rulerOf(input.dates, input.axis, positions) };
+  const positions = positionsOf(input.dates, input.axis), last = input.dates.length - 1, { much } = input.ticks;
+  let ticks: Tick[] = ticksAt(input, granularity).map((tick) => ({ ...tick, position: positions[tick.step] }));
+  if (much) {
+    // A period's tick stands for all that its steps moved together.
+    let from = 0;
+    const stirs = ticks.map(({ step }) => { let sum = 0; for (; from <= step; from += 1) sum += much[from] ?? 0; return sum; }), tallest = Math.max(0, ...stirs), landmarks = new Set(landmarksOf(stirs));
+    ticks = ticks.map((tick, i) => ({ ...tick, tall: tallOf(stirs[i], tallest), landmark: landmarks.has(i), ...(input.pinned ? {} : { weight: landmarks.has(i) ? "major" as const : "minor" as const }) }));
+  }
+  const pinned = [...input.ticks.major, ...input.ticks.minor].filter((step) => step >= 0 && step <= last), landmarks = ticks.filter(({ landmark }) => landmark).map(({ step }) => step);
+  const marked = !input.pinned ? much ? landmarks : ticks.filter((tick) => tick.weight !== "quiet").map((tick) => tick.step) : much && pinned.length > MARK_BUDGET ? landmarks : pinned;
+  const ordered = (steps: readonly number[]): number[] => [...new Set([0, ...steps, Math.max(0, last)])].sort((a, b) => a - b);
+  // Play follows what touched the pins where a person pinned something and chose no granularity that names its own unit;
+  // where the pins touched nothing in the range it plays every step, as with nothing pinned.
+  const plays = input.pinned && pinned.length > 0 && (input.granularity === "auto" || input.granularity === "salient") ? ordered(pinned) : null;
+  return { granularity, positions, ticks, stops: ordered(marked), plays, ruler: rulerOf(input.dates, input.axis, positions) };
 }
 
-/** The stop a coarse move reaches from a step: the next mark forward, the previous one back, the ends at the ends. */
-export function nextStop(model: TickModel, step: number, direction: 1 | -1): number {
-  if (direction === 1) return model.stops.find((stop) => stop > step) ?? model.stops[model.stops.length - 1] ?? step;
-  for (let index = model.stops.length - 1; index >= 0; index -= 1) {
-    if (model.stops[index] < step) return model.stops[index];
+/** The stop a coarse move reaches from a step, or play the next step of its own: the next mark forward, the previous one back, the ends at the ends. */
+export function nextStop(stops: readonly number[], step: number, direction: 1 | -1): number {
+  if (direction === 1) return stops.find((stop) => stop > step) ?? stops[stops.length - 1] ?? step;
+  for (let index = stops.length - 1; index >= 0; index -= 1) {
+    if (stops[index] < step) return stops[index];
   }
-  return model.stops[0] ?? step;
+  return stops[0] ?? step;
 }

@@ -1,6 +1,6 @@
 # The owner
 
-_December 26, 2026, with what December 27, 28 and 30 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
+_December 26, 2026, with what December 27, 28, 30 and 31 added. Read this first. It was written after reading every session of this workspace in order, both voices, October 16, 2025 to December 25, 2026 ([how, and the notes](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md)). [The rulings, subject by subject](evidence/owner-rulings.md) hold the detail, [working together in practice](evidence/collaboration.md) the corrections behind it. Quotations are the owner's._
 
 ## Who they are
 
@@ -16,6 +16,8 @@ What holds whatever we build ([sources](evidence/owner-rulings.md#what-the-tool-
 
 - It is local. Nothing leaves the machine, no account, no model inside, and code is read as text and never built or run.
 - It works on a poor laptop, on code nobody annotated, for people at the page and for agents and pipelines at the command line.
+- Seen first "from the farthest zoomed-out consumer perspective": "I can finally show you what computer files actually look like, and what they actually do, and how they change" ([Dec 31](../AgentSessionHistory/2026/12/2026-12-31/2026-12-31.1.md)). A README or an example that opens on enterprise work misses them.
+- What we scan to show others is "stuff I would earnestly believe helps people", which mostly means "noncontroversial tools" (the same day). A payment is "a _toy_ example".
 - Never ask to try it on their work code, and never ask for colleagues' time.
 - Their code, their names, their words do the talking. Ours stay off the screen.
 
@@ -45,10 +47,11 @@ Hold a change against this list before handing it over, and against [what they l
 | One light from the city into the room and onto the plan (December 27) | "[HOLY MOLY, yes!](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc)" | In the product |
 | The wheel that leads out of one map into the next (December 28) | "[the idea is solid. This is a real improvement](../AgentSessionHistory/2026/12/2026-12-28/2026-12-28.1.md#owner--2026-12-28-0337-utc)", with stutters | In the product |
 | Going in through skin after skin, in one scene (December 30) | "[Yep. That's it.](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md)" Its second form hid the files, and [the loss was named at once](../AgentSessionHistory/2026/12/2026-12-30/Research/old-and-new/README.md) | A trial page |
-| Its third form: every file seen through glass, changed files that give light, rooms as dark as they have few ties, a history that grows out of the day before (December 30) | "[This is the best this software has ever been](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md#owner--2026-12-30-1921-utc)"; of the changed files, "absolutely genius" | A trial page |
+| Its third form: every file seen through glass, changed files that give light, rooms as dark as they have few ties, a history that grows out of the day before (December 30) | "[This is the best this software has ever been](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md#owner--2026-12-30-1921-utc)"; of the changed files, "absolutely genius" | In the product as [the one scene](../../docs/architecture/one-scene.md), behind a button since December 31 |
 | Roots: every package under its system, outside and inside, down to the last one that comes along (December 30) | "[I have NEVER ever ever ever known our dependencies like this](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md)" | A trial page |
 | Change that is heard: each file has a note, a large one a low note, and nobody wrote the tune (December 30) | "[I absolutely recognize a change when I hear it again. It's astounding](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md)" | A trial page |
 | Stepping along a path, one file after another | "[simmering pedagogical magic](../AgentSessionHistory/2026/12/2026-12-11/2026-12-11.1.record.md#L1377)" | Told from the search bar since December 27, over the board and in again: "[the singular best "walkthrough" experience](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1850-utc--sent-while-claude-was-working)" |
+| The World Map of change, each building with its own voice (December 31) | "[You've created a combined soundscape in the world map of change. Astounding.](../AgentSessionHistory/2026/12/2026-12-31/2026-12-31.1.md)" The bars and cards round it were "demo-like UI elements added atop the experience rather than a coherent UI system" | In the one scene, with the page's own bars since that evening |
 | A press that holds the light, the small panel, the line of names | "[THIS IS THE WAY!](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc)" | In the product |
 | Lines from pin to pin; badges; Internals | "[soooooo much better](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc)" | Back since December 23 |
 | Folder outlines round what is held, across the columns | "[by quite a wide margin](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-0240-utc)" | Back since December 24 |

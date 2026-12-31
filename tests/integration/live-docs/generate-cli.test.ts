@@ -108,7 +108,7 @@ beforeAll(async () => {
   // nothing to read, and a solution, which the solution reader reads since the .NET reader joined (2026-11-21).
   at.unsupported = makeWorkspace({});
   // And a JSON document its reader reads none of, being no JSON: not read, and listed apart from the partly read.
-  for (const name of ["Shop.sln", "src/Legacy.vb", "src/Old.VB", "Database/Install.SqlDataProvider", "logo.png", "settings/broken.json"]) {
+  for (const name of ["Shop.sln", "src/Legacy.vb", "src/Old.VB", "Reports/Sales.Rdlc", "logo.png", "settings/broken.json"]) {
     fs.mkdirSync(path.dirname(path.join(at.unsupported, name)), { recursive: true });
     fs.writeFileSync(path.join(at.unsupported, name), "x\n", "utf8");
   }
@@ -322,7 +322,7 @@ describe("the kinds of file no reader reads", () => {
   it("are named at the end of generation with their counts, a picture and a solution not among them", () => {
     const result = ran("generate, unsupported kinds");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("[live-documentation] Unsupported, so their docs hold no symbols or links: 2 .vb, 1 .SqlDataProvider.\n");
+    expect(result.stdout).toContain("[live-documentation] Unsupported, so their docs hold no symbols or links: 2 .vb, 1 .Rdlc.\n");
     // A file its reader read none of is said apart, as not read, never as partly read (2026-12-04).
     expect(result.stdout).toContain("[live-documentation] Not read, so their docs say their reader read none of their lines: settings/broken.json (1).\n");
     expect(result.stdout).not.toContain("Partly read");

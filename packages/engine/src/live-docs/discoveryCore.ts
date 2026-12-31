@@ -40,6 +40,7 @@ import type {
   WorkspaceTestIndex
 } from "./coreTypes";
 import { augmentWithReExportedSymbols } from "./dependencies";
+import { withGrpc } from "./grpc";
 import { getTsFileFacts, resolveTsDependencies } from "./tsFileFacts";
 
 // ============================================================================
@@ -1126,6 +1127,8 @@ export async function buildWorkspaceIndexes(options: {
           wcfListeners = adapterResult.wcfListeners;
         }
       }
+      // The services it answers for programs in other languages are names of it too.
+      ({ symbols } = await withGrpc({ symbols, dependencies: [] }, absolutePath, options.workspaceRoot, options.fileIndex));
     } catch (error) {
       unmapped.set(absolutePath, error);
       done += 1;

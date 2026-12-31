@@ -17,7 +17,7 @@ import { scannerStorageScope } from "./persistence/storage-scope";
 import { mergeExplorerSearchParams } from "./persistence/view-code";
 import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload, type ScannerController } from "./scanner-ui";
 import { newcomersFor } from "./scene/scan-here";
-import { readEmbeddedBundledDocs, readEmbeddedHistory, readEmbeddedScans, usesPageAttachments, type EmbeddedScanMeta, type EmbeddedScanSet } from "./stored-scan";
+import { readEmbeddedBundledDocs, readEmbeddedHistory, readEmbeddedScans, readEmbeddedScene, usesPageAttachments, type EmbeddedScanMeta, type EmbeddedScanSet } from "./stored-scan";
 import { SCAN_WORKER_ELEMENT_ID, verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
 interface WindowWithScanner extends Window {
@@ -184,6 +184,7 @@ function createExplorerMounter(
       const history = keepAttachments ? readEmbeddedHistory(document) : null;
       if (history?.head) data.history = { file: "embedded:history.fpk", head: history.head, embedded: true };
       if (keepAttachments && meta.sampleRoots) data.sampleRoots = meta.sampleRoots;
+      const scene = keepAttachments ? readEmbeddedScene(document) : null;
       const embeddedDocs = keepAttachments ? readEmbeddedBundledDocs(document) : null;
       if (embeddedDocs) {
         data.bundledMarkdown = { ...embeddedDocs.bundledMarkdown };
@@ -199,6 +200,7 @@ function createExplorerMounter(
         // reconstructed from its folders, so it too is durable even though it carries no board text.
         boardStorageKey: fromPage ? boardStorageKey : null,
         historySource: history?.source,
+        ...(scene ? { scene } : {}),
         ...(plantFolder ? { planting: { newcomers: newcomersFor, join: plantFolder, ...(payload.scene ? { begin: payload.scene } : {}) } } : {})
       });
     } finally {

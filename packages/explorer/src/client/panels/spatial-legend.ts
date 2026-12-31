@@ -138,6 +138,11 @@ export function renderSpatialLegend(graph: SpatialGraphData, symbolScale: number
   const signature = JSON.stringify(rows);
   if (previous.get(legend) === signature) return;
   previous.set(legend, signature);
+  drawLegend(legend, rows);
+}
+
+/** Draws the rows of a key into its element. */
+export function drawLegend(legend: HTMLElement, rows: readonly SpatialLegendRow[]): void {
   legend.replaceChildren(...rows.map(({ shape, marks, description }) => {
     const row = document.createElement("div");
     row.className = shape === "node" || shape === "veins" ? "legend-row legend-row--kinds" : "legend-row";

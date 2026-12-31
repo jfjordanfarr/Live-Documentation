@@ -3302,13 +3302,15 @@ export class LocalViewController implements LocalViewApi {
       : transform;
   }
 
-  /** Returns the open top-left `.history-step-panel` extent relative to `frame`, or `null` when hidden. */
+  /**
+   * How far whatever stands at the left reaches into the frame: the open step panel, and in a wide window a story's card
+   * and the panel of the file one came down to in the one scene. The picture stands beside them; it stood over the
+   * story's card until 2026-12-31, in half the height there was.
+   */
   private cornerPanelRect(frame: { left: number; top: number }): { right: number; bottom: number } | null {
-    const panel = document.querySelector<HTMLElement>(".history-step-panel:not([hidden])");
-    if (!panel) return null;
-    const box = panel.getBoundingClientRect();
-    if (!box.width || !box.height) return null;
-    return { right: box.right - frame.left, bottom: box.bottom - frame.top };
+    const wide = window.innerWidth > 1160, boxes = [...document.querySelectorAll<HTMLElement>(`.history-step-panel:not([hidden])${wide ? ", .story-card:not([hidden]), body.scene-on:not(.story-on) .small-panel:not([hidden], .panel-aside)" : ""}`)].map(panel => panel.getBoundingClientRect()).filter(box => box.width && box.height);
+    if (!boxes.length) return null;
+    return { right: Math.max(...boxes.map(box => box.right)) - frame.left, bottom: Math.max(...boxes.map(box => box.bottom)) - frame.top };
   }
 
   /**

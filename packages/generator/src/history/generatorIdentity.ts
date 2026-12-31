@@ -62,7 +62,7 @@ import path from "node:path";
 import { filesAgainstLastCommit, gitBlobId } from "@live-documentation/engine/live-docs/gitUtils";
 import type { GeneratorIdentity } from "@live-documentation/engine/live-docs/history/format";
 import { HISTORY_GIT_ENVIRONMENT, historyGit } from "@live-documentation/engine/live-docs/history/git";
-import { bundledCliCodeHash, bundledCliFile, embeddedPackageVersion, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
+import { bundledCliFile, bundledReadingCode, embeddedPackageVersion, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 
 // This module lies in `src/history` of the generator package, or in `dist/history` once built: the package is two folders up.
@@ -330,7 +330,7 @@ export async function generatorIdentity(): Promise<GeneratorIdentity> {
     }
     return {
       version,
-      code: bundledCliCodeHash("scan history").slice(0, 16),
+      code: bundledReadingCode("summary").slice(0, 16),
       commit: null,
       modified: null,
       unicode: process.versions.unicode ?? null
@@ -372,7 +372,7 @@ export async function sequenceCodeIdentity(): Promise<string> {
     const cliDir = path.dirname(bundledCliFile());
     const identity = {
       version,
-      code: bundledCliCodeHash("scan history").slice(0, 16),
+      code: bundledReadingCode("sequence").slice(0, 16),
       modified: null,
       unicode: process.versions.unicode ?? null,
       git: (await git(cliDir, ["--version"])).trim()

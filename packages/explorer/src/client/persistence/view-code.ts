@@ -116,8 +116,18 @@ export function readLocationParam(location: LocationQueryLike, name: string): st
 }
 
 /**
+ * What a view code or an address says beside the packed text, as a query: where one stands in the one scene, which a code
+ * carries after itself as an address does, `ld:…&scene=packages/engine&day=2026-11-20`. Empty where it says nothing more.
+ */
+export function beyondCode(raw: string): string {
+  const text = raw.trim().replace(/^<|>$/gu, "");
+  if (VIEW_CODE_PREFIX_PATTERN.test(text)) return text.slice(VIEW_CODE_PREFIX.length).split("&").slice(1).join("&");
+  try { return new URL(text, RELATIVE_URL_BASE).search.slice(1); } catch { return ""; }
+}
+
+/**
  * Extract a validated packed link string from user input, accepting:
- * - a view code (`ld:<compressed>`, case-insensitive prefix),
+ * - a view code (`ld:<compressed>`, case-insensitive prefix), with what may follow it after an `&` (see {@link beyondCode}),
  * - a full or relative URL carrying `?s=<compressed>` or `#s=<compressed>` (or `#?s=<compressed>`), or
  * - a bare packed link string.
  *
@@ -139,7 +149,7 @@ export function extractCompressedFromInput(
 
   // 1. Explicit `ld:<compressed>` view code (case-insensitive prefix).
   if (VIEW_CODE_PREFIX_PATTERN.test(candidate)) {
-    const payload = candidate.slice(VIEW_CODE_PREFIX.length).trim();
+    const payload = candidate.slice(VIEW_CODE_PREFIX.length).split("&")[0].trim();
     if (!payload || /\s/u.test(payload)) return null;
     return validate(payload) ? payload : null;
   }

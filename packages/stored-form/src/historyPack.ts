@@ -158,7 +158,7 @@ const REEXPORT_MARK_KNOWN = REEXPORT_MARK_SLUG | REEXPORT_MARK_FROM | REEXPORT_M
 
 const EDGE_SEPARATOR = "\u0000";
 
-const SAMPLING_RULES = ["every-commit", "every-nth", "daily", "weekly", "tags"] as const;
+const SAMPLING_RULES = ["every-commit", "every-nth", "daily", "weekly", "tags", "monthly"] as const;
 const REFERENCE_ROLES = ["returns", "parameter", "extends", "implements", "constraint"] as const;
 const EDGE_BASES = ["contract", "configuration"] as const;
 

@@ -1,5 +1,5 @@
 /**
- * SQL scripts (`.sql`).
+ * SQL scripts (`.sql`, and the extensions beside it in {@link SQL_SCRIPT_EXTENSIONS}).
  *
  * The procedures, tables, views, functions, sequences and types a script
  * creates are its public symbols; a table a procedure's body creates when it
@@ -18,6 +18,7 @@
  * a map can show a door to something outside the scan and a map of several
  * scans can match it; the database engine's own catalog is never kept.
  */
+import { SQL_SCRIPT_EXTENSIONS } from "../../config/liveDocumentationConfig";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
@@ -28,6 +29,7 @@ import { bindSqlName, compatibleSqlCreators, DATABASE_OBJECT_KIND, matchSqlObjec
 import { sqlScriptBounds } from "../sqlDatabases";
 import type { SqlPart } from "../sqlParts";
 import type { LanguageAdapter } from "./index";
+import { oracleFacts } from "./sql.oracle";
 
 function homeKey(raw: string, type: boolean): string {
   return `${type ? SQL_TYPE_VERB : ""}\u0000${raw}`;
@@ -48,7 +50,7 @@ function boundParts(parts: readonly SqlPart[], homes: ReadonlyMap<string, { file
 /** Language adapter for SQL scripts: created objects as symbols, named objects as dependencies. */
 export const sqlAdapter: LanguageAdapter = {
   id:         "sql",
-  extensions: [".sql"],
+  extensions: SQL_SCRIPT_EXTENSIONS,
   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
     const content  = await readSourceText(absolutePath, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
@@ -109,8 +111,14 @@ export const sqlAdapter: LanguageAdapter = {
         .sort(([left], [right]) => compareText(left, right))
         .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, ...(basis ? { basis } : {}) }));
 
+    // Oracle's packages and types, which a script names without a verb; what is one of them is no name left open.
+    const oracle = await oracleFacts(absolutePath, workspaceRoot, fileIndex);
+    if (oracle) for (const name of [...unresolved.keys()]) if (oracle.names.has(name.split(".").at(-2)?.toLowerCase() ?? "") || oracle.names.has(name.split(".")[0].toLowerCase())) unresolved.delete(name);
+    const drawn = new Map([...entries(source), ...(oracle?.dependencies ?? [])].map((entry) => [entry.resolvedPath!, { ...entry, symbols: [...entry.symbols] }]));
+    for (const entry of entries(source)) for (const name of entry.symbols) { const known = drawn.get(entry.resolvedPath!)!; if (!known.symbols.some((one) => one.toLowerCase() === name.toLowerCase())) known.symbols = [...known.symbols, name].sort(); }
+    if (oracle) symbols.push(...oracle.symbols);
     const named = Array.from(unresolved.keys()).sort().map((specifier): DependencyEntry => ({ specifier, symbols: [], kind: "import", basis: "contract", opening: unresolved.get(specifier)! }));
-    const result: SourceAnalysisResult = { symbols, dependencies: [...entries(source), ...entries(contract, "contract"), ...named], ...(sqlEngine ? { sqlEngine } : {}) };
+    const result: SourceAnalysisResult = { symbols, dependencies: [...[...drawn.values()].sort((left, right) => compareText(left.specifier, right.specifier)), ...entries(contract, "contract"), ...named], ...(sqlEngine ? { sqlEngine } : {}) };
     // Each name several other scripts create, said once for the run to count at its end; the generator names the file.
     if (several.size > 0) result.notices = Array.from(several).sort().map((subject) => ({ reason: SQL_SEVERAL_CREATORS, subject }));
     // tSQLt's tests: the schemas this script makes test classes, and those in which it creates a `test…` procedure; the

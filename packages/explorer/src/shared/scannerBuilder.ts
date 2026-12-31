@@ -26,6 +26,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { gzipSync } from "node:zlib";
 
 import { BUNDLED_GRAMMAR_LANGUAGES, isBundledCli } from "@live-documentation/engine/tooling/cliBundle";
 import { writeFileAtomically } from "@live-documentation/engine/tooling/nodeHost";
@@ -94,6 +95,8 @@ export interface BuildScannerHtmlOptions {
   embedBundledDocs?: EmbeddedBundledDocsPayload;
   /** Optional binary `history.fpk` companion and head metadata to embed lazily inside `#live-docs-history`. */
   embedHistory?: { bytes: Uint8Array; head: HistoryPackHead };
+  /** Optional one scene, prepared ahead with its past and its sound, to embed gzipped inside `#live-docs-scene`. The page then opens on it. */
+  embedScene?: unknown;
   /**
    * When true, omits the scan worker and all tree-sitter WebAssembly grammar blocks to emit a smaller
    * read-only share HTML snapshot suitable for SharePoint/Teams. Requires `embedScan` or `embedScans`.
@@ -214,9 +217,9 @@ async function readManifest(assetsDir: string): Promise<{ manifest: ExplorerAsse
 
 /** The non-executable data blocks for a blank or filled scanner, independent of the application bundle. */
 export function scannerDataBlocks(
-  { embedScan, embedScans, embedBundledDocs, embedHistory, readOnly }: Pick<
+  { embedScan, embedScans, embedBundledDocs, embedHistory, embedScene, readOnly }: Pick<
     BuildScannerHtmlOptions,
-    "embedScan" | "embedScans" | "embedBundledDocs" | "embedHistory" | "readOnly"
+    "embedScan" | "embedScans" | "embedBundledDocs" | "embedHistory" | "embedScene" | "readOnly"
   >
 ): string[] {
   const scans = embedScans && embedScans.scans.length > 0
@@ -254,6 +257,9 @@ export function scannerDataBlocks(
       `  <script id="live-docs-history" type="application/octet-stream">${embeddedHistoryBase64}</script>`,
       `  <script id="live-docs-history-head" type="application/json">${embeddedHistoryHeadJson}</script>`
     );
+  }
+  if (embedScene !== undefined) {
+    lines.push(`  <script id="live-docs-scene" type="application/octet-stream">${gzipSync(JSON.stringify(embedScene), { level: 9 }).toString("base64")}</script>`);
   }
   return lines;
 }

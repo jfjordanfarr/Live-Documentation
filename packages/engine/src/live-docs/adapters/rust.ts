@@ -684,6 +684,8 @@ async function fileFacts(absolutePath: string, workspaceRoot: string, fileIndex:
 interface Crate {
   name: string;
   root: Module;
+  /** Written for the edition of 2015, in which a `use` begins at the crate's root, with or without a word for it. */
+  fromRoot?: boolean;
 }
 
 interface Module {
@@ -714,6 +716,7 @@ async function listRustFiles(workspaceRoot: string, fileIndex: WorkspaceFileInde
 interface CrateRoot {
   name: string;
   file: string;
+  fromRoot?: boolean;
 }
 
 const packageCache = new Map<string, string | undefined>();
@@ -747,10 +750,50 @@ function isConventionalRoot(relative: string): boolean {
     /^(tests|benches)\/[^/]+\.rs$/u.test(relative) || /^(tests|benches)\/[^/]+\/main\.rs$/u.test(relative);
 }
 
-/** Cargo's conventional targets under each package (lib, main, bins, tests, examples, benches); a file with no package is a root when it is a `main.rs` or `lib.rs`. */
+/** What a package's manifest says of its targets. */
+interface Package {
+  name: string;
+  /** Whether its `use` declarations begin at the root of the crate: a package that names no edition is one of 2015. */
+  fromRoot: boolean;
+  /** The files it names as targets itself, as ripgrep does with `crates/core/main.rs`, and whether one is the library. */
+  named: Map<string, boolean>;
+}
+
+async function readPackage(packageDir: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<Package> {
+  // Read by the TOML parser, so that a comment, or any `[` before the name, neither hides it nor is read as it (until 2026-11-21 a pattern over the text).
+  const manifest = await readToml(path.join(packageDir, "Cargo.toml"), fileIndex), about = tableOf(manifest?.package), named = new Map<string, boolean>();
+  for (const kind of ["bin", "test", "example", "bench"]) {
+    const targets = manifest?.[kind];
+    for (const target of Array.isArray(targets) ? targets : []) {
+      const file = stringOf(tableOf(target)?.path);
+      if (file) named.set(path.posix.normalize(file), false);
+    }
+  }
+  const library = stringOf(tableOf(manifest?.lib)?.path);
+  if (library) named.set(path.posix.normalize(library), true);
+  let edition = about?.edition;
+  // `edition.workspace = true` leaves it to the manifest that holds the workspace.
+  if (tableOf(edition)?.workspace === true) {
+    for (let directory = packageDir; isWithinWorkspace(directory, workspaceRoot);) {
+      const holder = tableOf((directory === packageDir ? manifest : await readToml(path.join(directory, "Cargo.toml"), fileIndex))?.workspace);
+      if (holder) { edition = tableOf(holder.package)?.edition; break; }
+      const parent = path.dirname(directory);
+      if (parent === directory) break;
+      directory = parent;
+    }
+    edition ??= "unknown";
+  }
+  return { name: (stringOf(tableOf(manifest?.lib)?.name) ?? stringOf(about?.name) ?? path.basename(packageDir)).replace(/-/g, "_"), fromRoot: about !== undefined && (edition === undefined || edition === "2015"), named };
+}
+
+/**
+ * The targets each package names itself, and Cargo's conventional ones (lib, main, bins, tests, examples, benches); a file with no
+ * package is a root when it is a `main.rs` or `lib.rs`. Those a manifest names come first: a file they declare as a module is theirs.
+ */
 async function crateRoots(workspaceRoot: string, rustFiles: string[], fileIndex: WorkspaceFileIndex | undefined): Promise<CrateRoot[]> {
   const roots: CrateRoot[] = [];
-  const names = new Map<string, string>();
+  const named: CrateRoot[] = [];
+  const packages = new Map<string, Package>();
   for (const file of rustFiles) {
     const packageDir = await packageDirOf(path.dirname(path.join(workspaceRoot, file)), workspaceRoot, fileIndex);
     if (!packageDir) {
@@ -758,17 +801,18 @@ async function crateRoots(workspaceRoot: string, rustFiles: string[], fileIndex:
       if (base === "lib.rs" || base === "main.rs") roots.push({ name: base === "lib.rs" ? path.basename(path.dirname(path.dirname(file))) : `bin:${file}`, file });
       continue;
     }
-    let name = names.get(packageDir);
-    if (!name) {
-      // Read by the TOML parser, so that a comment, or any `[` before the name, neither hides it nor is read as it (until 2026-11-21 a pattern over the text).
-      const manifest = await readToml(path.join(packageDir, "Cargo.toml"), fileIndex);
-      name = (stringOf(tableOf(manifest?.package)?.name) ?? path.basename(packageDir)).replace(/-/g, "_");
-      names.set(packageDir, name);
+    let known = packages.get(packageDir);
+    if (!known) {
+      known = await readPackage(packageDir, workspaceRoot, fileIndex);
+      packages.set(packageDir, known);
     }
     const relative = normalizeWorkspacePath(path.relative(packageDir, path.join(workspaceRoot, file)));
-    if (isConventionalRoot(relative)) roots.push({ name: relative === "src/lib.rs" ? name : `${name}:${relative}`, file });
+    const isLibrary = known.named.get(relative);
+    const root = { name: (isLibrary ?? relative === "src/lib.rs") ? known.name : `${known.name}:${relative}`, file, fromRoot: known.fromRoot };
+    if (isLibrary !== undefined) named.push(root);
+    else if (isConventionalRoot(relative)) roots.push(root);
   }
-  return roots;
+  return [...named, ...roots];
 }
 
 /** Where `mod name;` in `file` puts the module: beside a root or `mod.rs`, otherwise in the directory named after the file. */
@@ -824,11 +868,11 @@ async function buildModuleTable(workspaceRoot: string, fileIndex: WorkspaceFileI
   };
 
   for (const root of await crateRoots(workspaceRoot, rustFiles, fileIndex)) {
-    const crate: Crate = { name: root.name, root: undefined as unknown as Module };
+    if (reached.has(root.file)) continue;
     const module = await build(root.file, undefined, undefined, true);
     if (!module) continue;
     module.crate.name = root.name;
-    crate.root = module;
+    module.crate.fromRoot = root.fromRoot;
     if (!root.name.includes(":")) table.libraries.set(root.name, module.crate);
   }
   for (const file of rustFiles) {
@@ -866,9 +910,9 @@ function lookup(module: Module, name: string, table: ModuleTable, seen: Set<stri
   if (child) return { modules: [child] };
   if (module.facts.items.has(name)) return { modules: [], item: { module, name } };
   const binding = module.facts.uses.find((use) => use.name === name);
-  if (binding) return resolvePath(binding.path, module, table, seen);
+  if (binding) return resolvePath(binding.path, module, table, seen, true);
   for (const globPath of module.facts.globs) {
-    const target = resolvePath(globPath, module, table, seen);
+    const target = resolvePath(globPath, module, table, seen, true);
     const source = target.modules[target.modules.length - 1];
     if (!source || target.item) continue;
     const found = lookup(source, name, table, seen);
@@ -877,7 +921,8 @@ function lookup(module: Module, name: string, table: ModuleTable, seen: Set<stri
   return undefined;
 }
 
-function resolvePath(segments: string[], from: Module, table: ModuleTable, seen = new Set<string>()): Resolved {
+/** What a path leads to. `used` is one of a `use` declaration, which the edition of 2015 reads from the root of the crate. */
+function resolvePath(segments: string[], from: Module, table: ModuleTable, seen = new Set<string>(), used = false): Resolved {
   const key = `${from.file}|${from.facts.name ?? ""}|${segments.join("::")}`;
   if (seen.has(key)) return { modules: [] };
   seen.add(key);
@@ -900,7 +945,7 @@ function resolvePath(segments: string[], from: Module, table: ModuleTable, seen 
       index += 1;
     }
   } else {
-    const found = lookup(from, head, table, seen);
+    const found = (used && from.crate.fromRoot && from !== from.crate.root ? lookup(from.crate.root, head, table, seen) : undefined) ?? lookup(from, head, table, seen);
     if (found) {
       modules.push(...found.modules);
       if (found.item) return { modules, item: found.item };
@@ -1007,12 +1052,12 @@ function toDependencies(thisFile: string, table: ModuleTable): DependencyEntry[]
       if (child) link(child.file);
     }
     for (const segments of module.facts.paths) {
-      const resolved = resolvePath(segments, module, table);
-      const fromUse  = module.facts.imported.has(segments.join("::"));
-      linkResolved(resolved, fromUse ? segments[segments.length - 1] : undefined, fromUse || module.facts.globs.includes(segments));
+      const imported = module.facts.imported.has(segments.join("::"));
+      const fromUse  = imported || module.facts.globs.includes(segments);
+      linkResolved(resolvePath(segments, module, table, undefined, fromUse), imported ? segments[segments.length - 1] : undefined, fromUse);
     }
     for (const globPath of module.facts.globs) {
-      const target = resolvePath(globPath, module, table);
+      const target = resolvePath(globPath, module, table, undefined, true);
       const source = target.modules[target.modules.length - 1];
       if (!source || target.item) continue;
       for (const name of module.facts.identifiers) {

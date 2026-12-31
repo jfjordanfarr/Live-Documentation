@@ -107,7 +107,7 @@ Place `.live-documentation.config.json` at the root of the folder you document (
 | `root` | `.live-documentation` | Where derived scan outputs (`scan.fpk`, `cache/`, `history/`) live |
 | `glob` | `["**/*"]` | Which files are scanned (everything except lock files and ignored paths) |
 | `archetypeOverrides` | `{}` | Map of workspace-relative paths or globs to explicit archetypes (`implementation`, `test`, `asset`, `unsupported`, `stub`, `component`, `interaction`, `data-model`, `workflow`, `integration`, `testing`) |
-| `exclude` | `[]` | Paths or globs discovery skips (vendored trees, self-documented subfolders) |
+| `exclude` | `[]` | Paths or globs the scan skips (vendored trees, sample data). `*` stands for anything inside one name, `**/` for any number of folders, none among them |
 | `bundleExclude` | `[]` | Limit extra linked documents gathered when packing. Files already scanned still contribute facts. |
 | `citedBy` | `true` | Record documents whose links cite each file under `Cited By` |
 | `sampleRoots` | `[]` | Folders of sample programs inside the workspace (keeps their real archetypes instead of `test` and excludes them from landing entry points) |

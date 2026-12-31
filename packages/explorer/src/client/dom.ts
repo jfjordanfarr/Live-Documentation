@@ -262,3 +262,6 @@ export function whenHeld(held: () => void): () => void {
   const timer = window.setTimeout(() => { frame = requestAnimationFrame(held); }, HELD_MS);
   return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
 }
+
+/** Whether anything stands over the map that Escape closes first: a menu, a popover, the reader, the Knowledge Center, a note. */
+export const standsAbove = (): boolean => document.querySelector(":popover-open, [aria-modal='true'], .item-menu:not([hidden]), .share-popover:not([hidden]), .frame-popover:not([hidden]), #print-map-notice:not([hidden]), #detail-panel.visible, body.knowledge-center-open, .local-help.on, .history-finder:not([hidden])") !== null;

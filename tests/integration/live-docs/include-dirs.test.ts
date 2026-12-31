@@ -46,20 +46,15 @@ afterAll(() => {
   fs.rmSync(workspace, { recursive: true, force: true });
 });
 
-/** The files each source file's resolved includes point at, from the compiler's view and from the docs. */
-function includesOf(): { compiled: Map<string, string[]>; documented: Map<string, string[]> } {
-  const compiled = new Map<string, string[]>();
+/** The headers each source file leads to: those the compiler says it includes, every one the compiler says it uses (an included header's own includes bring names too), and those the docs say. The files behind headers are the linker's to find, not the include rule's. */
+function headersOf(): Map<string, { included: string[]; used: Set<string>; documented: string[] }> {
+  const headers = new Map<string, { included: string[]; used: Set<string>; documented: string[] }>();
   for (const edge of compiler.edges) {
-    if (!edge.symbols.some((symbol) => symbol.startsWith("`<file>/"))) continue;
-    const from = fromExpected(edge.from);
-    compiled.set(from, [...(compiled.get(from) ?? []), fromExpected(edge.to)].sort());
+    const from = fromExpected(edge.from), to = fromExpected(edge.to);
+    const of = headers.get(from) ?? headers.set(from, { included: [], used: new Set(), documented: [...new Set(graph.files[from].edges.flatMap((each) => (each.to !== undefined && each.to !== from && /\.h(?:pp)?$/u.test(each.to) ? [each.to] : [])))] }).get(from)!;
+    of.used.add(to); if (edge.symbols.some((symbol) => symbol.startsWith("`<file>/"))) of.included.push(to);
   }
-  const documented = new Map<string, string[]>();
-  for (const from of compiled.keys()) {
-    const targets = new Set(graph.files[from].edges.map((edge) => edge.to).filter((to): to is string => to !== undefined && to !== from));
-    documented.set(from, [...targets].sort());
-  }
-  return { compiled, documented };
+  return headers;
 }
 
 describe("the include rule against the compiler", () => {
@@ -73,10 +68,11 @@ describe("the include rule against the compiler", () => {
   });
 
   it("resolves every quoted include to the file the compiler resolved, and no other", () => {
-    const { compiled, documented } = includesOf();
-    expect(compiled.size).toBeGreaterThan(0);
-    for (const [from, targets] of compiled) {
-      expect(documented.get(from), `${from} includes`).toEqual(targets);
+    const headers = headersOf();
+    expect([...headers.values()].some(({ included }) => included.length > 0)).toBe(true);
+    for (const [from, { included, used, documented }] of headers) {
+      expect(documented, `${from} includes`).toEqual(expect.arrayContaining(included));
+      expect(documented.filter((to) => !used.has(to)), `${from} leads to what the compiler does not`).toEqual([]);
     }
   });
 

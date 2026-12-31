@@ -1575,8 +1575,24 @@ function declaredParameters(node: SyntaxNode): SyntaxNode[] {
 // Reading a script or module
 // ---------------------------------------------------------------------------
 
-/** Reads one script or module. */
+/** What a method gives back, asked for more, where a command takes it as an argument: `New-Item -Path $entry.Folder().FullName`. */
+const MORE_OF_WHAT_IT_GAVE = /(\$[\w:.]+\([^()\r\n]*\))((?:\.\w+)+)(?!\()/gu;
+
+/**
+ * Reads one script or module. The grammar cannot read an argument that asks more of what a method gave back, and once
+ * lost 1,144 lines over two of them (dbatools' `Find-DbaInstance.ps1`, 2026-12-31). Such a file is read again without that last word,
+ * spaces in its place, and the reading that leaves fewer lines unread is kept.
+ */
 async function extractFacts(content: string): Promise<FileFacts> {
+  const facts = await extractFactsOf(content);
+  if (facts.unreadLines.length === 0) return facts;
+  const plainer = content.replace(MORE_OF_WHAT_IT_GAVE, (_, call: string, more: string) => call + " ".repeat(more.length));
+  if (plainer === content) return facts;
+  const again = await extractFactsOf(plainer), linesOf = (spans: readonly LineSpan[]): number => spans.reduce((sum, { from, to }) => sum + to - from + 1, 0);
+  return linesOf(again.unreadLines) < linesOf(facts.unreadLines) ? again : facts;
+}
+
+async function extractFactsOf(content: string): Promise<FileFacts> {
   return readTree("powershell", content, (root) => {
     const { functions, types, commands, usings, comments } = collect(root);
     const scope: PathScope = { variables: fileVariables(root), items: new Map(), reading: new Set() };

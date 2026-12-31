@@ -29,8 +29,8 @@ function place(t) {
       writeFileSync(file, entries.map(each => `${JSON.stringify(each)}\n`).join(''));
       return file;
     },
-    hook(input) {
-      return spawnSync(process.execPath, [script, '--hook', '--out', root], { input: JSON.stringify(input), encoding: 'utf8' });
+    hook(input, ...more) {
+      return spawnSync(process.execPath, [script, '--hook', ...more, '--out', root], { input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, TMPDIR: root, TEMP: root } });
     },
     read: name => readFileSync(join(day, name), 'utf8')
   };
@@ -56,6 +56,14 @@ test('the hook writes the session it is told about, closing replies apart from n
     '## Claude (claude-test) · 2026-12-22 02:07 UTC · closing reply'
   ]);
   assert.doesNotMatch(text, /PRIVATE|SECRET|Another/u);
+});
+
+test('while Claude is at work it is written too, and not again at once', t => {
+  const at = place(t), words = [owner(1, 'A long job.'), claude(2, 'Looking now.', 'tool_use'), tool(3), steering(4, 'One more thing.')];
+  const ran = at.hook({ transcript_path: at.log('mine', words) }, '--at-most-every', '60'); assert.deepEqual([ran.status, ran.stdout, ran.stderr], [0, '', '']);
+  assert.match(at.read('2026-12-22.1.md'), /One more thing\./u);
+  at.hook({ transcript_path: at.log('mine', [...words, steering(5, 'And another.')]) }, '--at-most-every', '60'); assert.doesNotMatch(at.read('2026-12-22.1.md'), /And another/u);
+  at.hook({ transcript_path: at.log('mine', [...words, steering(5, 'And another.')]) }, '--at-most-every', '0'); assert.match(at.read('2026-12-22.1.md'), /And another/u);
 });
 
 test('a later reply renews the same transcript, and another session of that day gets its own', t => {

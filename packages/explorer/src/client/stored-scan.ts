@@ -36,7 +36,7 @@ import {
   type StaticExplorerData
 } from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
-import { SCAN_WORKER_ELEMENT_ID } from "./worker-block";
+import { SCAN_WORKER_ELEMENT_ID, unpackedBlock } from "./worker-block";
 
 /**
  * How long a slice of the graph's making runs before the page is given a turn: the 50 ms of work at a time in which a
@@ -76,6 +76,9 @@ export const HISTORY_ELEMENT_ID = "live-docs-history";
 
 /** DOM id of the non-executable JSON block holding the embedded history's compact {@link HistoryHead}. */
 export const HISTORY_HEAD_ELEMENT_ID = "live-docs-history-head";
+
+/** DOM id of the non-executable block holding the one scene, prepared ahead: JSON, gzipped and written in base64. */
+export const SCENE_ELEMENT_ID = "live-docs-scene";
 
 /** DOM id of the non-executable JSON block holding carried workspace Markdown documents for offline single-file HTML copies. */
 export const BUNDLED_DOCS_ELEMENT_ID = "live-docs-bundled-docs";
@@ -465,6 +468,7 @@ function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
       if (layout.length) meta.layout = layout;
     }
     if (typeof record.readOnly === "boolean") meta.readOnly = record.readOnly;
+    if (typeof record.blankScannerHref === "string") meta.blankScannerHref = record.blankScannerHref;
     if (typeof record.scannedAt === "string") meta.scannedAt = record.scannedAt;
     // A copy saved before 2026-12-03 carries the leave-out list's text as `leaveOutList`: it is ignored, and never
     // written again, since a pattern names what the person left out (the owner's decision of that day).
@@ -557,6 +561,12 @@ export function readEmbeddedHistory(doc: Document = document): { source: ByteRan
   return { source: base64ByteRangeSource(raw), ...(head ? { head } : {}) };
 }
 
+/** How the one scene is read that a page carries prepared, when somebody asks for it; `null` where the page carries none. */
+export function readEmbeddedScene(doc: Document = document): (() => Promise<unknown>) | null {
+  const raw = doc.getElementById(SCENE_ELEMENT_ID)?.textContent?.trim();
+  return raw ? async () => JSON.parse(new TextDecoder().decode(await unpackedBlock(raw))) as unknown : null;
+}
+
 /**
  * The id of the data block that holds one of a page's scans: the first folder's is {@link STORED_SCAN_ELEMENT_ID}
  * itself, as a page of one scan has always had it, and each further folder's is that with its number (`-2`, `-3`).
@@ -646,7 +656,7 @@ export interface ScanForCopy {
   fromPage?: boolean;
 }
 
-/** Only the scan set opened with the page can reuse that page's board, sample folders, bundled documents, and history. */
+/** Only the scan set opened with the page can reuse that page's board, sample folders, bundled documents, history and prepared scene. */
 export function usesPageAttachments(scan: Pick<ScanForCopy, "meta" | "fromPage">): boolean {
   return scan.fromPage === true;
 }
@@ -687,6 +697,7 @@ function fillCopy(clone: HTMLElement, scan: ScanForCopy | null, readOnly: boolea
   if (!scan || !usesPageAttachments(scan)) {
     clone.querySelector(`#${HISTORY_ELEMENT_ID}`)?.remove();
     clone.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`)?.remove();
+    clone.querySelector(`#${SCENE_ELEMENT_ID}`)?.remove();
     clone.querySelector(`#${BUNDLED_DOCS_ELEMENT_ID}`)?.remove();
     if (meta) {
       delete meta.board;

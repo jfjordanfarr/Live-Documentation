@@ -359,7 +359,7 @@ describe("single-frame shell controller", () => {
     expect(dom.keyLegend.hidden).toBe(true);
 
     // Escape closes #frame-key and returns focus to the World dock Appearance trigger.
-    dom.fakeDoc.dispatch("keydown", { key: "Escape", stopPropagation: () => undefined });
+    dom.fakeDoc.dispatch("keydown", { key: "Escape", preventDefault: () => undefined, stopPropagation: () => undefined });
     expect(dom.key.hidden).toBe(true);
     expect(dom.worldAppearanceBtn.focused).toBe(true);
 
@@ -374,7 +374,7 @@ describe("single-frame shell controller", () => {
     expect(dom.moreBtn.hidden).toBe(false);
     dom.moreBtn.dispatch("click");
     expect(dom.moreMenu.hidden).toBe(false);
-    dom.fakeDoc.dispatch("keydown", { key: "Escape", stopPropagation: () => undefined });
+    dom.fakeDoc.dispatch("keydown", { key: "Escape", preventDefault: () => undefined, stopPropagation: () => undefined });
     expect(dom.moreMenu.hidden).toBe(true);
     expect(dom.moreBtn.focused).toBe(true);
 

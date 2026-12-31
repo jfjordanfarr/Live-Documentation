@@ -256,6 +256,18 @@ describe("csharpAdapter", () => {
         expect(await links("Core/LoggingEvent.cs")).toContain("Util/PropertiesDictionary.cs");
       });
 
+      it("reads a file written for a platform that has what it asks for, and none of its lines unread (Json.NET's asynchronous reader)", async () => {
+        await write("Reader.cs", [
+          "#if HAVE_ASYNC", "using System;", "#if HAVE_BIG_INTEGER", "using System.Numerics;", "#endif", "using System.Threading.Tasks;",
+          "namespace Text", "{", "    public partial class Reader", "    {", "        public Task<bool> ReadAsync()", "        {",
+          "#if HAVE_CANCEL", "            if (Stopped()) {", "#endif", "            return Token.Next();", "#if HAVE_CANCEL", "            }", "#endif", "        }", "    }", "}", "#endif"
+        ]);
+        await write("Token.cs", ["namespace Text { public static class Token { public static object Next() => null; } }"]);
+        const read = await analyze("Reader.cs");
+        expect(read.symbols.map(({ name }) => name)).toEqual(expect.arrayContaining(["Reader", "ReadAsync"])); expect(read.unreadLines ?? []).toEqual([]);
+        expect(await links("Reader.cs")).toEqual(["Token.cs"]);
+      });
+
       it("links a name to the namesake in the file's own project or a project it references, never to one it cannot see (the estate's two PaymentsControllers)", async () => {
         await write("Contracts/Contracts.csproj", sdk());
         await write("Contracts/PaymentRequest.cs", ["namespace Estate.Contracts { public class PaymentRequest { } }"]);

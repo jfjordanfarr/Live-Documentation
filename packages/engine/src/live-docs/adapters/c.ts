@@ -50,10 +50,12 @@ import type {
 } from "../core";
 import type { LineSpan, ProgramEntry, SymbolPart } from "../coreTypes";
 import { paragraph, withReferences, type PartShape } from "../symbolParts";
+import { isOfTheSystem, linksOf, meansOutside, noNames, packNames, programOf, SEVERAL_DEFINE, unpackNames, type Linked, type Names, type PackedNames, type Program } from "./c.links";
 import { bodyParts, shapeOfDeclared, signatureParts } from "./c.parts";
+import { readC } from "./c.readable";
 import { declaredName, functionDeclaratorOf, innerDeclarator, reducedDeclared, TYPE_SPECIFIER_KINDS, WRAPPING_DECLARATORS } from "./c.types";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
-import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
+import type { SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // Facts about one file
@@ -92,6 +94,8 @@ interface FileFacts {
   declarations: Declared[];
   /** Every identifier the file's code mentions, outside comments and strings. */
   identifiers: Set<string>;
+  /** What it uses, calls and defines, by which it is led to the files behind the headers (`c.links.ts`). */
+  names: Names;
   /** The first definition of `main` or a Windows entry point, at the line of its name. */
   program?: ProgramEntry;
 }
@@ -124,6 +128,10 @@ const CPP_EXTENSIONS = new Set([".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx", ".
 
 function isCppFile(absolutePath: string): boolean {
   return CPP_EXTENSIONS.has(path.extname(absolutePath).toLowerCase());
+}
+
+function isHeader(absolutePath: string): boolean {
+  return !PROGRAM_FILE_EXTENSIONS.has(path.extname(absolutePath).toLowerCase());
 }
 
 /** Comments and literals in a macro's body, which the grammar keeps as text. */
@@ -171,14 +179,17 @@ function macroBodyIdentifiers(body: string): string[] {
 }
 
 class FileExtractor {
-  private readonly facts: Omit<FileFacts, "unreadLines"> = { includes: [], declarations: [], identifiers: new Set() };
+  private readonly facts: Omit<FileFacts, "unreadLines"> = { includes: [], declarations: [], identifiers: new Set(), names: noNames() };
 
-  /** @param cpp - Whether the file is C++, whose structs and unions have members to list. */
-  constructor(private readonly cpp: boolean) {}
+  /**
+   * @param cpp - Whether the file is C++, whose structs and unions have members to list.
+   * @param header - Whether other files read it in: a variable it declares is defined elsewhere.
+   */
+  constructor(private readonly cpp: boolean, private readonly header: boolean) {}
 
   extract(root: SyntaxNode): Omit<FileFacts, "unreadLines"> {
     this.readScope(root.namedChildren, FILE_SCOPE);
-    this.collectIdentifiers(root);
+    this.collectIdentifiers(root, false);
     return this.facts;
   }
 
@@ -215,9 +226,8 @@ class FileExtractor {
         this.readScope(node.namedChildren, scope, access);
         break;
       case "function_definition":
-        if (scope.inClass || !isStatic(node)) {
-          this.readCallable(node, node.childForFieldName("declarator"), scope, documented, true);
-        }
+        if (scope.inClass || !isStatic(node)) this.readCallable(node, node.childForFieldName("declarator"), scope, documented, true);
+        else this.hide(node.childForFieldName("declarator"));
         break;
       case "declaration":
       case "field_declaration":
@@ -271,6 +281,7 @@ class FileExtractor {
       : scope.inClass ? scope.path[scope.path.length - 1] : undefined;
     const kind = owner === undefined ? "function" : declared.name === owner ? "constructor" : "method";
     this.declare(declared.node, kind, scope, documented, { ...declared, reducedParameters: reducedParameters(declarator), parts: signatureParts(declaration, declarator) });
+    if (isDefinition && !(scope.inClass && declared.qualifier.length === 0)) this.facts.names.defines.add(owner === undefined || kind === "function" ? declared.name : `${owner}.${declared.name}`);
     const isEntry = isDefinition && kind === "function" && scope.path.length === 0 && PROGRAM_ENTRY_NAMES.has(declared.name);
     if (isEntry && !this.facts.program) {
       this.facts.program = { symbol: declared.name, line: declared.node.startPosition.row + 1 };
@@ -283,7 +294,7 @@ class FileExtractor {
    * `struct tag { } instance;` and a class's nested types do.
    */
   private readDeclarators(node: SyntaxNode, scope: Scope, documented: SyntaxNode): void {
-    if (!scope.inClass && isStatic(node)) return;
+    if (!scope.inClass && isStatic(node)) { for (const declarator of node.childrenForFieldName("declarator")) this.hide(declarator); return; }
     const type = node.childForFieldName("type");
     if (type && TYPE_SPECIFIER_KINDS.has(type.type)) this.readTypeSpecifier(type, scope, documented);
     for (const declarator of node.childrenForFieldName("declarator")) {
@@ -294,6 +305,7 @@ class FileExtractor {
       const declared = declaredName(declarator);
       if (declared) {
         const shape = shapeOfDeclared(node, declarator);
+        if (!scope.inClass && !this.header && !node.namedChildren.some((child) => child.type === "storage_class_specifier" && child.text === "extern")) this.facts.names.defines.add(declared.name);
         this.declare(declared.node, scope.inClass ? "field" : "variable", scope, documented, { ...declared, ...(scope.inClass ? { shape } : { parts: [{ name: "", ...shape }] }) });
       }
     }
@@ -357,6 +369,7 @@ class FileExtractor {
   private readNamespace(node: SyntaxNode, scope: Scope): void {
     const nameNode = node.childForFieldName("name");
     const body = node.childForFieldName("body");
+    if (!nameNode && body) this.hideAll(body);
     if (!nameNode || !body) return;
     const names = nameNode.text.split("::").map((part) => part.trim());
     this.readScope(body.namedChildren, { path: [...scope.path, ...names], types: scope.types, inClass: false });
@@ -380,19 +393,44 @@ class FileExtractor {
     });
   }
 
-  /** Every identifier the code mentions, macro bodies included; a macro's own name and parameters are not uses. */
-  private collectIdentifiers(node: SyntaxNode): void {
+  /** A name that belongs to this file alone. */
+  private hide(declarator: SyntaxNode | null): void {
+    const declared = declaredName(declarator);
+    if (declared) this.facts.names.hidden.add(declared.name);
+  }
+
+  /** All that a namespace without a name declares. */
+  private hideAll(node: SyntaxNode): void {
+    for (const child of node.namedChildren) {
+      if (child.type === "function_definition") this.hide(child.childForFieldName("declarator"));
+      else if (child.type === "declaration") for (const declarator of child.childrenForFieldName("declarator")) this.hide(declarator);
+      else if (TYPE_SPECIFIER_KINDS.has(child.type)) this.hide(child.childForFieldName("name"));
+      else if (/^(?:preproc_|template_declaration|namespace_definition|declaration_list)/u.test(child.type)) this.hideAll(child);
+    }
+  }
+
+  /**
+   * Every identifier the code mentions, macro bodies included; a macro's own name and parameters are not uses. Beside them
+   * what c.links.ts asks of the names: which are used and not only declared, which are called, and which are a function's own.
+   */
+  private collectIdentifiers(node: SyntaxNode, inFunction: boolean, declares = false): void {
+    const { identifiers, names } = this.facts;
     switch (node.type) {
       case "identifier":
       case "type_identifier":
-        this.facts.identifiers.add(node.text);
+      case "namespace_identifier":
+        if (node.type !== "namespace_identifier") identifiers.add(node.text);
+        if (!declares) names.used.add(node.text);
         return;
       case "preproc_def":
       case "preproc_function_def":
-        for (const identifier of macroBodyIdentifiers(node.childForFieldName("value")?.text ?? "")) {
-          this.facts.identifiers.add(identifier);
-        }
+      {
+        // What a macro writes is used where the macro is, and not here.
+        const written = macroBodyIdentifiers(node.childForFieldName("value")?.text ?? "");
+        for (const identifier of written) identifiers.add(identifier);
+        if (written.length > 0) names.macros.set(node.childForFieldName("name")?.text ?? "", [...new Set(written)]);
         return;
+      }
       case "preproc_arg":
       case "comment":
       case "string_literal":
@@ -400,10 +438,87 @@ class FileExtractor {
       case "raw_string_literal":
       case "system_lib_string":
         return;
+      case "enumerator": {
+        const name = node.childForFieldName("name");
+        if (name) { identifiers.add(name.text); names.choices.set(name.text, enumerationOf(node)); }
+        const value = node.childForFieldName("value");
+        if (value) this.collectIdentifiers(value, inFunction);
+        return;
+      }
+      case "call_expression":
+        this.readCall(node.childForFieldName("function"));
+        break;
+      case "new_expression":
+        this.readMade(node.childForFieldName("type"));
+        break;
+      case "function_definition": {
+        // Its own name is declared here and not used; all inside it is a function's.
+        const declarator = node.childForFieldName("declarator"), named = declaredName(declarator)?.node;
+        for (const child of node.namedChildren) this.collectIdentifiers(child, true, named !== undefined && child.equals(named));
+        return;
+      }
+      case "function_declarator": {
+        const declared = declaredName(node)?.node;
+        if (declared) identifiers.add(declared.text);
+        for (const child of node.namedChildren) if (declared === undefined || !holds(child, declared)) this.collectIdentifiers(child, inFunction);
+        // `Queue::push`: the type it belongs to is used, and its own name is not.
+        const written = node.childForFieldName("declarator");
+        if (written?.type === "qualified_identifier") for (const scope of declaredName(written)?.qualifier ?? []) names.used.add(scope);
+        return;
+      }
+      case "parameter_declaration":
+      case "optional_parameter_declaration":
+      case "declaration":
+      case "for_range_loop":
+        if (inFunction || node.type !== "declaration") {
+          for (const declarator of node.childrenForFieldName("declarator")) {
+            const declared = declaredName(declarator);
+            if (declared && !declaresFunction(declarator)) names.own.add(declared.name);
+          }
+          if (node.type === "declaration" && node.childrenForFieldName("declarator").some((declarator) => /^(?:identifier|init_declarator|function_declarator)$/u.test(declarator.type) && !/^(?:pointer|reference)_declarator$/u.test(innerDeclarator(declarator)?.type ?? ""))) this.readMade(node.childForFieldName("type"));
+        }
+        break;
       default:
-        for (const child of node.namedChildren) this.collectIdentifiers(child);
+        break;
+    }
+    for (const child of node.namedChildren) this.collectIdentifiers(child, inFunction);
+  }
+
+  /** What a call calls: a name, a member of something, or what a type or a namespace holds. */
+  private readCall(called: SyntaxNode | null): void {
+    const { names } = this.facts;
+    if (called?.type === "identifier") names.called.add(called.text);
+    else if (called?.type === "field_expression") {
+      const field = called.childForFieldName("field");
+      const member = field?.type === "template_method" ? field.childForFieldName("name") : field;
+      if (member) names.members.add(member.text);
+    } else if (called?.type === "template_function") {
+      const name = called.childForFieldName("name");
+      this.readCall(name);
+      if (/^make_(?:unique|shared)$/u.test(name?.text ?? "")) this.readMade(called.childForFieldName("arguments")?.namedChildren[0]?.childForFieldName("type") ?? null);
+    } else if (called?.type === "qualified_identifier") {
+      const declared = declaredName(called), inner = called.childForFieldName("name");
+      if (declared) { names.called.add(declared.name); if (declared.qualifier.length > 0) names.members.add(`${declared.qualifier.at(-1)}.${declared.name}`); }
+      if (inner?.type === "template_function") this.readCall(inner);
     }
   }
+
+  /** A type the code makes one of. */
+  private readMade(type: SyntaxNode | null): void {
+    const name = type && (type.type === "type_identifier" ? type.text : type.type === "qualified_identifier" ? declaredName(type)?.name : undefined);
+    if (name) this.facts.names.made.add(name);
+  }
+}
+
+/** Whether a node stands inside another, or is it. */
+function holds(outer: SyntaxNode, inner: SyntaxNode): boolean {
+  return outer.startIndex <= inner.startIndex && outer.endIndex >= inner.endIndex;
+}
+
+/** The name of the enumeration a choice belongs to: its own, or the one a typedef gives it. */
+function enumerationOf(choice: SyntaxNode): string {
+  const type = choice.parent?.parent, named = type?.childForFieldName("name")?.text;
+  return named ?? (type?.parent?.type === "type_definition" ? declaredName(type.parent.childForFieldName("declarator"))?.name ?? "" : "");
 }
 
 // ---------------------------------------------------------------------------
@@ -610,18 +725,20 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
   factsRun = fileIndex;
 }
 
-type PackedCFacts = Omit<FileFacts, "identifiers"> & { identifiers: string[] };
+type PackedCFacts = Omit<FileFacts, "identifiers" | "names"> & { identifiers: string[]; names: PackedNames };
 
 const C_FACTS_CODEC: FactCodec<FileFacts> = {
-  pack: (facts): PackedCFacts => ({ ...facts, identifiers: Array.from(facts.identifiers) }),
+  pack: (facts): PackedCFacts => ({ ...facts, identifiers: Array.from(facts.identifiers), names: packNames(facts.names) }),
   unpack: (raw): FileFacts => {
     const packed = raw as PackedCFacts;
-    return { ...packed, identifiers: new Set(packed.identifiers) };
+    return { ...packed, identifiers: new Set(packed.identifiers), names: unpackNames(packed.names) };
   }
 };
 
 async function extractFacts(content: string, absolutePath: string): Promise<FileFacts> {
-  return readTree("cpp", content, (root) => ({ ...new FileExtractor(isCppFile(absolutePath)).extract(root), unreadLines: unreadLines(root) }));
+  const cpp = isCppFile(absolutePath);
+  const { value, unread } = await readC(content, cpp, (root) => new FileExtractor(cpp, isHeader(absolutePath)).extract(root));
+  return { ...value, unreadLines: unread };
 }
 
 async function fileFacts(
@@ -818,8 +935,10 @@ async function usedNames(
   }
   const names = new Set<string>();
   for (const declared of header.declarations) {
-    if (!declared.member && facts.identifiers.has(declared.name)) names.add(declared.name);
+    if (!declared.member && facts.identifiers.has(declared.name) && (!facts.names.used.has(declared.name) || meansOutside(declared.name, facts.names))) names.add(declared.name);
   }
+  // A choice of an enumeration is no row of its own: who uses one uses the enumeration.
+  for (const [choice, enumeration] of header.names.choices) if (enumeration && facts.names.used.has(choice) && meansOutside(choice, facts.names)) names.add(enumeration);
   return Array.from(names).sort();
 }
 
@@ -832,7 +951,7 @@ async function toDependencies(
 ): Promise<DependencyEntry[]> {
   const dependencies = new Map<string, DependencyEntry>();
   for (const include of facts.includes) {
-    const resolvedPath = include.system
+    const resolvedPath = include.system && isOfTheSystem(include.specifier)
       ? undefined
       : resolveInclude({ includingFile: absolutePath, workspaceRoot, specifier: include.specifier, strategy, fileIndex: reads });
     const key = `${include.specifier}:${resolvedPath ?? ""}`;
@@ -847,6 +966,32 @@ async function toDependencies(
   return Array.from(dependencies.values()).sort((left, right) => compareText(left.specifier, right.specifier));
 }
 
+function isWholeScan(files: ListedFiles): files is WorkspaceFileIndex {
+  return files instanceof Set;
+}
+
+const programs = new WeakMap<WorkspaceFileIndex, Promise<Program>>();
+
+/** Every C and C++ file of the scan with the files its includes lead to, once a run. */
+function programTable(workspaceRoot: string, strategy: IncludeStrategy, files: WorkspaceFileIndex): Promise<Program> {
+  let pending = programs.get(files);
+  if (!pending) {
+    pending = (async () => {
+      const linked = new Map<string, Linked>();
+      for (const file of [...files].filter((one) => cSyntax.extensions.includes(path.extname(one).toLowerCase())).sort(compareText)) {
+        const absolutePath = path.join(workspaceRoot, file);
+        let facts: FileFacts;
+        try { facts = await fileFacts(absolutePath, workspaceRoot, files); } catch (error) { throwIfMachineFailure(error); continue; }
+        const includes = facts.includes.flatMap(({ specifier, system }) => (system && isOfTheSystem(specifier) ? [] : resolveInclude({ includingFile: absolutePath, workspaceRoot, specifier, strategy, fileIndex: files }) ?? []));
+        linked.set(file, { names: facts.names, declarations: facts.declarations, includes });
+      }
+      return programOf(linked);
+    })();
+    programs.set(files, pending);
+  }
+  return pending;
+}
+
 async function analyzeCFacts(
   facts: FileFacts,
   absolutePath: string,
@@ -855,7 +1000,11 @@ async function analyzeCFacts(
   fileIndex: (SourceReads & ListedFiles & Partial<Pick<WorkspaceFileIndex, "extractionCache">>) | undefined
 ): Promise<SourceAnalysisResult> {
   const dependencies = await toDependencies(facts, absolutePath, workspaceRoot, strategy, fileIndex);
-  const result: SourceAnalysisResult = { symbols: toSymbols(facts, dependencies), dependencies };
+  // What stands behind the headers takes a look at all files, which only a whole scan can.
+  const program = fileIndex && isWholeScan(fileIndex) ? await programTable(workspaceRoot, strategy, fileIndex) : undefined;
+  const beyond = program ? linksOf(normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)), program) : { dependencies: [], open: [] };
+  const result: SourceAnalysisResult = { symbols: toSymbols(facts, dependencies), dependencies: [...dependencies, ...beyond.dependencies].sort((left, right) => compareText(left.specifier, right.specifier)) };
+  if (beyond.open.length > 0) result.notices = beyond.open.map((subject) => ({ reason: SEVERAL_DEFINE, subject }));
   if (facts.program && PROGRAM_FILE_EXTENSIONS.has(path.extname(absolutePath).toLowerCase())) {
     result.program = facts.program;
   }

@@ -1,6 +1,6 @@
-# Two strangers with a mouse
+# Three strangers with a mouse
 
-_December 31, 2026. What two people who had never seen the one scene met in it, and what was done about it._
+_December 31, 2026. What three who had never seen the one scene met in it, and what was done about it. The first two came in the morning, the third in the afternoon, to the published examples._
 
 Both were fresh agents with no word about the product. Each had a browser window of 1280 by 800 on this repository's own map, a script that moves the mouse, turns the wheel or presses a key and then takes a picture, and seven or eight things to try. They were asked for their first miss at each, not for a judgement. The first came before the mends below, the second after most of them.
 
@@ -25,6 +25,28 @@ Both were fresh agents with no word about the product. Each had a browser window
 ![The second stranger pressed "scripts" and stood in "packages"](pressed-a-name.jpg)
 
 ![After the mends: in packages; in explorer; the day under the pointer; engine on October 14](after.jpg)
+
+## The third, on the published examples
+
+The owner had asked for a subagent "to explore the examples site and look for any unexpected behaviors (will be GPU heavy)", and had walked through it as well: "wind sound being too continuous, big waits for certain functionalities to start…, low resolution renders for a good long while…, difficulty getting into 2D local maps (I don't think I succeeded), and overall demo-like UI elements added atop the experience rather than a coherent UI system like we've had for quite some time". The stranger took 630 pictures in two hours and wrote down 53 things. What the owner had met was among them, and most of the rest had one cause: the scene had bars, cards, a menu, a help and a calendar of its own beside the page's.
+
+| What was met | What it was | Now |
+| --- | --- | --- |
+| Reopened, a map did not open on its board but deep in the file last seen, three of three times; the address in the bar led there too | The page kept what one held and the address said nothing of the scene | A map opens on its board. The address says at every moment where one stands, and **Back** goes back |
+| T3 Code stood still for half a minute after it was opened again, and for 9 to 65 seconds in all | Its graphics were made ready one after another, in the page | 11 to 15 seconds on the same machine until one walks about |
+| Everything blocky for 15 to 25 seconds after each touch, inside a building | Fineness was given back in steps, each after a pause | Back within a second or two; **sharp** and **fast** can be chosen |
+| Two bars of time, two menus, two cards for one file that called the same thing "uses" and a square | Two of everything | One dock, one panel, one story card, one bar of time, one key, one help |
+| Escape, pressed to close the help as it says itself, threw one out of the file, and the help stayed | Two listeners | One Escape, one thing |
+| **2D** in the menu led out of the 2D map, and there was then no way back in | It was the switch for whether one may go down at all | **2D** goes in, **3D** goes out. The switch is in the key, as "Down to functions" |
+| A press on the sign "scripts 35" led to `testkit/fixtures`, two of two times | The sign stood over another ball, which was asked first | A sign is what it names |
+| The button for the next step of a story moved by 63 pixels, and eleven presses hit nothing | Two cards of two makings | It stands still |
+| With **Folders** off, balls stood outside the walls and beams of light in empty air | The free arrangement was wider than the building | It stays within it |
+| Paste a shared view: the panel closed, and nothing else happened | The code said nothing of the scene | It says where one stood, and leads there |
+| Undo in the sound desk took back a hair of the last turn, or nothing | Every move of the mouse was a step | One turn of a slider is one step |
+| Dashed lines and a file's name hung over the board though nothing was touched | A line of the last thing pointed at was never taken away | Lines and names go with what they belong to |
+| On the way the board's names for its parts and the number of files had been lost | The scene had never had them | They are there |
+
+Left as it is: with a sound that is told in three minutes, three quarters of the calendar pass in the first 44 seconds. The later weeks of T3 Code have many more changes, and the time goes to the changes. And a machine under heavy load still shows a coarse picture while it moves.
 
 ## Left as it is
 

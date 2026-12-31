@@ -125,7 +125,6 @@ export const KNOWN_CAUSES: readonly KnownCause[] = [
     cases: [
       "unreadLines.test.ts > C# the compiler reads whole, read whole > in a type's header in each branch of a conditional section",
       "unreadLines.test.ts > C# the compiler reads whole, read whole > in a split section inside another",
-      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a split section inside a section that is not",
       "unreadLines.test.ts > C# the compiler reads whole, read whole > in a lone carriage return before a split section",
       "unreadLines.test.ts > C# the compiler reads whole, read whole > in a symbol the file defines"
     ]

@@ -63,6 +63,12 @@ export interface ScrubberState {
   playing: boolean;
   /** How many steps play passes in a second, for the speed control beside play (2026-10-31). */
   rate: number;
+  /** What the speed control offers instead, where a history is told in so many minutes: each with its words and what it means. */
+  rates?: readonly (readonly [value: number, words: string, title: string])[];
+  /** What each step is called, where that is not its date. */
+  names?: readonly string[];
+  /** What the small line under the date stands for, where it is no commit's hash. */
+  hashTitle?: string;
   authors: { carried: boolean; shown: boolean };
   /** Whether the step panel shows. */
   details: boolean;
@@ -75,6 +81,8 @@ export interface ScrubberState {
 /** What the scrubber tells. */
 export interface ScrubberOptions {
   parent: HTMLElement;
+  /** What a step is called where it is no commit. */
+  unit?: { one: string; many: string };
   /** The thumb is moving: show the step, placed without a tick. */
   onScrub(step: number): void;
   /** The thumb rests at the step, or a key moved to it: show it settled. */
@@ -82,9 +90,9 @@ export interface ScrubberOptions {
   onPlay(playing: boolean): void;
   /** The speed control chose a rate, in steps a second. */
   onRate(rate: number): void;
-  onAuthors(shown: boolean): void;
-  /** Show or hide the step panel. */
-  onDetails(shown: boolean): void;
+  onAuthors?(shown: boolean): void;
+  /** Show or hide the step panel; absent where there is none. */
+  onDetails?(shown: boolean): void;
   onRange(range: HistoryRange | null): void;
   /** A zoom or a pan chose the range the track shows, or the whole (null); play goes on. */
   onView(range: HistoryRange | null): void;
@@ -119,6 +127,7 @@ export const rateWords = (rate: number): string => PLAY_RATES.find(([value]) => 
 
 /** Make the scrubber under its parent, hidden until synced. */
 export function createScrubber(options: ScrubberOptions): Scrubber {
+  const { one, many } = options.unit ?? { one: "commit", many: "commits" }, finds = `Find a ${one} or select a range`;
   const element = document.createElement("section");
   element.className = "history-scrubber";
   element.setAttribute("aria-label", "History");
@@ -129,11 +138,11 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   // its pressed state speaks.
   const play = iconButton("Play", PLAY_ICON);
   play.className = "history-play";
-  const previous = iconButton("Previous commit", '<path d="M15 5l-7 7 7 7"/>');
-  const next = iconButton("Next commit", '<path d="m9 5 7 7-7 7"/>');
+  const previous = iconButton(`Previous ${one}`, '<path d="M15 5l-7 7 7 7"/>');
+  const next = iconButton(`Next ${one}`, '<path d="m9 5 7 7-7 7"/>');
   // The coarse pair outside the fine one: a chevron beside the timeline's filled dot (distinct from |< "jump to start").
-  const previousMark = iconButton("Previous marked commit", '<path d="M17 6l-6 6 6 6"/><circle cx="7" cy="12" r="2.2" fill="currentColor" stroke="none"/>');
-  const nextMark = iconButton("Next marked commit", '<path d="m7 6 6 6-6 6"/><circle cx="17" cy="12" r="2.2" fill="currentColor" stroke="none"/>');
+  const previousMark = iconButton(`Previous marked ${one}`, '<path d="M17 6l-6 6 6 6"/><circle cx="7" cy="12" r="2.2" fill="currentColor" stroke="none"/>');
+  const nextMark = iconButton(`Next marked ${one}`, '<path d="m7 6 6 6-6 6"/><circle cx="17" cy="12" r="2.2" fill="currentColor" stroke="none"/>');
   const playback = document.createElement("div");
   playback.className = "history-playback";
   playback.append(previousMark, previous, play, next, nextMark);
@@ -174,7 +183,11 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   elsewhere.type = "button";
   elsewhere.className = "history-elsewhere";
   elsewhere.hidden = true;
-  lane.append(ticks, thumb, elsewhere);
+  // The step under the pointer is named before one presses.
+  const under = document.createElement("span");
+  under.className = "history-under";
+  under.hidden = true;
+  lane.append(ticks, thumb, elsewhere, under);
   track.append(truncated, lane);
   const ruler = document.createElement("div");
   ruler.className = "history-ruler";
@@ -183,9 +196,9 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   const readout = document.createElement("button");
   readout.type = "button";
   readout.className = "history-readout";
-  readout.setAttribute("aria-label", "Find a commit or select a range");
+  readout.setAttribute("aria-label", finds);
   readout.setAttribute("aria-expanded", "false");
-  readout.title = "Find a commit or select a range";
+  readout.title = finds;
   const date = document.createElement("span");
   date.className = "history-date";
   const hash = document.createElement("code");
@@ -198,15 +211,15 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   finder.className = "history-finder";
   finder.hidden = true;
   finder.setAttribute("role", "dialog");
-  finder.setAttribute("aria-label", "Find a commit or select a range");
+  finder.setAttribute("aria-label", finds);
   const query = document.createElement("input");
   query.type = "search";
-  query.placeholder = "Commit, date or message";
-  query.setAttribute("aria-label", "Find a commit");
+  query.placeholder = options.unit ? "Date or words" : "Commit, date or message";
+  query.setAttribute("aria-label", `Find a ${one}`);
   const rangeActions = document.createElement("div");
   rangeActions.className = "history-range-actions";
-  const startRange = iconButton("Start range at this commit", '<path d="M9 5H5v14h4m3-7h8m-4-4 4 4-4 4"/>');
-  const endRange = iconButton("End range at this commit", '<path d="M15 5h4v14h-4m-3-7H4m4-4-4 4 4 4"/>');
+  const startRange = iconButton(`Start range at this ${one}`, '<path d="M9 5H5v14h4m3-7h8m-4-4 4 4-4 4"/>');
+  const endRange = iconButton(`End range at this ${one}`, '<path d="M15 5h4v14h-4m-3-7H4m4-4-4 4 4 4"/>');
   const rangeLabel = document.createElement("span");
   rangeActions.append(rangeLabel, startRange, endRange);
   const results = document.createElement("div");
@@ -220,6 +233,7 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   details.title = "Show or hide step details";
   details.className = "history-details";
   details.setAttribute("aria-pressed", "true");
+  details.hidden = !options.onDetails;
 
   const authors = iconButton("Authors", AUTHORS_ICON);
   authors.title = "Show or hide commit authors";
@@ -243,7 +257,7 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   };
   function drawResults(): void {
     if (!current) return;
-    rangeLabel.textContent = `${current.range[1] - current.range[0] + 1} of ${current.commits.length} commits`;
+    rangeLabel.textContent = `${current.range[1] - current.range[0] + 1} of ${current.commits.length} ${many}`;
     const matches = findCommits(current.commits, query.value);
     const entries = matches.slice(0, limit).map(step => {
       const commit = current!.commits[step];
@@ -253,7 +267,7 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
       button.dataset.step = String(step);
       const meta = document.createElement("span");
       meta.className = "history-commit-meta";
-      meta.textContent = `${commit.date.slice(0, 10)} · ${commit.id.slice(0, 8)}`;
+      meta.textContent = [commit.date.slice(0, 10), commit.id.slice(0, 8)].filter(Boolean).join(" · ");
       const subject = document.createElement("span");
       subject.textContent = commit.subject;
       button.append(meta, subject);
@@ -261,7 +275,7 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
       return button;
     });
     results.replaceChildren(...entries);
-    if (!matches.length) results.textContent = "No matching commits";
+    if (!matches.length) results.textContent = `No matching ${many}`;
     if (matches.length > limit) {
       const more = document.createElement("button");
       more.type = "button";
@@ -295,16 +309,16 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   entire.addEventListener("click", () => { options.onRange(null); track.focus(); });
   previous.addEventListener("click", () => { if (current) options.onMove(Math.max(0, current.step - 1)); });
   next.addEventListener("click", () => { if (current) options.onMove(Math.min(current.steps, current.step + 1)); });
-  previousMark.addEventListener("click", () => { if (current) options.onMove(nextStop(current.model, current.step, -1)); });
-  nextMark.addEventListener("click", () => { if (current) options.onMove(nextStop(current.model, current.step, 1)); });
+  previousMark.addEventListener("click", () => { if (current) options.onMove(nextStop(current.model.stops, current.step, -1)); });
+  nextMark.addEventListener("click", () => { if (current) options.onMove(nextStop(current.model.stops, current.step, 1)); });
   elsewhere.addEventListener("pointerdown", event => event.stopPropagation());
   // Bringing the step back is a slide of the range alone: a playing history plays on.
   elsewhere.addEventListener("click", () => { if (current) options.onView(slideToHold(current.range, current.step)); });
 
   play.addEventListener("click", () => { if (current) options.onPlay(!current.playing); });
   rate.addEventListener("change", () => { const chosen = Number(rate.value); if (Number.isFinite(chosen) && chosen > 0) options.onRate(chosen); });
-  details.addEventListener("click", () => { if (current) options.onDetails(!current.details); });
-  authors.addEventListener("click", () => { if (current) options.onAuthors(!current.authors.shown); });
+  details.addEventListener("click", () => { if (current) options.onDetails?.(!current.details); });
+  authors.addEventListener("click", () => { if (current) options.onAuthors?.(!current.authors.shown); });
 
   // The view a zoom or a pan works from: the fractional view the last gesture left, while the range is still what it
   // rounded to, so that a trackpad's small turns add up; otherwise the range shown.
@@ -352,8 +366,8 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
     switch (key) {
       case "ArrowLeft": case "ArrowDown": next = Math.max(0, step - 1); break;
       case "ArrowRight": case "ArrowUp": next = Math.min(steps, step + 1); break;
-      case "PageDown": next = nextStop(model, step, -1); break;
-      case "PageUp": next = nextStop(model, step, 1); break;
+      case "PageDown": next = nextStop(model.stops, step, -1); break;
+      case "PageUp": next = nextStop(model.stops, step, 1); break;
       case "Home": next = first; break;
       case "End": next = last; break;
       case "+": case "=": zoomAbout(step, 1 / KEY_ZOOM, model.positions[step]); return true;
@@ -445,6 +459,14 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
     pending = stepUnder(event.clientX);
     if (!frame) frame = requestAnimationFrame(flush);
   });
+  track.addEventListener("pointermove", event => {
+    const step = current && !dragging && !pinch && event.pointerType !== "touch" && current.commits.length ? stepUnder(event.clientX) : null;
+    under.hidden = step === null;
+    if (step === null || !current) return;
+    under.textContent = current.names?.[step] ?? (options.unit ? new Date(current.dates[step]).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : `${current.dates[step].slice(0, 10)} · ${current.commits[step].id.slice(0, 8)}`);
+    under.style.left = `${(current.model.positions[step] ?? 0) * 100}%`;
+  });
+  track.addEventListener("pointerleave", () => { under.hidden = true; });
   const release = (event: PointerEvent): void => {
     touches.delete(event.pointerId);
     if (pinch) {
@@ -475,6 +497,8 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
       mark.className = `history-tick is-${tick.weight}`;
       mark.dataset.step = String(tick.step);
       mark.style.left = `${tick.position * 100}%`;
+      if (tick.tall !== undefined) mark.style.setProperty("--tall", tick.tall.toFixed(3));
+      mark.classList.toggle("is-landmark", tick.landmark === true);
       mark.title = tick.steps === 1 ? `Step ${tick.step}` : `Steps to ${tick.step}, ${tick.steps} of them`;
       return mark;
     }));
@@ -521,6 +545,10 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   /** Show the rate: one of the control's own, or the Tuning's as an option of its own, so that the control never lies. */
   function syncRate(value: number): void {
     const wanted = String(value);
+    if (current?.rates) {
+      const key = JSON.stringify(current.rates); if (rate.dataset.offers !== key) { rate.dataset.offers = key; rate.title = "How long all of it takes"; rate.setAttribute("aria-label", "How long all of it takes"); rate.replaceChildren(...current.rates.map(([own, words, title]) => { const option = document.createElement("option"); option.value = String(own); option.textContent = words; option.title = title; return option; })); }
+      rate.hidden = current.rates.length < 2; if (rate.value !== wanted) rate.value = wanted; return;
+    }
     if (![...rate.options].some(option => option.value === wanted)) {
       const option = document.createElement("option");
       option.value = wanted;
@@ -556,7 +584,7 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
       if (!outside) thumb.style.left = `${(state.model.positions[state.step] ?? 0) * 100}%`;
       elsewhere.hidden = outside === null;
       elsewhere.classList.toggle("is-after", outside === "after");
-      const elsewhereWords = `Show the current commit, ${state.date}`;
+      const elsewhereWords = `Show the current ${one}, ${state.date}`;
       elsewhere.setAttribute("aria-label", elsewhereWords);
       elsewhere.title = elsewhereWords;
       truncated.hidden = state.truncated === null;
@@ -564,20 +592,20 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
       track.classList.toggle("is-truncated", state.truncated !== null);
       ruler.classList.toggle("is-truncated", state.truncated !== null);
       date.textContent = state.date;
-      hash.textContent = state.hash;
+      hash.textContent = state.hash; hash.title = state.hashTitle ?? "";
       // The step buttons pass the range's ends, sliding it to hold the step, and stop only at the history's.
       previous.disabled = previousMark.disabled = state.step <= 0;
       next.disabled = nextMark.disabled = state.step >= state.steps;
       play.disabled = state.range[0] === state.range[1];
       readout.disabled = state.commits.length === 0;
       entire.hidden = state.range[0] === 0 && state.range[1] === state.steps;
-      entire.title = `Show all ${state.commits.length} commits`;
+      entire.title = `Show all ${state.commits.length} ${many}`;
       if (!finder.hidden) drawResults();
       notice.hidden = state.notice === null;
       notice.textContent = state.notice ?? "";
       play.classList.toggle("is-playing", state.playing);
       play.setAttribute("aria-label", state.playing ? "Pause" : "Play");
-      play.title = state.playing ? "Pause" : state.model.plays === "stops" ? "Play, one marked commit after another" : "Play, one step after another";
+      play.title = state.playing ? "Pause" : state.model.plays ? `Play, one marked ${one} after another` : "Play, one step after another";
       play.querySelector("svg")!.innerHTML = state.playing ? PAUSE_ICON : PLAY_ICON;
       syncRate(state.rate);
       details.setAttribute("aria-pressed", String(state.details));

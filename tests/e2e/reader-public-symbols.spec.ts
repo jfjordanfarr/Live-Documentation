@@ -51,7 +51,7 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
     "LocationQueryLike",
     "WebSurfaceLocationLike", "WebSurfaceOptions", "encodeViewCode", "readCompressedPayload",
     "isValidCompressedSnapshot", "parseHashParams", "hasExplorerParams", "readLocationParam",
-    "extractCompressedFromInput", "mergeExplorerSearchParams", "isShareableWebSurface"
+    "beyondCode", "extractCompressedFromInput", "mergeExplorerSearchParams", "isShareableWebSurface"
   ];
   const bareReExports = ["MAX_VIEW_STATE_CHARACTERS", "unpacksWithin"];
   const entries = body.locator(".reader-symbol-entry[data-reader-symbol]");

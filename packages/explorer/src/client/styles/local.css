@@ -1659,7 +1659,7 @@ html[data-ground="light"] .directory-conduit {
     justify-content: center;
     box-shadow: 0 2px 10px rgba(var(--ground-shade-rgb), 0.28);
 }
-body.local-map-active .local-help-btn {
+body:is(.local-map-active, .scene-on) .local-help-btn {
     display: inline-flex;
 }
 body.knowledge-center-open .local-help-btn,
@@ -1698,7 +1698,7 @@ body.knowledge-center-open .local-help {
     color: var(--text-muted);
     z-index: 107;
 }
-body.local-map-active .local-help.on {
+body:is(.local-map-active, .scene-on) .local-help.on {
     display: block;
 }
 .local-help h3 {
@@ -1830,3 +1830,5 @@ body.local-map-active .local-help.on {
     .local-help-btn,
     .local-help { display: none !important; }
 }
+/* While the World Map only lies round a system's own map, its ground is no place to press. */
+#view-world.lies-round .empty-board-add-lot { visibility: hidden; }

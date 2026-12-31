@@ -256,7 +256,7 @@ describe("whether a file was read", () => {
     expect(unsupportedReason(said("Cargo.toml", "implementation"))).toBeNull();
     expect(unsupportedReason(said("assets/logo.png", "asset"))).toBeNull();
     expect(unsupportedReason(said(".github/workflows/ci.yml", "unsupported"))).toBe("Live Documentation cannot read .yml files yet.");
-    expect(unsupportedReason(said("Install/Scripts/01.00.00.SqlDataProvider", "unsupported"))).toBe("Live Documentation cannot read .sqldataprovider files yet.");
+    expect(unsupportedReason(said("Install/Reports/01.00.00.Rdlc", "unsupported"))).toBe("Live Documentation cannot read .rdlc files yet.");
     expect(unsupportedReason(said(".gitattributes", "unsupported"))).toBe("Live Documentation cannot read files named .gitattributes yet.");
     expect(unsupportedReason(said("LICENSE", "unsupported"))).toBe("Live Documentation cannot read files named LICENSE yet.");
     expect(unsupportedReason(undefined)).toBeNull();

@@ -24,7 +24,7 @@ interface ParsedArgs {
   configPath?: string;
   every?: number;
   since?: string;
-  step: "commit" | "day" | "week" | "tag";
+  step: "commit" | "day" | "week" | "month" | "tag";
   jobs?: number;
   keepIndex: boolean;
   authors: boolean;
@@ -110,6 +110,8 @@ function samplingOf(args: ParsedArgs): Sampling {
       return { rule: "daily", ...since };
     case "week":
       return { rule: "weekly", ...since };
+    case "month":
+      return { rule: "monthly", ...since };
     case "tag":
       return { rule: "tags", ...since };
   }
@@ -162,8 +164,8 @@ function parseArgs(argv: string[]): ParsedArgs {
       }
       case "--step": {
         const value = optionValue(argv, ++index, current);
-        if (value !== "commit" && value !== "day" && value !== "week" && value !== "tag") {
-          throw new UsageError("--step takes commit, day, week or tag.");
+        if (value !== "commit" && value !== "day" && value !== "week" && value !== "month" && value !== "tag") {
+          throw new UsageError("--step takes commit, day, week, month or tag.");
         }
         parsed.step = value;
         break;
@@ -227,7 +229,7 @@ function usage(): string {
     `                       directory up, that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --config <file>      The configuration applied to every commit (default: the workspace's\n` +
     `                       .live-documentation.config.json as it stands, or the shipped defaults).\n` +
-    `  --step <unit>        commit (default), day, week or tag: which commits are regenerated.\n` +
+    `  --step <unit>        commit (default), day, week, month or tag: which commits are regenerated.\n` +
     `  --every <n>          Every n-th commit, with --step commit.\n` +
     `  --since <date>       Only commits on or after the date.\n` +
     `  --jobs <n>           Commits regenerated at once, a worker each (default: as many as half the\n` +

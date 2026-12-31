@@ -17,6 +17,8 @@ export interface StoryPlace { story: ToldStory; at: number }
 export interface StoryHost {
   /** Press what a step is about, with nothing where it is about a whole way at once. `before` are the steps already told, or that whole way, so that it can stay drawn; `still` is false once another step was asked. */
   stand(thing: Held | null, before: readonly Held[], still: () => boolean): Promise<void>;
+  /** Whether the page can go to the day a step names, so that a step about nothing but its day is gone to as well. */
+  dated(): boolean;
   /** Open what a step about a whole way counts: the files of it, all in one picture. */
   open(): void;
   /** What is shown now, as one text: when it is no longer what the step left, the listener has gone their own way. */
@@ -46,6 +48,11 @@ export function thingOfStep({ held }: Pick<ToldStep, "held">): Held | undefined 
   return parsed?.ok ? parsed.value : undefined;
 }
 
+/** What a step says, apart into its words and what its author set as code, `like this`. */
+export function saidParts(words: string): { text: string; code: boolean }[] {
+  return words.split(/`([^`]+)`/u).map((text, i) => ({ text, code: i % 2 === 1 })).filter(({ text }) => text);
+}
+
 /** Stand the card in the page, hidden until a story begins. */
 export function createStoryTeller(parent: HTMLElement, host: StoryHost, signal?: AbortSignal): StoryTeller {
   const card = document.createElement("section"), head = document.createElement("div"), title = document.createElement("h2"), when = document.createElement("div");
@@ -73,7 +80,7 @@ export function createStoryTeller(parent: HTMLElement, host: StoryHost, signal?:
     when.textContent = step.when ?? ""; when.hidden = !step.when;
     // An address may go on in the next line, but only where it has a joint.
     const files = step.all ? /\d+ files/u.exec(step.words) : null, before = files ? step.words.slice(0, files.index) : step.words;
-    words.replaceChildren(...before.split(/(?<=[/.:])(?=[^\s/])/u).flatMap((part, i) => i ? [document.createElement("wbr"), part] : [part]));
+    words.replaceChildren(...saidParts(before).flatMap(({ text, code }) => { const parts = text.split(/(?<=\S[/.:])(?=[^\s/])/u).flatMap((part, i) => i ? [document.createElement("wbr"), part] : [part]); if (!code) return parts; const own = document.createElement("code"); own.append(...parts); return [own]; }));
     if (files) { whole.textContent = files[0]; words.append(whole, step.words.slice(files.index + files[0].length)); }
     fault.textContent = step.fault ?? ""; fault.hidden = !step.fault;
     way.max = String(last); way.value = String(place.at + 1);
@@ -95,7 +102,7 @@ export function createStoryTeller(parent: HTMLElement, host: StoryHost, signal?:
     place = to; stood = null;
     draw();
     const thing = thingOfStep(step), before = step.all?.map(held => ({ held })) ?? story.steps.slice(0, at);
-    if (thing || step.all) await host.stand(thing ?? null, before.map(thingOfStep).filter(each => each !== undefined), still);
+    if (thing || step.all || step.when && host.dated()) await host.stand(thing ?? null, before.map(thingOfStep).filter(each => each !== undefined), still);
     if (!still()) return;
     stood = host.shown();
     look();

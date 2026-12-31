@@ -32,6 +32,8 @@ export interface FrameConfig {
   counts: () => string;
   /** Optional World Map board sky toggle shown inside Appearance whenever a boarded World Map is active. */
   worldTheme?: { isDark: () => boolean; toggle: () => void };
+  /** Whether the one scene is shown: it has the board's light and its book at every height, and a key of its own. */
+  inScene?: () => boolean;
   onWorld: () => void;
   onDirectory: (path: string) => void;
   onFile: (path: string) => void;
@@ -95,7 +97,6 @@ export function createFrame(config: FrameConfig): Frame {
   let shownSignature = "";
   let outward: Crumb | null = null;
   let activeKeyTrigger: HTMLButtonElement = config.keyButton;
-  let boardBookEl: HTMLButtonElement | null = null;
 
   const strip = config.keyButton.closest<HTMLElement>(".perspective-controls");
 
@@ -189,9 +190,10 @@ export function createFrame(config: FrameConfig): Frame {
   });
 
   const syncKeySections = (onLocalMap: boolean, hasWorldDock = config.view() === "world" && config.hasBoard): void => {
-    if (keyDisplaySection) keyDisplaySection.hidden = !onLocalMap;
-    if (keyLegendSection) keyLegendSection.hidden = !onLocalMap;
-    const showWorldTheme = hasWorldDock && Boolean(config.worldTheme);
+    const scene = Boolean(config.inScene?.());
+    if (keyDisplaySection) keyDisplaySection.hidden = !onLocalMap && !scene;
+    if (keyLegendSection) keyLegendSection.hidden = !onLocalMap && !scene;
+    const showWorldTheme = (hasWorldDock || Boolean(config.inScene?.())) && Boolean(config.worldTheme);
     if (worldThemeRow) worldThemeRow.hidden = !showWorldTheme;
     if (showWorldTheme && worldThemeToggle && config.worldTheme) {
       const dark = config.worldTheme.isDark();
@@ -221,15 +223,13 @@ export function createFrame(config: FrameConfig): Frame {
 
   const syncBoardSlot = (): void => {
     if (!boardSlot) return;
-    const showingWorld = (config.crumbView ?? config.view)() === "world";
-    boardSlot.hidden = !showingWorld || !boardBookEl;
+    const showingWorld = (config.crumbView ?? config.view)() === "world" || Boolean(config.inScene?.());
+    boardSlot.hidden = !showingWorld || boardSlot.childElementCount === 0;
   };
 
   const setBoardBook = (button: HTMLButtonElement | null, ...beside: readonly HTMLElement[]): void => {
-    boardBookEl = button;
     if (boardSlot) {
-      if (button) boardSlot.replaceChildren(button, ...beside);
-      else boardSlot.replaceChildren();
+      boardSlot.replaceChildren(...button ? [button] : [], ...beside);
       syncBoardSlot();
     }
   };
@@ -304,19 +304,21 @@ export function createFrame(config: FrameConfig): Frame {
   // Escape closes the innermost open shell popover and returns focus to the button that opened it.
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
+    // Whoever listens in the same place hears that the key was answered, and leaves nothing on it.
+    const answered = (): void => { event.preventDefault(); event.stopPropagation(); };
     if (moreMenu && !moreMenu.hidden) {
       setMoreOpen(false, true);
-      event.stopPropagation();
+      answered();
       return;
     }
     if (!sheet.hidden) {
       setOpen(sheet, config.tuningButton, false, true);
-      event.stopPropagation();
+      answered();
       return;
     }
     if (!key.hidden) {
       setOpen(key, activeKeyTrigger, false, true);
-      event.stopPropagation();
+      answered();
     }
   }, true);
 

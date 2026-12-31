@@ -170,6 +170,18 @@
           <span class="frame-key-toggle-label">Dark board <kbd class="frame-key-kbd">D</kbd></span>
           <button id="frame-world-theme-toggle" type="button" class="frame-switch" role="switch" aria-checked="false" aria-label="Dark board" aria-keyshortcuts="D" title="Dark board (D)"></button>
         </div>
+        <label id="scene-wish-row" class="tuning-slider" hidden>
+          <span>Picture</span>
+          <select id="scene-wish">
+            <option value="auto" selected>As fine as it goes smoothly</option>
+            <option value="sharp">Always sharp</option>
+            <option value="fast">Always smooth</option>
+          </select>
+        </label>
+        <div id="scene-below-row" class="frame-key-toggle-row" hidden title="Going up to a file opens the 2D map of its functions">
+          <span class="frame-key-toggle-label">Down to functions</span>
+          <button id="scene-below" type="button" class="frame-switch" role="switch" aria-checked="true" aria-label="Down to functions"></button>
+        </div>
       </section>
 
       <fieldset id="frame-key-display" class="frame-key-section frame-key-fieldset sidebar-section">
@@ -231,12 +243,15 @@
             <div id="local-legend-kinds" class="legend-row legend-row--kinds" role="listitem" title="Colour: the kind of file a cell stands for. A cell says its file's name on hover." aria-description="Colour: the kind of file a cell stands for. A cell says its file's name on hover."></div>
           </div>
           <div id="spatial-legend" role="list" aria-label="3D map encodings"></div>
+          <div id="scene-legend" role="list" aria-label="What the scene draws" hidden></div>
         </div>
       </section>
     </div>
 
     <!-- Tuning sheet popover: authored directly in place, opened from the bottom dock -->
     <div id="frame-sheet" class="frame-popover frame-sheet" role="dialog" aria-label="Tuning" hidden>
+      <!-- The desk at which one tunes what the scene lets hear; it stands in for the maps' own settings while the scene is shown. -->
+      <div id="scene-desk" class="scene-desk"></div>
       <div class="tuning-content">
         <!-- Reset to defaults: the World Map's Reset layout glyph, a toggle pressed while a second press can take the reset back. -->
         <div class="tuning-head">

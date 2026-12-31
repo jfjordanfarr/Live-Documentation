@@ -49,6 +49,7 @@ import { writeClipboard } from "./copy/clipboard";
 import { focusQuietly } from "./dom";
 import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGroup } from "./large-folder-warning";
 import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
+import { mountHostedBlankCopyBar, resolveBlankScannerHref } from "./panels/sources-view";
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import type { SceneBegin } from "./scene/in-explorer";
 import type { Arrival } from "./scene/scan-here";
@@ -61,6 +62,7 @@ import {
   READ_ONLY_SHARE_ATTR,
   readEmbeddedHistory,
   SCAN_META_ELEMENT_ID,
+  SCENE_ELEMENT_ID,
   serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
   STORED_SCAN_ELEMENT_ID,
@@ -1443,6 +1445,7 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
     const metaEl = pristineRoot.querySelector(`#${SCAN_META_ELEMENT_ID}`);
     const historyEl = pristineRoot.querySelector(`#${HISTORY_ELEMENT_ID}`);
     const historyHeadEl = pristineRoot.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`);
+    const sceneEl = pristineRoot.querySelector(`#${SCENE_ELEMENT_ID}`);
     const bundledDocsEl = pristineRoot.querySelector(`#${BUNDLED_DOCS_ELEMENT_ID}`);
     const workerEl = pristineRoot.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`);
     const titleEl = pristineRoot.querySelector("title");
@@ -1460,6 +1463,7 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
     const historyBlocksBytes =
       utf8Bytes(historyEl?.outerHTML ?? "")
       + utf8Bytes(historyHeadEl?.outerHTML ?? "")
+      + utf8Bytes(sceneEl?.outerHTML ?? "")
       + utf8Bytes(bundledDocsEl?.outerHTML ?? "");
     let stripForShareBytes = utf8Bytes(workerEl?.outerHTML ?? "");
     for (const node of pristineRoot.querySelectorAll("script[data-grammar]")) {
@@ -4097,6 +4101,12 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const folderLabel = payload.meta.folderName || "Scanned folder";
 
     if (readOnly) {
+      // On a website that keeps an empty scanner beside its maps, this one offers it: to be opened there, or taken home.
+      const scanner = window.location.protocol.startsWith("http") ? resolveBlankScannerHref(payload.meta.blankScannerHref, window.location.href, window.location.origin) : undefined;
+      if (scanner) {
+        mountHostedBlankCopyBar(slot, scanner);
+        return;
+      }
       const provenanceChip = el(
         "div",
         {

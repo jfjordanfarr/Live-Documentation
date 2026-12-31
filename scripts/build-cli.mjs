@@ -10,6 +10,7 @@
  * `@vscode/tree-sitter-wasm` are verified absent from the compiled CLI bundle.
  */
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { createRequire, isBuiltin } from "node:module";
@@ -87,6 +88,36 @@ function assertCleanBundle(metafile) {
   }
 }
 
+/** What stands in the bundle where the digests of {@link nameReadingCode} go. */
+const READING_CODE_SEATS = { summary: "summary-code-goes-here".padEnd(64, "."), sequence: "sequence-code-goes-here".padEnd(64, ".") };
+
+/**
+ * Writes into the bundle which code reads a folder (`bundledReadingCode` of `cliBundle.ts`): a digest of the files of the
+ * three packages that do, by the rule the checkout itself goes by, of the packages of others that came along, and of the
+ * grammars. The Explorer and the commands' own words are in the bundle and not in the digest.
+ */
+async function nameReadingCode(outfile, inputs, assetsDir) {
+  const { keysTheLens, readsSummaries } = requireFromHere("../packages/generator/dist/history/generatorIdentity.js");
+  const others = inputs.filter((input) => input.includes("node_modules/"));
+  const grammarsDir = path.join(assetsDir, "grammars");
+  const grammars = (await fs.readdir(grammarsDir)).sort().map((name) => path.join(grammarsDir, name));
+  let text = await fs.readFile(outfile, "utf8");
+  for (const [part, counts] of [["summary", keysTheLens], ["sequence", readsSummaries]]) {
+    const hash = createHash("sha256");
+    for (const file of [...inputs.filter((input) => counts(input)), ...others].sort()) {
+      hash.update(`${file}\0`).update(await fs.readFile(path.resolve(repoRoot, file)));
+    }
+    for (const file of grammars) {
+      hash.update(`${path.basename(file)}\0`).update(await fs.readFile(file));
+    }
+    if (text.split(READING_CODE_SEATS[part]).length !== 2) {
+      throw new Error(`The bundle has not exactly one seat for the digest of its ${part} code.`);
+    }
+    text = text.replace(READING_CODE_SEATS[part], hash.digest("hex"));
+  }
+  await fs.writeFile(outfile, text);
+}
+
 /** Compiles `entry` into `outfile` (`0o755`) and copies pre-built `assets/` beside it. */
 export async function buildCliBinary(options = {}) {
   const entry = options.entry ?? CLI_ENTRY;
@@ -141,7 +172,8 @@ export async function buildCliBinary(options = {}) {
     plugins: [webTreeSitterCjsPlugin],
     define: {
       __LIVE_DOCS_CLI_BUNDLE__: "true",
-      __LIVE_DOCS_PACKAGE_VERSIONS__: JSON.stringify(packageVersions)
+      __LIVE_DOCS_PACKAGE_VERSIONS__: JSON.stringify(packageVersions),
+      __LIVE_DOCS_READING_CODE__: JSON.stringify(READING_CODE_SEATS)
     },
     tsconfig: path.join(repoRoot, "tsconfig.base.json"),
     external: CLI_EXTERNAL,
@@ -149,6 +181,7 @@ export async function buildCliBinary(options = {}) {
   });
 
   assertCleanBundle(result.metafile);
+  await nameReadingCode(outfile, Object.keys(result.metafile.inputs), sourceAssetsDir);
   await fs.rm(`${outfile}.map`, { force: true });
   await fs.chmod(outfile, 0o755);
 

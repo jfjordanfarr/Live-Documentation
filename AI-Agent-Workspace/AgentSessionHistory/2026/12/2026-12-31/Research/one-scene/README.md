@@ -2,7 +2,7 @@
 
 December 31, 2026. The trial of [December 30](../../../2026-12-30/Research/zoom-in/README.md) went from the World Map into one building. This is the same scene with many buildings, each with a history and a voice of its own, on two repositories it was not made for: all of our own, and T3 Code (`github.com/pingdotgg/t3code`), which the owner chose as "a tough scan (lots of files; big repo) to verify our work against (and our extremes against)".
 
-The scene itself is no longer a trial file. It stands in the product's source, [`packages/explorer/src/client/scene/`](../../../../../../../packages/explorer/src/client/scene/), behind a button of the Explorer. [What it is and what is open](../../../../../../../docs/architecture/one-scene.md) is in its specification; here is what was measured on the way. [`make.mts`](make.mts) puts a page of its own together from it.
+The scene itself is no longer a trial file. It stands in the product's source, [`packages/explorer/src/client/scene/`](../../../../../../../packages/explorer/src/client/scene/), behind a button of the Explorer. [What it is and what is open](../../../../../../../docs/architecture/one-scene.md) is in its specification; here is what was measured on the way. [`make.mts`](make.mts) puts a page of its own together from it. That page went in the afternoon, when the scene began to use the Explorer's own bars: the script and `page.html` need a checkout of `0118d7c14` or before.
 
 ## What T3 Code found out about us
 

@@ -20,12 +20,15 @@ import type { LiveDocumentationConfig } from "@live-documentation/engine/config/
 import { addressOfRow, formatAddress, type AddressFile } from "@live-documentation/engine/live-docs/address";
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { HISTORY_DIRECTORY, HISTORY_FILE, type CommitInfo } from "@live-documentation/engine/live-docs/history/format";
+import { folderMovesOf, pathInTheEnd } from "@live-documentation/engine/live-docs/history/lineage";
 import { openNodeHistoryPack, type OpenNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
 import { changesBetween, entryMarked, fileOfShape, graphOfShape, linksBetween, rowAtMoment, rowsOfFile, stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
-import type { RowLink, Rows, RowSymbol } from "@live-documentation/engine/live-docs/history/rows";
-import { timelineOfReader, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
+import type { FileRows, RowLink, Rows, RowSymbol } from "@live-documentation/engine/live-docs/history/rows";
+import { changeAt, commitCount, timelineOfReader, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
+import { landmarksOf, sizeReferenceOf, Stirring, stirOf } from "@live-documentation/engine/live-docs/history/stir";
 import { sectionsOfDescription } from "@live-documentation/engine/live-docs/history/summary";
 import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-docs/history/words";
+import { askedFor, namedThen } from "@live-documentation/engine/live-docs/packageNames";
 import { reachability } from "@live-documentation/engine/live-docs/pathfind";
 import { realPathWithin } from "@live-documentation/engine/tooling/nodeHost";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
@@ -392,6 +395,46 @@ export async function emitBetween(reader: HistoryPackReader, from: number, to: n
   list("Affected neighbours", changes.affectedNeighbours, "file");
 }
 
+/**
+ * The landmarks of the history: its first step and its largest, by how much moved on the map (`stir.ts`), as the Explorer's bar
+ * of time marks them. `under` asks for those of one folder or file, wherever that stood before its folders got their names of today.
+ */
+export async function emitLandmarks(reader: HistoryPackReader, under: string | undefined, json: boolean): Promise<void> {
+  await reader.ensureAllShapeChunks();
+  const line = timelineOfReader(reader), steps = commitCount(line), moves = folderMovesOf(line);
+  const last = await reader.shapeAt(reader.stepCount), first = await reader.shapeAt(0);
+  const within = (codePath: string, step: number): boolean => under === undefined || under === "." || [codePath, pathInTheEnd(moves, codePath, step)].some((at) => at === under || at.startsWith(`${under}/`));
+  const walk = new Stirring(first, sizeReferenceOf(last.files.values()));
+  const there = new Set([...first.files.keys()].filter((codePath) => within(codePath, 0)));
+  const some = (much: ReadonlyMap<string, number>, step: number, gone: readonly string[] = []): number => {
+    const dead = new Set(gone);
+    return stirOf([...much].flatMap(([codePath, each]) => within(codePath, dead.has(codePath) ? step - 1 : step) ? [each] : []), there.size);
+  };
+  const much = [some(walk.begin(first.edges), 0)], counts = [{ created: there.size, deleted: 0, renamed: 0, edited: 0 }];
+  for (let step = 1; step < steps; step += 1) {
+    const change = changeAt(line, step), created = change.born.filter(([codePath]) => within(codePath, step)), deleted = change.dead.filter((codePath) => within(codePath, step - 1)), renamed = change.renamed.filter(([, to]) => within(to, step));
+    for (const codePath of deleted) there.delete(codePath);
+    for (const [from] of change.renamed) there.delete(from);
+    for (const [, to] of renamed) there.add(to);
+    for (const [codePath] of created) there.add(codePath);
+    much.push(some(walk.by(change), step, change.dead));
+    counts.push({ created: created.length, deleted: deleted.length, renamed: renamed.length, edited: change.modified.filter((codePath) => within(codePath, step)).length });
+  }
+  if (under !== undefined && much.every((each) => each === 0)) throw new HistoryRefusal(`Nothing in this history lay under ${under}.`);
+  // A folder that came later begins on the day it came.
+  const begun = much.findIndex((each) => each > 0), found = landmarksOf(much.slice(begun)).map((step) => step + begun);
+  if (json) {
+    console.log(stringifyTerminalSafeJson({ kind: "landmarks", answeredFrom: "shape", ...(under === undefined ? {} : { under }), steps, landmarks: found.map((step) => ({ step, commit: reader.commits[step], much: Number(much[step].toFixed(3)), ...counts[step] })) }));
+    return;
+  }
+  console.log(`${under === undefined ? "Landmarks" : `Landmarks of ${clean(under)}`}: where it begins and its largest steps, ${found.length} of ${steps} (${samplingWords(reader)}).`);
+  for (const step of found) {
+    const commit = reader.commits[step], { created, deleted, renamed, edited } = counts[step];
+    console.log(`  ${day(commit)}  ${commit.id.slice(0, 8)}  ${much[step].toFixed(1).padStart(6)}  +${created} -${deleted} >${renamed} ~${edited}  ${clean(commit.subject)}`);
+  }
+  console.log("The number says how much moved on the map; + created, - deleted, > renamed, ~ edited.");
+}
+
 function where(reader: HistoryPackReader, step: number, commit: CommitInfo): string {
   return `${commit.id.slice(0, 8)} (${day(commit)}, step ${step} of ${reader.stepCount})`;
 }
@@ -402,11 +445,48 @@ function day(commit: CommitInfo): string {
 
 function samplingWords(reader: HistoryPackReader): string {
   const { rule, n, since } = reader.head.source.sampling;
-  const words = { "every-commit": "every commit", "every-nth": `one commit in ${n}`, daily: "the last commit of each day", weekly: "the last commit of each week", tags: "at its tags" }[rule];
+  const words = { "every-commit": "every commit", "every-nth": `one commit in ${n}`, daily: "the last commit of each day", weekly: "the last commit of each week", monthly: "the last commit of each month", tags: "at its tags" }[rule];
   return since ? `${words} since ${since}` : words;
 }
 
 /** A count with its noun, the plural given where adding an s does not make it ("directories"). */
 export function count(n: number, noun: string, plural = `${noun}s`): string {
   return `${n} ${n === 1 ? noun : plural}`;
+}
+
+/**
+ * What the manifests ask for, step by step: the packages that came, those that left and those that are asked for at another
+ * version, in the whole scan or under a folder or file by any name it had. What came along with another package stands only
+ * in lock files, which no history holds; `pack --scene` reads those.
+ */
+export async function emitPackages(reader: HistoryPackReader, under: string | undefined, json: boolean): Promise<void> {
+  await reader.ensureAllShapeChunks();
+  const line = timelineOfReader(reader), moves = folderMovesOf(line), inside = under === undefined || under === "." ? undefined : under;
+  const within = (codePath: string, step: number): boolean => inside === undefined || [codePath, pathInTheEnd(moves, codePath, step)].some((at) => at === inside || at.startsWith(`${inside}/`));
+  type Turn = { name: string; from: string; to: string };
+  const told: { step: number; all: number; came: { name: string; version: string }[]; left: string[]; other: Turn[] }[] = [];
+  let before = new Map<string, string>();
+  for (let step = 0; step < commitCount(line); step += 1) {
+    const now = askedFor([...await reader.rowsAt(step)].flatMap(([codePath, rows]) => within(codePath, step) ? [[codePath, namedThen(rows as FileRows)] as const] : []));
+    const came = [...now].filter(([name]) => !before.has(name)).map(([name, version]) => ({ name, version })), left = [...before.keys()].filter((name) => !now.has(name)).sort();
+    const other = [...now].flatMap(([name, to]): Turn[] => { const from = before.get(name); return from === undefined || from === to ? [] : [{ name, from, to }]; });
+    came.sort((a, b) => a.name < b.name ? -1 : 1); other.sort((a, b) => a.name < b.name ? -1 : 1);
+    if (came.length + left.length + other.length) told.push({ step, all: now.size, came, left, other });
+    before = now;
+  }
+  if (!told.length) throw new HistoryRefusal(`No manifest in this history asked for a package${inside === undefined ? "" : ` under ${inside}`}.`);
+  if (json) {
+    console.log(stringifyTerminalSafeJson({ kind: "packages", answeredFrom: "rows", ...(inside === undefined ? {} : { under: inside }), steps: commitCount(line), changes: told.map(({ step, ...rest }) => ({ step, commit: reader.commits[step], ...rest })) }));
+    return;
+  }
+  console.log(`${inside === undefined ? "Packages" : `Packages under ${clean(inside)}`}: what the manifests ask for, on the ${told.length} of ${commitCount(line)} steps on which that changed (${samplingWords(reader)}).`);
+  const say = (words: readonly string[]): string => words.map(clean).join(", ");
+  for (const { step, all, came, left, other } of told) {
+    const commit = reader.commits[step];
+    console.log(`  ${day(commit)}  ${commit.id.slice(0, 8)}  ${String(all).padStart(4)} in all  ${clean(commit.subject)}`);
+    if (came.length) console.log(`      + ${say(came.map(({ name, version }) => version ? `${name} ${version}` : name))}`);
+    if (left.length) console.log(`      - ${say(left)}`);
+    if (other.length) console.log(`      ~ ${say(other.map(({ name, from, to }) => `${name} ${from || "any"} -> ${to || "any"}`))}`);
+  }
+  console.log("+ came, - left, ~ is asked for at another version.");
 }

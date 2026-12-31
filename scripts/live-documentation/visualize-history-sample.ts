@@ -29,7 +29,7 @@ import { generateLiveDocs } from "@live-documentation/generator/generator";
 import { boardOf } from "../../packages/explorer/src/client/scene/one-folder";
 import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { computeHistory } from "../../packages/generator/src/history/computeHistory";
-import { buildRepository, COLLISION_CONFIG, COLLISION_SCRIPT, GROWTH_CONFIG, GROWTH_SCRIPT, SCRIPT, SCRIPTED_CONFIG, VEIL_CONFIG, veilScript, type ScriptedCommit } from "../../tests/integration/live-docs/scripted-repository";
+import { buildRepository, COLLISION_CONFIG, COLLISION_SCRIPT, GROWTH_CONFIG, GROWTH_SCRIPT, PACKAGES_CONFIG, PACKAGES_SCRIPT, SCRIPT, SCRIPTED_CONFIG, VEIL_CONFIG, veilScript, type ScriptedCommit } from "../../tests/integration/live-docs/scripted-repository";
 import { optionValue, runCommand, UsageError } from "./cli";
 import { buildScene } from "./sceneBuild";
 
@@ -44,6 +44,8 @@ interface CliOptions {
     growthOutputDir?: string;
     /** A history whose 3D picture veils, past the files it draws within skins, `DRAWN_FILES` (2026-11-11). */
     veilOutputDir?: string;
+    /** A program whose packages come, go and bring others along, with its lock file beside its manifest. */
+    packagesOutputDir?: string;
 }
 
 function parseArgs(args: string[]): CliOptions {
@@ -62,6 +64,8 @@ function parseArgs(args: string[]): CliOptions {
             options.growthOutputDir = optionValue(args, ++i, arg);
         } else if (arg === "--veil-output") {
             options.veilOutputDir = optionValue(args, ++i, arg);
+        } else if (arg === "--packages-output") {
+            options.packagesOutputDir = optionValue(args, ++i, arg);
         } else if (arg === "--window") {
             const count = Number(optionValue(args, ++i, arg));
             if (!Number.isInteger(count) || count < 1) {
@@ -92,6 +96,7 @@ function usage(): string {
         "  --collision-output <dir>    A rename onto a deleted file's path.",
         "  --growth-output <dir>       A history growing to sixty-five documents.",
         "  --veil-output <dir>         A picture large enough to veil.",
+        "  --packages-output <dir>     A program whose packages come and go.",
         "  -h, --help                  Print this help."
     ].join("\n");
 }
@@ -124,7 +129,7 @@ async function buildSample(
         await generateLiveDocs({ workspaceRoot: repository, config, logger: quiet });
         const logger = { log: () => undefined, error: (message: string) => console.error(message) };
         for (const output of outputs) {
-            const built = await buildStaticExplorer({ workspaceRoot: repository, outputDir: path.resolve(output.dir), config, history: output.history, prebuiltAssets, logger, ...(output.scene ? { prepareScene: async copy => buildScene({ graph: copy.graph, board: boardOf("history"), history: await copy.history!.read(), git: repository }) } : {}) });
+            const built = await buildStaticExplorer({ workspaceRoot: repository, outputDir: path.resolve(output.dir), config, history: output.history, prebuiltAssets, logger, ...(output.scene ? { prepareScene: async copy => buildScene({ graph: copy.graph, board: boardOf("history"), folder: repository, history: await copy.history!.read(), git: repository }) } : {}) });
             console.log(`Built ${output.label}: ${commits.length} commits, ${run.head.commits - 1} steps, ${built.stats.historyCommits ?? 0} carried, ${built.stats.fileCount} files today, at ${path.resolve(output.dir)}`);
         }
     } finally {
@@ -154,6 +159,9 @@ async function main(): Promise<void> {
         if (options.veilOutputDir) {
             // Sized from the product's own budget of files drawn within skins, so that it veils whatever that becomes.
             tasks.push(buildSample(veilScript(DRAWN_FILES), VEIL_CONFIG, [{ dir: options.veilOutputDir, history: { rule: "all" } as const, label: "the picture that veils" }], assets, jobs));
+        }
+        if (options.packagesOutputDir) {
+            tasks.push(buildSample(PACKAGES_SCRIPT, PACKAGES_CONFIG, [{ dir: options.packagesOutputDir, history: { rule: "all" } as const, label: "the program whose packages come and go", scene: true }], assets, jobs));
         }
         await Promise.all(tasks);
     });

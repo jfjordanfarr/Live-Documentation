@@ -3,11 +3,13 @@
  * Writes the conversation of a Claude Code session as one markdown file, both sides in order.
  *
  *   node AI-Agent-Workspace/scripts/claude-code-transcript.mjs <session-log.jsonl>... [--out <dir>]
- *   node AI-Agent-Workspace/scripts/claude-code-transcript.mjs --hook
+ *   node AI-Agent-Workspace/scripts/claude-code-transcript.mjs --hook [--at-most-every <seconds>]
  *
  * `--hook` is how it normally runs: `.claude/settings.json` has Claude Code start it after each reply, and it reads
  * from standard input which session that was. It writes that session's transcript and no other. It never holds a
- * session up: whatever goes wrong becomes one line on the owner's screen, and the next reply tries again.
+ * session up: whatever goes wrong becomes one line on the owner's screen, and the next reply tries again. While Claude is
+ * still at work it runs beside the work too, at most once in so many seconds, so that what the owner sends in the middle
+ * of a long turn stands there long before that turn is over.
  *
  * A session's transcript and its pictures go into the directory of the dev day it began, named for the date of its
  * first message: <out>/<year>/<month>/<date>/, where --out is the agent session history (by default
@@ -35,7 +37,7 @@
  * An entry this script does not recognise is named in the transcript, never dropped in silence.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { text as textFrom } from "node:stream/consumers";
@@ -629,7 +631,7 @@ function transcriptBefore(own, out) {
 
 /** Reads a session's log and writes its transcript, or returns null when the owner never spoke in it. */
 async function writeTranscript(logPath, out) {
-  const session = await readLog(logPath);
+  const begun = Date.now(), session = await readLog(logPath);
   if (!session.events.some((event) => event.kind === "prompt")) return null;
   session.id    = path.basename(logPath, ".jsonl");
   session.start = session.events[0].time;
@@ -651,9 +653,10 @@ async function writeTranscript(logPath, out) {
   if (images.length) mkdirSync(session.imageFolder, { recursive: true });
   for (const image of images) writeFileSync(path.join(session.imageFolder, image.name), image.data);
   // Written beside and moved into place, so that a run cut short leaves the last whole transcript standing.
-  const unfinished = `${transcriptPath}.unfinished`;
+  const unfinished = `${transcriptPath}.${process.pid}.unfinished`;
   writeFileSync(unfinished, markdown);
-  renameSync(unfinished, transcriptPath);
+  // Another run that began to read later, after the last reply say, may have been the faster: what it wrote stays.
+  if (existsSync(transcriptPath) && statSync(transcriptPath).mtimeMs > begun) rmSync(unfinished); else renameSync(unfinished, transcriptPath);
   return { session, transcriptPath, images, unresolved };
 }
 
@@ -661,7 +664,8 @@ async function writeTranscript(logPath, out) {
  * Runs after a reply, told by Claude Code on standard input which session's log to read and what the reply was. The
  * log can trail the reply by a moment, so it is read again until it holds the reply's words.
  */
-async function hook(out) {
+async function hook(out, seconds) {
+  if (seconds !== undefined) return between(out, seconds);
   try {
     const { transcript_path: logPath, last_assistant_message: reply } = JSON.parse(await textFrom(process.stdin));
     if (!logPath) throw new Error("Claude Code did not say where the session's log is");
@@ -678,13 +682,22 @@ async function hook(out) {
   }
 }
 
+/** Runs beside the work, after a tool was used: writes what there is so far unless that was done a moment ago. What goes wrong here is said after the reply. */
+async function between(out, seconds) {
+  try {
+    const { transcript_path: logPath } = JSON.parse(await textFrom(process.stdin)), stamp = path.join(os.tmpdir(), `${path.basename(logPath, ".jsonl")}.transcript-written`);
+    if (existsSync(stamp) && Date.now() - statSync(stamp).mtimeMs < seconds * 1000) return;
+    writeFileSync(stamp, ""); await writeTranscript(logPath, out);
+  } catch { /* The run after the reply says it. */ }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const at   = args.indexOf("--out");
   const out  = at === -1 ? path.join(repoRoot, "AI-Agent-Workspace", "AgentSessionHistory") : path.resolve(args.splice(at, 2)[1]);
-  if (args[0] === "--hook") return hook(out);
+  if (args[0] === "--hook") return hook(out, args[1] === "--at-most-every" ? Number(args[2]) : undefined);
   if (args.length === 0 || args.some((arg) => arg.startsWith("--"))) {
-    console.error("usage: claude-code-transcript.mjs <session-log.jsonl>... [--out <dir>], or --hook with the hook's input on standard input");
+    console.error("usage: claude-code-transcript.mjs <session-log.jsonl>... [--out <dir>], or --hook [--at-most-every <seconds>] with the hook's input on standard input");
     process.exitCode = 2;
     return;
   }

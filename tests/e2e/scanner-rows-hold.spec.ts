@@ -146,7 +146,7 @@ test.describe("the leave-out screen's rows hold their places while the folder is
     await page.setViewportSize({ width: 1280, height: 800 });
     // Lines that leave out files only, so that the walk still enters every folder and the Left Out column's lines grow
     // as it goes, beside the Will Be Read column's folders and kinds.
-    await openSlowed(page, "*.png\n*.SqlDataProvider\n*.xml\n*.targets\n*.pdb\n", LISTING_WAITS_MS);
+    await openSlowed(page, "*.png\n*.rdlc\n*.xml\n*.targets\n*.pdb\n", LISTING_WAITS_MS);
     await dropFolder(page, sample!.root);
     await watchParts(page);
     // The hand away from the lists, on the screen's foot: what holds the rows still must not be the hand.

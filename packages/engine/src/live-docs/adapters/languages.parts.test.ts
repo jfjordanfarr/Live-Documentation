@@ -598,6 +598,7 @@ def loose((a, b), c) end
         "class Payment": [
           "amount # "Who pays."",
           "payer # "Who pays."",
+          "KINDS #",
           "Line #",
           "does initialize #",
           "does self.find #",

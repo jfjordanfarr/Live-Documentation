@@ -5,7 +5,8 @@
  * read (including document section and reading dialog), the last found item, the
  * connected-group flag, and the rows/target of an active comparison (never which
  * row is in front). Held files, rows, board things, path steps, revealed card rows,
- * popped shells, display filters, and 2D card arrangement are not part of the place.
+ * popped shells, display filters, and 2D card arrangement are not part of the place. In the one scene the place is
+ * where one stands there: the whole board, a building, a folder or a file.
  *
  * @module place
  */
@@ -29,6 +30,8 @@ function payloadFromSearch(search: string): Format4Payload | null {
 
 /** Reads the place key from an address's query string in either form: plain keys (`?view=&node=`) or packed `?s=`. */
 export function placeOf(search: string): string {
+  const scene = new URLSearchParams(search).get("scene");
+  if (scene) return JSON.stringify(["scene", scene]);
   const payload = payloadFromSearch(search);
   if (!payload) return EMPTY_PLACE;
 

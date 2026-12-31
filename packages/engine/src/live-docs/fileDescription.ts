@@ -18,6 +18,7 @@
 
 import ts from "typescript";
 
+import { SQL_SCRIPT_EXTENSIONS } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { SUPPORTED_SCRIPT_EXTENSIONS } from "./coreConstants";
 import { inferScriptKind } from "./symbolExtraction";
@@ -61,10 +62,11 @@ const EXTENSION_FAMILY = new Map<string, CommentLanguageFamily>([
   [".hxx", "c"],
   [".inl", "c"],
   [".css", "css"],
-  [".sql", "sql"],
+  ...SQL_SCRIPT_EXTENSIONS.map((extension): [string, CommentLanguageFamily] => [extension, "sql"]),
   [".rb", "ruby"],
   [".rake", "ruby"],
   [".gemspec", "ruby"],
+  [".ru", "ruby"],
   [".html", "markup"],
   [".htm", "markup"],
   [".xml", "markup"],
@@ -84,7 +86,10 @@ const EXTENSION_FAMILY = new Map<string, CommentLanguageFamily>([
   [".xsd", "markup"],
   [".dbml", "markup"],
   [".edmx", "markup"],
-  [".slnx", "markup"]
+  [".slnx", "markup"],
+  [".xaml", "markup"],
+  [".axaml", "markup"],
+  [".proto", "c"]
 ]);
 
 function familyForPath(filePath: string): CommentLanguageFamily | undefined {
@@ -864,6 +869,20 @@ function selectFileDescriptionFromRuns(
 
 const PYTHON_DECL_PATTERN = /^(?:async\s+def\b|def\b|class\b|@)/u;
 
+/**
+ * reStructuredText, in which much of Python is described, underlines its titles, and the wave under one would open a code block
+ * in Markdown. The rule goes, and a title that is nothing but the module's own name goes with it where more is said.
+ */
+function withoutUnderlines(lines: readonly string[]): string[] {
+  const kept: string[] = [];
+  lines.forEach((line, at) => {
+    const title = kept.at(-1)?.trim() ?? "";
+    if (!title || !/^\s*([=\-~^"'*+#])\1{2,}\s*$/u.test(line) || line.trim().length < title.length) { kept.push(line); return; }
+    if (!/\s/u.test(title) && lines.slice(at + 1).some((later) => later.trim() !== "")) kept.pop();
+  });
+  return kept;
+}
+
 function extractPythonFileDescription(content: string): string | undefined {
   const posAfterShebang = skipBomAndShebang(content);
   let pos = posAfterShebang;
@@ -926,7 +945,7 @@ function extractPythonFileDescription(content: string): string | undefined {
   // 1. Check if the first statement is a Python module docstring (string literal).
   const docstring = tryReadPythonModuleDocstring(content, pos);
   if (docstring !== undefined) {
-    const cleaned = finalizeProse(docstring.replace(/\r\n?/gu, "\n").split("\n"));
+    const cleaned = finalizeProse(withoutUnderlines(docstring.replace(/\r\n?/gu, "\n").split("\n")));
     if (cleaned !== undefined) {
       return cleaned;
     }

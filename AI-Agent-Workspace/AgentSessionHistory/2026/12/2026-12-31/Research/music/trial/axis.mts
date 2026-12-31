@@ -1,0 +1,2 @@
+import { writeFileSync } from "node:fs"; import { load, NAMES, writeNow } from "./lib.mts"; const out: any = {};
+for (const n of ["our-own", ...NAMES]) { const l = load(n); out[n] = {}; for (const long of [180, 2400, undefined]) { if (long === undefined && l.moments.length > 14500) continue; const { piece } = await writeNow(l, long), m = piece.told.map((t: any) => [t.at, l.moments[t.moment].at]); out[n][String(long)] = { length: piece.score.length, told: m, starts: piece.score.starts, ends: piece.score.ends }; } } writeFileSync("out/axis.json", JSON.stringify(out));

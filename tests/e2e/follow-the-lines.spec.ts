@@ -178,8 +178,9 @@ test("in 3D a press raises the same panel, whose names light and lead there, and
 
 test("with roads, far lines from one folder to another are one wire as wide as they are many; the panel lists them, and paper prints it", async ({ page }) => {
   test.setTimeout(90_000);
+  // Not the page's own index.ts: so many lines have come to end there that no sheet of paper takes them all across one edge.
   const L = "packages/explorer/src/client/views/localView/";
-  await open(page, { held: [`${L}controller.ts`, `${L}thing-renderer.ts`, "packages/explorer/src/client/index.ts", "packages/engine/src/live-docs/pathfind.ts"], settings: { localMap: { roads: 1 } } });
+  await open(page, { held: [`${L}controller.ts`, `${L}thing-renderer.ts`, "packages/explorer/src/client/views/worldMap/index.ts", "packages/engine/src/live-docs/pathfind.ts"], settings: { localMap: { roads: 1 } } });
   const roads = await page.locator("#map-connections .thing-road").evaluateAll(all => all.map(road => ({ lines: Number((road as SVGElement).dataset.lines), wide: Math.min(road.getBoundingClientRect().width, road.getBoundingClientRect().height) })));
   expect(roads.length).toBeGreaterThan(2);
   expect(roads.every(({ lines }) => lines >= 4)).toBe(true);

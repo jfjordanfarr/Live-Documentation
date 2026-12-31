@@ -36,11 +36,16 @@ const RENDERER_CONTEXT: WebGLContextAttributes = { antialias: true, alpha: true 
 /** Something that hands out a canvas, so that the question can be asked of a stand-in. */
 export type CanvasSource = () => Pick<HTMLCanvasElement, "getContext">;
 
+/** Whether pictures are made by the processor, for want of a graphics card, as far as the browser says. */
+let byProcessor = false;
+
 /** Whether a canvas from this source gives the 3D map's context; a refusal, by null or by a throw, is a no. */
 export function drawsWebgl(canvas: CanvasSource): boolean {
   try {
     const context = canvas().getContext("webgl2", RENDERER_CONTEXT);
     if (!context) return false;
+    // Who draws is asked of the same context: to make one takes a tenth of a second and more.
+    const who = context.getExtension("WEBGL_debug_renderer_info"); byProcessor = who !== null && /swiftshader|llvmpipe|basic render|software/iu.test(String((context).getParameter(who.UNMASKED_RENDERER_WEBGL)));
     // The browser holds only a few contexts at once: this one is let go, not left for the collector.
     context.getExtension("WEBGL_lose_context")?.loseContext();
     return true;
@@ -56,6 +61,12 @@ let answer: boolean | undefined;
 export function webglOffered(): boolean {
   answer ??= drawsWebgl(() => document.createElement("canvas"));
   return answer;
+}
+
+/** Whether 3D pictures are made by the processor here, for want of a graphics card. */
+export function webglByProcessor(): boolean {
+  webglOffered();
+  return byProcessor;
 }
 
 /** The answer if the browser has been asked, else undefined; asks nothing. */

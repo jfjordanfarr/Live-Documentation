@@ -15,7 +15,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { formatNestedRepoStatus, NESTED_REPO_GLYPH_PATHS, nestedRepoGlyphMarkup, type NestedRepository } from "../../nested-repos";
 import { activePalette, mix, rgba, whenPaletteChanges, type WorldForm } from "../../palette";
-import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, iconButton, MORE_ICON } from "../../panels/icon-button";
+import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, FROM_ABOVE_ICON, iconButton, MORE_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "../../panels/icon-button";
 import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
@@ -746,9 +746,9 @@ const TOOLS: BoardToolSpec[][] = [
     // Open circular arrows, the usual sign for turning; a cube with its top face filled, the usual sign for a view from
     // above; layers, for what lies under the things. First drawn as arcs round a diamond, an arrow onto a box and a
     // block on strands, which read as gauges, a download and a stool (2026-11-12).
-    { act: "rotl", label: "Turn left", key: "Q", drawing: '<path d="M8.25 5.5A7.5 7.5 0 1 0 15.75 5.5"/><path d="M16.65 8.9 15.75 5.5 19.15 4.6"/>' },
-    { act: "rotr", label: "Turn right", key: "E", drawing: '<path d="M15.75 5.5A7.5 7.5 0 1 1 8.25 5.5"/><path d="M7.35 8.9 8.25 5.5 4.85 4.6"/>' },
-    { act: "tilt", label: "Look straight down", key: "T", toggle: true, drawing: '<path d="M12 3 20 7.5 12 12 4 7.5Z" fill="currentColor"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9"/>' }
+    { act: "rotl", label: "Turn left", key: "Q", drawing: TURN_LEFT_ICON },
+    { act: "rotr", label: "Turn right", key: "E", drawing: TURN_RIGHT_ICON },
+    { act: "tilt", label: "Look straight down", key: "T", toggle: true, drawing: FROM_ABOVE_ICON }
   ],
   // One unified Show Connections toggle across World Map, 3D, and 2D (2026-12-15): nothing on the board moves when
   // resting connections are hidden or drawn; hovering, focusing, or pinning reveals direct connections interactively.
@@ -6544,7 +6544,7 @@ export class WorldMapController {
 
     // A key is the map's while the World Map is the view, outside any field where it types, and not used by another
     // surface: Escape closing the reader, or a key typed inside a full-screen reader over the map.
-    const isMine = (event: KeyboardEvent): boolean => this.world.isConnected && !!this.world.closest(".view-container.active")
+    const isMine = (event: KeyboardEvent): boolean => this.world.isConnected && !document.body.classList.contains("scene-on") && !!this.world.closest(".view-container.active")
       && !isField(event.target) && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('[aria-modal="true"]'));
 
     // Escape lets go from anywhere on the page while the map is the view; ? also opens help when focus rests on the

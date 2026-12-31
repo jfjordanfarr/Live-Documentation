@@ -9,7 +9,7 @@ function history(): { moments: Moment[]; slices: number[][] } {
   const moments: Moment[] = [], slices: number[][] = []; for (let day = 0; day < 40; day++) { const own: number[] = []; for (let i = 0; i < 1 + day * 7 % 5; i++) { own.push(moments.length); const files = Array.from({ length: day % 10 === 9 && !i ? 120 : 1 + (day + i) % 4 }, (_, f) => (day * 3 + i * 11 + f) % 200); moments.push({ at: (day + (day >= 20 ? 60 : 0)) * 24 * HOUR + i * HOUR, came: files.slice(0, 1), changed: files.slice(1), left: [] }); } slices.push(own); }
   return { moments, slices };
 }
-const toneIn = (file: number): Tone => ({ pitch: 1 + (file * 7 % 35) / 7, voice: "code", loud: 0.3 + (file % 7) / 10, side: 0 });
+const toneIn = (file: number): Tone => ({ pitch: 1 + (file * 7 % 35) / 7, voice: "code", loud: 0.3 + (file % 7) / 10, side: [0, 0], used: (file * 13 % 17) / 17 });
 const written = (more: Partial<Estate> = {}, shape = form) => estate({ ...history(), houseOf: file => file % 2, houses: 2, long: 90, ...more }, toneIn, [], 41.7, { ...time, form: shape });
 
 describe("a long history told in little time", () => {
@@ -30,6 +30,20 @@ describe("a long history told in little time", () => {
   it("goes toward its large changes: silence before one, and nothing in its phrase louder", () => {
     const { moments } = history(), { score, told } = written(), large = told.filter(({ moment }) => moments[moment].came.length + moments[moment].changed.length >= 40); expect(large.length).toBeGreaterThan(0);
     for (const { at } of large) { const phrase = score.starts.findIndex((from, i) => from <= at + 1e-6 && at <= score.ends[i] + 1e-6), own = score.notes.filter(note => note.at >= score.starts[phrase] - 0.1 && note.at <= score.ends[phrase] + 1), most = Math.max(...own.map(note => note.loud)), here = Math.max(...own.filter(note => Math.abs(note.at - at) < 0.12).map(note => note.loud)); expect(here).toBeCloseTo(most, 5); const last = Math.max(...own.filter(note => note.at < at - 0.05).map(note => note.at), -Infinity); if (last > -Infinity) expect(at - last).toBeGreaterThan(0.3); }
+  });
+  it("strikes the same files in the same order whenever they change together, whatever came before", () => {
+    const set = [3, 40, 77], others = [[8], [190, 22], [61, 100, 5]], moments = Array.from({ length: 24 }, (_, k): Moment => ({ at: k * 30 * HOUR, came: [], changed: k % 2 ? set : others[(k / 2) % 3], left: [] })), slices = moments.map((_, k) => [k]);
+    for (const long of [300, undefined]) {
+      // The end of a phrase is a chord from the bottom up, and no run.
+      const { score } = written({ moments, slices, houseOf: () => 0, houses: 1, long }), runs = new Map<string, number>(), struck = score.notes.filter(({ at }) => long === undefined || !score.ends.some(end => at > end - 0.05 && at < end + 1)).flatMap(({ files }) => files);
+      struck.forEach((file, i) => { if (!set.includes(file) || set.includes(struck[i - 1])) return; const run = struck.slice(i, i + 3).join(); runs.set(run, (runs.get(run) ?? 0) + 1); });
+      expect([...runs.keys()], String(long)).toHaveLength(1); expect([...runs.values()][0]).toBeGreaterThan(5); expect([...runs.keys()][0].split(",")[0]).toBe(String(set.reduce((a, b) => toneIn(b).used > toneIn(a).used ? b : a)));
+    }
+  });
+  it("tells a file for which there is no time by a note of its own kind", () => {
+    const kindOf = (file: number): Tone["voice"] => file % 2 ? "code" : "words", files = Array.from({ length: 24 }, (_, i) => i), moments = Array.from({ length: 12 }, (_, k): Moment => ({ at: k * 24 * HOUR, came: [], changed: files, left: [] }));
+    const { score } = estate({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1, long: 40 }, file => ({ pitch: 1 + file / 10, voice: kindOf(file), loud: 1 - 0.03 * Math.floor(file / 2), side: [0, 0], used: 0.5 }), [], 41.7, time);
+    expect(score.notes.some(note => note.files.length > 1)).toBe(true); for (const note of score.notes) for (const file of note.files) expect(kindOf(file)).toBe(note.voice);
   });
   it("strikes more notes where somebody asks for more, and has nothing to say where nothing was done", () => {
     expect(written({}, { ...form, full: 0.4 }).score.notes.length).toBeLessThan(written().score.notes.length);

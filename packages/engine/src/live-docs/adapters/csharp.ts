@@ -2522,10 +2522,11 @@ const CONDITIONAL_DIRECTIVE = /^[ \t]*#[ \t]*(if|elif|else|endif)\b(.*)$/u;
 /**
  * The value of a directive's condition in the build the reader reads a split section as: one that defines the symbols
  * the file itself defines (`#define`, less those it undefines), and no other, as Roslyn reads a file given no symbol.
- * Every other name but `true` and `false` is taken as not defined. Undefined when the condition is not read whole.
+ * Every other name but `true` and `false` is taken as not defined, or, with `everyName`, as defined. Undefined when the
+ * condition is not read whole.
  */
-function conditionInBuild(written: string, defined: ReadonlySet<string>): boolean | undefined {
-  return constantCondition(written.replace(/\/\/.*$/u, "").replace(/[\p{L}_][\p{L}\p{N}_]*/gu, (name) => (name === "true" || name === "false" ? name : defined.has(name) ? "true" : "false")));
+function conditionInBuild(written: string, defined: ReadonlySet<string>, everyName: boolean): boolean | undefined {
+  return constantCondition(written.replace(/\/\/.*$/u, "").replace(/[\p{L}_][\p{L}\p{N}_]*/gu, (name) => (name === "true" || name === "false" ? name : everyName || defined.has(name) ? "true" : "false")));
 }
 
 /** Whether a text holds a conditional directive at all, so that a file with none is parsed once. */
@@ -2649,9 +2650,11 @@ function withoutFalseSections(text: string): string {
  * open. A section whose every branch closes what it opens, and that the grammar reads, is read in every branch, as
  * before. Brackets are counted, and directives found, outside comments, strings, characters and interpolations
  * ({@link codeLines}); a section inside a chosen branch is judged on its own. Lines are counted at line feeds alone, as
- * the grammar counts its rows.
+ * the grammar counts its rows. A project may define a name for each thing its platform has (Json.NET's `HAVE_ASYNC`
+ * around whole files), so that a build without any reads next to nothing: `everyName` reads as a build that defines all
+ * of them, and the reader keeps whichever leaves fewer lines unread (2026-12-31).
  */
-function withoutSplitSections(text: string, readsInError: (from: number, to: number) => boolean = () => false): { text: string; unread: LineSpan[]; written: number[] } {
+function withoutSplitSections(text: string, readsInError: (from: number, to: number) => boolean = () => false, everyName = false): { text: string; unread: LineSpan[]; written: number[] } {
   const lines = text.split("\n");
   const code  = codeLines(lines);
   // The file's own symbols, as `#define` and `#undef` set them at its head.
@@ -2710,7 +2713,7 @@ function withoutSplitSections(text: string, readsInError: (from: number, to: num
     if (!section.split || section.branches.some((line) => written.has(line))) continue;
     const chosen = section.branches.findIndex((line) => {
       const [, name, rest] = directiveOf(line)!;
-      return name === "else" || conditionInBuild(rest, defined) === true;
+      return name === "else" || conditionInBuild(rest, defined, everyName) === true;
     });
     for (const line of [...section.branches, section.end]) blank(line);
     section.branches.forEach((start, branch) => {
@@ -3076,26 +3079,33 @@ async function fileFacts(absolutePath: string, workspaceRoot: string, fileIndex:
   }
   const extract = async (): Promise<FileFacts> => {
     const text = withoutFalseSections(await readSourceText(absolutePath, fileIndex));
-    let readable = withoutSplitSections(text);
-    // The lines the grammar itself could not read, apart from those the reader wrote over.
-    let grammarUnread: LineSpan[] = [];
-    const read = (): Promise<FileFacts> => readTree("c-sharp", readable.text, (root) => {
-      const places = procedureNamePlaces(root);
-      grammarUnread = unreadLines(root);
-      const dynamic = extractDynamicFacts(writtenOver(readable.text, rangesOf(root)));
-      return { ...new FileExtractor().extract(root), dynamic, unreadLines: joinedSpans(grammarUnread, readable.unread), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), httpClients: httpClientNames(root), endpoints: readEndpointFacts(root) };
-    });
-    let facts = await read();
-    // A conditional section the grammar could not read a line of is read again in one branch.
-    if (grammarUnread.length > 0 && CONDITIONAL_DIRECTIVE_ANYWHERE.test(text)) {
-      const errors = grammarUnread;
-      const again  = withoutSplitSections(text, (from, to) => errors.some((span) => span.from <= to && span.to >= from));
-      if (again.written.length > readable.written.length) {
-        readable = again;
-        facts = await read();
+    /** The file read as one build reads it, where one of its sections splits a construct, and how many of its lines that leaves unread. */
+    const readAs = async (everyName: boolean): Promise<{ facts: FileFacts; split: boolean; unread: number }> => {
+      let readable = withoutSplitSections(text, undefined, everyName);
+      // The lines the grammar itself could not read, apart from those the reader wrote over.
+      let grammarUnread: LineSpan[] = [];
+      const read = (): Promise<FileFacts> => readTree("c-sharp", readable.text, (root) => {
+        const places = procedureNamePlaces(root);
+        grammarUnread = unreadLines(root);
+        const dynamic = extractDynamicFacts(writtenOver(readable.text, rangesOf(root)));
+        return { ...new FileExtractor().extract(root), dynamic, unreadLines: joinedSpans(grammarUnread, readable.unread), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), httpClients: httpClientNames(root), endpoints: readEndpointFacts(root) };
+      });
+      let facts = await read();
+      // A conditional section the grammar could not read a line of is read again in one branch.
+      if (grammarUnread.length > 0 && CONDITIONAL_DIRECTIVE_ANYWHERE.test(text)) {
+        const errors = grammarUnread;
+        const again  = withoutSplitSections(text, (from, to) => errors.some((span) => span.from <= to && span.to >= from), everyName);
+        if (again.written.length > readable.written.length) {
+          readable = again;
+          facts = await read();
+        }
       }
-    }
-    return facts;
+      return { facts, split: readable.written.length > 0, unread: facts.unreadLines.reduce((sum, { from, to }) => sum + to - from + 1, 0) };
+    };
+    const bare = await readAs(false);
+    if (!bare.split || bare.unread === 0) return bare.facts;
+    const full = await readAs(true);
+    return full.unread < bare.unread ? full.facts : bare.facts;
   };
   const extractionCache = fileIndex?.extractionCache;
   const facts = extractionCache

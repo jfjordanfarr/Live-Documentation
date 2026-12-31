@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { packLink, type Format4Payload } from "./link-format";
 import {
+  beyondCode,
   encodeViewCode,
   EXPLORER_QUERY_KEYS,
   extractCompressedFromInput,
@@ -71,6 +72,14 @@ describe("view-code codec", () => {
         expect(extractCompressedFromInput(input)).toBeNull();
       }
     }
+  });
+
+  it("lets a code say after itself where one stands in the scene, as an address does", () => {
+    const compressed = packLink(richPayload), code = `ld:${compressed}&scene=packages/engine&day=2026-11-20`;
+    expect(extractCompressedFromInput(code)).toBe(compressed);
+    expect(beyondCode(` <${code}> `)).toBe("scene=packages/engine&day=2026-11-20");
+    expect(beyondCode(`https://example.org/map?s=${compressed}&scene=/`)).toBe(`s=${compressed}&scene=/`);
+    expect([beyondCode(`ld:${compressed}`), beyondCode("no code at all")]).toEqual(["", ""]);
   });
 
   it("extracts packed links from ld: view codes, full/relative URLs (?s= and #s=), and bare codes", () => {

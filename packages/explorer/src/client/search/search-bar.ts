@@ -54,7 +54,7 @@ export interface SearchBarOptions {
    * Called when a person pastes or types a valid `ld:...` view code or Live Docs `?s=`/`#s=` URL
    * into `#search-subject` and chooses the "Open shared view" row; returns true when applied.
    */
-  onOpenSharedView?: (compressed: string) => boolean;
+  onOpenSharedView?: (compressed: string, typed: string) => boolean;
   /**
    * Validates an extracted compressed snapshot before offering "Open shared view" in the subject dropdown.
    * Defaults to {@link isValidCompressedSnapshot} so ordinary file and symbol searches never trigger it.
@@ -288,12 +288,12 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   };
 
   const openPendingSharedView = (): void => {
-    const code = pendingSharedCode;
+    const code = pendingSharedCode, typed = subjectInput.value;
     if (!code || !options.onOpenSharedView) return;
     pendingSharedCode = null;
     settleSubject();
     subjectInput.blur();
-    options.onOpenSharedView(code);
+    options.onOpenSharedView(code, typed);
     if (isDroppedSearchFocus(subjectInput)) restoreSearchFocus(subjectInput, null);
   };
 

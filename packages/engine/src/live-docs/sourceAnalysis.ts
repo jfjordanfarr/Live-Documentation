@@ -22,6 +22,7 @@ import {
   augmentWithReExportedSymbols
 } from "./dependencies";
 import { extractFileDescription, supportsFileDescription } from "./fileDescription";
+import { withGrpc } from "./grpc";
 import {
   getTsFileFacts,
   resolveDomDependenciesFromSelectors,
@@ -71,6 +72,16 @@ export async function analyzeSourceFile(
   workspaceRoot: string,
   fileIndex?: WorkspaceFileIndex,
   symbolIndex?: WorkspaceSymbolIndex
+): Promise<SourceAnalysisResult> {
+  return withGrpc(await readSourceFile(absolutePath, workspaceRoot, fileIndex, symbolIndex), absolutePath, workspaceRoot, fileIndex);
+}
+
+/** One file by its own language's reader, before what it says to programs in others is added. */
+async function readSourceFile(
+  absolutePath: string,
+  workspaceRoot: string,
+  fileIndex: WorkspaceFileIndex | undefined,
+  symbolIndex: WorkspaceSymbolIndex | undefined
 ): Promise<SourceAnalysisResult> {
   const extension = path.extname(absolutePath).toLowerCase();
 
