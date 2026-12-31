@@ -1,0 +1,7 @@
+// Takes the scene out of each published page and leaves it beside us as JSON.
+import { readFileSync, writeFileSync } from "node:fs"; import { gunzipSync } from "node:zlib";
+const site="/workspaces/Live-Documentation/live-documentation-examples/site/";
+const names="bedtools brain-simulator bugnet commons-lang dbatools grape json-net libuv nvda online-boutique prometheus requests ripgrep samtools t3code tsqlt utplsql live-documentation-scanner".split(" ");
+for (const n of names){ const h=readFileSync(site+n+".html","utf8"); const m=/<script id="live-docs-scene"[^>]*>([^<]*)<\/script>/.exec(h); if(!m){console.log(n,"no scene");continue;} const j=JSON.parse(gunzipSync(Buffer.from(m[1],"base64"))); writeFileSync(`data/${n}.json`,JSON.stringify(j));
+ const kinds={}; for(const f of j.files) kinds[f[1]]=(kinds[f[1]]??0)+1; const mo=j.moments??[]; const y=864e5*365.25;
+ console.log(n.padEnd(16),"files",j.files.length,"paths",j.paths?.length,"systems",j.systems.filter(s=>s.nest).length+"/"+j.systems.length,"days",j.days?.length,"moments",mo.length,"past",j.past?.length,"pitches",j.pitches?.length,"tuned",j.tuned, mo.length?((mo.at(-1).at-mo[0].at)/y).toFixed(1)+"y":"", mo.length?new Date(mo[0].at).toISOString().slice(0,10)+".."+new Date(mo.at(-1).at).toISOString().slice(0,10):"", JSON.stringify(kinds), "lines",!!mo[0]?.lines, "stirs",!!j.days?.[1]?.stirs, "loops",(j.ties??[]).length); }

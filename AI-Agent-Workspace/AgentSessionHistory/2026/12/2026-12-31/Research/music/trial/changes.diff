@@ -1,0 +1,264 @@
+Only in ours: character.ts
+diff base/estate.ts ours/estate.ts
+--- base/estate.ts	2026-12-31 18:55:12.571849734 +0000
++++ ours/estate.ts	2026-12-31 19:26:00.689480398 +0000
+@@ -8,11 +8,12 @@
+ import { cadence, type Moment, type Score, type Time, type Tone } from "./cadence";
+ import { told as inPhrases, type Form } from "./form";
+ import type { Pair } from "./tune";
++import type { Character, Own } from "./character";
+ 
+ /** A piece, and what is told while it plays: when each stretch of the calendar begins, and when each change, by its place in the list of changes. */
+ export interface Piece { score: Score; slices: number[]; told: { at: number; moment: number }[]; /** How many strokes there are, and how many changes in how many buildings are told with them. */ strokes: number; changes: number }
+ /** Which changes belong to each stretch of the calendar, how long the whole may take in seconds (as long as it likes where it says nothing), and in which building a file stands. */
+-export interface Estate { moments: readonly Moment[]; slices: readonly (readonly number[])[]; houseOf: (file: number) => number; houses: number; long?: number }
++export interface Estate { moments: readonly Moment[]; slices: readonly (readonly number[])[]; houseOf: (file: number) => number; houses: number; long?: number; /** The steps of the history, for the keys. */ days?: readonly { at: number; came: number[]; left: number[]; stirs?: number[] }[] }
+ /** How the time goes: how fast, how much in step, what rings along, and how the short of a long history is made. */
+ export interface Course extends Time { form: Form }
+ 
+@@ -29,8 +30,8 @@
+  * Writes the piece of a whole board. `toneIn` says how a file sounds in a change, by that change's place in the list. Every
+  * change by itself takes the time it takes; whoever has less of it is told the same in phrases.
+  */
+-export function estate({ moments, slices, houseOf, houses, long }: Estate, toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, time: Course, home = 0): Piece {
+-  if (long !== undefined) return inPhrases({ moments, slices, parts: moment => houses === 1 ? [moment] : parted(moment, houseOf, houses), long, pulse: Math.max(0.09, Math.min(0.3, 0.21 / time.pace)), step: time.pulse, form: time.form, home }, toneIn, lowest);
++export function estate({ moments, slices, houseOf, houses, long }: Estate, toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, time: Course & { own?: Own }, home = 0, character?: Character, homeAt?: (change: number) => number): Piece {
++  if (long !== undefined) return inPhrases({ moments, slices, parts: moment => houses === 1 ? [moment] : parted(moment, houseOf, houses), long, pulse: Math.max(0.09, Math.min(0.3, 0.21 / time.pace)), step: time.pulse, form: time.form, home, own: time.own, character, homeAt }, toneIn, lowest);
+   const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, piece: Piece = { score, slices: [], told: [], strokes: 0, changes: 0 }, inHouse = Array.from({ length: houses }, (_, house) => (file: number): boolean => houseOf(file) === house), last = new Array<number | null>(houses).fill(null), own = new Array<Pair[]>(houses); let now = 0.6, pulse = 0.21;
+   if (houses > 1) { for (let house = 0; house < houses; house++) own[house] = []; for (const tie of ties) { const a = houseOf(tie[0]); if (a >= 0 && a === houseOf(tie[1])) own[a].push(tie); } } else own[0] = [...ties];
+   slices.forEach((slice, s) => {
+diff base/form.ts ours/form.ts
+--- base/form.ts	2026-12-31 18:55:12.575850082 +0000
++++ ours/form.ts	2026-12-31 19:46:56.146355704 +0000
+@@ -12,14 +12,15 @@
+  */
+ import type { Fate, Moment, Score, Tone } from "./cadence";
+ import type { Piece } from "./estate";
++import { metreOf, NONE, type Character, type Metre, type Own } from "./character";
+ 
+ /** What somebody may turn: how many bars a phrase has, how much it swells toward its largest change, how much it comes to rest at the end, and how many notes a stroke has, against as many as an ear can take in. */
+ export interface Form { bars: number; swell: number; rest: number; full: number }
+ /** What is to be told: the changes in order, those of each stretch of the calendar, how many buildings there are and the part of a change made in each, how long the whole may take in seconds, how long a pulse is, how far notes are drawn into it, and the tone it rests on. */
+-export interface Telling { moments: readonly Moment[]; slices: readonly (readonly number[])[]; parts: (moment: Moment) => readonly (Moment | null)[]; long: number; pulse: number; step: number; form: Form; home: number }
++export interface Telling { moments: readonly Moment[]; slices: readonly (readonly number[])[]; parts: (moment: Moment) => readonly (Moment | null)[]; long: number; pulse: number; step: number; form: Form; home: number; /** What is the project's own, and how much of each is taken; where home is at a change. */ own?: Own; character?: Character; homeAt?: (change: number) => number }
+ 
+ /** Sixteen pulses to a bar, and how strongly each is felt (Longuet-Higgins and Lee, 1984). */
+-const BAR = 16, FELT = [1, 0.1, 0.3, 0.1, 0.55, 0.1, 0.3, 0.1, 0.8, 0.1, 0.3, 0.1, 0.55, 0.1, 0.3, 0.1];
++
+ /** From how many files on a change is one that everybody hears coming, and what a note takes at least, in pulses. */
+ const LARGE = 40, LEAST = 0.5;
+ /** How much each twelfth of an octave over home sounds like an end. */
+@@ -53,7 +54,7 @@
+ }
+ 
+ /** Puts changes at places from `from` on, before `until`, in the order they were made: as near as can be to the time each would like, and the heavier the stronger. Where there are more than there are places, neighbours share one. */
+-function placed(like: readonly number[], weigh: readonly number[], from: number, until: number): number[] {
++function placed(like: readonly number[], weigh: readonly number[], from: number, until: number, { bar: BAR, felt: FELT }: Metre): number[] {
+   const n = like.length, slots = Math.max(1, until - from), way: Int16Array[] = []; let cost = new Float32Array(slots);
+   for (let i = 0; i < n; i++) {
+     const next = new Float32Array(slots), came = new Int16Array(slots); way.push(came); let where = 0; // The best place for the one before, short of this one.
+@@ -71,61 +72,75 @@
+  * Lays a phrase out. What was done without a pause belongs together and begins on a beat, the more was done the longer, with
+  * a little silence before the next; a large change is waited for and begins a bar; and the last change is the end.
+  */
+-function layOut(own: readonly Told[], top: number, bars: number, swell: number): Laid {
++function layOut(own: readonly Told[], top: number, bars: number, swell: number, metre: Metre): Laid {
++  const { bar: BAR, beat: B, felt: FELT } = metre;
+   const n = own.length, big = own[top].size, spotlight = big >= LARGE, landing = (bars - 1) * BAR, weigh = own.map(({ size }) => hold(log2(1 + size) / Math.max(3, log2(1 + big)), 0, 1)), lasts = top === n - 1, slot = new Array<number>(n).fill(0); if (n === 1) return { slot, arrives: 0, stays: landing, landing };
+-  const quiet = spotlight && top > 0 ? 4 * Math.round(Math.min(12, 1.7 * log2(big / 10)) * hold(swell, 0, 1.4) / 4) : 0, stays = spotlight ? Math.min(BAR * 1.5, 4 * Math.max(2, Math.round(0.6 * log2(big / 6)))) : 0;
++  const quiet = spotlight && top > 0 ? B * Math.round(Math.min(12, 1.7 * log2(big / 10)) * hold(swell, 0, 1.4) / B) : 0, stays = spotlight ? Math.min(BAR * 1.5, B * Math.max(2, Math.round(0.6 * log2(big / 6)))) : 0;
+   const fill = (a: number, b: number, from: number, until: number): void => {
+-    if (a >= b) return; const room = until - from, many = Math.max(1, Math.min(b - a, Math.floor(room / 4), Math.round(1.6 * room / BAR))), cuts = new Set(Array.from({ length: b - a - 1 }, (_, i) => a + 1 + i).sort((x, y) => own[y].pause - own[x].pause).slice(0, many - 1)), groups: { a: number; b: number; much: number }[] = []; for (let i = a, begin = a; i < b; i++) if (i === b - 1 || cuts.has(i + 1)) { groups.push({ a: begin, b: i + 1, much: own.slice(begin, i + 1).reduce((sum, one) => sum + wanted(one), 0) ** 0.6 }); begin = i + 1; }
++    if (a >= b) return; const room = until - from, many = Math.max(1, Math.min(b - a, Math.floor(room / B), Math.round(1.6 * room / BAR))), cuts = new Set(Array.from({ length: b - a - 1 }, (_, i) => a + 1 + i).sort((x, y) => own[y].pause - own[x].pause).slice(0, many - 1)), groups: { a: number; b: number; much: number }[] = []; for (let i = a, begin = a; i < b; i++) if (i === b - 1 || cuts.has(i + 1)) { groups.push({ a: begin, b: i + 1, much: own.slice(begin, i + 1).reduce((sum, one) => sum + wanted(one), 0) ** 0.6 }); begin = i + 1; }
+     const all = groups.reduce((sum, one) => sum + one.much, 0); let gone = 0, at = from; groups.forEach((group, g) => {
+-      const begin = at; gone += group.much; const free = from + room * gone / all, left = groups.length - 1 - g, near = [-8, -4, 0, 4, 8].map(by => 4 * Math.round(free / 4) + by).filter(s => s >= begin + 4 && s <= until - 4 * left); at = left ? near.length ? near.reduce((x, y) => { const against = (s: number): number => ((s - free) / 5) ** 2 + 1.5 * (1 - FELT[s % BAR]); return against(y) < against(x) ? y : x; }) : begin + 4 : until;
+-      const own_ = own.slice(group.a, group.b); let t = 0; const times = own_.map((one, i) => t += i ? wanted(one) : 0), fit = Math.min(1.7, 0.74 * (at - begin) / Math.max(1, t)); placed(times.map(time => begin + time * fit), weigh.slice(group.a, group.b), begin, Math.max(begin + 1, at - 1)).forEach((s, i) => { slot[group.a + i] = s; });
++      const begin = at; gone += group.much; const free = from + room * gone / all, left = groups.length - 1 - g, near = [-2, -1, 0, 1, 2].map(by => B * Math.round(free / B) + by * B).filter(s => s >= begin + B && s <= until - B * left); at = left ? near.length ? near.reduce((x, y) => { const against = (s: number): number => ((s - free) / 5) ** 2 + 1.5 * (1 - FELT[s % BAR]); return against(y) < against(x) ? y : x; }) : begin + B : until;
++      const own_ = own.slice(group.a, group.b); let t = 0; const times = own_.map((one, i) => t += i ? wanted(one) : 0), fit = Math.min(1.7, 0.74 * (at - begin) / Math.max(1, t)); placed(times.map(time => begin + time * fit), weigh.slice(group.a, group.b), begin, Math.max(begin + 1, at - 1), metre).forEach((s, i) => { slot[group.a + i] = s; });
+     });
+   };
+   if (!spotlight) { fill(0, n - 1, 0, landing); slot[n - 1] = landing; return { slot, arrives: slot[top], stays: 0, landing }; }
+   // How far before the end the large one begins is for what comes before and after it to say.
+-  const much = (a: number, b: number): number => own.slice(a, b).reduce((sum, one) => sum + wanted(one), 0) ** 0.8, before = much(0, top), after = much(top + 1, Math.max(top + 1, n - 1)), room = Math.max(0, landing - quiet - stays), arrives = lasts ? landing : top ? BAR * hold(Math.round((quiet + room * before / Math.max(0.1, before + after)) / BAR), 1, Math.max(1, Math.floor((landing - (after ? stays + 4 : 0)) / BAR))) : 0;
+-  fill(0, top, 0, Math.max(4, arrives - quiet)); slot[top] = arrives; if (!lasts) { fill(top + 1, n - 1, Math.min(landing - 1, arrives + stays), landing); slot[n - 1] = landing; } return { slot, arrives, stays: Math.max(8, Math.min(stays, lasts ? BAR : landing - arrives)), landing };
++  const much = (a: number, b: number): number => own.slice(a, b).reduce((sum, one) => sum + wanted(one), 0) ** 0.8, before = much(0, top), after = much(top + 1, Math.max(top + 1, n - 1)), room = Math.max(0, landing - quiet - stays), arrives = lasts ? landing : top ? BAR * hold(Math.round((quiet + room * before / Math.max(0.1, before + after)) / BAR), 1, Math.max(1, Math.floor((landing - (after ? stays + B : 0)) / BAR))) : 0;
++  fill(0, top, 0, Math.max(B, arrives - quiet)); slot[top] = arrives; if (!lasts) { fill(top + 1, n - 1, Math.min(landing - 1, arrives + stays), landing); slot[n - 1] = landing; } return { slot, arrives, stays: Math.max(8, Math.min(stays, lasts ? BAR : landing - arrives)), landing };
++}
++/** The same files always in the same order: what more files use comes first, and of several that are used alike the lowest. */
++function ordered<T extends { tone: Tone; files: number[] }>(list: T[], first: Map<number, number>): T[] {
++  const much = new Map(list.map(one => [one, Math.max(...one.files.slice(0, 4).map(file => first.get(file) ?? 0))])); return [...list].sort((a, b) => much.get(b)! - much.get(a)! || a.tone.pitch - b.tone.pitch);
+ }
+ /** Writes a history of many changes as phrases that take `long` seconds together. */
+-export function told({ moments, slices, parts, long, pulse, step, form, home }: Telling, toneIn: (file: number, change: number) => Tone | null, lowest: number): Piece {
++export function told({ moments, slices, parts, long, pulse: PULSE, step, form, home: HOME, own: take = NONE, character, homeAt }: Telling, toneIn: (file: number, change: number) => Tone | null, lowest: number): Piece {
++  const metre = character && take.metre ? character.metre : metreOf(4), { bar: BAR, beat: B, felt: FELT } = metre, pulse = PULSE / (character ? character.pace ** take.pace : 1), meta: { at: number }[] = [];
+   const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, piece: Piece = { score, slices: [], told: [], strokes: 0, changes: 0 }, order = slices.flat(), sliceOf = new Map(slices.flatMap((slice, s) => slice.map(k => [k, s] as const)));
+   const all = order.map((k, i): Told => ({ k, size: sizeOf(moments[k]), pause: i ? Math.max(0, moments[k].at - moments[order[i - 1]].at) : 0 })), whole = BAR * pulse, begun = new Array<number>(slices.length).fill(NaN), last = new Map<number, number>(), rang = new Map<string, number>(); let now = 0.6;
+   const phrases = all.length ? phrasesOf(all, Math.max(2, (long - 2) / whole), form.bars) : [], busiest = Math.max(1, ...phrases.map(({ from, until }) => until - from)), drawn = 1 - 0.25 * (1 - step), rest = hold(form.rest, 0, 1.5), full = hold(form.full, 0.3, 6);
+   for (const { from, until, bars, toward } of phrases) {
+-    const own = all.slice(from, until), n = own.length, top = toward - from, { slot, arrives, stays, landing } = layOut(own, top, bars, form.swell), spotlight = own[top].size >= LARGE, lasts = top === n - 1;
++    const own = all.slice(from, until), n = own.length, top = toward - from, { slot, arrives, stays, landing } = layOut(own, top, bars, form.swell, metre), spotlight = own[top].size >= LARGE, lasts = top === n - 1;
+     // It slows down before the end as somebody does who comes to a halt (Friberg and Sundberg, 1999), and is quicker where more was done.
+     const slows = Math.max(1, BAR * Math.min(1.5, 0.5 * landing / BAR)), ends = 1 - 0.42 * rest, pace = 1.06 - 0.12 * Math.sqrt(n / busiest), timeOf = (s: number): number => { const plain = Math.min(s, landing - slows), x = hold((s - (landing - slows)) / slows, 0, 1); return pulse * pace * (plain + slows * (ends > 0.99 ? x : 2 * (Math.sqrt(1 + (ends * ends - 1) * x) - 1) / (ends * ends - 1)) + Math.max(0, s - landing) / ends); };
+     const start = now, swells = hold(form.swell, 0, 1.5), swell = (s: number): number => { const to = Math.max(1, arrives), x = s <= to ? s / to : 1 - 0.7 * (s - to) / Math.max(1, landing - to); return 0.76 * (1 - 0.68 * swells * (1 - x) ** 1.2 * (s === landing ? 0.4 : 1)); };
+     // What each building has at each place, and until when it has the ear.
+     const struck = new Map<number, Map<number, { part: Moment; k: number }[]>>(); own.forEach(({ k }, i) => parts(moments[k]).forEach((part, house) => { if (!part) return; let places = struck.get(house); if (!places) struck.set(house, places = new Map<number, { part: Moment; k: number }[]>()); const list = places.get(slot[i]); piece.changes++; if (list) list.push({ part, k }); else { places.set(slot[i], [{ part, k }]); piece.strokes++; } }));
+-    const crowded = Math.sqrt(struck.size);
++    const crowded = Math.sqrt(struck.size), of = (part: Moment): number[] => [...part.came, ...part.changed, ...part.left];
++    // Where a change goes through several buildings: which of them goes first, the one whose files are used the most.
++    const sleeper = character ? own.map(({ k }) => k).filter(k => character.woken.has(k)).sort((a, b) => character.slept.get(b)! - character.slept.get(a)!)[0] : undefined, turns = new Map<string, { turn: number; of: number }>(); if (take.hand && character) { const at = new Map<number, { house: number; much: number }[]>(); for (const [house, places] of struck) for (const [s, list] of places) { let much = 0; for (const { part } of list) for (const file of of(part)) much = Math.max(much, character.first.get(file) ?? 0); let all = at.get(s); if (!all) at.set(s, all = []); all.push({ house, much }); } for (const [s, list] of at) list.sort((a, b) => b.much - a.much || a.house - b.house).forEach(({ house }, i) => turns.set(`${house} ${s}`, { turn: i, of: list.length })); }
+     own.forEach(({ k }, i) => { const s = sliceOf.get(k)!, when = start + timeOf(slot[i]); if (Number.isNaN(begun[s])) begun[s] = when - 0.03; const said = piece.told.at(-1); if (!said || when > said.at + 1e-6) piece.told.push({ at: when, moment: k }); else if (sizeOf(moments[k]) > sizeOf(moments[said.moment])) said.moment = k; });
+     for (const [house, places] of struck) {
+       const at = [...places.keys()].sort((a, b) => a - b); at.forEach((s, j) => {
+         const list = places.get(s)!, comes = spotlight && s === arrives, lands = s === landing && !(comes && lasts), until = lands ? s + 7 : comes ? s + stays : Math.min(at[j + 1] ?? s + 5, s + 5), when = start + timeOf(s) + (lands || comes ? 0 : (1 - drawn) * (((s * 7 + house * 5) % 9) / 9 - 0.5) * pulse);
+         // The files that share a tongue are one stroke, and no more tongues are struck than there is time to tell apart.
+         const tongues = new Map<string, { tone: Tone; how: Fate; files: number[]; loud: number; fresh: number }>(); for (const { part, k } of list) for (const how of ["left", "came", "changed"] as const) for (const file of part[how]) { const tone = toneIn(file, k); if (!tone) continue; const key = `${Math.round(tone.pitch * 40)} ${tone.voice}`, had = tongues.get(key); if (!had) tongues.set(key, { tone, how, files: [file], loud: tone.loud, fresh: 1 }); else { had.files.push(file); if (tone.loud > had.loud) { had.loud = tone.loud; had.tone = tone; had.how = how; } } }
+-        const heard = [...tongues.values()], time = until - s, many = Math.min(heard.length, lands ? Math.max(2, Math.round(6 * full / crowded)) : comes ? Math.round(Math.min(24, Math.floor(time) + 3) * full) : Math.max(1, Math.round(full * (time < 1.5 ? 2 : Math.min(6, Math.floor(0.82 * time) + 1)) / crowded ** 0.8))), rests = (tone: Tone): number => RESTS[Math.round(((tone.pitch - home) % 1 + 1) % 1 * 12) % 12]; if (!heard.length) return;
++        const heard = [...tongues.values()], time = until - s, many = Math.min(heard.length, lands ? Math.max(2, Math.round(6 * full / crowded)) : comes ? Math.round(Math.min(24, Math.floor(time) + 3) * full) : Math.max(1, Math.round(full * (time < 1.5 ? 2 : Math.min(6, Math.floor(0.82 * time) + 1)) / crowded ** 0.8))), home = homeAt ? homeAt(list.at(-1)!.k) : HOME, rests = (tone: Tone): number => RESTS[Math.round(((tone.pitch - home) % 1 + 1) % 1 * 12) % 12]; if (!heard.length) return;
+         // An ear gets used to a note that comes again and again, and hears what is new beside it: the largest file, changed every hour, does not cover the rest.
+         for (const [key, one] of tongues) { const before = rang.get(`${house} ${key}`); if (before !== undefined) one.fresh = 1 - 0.65 * Math.exp((before - when) / (1.2 * whole)); }
+         // At the end what sounds like one comes first; before it, what was changed most.
+         heard.sort((a, b) => lands ? rests(b.tone) + 0.3 * b.loud - rests(a.tone) - 0.3 * a.loud : b.fresh * b.loud * (1 + 0.16 * log2(b.files.length)) - a.fresh * a.loud * (1 + 0.16 * log2(a.files.length))); const kept = heard.slice(0, many); for (const other of heard.slice(many)) { const near = kept.reduce((a, b) => Math.abs(b.tone.pitch - other.tone.pitch) < Math.abs(a.tone.pitch - other.tone.pitch) ? b : a); near.files.push(...other.files); }
+         // The shortest way through them for the ear, from where this building was last. A large one falls in with the three notes that were changed most and goes on from there, and the end is a chord from the bottom up.
+-        const path: typeof kept = []; let from = last.get(house) ?? kept[0].tone.pitch; if (lands) path.push(...kept.splice(0).sort((a, b) => a.tone.pitch - b.tone.pitch)); else if (comes) { const first = kept.splice(0, 3).sort((a, b) => a.tone.pitch - b.tone.pitch); path.push(...first); from = first.at(-1)!.tone.pitch; } while (kept.length) { let near = 0; kept.forEach((one, i) => { if (Math.abs(one.tone.pitch - from) < Math.abs(kept[near].tone.pitch - from)) near = i; }); const [one] = kept.splice(near, 1); path.push(one); from = one.tone.pitch; } last.set(house, path.at(-1)!.tone.pitch);
++        const path: typeof kept = []; let from = last.get(house) ?? kept[0].tone.pitch; if (take.order === 2 && character && !lands && !comes) { const [head] = ordered([...kept], character.first); kept.splice(kept.indexOf(head), 1); path.push(head); from = head.tone.pitch; while (kept.length) { let near = 0; kept.forEach((one, i) => { const d = Math.abs(one.tone.pitch - from) - Math.abs(kept[near].tone.pitch - from); if (d < -1e-9 || Math.abs(d) <= 1e-9 && one.tone.pitch < kept[near].tone.pitch) near = i; }); const [one] = kept.splice(near, 1); path.push(one); from = one.tone.pitch; } } else if (take.order && character && !lands && !comes) path.push(...ordered(kept.splice(0), character.first)); else if (lands) path.push(...kept.splice(0).sort((a, b) => a.tone.pitch - b.tone.pitch)); else if (comes) { const first = kept.splice(0, 3).sort((a, b) => a.tone.pitch - b.tone.pitch); path.push(...first); from = first.at(-1)!.tone.pitch; } while (kept.length) { let near = 0; kept.forEach((one, i) => { if (Math.abs(one.tone.pitch - from) < Math.abs(kept[near].tone.pitch - from)) near = i; }); const [one] = kept.splice(near, 1); path.push(one); from = one.tone.pitch; } last.set(house, path.at(-1)!.tone.pitch);
++        // What begins at one moment in several buildings is one change in most cases, so it begins together; the notes after the first fall into one another's gaps.
++        const hand = turns.get(`${house} ${s}`), turn = hand && hand.of > 1 && !lands && !comes && path.length > 1 ? hand.turn % Math.max(1, Math.min(hand.of, Math.floor(2 * (path.length > 1 ? [B === 3 ? 3 : 2, 1, LEAST].find(gap => gap * path.length <= 0.9 * time + 1e-6) ?? 0 : 0)))) / 2 : 0, woke = take.strange && character && !lands ? list.flatMap(({ k }) => k === sleeper ? character.woken.get(k) ?? [] : []) : [];
++        if (process.env.META) meta.push({ house, at: when, files: list.flatMap(({ part }) => of(part)).sort((a, b) => a - b), pitches: path.map(one => +one.tone.pitch.toFixed(4)), kind: lands ? "lands" : comes ? "comes" : "", changes: list.length } as never);
+         // Together where there is no time, else as a run in step: as slow as fits, but never slower than two pulses.
+-        const each = lands ? 0.25 : comes ? 0.95 * time > path.length - 2 ? 1 : 0.95 * time / (path.length - 2) : path.length < 2 ? 0 : time < 1.5 ? 0.16 : [2, 1, LEAST].find(gap => gap * path.length <= 0.9 * time + 1e-6) ?? 0.82 * time / path.length, crowd = comes ? 1 : 1 / Math.sqrt(Math.max(1, path.length / 2.5)), much = swell(s) * (FELT[s % BAR] >= 0.99 ? 1.2 : FELT[s % BAR] >= 0.5 ? 1.05 : 0.9);
++        const each = lands ? 0.25 : comes ? 0.95 * time > path.length - 2 ? 1 : 0.95 * time / (path.length - 2) : path.length < 2 ? 0 : time < 1.5 ? 0.16 : [B === 3 ? 3 : 2, 1, LEAST].find(gap => gap * path.length <= 0.9 * time + 1e-6) ?? 0.82 * time / path.length, crowd = comes ? 1 : 1 / Math.sqrt(Math.max(1, path.length / 2.5)), much = swell(s) * (FELT[s % BAR] >= 0.99 ? 1.2 : FELT[s % BAR] >= 0.5 ? 1.05 : 0.9);
+         path.forEach((one, i) => {
+           const near = 1 + 0.14 * log2(one.files.length), own = comes ? Math.max(one.loud, 0.6) * (i < 3 ? 1.25 : 1 - 0.35 * i / path.length) : lands ? Math.max(one.loud, 0.5) : one.loud * (0.45 + 0.55 * one.fresh); rang.set(`${house} ${Math.round(one.tone.pitch * 40)} ${one.tone.voice}`, when);
+-          score.notes.push({ at: when + (comes ? i < 3 ? i * 0.12 : (i - 2) * each : i * each) * pulse * pace, hertz: lowest * 2 ** one.tone.pitch, voice: one.tone.voice, loud: Math.min(1.2, own * near) * much * crowd, side: one.tone.side, how: one.how, files: one.files });
++          const starts = when + ((i ? turn : 0) + (comes ? i < 3 ? i * 0.12 : (i - 2) * each : i * each)) * pulse * pace;
++          // A file that was woken is come to from a semitone off, from outside the key, and then has its own note.
++          if (woke.length && woke.some(file => one.files.includes(file))) { const off = character!.outside(one.tone.pitch, list.at(-1)!.k); score.notes.push({ at: Math.max(0, starts - 0.75 * pulse * pace), hertz: lowest * 2 ** (one.tone.pitch + off / 12), voice: one.tone.voice, loud: Math.min(1.2, 0.9 * Math.max(own, 0.45)) * much, side: one.tone.side, how: "changed", files: one.files, bent: true } as never); woke.length = 0; }
++          score.notes.push({ at: starts, hertz: lowest * 2 ** one.tone.pitch, voice: one.tone.voice, loud: Math.min(1.2, own * near) * much * crowd, side: one.tone.side, how: one.how, files: one.files });
+         });
+       });
+     }
+     // A breath: as long as the pause that follows, by its logarithm.
+-    const next = all[until], after = next ? log2(1 + next.pause / 864e5) : 3, breath = lasts && spotlight ? stays + 4 : BAR * (after > 1.6 ? 1 : 0.75); score.starts.push(start); score.ends.push(start + timeOf(landing)); score.pulse.push(pulse * pace); now = start + timeOf(landing) + breath * pulse * (0.4 + 0.6 * hold(rest, 0, 1.2));
++    const next = all[until], after = next ? log2(1 + next.pause / 864e5) : 3, breath = lasts && spotlight ? stays + B : BAR * (after > 1.6 ? 1 : 0.75); score.starts.push(start); score.ends.push(start + timeOf(landing)); score.pulse.push(pulse * pace); now = start + timeOf(landing) + breath * pulse * (0.4 + 0.6 * hold(rest, 0, 1.2));
+   }
+   // What was asked for is what it takes: the rounding to whole bars, the slowing down and the breaths are made good over all.
+   const took = now - 0.6, right = phrases.length ? (long - 2) / took : 1, put = (at: number): number => 0.6 + (at - 0.6) * right; for (const one of score.notes) one.at = put(one.at); for (const one of piece.told) one.at = put(one.at); score.starts = score.starts.map(put); score.ends = score.ends.map(put); score.pulse = score.pulse.map(one => one * right);
+   // A stretch in which nothing was done passes in the silence before the next.
+   const at = begun.map(put); for (let s = at.length - 1, later = put(now); s >= 0; s--) { if (Number.isNaN(at[s])) { let first = s; while (first > 0 && Number.isNaN(at[first - 1])) first--; const before = first ? Math.max(at[first - 1], later - 1.2) : Math.max(0, later - 1.2); for (let i = first; i <= s; i++) at[i] = before + (later - before) * (i - first + 1) / (s - first + 2); s = first; } later = at[s]; } piece.slices = at;
+-  score.notes.sort((a, b) => a.at - b.at); score.length = put(now) + 1.5; return piece;
++  if (process.env.META) { for (const one of meta) one.at = put(one.at); (score as { meta?: unknown }).meta = { strokes: meta }; } score.notes.sort((a, b) => a.at - b.at); score.length = put(now) + 1.5; return piece;
+ }
+diff base/mixer.ts ours/mixer.ts
+--- base/mixer.ts	2026-12-31 18:55:12.587851124 +0000
++++ ours/mixer.ts	2026-12-31 19:26:00.690407163 +0000
+@@ -19,13 +19,16 @@
+ export type Voices = Record<Voice, { sound: Sound; loud: number }>;
+ 
+ /** Each pitch is written out by itself, up to so many: one that is read just as it stands is added up five times as fast. Past that, every third of an octave is, and between them a note is played a little faster or slower. */
+-const OWN = 240, GRID = 3, LOWEST = 65.4;
++const OWN = 900, GRID = 3, LOWEST = 65.4;
+ /** The names of voices and fates by their place, so that a piece can be handed over as plain numbers. */
+ const VOICES: readonly Voice[] = ["code", "test", "words", "thing"], FATES: readonly Fate[] = ["came", "changed", "left"];
+ 
++/** How a building casts a voice: how much longer it rings, and how much more there is of its overtones. */
++export interface Cast { ring: number; high: number }
++const PLAIN: Cast = { ring: 1, high: 1 };
+ /** One note written out, from a soft edge until it can no longer be heard. A damped turning point is as good as a sine and a decay, and twenty times as quick. */
+-export function writtenOut(rate: number, sound: Sound, f: number): Float32Array {
+-  const { ring: long, sooner, high, edge } = SOUNDS[sound], low = Math.max(0, Math.min(1, 1 - Math.log2(f / 65) / 5.4)), ring = long * (0.55 + 0.75 * low), n = Math.ceil(Math.min(5.5, ring * 5 + 0.1) * rate), out = new Float32Array(n + 1);
++export function writtenOut(rate: number, sound: Sound, f: number, cast: Cast = PLAIN): Float32Array {
++  const { ring: as, sooner, high: over, edge } = SOUNDS[sound], long = as * cast.ring, high = cast.high === 1 ? over : Math.min(1.15, over * cast.high), low = Math.max(0, Math.min(1, 1 - Math.log2(f / 65) / 5.4)), ring = long * (0.55 + 0.75 * low), n = Math.ceil(Math.min(5.5, ring * 5 + 0.1) * rate), out = new Float32Array(n + 1);
+   OVERTONES.forEach((much, k) => {
+     if (f * (k + 1) > 12000) return; const turn = 2 * Math.PI * f * (k + 1) / rate, fade = Math.exp(-(1 + sooner * k) / ring / rate); let x = much * (k ? high : 1), y = 0, phase = 0;
+     // Breath is never quite steady, so it is worked out the long way.
+@@ -61,11 +64,11 @@
+   private readonly tables = new Map<string, Float32Array>(); private voices: Voiced[] = []; private ringing: Ringing[] = []; private note = 0; private ring = 0; private now = 0;
+   /** How many notes sounded at once in the last stretch, and how many too soft to be missed were let go. */
+   sounding = 0; dropped = 0;
+-  constructor(private readonly rate: number, private readonly piece: Packed, private how: Voices) {}
++  constructor(private readonly rate: number, private readonly piece: Packed, private how: Voices, private readonly casts: readonly (Cast | undefined)[] = []) {}
+   /** A pitch written out, and how fast it is to be read. */
+-  private table(sound: Sound, f: number, back: boolean): { table: Float32Array; step: number } {
+-    const own = `${sound} ${f.toFixed(2)} ${back}`, known = this.tables.get(own); if (known) return { table: known, step: 1 };
+-    const k = Math.round(Math.log2(f / LOWEST) * GRID), near = LOWEST * 2 ** (k / GRID), one = this.tables.size < OWN, key = one ? own : `${sound} ${near.toFixed(2)} ${back}`; let table = this.tables.get(key); if (!table) { table = back ? backward(this.table(sound, one ? f : near, false).table, this.rate) : writtenOut(this.rate, sound, one ? f : near); this.tables.set(key, table); } return { table, step: one ? 1 : f / near };
++  private table(sound: Sound, f: number, back: boolean, house: number): { table: Float32Array; step: number } {
++    const cast = this.casts[house], name = cast ? `${sound}${house}` : sound, own = `${name} ${f.toFixed(2)} ${back}`, known = this.tables.get(own); if (known) return { table: known, step: 1 };
++    const k = Math.round(Math.log2(f / LOWEST) * GRID), near = LOWEST * 2 ** (k / GRID), one = this.tables.size < OWN, key = one ? own : `${name} ${near.toFixed(2)} ${back}`; let table = this.tables.get(key); if (!table) { table = back ? backward(this.table(sound, one ? f : near, false, house).table, this.rate) : writtenOut(this.rate, sound, one ? f : near, cast); this.tables.set(key, table); } return { table, step: one ? 1 : f / near };
+   }
+   /** Goes to a place in the piece, in samples; with those that began before it and still sound, or without. */
+   seek(from: number, how: Voices, still: boolean): void {
+@@ -78,7 +81,7 @@
+     const { at, hertz, loud, side, voice, how, house } = this.piece.notes, { sound, loud: share } = this.how[VOICES[voice[i]]], f = hertz[i], left = how[i] === 2; if (share < 0.02) return;
+     // An ear is keenest at two to four thousand and dull low down.
+     const ear = f > 700 ? (700 / f) ** 0.42 : f < 160 ? (160 / f) ** 0.3 : 1, much = (0.09 + 0.23 * loud[i]) * share * ear * (left ? 0.6 : 1), across = (0.8 * side[i] + 1) / 2 * Math.PI / 2;
+-    const put = (h: number, m: number, late: number): void => { const { table, step } = this.table(sound, h, left), from = Math.round((at[i] + late) * this.rate), place = (this.now - from) * step; if (place < table.length - 1) this.voices.push({ table, at: place, step, left: m * Math.cos(across), right: m * Math.sin(across), house: house[i], dies: 1 / (SOUNDS[sound].ring * this.rate) }); };
++    const put = (h: number, m: number, late: number): void => { const { table, step } = this.table(sound, h, left, house[i]), from = Math.round((at[i] + late) * this.rate), place = (this.now - from) * step; if (place < table.length - 1) this.voices.push({ table, at: place, step, left: m * Math.cos(across), right: m * Math.sin(across), house: house[i], dies: 1 / (SOUNDS[sound].ring * (this.casts[house[i]]?.ring ?? 1) * this.rate) }); };
+     // One that is new has its octave above it, softly.
+     put(f, much, 0); if (how[i] === 0 && f < 1000) put(2 * f, 0.22 * much, 0.09);
+   }
+diff base/piece.ts ours/piece.ts
+--- base/piece.ts	2026-12-31 18:55:12.587851124 +0000
++++ ours/piece.ts	2026-12-31 19:26:00.690171546 +0000
+@@ -7,6 +7,7 @@
+ import type { Moment, Tone, Voice } from "./cadence";
+ import { estate, type Course, type Estate, type Piece } from "./estate";
+ import type { Voicing } from "./instrument";
++import { characterOf, FIVES, keyed, NONE, OPEN, SEVEN, type Character, type Own } from "./character";
+ import { homeOf, roughness, settle, together, tune, type Pair, type Pulls, type Range, type Touched, type Tuned } from "./tune";
+ 
+ /** What a file has that can be heard: all from 0 to 1, but the side it stands on, from -1 to 1. */
+@@ -16,7 +17,7 @@
+ /** What makes a note loud. */
+ export type Loud = "use" | "change" | "same";
+ /** Everything somebody may tune. */
+-export interface Settings extends Voicing, Course { by: By; loudBy: Loud; /** Semitones over home, or null for the scale that the pulls find. */ steps: readonly number[] | null; range: Range; pulls: Pulls }
++export interface Settings extends Voicing, Course { by: By; loudBy: Loud; /** Semitones over home, or null for the scale that the pulls find. */ steps: readonly number[] | null; range: Range; pulls: Pulls; /** How much is taken of what is a project's, a building's and an era's own. */ own?: Own }
+ /** What it begins with. The owner found it by ear on December 30, over more than an hour: a large file has a low note, a large change is loud, code and tests are nearly pure tones and the rest is plucked, and nothing rings along. */
+ export const FIRST: Settings = { by: "file", loudBy: "change", steps: [0, 2, 3, 5, 7, 9, 10], range: { octaves: 7, lowest: 41.7 }, pulls: { height: 0.522522522522523, use: 3, together: 3, near: 0.882882882882883, apart: 1.00900900900901 }, voices: { code: { sound: "Pure", loud: 0.7056 }, test: { sound: "Pure", loud: 0.5488 }, words: { sound: "Pluck", loud: 0.728 }, thing: { sound: "Pluck", loud: 0.5712 } }, volume: 1, room: 1, bright: 1, pace: 1.553083218223384, pulse: 0.504504504504505, along: 0, form: { bars: 5, swell: 1, rest: 1, full: 1 }, air: { loud: 1, rush: 1, bright: 1 } };
+ 
+@@ -28,7 +29,7 @@
+ /** How large a change to a file was, from 0 to 1 at six hundred lines, by the logarithm. */
+ export function largeness(moment: Moment, file: number): number { const { came, changed, left, lines } = moment; if (!lines) return 0.5; const i = came.indexOf(file), j = i >= 0 ? i : changed.indexOf(file), k = i >= 0 ? i : j >= 0 ? came.length + j : came.length + changed.length + left.indexOf(file); return Math.min(1, Math.log2(1 + (lines[k] ?? 0)) / LINES); }
+ /** What is asked of the tuning. */
+-export function ask(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], settings: Settings, /** What changed before the piece begins. */ past: readonly Touched[] = [], /** The piece at which it was tuned: this one, unless it was another. */ on?: Tuned): Question {
++export function ask(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], settings: Settings, /** What changed before the piece begins. */ past: readonly Touched[] = [], /** The piece at which it was tuned: this one, unless it was another. */ on?: Tuned, character?: Character, houseOf?: (file: number) => number): Question {
+   const { by } = settings, items: Question["items"] = [], at = new Map<string, number>(), changes = moments.map(moment => filesOf(moment).filter(file => files.has(file))), put = (file: number, change: number): number => { const key = `${file} ${change}`; let i = at.get(key); if (i === undefined) { i = items.length; at.set(key, i); items.push({ file, change }); } return i; };
+   // Every file has its note, since each has listened to those that were there before it; and in the same order whatever the piece is.
+   const whole = by !== "change"; if (whole) for (const file of files.keys()) put(file, -1);
+@@ -36,7 +37,7 @@
+   const spot = (file: number): number => at.get(`${file} -1`)!;
+   const touched: Touched[] = whole ? [...past.map(({ at: when, files: list }) => ({ at: when, files: list.filter(file => files.has(file)).map(spot) })), ...heard.map((list, k) => ({ at: moments[k].day === undefined ? moments[k].at : moments[k].day * 864e5, files: list }))] : [], times = touched.slice(past.length).map(one => one.at);
+   const uses: Pair[] = []; items.forEach(({ file, change }, i) => { for (const [to, much] of files.get(file)!.uses) { const j = at.get(`${to} ${change}`); if (j !== undefined) uses.push([i, j, much]); } });
+-  const heights = Float64Array.from(items, ({ file, change }) => { const { place, size, used } = files.get(file)!; return by === "place" ? place : by === "file" ? 1 - size : by === "use" ? 1 - used : 1 - largeness(moments[change], file); }), often = new Float64Array(items.length); for (const list of heard) for (const i of list) often[i]++;
++  const heights = Float64Array.from(items, ({ file, change }) => { const { place, size, used } = files.get(file)!; const own = settings.own?.register ?? 0, body = own && character && houseOf ? character.bodies[houseOf(file)] : undefined; if (body && body.at === body.at && by === "file") return Math.max(0, Math.min(1, (1 - own) * (1 - size) + own * (body.at + (character!.rank.get(file)! - 0.5) * body.wide))); return by === "place" ? place : by === "file" ? 1 - size : by === "use" ? 1 - used : 1 - largeness(moments[change], file); }), often = new Float64Array(items.length); for (const list of heard) for (const i of list) often[i]++;
+   return { heights, uses, heard, often, touched, tuned: on ?? (times.length ? [Math.min(...times), Math.max(...times)] : null), settings, items };
+ }
+ /** Finds the pitches, unless they are known, and says what came of it. */
+@@ -46,8 +47,22 @@
+   let rough = 0, much = 0; for (const [a, b, w] of partners) { rough += w * roughness(pitches[a], pitches[b], range); much += w; } return { pitches, home, twelfths, rough: known ? null : rough / (much || 1), tongues: tongues.size };
+ }
+ /** Writes what is heard, once the pitches are found. */
+-export function write(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], { items, settings }: Question, { pitches, home }: Answer, /** Which building each file stands in, how the calendar is cut, and how long it may take. */ how: Omit<Estate, "moments">): Piece {
+-  const pitchOf = new Map(items.map(({ file, change }, i) => [`${file} ${change}`, pitches[i]])), whole = settings.by !== "change", { loudBy } = settings, last = new Map<number, number>(); if (!whole) items.forEach(({ file }, i) => last.set(file, pitches[i]));
+-  const toneIn = (file: number, change: number): Tone | null => { const one = files.get(file), pitch = pitchOf.get(`${file} ${whole ? -1 : change}`) ?? last.get(file); if (!one || pitch === undefined) return null; return { pitch, voice: one.kind, loud: loudBy === "use" ? 0.15 + 0.85 * one.used : loudBy === "same" ? 0.5 : 0.15 + 0.85 * largeness(moments[change] ?? moments[0], file), side: one.side }; };
+-  return estate({ moments, ...how }, toneIn, [...files].flatMap(([file, { uses }]) => uses.map(([to, much]): Pair => [file, to, much])), settings.range.lowest, settings, home);
++export function write(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], { items, settings, often }: Question, { pitches, home }: Answer, how: Omit<Estate, "moments">, character?: Character): Piece & { character?: Character; moved?: number[] } {
++  const pitchOf = new Map(items.map(({ file, change }, i) => [`${file} ${change}`, pitches[i]])), whole = settings.by !== "change", { loudBy, own = NONE } = settings, last = new Map<number, number>(); if (!whole) items.forEach(({ file }, i) => last.set(file, pitches[i]));
++  const lowest = settings.range.lowest * 2 ** ((character?.home ?? 0) * own.home / 12), ties = [...files].flatMap(([file, { uses }]) => uses.map(([to, much]): Pair => [file, to, much])), twelfth = (pitch: number): number => ((Math.round(pitch * 12) % 12) + 12) % 12;
++  // How often each of the twelve places is struck, by which the row of five and the way a key goes are chosen: whatever leaves the most files their note.
++  const struck = new Float64Array(12); pitches.forEach((pitch, i) => { struck[twelfth(pitch)] += often[i]; }); const shift = (a: Int8Array, b: Int8Array): number => struck.reduce((sum, much, p) => sum + much * Math.abs(a[p] - b[p]), 0) / (struck.reduce((a, b) => a + b, 0) || 1), still = new Int8Array(12);
++  const row = own.row === 6 ? OPEN : own.row === 5 ? [...FIVES].sort((a, b) => shift(still, keyed(0, a).by) - shift(still, keyed(0, b).by))[0] : SEVEN, moved: number[] = [];
++  const written = (keys: Character["keys"]): Piece => {
++    const stepsAt = (change: number): number => { let s = 0; for (const key of keys) if (key.from <= change) s = key.steps; return s; }, kept = new Map<number, ReturnType<typeof keyed>>(), of = (steps: number): ReturnType<typeof keyed> => { let one = kept.get(steps); if (!one) kept.set(steps, one = keyed(steps, row)); return one; };
++    if (character) character.outside = (pitch, change) => { const { by } = of(stepsAt(change)), scale = new Set([0, 2, 3, 5, 7, 9, 10].map(p => (p + by[p] + 12) % 12)); return scale.has((twelfth(pitch) + 11) % 12) ? 1 : -1; };
++    const toneIn = (file: number, change: number): Tone | null => { const one = files.get(file), pitch = pitchOf.get(`${file} ${whole ? -1 : change}`) ?? last.get(file); if (!one || pitch === undefined) return null; const by = row !== SEVEN || keys.length ? of(stepsAt(change)).by[twelfth(pitch)] : 0; return { pitch: by ? pitch + by / 12 : pitch, voice: one.kind, loud: loudBy === "use" ? 0.15 + 0.85 * one.used : loudBy === "same" ? 0.5 : 0.15 + 0.85 * largeness(moments[change] ?? moments[0], file), side: one.side }; };
++    return estate({ moments, ...how }, toneIn, ties, lowest, settings, home, character, change => home + of(stepsAt(change)).home / 12);
++  };
++  let piece = written([]); if (character && own.keys) {
++    const at = new Map(piece.told.map(one => [one.moment, one.at])); let before = 0, now = 0; const times = moments.map((_, k) => before = at.get(k) ?? before), { keys } = characterOf(files, moments, how.houseOf, how.houses, how.days, k => times[k]);
++    for (const key of keys) { const here = keyed(now, row).by, up = shift(here, keyed(now + 1, row).by), down = shift(here, keyed(now - 1, row).by), back = (own.keys > 1) !== (up < down), to = Math.abs(now + 1) > 3 ? now - 1 : Math.abs(now - 1) > 3 ? now + 1 : back ? now + 1 : now - 1; moved.push(to > now ? up : down); now = key.steps = to; } character.keys = keys; if (keys.length) piece = written(keys);
++  } return Object.assign(piece, { character, moved });
+ }
++/** What each project has of its own, without a key change or a note from outside. */
++export const OWN: Own = { home: 1, row: 5, pace: 1, metre: 1, register: 1, body: 1, order: 1, keys: 0, strange: 0, hand: 1 };
