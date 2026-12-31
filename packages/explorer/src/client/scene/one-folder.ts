@@ -1,3 +1,5 @@
+/** A board for a scan that has none: the scanned folder is the only building on it. */
+
 /** A folder's name as a board takes it. */
 const plain = (name: string): string => name.replace(/[^A-Za-z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "") || "folder";
 /** A board with one folder on it, for a scan that has none. */

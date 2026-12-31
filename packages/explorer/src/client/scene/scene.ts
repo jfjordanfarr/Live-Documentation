@@ -1,8 +1,8 @@
 /**
- * @file zoom-in.ts
- * @description A trial of really zooming in (2026-12-30): the World Map, every system's folders and every file stand in one
- * scene under one camera. Nothing is laid out while one looks. A skin is closed while it looks small and opens as it comes
- * to fill the window, and closes again on the way out, so how near one is decides everything that is shown.
+ * The one scene (since 2026-12-30): the World Map, every system's folders and every file stand under one camera, so that going
+ * nearer is all there is to going in. Nothing is laid out while one looks. A skin is closed while it looks small and opens as it
+ * comes to fill the window, and closes again on the way out, so how near one is decides everything that is shown. Here are its
+ * camera, its picture, its names, the hand on it, its stories, its calendar and what one hears of it.
  */
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataTexture, DataUtils, DoubleSide, EdgesGeometry, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LineBasicMaterial, LineSegments, Matrix3, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, type ShaderMaterial, Vector3, Vector4, WebGLRenderer } from "three";
 
@@ -42,7 +42,7 @@ export interface Newcomers { ask(at: { x: number; z: number }, panel: HTMLElemen
 /** How a scene is opened: where one stands, and what was on. */
 export interface Given { newcomers?: Newcomers; stand?: { at: [number, number, number]; span: number; turn: number; lift: number }; /** Or what one was at before: a file, a folder, a building by its name, or null for the whole board. */ from?: string | null; night?: boolean; sound?: boolean; /** Told when one is out on the board by day, and when no longer. */ outside?(this: void, yes: boolean): void; /** Another board takes this one's place. */ next?: (data: SceneData, given: Given, name: string) => void; /** The 2D maps it leads down to; those in frames where nothing is said. */ maps?: MapHost[]; /** Who shows where one is, from the outside in; the scene itself where nobody does. */ places?: (this: void, parts: readonly { text: string; go: () => void }[]) => void }
 /** An open scene. */
-export interface OpenScene { close(): void; /** Goes to a file, as a step of a story does. */ goTo(path: string): boolean; /** Out of the 2D map. */ up(): void; /** How far one is in it, from 0 to 1. */ flat(): number; trial: Record<string, unknown> }
+export interface OpenScene { close(): void; /** Goes to a file, as a step of a story does. */ goTo(path: string): boolean; /** Out of the 2D map. */ up(): void; /** How far one is in it, from 0 to 1. */ flat(): number; /** What a test or a film asks of it. */ api: Record<string, unknown> }
 /** The code of those who work beside the page, as text: the build puts it here. */
 declare const TUNER: string, SKINS: string;
 
@@ -1268,5 +1268,5 @@ if (data.page) { const fetchMap = (i: number): void => { const map = frames[i]; 
 if (given.sound) hearIt(true);
 /** Lets everything go, so that another scene can stand here. */
 function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); trips.replaceChildren(); lengths.replaceChildren(); card.hidden = storyCard.hidden = true; for (const map of frames) map.element.removeAttribute("src"); renderer.dispose(); renderer.forceContextLoss(); }
-return { close, goTo: path => { const file = byPath.get(path); if (file) goTo(file); return Boolean(file); }, up: () => lay(0), flat: () => flat, trial: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)), plant: (to: Form) => { form = to; build(); light(); wake(); } } };
+return { close, goTo: path => { const file = byPath.get(path); if (file) goTo(file); return Boolean(file); }, up: () => lay(0), flat: () => flat, api: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)), plant: (to: Form) => { form = to; build(); light(); wake(); } } };
 }

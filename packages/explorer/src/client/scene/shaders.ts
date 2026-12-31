@@ -1,6 +1,6 @@
 /**
  * @file shaders.ts
- * @description How things in the trial take the light that light.ts has worked out for them: the buildings outside, the walls
+ * @description How things in the scene take the light that light.ts has worked out for them: the buildings outside, the walls
  * inside, the skins, the files and the shafts. Everything indoors is shown through one eye that gets used to the dark.
  */
 import { AdditiveBlending, BackSide, Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from "three";

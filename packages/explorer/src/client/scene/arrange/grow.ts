@@ -3,7 +3,7 @@
  * @description Lets the files of a system stand where all that is measured of them pulls and pushes them, with every folder
  * still one body: what uses one another draws near, the nearer the more it is used; what does not keeps its distance; a
  * folder draws its own together; and between two files there is room for every skin that lies between them, so that no skin
- * ever goes through another. It begins from the packing of nest.ts, in which nothing is tangled (a trial, 2026-12-30).
+ * ever goes through another. It begins from the packing of nest.ts, in which nothing is tangled.
  */
 import type { Door, Folder } from "./nest";
 

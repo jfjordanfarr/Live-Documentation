@@ -2,7 +2,7 @@
  * @file nest.ts
  * @description Packs a system's files folder within folder, once and for good: each folder's own files and folders stand in
  * a ball of their own, those that use one another beside each other, and a folder is one body to the folder that holds it.
- * Nothing depends on what is looked at, so that whatever is opened stands where it stood (a trial, 2026-12-30).
+ * Nothing depends on what is looked at, so that whatever is opened stands where it stood.
  */
 /** A file to pack: how large its ball is. */
 export interface Leaf { path: string; radius: number }

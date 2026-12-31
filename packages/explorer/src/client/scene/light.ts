@@ -1,6 +1,6 @@
 /**
  * @file light.ts
- * @description The light of the trial, worked out once, since nothing in it moves. The sky and the ground outside come in by
+ * @description The light of the scene, worked out once, since nothing in it moves. The sky and the ground outside come in by
  * a system's windows and light its room. What reaches a folder's skin is handed on to what is in it, less what the skin and
  * its neighbours keep, and so on inward. What gives light of its own, a file with a way out, is handed the other way, so
  * that every skin round it glows a little and one sees from outside that there is something in it. And every file gives a
