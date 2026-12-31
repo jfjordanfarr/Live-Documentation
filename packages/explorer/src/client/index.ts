@@ -114,6 +114,7 @@ import { extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchP
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
 import { sceneInExplorer, type InExplorer, type Planting } from "./scene/in-explorer";
+import type { SceneData } from "./scene/payload";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateEstate, readEmbeddedHistory, readEmbeddedScans } from "./stored-scan";
@@ -197,6 +198,8 @@ interface MountExplorerOptions {
   hosted?: { key: string; saved: PersistedNavV1 | null; history?: HistoryPackReader };
   /** Optional random-access source for an embedded or locally attached `history.fpk` companion. */
   historySource?: ByteRangeSource;
+  /** Reads the one scene that the page carries prepared; the page then opens on it. */
+  scene?: () => Promise<unknown>;
   /** Optional sanitized display basename for the scanned folder (supplied by single-file scanner sessions). */
   folderName?: string;
   /** True when an embedded single-folder copy carries a synthesized 1-piece board rather than an authored board. */
@@ -2094,8 +2097,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   });
   cleanups.push(() => passage.dispose());
   // The one scene, beside the views there are: it has the page's own 2D map as the last thing that opens.
+  const sceneReady = (): Pick<Parameters<typeof sceneInExplorer>[0], "ready" | "opens"> => {
+    const { scene: carried } = mountOptions, beside = bundle.scene?.file;
+    return carried ? { ready: carried as () => Promise<SceneData>, opens: true } : beside === undefined ? {} : { ready: async signal => {
+      const answer = await fetch(beside, { signal });
+      if (!answer.ok) throw new Error(`${beside}: ${answer.status}`);
+      return await answer.json() as SceneData;
+    } };
+  };
   scene = graphData.nodes.length === 0 ? null : sceneInExplorer({
-    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, ...(bundle.scene ? { ready: bundle.scene.file } : {}), ...(mountOptions.planting ? { planting: mountOptions.planting } : {}), places: requireElement("scene-crumbs"),
+    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, ...sceneReady(), ...(mountOptions.planting ? { planting: mountOptions.planting } : {}), places: requireElement("scene-crumbs"),
     show: path => {
       const node = nodesById.get(path);
       if (!node) return;

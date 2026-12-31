@@ -402,7 +402,7 @@ function day(commit: CommitInfo): string {
 
 function samplingWords(reader: HistoryPackReader): string {
   const { rule, n, since } = reader.head.source.sampling;
-  const words = { "every-commit": "every commit", "every-nth": `one commit in ${n}`, daily: "the last commit of each day", weekly: "the last commit of each week", tags: "at its tags" }[rule];
+  const words = { "every-commit": "every commit", "every-nth": `one commit in ${n}`, daily: "the last commit of each day", weekly: "the last commit of each week", monthly: "the last commit of each month", tags: "at its tags" }[rule];
   return since ? `${words} since ${since}` : words;
 }
 

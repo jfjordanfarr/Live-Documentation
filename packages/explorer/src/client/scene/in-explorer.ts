@@ -42,8 +42,8 @@ export interface Around {
   host: HTMLElement; map: HTMLElement;
   /** What was scanned, and its board where it has one; the folders that nobody outside uses; and what the whole is called. */
   graph: LiveDocGraph; board?: { text: string; path: string }; aside: readonly string[]; name: string;
-  /** Where the scene lies ready, with its past and its sound, if somebody prepared it. */
-  ready?: string;
+  /** Fetches the scene that somebody prepared, with its past and its sound; and whether the page opens on it by itself, unless its address asks for another view. */
+  ready?(this: void, signal: AbortSignal): Promise<SceneData>; opens?: boolean;
   /** Who reads a folder that somebody puts on the board; nobody, where the page has no scanner. */
   planting?: Planting;
   /** Has the 2D map show a file, and says which it shows. */
@@ -67,19 +67,18 @@ const standOf = ({ at: { x, y, z }, span, turn, lift }: Eye): NonNullable<Given[
 const plain = (graph: LiveDocGraph): LiveDocGraph => { try { return structuredClone(graph); } catch { return JSON.parse(JSON.stringify(graph)) as LiveDocGraph; } };
 
 /** What the address asks of the scene; or nothing but that it is shown, where the address asks for nothing at all and somebody was in it last. */
-const askedFor = (): SceneAddress | null => { const asked = readSceneAddress(location.search); if (asked || hasExplorerParams(new URLSearchParams(location.search))) return asked; try { return localStorage.getItem(KEPT) === "on" ? {} : null; } catch { return null; } };
+const askedFor = (opens = false): SceneAddress | null => { const asked = readSceneAddress(location.search); if (asked || hasExplorerParams(new URLSearchParams(location.search))) return asked; if (opens) return {}; try { return localStorage.getItem(KEPT) === "on" ? {} : null; } catch { return null; } };
 
 /** Makes the scene ready to be shown in the Explorer. */
 export function sceneInExplorer(around: Around): InExplorer {
-  const { host, map, graph, board, aside, name, ready, places, planting } = around, begin = planting?.begin, over = new AbortController(), place = map.parentElement!, after = map.nextSibling, button = iconButton("One scene, from the World Map to a file", '<path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>');
-  let data: Promise<SceneData> | null = null, open: OpenScene | null = null, session: AbortController | null = null, stand: { at: [number, number, number]; span: number; turn: number; lift: number } | undefined, left: string | null = null, night = begin?.night ?? false, first = begin ? {} : askedFor(), above = begin?.above ?? first?.above ?? false, arriving = Boolean(begin); const root = stageIn(host);
+  const { host, map, graph, board, aside, name, ready, opens, places, planting } = around, begin = planting?.begin, over = new AbortController(), place = map.parentElement!, after = map.nextSibling, button = iconButton("One scene, from the World Map to a file", '<path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>');
+  let data: Promise<SceneData> | null = null, open: OpenScene | null = null, session: AbortController | null = null, stand: { at: [number, number, number]; span: number; turn: number; lift: number } | undefined, left: string | null = null, night = begin?.night ?? false, first = begin ? {} : askedFor(opens), above = begin?.above ?? first?.above ?? false, arriving = Boolean(begin); const root = stageIn(host);
   button.setAttribute("aria-pressed", "false"); button.className = "frame-appearance-btn frame-scene";
   // Whoever is about to press it finds it half done.
   button.addEventListener("pointerenter", () => void placed().catch(() => { data = null; }), { signal: over.signal });
   const find = (): Promise<SceneData> => beside<SceneData>(PLACER, { graph: plain(graph), board: board ?? boardOf(name), aside } satisfies ToPlace, (_worker, { data: scene }: MessageEvent<SceneData>, done) => done(scene), over.signal);
   // What was prepared has a past and a sound. Where it cannot be had, the page finds today's places by itself.
-  const fetched = async (at: string): Promise<SceneData> => { const answer = await fetch(at, { signal: over.signal }); if (!answer.ok) throw new Error(`${at}: ${answer.status}`); return await answer.json() as SceneData; };
-  const placed = (): Promise<SceneData> => data ??= ready === undefined ? find() : fetched(ready).catch((error: unknown) => { if (over.signal.aborted) throw error; return find(); });
+  const placed = (): Promise<SceneData> => data ??= ready === undefined ? find() : ready(over.signal).catch((error: unknown) => { if (over.signal.aborted) throw error; return find(); });
   // While another map is made the last picture of the old one stands in its place, and gives way once there is a new one behind it.
   const still = begin?.still; if (still) { still.setAttribute("aria-hidden", "true"); still.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;visibility:visible;pointer-events:none"; host.append(still); document.body.classList.add("scene-on"); document.body.classList.toggle("world-active", !night); }
   const lift = (): void => { if (!still?.isConnected) return; let left = 4; const wait = (): void => { if (left--) { requestAnimationFrame(wait); return; } if (matchMedia("(prefers-reduced-motion: reduce)").matches) still.remove(); else void still.animate({ opacity: [1, 0] }, { duration: 240, easing: "ease-in-out", fill: "forwards" }).finished.finally(() => still.remove()); }; wait(); };

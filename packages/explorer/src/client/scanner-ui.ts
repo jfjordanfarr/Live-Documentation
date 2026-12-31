@@ -61,6 +61,7 @@ import {
   READ_ONLY_SHARE_ATTR,
   readEmbeddedHistory,
   SCAN_META_ELEMENT_ID,
+  SCENE_ELEMENT_ID,
   serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
   STORED_SCAN_ELEMENT_ID,
@@ -1443,6 +1444,7 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
     const metaEl = pristineRoot.querySelector(`#${SCAN_META_ELEMENT_ID}`);
     const historyEl = pristineRoot.querySelector(`#${HISTORY_ELEMENT_ID}`);
     const historyHeadEl = pristineRoot.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`);
+    const sceneEl = pristineRoot.querySelector(`#${SCENE_ELEMENT_ID}`);
     const bundledDocsEl = pristineRoot.querySelector(`#${BUNDLED_DOCS_ELEMENT_ID}`);
     const workerEl = pristineRoot.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`);
     const titleEl = pristineRoot.querySelector("title");
@@ -1460,6 +1462,7 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
     const historyBlocksBytes =
       utf8Bytes(historyEl?.outerHTML ?? "")
       + utf8Bytes(historyHeadEl?.outerHTML ?? "")
+      + utf8Bytes(sceneEl?.outerHTML ?? "")
       + utf8Bytes(bundledDocsEl?.outerHTML ?? "");
     let stripForShareBytes = utf8Bytes(workerEl?.outerHTML ?? "");
     for (const node of pristineRoot.querySelectorAll("script[data-grammar]")) {

@@ -36,6 +36,7 @@ describe("sampleChanges", () => {
   it("samples the last change of each week beginning Monday, in UTC", () => {
     // d is Sunday 21:30 UTC, the last of the week of 2026-09-28; e begins the next.
     expect(sampleChanges(MAINLINE, { rule: "weekly" })).toEqual([0, 3, 4]);
+    expect(sampleChanges(["2026-01-05", "2026-01-30", "2026-02-01", "2026-02-27", "2026-03-01"].map((date, i) => ({ ...MAINLINE[0], id: String(i), date: `${date}T12:00:00Z` })), { rule: "monthly" })).toEqual([0, 1, 3, 4]);
   });
 
   it("samples the changes a tag names", () => {

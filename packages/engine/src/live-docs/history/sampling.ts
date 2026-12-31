@@ -70,6 +70,8 @@ function keeps(sampling: Sampling, changes: readonly MainlineChange[], window: r
       return next === undefined || dayOf(change.date) !== dayOf(next.date);
     case "weekly":
       return next === undefined || weekOf(change.date) !== weekOf(next.date);
+    case "monthly":
+      return next === undefined || dayOf(change.date).slice(0, 7) !== dayOf(next.date).slice(0, 7);
     case "tags":
       return tagged.has(change.id);
   }

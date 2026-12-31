@@ -169,6 +169,7 @@ function usage(): string {
         "  --scene                    Prepare the one scene ahead of time, with every day of the history the site carries",
         "                             and the sound of every change in the repository. Takes a minute or two for a long",
         "                             history. Without it the page places today's files itself, and has no past to show.",
+        "                             A single file with a prepared scene opens on it.",
         "  --no-scanner               Omit the blank single-file scanner HTML beside index.html.",
         "  -p, --pretty               Indent the JSON data, for reading it.",
         "  --stack                    Print the full error stack trace on failure.",
@@ -321,9 +322,6 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     if (options.singleFile !== undefined && options.noScanner) {
         throw new UsageError("--no-scanner cannot be combined with --single-file.");
     }
-    if (options.singleFile !== undefined && options.scene) {
-        throw new UsageError("--scene prepares a site and cannot be combined with --single-file.");
-    }
     if (options.readOnly && options.singleFile === undefined) {
         throw new UsageError("--read-only requires --single-file <file.html>.");
     }
@@ -435,7 +433,8 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
                     ? { embedScans: { scans: namedScans.map(({ folderName: name, bytes }) => ({ folderName: name, bytes })), meta } }
                     : { embedScan: { bytes: first.rawBytes, meta } }),
                 ...(embedBundledDocs ? { embedBundledDocs } : {}),
-                ...(embedHistory ? { embedHistory } : {})
+                ...(embedHistory ? { embedHistory } : {}),
+                ...(options.scene ? { embedScene: await sceneFor(explicitWorkspace, config, folderName)({ graph, ...copy }) } : {})
             });
             console.log(`Wrote self-contained Explorer HTML: ${sanitizeSingleLineTerminalText(built.outputFile)} (${formatBytes(built.sizeBytes)}${several ? `, ${namedScans.length} scans` : ""})`);
             if (!hasWorkspace) {
@@ -501,12 +500,12 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 }
 
 /** Prepares the one scene from what a site carries: its graph, its board and its history, with the changes of the repository it was made from. */
-function sceneFor(workspaceRoot: string | undefined, config: LiveDocumentationConfig): NonNullable<BuildStaticExplorerOptions["prepareScene"]> {
+function sceneFor(workspaceRoot: string | undefined, config: LiveDocumentationConfig, name = path.basename(workspaceRoot ?? "folder")): NonNullable<BuildStaticExplorerOptions["prepareScene"]> {
     return async (copy) => {
         const { buildScene } = await import("./sceneBuild.js"), { boardOf } = await import("../../packages/explorer/src/client/scene/one-folder.js");
         let said = "";
         return buildScene({
-            graph: copy.graph, board: copy.board ?? boardOf(path.basename(workspaceRoot ?? "folder")), aside: config.sampleRoots,
+            graph: copy.graph, board: copy.board ?? boardOf(name), aside: config.sampleRoots,
             ...(copy.history ? { history: await copy.history.read(), ...(workspaceRoot === undefined ? {} : { git: workspaceRoot }) } : {}),
             say: (what, share) => { const line = `  Scene: ${share === undefined ? what : `${what} ${Math.floor(share * 4) * 25}%`}`; if (line !== said) { said = line; console.log(line); } }
         });

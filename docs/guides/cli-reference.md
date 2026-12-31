@@ -268,7 +268,7 @@ NODE_OPTIONS=--max-old-space-size=8192 live-documentation scan history
 | Flag | Description |
 | --- | --- |
 | `--workspace`, `--config` | Target repository and configuration |
-| `--step <commit\|day\|week\|tag>` | Mainline commit sampling cadence |
+| `--step <commit\|day\|week\|month\|tag>` | Mainline commit sampling cadence |
 | `--every <n>` | Sample every `n`-th commit (applies only with `--step commit`) |
 | `--since <date>` | Earliest commit date to include |
 | `--jobs <n>` | Worker process count (default: auto-sized from half available memory and CPU count − 1) |
