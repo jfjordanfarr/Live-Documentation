@@ -10,6 +10,9 @@
     "Interrupt": [
       { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/AI-Agent-Workspace/scripts/claude-code-transcript.mjs\" --hook", "timeout": 30 }] }
     ],
+    "PostToolUse": [
+      { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/AI-Agent-Workspace/scripts/claude-code-transcript.mjs\" --hook --at-most-every 60", "timeout": 30, "async": true }] }
+    ],
     "PreCompact": [
       { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/AI-Agent-Workspace/scripts/claude-code-transcript.mjs\" --hook", "timeout": 30 }] }
     ]
