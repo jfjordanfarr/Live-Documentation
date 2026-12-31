@@ -58,7 +58,7 @@ export interface Around {
   changed(this: void): void;
 }
 /** The scene as the page has it: its button, whether it is shown, and how one goes to a file in it. */
-export interface InExplorer { button: HTMLButtonElement; /** Somebody asked for it before the page was there. */ readonly asked: boolean; readonly on: boolean; readonly flat: boolean; turn(on: boolean): void; goTo(path: string): boolean; up(): void; /** An address with what it has to say of the scene; for somebody else with where one stands in it as well. */ address(href: string, whole: boolean): string; dispose(): void }
+export interface InExplorer { button: HTMLButtonElement; /** Somebody asked for it before the page was there. */ readonly asked: boolean; readonly on: boolean; readonly flat: boolean; turn(on: boolean): void; goTo(path: string): boolean; /** Which file the 2D map is at now, while one is in it. */ at(path: string): void; up(): void; /** An address with what it has to say of the scene; for somebody else with where one stands in it as well. */ address(href: string, whole: boolean): string; dispose(): void }
 
 /** Where an eye is, as the scene keeps it, and as plain numbers. */
 interface Eye { at: { x: number; y: number; z: number }; span: number; turn: number; lift: number }
@@ -105,7 +105,7 @@ export function sceneInExplorer(around: Around): InExplorer {
   const turn = (on: boolean): void => { try { localStorage.setItem(KEPT, on ? "on" : ""); } catch { /* Not kept then. */ } if (on) void show().catch(error => { still?.remove(); button.title = error instanceof Error ? error.message : String(error); }); else { first = null; leave(); } };
   button.addEventListener("click", () => turn(button.getAttribute("aria-pressed") !== "true"), { signal: over.signal });
   return {
-    button, asked: first !== null, get on() { return open !== null; }, get flat() { return (open?.flat() ?? 0) > 0.5; }, turn, goTo: path => open?.goTo(path) ?? false, up: () => open?.up(),
+    button, asked: first !== null, get on() { return open !== null; }, get flat() { return (open?.flat() ?? 0) > 0.5; }, turn, goTo: path => open?.goTo(path) ?? false, at: path => open?.at(path), up: () => open?.up(),
     address: (href, whole) => withSceneAddress(href, open ? whole ? open.place() : above ? { above } : {} : first),
     dispose: () => { leave(); over.abort(); }
   };

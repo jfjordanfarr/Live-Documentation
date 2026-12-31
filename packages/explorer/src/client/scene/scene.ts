@@ -43,7 +43,7 @@ export interface Newcomers { ask(at: { x: number; z: number }, panel: HTMLElemen
 /** How a scene is opened: where one stands, and what was on. */
 export interface Given { newcomers?: Newcomers; stand?: { at: [number, number, number]; span: number; turn: number; lift: number }; /** Or what one was at before: a file, a folder, a building by its name, or null for the whole board. */ from?: string | null; /** Goes down to no 2D map. */ above?: boolean; /** The day of the history that is shown first, as 2026-11-20. */ day?: string; /** Told when somebody chooses to stay above the 2D maps, or no longer. */ chose?(this: void): void; night?: boolean; sound?: boolean; /** Told when one is out on the board by day, and when no longer. */ outside?(this: void, yes: boolean): void; /** Goes to this building once the scene stands: it has just come. */ toward?: string; /** Another board takes this one's place. */ next?: (data: SceneData, given: Given, name: string) => void; /** The 2D maps it leads down to; those in frames where nothing is said. */ maps?: MapHost[]; /** Who shows where one is, from the outside in; the scene itself where nobody does. */ places?: (this: void, parts: readonly { text: string; go: () => void }[]) => void }
 /** An open scene. */
-export interface OpenScene { close(): void; /** Where one is, as a link says it. */ place(): SceneAddress; /** Whether one stays above the 2D maps. */ above(): boolean; /** Goes to a file, as a step of a story does. */ goTo(path: string): boolean; /** Out of the 2D map. */ up(): void; /** How far one is in it, from 0 to 1. */ flat(): number; /** The ground every building takes. */ ground(): (Ground & { name: string })[]; /** The picture as it is now, to stand in for the scene while another is made. */ still(): HTMLCanvasElement; /** What a test or a film asks of it. */ api: Record<string, unknown> }
+export interface OpenScene { close(): void; /** Where one is, as a link says it. */ place(): SceneAddress; /** Whether one stays above the 2D maps. */ above(): boolean; /** Goes to a file or a folder. */ goTo(path: string): boolean; /** Which file the 2D map is at now, while one is in it. */ at(path: string): void; /** Out of the 2D map. */ up(): void; /** How far one is in it, from 0 to 1. */ flat(): number; /** The ground every building takes. */ ground(): (Ground & { name: string })[]; /** The picture as it is now, to stand in for the scene while another is made. */ still(): HTMLCanvasElement; /** What a test or a film asks of it. */ api: Record<string, unknown> }
 /** The code of those who work beside the page, as text: the build puts it here. */
 declare const TUNER: string, SKINS: string;
 
@@ -683,13 +683,15 @@ function names(dt: number): boolean {
       wanted.push({ thing: who instanceof Vector3 ? name : who, text: name, ...(count > 1 ? { more: String(count) } : {}), x, y, weight: 3e6 + count, kind: `end ${out ? "used" : "user"}` });
     } }
   for (const name of wanted) if ((tags.get(name.thing)?.seen ?? 0) > 0.5) name.weight *= 1.7;
+  // A folder's name that the hand is on its way to stays, whatever ball the hand passes over; that one's own name makes way.
+  if (mouse.x) for (const name of wanted) if (typeof name.thing !== "string" && isFolder(name.thing) && (tags.get(name.thing)?.seen ?? 0) > 0.5 && Math.abs(name.x - mouse.x) < 130 && Math.abs(name.y - mouse.y) < 60) name.weight = Math.max(name.weight, 4e7);
   wanted.sort((a, b) => b.weight - a.weight);
   const taken: [number, number, number, number][] = held ? [[0, card.offsetTop, card.offsetLeft + card.offsetWidth, height]] : [], now = new Set<Thing | string>(), spots: typeof named = []; // Nothing over the panel.
   for (const name of wanted) {
     if (now.size >= 46) break;
     if (name.x < -80 || name.x > width + 80 || name.y < 30 || name.y > height + 20) continue;
-    const w = 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + 16, h = name.kind === "system" ? 36 : 22, box: [number, number, number, number] = [name.x - w / 2, name.y - h / 2, name.x + w / 2, name.y + h / 2];
-    if (now.has(name.thing) || taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2)) continue;
+    const w = 7.2 * (name.text.length + (name.more ? name.more.length + 2 : 0)) + 16, h = name.kind === "system" ? 36 : 22, boxAt = (y: number): [number, number, number, number] => [name.x - w / 2, y - h / 2, name.x + w / 2, y + h / 2], free = (y: number): boolean => { const box = boxAt(y); return !taken.some(t => t[0] < box[2] + 3 && t[2] > box[0] - 3 && t[1] < box[3] + 2 && t[3] > box[1] - 2); };
+    const y = now.has(name.thing) ? undefined : (name.kind === "file held" ? [name.y, name.y + 27, name.y - 27] : [name.y]).find(free); if (y === undefined) continue; name.y = y; const box = boxAt(y);
     taken.push(box); now.add(name.thing); if (typeof name.thing !== "string") spots.push({ thing: name.thing, box });
     let one = tags.get(name.thing); if (!one) { one = { element: labels.appendChild(document.createElement("div")), seen: 0, lit: 1, dx: 0, dy: 0 }; tags.set(name.thing, one); }
     const { element } = one, words = `${name.text} ${name.kind} ${name.more} ${name.gold}`;
@@ -771,10 +773,12 @@ function reaching(): Reach[] {
   return list.sort((a, b) => b.count - a.count);
 }
 const windowName = (place: Vector3, folder: Folder): string => folder.system.windows.find(({ at }) => Math.hypot(at[0] + folder.system.at.x - place.x, at[1] + folder.system.at.y - place.y, at[2] + folder.system.at.z - place.z) < 0.01)?.to.join(", ") || "outside";
+/** The file somebody has gone on to in the 2D map, until one comes out by it. */
+let onward2d: File | null = null;
 const crumbs = root.getElementById("crumbs")!; let said = "", outdoors: boolean | undefined; crumbs.hidden = Boolean(given.places);
 function way(): void {
-  const inside = systems.find(system => system.open > 0.5), parts: { text: string; go: () => void }[] = [{ text: data.title, go: leave }];
-  if (inside) { parts.push({ text: inside.name, go: () => fly(around(inside)) }); const own: Folder[] = []; if (subject && flat > 0.5) for (let folder: Folder | null = subject.folder; folder; folder = folder.parent) own.unshift(folder); for (const folder of own.length ? own : chain) if (folder.parent && (own.length || folder.open > 0.5)) parts.push({ text: folder.name, go: () => fly(around(folder)) }); if (subject && flat > 0.5) parts.push({ text: subject.name, go: () => undefined }); }
+  const at = onward2d ?? subject, inside = systems.find(system => system.open > 0.5), parts: { text: string; go: () => void }[] = [{ text: data.title, go: leave }];
+  if (inside) { parts.push({ text: inside.name, go: () => fly(around(inside)) }); const own: Folder[] = []; if (at && flat > 0.5) for (let folder: Folder | null = at.folder; folder; folder = folder.parent) own.unshift(folder); for (const folder of own.length ? own : chain) if (folder.parent && (own.length || folder.open > 0.5)) parts.push({ text: folder.name, go: () => fly(intoFolder(folder)) }); if (at && flat > 0.5) parts.push({ text: at.name, go: () => undefined }); }
   const text = parts.map(part => part.text).join("\0"); if (text === said) return; said = text;
   if (given.places) { given.places(parts); return; }
   crumbs.replaceChildren(...parts.map(part => { const button = document.createElement("button"); button.textContent = part.text; button.onclick = part.go; return button; }));
@@ -788,7 +792,7 @@ const around = (thing: Thing): Stand => isFile(thing) ? { at: thing.at.clone(), 
 /** Where one stands when the page opens: at what one was at before; else before the board, or in the only building there is where what is told is its history. */
 function standAtFirst(): void {
   Object.assign(eye, home()); const { from } = given, own = systems.filter(system => system.root), root = data.days && own.length === 1 && own[0], file = from ? byPath.get(from) : undefined, was = file?.there ? file : from ? folders.find(folder => folder.path === from) ?? own.find(({ name }) => name === from) : undefined;
-  if (was) Object.assign(eye, around(was)); else if (root && from !== null) Object.assign(eye, around(root)); if (file && was === file) hold(file); wake(false);
+  if (was) Object.assign(eye, isFolder(was) && was.parent ? intoFolder(was) : around(was)); else if (root && from !== null) Object.assign(eye, around(root)); if (file && was === file) hold(file); wake(false);
 }
 function home(): Stand {
   const turn = Math.PI / 4, lift = 0.56, right = new Vector3(Math.cos(turn), 0, -Math.sin(turn)), rise = new Vector3(-Math.sin(lift) * Math.sin(turn), Math.cos(lift), -Math.sin(lift) * Math.cos(turn)), ahead = new Vector3(-Math.cos(lift) * Math.sin(turn), -Math.sin(lift), -Math.cos(lift) * Math.cos(turn));
@@ -956,23 +960,25 @@ function touch(): void {
   for (const mesh of [...systems.map(({ under }) => under), runs]) if (mesh) { const how = mesh.geometry.getAttribute("how") as InstancedBufferAttribute; (mesh.userData.list as Curve[]).forEach((curve, i) => how.setZ(i, lit.has(curve) || curve.to[1] > curve.from[1] && curve.on === null && roots.has(curve.root) ? 1 : 0)); how.needsUpdate = true; }
 }
 view.addEventListener("pointerup", () => { const was = drag; drag = null; if (was && !was.moved && was.button === 0) { const now = under(mouse.x, mouse.y); if (now && isFile(now)) press(now); else if (touchedMark) grasp(grasped?.marked?.sign === touchedMark.sign ? null : { marked: touchedMark }); else if (touchedWire) grasp(grasped?.wire?.key === touchedWire.wire.key ? null : { wire: touchedWire.wire }); else if (touchedThread) grasp(grasped?.curve === touchedThread.curve ? null : { curve: touchedThread.curve }); else if (!now && plot?.at) plantAt(plot.at); else press(now); } }, { signal });
-view.addEventListener("pointerleave", () => { if (pointed && !drag) { pointed = null; wake(); } }, { signal });
+view.addEventListener("pointerleave", () => { if (!drag) mouse = { x: 0, y: 0 }; if (pointed && !drag) { pointed = null; wake(); } }, { signal });
 /** Out to the whole board, with nothing in hand any more. */
 function leave(): void { hold(null); fly(home()); }
-function hold(file: File | null): void { held = file; if (grasped) { grasped = null; touch(); lightWires(); } if (file) { subject = file; setTimeout(() => { if (held === file) ask(file); }, 50); } kin = new Set(file ? [...file.uses, ...file.usedBy] : []); panel(); wake(); }
+function hold(file: File | null): void { held = file; if (grasped) { grasped = null; touch(); lightWires(); } onward2d = null; if (file) { subject = file; setTimeout(() => { if (held === file) ask(file); }, 50); } kin = new Set(file ? [...file.uses, ...file.usedBy] : []); panel(); wake(); }
 /** A press on what is shut opens it where it is, by going there. A press on a file holds it, and moves nothing; the same press lets go. */
 function press(thing: Thing | null): void {
   if (!thing) { if (held || grasped) hold(null); return; }
   if (isFile(thing)) { hold(held === thing ? null : thing); return; }
-  fly(around(thing));
+  fly(isFolder(thing) && thing.parent ? intoFolder(thing) : around(thing));
 }
 /** To a file by the skin that holds all its 2D map shows; the map itself is laid out on the way there. */
 function goTo(file: File, done?: () => void): void {
-  if (freed.goal) free(false); if (!file.there && data.days) { stopPlaying(); toSlice(data.days.length - 1); } // Not there on the day one looks at: today it is.
+  if (freed.goal) free(false); if (!file.there && data.days) toToday(true); // Not there on the day one looks at: today it is.
   const go = (): void => { flatGoal = flat = 0; turning = null; hold(file); fly(maps(file) ? before(file) : around(file), () => { if (!maps(file)) { done?.(); return; } const open = (): void => { if (held !== file || flight) return; if (showing(file.path) && plans.has(file.path)) { lay(1); if (done) setTimeout(done, 1950); } else setTimeout(open, 30); }; open(); }); };
   if (flat > 0) { lay(0, 1300); turned = go; } else go();
 }
 let turned: (() => void) | null = null;
+/** Where one is in a folder that somebody opened by a press: near enough for its skin to be open, so that one sees what it holds and the page says where one is. */
+const intoFolder = (folder: Folder): Stand => ({ at: folder.at.clone(), span: folder.r / (OPENS[1] - 0.02) });
 /** To a file or a folder that somebody chose elsewhere on the page, by a search or in a list; says whether it is here. */
 function lookFor(path: string): boolean {
   const file = byPath.get(path); if (file) { if (held !== file || !flight) goTo(file); return true; }
@@ -980,16 +986,18 @@ function lookFor(path: string): boolean {
   const folder = folders.filter(each => each.path === path || each.path.startsWith(`${path}/`)).sort((a, b) => a.path.length - b.path.length)[0] ?? null, within = folder ? [] : files.filter(each => each.path.startsWith(`${path}/`));
   // One with a single file in it is that file.
   if (within.length) { goTo(within[0]); return true; } if (!folder) return false;
-  if (!folder.count && data.days) { stopPlaying(); toSlice(data.days.length - 1); } hold(null); fly(around(folder.parent ? folder : folder.system)); return true;
+  if (!folder.count && data.days) toToday(true); hold(null); fly(folder.parent ? intoFolder(folder) : around(folder.system)); return true;
 }
 addEventListener("keydown", event => {
   if (event.target instanceof HTMLInputElement && event.target.type !== "range" || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key.toLowerCase() === "m") { hearIt(!sound); return; }
   if (told && (event.key === "ArrowRight" || event.key === "ArrowLeft")) { event.preventDefault(); turnTo(told.at + (event.key === "ArrowRight" ? 1 : -1)); return; }
   if (flat > 0 && event.key === "Escape") lay(0);
+  else if (event.key === "Escape" && told) { endStory(); hold(null); }
   else if (event.key === "Escape" && (grasped || held)) hold(null);
-  else if (event.key === "Escape" || event.key === "Backspace") { // One step out: round what one is in, or, for whoever has all of that before them already, round what holds it.
-    const open = [...chain].reverse().find(folder => folder.open > 0.5), whole = open?.parent && around(open); fly(whole ? eye.span < whole.span * 0.85 ? whole : around(open.parent!) : home()); }
+  else if (event.key === "Escape" || event.key === "Backspace") { // One step out: round what one is in, or, for whoever has all of that before them already, round the next that is larger.
+    const open = [...chain].reverse().find(folder => folder.open > 0.5); let to: Folder | null = open ?? null; if (to?.parent && eye.span > intoFolder(to).span * 0.85) do to = to.parent; while (to?.parent && intoFolder(to).span < eye.span * 1.15);
+    fly(!to || to === open && !to.parent ? home() : to.parent ? intoFolder(to) : around(to.system)); }
   else if (event.key === "+" || event.key === "=") nearer(1 / 1.35, mouse.x || width / 2, mouse.y || height / 2); else if (event.key === "-") nearer(1.35, width / 2, height / 2);
 }, { signal });
 
@@ -1207,9 +1215,11 @@ function telling(): void {
 }
 const dayWords = (at: number): string => new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(piece.length && new Date(piece[0].at).getFullYear() !== new Date(piece.at(-1)!.at).getFullYear() ? { year: "numeric" } : {}) });
 function sayMoment(k: number): void { const { at, words } = piece[k], day = document.createElement("b"), said = document.createElement("span"); day.textContent = data.days ? data.days[Number(slide.value)].name : dayWords(at); said.textContent = words ?? ""; nameOut.replaceChildren(day, said); }
+/** To the last day there is. Where nobody asked for a day the date says that it is another. */
+function toToday(unasked = false): void { stopPlaying(); toSlice(slices.length - 1); if (unasked) { nameOut.classList.remove("jumped"); void nameOut.offsetWidth; nameOut.classList.add("jumped"); } }
 /** Stands at a day of the history, or at a change. */
 function toSlice(k: number, played = false): void {
-  slide.value = String(k); if (data.days) { goToDay(k, played); const { name: words, came, left, changed: touched } = data.days[k], day = document.createElement("b"), said = document.createElement("span"); day.textContent = words; said.textContent = [came.length ? `+${came.length}` : "", left.length ? `\u2212${left.length}` : "", touched.length ? `~${touched.length}` : ""].filter(Boolean).join("  "); nameOut.replaceChildren(day, said); } else sayMoment(k);
+  slide.value = String(k); bar.classList.toggle("past", k < slices.length - 1); if (data.days) { goToDay(k, played); const { name: words, came, left, changed: touched } = data.days[k], day = document.createElement("b"), said = document.createElement("span"); day.textContent = words; said.textContent = [came.length ? `+${came.length}` : "", left.length ? `\u2212${left.length}` : "", touched.length ? `~${touched.length}` : ""].filter(Boolean).join("  "); nameOut.replaceChildren(day, said); } else sayMoment(k);
 }
 function stopPlaying(): void {
   if (!playing) return; player?.stop(); player = null; playing = null; awaited.clear(); struck.clear(); if (data.days) markDay(today); else { showsChange = false; changed.clear(); countChanged(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; } stage.classList.toggle("changing", showsChange); playButton.classList.remove("on"); playButton.setAttribute("aria-label", "Play"); coming = Boolean(data.days); wake(false);
@@ -1228,9 +1238,12 @@ function tellLengths(): void {
 }
 if (piece.length) {
   bar.hidden = false; bar.classList.add("wordy"); slide.max = String(slices.length - 1); slide.setAttribute("aria-label", data.days ? "Day" : "Change"); if (!data.days) { changed.clear(); countChanged(); }
+  root.getElementById("today")!.onclick = () => toToday(); const when = root.getElementById("when")!; slide.onpointerleave = () => { when.hidden = true; };
+  // The day under the pointer, before one presses. The knob is 16 wide, and its middle goes from the one end to the other.
+  slide.onpointermove = event => { const most = slices.length - 1, k = Math.round(Math.max(0, Math.min(1, (event.offsetX - 8) / Math.max(1, slide.clientWidth - 16))) * most); when.textContent = data.days ? data.days[k].name : dayWords(piece[k].at); when.style.left = `${slide.offsetLeft + 8 + (slide.clientWidth - 16) * k / Math.max(1, most)}px`; when.hidden = false; };
   playButton.onclick = () => { if (playing) stopPlaying(); else startPlaying(); }; slide.oninput = () => { const k = Number(slide.value), on = Boolean(playing); stopPlaying(); toSlice(k); if (on) startPlaying(); };
   // One stands where the whole of it will have room, on whichever day one begins.
-  setTimeout(() => { toSlice(data.days ? data.days.length - 1 : 0); if (!given.stand) standAtFirst(); if (data.days && given.day) toSlice(dayAt(given.day)); void tuneNow(); });
+  setTimeout(() => { toSlice(data.days ? data.days.length - 1 : 0); if (!given.stand) standAtFirst(); if (data.days && given.day) { toSlice(dayAt(given.day)); /* All of a building is seen with room to grow in; a folder is where it is on that day. */ const at = byPath.get(given.from ?? "")?.folder ?? folders.find(({ path, parent }) => parent && path === given.from); if (at?.parent && at.count && !given.stand) standAtFirst(); } void tuneNow(); });
 }
 // ---- a history: from day to day files come and go, and what stays moves only as far as what it is tied to has changed ----
 let today = -1, coming = false, onward = 1;
@@ -1255,6 +1268,8 @@ function place(): SceneAddress {
 function markDay(day: number): void { changed.clear(); if (day > 0) for (const i of [...data.days![day].came, ...data.days![day].changed]) { const file = fileOf(i); if (file) changed.add(file); } countChanged(); files.forEach((file, i) => wayOf.setW(i, changed.has(file) ? 1 : 0)); wayOf.needsUpdate = true; showsChange = day > 0; pluck.value = 0; stage.classList.toggle("changing", showsChange); for (const system of systems) shineIn(system); }
 function goToDay(day: number, played = false): void {
   if (!data.days || !ownPlaces || day === today) return; aside = true; if (flat > 0) lay(0, 900); const { there, uses } = thenAt(day), first = today === -1, wasNow = isNow(), moved = new Set<Folder>(), before = new Set(files.filter(file => file.there)), relit: System[] = [];
+  // Whoever is in a folder stays in it: it may stand elsewhere on this day, and be larger.
+  const mine = first || flight || !chain.length ? null : [...chain].reverse().find(folder => folder.parent && folder.open > 0.5) ?? null, was = mine ? { at: mine.at.clone(), r: mine.r } : null;
   for (const file of files) { file.there = false; file.uses = []; file.usedBy = []; } for (const i of there) { const file = fileOf(i); if (file) file.there = true; }
   for (const i of there) { const from = fileOf(i); for (const j of uses.get(i) ?? []) { const to = fileOf(j); if (from && to?.there && to !== from) { from.uses.push(to); to.usedBy.push(from); } } }
   for (const [which, system] of systems.entries()) {
@@ -1272,6 +1287,10 @@ function goToDay(day: number, played = false): void {
   for (const folder of moved) {
     const inside = folder.within.filter(file => file.there); if (inside.length && folder.parent) { const c = inside.reduce((sum, file) => sum.add(file.home), new Vector3()).divideScalar(inside.length); let far = 0; for (let round = 0; round < 40; round++) { let most = inside[0]; far = 0; for (const file of inside) { const d = file.home.distanceTo(c) + file.r + file.halo; if (d > far) { far = d; most = file; } } c.lerp(most.home, 0.5 / (round + 2)); } folder.at.copy(c); folder.r = far + folder.off; }
     if (folder.mesh) { if (folder.mesh.visible) ghosts.push({ folder, mesh: folder.mesh, shown: folder.mesh.material.uniforms.uShown.value as number, t: 1 }); else { scene.remove(folder.mesh); } folder.mesh = null; } folder.rough = folder.smooth = null; folder.rim = null; folder.born = 0; folder.made++; if (!waiting2.has(folder)) { waiting2.add(folder); unbaked.push(folder); }
+  }
+  if (mine && was && mine.count) {
+    const by = mine.at.clone().sub(was.at); eye.at.add(by); if (zoom) zoom.over.add(by); for (const file of files) if (file.folder.system === mine.system) file.from.add(by); for (const { folder, mesh } of ghosts) if (folder.system === mine.system) mesh.position.add(by);
+    const span = (zoom?.goal ?? eye.span) * Math.max(0.5, Math.min(2, mine.r / was.r)); if (Math.abs(Math.log(span / eye.span)) > 0.02) { zoom = { over: mine.at.clone(), into: null, goal: Math.min(most(), span) }; out = false; }
   }
   today = day; if (playing) { showsChange = true; } else markDay(day);
   if (relit.length || wasNow !== isNow()) light(wasNow === isNow() ? relit : systems); if (first) for (const file of files) { file.here = file.there ? 1 : 0; file.from.copy(file.home); file.at.copy(file.home); } coming = true; onward = 0; weave(); pores(); for (const folder of folders) if (folder.mesh) takeLight(folder); for (const system of systems) shineIn(system);
@@ -1309,6 +1328,6 @@ if (given.sound) hearIt(true);
 { const come = given.toward === undefined ? undefined : systems.find(({ name }) => name === given.toward); if (come) setTimeout(() => { if (!gone) fly(around(come)); }, 900); }
 /** Lets everything go, so that another scene can stand here. */
 function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); trips.replaceChildren(); lengths.replaceChildren(); card.hidden = storyCard.hidden = true; for (const map of frames) map.element.removeAttribute("src"); renderer.dispose(); renderer.forceContextLoss(); }
-return { close, place, above: () => !below, goTo: path => lookFor(path), up: () => lay(0), flat: () => flat, ground: () => grounds().map((own, i) => ({ name: systems[i].name, ...own })),
+return { close, place, above: () => !below, goTo: path => lookFor(path), at: path => { const file = byPath.get(path) ?? null, next = file === subject ? null : file; if (next !== onward2d) { onward2d = next; way(); } }, up: () => lay(0), flat: () => flat, ground: () => grounds().map((own, i) => ({ name: systems[i].name, ...own })),
   still: () => { const picture = document.createElement("canvas"); renderer.render(scene, camera); const canvas = renderer.domElement; picture.width = canvas.width; picture.height = canvas.height; picture.getContext("2d")!.drawImage(canvas, 0, 0); return picture; }, api: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)) } };
 }

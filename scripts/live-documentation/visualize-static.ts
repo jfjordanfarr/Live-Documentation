@@ -503,7 +503,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 /** Prepares the one scene from what a site carries: its graph, its board and its history, with the changes of the repository it was made from. */
 function sceneFor(workspaceRoot: string | undefined, config: LiveDocumentationConfig): NonNullable<BuildStaticExplorerOptions["prepareScene"]> {
     return async (copy) => {
-        const { buildScene } = await import("./sceneBuild"), { boardOf } = await import("../../packages/explorer/src/client/scene/one-folder");
+        const { buildScene } = await import("./sceneBuild.js"), { boardOf } = await import("../../packages/explorer/src/client/scene/one-folder.js");
         let said = "";
         return buildScene({
             graph: copy.graph, board: copy.board ?? boardOf(path.basename(workspaceRoot ?? "folder")), aside: config.sampleRoots,

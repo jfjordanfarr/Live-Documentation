@@ -2042,6 +2042,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let scene: InExplorer | null = null;
   /** While the scene has the 2D map laid out for a file one is on the way to. */
   let leadsDown = false;
+  /** Whether one stands out on the light board in the scene. */
+  let outdoors = false;
   /** The subject the scene has last been led to, or was asked to pass over: drawing anew leads nobody back there. */
   let ledTo: string | undefined;
   /** Brings a file or a folder to the eye in the one scene, where that is what one sees; says whether it did. */
@@ -2108,7 +2110,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         setActiveView("map", "2d");
         localView.prepareArrival();
         renderCurrentView("change");
-      } finally { leadsDown = false; }
+      } finally {
+        leadsDown = false;
+        // The map is laid out out of sight: the bars stay as light as what one sees meanwhile.
+        document.body.classList.toggle("world-active", outdoors);
+      }
     },
     subject: () => state.selectedNode?.id,
     at: () => state.view === "world" ? null : state.selectedNode?.id ?? centredDirectory ?? insideOf() ?? "",
@@ -2124,7 +2130,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (state.view === "map" && state.perspective === "2d") requestAnimationFrame(() => requestAnimationFrame(() => localView.restand()));
     },
     // The page's bars are as light as what one sees, as they are on the World Map and in the maps there are.
-    outside: yes => { document.body.classList.toggle("world-active", yes); },
+    outside: yes => { outdoors = yes; document.body.classList.toggle("world-active", yes); },
     changed: () => persistExploration(),
     front: live => {
       document.body.classList.toggle("scene-flat", live);
@@ -5771,6 +5777,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     syncInspectionActions();
     schedulePersistNav();
     storyTeller?.look();
+    if (scene?.flat && !leadsDown && state.selectedNode) scene.at(state.selectedNode.id);
     try {
       writePageLink(pageLink());
       syncPoppedCommunitiesState();

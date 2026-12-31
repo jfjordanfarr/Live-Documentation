@@ -353,6 +353,8 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   dismissSubject = (): void => {
     subject.dismiss();
   };
+  // A field widens as it takes the focus, and its cross would go from under the hand before the press is over.
+  for (const cross of [subjectClear, destinationClear]) cross?.addEventListener("mousedown", event => event.preventDefault());
   subjectClear?.addEventListener("click", event => {
     pendingSharedCode = null;
     subject.settle();

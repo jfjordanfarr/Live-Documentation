@@ -36,6 +36,7 @@ const ESLINT_SKIP_TOP = new Set([
   "reports",
   "coverage",
   "AI-Agent-Workspace",
+  "live-documentation-examples",
   "eslint.config.js"
 ]);
 

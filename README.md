@@ -36,7 +36,7 @@ Press a free spot, choose a folder, and it stands there, with the calls between 
 
 <a href="https://jfjordanfarr.github.io/Live-Documentation/?scene=live-documentation&day=2025-10-16"><img src="docs/films/grow.webp" width="100%" alt="An empty room fills with small glowing balls that gather into bodies, day by day, and light up where something changed."></a>
 
-This repository from October 2025 to today, 1,979 changes. Every file has a note of its own. [Press play and turn the sound on](https://jfjordanfarr.github.io/Live-Documentation/?scene=live-documentation&day=2025-10-16).
+This repository from October 2025 to today, about 2,000 changes. Every file has a note of its own. [Press play and turn the sound on](https://jfjordanfarr.github.io/Live-Documentation/?scene=live-documentation&day=2025-10-16), or press **How it came to be** and be told in ten steps.
 
 ## Ask at the command line
 

@@ -37,7 +37,9 @@ test("goes from the board into a file's own 2D map and out again, and leaves the
 
 test("leads by the wheel alone from the board into a file, puts its card under the hand, and leads out again", async ({ page }) => {
   // On December 31 a stranger was stuck here: the 2D map stood ready before the picture, too faint to be seen, and took the mouse.
-  test.setTimeout(60_000); const errors = await open(page, `${ESTATE}?view=world&scene`); await page.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 }); await page.waitForTimeout(800);
+  test.setTimeout(60_000); const errors = await open(page, `${ESTATE}?view=world&scene`); await page.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 });
+  // The 2D maps of the board's story are laid out ahead, out of sight, and the bars stay as light as the board.
+  await expect(stage(page)).toHaveAttribute("data-ahead", /./u, { timeout: 25_000 }); await expect(page.locator("body")).toHaveClass(/\bworld-active\b/u);
   const spot = await page.evaluate(() => { const { systems, screenOf } = (window as unknown as { __scene: { systems: { name: string; at: { x: number; y: number; z: number } }[]; screenOf(x: number, y: number, z: number): { x: number; y: number } } }).__scene, { x, y, z } = systems.find(({ name }) => name === "portal")!.at, area = document.querySelector("#view-scene")!.getBoundingClientRect(), on = screenOf(x, y, z); return { x: area.x + on.x, y: area.y + on.y }; });
   const under = () => page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("#view-map")), spot);
   await page.mouse.move(spot.x, spot.y, { steps: 4 }); for (let i = 0; i < 120 && (await asked(page)).flat < 1; i++) { if ((await asked(page)).flat === 0) expect(await under(), "what is not seen takes no mouse").toBe(false); await page.mouse.wheel(0, -100); await page.waitForTimeout(90); }
@@ -58,6 +60,16 @@ test("a file that is searched for on a day it was not there yet is shown as it i
   const there = () => page.evaluate(() => (window as unknown as { __scene: { files: { path: string; there: boolean }[] } }).__scene.files.filter(file => file.there).map(({ path }) => path));
   const today = await there(); await slider.fill("0"); await expect.poll(there).not.toEqual(today); const first = new Set(await there()), later = today.find(path => path.endsWith(".ts") && !first.has(path))!;
   await choose(page, "subject", later.split("/").at(-1)!, { file: later }); await expect.poll(async () => (await asked(page)).held, { timeout: 15_000 }).toBe(later); expect(await slider.inputValue()).toBe(last); expect(errors).toEqual([]);
+});
+
+test("whoever is in a folder stays in it while the days pass, and one press leads back to today", async ({ page }) => {
+  await open(page, PAST); await turnOn(page); const slider = stage(page).locator("#days input"), last = await slider.inputValue(), today = stage(page).getByRole("button", { name: "Today" }); await expect(today).toBeHidden();
+  type Folders = { folders: { path: string; parent: unknown; count: number; r: number; at: { x: number; y: number; z: number } }[]; eye: { at: { distanceTo(to: unknown): number } } };
+  const off = (path: string) => page.evaluate(path => { const { folders, eye } = (window as unknown as { __scene: Folders }).__scene, folder = folders.find(each => each.path === path)!; return eye.at.distanceTo(folder.at) / folder.r; }, path);
+  const counts = () => page.evaluate(() => (window as unknown as { __scene: Folders }).__scene.folders.filter(({ parent, count }) => parent && count > 1).map(({ path }) => path));
+  await slider.fill("1"); await expect(today).toBeVisible(); const then = new Set(await counts()); await today.click(); await expect(slider).toHaveValue(last); const path = (await counts()).find(each => then.has(each))!;
+  await page.evaluate(path => { const { folders, fly, around } = (window as unknown as { __scene: Folders & { fly(to: unknown): void; around(of: unknown): { span: number } } }).__scene, stand = around(folders.find(each => each.path === path)); fly({ ...stand, span: stand.span * 0.75 }); }, path);
+  await expect.poll(() => off(path), { timeout: 10_000 }).toBeLessThan(0.05); await page.waitForTimeout(1500); for (const day of ["1", "2", "3", last]) { await slider.fill(day); await page.waitForTimeout(700); expect(await off(path), `on day ${day}`).toBeLessThan(0.5); }
 });
 
 test("whatever is searched for next is gone to as well, a file or a folder", async ({ page }) => {
