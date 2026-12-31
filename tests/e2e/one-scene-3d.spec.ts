@@ -1,5 +1,8 @@
 /** The one scene in the Explorer: shown and put away by its button, down to a file's 2D map and out again, its past and its sound. */
 import { expect, test, type Page } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { choose } from "./search-bar";
 
@@ -56,4 +59,32 @@ test("fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await open(page, PAST); await turnOn(page);
   for (const bar of ["#tools", "#days"]) { const box = (await stage(page).locator(bar).boundingBox())!; expect([bar, box.x >= 0, box.x + box.width <= 390]).toEqual([bar, true, true]); }
   const play = (await stage(page).getByRole("button", { name: "Play" }).boundingBox())!; expect(play.x).toBeGreaterThanOrEqual(0);
+});
+
+test("is shared as a link that stands where one stands, and above the code for whoever wishes that", async ({ page, context }) => {
+  await open(page, `${ESTATE}?view=world&scene`); await page.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 });
+  expect(new URL(page.url()).searchParams.has("scene"), "a reload opens it again").toBe(true);
+  await stage(page).getByRole("button", { name: "2D", exact: true }).click(); expect(new URL(page.url()).searchParams.has("above")).toBe(true);
+  await choose(page, "subject", "GatewayClient.cs", { file: FILE }); await expect.poll(async () => (await asked(page)).held, { timeout: 20_000 }).toBe(FILE);
+  await page.locator("#share-view-btn").click(); const link = await page.evaluate(() => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(".share-popover input, .share-popover textarea")].map(({ value }) => value).find(value => value.startsWith("http")) ?? "");
+  expect(link).toContain(`scene=${FILE}&above`);
+  const other = await context.newPage(); await other.goto(link); await other.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 }); await expect.poll(async () => (await asked(other)).held).toBe(FILE); await other.waitForTimeout(1500); expect((await asked(other)).flat).toBe(0);
+  await button(other).click(); await expect(other.locator("body")).not.toHaveClass(/\bscene-on\b/u); expect(new URL(other.url()).searchParams.has("scene")).toBe(false);
+});
+
+test("takes a folder that is put on the board, finds the way between the two, and keeps its place in a saved copy", async ({ page }, info) => {
+  test.setTimeout(60_000); const estate = path.resolve(__dirname, "../integration/programs/csharp/estate"), errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
+  await page.addInitScript(() => { delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker; }); await page.goto("/live-documentation-scanner.html");
+  await page.setInputFiles("#scanner-folder-input", path.join(estate, "Portal")); await page.locator("#scanner-start-scan").click(); await expect(button(page)).toBeVisible({ timeout: 30_000 }); await turnOn(page);
+  await stage(page).getByRole("button", { name: "World Map" }).click(); await expect.poll(async () => (await asked(page)).inside, { timeout: 10_000 }).toEqual([]); await page.waitForTimeout(1200);
+  type Ground = { systems: { name: string; at: { x: number; z: number } }[]; wires(): unknown[] }; const ground = () => page.evaluate(() => { const { systems, wires } = (window as unknown as { __scene: Ground }).__scene; return { stands: systems.map(({ name, at }) => [name, Math.round(at.x), Math.round(at.z)]), wires: wires().length }; });
+  const before = await ground(); expect(before.stands).toHaveLength(1);
+  // A free place is offered where the pointer rests, and pressed.
+  const area = (await page.locator("#view-scene").boundingBox())!, spot = { x: area.x + area.width * 0.2, y: area.y + area.height * 0.75 }; await page.mouse.move(spot.x + 40, spot.y); await page.mouse.move(spot.x, spot.y, { steps: 4 }); await page.waitForTimeout(500); await page.mouse.click(spot.x, spot.y);
+  const panel = stage(page).locator("#panel"); await expect(panel.getByRole("button", { name: "Choose a folder" })).toBeVisible(); await page.setInputFiles("#view-scene #newcomer-folder", path.join(estate, "Gateway"));
+  await expect(panel.locator(".path").first()).toHaveText(/^\d+ files$/u, { timeout: 20_000 }); await panel.getByRole("button", { name: "Read them" }).click();
+  await expect.poll(async () => (await ground().catch(() => before)).stands.map(([name]) => name), { timeout: 30_000 }).toEqual(["Portal", "Gateway"]); const after = await ground(); expect(after.stands[0], "nothing that was there moves").toEqual(before.stands[0]); expect(after.wires, "the call from the one to the other").toBeGreaterThan(0);
+  // The rest of the page knows both as well.
+  await expect(page.locator("#stats-line")).toContainText("26"); await choose(page, "subject", "HubProxy.cs", { file: "Gateway/Wcf/HubProxy.cs" }); await expect.poll(async () => (await asked(page)).held, { timeout: 15_000 }).toBe("Gateway/Wcf/HubProxy.cs");
+  const copy = info.outputPath("copy.html"); writeFileSync(copy, (await page.evaluate(() => window.__liveDocsScanner!.serializeReadOnlyShareHtml()))!); await page.goto(pathToFileURL(copy).href); await expect(button(page)).toBeVisible({ timeout: 30_000 }); await turnOn(page); await expect.poll(async () => (await ground()).stands).toEqual(after.stands); expect(errors).toEqual([]);
 });

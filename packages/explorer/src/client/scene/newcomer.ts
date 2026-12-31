@@ -36,7 +36,7 @@ export const snapped = (x: number, z: number): { x: number; z: number } => ({ x:
 export class Newcomer {
   readonly group = new Group(); private readonly ground: Mesh<PlaneGeometry, ShaderMaterial>; private readonly faces: Mesh<BoxGeometry, MeshBasicMaterial>; private readonly edges: LineSegments; private readonly balls: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   private side = 0.2; private full = 0; private count = 0; private told: Progress = { words: "", files: 0, done: 0, part: 0 }; private spots = 2; private readonly where = new Float32Array(MOST * 4);
-  constructor(readonly at: { x: number; z: number }, private readonly low: number, private readonly floats: number, glass: Glass) {
+  constructor(private at: { x: number; z: number }, private readonly low: number, private readonly floats: number, glass: Glass) {
     this.ground = sheet(glass.spot); this.ground.position.y = low; const box = new BoxGeometry(1, 1, 1); this.faces = new Mesh(box, new MeshBasicMaterial({ color: glass.edge, transparent: true, opacity: 0.07, depthWrite: false, side: DoubleSide })); this.edges = new LineSegments(new EdgesGeometry(box), new LineBasicMaterial({ color: glass.edge, transparent: true, opacity: 0.95 }));
     const discs = new InstancedBufferGeometry(); discs.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); discs.setIndex([0, 1, 2, 0, 2, 3]); discs.setAttribute("ball", new InstancedBufferAttribute(this.where, 4)); discs.instanceCount = 0;
     this.balls = new Mesh(discs, new ShaderMaterial({ transparent: true, uniforms: { uSide: { value: 84 }, uNow: { value: 0 }, uColour: { value: new Color(glass.ball) } },
@@ -46,6 +46,8 @@ export class Newcomer {
   }
   /** How wide it is, and how far up its middle: what a camera needs to have it before it. */
   get size(): { wide: number; middle: number } { const wide = this.spots * SPOT; return { wide, middle: this.low + this.floats + wide / 2 }; }
+  /** Stands somewhere else from now on: what is in the folder needs more room than there was. */
+  move(at: { x: number; z: number }): void { this.at = { ...at }; }
   /** Takes in how far the scan has got. */
   tell(progress: Progress, now: number): void {
     this.told = progress; this.spots = spotsFor(progress.files); const shown = Math.min(MOST, progress.done), rows = Math.max(progress.files, 1);
@@ -55,8 +57,9 @@ export class Newcomer {
   }
   /** Moves on. Says whether anything still moves. */
   frame(dt: number, now: number): boolean {
+    const { position } = this.group; position.x = Math.abs(this.at.x - position.x) < 0.2 ? this.at.x : ease(position.x, this.at.x, dt, 260); position.z = Math.abs(this.at.z - position.z) < 0.2 ? this.at.z : ease(position.z, this.at.z, dt, 260);
     const goal = this.spots * SPOT; this.side = ease(this.side, goal, dt, 210); this.full = ease(this.full, this.told.part, dt, 160); const { side } = this, middle = this.low + this.floats + side / 2; for (const part of [this.faces, this.edges]) { part.scale.setScalar(Math.max(0.01, side)); part.position.y = middle; }
     this.ground.scale.set(goal, 1, goal); this.ground.material.uniforms.uSpots.value = this.spots; this.ground.material.uniforms.uFull.value = this.full; this.ground.material.uniforms.uShown.value = 1; this.balls.position.y = middle; this.balls.material.uniforms.uSide.value = side; this.balls.material.uniforms.uNow.value = now;
-    return side !== goal || this.full !== this.told.part || this.count > 0 && now - this.where[this.count * 4 - 1] < 800 || this.told.part > 0 && this.told.part < 1;
+    return position.x !== this.at.x || position.z !== this.at.z || side !== goal || this.full !== this.told.part || this.count > 0 && now - this.where[this.count * 4 - 1] < 800 || this.told.part > 0 && this.told.part < 1;
   }
 }

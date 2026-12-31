@@ -20,6 +20,9 @@ Thumbs.db
 # Nested worktrees an agent harness creates inside the checkout
 .claude/worktrees/
 
+# The examples have a repository of their own; a working copy of it may stand here (docs/internal-tooling.md)
+/live-documentation-examples/
+
 # SQLite caches
 *.sqlite
 *.sqlite-journal

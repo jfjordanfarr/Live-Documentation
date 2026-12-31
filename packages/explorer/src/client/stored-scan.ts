@@ -17,7 +17,7 @@
  * @module stored-scan
  */
 
-import { renderBoard, type Board, type Thing } from "@live-documentation/engine/live-docs/board";
+import { renderBoard, type Board, type Placement, type Thing } from "@live-documentation/engine/live-docs/board";
 import { deriveEstateGraph, type EstateGraph, type EstateJoin, type EstateUnjoined } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
@@ -107,6 +107,16 @@ export interface HydratedEstate {
 export interface HydrateStoredScanOptions {
   /** Progress callback receiving `(done, total)` work units across reading, graph assembly, and Explorer projection. */
   step?: (done: number, total: number) => void | Promise<void>;
+  /** Where somebody put the folders on the board made for them. */
+  stands?: FolderPlaces;
+}
+
+/** Where folders stand on a board that is made for them, in the board's units. */
+export interface FolderPlaces {
+  /** By the names of their buildings; a name the board does not have is passed over. */
+  layout: readonly Placement[];
+  /** The place of the last folder, whose building has no name yet. */
+  newest?: { x: number; y: number };
 }
 
 /**
@@ -241,8 +251,9 @@ const SYNTHESIZED_BOARD_PATH = "board.md";
  *
  * @param folders - The folders' names, one or more, as {@link hydrateEstate} gives them back.
  * @param graph - The graph the board is for; unused by the pieces themselves, and kept so that a caller hands over what it draws.
+ * @param stands - Where somebody put the folders; every other gets a free place when the board is drawn.
  */
-export function synthesizeBoard(folders: readonly string[], graph: LiveDocGraph): Board {
+export function synthesizeBoard(folders: readonly string[], graph: LiveDocGraph, stands?: FolderPlaces): Board {
   void graph;
   const usedNames = new Set<string>();
   const lone = folders.length === 1;
@@ -252,6 +263,8 @@ export function synthesizeBoard(folders: readonly string[], graph: LiveDocGraph)
     serves: [],
     holds: []
   }));
+  const newest = stands?.newest && { name: things[things.length - 1].name, ...stands.newest };
+  const layout = things.flatMap(({ name }) => (newest?.name === name ? newest : stands?.layout.find((place) => place.name === name)) ?? []);
   const title = folders.join(" + ").replace(/[\r\n]+/gu, " ").trim() || "Scanned folder";
   return {
     title,
@@ -260,7 +273,7 @@ export function synthesizeBoard(folders: readonly string[], graph: LiveDocGraph)
     things,
     connections: [],
     legend: [],
-    layout: []
+    layout
   };
 }
 
@@ -415,7 +428,7 @@ export async function hydrateEstate(scans: readonly NamedStoredScan[], options: 
     // The tag of these scans, from the names of the bytes read here, and never from a copy's metadata.
     ...(scanHash !== undefined ? { scanHash } : {}),
     ...(knownName ? { folderName: names[0] } : {}),
-    board: { path: SYNTHESIZED_BOARD_PATH, text: renderBoard(synthesizeBoard(names, graph)) }
+    board: { path: SYNTHESIZED_BOARD_PATH, text: renderBoard(synthesizeBoard(names, graph, options.stands)) }
   };
   return {
     bundle,
@@ -446,6 +459,10 @@ function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
     if (Array.isArray(record.sampleRoots)) {
       const roots = record.sampleRoots.filter(portablePath);
       if (roots.length) meta.sampleRoots = roots;
+    }
+    if (Array.isArray(record.layout)) {
+      const layout = (record.layout as Partial<Placement>[]).flatMap((place) => place && typeof place.name === "string" && Number.isFinite(place.x) && Number.isFinite(place.y) ? [{ name: place.name, x: place.x!, y: place.y! }] : []);
+      if (layout.length) meta.layout = layout;
     }
     if (typeof record.readOnly === "boolean") meta.readOnly = record.readOnly;
     if (typeof record.scannedAt === "string") meta.scannedAt = record.scannedAt;

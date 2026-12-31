@@ -2,7 +2,7 @@
 
 December 31, 2026. The trial of [December 30](../../../2026-12-30/Research/zoom-in/README.md) went from the World Map into one building. This is the same scene with many buildings, each with a history and a voice of its own, on two repositories it was not made for: all of our own, and T3 Code (`github.com/pingdotgg/t3code`), which the owner chose as "a tough scan (lots of files; big repo) to verify our work against (and our extremes against)".
 
-The scene itself is no longer a trial file. It stands in the product's source, [`packages/explorer/src/client/scene/`](../../../../../../../packages/explorer/src/client/scene/), and nothing in the product opens it yet. [`make.mts`](make.mts) puts a page together from it.
+The scene itself is no longer a trial file. It stands in the product's source, [`packages/explorer/src/client/scene/`](../../../../../../../packages/explorer/src/client/scene/), behind a button of the Explorer. [What it is and what is open](../../../../../../../docs/architecture/one-scene.md) is in its specification; here is what was measured on the way. [`make.mts`](make.mts) puts a page of its own together from it.
 
 ## What T3 Code found out about us
 
@@ -41,6 +41,47 @@ In the page T3 Code runs at 60 pictures a second in the server's room (16.7 ms, 
 - **On the floor beside each building:** a red disc for files that are named and not there, an amber triangle for calls nothing here answers and for files read only in part, a grey ring for files of a kind we do not read. A press says which.
 - **What is known only of today is shown only today:** packages below, marks on the floor.
 - **Stories are the board's own.** [Boards tell stories already](../../../../../../../docs/architecture/boards.md#stories), and a step may say when it happened. Where that is a date and the scan has a history, the scene goes to that day.
+
+## How many notes at once
+
+The owner, after the first pages: "it is probably exceeding polyphony limitations, so I am often getting no sound or underruns", and "Let's find out what our polyphony limit is and let it guide us to the maximum change throughput."
+
+| Chrome, every note a thing of its own | |
+| --- | ---: |
+| notes at once before the sound breaks, one building | about 250 to 300 |
+| the same through 14 buildings | about 200 |
+| our history asks for at most, in 3 minutes | 895 |
+| T3 Code's asks for at most, in 3 minutes | 2,985 |
+
+Our worst moment was September 28, as the owner heard. Half of what the browser did was keeping the notes apart, and all of them are known beforehand. So a worker adds up the notes of each building, five seconds ahead of the ear, and the browser plays one strip for each building, through walls that go on following whoever listens.
+
+| after | |
+| --- | ---: |
+| what the browser's sound thread is busy, whatever is played | 13.7 % |
+| notes at once that one worker can mix in time, on the owner's machine | 3,500 to 6,000 |
+| strips late, T3 Code in 3 minutes and ours in 10 | 0 |
+| breaks in the sound, both | 0 |
+| loudest peak, where 1 is the end of the scale | below 0.9, before 1.13 |
+
+When more than half of what the worker can do is asked for, the softest notes are let go. In both histories that happened to none.
+
+## Sentences
+
+The owner, on the short versions: the "musical anticipation in the temporally-condensed versions is the same, leading to interesting but rather predictable semi-rapid beats, rather than a few noticeable bars followed by a bit of cadence". Squeezed into three minutes, 1,979 changes were 11 a second at an even pace.
+
+Now the calendar is cut into phrases where it falls apart by itself. Four things pull, and the cheapest cut of the whole is found: a phrase likes to end at a pause, to be about five bars long, to have its largest change about two thirds of the way in, and not to be much heavier than its neighbours. Within a phrase the strongest changes stand on the beats, several small ones become one figure, a change of 40 files or more has a silence before it, and the end slows down as a runner does who stops (Friberg and Sundberg, "Does music performance allude to locomotion?", 1999), lands on the notes that are most at rest and leaves a breath. An ear also gets used to what it hears again and again, so a note that was struck a moment ago comes softer.
+
+On the desk of a page of its own: Bars, Goes toward its largest change, Comes to rest, Notes at a time.
+
+## Down to 2D and up again
+
+The owner: "make sure that we are using 2D local map as the closest zoom-in point for these walkthroughs", and for a link that does not go down to functions, "making such things optional". A step of a story that names a file now ends in its 2D map and the next one leaves it the way it came. The **2D** button, or `above` in the address, keeps the whole telling above it.
+
+## In the Explorer
+
+- Placed in the page itself for 2,201 files: 3.2 s, from the moment the pointer is over the button.
+- With `pack --scene`, all 180 days and 1,979 changes: 88 s to prepare on 20 processors, 8.1 MB, 4.0 MB on the way to a browser that asks for it.
+- The page's script grew by 0.32 MB to 3.0 MB. The code that places a board travels packed, so that a read-only copy of a map stays under half the size of a full one.
 
 ## Not settled
 

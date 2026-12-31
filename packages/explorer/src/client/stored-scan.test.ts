@@ -1175,6 +1175,19 @@ describe("a saved copy of several folders", () => {
     expect(() => fillCopyScans("<html><body></body></html>", estate.scans, meta)).toThrow("no place for a scan");
   });
 
+  it("keeps the places somebody gave the folders on the board, and leaves the rest to find one", async () => {
+    const bytes = [await scanOf("one", [file("a.ts")]), await scanOf("two", [file("b.ts")]), await scanOf("three", [file("c.ts")])], named = ["shop one", "till", "till"].map((folderName, i) => ({ folderName, bytes: bytes[i] }));
+    const layoutOf = (estate: Awaited<ReturnType<typeof hydrateEstate>>): unknown => { const board = parseBoard(estate.bundle.board!.text); expect(lintBoard(board)).toEqual([]); return board.layout; };
+    // The newest is known by its place before it has a name; a place for a building that is not there is passed over.
+    const estate = await hydrateEstate(named, { stands: { layout: [{ name: "shop-one", x: 1, y: 2.5 }, { name: "gone", x: 9, y: 9 }], newest: { x: -3.25, y: 7 } } });
+    expect(layoutOf(estate)).toEqual([{ name: "shop-one", x: 1, y: 2.5 }, { name: "till-2", x: -3.25, y: 7 }]);
+    // A saved copy carries them, and only what is a place.
+    const meta = { folders: ["shop one", "till", "till-2"], layout: [...layoutOf(estate) as object[], { name: "till", x: "1", y: 2 }, { x: 1, y: 2 }, null] }, doc = createMiniDocument("run()", bytesToBase64(bytes[0]), JSON.stringify(meta));
+    for (const i of [1, 2]) { const block = doc.createElement("script"); block.id = storedScanBlockId(i); block.textContent = bytesToBase64(bytes[i]); doc.documentElement.querySelector("body")!.append(block); }
+    const read = readEmbeddedScans(doc as unknown as Document)!; expect(read.meta.layout).toEqual(layoutOf(estate));
+    expect(layoutOf(await hydrateEstate(named, { stands: { layout: read.meta.layout! } }))).toEqual(layoutOf(estate));
+  });
+
   it("tags the bundle by the scans it read: one scan by its own name, several by their folders' names and their names", async () => {
     const one = await scanOf("one", [file("a.ts")]);
     const two = await scanOf("two", [file("b.ts")]);

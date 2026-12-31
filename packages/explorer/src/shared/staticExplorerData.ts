@@ -3,6 +3,7 @@
  * writes it and the client reads it.
  */
 
+import type { Placement } from "@live-documentation/engine/live-docs/board";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { comparePaths, type NestedRepository } from "@live-documentation/stored-form";
@@ -159,6 +160,8 @@ export interface EmbeddedScanMeta extends Pick<StaticExplorerData, "board" | "sa
      * page, the first folder's in the first block, and the names are the first segments of the joined graph's paths.
      */
     folders?: string[];
+    /** Where on the board somebody put the folders, by the names of their buildings, in the board's units; the page finds a place for any other. */
+    layout?: Placement[];
     /** A lightweight share without the scan worker or grammars. */
     readOnly?: boolean;
     /** ISO timestamp when the scan was performed. */

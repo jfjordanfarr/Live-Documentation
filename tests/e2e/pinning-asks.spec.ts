@@ -222,7 +222,7 @@ test("a dimmed card sheds the marks of what backs it, and a lit wire to a closed
   expect(dim.filter(each => each.opacity >= 0.8 || (each.ring ?? 0) > 0 || (each.edge ?? 0) > 0)).toEqual([]);
   expect(dim.some(each => each.ring !== null), "a tested file among the dimmed").toBe(true);
   expect(dim.some(each => each.edge !== null), "a documented file among the dimmed").toBe(true);
-  const reached = ["panels", "persistence", "views"].map(name => `${CLIENT}/${name}`);
+  const reached = ["panels", "persistence", "scene", "views"].map(name => `${CLIENT}/${name}`);
   expect(seen.folders.filter(each => each.opacity === 1).map(each => each.directory).sort()).toEqual(reached);
   expect(seen.folders.filter(each => !reached.includes(each.directory) && each.opacity >= 0.8)).toEqual([]);
 });

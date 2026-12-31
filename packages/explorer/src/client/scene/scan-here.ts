@@ -1,6 +1,7 @@
 /**
  * Scans a folder for a new building, in the page: somebody picks one, sees what of it is left out before any file is read,
- * and starts. The engine reads it beside the page, as the scanning page does, and what it finds is placed as one building.
+ * and starts. The engine reads it beside the page, as the scanning page does. What becomes of it then is for the page to say:
+ * the scanning page joins it to all it holds, and a page that has nothing but the scene places it as one more building.
  */
 import { createLeaveOutSession, leftOutRecord, OWN_OUTPUT, type LeaveOutEvaluation } from "@live-documentation/engine/tooling/leaveOutModel";
 import type { ScanProgressEvent } from "@live-documentation/generator/generatorCore";
@@ -27,8 +28,14 @@ const placed = (asked: ToPlace, signal: AbortSignal): Promise<SceneData> => besi
 
 type DirectoryHandle = Parameters<typeof createDirectoryHandleAdapter>[0];
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", kind = ""): HTMLElementTagNameMap[K] => { const element = document.createElement(tag); if (text) element.textContent = text; if (kind) element.className = kind; return element; };
-/** Newcomers for a board: each is scanned in this page and joined to it. */
-export const newcomersFor = (board: () => SceneData): Newcomers => ({
+/** A folder that was read: what it is called, its scan, and the list it was read by. */
+export interface Arrival { label: string; bytes: Uint8Array; list: string; ignoreCase: boolean }
+/** What becomes of a folder that was read, at this place of the ground; and, where the scene goes on by itself, the board with it. */
+export type Finish = (arrival: Arrival, at: { x: number; z: number }, signal: AbortSignal) => Promise<SceneData | void>;
+/** Places what was read as a building by itself, on a board that stands already. What the two have to do with one another is not found so. */
+export const placedOn = (board: () => SceneData): Finish => async ({ label, bytes }, at, signal) => joined(board(), await placed({ bytes, name: label }, signal), at);
+/** Newcomers for a board: each is scanned in this page. */
+export const newcomersFor = (finish: Finish): Newcomers => ({
   ask(at, panel, tell, done, off) {
     const over = new AbortController(), { signal } = over, end = (): void => { over.abort(); off(); }, shut = make("button", "\u00d7", "to2d shut"), head = make("h2", "New building"), words = make("p", "", "path"), choose = make("button", "Choose a folder", "act"), input = make("input"); shut.setAttribute("aria-label", "Take it away"); shut.onclick = end; input.type = "file"; input.webkitdirectory = true; input.hidden = true; input.id = "newcomer-folder";
     const failed = (error: unknown): void => { if (signal.aborted) return; words.textContent = error instanceof Error ? error.message : String(error); panel.replaceChildren(shut, head, words, choose, input); tell({ words: "", files: 0, done: 0, part: 0 }); };
@@ -42,8 +49,8 @@ export const newcomersFor = (board: () => SceneData): Newcomers => ({
     };
     const read = async (folder: FolderAdapter, chosen: LeaveOutEvaluation): Promise<void> => {
       panel.replaceChildren(shut, head, words); const files = chosen.kept.length, bytes = await readFolder(folder, { kind: "scan", workspaceRoot: ROOT, list: chosen.list, ignoreCase: chosen.ignoreCase, ownOutput: [OWN_OUTPUT], scanner: SCANNER_IDENTITY, leftOut: leftOutRecord(chosen) }, event => { if (event.phase === "listing" || event.phase === "writing") return; const { phase, done: read1, total } = event, reading = phase === "reading"; words.textContent = `${reading ? "Connecting" : "Reading"} Files... ${read1.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`; tell({ words: "", files, done: reading ? files : read1, part: (reading ? 0.45 + 0.5 * read1 / Math.max(1, total) : 0.45 * read1 / Math.max(1, total)) }); }, signal);
-      words.textContent = "Placing..."; const other = await placed({ bytes, name: folder.label }, signal);
-      tell({ words: "", files, done: files, part: 1 }); const next = joined(board(), other, at); setTimeout(() => { if (!signal.aborted) done(next, next.systems.at(-1)!.name); }, 700);
+      words.textContent = "Placing..."; tell({ words: "", files, done: files, part: 0.97 }); await new Promise(turn => setTimeout(turn, 60)); const next = await finish({ label: folder.label, bytes, list: chosen.list, ignoreCase: chosen.ignoreCase }, at, signal); if (!next || signal.aborted) return;
+      tell({ words: "", files, done: files, part: 1 }); setTimeout(() => { if (!signal.aborted) done(next, next.systems.at(-1)!.name); }, 700);
     };
     const pick = (window as { showDirectoryPicker?: (options: { mode: "read" }) => Promise<DirectoryHandle> }).showDirectoryPicker?.bind(window);
     choose.onclick = () => { if (pick) pick({ mode: "read" }).then(handle => begin(Promise.resolve(createDirectoryHandleAdapter(handle, createPageGrammars()))), (error: unknown) => { if ((error as { name?: string }).name !== "AbortError") input.click(); }); else input.click(); };

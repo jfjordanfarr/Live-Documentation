@@ -217,6 +217,14 @@ Fixture workspaces live under `tests/integration/fixtures/` (hand-authored scena
 | `npm run live-documentation:visualize:powershell`  | Build the PowerShell rollout sample's Explorer, from a copy of it (excluding `expected/`), into `dist/explorer/samples/powershell/`; `e2e:bundles` builds it with the suite |
 | `npm run live-documentation:visualize:history-sample` | Build the scripted repository's Explorer with its complete history, a last-four-commit window and a symbol-identity collision sample under `dist/explorer/samples/history/`, `history-window/` and `history-collision/`. |
 
+### The README's films
+
+`npm run readme:films` films the moving pictures of the README from the product as it is built, into `docs/films/`, one after another or by name (`--only enter,grow`). The page's clock moves only when a picture has been taken, so a film is smooth however slow the machine is. Make them again when what they show has changed, and look at them picture by picture (`--keep <folder>` keeps the pictures): on the first day they showed a dark gap before the 2D map that nobody had noticed at full speed. `grow` needs a site with a prepared history: `scan history`, then `pack --scene`, named with `--with-history`.
+
+### The examples' own repository
+
+Maps of other people's code, and stories that are not this repository's to carry, live in a repository of their own with a site of its own, since GitHub gives each repository one. A working copy of it may stand in `live-documentation-examples/`, which git and the linter leave out here. Its `build.mjs` fetches each source at the commit that is named and uses this checkout's `dist/cli`. Nothing here needs it, so it is no submodule.
+
 ### 3D layout lab
 
 `npm run layout:lab -- <spatial|drift|approximation> <bundle/scope>` eases the 3D map's picture headlessly from a built bundle, by the page's own forces and motion. `spatial` reports the picture at rest. `drift` takes one kind of file out and puts it back, and measures how far the unchanged spheres moved. `approximation` measures the shortened repulsion against the exact sum. Reports go to the open dev day's `Probes/layout-lab/` under `AI-Agent-Workspace/AgentSessionHistory/<year>/<month>/<day>/`, the newest day directory that holds a session's record, unless `--out` says otherwise. The lab also swept the 2D map's layout until 2026-12-22, when a held file's picture stopped having levers to sweep.

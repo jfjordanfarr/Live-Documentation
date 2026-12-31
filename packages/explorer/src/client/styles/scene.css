@@ -9,7 +9,8 @@ body.scene-on #view-scene { visibility: visible; }
 body.scene-on :is(#view-world, #view-graph) { visibility: hidden; pointer-events: none; }
 body.scene-on:not(.scene-flat) :is(.perspective-controls, .local-help-btn, #controls, .history-scrubber, .small-panel, .pin-tray, .frame-story) { display: none; }
 
-#view-scene > #view-map { position: absolute; inset: 56px 0 0; background: transparent; --map-ground: transparent; will-change: opacity; }
+/* The scene says in every picture how far the map has come. A transition of the map's own would trail behind that, and the cards would be gone before it is there. */
+#view-scene > #view-map { position: absolute; inset: 56px 0 0; background: transparent; --map-ground: transparent; will-change: opacity; transition: none; }
 #view-scene > #view-map :is(.viewport-layer, .dom-layer) { background: transparent; }
 #view-scene > #view-map .local-directory-band.is-wall > .local-membrane > .local-membrane-shape { fill: var(--floor, var(--ground-page)); }
 

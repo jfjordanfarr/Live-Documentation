@@ -18,6 +18,7 @@
  */
 
 import { hasReader, isMediaAsset } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import enginePath from "@live-documentation/engine/tooling/enginePath";
 import {
@@ -49,6 +50,8 @@ import { focusQuietly } from "./dom";
 import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGroup } from "./large-folder-warning";
 import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
+import type { SceneBegin } from "./scene/in-explorer";
+import type { Arrival } from "./scene/scan-here";
 import {
   BUNDLED_DOCS_ELEMENT_ID,
   DuplicateFolderScanError,
@@ -65,6 +68,8 @@ import {
   usesPageAttachments,
   type EmbeddedScanMeta,
   type EmbeddedScanSet,
+  type FolderPlaces,
+  type HydrateStoredScanOptions,
   type NamedStoredScan,
   type ScanForCopy
 } from "./stored-scan";
@@ -87,6 +92,8 @@ export interface OpenExplorerPayload extends ScanForCopy {
   leaveOutList?: string;
   /** Hydrated Explorer bundle derived via `graphOf(readScan(bytes))`. */
   data: StaticExplorerData;
+  /** How the one scene is opened, where the folder was put on the board in it. */
+  scene?: SceneBegin;
 }
 
 /** Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification. */
@@ -139,6 +146,8 @@ export interface ScannerController {
   openEmbeddedScan: (scan: EmbeddedScanSet | { bytes: Uint8Array; meta: EmbeddedScanMeta }) => Promise<void>;
   /** Mounts the Explorer sidebar Scan Bar & Save Copy modal for an active scan. */
   attachExplorerBar: (payload: OpenExplorerPayload) => void;
+  /** Joins a folder that was put on the board and read in the one scene to all there is, and shows the whole anew. */
+  plantFolder: (arrival: Arrival, stands: FolderPlaces, scene: SceneBegin) => Promise<void>;
   /** Diagnostic handle suitable for attaching to `window.__liveDocsScanner`. */
   handle: LiveDocsScannerHandle;
 }
@@ -3685,23 +3694,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       if (mergeBase) {
         progressUi.update("Joining Folders...", SCAN_BAR.saving[1]);
         await yieldFrame();
-        const hydrated = await hydrateEstate(
-          [
-            ...mergeBase.scans,
-            { folderName: adapter.label, bytes: storedFormBytes }
-          ],
-          {
-            step: (done, total) => progressUi.update(SCAN_WORDS.opening, along("opening", done, total))
-          }
-        );
-        const folders = hydrated.scans.map(entry => entry.folderName);
-        const meta: EmbeddedScanMeta = {
-          folderName: folders.join(" + "),
-          folders,
-          ignoreCase,
-          source: "scanned"
-        };
-        openExplorerWith({ data: hydrated.bundle, scans: hydrated.scans, meta, leaveOutList: list });
+        await joinFolder(mergeBase, { label: adapter.label, bytes: storedFormBytes, list, ignoreCase }, {
+          step: (done, total) => progressUi.update(SCAN_WORDS.opening, along("opening", done, total)),
+          ...(mergeBase.meta.layout ? { stands: { layout: mergeBase.meta.layout } } : {})
+        });
         return;
       }
 
@@ -3745,6 +3741,27 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     setState("explorer");
   }
 
+  /** Joins a folder that was just read to the scans there are, and shows them all. */
+  async function joinFolder(base: ScanForCopy, { label, bytes, list, ignoreCase }: Arrival, options: HydrateStoredScanOptions, scene?: SceneBegin): Promise<void> {
+    const { bundle, scans } = await hydrateEstate([...base.scans, { folderName: label, bytes }], options);
+    const folders = scans.map(entry => entry.folderName);
+    const layout = bundle.board ? parseBoard(bundle.board.text).layout : [];
+    const meta: EmbeddedScanMeta = {
+      folderName: folders.join(" + "),
+      folders,
+      ...(layout.length ? { layout } : {}),
+      ignoreCase,
+      source: "scanned"
+    };
+    openExplorerWith({ data: bundle, scans, meta, leaveOutList: list, ...(scene ? { scene } : {}) });
+  }
+
+  /** A folder that somebody put on the board in the one scene and had read there. */
+  async function plantFolder(arrival: Arrival, stands: FolderPlaces, scene: SceneBegin): Promise<void> {
+    if (!lastScan) throw new Error("There is no map to add it to.");
+    await joinFolder(lastScan, arrival, { stands }, scene);
+  }
+
   async function openFromScans(
     scans: readonly NamedStoredScan[],
     meta: EmbeddedScanMeta = {},
@@ -3753,7 +3770,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const openingUi = showOpeningSavedScan();
     await yieldFrame();
     const hydrated = await hydrateEstate(scans, {
-      step: (done, total) => openingUi.update(TRUST_OPENING_SAVED, (100 * done) / total)
+      step: (done, total) => openingUi.update(TRUST_OPENING_SAVED, (100 * done) / total),
+      ...(meta.layout ? { stands: { layout: meta.layout } } : {})
     });
     const folders = hydrated.scans.map(entry => entry.folderName);
     const scannerFromScan = hydrated.bundle.scans?.[0]?.scanner;
@@ -4297,6 +4315,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       return openFromScans(scans, { ...embedded.meta, source: "saved" }, true);
     },
     attachExplorerBar,
+    plantFolder,
     handle
   };
 }

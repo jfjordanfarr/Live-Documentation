@@ -162,10 +162,19 @@ function tripOf({ title, steps }: ToldStory): SceneData["trips"][number] {
   }) };
 }
 interface Wanted { to: string[]; ins: number; outs: number; way: [number, number]; files: string[]; count: number }
+/** The ground a building takes: its middle, and how wide it is. */
+export interface Ground { x: number; z: number; wide: number }
+/** Whether two buildings have air between them: as much as half the larger one, so that one can see past them. A board is written in hundredths of its units, so a pixel says nothing. */
+export function apart(a: Ground, b: Ground, by = 1): boolean { const least = (a.wide + b.wide) / 2 + Math.max(34, (Math.max(a.wide, b.wide) - 84) * 0.55 + 34) - 1.5; return Math.abs(a.x - b.x) * by >= least || Math.abs(a.z - b.z) * by >= least; }
+/** The place nearest to this one where a building so wide has air on every side, on whole spots. */
+export function roomFor({ x, z, wide }: Ground, others: readonly Ground[]): { x: number; z: number } {
+  let best = { x, z }, near = Infinity; const steps = 1 + Math.ceil(others.reduce((most, other) => Math.max(most, other.wide), wide) * 2.4 / SPOT);
+  for (let i = -steps; i <= steps; i++) for (let j = -steps; j <= steps; j++) { const at = { x: x + i * SPOT, z: z + j * SPOT }, far = Math.hypot(i, j); if (far < near && others.every(other => apart({ ...at, wide }, other))) { best = at; near = far; } }
+  return best;
+}
 /** Moves the buildings apart from the middle of the board, all alike, until none stands on another's ground; and onto whole spots. */
 function spread(boxes: Placed[]): Map<string, Placed> {
-  // Between two buildings there is as much air as half the larger one, so that one can see past them.
-  const clear = (by: number): boolean => boxes.every((a, i) => boxes.every((b, j) => { const least = Math.max(34, (Math.max(a.w, b.w) - 84) * 0.55 + 34); return j <= i || Math.abs(a.cx - b.cx) * by >= (a.w + b.w) / 2 + least || Math.abs(a.cy - b.cy) * by >= (a.d + b.d) / 2 + least; })); let by = 1; while (by < 8 && !clear(by)) by += 0.05;
+  const clear = (by: number): boolean => boxes.every((a, i) => boxes.every((b, j) => j <= i || apart({ x: a.cx, z: a.cy, wide: a.w }, { x: b.cx, z: b.cy, wide: b.w }, by))); let by = 1; while (by < 8 && !clear(by)) by += 0.05;
   return new Map(boxes.map(box => { const cx = box.cx * by, cy = box.cy * by; return [box.name, { ...box, cx, cy, x: cx - box.w / 2, y: cy - box.d / 2 }]; }));
 }
 /** From outside one sees best what stands nearest to a window. So that is what the window leads to, and behind it what that uses, step by step; and at the back what nothing outside ever comes to. */

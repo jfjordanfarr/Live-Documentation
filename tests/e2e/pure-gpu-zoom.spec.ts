@@ -108,11 +108,11 @@ test("Fit names the files at both ends of a hop and the closed folders: a card's
   expect(await card.evaluate((element, { x, y }) => document.elementFromPoint(x, y)?.closest("button") === null && element.contains(document.elementFromPoint(x, y)), body)).toBe(true);
   const folders = page.locator(".local-directory-closed.flow-lit");
   const expectFoldedPartners = async () => {
-    await expect(folders).toHaveCount(3);
+    await expect(folders).toHaveCount(4);
     const reached = await folders.evaluateAll(tiles => tiles.map(el => el.getAttribute("data-directory")).sort());
-    expect(reached).toEqual(["panels", "persistence", "views"].map(name => `${client}/${name}`));
+    expect(reached).toEqual(["panels", "persistence", "scene", "views"].map(name => `${client}/${name}`));
     await expect(folders.first()).toHaveCSS("opacity", "1");
-    await expect(page.locator(".directory-conduit.conduit-lit")).toHaveCount(3);
+    await expect(page.locator(".directory-conduit.conduit-lit")).toHaveCount(4);
   };
   await page.mouse.move(body.x, body.y);
   await expectFoldedPartners();

@@ -113,7 +113,7 @@ import { readPlainAddress } from "./persistence/plain-address";
 import { extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
-import { sceneInExplorer, sceneWasOn, type InExplorer } from "./scene/in-explorer";
+import { sceneInExplorer, type InExplorer, type Planting } from "./scene/in-explorer";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateEstate, readEmbeddedHistory, readEmbeddedScans } from "./stored-scan";
@@ -201,6 +201,8 @@ interface MountExplorerOptions {
   folderName?: string;
   /** True when an embedded single-folder copy carries a synthesized 1-piece board rather than an authored board. */
   synthesizedLoneBoard?: boolean;
+  /** Who reads a folder that somebody puts on the board of the one scene, and how that scene begins where one has just come. */
+  planting?: Planting;
 }
 
 if (typeof document !== "undefined" && document.body?.dataset.scannerPage !== "true") {
@@ -2083,7 +2085,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   cleanups.push(() => passage.dispose());
   // The one scene, beside the views there are: it has the page's own 2D map as the last thing that opens.
   scene = graphData.nodes.length === 0 ? null : sceneInExplorer({
-    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, ...(bundle.scene ? { ready: bundle.scene.file } : {}), places: requireElement("scene-crumbs"),
+    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, ...(bundle.scene ? { ready: bundle.scene.file } : {}), ...(mountOptions.planting ? { planting: mountOptions.planting } : {}), places: requireElement("scene-crumbs"),
     show: path => {
       const node = nodesById.get(path);
       if (!node) return;
@@ -2113,6 +2115,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     },
     // The page's bars are as light as what one sees, as they are on the World Map and in the maps there are.
     outside: yes => { document.body.classList.toggle("world-active", yes); },
+    changed: () => persistExploration(),
     front: live => {
       document.body.classList.toggle("scene-flat", live);
       if (live) { localView.show(); persistExploration(); }
@@ -2762,9 +2765,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       ? { includeLook: options, omitAbsent: false }
       : { includeLook: options.includeLook ?? true, omitAbsent: options.omitAbsent ?? false };
     const snapshotCode = packLink(pendingCompareFallback ? pendingCompareFallback(resolved) : pageLink(resolved));
-    const shareLink = isShareableLinkAvailable() ? mergeExplorerSearchParams(window.location.href, {
+    const link = isShareableLinkAvailable() ? mergeExplorerSearchParams(window.location.href, {
       s: snapshotCode, view: null, mode: null, layout: null, node: null, dir: null
-    }) : null;
+    }) : null, shareLink = link && (scene?.address(link, true) ?? link);
     return { snapshotCode, shareLink, absentNames: collectArrivalAbsentNames() };
   };
   const shareButton = iconButton("Share view", SHARE_ICON);
@@ -2822,8 +2825,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   if (scene) {
     const { button } = scene;
     actionsUtilsEl.insertBefore(button, appearanceTrigger?.parentElement === actionsUtilsEl ? appearanceTrigger : null);
-    // Whoever was in it last is in it again, once the page has drawn what it opened with.
-    if (sceneWasOn()) setTimeout(() => scene?.turn(true), 300);
+    // Whoever was in it last, or came by a link to it, is in it once the page has drawn what it opened with.
+    if (scene.asked) setTimeout(() => scene?.turn(true), mountOptions.planting?.begin ? 0 : 300);
   }
   if (appearanceTrigger && appearanceTrigger.parentElement === actionsUtilsEl) {
     actionsUtilsEl.insertBefore(shareButton, appearanceTrigger);
@@ -5741,7 +5744,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       node: null,
       dir: null
     });
-    const url = new URL(nextHref);
+    const url = new URL(scene?.address(nextHref, false) ?? nextHref);
     const newUrl = url.search ? `${url.pathname}${url.search}` : url.pathname;
     commitUrl(newUrl);
   }

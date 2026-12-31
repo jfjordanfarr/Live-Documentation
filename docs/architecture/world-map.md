@@ -6,6 +6,8 @@ _Contributor guide, updated 2026-12-26. Describes the shipped World Map view, it
 
 What the World Map is for and how it works: the outside of everything, where systems are pieces on a board wired by their doors, and where a person understands connectivity across systems and deployment shapes before zooming inside. Its board-file grammar lives in [Boards](boards.md); its high-level picture is in [the vision](../vision.md); the probes that settled the geometry are under `AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Probes/`.
 
+The same board stands in one space with everything inside its buildings in [the one scene](one-scene.md), beside this view since December 31.
+
 ## Shipped view and interaction
 
 - **Reading the board.** When the reader carries the exact board text, the book sits beside the World Map crumb in `#frame-board-slot` (never occupying a permanent top strip over the canvas) and opens the author's account; its tooltip gives the board title and counts. Active board issues and derived slice chips float top-left in `.world-crumbs` only when present (`0×0` at rest). A board beside the scan root can assign that entire folder to one piece with `From: .`. A more specific piece still owns its own files.
