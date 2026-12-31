@@ -38,13 +38,23 @@ All core mechanisms have landed:
 - **Location:** Lives in the Local Map (3D and 2D), never on the World Map (2026-10-08; 2D rungs 2–3 added 2026-11-18/19).
 - **One lens over tracked commits (updated 2026-12-10):** Each sampled commit is scanned in memory into `.fpk` (`storedFormPath: false`) under today's generator and configuration. Mirror-era `authoredReading` was retired on 2026-12-10; related-document links come from source top-level descriptions and first-class Markdown documents, and previously committed mirror directories (`.live-documentation/source/**`, `.mdmd/layer-4/**`) replay honestly as tracked `document` files rather than being hidden by `generatedOutputsOf()`.
 - **Renames:** Trust git's `-M` rename inference (`"Trust what git says"`); below-threshold changes show as delete + create. Whole-directory renames follow git's majority-destination rule, never merging into a directory that already existed (2026-10-16, 2026-10-18).
-- **Major and minor ticks:** Changes to pinned graph shape (birth, death, rename, resize, edge change, or descendant change) draw as major ticks stepped by Page Up / Page Down; content-only git edits draw as minor ticks (2026-10-17).
+- **Major and minor ticks:** Changes to pinned graph shape (birth, death, rename, resize, edge change, or descendant change) draw as major ticks stepped by Page Up / Page Down; content-only git edits draw as minor ticks (2026-10-17). With nothing pinned a tick is as tall as its step is large, and the coarse buttons go from landmark to landmark (2026-12-31, [below](#how-much-a-step-moved)).
+- **A folder that is moved whole is the same folder (2026-12-31):** in the one scene a building shows what its folder held under every name it had, and the files keep the names they had then ([`lineage.ts`](../../packages/engine/src/live-docs/history/lineage.ts)). The Local Map goes on showing each path where it stood.
 - **Scrubbing before play:** Dragging coalesces crossed steps into one placement per frame without simulation ticks, then eases smoothly once the thumb rests; play is secondary (2026-10-17). Date axis is the default so quiet stretches read honestly as gaps (2026-10-22).
 - **Continuous physics, not held hubs:** Holding hubs was rejected as a workaround; the 3D view feeds one conservative physics field with gentle settling until still (`forceGraphPhysics.ts`, 2026-10-21).
 - **Granularity seam:** Sampling levers exist at both generation time (`--every`, `--since`, `--step`) and view time (`tick-model.ts`, auto budget 120 ticks) (2026-10-17/18).
 - **Authors:** Carried in the sequence, strippable at generation (`--no-authors`), toggleable in the step panel, and encoded in share links; nothing is coloured or animated by author (2026-10-17/18).
 - **Export windows:** Exporters choose `--history none|all|since <date>|last <n>`, with the sequence header recording the exact window (2026-10-17).
 - **VCS decoupling:** Five-operation `versionControl.ts` seam (`git.ts` first); TFVC/server histories remain out of scope unless explicitly invoked against a user's own server (2026-10-17).
+
+## How much a step moved
+
+One number for each step of a history, [`stir.ts`](../../packages/engine/src/live-docs/history/stir.ts), says how tall its mark stands and which steps are landmarks. The owner asked for it on December 31: "the very **size** of the demarcation line(s) used for sliding through such commits could be based on such a measurement. And furthermore that the major historical landmarks of any given changeset-scanned _thing_ could be determined programmatically!"
+
+- It counts what one would see move on the map: how much each file's ball grew or shrank, by the measure that draws it, whole for one that came or went; each line that came or went; a little for a file that was moved or only written in. Files that others wrote and that were only carried along (`vendor/`, `Godeps/`, `node_modules/`, `third_party/`) count for nothing.
+- It is divided by the square root of how many files there were, so that a small codebase has large steps and an old one still has some.
+- A landmark is the first step, or one of the largest after it, with no two side by side.
+- Of 128 turning points that people had picked by hand in seventeen projects it finds 58 to the step and 82 to the step beside it. The sum of the logarithms of bytes added and removed finds 38 and 65 ([how it was measured](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-31/Research/landmarks/README.md)).
 
 ## Architecture
 

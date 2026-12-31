@@ -26,8 +26,9 @@
  * @module
  */
 
-import { changeAt, commitCount, type TimelineInput } from "./sequence";
+import { changeAt, commitCount, seek, type TimelineInput } from "./sequence";
 import type { ShapeChange } from "./shape";
+import { sizeReferenceOf, Stirring, stirOf } from "./stir";
 
 /** What is pinned: files and directories, by path. */
 export interface Pins {
@@ -39,6 +40,8 @@ export interface Pins {
 export interface Ticks {
   major: number[];
   minor: number[];
+  /** How much each step moved of what is pinned, or of everything, the first step's own among them ({@link stirsFor}); absent until all of the history is read. */
+  much?: readonly number[];
 }
 
 /**
@@ -54,21 +57,7 @@ export function ticksFor(sequence: TimelineInput, pins: Pins, at: number = commi
   if (pins.files.length === 0 && pins.directories.length === 0) {
     return { major: Array.from({ length: steps }, (_, index) => index + 1), minor: [] };
   }
-  const changes: ShapeChange[] = [];
-  for (let step = 1; step <= steps; step += 1) {
-    changes[step] = changeAt(sequence, step);
-  }
-
-  // The pins as they stand after each step, followed through the renames on either side of `at`.
-  const pinned: PinnedPaths[] = [];
-  pinned[at] = { files: new Set(pins.files), directories: new Set(pins.directories) };
-  for (let step = at; step >= 1; step -= 1) {
-    pinned[step - 1] = followed(pinned[step], changes[step], "back");
-  }
-  for (let step = at + 1; step <= steps; step += 1) {
-    pinned[step] = followed(pinned[step - 1], changes[step], "forward");
-  }
-
+  const { changes, pinned } = pinnedThrough(sequence, pins, at);
   const ticks: Ticks = { major: [], minor: [] };
   for (let step = 1; step <= steps; step += 1) {
     const before = pinned[step - 1];
@@ -81,6 +70,45 @@ export function ticksFor(sequence: TimelineInput, pins: Pins, at: number = commi
     }
   }
   return ticks;
+}
+
+/** Every step's change, and the pins as they stand after each step, followed through the renames on either side of `at`. */
+function pinnedThrough(sequence: TimelineInput, pins: Pins, at: number): { changes: ShapeChange[]; pinned: PinnedPaths[] } {
+  const steps = commitCount(sequence) - 1, changes: ShapeChange[] = [], pinned: PinnedPaths[] = [];
+  for (let step = 1; step <= steps; step += 1) changes[step] = changeAt(sequence, step);
+  pinned[at] = { files: new Set(pins.files), directories: new Set(pins.directories) };
+  for (let step = at; step >= 1; step -= 1) pinned[step - 1] = followed(pinned[step], changes[step], "back");
+  for (let step = at + 1; step <= steps; step += 1) pinned[step] = followed(pinned[step - 1], changes[step], "forward");
+  return { changes, pinned };
+}
+
+/** What every step of a history did to each file, worked out once for each history. */
+const stirred = new WeakMap<TimelineInput, Map<string, number>[]>();
+function stirredIn(sequence: TimelineInput, changes: readonly ShapeChange[]): Map<string, number>[] {
+  const known = stirred.get(sequence); if (known) return known;
+  const last = changes.length - 1, first = seek(sequence, 0), walk = new Stirring(first, sizeReferenceOf(seek(sequence, Math.max(0, last)).files.values()));
+  const all = [walk.begin(first.edges)]; for (let step = 1; step <= last; step += 1) all[step] = walk.by(changes[step]); stirred.set(sequence, all); return all;
+}
+
+/**
+ * How much each step moved of what is pinned, or with nothing pinned of everything (`stir.ts`): how tall its mark stands, and
+ * by which the landmarks are found. Every step's change has to be there to be read.
+ */
+export function stirsFor(sequence: TimelineInput, pins: Pins, at: number = commitCount(sequence) - 1): number[] {
+  checkStep(sequence, at, "pins cannot be read at");
+  // The root, pinned, holds every file.
+  const whole = pins.files.length === 0 && pins.directories.length === 0, { changes, pinned } = pinnedThrough(sequence, whole ? { files: [], directories: [""] } : pins, at), all = stirredIn(sequence, changes);
+  let there = 0; for (const path of seek(sequence, 0).files.keys()) if (holdsPath(pinned[0], path)) there += 1;
+  return all.map((much, step) => {
+    if (step) {
+      const change = changes[step], before = pinned[step - 1], after = pinned[step];
+      for (const [path] of change.born) if (holdsPath(after, path)) there += 1;
+      for (const path of change.dead) if (holdsPath(before, path)) there -= 1;
+      for (const [from, to] of change.renamed) there += Number(holdsPath(after, to)) - Number(holdsPath(before, from));
+    }
+    const held: number[] = []; for (const [path, each] of much) if (holdsPath(pinned[step], path) || step > 0 && holdsPath(pinned[step - 1], path)) held.push(each);
+    return stirOf(held, there);
+  });
 }
 
 /**

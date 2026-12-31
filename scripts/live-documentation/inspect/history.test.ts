@@ -11,7 +11,7 @@ import { packInputOfSequence, SequenceBuilder, type Moment } from "@live-documen
 import { edgeKey, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 import { memoryByteRangeSource, openHistoryPack, writeHistoryPack } from "@live-documentation/stored-form/history";
 
-import { codePathOf, count, emitBetween, fileNamedAt, HistoryRefusal } from "./history";
+import { codePathOf, count, emitBetween, emitLandmarks, fileNamedAt, HistoryRefusal } from "./history";
 
 /** A moment holding the files named; nothing else of a moment is read here. */
 function momentOf(...codePaths: string[]): Moment {
@@ -119,5 +119,31 @@ describe("emitBetween", () => {
     expect(output).toContain("Edited: 1 file\n  d.ts");
     expect(output).toContain("Wires changed: 1 wire\n  a.ts -> b.ts  1 -> 3");
     expect(output).toContain("Affected neighbours: 1 file\n  c.ts");
+  });
+});
+
+describe("emitLandmarks", () => {
+  /** Six files come one by one and on the last day their folder gets another name. */
+  async function history() {
+    const file = (fileBytes: number) => ({ archetype: "implementation" as const, symbols: 2, entry: false, fileBytes }), commit = (index: number): CommitInfo => ({ id: `c${index}000000`, parents: [], date: new Date(Date.UTC(2026, 0, 1 + index)).toISOString(), subject: `step ${index}` });
+    const shapeOf = (sizes: Record<string, number>): Shape => ({ files: new Map(Object.entries(sizes).map(([path, bytes]) => [path, file(bytes)])), edges: new Map(), docLinks: new Set() });
+    const head = { lens: { key: "k", generator: { version: "0.0.0", code: null, commit: null, modified: null }, configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG }, source: { system: "git" as const, root: ".", branch: "main", head: "c3000000", shallow: false, knowledgeBegins: "c0000000", sampling: { rule: "every-commit" as const }, authors: false } };
+    const builder = new SequenceBuilder(head, commit(0), shapeOf({ "main.ts": 900 })), few = { "main.ts": 900, "old/a.ts": 800 }, many = { ...few, "old/b.ts": 700, "old/c.ts": 900, "old/d.ts": 800 };
+    builder.add(commit(1), shapeOf(few), { renamed: [], modified: [] }); builder.add(commit(2), shapeOf(few), { renamed: [], modified: ["main.ts"] }); builder.add(commit(3), shapeOf(many), { renamed: [], modified: [] }); builder.add(commit(4), shapeOf(many), { renamed: [], modified: ["main.ts"] });
+    const names = ["a", "b", "c", "d"].map((name): [string, string] => [`old/${name}.ts`, `new/${name}.ts`]); builder.add(commit(5), shapeOf({ "main.ts": 900, "new/a.ts": 800, "new/b.ts": 700, "new/c.ts": 900, "new/d.ts": 800 }), { renamed: names, modified: [] });
+    const built = await writeHistoryPack(packInputOfSequence(builder.finish())); if (!built.ok) throw new Error(built.reason); const opened = await openHistoryPack(memoryByteRangeSource(built.value)); if (!opened.ok) throw new Error(opened.reason); return opened.value;
+  }
+  async function said(under: string | undefined): Promise<{ landmarks: { step: number; created: number; renamed: number }[] }> {
+    const lines: string[] = [], spy = vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
+    try { await emitLandmarks(await history(), under, true); } finally { spy.mockRestore(); } return JSON.parse(lines.join("\n")) as { landmarks: { step: number; created: number; renamed: number }[] };
+  }
+
+  it("names the first step and the largest, no two side by side", async () => {
+    expect((await said(undefined)).landmarks.map(({ step }) => step)).toEqual([0, 1, 3, 5]);
+  });
+
+  it("follows a folder to where it was before it was moved whole", async () => {
+    expect((await said("new")).landmarks.map(({ step, created, renamed }) => [step, created, renamed])).toEqual([[1, 1, 0], [3, 3, 0], [5, 0, 4]]);
+    await expect(said("nowhere")).rejects.toThrow("Nothing in this history lay under nowhere.");
   });
 });

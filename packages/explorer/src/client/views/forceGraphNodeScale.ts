@@ -13,6 +13,8 @@
  * @module forceGraphNodeScale
  */
 
+import { sizeOf } from "@live-documentation/engine/live-docs/history/stir";
+
 import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { ForceGraphTuning } from "../types";
 
@@ -135,8 +137,8 @@ export function nodeRadiusMultiplier(
       return 1 + 0.62 * z;
     }
     case "envelope": {
-      const z = Math.cbrt(zs * zs * zs + zb * zb * zb);
-      const raw = 0.42 * Math.pow(z, 1.25);
+      // The same measure says how much a step of a history moved.
+      const raw = 0.42 * Math.pow(sizeOf({ symbols, fileBytes: bytes }, { medianSymbols, medianBytes }), 1.25);
       return 1 + MAX_EXTRA_RADIUS_MULT * Math.tanh(raw / MAX_EXTRA_RADIUS_MULT);
     }
   }

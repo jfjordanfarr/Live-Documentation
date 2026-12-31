@@ -4,7 +4,7 @@ import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../config/liveDocumentatio
 import type { CommitInfo, HistorySequence } from "./format";
 import { SequenceBuilder } from "./sequence";
 import { edgeKey, type Shape } from "./shape";
-import { followPath, followPins, ticksFor } from "./ticks";
+import { followPath, followPins, stirsFor, ticksFor } from "./ticks";
 import type { VersionChanges } from "./versionControl";
 
 function shape(files: Record<string, number>, edges: Array<[string, string]> = [], docLinks: Array<[string, string]> = []): Shape {
@@ -42,6 +42,21 @@ function history(): HistorySequence {
   steps.forEach(([next, version], index) => builder.add(commit(index + 1), next, version));
   return builder.finish();
 }
+
+describe("stirsFor", () => {
+  const nothing = { files: [], directories: [] };
+  it("measures every step, the first with what was there, and tells for what is pinned only what happened to it, through its rename", () => {
+    const whole = stirsFor(history(), nothing), view = stirsFor(history(), { files: ["ui/view.ts"], directories: [] }), model = stirsFor(history(), { files: ["src/model.ts"], directories: [] });
+    expect(whole).toHaveLength(7); expect(Math.max(...whole)).toBe(whole[0]);
+    // Moved with its folder, it moved more than when only its words were touched; and nothing happened to it in the last step.
+    expect(view[3]).toBeGreaterThan(view[1]); expect(view[1]).toBeGreaterThan(0); expect(view[6]).toBe(0);
+    expect(model[6]).toBe(Math.max(...model.slice(1))); expect(model[5]).toBe(0);
+    // A line belongs to both its ends, half to each.
+    expect(model[2]).toBeCloseTo(0.125 / Math.sqrt(21)); expect(view[2]).toBeGreaterThanOrEqual(0.125 / Math.sqrt(21));
+  });
+
+  it("holds every file where the root is pinned", () => { expect(stirsFor(history(), { files: [], directories: [""] })).toEqual(stirsFor(history(), nothing)); });
+});
 
 describe("ticksFor", () => {
   it("marks the steps that change a pinned file's shape as major and its content-only changes as minor, through its rename", () => {

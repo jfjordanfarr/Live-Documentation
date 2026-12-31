@@ -63,7 +63,7 @@ import {
 } from "./inspect/emit";
 import { emitFollow, readFollow } from "./inspect/follow";
 import { emitHeld, readHeld } from "./inspect/held";
-import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
+import { codePathOf, emitBetween, emitFileAt, emitLandmarks, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
 import { emitMadeOf, readMadeOf } from "./inspect/madeOf";
 import { addressText, filesOf, normalizeInputIdentifier, readThing, type Thing } from "./inspect/resolve";
 import { evaluateInspectView, parseViewInput } from "./inspect/view";
@@ -107,6 +107,8 @@ interface ParsedArgs {
   maxDepth?: number;
   at?: string;
   between?: [string, string];
+  /** Whether the largest steps of the history are asked for, of all of it or of what --from names. */
+  landmarks: boolean;
 }
 
 const DEFAULT_MAX_DEPTH = 25;
@@ -116,7 +118,7 @@ const KNOWN_INSPECT_FLAGS = new Set([
   "--workspace", "--from-stored-form", "--config", "--root",
   "--from", "--to", "--words", "--reachable", "--groups",
   "--communities", "--stops", "--held", "--beyond", "--made-of", "--follow", "--view",
-  "--direction", "--at", "--between", "--max-depth"
+  "--direction", "--at", "--between", "--landmarks", "--max-depth"
 ]);
 
 async function readViewFromStdin(): Promise<{ ok: true; text: string } | { ok: false; line: string }> {
@@ -151,12 +153,18 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
-  if (args.fromStoredForm !== undefined && (args.at !== undefined || args.between !== undefined)) {
-    throw new UsageError("--from-stored-form reads a single stored-form scan and cannot be combined with --at or --between.");
+  if (args.fromStoredForm !== undefined && (args.at !== undefined || args.between !== undefined || args.landmarks)) {
+    throw new UsageError("--from-stored-form reads a single stored-form scan and cannot be combined with --at, --between or --landmarks.");
   }
 
   if (args.fromStoredForm !== undefined && args.root !== undefined) {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
+  }
+
+  if (args.landmarks && (args.view !== undefined || args.groups || args.communities || args.stops || args.held.length > 0 || args.beyond || args.madeOf !== undefined || args.follow !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined || args.words || args.maxDepth !== undefined)) {
+    console.error("--landmarks lists the largest steps of the history; it takes --from with a folder or a file, and --json, and no other question.");
+    process.exitCode = EXIT_COULD_NOT_ASK;
+    return;
   }
 
   if (args.view !== undefined && (
@@ -217,7 +225,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     return;
   }
 
-  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0 && args.madeOf === undefined && args.follow === undefined && args.view === undefined) {
+  if (!args.from && !args.reachable && !args.between && !args.landmarks && !args.groups && !args.communities && !args.stops && args.held.length === 0 && args.madeOf === undefined && args.follow === undefined && args.view === undefined) {
     console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --made-of what a symbol is made of, --follow where the name of a part goes on, --view inspects a shared link, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
     process.exit(1);
     return;
@@ -271,7 +279,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
       root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root
     });
 
-    if (args.at !== undefined || args.between !== undefined) {
+    if (args.at !== undefined || args.between !== undefined || args.landmarks) {
       try {
         await answerFromHistory(args, workspaceRoot, configInput);
       } catch (error) {
@@ -542,6 +550,15 @@ async function answerFromHistory(args: ParsedArgs, workspaceRoot: string, config
   if (args.directionGiven || (args.to !== undefined && args.at === undefined)) {
     throw new HistoryRefusal("From the history, --at answers a file's rows, the links between two files or symbols with --to, and the walk from the entries, and --between what changed; neither takes --direction, nor --between --to.");
   }
+  if (args.landmarks) {
+    const opened = await openHistory(workspaceRoot, config);
+    try {
+      await emitLandmarks(opened.reader, args.from === undefined ? undefined : codePathOf(args.from, config).replace(/\/+$/u, ""), args.json);
+    } finally {
+      await opened.close();
+    }
+    return;
+  }
   if (args.between !== undefined) {
     if (args.from !== undefined || args.reachable) {
       throw new HistoryRefusal("--between lists what changed between two commits; it takes no --from or --reachable.");
@@ -603,6 +620,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     stops: false,
     held: [],
     beyond: false,
+    landmarks: false,
     direction: "outbound",
     directionGiven: false
   };
@@ -733,6 +751,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--landmarks": {
+        parsed.landmarks = true;
+        break;
+      }
+
       case "--between": {
         parsed.between = [optionValue(argv, ++index, current), optionValue(argv, ++index, current)];
         break;
@@ -830,10 +853,12 @@ function usage(): string {
     `                           symbol's description, or why they cannot be read.\n` +
     `  --between <a> <b>        From the history, what changed from commit a to the later commit b: files created,\n` +
     `                           deleted, renamed and resized, wires added and removed. From the shape alone.\n` +
+    `  --landmarks              From the history, its first step and its largest, by how much moved on the map; with\n` +
+    `                           --from <dir>, those of that folder, under every name it had.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
-    `                           Cannot be combined with --at, --between or --root.\n` +
+    `                           Cannot be combined with --at, --between, --landmarks or --root.\n` +
     `  --root <path>            In place of the configuration's root.\n` +
     `  --stack                  Print the full error stack trace on failure.\n` +
     `  -v, --version            Print the engine's version.\n` +
@@ -856,7 +881,8 @@ function usage(): string {
     `  ${cmd} --groups\n` +
     `  ${cmd} --communities\n` +
     `  ${cmd} --at abc1234 --from src/core.ts\n` +
-    `  ${cmd} --between abc1234 def5678 --json\n`;
+    `  ${cmd} --between abc1234 def5678 --json\n` +
+    `  ${cmd} --landmarks --from src/\n`;
 }
 
 if (isDirectEntry("inspect.ts")) {

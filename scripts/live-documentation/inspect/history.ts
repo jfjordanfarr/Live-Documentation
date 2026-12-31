@@ -20,10 +20,12 @@ import type { LiveDocumentationConfig } from "@live-documentation/engine/config/
 import { addressOfRow, formatAddress, type AddressFile } from "@live-documentation/engine/live-docs/address";
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { HISTORY_DIRECTORY, HISTORY_FILE, type CommitInfo } from "@live-documentation/engine/live-docs/history/format";
+import { folderMovesOf, pathInTheEnd } from "@live-documentation/engine/live-docs/history/lineage";
 import { openNodeHistoryPack, type OpenNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
 import { changesBetween, entryMarked, fileOfShape, graphOfShape, linksBetween, rowAtMoment, rowsOfFile, stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
 import type { RowLink, Rows, RowSymbol } from "@live-documentation/engine/live-docs/history/rows";
-import { timelineOfReader, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
+import { changeAt, commitCount, timelineOfReader, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
+import { landmarksOf, sizeReferenceOf, Stirring, stirOf } from "@live-documentation/engine/live-docs/history/stir";
 import { sectionsOfDescription } from "@live-documentation/engine/live-docs/history/summary";
 import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-docs/history/words";
 import { reachability } from "@live-documentation/engine/live-docs/pathfind";
@@ -390,6 +392,46 @@ export async function emitBetween(reader: HistoryPackReader, from: number, to: n
   list("Documents linked", changes.docLinksAdded.map((link) => `${link.from} -> ${link.doc}`), "link");
   list("Documents unlinked", changes.docLinksRemoved.map((link) => `${link.from} -> ${link.doc}`), "link");
   list("Affected neighbours", changes.affectedNeighbours, "file");
+}
+
+/**
+ * The landmarks of the history: its first step and its largest, by how much moved on the map (`stir.ts`), as the Explorer's bar
+ * of time marks them. `under` asks for those of one folder or file, wherever that stood before its folders got their names of today.
+ */
+export async function emitLandmarks(reader: HistoryPackReader, under: string | undefined, json: boolean): Promise<void> {
+  await reader.ensureAllShapeChunks();
+  const line = timelineOfReader(reader), steps = commitCount(line), moves = folderMovesOf(line);
+  const last = await reader.shapeAt(reader.stepCount), first = await reader.shapeAt(0);
+  const within = (codePath: string, step: number): boolean => under === undefined || under === "." || [codePath, pathInTheEnd(moves, codePath, step)].some((at) => at === under || at.startsWith(`${under}/`));
+  const walk = new Stirring(first, sizeReferenceOf(last.files.values()));
+  const there = new Set([...first.files.keys()].filter((codePath) => within(codePath, 0)));
+  const some = (much: ReadonlyMap<string, number>, step: number, gone: readonly string[] = []): number => {
+    const dead = new Set(gone);
+    return stirOf([...much].flatMap(([codePath, each]) => within(codePath, dead.has(codePath) ? step - 1 : step) ? [each] : []), there.size);
+  };
+  const much = [some(walk.begin(first.edges), 0)], counts = [{ created: there.size, deleted: 0, renamed: 0, edited: 0 }];
+  for (let step = 1; step < steps; step += 1) {
+    const change = changeAt(line, step), created = change.born.filter(([codePath]) => within(codePath, step)), deleted = change.dead.filter((codePath) => within(codePath, step - 1)), renamed = change.renamed.filter(([, to]) => within(to, step));
+    for (const codePath of deleted) there.delete(codePath);
+    for (const [from] of change.renamed) there.delete(from);
+    for (const [, to] of renamed) there.add(to);
+    for (const [codePath] of created) there.add(codePath);
+    much.push(some(walk.by(change), step, change.dead));
+    counts.push({ created: created.length, deleted: deleted.length, renamed: renamed.length, edited: change.modified.filter((codePath) => within(codePath, step)).length });
+  }
+  if (under !== undefined && much.every((each) => each === 0)) throw new HistoryRefusal(`Nothing in this history lay under ${under}.`);
+  // A folder that came later begins on the day it came.
+  const begun = much.findIndex((each) => each > 0), found = landmarksOf(much.slice(begun)).map((step) => step + begun);
+  if (json) {
+    console.log(stringifyTerminalSafeJson({ kind: "landmarks", answeredFrom: "shape", ...(under === undefined ? {} : { under }), steps, landmarks: found.map((step) => ({ step, commit: reader.commits[step], much: Number(much[step].toFixed(3)), ...counts[step] })) }));
+    return;
+  }
+  console.log(`${under === undefined ? "Landmarks" : `Landmarks of ${clean(under)}`}: where it begins and its largest steps, ${found.length} of ${steps} (${samplingWords(reader)}).`);
+  for (const step of found) {
+    const commit = reader.commits[step], { created, deleted, renamed, edited } = counts[step];
+    console.log(`  ${day(commit)}  ${commit.id.slice(0, 8)}  ${much[step].toFixed(1).padStart(6)}  +${created} -${deleted} >${renamed} ~${edited}  ${clean(commit.subject)}`);
+  }
+  console.log("The number says how much moved on the map; + created, - deleted, > renamed, ~ edited.");
 }
 
 function where(reader: HistoryPackReader, step: number, commit: CommitInfo): string {
