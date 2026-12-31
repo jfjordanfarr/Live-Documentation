@@ -17,6 +17,8 @@ module.exports = tseslint.config(
       // Playwright's report, whose trace viewer is bundled JavaScript.
       "reports/**",
       "tests/integration/programs/**",
+      // A small shop in five languages that call one another: read by the tests, and written as each language has it.
+      "tests/integration/fixtures/polyglot-shop/**",
       "node_modules/**",
       "**/*.d.ts",
       "eslint.config.js",

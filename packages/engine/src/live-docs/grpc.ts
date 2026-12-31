@@ -35,6 +35,10 @@ const CALLS: readonly RegExp[] = [
   /\bnew\s+[\w.]+\.([A-Z]\w*)\s*\(/gu, /\b([A-Z]\w*)::Stub\.new\b/gu, /\b(?:\w+\.)*([A-Z]\w*)\.Stub\b/gu
 ];
 
+/** What stands in quotes or in a comment: a test holds other programs as text, and answers none of their services. */
+const SAID = /\/\*[\s\S]*?\*\/|"""[\s\S]*?"""|'''[\s\S]*?'''|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|#[^\n]*/gu;
+const codeAlone = (text: string): string => text.replace(SAID, (said) => said.replace(/[^\n]/gu, " "));
+
 interface Ends { answers: Map<string, number>; calls: Map<string, number> }
 interface Grpc { declared: ReadonlyMap<string, { name: string; files: string[] }>; ends: ReadonlyMap<string, Ends>; answeredBy: ReadonlyMap<string, readonly string[]> }
 const runs = new WeakMap<WorkspaceFileIndex, Promise<Grpc>>();
@@ -48,8 +52,8 @@ function grpcOf(workspaceRoot: string, files: WorkspaceFileIndex): Promise<Grpc>
       for (const file of all.filter((one) => one.toLowerCase().endsWith(".proto"))) { const { package: within, services } = readProto(await textOf(file)); if (/^(?:grpc|google)\./u.test(within)) continue; for (const { name } of services) { const whole = within ? `${within}.${name}` : name, known = declared.get(name); if (known) { if (known.name === whole) known.files.push(file); else declared.delete(name); } else declared.set(name, { name: whole, files: [file] }); } }
       if (declared.size > 0) for (const file of all) {
         if (!CODE.test(file) || WRITTEN_BY_A_TOOL.test(file)) continue;
-        const text = await textOf(file); if (SAYS_SO.test(text.slice(0, 3000))) continue;
-        const named = (patterns: readonly RegExp[]): Map<string, number> => { const at = new Map<string, number>(); for (const pattern of patterns) for (const found of text.matchAll(pattern)) if (declared.has(found[1]) && !at.has(found[1])) at.set(found[1], text.slice(0, found.index).split("\n").length); return at; };
+        const text = await textOf(file); if (SAYS_SO.test(text.slice(0, 3000))) continue; const code = codeAlone(text);
+        const named = (patterns: readonly RegExp[]): Map<string, number> => { const at = new Map<string, number>(); for (const pattern of patterns) for (const found of code.matchAll(pattern)) if (declared.has(found[1]) && !at.has(found[1])) at.set(found[1], code.slice(0, found.index).split("\n").length); return at; };
         const answers = named(ANSWERS), calls = named(CALLS); if (answers.size + calls.size === 0) continue;
         ends.set(file, { answers, calls }); for (const name of answers.keys()) answeredBy.set(name, [...(answeredBy.get(name) ?? []), file]);
       }

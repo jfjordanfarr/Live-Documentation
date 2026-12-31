@@ -52,6 +52,11 @@ describe("programs in several languages", () => {
     expect((await read("genproto/shop_grpc.pb.go")).symbols.some(({ kind }) => kind === "service-contract"), "a file a tool wrote answers nothing").toBe(false);
   });
 
+  it("answer nothing by a program they hold as text or speak of in a comment", async () => {
+    const read = await shop({ ...files, "tests/shop.test.ts": "const text = `server.addService(shopProto.CartService.service, {})`;\n// server.addService(shopProto.EmailService.service, {});\nconst other = \"pb.RegisterEmailServiceServer(s)\";\n" });
+    expect((await read("tests/shop.test.ts")).symbols.filter(({ kind }) => kind === "service-contract")).toEqual([]);
+  });
+
   it("leave a call open that two of them answer", async () => {
     const read = await shop({ ...files, "other/server.py": "shop_pb2_grpc.add_PaymentServiceServicer_to_server(Pay(), server)\n" });
     const page = await read("web/rpc.py"); expect(contracts(page)).toEqual({}); expect(page.notices).toEqual([{ reason: SEVERAL_ANSWER, subject: "shop.PaymentService" }]);
