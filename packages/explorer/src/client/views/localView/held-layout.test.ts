@@ -98,7 +98,7 @@ describe("where the cards of a held picture stand", () => {
     let moved = 0;
     for (const { cards, lines, layout } of some) if (from(layoutHeld(cards, lines, [], { places: layout.places }).places).join() !== from(layout.places).join()) moved++;
     expect(moved).toBeLessThanOrEqual(some.length / 6);
-  });
+  }, 60_000); // Sixty pictures are laid out: over a second alone, and past the usual five on a machine that others work on as well.
 
   it("lays out the scan's own files as a list beside lines that pass them", () => {
     // Read as "above the first card" by the steps it shares with the other pictures, the empty path of the scan's root had one lane placed twice, and no picture could be made.
@@ -205,7 +205,7 @@ describe("the folders drawn round them", () => {
     const [free, asked] = [0, WEIGHTS.through].map(total);
     expect(free).toBeGreaterThan(20);
     expect(asked).toBeLessThan(free * 0.7);
-  });
+  }, 60_000); // Eighty pictures, as above.
 });
 
 describe("the lines between them", () => {

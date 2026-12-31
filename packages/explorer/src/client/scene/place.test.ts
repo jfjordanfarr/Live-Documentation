@@ -33,7 +33,8 @@ describe("the places of a scene", () => {
     const sides = [12, 60, 400].map(count => {
       const scene = placeScene({ graph: graphOf(count), board: boardOf("shop") }), [, , wide, deep] = boxOf(scene, "shop"), balls = ballsOf(scene.systems[0].nest!); expect(balls.map(ball => ball.file).sort((a, b) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i)); expect(wide).toBe(deep);
       for (const { at, r } of balls) expect(Math.hypot(...at) + r * 0.5, "inside its room").toBeLessThan(scene.systems[0].nest!.r * 1.02);
-      for (const [i, one] of balls.entries()) for (const two of balls.slice(i + 1)) expect(Math.hypot(...one.at.map((v, k) => v - two.at[k])), `${one.file} and ${two.file}`).toBeGreaterThan((one.r + two.r) * 0.45);
+      // Every pair is looked at, and only what is wrong is handed to the test: asking it for each of eighty thousand pairs took two seconds by itself.
+      expect(balls.flatMap((one, i) => balls.slice(i + 1).filter(two => !(Math.hypot(...one.at.map((v, k) => v - two.at[k])) > (one.r + two.r) * 0.45)).map(two => `${one.file} and ${two.file}`))).toEqual([]);
       return wide;
     });
     expect(sides[0]).toBeLessThanOrEqual(2 * SPOT); expect(sides[1] % SPOT).toBe(0); expect(sides[2] % SPOT).toBe(0); expect(sides[0]).toBeLessThan(sides[1]); expect(sides[1]).toBeLessThan(sides[2]);
