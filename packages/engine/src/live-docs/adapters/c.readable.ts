@@ -205,6 +205,7 @@ function withoutWordsOfCpp(from: Plain): Plain {
 function withNames<T>(value: T, names: ReadonlyMap<string, string>): T {
   if (typeof value === "string") { let text: string = value; if (text.includes("\u02D0")) for (const [other, word] of names) text = text.replaceAll(other, word); return text as T; }
   if (value instanceof Set) return new Set([...value].map((one: unknown) => withNames(one, names))) as T;
+  if (value instanceof Map) return new Map([...value].map((one: unknown) => withNames(one, names) as [unknown, unknown])) as T;
   if (Array.isArray(value)) return value.map((one: unknown) => withNames(one, names)) as T;
   if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, withNames(one, names)])) as T;
   return value;

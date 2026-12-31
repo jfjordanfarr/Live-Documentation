@@ -239,6 +239,7 @@ describe("discoverTargetFiles", () => {
 
   it("skips what the configuration excludes, by path or by glob, and nothing beside", async () => {
     const files = await discover({ exclude: ["vendor/**", "./tools/self/x.ts"] });
+    expect(await discover({ exclude: ["vendor/**/lib.ts"] }), "folders between, or none").not.toContain("vendor/lib.ts");
     expect(files).not.toContain("vendor/lib.ts");
     expect(files).not.toContain("tools/self/x.ts");
     expect(files).toContain("tools/other.ts");
@@ -925,14 +926,15 @@ describe("a folder that cannot be read", () => {
     git(root, "init", "-q");
     await lock(root, "open");
     // In the configuration's glob language none of these matches every path below `open/`: `open` and `open/` match no
-    // path below it, `open/*` none two folders down, and `**/open/**` none at all, since `**` stands for one or more
-    // characters and a top-level `open` has none before it. The reviewer's runs, 2026-11-20: until this round the
+    // path below it, and `open/*` none two folders down. The reviewer's runs, 2026-11-20: until that round the
     // message sent a person to `exclude` without saying which pattern works, and each of these did not.
     const expectedOpen = enginePath.join(enginePath.resolve(root), "open");
-    for (const pattern of ["open", "open/", "open/*", "**/open/**"]) {
+    for (const pattern of ["open", "open/", "open/*"]) {
       const stopped = await scanned(root, { exclude: [pattern] }).catch((error: unknown) => error);
       expect(stopped, pattern).toMatchObject({ message: `cannot read the folder ${expectedOpen} (EACCES: permission denied, scandir '${expectedOpen}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (open/), or name open/** in the configuration's exclude.`, cause: { code: "EACCES" } });
     }
+    // `**/` is any number of folders, none among them: whoever writes this means a folder of that name at the top too.
+    for (const pattern of ["open/**", "**/open/**"]) expect(await scanned(root, { exclude: [pattern] }), pattern).toEqual({ files: ["a.ts"], documents: [] });
   });
 
   it("stops the scan where git's rule names a folder's contents and not the folder, and passes it over where the rule names the folder", async () => {

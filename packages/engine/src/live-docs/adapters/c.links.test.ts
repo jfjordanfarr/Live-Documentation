@@ -43,6 +43,15 @@ describe("a C file behind the headers", () => {
     expect(await to("a.c")).toEqual({ "check.h": ["ensure"], "check.c": ["failed"] });
   });
 
+  it("follows them alike in a file that calls something `new`, which C allows and C++ does not", async () => {
+    const { to } = await links({
+      "list.c": "#include \"list.h\"\nstruct node *push(struct node *new) { NOTE(new->id); return new; }\n",
+      "list.h": "enum colour { RED, BLUE };\nstruct node { int id; };\n#define NOTE(what) note_down(what)\nvoid note_down(int what);\nstruct node *push(struct node *new);\n",
+      "note.c": "#include \"list.h\"\nstatic int shade(int class) { return class == RED; }\nvoid note_down(int what) { shade(what); }\n"
+    });
+    expect(await to("list.c")).toEqual({ "list.h": ["NOTE", "node", "push"], "note.c": ["note_down"] }); expect(await to("note.c"), "a choice is its enumeration's").toEqual({ "list.h": ["colour", "note_down"] });
+  });
+
   it("means its own folder's where every program keeps one, each system's where each has its own, and none where it cannot tell", async () => {
     const program = (folder: string): Record<string, string> => ({ [`${folder}/main.c`]: "#include \"../shared.h\"\nvoid run(void) { say(\"hi\"); }\n", [`${folder}/say.c`]: "#include \"../shared.h\"\nvoid say(const char *text) { }\n" });
     const { to, open } = await links({

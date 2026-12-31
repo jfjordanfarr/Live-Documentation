@@ -327,7 +327,7 @@ export function hasMeaningfulAuthoredContent(authoredBlock?: string): boolean {
 /**
  * True when a workspace-relative path matches a configuration pattern: a path
  * exactly, or a glob in which `*` stands for anything within one segment and
- * `**` for anything across segments. The archetype overrides and the declared
+ * `**` for anything across segments, `**`+`/` for any number of folders, none among them. The archetype overrides and the declared
  * entry points are read by this rule; `exclude` without regard to case where
  * git ignores case in the repository (`ignoreCase`).
  */
@@ -342,7 +342,10 @@ export function matchesPathPattern(sourcePath: string, pattern: string, ignoreCa
 function globPatternToRegExp(pattern: string): string {
   const escaped = pattern
     .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    // A \0 keeps what is already a pattern from being read again. `docs/**/x` is `docs/x` too, as in every language of globs.
+    .replace(/(^|\/)\*\*\//g, "$1\0")
     .replace(/\*\*/g, "(.+?)")
-    .replace(/\*/g, "([^/]*)");
+    .replace(/\*/g, "([^/]*)")
+    .replace(/\0/g, "(?:.+/)?");
   return `^${escaped}$`;
 }

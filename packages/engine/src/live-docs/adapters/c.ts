@@ -937,6 +937,8 @@ async function usedNames(
   for (const declared of header.declarations) {
     if (!declared.member && facts.identifiers.has(declared.name) && (!facts.names.used.has(declared.name) || meansOutside(declared.name, facts.names))) names.add(declared.name);
   }
+  // A choice of an enumeration is no row of its own: who uses one uses the enumeration.
+  for (const [choice, enumeration] of header.names.choices) if (enumeration && facts.names.used.has(choice) && meansOutside(choice, facts.names)) names.add(enumeration);
   return Array.from(names).sort();
 }
 

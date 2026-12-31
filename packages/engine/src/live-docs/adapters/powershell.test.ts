@@ -524,6 +524,15 @@ describe("calls to functions other files define: loaded, else unique", () => {
     expect(await wires("Copies/Use-Neither.ps1")).toEqual({});
   });
 
+  it("are read where a command is given more of what a method gave back, which the grammar cannot read", async () => {
+    await write({
+      "Get-Thing.ps1": "function Get-Thing { }\n",
+      "Use-Thing.ps1": "function Use-Thing {\n    $entry = New-Object -TypeName Entry -ArgumentList $Credential.UserName, $Credential.GetNetworkCredential().Password\n    Get-Thing\n}\n"
+    });
+    const read = (await analyzeFile("Use-Thing.ps1"))!; expect(read.symbols.map(({ name }) => name)).toEqual(["Use-Thing"]); expect(read.unreadLines ?? []).toEqual([]);
+    expect(await wires("Use-Thing.ps1")).toEqual({ "Get-Thing.ps1": ["Get-Thing"] });
+  });
+
   it("count a definition inside text the grammar could not read as none", async () => {
     // PowerShell ends a string at a typographic quote, and the grammar does not: it loses the Describe block and reads
     // the function after it inside an error, though PowerShell reads this without one. The smallest input found so.
