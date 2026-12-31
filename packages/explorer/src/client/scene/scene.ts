@@ -1158,7 +1158,7 @@ function hearIt(on: boolean): void {
 soundButton.onclick = () => hearIt(!sound); deskButton.hidden = true; deskButton.onclick = () => { deskBox.hidden = !deskBox.hidden; deskButton.classList.toggle("on", !deskBox.hidden); deskButton.setAttribute("aria-expanded", String(!deskBox.hidden)); };
 /** What is being played: a piece, when its beginning was, and how much of it has been told. */
 let playing: { piece: Piece; zero: number; note: number; ring: number; slice: number; told: number } | null = null;
-const secondsNow = (): number => playing ? (performance.now() - playing.zero) / 1000 : 0, firstFrom = <T,>(list: readonly T[], at: (one: T) => number, from: number): number => { const i = list.findIndex(one => at(one) >= from - 0.01); return i < 0 ? list.length : i; };
+const secondsNow = (): number => playing && Number.isFinite(playing.zero) ? (performance.now() - playing.zero) / 1000 : playing ? -Infinity : 0, firstFrom = <T,>(list: readonly T[], at: (one: T) => number, from: number): number => { const i = list.findIndex(one => at(one) >= from - 0.01); return i < 0 ? list.length : i; };
 const bar = document.getElementById("days")!, slide = bar.querySelector("input")!, nameOut = bar.querySelector("output")!, playButton = bar.querySelector<HTMLButtonElement>("button")!, lengths = document.getElementById("lengths")!;
 /** Files that came on the day that is shown, and whose change has not been played yet. */
 const awaited = new Set<File>();
@@ -1181,7 +1181,7 @@ function stopPlaying(): void {
 }
 function startPlaying(): void {
   if (!written) { void tuneNow().then(startPlaying); return; } const last = slices.length - 1, from = Number(slide.value) >= last ? 0 : Number(slide.value), at = from ? written.slices[from] : 0, { score, told } = written; stopPlaying();
-  playing = { piece: written, zero: performance.now() - 1000 * (at - LEAD), note: firstFrom(score.notes, one => one.at, at), ring: firstFrom(score.rings, one => one.at, at), slice: from, told: firstFrom(told, one => one.at, at) }; if (sound) { void (sound.context as AudioContext).resume(); player = sound.play(score, at, file => houseBy[file]); }
+  playing = { piece: written, zero: performance.now() - 1000 * (at - LEAD), note: firstFrom(score.notes, one => one.at, at), ring: firstFrom(score.rings, one => one.at, at), slice: from, told: firstFrom(told, one => one.at, at) }; if (sound) { void (sound.context as AudioContext).resume(); const own = playing; own.zero = Infinity; player = sound.play(score, at, file => houseBy[file], soon => { own.zero = performance.now() + 1000 * (soon - at); wake(false); }); }
   pluck.value = 1; showsChange = true; changed.clear(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; countChanged(); document.body.classList.add("changing"); playButton.classList.add("on"); playButton.setAttribute("aria-label", "Stop"); playButton.textContent = "\u25a0"; wake();
 }
 function again(): void { if (playing) startPlaying(); }

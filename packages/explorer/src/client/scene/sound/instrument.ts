@@ -89,14 +89,18 @@ export class Instrument {
     const { context } = this, { sampleRate: rate } = context, source = context.createBufferSource(), buffer = context.createBuffer(2, left.length, rate), late = Math.max(0, Math.ceil((context.currentTime + 0.005) * rate) - at); if (late >= left.length) return null;
     buffer.copyToChannel(left, 0); buffer.copyToChannel(right, 1); source.buffer = buffer; source.connect(into(house)); source.start((at + late) / rate, late / rate); return source;
   }
-  /** Plays a piece from a place in it, every note from the building its file stands in. */
-  play(score: Score, from: number, houseOf: (file: number) => number): Player {
-    const { context } = this, { sampleRate: rate } = context, start = Math.round(from * rate), zero = Math.ceil((context.currentTime + LEAD) * rate) - start, how = { sounding: 0, dropped: 0, could: 0, late: 0 };
+  /**
+   * Plays a piece from a place in it, every note from the building its file stands in. Whoever gives `begins` is told, once
+   * the first of it is mixed, in how many seconds it will be heard, and nothing is lost of it; without, it joins in
+   * `LEAD` seconds from now, wherever that is.
+   */
+  play(score: Score, from: number, houseOf: (file: number) => number, begins?: (inSeconds: number) => void): Player {
+    const { context } = this, { sampleRate: rate } = context, start = Math.round(from * rate); let waits = begins !== undefined, zero = Math.ceil((context.currentTime + LEAD) * rate) - start; const how = { sounding: 0, dropped: 0, could: 0, late: 0 };
     const code = this.mixer ? "" : URL.createObjectURL(new Blob([STRIPS], { type: "text/javascript" })), worker = this.mixer ??= new Worker(code); if (code) URL.revokeObjectURL(code);
     /** What is played in one go; it fades as one, and with a new voice another takes over from it. */
     const begin = (): { id: number; into: (house: number) => GainNode; end: (at: number, soft: number) => void; sources: Set<AudioBufferSourceNode> } => { const gains = new Map<number, GainNode>(), sources = new Set<AudioBufferSourceNode>(); return { id: ++this.takes, sources, into: house => { let one = gains.get(house); if (!one) { gains.set(house, one = context.createGain()); one.connect(this.house(house).into); } return one; }, end: (at, soft) => { for (const gain of gains.values()) gain.gain.setTargetAtTime(0, at, soft); for (const source of sources) source.stop(at + 6 * soft); setTimeout(() => { for (const gain of gains.values()) gain.disconnect(); }, 1000 * (at - context.currentTime + 7 * soft)); } }; };
     let take = begin(); const ask = (asked: Asked): void => worker.postMessage(asked);
-    worker.onmessage = ({ data }: MessageEvent<Mixed>) => { if (data.id !== take.id) return; Object.assign(how, { sounding: data.sounding, dropped: data.dropped, could: data.could }); const at = zero + data.at, { sources } = take; if (at < context.currentTime * rate) how.late++; for (const strip of data.strips) { const source = this.lay(strip, at, take.into); if (source) { sources.add(source); source.onended = () => { source.disconnect(); sources.delete(source); }; } } };
+    worker.onmessage = ({ data }: MessageEvent<Mixed>) => { if (data.id !== take.id) return; if (waits) { waits = false; zero = Math.ceil((context.currentTime + SOON) * rate) - start; begins?.(SOON); } Object.assign(how, { sounding: data.sounding, dropped: data.dropped, could: data.could }); const at = zero + data.at, { sources } = take; if (at < context.currentTime * rate) how.late++; for (const strip of data.strips) { const source = this.lay(strip, at, take.into); if (source) { sources.add(source); source.onended = () => { source.disconnect(); sources.delete(source); }; } } };
     ask({ id: take.id, rate, piece: packed(score, houseOf), voices: this.how.voices, from: start });
     this.anew = () => { const at = context.currentTime + 0.35; take.end(at, 0.02); take = begin(); ask({ id: take.id, voices: this.how.voices, again: Math.round(at * rate) - zero }); };
     return { how, stop: () => { this.anew = null; take.end(context.currentTime, 0.08); take = begin(); ask({ stop: true }); } };
@@ -108,5 +112,7 @@ export class Instrument {
 }
 /** How long before its first note a piece is begun, in seconds, so that nothing comes late. */
 export const LEAD = 0.4;
+/** How soon it is heard once the first of it is there. */
+const SOON = 0.12;
 /** A stretch of a piece at once, faster than it plays: to look at, and to keep. */
 export async function render(score: Score, how: Voicing, from: number, until: number, /** From outside a building, or in it. */ behind: Behind = { open: 1, glazed: 1, near: 1, side: 0, away: 0 }): Promise<AudioBuffer> { const context = new OfflineAudioContext(2, Math.ceil((until - from) * 44100), 44100), instrument = new Instrument(context, how); instrument.hear(0, behind); instrument.put(score, from, until, () => 0); return context.startRendering(); }
