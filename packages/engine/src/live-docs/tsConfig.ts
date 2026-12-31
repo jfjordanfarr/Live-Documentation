@@ -6,7 +6,7 @@
 import ts from "typescript";
 
 import path from "../tooling/enginePath";
-import { isWithinWorkspace, toWorkspaceRelativePath } from "../tooling/pathUtils";
+import { isWithinWorkspace, normalizeWorkspacePath, toWorkspaceRelativePath } from "../tooling/pathUtils";
 import { readSourceReading, type SourceReads, throwIfMachineFailure } from "../tooling/sourceText";
 import { type ListedFiles, pathKind } from "../tooling/workspaceProbes";
 import { jsonChildren, nestingBeyondDepth, READING_DEPTH } from "./processMark";
@@ -68,7 +68,7 @@ export async function resolveConfiguredModule(
     const format = mode ?? ts.getImpliedNodeFormatForFile(source, undefined, host, options);
     const { resolvedModule } = ts.resolveModuleName(specifier, source, options, host, undefined, undefined, format);
     if (!resolvedModule) return undefined;
-    return toWorkspaceRelativePath(resolvedModule.resolvedFileName, root);
+    return toWorkspaceRelativePath(styled(resolvedModule.resolvedFileName), root);
   });
 }
 
@@ -80,6 +80,15 @@ function compilerPathKind(file: string, root: string, files?: Files) {
 }
 
 /**
+ * TypeScript finds a file that is no script, a style sheet or a picture, only by the declaration somebody may write
+ * beside it: `logo.d.svg.ts` for `logo.svg`. The host says that the declaration is there wherever the file is, and this
+ * gives the file for it.
+ */
+export function styled(file: string): string {
+  return file.replace(/\.d(\.[^./\\]+)\.ts$/u, "$1");
+}
+
+/**
  * TypeScript's probes are synchronous. Run its query with the text already in
  * hand, await any new files it asked for through the scan's shared readings,
  * then repeat. This lets the compiler itself choose the files behind extends
@@ -87,7 +96,7 @@ function compilerPathKind(file: string, root: string, files?: Files) {
  * TypeScript can turn a thrown probe into a diagnostic, so a machine failure
  * must also escape after the query.
  */
-async function withCompilerHost<T>(root: string, files: Files | undefined, query: (host: ts.ParseConfigHost) => T): Promise<T> {
+export async function withCompilerHost<T>(root: string, files: Files | undefined, query: (host: ts.ParseConfigHost) => T): Promise<T> {
   const given = new Map<string, string | undefined>();
   const wanted = new Set<string>();
   const failures: unknown[] = [];
@@ -103,7 +112,7 @@ async function withCompilerHost<T>(root: string, files: Files | undefined, query
     useCaseSensitiveFileNames: true,
     readDirectory: () => [], // Only the options are needed.
     directoryExists: directory => kind(directory) === "folder",
-    fileExists: file => kind(file) === "file",
+    fileExists: file => kind(file) === "file" || styled(file) !== file && kind(styled(file)) === "file",
     readFile: file => {
       if (!given.has(file) && kind(file) === "file") wanted.add(file);
       return given.get(file);
@@ -124,4 +133,39 @@ async function withCompilerHost<T>(root: string, files: Files | undefined, query
     }
     wanted.clear();
   }
+}
+
+/** Maps a path a manifest names, relative to the manifest, to the workspace source file it stands for, through the tsconfig beside the manifest. */
+export async function sourceMapper(directory: string, workspaceRoot: string, files: Files | undefined, has: (relative: string) => boolean): Promise<(candidate: string) => string | undefined> {
+  const options = await compilerOptions(directory, workspaceRoot, files);
+  const inIndex = (absolute: string): string | undefined => {
+    const relative = normalizeWorkspacePath(path.relative(workspaceRoot, absolute));
+    return has(relative) ? relative : undefined;
+  };
+  return (candidate: string): string | undefined => {
+    const normalized = candidate.replace(/\\/gu, "/");
+    if (normalized.includes("node_modules/")) return undefined;
+    const absolute = path.resolve(directory, normalized);
+    const direct = inIndex(absolute);
+    if (direct) return direct;
+    if (!options?.outDir) return undefined;
+    const relative = path.relative(options.outDir, absolute);
+    if (relative.startsWith("..") || path.isAbsolute(relative)) return undefined;
+    for (const root of options.rootDir ? [options.rootDir] : [directory, path.join(directory, "src")]) {
+      const built = path.join(root, relative);
+      for (const source of sourcesOf(built)) {
+        const found = inIndex(source);
+        if (found) return found;
+      }
+    }
+    return undefined;
+  };
+}
+
+/** The source files a built file may compile from, the file itself first. */
+function sourcesOf(built: string): string[] {
+  const extension = path.extname(built).toLowerCase();
+  const base = built.slice(0, built.length - extension.length);
+  const sources: Record<string, string[]> = { ".js": [".ts", ".tsx"], ".mjs": [".mts"], ".cjs": [".cts"], ".jsx": [".tsx"] };
+  return [built, ...(sources[extension] ?? []).map((candidate) => `${base}${candidate}`)];
 }
