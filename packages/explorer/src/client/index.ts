@@ -2042,6 +2042,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let scene: InExplorer | null = null;
   /** While the scene has the 2D map laid out for a file one is on the way to. */
   let leadsDown = false;
+  /** The subject the scene has last been led to, or was asked to pass over: drawing anew leads nobody back there. */
+  let ledTo: string | undefined;
+  /** Brings a file or a folder to the eye in the one scene, where that is what one sees; says whether it did. */
+  const seenInScene = (path: string): boolean => {
+    if (!scene?.on || scene.flat) return false;
+    ledTo = nodesById.has(path) ? path : state.selectedNode?.id;
+    return scene.goTo(path);
+  };
   const passage = createPassage({
     board: worldMapView, plan: localView, room: forceGraphView, building: () => scene?.on ? undefined : insideOf(),
     shown: () => state.view !== "map" ? null : state.perspective === "3d" ? "room" : "plan",
@@ -2090,6 +2098,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const node = nodesById.get(path);
       if (!node) return;
       leadsDown = true;
+      ledTo = path;
       try {
         state.selectedNode = node;
         centredDirectory = null;
@@ -2105,6 +2114,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     at: () => state.view === "world" ? null : state.selectedNode?.id ?? centredDirectory ?? insideOf() ?? "",
     went: on => {
       document.body.classList.toggle("scene-on", on);
+      ledTo = state.selectedNode?.id;
       document.body.classList.remove("scene-flat");
       forceGraphView.setActive(!on && state.view === "map" && state.perspective === "3d");
       if (on) return;
@@ -3705,7 +3715,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     if (item.kind === "folder") {
       closeInspection(false);
-      (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(item.path);
+      if (!seenInScene(item.path)) (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(item.path);
       persistExploration();
       return;
     }
@@ -3717,7 +3727,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const focusSymbol = item.kind === "row"
       ? (rowHeadingOf(item) ?? item.row)
       : item.kind === "internals" ? INTERNAL_SYMBOL : undefined;
-    if (state.perspective === "2d") localView.focusNode(node.id, shownMoment ? undefined : focusSymbol);
+    if (seenInScene(node.id)) { /* The scene goes there. */ }
+    else if (state.perspective === "2d") localView.focusNode(node.id, shownMoment ? undefined : focusSymbol);
     else forceGraphView.focusNode(node.id);
     persistExploration();
   }
@@ -3824,7 +3835,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (state.view !== "map") changePerspective(state.perspective);
       openRetainedDirectory(hit.directory);
       state.held = promote(state.held, { kind: "folder", path: hit.directory });
-      (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(hit.directory);
+      if (!seenInScene(hit.directory)) (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(hit.directory);
     } else {
       // From another view the Local Map opens on it; inside the map it becomes the subject and the view brings it to the eye.
       if (state.view !== "map") changePerspective(state.perspective, hit.node);
@@ -3838,7 +3849,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const promoted = state.held.things.find(entry => formatHeld(entry) === targetKey)
         ?? state.held.things.find(entry => !isReference(entry) && entry.kind === "file" && entry.path === hit.node.id);
       if (promoted) state.held = promote(state.held, promoted);
-      if (state.perspective === "2d") localView.focusNode(hit.node.id, hit.kind === "symbol" ? hit.symbol : undefined);
+      if (seenInScene(hit.node.id)) { /* The scene goes there. */ }
+      else if (state.perspective === "2d") localView.focusNode(hit.node.id, hit.kind === "symbol" ? hit.symbol : undefined);
       else forceGraphView.render();
     }
     state.destination = asked;
@@ -5157,7 +5169,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     leavePath();
     if (state.view !== "map") changePerspective(state.perspective, node);
     else selectNode(node, { suppressDetailPanel: true });
-    if (state.perspective === "3d") forceGraphView.focusNode(node.id);
+    if (seenInScene(node.id)) { /* The scene goes there. */ }
+    else if (state.perspective === "3d") forceGraphView.focusNode(node.id);
     else localView.focusNode(node.id);
     persistExploration();
   }
@@ -5438,7 +5451,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.view !== "map" || state.selectedNode) changePerspective(state.perspective, null);
     else if (state.held !== previous) renderCurrentView();
     frame?.sync();
-    (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(directory);
+    if (!seenInScene(directory)) (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(directory);
     persistExploration();
   }
 
@@ -5774,7 +5787,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   function renderCurrentView(reason: "change" | "show" = "change"): void {
     // In the one scene a file somebody chose, by a search or in a list, is gone to and not laid out at once.
     if (scene?.on && !leadsDown && !scene.flat) {
-      if (state.view === "map" && state.selectedNode && scene.goTo(state.selectedNode.id)) return;
+      if (state.view === "map" && state.selectedNode && state.selectedNode.id !== ledTo && seenInScene(state.selectedNode.id)) return;
       if (state.view !== "sources") return;
     }
     makeRoomSoon();

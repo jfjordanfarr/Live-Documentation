@@ -96,8 +96,9 @@ export function settleViews(modal = behindModal): void {
   const undrawn = modal ? [] : views.map(view => !view.classList.contains("active") && getComputedStyle(view).contentVisibility === "hidden");
   views.forEach((view, index) => {
     view.setAttribute("aria-hidden", String(!view.classList.contains("active")));
-    // The board that lies round an inside is seen and never pressed (worldMap/controller.ts, lieRound).
-    view.inert = modal || undrawn[index] === true || view.classList.contains("lies-round");
+    // The board that lies round an inside is seen and never pressed (worldMap/controller.ts, lieRound); the 2D map that
+    // the one scene has standing ready is not even seen (scene/maps.ts).
+    view.inert = modal || undrawn[index] === true || view.classList.contains("lies-round") || view.classList.contains("stands-ready");
   });
 }
 

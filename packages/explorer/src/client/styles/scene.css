@@ -7,7 +7,7 @@
 #view-scene { position: absolute; inset: 0; z-index: 3; visibility: hidden; }
 body.scene-on #view-scene { visibility: visible; }
 body.scene-on :is(#view-world, #view-graph) { visibility: hidden; pointer-events: none; }
-body.scene-on:not(.scene-flat) :is(.perspective-controls, .local-help-btn, #controls, .history-scrubber, .small-panel, .pin-tray, .frame-story) { display: none; }
+body.scene-on:not(.scene-flat) :is(.perspective-controls, .local-help-btn, #controls, .history-scrubber, .small-panel, .pin-tray, .frame-story, #name-line) { display: none; }
 
 /* The scene says in every picture how far the map has come. A transition of the map's own would trail behind that, and the cards would be gone before it is there. */
 #view-scene > #view-map { position: absolute; inset: 56px 0 0; background: transparent; --map-ground: transparent; will-change: opacity; transition: none; }

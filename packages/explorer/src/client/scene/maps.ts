@@ -45,14 +45,16 @@ export function ownMap({ box, show, subject, front }: OwnMap, corner: HTMLElemen
   // The turns of the wheel that led in are led out again by as many; the next one steps back out of the map.
   box.addEventListener("wheel", event => { if (!live) return; if (event.deltaY > 0 && inward <= 0) { event.preventDefault(); event.stopImmediatePropagation(); tell({ out: event.deltaY, mode: event.deltaMode, file: subject() }); return; } inward = Math.max(0, inward - Math.sign(event.deltaY)); }, { capture: true, passive: false, signal });
   document.addEventListener("keydown", event => { if (!live || event.key !== "Escape" || event.defaultPrevented || document.querySelector(":popover-open, .item-menu:not([hidden]), [aria-modal='true']")) return; event.preventDefault(); event.stopImmediatePropagation(); tell({ leave: true, file: subject() }); }, { capture: true, signal });
-  signal.addEventListener("abort", () => { gold.remove(); layUnseen(false); box.style.cssText = ""; });
+  // While it only stands ready it is too faint to be seen, and takes neither the mouse nor the keyboard from what one does see.
+  const still = (on: boolean): void => { box.classList.toggle("stands-ready", on); if (box.inert !== on) box.inert = on; }; still(true);
+  signal.addEventListener("abort", () => { gold.remove(); layUnseen(false); box.style.cssText = ""; still(false); });
   return {
     element: box, hear: listener => { tell = listener; setTimeout(() => { if (!signal.aborted) tell({ ready: true }); }); },
     say({ to, live: now, floor, changed }) {
       if (floor !== undefined) box.style.setProperty("--floor", floor);
-      if (now !== undefined) { live = now; layUnseen(!live); front(live); }
+      if (now !== undefined) { live = now; layUnseen(!live); still(!live); front(live); }
       if (changed) { const each = (of: (id: string) => string): string => changed.map(id => of(JSON.stringify(id))).join(","); gold.textContent = changed.length ? `${each(id => `.node-card[data-id=${id}]`)}{outline:1.6px solid var(--history-changed)!important;outline-offset:-1px}${each(id => `.thing-row[data-key=${id}] :is(button,span)`)}{color:var(--history-changed)!important}` : ""; if (!gold.isConnected) document.head.append(gold); }
-      if (to !== undefined) { inward = 0; layUnseen(true); show(to); settle(to, ++asked); }
+      if (to !== undefined) { inward = 0; layUnseen(true); show(to); still(true); settle(to, ++asked); }
     }
   };
 }

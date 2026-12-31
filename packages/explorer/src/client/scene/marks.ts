@@ -8,15 +8,15 @@ import { CanvasTexture, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, Plane
 import { SCENE_MARKS } from "../palette";
 import type { Mark, Marks } from "./payload";
 
-/** One number on the ground: what it means in a few words, its sign and its colour by day and by night. */
-export interface Sign { key: "missing" | "doubt" | "unknown"; words: string; day: string; night: string; parts: { words: string; mark: Mark }[]; count: number }
+/** One number on the ground: its sign and its colour by day and by night, and what is counted in it, in a few words each. */
+export interface Sign { key: "missing" | "doubt" | "unknown"; day: string; night: string; parts: { words: string; mark: Mark }[]; count: number }
 /** What is painted before a building, the gravest first. */
 export function signsOf({ missing, unread, unmatched, unknown }: Marks): Sign[] {
-  const sign = (key: Sign["key"], words: string, day: string, night: string, parts: Sign["parts"]): Sign => ({ key, words, day, night, parts: parts.filter(({ mark }) => mark.count), count: parts.reduce((sum, { mark }) => sum + mark.count, 0) });
+  const sign = (key: Sign["key"], day: string, night: string, parts: Sign["parts"]): Sign => ({ key, day, night, parts: parts.filter(({ mark }) => mark.count), count: parts.reduce((sum, { mark }) => sum + mark.count, 0) });
   return [
-    sign("missing", "Named, and not there", ...SCENE_MARKS.missing, [{ words: "Named, and not there", mark: missing }]),
-    sign("doubt", "Unanswered, or read in part", ...SCENE_MARKS.doubt, [{ words: "Nothing here answers", mark: unmatched }, { words: "Read in part", mark: unread }]),
-    sign("unknown", "Of a kind not read", ...SCENE_MARKS.unknown, [{ words: "Of a kind not read", mark: unknown }])
+    sign("missing", ...SCENE_MARKS.missing, [{ words: "Named, and not there", mark: missing }]),
+    sign("doubt", ...SCENE_MARKS.doubt, [{ words: "Calls with no answer here", mark: unmatched }, { words: "Read only in part", mark: unread }]),
+    sign("unknown", ...SCENE_MARKS.unknown, [{ words: "Files of a kind not read", mark: unknown }])
   ].filter(({ count }) => count);
 }
 const TALL = 96, GAP = 46;

@@ -35,6 +35,38 @@ test("goes from the board into a file's own 2D map and out again, and leaves the
   await expect(page.locator("#view-map .node-card").first()).toBeVisible(); expect(errors).toEqual([]);
 });
 
+test("leads by the wheel alone from the board into a file, puts its card under the hand, and leads out again", async ({ page }) => {
+  // On December 31 a stranger was stuck here: the 2D map stood ready before the picture, too faint to be seen, and took the mouse.
+  test.setTimeout(60_000); const errors = await open(page, `${ESTATE}?view=world&scene`); await page.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 }); await page.waitForTimeout(800);
+  const spot = await page.evaluate(() => { const { systems, screenOf } = (window as unknown as { __scene: { systems: { name: string; at: { x: number; y: number; z: number } }[]; screenOf(x: number, y: number, z: number): { x: number; y: number } } }).__scene, { x, y, z } = systems.find(({ name }) => name === "portal")!.at, area = document.querySelector("#view-scene")!.getBoundingClientRect(), on = screenOf(x, y, z); return { x: area.x + on.x, y: area.y + on.y }; });
+  const under = () => page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("#view-map")), spot);
+  await page.mouse.move(spot.x, spot.y, { steps: 4 }); for (let i = 0; i < 120 && (await asked(page)).flat < 1; i++) { if ((await asked(page)).flat === 0) expect(await under(), "what is not seen takes no mouse").toBe(false); await page.mouse.wheel(0, -100); await page.waitForTimeout(90); }
+  const { flat, held } = await asked(page); expect(flat).toBe(1); expect(held).toMatch(/^Portal\//u); await expect.poll(under).toBe(true);
+  for (let i = 0; i < 80 && (await asked(page)).inside.length; i++) { await page.mouse.wheel(0, 200); await page.waitForTimeout(80); } expect(await asked(page)).toMatchObject({ flat: 0, inside: [] }); expect(errors).toEqual([]);
+});
+
+test("a name is what it names: it stays where the hand goes to it, and a press on it leads there", async ({ page }) => {
+  await open(page, `${ESTATE}?view=world&scene=/`); await page.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 }); await stage(page).getByRole("button", { name: "World Map" }).click(); await page.waitForTimeout(2500);
+  await page.evaluate(() => { const { systems, around, fly } = (window as unknown as { __scene: { systems: { name: string }[]; around(of: unknown): unknown; fly(to: unknown): void } }).__scene; fly(around(systems.find(({ name }) => name === "portal"))); }); await expect.poll(async () => (await asked(page)).inside, { timeout: 10_000 }).toEqual(["portal"]); await page.waitForTimeout(1500);
+  const names = stage(page).locator("#labels .name.folder"), name = names.first(), words = (await name.textContent())!, was = (await name.boundingBox())!, span = (await asked(page)).span;
+  await page.mouse.move(was.x + was.width / 2, was.y + was.height / 2, { steps: 10 }); await page.waitForTimeout(400); const now = (await names.filter({ hasText: words }).boundingBox())!; expect(Math.hypot(now.x - was.x, now.y - was.y), "it has not gone away from the hand").toBeLessThan(6);
+  await page.mouse.down(); await page.mouse.up(); await expect.poll(async () => (await asked(page)).span, { timeout: 10_000 }).toBeLessThan(span * 0.9); expect((await asked(page)).held, "and holds no file behind it").toBeUndefined();
+});
+
+test("a file that is searched for on a day it was not there yet is shown as it is today", async ({ page }) => {
+  const errors = await open(page, PAST); await turnOn(page); const slider = stage(page).locator("#days input"), last = await slider.inputValue();
+  const there = () => page.evaluate(() => (window as unknown as { __scene: { files: { path: string; there: boolean }[] } }).__scene.files.filter(file => file.there).map(({ path }) => path));
+  const today = await there(); await slider.fill("0"); await expect.poll(there).not.toEqual(today); const first = new Set(await there()), later = today.find(path => path.endsWith(".ts") && !first.has(path))!;
+  await choose(page, "subject", later.split("/").at(-1)!, { file: later }); await expect.poll(async () => (await asked(page)).held, { timeout: 15_000 }).toBe(later); expect(await slider.inputValue()).toBe(last); expect(errors).toEqual([]);
+});
+
+test("whatever is searched for next is gone to as well, a file or a folder", async ({ page }) => {
+  await open(page, `${ESTATE}?view=world&scene`); await page.waitForFunction(() => "__scene" in window, undefined, { timeout: 20_000 }); await stage(page).getByRole("button", { name: "2D", exact: true }).click();
+  await choose(page, "subject", "GatewayClient.cs", { file: FILE }); await expect.poll(async () => (await asked(page)).held, { timeout: 15_000 }).toBe(FILE); await page.waitForTimeout(3000);
+  await page.locator("#search-subject").fill(""); await choose(page, "subject", "HubProxy.cs", { file: "Gateway/Wcf/HubProxy.cs" }); await expect.poll(async () => [(await asked(page)).held, (await asked(page)).inside], { timeout: 15_000 }).toEqual(["Gateway/Wcf/HubProxy.cs", ["gateway"]]);
+  await page.locator("#search-subject").fill(""); await choose(page, "subject", "Portal/Models", { directory: "Portal/Models" }); await expect.poll(async () => [(await asked(page)).held, (await asked(page)).inside], { timeout: 15_000 }).toEqual([undefined, ["portal"]]);
+});
+
 test("begins where one was", async ({ page }) => {
   await open(page, `${ESTATE}?view=world`); await choose(page, "subject", "GatewayClient.cs", { file: FILE }); await expect(page.locator("#view-map.active .node-card").first()).toBeVisible();
   await turnOn(page); await expect.poll(async () => (await asked(page)).held).toBe(FILE); expect((await asked(page)).inside).toEqual(["portal"]);

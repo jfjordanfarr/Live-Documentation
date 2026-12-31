@@ -142,7 +142,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
     for (const path of own) { const file = files[path]; for (const { written, path: to } of missingFilesOf(file)) note(marks.missing, to ?? written, path); if (file.unreadLines?.length) note(marks.unread, path, path); else if (file.archetype === "unsupported") note(marks.unknown, path, path); }
     for (const { label, files: from } of ghosts) note(marks.unmatched, label, from[0]); return marks;
   }
-  const wordsOf = (path: string): string => (files[path].description ?? "").replace(/\s+/gu, " ").slice(0, 220);
+  const wordsOf = (path: string): string => shortly(files[path].description ?? "");
   return {
     title: model.title,
     regions: model.regions.map(region => ({ name: region.name, tint: region.tint, depth: region.depth, rect: rectAround(region.pieces.map(name => { const p = placed.get(name)!; return { x: p.x, y: p.y, w: p.w, d: p.d }; }), 74 - 18 * region.depth)! })),
@@ -153,6 +153,11 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
   };
 }
 
+/** The first of what a file says of itself, as words without their markup: to the end of a sentence where one ends in time, or else of a word. */
+export function shortly(text: string, most = 220): string {
+  const plain = text.replace(/\[([^\]]+)\]\([^)\s]*\)/gu, "$1").replace(/`+([^`]+)`+/gu, "$1").replace(/\*\*([^*]+)\*\*/gu, "$1").replace(/\s+/gu, " ").trim(); if (plain.length <= most) return plain;
+  const head = plain.slice(0, most), end = Math.max(head.lastIndexOf(". "), head.lastIndexOf("? "), head.lastIndexOf("! ")); return end > most * 0.4 ? head.slice(0, end + 1) : `${head.slice(0, Math.max(1, head.lastIndexOf(" "))).replace(/[\s,;:.(-]+$/u, "")}\u2026`;
+}
 /** A story of the board as a way through the scene. A day it names in words, `#### May 30, 2026`, is a day of the history. */
 function tripOf({ title, steps }: ToldStory): SceneData["trips"][number] {
   return { name: title, stops: steps.map(({ held, words, when }): Stop => {

@@ -51,7 +51,7 @@ test.describe("World Map", () => {
     expect(await page.locator("#view-world .w-piece").count()).toBe(pieces.length);
     expect(await page.locator("#view-world .w-region").count()).toBeGreaterThan(0);
     expect(await page.locator("#view-world .w-road-group").count()).toBeGreaterThan(0);
-    const read = page.getByRole("button", { name: "Read Browser scanner" });
+    const read = page.getByRole("button", { name: "Read Live Documentation" });
     await expect(read).toHaveAttribute("data-doc-path", "board.md");
     await read.focus();
     await expect(page.locator("#view-world [role=tooltip]")).toContainText("7 systems, 2 regions");

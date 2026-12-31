@@ -79,7 +79,7 @@ test.describe("Back and Forward", () => {
 
   test("the board's author can point to the files behind the drawing and the reader can come back", async ({ page }) => {
     await page.goto("/");
-    const book = page.getByRole("button", { name: "Read Browser scanner" });
+    const book = page.getByRole("button", { name: "Read Live Documentation" });
     await book.click();
     const reader = page.locator("#detail-panel");
     const source = reader.getByRole("link", { name: "scanner builder" });

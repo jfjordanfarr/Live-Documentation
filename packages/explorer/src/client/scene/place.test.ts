@@ -5,7 +5,7 @@ import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-do
 
 import { boardOf } from "./one-folder";
 import type { SceneData, SlimFolder } from "./payload";
-import { apart, placeScene, roomFor, SPOT, spotsFor } from "./place";
+import { apart, placeScene, roomFor, shortly, SPOT, spotsFor } from "./place";
 
 const file = (codePath: string, uses: string[] = [], used: string[] = []): GraphFile => ({ codePath, archetype: "implementation", outbound: uses, inbound: used, symbols: [], edges: uses.map(to => ({ to, label: to })) }) as unknown as GraphFile;
 /** So many files in three folders, each using the one before it. */
@@ -49,5 +49,16 @@ describe("the places of a scene", () => {
     const { days, fine } = scene.systems[0], spots = days!.map(({ at }) => new Int16Array(Uint8Array.from(Buffer.from(at, "base64")).buffer)); expect(spots.map(({ length }) => length / 3)).toEqual([20, 23]); expect(days![0].room).toBeLessThanOrEqual(days![1].room);
     const second = all.filter(i => i !== 3), moved = early.filter(i => i !== 3).map(i => Math.hypot(...[0, 1, 2].map(k => (spots[0][3 * early.indexOf(i) + k] - spots[1][3 * second.indexOf(i) + k]) * fine!))), middle = moved.sort((a, b) => a - b)[Math.floor(moved.length / 2)];
     expect(middle, "half of them move less than a third of the room").toBeLessThan(scene.systems[0].nest!.r * 0.34);
+  });
+});
+
+describe("what a file says of itself, in short", () => {
+  it("is words, without the marks and addresses of its links", () => {
+    expect(shortly("Every colour, as [Visual Foundations](../../docs/visual.md) has it, with `rgba` and **no** literals")).toBe("Every colour, as Visual Foundations has it, with rgba and no literals");
+  });
+  it("ends with a sentence, or with a whole word and a sign that there is more", () => {
+    expect(shortly("It reads a file. It then writes what it has read somewhere else", 30)).toBe("It reads a file.");
+    expect(shortly("Everything a test names is a canonical address", 38)).toBe("Everything a test names is a\u2026");
+    expect(shortly("Short", 38)).toBe("Short");
   });
 });

@@ -1,4 +1,4 @@
-# Browser scanner
+# Live Documentation
 
 ## Metadata
 - Layer: 3
@@ -75,3 +75,47 @@ Only the repository has a folder in this scan. The other pieces and their connec
 - `selected-folder` at 27, 4
 - `web-tree-sitter` at 18, 10
 - `grammars` at 24, 10
+
+## Stories
+
+### How it came to be
+
+#### October 16, 2025
+
+1. `live-documentation`: Thirty files of plans and prompts, and no program yet. It is to be an extension for VS Code that warns when linked files drift apart.
+
+#### November 10, 2025
+
+2. `live-documentation`: Every source file gets a page that says what it offers and what it uses, written by the tool. About 260 pages in one day.
+
+#### November 21, 2025
+
+3. `live-documentation`: The first picture. An agent was free to choose its own project, and drew the pages as a graph in 3D.
+
+#### February 18, 2026
+
+4. `live-documentation`: Whatever cannot say why it exists has to go. The language models inside it and the warnings in the editor leave: 146 files in two days.
+
+#### April 2, 2026
+
+5. `live-documentation`: Here it rests for half a year. The agents that built it could not see what they had built.
+
+#### September 28, 2026
+
+6. `packages/engine/`: It is taken up again and put in order. One package reads the code, another shows it.
+
+#### October 18, 2026
+
+7. `packages/explorer/src/client/history/`: From now on it can show how it grew. This story is told with it.
+
+#### December 4, 2026
+
+8. `tests/integration/programs/`: Small programs in every language, some made to trip it up. What it says of them is held against compilers, and against answers worked out by hand.
+
+#### December 9, 2026
+
+9. `live-documentation`: Nearly 2,000 pages leave in one day. All they said fits into one small file, and a page is written only for whoever asks for it.
+
+#### December 31, 2026
+
+10. `packages/explorer/src/client/scene/`: One space, from the whole town down to a single function. You are in it.
