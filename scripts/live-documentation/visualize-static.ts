@@ -515,7 +515,7 @@ function sceneFor(workspaceRoot: string | undefined, config: LiveDocumentationCo
         const { buildScene } = await import("./sceneBuild.js"), { boardOf } = await import("../../packages/explorer/src/client/scene/one-folder.js");
         let said = "";
         return buildScene({
-            graph: copy.graph, board: copy.board ?? boardOf(name), aside: config.sampleRoots,
+            graph: copy.graph, board: copy.board ?? boardOf(name), aside: config.sampleRoots, ...(workspaceRoot === undefined ? {} : { folder: workspaceRoot }),
             ...(copy.history ? { history: await copy.history.read(), ...(workspaceRoot === undefined ? {} : { git: workspaceRoot }) } : {}),
             say: (what, share) => { const line = `  Scene: ${share === undefined ? what : `${what} ${Math.floor(share * 4) * 25}%`}`; if (line !== said) { said = line; console.log(line); } }
         });

@@ -19,7 +19,7 @@ function work(): void {
   if (at - heard > AHEAD * rate) { timer = setTimeout(work, 100); return; }
   // Half of what it can do is for the sound, so that there is always time to get ahead again.
   const t = performance.now(), strips = mixer.next(n, quick ? Math.max(64, Math.floor(quick * 0.5)) : Infinity), took = Math.max(0.05, performance.now() - t); if (mixer.sounding > 200) { const could = mixer.sounding * STRETCH * 1000 / took; quick = quick ? quick * 0.8 + could * 0.2 : could; }
-  self_.postMessage({ id, at, long: n, strips, sounding: mixer.sounding, dropped: mixer.dropped, could: Math.round(quick) }, strips.flatMap(({ left, right }) => [left.buffer, right.buffer])); at += n; timer = setTimeout(work, 0);
+  self_.postMessage({ id, at, long: n, strips, sounding: mixer.sounding, dropped: mixer.dropped, could: Math.round(quick) }, strips.flatMap(({ all, east, south }) => [all.buffer, east.buffer, south.buffer])); at += n; timer = setTimeout(work, 0);
 }
 self_.onmessage = ({ data }) => {
   if ("stop" in data) { mixer = null; clearTimeout(timer); return; } id = data.id;

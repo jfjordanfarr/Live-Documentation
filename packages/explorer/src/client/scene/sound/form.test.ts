@@ -9,7 +9,7 @@ function history(): { moments: Moment[]; slices: number[][] } {
   const moments: Moment[] = [], slices: number[][] = []; for (let day = 0; day < 40; day++) { const own: number[] = []; for (let i = 0; i < 1 + day * 7 % 5; i++) { own.push(moments.length); const files = Array.from({ length: day % 10 === 9 && !i ? 120 : 1 + (day + i) % 4 }, (_, f) => (day * 3 + i * 11 + f) % 200); moments.push({ at: (day + (day >= 20 ? 60 : 0)) * 24 * HOUR + i * HOUR, came: files.slice(0, 1), changed: files.slice(1), left: [] }); } slices.push(own); }
   return { moments, slices };
 }
-const toneIn = (file: number): Tone => ({ pitch: 1 + (file * 7 % 35) / 7, voice: "code", loud: 0.3 + (file % 7) / 10, side: 0 });
+const toneIn = (file: number): Tone => ({ pitch: 1 + (file * 7 % 35) / 7, voice: "code", loud: 0.3 + (file % 7) / 10, side: [0, 0] });
 const written = (more: Partial<Estate> = {}, shape = form) => estate({ ...history(), houseOf: file => file % 2, houses: 2, long: 90, ...more }, toneIn, [], 41.7, { ...time, form: shape });
 
 describe("a long history told in little time", () => {

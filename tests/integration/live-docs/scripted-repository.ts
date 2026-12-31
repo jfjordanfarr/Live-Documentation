@@ -28,6 +28,9 @@ export const COLLISION_CONFIG = { root: ".mdmd", entryPoints: ["src/user.ts"] };
 /** The independent growth sample begins with its first root-level file. */
 export const GROWTH_CONFIG = { root: ".mdmd", entryPoints: ["part00.ts"] };
 
+/** The sample of packages: its one entry is the program that uses them. */
+export const PACKAGES_CONFIG = { root: ".mdmd", entryPoints: ["app/main.ts"] };
+
 /** The veiling sample's lens: its one entry stands apart from the trees it veils. */
 export const VEIL_CONFIG = { root: ".mdmd", entryPoints: ["src/main.ts"] };
 
@@ -311,6 +314,29 @@ export const COLLISION_SCRIPT: ScriptedCommit[] = [
 ];
 
 /** A separate fixed history grows one root file into a 64-file import chain, to exercise overview reframing. */
+const packageJson = (dependencies: Record<string, string>): string => `${JSON.stringify({ name: "app", version: "1.0.0", dependencies }, null, 2)}\n`;
+/** npm's lock file for one folder: each package as `name@version` with the names it asks for. */
+const packageLock = (dependencies: Record<string, string>, packages: Record<string, readonly string[]>): string => `${JSON.stringify({ name: "app", lockfileVersion: 3, packages: { "": { name: "app", dependencies }, ...Object.fromEntries(Object.entries(packages).map(([key, asks]) => { const at = key.lastIndexOf("@"); return [`node_modules/${key.slice(0, at)}`, { version: key.slice(at + 1), ...(asks.length ? { dependencies: Object.fromEntries(asks.map((name) => [name, "*"])) } : {}) }]; })) } }, null, 2)}\n`;
+/**
+ * A program whose packages come and go: it begins with `web`, which brings `small`; then `web` is another version and brings
+ * more, and `tool` comes; then `tool` is no longer asked for.
+ */
+export const PACKAGES_SCRIPT: ScriptedCommit[] = [
+  { message: "Begin with one package", date: "2026-03-02T10:00:00+00:00", write: {
+    ".live-documentation.config.json": `${JSON.stringify(PACKAGES_CONFIG, null, 2)}\n`,
+    "app/package.json": packageJson({ web: "^1.0.0" }), "app/package-lock.json": packageLock({ web: "^1.0.0" }, { "web@1.0.0": ["small"], "small@1.0.0": [] }),
+    "app/main.ts": "/** Starts the program. */\nimport { serve } from \"web\";\n\nimport { page } from \"./page\";\n\nserve(page());\n", "app/page.ts": "/** The one page there is. */\nexport function page(): string { return \"hello\"; }\n"
+  } },
+  { message: "Measure how long a page takes", date: "2026-03-05T10:00:00+00:00", write: {
+    "app/package.json": packageJson({ web: "^2.0.0", tool: "1.0.0" }), "app/package-lock.json": packageLock({ web: "^2.0.0", tool: "1.0.0" }, { "web@2.1.0": ["small", "deep"], "small@1.0.0": [], "deep@3.0.0": ["deeper"], "deeper@3.0.0": [], "tool@1.0.0": [] }),
+    "app/page.ts": "/** The one page there is. */\nimport { clock } from \"tool/clock\";\nimport { html } from \"web/html\";\n\nexport function page(): string { return html(clock()); }\n"
+  } },
+  { message: "Stop measuring", date: "2026-03-09T10:00:00+00:00", write: {
+    "app/package.json": packageJson({ web: "^2.0.0" }), "app/package-lock.json": packageLock({ web: "^2.0.0" }, { "web@2.1.0": ["small", "deep"], "small@1.0.0": [], "deep@3.0.0": ["deeper"], "deeper@3.0.0": [] }),
+    "app/page.ts": "/** The one page there is. */\nimport { html } from \"web/html\";\n\nexport function page(): string { return html(\"hello\"); }\n"
+  } }
+];
+
 export const GROWTH_SCRIPT: ScriptedCommit[] = [
   {
     message: "Begin the chain with one file",

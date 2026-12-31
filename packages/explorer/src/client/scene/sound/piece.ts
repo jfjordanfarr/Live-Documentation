@@ -4,13 +4,15 @@
  * here in one place, as settings that whoever listens can turn: which measure makes a note high or low, which makes it
  * loud, the scale, the range, the voices, what the pulls are worth, and the time.
  */
-import type { Moment, Tone, Voice } from "./cadence";
+import type { Fate, Moment, Side, Tone, Voice } from "./cadence";
 import { estate, type Course, type Estate, type Piece } from "./estate";
 import type { Voicing } from "./instrument";
+import { SOUNDS, type Voiced } from "./mixer";
+import { BEGINNINGS, patchOf } from "./patch";
 import { homeOf, roughness, settle, together, tune, type Pair, type Pulls, type Range, type Touched, type Tuned } from "./tune";
 
-/** What a file has that can be heard: all from 0 to 1, but the side it stands on, from -1 to 1. */
-export interface Heard { kind: Voice; /** How high it stands in the room. */ place: number; /** How large it is, by what it offers and its bytes, which is how large its ball is. */ size: number; /** How many files use it. */ used: number; side: number; uses: readonly (readonly [to: number, much: number])[] }
+/** What a file has that can be heard: all from 0 to 1, but where it stands from the middle, from -1 to 1. */
+export interface Heard { kind: Voice; /** How high it stands in the room. */ place: number; /** How large it is, by what it offers and its bytes, which is how large its ball is. */ size: number; /** How many files use it. */ used: number; side: Side; uses: readonly (readonly [to: number, much: number])[] }
 /** Which measure makes a note low: standing low in the room, a large file, a large change to it, or being used by many. */
 export type By = "place" | "file" | "change" | "use";
 /** What makes a note loud. */
@@ -18,7 +20,12 @@ export type Loud = "use" | "change" | "same";
 /** Everything somebody may tune. */
 export interface Settings extends Voicing, Course { by: By; loudBy: Loud; /** Semitones over home, or null for the scale that the pulls find. */ steps: readonly number[] | null; range: Range; pulls: Pulls }
 /** What it begins with. The owner found it by ear on December 30, over more than an hour: a large file has a low note, a large change is loud, code and tests are nearly pure tones and the rest is plucked, and nothing rings along. */
-export const FIRST: Settings = { by: "file", loudBy: "change", steps: [0, 2, 3, 5, 7, 9, 10], range: { octaves: 7, lowest: 41.7 }, pulls: { height: 0.522522522522523, use: 3, together: 3, near: 0.882882882882883, apart: 1.00900900900901 }, voices: { code: { sound: "Pure", loud: 0.7056 }, test: { sound: "Pure", loud: 0.5488 }, words: { sound: "Pluck", loud: 0.728 }, thing: { sound: "Pluck", loud: 0.5712 } }, volume: 1, room: 1, bright: 1, pace: 1.553083218223384, pulse: 0.504504504504505, along: 0, form: { bars: 5, swell: 1, rest: 1, full: 1 }, air: { loud: 1, rush: 1, bright: 1 } };
+export const FIRST: Settings = { by: "file", loudBy: "change", steps: [0, 2, 3, 5, 7, 9, 10], range: { octaves: 7, lowest: 41.7 }, pulls: { height: 0.522522522522523, use: 3, together: 3, near: 0.882882882882883, apart: 1.00900900900901 }, voices: { code: { sound: "Pure", loud: 0.7056 }, test: { sound: "Pure", loud: 0.5488 }, words: { sound: "Pluck", loud: 0.728 }, thing: { sound: "Pluck", loud: 0.5712 }, unread: { sound: "Wood", loud: 0 }, roots: { sound: "Own", loud: 0.45, patch: { ...BEGINNINGS["Pan flute"], octave: 2 } } }, volume: 1, room: 1, bright: 1, distance: { least: 0.16, fall: 1, walls: 0, wide: 1, others: 0.4 }, pace: 1.553083218223384, pulse: 0.504504504504505, along: 0, form: { bars: 5, swell: 1, rest: 1, full: 1 }, air: { loud: 1, pipes: 0.5, kind: "band", cutoff: 420, resonance: 2.4, follow: 1.6, wander: 0.8, pace: 0.4, gusts: 0.6, body: 0.35, rush: 1, attack: 0.1, release: 0.18 } };
+/** Settings that somebody kept or pasted, also from before there was all that there is now: what they do not say is as it begins. */
+export function settingsOf(given: Partial<Settings>): Settings {
+  const voice = (kind: Voice): Voiced => { const base = FIRST.voices[kind], own = given.voices?.[kind], sound = own && (own.sound === "Own" || Object.hasOwn(SOUNDS, own.sound)) ? own.sound : base.sound, patch = own?.patch ?? base.patch; return { sound, loud: typeof own?.loud === "number" && own.loud >= 0 ? Math.min(2, own.loud) : base.loud, ...(patch ? { patch: patchOf(patch) } : {}) }; };
+  return { ...structuredClone(FIRST), ...structuredClone(given), pulls: { ...FIRST.pulls, ...given.pulls }, range: { ...FIRST.range, ...given.range }, form: { ...FIRST.form, ...given.form }, distance: { ...FIRST.distance, ...given.distance }, air: { ...FIRST.air, ...given.air }, voices: Object.fromEntries((Object.keys(FIRST.voices) as Voice[]).map(kind => [kind, voice(kind)])) as Settings["voices"] };
+}
 
 /** What goes to the tuning: heights, who pulls at whom, and all changes there ever were, since a file keeps the note it found when it came. Only where the size of a change makes the pitch does it have one for each change. */
 export interface Question { heights: Float64Array; uses: Pair[]; /** What is heard at each change, by its place among the items: from this it follows who changes together with whom. */ heard: number[][]; often: Float64Array; touched: Touched[]; tuned: Tuned | null; settings: Settings; items: { file: number; change: number }[] }
@@ -44,6 +51,25 @@ export function answer({ heights, uses, heard, often, touched, tuned, settings: 
   // Who changes together with whom are millions of pairs in a long history, and nothing hangs on them any more once the pitches are known.
   const partners = known ? [] : together(heard), scale = steps && { steps, home: 0 }, pitches = known ?? (by === "change" ? tune(heights, uses, partners, scale, pulls, range) : settle(heights, uses, touched, tuned, scale, pulls, range)), home = steps ? 0 : homeOf(pitches, often), sum = often.reduce((a, b) => a + b, 0) || 1, twelfths = new Array<number>(12).fill(0), tongues = new Set<number>(); pitches.forEach((p, i) => { twelfths[Math.round(((p - home) % 1 + 1) % 1 * 12) % 12] += often[i] / sum; if (often[i]) tongues.add(Math.round(p * 40)); });
   let rough = 0, much = 0; for (const [a, b, w] of partners) { rough += w * roughness(pitches[a], pitches[b], range); much += w; } return { pitches, home, twelfths, rough: known ? null : rough / (much || 1), tongues: tongues.size };
+}
+/** The notes that packages can have, from the lowest up: those of the scale, over the lowest two octaves and a half. */
+export const tubes = (steps: readonly number[] | null, home: number, twelfths: readonly number[]): number[] => { const own = steps ?? twelfths.flatMap((much, i) => much > 0.03 ? [i] : []); return [0, 1, 2].flatMap(octave => (own.length ? own : [0]).map(step => ((home % 1) + 1) % 1 + octave + step / 12)).filter(pitch => pitch < 2.6).sort((a, b) => a - b); };
+/** The note of a package that brings so much along, from 0 to 1: as in a pan flute, the longer the tube, the lower it sounds. */
+export const tubeOf = (pitches: readonly number[], weight: number): number => pitches[Math.round((1 - weight) * (pitches.length - 1))];
+/** What became of a package on a day: in which stretch of the calendar, under which building, how much it brings against the one that brings most, and how loud. */
+export interface Turning { slice: number; house: number; weight: number; loud: number; how: Fate }
+/**
+ * Adds what the systems stand on, for whoever wants to hear that: a package that comes is struck where its day begins, one that
+ * goes is heard backward, and all that are at another version together are one soft note, that of the largest of them. The more it brings along the lower it is, on the notes the rest of
+ * the piece has, and always the same.
+ */
+export function withRoots(piece: Piece, turnings: readonly Turning[], { steps, voices, range: { lowest } }: Settings, { home, twelfths }: Answer): Piece {
+  if (voices.roots.loud < 0.02 || !turnings.length) return piece; const pitches = tubes(steps, home, twelfths), { notes } = piece.score, groups = new Map<string, Map<string, { pitch: number; loud: number; how: Fate }>>();
+  // New versions come by the dozen, and most days: each by itself would drown what comes and goes.
+  const others = new Map<string, Turning & { count: number }>(), told: Turning[] = []; for (const one of turnings) { if (one.how !== "changed") { told.push(one); continue; } const key = `${one.slice} ${one.house}`, had = others.get(key); others.set(key, { ...(had && had.weight >= one.weight ? had : one), count: (had?.count ?? 0) + 1 }); } for (const { count, ...one } of others.values()) told.push({ ...one, loud: Math.min(1, 0.45 + 0.1 * Math.log2(count)) });
+  for (const { slice, house, weight, loud, how } of told) { const group = groups.get(`${slice} ${house}`) ?? groups.set(`${slice} ${house}`, new Map()).get(`${slice} ${house}`)!, pitch = tubeOf(pitches, weight), key = `${pitch} ${how}`, had = group.get(key); group.set(key, { pitch, how, loud: Math.min(1, had ? Math.max(had.loud, loud) + 0.06 : loud) }); }
+  for (const [key, group] of groups) { const [slice, house] = key.split(" ").map(Number), list = [...group.values()].sort((a, b) => a.pitch - b.pitch), begins = piece.slices[slice]; if (begins === undefined) continue; list.forEach(({ pitch, loud, how }, i) => notes.push({ at: begins + i * Math.min(0.12, 1.2 / list.length), hertz: lowest * 2 ** pitch, voice: "roots", loud: how === "changed" ? 0.4 * loud : loud, side: [0, 0], how, files: [], house })); }
+  notes.sort((a, b) => a.at - b.at); return piece;
 }
 /** Writes what is heard, once the pitches are found. */
 export function write(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], { items, settings }: Question, { pitches, home }: Answer, /** Which building each file stands in, how the calendar is cut, and how long it may take. */ how: Omit<Estate, "moments">): Piece {

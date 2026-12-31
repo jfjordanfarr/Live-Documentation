@@ -231,6 +231,7 @@ live-documentation inspect --from-stored-form scan.fpk --reachable --json
 | `--words` | With `--at` and `--from`, print the file's descriptions and symbol summaries at that commit |
 | `--between <a> <b>` | Compare two recorded historical commits (standalone; takes no `--from`, `--to`, `--reachable`, or `--direction`) |
 | `--landmarks` | The first step of the history and its largest, by [how much moved on the map](../architecture/change-over-time.md#how-much-a-step-moved), as the Explorer's bar of time marks them. With `--from <dir>`, those of that folder, under every name it had (standalone otherwise; needs a [history](#history)) |
+| `--packages` | What the manifests ask for, step by step: which packages came, left, or are asked for at another version. With `--from <dir>`, those of that folder, under every name it had (standalone otherwise; needs a [history](#history)). What comes along with another package is not in it, since only a lock file says that |
 | `--direction <outbound\|inbound\|both>` | Traversal direction (`outbound` default for `--from` alone and `--reachable`; with `--to`, omitting `--direction` checks `outbound` then `inbound`) |
 | `--max-depth <n>` | Maximum hops. By default `--to` searches without a depth limit and `--reachable` stops at 25 hops. |
 | `--json` | Emit machine-readable JSON |

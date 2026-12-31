@@ -14,6 +14,9 @@
 
 /** One short sentence per tuning control, keyed by the control's element id. */
 export const TUNING_HELP: Readonly<Record<string, string>> = {
+  // The one scene (scene/fineness.ts).
+  "scene-wish":                       "How finely the picture is drawn; by itself it is as fine as this machine can keep up with.",
+
   // 2D wires: the curve every wire between two pins follows (`curveTo` in branch-routing.ts).
   "tuning-stub-factor":               "Higher keeps a wire level for longer as it leaves and enters its pins.",
   "tuning-stub-min":                  "The least distance a wire runs level from its pin before it bends.",

@@ -28,7 +28,7 @@ export const SUITE_BUNDLES = [
   { script: "live-documentation:visualize:link-targets", folders: ["samples/link-targets"] },
   {
     script: "live-documentation:visualize:history-sample",
-    folders: ["samples/history", "samples/history-window", "samples/history-collision", "samples/history-growth", "samples/history-veil"]
+    folders: ["samples/history", "samples/history-window", "samples/history-collision", "samples/history-growth", "samples/history-veil", "samples/history-packages"]
   },
   { script: "live-documentation:visualize:rosetta", folders: ["samples/rosetta/*"] },
   { script: "live-documentation:visualize:tidepool", folders: ["samples/tidepool"] },

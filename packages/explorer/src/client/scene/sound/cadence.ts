@@ -13,16 +13,18 @@
 import type { Pair } from "./tune";
 /** A change: when it was made, which files came, changed or left, and what its author called it. */
 export interface Moment { at: number; came: number[]; changed: number[]; left: number[]; words?: string; /** How many lines of each were touched, in the order of those that came, changed and left. */ lines?: number[]; /** Which day it was, where `at` does not say. */ day?: number }
-/** What kind of file sounds. */
-export type Voice = "code" | "test" | "words" | "thing";
+/** What sounds: code, tests, documents, pictures and other assets, files of a kind that no reader knows, and the packages that a system stands on. */
+export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots";
 /** What a change did to a file. */
 export type Fate = "came" | "changed" | "left";
-/** What a file sounds like: its pitch in octaves, its voice by its kind, how loud by how many use it, left or right as it stands. */
-export interface Tone { pitch: number; voice: Voice; loud: number; side: number }
-/** One note: a file, or several at one pitch, touched by a change. */
-export interface Note { at: number; hertz: number; voice: Voice; loud: number; side: number; how: Fate; files: number[] }
+/** Where in its building something is heard from: how far toward the east and toward the south of its middle, each from -1 to 1. Which side of an ear that is depends on which way whoever listens is turned. */
+export type Side = readonly [east: number, south: number];
+/** What a file sounds like: its pitch in octaves, its voice by its kind, how loud by how many use it, and where it stands. */
+export interface Tone { pitch: number; voice: Voice; loud: number; side: Side }
+/** One note: a file, or several at one pitch, touched by a change; or packages under a building, which are no files and say which building it is. */
+export interface Note { at: number; hertz: number; voice: Voice; loud: number; side: Side; how: Fate; files: number[]; house?: number }
 /** A file that nobody touched and that rings along, or that begins to ring before a large change reaches it. */
-export interface Ring { at: number; rise: number; hertz: number; loud: number; long: number; side: number; files: number[] }
+export interface Ring { at: number; rise: number; hertz: number; loud: number; long: number; side: Side; files: number[] }
 /** A whole piece, ready to be played. */
 export interface Score { notes: Note[]; rings: Ring[]; /** When each change begins and ends, in seconds. */ starts: number[]; ends: number[]; length: number; /** The pulse as it was at each change, in seconds. */ pulse: number[] }
 

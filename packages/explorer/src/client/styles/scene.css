@@ -105,7 +105,25 @@ body.scene-on:not(.scene-flat) #frame-sheet > .tuning-content { display: none; }
 .scene-desk .slide { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 9px; margin: 5px 0; line-height: 1.25; }
 .scene-desk .slide output { text-align: right; color: var(--text-muted); font-size: 12px; }
 .scene-desk input[type="range"] { width: 100%; accent-color: var(--state-selected); }
-.scene-desk .voice { display: grid; grid-template-columns: 96px 96px 1fr; align-items: center; gap: 9px; margin: 5px 0; }
+.scene-desk .voice { display: grid; grid-template-columns: 92px 80px 1fr 26px 26px; align-items: center; gap: 7px; margin: 5px 0; }
+.scene-desk :is(.voice, h3) button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; }
+.scene-desk :is(.voice, h3) button svg { width: 16px; height: 16px; }
+.scene-desk :is(.voice, h3) button:hover { border-color: var(--line-interactive); }
+.scene-desk .voice [aria-expanded="true"] { color: var(--state-selected); }
+.scene-desk .bench { margin: 6px 0 12px; padding: 8px 10px; border: 1px solid var(--line-border); border-radius: 7px; }
+.scene-desk .bench canvas { display: block; width: 100%; height: 55px; }
+.scene-desk .bench summary { padding: 5px 0 3px; cursor: pointer; }
+.scene-desk .bench .slide { grid-template-columns: 112px 1fr 58px; margin: 3px 0; }
+.scene-desk .shapes { display: flex; gap: 4px; margin: 3px 0 5px; }
+.scene-desk .shapes button { flex: 1; padding: 3px 0; border: 1px solid var(--line-interactive); border-radius: 6px; background: var(--ground-card); }
+.scene-desk .shapes button[aria-pressed="true"] { border-color: var(--state-selected); background: var(--selected-subtle); color: var(--state-selected); }
+.scene-desk .shapes svg { display: block; width: 22px; height: 16px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.scene-desk h3 button { float: right; margin-top: -6px; }
 .scene-desk .voice b { font-weight: 400; }
 .scene-desk .voice b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--dot); }
 .scene-desk .voice select { padding: 4px; border: 1px solid var(--line-interactive); border-radius: 6px; background: var(--ground-raised); color: var(--text-normal); font: inherit; }
+
+/* The life of a package on its card: a day, and what became of it then. */
+.scene-list .panel-end small { margin-left: 8px; color: var(--text-muted); }
+.scene-list .panel-end[aria-current="date"] { font-weight: 600; }
+.scene-gone { color: var(--text-muted); text-decoration: line-through; }

@@ -7,11 +7,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG, normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { CommitInfo } from "@live-documentation/engine/live-docs/history/format";
+import { emptyFileRows, type Rows } from "@live-documentation/engine/live-docs/history/rows";
 import { packInputOfSequence, SequenceBuilder, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
 import { edgeKey, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 import { memoryByteRangeSource, openHistoryPack, writeHistoryPack } from "@live-documentation/stored-form/history";
 
-import { codePathOf, count, emitBetween, emitLandmarks, fileNamedAt, HistoryRefusal } from "./history";
+import { codePathOf, count, emitBetween, emitLandmarks, emitPackages, fileNamedAt, HistoryRefusal } from "./history";
 
 /** A moment holding the files named; nothing else of a moment is read here. */
 function momentOf(...codePaths: string[]): Moment {
@@ -146,4 +147,29 @@ describe("emitLandmarks", () => {
     expect((await said("new")).landmarks.map(({ step, created, renamed }) => [step, created, renamed])).toEqual([[1, 1, 0], [3, 3, 0], [5, 0, 4]]);
     await expect(said("nowhere")).rejects.toThrow("Nothing in this history lay under nowhere.");
   });
+});
+
+describe("emitPackages", () => {
+  /** A folder with a manifest that asks for more, for less and for something newer, and is moved whole at last. */
+  async function said(under: string | undefined): Promise<{ changes: { step: number; all: number; came: { name: string; version: string }[]; left: string[]; other: { name: string; from: string; to: string }[] }[] }> {
+    const commit = (index: number): CommitInfo => ({ id: `c${index}000000`, parents: [], date: new Date(Date.UTC(2026, 0, 1 + index)).toISOString(), subject: `step ${index}` });
+    const row = (labels: readonly string[], kind?: string) => ({ ...emptyFileRows(), symbols: kind ? [{ name: "app", slug: "app", kind, flags: [], references: [] }] : [], dependencies: labels.map((label) => ({ label, kind: "import" as const })) });
+    const at = (folder: string, asks: readonly string[]): { shape: Shape; rows: Rows } => { const rows: Rows = new Map([[`${folder}/package.json`, row(asks, "package")], [`${folder}/a.ts`, row(["web/part"])], ["package.json", row(["tool@1"], "package")]]); return { rows, shape: { files: new Map([...rows].map(([file, { symbols }]) => [file, { archetype: "implementation", symbols: symbols.length, entry: false, fileBytes: 100 }])), edges: new Map(), docLinks: new Set() } }; };
+    const head = { lens: { key: "k", generator: { version: "0.0.0", code: null, commit: null, modified: null }, configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG }, source: { system: "git" as const, root: ".", branch: "main", head: "c3000000", shallow: false, knowledgeBegins: "c0000000", sampling: { rule: "every-commit" as const }, authors: false } };
+    const first = at("old", ["web@^1", "@x/kit@2"]), builder = new SequenceBuilder(head, commit(0), first.shape, first.rows), days = [at("old", ["web@^1", "@x/kit@2"]), at("old", ["web@^2", "more"]), at("new", ["web@^2", "more"])];
+    days.forEach(({ shape, rows }, i) => builder.add(commit(i + 1), shape, { renamed: i === 2 ? [["old/a.ts", "new/a.ts"], ["old/package.json", "new/package.json"]] : [], modified: [] }, rows));
+    const built = await writeHistoryPack(packInputOfSequence(builder.finish())); if (!built.ok) throw new Error(built.reason); const opened = await openHistoryPack(memoryByteRangeSource(built.value)); if (!opened.ok) throw new Error(opened.reason);
+    const lines: string[] = [], spy = vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
+    try { await emitPackages(opened.value, under, true); } finally { spy.mockRestore(); } return JSON.parse(lines.join("\n")) as Awaited<ReturnType<typeof said>>;
+  }
+
+  it("tells what came, what left and what is asked for at another version, on the steps on which that changed", async () => {
+    expect((await said("new")).changes.map(({ step, all, came, left, other }) => ({ step, all, came, left, other }))).toEqual([
+      { step: 0, all: 2, came: [{ name: "@x/kit", version: "2" }, { name: "web", version: "^1" }], left: [], other: [] },
+      { step: 2, all: 2, came: [{ name: "more", version: "" }], left: ["@x/kit"], other: [{ name: "web", from: "^1", to: "^2" }] }
+    ]);
+    expect((await said(undefined)).changes.map(({ step, all }) => [step, all])).toEqual([[0, 3], [2, 3]]);
+  });
+
+  it("says so where nothing was asked for", async () => { await expect(said("elsewhere")).rejects.toThrow("No manifest in this history asked for a package under elsewhere."); });
 });

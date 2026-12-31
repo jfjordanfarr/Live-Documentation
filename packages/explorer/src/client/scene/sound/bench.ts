@@ -1,0 +1,45 @@
+/**
+ * @file bench.ts
+ * @description The bench at which a voice is built by hand (`patch.ts`): three oscillators, an envelope and a filter, with a
+ * picture of the swing and of how the note comes and goes. Everything on it is plain data that goes out as text with the rest.
+ */
+import { BEGINNINGS, envelope, FILTERS, lasts, played, SHAPES, type FilterKind, type Patch, type Shape } from "./patch";
+
+/** One period of each shape, as a picture for a button. */
+const SHAPE_PICTURES: Record<Shape, string> = { sine: "M2 8c3-9 5-9 8 0s5 9 8 0", triangle: "M2 8l4-5 8 10 4-5", saw: "M2 13L10 3v10L18 3v10", square: "M2 13V3h8v10h8V3", noise: "M2 8l2-5 2 9 2-7 2 4 2-6 2 10 2-7 2 3" };
+const FILTER_PICTURES: Record<FilterKind, [picture: string, title: string]> = { low: ["M2 5h7c4 0 4 0 9 9", "Lets through what is low"], band: ["M2 14c6 0 5-10 8-10s2 10 8 10", "Lets through a band"], high: ["M18 5h-7c-4 0-4 0-9 9", "Lets through what is high"] };
+const drawing = (path: string): SVGElement => { const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), line = document.createElementNS("http://www.w3.org/2000/svg", "path"); svg.setAttribute("viewBox", "0 0 20 16"); svg.setAttribute("aria-hidden", "true"); line.setAttribute("d", path); svg.append(line); return svg; };
+/** Buttons with a picture each, of which one is down. */
+export function choice<T extends string>(name: string, all: readonly T[], now: T, picture: (one: T) => [string, string], pick: (one: T) => void): HTMLElement {
+  const row = document.createElement("div"); row.className = "shapes"; row.setAttribute("role", "group"); row.setAttribute("aria-label", name); for (const one of all) { const [path, title] = picture(one), button = document.createElement("button"); button.type = "button"; button.title = title; button.setAttribute("aria-label", title); button.setAttribute("aria-pressed", String(one === now)); button.append(drawing(path)); button.onclick = () => pick(one); row.append(button); } return row;
+}
+/** The same for what a filter lets through. */
+export const filterChoice = <T extends FilterKind>(all: readonly T[], now: T, pick: (one: T) => void): HTMLElement => choice("Filter", all, now, one => FILTER_PICTURES[one], pick);
+
+/** A slider of the desk: its name, where it stands, from where to where, what becomes of it, and how that is said. */
+export type Slide = (name: string, value: number, from: number, to: number, put: (patch: Patch, value: number) => void, say?: (value: number) => string) => HTMLElement;
+const seconds = (v: number): string => v < 1 ? `${Math.round(1000 * v)} ms` : `${v.toFixed(2)} s`, hertz = (v: number): string => v < 1000 ? `${Math.round(v)} Hz` : `${(v / 1000).toFixed(1)} kHz`, signed = (v: number, unit: string): string => `${v > 0 ? "+" : ""}${Math.round(v)}${unit}`;
+/** Sliders for times and pitches go by steps an ear hears as alike, so they are turned by their logarithm. */
+export const logarithmic = (low: number): { from: (v: number) => number; to: (x: number) => number } => ({ from: v => Math.log2(Math.max(low, v) / low), to: x => low * 2 ** x });
+
+/** The picture: a few periods of the voice as it is once it sounds, and under it the way it comes and goes. */
+function draw(canvas: HTMLCanvasElement, patch: Patch): void {
+  const pen = canvas.getContext("2d"), { width: w, height: h } = canvas; if (!pen) return; const style = getComputedStyle(canvas), RATE = 24000, HERTZ = 110, long = lasts(patch), sound = played(RATE, patch, HERTZ), peak = patch.attack + patch.hold + 0.02, from = Math.min(sound.length - 700, Math.round(peak * RATE)), most = sound.subarray(Math.max(0, from), from + 660).reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
+  pen.clearRect(0, 0, w, h); pen.lineWidth = 2; pen.strokeStyle = style.getPropertyValue("--state-selected") || style.color; pen.beginPath(); for (let x = 0; x <= w * 0.48; x++) { const v = sound[Math.max(0, from) + Math.round(x / (w * 0.48) * 655)] / most, y = h / 2 - v * h * 0.42; if (x) pen.lineTo(x, y); else pen.moveTo(x, y); } pen.stroke();
+  pen.fillStyle = pen.strokeStyle; pen.globalAlpha = 0.28; pen.beginPath(); pen.moveTo(w * 0.52, h - 3); for (let x = 0; x <= w * 0.48; x++) pen.lineTo(w * 0.52 + x, h - 3 - envelope(patch, x / (w * 0.48) * long) * (h - 8)); pen.lineTo(w, h - 3); pen.fill(); pen.globalAlpha = 1;
+}
+/** Everything there is to turn on a voice. `slide` makes a slider of the desk; `change` does something to the voice that is one step to undo. */
+export function bench(patch: Patch, slide: Slide, change: (what: (patch: Patch) => void) => void): HTMLElement {
+  const box = document.createElement("div"), canvas = document.createElement("canvas"); box.className = "bench"; canvas.width = 560; canvas.height = 110; canvas.setAttribute("aria-hidden", "true"); box.append(canvas); requestAnimationFrame(() => draw(canvas, patch)); box.addEventListener("input", () => requestAnimationFrame(() => draw(canvas, patch)));
+  const names = document.createElement("div"); names.className = "names"; for (const [name, from] of Object.entries(BEGINNINGS)) { const button = document.createElement("button"); button.type = "button"; button.className = "pill"; button.textContent = name; button.title = `Begin from: ${name}`; button.onclick = () => change(own => { Object.assign(own, structuredClone(from), { octave: own.octave }); }); names.append(button); } box.append(names);
+  const part = (name: string, open: boolean, ...own: HTMLElement[]): HTMLElement => { const more = document.createElement("details"), word = document.createElement("summary"); word.textContent = name; more.open = opened.get(name) ?? open; more.ontoggle = () => opened.set(name, more.open); more.append(word, ...own); return more; };
+  const time = (name: string, value: number, most: number, put: (own: Patch, v: number) => void): HTMLElement => { const { from, to } = logarithmic(0.002); return slide(name, from(value), 0, from(most), (own, x) => put(own, x < 0.01 ? 0 : to(x)), x => x < 0.01 ? "0" : seconds(to(x))); }, pitch = logarithmic(20), { filter } = patch;
+  patch.oscillators.forEach((one, i) => box.append(part(`Oscillator ${i + 1}`, i === 0 || one.loud > 0, choice(`Oscillator ${i + 1}`, SHAPES, one.shape, shape => [SHAPE_PICTURES[shape], `${shape[0].toUpperCase()}${shape.slice(1)}`], shape => change(own => { own.oscillators[i].shape = shape; })),
+    slide("Volume", one.loud, 0, 1, (own, v) => { own.oscillators[i].loud = v; }, v => `${Math.round(100 * v)}%`), ...(one.shape === "noise" ? [] : [slide("Coarse", one.coarse, -48, 48, (own, v) => { own.oscillators[i].coarse = Math.round(v); }, v => signed(v, " st")), slide("Fine", one.fine, -100, 100, (own, v) => { own.oscillators[i].fine = Math.round(v); }, v => signed(v, " ct")), slide("Phase", one.phase, 0, 1, (own, v) => { own.oscillators[i].phase = v; }, v => `${Math.round(360 * v)}\u00b0`)]), ...(one.shape === "square" ? [slide("Pulse width", one.width, 0.03, 0.97, (own, v) => { own.oscillators[i].width = v; }, v => `${Math.round(100 * v)}%`)] : []))));
+  box.append(part("Envelope", true, time("Attack", patch.attack, 4, (own, v) => { own.attack = v; }), time("Hold", patch.hold, 4, (own, v) => { own.hold = v; }), time("Decay", patch.decay, 6, (own, v) => { own.decay = Math.max(0.005, v); }), slide("Sustain", patch.sustain, 0, 1, (own, v) => { own.sustain = v < 0.01 ? 0 : v; }, v => `${Math.round(100 * v)}%`), time("Note length", patch.length, 4, (own, v) => { own.length = v; }), time("Release", patch.release, 6, (own, v) => { own.release = Math.max(0.005, v); })),
+    part("Filter", true, filterChoice(FILTERS, filter.kind, kind => change(own => { own.filter.kind = kind; })), slide("Cutoff", pitch.from(filter.cutoff), 0, pitch.from(20000), (own, x) => { own.filter.cutoff = pitch.to(x); }, x => hertz(pitch.to(x))), slide("Resonance", Math.log2(filter.resonance), Math.log2(0.3), Math.log2(24), (own, x) => { own.filter.resonance = 2 ** x; }, x => (2 ** x).toFixed(1)), slide("Envelope", filter.push, -6, 6, (own, v) => { own.filter.push = v; }, v => `${v > 0 ? "+" : ""}${v.toFixed(1)} oct`), time("Envelope decay", filter.fall, 6, (own, v) => { own.filter.fall = Math.max(0.005, v); }), slide("Follows the note", filter.track, 0, 1, (own, v) => { own.filter.track = v; }, v => `${Math.round(100 * v)}%`)),
+    part("Pitch", patch.shake > 0 || patch.bend !== 0 || patch.octave !== 0, slide("Octave", patch.octave, -3, 4, (own, v) => { own.octave = Math.round(v); }, v => signed(Math.round(v), "")), slide("Begins off by", patch.bend, -1200, 1200, (own, v) => { own.bend = Math.abs(v) < 8 ? 0 : Math.round(v); }, v => signed(Math.abs(v) < 8 ? 0 : v, " ct")), time("Comes to it in", patch.settle, 2, (own, v) => { own.settle = Math.max(0.005, v); }), slide("Vibrato", patch.shake, 0, 100, (own, v) => { own.shake = v < 0.5 ? 0 : v; }, v => `${Math.round(v)} ct`), slide("Vibrato speed", patch.rate, 0.1, 12, (own, v) => { own.rate = v; }, v => `${v.toFixed(1)} Hz`)));
+  return box;
+}
+/** Which parts of a bench are unfolded, for as long as the page is open. */
+const opened = new Map<string, boolean>();

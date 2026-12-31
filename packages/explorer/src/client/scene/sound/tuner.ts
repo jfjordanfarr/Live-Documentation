@@ -5,11 +5,11 @@
  */
 import type { Moment } from "./cadence";
 import type { Piece } from "./estate";
-import { answer, ask, write, type Answer, type Heard, type Question, type Settings } from "./piece";
+import { answer, ask, withRoots, write, type Answer, type Heard, type Question, type Settings, type Turning } from "./piece";
 import type { Touched, Tuned } from "./tune";
 
 /** All there is to hear: every file, every change, how the calendar is cut, and in which building a file stands, by its place in the list. */
-export interface Matter { files: ReadonlyMap<number, Heard>; moments: readonly Moment[]; past?: readonly Touched[]; tuned?: Tuned; pitches?: readonly (readonly [file: number, pitch: number])[]; slices: readonly (readonly number[])[]; houseBy: Int16Array; houses: number; /** How long the whole may take, in seconds: every change by itself where nothing is said. */ longs: readonly { long?: number }[] }
+export interface Matter { files: ReadonlyMap<number, Heard>; moments: readonly Moment[]; past?: readonly Touched[]; tuned?: Tuned; pitches?: readonly (readonly [file: number, pitch: number])[]; slices: readonly (readonly number[])[]; houseBy: Int16Array; houses: number; /** What became of the packages under each building, day by day. */ turnings: readonly Turning[]; /** How long the whole may take, in seconds: every change by itself where nothing is said. */ longs: readonly { long?: number }[] }
 /** What is wanted: the piece in these settings, so long. `retune` where the notes themselves may be others by now. */
 export interface Wanted { id: number; settings: Settings; long?: number; retune: boolean }
 /** How long the piece takes in one of the lengths it can have, and how many changes one stroke then tells of. */
@@ -21,10 +21,10 @@ const self_ = self as unknown as { onmessage: ((event: MessageEvent<{ matter: Ma
 let matter: Matter | null = null, found: { question: Question; answer: Answer } | null = null;
 self_.onmessage = ({ data }) => {
   if ("matter" in data) { ({ matter } = data); found = null; return; } if (!matter) return;
-  const { files, moments, past, tuned, pitches, slices, houseBy, houses, longs } = matter, { id, settings, long, retune } = data.wanted;
+  const { files, moments, past, tuned, pitches, slices, houseBy, houses, longs, turnings } = matter, { id, settings, long, retune } = data.wanted;
   if (found && !retune) found.question = { ...found.question, settings };
   else { const question = ask(files, moments, settings, past, tuned), known = !found && pitches ? new Map(pitches) : null; found = { question, answer: answer(question, known ? Float64Array.from(question.items, ({ file }) => known.get(file) ?? 0) : undefined) }; }
-  const { question, answer: notes } = found, all = longs.map(one => ({ long: one.long, piece: write(files, moments, question, notes, { slices, houseOf: file => houseBy[file], houses, long: one.long }) })), whole = all.at(-1)!.piece.score.length;
+  const { question, answer: notes } = found, all = longs.map(one => ({ long: one.long, piece: withRoots(write(files, moments, question, notes, { slices, houseOf: file => houseBy[file], houses, long: one.long }), turnings, settings, notes) })), whole = all.at(-1)!.piece.score.length;
   // Shorter than half of the whole, or it is not worth offering beside it.
   const worth = all.filter(one => one.long === undefined || one.piece.score.length < 0.5 * whole), chosen = worth.find(one => one.long === long) ?? worth[0];
   self_.postMessage({ id, answer: notes, piece: chosen.piece, long: chosen.long, lengths: worth.length < 2 ? [] : worth.map(({ long: own, piece: { score, changes, strokes } }) => ({ long: own, takes: score.length, each: changes / Math.max(1, strokes) })) });

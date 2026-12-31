@@ -23,11 +23,12 @@ import { HISTORY_DIRECTORY, HISTORY_FILE, type CommitInfo } from "@live-document
 import { folderMovesOf, pathInTheEnd } from "@live-documentation/engine/live-docs/history/lineage";
 import { openNodeHistoryPack, type OpenNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
 import { changesBetween, entryMarked, fileOfShape, graphOfShape, linksBetween, rowAtMoment, rowsOfFile, stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
-import type { RowLink, Rows, RowSymbol } from "@live-documentation/engine/live-docs/history/rows";
+import type { FileRows, RowLink, Rows, RowSymbol } from "@live-documentation/engine/live-docs/history/rows";
 import { changeAt, commitCount, timelineOfReader, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
 import { landmarksOf, sizeReferenceOf, Stirring, stirOf } from "@live-documentation/engine/live-docs/history/stir";
 import { sectionsOfDescription } from "@live-documentation/engine/live-docs/history/summary";
 import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-docs/history/words";
+import { askedFor, namedThen } from "@live-documentation/engine/live-docs/packageNames";
 import { reachability } from "@live-documentation/engine/live-docs/pathfind";
 import { realPathWithin } from "@live-documentation/engine/tooling/nodeHost";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
@@ -451,4 +452,41 @@ function samplingWords(reader: HistoryPackReader): string {
 /** A count with its noun, the plural given where adding an s does not make it ("directories"). */
 export function count(n: number, noun: string, plural = `${noun}s`): string {
   return `${n} ${n === 1 ? noun : plural}`;
+}
+
+/**
+ * What the manifests ask for, step by step: the packages that came, those that left and those that are asked for at another
+ * version, in the whole scan or under a folder or file by any name it had. What came along with another package stands only
+ * in lock files, which no history holds; `pack --scene` reads those.
+ */
+export async function emitPackages(reader: HistoryPackReader, under: string | undefined, json: boolean): Promise<void> {
+  await reader.ensureAllShapeChunks();
+  const line = timelineOfReader(reader), moves = folderMovesOf(line), inside = under === undefined || under === "." ? undefined : under;
+  const within = (codePath: string, step: number): boolean => inside === undefined || [codePath, pathInTheEnd(moves, codePath, step)].some((at) => at === inside || at.startsWith(`${inside}/`));
+  type Turn = { name: string; from: string; to: string };
+  const told: { step: number; all: number; came: { name: string; version: string }[]; left: string[]; other: Turn[] }[] = [];
+  let before = new Map<string, string>();
+  for (let step = 0; step < commitCount(line); step += 1) {
+    const now = askedFor([...await reader.rowsAt(step)].flatMap(([codePath, rows]) => within(codePath, step) ? [[codePath, namedThen(rows as FileRows)] as const] : []));
+    const came = [...now].filter(([name]) => !before.has(name)).map(([name, version]) => ({ name, version })), left = [...before.keys()].filter((name) => !now.has(name)).sort();
+    const other = [...now].flatMap(([name, to]): Turn[] => { const from = before.get(name); return from === undefined || from === to ? [] : [{ name, from, to }]; });
+    came.sort((a, b) => a.name < b.name ? -1 : 1); other.sort((a, b) => a.name < b.name ? -1 : 1);
+    if (came.length + left.length + other.length) told.push({ step, all: now.size, came, left, other });
+    before = now;
+  }
+  if (!told.length) throw new HistoryRefusal(`No manifest in this history asked for a package${inside === undefined ? "" : ` under ${inside}`}.`);
+  if (json) {
+    console.log(stringifyTerminalSafeJson({ kind: "packages", answeredFrom: "rows", ...(inside === undefined ? {} : { under: inside }), steps: commitCount(line), changes: told.map(({ step, ...rest }) => ({ step, commit: reader.commits[step], ...rest })) }));
+    return;
+  }
+  console.log(`${inside === undefined ? "Packages" : `Packages under ${clean(inside)}`}: what the manifests ask for, on the ${told.length} of ${commitCount(line)} steps on which that changed (${samplingWords(reader)}).`);
+  const say = (words: readonly string[]): string => words.map(clean).join(", ");
+  for (const { step, all, came, left, other } of told) {
+    const commit = reader.commits[step];
+    console.log(`  ${day(commit)}  ${commit.id.slice(0, 8)}  ${String(all).padStart(4)} in all  ${clean(commit.subject)}`);
+    if (came.length) console.log(`      + ${say(came.map(({ name, version }) => version ? `${name} ${version}` : name))}`);
+    if (left.length) console.log(`      - ${say(left)}`);
+    if (other.length) console.log(`      ~ ${say(other.map(({ name, from, to }) => `${name} ${from || "any"} -> ${to || "any"}`))}`);
+  }
+  console.log("+ came, - left, ~ is asked for at another version.");
 }

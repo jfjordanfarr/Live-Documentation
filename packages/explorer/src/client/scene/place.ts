@@ -9,6 +9,7 @@ import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGrap
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { LockFile } from "@live-documentation/engine/live-docs/lockFiles";
 import { missingFilesOf } from "@live-documentation/engine/live-docs/missingFiles";
+import { namedIn } from "@live-documentation/engine/live-docs/packageNames";
 import type { ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import { autoPlace, placePiece, rectAround, unitsToPixels, type Placed } from "../views/worldMap/layout";
@@ -16,7 +17,7 @@ import { buildWorldModel } from "../views/worldMap/model";
 import { byUse, Growth, GROW, type Tie } from "./arrange/grow";
 import { cloudAt, cloudsIn, measuresOf } from "./arrange/measures";
 import { packFolder, turnFolders, type Door, type Folder } from "./arrange/nest";
-import { beneath } from "./beneath";
+import { groundOf, Said, type NamedDay } from "./beneath";
 import { FILLS, GLAZED, sideOf, type Window } from "./light";
 import type { Mark, Marks, SceneData, SlimDay, SlimFile, SlimFolder, SlimSystem, SlimWhen, Stop } from "./payload";
 
@@ -27,11 +28,13 @@ export const spotsFor = (files: number): number => 2 + Math.max(0, Math.ceil(Mat
 
 /** What is to be placed. */
 export interface PlaceAsked {
-  graph: LiveDocGraph; board: { text: string; path: string }; lock?: LockFile | null;
+  graph: LiveDocGraph; board: { text: string; path: string };
+  /** The lock files that lie beside its manifests, where no history says what they were day by day. */
+  lock?: LockFile | null;
   /** Folders whose way in is not one anybody outside uses, such as tests, so that they get no window at the front. */
   aside?: readonly string[];
   /** The days of a history; `graph` then holds every file there ever was. */
-  history?: { paths: string[]; days: SlimWhen[]; tests?: ReadonlySet<string> };
+  history?: { paths: string[]; days: SlimWhen[]; /** What every file named outside the map on each of them. */ named?: readonly NamedDay[] };
   /** Told what is being done, and how much of it is done. */
   say?: (what: string, done: number) => void;
 }
@@ -51,7 +54,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
   const everIn = new Map(model.pieces.map(piece => [piece.name, piece.sealed || piece.folder === undefined ? 0 : piece.files.length])), sizeOf = (name: string): number => { const count = everIn.get(name)!; return count > 40 ? spotsFor(count) * SPOT : 0; };
   const placed = spread(model.pieces.map(piece => { const box = placePiece(piece.name, piece.shape, unitsToPixels(at.get(piece.name)!)), side = sizeOf(piece.name); if (side <= box.w || box.h < 40) return box; return { ...box, x: box.cx - side / 2, y: box.cy - side / 2, w: side, d: side, r: box.r ? side / 2 : 0, h: box.form === "tank" ? side * 0.7 : side }; }));
   const { radius, cloud, ties, uses: used, cloudOf } = measuresOf(graph), size = new Map([...radius].map(([path, r]) => [path, r + cloud.get(path)!]));
-  const loose = new Map<string, Spot>(), index = new Map<string, number>(), list: string[] = [], tiesBy = new Map<string, Tie[]>(), nests = new Map<string, Folder>();
+  const loose = new Map<string, Spot>(), index = new Map<string, number>(), list: string[] = [], tiesBy = new Map<string, Tie[]>(), nests = new Map<string, Folder>(), /** Where each file stood when it was last there, as its building is measured inside. */ stood = new Map<string, Spot>();
   for (const tie of ties) (tiesBy.get(tie.a) ?? tiesBy.set(tie.a, []).get(tie.a)!).push(tie);
   const systems = model.pieces.map((piece, which): SlimSystem => {
     say(piece.name, which / model.pieces.length);
@@ -74,7 +77,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
     }
     if (nest) nests.set(piece.name, nest);
     for (const path of own) if (!index.has(path)) { index.set(path, list.length); list.push(path); }
-    return { name: piece.name, kind: piece.kind, about: piece.about, sealed: piece.sealed, ...(piece.proposed ? { proposed: true } : {}), form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest: null, windows, stands: [], marks: marksOf(piece.files, piece.ghosts), ...(days ? { days, fine } : {}) };
+    return { name: piece.name, kind: piece.kind, about: piece.about, sealed: piece.sealed, ...(piece.proposed ? { proposed: true } : {}), form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest: null, windows, marks: marksOf(piece.files, piece.ghosts), ...(days ? { days, fine } : {}) };
   });
 
   /** Each neighbour has one window, on the wall that faces it, for what comes in and what goes out. What nothing on the board calls has one more, at the front. */
@@ -123,7 +126,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
       const then = [...held].sort(), tiesThen = [...both.values()], graphThen = { ...graph, files: Object.fromEntries(then.map(path => [path, { ...files[path], outbound: files[path].outbound.filter(to => held.has(to)), inbound: files[path].inbound.filter(from => held.has(from)), edges: files[path].edges.filter(edge => edge.to === undefined || held.has(edge.to)) }])) };
       const looseStarts = new Map(then.map(path => [path, free.get(path) ?? (partners.get(path) ?? []).map(other => free.get(other)).find(Boolean) ?? starts.get(path)!])), one = keep(growth, spot), two = keep(new Growth(byUse(then, tiesThen, cloudsIn(graphThen), sizes), tiesThen, sizes, doors, !first ? looseStarts : new Map(growth.paths.map((path, i) => [path, [growth.x[i], growth.y[i], growth.z[i]]])), GROW.apartByUse).run(steps, heat), free);
       // With no folders the islands lie far out: they come in as far as the room is large.
-      const less = Math.min(1, (one.r + 40) / (two.r + 20)); last = { at: one.at, free: two.at.map(v => v * less), reach: one.r + 40 }; most = Math.max(most, last.reach); spots.push(last); say(`${nest.path || "all"}, ${day.name}`, k / days.length);
+      const less = Math.min(1, (one.r + 40) / (two.r + 20)); last = { at: one.at, free: two.at.map(v => v * less), reach: one.r + 40 }; most = Math.max(most, last.reach); spots.push(last); for (const [path, at] of spot) stood.set(path, at); say(`${nest.path || "all"}, ${day.name}`, k / days.length);
     });
     // A building takes up whole spots of the ground: it grows when it has to, and gives one back only when there is a quarter too much.
     const spotsNow = spotsFor(own.length), fine = most * 1.05 / 32000; let now = 0;
@@ -131,13 +134,18 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
     return { most: most * 1.03, fine, days: spots.map(({ at: places, free: without, reach }) => { const need = Math.ceil(spotsNow * reach / most) / spotsNow; if (need > now || need < now - 0.25) now = need; return { at: write(places), free: write(without), room: +now.toFixed(4) }; }) };
   }
 
-  say("roots", 1); const index2 = index;
+  say("roots", 1); const packages = new Said(), versions = new Said(), named: readonly NamedDay[] = history ? history.named ?? [] : [{ lock, changed: Object.entries(files).map(([path, file]) => [path, namedIn(file)]) }];
   systems.forEach((system, i) => {
-    const nest = nests.get(system.name); if (!nest) return; const piece = model.pieces[i], [, , w, d, h] = system.box, scale = FILLS * Math.min(w, d, h) / nest.radius, stand = new Map<string, [number, number]>(), lay = (at: Folder, x: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, z + unit.z); else stand.set(unit.file!, [(x + unit.x) * scale, (z + unit.z) * scale]); }; lay(nest, 0, 0);
-    const under = (name: string): ((path: string) => boolean) => { const own = new Set(model.pieces.find(each => each.name === name)?.files); return path => own.has(path); };
-    system.stands = beneath(piece.standsOn.map(({ label }) => label), model.roads.filter(road => road.kind === "stands" && road.from === piece.name && model.pieces.some(({ name, sealed }) => name === road.to && !sealed)).map(road => ({ name: road.to, holds: under(road.to) })), [...stand.keys()], path => files[path].edges, stand, [w / 2, h / 2, d / 2], lock, piece.folder ?? "", path => index2.get(path));
+    const nest = nests.get(system.name); if (!nest) return; const piece = model.pieces[i], [, , w, d, h] = system.box, scale = FILLS * Math.min(w, d, h) / nest.radius, stand = new Map<string, [number, number]>(), lay = (at: Folder, x: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, z + unit.z); else { const own = stood.get(unit.file!); stand.set(unit.file!, own ? [own[0] * scale, own[2] * scale] : [(x + unit.x) * scale, (z + unit.z) * scale]); } }; lay(nest, 0, 0);
+    const own = new Set(stand.keys()), stands = model.roads.filter(road => road.kind === "stands" && road.from === piece.name).flatMap(road => model.pieces.filter(({ name, sealed }) => name === road.to && !sealed)); if (named.length) system.ground = groundOf({ days: named, own, stand, half: [w / 2, h / 2, d / 2], placeOf: path => index.get(path), names: packages, versions, libraries: stands.map(({ name, files: theirs }) => ({ name, users: usersOf(own, new Set(theirs)) })) }) ?? undefined;
     system.nest = slim(nest);
   });
+  /** Which files of a system use those of another that it stands on, on a day; null while one of the two is not there. */
+  function usersOf(own: ReadonlySet<string>, theirs: ReadonlySet<string>): (day: number) => string[] | null {
+    if (!history) { const list = [...own].filter(path => files[path].outbound.some(to => theirs.has(to))); return () => list; }
+    const { paths, days } = history, by = new Set<number>(); let done = -1, mine = 0, other = 0;
+    return day => { while (done < day) { const { came, left, uses } = days[++done]; for (const [list, step] of [[came, 1], [left, -1]] as const) for (const i of list) { if (step < 0) by.delete(i); if (own.has(paths[i])) mine += step; if (theirs.has(paths[i])) other += step; } for (const [i, ...to] of uses) if (own.has(paths[i])) { if (to.some(j => theirs.has(paths[j]))) by.add(i); else by.delete(i); } } return mine && other && by.size ? [...by].map(i => paths[i]) : null; };
+  }
   function slim(folder: Folder): SlimFolder { return { p: folder.path, n: folder.name, h: heightOf(folder), r: +folder.radius.toFixed(2), c: folder.files, u: folder.units.map(unit => [+unit.x.toFixed(1), +unit.y.toFixed(1), +unit.z.toFixed(1), +unit.radius.toFixed(1), unit.folder ? slim(unit.folder) : index.get(unit.file!)!]) }; }
   function marksOf(own: readonly string[], ghosts: readonly { label: string; files: readonly string[] }[]): Marks {
     const mark = (): Mark => ({ count: 0, first: [] }), marks: Marks = { missing: mark(), unread: mark(), unmatched: mark(), unknown: mark() }, note = (one: Mark, what: string, file?: string): void => { one.count++; if (one.first.length < 40) one.first.push(file === undefined ? { what } : { what, file }); };
@@ -151,7 +159,7 @@ export function placeScene({ graph, board: { text, path: boardPath }, lock = nul
     systems, roads: model.roads.filter(road => road.kind === "call" || road.count > 0).map(road => ({ from: road.from, to: road.to, kind: road.kind, over: road.over, door: road.door && { name: road.door.name, kind: road.door.kind ?? "" }, basis: road.basis, lines: [...new Map(road.lines.filter(line => index.has(line.from) && index.has(line.to)).map(line => [`${line.from}\0${line.to}`, [index.get(line.from)!, index.get(line.to)!] as [number, number]])).values()] })),
     files: list.map((path): SlimFile => [path, files[path].archetype ?? "unsupported", files[path].symbols.length, files[path].symbols.slice(0, 14).map(symbol => symbol.name), files[path].outbound.flatMap(to => index.get(to) ?? []), wordsOf(path), cloudOf.get(path) ?? -1, +cloud.get(path)!.toFixed(1), (loose.get(path) ?? [0, 0, 0]).map(v => +v.toFixed(1)) as [number, number, number]]),
     ties: ties.flatMap(({ a, b, count }): [number, number, number][] => { const i = index.get(a), j = index.get(b); return i === undefined || j === undefined ? [] : [[i, j, count]]; }), trips: (joined.stories ?? []).map(({ title, steps }) => ({ name: title, stops: steps.map(stopOf) })),
-    ...(history ? { paths: history.paths, days: history.days } : {})
+    ...(packages.list.length ? { packages: packages.list, versions: versions.list } : {}), ...(history ? { paths: history.paths, days: history.days } : {})
   };
 }
 

@@ -3,7 +3,6 @@
  * what goes from one to another, and, where a history is known, every day of it. Made by place.ts from a scan and a board.
  */
 import type { Window } from "./light";
-import type { Beneath } from "./roots";
 import type { Moment } from "./sound/cadence";
 import type { Touched, Tuned } from "./sound/tune";
 
@@ -19,11 +18,24 @@ export interface Marks { missing: Mark; unread: Mark; unmatched: Mark; unknown: 
 export interface Mark { count: number; first: { what: string; file?: string }[] }
 /** A system on one day: where each of its files that is there stands, in the order of their places in the list of paths, three numbers to a file; the same with no folders; and how large its building is, against the largest it ever is. */
 export interface SlimDay { at: string; free?: string; room: number }
+/**
+ * What a system stands on, on one day after another. `roots` is every package that ever was there: its name by its place in
+ * `packages`, and in thousandths of half the floor how far from whoever brings it it hangs and, for one the system has asked for
+ * itself, where it comes through the floor then and where it ends below. `deep` is how many steps down the deepest ever was.
+ */
+export interface SlimGround { roots: number[][]; deep: number; days: SlimGroundDay[] }
+/**
+ * What is another on a day than on the day before: the packages that are gone; those that are there and were not, or hang on
+ * another, or are another version (its place in `versions`, -1 where nothing says which); and which files use one from then on,
+ * by their places in `files`, and which, told as `~place`, no longer do. A package hangs on another by its place in `roots`,
+ * or on the system itself (-1), or is a building of its own here (-2); and those two say how many it brings, -1 where nothing does.
+ */
+export interface SlimGroundDay { day: number; gone?: number[]; there: number[][]; by: number[][] }
 /** A building on the board. */
 export interface SlimSystem {
   name: string; kind?: string; about?: string; /** It is there and was not read. */ sealed: boolean; /** It is not built yet. */ proposed?: boolean; form: string;
   /** Its middle across and along, how wide, deep and high it is, and how far it floats. */
-  box: number[]; nest: SlimFolder | null; windows: Window[]; stands?: Beneath[]; marks?: Marks;
+  box: number[]; nest: SlimFolder | null; windows: Window[]; ground?: SlimGround; marks?: Marks;
   /** One for each day of the history, and the measure its places are written in. */
   days?: SlimDay[]; fine?: number;
 }
@@ -54,6 +66,8 @@ export interface SceneData {
   pitches?: [number, number][];
   /** What a change touched, and what it is called. */
   changed?: { name: string; files: string[] };
+  /** The names of all packages, and every version of them that was ever asked for. */
+  packages?: string[]; versions?: string[];
   /** Every file there ever was, by where it stands in the end; every day; and what was called otherwise until its folder was moved. */
   paths?: string[]; days?: SlimWhen[]; was?: Called[];
 }

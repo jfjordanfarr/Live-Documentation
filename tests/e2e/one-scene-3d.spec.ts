@@ -185,3 +185,27 @@ test("takes a folder that is put on the board, finds the way between the two, an
   await expect(page.locator("#stats-line")).toContainText("26"); await choose(page, "subject", "HubProxy.cs", { file: "Gateway/Wcf/HubProxy.cs" }); await expect.poll(async () => (await asked(page)).held, { timeout: 15_000 }).toBe("Gateway/Wcf/HubProxy.cs");
   const copy = info.outputPath("copy.html"); writeFileSync(copy, (await page.evaluate(() => window.__liveDocsScanner!.serializeReadOnlyShareHtml()))!); await page.goto(pathToFileURL(copy).href); await expect(button(page)).toBeVisible({ timeout: 30_000 }); await turnOn(page); await expect.poll(async () => (await ground()).stands).toEqual(after.stands); expect(errors).toEqual([]);
 });
+
+test("what a system stands on is what it was on each day: packages come with their names lit, bring others along, and go", async ({ page }) => {
+  const errors = await open(page, "/samples/history-packages/index.html"); await turnOn(page); type Root = { name: string; version?: string; used: number; below: { name: string }[] };
+  const stands = () => page.evaluate(() => (window as unknown as { __scene: { systems: { stands: Root[] }[] } }).__scene.systems.flatMap(({ stands }) => stands.map(({ name, version, used, below }) => [`${name} ${version}`, used, below.map(one => one.name)])));
+  const NOW = [["web 2.1.0", 2, ["small@1.0.0", "deep@3.0.0", "deeper@3.0.0"]]]; expect(await stands()).toEqual(NOW);
+  await toDay(page, 0); await expect.poll(stands).toEqual([["web 1.0.0", 1, ["small@1.0.0"]]]);
+  await toDay(page, 1); await expect.poll(stands).toEqual([["web 2.1.0", 2, ["small@1.0.0", "deep@3.0.0", "deeper@3.0.0"]], ["tool 1.0.0", 1, []]]);
+  // The building says what came to stand under it that day, and each of them says what became of it.
+  await page.locator("#scene-crumbs .frame-crumb").first().click(); await expect.poll(async () => (await asked(page)).inside, { timeout: 15_000 }).toEqual([]); await page.waitForTimeout(700);
+  await page.evaluate(() => { const scene = (window as unknown as { __scene: { systems: object[]; grasp(what: object): void } }).__scene; scene.grasp({ system: scene.systems[0] }); });
+  const card = page.locator(".scene-card"), list = (word: string) => card.locator(".scene-list").filter({ has: page.locator(".panel-count", { hasText: word }) }); await expect(list("Came").locator(".panel-end")).toHaveText(["tool"]); await expect(list("Another version")).toContainText("web 1.0.0 \u2192 2.1.0"); await expect(list("Stands on 2")).toContainText("3 more come with them");
+  await list("Came").getByRole("button", { name: "tool" }).click(); await expect(card.locator("h2")).toHaveText("tool@1.0.0"); await expect(list("Used by 1")).toContainText("page.ts"); await expect(list("Over time").locator(".panel-end")).toHaveCount(2);
+  // A day in its life is a place to go, also the one on which it is no longer there.
+  await list("Over time").getByRole("button", { name: /left/u }).click(); await expect.poll(() => dayShown(page)).toBe(2); await expect.poll(stands).toEqual(NOW); await expect(card).toContainText("Not there on this day."); await list("Over time").locator(".panel-end").first().click(); await expect(card.locator("h2")).toHaveText("tool@1.0.0"); expect(errors).toEqual([]);
+});
+
+test("a voice is built at the desk, and all of it goes out and comes in as text", async ({ page }) => {
+  const errors = await open(page, PAST); await turnOn(page); await dock(page, "Layout tuning").click(); const desk = page.locator(".scene-desk"); await expect(desk.locator(".voice")).toHaveCount(6); await expect(desk.locator(".bench")).toHaveCount(0);
+  const settings = () => page.evaluate(() => JSON.parse(JSON.stringify((window as unknown as { __scene: { desk: { settings: { voices: Record<string, { sound: string; loud: number; patch?: { attack: number; oscillators: { shape: string }[] } }>; distance: { least: number } } } } }).__scene.desk.settings)) as { voices: Record<string, { sound: string; loud: number; patch?: { attack: number; oscillators: { shape: string }[] } }>; distance: { least: number } });
+  await desk.getByLabel("Code: voice").selectOption("Own"); await expect(desk.locator(".bench")).toHaveCount(1); await desk.locator(".bench").getByRole("group", { name: "Oscillator 1" }).getByRole("button", { name: "Saw" }).click(); expect((await settings()).voices.code).toMatchObject({ sound: "Own", patch: { oscillators: [{ shape: "saw" }, {}, {}] } });
+  await desk.locator(".bench").getByRole("button", { name: "Wooden bar" }).click(); expect((await settings()).voices.code.patch!.attack).toBe(0.002); const built = await settings();
+  await desk.getByRole("button", { name: "Copy" }).click(); const text = await desk.locator("textarea").inputValue(); expect(JSON.parse(text)).toEqual(built);
+  await desk.getByRole("button", { name: "As it began" }).click(); expect((await settings()).voices.code.sound).toBe("Pure"); await desk.getByRole("button", { name: "Paste" }).click(); await desk.locator("textarea").fill(text); await expect.poll(settings).toEqual(built); expect(errors).toEqual([]);
+});
