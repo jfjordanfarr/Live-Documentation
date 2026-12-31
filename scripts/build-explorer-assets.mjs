@@ -132,7 +132,9 @@ async function bundleBeside(...entry) {
 /** All scripts that run beside the page, by the names under which the client has them. */
 async function bundleAllBeside() {
   const scripts = { LAYOUT_WORKER_SCRIPT: ["views", "localView", "layout-worker-entry.ts"], PLACER: ["scene", "placer.ts"], SKINS: ["scene", "skins.ts"], TUNER: ["scene", "sound", "tuner.ts"], STRIPS: ["scene", "sound", "strips.ts"] };
-  return Object.fromEntries(await Promise.all(Object.entries(scripts).map(async ([name, entry]) => [name, JSON.stringify(await bundleBeside(...entry))])));
+  // The largest of them is packed, and unpacked when it is first asked for (client/scene/beside.ts): every copy of a map carries it.
+  const packed = new Set(["PLACER"]);
+  return Object.fromEntries(await Promise.all(Object.entries(scripts).map(async ([name, entry]) => { const text = await bundleBeside(...entry); return [name, JSON.stringify(packed.has(name) ? gzipSync(Buffer.from(text, "utf8"), { level: 9 }).toString("base64") : text)]; })));
 }
 
 async function bundleExplorerClient(beside) {

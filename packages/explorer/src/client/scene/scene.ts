@@ -40,7 +40,7 @@ type Thing = Folder | File | System;
 /** Who scans a folder for a new building: it asks the person for one, tells how far it has got, and gives the board with the building on it. */
 export interface Newcomers { ask(at: { x: number; z: number }, panel: HTMLElement, tell: (progress: Progress) => void, done: (joined: SceneData, name: string) => void, off: () => void): void }
 /** How a scene is opened: where one stands, and what was on. */
-export interface Given { newcomers?: Newcomers; stand?: { at: [number, number, number]; span: number; turn: number; lift: number }; night?: boolean; sound?: boolean; /** Another board takes this one's place. */ next?: (data: SceneData, given: Given, name: string) => void; /** The 2D maps it leads down to; those in frames where nothing is said. */ maps?: MapHost[]; /** Who shows where one is, from the outside in; the scene itself where nobody does. */ places?: (this: void, parts: readonly { text: string; go: () => void }[]) => void }
+export interface Given { newcomers?: Newcomers; stand?: { at: [number, number, number]; span: number; turn: number; lift: number }; /** Or what one was at before: a file, a folder, a building by its name, or null for the whole board. */ from?: string | null; night?: boolean; sound?: boolean; /** Told when one is out on the board by day, and when no longer. */ outside?(this: void, yes: boolean): void; /** Another board takes this one's place. */ next?: (data: SceneData, given: Given, name: string) => void; /** The 2D maps it leads down to; those in frames where nothing is said. */ maps?: MapHost[]; /** Who shows where one is, from the outside in; the scene itself where nobody does. */ places?: (this: void, parts: readonly { text: string; go: () => void }[]) => void }
 /** An open scene. */
 export interface OpenScene { close(): void; /** Goes to a file, as a step of a story does. */ goTo(path: string): boolean; /** Out of the 2D map. */ up(): void; /** How far one is in it, from 0 to 1. */ flat(): number; trial: Record<string, unknown> }
 /** The code of those who work beside the page, as text: the build puts it here. */
@@ -641,7 +641,7 @@ const tags = new Map<Thing | string, { element: HTMLElement; seen: number; lit: 
 /** Which names there is room for. One comes and goes in a tenth of a second and gives way only to one that matters clearly more, so that none blinks while things pass one another. Says whether any is still on its way. */
 function names(dt: number): boolean {
   labels.style.opacity = String(1 - smooth(0, 0.2, flat)); card.style.opacity = String(1 - smooth(0.05, 0.4, flat)); card.style.pointerEvents = flat > 0.1 ? "none" : "auto";
-  const wanted: Name[] = []; stage.classList.toggle("inside", systems.some(system => system.open > 0.5));
+  const wanted: Name[] = []; const inside = systems.some(system => system.open > 0.5), out = !inside && !night; stage.classList.toggle("inside", inside); stage.classList.toggle("flat", flat > 0.5); if (out !== outdoors) given.outside?.(outdoors = out);
   const within = systems.find(system => system.open > 0.5); // The walls one is between hide the others.
   for (const system of systems) { const p = onScreen(system.at), top = Math.min(...[-0.5, 0.5].flatMap(a => [-0.5, 0.5].map(b => onScreen(new Vector3(system.at.x + a * system.size.x, system.at.y + system.size.y / 2, system.at.z + b * system.size.z)).y))) - 20; if (system.open < 0.5 && (system.share > 0.01 || !data.days) && !(within && within !== system) && Math.max(system.size.x, system.size.y) * perUnit / Math.max(1, p.deep) > 18) wanted.push({ thing: system, text: system.name, ...tally(system, system.kind), x: p.x, y: top, weight: 1e6 * (1 - system.open), kind: "system" }); }
   for (const folder of folders) {
@@ -762,7 +762,7 @@ function reaching(): Reach[] {
   return list.sort((a, b) => b.count - a.count);
 }
 const windowName = (place: Vector3, folder: Folder): string => folder.system.windows.find(({ at }) => Math.hypot(at[0] + folder.system.at.x - place.x, at[1] + folder.system.at.y - place.y, at[2] + folder.system.at.z - place.z) < 0.01)?.to.join(", ") || "outside";
-const crumbs = root.getElementById("crumbs")!; let said = ""; crumbs.hidden = Boolean(given.places);
+const crumbs = root.getElementById("crumbs")!; let said = "", outdoors: boolean | undefined; crumbs.hidden = Boolean(given.places);
 function way(): void {
   const inside = systems.find(system => system.open > 0.5), parts: { text: string; go: () => void }[] = [{ text: data.title, go: () => fly(home()) }];
   if (inside) { parts.push({ text: inside.name, go: () => fly(around(inside)) }); const own: Folder[] = []; if (subject && flat > 0.5) for (let folder: Folder | null = subject.folder; folder; folder = folder.parent) own.unshift(folder); for (const folder of own.length ? own : chain) if (folder.parent && (own.length || folder.open > 0.5)) parts.push({ text: folder.name, go: () => fly(around(folder)) }); if (subject && flat > 0.5) parts.push({ text: subject.name, go: () => undefined }); }
@@ -776,8 +776,11 @@ interface Stand { at: Vector3; span: number; turn?: number; lift?: number }
 /** How far a building's files reach out from its middle on the day that is shown, but for the few that lie furthest out. */
 const reachOf = (system: System): number => { const far = files.filter(file => file.there && file.folder.system === system).map(file => file.home.distanceTo(system.at)).sort((a, b) => a - b); return far.length ? far[Math.floor(0.93 * (far.length - 1))] : system.root!.r; };
 const around = (thing: Thing): Stand => isFile(thing) ? { at: thing.at.clone(), span: thing.r * 7.5 } : isFolder(thing) ? { at: thing.at.clone(), span: thing.r * 2.0 } : thing.root ? { at: thing.at.clone(), span: data.days ? Math.min(thing.root.r * 2.35, Math.max(thing.root.r * 0.5, reachOf(thing) * 2.9)) : thing.root.r * 2.7 } : { at: thing.at.clone(), span: Math.max(thing.size.x, thing.size.y) * 2.6 };
-/** Where one stands when the page opens: before the board, or in the only building there is where what is told is its history. */
-function standAtFirst(): void { Object.assign(eye, home()); const own = systems.filter(system => system.root), root = data.days && own.length === 1 && own[0]; if (root) Object.assign(eye, around(root)); wake(false); }
+/** Where one stands when the page opens: at what one was at before; else before the board, or in the only building there is where what is told is its history. */
+function standAtFirst(): void {
+  Object.assign(eye, home()); const { from } = given, own = systems.filter(system => system.root), root = data.days && own.length === 1 && own[0], file = from ? byPath.get(from) : undefined, was = file?.there ? file : from ? folders.find(folder => folder.path === from) ?? own.find(({ name }) => name === from) : undefined;
+  if (was) Object.assign(eye, around(was)); else if (root && from !== null) Object.assign(eye, around(root)); if (file && was === file) hold(file); wake(false);
+}
 function home(): Stand {
   const turn = Math.PI / 4, lift = 0.56, right = new Vector3(Math.cos(turn), 0, -Math.sin(turn)), rise = new Vector3(-Math.sin(lift) * Math.sin(turn), Math.cos(lift), -Math.sin(lift) * Math.cos(turn)), ahead = new Vector3(-Math.cos(lift) * Math.sin(turn), -Math.sin(lift), -Math.cos(lift) * Math.cos(turn));
   const all = [...data.regions.map(({ rect: { x, y, w, d } }) => ({ x: x - 10, y: y - 10, w: w + 20, d: d + 20, high: 0 })), ...systems.map(({ full: { at, size } }) => ({ x: at.x - size.x * 0.5, y: at.z - size.z * 0.5, w: size.x, d: size.z, high: at.y + size.y * 0.5 }))];
@@ -1177,12 +1180,12 @@ function toSlice(k: number, played = false): void {
   slide.value = String(k); if (data.days) { goToDay(k, played); const { name: words, came, left, changed: touched } = data.days[k], day = document.createElement("b"), said = document.createElement("span"); day.textContent = words; said.textContent = [came.length ? `+${came.length}` : "", left.length ? `\u2212${left.length}` : "", touched.length ? `~${touched.length}` : ""].filter(Boolean).join("  "); nameOut.replaceChildren(day, said); } else sayMoment(k);
 }
 function stopPlaying(): void {
-  if (!playing) return; player?.stop(); player = null; playing = null; awaited.clear(); struck.clear(); if (data.days) markDay(today); else { showsChange = false; changed.clear(); countChanged(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; } stage.classList.toggle("changing", showsChange); playButton.classList.remove("on"); playButton.setAttribute("aria-label", "Play"); playButton.textContent = "\u25b6"; coming = Boolean(data.days); wake(false);
+  if (!playing) return; player?.stop(); player = null; playing = null; awaited.clear(); struck.clear(); if (data.days) markDay(today); else { showsChange = false; changed.clear(); countChanged(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; } stage.classList.toggle("changing", showsChange); playButton.classList.remove("on"); playButton.setAttribute("aria-label", "Play"); coming = Boolean(data.days); wake(false);
 }
 function startPlaying(): void {
   if (!written) { void tuneNow().then(startPlaying); return; } const last = slices.length - 1, from = Number(slide.value) >= last ? 0 : Number(slide.value), at = from ? written.slices[from] : 0, { score, told } = written; stopPlaying();
   playing = { piece: written, zero: performance.now() - 1000 * (at - LEAD), note: firstFrom(score.notes, one => one.at, at), ring: firstFrom(score.rings, one => one.at, at), slice: from, told: firstFrom(told, one => one.at, at) }; if (sound) { void (sound.context as AudioContext).resume(); const own = playing; own.zero = Infinity; player = sound.play(score, at, file => houseBy[file], soon => { own.zero = performance.now() + 1000 * (soon - at); wake(false); }); }
-  pluck.value = 1; showsChange = true; changed.clear(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; countChanged(); stage.classList.add("changing"); playButton.classList.add("on"); playButton.setAttribute("aria-label", "Stop"); playButton.textContent = "\u25a0"; wake();
+  pluck.value = 1; showsChange = true; changed.clear(); files.forEach((_, i) => wayOf.setW(i, 0)); wayOf.needsUpdate = true; countChanged(); stage.classList.add("changing"); playButton.classList.add("on"); playButton.setAttribute("aria-label", "Stop"); wake();
 }
 function again(): void { if (playing) startPlaying(); }
 const inWords = (seconds: number): string => seconds < 5400 ? `${Math.max(1, Math.round(seconds / 60))} min` : `${Math.floor(seconds / 3600)} h ${Math.round(seconds % 3600 / 60)} min`;

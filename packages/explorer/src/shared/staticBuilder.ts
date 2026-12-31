@@ -1,6 +1,6 @@
 /**
  * Assembles a self-contained static Explorer site (`index.html`,
- * `explorer-data.json`, optional history and per-directory word bundles, and
+ * `explorer-data.json`, optional history, scene and per-directory word bundles, and
  * `static/` scripts and styles) from a Live Docs workspace, multi-scan estate
  * board, or pre-decoded graph.
  *
@@ -34,6 +34,9 @@ import type { StaticExplorerData } from "./staticExplorerData";
 
 /** The name of the binary history companion the bundle carries beside `explorer-data.json`. */
 const BUNDLED_HISTORY_FILE = "explorer-history.fpk";
+
+/** The name of the prepared scene the bundle carries beside `explorer-data.json`. */
+const BUNDLED_SCENE_FILE = "explorer-scene.json";
 
 /** Retired legacy JSON history filenames cleaned up on every build. */
 const LEGACY_HISTORY_FILE = "explorer-history.json";
@@ -77,6 +80,12 @@ export interface BuildStaticExplorerOptions {
      * and none otherwise.
      */
     history?: ExportedHistory;
+
+    /**
+     * Prepares the one scene from what the site carries and nothing else, to be written beside `explorer-data.json`.
+     * Absent: the page places today's files by itself when the scene is asked for.
+     */
+    prepareScene?: (copy: PublishedCopy) => Promise<object>;
 
     /**
      * Same-origin path (relative to `index.html`) to a blank single-file scanning page written beside this bundle
@@ -148,7 +157,7 @@ export async function buildStaticExplorer(
 
     logger.log(workspaceRoot ? `Building static explorer for ${workspaceRoot}...` : "Building static explorer from graph...");
     // The caller chose the directory. No existing link in it gets to choose a different file to overwrite.
-    for (const name of ["index.html", "explorer-data.json", BUNDLED_HISTORY_FILE, "static"]) {
+    for (const name of ["index.html", "explorer-data.json", BUNDLED_HISTORY_FILE, BUNDLED_SCENE_FILE, "static"]) {
         await assertNoSymlinkWithin(outputDir, name, "the site output", "so the site will not be written through it");
     }
     await fs.mkdir(outputDir, { recursive: true });
@@ -164,6 +173,7 @@ export async function buildStaticExplorer(
     } catch (error) {
         await pruneLegacyBundledHistory(outputDir);
         await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });
+        await fs.rm(path.join(outputDir, BUNDLED_SCENE_FILE), { force: true });
         throw error;
     }
     const { graph, board, bundledMarkdown, bundledMarkdownTree, relatedDocLinks, account } = copy;
@@ -215,6 +225,16 @@ export async function buildStaticExplorer(
         await fs.rm(historyTarget, { force: true });
     }
 
+    const sceneTarget = path.join(outputDir, BUNDLED_SCENE_FILE);
+    if (options.prepareScene) {
+        const scene = JSON.stringify(await options.prepareScene(copy));
+        await writeFileAtomically(sceneTarget, scene);
+        logger.log(`Wrote ${sceneTarget} (${formatBytes(scene.length)})`);
+        staticData.scene = { file: BUNDLED_SCENE_FILE };
+    } else {
+        await fs.rm(sceneTarget, { force: true });
+    }
+
     const dataFile = path.join(outputDir, "explorer-data.json");
     const jsonContent = prettyPrint
         ? JSON.stringify(staticData, null, 2)
@@ -241,7 +261,7 @@ export async function buildStaticExplorer(
 
     // What this build wrote, and nothing else the output folder holds: other builds, as the samples under
     // dist/explorer/samples, made the count of the whole folder 708.7 MB beside a bundle of 16 (2026-11-12).
-    const written = [viewerFile, dataFile, assetsDir, ...(carried ? [path.join(outputDir, BUNDLED_HISTORY_FILE)] : [])];
+    const written = [viewerFile, dataFile, assetsDir, ...(carried ? [historyTarget] : []), ...(staticData.scene ? [sceneTarget] : [])];
     const bundleSize = (await Promise.all(written.map(sizeOnDisk))).reduce((sum, size) => sum + size, 0);
 
     return {

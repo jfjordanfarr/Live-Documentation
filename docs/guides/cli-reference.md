@@ -350,6 +350,7 @@ npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1  # or any s
 | `--ignore-case`, `--case-sensitive` | Repeat the case choice used with `--leave-out`. Without a choice, both ways of matching must keep a path. This includes exceptions such as `!docs/guide.md` |
 | `--board <file>` | Include this board (parsed and syntax-checked) and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
 | `--history <none\|all\|since <date>\|last <n>>` | History to include. A site includes all available history by default. A single file includes none by default |
+| `--scene` | Prepare [the one scene](visualizing-codebase.md#one-scene) of a site ahead of time, with every day of the history it carries and the sound of every change. Takes a minute or two for a long history. Without it the page places today's files itself |
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
 | `-p, --pretty` | Pretty-print exported JSON data |
 

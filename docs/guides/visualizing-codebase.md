@@ -141,6 +141,7 @@ Upload `out/map.html` as a pipeline artifact (add `--board board.md` to open on 
 | `explorer-data.json` | Graph index and admitted related Markdown |
 | `static/` | Scripts and stylesheets |
 | `explorer-history.fpk` | Selected commit history companion with embedded chunked shapes, symbol rows, and directory prose (when included) |
+| `explorer-scene.json` | The one scene prepared ahead, with its past and its sound (with `--scene`). Fetched only when somebody opens the scene |
 
 Copy `dist/explorer/` to GitHub Pages or any static host. Control bundle size with `bundleExclude` in `.live-documentation.config.json` and `--history none|all|since <date>|last <n>`. The page enforces a strict Content Security Policy and never makes external network requests.
 

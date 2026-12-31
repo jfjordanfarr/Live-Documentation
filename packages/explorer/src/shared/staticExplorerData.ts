@@ -92,6 +92,12 @@ export interface StaticExplorerData {
     history?: BundledHistory;
 
     /**
+     * The one scene, prepared ahead with its past and its sound, in a file beside this one that is fetched when somebody
+     * asks for the scene. Without it the page finds the places of today's files by itself.
+     */
+    scene?: { file: string };
+
+    /**
      * Same-origin relative path to the blank self-contained scanning page emitted beside `index.html` for hosted static
      * Explorer builds (for example `"./live-documentation-scanner.html"`). Omitted when no blank scanner accompanies the
      * bundle and inside the scanning page itself.

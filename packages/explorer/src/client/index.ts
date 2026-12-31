@@ -2083,7 +2083,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   cleanups.push(() => passage.dispose());
   // The one scene, beside the views there are: it has the page's own 2D map as the last thing that opens.
   scene = graphData.nodes.length === 0 ? null : sceneInExplorer({
-    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, places: requireElement("scene-crumbs"),
+    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, ...(bundle.scene ? { ready: bundle.scene.file } : {}), places: requireElement("scene-crumbs"),
     show: path => {
       const node = nodesById.get(path);
       if (!node) return;
@@ -2100,12 +2100,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       } finally { leadsDown = false; }
     },
     subject: () => state.selectedNode?.id,
+    at: () => state.view === "world" ? null : state.selectedNode?.id ?? centredDirectory ?? insideOf() ?? "",
     went: on => {
       document.body.classList.toggle("scene-on", on);
       document.body.classList.remove("scene-flat");
       forceGraphView.setActive(!on && state.view === "map" && state.perspective === "3d");
-      if (!on) renderCurrentView("show");
+      if (on) return;
+      document.body.classList.toggle("world-active", state.view === "world");
+      renderCurrentView("show");
+      // The board lies round the 2D map again, now that the map has its own size back.
+      if (state.view === "map" && state.perspective === "2d") requestAnimationFrame(() => requestAnimationFrame(() => localView.restand()));
     },
+    // The page's bars are as light as what one sees, as they are on the World Map and in the maps there are.
+    outside: yes => { document.body.classList.toggle("world-active", yes); },
     front: live => {
       document.body.classList.toggle("scene-flat", live);
       if (live) { localView.show(); persistExploration(); }

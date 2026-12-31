@@ -544,6 +544,28 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
     }
   }, 60_000);
 
+  it("prepares the one scene of a site with every day it carries, and names nothing the scan leaves out", async () => {
+    const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ld-scene-")), root = path.join(folder, "shop"), output = path.join(folder, "site");
+    const git = (day: string, ...args: string[]): void => void execFileSync("git", ["-C", root, ...args], { stdio: "pipe", env: { ...isolatedEnv(), GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid", GIT_COMMITTER_DATE: `${day}T10:00:00Z` } });
+    const put = (file: string, text: string): Promise<void> => fs.writeFile(path.join(root, file), text), commit = (day: string, words: string): void => { git(day, "add", "-A"); git(day, "commit", "-q", "-m", words); };
+    try {
+      await fs.mkdir(root); git("2026-01-01", "init", "-q", "-b", "main");
+      await put("till.ts", "export const till = 1;\n"); await put("bell.ts", "import { till } from './till';\nexport const bell = till;\n"); await put("notes.txt", "one\n"); commit("2026-01-01", "Open the shop");
+      await fs.rm(path.join(root, "bell.ts")); await put("door.ts", "import { till } from './till';\nexport const door = till;\n"); commit("2026-01-03", "A door for a bell");
+      await put(".gitignore", "secret.ts\n.live-documentation/\n"); await put("secret.ts", "export const secret = 1;\n"); commit("2026-01-04", "Keep one to ourselves");
+      for (const args of [["scan", "--workspace", root], ["scan", "history", "--workspace", root], ["pack", "--workspace", root, "--output", output, "--scene", "--no-scanner"]]) { const { status, stderr } = runBin(args); expect(status, stderr).toBe(0); }
+      const text = await fs.readFile(path.join(output, "explorer-scene.json"), "utf8"), scene = JSON.parse(text) as { paths: string[]; files: [string][]; days: { name: string; came: number[]; left: number[] }[]; moments: { words: string; came: number[]; left: number[]; lines: number[] }[]; pitches: unknown[] };
+      const named = (some: number[]): string[] => some.map(i => scene.paths[i]);
+      expect(scene.days.map(({ name, came, left }) => [name, named(came).filter(file => file.endsWith(".ts")), named(left)])).toEqual([["January 1", ["bell.ts", "till.ts"], []], ["January 3", ["door.ts"], ["bell.ts"]], ["January 4", [], []]].slice(0, scene.days.length));
+      expect(scene.moments.map(({ words }) => words).slice(0, 2)).toEqual(["Open the shop", "A door for a bell"]);
+      expect(named(scene.moments[1].left)).toEqual(["bell.ts"]); expect(scene.moments[1].lines).toHaveLength(2); expect(scene.pitches.length).toBeGreaterThan(0);
+      expect(text).not.toContain("secret"); expect(text).not.toContain("ada@");
+      expect((JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as { scene?: unknown }).scene).toEqual({ file: "explorer-scene.json" });
+      const single = runBin(["pack", "--from-stored-form", path.join(root, ".live-documentation", "scan.fpk"), "--single-file", path.join(folder, "one.html"), "--scene"]);
+      expect(single.status).not.toBe(0); expect(single.stderr).toContain("--scene prepares a site");
+    } finally { await fs.rm(folder, { recursive: true, force: true }); }
+  }, 60_000);
+
   it("prints invocation-aware help without stale pre-scan wording across subcommands", () => {
     const cases: Array<[string[], string]> = [
       [["scan", "--help"], "Usage: live-documentation scan [options]"],

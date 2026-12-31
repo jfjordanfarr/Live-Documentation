@@ -93,7 +93,7 @@ jobs:
         env:
           CI: "true"
         # Only this run's whole history is published; never an earlier run's, or another lens's.
-        run: npm run live-documentation:visualize -- --history ${{ steps.history.outcome == 'success' && 'all' || 'none' }}
+        run: npm run live-documentation:visualize -- --scene --history ${{ steps.history.outcome == 'success' && 'all' || 'none' }}
 
       - name: Say the site carries no history
         if: ${{ steps.history.outcome != 'success' }}
