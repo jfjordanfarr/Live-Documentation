@@ -17,10 +17,12 @@ export interface Lit { all: Rgb; side: Rgb; way: Point }
 export interface Window { at: Point; out: Point; wide: number; high: number; round: boolean; count: number; /** Of these, how many come in, and how many go out. */ ins: number; outs: number; panes: number; files: string[]; to: string[] }
 /**
  * How large a window is, as shares of its wall's shorter side. One way is a hole whose shape can still be told, and pressed,
- * when the building stands no larger than a hand's breadth; four hundred and more never open a wall by more than half its
- * height. Between the two it grows by the count's logarithm: what a person can take from a size is one, a few, many.
+ * when the building stands no larger than a hand's breadth; four hundred and more never open a wall by more than two fifths of
+ * its height. Between the two it grows by the count's logarithm: what a person can take from a size is one, a few, many.
  */
-export const LEAST = 0.15, MOST = 0.50, MANY = 400, GLAZED = 0.36, PANES = 5;
+export const LEAST = 0.15, MOST = 0.38, MANY = 400, GLAZED = 0.30, PANES = 5;
+/** How far from the middle of its room to the nearest wall what grows in there may reach. The rest is air, to go round it in. */
+export const FILLS = 0.38;
 export const sideOf = (count: number): number => LEAST + (MOST - LEAST) * Math.min(1, Math.log(Math.max(1, count)) / Math.log(MANY));
 /** Panes across and down: one for each way as long as a pane can be told apart, and then as many as can. */
 export const panesOf = (count: number): number => Math.max(1, Math.min(PANES, Math.ceil(Math.sqrt(count)), Math.floor(sideOf(count) / 0.075)));
@@ -46,8 +48,13 @@ const DARKEST: Rgb = [0.0020, 0.0022, 0.0027];
 export const WIDEST = 0.017;
 /** How strongly a file with a way out shines, how strongly the light bounces about in a room, and how much a window lets in. */
 const SHINE = 7, BOUNCE = 1.5, PANE = 2.4;
+/** How much a package is used, from 0 to 1 at a thousand files, by the logarithm: its height in the room and its light, on one scale for every system. */
+export const reachOf = (used: number): number => Math.min(1, Math.log2(1 + used) / Math.log2(1001));
+/** The light a package gives: none where no file uses it by name. */
+export const shineOf = (used: number): number => used ? 0.2 + 0.8 * reachOf(used) : 0;
+/** The light of what a system stands on: midway between the map's two connector colours, `offers` and `uses`, and a fifth paler. Of `uses` alone it is the green of a toxic swamp, and too near that of the tests. */
+export const PALE: Rgb = [0.277, 0.824, 0.728];
 /** How much each file gives of its own, how much of that reaches what stands beside it, and how much the walls. */
-export const PALE: Rgb = [0.30, 1.0, 0.78]; // The light of what a system stands on: like that of things deep down, and of no kind of file.
 const EMIT = 0.026, NEAR = 1.9, LAMP = 0.16;
 
 export interface Room { middle: Point; half: Point; round: boolean; windows: { window: Window; sky: Rgb; ground: Rgb }[]; about: Rgb; bodies: Body[]; /** What gives light in the room itself, as its walls see it. */ lamps: Body[] }

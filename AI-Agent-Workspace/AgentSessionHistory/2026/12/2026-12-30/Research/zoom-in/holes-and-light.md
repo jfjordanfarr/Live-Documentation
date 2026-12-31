@@ -15,7 +15,7 @@ _December 30, 2026. How large a window is, what one sees through a skin, and how
 ## Windows
 
 - **One round window for each neighbour, for both ways.** It is on the wall toward that neighbour.
-- **Its size says how much goes through, by the logarithm:** one, a few, many. Never under 15 percent of the wall's shorter side, never over half of it, and all windows of one wall together never over 36 percent.
+- **Its size says how much goes through, by the logarithm:** one, a few, many. Never under 15 percent of the wall's shorter side, never over 38 (it was half of it until the owner asked, in the evening, whether "our window is too big"), and all windows of one wall together never over 30 percent of it.
 - **No bars and no panes.** A pane led nowhere and showed nothing of its own.
 - **A wall is as thick as walls are,** so a window shows much from in front and little from the side.
 
@@ -61,15 +61,12 @@ _December 30, 2026. How large a window is, what one sees through a skin, and how
 
 "SBOM cruft … jutted into the 3D local map and emitted their own eerie form of light … something to the effect of pool lights at night" ([the owner, today](../../2026-12-30.1.md)). The World Map has hung a system's packages under its building since September ("a long beard of stuff dangling beneath it"), and "[t]he SBOM cruft and the dependencies live on the bottom" was the owner's correction of December 7. The trial had left the threads out altogether, which nobody had noticed. Now each goes through the floor:
 
-- **One thread for each package** the system declares.
-- **It stands below the files that use it,** and reaches the higher the more there are, by the logarithm.
+- **One thread for each package** the system declares. It stands below the files that use it, and reaches the higher the more there are.
 - **A stub at the edge is a passenger:** declared, and used by name in no file that was read. Of the 66 packages of `eslint-plugin-jsdoc` that is 50, most of them for its own building and testing.
 - **It lights what is above it.** The light of all together is kept in measure, so that hundreds of packages make a pool and no flood.
-- **Its colour is of no kind of file,** and is not the gold of change. In the product it has to come from the palette.
 - **It grows quiet inside a folder,** as everything does that is not of the place one is in.
-- **Its name** comes when the pointer rests on it, with the number of files that use it.
 
-It says nothing yet of a package with a known weakness, which is what the owner wants from it in the end. That needs a list of weaknesses, and we read none.
+The picture is of the first try. Asked by the owner in the evening which of it is measured, I found that part of it was not. What each thing says now, and how it goes on outside: [Roots](roots.md).
 
 ## The darkest room
 
@@ -80,12 +77,46 @@ Measured by it, the trial had it backwards: that room was the **lightest** of th
 | Room | Windows | Packages | By day | By night |
 | --- | ---: | ---: | --- | --- |
 | `stored-form` | 0 | 0 | 0.8 and 1.0 | the same |
-| `jsdoc` | 0 | 66 | 0.5 and 0.8, beside its pools of light | the same |
-| `import-x` | 0 | 14 | 0.6 and 4.1 | the same |
-| the payments gateway | 2 | 3 | 6.3 and 11.9 | 1.1 and 2.4 |
-| the payments portal | 2 | 4 | 10.3 and 13.5 | 1.3 and 2.5 |
+| `jsdoc` | 0 | 66 | 1.3 and 3.3 | 1.3 and 3.6 |
+| `import-x` | 0 | 14 | 1.4 and 9.4 | 1.4 and 9.9 |
+| the payments gateway | 2 | 4 | 4.5 and 10.4 | 1.0 and 3.4 |
+| the payments portal | 2 | 4 | 7.5 and 9.5 | 2.5 on the floor |
 
 Nobody needs a flashlight there: each file has a little light of its own, and the skins show by it. **Without a window it is the same by day and by night,** which says it better than any sign.
+
+## A room to go all the way round in
+
+![Our own room this evening, with its files up against the walls; and now, with air on every side](room-to-go-round.jpg)
+
+"I need just like 10-25% more breathing room to make sure I can spin the camera around in there without always accidentally getting the camera inside a membrane … losing too much of the total lighting that was calculated by being several membranes in" ([the owner, that night](../../2026-12-30.1.md)).
+
+- **More air:** what grows in a room reaches 38 percent of its width from the middle, where it was 47. That is 24 percent more room about it.
+- **Air alone would not have helped.** `turning.mjs` goes all round by dragging, after so many notches of the wheel, and asks at twelve bearings where the camera is. It was never inside a skin. Skins opened because they looked large, and each open skin took a quarter of the light from everything else.
+- **So a skin opens later, and the room grows quiet later still,** only when one is so far in that the folder is larger than the window.
+- **Turning goes round the middle of what grows there,** wherever one looks at it from, as long as one has gone into nothing. It went round the place one looked at, and so the rest swung through the camera.
+- **By day the room is a fifth less bright to the eye.**
+
+The light that the room keeps, our own repository and `import-x`:
+
+| Notches in | Before | Now |
+| ---: | --- | --- |
+| 0 | 99% and 78% | 100% and 100% |
+| 1 | 85% and 62% | 100% and 84% |
+| 2 | 43% and 55% | 88% and 65% |
+| 4 | 30% and 55% | 50% and 55% |
+
+## A wire one can take hold of, and ride
+
+![Three steps: the wire from portal to gateway is pressed and a panel says what goes over it; riding along it toward the round window; and inside, at PaymentsController](riding-a-wire.jpg)
+
+"I would love for world map connectors to be first-class clickable citizens which form a panel when clicked and can be followed to their respective destinations" (the owner, that night). The product's World Map has such a panel; the trial had left it out.
+
+- **Point at a wire** and it says whom it joins. **Press it** and a panel tells each way that goes over it, by its address, how that is known, and the file at either end. The other wires stand back.
+- **Press an end** and one rides there. The camera is on the wire itself, a little behind the place one looks at, and so goes out by the one window and in by the other. On December 22 the owner had hoped to "travel along that connector wire, following its full path from start to destination, in reasonable time", and not to lose control by it: the wheel or a drag takes over at any moment.
+- **It speeds up and slows down,** and goes through the window and not over it, since the owner found the first form "rather linear-speed" ([how, and the air one hears](../sound/README.md#air-and-water)).
+- **Press a file in the panel** and one rides to that file and holds it.
+- **A root can be pressed too:** which package brought this one in, step by step up to the one we declare; which files use that; and which other system has it.
+- With less motion asked for in the system's settings, one is simply there.
 
 ## What stands nearest to a window
 
@@ -156,7 +187,7 @@ The second form had solid skins, each with a hole for every neighbour: square wh
 
 ## Open
 
-- **Circles alone in the product, too?** Not changed; it is for the owner's eye. On a card the side already says which way a line goes, and so does its colour, so the square is a third sign for the same thing. On the board there is no side, only colour; there one round window for both ways, as in this trial, would do without either.
+- **Circles alone in the product, too.** The owner is "open either way … I personally think circles reads cleaner" (December 30, evening). So circles, when the pins are next worked on; not changed yet. On a card the side already says which way a line goes, and so does its colour, so the square is a third sign for the same thing. On the board there is no side, only colour; there one round window for both ways, as in this trial, would do without either.
 
 ![The World Map and the cards of GatewayClient, each twice: as today, with squares where something is offered, and with circles alone](circles-alone.jpg)
 

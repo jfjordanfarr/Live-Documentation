@@ -12,7 +12,7 @@ import { autoPlace, placePiece, rectAround, unitsToPixels, type Placed } from ".
 import { packFolder, turnFolders, type Door, type Folder } from "./nest";
 import { byUse, Growth, GROW, type Tie } from "./grow";
 import { cloudAt, cloudsIn, measuresOf } from "./measures";
-import { GLAZED, sideOf, type Window } from "./light";
+import { FILLS, GLAZED, sideOf, type Window } from "./light";
 
 Object.assign(GROW, JSON.parse(process.env.GROW ?? "{}"));
 const [from, out, not = "", daysFile] = process.argv.slice(2), data = JSON.parse(fs.readFileSync(from, "utf8")), graph = data.graph;
@@ -23,26 +23,11 @@ const at = new Map([...model.positions, ...autoPlace(groups, model.positions.val
 const placed = new Map<string, Placed>(model.pieces.map(piece => [piece.name, placePiece(piece.name, piece.shape, unitsToPixels(at.get(piece.name)!))]));
 const files: Record<string, { archetype: string; description?: string; symbols: { name: string; kind?: string }[]; outbound: string[]; inbound: string[] }> = graph.files;
 const { radius, cloud, ties, uses: used, cloudOf } = measuresOf(graph), size = new Map([...radius].map(([path, r]) => [path, r + cloud.get(path)!]));
-/** A package that a system stands on: where it comes up through the floor, how high, and how many of the files use it by name. */
-interface Strand { name: string; used: number; x: number; z: number; high: number }
-/**
- * What is under a system comes up through its floor. Each package stands below the files that use it, and reaches the higher
- * the more there are; one that is only declared, and used by no file that was read, is a stub at the edge. Bare names, such
- * as `lodash/fp`, count for the package they are of.
- */
-function strandsUnder(labels: readonly string[], own: readonly string[], stand: ReadonlyMap<string, readonly number[]>, half: readonly number[]): Strand[] {
-  const nameOf = (label: string): string => { const at = label.lastIndexOf("@"); return at > 0 ? label.slice(0, at) : label; }, names = [...new Set(labels.map(nameOf))], users = new Map(names.map(name => [name, [] as string[]]));
-  for (const path of own) for (const label of new Set(((files[path] as unknown as { edges?: { label: string; to?: string }[] }).edges ?? []).filter(edge => edge.to === undefined).map(edge => edge.label.split("/").slice(0, edge.label.startsWith("@") ? 2 : 1).join("/")))) if (!labels.some(each => each === label && each.includes("@", 1))) users.get(label)?.push(path);
-  const most = Math.max(1, ...[...users.values()].map(list => list.length)), wide = 0.86, gap = Math.min(0.17, 1.25 / Math.sqrt(names.length + 1)) * Math.min(half[0], half[2]);
-  const list = names.sort((a, b) => users.get(b)!.length - users.get(a)!.length || (a < b ? -1 : 1)).map((name, i): Strand => { const by = users.get(name)!.flatMap(path => stand.has(path) ? [stand.get(path)!] : []), turn = i * 2.39996; const edge = 0.62 + 0.24 * ((i * 0.618) % 1); return { name, used: users.get(name)!.length, x: by.length ? by.reduce((sum, p) => sum + p[0], 0) / by.length : Math.cos(turn) * half[0] * edge, z: by.length ? by.reduce((sum, p) => sum + p[1], 0) / by.length : Math.sin(turn) * half[2] * edge, high: users.get(name)!.length ? 0.10 + 0.20 * Math.log2(1 + users.get(name)!.length) / Math.log2(1 + most) : 0.035 }; });
-  for (let round = 0; round < 120; round++) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j], dx = b.x - a.x || 0.01 * (i + 1), dz = b.z - a.z || 0.013 * (j + 1), d = Math.hypot(dx, dz); if (d >= gap) continue; const by = (gap - d) / d / 2; a.x -= dx * by; a.z -= dz * by; b.x += dx * by; b.z += dz * by; } for (const one of list) { one.x = Math.max(-wide * half[0], Math.min(wide * half[0], one.x)); one.z = Math.max(-wide * half[2], Math.min(wide * half[2], one.z)); } }
-  return list;
-}
 const loose = new Map<string, number[]>(), started = performance.now(), index = new Map<string, number>(), list: unknown[] = [];
 const systems = model.pieces.map(piece => {
   const box = placed.get(piece.name)!, folder = piece.folder === "." ? "" : piece.folder;
   const own = piece.sealed || folder === undefined ? [] : Object.keys(files).filter(path => folder === "" || path.startsWith(`${folder}/`)).sort();
-  let nest: Folder | null = null, stands: Strand[] = []; const windows: Window[] = [];
+  let nest: Folder | null = null; const windows: Window[] = [];
   if (own.length > 1) {
     const uses = new Map(own.map(path => [path, used.get(path)!]));
     nest = packFolder(own.map(path => ({ path, radius: size.get(path)! })), uses, cloudOf);
@@ -69,7 +54,7 @@ const systems = model.pieces.map(piece => {
     const grown = new Growth(nest, ties, size, doors).run(); grown.write(); const { pairs, most } = grown.tooClose(); if (pairs) console.log(piece.name, pairs, "pairs too close, by", most.toFixed(2), "at most");
     // The same files by use alone, let go from where they stand. What belongs together by use is one body now, as a folder was.
     const free = new Growth(byUse(own, ties, cloudOf, size), ties, size, doors, new Map(grown.paths.map((path, i) => [path, [grown.x[i], grown.y[i], grown.z[i]]])), GROW.apartByUse).run(); free.paths.forEach((path, i) => loose.set(path, [free.x[i], free.y[i], free.z[i]])); }
-    const scale = 0.47 * Math.min(box.w, box.d, box.h) / nest.radius, half = [box.w / 2, box.h / 2, box.d / 2], stand = new Map<string, [number, number, number]>(), lay = (at: Folder, x: number, y: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, y + unit.y, z + unit.z); else stand.set(unit.file!, [x + unit.x, y + unit.y, z + unit.z]); }; lay(nest, 0, 0, 0);
+    const scale = FILLS * Math.min(box.w, box.d, box.h) / nest.radius, half = [box.w / 2, box.h / 2, box.d / 2], stand = new Map<string, [number, number, number]>(), lay = (at: Folder, x: number, y: number, z: number): void => { for (const unit of at.units) if (unit.folder) lay(unit.folder, x + unit.x, y + unit.y, z + unit.z); else stand.set(unit.file!, [x + unit.x, y + unit.y, z + unit.z]); }; lay(nest, 0, 0, 0);
     for (const [wx, wz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const here = wanted.filter(({ way }) => way[0] === wx && way[1] === wz); if (!here.length) continue;
       const long = wx ? half[2] : half[0], short = Math.min(long, half[1]), sides = here.map(({ count }) => sideOf(count) * short), glazed = sides.reduce((sum, side) => sum + side * side, 0) / (long * half[1]), less = Math.min(1, Math.sqrt(GLAZED / glazed));
@@ -79,10 +64,9 @@ const systems = model.pieces.map(piece => {
       here.forEach((window, i) => { const { u, v, side } = at[i]; windows.push({ at: wx ? [wx * half[0], v, u] : [u, v, wz * half[2]], out: [wx, 0, wz], wide: side, high: side, round: true, count: window.count, ins: window.ins, outs: window.outs, panes: 1, files: window.files, to: window.to }); });
     }
     windows.sort((a, b) => b.count - a.count);
-    stands = strandsUnder(piece.standsOn.map(item => item.label), own, new Map([...stand].map(([path, p]) => [path, [p[0] * scale, p[2] * scale]])), half);
   }
   for (const path of own) if (!index.has(path)) { index.set(path, list.length); list.push(path); }
-  return { name: piece.name, kind: piece.kind, about: piece.about, sealed: piece.sealed, region: piece.region, form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest, windows, /* What a system stood on in earlier days was not read. */ stands: daysFile ? [] : stands };
+  return { name: piece.name, kind: piece.kind, about: piece.about, sealed: piece.sealed, region: piece.region, form: box.form, box: [box.cx, box.cy, box.w, box.d, box.h, box.z0], nest, windows, stands: [] /* beneath.mts tells what a system stands on. What it stood on in earlier days was not read. */ };
 });
 /**
  * Every day of a history grows out of the day before: what stays begins where it stood, what comes begins beside what it is
@@ -124,7 +108,7 @@ const result = {
   title: model.title,
   regions: model.regions.map(region => ({ name: region.name, tint: region.tint, depth: region.depth, rect: rectAround(region.pieces.map(name => { const p = placed.get(name)!; return { x: p.x, y: p.y, w: p.w, d: p.d }; }), 74 - 18 * region.depth) })),
   systems: systems.map(({ nest, ...rest }) => ({ ...rest, nest: nest && slim(nest) })),
-  roads: model.roads.filter(road => road.kind === "call" || road.count > 0).map(road => ({ from: road.from, to: road.to, kind: road.kind, over: road.over })),
+  roads: model.roads.filter(road => road.kind === "call" || road.count > 0).map(road => ({ from: road.from, to: road.to, kind: road.kind, over: road.over, door: road.door, basis: road.basis, lines: [...new Map(road.lines.filter(line => index.has(line.from) && index.has(line.to)).map(line => [`${line.from}\0${line.to}`, [index.get(line.from), index.get(line.to)]])).values()] })),
   files: (list as string[]).map(path => [path, files[path].archetype, files[path].symbols?.length ?? 0, (files[path].symbols ?? []).slice(0, 14).map(symbol => symbol.name), (files[path].outbound ?? []).map(to => index.get(to)).filter(to => to !== undefined), wordsOf(path), cloudOf.get(path) ?? -1, +cloud.get(path)!.toFixed(1), (loose.get(path) ?? []).map(v => +v.toFixed(1))]),
   // How much each two files use one another: in how many names, both ways together.
   ties: ties.flatMap(({ a, b, count }) => { const i = index.get(a), j = index.get(b); return i === undefined || j === undefined ? [] : [[i, j, count]]; })
