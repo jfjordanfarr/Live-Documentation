@@ -1,0 +1,1 @@
+D=/workspaces/Live-Documentation/packages/explorer/src/client/scene/sound; mkdir -p lab; cp $D/timbres.ts lab/; sed -e 's/^const STRUCK = /export const STRUCK = /; s/^const HELD = /export const HELD = /' $D/instruments.ts > lab/instruments.ts
