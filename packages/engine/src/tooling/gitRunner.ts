@@ -109,7 +109,7 @@ const ATTRIBUTES: ReadonlySet<string> = new Set(["filter", "text", "eol", "worki
  * Every question the product puts to git, by command. None has git read a working file's contents: `ls-files` without
  * `--modified` reads the index and the names in the folders; `read-tree` without `-u`, `-m` or `--reset` writes an
  * index and no file; `cat-file` without `--textconv` or `--filters` prints an object as stored; `config` is read and
- * never written; `diff-tree` compares two stored trees and cannot look at the folder; `check-attr` reads the attribute
+ * never written; `diff-tree` compares stored trees and cannot look at the folder; `check-attr` reads the attribute
  * files and starts nothing.
  */
 const QUESTIONS: Readonly<Record<string, Form>> = {
@@ -128,10 +128,16 @@ const QUESTIONS: Readonly<Record<string, Form>> = {
     options: ["--batch"],
     operands: (operands, options) => (options.has("--batch") ? operands.length === 0 : operands.length === 2 && operands[0] === "blob" && WHOLE_ID.test(operands[1]))
   },
-  "rev-list": { options: ["--first-parent", "--reverse"], valued: { "--format": plainFormat }, operands: oneRevision },
+  "rev-list": { options: ["--first-parent", "--reverse", "--no-merges"], valued: { "--format": plainFormat }, operands: oneRevision },
   "for-each-ref": { options: [], valued: { "--format": plainFormat }, operands: (operands) => operands.length === 1 && /^refs\/[a-z]+$/u.test(operands[0]) },
   "read-tree": { options: [], operands: oneRevision },
-  "diff-tree": { options: ["-r", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0"], operands: (operands) => operands.length === 2 && operands.every(revision) },
+  "diff-tree": {
+    options: ["-r", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0", "--stdin", "--root", "--raw", "--numstat", "--no-renames", "--no-textconv"],
+    valued: { "--format": plainFormat },
+    // Counting lines reads what git stored, and an attribute could name a program to read it through: both ways are shut.
+    operands: (operands, options) => options.has("--numstat") && !(options.has("--no-ext-diff") && options.has("--no-textconv")) ? false
+      : options.has("--stdin") ? operands.length === 0 : operands.length === 2 && operands.every(revision)
+  },
   "check-attr": { options: ["-z", "--stdin"], operands: (operands, options) => options.has("--stdin") && operands.length > 0 && operands.every((operand) => ATTRIBUTES.has(operand)) }
 };
 

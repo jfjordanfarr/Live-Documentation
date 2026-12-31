@@ -22,6 +22,9 @@
  * npm run live-documentation:visualize -- --history since 2026-09-01
  * npm run live-documentation:visualize -- --history none
  *
+ * # Prepare the one scene ahead, with every day of the history it carries and the sound of every change
+ * npm run live-documentation:visualize -- --scene
+ *
  * # Another folder, documented first by `live-documentation:generate -- --workspace`
  * npm run live-documentation:visualize -- --workspace ../my-project
  * ```
@@ -32,7 +35,8 @@ import * as path from "node:path";
 
 import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    normalizeLiveDocumentationConfig
+    normalizeLiveDocumentationConfig,
+    type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { deriveEstateGraph, scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
@@ -61,6 +65,8 @@ interface CliOptions {
     ignoreCase?: boolean;
     history?: ExportedHistory;
     noScanner: boolean;
+    /** Prepare the one scene ahead, with its past and its sound. */
+    scene: boolean;
 }
 
 /** Filename of the blank single-file scanning page written beside `index.html` in hosted static builds. */
@@ -75,6 +81,7 @@ function parseArgs(args: string[]): CliOptions {
         fromStoredForms: [],
         prettyPrint: false,
         noScanner: false,
+        scene: false,
         readOnly: false
     };
 
@@ -97,6 +104,8 @@ function parseArgs(args: string[]): CliOptions {
             options.prettyPrint = true;
         } else if (arg === "--no-scanner") {
             options.noScanner = true;
+        } else if (arg === "--scene") {
+            options.scene = true;
         } else if (arg === "--config") {
             options.configPath = optionValue(args, ++i, arg);
         } else if (arg === "--board") {
@@ -157,6 +166,9 @@ function usage(): string {
         "                             With --from-stored-form, use --workspace or --config for sample folders.",
         "  --history <rule>           Carry none, all, since <date> or last <n>. A single file defaults to none.",
         "                             A site defaults to all available workspace history.",
+        "  --scene                    Prepare the one scene ahead of time, with every day of the history the site carries",
+        "                             and the sound of every change in the repository. Takes a minute or two for a long",
+        "                             history. Without it the page places today's files itself, and has no past to show.",
         "  --no-scanner               Omit the blank single-file scanner HTML beside index.html.",
         "  -p, --pretty               Indent the JSON data, for reading it.",
         "  --stack                    Print the full error stack trace on failure.",
@@ -309,6 +321,9 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
     if (options.singleFile !== undefined && options.noScanner) {
         throw new UsageError("--no-scanner cannot be combined with --single-file.");
     }
+    if (options.singleFile !== undefined && options.scene) {
+        throw new UsageError("--scene prepares a site and cannot be combined with --single-file.");
+    }
     if (options.readOnly && options.singleFile === undefined) {
         throw new UsageError("--read-only requires --single-file <file.html>.");
     }
@@ -456,6 +471,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
             boardPath: options.boardPath,
             boardRoot: explicitWorkspace ?? invocationFolder(),
             history: options.history,
+            ...(options.scene ? { prepareScene: sceneFor(workspaceRoot, config) } : {}),
             ...(leaveOut ? { leaveOut } : {})
         }, !options.noScanner);
         return;
@@ -479,8 +495,22 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         prettyPrint: options.prettyPrint,
         boardPath: options.boardPath,
         history: options.history,
+        ...(options.scene ? { prepareScene: sceneFor(workspaceRoot, config) } : {}),
         ...(leaveOut ? { leaveOut } : {})
     }, !options.noScanner);
+}
+
+/** Prepares the one scene from what a site carries: its graph, its board and its history, with the changes of the repository it was made from. */
+function sceneFor(workspaceRoot: string | undefined, config: LiveDocumentationConfig): NonNullable<BuildStaticExplorerOptions["prepareScene"]> {
+    return async (copy) => {
+        const { buildScene } = await import("./sceneBuild.js"), { boardOf } = await import("../../packages/explorer/src/client/scene/one-folder.js");
+        let said = "";
+        return buildScene({
+            graph: copy.graph, board: copy.board ?? boardOf(path.basename(workspaceRoot ?? "folder")), aside: config.sampleRoots,
+            ...(copy.history ? { history: await copy.history.read(), ...(workspaceRoot === undefined ? {} : { git: workspaceRoot }) } : {}),
+            say: (what, share) => { const line = `  Scene: ${share === undefined ? what : `${what} ${Math.floor(share * 4) * 25}%`}`; if (line !== said) { said = line; console.log(line); } }
+        });
+    };
 }
 
 /** A refused site must neither replace an existing scanner nor remove it under --no-scanner. */

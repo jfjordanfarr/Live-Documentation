@@ -673,6 +673,23 @@ export const PAPER: Palette = {
   }
 };
 
+/** The board of the one scene by day or by night; `root` is midway between its two colours for a connector. */
+interface SceneBoard { page: Colour; rim: Colour; face: Colour; edge: Colour; sealed: Colour; sealedEdge: Colour; shade: number; shadow: Colour; indoors: number; road: Colour; uses: Colour; root: Colour; tints: Record<string, Colour>; /** A place where a building may stand. */ plot: { edge: Colour; spot: Colour; ball: Colour } }
+/** The signs on the ground beside a building, by day and by night: named and not there, unanswered or read in part, of a kind not read. */
+export const SCENE_MARKS = { missing: ["#c2303a", "#ff6b70"], doubt: ["#9a6200", "#ffb547"], unknown: ["#56616f", "#93a0b2"] } as const;
+/** The colours of the one scene, from the World Map down to a file, out of the chosen palette: the board has those of the World Map, and a file has its kind's. */
+export interface SceneColours { kinds: Record<string, Colour>; offers: Colour; uses: Colour; changed: Colour; /** What is drawn in the plane while a room turns into the 2D map. */ plane: { card: Colour; cardEdge: Colour; folder: Colour; words: Colour; hole: Colour; rootEdge: Colour; lit: Colour; unlit: Colour }; boards: { day: SceneBoard; night: SceneBoard } }
+/** The scene's colours in this palette. */
+export function sceneOf({ kind, role, history, ground, line, text, world: { light, dark } }: Palette): SceneColours {
+  const between = (a: Colour, b: Colour, t: number): Colour => `#${channels(a).map((v, i) => Math.round(v + (channels(b)[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
+  const board = (form: WorldForm, shade: number, indoors: number, shadow: Colour, face: Colour, sealedEdge: Colour): SceneBoard => ({ page: form.page, rim: form.board, face, edge: form.faceEdge, sealed: form.sealedLight, sealedEdge, shade, shadow, indoors, road: form.offers, uses: form.uses, root: between(form.offers, form.uses, 0.5), tints: { ...form.tints }, plot: { edge: form.offers, spot: form.offers, ball: form === light ? form.faceDark : form.faceLight } });
+  return {
+    kinds: { implementation: kind.implementation, test: kind.test, document: kind.document, asset: kind.asset, unsupported: kind.other }, offers: role.offers, uses: role.uses, changed: history.changed,
+    plane: { card: ground.card, cardEdge: line.interactive, folder: line.hover, words: text.cardFileName, hole: ground.page, rootEdge: between(dark.faceEdge, dark.page, 0.5), lit: MASK_KEEP, unlit: ground.shade },
+    boards: { day: board(light, 0.28, 0.33, light.faceEdge, between(light.faceLight, light.faceDark, 0.11), light.sealedDark), night: board(dark, 0.42, 0.17, dark.shade, between(dark.faceLight, dark.faceDark, 0.1), between(dark.sealedLight, dark.faceEdge, 0.25)) }
+  };
+}
+
 /** The palettes a viewer may choose, by name. */
 export const PALETTES = {
   graphiteVivid: GRAPHITE_VIVID,

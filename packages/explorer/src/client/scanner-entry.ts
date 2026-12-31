@@ -15,7 +15,8 @@ import { mountExplorerBundle } from "./index";
 import { beginLocalNavigation, isOpaqueOrigin } from "./persistence/history";
 import { scannerStorageScope } from "./persistence/storage-scope";
 import { mergeExplorerSearchParams } from "./persistence/view-code";
-import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload } from "./scanner-ui";
+import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload, type ScannerController } from "./scanner-ui";
+import { newcomersFor } from "./scene/scan-here";
 import { readEmbeddedBundledDocs, readEmbeddedHistory, readEmbeddedScans, usesPageAttachments, type EmbeddedScanMeta, type EmbeddedScanSet } from "./stored-scan";
 import { SCAN_WORKER_ELEMENT_ID, verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
@@ -92,7 +93,8 @@ function withAbortSignal(
 function createExplorerMounter(
   shell: HTMLElement,
   pristineRoot: HTMLElement,
-  boardStorageKey: string | null
+  boardStorageKey: string | null,
+  plantFolder: ScannerController["plantFolder"] | null
 ): (payload: OpenExplorerPayload) => void {
   let mounted = false;
   let mountAbort: AbortController | null = null;
@@ -196,7 +198,8 @@ function createExplorerMounter(
         // A newly scanned or extended board lives only in this tab. A saved multi-folder board is
         // reconstructed from its folders, so it too is durable even though it carries no board text.
         boardStorageKey: fromPage ? boardStorageKey : null,
-        historySource: history?.source
+        historySource: history?.source,
+        ...(plantFolder ? { planting: { newcomers: newcomersFor, join: plantFolder, ...(payload.scene ? { begin: payload.scene } : {}) } } : {})
       });
     } finally {
       window.addEventListener = origWinAdd;
@@ -235,8 +238,9 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
     pageUrl = null;
   }
   const scope = pageUrl ? await scannerStorageScope(pageUrl, embedded?.meta) : null;
-  const mountExplorer = createExplorerMounter(shell, pristineRoot, embedded ? scope : null);
-  const controller = createScannerController({
+  // The controller opens what the mounter shows, and the mounter's map hands it back what is put on its board.
+  const mountExplorer = createExplorerMounter(shell, pristineRoot, embedded ? scope : null, readOnly ? null : (...asked) => controller.plantFolder(...asked));
+  const controller: ScannerController = createScannerController({
     shell,
     pristineRoot,
     leaveOutKey: scope && `${scope}.leave-out`,

@@ -23,6 +23,8 @@ module.exports = tseslint.config(
       "AI-Agent-Workspace/**",
       // Nested worktrees other agents work in are other checkouts, not this one's files; git excludes them too.
       ".claude/worktrees/**",
+      // The examples' own repository, where a working copy of it stands here (git excludes it too).
+      "live-documentation-examples/**",
       // Generated CommonJS shims that live alongside TypeScript sources in the engine package.
       "packages/engine/src/**/*.js",
     ]

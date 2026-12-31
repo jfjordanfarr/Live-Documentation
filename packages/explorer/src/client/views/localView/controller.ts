@@ -17,6 +17,7 @@ import { requireElement, whenHeld } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { isMissing, withMissing } from "../../missing-files";
+import { standsAtOnce } from "../../motion";
 import type { PanelSubject } from "../../panels/small-panel";
 import { fileAllowedByFilters, isShowConnectionsEnabled, type CardArrangement, type InspectionTarget } from "../../types";
 import { insetCornerFrame, type CornerInsetFrame } from "../corner-insets";
@@ -122,7 +123,7 @@ import { atScale, CLOSEST_SCALE, farthestScale } from "./zoom-limits";
 
 /** Whether the person prefers reduced motion: a step's pan is then a cut. */
 function prefersReducedMotion(): boolean {
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return standsAtOnce();
 }
 
 /**

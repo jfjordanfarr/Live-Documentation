@@ -113,6 +113,7 @@ import { readPlainAddress } from "./persistence/plain-address";
 import { extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
+import { sceneInExplorer, type InExplorer, type Planting } from "./scene/in-explorer";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateEstate, readEmbeddedHistory, readEmbeddedScans } from "./stored-scan";
@@ -200,6 +201,8 @@ interface MountExplorerOptions {
   folderName?: string;
   /** True when an embedded single-folder copy carries a synthesized 1-piece board rather than an authored board. */
   synthesizedLoneBoard?: boolean;
+  /** Who reads a folder that somebody puts on the board of the one scene, and how that scene begins where one has just come. */
+  planting?: Planting;
 }
 
 if (typeof document !== "undefined" && document.body?.dataset.scannerPage !== "true") {
@@ -1320,7 +1323,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     readingLinks: { files, nodesById, bundledMarkdown },
     referencesFor: link => references.forLink(link, pathReference),
     lay: floor => layFloor(floor),
-    stepsBack: () => insideOf() !== undefined || roomsLead(),
+    stepsBack: () => scene?.on ? false : insideOf() !== undefined || roomsLead(),
     onOpenReference: line => openReference(line),
     onReadTarget: (target, fragment) => {
       openInspection(target);
@@ -2036,8 +2039,21 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     cleanups.push(() => addFolderLot.dispose());
   }
   /** The way between the board and the insides of its buildings: the plan in 2D and the room in 3D (views/passageStage.ts). */
+  let scene: InExplorer | null = null;
+  /** While the scene has the 2D map laid out for a file one is on the way to. */
+  let leadsDown = false;
+  /** Whether one stands out on the light board in the scene. */
+  let outdoors = false;
+  /** The subject the scene has last been led to, or was asked to pass over: drawing anew leads nobody back there. */
+  let ledTo: string | undefined;
+  /** Brings a file or a folder to the eye in the one scene, where that is what one sees; says whether it did. */
+  const seenInScene = (path: string): boolean => {
+    if (!scene?.on || scene.flat) return false;
+    ledTo = nodesById.has(path) ? path : state.selectedNode?.id;
+    return scene.goTo(path);
+  };
   const passage = createPassage({
-    board: worldMapView, plan: localView, room: forceGraphView, building: insideOf,
+    board: worldMapView, plan: localView, room: forceGraphView, building: () => scene?.on ? undefined : insideOf(),
     shown: () => state.view !== "map" ? null : state.perspective === "3d" ? "room" : "plan",
     show: what => {
       if (what === "inside") { changePerspective(state.perspective, state.selectedNode); return; }
@@ -2052,7 +2068,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const building = thingHolding(file), stands = building === undefined || building === insideOf() ? undefined : document.querySelector(`#view-world .w-piece[data-piece="${CSS.escape(building)}"]`)?.getBoundingClientRect();
       return stands?.width ? { x: stands.x + stands.width / 2, y: stands.y + stands.height / 2 } : null;
     },
-    rooms: () => threeDOffered() && !roomsAreSlow,
+    rooms: () => !scene?.on && threeDOffered() && !roomsAreSlow,
     roomReady: () => {
       if (state.view === "map" && state.perspective === "2d") makeRoom("", true);
       return Boolean(roomAhead?.ready && roomAhead.of === "");
@@ -2077,6 +2093,51 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
   });
   cleanups.push(() => passage.dispose());
+  // The one scene, beside the views there are: it has the page's own 2D map as the last thing that opens.
+  scene = graphData.nodes.length === 0 ? null : sceneInExplorer({
+    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, ...(bundle.scene ? { ready: bundle.scene.file } : {}), ...(mountOptions.planting ? { planting: mountOptions.planting } : {}), places: requireElement("scene-crumbs"),
+    show: path => {
+      const node = nodesById.get(path);
+      if (!node) return;
+      leadsDown = true;
+      ledTo = path;
+      try {
+        state.selectedNode = node;
+        centredDirectory = null;
+        state.discovery = null;
+        state.view = "map";
+        state.perspective = "2d";
+        setActiveView("map", "2d");
+        localView.prepareArrival();
+        renderCurrentView("change");
+      } finally {
+        leadsDown = false;
+        // The map is laid out out of sight: the bars stay as light as what one sees meanwhile.
+        document.body.classList.toggle("world-active", outdoors);
+      }
+    },
+    subject: () => state.selectedNode?.id,
+    at: () => state.view === "world" ? null : state.selectedNode?.id ?? centredDirectory ?? insideOf() ?? "",
+    went: on => {
+      document.body.classList.toggle("scene-on", on);
+      ledTo = state.selectedNode?.id;
+      document.body.classList.remove("scene-flat");
+      forceGraphView.setActive(!on && state.view === "map" && state.perspective === "3d");
+      if (on) return;
+      document.body.classList.toggle("world-active", state.view === "world");
+      renderCurrentView("show");
+      // The board lies round the 2D map again, now that the map has its own size back.
+      if (state.view === "map" && state.perspective === "2d") requestAnimationFrame(() => requestAnimationFrame(() => localView.restand()));
+    },
+    // The page's bars are as light as what one sees, as they are on the World Map and in the maps there are.
+    outside: yes => { outdoors = yes; document.body.classList.toggle("world-active", yes); },
+    changed: () => persistExploration(),
+    front: live => {
+      document.body.classList.toggle("scene-flat", live);
+      if (live) { localView.show(); persistExploration(); }
+    }
+  });
+  cleanups.push(() => scene?.dispose());
   layFloor = floor => passage.layPlan(floor);
   layRoom = (floor, framed, side) => passage.layRoom(floor, framed, side);
 
@@ -2720,9 +2781,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       ? { includeLook: options, omitAbsent: false }
       : { includeLook: options.includeLook ?? true, omitAbsent: options.omitAbsent ?? false };
     const snapshotCode = packLink(pendingCompareFallback ? pendingCompareFallback(resolved) : pageLink(resolved));
-    const shareLink = isShareableLinkAvailable() ? mergeExplorerSearchParams(window.location.href, {
+    const link = isShareableLinkAvailable() ? mergeExplorerSearchParams(window.location.href, {
       s: snapshotCode, view: null, mode: null, layout: null, node: null, dir: null
-    }) : null;
+    }) : null, shareLink = link && (scene?.address(link, true) ?? link);
     return { snapshotCode, shareLink, absentNames: collectArrivalAbsentNames() };
   };
   const shareButton = iconButton("Share view", SHARE_ICON);
@@ -2777,6 +2838,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const appearanceTrigger = document.getElementById("frame-appearance-btn");
   const actionsUtilsEl = document.getElementById("frame-actions-utils") ?? requireElement("search-bar");
   const frameHeaderEl = document.getElementById("frame-header") ?? requireElement("search-bar");
+  if (scene) {
+    const { button } = scene;
+    actionsUtilsEl.insertBefore(button, appearanceTrigger?.parentElement === actionsUtilsEl ? appearanceTrigger : null);
+    // Whoever was in it last, or came by a link to it, is in it once the page has drawn what it opened with.
+    if (scene.asked) setTimeout(() => scene?.turn(true), mountOptions.planting?.begin ? 0 : 300);
+  }
   if (appearanceTrigger && appearanceTrigger.parentElement === actionsUtilsEl) {
     actionsUtilsEl.insertBefore(shareButton, appearanceTrigger);
   } else {
@@ -3654,7 +3721,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     if (item.kind === "folder") {
       closeInspection(false);
-      (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(item.path);
+      if (!seenInScene(item.path)) (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(item.path);
       persistExploration();
       return;
     }
@@ -3666,7 +3733,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const focusSymbol = item.kind === "row"
       ? (rowHeadingOf(item) ?? item.row)
       : item.kind === "internals" ? INTERNAL_SYMBOL : undefined;
-    if (state.perspective === "2d") localView.focusNode(node.id, shownMoment ? undefined : focusSymbol);
+    if (seenInScene(node.id)) { /* The scene goes there. */ }
+    else if (state.perspective === "2d") localView.focusNode(node.id, shownMoment ? undefined : focusSymbol);
     else forceGraphView.focusNode(node.id);
     persistExploration();
   }
@@ -3773,7 +3841,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (state.view !== "map") changePerspective(state.perspective);
       openRetainedDirectory(hit.directory);
       state.held = promote(state.held, { kind: "folder", path: hit.directory });
-      (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(hit.directory);
+      if (!seenInScene(hit.directory)) (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(hit.directory);
     } else {
       // From another view the Local Map opens on it; inside the map it becomes the subject and the view brings it to the eye.
       if (state.view !== "map") changePerspective(state.perspective, hit.node);
@@ -3787,7 +3855,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const promoted = state.held.things.find(entry => formatHeld(entry) === targetKey)
         ?? state.held.things.find(entry => !isReference(entry) && entry.kind === "file" && entry.path === hit.node.id);
       if (promoted) state.held = promote(state.held, promoted);
-      if (state.perspective === "2d") localView.focusNode(hit.node.id, hit.kind === "symbol" ? hit.symbol : undefined);
+      if (seenInScene(hit.node.id)) { /* The scene goes there. */ }
+      else if (state.perspective === "2d") localView.focusNode(hit.node.id, hit.kind === "symbol" ? hit.symbol : undefined);
       else forceGraphView.render();
     }
     state.destination = asked;
@@ -4182,6 +4251,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   /** Change representation around the map subject; the independently inspected evidence stays open. */
   function changePerspective(requested: LocalMapPerspective, target = state.selectedNode, hand?: HandTurn, back?: () => void): void {
+    if (scene?.on && requested === "3d") { scene.up(); return; }
     // What a hand has half turned goes on to where the button leads.
     if (!hand && target?.id === state.selectedNode?.id && passage.lead(requested === "3d" ? "room" : "plan")) return;
     passage.land();
@@ -5105,7 +5175,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     leavePath();
     if (state.view !== "map") changePerspective(state.perspective, node);
     else selectNode(node, { suppressDetailPanel: true });
-    if (state.perspective === "3d") forceGraphView.focusNode(node.id);
+    if (seenInScene(node.id)) { /* The scene goes there. */ }
+    else if (state.perspective === "3d") forceGraphView.focusNode(node.id);
     else localView.focusNode(node.id);
     persistExploration();
   }
@@ -5386,7 +5457,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.view !== "map" || state.selectedNode) changePerspective(state.perspective, null);
     else if (state.held !== previous) renderCurrentView();
     frame?.sync();
-    (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(directory);
+    if (!seenInScene(directory)) (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(directory);
     persistExploration();
   }
 
@@ -5692,7 +5763,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       node: null,
       dir: null
     });
-    const url = new URL(nextHref);
+    const url = new URL(scene?.address(nextHref, false) ?? nextHref);
     const newUrl = url.search ? `${url.pathname}${url.search}` : url.pathname;
     commitUrl(newUrl);
   }
@@ -5706,6 +5777,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     syncInspectionActions();
     schedulePersistNav();
     storyTeller?.look();
+    if (scene?.flat && !leadsDown && state.selectedNode) scene.at(state.selectedNode.id);
     try {
       writePageLink(pageLink());
       syncPoppedCommunitiesState();
@@ -5720,6 +5792,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    * its picture and resumes its search (the owner's choice, 2026-10-16).
    */
   function renderCurrentView(reason: "change" | "show" = "change"): void {
+    // In the one scene a file somebody chose, by a search or in a list, is gone to and not laid out at once.
+    if (scene?.on && !leadsDown && !scene.flat) {
+      if (state.view === "map" && state.selectedNode && state.selectedNode.id !== ledTo && seenInScene(state.selectedNode.id)) return;
+      if (state.view !== "sources") return;
+    }
     makeRoomSoon();
     // History and navigation can interrupt an animated perspective change.
     if (changingPerspective && (state.view !== "map" || state.perspective !== transitionDestination)) {

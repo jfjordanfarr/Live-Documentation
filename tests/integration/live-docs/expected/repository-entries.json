@@ -40,6 +40,21 @@
     "packages/explorer/src/client/scanner-entry.ts": [
       "declared"
     ],
+    "packages/explorer/src/client/scene/placer.ts": [
+      "declared"
+    ],
+    "packages/explorer/src/client/scene/scene-entry.ts": [
+      "declared"
+    ],
+    "packages/explorer/src/client/scene/skins.ts": [
+      "declared"
+    ],
+    "packages/explorer/src/client/scene/sound/strips.ts": [
+      "declared"
+    ],
+    "packages/explorer/src/client/scene/sound/tuner.ts": [
+      "declared"
+    ],
     "packages/explorer/src/client/styles.css": [
       "declared"
     ],
@@ -185,6 +200,9 @@
     ],
     "scripts/oracle/sql-sqlite.ts": [
       "command oracle:sqlite of package.json"
+    ],
+    "scripts/readme-films/readme-films.ts": [
+      "command readme:films of package.json"
     ],
     "scripts/real-repositories/real-repositories.ts": [
       "command proof:real-repositories of package.json"

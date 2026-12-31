@@ -8,6 +8,7 @@
  * @module pan-zoom
  */
 
+import { standsAtOnce } from "../../motion";
 import type { LocalViewRuntime } from "./runtime";
 import type { MapTransform } from "./types";
 import { CLOSEST_SCALE, UNMEASURED_FLOOR } from "./zoom-limits";
@@ -293,7 +294,7 @@ export function handleWheel(
     if (k === from.k) return;
     const x = event.clientX - rect.left, y = event.clientY - rect.top;
     const target = { x: x - (x - from.x) * k / from.k, y: y - (y - from.y) * k / from.k, k };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (standsAtOnce()) {
       stopCamera(runtime);
       runtime.mapTransform = target;
       onTransformChange();

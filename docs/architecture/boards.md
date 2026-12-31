@@ -38,6 +38,7 @@ A step names what it stands on and says one thing about it. It says nothing of t
 - **The subject** is a thing or a region of the board, a door of a thing (`gateway.POST api/payments`), a connection between two (`` `a` to `b` ``), or a file, a folder or a public name in the scan, spelt from the board's folder (`Gateway/Controllers/PaymentsController.cs#Post`).
 - **Where several wires join two things**, a call comes before a dependency, and what the scan found before what a person wrote. Name the door to choose.
 - **A step that stands on nothing any more** is kept, with its reason: the board's issues name it, `scan board` prints it, and the card says it. No other thing is shown in its place.
+- **When it was.** A fourth-level heading that is a date, `#### May 30, 2026`, puts the steps under it on that day. [The one scene](one-scene.md) goes to that day where a site carries its history. Elsewhere such a story is told on today's map.
 - **To propose a change,** copy the board, mark what is new `Proposed`, and tell a story on the copy. The board it came from stays as it was.
 
 [`story.ts`](../../packages/engine/src/live-docs/story.ts) finds the subjects, for the page and the command line alike; [World Map](world-map.md#shipped-view-and-interaction) says how a story is told on screen.
@@ -62,7 +63,7 @@ A workspace's board comes from `board` in `.live-documentation.config.json` unle
 
 ## Several scans, one graph
 
-`readEstateGraph` (`graphFiles.ts`) reads the scans named by a board (the workspace root if scanned, plus each piece's `From` folder when scanned alone), and `estateGraph.ts` merges them into one workspace-keyed graph. Cross-scan calls left unlinked inside a single scan match across pieces by opening rules: route calls against route doors, exact address matches, SQL schema/name declarations, and project references by name. Browser-script calls stay inside their own scan; server-side clients also match routes hosted by other scans. Nested scans are refused with a warning (the outer scan stands for them). A single root scan behaves identically to before.
+`readEstateGraph` (`graphFiles.ts`) reads the scans named by a board (the workspace root if scanned, plus each piece's `From` folder when scanned alone), and `estateGraph.ts` merges them into one workspace-keyed graph. Cross-scan calls left unlinked inside a single scan match across pieces by opening rules: route calls against route doors, exact address matches, SQL schema/name declarations, project references by name, and packages by name: an import such as `@shop/prices/tax`, or a line of a `package.json`, `Cargo.toml` or `pyproject.toml`, is joined to the one manifest of its kind in another folder that publishes that package (since 2026-12-31; what Node loads by its own names stays apart, and so does a name the importing folder publishes itself). Browser scripts' route calls stay inside their own scan; server-side clients also match routes hosted by other scans. Nested scans are refused with a warning (the outer scan stands for them). A single root scan behaves identically to before.
 
 ## Measured against
 

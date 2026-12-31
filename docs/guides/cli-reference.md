@@ -350,6 +350,7 @@ npx --no-install http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1  # or any s
 | `--ignore-case`, `--case-sensitive` | Repeat the case choice used with `--leave-out`. Without a choice, both ways of matching must keep a path. This includes exceptions such as `!docs/guide.md` |
 | `--board <file>` | Include this board (parsed and syntax-checked) and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
 | `--history <none\|all\|since <date>\|last <n>>` | History to include. A site includes all available history by default. A single file includes none by default |
+| `--scene` | Prepare [the one scene](visualizing-codebase.md#one-scene) of a site ahead of time, with every day of the history it carries and the sound of every change. Takes a minute or two for a long history. Without it the page places today's files itself |
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
 | `-p, --pretty` | Pretty-print exported JSON data |
 
@@ -360,6 +361,7 @@ With `--from-stored-form` alone, `pack` reads the scan plus any explicit `--boar
 - **Scans, links, and account.** A build lists every scan it carries with its number of files, and reads nothing (scan, board, document, or history) through a link that leads out of the workspace.
 - A workspace build gathers the full text of scanned Markdown documents and linked documents omitted solely by `exclude`. Use `bundleExclude` to trim extra documents. Both the path and symlink target must pass current ignore rules. The report counts skipped documents without naming them. Repeat `--leave-out` when packing. The scan stores counts, never the list. Where a count records list omissions and the list is missing, the packer limits documents to files in that scan. Packaging carries the saved scan intact. Rescan after changing the list.
 - **History.** A build refuses to export a history whose path table names files that are on disk and that the scan leaves out (even when they appeared only in an earlier step). The refusal gives the count, never the names. A supplied list also applies to names of deleted files in history. `scan history` does not take a leave-out list. Use `--history none` when sharing if those exclusions matter.
+- **A prepared scene (`--scene`).** Made from what the build carries. Where it carries a history, git is also asked when each change was made, in what words, and how many lines of which files it touched. Only files that the scan or the carried history names are named. A part of a history says nothing of the time before it.
 
 ### `live-documentation link`
 

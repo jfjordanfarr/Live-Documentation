@@ -207,6 +207,46 @@ describe("deriveEstateGraph", () => {
     expect(copies.unjoined).toBeUndefined();
   });
 
+  describe("a package one folder publishes, named by a file of another", () => {
+    const npm = (name: string, ...rest: Array<{ docPath: string; doc: LiveDoc }>): LiveDocGraph => scan(doc("package.json", { symbols: [symbol(name, "symbol-package", "package")] }), ...rest);
+    const line = (label: string) => ({ label, qualifiers: [] });
+    const imports = (...labels: string[]) => doc("src/app.ts", { dependencies: labels.map(line) });
+    const reached = (graph: ReturnType<typeof deriveEstateGraph>, file: string) => graph.files[file].edges.map(({ label, to }) => [label, to]);
+
+    it("is joined by an import, of the whole package or of a part, and by the manifest that asks for it", () => {
+      const app = scan(doc("package.json", { symbols: [symbol("app", "symbol-app", "package")], dependencies: [line("@shop/prices@^2.0.0"), line("left-pad@1.0.0")] }), imports("@shop/prices", "@shop/prices/tax", "@shop/other", "./@shop/prices"));
+      const both = deriveEstateGraph([{ folder: "App", graph: app }, { folder: "Prices", graph: npm("@shop/prices") }], location);
+      expect(reached(both, "App/src/app.ts")).toEqual([["@shop/prices", "Prices/package.json"], ["@shop/prices/tax", "Prices/package.json"], ["@shop/other", undefined], ["./@shop/prices", undefined]]);
+      expect(reached(both, "App/package.json")).toEqual([["@shop/prices@^2.0.0", "Prices/package.json"], ["left-pad@1.0.0", undefined]]);
+      expect(both.joined).toHaveLength(3);
+      expect(both.files["App/src/app.ts"].edges.filter(({ across }) => across)).toHaveLength(2);
+    });
+
+    it("is not what Node itself loads by that name, nor what a file in no script's language names", () => {
+      const both = deriveEstateGraph([{ folder: "App", graph: scan(imports("events", "node:events"), doc("app.py", { dependencies: [line("events")] })) }, { folder: "Events", graph: npm("events") }], location);
+      expect(both.joined).toBeUndefined();
+    });
+
+    it("is joined to none where two folders publish it, which is said, nor where the file's own folder holds a copy", () => {
+      const two = deriveEstateGraph([{ folder: "App", graph: scan(imports("prices")) }, { folder: "Old", graph: npm("prices") }, { folder: "New", graph: npm("prices") }], location);
+      expect(two.joined).toBeUndefined();
+      expect(two.unjoined).toEqual([{ file: "App/src/app.ts", label: "prices", candidates: ["New/package.json", "Old/package.json"] }]);
+      const copy = deriveEstateGraph([{ folder: "App", graph: scan(imports("prices"), doc("reading/prices/package.json", { symbols: [symbol("prices", "symbol-prices", "package")] })) }, { folder: "Prices", graph: npm("prices") }], location);
+      expect(copy.joined).toBeUndefined();
+      expect(copy.unjoined).toBeUndefined();
+    });
+
+    it("belongs to its own ecosystem, and Python's names are compared as Python does", () => {
+      const all = deriveEstateGraph([
+        { folder: "Rust", graph: scan(doc("Cargo.toml", { symbols: [symbol("tool", "symbol-tool", "package")], dependencies: [line("my-lib@1")] })) },
+        { folder: "Node", graph: npm("my-lib") },
+        { folder: "Python", graph: scan(doc("pyproject.toml", { symbols: [symbol("My_Lib", "symbol-lib", "package")] })) },
+        { folder: "Job", graph: scan(doc("pyproject.toml", { symbols: [symbol("job", "symbol-job", "package")], dependencies: [line("my-lib@>=2")] })) }
+      ], location);
+      expect(all.joined).toEqual([{ from: "Job/pyproject.toml", label: "my-lib@>=2", to: "Python/pyproject.toml", toSymbol: "symbol-lib" }]);
+    });
+  });
+
   describe("a kept name joins like to like: its line says the kind of opening it names (2026-12-04, the third milestone of Probes/service-proxies)", () => {
     const contract = (name: string, slug: string) => symbol(name, slug, "service-contract");
     // Another scan serving a catch-all, a three-segment and a one-segment route, a table, a procedure, and two contracts.
@@ -589,6 +629,7 @@ describe("the join's index of doors", () => {
     const contractsNamed = ["{urn:a}IOne", "{urn:a}ITwo", "{urn:b}IOne"];
     const addresses = ["net.tcp://one:1/a", "http://two/b"];
     const projects = ["Core", "core", "Shared.Lib", "Web"];
+    const packages = ["prices", "@shop/prices", "@shop/tax", "events"];
     return Array.from({ length: 3 + random(3) }, (_unused, at) => {
       const doors: SymbolBlock[] = Array.from({ length: 6 + random(10) }, (_each, index) => {
         const kind = pick(["route", "route", "table", "procedure", "service-contract", "address"]);
@@ -610,7 +651,9 @@ describe("the join's index of doors", () => {
         graph: scan(
           doc("Doors.cs", { symbols: doors }),
           doc("Names.cs", { dependencies: [...kept, ...(homeRoute ? [{ label: homeRoute.name, link: `./Doors.cs.md#${homeRoute.slug}`, qualifiers: ["contract"] }] : [])] }),
-          doc(`${pick(projects)}.csproj`, { symbols: [symbol(pick(projects), "symbol-project", pick(["library", "web"]))], dependencies: Array.from({ length: 3 }, () => ({ label: pick(projects), qualifiers: [] })) })
+          doc(`${pick(projects)}.csproj`, { symbols: [symbol(pick(projects), "symbol-project", pick(["library", "web"]))], dependencies: Array.from({ length: 3 }, () => ({ label: pick(projects), qualifiers: [] })) }),
+          doc("package.json", { symbols: [symbol(pick(packages), "symbol-package", "package")], dependencies: [{ label: `${pick(packages)}@^1.0.0`, qualifiers: [] }] }),
+          doc("names.ts", { dependencies: Array.from({ length: 3 }, () => ({ label: `${pick(packages)}${pick(["", "/part"])}`, qualifiers: [] })) })
         )
       };
     });

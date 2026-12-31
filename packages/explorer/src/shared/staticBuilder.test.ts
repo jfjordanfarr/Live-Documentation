@@ -154,3 +154,15 @@ it("preserves nestedRepositories in explorer-data.json when present and omits th
     const populatedData = JSON.parse(await fs.readFile(path.join(outputWithNested, "explorer-data.json"), "utf8")) as { nestedRepositories?: unknown };
     expect(populatedData.nestedRepositories).toEqual(nestedRepositories);
 });
+
+it("carries a scene that was prepared ahead, made from what the site carries, and leaves none of an earlier build behind", async () => {
+    const { root, output, assetsTemp } = await workspace();
+    const build = (prepareScene?: Parameters<typeof buildStaticExplorer>[0]["prepareScene"]): Promise<unknown> => buildStaticExplorer({ workspaceRoot: root, outputDir: output, prebuiltAssets: { outDir: assetsTemp, htmlTemplate: "" }, logger: quiet, ...(prepareScene ? { prepareScene } : {}) });
+    const said = async (): Promise<Record<string, unknown>> => JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as Record<string, unknown>;
+    await build(copy => Promise.resolve({ title: "Ahead", files: Object.keys(copy.graph.files) }));
+    expect((await said()).scene).toEqual({ file: "explorer-scene.json" });
+    expect(JSON.parse(await fs.readFile(path.join(output, "explorer-scene.json"), "utf8"))).toEqual({ title: "Ahead", files: [] });
+    await build();
+    expect(Object.hasOwn(await said(), "scene")).toBe(false);
+    await expect(fs.stat(path.join(output, "explorer-scene.json"))).rejects.toMatchObject({ code: "ENOENT" });
+});

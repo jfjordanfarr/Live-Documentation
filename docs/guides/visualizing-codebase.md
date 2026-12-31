@@ -1,6 +1,6 @@
 # Visualizing Your Codebase
 
-_Current as of 2026-12-19._
+_Current as of 2026-12-31._
 
 The Explorer is a self-contained static web page that renders your Live Doc graph. This guide covers its views, how to share an exploration, and how to publish or scan locally.
 
@@ -83,6 +83,19 @@ Files are kind-coloured spheres (hollow rings for unsupported files) with neutra
 
 Open **Key** at the bottom of the map. **Appearance** holds your palette. **Show** has five switches for Code, Tests, Assets, Docs and Unsupported files. They start on and apply in both 2D and 3D. Hiding documents leaves the **Documented** mark on the files they describe. Pinned or selected files can stay visible through a filter. Open **Layout tuning** to adjust spacing and movement.
 
+### One scene
+
+The button with a ball in a box, beside **Knowledge Center**, joins all of the above in one picture. You begin where you are. Going nearer is all there is to going in.
+
+- **Go in and out.** Turn the wheel over a building and you come through its wall into its room, through the skin of a folder, and at last into the 2D map of a file. Turn it the other way to go back out. Search for a file and the picture flies there. The names at the top left say where you are, and each leads back to its place. Press the button again to have the other views.
+- **Stay above the code.** Switch off **2D** to share or show the shape of things without going down to functions. Add `&above` to the address to open it so.
+- **The board says how it is.** On the ground before a building stand up to three numbers: what is missing, what was read only in part, and what no reader knows. Press one for the files. The roots beneath a building are the packages it uses; two buildings that use the same one meet there.
+- **Folders and Lines.** **Folders** lets every file go to where its connections alone would have it. **Lines** draws every tie between two files.
+- **See it grow.** Where a site carries a prepared history (`pack --scene`), a bar at the bottom holds its calendar. Press play, and choose how long the whole of it takes. What changed on a day lights up.
+- **Hear it grow.** Sound is off until you press **Sound** or the M key. Every file has a note of its own, and a change is heard as its files are struck. Outside a building you hear it through the wall. Two buildings that changed on one day sound together.
+- **Put another folder beside it.** In the scanning page, rest the pointer on free ground and press the four spots that appear. Choose a folder and read it. The new building stands where you put it, with the connections between the two drawn, and a saved copy keeps it there.
+- **Take a story.** A story of the board leads from place to place, and through time where its author dated its steps. You go at your own pace.
+
 ### Knowledge Center
 
 Reports the bundle's inventory, declared entry points, reachability walk (reached, test-only, unreachable), **Unsupported** files (no reader), **Partly read** / **Not read** files, disconnected groups, unreferenced symbols, related documentation, and downloads. **Reachable from** runs the same walk from any chosen file or directory. Counts reflect what the static graph knows, not proof that an unreferenced file is dead code.
@@ -141,6 +154,7 @@ Upload `out/map.html` as a pipeline artifact (add `--board board.md` to open on 
 | `explorer-data.json` | Graph index and admitted related Markdown |
 | `static/` | Scripts and stylesheets |
 | `explorer-history.fpk` | Selected commit history companion with embedded chunked shapes, symbol rows, and directory prose (when included) |
+| `explorer-scene.json` | The one scene prepared ahead, with its past and its sound (with `--scene`). Fetched only when somebody opens the scene |
 
 Copy `dist/explorer/` to GitHub Pages or any static host. Control bundle size with `bundleExclude` in `.live-documentation.config.json` and `--history none|all|since <date>|last <n>`. The page enforces a strict Content Security Policy and never makes external network requests.
 

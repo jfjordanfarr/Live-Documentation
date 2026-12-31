@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { detectChangedFiles, filesAgainstLastCommit } from "../live-docs/gitUtils";
 import { emptyGitConfigFile, historyGit, openGitRepository } from "../live-docs/history/git";
+import { changesOf } from "../live-docs/history/touched";
 import { gitIgnores, gitIgnoresCase } from "./gitIgnored";
 import { GIT_ENVIRONMENT, gitEnvironment, refusalOf, resolveGitExecutable, runGit, runGitSync, spawnGit, validateNearestGitEntry } from "./gitRunner";
 
@@ -155,6 +156,8 @@ describe("every start of git", () => {
       ["for-each-ref", "--format=%(objectname) %(*objectname)", "refs/tags"],
       ["read-tree", id],
       ["diff-tree", "-r", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0", id, "b".repeat(64)],
+      ["rev-list", "--reverse", "--no-merges", "HEAD"],
+      ["diff-tree", "--stdin", "-r", "--root", "--raw", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", "--format=%x01%cI%x02%s"],
       ["check-attr", "-z", "--stdin", "filter", "text", "eol", "working-tree-encoding", "ident"],
       ["-C", "x", "--version"]
     ];
@@ -200,6 +203,11 @@ describe("every start of git", () => {
       ["diff-tree", "-r", "--name-status", "HEAD~1", "HEAD"],
       ["diff-tree", "-r", "--name-status", id],
       ["diff-tree", "-p", id, id],
+      // Lines counted through a program that an attribute of the folder names.
+      ["diff-tree", "--stdin", "-r", "--numstat", "--no-ext-diff"],
+      ["diff-tree", "-r", "--numstat", "--no-textconv", id, id],
+      ["diff-tree", "--stdin", "-r", "HEAD"],
+      ["diff-tree", "--stdin", "-r", "--format=%G?"],
       ["cat-file", "blob", "HEAD:secret"],
       ["rev-parse", "--verify", "refs/heads/main"],
       // Paths git would read for their magic, and attributes that are not asked for.
@@ -275,6 +283,26 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
     reset();
 
     expect(await detectChangedFiles(root)).toEqual(new Set(["a.ts"]));
+    expect(ran()).toBe(false);
+  });
+
+  it("by an attribute that names a program to read a file through, when a scene asks how many lines each change touched", async () => {
+    const { folder, program, ran, reset } = planted();
+    const root = repository(folder);
+    writeFileSync(path.join(root, ".gitattributes"), "*.ts diff=planted\n");
+    git(root, "config", "diff.planted.textconv", program);
+    git(root, "config", "diff.planted.command", program);
+    edit(path.join(root, "a.ts"), "export const a = 2;\n");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "second");
+    reset();
+
+    // Plain git runs it when it is asked what a change says.
+    execFileSync("git", ["-C", root, "log", "-p", "--ext-diff"], { env: setupEnvironment });
+    expect(ran()).toBe(true);
+    reset();
+
+    expect((await changesOf(root)).changes.at(-1)).toMatchObject({ words: "second", changed: [["a.ts", 2]] });
     expect(ran()).toBe(false);
   });
 

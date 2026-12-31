@@ -7,6 +7,7 @@
 
 import type { ExplorerGraphPayload, ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
 import { isMissing } from "../../missing-files";
+import { standsAtOnce } from "../../motion";
 import { unsupportedReason } from "../../panels/sources-facts";
 import { disambiguateHopContexts } from "../../search/path-hops";
 import { askedByPins, getVisibleConnections, INTERNAL_SYMBOL, retainFile, type PinSet } from "../pin-state";
@@ -604,7 +605,7 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     (same ?? line?.querySelector<HTMLElement>(focus.key === null ? "button" : ".symbol-label") ?? line)?.focus({ preventScroll: true });
   }
 
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = standsAtOnce();
   const moveMs = reduced || !previousPose ? 0 : Math.max(0, state.tuning.localMap.moveMs);
   if (!previousPose || !moveMs) {
     for (const element of leaving) element.remove();

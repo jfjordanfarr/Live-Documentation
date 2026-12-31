@@ -1,9 +1,8 @@
-// Retakes the pictures the repository's README shows: one per language or framework, and the lead picture.
+// Took the still pictures that the repository's README showed until December 31, 2026: one per language or framework, and the lead picture.
 // From the repository root, on a built site (`npm run build`, `npm run e2e:bundles`), through the browser lane:
 //   node scripts/browser-lane.mjs --label readme -- npx tsx AI-Agent-Workspace/Gallery/readme/capture.mts [site] [part of a picture's name]
-// The first argument can be a folder or a serving address. The lead picture goes beside the public guides
-// so a package includes it without the workspace archive. Sample captures stay here. Inspect each image and
-// record what the README shows in the Gallery inventory.
+// The first argument can be a folder or a serving address. The pictures land here. The README's moving pictures
+// come from scripts/readme-films/readme-films.ts.
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 import http from "node:http";
@@ -102,8 +101,7 @@ for (const shot of shots) {
       scale: Number(new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a.toFixed(3))
     };
   });
-  const destination = shot.name === "card-at-reading-size" ? path.resolve(here, "../../../docs/guides") : here;
-  await page.locator("#view-map").screenshot({ path: path.join(destination, `${shot.name}.png`) });
+  await page.locator("#view-map").screenshot({ path: path.join(here, `${shot.name}.png`) });
   report.push({ name: shot.name, ...seen, errors });
   await context.close();
 }

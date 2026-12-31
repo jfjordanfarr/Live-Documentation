@@ -86,6 +86,7 @@
     "proof:windows:real-verdict": "tsx --tsconfig ./tsconfig.base.json scripts/windows-proof/real-verdict.ts",
     "contact:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/contact-sheet/contact-sheet.ts",
     "layout:lab": "tsx --tsconfig ./tsconfig.base.json scripts/layout-lab/lab.ts",
+    "readme:films": "tsx --tsconfig ./tsconfig.base.json scripts/readme-films/readme-films.ts",
     "motion:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/motion-sheet/motion-sheet.ts",
     "ci-check": "node ./scripts/safe-to-commit.mjs --skip-git-status",
     "ci:status": "node ./scripts/ci-status.mjs"

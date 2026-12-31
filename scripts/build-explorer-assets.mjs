@@ -17,7 +17,7 @@
  * `packages/explorer/package.json`'s `build` script right after `tsc` so `palette.js`,
  * `scannerBuilder.js`, and `cliBundle.js` are already compiled.
  */
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
@@ -112,9 +112,10 @@ function pruneMetafile(metafile) {
   return { inputs, outputs: {} };
 }
 
-async function bundleLayoutWorker() {
+/** A script that runs beside the page, as text: the page makes a worker of it. */
+async function bundleBeside(...entry) {
   const result = await build({
-    entryPoints: [path.join(clientRoot, "views", "localView", "layout-worker-entry.ts")],
+    entryPoints: [path.join(clientRoot, ...entry)],
     bundle: true,
     write: false,
     format: "iife",
@@ -128,7 +129,15 @@ async function bundleLayoutWorker() {
   return result.outputFiles[0].text;
 }
 
-async function bundleExplorerClient(layoutWorkerScript) {
+/** All scripts that run beside the page, by the names under which the client has them. */
+async function bundleAllBeside() {
+  const scripts = { LAYOUT_WORKER_SCRIPT: ["views", "localView", "layout-worker-entry.ts"], PLACER: ["scene", "placer.ts"], SKINS: ["scene", "skins.ts"], TUNER: ["scene", "sound", "tuner.ts"], STRIPS: ["scene", "sound", "strips.ts"] };
+  // The two large ones are packed, and unpacked when first asked for (`codeOf` in client/worker-block.ts): every copy of a map carries them.
+  const packed = new Set(["PLACER", "LAYOUT_WORKER_SCRIPT"]);
+  return Object.fromEntries(await Promise.all(Object.entries(scripts).map(async ([name, entry]) => { const text = await bundleBeside(...entry); return [name, JSON.stringify(packed.has(name) ? gzipSync(Buffer.from(text, "utf8"), { level: 9 }).toString("base64") : text)]; })));
+}
+
+async function bundleExplorerClient(beside) {
   const result = await build({
     entryPoints: [path.join(clientRoot, "index.ts")],
     bundle: true,
@@ -137,9 +146,7 @@ async function bundleExplorerClient(layoutWorkerScript) {
     format: "iife",
     sourcemap: false,
     minify: true,
-    define: {
-      LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
-    },
+    define: beside,
     platform: "browser",
     target: "es2022",
     tsconfig: clientTsconfig,
@@ -167,7 +174,9 @@ async function bundleScannerScript(entry, hasHtmlScriptEscapeHazard, options = {
     logLevel: "silent"
   });
   const rawScript = result.outputFiles[0].text;
-  const script = inlineInHtml ? rawScript.replace(/<\/(script)/giu, "<\\/$1") : rawScript;
+  // Where a page's script holds the beginning of an HTML comment, the parser may take the end of the script for its text.
+  // Written with an escape it is the same string, pattern or template to JavaScript.
+  const script = inlineInHtml ? rawScript.replace(/<\/(script)/giu, "<\\/$1").replace(/<!--/gu, "\\x3C!--") : rawScript;
   if (inlineInHtml && hasHtmlScriptEscapeHazard(script)) {
     throw new Error(`Bundled inline script "${entry}" contains an unsafe HTML5 script-escape sequence.`);
   }
@@ -192,7 +201,9 @@ async function buildInlinedScannerStylesheet(defaultPaletteCss) {
   if (trailing) parts.push(trailing);
 
   parts.push(await fs.readFile(path.join(clientRoot, "styles", "scanner.css"), "utf8"));
-  return parts.join("\n").replace(/<\/(style)/giu, "<\\/$1");
+  // Every rule as it was written, without its comments and its spaces: every copy of a map carries them.
+  const { code } = await transform(parts.join("\n"), { loader: "css", minifyWhitespace: true });
+  return code.replace(/<\/(style)/giu, "<\\/$1");
 }
 
 function extractExplorerBodyMarkup(templateHtml) {
@@ -242,10 +253,10 @@ export async function buildExplorerAssets(options = {}) {
   const { DEFAULT_PALETTE, PALETTES, paletteStylesheet, hasHtmlScriptEscapeHazard, BUNDLED_GRAMMAR_LANGUAGES } = loadCompiledHelpers();
   const defaultPaletteCss = paletteStylesheet(PALETTES[DEFAULT_PALETTE]);
 
-  const layoutWorkerScript = await bundleLayoutWorker();
+  const beside = await bundleAllBeside();
 
   const [explorerIndexJs, worker, grammars, scannerCss, templateHtml, rawClientStylesCss] = await Promise.all([
-    bundleExplorerClient(layoutWorkerScript),
+    bundleExplorerClient(beside),
     bundleScannerScript("scan-worker-entry.ts", hasHtmlScriptEscapeHazard),
     compressGrammars(BUNDLED_GRAMMAR_LANGUAGES),
     buildInlinedScannerStylesheet(defaultPaletteCss),
@@ -265,14 +276,14 @@ export async function buildExplorerAssets(options = {}) {
     bundleScannerScript("scanner-entry.ts", hasHtmlScriptEscapeHazard, {
       define: {
         SCAN_BLOCK_HASHES: JSON.stringify(blockHashes),
-        LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+        ...beside
       },
       inlineInHtml: true
     }),
     bundleScannerScript("scanner-entry.ts", hasHtmlScriptEscapeHazard, {
       define: {
         SCAN_BLOCK_HASHES: "{}",
-        LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+        ...beside
       },
       inlineInHtml: true
     })

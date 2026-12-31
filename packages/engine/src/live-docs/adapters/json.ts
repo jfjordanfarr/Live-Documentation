@@ -32,7 +32,7 @@ import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from ".
 import type { DeclaredEntry } from "../coreTypes";
 import { isToolingFile } from "../openings";
 import { jsonChildren, markProcess, nestingBeyondDepth, TREE_DEPTH } from "../processMark";
-import { compilerOptions } from "../tsConfig";
+import { sourceMapper } from "../tsConfig";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { keyPathOf, partsOfKey, shapeOfJson } from "./json.parts";
 import { ManifestDependencies, manifestContext, packageSymbols, stringOf, tableOf, type ManifestContext } from "./manifest";
@@ -70,7 +70,7 @@ async function analyzePackageManifest(parsed: unknown, context: ManifestContext)
  */
 async function declaredEntries(manifest: Record<string, unknown>, manifestAbsolute: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<DeclaredEntry[]> {
   const directory = path.dirname(manifestAbsolute);
-  const toSource = await sourceMapper(directory, workspaceRoot, fileIndex);
+  const toSource = await sourceMapper(directory, workspaceRoot, fileIndex, file => fileIndex.has(file));
   const declared = new Map<string, DeclaredEntry>();
   const declare = (entry: DeclaredEntry): void => {
     declared.set(`${entry.reason}\u0000${entry.file}\u0000${entry.name ?? ""}`, entry);
@@ -132,30 +132,50 @@ const MAIN_ENDINGS = ["", ".js", ".json", ".node"] as const;
  *   (`ERR_INVALID_PACKAGE_CONFIG`); so is one with a key that is an array index.
  * - The subpath `.` is `exports` itself when it is a string, a list, or conditions with no key beginning with `.`;
  *   else its `.` key. A manifest whose `exports` names no `.`, only patterns such as `./*`, has no file its name loads.
+ * - Any other subpath (`part`, as `./styles.css`) is the key of that name, else the pattern whose text before its one `*`
+ *   is the longest that fits, what the `*` stood for written in its place (`PACKAGE_IMPORTS_EXPORTS_RESOLVE`). Without
+ *   `exports` it is a path in the package's folder, tried as `main` is.
  * - A target is resolved by `exportTarget`; one that resolves to nothing, or that Node refuses, loads nothing.
  *
  * Until 2026-11-22 only `main` was read, as written. Held to Node's own resolver over every package of this
  * repository's `node_modules` (`tests/integration/live-docs/package-modules.oracle.test.ts`) and over made shapes no
  * installed package holds (`json.exports.test.ts`, the independent review's shapes among them).
  */
-export function packageModules(manifest: Record<string, unknown>): string[][] {
+export function packageModules(manifest: Record<string, unknown>, part = "."): string[][] {
   const exported = manifest.exports;
   if (exported === undefined || exported === null) {
+    if (part !== ".") return [[...MAIN_ENDINGS.map((ending) => `${part}${ending}`), ...MAIN_ENDINGS.slice(1).map((ending) => `${part}/index${ending}`)]];
     const main = typeof manifest.main === "string" && manifest.main !== "" ? manifest.main.replace(/\/+$/u, "") : undefined;
     const fromMain = main === undefined ? [] : [...MAIN_ENDINGS.map((ending) => `${main}${ending}`), ...MAIN_ENDINGS.slice(1).map((ending) => `${main}/index${ending}`)];
     return [[...fromMain, ...MAIN_ENDINGS.slice(1).map((ending) => `./index${ending}`)]];
   }
-  let dot: unknown = exported;
+  let dot: unknown = part === "." ? exported : undefined;
+  let star = "";
   if (typeof exported === "object" && !Array.isArray(exported)) {
     const keys = Object.keys(exported);
     const subpaths = keys.filter((key) => key.startsWith("."));
     if (subpaths.length > 0 && subpaths.length < keys.length) return [];
     if (keys.some((key) => /^\d+$/u.test(key))) return [];
-    if (subpaths.length > 0) dot = (exported as Record<string, unknown>)["."];
+    if (subpaths.length > 0) {
+      const own = !part.includes("*") && !part.endsWith("/") && Object.hasOwn(exported, part) ? part : patternFor(part, subpaths);
+      dot = own === undefined ? undefined : (exported as Record<string, unknown>)[own];
+      if (own !== undefined && own !== part) star = part.slice(own.indexOf("*"), part.length - (own.length - own.indexOf("*") - 1));
+    }
   }
   if (dot === undefined) return [];
   const targets = NODE_CONDITIONS.map((conditions) => exportTarget(dot, conditions)).filter((target): target is string => typeof target === "string");
-  return Array.from(new Set(targets), (target) => [target]);
+  return Array.from(new Set(targets), (target) => [star ? target.replaceAll("*", () => star) : target]);
+}
+
+/** The pattern among a manifest's subpaths that a part fits, the one with the most text before its `*`, then the longest (Node's `PATTERN_KEY_COMPARE`). */
+function patternFor(part: string, subpaths: readonly string[]): string | undefined {
+  const fits = subpaths.filter((key) => {
+    const at = key.indexOf("*");
+    if (at < 0 || at !== key.lastIndexOf("*")) return false;
+    const before = key.slice(0, at), after = key.slice(at + 1);
+    return part !== before && part.startsWith(before) && part.length >= key.length && part.endsWith(after);
+  });
+  return fits.sort((a, b) => b.indexOf("*") - a.indexOf("*") || b.length - a.length)[0];
 }
 
 /** A target Node refuses (`ERR_INVALID_PACKAGE_TARGET`), as distinct from one that is not exported (`null`). */
@@ -381,41 +401,6 @@ function shellCommands(line: string): ShellWord[][] {
   }
   endCommand();
   return commands;
-}
-
-/** Maps a path a manifest names, relative to the manifest, to the workspace source file it stands for, through the tsconfig beside the manifest. */
-async function sourceMapper(directory: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<(candidate: string) => string | undefined> {
-  const options = await compilerOptions(directory, workspaceRoot, fileIndex);
-  const inIndex = (absolute: string): string | undefined => {
-    const relative = normalizeWorkspacePath(path.relative(workspaceRoot, absolute));
-    return fileIndex.has(relative) ? relative : undefined;
-  };
-  return (candidate: string): string | undefined => {
-    const normalized = candidate.replace(/\\/gu, "/");
-    if (normalized.includes("node_modules/")) return undefined;
-    const absolute = path.resolve(directory, normalized);
-    const direct = inIndex(absolute);
-    if (direct) return direct;
-    if (!options?.outDir) return undefined;
-    const relative = path.relative(options.outDir, absolute);
-    if (relative.startsWith("..") || path.isAbsolute(relative)) return undefined;
-    for (const root of options.rootDir ? [options.rootDir] : [directory, path.join(directory, "src")]) {
-      const built = path.join(root, relative);
-      for (const source of sourcesOf(built)) {
-        const found = inIndex(source);
-        if (found) return found;
-      }
-    }
-    return undefined;
-  };
-}
-
-/** The source files a built file may compile from, the file itself first. */
-function sourcesOf(built: string): string[] {
-  const extension = path.extname(built).toLowerCase();
-  const base = built.slice(0, built.length - extension.length);
-  const sources: Record<string, string[]> = { ".js": [".ts", ".tsx"], ".mjs": [".mts"], ".cjs": [".cts"], ".jsx": [".tsx"] };
-  return [built, ...(sources[extension] ?? []).map((candidate) => `${base}${candidate}`)];
 }
 
 // ============================================================================

@@ -24,6 +24,7 @@ import type {
   ReExportedSymbolInfo
 } from "./coreTypes";
 import { displayDependencyKey, getNodeLocation } from "./coreUtils";
+import { resolveNodePackage } from "./nodePackages";
 import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
 import { resolveConfiguredModule } from "./tsConfig";
 import { typeScriptBeyondDepth } from "./typeScriptDepth";
@@ -341,7 +342,7 @@ function mergeSymbolTargets(
 // Dependency Resolution
 // ============================================================================
 
-/** Link relative imports by filename and bare imports through the project's compiler options. */
+/** Link relative imports by filename, and others through the project's compiler options or as a package of the same workspace. */
 export async function resolveDependency(
   specifier: string,
   fromFile: string,
@@ -349,10 +350,13 @@ export async function resolveDependency(
   files?: ListedFiles & SourceReads,
   mode?: ts.ResolutionMode
 ): Promise<string | undefined> {
-  if (!specifier.startsWith(".")) {
-    return resolveConfiguredModule(specifier, fromFile, workspaceRoot, files, mode);
+  // What a bundler is told after a `?` says how it hands the file over (`./clock.html?raw`), not which file.
+  const query = /\?[^?/]*$/u.exec(specifier), asked = query ? specifier.slice(0, query.index) : specifier;
+  if (!asked.startsWith(".")) {
+    return await resolveConfiguredModule(asked, fromFile, workspaceRoot, files, mode)
+      ?? resolveNodePackage(asked, fromFile, workspaceRoot, files, mode);
   }
-  const resolved = resolveWithExtensions(path.resolve(path.dirname(fromFile), specifier), files);
+  const resolved = resolveWithExtensions(path.resolve(path.dirname(fromFile), asked), files);
   return resolved ? normalizeWorkspacePath(path.relative(workspaceRoot, resolved)) : undefined;
 }
 
@@ -365,7 +369,8 @@ function candidatePathsFor(basePath: string): string[] {
     const stem = basePath.slice(0, basePath.length - explicitExt.length);
     attempts.push(basePath, ...(TYPESCRIPT_SOURCES_FOR[explicitExt] ?? []).map((ext) => `${stem}${ext}`));
   } else {
-    // Anything else is a whole file name: "./csharp.dependencies" is csharp.dependencies.ts, not csharp.ts.
+    // Anything else is a whole file name: "./index.css" is that file, and "./csharp.dependencies" is csharp.dependencies.ts, not csharp.ts.
+    if (explicitExt) attempts.push(basePath);
     for (const ext of MODULE_RESOLUTION_EXTENSIONS) {
       attempts.push(`${basePath}${ext}`);
     }

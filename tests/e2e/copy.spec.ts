@@ -212,7 +212,7 @@ test("on the estate's World Map, Ctrl+C on a thing copies its folder, and on a r
 test("Ctrl+C on the board book, the repository and the scanner download copies the path, root and full address", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/?view=world");
-  const book = page.getByRole("button", { name: "Read Browser scanner" });
+  const book = page.getByRole("button", { name: "Read Live Documentation" });
   await book.hover();
   await page.keyboard.press("Control+C");
   expect(await clipboard(page)).toBe("board.md");

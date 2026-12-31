@@ -10,6 +10,8 @@ The Explorer renders a full-bleed single-frame shell inside `#main` (`packages/e
 2. **Local Map** (`view = "map"`): file- and symbol-level exploration in **2D** or **3D**, with shared pins, subject, path, filters, and history. Reached by entering a World Map building, pressing a directory/file crumb, or searching.
 3. **Knowledge Center** (`#view-sources`, toggled via `#knowledge-center-btn` carrying `#stats-line` visibly in the top bar): press-only overlay keeping the active map mounted at identical size underneath (modal sheet at `<= 760 px` or short height). Leads with unified eight-reason **Reading Stops** (`stopsOf(graph)`), followed by Blank Copy (on hosted pages), bundle totals, entry points, reachability walk, disconnected groups, unreferenced symbols, related Markdown tree, and JSON/Markdown/ZIP exports.
 
+The button with a ball in a box, in the right part of the top bar, lays [the one scene](one-scene.md) over the World Map and the 3D map and borrows the 2D map for its last step. Pressed again it gives everything back as it was. It is asked for by `?scene`, which stands beside `?s=` in an address and is not part of it.
+
 **Landing resolution (`client/bootstrap/landing.ts`, `entry-heuristics.ts`):**
 - An explicit URL state (`?s=`, `#s=` or `?view=`) takes precedence over everything.
 - The hosted Explorer otherwise restores its remembered place when the targets still exist in the bundle. A standalone scanner, saved workbench or read-only HTML file opens fresh without reading or writing that place.

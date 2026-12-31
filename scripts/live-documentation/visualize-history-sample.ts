@@ -26,10 +26,12 @@ import { withExplorerAssets, type ExplorerAssets } from "@live-documentation/exp
 import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticBuilder";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 
+import { boardOf } from "../../packages/explorer/src/client/scene/one-folder";
 import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { computeHistory } from "../../packages/generator/src/history/computeHistory";
 import { buildRepository, COLLISION_CONFIG, COLLISION_SCRIPT, GROWTH_CONFIG, GROWTH_SCRIPT, SCRIPT, SCRIPTED_CONFIG, VEIL_CONFIG, veilScript, type ScriptedCommit } from "../../tests/integration/live-docs/scripted-repository";
 import { optionValue, runCommand, UsageError } from "./cli";
+import { buildScene } from "./sceneBuild";
 
 interface CliOptions {
     help: boolean;
@@ -99,6 +101,8 @@ interface SampleOutput {
     dir: string;
     history: Parameters<typeof buildStaticExplorer>[0]["history"];
     label: string;
+    /** Whether its one scene is prepared ahead, with every day and the sound of every change. */
+    scene?: true;
 }
 
 /** Builds a script's repository in a temporary folder, computes its history and writes the bundles asked for. */
@@ -120,7 +124,7 @@ async function buildSample(
         await generateLiveDocs({ workspaceRoot: repository, config, logger: quiet });
         const logger = { log: () => undefined, error: (message: string) => console.error(message) };
         for (const output of outputs) {
-            const built = await buildStaticExplorer({ workspaceRoot: repository, outputDir: path.resolve(output.dir), config, history: output.history, prebuiltAssets, logger });
+            const built = await buildStaticExplorer({ workspaceRoot: repository, outputDir: path.resolve(output.dir), config, history: output.history, prebuiltAssets, logger, ...(output.scene ? { prepareScene: async copy => buildScene({ graph: copy.graph, board: boardOf("history"), history: await copy.history!.read(), git: repository }) } : {}) });
             console.log(`Built ${output.label}: ${commits.length} commits, ${run.head.commits - 1} steps, ${built.stats.historyCommits ?? 0} carried, ${built.stats.fileCount} files today, at ${path.resolve(output.dir)}`);
         }
     } finally {
@@ -135,7 +139,7 @@ async function main(): Promise<void> {
         return;
     }
     const jobs = Math.max(1, Math.min(4, Math.floor(os.cpus().length / 4)));
-    const outputs: SampleOutput[] = [{ dir: options.outputDir, history: { rule: "all" }, label: "the scripted repository" }];
+    const outputs: SampleOutput[] = [{ dir: options.outputDir, history: { rule: "all" }, label: "the scripted repository", scene: true }];
     if (options.windowOutputDir) outputs.push({ dir: options.windowOutputDir, history: { rule: "last", count: options.window }, label: `its window of the last ${options.window}` });
     await withExplorerAssets(async (assets) => {
         const tasks: Array<Promise<void>> = [

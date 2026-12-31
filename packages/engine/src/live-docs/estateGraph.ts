@@ -7,8 +7,9 @@
  * those graphs into one, keyed by each file's path from the estate's root, and
  * then does what no single scan could: it matches what a file names under a
  * basis, a route, an address or a database object, and what a manifest names
- * as a project, against the doors and projects the other scans publish, and
- * links the edge there, keeping its basis. A scan is never changed by it; what
+ * as a project, or a file imports by a package's name, against the doors,
+ * projects and packages the other scans publish, and links the edge there,
+ * keeping its basis. A scan is never changed by it; what
  * it adds is only ever a link from one scan into another, and a name no scan
  * serves stays as it was, a ghost. Nothing here reads the file system.
  *
@@ -46,7 +47,7 @@ import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig"
 import { doorLandedOn, symbolDoors } from "./board";
 import { symbolName } from "./document";
 import { type EdgeBasis, type GraphEdge, graphFilesByPath, type LiveDocGraph, type StoredReference } from "./graph";
-import { ADDRESS_KIND, ASSEMBLY_REFERENCE_REASON, DATABASE_OBJECT_KIND, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName, type RoutePattern, type SqlObjectName } from "./openings";
+import { ADDRESS_KIND, ASSEMBLY_REFERENCE_REASON, DATABASE_OBJECT_KIND, PACKAGE_KIND, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName, type RoutePattern, type SqlObjectName } from "./openings";
 
 // ============================================================================
 // The model
@@ -96,6 +97,29 @@ export interface EstateJoin {
 
 /** A file of the browser's languages, whose route calls are its own site's. */
 const BROWSER_SCRIPT = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
+
+/** The manifests whose packages other scans may name, and the import of a file that names one of them. */
+const PACKAGE_JSON = "package.json";
+const PACKAGE_MANIFESTS: ReadonlySet<string> = new Set([PACKAGE_JSON, "Cargo.toml", "pyproject.toml"]);
+/** What Node loads for these names is its own, whatever package is called the same. */
+const NODE_MODULES: ReadonlySet<string> = new Set("assert async_hooks buffer child_process cluster console constants crypto dgram diagnostics_channel dns domain events fs http http2 https inspector module net os path perf_hooks process punycode querystring readline repl stream string_decoder sys timers tls trace_events tty url util v8 vm wasi worker_threads zlib".split(" "));
+
+/** A package's name as its ecosystem compares it: Python takes `My_Lib` and `my-lib` for one. */
+const packageKey = (manifest: string, name: string): string => `${manifest}\u0000${manifest === "pyproject.toml" ? name.toLowerCase().replace(/[-_.]+/gu, "-") : name}`;
+
+/**
+ * The package a line without a link names, and the manifest that publishes such a one: `name@version` in a manifest
+ * asks for another manifest of its own kind, and an import in a script for the `package.json` of what it begins with.
+ */
+function packageAsked(file: string, label: string): string | undefined {
+  const own = file.slice(file.lastIndexOf("/") + 1);
+  if (PACKAGE_MANIFESTS.has(own)) {
+    const name = /^@?[^@\s]+/u.exec(label)?.[0];
+    return name ? packageKey(own, name) : undefined;
+  }
+  const name = BROWSER_SCRIPT.test(file) ? /^(?:@[^/\\:\s]+\/)?[^./\\:@#\s][^/\\:\s]*/u.exec(label)?.[0] : undefined;
+  return name && !NODE_MODULES.has(name) ? packageKey(PACKAGE_JSON, name) : undefined;
+}
 
 /** A name a file of one scan keeps, that two or more files of the other scans serve, and so joined to none. */
 export interface EstateUnjoined {
@@ -256,6 +280,8 @@ export interface CrossScanIndex {
   routesFor(call: RoutePattern): readonly CrossScanTarget[];
   /** Projects called this, or whose file is, without regard to case. */
   projectsNamed(label: string): readonly CrossScanTarget[];
+  /** Packages that answer what a file asks for ({@link packageAsked}). */
+  packagesNamed(key: string): readonly CrossScanTarget[];
 }
 
 /** A place in the tree of served routes: what follows by a written segment or a parameter, and the routes that end or open out here. */
@@ -286,7 +312,9 @@ export function landingKey(dep: { label: string; from?: string; to?: string; toS
 export function indexCrossScanTargets(files: Iterable<CrossScanFileLike>, scanOf: ReadonlyMap<string, number>, withoutIndex = false): CrossScanIndex {
   const doors: CrossScanTarget[] = [];
   const projects: CrossScanTarget[] = [];
+  const packages: CrossScanTarget[] = [];
   for (const file of files) {
+    const manifest = file.codePath.slice(file.codePath.lastIndexOf("/") + 1);
     const scan = scanOf.get(file.codePath)!;
     for (const symbol of file.symbols) {
       const slug = symbol.slug ? { slug: symbol.slug } : {};
@@ -295,11 +323,13 @@ export function indexCrossScanTargets(files: Iterable<CrossScanFileLike>, scanOf
       }
       if (PROJECT_KINDS.has(symbol.kind)) {
         projects.push({ scan, file: file.codePath, name: symbolName(symbol), kind: symbol.kind, ...slug });
+      } else if (symbol.kind === PACKAGE_KIND && PACKAGE_MANIFESTS.has(manifest)) {
+        packages.push({ scan, file: file.codePath, name: packageKey(manifest, symbolName(symbol)), kind: symbol.kind, ...slug });
       }
     }
   }
   if (withoutIndex) {
-    return { doors, projects, doorsNamed: () => doors, sqlObjectsNamed: () => doors, routesFor: () => doors, projectsNamed: () => projects };
+    return { doors, projects, doorsNamed: () => doors, sqlObjectsNamed: () => doors, routesFor: () => doors, projectsNamed: () => projects, packagesNamed: () => packages };
   }
 
   // Where each stands among its own, so that what several lists give together comes back in the order indexed.
@@ -354,6 +384,8 @@ export function indexCrossScanTargets(files: Iterable<CrossScanFileLike>, scanOf
     listed(projectsByName, name, project);
     if (file !== name) listed(projectsByName, file, project);
   }
+  const packagesByName = new Map<string, CrossScanTarget[]>();
+  for (const each of packages) listed(packagesByName, each.name, each);
 
   return {
     doors,
@@ -380,7 +412,8 @@ export function indexCrossScanTargets(files: Iterable<CrossScanFileLike>, scanOf
       }
       return together(...found);
     },
-    projectsNamed: (label) => projectsByName.get(label.toLowerCase()) ?? []
+    projectsNamed: (label) => projectsByName.get(label.toLowerCase()) ?? [],
+    packagesNamed: (key) => packagesByName.get(key) ?? []
   };
 }
 
@@ -404,8 +437,16 @@ export function matchCrossScanTargets(
     return candidates;
   };
   if (dep.basis === undefined) {
-    if (!dotnetProject || dep.isLinked) {
+    if (dep.isLinked) {
       return none;
+    }
+    if (!dotnetProject) {
+      // The same rule of one creator for a package: joined where no manifest of its own scan publishes that name (one
+      // that does and was not linked is a copy kept for reading) and exactly one manifest of the other scans does.
+      const asked = packageAsked(file.codePath, dep.label);
+      const published = asked === undefined ? [] : among(index.packagesNamed(asked)).filter((each) => each.name === asked);
+      if (published.some((each) => each.scan === scan)) return none;
+      return new Set(published.map((each) => each.file)).size <= 1 ? { targets: [...published], several: [] } : { targets: [], several: [...published] };
     }
     // A project or assembly a .NET project file names by name (a project reference whose file is not in its scan, an
     // assembly reference no project of its scan builds) keeps the readers' rule of one creator: joined across scans
@@ -576,7 +617,7 @@ export function deriveEstateGraph(scans: readonly EstateScan[], config: Pick<Liv
     const scan = scanOf.get(file.codePath)!;
     // Only .NET project manifests (`library`, `program`, `web`) resolve bare project/assembly names against `.NET`
     // projects in other scans; package manifests of other ecosystems (`package.json`, `Cargo.toml`, `pyproject.toml`)
-    // never link across ecosystems to a `.csproj`.
+    // link to their own kind and never to a `.csproj`.
     const dotnetProject = file.symbols.some((symbol) => PROJECT_KINDS.has(symbol.kind));
     const landed = new Set(file.edges.map(edge => landingKey(edge)));
     const additions: GraphEdge[] = [];
