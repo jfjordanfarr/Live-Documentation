@@ -15,7 +15,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { formatNestedRepoStatus, NESTED_REPO_GLYPH_PATHS, nestedRepoGlyphMarkup, type NestedRepository } from "../../nested-repos";
 import { activePalette, mix, rgba, whenPaletteChanges, type WorldForm } from "../../palette";
-import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, FROM_ABOVE_ICON, iconButton, MORE_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "../../panels/icon-button";
+import { APPEARANCE_ICON, CLOSE_ICON, CONNECTIONS_ICON, FROM_ABOVE_ICON, iconButton, MOON_ICON, MORE_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "../../panels/icon-button";
 import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
@@ -754,7 +754,8 @@ const TOOLS: BoardToolSpec[][] = [
   // resting connections are hidden or drawn; hovering, focusing, or pinning reveals direct connections interactively.
   [
     { act: "connections", label: "Show connections", toggle: true, words: CONNECTIONS_ON_WORDS, drawing: CONNECTIONS_ICON },
-    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' }
+    { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' },
+    { act: "sky", label: "Dark board", key: "D", toggle: true, drawing: MOON_ICON }
   ],
   [
     { act: "appearance", label: "Appearance", drawing: APPEARANCE_ICON },
@@ -6637,6 +6638,7 @@ export class WorldMapController {
         tilt: () => { this.frameToken++; this.beforePinView = null; void this.topDown(); },
         connections: () => this.setConnections(!this.showConnections),
         under: () => this.setUnder(!this.under),
+        sky: () => this.setTheme(this.theme === "dark" ? "light" : "dark"),
         snap: () => this.setSnap(!this.snap),
         fit: () => { this.frameToken++; this.beforePinView = null; this.fit(); },
         reset: () => { this.frameToken++; this.beforePinView = null; this.resetLayout(); },
@@ -7091,7 +7093,7 @@ export class WorldMapController {
    */
   private syncButtons(): void {
     const resetStands = this.beforeReset !== null;
-    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under]] as Array<[string, boolean]>) {
+    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under], ["sky", this.theme === "dark"]] as Array<[string, boolean]>) {
       this.button(act)?.setAttribute("aria-pressed", String(on));
     }
     for (const [act, on] of [["snap", this.snap], ["reset", resetStands]] as Array<[string, boolean]>) {

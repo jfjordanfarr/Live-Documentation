@@ -521,14 +521,14 @@ test.describe("World Map", () => {
       text: (button.textContent ?? "").trim(), name: button.getAttribute("aria-label"), title: button.getAttribute("title"),
       pressed: button.getAttribute("aria-pressed"), drawn: !!button.querySelector("svg")
     })));
-    expect(tools).toHaveLength(8);
+    expect(tools).toHaveLength(9);
     for (const tool of tools) {
       expect(tool.text, `${tool.name} shows no words of ours`).toBe("");
       expect(tool.drawn).toBe(true);
       expect(tool.name).toBeTruthy();
     }
     expect(tools.filter((tool) => /\([A-Z]\)$/u.test(tool.title ?? "")).map((tool) => tool.title)).toEqual(
-      ["Fit (F)", "Turn left (Q)", "Turn right (E)", "Look straight down (T)", "Built on (U)"]);
+      ["Fit (F)", "Turn left (Q)", "Turn right (E)", "Look straight down (T)", "Built on (U)", "Dark board (D)"]);
     // Show connections (updated 2026-12-18): one dedicated icon toggle shared across World Map, 3D, and 2D (Off by default on World Map).
     expect(tools.filter((tool) => tool.name === "Show connections").map((tool) => [tool.name, tool.pressed, /hidden on this board/u.test(tool.title ?? "") || /^Show connections: /u.test(tool.title ?? "")]))
       .toEqual([["Show connections", "false", true]]);
@@ -536,11 +536,11 @@ test.describe("World Map", () => {
     await expect(down).toHaveAttribute("aria-pressed", "false");
     await down.click();
     await expect(down).toHaveAttribute("aria-pressed", "true");
-    // Dark board lives inside Appearance (#frame-key-appearance); D/G/R shortcuts stay direct, and More holds Snap, Reset layout, and Save board.
+    // The moon stands on the bar itself: folded into Appearance, from December 18 to 31, 2026, the owner spent "a rather excessive amount of time" looking for it.
+    const moon = page.locator("#view-world .world-tools").getByRole("button", { name: "Dark board", exact: true });
+    await expect(moon).toHaveAttribute("aria-pressed", "false");
     await page.keyboard.press("d");
-    await page.locator("#view-world .world-tools").getByRole("button", { name: "Appearance", exact: true }).click();
-    await expect(page.getByRole("switch", { name: "Dark board", exact: true })).toHaveAttribute("aria-checked", "true");
-    await page.keyboard.press("Escape");
+    await expect(moon).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "More board options", exact: true }).click();
     await expect(page.locator("#world-more-menu [role^='menuitem']")).toHaveCount(3);
     await expect(page.locator("#world-more-menu").getByText("Dark board")).toHaveCount(0);
@@ -767,7 +767,7 @@ test.describe("World Map", () => {
   test("the toolbar is one Tab stop, and the arrows, Home and End move between its tools", async ({ page }) => {
     await openWorldMap(page);
     const names = await page.locator("#view-world .world-tools button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-    expect(names).toHaveLength(8);
+    expect(names).toHaveLength(9);
     const focused = (): Promise<string | null> => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null);
     const stops = await page.locator("#view-world .world-tools button[tabindex='0']").count();
     expect(stops, "one tool is the toolbar's stop").toBe(1);
@@ -779,11 +779,11 @@ test.describe("World Map", () => {
     await page.keyboard.press("ArrowRight");
     expect(await focused()).toBe(names[1]);
     await page.keyboard.press("End");
-    expect(await focused()).toBe(names[7]);
+    expect(await focused()).toBe(names.at(-1));
     await page.keyboard.press("ArrowRight");
     expect(await focused(), "wraps").toBe(names[0]);
     await page.keyboard.press("ArrowLeft");
-    expect(await focused()).toBe(names[7]);
+    expect(await focused()).toBe(names.at(-1));
     await page.keyboard.press("Home");
     expect(await focused()).toBe(names[0]);
     await page.keyboard.press("ArrowRight");

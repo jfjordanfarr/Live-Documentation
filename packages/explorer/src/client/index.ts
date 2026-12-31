@@ -58,7 +58,7 @@ import { activePalette, whenPaletteChanges } from "./palette";
 import { createArrivalBar, type ArrivalNoticeState } from "./panels/arrival-bar";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
-import { CHANGED_ICON, CONNECTIONS_ICON, FLOW_ICON, FROM_ABOVE_ICON, iconButton, SHARE_ICON, SOUND_ICON, STRUCTURE_ICON, TELL_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "./panels/icon-button";
+import { CHANGED_ICON, CONNECTIONS_ICON, FLOW_ICON, FROM_ABOVE_ICON, iconButton, MOON_ICON, SHARE_ICON, SOUND_ICON, STRUCTURE_ICON, TELL_ICON, TURN_LEFT_ICON, TURN_RIGHT_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { isEditableKeyboardTarget, localMapHelpHtml, sceneHelpHtml } from "./panels/map-help";
 import { createNameLine, type Named, type NameLine } from "./panels/name-line";
@@ -2647,6 +2647,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
   // What only the scene has: a look from another side, what a change touched, and sound (scene/page.ts).
   const turnLeftButton = iconButton("Turn left", TURN_LEFT_ICON), turnRightButton = iconButton("Turn right", TURN_RIGHT_ICON), fromAboveButton = iconButton("Look straight down", FROM_ABOVE_ICON);
+  const skyButton = iconButton("Dark board", MOON_ICON); skyButton.title = "Dark board (D)"; skyButton.addEventListener("click", () => { worldMapView.toggleTheme(); syncPerspectiveControls(); });
   const changedButton = iconButton("What changed", CHANGED_ICON), soundButton = iconButton("Sound", SOUND_ICON);
   turnLeftButton.title = "Turn left (Q)"; turnRightButton.title = "Turn right (E)"; fromAboveButton.title = "Look straight down, or back (T)";
   soundButton.classList.add("sound-button");
@@ -2663,6 +2664,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const shown = scene?.on ? scene.shown : null, front = inScene();
     perspectiveControls.setAttribute("aria-label", shown ? "The map" : "Local Map layout and representation");
     for (const button of [turnLeftButton, turnRightButton, fromAboveButton]) button.hidden = !front || !shown || shown.inside;
+    skyButton.hidden = !front || !shown;
+    skyButton.setAttribute("aria-pressed", String(worldMapView.theme() === "dark"));
     soundButton.hidden = !shown;
     changedButton.hidden = !shown || shown.changed === null;
     for (const id of ["scene-wish-row", "scene-below-row"]) requireElement(id).hidden = !shown;
@@ -2710,7 +2713,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     element.append(...buttons);
     return element;
   };
-  perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(turnLeftButton, turnRightButton, fromAboveButton), group(connectedButton, wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
+  perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(turnLeftButton, turnRightButton, fromAboveButton, skyButton), group(connectedButton, wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
     group(spatialStructureButton, spatialFlowButton), group(showConnectionsButton, changedButton), group(historyButton, soundButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
@@ -2722,12 +2725,6 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     crumbView: () => (state.view === "sources" ? viewBehindSources : state.view),
     subject: frameSubject,
     counts: () => fullStatsText,
-    worldTheme: bundle.board
-      ? {
-          isDark: () => worldMapView.theme() === "dark",
-          toggle: () => worldMapView.toggleTheme()
-        }
-      : undefined,
     onWorld: () => {
       closeKnowledgeCenter(false, { navigate: false });
       throughRoom(left => {

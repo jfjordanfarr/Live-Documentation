@@ -30,8 +30,6 @@ export interface FrameConfig {
   subject: () => CrumbSubject | null;
   /** Full count string for accessible descriptions and resting tooltips. */
   counts: () => string;
-  /** Optional World Map board sky toggle shown inside Appearance whenever a boarded World Map is active. */
-  worldTheme?: { isDark: () => boolean; toggle: () => void };
   /** Whether the one scene is shown: it has the board's light and its book at every height, and a key of its own. */
   inScene?: () => boolean;
   onWorld: () => void;
@@ -83,8 +81,6 @@ export function createFrame(config: FrameConfig): Frame {
   const sheet = document.getElementById("frame-sheet")!;
   const keyDisplaySection = document.getElementById("frame-key-display");
   const keyLegendSection = document.getElementById("frame-key-legend");
-  const worldThemeRow = document.getElementById("frame-world-theme-row");
-  const worldThemeToggle = document.getElementById("frame-world-theme-toggle") as HTMLButtonElement | null;
 
   config.keyButton.setAttribute("aria-controls", key.id);
   config.keyButton.setAttribute("aria-expanded", "false");
@@ -189,17 +185,10 @@ export function createFrame(config: FrameConfig): Frame {
     placeMoreMenu();
   });
 
-  const syncKeySections = (onLocalMap: boolean, hasWorldDock = config.view() === "world" && config.hasBoard): void => {
+  const syncKeySections = (onLocalMap: boolean): void => {
     const scene = Boolean(config.inScene?.());
     if (keyDisplaySection) keyDisplaySection.hidden = !onLocalMap && !scene;
     if (keyLegendSection) keyLegendSection.hidden = !onLocalMap && !scene;
-    const showWorldTheme = (hasWorldDock || Boolean(config.inScene?.())) && Boolean(config.worldTheme);
-    if (worldThemeRow) worldThemeRow.hidden = !showWorldTheme;
-    if (showWorldTheme && worldThemeToggle && config.worldTheme) {
-      const dark = config.worldTheme.isDark();
-      worldThemeToggle.setAttribute("aria-checked", String(dark));
-      worldThemeToggle.title = dark ? "Light board (D)" : "Dark board (D)";
-    }
   };
 
   const setOpen = (element: HTMLElement, button: HTMLButtonElement, open: boolean, focusButton = false): void => {
@@ -245,12 +234,6 @@ export function createFrame(config: FrameConfig): Frame {
 
   appearanceBtn?.addEventListener("click", () => {
     toggleKey(appearanceBtn);
-  });
-
-  worldThemeToggle?.addEventListener("click", () => {
-    if (!config.worldTheme) return;
-    config.worldTheme.toggle();
-    syncKeySections(config.view() === "map");
   });
 
   moreBtn?.addEventListener("click", () => {
@@ -383,7 +366,7 @@ export function createFrame(config: FrameConfig): Frame {
 
   const toggleKey = (trigger: HTMLButtonElement = config.view() === "map" ? config.keyButton : (appearanceBtn ?? config.keyButton)): void => {
     const currentView = config.view();
-    syncKeySections(currentView === "map", currentView === "world" && config.hasBoard);
+    syncKeySections(currentView === "map");
     const opening = key.hidden || activeKeyTrigger !== trigger;
     if (!sheet.hidden) setOpen(sheet, config.tuningButton, false);
     activeKeyTrigger = trigger;
@@ -406,7 +389,7 @@ export function createFrame(config: FrameConfig): Frame {
     if (appearanceBtn) appearanceBtn.hidden = onLocalMap || hasWorldDock;
     syncBoardSlot();
     syncMoreMenu();
-    syncKeySections(onLocalMap, hasWorldDock);
+    syncKeySections(onLocalMap);
     if (!onLocalMap && !sheet.hidden) setOpen(sheet, config.tuningButton, false);
     if (!key.hidden) {
       const nextTrigger = onLocalMap
