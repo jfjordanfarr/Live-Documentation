@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
+import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
@@ -561,8 +562,10 @@ describe("standalone 5-verb live-documentation CLI binary (zero tsx)", () => {
       expect(named(scene.moments[1].left)).toEqual(["bell.ts"]); expect(scene.moments[1].lines).toHaveLength(2); expect(scene.pitches.length).toBeGreaterThan(0);
       expect(text).not.toContain("secret"); expect(text).not.toContain("ada@");
       expect((JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as { scene?: unknown }).scene).toEqual({ file: "explorer-scene.json" });
-      const single = runBin(["pack", "--from-stored-form", path.join(root, ".live-documentation", "scan.fpk"), "--single-file", path.join(folder, "one.html"), "--scene"]);
-      expect(single.status).not.toBe(0); expect(single.stderr).toContain("--scene prepares a site");
+      // One file carries the same scene inside it, with the same past, and as little that is nobody's business.
+      const one = path.join(folder, "one.html"), single = runBin(["pack", "--from-stored-form", path.join(root, ".live-documentation", "scan.fpk"), "--workspace", root, "--single-file", one, "--history", "all", "--scene"]); expect(single.status, single.stderr).toBe(0);
+      const held = gunzipSync(Buffer.from(/<script[^>]*id="live-docs-scene"[^>]*>([^<]*)</u.exec(await fs.readFile(one, "utf8"))![1], "base64")).toString("utf8"), within = JSON.parse(held) as typeof scene;
+      expect(within.paths).toEqual(scene.paths); expect(within.moments.map(({ words }) => words)).toEqual(scene.moments.map(({ words }) => words)); expect(held).not.toContain("secret"); expect(held).not.toContain("ada@");
     } finally { await fs.rm(folder, { recursive: true, force: true }); }
   }, 60_000);
 

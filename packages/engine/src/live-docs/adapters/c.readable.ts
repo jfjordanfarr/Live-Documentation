@@ -34,8 +34,8 @@ export async function readC<T>(text: string, cpp: boolean, read: (root: SyntaxNo
     const value = await readTree("cpp", from.text, (root) => { grammar = unreadLines(root).filter(({ from: first, to }) => first !== to || !WRITES_ITS_END.test(lines[first - 1])); return read(root); });
     return { value: from.names ? withNames(value, from.names) : value, unread: joinedSpans(grammar, from.unread) };
   };
-  // The grammar knows a line that goes on only by a backslash that stands last, and a directive's end only by a line feed.
-  let plain: Plain = { text: text.replace(/\\\r\n/gu, " \\\n").replace(/\r\n/gu, " \n"), unread: [] }, best = await attempt(plain), errors = grammar;
+  // The grammar knows a line that goes on only by a backslash right before the line feed, where Windows puts a sign between.
+  let plain: Plain = { text: text.replace(/\\\r\n/gu, " \\\n"), unread: [] }, best = await attempt(plain), errors = grammar;
   const steps: ((from: Plain) => Plain)[] = [
     withoutDialect,
     (from) => inOneBranch(from, []),

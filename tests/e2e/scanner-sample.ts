@@ -120,8 +120,8 @@ Export-ModuleMember -Function *
 /**
  * The made sample of {@link makeScannerSample}, small, with what makes the owner's folders large beside it: committed
  * NuGet `packages` folders of `<Id>.<Version>` folders with a `repositories.config`, one at the top and one in each
- * project; `bin` and `obj` beside every project file; images, and SQL Server scripts kept as `.SqlDataProvider` files,
- * which no reader reads. The shape of the folder of 103,534 files the scanning page was walked on (2026-12-03,
+ * project; `bin` and `obj` beside every project file; images, and reports (`.rdlc`), which no reader
+ * reads. The shape of the folder of 103,534 files the scanning page was walked on (2026-12-03,
  * `make-scale-folder.mjs` in that day's `Probes/scanning-page-journey/`), at about a twentieth of its packages, so
  * that a browser case can list it, count its listings and weigh what the page holds for it in seconds. Honest for
  * that because listing, counting and holding depend on the folders and files a tree has and how they nest, which it
@@ -160,7 +160,7 @@ export function makeScaleShapedSample(): { root: string; files: number; folders:
     write(`${project}/obj/Debug/${project}.AssemblyInfo.cs`, `[assembly: System.Reflection.AssemblyTitleAttribute("${project}")]\n`);
   }
   for (let i = 0; i < 12; i++) write(`Website/images/icon${i}.png`, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, i]));
-  for (let i = 0; i < 8; i++) write(`Website/Providers/DataProviders/SqlDataProvider/0${i}.00.00.SqlDataProvider`, `CREATE PROCEDURE {databaseOwner}{objectQualifier}GetThing${i} AS SELECT ${i}\nGO\n`);
+  for (let i = 0; i < 8; i++) write(`Website/Reports/Thing${i}.rdlc`, `<Report><Body><Height>${i}in</Height></Body></Report>\n`);
   let files = 0;
   let folders = 0;
   const count = (dir: string): void => {

@@ -86,7 +86,10 @@ const EXTENSION_FAMILY = new Map<string, CommentLanguageFamily>([
   [".xsd", "markup"],
   [".dbml", "markup"],
   [".edmx", "markup"],
-  [".slnx", "markup"]
+  [".slnx", "markup"],
+  [".xaml", "markup"],
+  [".axaml", "markup"],
+  [".proto", "c"]
 ]);
 
 function familyForPath(filePath: string): CommentLanguageFamily | undefined {

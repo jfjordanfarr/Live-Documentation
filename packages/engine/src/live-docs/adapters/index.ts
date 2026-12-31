@@ -31,12 +31,14 @@ import { markdownAdapter } from "./markdown";
 import { pomAdapter } from "./pom";
 import { powershellAdapter } from "./powershell";
 import { projectAdapter } from "./project";
+import { protoAdapter } from "./proto";
 import { pyprojectAdapter } from "./pyproject";
 import { pythonAdapter } from "./python";
 import { rubyAdapter } from "./ruby";
 import { rustAdapter } from "./rust";
 import { solutionAdapter } from "./solution";
 import { sqlAdapter } from "./sql";
+import { xamlAdapter } from "./xaml";
 
 /**
  * Set of workspace-relative file paths for cross-file reference resolution.
@@ -118,13 +120,15 @@ export const LANGUAGE_ADAPTERS: readonly LanguageAdapter[] = [
   pomAdapter,
   powershellAdapter,
   projectAdapter,
+  protoAdapter,
   pyprojectAdapter,
   pythonAdapter,
   rubyAdapter,
   rustAdapter,
   solutionAdapter,
   sqlAdapter,
-  typedDataSetAdapter
+  typedDataSetAdapter,
+  xamlAdapter
 ];
 
 /**

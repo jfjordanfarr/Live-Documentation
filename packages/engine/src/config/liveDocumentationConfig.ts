@@ -218,11 +218,14 @@ export const LIVE_DOCUMENTATION_SOURCE_EXTENSIONS: readonly string[] = [
   ".java",
   ".json",
   ".md", ".markdown",
+  ".proto",
   ".ps1", ".psm1", ".psd1",
   ".py",
   ".rb", ".rake", ".gemspec", ".ru",
   ".rs",
-  ...SQL_SCRIPT_EXTENSIONS
+  ...SQL_SCRIPT_EXTENSIONS,
+  // Windows of WPF, WinUI, MAUI and Avalonia
+  ".xaml", ".axaml"
 ];
 
 /**

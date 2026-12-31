@@ -137,7 +137,11 @@ export function linksOf(file: string, program: Program): { dependencies: Depende
       const to = answers ? definersOf(name, header) : [];
       if (to.length > 0) for (const one of to) link(one, name);
       // What the file's own include declares is said on that include; a header further in is named only for what nothing else answers.
-      else if (header !== file && !direct.has(header)) link(header, name);
+      else if (header !== file && !direct.has(header)) {
+        link(header, name);
+        // A type each system has its own of, as `uv_buf_t` of libuv, stands in all of their headers.
+        if (isForOneSystem(header)) for (const other of reach) if (other !== header && !direct.has(other) && isForOneSystem(other) && program.files.get(other)?.declarations.some((one) => !one.member && one.name === name)) link(other, name);
+      }
       if (to.length > 0 || header !== file) settled.add(name);
     }
     if (header !== file && !direct.has(header)) for (const [choice, type] of read.names.choices) if (!settled.has(choice) && meansOutside(choice, names)) { settled.add(choice); link(header, type); }
