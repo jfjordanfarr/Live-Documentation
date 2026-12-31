@@ -64,7 +64,7 @@ Chance is the smoothest, since notes far apart cannot rub; but then height says 
 
 The owner knows a change again by its sound. Then it has to sound the same tomorrow, and it did not. Notes were found for each piece alone, and **of the files in both the nine days and December only 28% had the same note in both.** One could know a change again within a piece, and not from one piece to the next.
 
-**An instrument is tuned to what is played on it, by the person who tunes it, and then it keeps its tuning.** So it is here. The files of the piece at the desk, and those they are tied to, settle first and all at once, just as they were heard. All others find their notes round them, in the order in which they came, and from then on every file keeps its note, until somebody tunes anew. Nothing is stored for it but from when to when that piece went. The nine days are, to the last of their 953 files, as the owner tuned them, and December and every other stretch of our history has the same notes.
+**An instrument is tuned to what is played on it, by the person who tunes it, and then it keeps its tuning.** So it is here. The files of the piece at the desk, and those they are tied to, settle first and all at once, just as they were heard. All others find their notes round them, in the order in which they came, and from then on every file keeps its note, until somebody tunes anew. Nothing is stored for it but from when to when that piece went. The nine days are, to the last of their 953 files, as the owner tuned them, and December and every other stretch of our history has the same notes. Since the sizes of files go on changing, what they tuned is also kept [note by note](as-tuned.json).
 
 **The first way was the lesser one, and an ear heard it.** Each file had found its note on the day it came, and only among those that were there. The owner, side by side: "A little high/sharp at first, but filled out nicely quickly. My tuned one was a little better." I had written that it "costs the ear nothing that can be measured". I had measured only how rough it is. What was lost was something else: files that change together had often come to share a note, so that a change repeats and settles; the opening had 2,244 vibrations four times over, and 667 three times. On the day it comes no file knows yet with what it will change later. So nearly each had a note of its own, and the piece began with a run down from 3,563.
 
@@ -135,7 +135,7 @@ What follows is how it is made. Voices, harmony and swell are as it first began;
   | Of it over 2,000 Hz | under 10% | none | 90% |
   | In the room | −54 dB | −65 dB | −60 dB |
 
-  The notes stand at about −15.
+  The notes stand at about −15. The owner's last word on it: "A little sharp, but this will do well for now."
 - **A ride speeds up and slows down.** For three seconds of a ride of seven, what one saw go by had gone at one speed. Now the whole way is laid out first, and one is carried along it as a hand moves to what it reaches for: slowly off, fastest in the middle, slowly in ([Flash and Hogan, 1985](https://pmc.ncbi.nlm.nih.gov/articles/PMC6565116)). Far is as the eye has it, so a bend or a turn is taken more slowly than a straight. Flights go by the same law.
 - **Out through the window, not over it.** Where a wire rises, the camera was held above it and looked past the window; the picture was almost black for a moment. It may sink below the wire now, and the opening stays in sight.
 - **Light loses its red** on its way through the room, as in water, the more the farther.
@@ -157,6 +157,11 @@ Three works do something near this, by what their summaries say; none of the pap
 
 ```bash
 node commits.mjs <repository> scene.json commits.json 2026-12-20
+node ../zoom-in/build.mjs scene.json commits.json page.html   # the page; the scene comes from zoom-in/prepare.mts and beneath.mts
 npx tsx tuned.mts scene.json commits.json
 npx tsx kept.mts scene.json commits.json
+node air.mjs /whole/path/to/page.html
+node film.mjs /whole/path/to/page.html film.webm 25 "await wait(500); document.querySelector('#days button').click()"
 ```
+
+To have another piece of the same history on the same tuning, add `"tuned": [from, to]` to its `commits.json`, as it stands in [as-tuned.json](as-tuned.json).

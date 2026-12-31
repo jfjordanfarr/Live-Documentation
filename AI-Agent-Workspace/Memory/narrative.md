@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through December 28. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through December 30. The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -180,35 +180,39 @@ The owner rejected three standalone continuity prototypes (*“only perfect sauc
 
 ### Release hardening, visual transformation, and interactive prototypes (December 18, 2026)
 
-Fresh readers [audited the release](../AgentSessionHistory/2026/12/2026-12-18/Research/release-readiness/README.md). Astra directed a visual pass over all five surfaces, never accepted by the owner. They shared the World Map rules of their day job and asked that Flow [emerge from Structure as pins build up](../AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L1303). Four models [advised against it](../AgentSessionHistory/2026/12/2026-12-18/Research/structure-to-flow-churn/README.md), and it was not built ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-18.1.SUMMARIZED.md)).
+Fresh readers [audited the release](../AgentSessionHistory/2026/12/2026-12-18/Research/release-readiness/README.md). Astra directed a visual pass over all five surfaces, never accepted by the owner. They asked that Flow [emerge from Structure as pins build up](../AgentSessionHistory/2026/12/2026-12-18/2026-12-18.1.record.md#L1303). Four models [advised against it](../AgentSessionHistory/2026/12/2026-12-18/Research/structure-to-flow-churn/README.md), and it was not built ([summary](../AgentSessionHistory/2026/12/Summarized/2026-12-18.1.SUMMARIZED.md)).
 
 ### Every check passed, and then somebody looked (December 19 to 24, 2026)
 
 On December 19 a release candidate passed everything. Then the owner pinned two files: [*“This feels like nightmare fuel!”*](../AgentSessionHistory/2026/12/2026-12-19/2026-12-19.1.record.md#turn-3-2026-12-19t162110981z) They opened December 22 with one agent of the next model.
 
-The agent answered with measurements, and was twice told to zoom out. The first time it built the wish of December 18, already a year old: a pin leaves only what it touches. The second time two equal agents read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md).
+The agent answered with measurements, and was twice told to zoom out. First it built the wish of December 18: a pin leaves only what it touches. Then two equal agents read the whole year apart and wrote [nearly the same page](../AgentSessionHistory/2026/12/2026-12-22/Research/the-year/README.md).
 
 Both agents judged wires joined into roads clearly better. The owner [followed one connection](../AgentSessionHistory/2026/12/2026-12-22/2026-12-22.1.md#owner--2026-12-23-0122-utc) and found it harder: *“less real estate usage but substantially more cognitive load overall”*. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-22.1.SUMMARIZED.md).)
 
 On the evening of December 23 the owner called the map of December 22 ["monumentally complex"](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-1907-utc): its dots were not pins, and its lines began at no name. The pins of March [came back in one evening](../AgentSessionHistory/2026/12/2026-12-23/Research/pin-to-pin/README.md): ["YES! This is soooooo much better"](../AgentSessionHistory/2026/12/2026-12-23/2026-12-23.1.md#owner--2026-12-23-2322-utc). The folder outlines had gone too, unsaid. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-23.1.SUMMARIZED.md).)
 
-On December 24 the outlines came back in the form the owner chose, and agents can search the owner’s words. Roads were tried three more times and are [not complete](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-25-0047-utc). What won was the handling: a press keeps its light on, a small panel leads along every line, and a file of a circle stands twice, the owner’s “entanglement” of December 2025. [*“THIS IS THE WAY!”*](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc) ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-24.1.SUMMARIZED.md).)
+On December 24 the outlines came back, and agents can search the owner’s words. Roads were tried three more times and are [not complete](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-25-0047-utc). What won was the handling: a press keeps its light on, a small panel leads along every line, and a file of a circle stands twice, the owner’s “entanglement” of December 2025. [*“THIS IS THE WAY!”*](../AgentSessionHistory/2026/12/2026-12-24/2026-12-24.1.md#owner--2026-12-24-2210-utc) ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-24.1.SUMMARIZED.md).)
 
 ### Both voices, start to end (December 26, 2026)
 
-The next root read every session in order, the agents' side too, before Memory or code. Exploring was far ahead of telling, as both had said since [December 10](../AgentSessionHistory/2026/12/2026-12-10/2026-12-10.1.record.md#L416); the one map known to have changed minds was handmade. [What it found](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md). By night the product told stories, one arrow and one sentence a step, after the owner said how theirs worked: [“_just_ like my ‘walkthroughs’”](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md#owner--2026-12-26-2358-utc). It went nine times between a sunny board and dark rooms: the light was missing. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-26.1.SUMMARIZED.md).)
+The next root read every session in order, the agents' side too, before Memory or code. Exploring was far ahead of telling, as both had said since [December 10](../AgentSessionHistory/2026/12/2026-12-10/2026-12-10.1.record.md#L416); the one map known to have changed minds was handmade. [What it found](../AgentSessionHistory/2026/12/2026-12-26/Research/whole-archive-read/README.md). By night the product told stories, one sentence a step: [“_just_ like my ‘walkthroughs’”](../AgentSessionHistory/2026/12/2026-12-26/2026-12-26.1.md#owner--2026-12-26-2358-utc). The light was still missing. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-26.1.SUMMARIZED.md).)
 
 ### One light, one floor (December 27, 2026)
 
-The World Map's daylight came into the rooms of 3D and onto the 2D map: [“HOLY MOLY, yes!”](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc) A found path was told like a story. Then the owner's hand turned the wheel to leave a room, and could not. By night the plan lay on [the floor of its building](../AgentSessionHistory/2026/12/2026-12-27/Research/one-floor/README.md) with the board round it, and the wheel led out and in, by a rule the owner gave after such crossings had failed twice. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-27.1.SUMMARIZED.md).)
+The World Map's daylight came into the rooms of 3D and onto the 2D map: [“HOLY MOLY, yes!”](../AgentSessionHistory/2026/12/2026-12-27/2026-12-27.1.md#owner--2026-12-27-1835-utc) A found path was told like a story. Then the owner's hand turned the wheel to leave a room, and could not. By night the plan lay on [the floor of its building](../AgentSessionHistory/2026/12/2026-12-27/Research/one-floor/README.md), and the wheel led out and in. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-27.1.SUMMARIZED.md).)
 
 ### Through the room (December 28, 2026)
 
 The owner doubted that 2D and 3D could join as 3D and the city had, and kept a name ready for 2D alone, the "Isolate board". Then they settled what a skin means, [“the membrane in one must mean the same thing as a membrane in the other”](../AgentSessionHistory/2026/12/2026-12-28/2026-12-28.1.md#owner--2026-12-28-2112-utc), and asked to go through the room always. That night the plan itself leaned back and [became its room](../AgentSessionHistory/2026/12/2026-12-28/Research/through-the-room/README.md), and a ball became its card under the hand. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-28.1.SUMMARIZED.md).)
 
+### One zoom, and change one can hear (December 30, 2026)
+
+The agent filmed its own walk through the stories and listed thirteen faults. The owner's was larger: a room cut off from its world. So the way was tried in [one scene, skin after skin](../AgentSessionHistory/2026/12/2026-12-30/Research/zoom-in/README.md): “Yep. That's it.” Its second form was lovely and hid the files; [beside the old views](../AgentSessionHistory/2026/12/2026-12-30/Research/old-and-new/README.md) the loss was plain at once. The third showed every file through glass, let what changed give light, and stood each system on the roots of its packages: [“This is the best this software has ever been”](../AgentSessionHistory/2026/12/2026-12-30/2026-12-30.1.md#owner--2026-12-30-1921-utc). By night change [could be heard](../AgentSessionHistory/2026/12/2026-12-30/Research/sound/README.md), in notes that nobody wrote and the owner tuned. All of it is a trial still. ([Summary](../AgentSessionHistory/2026/12/Summarized/2026-12-30.1.SUMMARIZED.md).)
+
 ## Harnesses and models
 
-Most transcripts name no model; see [collaboration.md](evidence/collaboration.md) for per-era model lessons.
+See [collaboration.md](evidence/collaboration.md) for lessons by model.
 
 | When | Harness | Models & subagents (as transcripts record) |
 | --- | --- | --- |
@@ -217,15 +221,13 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 | Dec 2025 to Mar 2026 | Browser / NotebookLM | Gemini 3 rewrote Oct–Dec 1 summaries & kept Journey; NotebookLM (Gemini 2.5 Flash) outside critic |
 | 2026-09-26 to 10-28 | Claude Code (devcontainer) | Opus 5.5 & Fable 5.1 roots (Opus 5.5 XHigh wrote initial narrative & Oct 20–21); Opus 5.5 builders |
 | 2026-09-30 to 11-10 | Codex (devcontainer) | GPT-6 Astra root (`gpt-6-sol` / GPT-6.1 Sol XHigh builders Oct 19–Nov 10) |
-| 2026-11-02 to 11-23 | Claude Code (GPU Nov 17; Linux disk Nov 18; Node 26 Nov 19) | Fable 5.1/5.2 root; Opus 5.5 worktree builders/reviewers, Fable High visual trials, headless Opus/Sonnet/Haiku blind testers |
-| 2026-11-23 to 11-25 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/tester; Nov 24 `/swarm` Opus 5.5 High reviewer & palette designer |
-| 2026-11-27 to 12-04 | Claude Code (11-27–12-01, 12-02–04) & Antigravity (12-01–02) | Fable 5.2 root + Opus 5.5 builders/fault-line readers; Gemini 4 Neon root + search-less playtesters (12-01–02) |
-| 2026-12-04 to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/researchers; Dec 6 `/swarm` Opus/Sonnet 5.5 icon census; Dec 10–11 eyes-only `agy` |
+| 2026-11-02 to 11-23 | Claude Code (GPU Nov 17; Linux disk Nov 18; Node 26 Nov 19) | Fable 5.1/5.2 root; Opus 5.5 builders/reviewers, headless Opus/Sonnet/Haiku blind testers |
+| 2026-11-23 to 11-25 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/tester; Opus 5.5 High reviewer on Nov 24 |
+| 2026-11-27 to 12-04 | Claude Code (11-27–12-01, 12-02–04) & Antigravity (12-01–02) | Fable 5.2 root + Opus 5.5 builders; Gemini 4 Neon root (12-01–02) |
+| 2026-12-04 to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/researchers |
 | 2026-12-12 to 12-15 | Antigravity ↔ Codex ([Dec 12 Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4)) | GPT-6.3 Astra (Dec 12–14), Gemini 4 Neon XHigh with builder and historian (Dec 14–15), [back to Codex](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-24) on Dec 15 |
-| 2026-12-16 | Antigravity + Codex + Claude Code | 7-agent cross-model team (Gemini 4 Neon XHigh root/historian/pedagogy, GPT-6.3 Astra XHigh visual lead/sign-off, 3 Claude Fable 5.2 XHigh peers) + blind testers |
-| 2026-12-17 | Antigravity + Codex | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers, GPT-6.3 Astra (Codex CLI) visual peer, blind Neon verifiers |
-| 2026-12-18 | Antigravity + Codex + Claude Code | Gemini 4 Neon XHigh root + 3 standing text-only Neon peers; GPT-6.3 Astra XHigh (Codex CLI) visual direction; Claude Fable 5.2 & Opus 5.5 XHigh audits; blind Neon verifiers |
-| 2026-12-22 to 12-28 | Claude Code | Claude Opus 5.6 root and one equal peer; a third built the search on Dec 24; on Dec 26 root and two fresh readers; since Dec 27 the root alone |
+| 2026-12-16 to 12-18 | Antigravity + Codex + Claude Code | Gemini 4 Neon XHigh root with standing Neon peers; GPT-6.3 Astra XHigh for the eye; Claude Fable 5.2 & Opus 5.5 XHigh peers and audits; blind Neon verifiers |
+| 2026-12-22 to 12-30 | Claude Code | Claude Opus 5.6 root and one equal peer; from Dec 27 root alone |
 
 ## Where the rules came from
 
@@ -233,6 +235,6 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 
 ## About this account
 
-**Origin & limits.** Built Oct 16, 2026 by seventeen Opus 5.5 readers checking Git and exports; Copilot “Copy All” omits patches and most terminal output ([refused command](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576)), Nov 2025 Antigravity captures omit agent prose, and from Oct 2026 agents kept verbatim records beside exports. Earlier Gemini 3 summaries and the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) drifted on offsets and called a self-grading benchmark “mathematical proof”; this narrative replaced them ([Sept 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md)).
+**Origin & limits.** Built Oct 16, 2026 by seventeen Opus 5.5 readers checking Git and exports; Copilot “Copy All” omits patches and most terminal output ([refused command](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576)), Nov 2025 Antigravity captures omit agent prose, and from Oct 2026 agents kept verbatim records beside exports. This narrative replaced earlier summaries and the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md), which called a self-grading benchmark “mathematical proof” ([Sept 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md)).
 
 **Condensations & retrospectives.** On Nov 19, 2026 five Opus 5.5 editors condensed 36 chapters (214 KB) to eleven ([method](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md)), and [the narrative playtest](../scripts/playtest/README.md#the-narrative-playtest) fixed [seven factual errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md). On [Dec 13–15](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) the Historian audited 3,998 owner messages across 158 dev days against Git (174 revised summaries) and authored ten monthly summaries (`2025-10`–`2026-11`). Keep turning points here, evidence in chapters, and daily detail in summaries.
