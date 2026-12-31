@@ -106,8 +106,13 @@ const ESTATE = "tests/integration/programs/csharp/estate";
 interface Film { name: string; quality?: number; site: "own" | "history"; where: string; /** Before the clock is stopped and the first picture taken. */ ready?(page: Page): Promise<void>; play(hand: Hand): Promise<void> }
 
 /** What the scene says of itself to whoever films it. */
-interface Scene { state(): { flat: number }; fly(to: unknown): void; home(): unknown; goTo(file: unknown): void; byPath: Map<string, unknown>; eye: { span: number } }
+interface Scene { state(): { flat: number }; fly(to: unknown): void; home(): unknown; goTo(file: unknown): void; byPath: Map<string, unknown>; eye: { span: number }; systems: { name: string; at: { x: number; y: number; z: number } }[]; screenOf(x: number, y: number, z: number): { x: number; y: number } }
 const inScene = (page: Page): Promise<unknown> => page.waitForFunction(() => "__scene" in window, undefined, { timeout: 60_000 });
+
+/** Where the middle of a building is in the picture. */
+const buildingIn = (page: Page, name: string): Promise<{ x: number; y: number }> => page.evaluate(name => {
+  const { systems, screenOf } = (window as unknown as { __scene: Scene }).__scene, { at } = systems.find(system => system.name === name)!, { x, y } = screenOf(at.x, at.y, at.z), { left, top } = document.getElementById("view-scene")!.getBoundingClientRect(); return { x: left + x, y: top + y };
+}, name);
 
 /** The first of the names that say where one is: all of the board. */
 const OUT = "#scene-crumbs .frame-crumb";
@@ -116,7 +121,7 @@ const FILMS: readonly Film[] = [
     // From the whole board through a wall and a folder's skin down to one file's 2D map, and out again.
     name: "enter", site: "own", where: "?scene=/", quality: 58, async play(hand) {
       const { page } = hand, flat = (): Promise<number> => page.evaluate(() => (window as unknown as { __scene: Scene }).__scene.state().flat);
-      await hand.wait(900); await hand.move({ x: 480, y: 270 }, 900); await hand.wheel(-9, 2600); await hand.wait(900);
+      await hand.wait(900); await hand.move(await buildingIn(page, "live-documentation"), 900); await hand.wheel(-9, 2600); await hand.wait(900);
       await hand.move({ x: 760, y: 380 }, 500); await hand.move({ x: 560, y: 350 }, 1700, { button: "right" }); await hand.wait(300);
       await page.evaluate(() => { const { __scene } = window as unknown as { __scene: Scene }; __scene.goTo(__scene.byPath.get("packages/engine/src/live-docs/dependencies.ts")); });
       for (let i = 0; i < 90 && await flat() < 1; i++) await hand.wait(FRAME); await hand.move({ x: 725, y: 470 }, 900); await hand.wait(900);
@@ -143,7 +148,7 @@ const FILMS: readonly Film[] = [
     // Somebody puts a second folder on the board, in the scanning page, and the way between the two is found.
     name: "plant", site: "own", where: "live-documentation-scanner.html", async ready(page) {
       await page.evaluate(() => { delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker; });
-      await page.setInputFiles("#scanner-folder-input", path.resolve(ESTATE, "Portal")); await page.locator("#scanner-start-scan").click(); await page.locator(".frame-scene").click(); await inScene(page); await page.waitForTimeout(1500); await page.locator(OUT).click(); await page.waitForTimeout(4000);
+      await page.setInputFiles("#scanner-folder-input", path.resolve(ESTATE, "Portal")); await page.locator("#scanner-start-scan").click(); await page.locator(".frame-scene").click(); await inScene(page); await page.waitForTimeout(1500); await page.locator(OUT).first().click(); await page.waitForTimeout(4000);
     }, async play(hand) {
       const { page } = hand, panel = ".scene-card"; await hand.wait(600); await hand.move({ x: 262, y: 566 }, 1100); await hand.wait(700); await hand.click(1700);
       await hand.press(`${panel} .scene-act`, 700, 300); await page.setInputFiles(".scene-card #newcomer-folder", path.resolve(ESTATE, "Gateway")); await hand.until(async () => /Read them/u.test(await page.locator(panel).innerText()), "the list of what is read"); await hand.wait(900);
