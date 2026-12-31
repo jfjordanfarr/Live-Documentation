@@ -43,6 +43,10 @@ const SENT = 0.42;
 const AIR = 0.024;
 /** How many pipes the air goes over at once. */
 export const PIPES = 6;
+/** What one hears of a voice by itself: after how many seconds, how high, how long held, and whether it goes out or comes in. */
+const HEARD: Readonly<Partial<Record<Voice, readonly (readonly [after: number, hertz: number, long: number, way?: "in" | "out"])[]>>> & { code: readonly (readonly [number, number, number])[] } = {
+  code: [[0, 147, 0], [0.32, 330, 0], [0.58, 880, 0]], roots: [[0, 73, 1.7], [1.5, 196, 1.1], [2.5, 659, 0.45]], ties: [[0, 988, 0], [0.3, 294, 0], [0.8, 147, 1.3, "out"], [1.5, 147, 1.5, "in"]]
+};
 /** What each ear gets of a sound that comes from straight ahead. */
 const HALF = Math.SQRT1_2;
 /** Has a gain hand on the three parts of a strip as they are, and not mix them down as if they were left, right and middle. */
@@ -111,10 +115,10 @@ export class Instrument {
   /** Lets one hear the air by itself, as it is on a way of some seconds. */
   blow(blown: readonly { hertz: number; near: number }[] = []): void { clearInterval(this.blowing); const begun = this.context.currentTime, LONG = 3.2; let was = 0; this.blowing = setInterval(() => { const t = (this.context.currentTime - begun) / LONG; if (t >= 1) { clearInterval(this.blowing); return; } const speed = 3.4 * Math.sin(Math.PI * t) ** 2; this.wind(speed, (speed - was) / 0.05, 0, blown); was = speed; }, 50); }
   private tapped: GainNode | null = null;
-  /** Lets one hear a voice by itself: one note of it. */
-  tap(voice: Voice, hertz = 220): void {
-    const { context, how: { voices, reach } } = this, { sampleRate: rate } = context, own = voices[voice], table = voiced(rate, own, heightOf(own, { hertz, reach })), buffer = context.createBuffer(1, table.length, rate), source = context.createBufferSource(), gain = context.createGain(), at = context.currentTime; buffer.copyToChannel(table as Float32Array<ArrayBuffer>, 0); this.tapped?.gain.setTargetAtTime(0, at, 0.02);
-    gain.gain.value = 0.3 * Math.max(0.3, own.loud); source.buffer = buffer; source.connect(gain).connect(this.out); gain.connect(this.wet); source.start(at + 0.02); source.onended = () => { gain.disconnect(); }; this.tapped = gain;
+  /** Lets one hear a voice by itself: a large one of its kind, a middle one and a small one; and of strings, which are bowed as well, the way they go out and come in. */
+  tap(voice: Voice): void {
+    const { context, how: { voices, reach } } = this, { sampleRate: rate } = context, own = voices[voice], gain = context.createGain(), begins = context.currentTime + 0.02; this.tapped?.gain.setTargetAtTime(0, begins, 0.02); this.tapped = gain; gain.gain.value = 0.3 * Math.max(0.3, own.loud); gain.connect(this.out); gain.connect(this.wet);
+    for (const [after, hertz, long, way] of HEARD[voice] ?? HEARD.code) { const table = voiced(rate, own, heightOf(own, { hertz, reach }), { hard: 0.4, long, ...(way ? { way } : {}) }), buffer = context.createBuffer(1, table.length, rate), source = context.createBufferSource(); buffer.copyToChannel(table as Float32Array<ArrayBuffer>, 0); source.buffer = buffer; source.connect(gain); source.start(begins + after); }
   }
   private mixer: Worker | null = null; private takes = 0;
   private get playing(): Playing { const { voices, reach } = this.how; return { voices, reach }; }
@@ -142,7 +146,7 @@ export class Instrument {
   /** Lets the mixing go, with all it has made. */
   close(): void { clearInterval(this.blowing); clearTimeout(this.later); this.mixer?.terminate(); this.mixer = null; this.anew = null; }
   /** Puts a stretch of a piece down at once, for whoever wants all of it now. */
-  put(score: Score, from: number, until: number, houseOf: (file: number) => number): void { const { sampleRate: rate } = this.context, mixer = new Mixer(rate, packed(score, houseOf), this.how), start = Math.round(from * rate), end = Math.round(until * rate); mixer.seek(start, this.how, true); for (let at = start; at < end; at += rate) for (const strip of mixer.next(Math.min(rate, end - at))) this.lay(strip, at - start, house => this.house(house).into); }
+  put(score: Score, from: number, until: number, houseOf: (file: number) => number): void { const { sampleRate: rate } = this.context, mixer = new Mixer(rate, packed(score, houseOf), this.how, Infinity), start = Math.round(from * rate), end = Math.round(until * rate); mixer.seek(start, this.how, true); for (let at = start; at < end; at += rate) for (const strip of mixer.next(Math.min(rate, end - at))) this.lay(strip, at - start, house => this.house(house).into); }
 }
 /** How long before its first note a piece is begun, in seconds, so that nothing comes late. */
 export const LEAD = 0.4;

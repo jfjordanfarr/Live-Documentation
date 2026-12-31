@@ -38,6 +38,7 @@ import type { Piece } from "./sound/estate";
 import { heardIn, KINDS as VOICE_OF, momentsOf } from "./sound/heard";
 import { Instrument, LEAD, PIPES, render, type Player } from "./sound/instrument";
 import { tubeOf } from "./sound/piece";
+import type { Link } from "./sound/ties";
 import type { Length, Matter, Wanted, Written } from "./sound/tuner";
 import { timeIn } from "./time";
 import { Bubbles, specks } from "./water";
@@ -277,7 +278,7 @@ function reachOut(t: number): void {
  */
 let wires: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null;
 /** A wire as one can take hold of it: whom it joins, all that goes over it, and its whole way, from what calls to what is called. */
-interface Strung { key: string; from: System; to: System; roads: SceneData["roads"]; over: Curve; ins: Curve[]; outs: Curve[]; /** How far it has come out, from 0 to 1, and how far it stands out. */ seen: number; hot: number }
+interface Strung { key: string; /** One system is built on the other and does not call it: there is no way to be drawn between them but while a new connection is heard. */ quiet: boolean; from: System; to: System; roads: SceneData["roads"]; over: Curve; ins: Curve[]; outs: Curve[]; /** How far it has come out, from 0 to 1, and how far it stands out. */ seen: number; hot: number }
 let strung: Strung[] = [];
 function wire(): void {
   const known = new Map(strung.map(each => [each.key, each])); strung = [];
@@ -287,12 +288,12 @@ function wire(): void {
   type P = [number, number, number]; const list: { curve: Curve; room: boolean; long?: number }[] = [], seen = new Set<string>(), NONE: Beneath = { id: -1, name: "", used: 0, x: 0, z: 0, foot: [0, 0], high: 0, by: [], brings: null, below: [] }, W = 0.42;
   const lay = (from: Vector3, bend: Vector3, bend2: Vector3, to: Vector3, wide: [number, number], dashed: boolean, open = false): Curve => { const a = (v: Vector3): P => [v.x, v.y, v.z]; list.push({ room: false, long: dashed ? from.distanceTo(to) * 1.04 : 0, curve: { from: a(from), bend: a(bend), bend2: a(bend2), to: a(to), wide, glow: [1, 1], open, key, name: "", id: "", pack: -1, under: "", root: NONE, on: null } }); return list[list.length - 1].curve; };
   let key = ""; const point = (at: Vector3, way: Vector3): void => { const back = at.clone().addScaledVector(way, -4.2); lay(back, back.clone().lerp(at, 0.33), back.clone().lerp(at, 0.67), at, [1.5, 0.02], false); };
-  for (const { from, to, kind } of data.roads) {
-    const a = systems.find(s => s.name === from), b = systems.find(s => s.name === to); if (kind !== "call" || !a || !b || a.share < 0.01 || b.share < 0.01 || seen.has(`${from}>${to}`)) continue; seen.add(`${from}>${to}`);
+  for (const { from, to, kind } of [...data.roads].sort((a, b) => Number(b.kind === "call") - Number(a.kind === "call"))) {
+    const a = systems.find(s => s.name === from), b = systems.find(s => s.name === to); if (!a || !b || a.share < 0.01 || b.share < 0.01 || seen.has(`${from}>${to}`)) continue; seen.add(`${from}>${to}`);
     if (seen.has(`${to}>${from}`)) continue; key = `${from} ${to}`;
     const end = (own: System, other: System): { at: Vector3; out: Vector3; files: File[] } => { const window = own.windows.find(each => each.to.includes(other.name)); if (window) return { at: onWall(own, ...window.at), out: new Vector3(...window.out), files: window.files.flatMap(path => byPath.get(path) ?? []).filter(file => file.there) }; const d = other.at.clone().sub(own.at), x = Math.abs(d.x) > Math.abs(d.z), out = new Vector3(x ? Math.sign(d.x) : 0, 0, x ? 0 : Math.sign(d.z)); return { at: onWall(own, out.x * own.full.size.x / 2, 0, out.z * own.full.size.z / 2), out, files: [] }; };
     const s = end(a, b), e = end(b, a), far = s.at.distanceTo(e.at), k = Math.min(70, far * 0.42), rise = new Vector3(0, far * 0.07, 0);
-    const own: Strung = { key, from: a, to: b, roads: data.roads.filter(road => road.kind === "call" && (road.from === from && road.to === to || road.from === to && road.to === from)), over: lay(s.at, s.at.clone().addScaledVector(s.out, k).add(rise), e.at.clone().addScaledVector(e.out, k).add(rise), e.at, [W, W], true), ins: [], outs: [], seen: known.get(key)?.seen ?? 0, hot: known.get(key)?.hot ?? 0 }; strung.push(own); if (!e.files.length) point(e.at, e.out.clone().negate());
+    const own: Strung = { key, quiet: kind !== "call", from: a, to: b, roads: data.roads.filter(road => road.kind === "call" && (road.from === from && road.to === to || road.from === to && road.to === from)), over: lay(s.at, s.at.clone().addScaledVector(s.out, k).add(rise), e.at.clone().addScaledVector(e.out, k).add(rise), e.at, [W, W], true), ins: [], outs: [], seen: known.get(key)?.seen ?? 0, hot: known.get(key)?.hot ?? 0 }; strung.push(own); if (!e.files.length) point(e.at, e.out.clone().negate());
     for (const [{ at, out, files }, inward] of [[s, false], [e, true]] as const) { const few = files.length <= 6; for (const file of few ? files : [null]) { const goal = file ? file.at.clone().addScaledVector(at.clone().sub(file.at).normalize(), file.r + (inward ? 0.4 : 0)) : at.clone().addScaledVector(out, -14), d = at.distanceTo(goal), bend = at.clone().addScaledVector(out, -0.4 * d), bend2 = goal.clone().lerp(bend, 0.35); (inward ? own.ins : own.outs).push(lay(at, bend, bend2, goal, [W, W * 0.8], true, !file)); if (file && inward) point(goal, goal.clone().sub(bend2).normalize()); } }
   }
   wires = list.length ? meshOf(list, board().road, 1, board().road) : null; if (wires) { wires.material.uniforms.uLamp.value = 0; wires.renderOrder = 4; ground.add(wires); lightWires(); }
@@ -302,18 +303,20 @@ function wire(): void {
  * pointed at, of the one that one is in, and the one that is pressed or told of. "The default state of a world map is to show
  * no connector lines at all … it encourages the user to explore from hop to hop" (the owner, December 18, 2026).
  */
-let wired = given.lines ?? false; let toldWays: [string, string][] = [];
+const waysHeard = new Map<string, number>(); let wired = given.lines ?? false; let toldWays: [string, string][] = [];
+/** Whether a new connection between two buildings is heard just now. */
+const heardNow = (from: string, to: string): boolean => (waysHeard.get(`${from}\0${to}`) ?? 0) > performance.now();
 /** How far the way between two buildings is to come out, and whether it stands out from the rest. */
 function wayBetween(from: string, to: string): { seen: number; hot: number } {
   const has = (system: System | undefined | null): boolean => Boolean(system && (system.name === from || system.name === to)), held1 = grasped?.wire, one = held1 ? held1.from.name === from && held1.to.name === to || held1.from.name === to && held1.to.name === from : touchedWire ? touchedWire.wire.from.name === from && touchedWire.wire.to.name === to : toldWays.some(way => way.includes(from) && way.includes(to));
-  if (one) return { seen: 1, hot: 1 }; const rest = wired ? 0.28 : 0; if (held1 || toldWays.length) return { seen: rest, hot: 0 };
+  if (one) return { seen: 1, hot: 1 }; if (heardNow(from, to)) return { seen: 1, hot: 1 }; const rest = wired ? 0.28 : 0; if (held1 || toldWays.length) return { seen: rest, hot: 0 };
   const over = pointed && !isFile(pointed) && !isFolder(pointed) ? pointed : null; if (over && over.open < 0.6) return { seen: has(over) ? 1 : rest, hot: 0 };
   return { seen: wired || has(grasped?.system) || has(systems.find(system => system.open > 0.5)) ? 1 : 0, hot: 0 };
 }
 /** Lets them come out and go; says whether any is still on its way. */
 function lightWires(dt = 0): boolean {
   if (!wires) return false; let left = false; const k = 1 - Math.exp(-dt / 110), ease = (now: number, goal: number): number => { if (Math.abs(goal - now) < 0.01) return goal; left = true; return now + (goal - now) * k; };
-  for (const each of strung) { const goal = wayBetween(each.from.name, each.to.name); each.seen = ease(each.seen, goal.seen); each.hot = ease(each.hot, goal.hot); }
+  for (const each of strung) { const goal = each.quiet && !heardNow(each.from.name, each.to.name) ? { seen: 0, hot: 0 } : wayBetween(each.from.name, each.to.name); each.seen = ease(each.seen, goal.seen); each.hot = ease(each.hot, goal.hot); }
   const how = wires.geometry.getAttribute("how") as InstancedBufferAttribute, by = new Map(strung.map(each => [each.key, each])); (wires.userData.list as Curve[]).forEach((curve, i) => { const each = by.get(curve.key); if (each) how.setZ(i, each.seen < 1 ? each.seen - 1 : each.hot); }); how.needsUpdate = true; return left;
 }
 const linear = (colour: string): Rgb => { const c = new Color(colour); return [c.r, c.g, c.b]; };
@@ -421,13 +424,24 @@ let strands: [File, File][] = [];
 /** The density between two files that use one another, the thicker the more names they use. */
 const pairOf = (a: string, b: string): string => a < b ? `${a}\0${b}` : `${b}\0${a}`, strengthOf = new Map((data.ties ?? []).map(([i, j, count]) => [pairOf(data.files[i][0], data.files[j][0]), count]));
 const dense = ((): Mesh<InstancedBufferGeometry, ShaderMaterial> => { const mesh = new Mesh(new InstancedBufferGeometry(), bondsOf()); mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh); return mesh; })();
-let pairs: { a: File; b: File; strong: number }[] = [];
+let pairs: { a: File; b: File; strong: number }[] = []; const pairAt = new Map<string, number>();
 function bind(): void {
-  const seen = new Set<string>(); pairs = strands.flatMap(([a, b]) => { const key = pairOf(a.path, b.path); if (seen.has(key)) return []; seen.add(key); return [{ a, b, strong: Math.min(1, Math.log2(strengthOf.get(key) ?? 1) / Math.log2(24)) }]; });
+  pairAt.clear(); pairs = strands.flatMap(([a, b]) => { const key = pairOf(a.path, b.path); if (pairAt.has(key)) return []; pairAt.set(key, pairAt.size); return [{ a, b, strong: Math.min(1, Math.log2(strengthOf.get(key) ?? 1) / Math.log2(24)) }]; });
   dense.geometry.dispose(); const geometry = dense.geometry = new InstancedBufferGeometry(); geometry.setAttribute("position", new BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3)); geometry.setIndex([0, 1, 2, 0, 2, 3]); geometry.instanceCount = pairs.length;
   for (const [name, size] of [["a", 4], ["b", 4], ["toneA", 3], ["toneB", 3], ["how", 3]] as const) geometry.setAttribute(name, new InstancedBufferAttribute(new Float32Array(pairs.length * size), size));
   const [toneA, toneB, how] = ["toneA", "toneB", "how"].map(name => geometry.getAttribute(name) as InstancedBufferAttribute); pairs.forEach(({ a, b, strong }, i) => { toneA.setXYZ(i, tone.getX(a.index), tone.getY(a.index), tone.getZ(a.index)); toneB.setXYZ(i, tone.getX(b.index), tone.getY(b.index), tone.getZ(b.index)); how.setX(i, strong); });
 }
+/** The lines of the connections that are heard just now: each reaches out from the file that uses the other, stands bright for a moment, and is one among the rest again. */
+function drawing(how: InstancedBufferAttribute, quietly: number): void {
+  if (!linksNow.size) return; const now = performance.now(), ends = ["a", "b"].map(name => dense.geometry.getAttribute(name) as InstancedBufferAttribute);
+  for (const [key, { from, at }] of linksNow) {
+    const i = pairAt.get(key), age = (now - at) / 1000; if (i === undefined || age > 2.6) { linksNow.delete(key); if (i !== undefined) { how.setZ(i, 0); stretched = true; } continue; }
+    const { a, b } = pairs[i], other = a === from ? b : a, k = near01(Math.min(1, age / 0.32)), reach = other.at.clone().sub(from.at).multiplyScalar(k).add(from.at), end = ends[a === from ? 1 : 0]; end.setXYZW(i, reach.x, reach.y, reach.z, other.r * near01(other.here) * (0.3 + 0.7 * k)); end.needsUpdate = true;
+    how.setZ(i, Math.exp(-age / 0.6) * quietly * Math.min(1, a.here, b.here) * (calm ? -1 : 1));
+  }
+  if (stretched) { stretched = false; stretch(); }
+}
+let stretched = false;
 function weave(): void { strands = files.flatMap(from => from.uses.map((to): [File, File] => [from, to])); web.geometry.dispose(); web.geometry = new BufferGeometry(); for (const [name, size] of [["position", 3], ["seen", 1]] as const) web.geometry.setAttribute(name, new BufferAttribute(new Float32Array(strands.length * 2 * size), size)); bind(); stretch(); }
 function stretch(): void { const at = web.geometry.getAttribute("position") as BufferAttribute; strands.forEach(([a, b], i) => { at.setXYZ(2 * i, a.at.x, a.at.y, a.at.z); at.setXYZ(2 * i + 1, b.at.x, b.at.y, b.at.z); }); at.needsUpdate = true;
   const [from, to] = ["a", "b"].map(name => dense.geometry.getAttribute(name) as InstancedBufferAttribute); pairs.forEach(({ a, b }, i) => { from.setXYZW(i, a.at.x, a.at.y, a.at.z, a.r * near01(a.here)); to.setXYZW(i, b.at.x, b.at.y, b.at.z, b.r * near01(b.here)); }); from.needsUpdate = to.needsUpdate = true; }
@@ -583,7 +597,7 @@ function decide(): void {
   // The web is as quiet as it is dense; what is held or pointed at has lines of its own.
   const quiet = webbed ? 0.5 : mix(0.05, 0.16, calls); web.material.uniforms.uStrength.value = fineness.moving * (held ? 0.35 : 1) * Math.min(quiet, quiet * 34 / Math.sqrt(1 + strands.length)) * (1 - smooth(0, 0.3, flat)); web.visible = any && flat < 0.3;
   if (web.visible) { const seen = web.geometry.getAttribute("seen") as BufferAttribute; strands.forEach(([a, b], i) => { const s = Math.min(a.light, b.light); seen.setX(2 * i, s); seen.setX(2 * i + 1, s); }); seen.needsUpdate = true; }
-  { const how = dense.geometry.getAttribute("how") as InstancedBufferAttribute; dense.visible = any && flat < 0.3; if (dense.visible) { const quietly = 1 - smooth(0, 0.3, flat); pairs.forEach(({ a, b }, i) => how.setY(i, Math.min(a.light, b.light) * quietly * (!held || a === held || b === held ? 1 : 0.35))); how.needsUpdate = true; } }
+  { const how = dense.geometry.getAttribute("how") as InstancedBufferAttribute; dense.visible = any && flat < 0.3; if (dense.visible) { const quietly = 1 - smooth(0, 0.3, flat); pairs.forEach(({ a, b }, i) => how.setY(i, Math.min(a.light, b.light) * quietly * (!held || a === held || b === held ? 1 : 0.35))); drawing(how, quietly); how.needsUpdate = true; } }
   tone.needsUpdate = true;
   // The eye: how bright it is where one is, from the board through each skin one has gone into. It opens in the dark, as far as eyes do, and takes a moment.
   let bright = Math.log(night ? 0.42 : 1); for (const system of systems) if (goneInto(system) > 0) bright = mix(bright, Math.log(Math.max(WIDEST, system.bright)), system.open); for (const folder of chain) bright = mix(bright, Math.log(Math.max(0.012, folder.bright)), folder.sunk * (1 - 0.4 * flat));
@@ -1345,7 +1359,7 @@ function move(now: number): void {
   else if (flat !== flatGoal) { flat = mix(flat, flatGoal, 1 - Math.exp(-dt / 90)); if (Math.abs(flat - flatGoal) < 0.002) flat = flatGoal; dirty = true; }
   else if (flat > 0 && flat < 1) { if (now - touched > 650) lay(flat > 0.5 ? 1 : 0); dirty = true; } // Nobody is left half way.
   if (sounding(dt, before, carried)) dirty = true; if (watery(dt)) dirty = true; if (plot?.frame(Math.min(dt, 34), board().plot.spot)) dirty = true; if (newcomer?.frame(Math.min(dt, 60), now)) dirty = true;
-  if (drifting(Math.min(dt, 34))) dirty = true;
+  if (drifting(Math.min(dt, 34))) dirty = true; for (const [key, until] of waysHeard) if (until < now) waysHeard.delete(key); if (linksNow.size || waysHeard.size) dirty = true; // What is heard is seen to its end, also where time stands still.
   if (arriving(Math.min(dt, 60))) dirty = true;
   settling = adapt(Math.min(dt, 34)); if (heeding(Math.min(dt, 34))) settling = true; if (lightWires(Math.min(dt, 34))) settling = true; if (settling) dirty = true;
   // What the pointer rests on changes while the picture moves under it.
@@ -1387,11 +1401,26 @@ const houseOf = (i: number): number => { const file = fileOf(i); return file ? s
 const LONGS: { long?: number }[] = data.days || playable ? [{ long: 180 }, { long: 600 }, { long: 2400 }, {}] : [{}]; let lasts = LONGS[0].long;
 let written: Piece | null = null, asked = 0, waits: { id: number; done: () => void } | null = null; let tuner: Worker | null = null;
 const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript" }));
+/** The connections that were made from day to day, but for those that were there on the first; between buildings only where one calls the other or is built on it. How far one reaches is measured against the room it is in, or against the board. */
+function linksMade(): Link[] {
+  if (!data.days) return []; const has = new Map<number, ReadonlySet<number>>(), met = new Set<string>(), links: Link[] = [], ways = new Set(data.roads.flatMap(({ from, to }) => [`${from}\0${to}`, `${to}\0${from}`])), wide = Math.max(1, ...systems.flatMap(a => systems.map(b => a.full.at.distanceTo(b.full.at))));
+  data.days.forEach(({ uses, left }, slice) => {
+    for (const [i, ...to] of uses) {
+      const before = has.get(i), from = fileOf(i); has.set(i, new Set(to)); if (!from) continue; const a = from.folder.system;
+      for (const j of to) { if (before?.has(j)) continue; const other = fileOf(j), b = other?.folder.system; if (!other || !b || other === from) continue; const across = a !== b, key = `${a.name}\0${b.name}`; if (across && !ways.has(key)) continue; const first = across && !met.has(key); if (across) met.add(key); if (slice) links.push({ slice, from: i, to: j, houses: [systems.indexOf(a), systems.indexOf(b)], far: Math.min(1, across ? a.full.at.distanceTo(b.full.at) / wide : from.home.distanceTo(other.home) / (1.7 * (a.root?.r ?? 1))), first }); }
+    }
+    for (const i of left) has.delete(i);
+  }); return links;
+}
+/** Connections that are drawn just now since they are heard, by the pair of files, each from the one that uses the other. */
+const linksNow = new Map<string, { from: File; at: number }>();
+/** Draws a connection while its string is heard: from the file that reaches out to the one it reaches, or out of the one building and into the other. */
+function drawLink([i, j]: readonly [from: number, to: number], long: number): void { const from = fileOf(i), to = fileOf(j); if (!from || !to) return; const a = from.folder.system, b = to.folder.system, now = performance.now(); if (a === b) linksNow.set(pairOf(from.path, to.path), { from, at: now }); else for (const key of [`${a.name}\0${b.name}`, `${b.name}\0${a.name}`]) waysHeard.set(key, now + 1000 * Math.max(0.7, long)); }
 /** Who tunes and writes, beside the page. One that is still at an older question is let go, since nobody waits for that answer any more. */
 function freshTuner(): Worker {
   if (tuner && waits) { tuner.terminate(); tuner = null; waits.done(); waits = null; } if (tuner) return tuner;
   tuner = new Worker(tunerCode); tuner.onmessage = ({ data: { id, answer, piece: made, long, lengths: all } }: MessageEvent<Written>) => { if (waits?.id !== id) return; const { done } = waits; waits = null; written = made; lasts = long; desk.told(answer); lengths = all; sayTime(); done(); };
-  tuner.postMessage({ matter: { files: heardIn(data), moments: piece, past: data.past, tuned: data.tuned, pitches: data.pitches, slices, houseBy, houses: systems.length, longs: LONGS, turnings: data.days ? systems.flatMap((system, house) => system.ground?.heard().map(({ day, ...rest }) => ({ slice: day, house, ...rest })) ?? []) : [] } satisfies Matter }); return tuner;
+  tuner.postMessage({ matter: { files: heardIn(data), moments: piece, past: data.past, tuned: data.tuned, pitches: data.pitches, slices, houseBy, houses: systems.length, longs: LONGS, turnings: data.days ? systems.flatMap((system, house) => system.ground?.heard().map(({ day, ...rest }) => ({ slice: day, house, ...rest })) ?? []) : [], links: linksMade() } satisfies Matter }); return tuner;
 }
 /** Has the piece written as it is wanted now: with other notes, or only told otherwise. */
 function tuneNow(retune = true): Promise<void> { const by = freshTuner(), id = ++asked; return new Promise(done => { waits = { id, done }; by.postMessage({ wanted: { id, settings: desk.settings, long: lasts, retune } satisfies Wanted }); }); }
@@ -1402,7 +1431,7 @@ const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lin
 function muteHidden(): void { desk.hide(Object.entries(VOICE_OF).flatMap(([kind, voice]) => given.kinds?.(kind) ?? true ? [] : [voice])); if (sound) sound.voicing = desk.heard; }
 if (kindsNow() !== Object.keys(VOICE_OF).join()) muteHidden();
 /** A note is heard, or would be, and its file lights up and fades as it does; one that only rings along glows. */
-function strike({ files: list }: Note | Ring, whole: boolean): void { const now = performance.now(); for (const i of list) { const file = fileOf(i); if (!file) continue; if (whole) awaited.delete(file); if (whole || !struck.has(file)) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } }
+function strike(note: Note | Ring, whole: boolean): void { const now = performance.now(), { files: list } = note; if ("link" in note && note.link && note.way !== "in") drawLink(note.link, note.long ?? 0); for (const i of list) { const file = fileOf(i); if (!file) continue; if (whole) awaited.delete(file); if (whole || !struck.has(file)) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } }
 /** How every building is heard from where one is. */
 function hearAll(): void {
   if (!sound || !player) return; const within = systems.find(system => system.open > 0.5), deepIn = Math.max(0, ...systems.map(system => system.open));
@@ -1601,5 +1630,5 @@ if (given.sound) hearIt(true);
 /** Lets everything go, so that another scene can stand here. */
 function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); room.disconnect(); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); card.element.remove(); bar?.dispose(); page.held(null); page.pointed(null); renderer.dispose(); renderer.forceContextLoss(); }
 return { close, ready, place: restingPlace, onTheWay, shown, ask: does, above: () => !below, goTo: path => { if (path !== null) return lookFor(path); leave(); return true; }, toDay: day => { if (data.days && dayAt(day) !== today) toSlice(dayAt(day)); }, at: path => { const file = byPath.get(path) ?? null, next = file === subject ? null : file; if (next !== onward2d) { onward2d = next; way(); } }, up: () => lay(0), flat: () => flat, ground: () => grounds().map((own, i) => ({ name: systems[i].name, ...own })),
-  still: () => { const picture = document.createElement("canvas"); fineness.draw(scene, camera, 1); const canvas = renderer.domElement; picture.width = canvas.width; picture.height = canvas.height; picture.getContext("2d")!.drawImage(canvas, 0, 0); return picture; }, api: { fineness, eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, pointed: pointed && pointed.name, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => written, sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, does, shown, much: muchHere, slices, toSlice, step: () => slice, landmarks: () => landmarksOf(muchHere().much), screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)) } };
+  still: () => { const picture = document.createElement("canvas"); fineness.draw(scene, camera, 1); const canvas = renderer.domElement; picture.width = canvas.width; picture.height = canvas.height; picture.getContext("2d")!.drawImage(canvas, 0, 0); return picture; }, api: { fineness, eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, pointed: pointed && pointed.name, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => written, drawnNow: () => [...linksNow.keys(), ...waysHeard.keys()].map(key => key.split("\0")), sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.filter(({ quiet }) => !quiet).map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, does, shown, much: muchHere, slices, toSlice, step: () => slice, landmarks: () => landmarksOf(muchHere().much), screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)) } };
 }

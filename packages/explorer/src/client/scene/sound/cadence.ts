@@ -13,8 +13,8 @@
 import type { Pair } from "./tune";
 /** A change: when it was made, which files came, changed or left, and what its author called it. */
 export interface Moment { at: number; came: number[]; changed: number[]; left: number[]; words?: string; /** How many lines of each were touched, in the order of those that came, changed and left. */ lines?: number[]; /** Which day it was, where `at` does not say. */ day?: number }
-/** What sounds: code, tests, documents, pictures and other assets, files of a kind that no reader knows, and the packages that a system stands on. */
-export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots";
+/** What sounds: code, tests, documents, pictures and other assets, files of a kind that no reader knows, the packages that a system stands on, and the connections between files. */
+export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots" | "ties";
 /** What a change did to a file. */
 export type Fate = "came" | "changed" | "left";
 /** Where in its building something is heard from: how far toward the east and toward the south of its middle, each from -1 to 1. Which side of an ear that is depends on which way whoever listens is turned. */
@@ -28,7 +28,7 @@ export interface Tone { pitch: number; voice: Voice; loud: number; side: Side; u
  */
 export const firstOf = <T extends { tone: Pick<Tone, "pitch" | "used"> }>(all: readonly T[]): T => all.reduce((a, b) => b.tone.used > a.tone.used || b.tone.used === a.tone.used && b.tone.pitch < a.tone.pitch ? b : a);
 /** One note: a file, or several at one pitch, touched by a change; or packages under a building, which are no files and say which building it is. */
-export interface Note { at: number; hertz: number; voice: Voice; loud: number; side: Side; how: Fate; files: number[]; house?: number }
+export interface Note { at: number; hertz: number; voice: Voice; loud: number; side: Side; how: Fate; files: number[]; house?: number; /** How long it is held, in seconds, where it is not only struck; and whether it comes in or goes out meanwhile. */ long?: number; way?: "in" | "out"; /** The two files that a connection joins, the one that uses the other first. */ link?: readonly [from: number, to: number] }
 /** A file that nobody touched and that rings along, or that begins to ring before a large change reaches it. */
 export interface Ring { at: number; rise: number; hertz: number; loud: number; long: number; side: Side; files: number[] }
 /** A whole piece, ready to be played. */

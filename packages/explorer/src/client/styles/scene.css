@@ -105,7 +105,7 @@ body.scene-on:not(.scene-flat) #frame-sheet > .tuning-content { display: none; }
 .scene-desk .slide { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 9px; margin: 5px 0; line-height: 1.25; }
 .scene-desk .slide output { text-align: right; color: var(--text-muted); font-size: 12px; }
 .scene-desk input[type="range"] { width: 100%; accent-color: var(--state-selected); }
-.scene-desk .voice { display: grid; grid-template-columns: 92px 80px 1fr 26px 26px; align-items: center; gap: 7px; margin: 5px 0; }
+.scene-desk .voice { display: grid; grid-template-columns: 92px 118px 1fr 26px 26px; align-items: center; gap: 7px; margin: 5px 0; }
 .scene-desk :is(.voice, h3) button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; }
 .scene-desk :is(.voice, h3) button svg { width: 16px; height: 16px; }
 .scene-desk :is(.voice, h3) button:hover { border-color: var(--line-interactive); }
@@ -123,7 +123,7 @@ body.scene-on:not(.scene-flat) #frame-sheet > .tuning-content { display: none; }
 /* The files of this voice are hidden in the key, and it is silent as long as they are. */
 .scene-desk .voice.hidden-kind { opacity: 0.45; }
 .scene-desk .voice b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--dot); }
-.scene-desk .voice select { padding: 4px; border: 1px solid var(--line-interactive); border-radius: 6px; background: var(--ground-raised); color: var(--text-normal); font: inherit; }
+.scene-desk .voice select { padding: 4px; border: 1px solid var(--line-interactive); border-radius: 6px; background: var(--ground-raised); color: var(--text-normal); font: inherit; min-width: 0; text-overflow: ellipsis; }
 
 /* The life of a package on its card: a day, and what became of it then. */
 .scene-list .panel-end small { margin-left: 8px; color: var(--text-muted); }

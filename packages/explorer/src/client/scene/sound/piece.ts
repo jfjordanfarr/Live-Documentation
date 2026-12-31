@@ -8,8 +8,8 @@ import { bandsOf, FLAT, isFlat } from "./bands";
 import type { Fate, Moment, Side, Tone, Voice } from "./cadence";
 import { estate, type Course, type Estate, type Piece } from "./estate";
 import type { Voicing } from "./instrument";
-import { SOUNDS, type Voiced } from "./mixer";
-import { BEGINNINGS, patchOf } from "./patch";
+import { isSound, type Voiced, type Voices } from "./mixer";
+import { patchOf } from "./patch";
 import { homeOf, roughness, settle, together, tune, type Pair, type Pulls, type Range, type Touched, type Tuned } from "./tune";
 
 /** What a file has that can be heard: all from 0 to 1, but where it stands from the middle, from -1 to 1. */
@@ -20,11 +20,24 @@ export type By = "place" | "file" | "change" | "use";
 export type Loud = "use" | "change" | "same";
 /** Everything somebody may tune. What their speakers can play is no part of it: that is for whoever listens. */
 export interface Settings extends Omit<Voicing, "reach">, Course { by: By; loudBy: Loud; /** Semitones over home, or null for the scale that the pulls find. */ steps: readonly number[] | null; range: Range; pulls: Pulls }
-/** What it begins with. The owner found it by ear on December 30, over more than an hour: a large file has a low note, a large change is loud, code and tests are nearly pure tones and the rest is plucked, and nothing rings along. */
-export const FIRST: Settings = { by: "file", loudBy: "change", steps: [0, 2, 3, 5, 7, 9, 10], range: { octaves: 7, lowest: 41.7 }, pulls: { height: 0.522522522522523, use: 3, together: 3, near: 0.882882882882883, apart: 1.00900900900901 }, voices: { code: { sound: "Pure", loud: 0.7056 }, test: { sound: "Pure", loud: 0.5488 }, words: { sound: "Pluck", loud: 0.728 }, thing: { sound: "Pluck", loud: 0.5712 }, unread: { sound: "Wood", loud: 0 }, roots: { sound: "Own", loud: 0.45, patch: { ...BEGINNINGS["Pan flute"], octave: 2 } } }, volume: 1, bands: FLAT, room: 1, distance: { least: 0.16, fall: 1, walls: 0, wide: 1, others: 0.4 }, pace: 1.553083218223384, pulse: 0.504504504504505, along: 0, form: { bars: 5, swell: 1, rest: 1, full: 1 }, air: { loud: 1, pipes: 0.5, kind: "band", cutoff: 420, resonance: 2.4, follow: 1.6, wander: 0.8, pace: 0.4, gusts: 0.6, body: 0.35, rush: 1, attack: 0.1, release: 0.18 } };
+/**
+ * Who plays what. The owner, December 31, 2026, from the scores of a game of theirs: "The submarine would be the brass/french horns, the
+ * water would be the strings/woodwinds, the enemies would be the percussion. Just this set of basics was enough". Here files are balls,
+ * so they are struck; connections are lines, so they are strings; and packages are tubes, so they are blown. In each family what is large is played by its large members.
+ */
+export const ENSEMBLES = {
+  Wood: { code: { sound: "Wood bars", loud: 0.7 }, test: { sound: "Wood block", loud: 0.55 }, words: { sound: "Kalimba", loud: 0.62 }, thing: { sound: "Bells", loud: 0.4 }, unread: { sound: "Vibraphone", loud: 0 }, roots: { sound: "Winds", loud: 0.55 }, ties: { sound: "Strings", loud: 0.5 } },
+  Metal: { code: { sound: "Vibraphone", loud: 0.62 }, test: { sound: "Kalimba", loud: 0.5 }, words: { sound: "Chimes", loud: 0.55 }, thing: { sound: "Bells", loud: 0.42 }, unread: { sound: "Wood block", loud: 0 }, roots: { sound: "Winds", loud: 0.55 }, ties: { sound: "Strings", loud: 0.5 } },
+  /** As the owner found it by ear on December 30, over more than an hour: code and tests are nearly pure tones, and the rest is plucked. */
+  "Pure tones": { code: { sound: "Pure", loud: 0.7056 }, test: { sound: "Pure", loud: 0.5488 }, words: { sound: "Pluck", loud: 0.728 }, thing: { sound: "Pluck", loud: 0.5712 }, unread: { sound: "Wood block", loud: 0 }, roots: { sound: "Pan flute", loud: 0.45 }, ties: { sound: "Plucked string", loud: 0.4 } }
+} as const satisfies Record<string, Voices>;
+/** What it begins with. The owner found all but the instruments by ear on December 30: a large file has a low note, a large change is loud, and nothing rings along. */
+export const FIRST: Settings = { by: "file", loudBy: "change", steps: [0, 2, 3, 5, 7, 9, 10], range: { octaves: 7, lowest: 41.7 }, pulls: { height: 0.522522522522523, use: 3, together: 3, near: 0.882882882882883, apart: 1.00900900900901 }, voices: ENSEMBLES.Wood, volume: 1, bands: FLAT, room: 1, distance: { least: 0.16, fall: 1, walls: 0, wide: 1, others: 0.4 }, pace: 1.553083218223384, pulse: 0.504504504504505, along: 0, form: { bars: 5, swell: 1, rest: 1, full: 1 }, air: { loud: 1, pipes: 0.5, kind: "band", cutoff: 420, resonance: 2.4, follow: 1.6, wander: 0.8, pace: 0.4, gusts: 0.6, body: 0.35, rush: 1, attack: 0.1, release: 0.18 } };
+/** What four sounds of before December 31, 2026 are nearest to. */
+const EARLIER: Readonly<Record<string, Voiced["sound"] | undefined>> = { Glass: "Glockenspiel", Steel: "Vibraphone", Wood: "Wood block", Breath: "Pan flute" };
 /** Settings that somebody kept or pasted, also from before there was all that there is now: what they do not say is as it begins. */
 export function settingsOf({ bright, ...given }: Partial<Settings> & { /** Until December 31, 2026 the high end had a slider of its own. */ bright?: number }): Settings {
-  const voice = (kind: Voice): Voiced => { const base = FIRST.voices[kind], own = given.voices?.[kind], sound = own && (own.sound === "Own" || Object.hasOwn(SOUNDS, own.sound)) ? own.sound : base.sound, patch = own?.patch ?? base.patch; return { sound, loud: typeof own?.loud === "number" && own.loud >= 0 ? Math.min(2, own.loud) : base.loud, ...(patch ? { patch: patchOf(patch) } : {}), ...(isFlat(own?.bands) ? {} : { bands: bandsOf(own?.bands) }) }; };
+  const voice = (kind: Voice): Voiced => { const base = FIRST.voices[kind], own = given.voices?.[kind], sound = own && (own.sound === "Own" || isSound(own.sound)) ? own.sound : own && EARLIER[own.sound] || base.sound, patch = own?.patch ?? base.patch; return { sound, loud: typeof own?.loud === "number" && own.loud >= 0 ? Math.min(2, own.loud) : base.loud, ...(patch ? { patch: patchOf(patch) } : {}), ...(isFlat(own?.bands) ? {} : { bands: bandsOf(own?.bands) }) }; };
   return { ...structuredClone(FIRST), ...structuredClone(given), pulls: { ...FIRST.pulls, ...given.pulls }, range: { ...FIRST.range, ...given.range }, form: { ...FIRST.form, ...given.form }, bands: bandsOf(given.bands ?? { high: typeof bright === "number" ? -24 * (1 - bright) : 0 }), distance: { ...FIRST.distance, ...given.distance }, air: { ...FIRST.air, ...given.air }, voices: Object.fromEntries((Object.keys(FIRST.voices) as Voice[]).map(kind => [kind, voice(kind)])) as Settings["voices"] };
 }
 
@@ -53,23 +66,26 @@ export function answer({ heights, uses, heard, often, touched, tuned, settings: 
   const partners = known ? [] : together(heard), scale = steps && { steps, home: 0 }, pitches = known ?? (by === "change" ? tune(heights, uses, partners, scale, pulls, range) : settle(heights, uses, touched, tuned, scale, pulls, range)), home = steps ? 0 : homeOf(pitches, often), sum = often.reduce((a, b) => a + b, 0) || 1, twelfths = new Array<number>(12).fill(0), tongues = new Set<number>(); pitches.forEach((p, i) => { twelfths[Math.round(((p - home) % 1 + 1) % 1 * 12) % 12] += often[i] / sum; if (often[i]) tongues.add(Math.round(p * 40)); });
   let rough = 0, much = 0; for (const [a, b, w] of partners) { rough += w * roughness(pitches[a], pitches[b], range); much += w; } return { pitches, home, twelfths, rough: known ? null : rough / (much || 1), tongues: tongues.size };
 }
-/** The notes that packages can have, from the lowest up: those of the scale, over the lowest two octaves and a half. */
-export const tubes = (steps: readonly number[] | null, home: number, twelfths: readonly number[]): number[] => { const own = steps ?? twelfths.flatMap((much, i) => much > 0.03 ? [i] : []); return [0, 1, 2].flatMap(octave => (own.length ? own : [0]).map(step => ((home % 1) + 1) % 1 + octave + step / 12)).filter(pitch => pitch < 2.6).sort((a, b) => a - b); };
+/** The notes that packages can have, from the lowest up: those of the scale, over four octaves, from a trombone's to a pan flute's. */
+export const tubes = (steps: readonly number[] | null, home: number, twelfths: readonly number[]): number[] => { const own = steps ?? twelfths.flatMap((much, i) => much > 0.03 ? [i] : []); return [0, 1, 2, 3, 4].flatMap(octave => (own.length ? own : [0]).map(step => ((home % 1) + 1) % 1 + octave + step / 12)).filter(pitch => pitch >= 0.5 && pitch < 4.5).sort((a, b) => a - b); };
 /** The note of a package that brings so much along, from 0 to 1: as in a pan flute, the longer the tube, the lower it sounds. */
 export const tubeOf = (pitches: readonly number[], weight: number): number => pitches[Math.round((1 - weight) * (pitches.length - 1))];
+/** How many packages are held at once at most. */
+const HELD_AT_ONCE = 3;
 /** What became of a package on a day: in which stretch of the calendar, under which building, how much it brings against the one that brings most, and how loud. */
 export interface Turning { slice: number; house: number; weight: number; loud: number; how: Fate }
 /**
- * Adds what the systems stand on, for whoever wants to hear that: a package that comes is struck where its day begins, one that
- * goes is heard backward, and all that are at another version together are one soft note, that of the largest of them. The more it brings along the lower it is, on the notes the rest of
- * the piece has, and always the same.
+ * Adds what the systems stand on, for whoever wants to hear that: a package that comes is blown where its day begins, one that
+ * goes dies away, and all that are at another version together are one short soft note, that of the largest of them. The more it brings along the lower it is and the longer it is held, on the notes the rest of
+ * the piece has, and always the same. Where many come at once only the heaviest are held, and the rest run up to them: more than a few held notes are mud.
  */
 export function withRoots(piece: Piece, turnings: readonly Turning[], { steps, voices, range: { lowest } }: Settings, { home, twelfths }: Answer): Piece {
   if (voices.roots.loud < 0.02 || !turnings.length) return piece; const pitches = tubes(steps, home, twelfths), { notes } = piece.score, groups = new Map<string, Map<string, { pitch: number; loud: number; how: Fate }>>();
   // New versions come by the dozen, and most days: each by itself would drown what comes and goes.
   const others = new Map<string, Turning & { count: number }>(), told: Turning[] = []; for (const one of turnings) { if (one.how !== "changed") { told.push(one); continue; } const key = `${one.slice} ${one.house}`, had = others.get(key); others.set(key, { ...(had && had.weight >= one.weight ? had : one), count: (had?.count ?? 0) + 1 }); } for (const { count, ...one } of others.values()) told.push({ ...one, loud: Math.min(1, 0.45 + 0.1 * Math.log2(count)) });
   for (const { slice, house, weight, loud, how } of told) { const group = groups.get(`${slice} ${house}`) ?? groups.set(`${slice} ${house}`, new Map()).get(`${slice} ${house}`)!, pitch = tubeOf(pitches, weight), key = `${pitch} ${how}`, had = group.get(key); group.set(key, { pitch, how, loud: Math.min(1, had ? Math.max(had.loud, loud) + 0.06 : loud) }); }
-  for (const [key, group] of groups) { const [slice, house] = key.split(" ").map(Number), list = [...group.values()].sort((a, b) => a.pitch - b.pitch), begins = piece.slices[slice]; if (begins === undefined) continue; list.forEach(({ pitch, loud, how }, i) => notes.push({ at: begins + i * Math.min(0.12, 1.2 / list.length), hertz: lowest * 2 ** pitch, voice: "roots", loud: how === "changed" ? 0.4 * loud : loud, side: [0, 0], how, files: [], house })); }
+  const heaviest = new Map<number, number>(), breathed = new Map<number, number>(); for (const [key, group] of groups) { const [slice, house] = key.split(" ").map(Number), list = [...group.values()].sort((a, b) => b.pitch - a.pitch), begins = piece.slices[slice]; if (begins === undefined) continue; const room = (piece.slices.slice(slice + 1).find(at => at > begins + 0.01) ?? piece.score.length) - begins;
+    list.forEach(({ pitch: own, loud, how }, i) => { /* Only another version weighs nothing: it is a breath of the same note high up, and not more than one every two seconds. */ const only = how === "changed"; if (only) { if (begins - (breathed.get(house) ?? -9) < 2) return; breathed.set(house, begins); } const pitch = only ? own + Math.max(0, Math.ceil(3.2 - own)) : own, low = 1 - Math.min(1, pitch / 4.5), last = i === list.length - 1, held = last && !only && (heaviest.get(slice) ?? 0) < HELD_AT_ONCE; if (held) heaviest.set(slice, (heaviest.get(slice) ?? 0) + 1); notes.push({ at: begins + i * Math.min(0.12, 1.2 / list.length), hertz: lowest * 2 ** pitch, voice: "roots", loud: only ? 0.4 * loud : loud, side: [0, 0], how, files: [], house, long: held ? Math.max(0.5, Math.min(0.5 + 3 * low, 0.5 + 1.2 * room)) : 0.32, ...(how === "left" ? { way: "out" as const } : {}) }); }); }
   notes.sort((a, b) => a.at - b.at); return piece;
 }
 /** Writes what is heard, once the pitches are found. */

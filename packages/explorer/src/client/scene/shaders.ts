@@ -78,17 +78,23 @@ export const web = (): ShaderMaterial => new ShaderMaterial({ transparent: true,
 /**
  * The density between two files that use one another: as thick as they do. Of one name it is a thin thread drawn out from
  * either side and nearly gone in the middle, of twenty a neck as wide as the files. It thins with the way it has to go.
+ * One that is heard just now is a bright string, and swings as one that was plucked (`how.z`, from 1 when it is struck to
+ * nothing; below nothing it is heard and does not swing).
  */
 export const bonds = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNear: near, uChange: change, uPixel: least },
-  vertexShader: `uniform float uNear, uPixel; ${FADE} attribute vec4 a; attribute vec4 b; attribute vec3 toneA; attribute vec3 toneB; attribute vec3 how; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt;
+  vertexShader: `uniform float uNear, uPixel; ${FADE} attribute vec4 a; attribute vec4 b; attribute vec3 toneA; attribute vec3 toneB; attribute vec3 how; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt; varying vec3 vHeard; varying float vWide;
     void main(){ vec4 A = modelViewMatrix * vec4(a.xyz, 1.), B = modelViewMatrix * vec4(b.xyz, 1.); float t = position.x; vec4 mid = mix(A, B, t); vec2 d = B.xy / -B.z - A.xy / -A.z; vec2 dir = length(d) > 1e-6 ? normalize(d) : vec2(1., 0.); float small = min(a.w, b.w), gap = max(0., distance(a.xyz, b.xyz) - a.w - b.w), far = gap / (a.w + b.w);
-      vStrong = how.x; vWaist = mix(.10, .96, how.x) / (1. + .10 * far * (1. - .6 * how.x)); float wide = small * mix(.55, 1.30, how.x), pixel = uPixel * -mid.z, thin = wide * vWaist / pixel; wide = max(wide, pixel * how.x); mid.xy += vec2(-dir.y, dir.x) * position.y * wide; vT = t; vS = position.y; vTone = mix(toneA, toneB, t);
+      vStrong = how.x; vWaist = mix(.10, .96, how.x) / (1. + .10 * far * (1. - .6 * how.x)); float wide = small * mix(.55, 1.30, how.x), pixel = uPixel * -mid.z, thin = wide * vWaist / pixel; wide = max(wide, pixel * how.x);
+      // The string itself: hardly wider than a line can be drawn, and swinging as far as a small part of its length.
+      float heard = abs(how.z), string = max(1.3 * pixel, .05 * small) * step(.001, heard), swing = how.z > 0. ? heard * cos(log(heard) * -26.) * min(.05 * distance(a.xyz, b.xyz), 1.1 * small) : 0., room = max(wide, abs(swing) + 5. * string); vHeard = vec3(heard, swing, string);
+      mid.xy += vec2(-dir.y, dir.x) * position.y * room; vT = t; vWide = wide; vS = position.y * room / wide; vTone = mix(toneA, toneB, t);
       // How far from the middle of either file, in its own radius: a file's cloud begins at its rim.
       vAt = vec4((mid.xy / mid.z * A.z - A.xy) / a.w, (mid.xy / mid.z * B.z - B.xy) / b.w);
-      vMuch = how.y * veil(-mid.z, uNear) / (1. + far * mix(.55, .06, how.x)) * smoothstep(.10, .55, thin + how.x * .4); gl_Position = projectionMatrix * mid; if (vMuch < .02 || small <= 0. || A.z > -1e-3 || B.z > -1e-3) gl_Position = vec4(2., 2., 2., 1.); }`,
-  fragmentShader: `uniform float uChange; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt;
-    void main(){ if (dot(vAt.xy, vAt.xy) < .96 || dot(vAt.zw, vAt.zw) < .96) discard; float along = abs(2. * vT - 1.), wide = vWaist + (1. - vWaist) * pow(along, 2.6), d = abs(vS) / wide; if (d > 1.) discard; float dense = pow(1. - d * d, 1.4) * mix(mix(.10, 1., pow(along, 1.6)), 1., vStrong);
-      vec3 c = mix(vTone, vec3(.70, .82, 1.), .30) * (.62 + .38 * (1. - d)); gl_FragColor = vec4(c, dense * vMuch * mix(.34, .72, vStrong) * (1. - .70 * uChange));\n${OUT} }` });
+      vMuch = how.y * veil(-mid.z, uNear) / (1. + far * mix(.55, .06, how.x)) * smoothstep(.10, .55, thin + how.x * .4); gl_Position = projectionMatrix * mid; if (vMuch < .02 && heard < .02 || small <= 0. || A.z > -1e-3 || B.z > -1e-3) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: `uniform float uChange; varying float vT; varying float vS; varying float vWaist; varying float vStrong; varying float vMuch; varying vec3 vTone; varying vec4 vAt; varying vec3 vHeard; varying float vWide;
+    void main(){ if (dot(vAt.xy, vAt.xy) < .96 || dot(vAt.zw, vAt.zw) < .96) discard; float along = abs(2. * vT - 1.), wide = vWaist + (1. - vWaist) * pow(along, 2.6), d = min(1., abs(vS) / wide); float dense = pow(1. - d * d, 1.4) * mix(mix(.10, 1., pow(along, 1.6)), 1., vStrong);
+      vec3 c = mix(vTone, vec3(.70, .82, 1.), .30) * (.62 + .38 * (1. - d)); float a = dense * vMuch * mix(.34, .72, vStrong) * (1. - .70 * uChange);
+      if (vHeard.x > 0.) { float off = abs(vS * vWide - vHeard.y * sin(3.1416 * vT)) / vHeard.z, line = (smoothstep(1., .55, off) + .28 * exp(-off * .8)) * smoothstep(0., .12, vHeard.x); c = mix(c, vec3(1., .93, .70), clamp(line, 0., 1.)); a = max(a, min(1., line)); } if (a < .004) discard; gl_FragColor = vec4(c, a);\n${OUT} }` });
 
 /**
  * What a system stands on: every package one curved strip that faces the eye. Up in the room it is a stem that glows, as
