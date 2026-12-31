@@ -4,8 +4,8 @@
  * here in one place, as settings that whoever listens can turn: which measure makes a note high or low, which makes it
  * loud, the scale, the range, the voices, what the pulls are worth, and the time.
  */
-import type { Moment, Time, Tone, Voice } from "./cadence";
-import { estate, type Estate, type Piece } from "./estate";
+import type { Moment, Tone, Voice } from "./cadence";
+import { estate, type Course, type Estate, type Piece } from "./estate";
 import type { Voicing } from "./instrument";
 import { homeOf, roughness, settle, together, tune, type Pair, type Pulls, type Range, type Touched, type Tuned } from "./tune";
 
@@ -16,9 +16,9 @@ export type By = "place" | "file" | "change" | "use";
 /** What makes a note loud. */
 export type Loud = "use" | "change" | "same";
 /** Everything somebody may tune. */
-export interface Settings extends Voicing, Time { by: By; loudBy: Loud; /** Semitones over home, or null for the scale that the pulls find. */ steps: readonly number[] | null; range: Range; pulls: Pulls }
+export interface Settings extends Voicing, Course { by: By; loudBy: Loud; /** Semitones over home, or null for the scale that the pulls find. */ steps: readonly number[] | null; range: Range; pulls: Pulls }
 /** What it begins with. The owner found it by ear on December 30, over more than an hour: a large file has a low note, a large change is loud, code and tests are nearly pure tones and the rest is plucked, and nothing rings along. */
-export const FIRST: Settings = { by: "file", loudBy: "change", steps: [0, 2, 3, 5, 7, 9, 10], range: { octaves: 7, lowest: 41.7 }, pulls: { height: 0.522522522522523, use: 3, together: 3, near: 0.882882882882883, apart: 1.00900900900901 }, voices: { code: { sound: "Pure", loud: 0.7056 }, test: { sound: "Pure", loud: 0.5488 }, words: { sound: "Pluck", loud: 0.728 }, thing: { sound: "Pluck", loud: 0.5712 } }, room: 1, bright: 1, pace: 1.553083218223384, pulse: 0.504504504504505, along: 0, air: { loud: 1, rush: 1, bright: 1 } };
+export const FIRST: Settings = { by: "file", loudBy: "change", steps: [0, 2, 3, 5, 7, 9, 10], range: { octaves: 7, lowest: 41.7 }, pulls: { height: 0.522522522522523, use: 3, together: 3, near: 0.882882882882883, apart: 1.00900900900901 }, voices: { code: { sound: "Pure", loud: 0.7056 }, test: { sound: "Pure", loud: 0.5488 }, words: { sound: "Pluck", loud: 0.728 }, thing: { sound: "Pluck", loud: 0.5712 } }, room: 1, bright: 1, pace: 1.553083218223384, pulse: 0.504504504504505, along: 0, form: { bars: 5, swell: 1, rest: 1, full: 1 }, air: { loud: 1, rush: 1, bright: 1 } };
 
 /** What goes to the tuning: heights, who pulls at whom, and all changes there ever were, since a file keeps the note it found when it came. Only where the size of a change makes the pitch does it have one for each change. */
 export interface Question { heights: Float64Array; uses: Pair[]; partners: Pair[]; often: Float64Array; touched: Touched[]; tuned: Tuned | null; settings: Settings; items: { file: number; change: number }[] }
@@ -45,8 +45,8 @@ export function answer({ heights, uses, partners, often, touched, tuned, setting
   let rough = 0, much = 0; for (const [a, b, w] of partners) { rough += w * roughness(pitches[a], pitches[b], range); much += w; } return { pitches, home, twelfths, rough: rough / (much || 1), tongues: tongues.size };
 }
 /** Writes what is heard, once the pitches are found. */
-export function write(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], { items, settings }: Question, { pitches }: Answer, /** Which building each file stands in, how the calendar is cut, and how long it may take. */ how: Omit<Estate, "moments">): Piece {
+export function write(files: ReadonlyMap<number, Heard>, moments: readonly Moment[], { items, settings }: Question, { pitches, home }: Answer, /** Which building each file stands in, how the calendar is cut, and how long it may take. */ how: Omit<Estate, "moments">): Piece {
   const pitchOf = new Map(items.map(({ file, change }, i) => [`${file} ${change}`, pitches[i]])), whole = settings.by !== "change", { loudBy } = settings, last = new Map<number, number>(); if (!whole) items.forEach(({ file }, i) => last.set(file, pitches[i]));
   const toneIn = (file: number, change: number): Tone | null => { const one = files.get(file), pitch = pitchOf.get(`${file} ${whole ? -1 : change}`) ?? last.get(file); if (!one || pitch === undefined) return null; return { pitch, voice: one.kind, loud: loudBy === "use" ? 0.15 + 0.85 * one.used : loudBy === "same" ? 0.5 : 0.15 + 0.85 * largeness(moments[change] ?? moments[0], file), side: one.side }; };
-  return estate({ moments, ...how }, toneIn, [...files].flatMap(([file, { uses }]) => uses.map(([to, much]): Pair => [file, to, much])), settings.range.lowest, settings);
+  return estate({ moments, ...how }, toneIn, [...files].flatMap(([file, { uses }]) => uses.map(([to, much]): Pair => [file, to, much])), settings.range.lowest, settings, home);
 }

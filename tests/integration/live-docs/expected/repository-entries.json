@@ -49,6 +49,9 @@
     "packages/explorer/src/client/scene/skins.ts": [
       "declared"
     ],
+    "packages/explorer/src/client/scene/sound/strips.ts": [
+      "declared"
+    ],
     "packages/explorer/src/client/scene/sound/tuner.ts": [
       "declared"
     ],

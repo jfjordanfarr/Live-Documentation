@@ -8,6 +8,7 @@
     "packages/explorer/src/client/scene/placer.ts",
     "packages/explorer/src/client/scene/scene-entry.ts",
     "packages/explorer/src/client/scene/skins.ts",
+    "packages/explorer/src/client/scene/sound/strips.ts",
     "packages/explorer/src/client/scene/sound/tuner.ts",
     "packages/explorer/src/client/styles.css",
     "packages/explorer/src/client/styles/scanner.css",

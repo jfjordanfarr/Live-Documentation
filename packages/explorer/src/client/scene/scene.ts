@@ -501,7 +501,7 @@ let queue: string[] = [], subject: File | null = null, flat = 0, flatGoal = 0, t
 const showing = (path: string | undefined): Map2d | undefined => path ? frames.find(each => each.shown === path) : undefined, inFront = (): Map2d | undefined => flat > 0.02 ? showing(subject?.path) : undefined;
 const steer = (map: Map2d, path: string): void => { map.asked = path; map.shown = ""; map.since = performance.now(); map.element.contentWindow!.postMessage({ to: path }, "*"); };
 /** Has the 2D map of a file stand ready, out of sight. */
-function ask(file: File): void { if (frames.some(each => each.asked === file.path)) return; const free = frames.filter(each => each.standing && each !== inFront()).sort((x, y) => x.since - y.since)[0]; if (free) steer(free, file.path); }
+function ask(file: File): void { if (!maps(file) || frames.some(each => each.asked === file.path)) return; const free = frames.filter(each => each.standing && each !== inFront()).sort((x, y) => x.since - y.since)[0]; if (free) steer(free, file.path); }
 /** The innermost folder that holds all of these; none where they stand in several systems. */
 function commonOf(list: readonly File[]): Folder | null { let folder: Folder | null = list[0]?.folder ?? null; while (folder && !list.every(file => contains(folder!, file))) folder = folder.parent; return folder; }
 /** What a file's 2D map shows, as far as it is known before the map itself says so: the file and all it is tied to. */
@@ -526,6 +526,8 @@ function outlineFor(folder: Folder, plan: Plan): Box | null {
   let best: Box | null = null, length = Infinity; for (const [path, box] of plan.folders) if (path.startsWith(`${folder.path}/`) && path.length < length) { best = box; length = path.length; }
   return best;
 }
+/** Whether one goes down to the 2D map of a file: where there is one, on the day it was made for, and unless somebody wishes to stay above it. */
+let below = !new URLSearchParams(location.search).has("above"); const maps = (file: File | null = held): boolean => Boolean(data.page) && below && isNow() && (!file || file.index < (data.mapped ?? Infinity));
 let toldFloor = "";
 function showPlan(): void {
   const front = flat > 0.8 ? showing(subject?.path) : undefined, plan = planNow(); if (front && plan) { const floor = groundAt(plan); if (floor !== toldFloor) { toldFloor = floor; front.element.contentWindow?.postMessage({ floor }, "*"); } } else toldFloor = "";
@@ -549,7 +551,7 @@ addEventListener("message", event => {
 function more(): void {
   if (flight || zoom || turning || drag || performance.now() - moved < 900) { clearTimeout(waiting); waiting = window.setTimeout(more, 300); return; }
   const next = queue.find(path => !plans.has(path)); if (next) { if (frames[0].asked !== next) steer(frames[0], next); return; }
-  document.documentElement.dataset.ahead = String(plans.size); if (frames[1].standing) for (const button of trips.querySelectorAll("button")) button.disabled = false;
+  document.documentElement.dataset.ahead = String(plans.size);
   const first = byPath.get(queue[0] ?? ""); if (first) { ask(first); rehearse(first); }
 }
 /** The first drawing of its kind holds everything up while the graphics card gets ready for it, so the last stretch is drawn once where nobody sees it. */
@@ -860,7 +862,7 @@ function nearer(by: number, x: number, y: number): void {
   const { thing, over } = by < 1 ? aimed(x, y) : { thing: null, over: eye.at.clone() };
   // With a file held, the skin that holds all of its 2D map is the last to go through: the next turns lay that flat.
   // With none held, one goes on inward up to a ball, and its 2D map is where that leads.
-  if (data.page && freed.t === 0) {
+  if (maps() && freed.t === 0) {
     if (by < 1 && !held && flat === 0 && isFile(thing) && thing.px > 0.16 * height) hold(thing);
     const common = held ? commonOf(membersOf(held)) : null, arrived = held && (held.px > 0.16 * height || (common ? common.px > 0.4 * height : held.folder.system.open > 0.9));
     if (by > 1 ? flatGoal > 0 : flatGoal > 0 || (arrived && subject && plans.has(subject.path) && showing(subject.path))) { zoom = null; turning = null; flatGoal = Math.max(0, Math.min(1, flatGoal - Math.log(by) * 1.15)); touched = performance.now(); wake(); return; }
@@ -950,7 +952,7 @@ function press(thing: Thing | null): void {
 /** To a file by the skin that holds all its 2D map shows; the map itself is laid out on the way there. */
 function goTo(file: File, done?: () => void): void {
   if (freed.goal) free(false);
-  const go = (): void => { flatGoal = flat = 0; turning = null; hold(file); fly(data.page ? before(file) : around(file), () => { if (!data.page) { done?.(); return; } const open = (): void => { if (held !== file || flight) return; if (showing(file.path) && plans.has(file.path)) { lay(1); if (done) setTimeout(done, 1950); } else setTimeout(open, 30); }; open(); }); };
+  const go = (): void => { flatGoal = flat = 0; turning = null; hold(file); fly(maps(file) ? before(file) : around(file), () => { if (!maps(file)) { done?.(); return; } const open = (): void => { if (held !== file || flight) return; if (showing(file.path) && plans.has(file.path)) { lay(1); if (done) setTimeout(done, 1950); } else setTimeout(open, 30); }; open(); }); };
   if (flat > 0) { lay(0, 1300); turned = go; } else go();
 }
 let turned: (() => void) | null = null;
@@ -1005,13 +1007,13 @@ function panel(): void {
   const column = (word: string, list: File[], colour: string): HTMLElement => { const box = document.createElement("div"), head = says("b", `${word} ${list.length}`); head.style.color = colour; box.append(head, ...list.slice(0, 40).map(other => pill(other, colour))); return box; };
   const two = document.createElement("div"); two.className = "two"; two.append(column("uses", file.uses, USES), column("used by", file.usedBy, OFFERS));
   const link = document.createElement("button"); link.textContent = "2D"; link.className = "to2d"; link.onclick = () => goTo(file);
-  card.replaceChildren(letGo(), ...(data.page ? [link] : []), says("h2", file.name), says("p", file.path, "path"), ...(file.words && !told ? [says("p", file.words)] : []), two);
+  card.replaceChildren(letGo(), ...(maps() ? [link] : []), says("h2", file.name), says("p", file.path, "path"), ...(file.words && !told ? [says("p", file.words)] : []), two);
 }
 // ---- a way to be shown, at one's own pace: every step waits, and between two steps one may go anywhere ----
 const trips = document.getElementById("trips")!, storyCard = document.getElementById("story")!;
 let told: { trip: SceneData["trips"][number]; at: number } | null = null;
 // A story of days that this page does not have is not offered.
-for (const trip of data.trips) { if (!data.days && trip.stops.every(({ day }) => day !== undefined)) continue; const button = document.createElement("button"); button.textContent = trip.name; button.disabled = Boolean(data.page); button.onclick = () => { if (told?.trip === trip) { endStory(); return; } told = { trip, at: -1 }; button.classList.add("on"); turnTo(0); }; trips.append(button); }
+for (const trip of data.trips) { if (!data.days && trip.stops.every(({ day }) => day !== undefined)) continue; const button = document.createElement("button"); button.textContent = trip.name; button.onclick = () => { if (told?.trip === trip) { endStory(); return; } told = { trip, at: -1 }; button.classList.add("on"); turnTo(0); }; trips.append(button); }
 function endStory(): void { told = null; storyCard.hidden = true; for (const button of trips.querySelectorAll("button")) button.classList.remove("on"); panel(); }
 function turnTo(at: number): void {
   if (!told || at < 0) return; const { trip } = told; if (at >= trip.stops.length) { endStory(); const leave = (): void => { hold(null); fly(home()); }; if (flat > 0) { lay(0, 1300); turned = leave; } else leave(); return; }
@@ -1119,7 +1121,7 @@ const houseOf = (i: number): number => { const file = fileOf(i); return file ? s
 /** All that can be heard of each file, by its place in the piece's own list. */
 const heardOf: Map<number, Heard> = piece.length ? heardIn(data) : new Map<number, Heard>();
 /** How long the whole may take, in seconds: every change by itself where nothing is said. */
-const LONGS: { long?: number }[] = data.days || playable ? [{ long: 180 }, { long: 600 }, {}] : [{}]; let lasts = LONGS[0];
+const LONGS: { long?: number }[] = data.days || playable ? [{ long: 180 }, { long: 600 }, { long: 2400 }, {}] : [{}]; let lasts = LONGS[0];
 let written: Piece | null = null, asked = 0; const hearings = new Map<number, { question: Question; done: () => void }>();
 const tunerCode = URL.createObjectURL(new Blob([TUNER], { type: "text/javascript" })); let tuner: Worker | null = null;
 /** Who tunes. One that is still at an older question is let go, since nobody waits for that answer any more. */
@@ -1149,7 +1151,7 @@ const soundButton = document.getElementById("sound")!, deskButton = document.get
 /** Sound is off until somebody asks for it, and one press or the letter M turns it on and off. What plays goes on from where it is. */
 function hearIt(on: boolean): void {
   if (on === Boolean(sound)) return; player?.stop(); player = null;
-  if (on) { sound = new Instrument(new AudioContext(), desk.settings); void (sound.context as AudioContext).resume(); if (playing) player = sound.play(playing.piece.score, secondsNow() + LEAD, file => houseBy[file]); } else { const old = sound!.context as AudioContext; sound = null; setTimeout(() => void old.close(), 700); }
+  if (on) { sound = new Instrument(new AudioContext(), desk.settings); void (sound.context as AudioContext).resume(); if (playing) player = sound.play(playing.piece.score, secondsNow() + LEAD, file => houseBy[file]); } else { const old = sound!, context = old.context as AudioContext; sound = null; setTimeout(() => { old.close(); void context.close(); }, 700); }
   deskButton.hidden = !on; if (!on) { deskBox.hidden = true; deskButton.classList.remove("on"); deskButton.setAttribute("aria-expanded", "false"); }
   soundButton.classList.toggle("on", on); soundButton.setAttribute("aria-pressed", String(on)); wake();
 }
@@ -1186,8 +1188,8 @@ function again(): void { if (playing) startPlaying(); }
 const inWords = (seconds: number): string => seconds < 5400 ? `${Math.max(1, Math.round(seconds / 60))} min` : `${Math.floor(seconds / 3600)} h ${Math.round(seconds % 3600 / 60)} min`;
 /** How long the piece takes, for whoever wants all of it and for whoever has three minutes. */
 function tellLengths(): void {
-  if (!settled) return; const { question, answer } = settled, all = LONGS.map(one => ({ one, takes: one === lasts ? written!.score.length : writeFor(question, answer, one).score.length })).filter(({ one, takes }, i, list) => one.long === undefined || takes < 0.8 * list.at(-1)!.takes); if (!all.some(({ one }) => one === lasts)) { lasts = all[0].one; written = writeFor(question, answer); }
-  lengths.replaceChildren(...(all.length < 2 ? [] : all.map(({ one, takes }) => { const button = document.createElement("button"); button.textContent = inWords(takes); button.title = one.long === undefined ? "Every change by itself" : "Several changes at a time"; button.classList.toggle("on", one === lasts); button.setAttribute("aria-pressed", String(one === lasts)); button.onclick = () => { const was = Number(slide.value); lasts = one; written = writeFor(settled!.question, settled!.answer); tellLengths(); if (playing) { slide.value = String(was); startPlaying(); } }; return button; })));
+  if (!settled) return; const { question, answer } = settled, all = LONGS.map(one => ({ one, told: one === lasts ? written! : writeFor(question, answer, one) })).map(({ one, told }) => ({ one, takes: told.score.length, each: told.changes / Math.max(1, told.strokes) })).filter(({ one, takes }, _, list) => one.long === undefined || takes < 0.5 * list.at(-1)!.takes); if (!all.some(({ one }) => one === lasts)) { lasts = all[0].one; written = writeFor(question, answer); }
+  lengths.replaceChildren(...(all.length < 2 ? [] : all.map(({ one, takes, each }) => { const button = document.createElement("button"); button.textContent = inWords(takes); button.title = each < 1.15 ? "Every change by itself" : `About ${each < 9.5 ? each.toFixed(1) : Math.round(each)} changes to a stroke`; button.classList.toggle("on", one === lasts); button.setAttribute("aria-pressed", String(one === lasts)); button.onclick = () => { const was = Number(slide.value); lasts = one; written = writeFor(settled!.question, settled!.answer); tellLengths(); if (playing) { slide.value = String(was); startPlaying(); } }; return button; })));
 }
 if (piece.length) {
   bar.hidden = false; bar.classList.add("wordy"); slide.max = String(slices.length - 1); slide.setAttribute("aria-label", data.days ? "Day" : "Change"); if (!data.days) { changed.clear(); countChanged(); }
@@ -1209,7 +1211,7 @@ const ownPlaces = data.paths ? ((): Map<System, number[]> => { const map = new M
 /** Lights what came or changed on a day. */
 function markDay(day: number): void { changed.clear(); if (day > 0) for (const i of [...data.days![day].came, ...data.days![day].changed]) { const file = fileOf(i); if (file) changed.add(file); } countChanged(); files.forEach((file, i) => wayOf.setW(i, changed.has(file) ? 1 : 0)); wayOf.needsUpdate = true; showsChange = day > 0; pluck.value = 0; document.body.classList.toggle("changing", showsChange); for (const system of systems) shineIn(system); }
 function goToDay(day: number, played = false): void {
-  if (!data.days || !ownPlaces || day === today) return; aside = true; const { there, uses } = thenAt(day), first = today === -1, wasNow = isNow(), moved = new Set<Folder>(), before = new Set(files.filter(file => file.there)), relit: System[] = [];
+  if (!data.days || !ownPlaces || day === today) return; aside = true; if (flat > 0) lay(0, 900); const { there, uses } = thenAt(day), first = today === -1, wasNow = isNow(), moved = new Set<Folder>(), before = new Set(files.filter(file => file.there)), relit: System[] = [];
   for (const file of files) { file.there = false; file.uses = []; file.usedBy = []; } for (const i of there) { const file = fileOf(i); if (file) file.there = true; }
   for (const i of there) { const from = fileOf(i); for (const j of uses.get(i) ?? []) { const to = fileOf(j); if (from && to?.there && to !== from) { from.uses.push(to); to.usedBy.push(from); } } }
   for (const [which, system] of systems.entries()) {
@@ -1257,9 +1259,11 @@ build(); pores(); weave(); light(); resize(); standAtFirst(); if (given.stand) {
 // The graphics card makes ready for everything it will be asked to draw before anyone goes anywhere: one picture with all of it on.
 { if (folders[0]) bake(folders[0]); const all: Mesh[] = []; scene.traverse(each => { if (each instanceof Mesh) all.push(each as Mesh); }); const was = all.map(each => each.visible); for (const each of all) { each.visible = true; each.frustumCulled = false; } renderer.render(scene, camera); all.forEach((each, i) => { each.visible = was[i]; }); }
 wake();
-if (data.page) frames.forEach((map, i) => { map.element.src = addressOf(data.trips[0]?.stops[i]?.file ?? files[0].path); });
+// The maps are fetched once the first pictures are drawn, one after the other: each is a whole Explorer.
+if (data.page) { const fetchMap = (i: number): void => { const map = frames[i]; if (!map || gone) return; map.element.src = addressOf(data.trips[0]?.stops.filter(({ file }) => file)[i]?.file ?? files[0].path); const then = (): void => { if (gone) return; if (map.standing) fetchMap(i + 1); else setTimeout(then, 250); }; then(); }; setTimeout(() => fetchMap(0), 1200); }
+{ const button = document.getElementById("maps") as HTMLButtonElement; button.hidden = !data.page; button.classList.toggle("on", below); button.onclick = () => { below = !below; button.classList.toggle("on", below); button.setAttribute("aria-pressed", String(below)); if (!below && flat > 0) lay(0); panel(); }; }
 if (given.sound) hearIt(true);
 /** Lets everything go, so that another scene can stand here. */
 function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); trips.replaceChildren(); lengths.replaceChildren(); card.hidden = storyCard.hidden = true; for (const map of frames) map.element.removeAttribute("src"); renderer.dispose(); renderer.forceContextLoss(); }
-return { close, trial: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)), plant: (to: Form) => { form = to; build(); light(); wake(); } } };
+return { close, trial: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)), plant: (to: Form) => { form = to; build(); light(); wake(); } } };
 }

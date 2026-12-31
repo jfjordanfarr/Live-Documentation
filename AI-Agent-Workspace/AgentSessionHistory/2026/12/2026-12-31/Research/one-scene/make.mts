@@ -26,7 +26,7 @@ interface What { scan: string; board: string; lock?: string; aside?: string[]; h
 /** With KEEP set to a file, what was placed is kept there, and taken from there the next time, so that only the page is built. */
 const KEEP = process.env.KEEP;
 const what = JSON.parse(fs.readFileSync(process.argv[2], "utf8")) as What, started = performance.now(), lap = (words: string): void => console.log(`${((performance.now() - started) / 1000).toFixed(1).padStart(6)} s  ${words}`);
-if (KEEP && fs.existsSync(KEEP)) { await page(JSON.parse(fs.readFileSync(KEEP, "utf8")) as SceneData); process.exit(0); }
+if (KEEP && fs.existsSync(KEEP)) { await page({ ...JSON.parse(fs.readFileSync(KEEP, "utf8")) as SceneData, ...(what.map ? { page: what.map } : {}) }); process.exit(0); }
 let graph: LiveDocGraph = await readStoredFormGraph(what.scan), past: { paths: string[]; days: SlimWhen[] } | undefined;
 lap(`${Object.keys(graph.files).length} files read`);
 if (what.history) {
@@ -70,7 +70,7 @@ async function page(data: SceneData): Promise<void> {
     hashes.worker = createHash("sha256").update(worker).digest("base64"); blocks.push(`<script id="live-docs-scan-worker" type="application/octet-stream">${worker}</script>`);
     for (const { key, file, base64Sha256 } of grammars) { hashes[`grammar:${key}`] = base64Sha256; blocks.push(`<script type="application/octet-stream" data-grammar="${key}">${fs.readFileSync(path.join(packed, "grammars", file)).toString("base64")}</script>`); }
   }
-  const code = await bundle("scene-entry.ts", { SCAN_BLOCK_HASHES: JSON.stringify(hashes), PLACER: JSON.stringify(await bundle("placer.ts", {})), SKINS: JSON.stringify(await bundle("skins.ts", {})), TUNER: JSON.stringify(await bundle("sound/tuner.ts", {})) }), text = JSON.stringify(data);
+  const code = await bundle("scene-entry.ts", { SCAN_BLOCK_HASHES: JSON.stringify(hashes), PLACER: JSON.stringify(await bundle("placer.ts", {})), SKINS: JSON.stringify(await bundle("skins.ts", {})), TUNER: JSON.stringify(await bundle("sound/tuner.ts", {})), STRIPS: JSON.stringify(await bundle("sound/strips.ts", {})) }), text = JSON.stringify(data);
   fs.mkdirSync(path.dirname(what.out), { recursive: true }); fs.writeFileSync(what.out, fs.readFileSync(path.join(here, "page.html"), "utf8").replace("__DATA__", () => text.replace(/</gu, "\\u003c")).replace("__BLOCKS__", () => blocks.join("\n")).replace("__CODE__", () => code.replace(/<\/(script)/giu, "<\\/$1")));
   lap(`${what.out}, ${(fs.statSync(what.out).size / 1048576).toFixed(1)} MB: ${data.systems.map(system => `${system.name} ${system.nest?.c ?? 0}`).join(", ")}`);
 }

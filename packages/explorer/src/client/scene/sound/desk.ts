@@ -5,7 +5,7 @@
  */
 import { SCENE } from "../../palette";
 import type { Voice } from "./cadence";
-import { SOUNDS, type Sound } from "./instrument";
+import { SOUNDS, type Sound } from "./mixer";
 import { FIRST, type Answer, type By, type Loud, type Settings } from "./piece";
 
 /** The scales one can choose, by their steps over home. */
@@ -18,7 +18,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, kind = "", text 
 export class Desk {
   settings: Settings = copyOf(FIRST); private answer: Answer | null = null; private readonly before: Settings[] = []; private kept: { name: string; settings: Settings }[] = [];
   /** `turned` is told what changed: whether the tuning has to be found anew, only the time, or only how it sounds. */
-  constructor(private readonly box: HTMLElement, /** Whether there are changes to be heard, or only the air. */ private readonly plays: boolean, private readonly bySize: boolean, private readonly turned: (what: "tuning" | "time" | "sound") => void) { try { this.kept = JSON.parse(localStorage.getItem(KEEP) ?? "[]") as typeof this.kept; } catch { this.kept = []; } this.draw(); }
+  constructor(private readonly box: HTMLElement, /** Whether there are changes to be heard, or only the air. */ private readonly plays: boolean, private readonly bySize: boolean, private readonly turned: (what: "tuning" | "time" | "sound") => void) { try { this.kept = (JSON.parse(localStorage.getItem(KEEP) ?? "[]") as typeof this.kept).map(one => ({ ...one, settings: { ...copyOf(FIRST), ...one.settings } })); } catch { this.kept = []; } this.draw(); }
   /** What the tuning found, to be seen on the keys. */
   told(answer: Answer): void { this.answer = answer; this.draw(); }
   private set(what: "tuning" | "time" | "sound", change: (settings: Settings) => void, quietly = false): void { this.before.push(copyOf(this.settings)); if (this.before.length > 60) this.before.shift(); change(this.settings); if (!quietly) this.draw(); this.turned(what); }
@@ -28,7 +28,7 @@ export class Desk {
   private group(name: string, ...parts: HTMLElement[]): HTMLElement { const box = element("section"); box.append(element("h3", "", name), ...parts); return box; }
   private shuffle(): void {
     const any = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)], some = (from: number, to: number): number => from + Math.random() * (to - from);
-    this.set("tuning", settings => { settings.by = any((["place", "file", "change", "use"] as const).filter(by => this.bySize || by !== "change")); settings.loudBy = any(["use", "change", "same"] as const); settings.steps = any(SCALES)[1]; settings.range = { octaves: some(2.6, 6), lowest: 55 * 2 ** some(0, 1.7) }; settings.pulls = { height: some(0.15, 1.2), use: some(0.2, 1.8), together: some(0.3, 2.2), near: some(0, 1.1), apart: some(0.3, 2.6) }; for (const [kind] of KINDS) settings.voices[kind] = { sound: any(Object.keys(SOUNDS) as Sound[]), loud: some(0.45, 1) }; settings.pace = 2 ** some(-0.6, 0.7); settings.pulse = some(0, 1); settings.along = some(0, 1.8); settings.room = some(0.3, 1.5); settings.bright = some(0.35, 0.9); });
+    this.set("tuning", settings => { settings.by = any((["place", "file", "change", "use"] as const).filter(by => this.bySize || by !== "change")); settings.loudBy = any(["use", "change", "same"] as const); settings.steps = any(SCALES)[1]; settings.range = { octaves: some(2.6, 6), lowest: 55 * 2 ** some(0, 1.7) }; settings.pulls = { height: some(0.15, 1.2), use: some(0.2, 1.8), together: some(0.3, 2.2), near: some(0, 1.1), apart: some(0.3, 2.6) }; for (const [kind] of KINDS) settings.voices[kind] = { sound: any(Object.keys(SOUNDS) as Sound[]), loud: some(0.45, 1) }; settings.pace = 2 ** some(-0.6, 0.7); settings.pulse = some(0, 1); settings.along = some(0, 1.8); settings.form = { bars: some(2.5, 8), swell: some(0, 1.4), rest: some(0, 1.4), full: 2 ** some(-1, 1.3) }; settings.room = some(0.3, 1.5); settings.bright = some(0.35, 0.9); });
   }
   private draw(): void {
     const { settings, answer, box } = this, { steps } = settings, twelfths = answer?.twelfths ?? new Array<number>(12).fill(0), most = Math.max(...twelfths, 0.01), same = (other: readonly number[] | null): boolean => other === steps || Boolean(other && steps && other.join() === [...steps].sort((a, b) => a - b).join()), keys = element("div", "keys"), scroll = box.scrollTop;
@@ -47,6 +47,7 @@ export class Desk {
       this.group("Voices", tune),
       this.group("Pulls", pull("To its height", "height", 2), pull("Sound well with what it uses", "use", 8), pull("Sound well with what changes with it", "together", 8), pull("Be near those", "near", 2), pull("Be another note than those", "apart", 4)),
       this.group("Time", this.slide("Pace", Math.log2(settings.pace), -1.5, 1.5, "time", (own, v) => { own.pace = 2 ** v; }, v => `${(2 ** v).toFixed(2)}\u00d7`), this.slide("Into step", settings.pulse, 0, 1, "time", (own, v) => { own.pulse = v; }), this.slide("Rings along", settings.along, 0, 2.5, "time", (own, v) => { own.along = v; })),
+      this.group("Phrases, where much is told in little time", this.slide("Bars", settings.form.bars, 2, 12, "time", (own, v) => { own.form = { ...own.form, bars: v }; }, v => v.toFixed(1)), this.slide("Goes toward its largest change", settings.form.swell, 0, 1.5, "time", (own, v) => { own.form = { ...own.form, swell: v }; }), this.slide("Comes to rest", settings.form.rest, 0, 1.5, "time", (own, v) => { own.form = { ...own.form, rest: v }; }), this.slide("Notes at a time", Math.log2(settings.form.full), -1.5, 2.5, "time", (own, v) => { own.form = { ...own.form, full: 2 ** v }; }, v => `${(2 ** v).toFixed(1)}\u00d7`)),
       this.group("Space", this.slide("Room", settings.room, 0, 2, "sound", (own, v) => { own.room = v; }), this.slide("Bright", settings.bright, 0, 1, "sound", (own, v) => { own.bright = v; })), air); else box.replaceChildren(top, air);
     box.scrollTop = scroll;
   }

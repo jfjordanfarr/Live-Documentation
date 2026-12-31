@@ -37,7 +37,7 @@ export interface SlimRegion { name: string; tint: string; depth: number; rect: {
 export interface Stop { file?: string; folder?: string; system?: string; region?: string; wire?: [string, string]; /** When it was, as a day the history knows. */ day?: number; title?: string; words?: string }
 /** Everything the scene draws. */
 export interface SceneData {
-  title: string; /** The 2D map that the last skin opens onto, where there is one. */ page?: string;
+  title: string; /** The 2D map that the last skin opens onto, where there is one. */ page?: string; /** How many of the files that map knows, from the first on, where others came later. */ mapped?: number;
   regions: SlimRegion[]; systems: SlimSystem[]; roads: SlimRoad[]; files: SlimFile[];
   /** How much two files use one another, by their places in `files`: in how many names, both ways together. */
   ties?: [number, number, number][];
