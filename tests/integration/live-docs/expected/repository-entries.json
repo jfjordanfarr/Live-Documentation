@@ -201,6 +201,9 @@
     "scripts/oracle/sql-sqlite.ts": [
       "command oracle:sqlite of package.json"
     ],
+    "scripts/readme-films/readme-films.ts": [
+      "command readme:films of package.json"
+    ],
     "scripts/real-repositories/real-repositories.ts": [
       "command proof:real-repositories of package.json"
     ],
