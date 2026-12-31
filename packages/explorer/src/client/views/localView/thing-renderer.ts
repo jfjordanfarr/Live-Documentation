@@ -195,10 +195,11 @@ export function renderThings(controller: LocalViewController, stage: BranchStage
     const split = cheapestSplit(threads, runsBack, id => isHeld.has(id), new Set((undo ? undo.places : old?.places ?? new Map<string, Box>()).keys()), way => roughPrice(way, id => isHeld.has(id), id => files.get(id)?.publicSymbols?.length ?? 0, id => files.has(id) ? directoryOf(id) : id));
     threads = split.threads;
     for (const [key, twin] of split.twins) twins.set(key, twin);
-    // A file that left its folder's list stands where its lines are now.
+    // A file that left its folder's list stands where its lines are now. Asked once of all lines: a file that uses 250 others has 2,000 of them.
+    const ends = new Map<string, string[]>(); for (const { from, to } of threads) for (const { file, thing } of [from, to]) { const list = ends.get(file); if (list) list.push(thing); else ends.set(file, [thing]); }
     for (const [directory, inside] of folders) for (const file of [...inside]) {
       if (isHeld.has(file)) continue;
-      const at = threads.flatMap(({ from, to }) => [from, to]).filter(end => end.file === file).map(end => end.thing);
+      const at = ends.get(file) ?? [];
       if (!at.length || at.includes(directory)) continue;
       inside.delete(file);
       standsIn.set(file, at.find(thing => thing === file) ?? at[0]);

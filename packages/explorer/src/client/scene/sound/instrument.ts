@@ -62,11 +62,12 @@ export class Instrument {
   private noise: AudioBuffer | null = null;
   /**
    * Air at an ear: every height of it, up to where hearing ends, and not the same in both ears. It is never quite even, for
-   * moving air comes in small swirls, some a tenth of a second long and some a whole one; without them it is a hiss.
+   * moving air comes in gusts, some a tenth of a second long and some the better part of one, with hardly anything between
+   * two of them; without that it is a hiss that never stops.
    */
   private hiss(): AudioBuffer {
     if (this.noise) return this.noise; const { sampleRate: rate } = this.context, n = 7 * rate, buffer = this.context.createBuffer(2, n, rate), seam = Math.floor(rate / 3), swirl = (every: number): ((i: number) => number) => { const count = Math.max(4, Math.round(n / (every * rate))), at = Array.from({ length: count }, () => Math.random()); return i => { const x = i / n * count, k = Math.floor(x), f = x - k, s = f * f * (3 - 2 * f); return at[k % count] * (1 - s) + at[(k + 1) % count] * s; }; };
-    for (const c of [0, 1]) { const data = buffer.getChannelData(c), small = swirl(0.09), large = swirl(0.8); for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (0.35 + 0.45 * small(i) + 0.55 * large(i)); for (let i = 0; i < seam; i++) { const k = i / seam; data[i] = data[i] * Math.sqrt(k) + data[n - seam + i] * Math.sqrt(1 - k); } }
+    for (const c of [0, 1]) { const data = buffer.getChannelData(c), small = swirl(0.09), large = swirl(0.62); for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (0.06 + 2.1 * large(i) ** 2 * (0.35 + 0.65 * small(i))); for (let i = 0; i < seam; i++) { const k = i / seam; data[i] = data[i] * Math.sqrt(k) + data[n - seam + i] * Math.sqrt(1 - k); } }
     return this.noise = buffer;
   }
   /**

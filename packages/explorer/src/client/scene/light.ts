@@ -82,27 +82,40 @@ export function openRoom(middle: Point, half: Point, round: boolean, windows: re
   return { middle, half, round, windows: seen, about, bodies, lamps: [] };
 }
 
-/** What reaches a place in a room, facing any way or, with `normal`, one way. `not` is a body one is in, which hides nothing from it. */
+/**
+ * What reaches a place in a room, facing any way or, with `normal`, one way. `not` is a body one is in, which hides nothing
+ * from it. Asked ten thousand times for the walls of one room, so it is written out in numbers and makes nothing on its way.
+ */
 export function reaches(room: Room, p: Point, normal: Point | null, not: Body | null): Lit {
-  let side: Rgb = [0, 0, 0]; const way: Point = [0, 0, 0];
+  const [px, py, pz] = p, [nx, ny, nz] = normal ?? [0, 0, 0]; let r = 0, g = 0, b = 0, wx = 0, wy = 0, wz = 0;
   for (const { window, sky, ground } of room.windows) {
-    const d: Point = [window.at[0] - p[0], window.at[1] - p[1], window.at[2] - p[2]], far = Math.hypot(...d) || 1e-6, out = (d[0] * window.out[0] + d[2] * window.out[2]) / far; if (out <= 0) continue;
-    const face = normal ? Math.max(0, (d[0] * normal[0] + d[1] * normal[1] + d[2] * normal[2]) / far) : 1; if (face <= 0) continue;
+    const dx = window.at[0] - px, dy = window.at[1] - py, dz = window.at[2] - pz, far2 = dx * dx + dy * dy + dz * dz, far = Math.sqrt(far2) || 1e-6, out = (dx * window.out[0] + dz * window.out[2]) / far; if (out <= 0) continue;
+    const face = normal ? Math.max(0, (dx * nx + dy * ny + dz * nz) / far) : 1; if (face <= 0) continue;
     let through = 1;
-    for (const body of room.bodies) { if (body === not) continue; const c: Point = [body.at[0] - p[0], body.at[1] - p[1], body.at[2] - p[2]], along = (c[0] * d[0] + c[1] * d[1] + c[2] * d[2]) / far; if (along <= 0 || along >= far) continue; const off = Math.sqrt(Math.max(0, c[0] ** 2 + c[1] ** 2 + c[2] ** 2 - along * along)); through *= 1 - (body.file ? 0.8 : 0.62) * smooth(body.r * 1.2, body.r * 0.5, off); }
+    for (const body of room.bodies) {
+      if (body === not) continue; const cx = body.at[0] - px, cy = body.at[1] - py, cz = body.at[2] - pz, along = (cx * dx + cy * dy + cz * dz) / far; if (along <= 0 || along >= far) continue;
+      const off2 = cx * cx + cy * cy + cz * cz - along * along, wide = body.r * 1.2; if (off2 < wide * wide) through *= 1 - (body.file ? 0.8 : 0.62) * smooth(wide, body.r * 0.5, Math.sqrt(Math.max(0, off2)));
+    }
     // From below a window one looks up at the sky, from above it down at the ground.
-    const area = window.wide * window.high * PANE, up = clamp(0.5 + 0.9 * d[1] / far), part = area * out * face * through / (Math.PI * far * far + area), light = add(times(sky, up), ground, 1 - up);
-    side = add(side, light, part); const k = lightness(light) * part; way[0] += d[0] / far * k; way[1] += d[1] / far * k; way[2] += d[2] / far * k;
+    const area = window.wide * window.high * PANE, up = clamp(0.5 + 0.9 * dy / far), part = area * out * face * through / (Math.PI * far2 + area), lr = sky[0] * up + ground[0] * (1 - up), lg = sky[1] * up + ground[1] * (1 - up), lb = sky[2] * up + ground[2] * (1 - up);
+    r += lr * part; g += lg * part; b += lb * part; const k = (0.3 * lr + 0.55 * lg + 0.15 * lb) * part / far; wx += dx * k; wy += dy * k; wz += dz * k;
   }
-  if (normal) for (const lamp of room.lamps) { const d: Point = [lamp.at[0] - p[0], lamp.at[1] - p[1], lamp.at[2] - p[2]], far2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, face = (d[0] * normal[0] + d[1] * normal[1] + d[2] * normal[2]) / Math.sqrt(far2); if (face > 0) side = add(side, lamp.glow, LAMP * face * lamp.r ** 2 / (far2 + lamp.r ** 2)); }
-  const l = Math.hypot(...way) || 1; return { all: room.about, side, way: [way[0] / l, way[1] / l, way[2] / l] };
+  if (normal) for (const { at, glow, r: size } of room.lamps) {
+    const dx = at[0] - px, dy = at[1] - py, dz = at[2] - pz, far2 = dx * dx + dy * dy + dz * dz, face = (dx * nx + dy * ny + dz * nz) / Math.sqrt(far2); if (face <= 0) continue;
+    const k = LAMP * face * size * size / (far2 + size * size); r += glow[0] * k; g += glow[1] * k; b += glow[2] * k;
+  }
+  const l = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1; return { all: room.about, side: [r, g, b], way: [wx / l, wy / l, wz / l] };
 }
 
 /** What a body gets of the light that those beside it give, and from which side. */
 export function beside(unit: Body, others: readonly Body[]): { near: Rgb; from: Point } {
-  let near: Rgb = [0, 0, 0]; const from: Point = [0, 0, 0];
-  for (const other of others) { if (other === unit || lightness(other.glow) < 0.002) continue; const d: Point = [other.at[0] - unit.at[0], other.at[1] - unit.at[1], other.at[2] - unit.at[2]], far = Math.hypot(...d) || 1e-6, k = Math.min(1, (other.r / far) ** 2) * NEAR; if (k < 0.002) continue; near = add(near, other.glow, k); const w = k * lightness(other.glow); for (const i of [0, 1, 2]) from[i] += d[i] / far * w; }
-  return { near, from };
+  const [ux, uy, uz] = unit.at; let r = 0, g = 0, b = 0, fx = 0, fy = 0, fz = 0;
+  for (const other of others) {
+    const { at, glow } = other; if (other === unit) continue; const bright = lightness(glow); if (bright < 0.002) continue;
+    const dx = at[0] - ux, dy = at[1] - uy, dz = at[2] - uz, far2 = dx * dx + dy * dy + dz * dz || 1e-12, k = Math.min(1, other.r * other.r / far2) * NEAR; if (k < 0.002) continue;
+    r += glow[0] * k; g += glow[1] * k; b += glow[2] * k; const w = k * bright / Math.sqrt(far2); fx += dx * w; fy += dy * w; fz += dz * w;
+  }
+  return { near: [r, g, b], from: [fx, fy, fz] };
 }
 
 /** The glow of what is in a body, as its skin shows it. */
@@ -111,19 +124,19 @@ export function glowOf(body: Body): Rgb {
   let sum: Rgb = [0, 0, 0]; for (const inner of body.inner) sum = add(sum, glowOf(inner), (inner.r / body.r) ** 1.35);
   return body.glow = times(sum, PASS);
 }
-/** Hands what reaches a body on to all that is in it. */
+/** Hands what reaches a body on to all that is in it. Everything in a folder is asked of everything beside it, so this too is written out in numbers. */
 export function handDown(body: Body): void {
-  const { all, side, way } = body.lit;
-  for (const unit of body.inner) {
-    let through = 1, open = 1; const { near, from } = beside(unit, body.inner);
-    for (const other of body.inner) {
+  const { all, side, way: [wayX, wayY, wayZ] } = body.lit, { inner } = body;
+  for (const unit of inner) {
+    let through = 1, open = 1; const { near, from } = beside(unit, inner), [ux, uy, uz] = unit.at;
+    for (const other of inner) {
       if (other === unit) continue;
-      const d: Point = [other.at[0] - unit.at[0], other.at[1] - unit.at[1], other.at[2] - unit.at[2]], far2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, far = Math.sqrt(far2) || 1e-6, along = d[0] * way[0] + d[1] * way[1] + d[2] * way[2];
-      if (along > 0) through *= 1 - (other.file ? FILE_KEEPS : KEEPS) * smooth(other.r * 1.25, other.r * 0.45, Math.sqrt(Math.max(0, far2 - along * along)));
-      open *= 1 - (other.file ? 0.62 : 0.32) * (1 - Math.sqrt(1 - Math.min(0.98, (other.r / far) ** 2)));
+      const dx = other.at[0] - ux, dy = other.at[1] - uy, dz = other.at[2] - uz, far2 = dx * dx + dy * dy + dz * dz || 1e-12, along = dx * wayX + dy * wayY + dz * wayZ, size = other.r;
+      if (along > 0) { const off2 = far2 - along * along, wide = size * 1.25; if (off2 < wide * wide) through *= 1 - (other.file ? FILE_KEEPS : KEEPS) * smooth(wide, size * 0.45, Math.sqrt(Math.max(0, off2))); }
+      open *= 1 - (other.file ? 0.62 : 0.32) * (1 - Math.sqrt(1 - Math.min(0.98, size * size / far2)));
     }
-    const own = lightness(side) * PASS * through, w: Point = [way[0] * own + from[0], way[1] * own + from[1], way[2] * own + from[2]], l = Math.hypot(...w) || 1;
-    unit.lit = { all: times(all, PASS * (0.30 + 0.70 * open)), side: add(times(side, PASS * through), near), way: [w[0] / l, w[1] / l, w[2] / l] };
+    const kept = lightness(side) * PASS * through, x = wayX * kept + from[0], y = wayY * kept + from[1], z = wayZ * kept + from[2], l = Math.sqrt(x * x + y * y + z * z) || 1;
+    unit.lit = { all: times(all, PASS * (0.30 + 0.70 * open)), side: add(times(side, PASS * through), near), way: [x / l, y / l, z / l] };
     if (!unit.file) handDown(unit);
   }
 }
