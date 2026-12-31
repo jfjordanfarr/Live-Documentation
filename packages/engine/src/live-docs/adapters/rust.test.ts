@@ -118,6 +118,42 @@ describe("rustAdapter", () => {
     ]);
   });
 
+  it("begins a use at the crate's root in the edition of 2015, which a package without an edition is written for", async () => {
+    const files = {
+      "src/lib.rs":  "mod dir;\nmod walk;\npub struct Error;\n",
+      "src/dir.rs":  "pub struct Ignore;\n",
+      "src/walk.rs": "use dir::Ignore;\nuse Error;\n\npub fn walk(_: Ignore) -> Result<(), Error> { Ok(()) }\n"
+    };
+    await write({ "Cargo.toml": '[package]\nname = "ignore"\nversion = "0.1.0"\n', ...files });
+    expect(edges((await analyze("src/walk.rs")).dependencies)).toEqual([["src/dir.rs", ["Ignore"]], ["src/lib.rs", ["Error"]]]);
+  });
+
+  it("takes a use of a later edition from where it stands, so that a name of the root alone is another crate's", async () => {
+    await write({
+      "Cargo.toml": '[workspace]\nmembers = ["ignore"]\n\n[workspace.package]\nedition = "2024"\n',
+      "ignore/Cargo.toml": '[package]\nname = "ignore"\nversion = "0.1.0"\nedition.workspace = true\n',
+      "ignore/src/lib.rs":  "mod regex;\nmod walk;\n",
+      "ignore/src/regex.rs":  "pub struct Regex;\n",
+      "ignore/src/walk.rs": "use regex::Regex;\n\npub fn walk(_: Regex) {}\n"
+    });
+    expect(edges((await analyze("ignore/src/walk.rs")).dependencies)).toEqual([["regex", ["Regex"]]]);
+  });
+
+  it("begins at the files a manifest names as its programs and tests, wherever they lie, and leaves them the modules they declare", async () => {
+    await write({
+      "Cargo.toml": '[package]\nname = "rg"\nversion = "0.1.0"\nedition = "2021"\nautotests = false\n\n[[bin]]\npath = "crates/core/main.rs"\nname = "rg"\n\n[[test]]\nname = "integration"\npath = "tests/tests.rs"\n',
+      "crates/core/app.rs":  "use crate::flags::Args;\n\npub fn run(_: Args) {}\n",
+      "crates/core/flags/mod.rs": "pub struct Args;\n",
+      "crates/core/main.rs": "mod app;\nmod flags;\n\nfn main() { app::run(flags::Args); }\n",
+      "tests/binary.rs": "use crate::util::Dir;\n\n#[test]\nfn works() { let _ = Dir; }\n",
+      "tests/tests.rs": "mod binary;\nmod util;\n",
+      "tests/util.rs": "pub struct Dir;\n"
+    });
+    expect(edges((await analyze("crates/core/app.rs")).dependencies)).toEqual([["crates/core/flags/mod.rs", ["Args"]], ["crates/core/main.rs", []]]);
+    expect(edges((await analyze("crates/core/main.rs")).dependencies)).toEqual([["crates/core/app.rs", ["run"]], ["crates/core/flags/mod.rs", ["Args"]]]);
+    expect(edges((await analyze("tests/binary.rs")).dependencies)).toEqual([["tests/tests.rs", []], ["tests/util.rs", ["Dir"]]]);
+  });
+
   it("resolves the library crate by its package name from the binary and from an integration test", async () => {
     await write({
       "Cargo.toml": '[package]\nname = "stock-room"\nversion = "0.1.0"\n',
