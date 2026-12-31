@@ -40,6 +40,18 @@
     "packages/explorer/src/client/scanner-entry.ts": [
       "declared"
     ],
+    "packages/explorer/src/client/scene/placer.ts": [
+      "declared"
+    ],
+    "packages/explorer/src/client/scene/scene-entry.ts": [
+      "declared"
+    ],
+    "packages/explorer/src/client/scene/skins.ts": [
+      "declared"
+    ],
+    "packages/explorer/src/client/scene/sound/tuner.ts": [
+      "declared"
+    ],
     "packages/explorer/src/client/styles.css": [
       "declared"
     ],
