@@ -242,6 +242,14 @@ import sqlite3
       expect(extractFileDescription(rawTriple, "win.py")).toBe("Parses C:\\Windows\\System32 paths cleanly.");
     });
 
+    it("leaves out the rule that reStructuredText draws under a title, and a title that only repeats the module's name", () => {
+      const models = `"""\nrequests.models\n~~~~~~~~~~~~~~~\n\nThis module contains the primary objects that power Requests.\n"""\n`;
+      expect(extractFileDescription(models, "models.py")).toBe("This module contains the primary objects that power Requests.");
+      const library = `"""\nRequests HTTP Library\n~~~~~~~~~~~~~~~~~~~~~\n\nAn HTTP library for human beings.\n"""\n`;
+      expect(extractFileDescription(library, "__init__.py")).toBe("Requests HTTP Library\n\nAn HTTP library for human beings.");
+      expect(extractFileDescription(`"""\nrequests.compat\n===============\n"""\n`, "compat.py")).toBe("requests.compat");
+    });
+
     it("falls back to leading hash comments unless directly attached to def/class/decorator", () => {
       const aboveImport = `#!/usr/bin/env python3
 # coding=utf-8
