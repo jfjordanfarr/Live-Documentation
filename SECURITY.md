@@ -47,6 +47,8 @@ When you choose a folder, a saved scan or a history file in the browser, Explore
 
 Review a scan before sharing it. A read-only HTML copy contains the full scan, including facts outside the current view. These can include relative paths, symbol names, service addresses, documentation and links. An embedded board or history can carry additional text. A history carries each commit's message and, unless it was built with `--no-authors`, its author's name. View codes can name selected files and commits. Compression provides no confidentiality. See [Sharing and Exporting](docs/guides/visualizing-codebase.md#sharing-and-exporting) for ways to limit what you share.
 
+**Copy for agent** puts plain text on your clipboard and sends it nowhere: names, counts and quoted comments from the scan, which can include addresses of services. It holds no program and says nothing of what an assistant may do. Read it before you paste it into a service outside your machine.
+
 A published copy takes four things from a workspace: its scan or scans, its board, the whole text of its documents, and its history. A site and a single-file copy are both made from one gathering of them ([`publishedCopy.ts`](https://github.com/jfjordanfarr/Live-Documentation/blob/main/packages/explorer/src/shared/publishedCopy.ts)), by one set of rules, and a test fails if any other part of the site builder opens a file of the workspace:
 
 - **Nothing through a link that leads out of the workspace.** That holds for the board file, each folder a board names with `From` and its scan, each document, and the history. A folder or a history reached that way is left out and the build says so. A board file or the workspace's own scan reached that way refuses the build, and nothing of the file is quoted.
