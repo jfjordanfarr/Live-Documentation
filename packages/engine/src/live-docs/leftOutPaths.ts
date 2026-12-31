@@ -28,6 +28,7 @@
 import { isLeftOutDependency, LEFT_OUT_QUALIFIER } from "@live-documentation/stored-form";
 
 import { LIVE_DOCUMENTATION_ASSET_EXTENSIONS, LIVE_DOCUMENTATION_SOURCE_EXTENSIONS } from "../config/liveDocumentationConfig";
+import { cSyntax } from "../languages/c";
 import path from "../tooling/enginePath";
 import { SUPPORTED_SCRIPT_EXTENSIONS, TYPESCRIPT_SOURCES_FOR } from "./coreConstants";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SourceNotice, TypeReference } from "./coreTypes";
@@ -54,6 +55,8 @@ const EXTENSIONS: readonly string[] = [...new Set([
   ...LIVE_DOCUMENTATION_ASSET_EXTENSIONS,
   ".d.ts", ".vb", ".resx", ".xml", ".yml", ".yaml", ".toml"
 ])];
+
+const C_EXTENSIONS: ReadonlySet<string> = new Set(cSyntax.extensions);
 
 /** A scheme (`https://`, `file:`): no path of the scanned folder. `::` is a scope separator, never a scheme. */
 const SCHEME = /^[a-z][a-z0-9+.-]*:(?:\/\/|[^\\/:])/iu;
@@ -338,6 +341,8 @@ export function candidatePaths(specifier: string, sourcePath: string, context?: 
     candidates.add(base);
     candidates.add(`${base}/index`);
     if (!pathShaped) continue;
+    // An include names its file whole; only one without an ending is tried with a header's.
+    if (C_EXTENSIONS.has(sourceExt)) { if (!path.posix.extname(base)) candidates.add(`${base}.h`); continue; }
     for (const each of EXTENSIONS) {
       candidates.add(`${base}${each}`);
       candidates.add(`${base}/index${each}`);

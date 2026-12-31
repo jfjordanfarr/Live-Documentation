@@ -1,17 +1,19 @@
 /**
- * Extracts classes, modules, methods, `attr_*` properties, YARD docs,
+ * Extracts classes, modules, methods, constants, `attr_*` properties, YARD docs,
  * `require`/`require_relative` dependencies, and `__FILE__ == $0` program guards
- * from Ruby (`.rb`) files.
+ * from Ruby (`.rb`) files, and leads each to the files whose constants it names
+ * (`ruby.constants.ts`).
  *
  * Uses the Ruby tree-sitter grammar to blank comments, `__END__` payloads, and
  * heredoc bodies before line patterns run—preserving comments only on the symbol
  * pass so YARD docblocks still attach to their declarations.
  */
 
+import { rubySyntax } from "../../languages/ruby";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath, toWorkspaceRelativePath } from "../../tooling/pathUtils";
-import { readSourceText } from "../../tooling/sourceText";
+import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type {
   DependencyEntry,
@@ -25,9 +27,10 @@ import type {
   SymbolDocumentationParameter,
   TypeReference
 } from "../core";
-import type { SymbolPart } from "../coreTypes";
+import type { SourceNotice, SymbolPart } from "../coreTypes";
 import { paragraph } from "../symbolParts";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
+import { constantLinks, constantsOf, constantTable, homeOf, meant, requiredFile, SEVERAL_OPEN, type Constants, type ConstantTable } from "./ruby.constants";
 import { declaredParts, placeOf } from "./ruby.parts";
 import { COMMENT_NODES, rangesOf, readTree, writtenOver } from "./treeSitter";
 
@@ -47,7 +50,7 @@ const METHOD_PATTERN = /^(\s*)def\s+(self\.)?([A-Za-z_][A-Za-z0-9_!?=]*)/;
 const ATTR_PATTERN = /^(\s*)attr_(reader|writer|accessor)\s+(.+)/;
 const REQUIRE_PATTERN = /^(\s*)require(_relative)?\s+(["'])([^"']+)(["'])/;
 const INCLUDE_PATTERN = /^(\s*)(include|extend|prepend)\s+([A-Za-z_][A-Za-z0-9_:]*)/;
-const CONSTANT_PATTERN = /^(\s*)((?:::)?[A-Z][A-Za-z0-9_:]*)\s*=\s*(?:Struct\.new|module|class)/;
+const CONSTANT_PATTERN = /^(\s*)((?:::)?[A-Z][A-Za-z0-9_:]*)\s*=(?![=~>])/;
 
 /** Returns the final constant segment of a compactly nested Ruby name (`A::B::C` -> `C`) so enclosing module names never stand in the row's own name or holder. */
 function lastConstantSegment(raw: string): string {
@@ -73,6 +76,9 @@ const MAIN_GUARD_PATTERN = /^(?:\S.*\s)?if\s+\(?\s*(?:__FILE__\s*==\s*\$(?:0|PRO
  */
 const DATA_NODES: ReadonlySet<string> = new Set(["uninterpreted", "heredoc_body"]);
 
+const RUBY_EXTENSIONS: readonly string[] = rubySyntax.extensions, RUBY_FILE_NAMES: readonly string[] = ["Rakefile", "Gemfile"];
+const isRuby = (file: string): boolean => RUBY_EXTENSIONS.includes(path.extname(file).toLowerCase()) || RUBY_FILE_NAMES.includes(path.basename(file));
+
 /** What Ruby never runs: a comment, `#` or `=begin` … `=end`, the data after `__END__` and a heredoc's text. */
 const UNRUN_NODES: ReadonlySet<string> = new Set([...COMMENT_NODES, ...DATA_NODES]);
 
@@ -86,18 +92,21 @@ interface RubyFileFacts {
   symbols: PublicSymbolEntry[];
   rawDependencies: RawRubyDependency[];
   hasMainGuard: boolean;
+  /** What it defines and names in constants. */
+  constants: Constants;
 }
 
 const rubyRunCache = new WeakMap<WorkspaceFileIndex, Map<string, Promise<RubyFileFacts>>>();
 
 async function extractRubyFacts(absolutePath: string, fileIndex: WorkspaceFileIndex | undefined): Promise<RubyFileFacts> {
   const content = await readSourceText(absolutePath, fileIndex);
-  const { unrun, data, parts } = await readTree("ruby", content, (root) => ({ unrun: rangesOf(root, UNRUN_NODES), data: rangesOf(root, DATA_NODES), parts: declaredParts(root) }));
+  const { unrun, data, parts, constants } = await readTree("ruby", content, (root) => ({ unrun: rangesOf(root, UNRUN_NODES), data: rangesOf(root, DATA_NODES), parts: declaredParts(root), constants: constantsOf(root) }));
   const code = writtenOver(content, unrun);
   return {
     symbols: withParts(extractSymbols(writtenOver(content, data)), parts),
     rawDependencies: extractRawDependencies(code),
-    hasMainGuard: hasMainGuard(code)
+    hasMainGuard: hasMainGuard(code),
+    constants
   };
 }
 
@@ -133,8 +142,8 @@ function getRubyFacts(
 }
 
 /**
- * Language adapter for Ruby (`.rb`). Extracts classes, modules, methods, and `require`/`require_relative`
- * dependencies, and reports a file guarded by `__FILE__ == $0` as the program's entry. Its patterns run over lines;
+ * Language adapter for Ruby (`.rb`, `.rake`, `.gemspec`, `.ru`, `Rakefile`, `Gemfile`). Extracts classes, modules, methods and
+ * constants, leads to the files that `require`, `require_relative` and the constants it names mean, and reports a file guarded by `__FILE__ == $0` as the program's entry. Its patterns run over lines;
  * the Ruby grammar first finds what Ruby never runs, telling a comment from a string and a heredoc as Ruby does, and
  * that is written over in spaces: the comments, the data after `__END__` and a heredoc's text for the dependencies and
  * the guard, the data and the heredocs alone for the symbols, whose documentation is read from the comments before them
@@ -143,14 +152,69 @@ function getRubyFacts(
  */
 export const rubyAdapter: LanguageAdapter = {
   id: "ruby-basic",
-  extensions: [".rb"],
+  extensions: RUBY_EXTENSIONS,
+  fileNames: RUBY_FILE_NAMES,
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     const facts = await getRubyFacts(absolutePath, workspaceRoot, fileIndex);
     const dependencies = resolveRubyDependencies(facts.rawDependencies, absolutePath, workspaceRoot, fileIndex);
-    const symbols = [...facts.symbols];
-    return facts.hasMainGuard ? { symbols, dependencies, program: {} } : { symbols, dependencies };
+    const program = facts.hasMainGuard ? { program: {} } : {};
+    if (!fileIndex) return { symbols: [...facts.symbols], dependencies, ...program };
+    const workspace = await rubyWorkspace(workspaceRoot, fileIndex), file = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
+    const { symbols, dependencies: all, notices } = joined(facts, dependencies, file, workspace);
+    return { symbols, dependencies: all, ...(notices.length > 0 ? { notices } : {}), ...program };
   }
 };
+
+/** The scan's Ruby files as a whole: their constants, and the methods each class answers itself. */
+interface RubyWorkspace { constants: ConstantTable; methods: (file: string) => ReadonlySet<string>; exists: (file: string) => boolean }
+const rubyWorkspaces = new WeakMap<WorkspaceFileIndex, Promise<RubyWorkspace>>();
+
+function rubyWorkspace(workspaceRoot: string, files: WorkspaceFileIndex): Promise<RubyWorkspace> {
+  let pending = rubyWorkspaces.get(files);
+  if (!pending) {
+    pending = (async () => {
+      const constants = new Map<string, Constants>(), methods = new Map<string, ReadonlySet<string>>();
+      for (const file of [...files].filter(isRuby).sort(compareText)) {
+        let facts: RubyFileFacts;
+        try { facts = await getRubyFacts(path.join(workspaceRoot, file), workspaceRoot, files); } catch (error) { throwIfMachineFailure(error); continue; }
+        constants.set(file, facts.constants); methods.set(file, new Set(facts.symbols.flatMap(({ kind, name }) => (kind === "method" ? [name] : []))));
+      }
+      const none: ReadonlySet<string> = new Set();
+      return { constants: constantTable(constants, files), methods: (file: string) => methods.get(file) ?? none, exists: (file: string) => files.has(file) };
+    })();
+    rubyWorkspaces.set(files, pending);
+  }
+  return pending;
+}
+
+/** What the requires lead to beside what the constants do, one line for each file. */
+function joined(facts: RubyFileFacts, required: readonly DependencyEntry[], file: string, { constants, methods, exists }: RubyWorkspace): { symbols: PublicSymbolEntry[]; dependencies: DependencyEntry[]; notices: SourceNotice[] } {
+  const { dependencies: named, open } = constantLinks(file, constants, methods), dependencies: DependencyEntry[] = [], homes = new Map<string, string>();
+  for (const { path: written, within } of facts.constants.names) {
+    const name = meant({ path: written, within }, constants), home = name === undefined ? undefined : homeOf(name, file, constants);
+    if (home) homes.set(`${within[0] ?? ""}|${written.replace(/^::/u, "")}`, home);
+  }
+  const mixins = new Set([...homes.keys()].map((key) => key.slice(key.indexOf("|") + 1)));
+  const take = (specifier: string, resolvedPath: string): void => {
+    const symbols = [...(named.get(resolvedPath) ?? [])].sort(compareText); named.delete(resolvedPath);
+    if (!dependencies.some((one) => one.resolvedPath === resolvedPath)) dependencies.push({ specifier, resolvedPath, symbols, kind: "import" });
+  };
+  for (const one of required) {
+    if (one.resolvedPath) { take(one.specifier, one.resolvedPath); continue; }
+    const raw = facts.rawDependencies.find(({ specifier }) => specifier === one.specifier), loaded = raw?.kind === "require" && !raw.isRelative ? requiredFile(one.specifier, file, constants, exists) : undefined;
+    if (loaded !== undefined && loaded !== file) take(one.specifier, loaded);
+    // A module mixed in that the scan holds is a constant like any other.
+    else if (raw?.kind !== "mixin" || !mixins.has(one.specifier)) dependencies.push(one);
+  }
+  for (const loads of facts.constants.loads) { const loaded = requiredFile(loads, file, constants, exists); if (loaded !== undefined && loaded !== file) take(loads, loaded); }
+  for (const [resolvedPath, symbols] of named) dependencies.push({ specifier: resolvedPath, resolvedPath, symbols: [...symbols].sort(compareText), kind: "import" });
+  // What a class inherits or mixes in is bound to the file that has it.
+  const symbols = facts.symbols.map((symbol) => symbol.typeReferences ? { ...symbol, typeReferences: symbol.typeReferences.map((reference) => {
+    const holder = symbol.owner ? `${symbol.owner.replaceAll(".", "::")}::${symbol.name}` : symbol.name, home = [holder, symbol.owner?.replaceAll(".", "::") ?? "", ""].map((within) => homes.get(`${within}|${reference.name.replace(/^::/u, "")}`)).find((one) => one !== undefined);
+    return home === undefined ? reference : { ...reference, binding: { kind: "import" as const, specifier: dependencies.find((one) => one.resolvedPath === home)?.specifier ?? home, exportedName: lastConstantSegment(reference.name) } };
+  }) } : symbol);
+  return { symbols, dependencies: dependencies.sort((left, right) => compareText(left.specifier, right.specifier)), notices: open.map((subject) => ({ reason: SEVERAL_OPEN, subject })) };
+}
 
 /** The symbols with what each is made of: what it takes or names itself, then, for a class or a module, what stands in it. */
 function withParts(symbols: PublicSymbolEntry[], declared: Map<string, SymbolPart[]>): PublicSymbolEntry[] {

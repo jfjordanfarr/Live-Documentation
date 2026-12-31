@@ -120,6 +120,8 @@ export const READER_REASON_ENTRIES: ReadonlyArray<readonly [string, StopReasonCo
   ["Entity Framework models several .edmx files in reach answer, left unlinked", "ambiguous"],
   ["assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked", "ambiguous"],
   ["names several scripts create, left unlinked", "ambiguous"],
+  ["names several C or C++ files define, left unlinked", "ambiguous"],
+  ["names several Ruby files give something to, left unlinked", "ambiguous"],
   ["ASMX services whose code-behind declares two classes of the name, left without a door", "ambiguous"],
   ["ids of page elements several pages hold, left unlinked", "ambiguous"],
 

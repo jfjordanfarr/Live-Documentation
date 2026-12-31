@@ -46,7 +46,7 @@ afterAll(() => {
   fs.rmSync(workspace, { recursive: true, force: true });
 });
 
-/** The files each source file's resolved includes point at, from the compiler's view and from the docs. */
+/** The headers each source file's resolved includes point at, from the compiler's view and from the docs; the files behind them are the linker's to find, not the include rule's. */
 function includesOf(): { compiled: Map<string, string[]>; documented: Map<string, string[]> } {
   const compiled = new Map<string, string[]>();
   for (const edge of compiler.edges) {
@@ -56,7 +56,7 @@ function includesOf(): { compiled: Map<string, string[]>; documented: Map<string
   }
   const documented = new Map<string, string[]>();
   for (const from of compiled.keys()) {
-    const targets = new Set(graph.files[from].edges.map((edge) => edge.to).filter((to): to is string => to !== undefined && to !== from));
+    const targets = new Set(graph.files[from].edges.map((edge) => edge.to).filter((to): to is string => to !== undefined && to !== from && /\.h(?:pp)?$/u.test(to)));
     documented.set(from, [...targets].sort());
   }
   return { compiled, documented };

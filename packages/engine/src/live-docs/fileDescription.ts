@@ -18,6 +18,7 @@
 
 import ts from "typescript";
 
+import { SQL_SCRIPT_EXTENSIONS } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { SUPPORTED_SCRIPT_EXTENSIONS } from "./coreConstants";
 import { inferScriptKind } from "./symbolExtraction";
@@ -61,10 +62,11 @@ const EXTENSION_FAMILY = new Map<string, CommentLanguageFamily>([
   [".hxx", "c"],
   [".inl", "c"],
   [".css", "css"],
-  [".sql", "sql"],
+  ...SQL_SCRIPT_EXTENSIONS.map((extension): [string, CommentLanguageFamily] => [extension, "sql"]),
   [".rb", "ruby"],
   [".rake", "ruby"],
   [".gemspec", "ruby"],
+  [".ru", "ruby"],
   [".html", "markup"],
   [".htm", "markup"],
   [".xml", "markup"],

@@ -9,6 +9,7 @@
  *
  * @module
  */
+import { SQL_SCRIPT_EXTENSIONS } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { readSourceText, throwIfMachineFailure } from "../tooling/sourceText";
 import { withoutXmlComments } from "./adapters/dotnetXml";
@@ -31,7 +32,7 @@ export function sqlScriptBounds(workspaceRoot: string, fileIndex: WorkspaceFileI
 
 async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<SqlScriptBounds> {
   const all = Array.from(fileIndex);
-  const scripts = all.filter((file) => /\.sql$/iu.test(file));
+  const scripts = all.filter((file) => SQL_SCRIPT_EXTENSIONS.includes(path.extname(file).toLowerCase()));
   const projects = new Map<string, string[]>();
   for (const project of all.filter((file) => /\.sqlproj$/iu.test(file)).sort()) {
     let text: string;

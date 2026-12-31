@@ -188,6 +188,13 @@ export function storedFormPath(
   return path.join(workspaceRoot, normalizeConfigRoot(config.root), STORED_FORM_FILENAME);
 }
 /**
+ * The extensions of SQL scripts. Beside `.sql` stand the ones Oracle's tools write: a package's specification and its body
+ * (`.pks`, `.pkb`), a type's (`.tps`, `.tpb`), both in one (`.pck`), a procedure, a function, a trigger, a synonym; and
+ * `.SqlDataProvider`, in which DotNetNuke and its modules keep SQL Server's.
+ */
+export const SQL_SCRIPT_EXTENSIONS: readonly string[] = [".sql", ".pks", ".pkb", ".pck", ".tps", ".tpb", ".prc", ".fnc", ".trg", ".syn", ".sqldataprovider"];
+
+/**
  * The extensions of every file the generator can read: the scripts the
  * built-in TypeScript parser reads, then each language adapter's files. Every
  * adapter's extensions are here, and a test holds the registry to it. Any
@@ -213,22 +220,24 @@ export const LIVE_DOCUMENTATION_SOURCE_EXTENSIONS: readonly string[] = [
   ".md", ".markdown",
   ".ps1", ".psm1", ".psd1",
   ".py",
-  ".rb",
+  ".rb", ".rake", ".gemspec", ".ru",
   ".rs",
-  ".sql"
+  ...SQL_SCRIPT_EXTENSIONS
 ];
 
 /**
  * The names of the files an adapter reads by name rather than by extension:
  * the package manifests whose extension (`.toml`, `.xml`, `.mod`) is shared by
- * files that are not manifests, which no reader reads. A test holds the
+ * files that are not manifests, which no reader reads, and Ruby's scripts that have none. A test holds the
  * registry's file names to this list.
  */
 export const LIVE_DOCUMENTATION_SOURCE_FILE_NAMES: readonly string[] = [
   "Cargo.toml",
+  "Gemfile",
   "go.mod",
   "pom.xml",
-  "pyproject.toml"
+  "pyproject.toml",
+  "Rakefile"
 ];
 
 /**

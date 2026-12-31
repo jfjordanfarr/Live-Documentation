@@ -65,7 +65,7 @@ function stripRubyComments(content: string): string {
  */
 export const rubySyntax = createLanguageSyntax({
   id: "ruby",
-  extensions: [".rb", ".rake", ".gemspec"],
+  extensions: [".rb", ".rake", ".gemspec", ".ru"],
   comments: RUBY_COMMENTS,
   strings: RUBY_STRINGS,
   frameworkTypes: RUBY_FRAMEWORK_TYPES,
