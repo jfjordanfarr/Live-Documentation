@@ -17,7 +17,7 @@
  * `packages/explorer/package.json`'s `build` script right after `tsc` so `palette.js`,
  * `scannerBuilder.js`, and `cliBundle.js` are already compiled.
  */
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
@@ -132,8 +132,8 @@ async function bundleBeside(...entry) {
 /** All scripts that run beside the page, by the names under which the client has them. */
 async function bundleAllBeside() {
   const scripts = { LAYOUT_WORKER_SCRIPT: ["views", "localView", "layout-worker-entry.ts"], PLACER: ["scene", "placer.ts"], SKINS: ["scene", "skins.ts"], TUNER: ["scene", "sound", "tuner.ts"], STRIPS: ["scene", "sound", "strips.ts"] };
-  // The largest of them is packed, and unpacked when it is first asked for (client/scene/beside.ts): every copy of a map carries it.
-  const packed = new Set(["PLACER"]);
+  // The two large ones are packed, and unpacked when first asked for (`codeOf` in client/worker-block.ts): every copy of a map carries them.
+  const packed = new Set(["PLACER", "LAYOUT_WORKER_SCRIPT"]);
   return Object.fromEntries(await Promise.all(Object.entries(scripts).map(async ([name, entry]) => { const text = await bundleBeside(...entry); return [name, JSON.stringify(packed.has(name) ? gzipSync(Buffer.from(text, "utf8"), { level: 9 }).toString("base64") : text)]; })));
 }
 
@@ -201,7 +201,9 @@ async function buildInlinedScannerStylesheet(defaultPaletteCss) {
   if (trailing) parts.push(trailing);
 
   parts.push(await fs.readFile(path.join(clientRoot, "styles", "scanner.css"), "utf8"));
-  return parts.join("\n").replace(/<\/(style)/giu, "<\\/$1");
+  // Every rule as it was written, without its comments and its spaces: every copy of a map carries them.
+  const { code } = await transform(parts.join("\n"), { loader: "css", minifyWhitespace: true });
+  return code.replace(/<\/(style)/giu, "<\\/$1");
 }
 
 function extractExplorerBodyMarkup(templateHtml) {

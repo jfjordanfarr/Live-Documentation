@@ -18,7 +18,7 @@ import { paint, signsOf, type Painted, type Sign } from "./marks";
 import { Newcomer, Plot, snapped, type Progress } from "./newcomer";
 import type { SceneData, SlimFolder } from "./payload";
 import { apart, roomFor, SPOT, type Ground } from "./place";
-import { FORMS, keyOf, runners, shapeUnder, sharedBy, type Beneath, type Curve, type Form } from "./roots";
+import { keyOf, runners, shapeUnder, sharedBy, type Beneath, type Curve } from "./roots";
 import { balls as ballMaterialOf, bonds as bondsOf, change, clouds as cloudsOf, eyeOpen, glare, type Holes, least, near, outside, pluck, PORES, RIM, shaft, skin, pool as poolOf, roots as rootsOf, sunColour, swell, through, walls, web as webOf } from "./shaders";
 import type { SkinAsked, SkinMade } from "./skins";
 import type { Moment, Note, Ring } from "./sound/cadence";
@@ -142,7 +142,7 @@ function raise(): void {
  * What each system stands on, from under its building up into its room, and along the board to where several stand on the
  * same. One package is one piece of it. Its light is by how many files use it, inside and out, and falls on the board by night.
  */
-let form: Form = "roots", curves: Curve[] = [], shared: ReturnType<typeof sharedBy> = [], runs: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null, hung: Curve[][] = [];
+let curves: Curve[] = [], shared: ReturnType<typeof sharedBy> = [], runs: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null, hung: Curve[][] = [];
 const boardAt = (x: number, z: number): number => 2.4 + 0.5 * Math.max(0, ...data.regions.filter(({ rect }) => x > rect.x - 16 && x < rect.x + rect.w + 16 && z > rect.y - 16 && z < rect.y + rect.d + 16).map(({ depth }) => depth));
 const strip = ((): { points: BufferAttribute; index: number[] } => { const steps = 14, points: number[] = [], index: number[] = []; for (let i = 0; i <= steps; i++) { points.push(i / steps, -1, 0, i / steps, 1, 0); if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); } return { points: new BufferAttribute(new Float32Array(points), 3), index }; })();
 function meshOf(list: readonly { curve: Curve; room: boolean; long?: number }[], dark: string, busy: number, colour = board().root): Mesh<InstancedBufferGeometry, ShaderMaterial> {
@@ -155,7 +155,7 @@ function meshOf(list: readonly { curve: Curve; room: boolean; long?: number }[],
 const together = (stands: readonly Beneath[]): number => Math.min(1, 7 / Math.max(1, stands.reduce((sum, { used }) => sum + shineOf(used), 0)));
 function plant(): void {
   const dark = night ? PLANE.rootEdge : board().edge, floorOf = (system: System): number => system.at.y - system.size.y / 2;
-  hung = systems.map(system => shapeUnder(system.stands, form, [system.at.x, floorOf(system), system.at.z], [system.size.x / 2, system.size.z / 2], floorOf(system) - boardAt(system.at.x, system.at.z)));
+  hung = systems.map(system => shapeUnder(system.stands, [system.at.x, floorOf(system), system.at.z], [system.size.x / 2, system.size.z / 2], floorOf(system) - boardAt(system.at.x, system.at.z)));
   shared = sharedBy(systems.map(({ name, at, size, stands }) => ({ name, at: [at.x, at.z], half: [size.x / 2, size.z / 2], stands }))); const along = runners(shared, hung, boardAt, i => floorOf(systems[i])); curves = [...hung.flat(), ...along];
   for (const { system, under } of systems.map((system, i) => ({ system, under: hung[i] }))) {
     if (!under.length) continue; const { at, size, stands } = system, floor = floorOf(system); system.busy = together(stands);
@@ -1037,7 +1037,6 @@ function turnTo(at: number): void {
 }
 { const button = root.getElementById("changed") as HTMLButtonElement; button.hidden = !changed.size; button.title = `What ${data.changed?.name ?? ""} changed: ${changed.size} files`; button.onclick = () => { showsChange = !showsChange; button.classList.toggle("on", showsChange); stage.classList.toggle("changing", showsChange); panel(); for (const map of frames) map.host.say({ changed: showsChange ? data.changed!.files : [] }); wake(); }; }
 const nightButton = root.getElementById("night")!; nightButton.onclick = () => { night = !night; nightButton.classList.toggle("on", night); stage.classList.toggle("night", night); build(); light(); wake(); };
-{ const button = root.getElementById("form") as HTMLButtonElement, names: Record<Form, string> = { roots: "Roots", vines: "Vines", crust: "Crust" }; button.hidden = !systems.some(({ stands }) => stands.length); button.textContent = names[form]; button.onclick = () => { form = FORMS[(FORMS.indexOf(form) + 1) % FORMS.length]; button.textContent = names[form]; touchedThread = shining = null; build(); wake(); }; }
 const webButton = root.getElementById("web")!; webButton.onclick = () => { webbed = !webbed; webButton.classList.toggle("on", webbed); wake(); };
 root.getElementById("home")!.onclick = leave;
 const foldersButton = root.getElementById("folders")!; foldersButton.onclick = () => { free(!freed.goal); foldersButton.classList.toggle("on", !freed.goal); };
@@ -1288,5 +1287,5 @@ if (given.sound) hearIt(true);
 /** Lets everything go, so that another scene can stand here. */
 function close(): void { stopPlaying(); hearIt(false); gone = true; over1.abort(); cancelAnimationFrame(frame); for (const { worker } of makers) worker.terminate(); tuner?.terminate(); URL.revokeObjectURL(skinCode); URL.revokeObjectURL(tunerCode); labels.replaceChildren(); trips.replaceChildren(); lengths.replaceChildren(); card.hidden = storyCard.hidden = true; for (const map of frames) map.element.removeAttribute("src"); renderer.dispose(); renderer.forceContextLoss(); }
 return { close, place, above: () => !below, goTo: path => { const file = byPath.get(path); if (file) goTo(file); return Boolean(file); }, up: () => lay(0), flat: () => flat, ground: () => grounds().map((own, i) => ({ name: systems[i].name, ...own })),
-  still: () => { const picture = document.createElement("canvas"); renderer.render(scene, camera); const canvas = renderer.domElement; picture.width = canvas.width; picture.height = canvas.height; picture.getContext("2d")!.drawImage(canvas, 0, 0); return picture; }, api: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)), plant: (to: Form) => { form = to; build(); light(); wake(); } } };
+  still: () => { const picture = document.createElement("canvas"); renderer.render(scene, camera); const canvas = renderer.domElement; picture.width = canvas.width; picture.height = canvas.height; picture.getContext("2d")!.drawImage(canvas, 0, 0); return picture; }, api: { eye, files, folders, systems, pace, fly, around, home, goTo, plans, before, commonOf, state: () => ({ flat, flatGoal, held: held?.path, frames: frames.map(({ standing, asked, shown, live }) => ({ standing, asked, shown, live })) }), byPath, folderBy, renderer, hold, scene, camera, wake, ride, grasp, desk, render, tuneNow, piece: () => ({ written, settled }), sound: () => sound, player: () => player, curves: () => curves, wires: () => strung.map(wire => ({ wire, spot: onScreen(onCurve(wire.over, 0.5)) })), plantAt, onGround, screenOf: (x: number, y: number, z: number) => onScreen(new Vector3(x, y, z)) } };
 }

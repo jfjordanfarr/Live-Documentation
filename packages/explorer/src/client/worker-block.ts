@@ -75,6 +75,11 @@ export async function unpackedBlock(text: string): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+/** The code of a script that runs beside the page, whether the build wrote it as text or packed it (gzip, in base64). */
+export async function codeOf(script: string): Promise<string> {
+  return script.startsWith("H4sI") ? new TextDecoder().decode(await unpackedBlock(script)) : script;
+}
+
 /** Selector for a tree-sitter WebAssembly grammar block element, safe in both browser and test runtimes. */
 export function grammarBlockSelector(name: string): string {
   const escaped =

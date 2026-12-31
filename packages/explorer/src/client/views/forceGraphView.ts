@@ -1581,6 +1581,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let focusMotion: { started: number; camera: CameraPoint; target: CameraPoint; anchor?: CameraPoint } | null = null;
   let following = false;
   let userNavigatedCamera = false;
+  /** Whether the camera stands where a change of layout put it back, and no hand has moved it since: nobody has stepped back from the room. */
+  let cameraPutBack = false;
   let landingSightlineApplied = false;
   let landingBearingDir: CameraPoint | null = null;
   let suppressNextCanvasPressUntil = 0;
@@ -3001,6 +3003,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       trackingLocked = false;
       trackingAnchor = null;
       userNavigatedCamera = true;
+      cameraPutBack = true;
       landingSightlineApplied = true;
       landingBearingDir = null;
       pictureChanged();
@@ -3308,7 +3311,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     syncBusy();
     syncPeekWires(performance.now());
     const floor = instance.draw(pictureRevision);
-    options.onFloor?.(floor, !userNavigatedCamera, instance.floorSide());
+    options.onFloor?.(floor, !userNavigatedCamera || cameraPutBack, instance.floorSide());
     const nextMemSig = instance.membraneMembershipSig();
     if (nextMemSig !== lastReportedMembraneSig) {
       lastReportedMembraneSig = nextMemSig;
@@ -7188,6 +7191,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       shellPicker?.close();
       following = false;
       userNavigatedCamera = true;
+      cameraPutBack = false;
       landingSightlineApplied = true;
       landingBearingDir = null;
       historyCameraIntent = null;

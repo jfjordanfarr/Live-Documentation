@@ -8,6 +8,7 @@
  * unavailable or blocked by a host sandbox.
  */
 
+import { codeOf } from "../../worker-block";
 import {
   createLayoutJobRunner,
   type LayoutWorkerIncoming,
@@ -15,7 +16,7 @@ import {
   type LayoutWorkerUpdate
 } from "./layout-worker";
 
-/** Minified IIFE source of `layout-worker-entry.ts`, injected at bundle time via esbuild `define`. */
+/** Minified IIFE source of `layout-worker-entry.ts`, packed and injected at bundle time via esbuild `define`. */
 declare const LAYOUT_WORKER_SCRIPT: string | undefined;
 
 /** Client handle for submitting, pausing, resuming, cancelling, and tearing down off-thread 2D layout jobs. */
@@ -51,6 +52,8 @@ export function createLayoutWorkerClient(): LayoutWorkerClient {
   let worker: Worker | null = null;
   let pendingBlobUrl = "";
   let workerFailed = false;
+  let booting = false;
+  let disposed = false;
   let activeJobId = 0;
   let activeRequest: LayoutWorkerRequest | null = null;
   let activeListener: ((update: LayoutWorkerUpdate) => void) | null = null;
@@ -123,15 +126,28 @@ export function createLayoutWorkerClient(): LayoutWorkerClient {
     scheduleFallbackPump(request.jobId);
   };
 
-  const ensureWorker = (): Worker | null => {
-    if (worker) return worker;
-    if (workerFailed || typeof Worker !== "function" || typeof Blob !== "function" || typeof URL?.createObjectURL !== "function") {
-      return null;
-    }
-    const source = embeddedWorkerScript();
-    if (!source) return null;
+  /** Without a worker, the job in hand still gets its answer: never leave it wedged in `refining`. */
+  const fail = (): void => {
+    revokeBlobUrl();
+    workerFailed = true;
+    worker?.terminate();
+    worker = null;
+    if (activeRequest && activeRequest.jobId === activeJobId) runFallback(activeRequest);
+  };
+
+  /** Hands the worker the job in hand, and says so if it is to wait. */
+  const handOver = (to: Worker, request: LayoutWorkerRequest): void => {
+    to.postMessage({ type: "solve", request } satisfies LayoutWorkerIncoming);
+    if (paused) to.postMessage({ type: "pause", jobId: request.jobId } satisfies LayoutWorkerIncoming);
+  };
+
+  /** Starts the worker once its code is unpacked; whichever job is in hand by then is the one it gets. */
+  const boot = async (source: string): Promise<void> => {
+    booting = true;
     try {
-      pendingBlobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      const code = await codeOf(source);
+      if (disposed) return;
+      pendingBlobUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
       const instance = new Worker(pendingBlobUrl);
       instance.addEventListener("message", event => {
         // Script is confirmed loaded and running; safe to revoke the temporary Blob URL without racing load.
@@ -140,23 +156,26 @@ export function createLayoutWorkerClient(): LayoutWorkerClient {
         if (!update || update.type !== "update" || update.jobId !== activeJobId) return;
         deliverUpdate(update);
       });
-      instance.addEventListener("error", () => {
-        revokeBlobUrl();
-        workerFailed = true;
-        worker?.terminate();
-        worker = null;
-        // Never leave an in-flight job wedged in `refining` state if a host sandbox rejects the Blob Worker asynchronously.
-        if (activeRequest && activeRequest.jobId === activeJobId) {
-          runFallback(activeRequest);
-        }
-      });
+      // A host sandbox may refuse the Blob Worker only after it was made.
+      instance.addEventListener("error", fail);
       worker = instance;
-      return worker;
+      if (activeRequest && activeRequest.jobId === activeJobId) handOver(instance, activeRequest);
     } catch {
-      revokeBlobUrl();
-      workerFailed = true;
-      return null;
+      fail();
+    } finally {
+      booting = false;
     }
+  };
+
+  /** Whether a worker has the job in hand or will get it; if not, it is done here. */
+  const canWork = (): boolean => {
+    if (worker || booting) return true;
+    const source = embeddedWorkerScript();
+    if (workerFailed || !source || typeof Worker !== "function" || typeof Blob !== "function" || typeof URL?.createObjectURL !== "function") {
+      return false;
+    }
+    void boot(source);
+    return true;
   };
 
   const pause = (jobId: number): void => {
@@ -208,18 +227,13 @@ export function createLayoutWorkerClient(): LayoutWorkerClient {
     activeRequest = request;
     activeListener = onUpdate;
 
-    const liveWorker = ensureWorker();
-    if (liveWorker) {
-      const msg: LayoutWorkerIncoming = { type: "solve", request };
-      liveWorker.postMessage(msg);
-      return () => cancel(request.jobId);
-    }
-
-    runFallback(request);
+    if (worker) handOver(worker, request);
+    else if (!canWork()) runFallback(request);
     return () => cancel(request.jobId);
   };
 
   const dispose = (): void => {
+    disposed = true;
     activeJobId++;
     activeRequest = null;
     activeListener = null;

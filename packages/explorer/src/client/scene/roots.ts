@@ -8,10 +8,6 @@ import { shineOf } from "./light";
 
 /** A package a system declares: how many of its files use it by name, where it comes through the floor, how high it reaches as a share of the room, and what it brings along, each once, with whichever brings it (-1 for the package itself). */
 export interface Beneath { name: string; version?: string; used: number; x: number; z: number; high: number; /** Which files those are: by path, and in a scene by their places in it. */ by: number[]; /** How many further packages come with it, at any remove, or null where nothing says so. */ brings: number | null; below: [name: string, by: number][]; /** It has a building of its own on this board. */ own?: true }
-/** How what a building stands on is drawn. */
-export type Form = "roots" | "vines" | "crust";
-/** Every form, in the order a person goes through them. */
-export const FORMS: readonly Form[] = ["roots", "vines", "crust"];
 type Spot = readonly [number, number, number];
 /** One package as one curve: its two ends and what bends it, how thick and how bright at each end, and whether its far end is open, where what lies beyond was not read. */
 export interface Curve { from: Spot; bend: Spot; bend2: Spot; to: Spot; wide: [number, number]; glow: [number, number]; open: boolean; key: string; name: string; root: Beneath; /** The curve it hangs on. */ on: Curve | null }
@@ -22,17 +18,9 @@ const thick = (beyond: number): number => THIN * Math.cbrt(1 + beyond);
 export const keyOf = (name: string): string => { const at = name.lastIndexOf("@"); return at > 0 ? name.slice(0, at) : name; };
 
 /** All that hangs under one building. `middle` is the middle of its floor, `half` how far that reaches, `room` how far down the board is. */
-export function shapeUnder(stands: readonly Beneath[], form: Form, middle: Spot, half: readonly [number, number], room: number): Curve[] {
+export function shapeUnder(stands: readonly Beneath[], middle: Spot, half: readonly [number, number], room: number): Curve[] {
   const list: Curve[] = [], [mx, my, mz] = middle;
-  if (form === "vines") {
-    for (const root of stands) { const x = mx + root.x, z = mz + root.z, long = Math.min(room - 3, 3 + 5.4 * Math.log2(1 + (root.brings ?? 0))), sway = 0.05 * long, glow = shineOf(root.used); list.push({ from: [x, my, z], bend: [x + sway, my - long * 0.35, z], bend2: [x - sway, my - long * 0.7, z + sway], to: [x, my - long, z], wide: [thick(root.brings ?? 0), THIN], glow: [glow, glow * 0.4], open: root.brings === null, key: root.name, name: root.name, root, on: null }); }
-    return list;
-  }
-  if (form === "crust") {
-    for (const root of stands) { const glow = shineOf(root.used); [[root.name, -1] as [string, number], ...root.below].forEach(([name], k) => { const turn = k * 2.39996, far = 1.25 * Math.sqrt(k), x = mx + Math.max(-half[0], Math.min(half[0], root.x + Math.cos(turn) * far)), z = mz + Math.max(-half[1], Math.min(half[1], root.z + Math.sin(turn) * far)), deep = 1.1 + 5.5 / (1 + 0.35 * far); list.push({ from: [x, my, z], bend: [x, my - deep * 0.4, z], bend2: [x, my - deep * 0.8, z], to: [x, my - deep, z], wide: [0.75, 0.6], glow: [glow * (k ? 0.5 : 1), glow * (k ? 0.5 : 1)], open: false, key: keyOf(name), name, root, on: null }); }); }
-    return list;
-  }
-  // Roots: how many hang on each, and how far down it is.
+  // How many hang on each, and how far down it is.
   interface Knot { x: number; z: number; level: number; beyond: number; up: Knot | null; curve: Curve | null; name: string; root: Beneath; kids: number }
   const knots: Knot[] = [];
   for (const root of stands) {
