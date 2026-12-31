@@ -130,7 +130,7 @@ const FILMS: readonly Film[] = [
   },
   {
     // What one file touches: its neighbours, and what of it each of them uses.
-    name: "touches", site: "own", where: "?s=N4IgbiBcAsA0IGcDGBDAdlE0BGATAZtkgIxIjwoIDWUoCArtgFYCmSALpgA4pJUoBzFggD0LNAICWaFiIQAnJCIA2ksCwC0uAPZJRCFAFsWAOSMsAdOwTkQACxbLcUANogefQcLETpshUqq6lq6+uZmxlY2ALoAvvAI7CjynJCgXJIc9PIsmKjyuDaxsUA", async play(hand) {
+    name: "touches", site: "own", where: "?s=N4IgbiBcAsA0IEMDOBrKokFcBGArApgMYAuUIADgoSggOb5ID0+AdrQJYv6NIBOhjADbsw+ALQATAPaEmSBAFt8AOUX4AdMSQh4AC3yCJUANoUqNek1YcuPfkJHjpsnmtVLN2gLoBfeEmIEXlJIUHJ2EkxefDJCIIltHx8gA", async play(hand) {
       await hand.wait(900); const cards = hand.page.locator("#view-map .node-card"), most = Math.min(8, await cards.count());
       for (let i = 1; i < most; i += 2) { const box = await cards.nth(i).boundingBox(); if (box && box.y > 60 && box.y < SIZE.height - 90) { await hand.move({ x: box.x + box.width / 2, y: box.y + 14 }, 700); await hand.wait(1100); } }
       await hand.move({ x: 1120, y: 560 }, 700); await hand.wait(700);
@@ -138,7 +138,7 @@ const FILMS: readonly Film[] = [
   },
   {
     // How one file reaches another: somebody asks, and the way between them lies there.
-    name: "path", site: "own", where: "?s=N4IgbiBcAsA0IGcDGBDAdlE0BGATAZtkgIxIjwoIDWUoCArtgFYCmSALpsgE4CWADuwQB6ADa8wLALS4A9knoBbFmnYp2vWWmEBzFS27qWAOiHkQACxajcUANqIkfQSPGSZ8pSrUatu-YbsJmYAugC+8Ahq3JyQoPy8HPTcLJio3LgIIGFhQA", async play(hand) {
+    name: "path", site: "own", where: "?s=N4IgbiBcAsA0IEMDOBrKokFcBGArApgMYAuUIShATgJYAOxSA9ADbVj4C0AJgPaGYBbfADtiCYtR7DGAcxH5K4-ADoGIeAAt8zLlADa5KnQYs2nXvyGjxk6XOEKlqpCAC6AX3hIxlUpFC01CSYlPhkhAiUXC7u7kA", async play(hand) {
       const goal = "packages/engine/src/live-docs/graph.ts"; await hand.wait(700); await hand.press("#search-destination", 900, 300); await hand.type("graph.ts"); await hand.until(async () => await hand.page.locator("#search-destination-results .search-row", { hasText: goal }).count() > 0, "the files called graph.ts"); await hand.wait(700);
       const row = hand.page.locator("#search-destination-results .search-row", { hasText: goal }).first(), box = (await row.boundingBox())!; await hand.move({ x: box.x + 90, y: box.y + box.height / 2 }, 600); await hand.click(1500);
       await hand.press('button[aria-label="Fit current scope"]', 900, 2600);
