@@ -1,6 +1,6 @@
 /**
- * Extracts static imports, re-exports, and string-literal dynamic `import()`
- * calls from TypeScript/JavaScript ASTs, resolves specifiers to workspace files,
+ * Extracts static imports, re-exports, and string-literal `require()` and dynamic
+ * `import()` calls from TypeScript/JavaScript ASTs, resolves specifiers to workspace files,
  * and expands bare `export *` chains into re-exported symbol anchors.
  *
  * Resolves relative paths and workspace aliases against the scan's file listing
@@ -48,8 +48,8 @@ export interface RawTsDependency {
 }
 
 /**
- * Extracts raw import, re-export, and string-literal dynamic `import(...)` declarations from one parsed
- * TypeScript/JavaScript source file without consulting any other workspace file.
+ * Extracts raw import and re-export declarations and string-literal `require(...)` and dynamic `import(...)` calls from one
+ * parsed TypeScript/JavaScript source file without consulting any other workspace file.
  */
 export function collectRawDependencies(sourceFile: ts.SourceFile): RawTsDependency[] {
   const raw: RawTsDependency[] = [];
@@ -111,6 +111,10 @@ export function collectRawDependencies(sourceFile: ts.SourceFile): RawTsDependen
         ...(Object.keys(symbolTargets).length > 0 ? { symbolTargets } : {})
       });
     }
+  }
+
+  for (const { node, specifier, symbols } of requiredModules(sourceFile)) {
+    raw.push({ specifier, mode: ts.ModuleKind.CommonJS, symbols, kind: "import", location: getNodeLocation(node, sourceFile) });
   }
 
   for (const call of dynamicImports(sourceFile)) {
@@ -200,6 +204,31 @@ function dynamicImports(sourceFile: ts.SourceFile): Array<{ node: ts.CallExpress
   };
   visit(sourceFile);
   return calls;
+}
+
+/**
+ * What a file loads with `require("…")`, anywhere in it, and with TypeScript's `import x = require("…")`. The names it takes
+ * out of a package are told, as those of an import are; a file of the scan is linked as a whole, since what a CommonJS file
+ * hands out by assignment (`module.exports = …`) is not read as its symbols. Where `require` is a parameter, a bundle or an
+ * AMD loader has handed the function one of its own, whose names are not this folder's files. `require.resolve` asks only where
+ * something lies.
+ */
+function requiredModules(sourceFile: ts.SourceFile): { node: ts.Node; specifier: string; symbols: string[] }[] {
+  const found: { node: ts.Node; specifier: string; symbols: string[] }[] = [], own = (name: ts.Node): boolean => ts.isIdentifier(name) && name.text === "require";
+  const taken = (call: ts.CallExpression): string[] => {
+    const { parent } = call;
+    if (ts.isPropertyAccessExpression(parent) && parent.expression === call) return [parent.name.text];
+    if (!ts.isVariableDeclaration(parent) || !ts.isObjectBindingPattern(parent.name)) return [];
+    return parent.name.elements.flatMap(({ propertyName, name, dotDotDotToken }) => { const from = propertyName ?? name; return !dotDotDotToken && (ts.isIdentifier(from) || ts.isStringLiteral(from)) ? [from.text] : []; });
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isFunctionLike(node) && node.parameters.some(({ name }) => own(name))) return;
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)) found.push({ node, specifier: node.moduleReference.expression.text, symbols: [] });
+    if (ts.isCallExpression(node) && own(node.expression) && node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0])) { const specifier = node.arguments[0].text; found.push({ node, specifier, symbols: /^\.{0,2}\//u.test(specifier) ? [] : taken(node) }); }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
 }
 
 /** The names of an import a written `type` marks, each name's own or its statement's, as {@link extractImportNames} names them. */

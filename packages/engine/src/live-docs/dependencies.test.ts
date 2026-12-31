@@ -149,6 +149,25 @@ describe("collectDependencies", () => {
     expect(dependencies.find((entry) => entry.specifier === "./lib")?.location).toEqual({ line: 4, character: 21 });
   });
 
+  it("records what CommonJS requires, wherever it stands, with the names taken out of a package", async () => {
+    const absolutePath = path.join(workspace, "entry.js"), content = [
+      "const assets = require('./assets'), { build: make } = require('./widget');",
+      "const { credentials, Server: Grpc, ...rest } = require('@x/grpc');",
+      "const read = require('fs/promises').readFile;",
+      "function later(name) { if (name) return require(`./plugins/${name}`); return require('./lib'); }",
+      "require.resolve('./elsewhere'); other.require('./other'); require('./two', true);",
+      "(function (require, module) { require('./bundled'); module.exports = 1; })(load, module);",
+      "module.exports = { assets, make, credentials, Grpc, rest, read, later };"
+    ].join("\n"), sourceFile = ts.createSourceFile(absolutePath, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+    const dependencies = await collectDependencies({ sourceFile, absolutePath, workspaceRoot: workspace });
+    expect(dependencies.map((entry) => [entry.specifier, entry.resolvedPath, entry.symbols])).toEqual([
+      ["@x/grpc", undefined, ["credentials", "Server"]], ["./assets", "assets.ts", []], ["fs/promises", undefined, ["readFile"]],
+      ["./lib", "lib/index.ts", []], ["./widget", "widget.ts", []]
+    ]);
+    const typed = 'import assets = require("./assets");\nimport Named = assets.Named;\n', typedPath = path.join(workspace, "entry.cts");
+    expect((await collectDependencies({ sourceFile: ts.createSourceFile(typedPath, typed, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS), absolutePath: typedPath, workspaceRoot: workspace })).map((entry) => [entry.specifier, entry.resolvedPath])).toEqual([["./assets", "assets.ts"]]);
+  });
+
   it("exports a namespace by its own name and expands only a bare star through the provider", async () => {
     const absolutePath = path.join(workspace, "entry.ts");
     await fs.writeFile(path.join(workspace, "widget.ts"), "export interface Item { id: string }\n", "utf8");
