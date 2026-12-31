@@ -18,6 +18,7 @@ import { throwIfMachineFailure } from "./sourceText";
 
 declare const __LIVE_DOCS_CLI_BUNDLE__: boolean | undefined;
 declare const __LIVE_DOCS_PACKAGE_VERSIONS__: Readonly<Record<string, string>> | undefined;
+declare const __LIVE_DOCS_READING_CODE__: Readonly<Record<"summary" | "sequence", string>> | undefined;
 
 /** The 8 language grammars bundled beside the `web-tree-sitter` runtime inside `assets/grammars/`. */
 export const BUNDLED_GRAMMAR_LANGUAGES: readonly string[] = [
@@ -112,4 +113,17 @@ export function bundledCliCodeHash(commandLabel?: string): string {
   hash.update("\0");
   cachedBundleHash = hash.digest("hex");
   return cachedBundleHash;
+}
+
+/**
+ * A digest of that part of the bundle which reads a folder: `summary` of the code that makes a file's facts and a change's
+ * summary, `sequence` of that and of what puts summaries in a row. `scripts/build-cli.mjs` works both out and writes them in.
+ *
+ * What was read of a folder and of its past is kept under this and not under the whole bundle's hash. Until 2026-12-31 it was
+ * kept under that, and a button moved in the Explorer made the tool read every history anew, which takes hours.
+ */
+export function bundledReadingCode(part: "summary" | "sequence"): string {
+  const code = typeof __LIVE_DOCS_READING_CODE__ === "undefined" ? undefined : __LIVE_DOCS_READING_CODE__[part];
+  if (code === undefined || !/^[0-9a-f]{64}$/u.test(code)) throw new Error("Compiled CLI bundle is missing the digest of the code that reads a folder.");
+  return code;
 }
