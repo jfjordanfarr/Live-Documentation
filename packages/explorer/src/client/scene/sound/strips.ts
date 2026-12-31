@@ -3,10 +3,10 @@
  * @description The worker that mixes a piece while it is played, some seconds ahead of the ear, so that neither a slow
  * picture nor a day with thousands of notes makes a gap. It knows how quick this machine is from what it has done so far.
  */
-import { Mixer, type Packed, type Strip, type Voices } from "./mixer";
+import { Mixer, type Packed, type Playing, type Strip } from "./mixer";
 
 /** What the page asks: to play a piece from a place in it, to go on with other sounds from a later one, or to be still. Places are in samples. */
-export type Asked = { id: number; rate: number; piece: Packed; voices: Voices; from: number } | { id: number; voices: Voices; again: number } | { stop: true };
+export type Asked = { id: number; rate: number; piece: Packed; how: Playing; from: number } | { id: number; how: Playing; again: number } | { stop: true };
 /** What the page gets: strips for a stretch, and how many notes were in it. */
 export interface Mixed { id: number; at: number; long: number; strips: Strip[]; /** Notes that sounded at once, and those let go so far. */ sounding: number; dropped: number; /** How many this machine could keep up with. */ could: number }
 
@@ -23,6 +23,6 @@ function work(): void {
 }
 self_.onmessage = ({ data }) => {
   if ("stop" in data) { mixer = null; clearTimeout(timer); return; } id = data.id;
-  if ("piece" in data) { ({ rate } = data); mixer = new Mixer(rate, data.piece, data.voices); mixer.seek(at = first = data.from, data.voices, false); begun = performance.now(); } else if (mixer) mixer.seek(at = data.again, data.voices, true);
+  if ("piece" in data) { ({ rate } = data); mixer = new Mixer(rate, data.piece, data.how); mixer.seek(at = first = data.from, data.how, false); begun = performance.now(); } else if (mixer) mixer.seek(at = data.again, data.how, true);
   work();
 };

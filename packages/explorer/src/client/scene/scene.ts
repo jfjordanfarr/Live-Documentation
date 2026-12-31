@@ -35,7 +35,7 @@ import type { SkinAsked, SkinMade } from "./skins";
 import type { Moment, Note, Ring } from "./sound/cadence";
 import { Desk } from "./sound/desk";
 import type { Piece } from "./sound/estate";
-import { heardIn, momentsOf } from "./sound/heard";
+import { heardIn, KINDS as VOICE_OF, momentsOf } from "./sound/heard";
 import { Instrument, LEAD, PIPES, render, type Player } from "./sound/instrument";
 import { tubeOf } from "./sound/piece";
 import type { Length, Matter, Wanted, Written } from "./sound/tuner";
@@ -66,6 +66,8 @@ export interface Given {
   /** The day of the history that is shown first, as 2026-11-20. */
   day?: string;
   night?: boolean; sound?: boolean; /** Every way between two buildings is drawn. */ lines?: boolean; /** The bar of time stays away until it is asked for. */ timeless?: boolean;
+  /** Whether files of a kind are to be shown: the boxes in the page's key. All of them, where nobody says. */
+  kinds?: (kind: string) => boolean;
   /** Goes to this building once the scene stands: it has just come. */
   toward?: string;
   /** The 2D maps it leads down to. */
@@ -140,7 +142,7 @@ data.files.forEach(([path, , , , uses]) => { const from = byPath.get(path); if (
  * more changed in there, the brighter, by the logarithm, as holes are measured. So one sees from the board where to go in.
  */
 const changed = new Set((data.changed?.files ?? []).flatMap(path => byPath.get(path) ?? [])), changedIn = new Map<Folder | System, number>();
-function countChanged(): void { changedIn.clear(); for (const file of changed) { for (let folder: Folder | null = file.folder; folder; folder = folder.parent) changedIn.set(folder, (changedIn.get(folder) ?? 0) + 1); changedIn.set(file.folder.system, (changedIn.get(file.folder.system) ?? 0) + 1); } }
+function countChanged(): void { changedIn.clear(); for (const file of changed) if (file.there) { for (let folder: Folder | null = file.folder; folder; folder = folder.parent) changedIn.set(folder, (changedIn.get(folder) ?? 0) + 1); changedIn.set(file.folder.system, (changedIn.get(file.folder.system) ?? 0) + 1); } }
 countChanged();
 const goldOf = (thing: Folder | System): number => { const count = changedIn.get(thing); if (count && goes_on) return 0.08 + 0.92 * Math.sqrt(count / Math.max(1, "root" in thing ? thing.root!.count : thing.count)); return count ? 0.24 + 0.76 * Math.min(1, Math.log(count) / Math.log(50)) : 0; };
 let showsChange = false;
@@ -288,7 +290,7 @@ function wire(): void {
   for (const { from, to, kind } of data.roads) {
     const a = systems.find(s => s.name === from), b = systems.find(s => s.name === to); if (kind !== "call" || !a || !b || a.share < 0.01 || b.share < 0.01 || seen.has(`${from}>${to}`)) continue; seen.add(`${from}>${to}`);
     if (seen.has(`${to}>${from}`)) continue; key = `${from} ${to}`;
-    const end = (own: System, other: System): { at: Vector3; out: Vector3; files: File[] } => { const window = own.windows.find(each => each.to.includes(other.name)); if (window) return { at: onWall(own, ...window.at), out: new Vector3(...window.out), files: window.files.flatMap(path => byPath.get(path) ?? []) }; const d = other.at.clone().sub(own.at), x = Math.abs(d.x) > Math.abs(d.z), out = new Vector3(x ? Math.sign(d.x) : 0, 0, x ? 0 : Math.sign(d.z)); return { at: onWall(own, out.x * own.full.size.x / 2, 0, out.z * own.full.size.z / 2), out, files: [] }; };
+    const end = (own: System, other: System): { at: Vector3; out: Vector3; files: File[] } => { const window = own.windows.find(each => each.to.includes(other.name)); if (window) return { at: onWall(own, ...window.at), out: new Vector3(...window.out), files: window.files.flatMap(path => byPath.get(path) ?? []).filter(file => file.there) }; const d = other.at.clone().sub(own.at), x = Math.abs(d.x) > Math.abs(d.z), out = new Vector3(x ? Math.sign(d.x) : 0, 0, x ? 0 : Math.sign(d.z)); return { at: onWall(own, out.x * own.full.size.x / 2, 0, out.z * own.full.size.z / 2), out, files: [] }; };
     const s = end(a, b), e = end(b, a), far = s.at.distanceTo(e.at), k = Math.min(70, far * 0.42), rise = new Vector3(0, far * 0.07, 0);
     const own: Strung = { key, from: a, to: b, roads: data.roads.filter(road => road.kind === "call" && (road.from === from && road.to === to || road.from === to && road.to === from)), over: lay(s.at, s.at.clone().addScaledVector(s.out, k).add(rise), e.at.clone().addScaledVector(e.out, k).add(rise), e.at, [W, W], true), ins: [], outs: [], seen: known.get(key)?.seen ?? 0, hot: known.get(key)?.hot ?? 0 }; strung.push(own); if (!e.files.length) point(e.at, e.out.clone().negate());
     for (const [{ at, out, files }, inward] of [[s, false], [e, true]] as const) { const few = files.length <= 6; for (const file of few ? files : [null]) { const goal = file ? file.at.clone().addScaledVector(at.clone().sub(file.at).normalize(), file.r + (inward ? 0.4 : 0)) : at.clone().addScaledVector(out, -14), d = at.distanceTo(goal), bend = at.clone().addScaledVector(out, -0.4 * d), bend2 = goal.clone().lerp(bend, 0.35); (inward ? own.ins : own.outs).push(lay(at, bend, bend2, goal, [W, W * 0.8], true, !file)); if (file && inward) point(goal, goal.clone().sub(bend2).normalize()); } }
@@ -1156,7 +1158,7 @@ function press(thing: Thing | null): void {
 }
 /** To a file by the skin that holds all its 2D map shows; the map itself is laid out on the way there. */
 function goTo(file: File, done?: () => void): void {
-  if (freed.goal) free(false); if (!file.there && data.days) toToday(true); // Not there on the day one looks at: today it is.
+  if (freed.goal) free(false); if (!wantsToSee(file)) { sought = file; sift(); } if (!file.there && data.days) toToday(true); // Not there on the day one looks at: today it is.
   const go = (): void => { flatGoal = flat = 0; turning = null; hold(file); fly(maps(file) ? before(file) : around(file), () => { if (!maps(file)) { done?.(); return; } const open = (): void => { if (held !== file || flight) return; if (showing(file.path) && plans.has(file.path)) { lay(1); if (done) setTimeout(done, 1950); } else setTimeout(open, 30); }; open(); }, file.path); };
   bound = file.path; if (flat > 0) { lay(0, 1300); turned = go; } else go();
 }
@@ -1282,6 +1284,7 @@ const does: Asked = {
   time: on => { if (!bar || on === timely) return; timely = on; bar.hide(!on); if (!on) stopPlaying(); sayTime(); tellPage(); },
   sound: on => hearIt(on),
   night: on => { if (on === night) return; night = on; stage.classList.toggle("night", night); build(); light(); wake(); },
+  kinds: () => { const now = kindsNow(); if (now === kindsShown) return; kindsShown = now; sought = null; sift(); },
   below: on => { if (on === below) return; below = on; if (!on && flat > 0) lay(0); panel(); },
   into: () => { const file = held ?? foremost(); if (!file) return; if (!below) below = true; goTo(file); },
   release: () => hold(null),
@@ -1392,7 +1395,12 @@ function freshTuner(): Worker {
 }
 /** Has the piece written as it is wanted now: with other notes, or only told otherwise. */
 function tuneNow(retune = true): Promise<void> { const by = freshTuner(), id = ++asked; return new Promise(done => { waits = { id, done }; by.postMessage({ wanted: { id, settings: desk.settings, long: lasts, retune } satisfies Wanted }); }); }
-const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.settings; if (what !== "sound") void tuneNow(what === "tuning").then(again); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); });
+/** Which kinds are wanted, as one word. */
+const kindsNow = (): string => Object.keys(VOICE_OF).filter(kind => given.kinds?.(kind) ?? true).join(); let kindsShown = kindsNow();
+const desk = new Desk(page.desk, piece.length > 0, piece.some(({ lines }) => lines), what => { if (sound) sound.voicing = desk.heard; if (what !== "sound") void tuneNow(what === "tuning").then(again); }, what => { hearIt(true); void (sound!.context as AudioContext).resume(); if (what === "air") sound!.blow(pipesHere()); else if (!playing) sound!.tap(what); });
+/** Silences the voices of the kinds that are hidden. */
+function muteHidden(): void { desk.hide(Object.entries(VOICE_OF).flatMap(([kind, voice]) => given.kinds?.(kind) ?? true ? [] : [voice])); if (sound) sound.voicing = desk.heard; }
+if (kindsNow() !== Object.keys(VOICE_OF).join()) muteHidden();
 /** A note is heard, or would be, and its file lights up and fades as it does; one that only rings along glows. */
 function strike({ files: list }: Note | Ring, whole: boolean): void { const now = performance.now(); for (const i of list) { const file = fileOf(i); if (!file) continue; if (whole) awaited.delete(file); if (whole || !struck.has(file)) struck.set(file, { at: now, much: whole ? 1 : 0.34 }); } }
 /** How every building is heard from where one is. */
@@ -1418,7 +1426,7 @@ let counted = 0;
 /** Sound is off until somebody asks for it, and one press or the letter M turns it on and off. What plays goes on from where it is. */
 function hearIt(on: boolean): void {
   if (on === Boolean(sound)) return; player?.stop(); player = null;
-  if (on) { sound = new Instrument(new AudioContext(), desk.settings); void (sound.context as AudioContext).resume(); if (playing) player = sound.play(playing.piece.score, secondsNow() + LEAD, file => houseBy[file]); } else { const old = sound!, context = old.context as AudioContext; sound = null; setTimeout(() => { old.close(); void context.close(); }, 700); }
+  if (on) { sound = new Instrument(new AudioContext(), desk.heard); void (sound.context as AudioContext).resume(); if (playing) player = sound.play(playing.piece.score, secondsNow() + LEAD, file => houseBy[file]); } else { const old = sound!, context = old.context as AudioContext; sound = null; setTimeout(() => { old.close(); void context.close(); }, 700); }
   tellPage(); wake();
 }
 /** What is being played: a piece, when its beginning was, and how much of it has been told. */
@@ -1507,22 +1515,35 @@ function place(): SceneAddress {
 const lampsOf = ({ stands }: System): string => stands.flatMap(({ id, used }) => used ? [`${id} ${Math.round(4 * shineOf(used))}`] : []).join();
 /** Marks what came and what changed on a day; on the first of all there is nothing to tell apart. */
 function markDay(day: number): void { changed.clear(); if (day > 0) for (const i of [...data.days![day].came, ...data.days![day].changed]) { const file = fileOf(i); if (file) changed.add(file); } countChanged(); files.forEach((file, i) => wayOf.setW(i, changed.has(file) ? 1 : 0)); wayOf.needsUpdate = true; showsChange = day > 0; pluck.value = 0; stage.classList.toggle("changing", showsChange); for (const system of systems) shineIn(system); }
-function goToDay(day: number, played = false): void {
-  if (!data.days || !ownPlaces || day === today) return; aside = true; if (flat > 0) lay(0, 900); const { there, uses } = thenAt(day), first = today === -1, moved = new Set<Folder>(), before = new Set(files.filter(file => file.there)), relit: System[] = [];
+/** The file that somebody went to by its name although its kind is hidden: it is shown nevertheless. */
+let sought: File | null = null;
+/** Whether a file is of a kind that somebody wants to see. One that is not is treated as one that is not there on the day: it has no ball, no name, no wires and no sound, and what stays, stays where it is. */
+const wantsToSee = (file: File): boolean => file === sought || (given.kinds?.(file.kind) ?? true);
+/** All files with what they use, where no days are known. */
+const allOfIt = (): { there: ReadonlySet<number>; uses: ReadonlyMap<number, readonly number[]> } => ({ there: new Set(data.files.keys()), uses: new Map(data.files.map(([, , , , uses], i) => [i, uses])) });
+/**
+ * Shows the kinds that are wanted by now, on the day that is shown already. What is not to be seen is not to be heard, and that is
+ * all that becomes of it: its voice is mute, as a channel is on a mixing desk. The piece stays as it is written, so every file
+ * keeps its note, a change of hidden files takes its time in silence, and nothing else grows louder.
+ */
+function sift(): void { goToDay(today, false, true); muteHidden(); }
+function goToDay(day: number, played = false, sifted = false): void {
+  if (!sifted && (!data.days || !ownPlaces || day === today)) return; aside = true; if (flat > 0 && !sifted) lay(0, 900); const { there, uses } = data.days ? thenAt(day) : allOfIt(), first = !sifted && today === -1, moved = new Set<Folder>(), before = new Set(files.filter(file => file.there)), relit: System[] = [];
   // Whoever is in a folder stays in it: it may stand elsewhere on this day, and be larger.
-  const mine = first || flight || !chain.length ? null : [...chain].reverse().find(folder => folder.parent && folder.open > 0.5) ?? null, was = mine ? { at: mine.at.clone(), r: mine.r } : null;
-  for (const file of files) { file.there = false; file.uses = []; file.usedBy = []; } for (const i of there) { const file = fileOf(i); if (file) file.there = true; }
-  for (const i of there) { const from = fileOf(i); for (const j of uses.get(i) ?? []) { const to = fileOf(j); if (from && to?.there && to !== from) { from.uses.push(to); to.usedBy.push(from); } } }
+  const mine = first || sifted || flight || !chain.length ? null : [...chain].reverse().find(folder => folder.parent && folder.open > 0.5) ?? null, was = mine ? { at: mine.at.clone(), r: mine.r } : null;
+  for (const file of files) { file.there = false; file.uses = []; file.usedBy = []; } for (const i of there) { const file = fileOf(i); if (file) file.there = wantsToSee(file); }
+  for (const i of there) { const from = fileOf(i); if (from?.there) for (const j of uses.get(i) ?? []) { const to = fileOf(j); if (to?.there && to !== from) { from.uses.push(to); to.usedBy.push(from); } } }
   for (const [which, system] of systems.entries()) {
     const slim = data.systems[which].days?.[day]; if (!slim || !system.root) continue; const { root, full } = system, fine = data.systems[which].fine! * root.scale, spots = wordsIn(slim.at), looseSpots = wordsIn(slim.free ?? slim.at);
     // The building first: what it holds is placed about its middle. A building in which nothing is yet has not been begun.
     const room = there.size && spots.length ? slim.room : 0.0001; system.had = first ? room : system.share; if (room !== system.share) { system.share = room; system.size.copy(full.size).multiplyScalar(room); system.at.y = full.at.y - full.size.y / 2 * (1 - room); } if (system.had !== system.share) relit.push(system);
-    let k = 0; for (const i of ownPlaces.get(system)!) {
+    let k = 0; for (const i of ownPlaces?.get(system) ?? []) {
       if (!there.has(i)) continue; const file = fileOf(i)!, n = 3 * k++, goal = new Vector3(spots[n], spots[n + 1], spots[n + 2]).multiplyScalar(fine).add(system.at), known = before.has(file);
-      file.loose.set(looseSpots[n], looseSpots[n + 1], looseSpots[n + 2]).multiplyScalar(fine).add(system.at); file.from.copy(known ? file.at : goalOf.lerpVectors(goal, file.loose, loosened())); if (!known || file.home.distanceTo(goal) > 0.25 * (file.r + file.halo)) for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); file.home.copy(goal); if (!known) { file.at.copy(file.from); if (played && !first) awaited.add(file); }
+      file.loose.set(looseSpots[n], looseSpots[n + 1], looseSpots[n + 2]).multiplyScalar(fine).add(system.at); file.from.copy(known ? file.at : goalOf.lerpVectors(goal, file.loose, loosened())); if (file.there && (!known || file.home.distanceTo(goal) > 0.25 * (file.r + file.halo))) for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); file.home.copy(goal); if (!known) { file.at.copy(file.from); if (played && !first && file.there) awaited.add(file); }
     }
   }
-  for (const file of before) if (!file.there) { file.from.copy(file.at); file.loose.copy(file.at); file.home.copy(file.at); for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); }
+  if (!data.days) for (const file of files) if (file.there && !before.has(file)) { file.from.copy(file.at); for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); }
+  for (const file of before) if (!file.there) { file.from.copy(file.at); if (data.days) { file.loose.copy(file.at); file.home.copy(file.at); } for (let folder: Folder | null = file.folder; folder; folder = folder.parent) moved.add(folder); }
   for (const folder of folders) { folder.count = 0; for (const file of folder.within) if (file.there) folder.count++; }
   // Each folder is as large as what is in it on this day, and its skin is made anew where anything in it came, left or moved.
   for (const folder of moved) {
@@ -1533,9 +1554,9 @@ function goToDay(day: number, played = false): void {
     const by = mine.at.clone().sub(was.at); eye.at.add(by); if (zoom) zoom.over.add(by); for (const file of files) if (file.folder.system === mine.system) file.from.add(by); for (const { folder, mesh } of ghosts) if (folder.system === mine.system) mesh.position.add(by);
     const span = (zoom?.goal ?? eye.span) * Math.max(0.5, Math.min(2, mine.r / was.r)); if (Math.abs(Math.log(span / eye.span)) > 0.02) { zoom = { over: mine.at.clone(), into: null, goal: Math.min(most(), span) }; out = false; }
   }
-  today = day; if (playing) { showsChange = true; } else markDay(first && isNow() ? 0 : day); // A page that opens shows what there is; what a day changed is marked once somebody goes from day to day.
-  const lamps = new Map(systems.map(system => [system, lampsOf(system)])); plant(!first); coming = true; for (const system of systems) if (lampsOf(system) !== lamps.get(system) && !relit.includes(system)) relit.push(system);
-  if (relit.length || first) light(first ? systems : relit); if (first) for (const file of files) { file.here = file.there ? 1 : 0; file.from.copy(file.home); file.at.copy(file.home); } onward = 0; weave(); pores(); for (const folder of folders) if (folder.mesh) takeLight(folder); for (const system of systems) shineIn(system);
+  today = day; if (sifted) countChanged(); else if (playing) { showsChange = true; } else markDay(first && isNow() ? 0 : day); // A page that opens shows what there is; what a day changed is marked once somebody goes from day to day.
+  const lamps = new Map(systems.map(system => [system, lampsOf(system)])); if (sifted) { sources.clear(); wire(); } else plant(!first); coming = true; for (const system of systems) if (lampsOf(system) !== lamps.get(system) && !relit.includes(system)) relit.push(system);
+  if (relit.length || first || sifted) light(first || sifted ? systems : relit); if (first) for (const file of files) { file.here = file.there ? 1 : 0; file.from.copy(file.home); file.at.copy(file.home); } onward = 0; weave(); pores(); for (const folder of folders) if (folder.mesh) takeLight(folder); for (const system of systems) shineIn(system);
   if (held && !held.there) hold(null); else if (held) hold(held); else if (grasped) panel(); wake();
 }
 /** Files come out of nothing at their place and go back into it, and those that stay drift to where they stand on this day. */
@@ -1563,7 +1584,7 @@ function resize(): void {
   width = view.clientWidth; height = view.clientHeight; renderer.setSize(width, height, false); over.width = width * devicePixelRatio; over.height = height * devicePixelRatio; wake(); }
 // The page gives the picture more room and less, as when a path is asked for over it.
 const room = new ResizeObserver(() => { if (view.clientWidth !== width || view.clientHeight !== height) resize(); }); room.observe(view);
-build(); if (data.days) goToDay(data.days.length - 1); else { pores(); weave(); light(); } resize(); standAtFirst(); if (given.stand) { const { at: [x, y, z], span, turn, lift } = given.stand; eye.at.set(x, y, z); Object.assign(eye, { span, turn, lift }); } stage.classList.toggle("night", night); aim(); decide(); eyeOpen.value = wanted;
+build(); if (data.days) goToDay(data.days.length - 1); else { if (!files.every(wantsToSee)) { goToDay(today, false, true); for (const file of files) file.here = Number(file.there); } pores(); weave(); light(); } resize(); standAtFirst(); if (given.stand) { const { at: [x, y, z], span, turn, lift } = given.stand; eye.at.set(x, y, z); Object.assign(eye, { span, turn, lift }); } stage.classList.toggle("night", night); aim(); decide(); eyeOpen.value = wanted;
 /**
  * The graphics card makes ready for everything it will be asked to draw before anyone goes anywhere, beside the page where the
  * browser can do that: what it has to be taught takes seconds, and the page would stand still for as long. Then one picture with all of it on.

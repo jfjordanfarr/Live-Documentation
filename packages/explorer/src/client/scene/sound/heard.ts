@@ -8,7 +8,9 @@ import type { SceneData, SlimFolder } from "../payload";
 import type { Moment, Voice } from "./cadence";
 import type { Heard } from "./piece";
 
-const KINDS: Record<string, Voice> = { implementation: "code", test: "test", document: "words", asset: "thing", unsupported: "unread" }, hold = (v: number, low = 0, high = 1): number => Math.max(low, Math.min(high, v));
+/** The voice that files of each kind have. */
+export const KINDS: Readonly<Record<string, Voice>> = { implementation: "code", test: "test", document: "words", asset: "thing", unsupported: "unread" };
+const hold = (v: number, low = 0, high = 1): number => Math.max(low, Math.min(high, v));
 /** The changes of a scene, one after another: those read from git, or else one for each day of its history. */
 export const momentsOf = (data: SceneData): Moment[] => data.moments ?? (data.days ?? []).map(({ came, changed, left, at }) => ({ at, came, changed, left }));
 /** What of every file can be heard, by its place in the scene's list of paths. */

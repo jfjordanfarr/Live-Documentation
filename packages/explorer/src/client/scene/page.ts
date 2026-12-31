@@ -58,6 +58,8 @@ export interface Asked {
   /** A quarter round, to the left or to the right; and from above, or back. */
   turn(by: 1 | -1): void; above(): void;
   folders(on: boolean): void; lines(on: boolean): void; changed(on: boolean): void; time(on: boolean): void; sound(on: boolean): void; night(on: boolean): void;
+  /** Other kinds of files are to be shown than before. */
+  kinds(): void;
   /** Whether one goes down to 2D maps at all. */
   below(on: boolean): void;
   /** Into the 2D map of the file that is held, or of the one that stands foremost. */

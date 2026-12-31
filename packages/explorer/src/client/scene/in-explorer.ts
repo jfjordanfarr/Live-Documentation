@@ -60,6 +60,8 @@ export interface Around {
   parent: HTMLElement; room: HTMLElement; desk: HTMLElement;
   /** Whether the board lies in the dark, and whether every way between two buildings is drawn: both are the World Map's own switches. */
   dark(this: void): boolean; lines(this: void): boolean; light: Page["light"];
+  /** Whether files of a kind are to be shown, as the boxes in the key say at that moment. */
+  kinds(this: void, kind: string): boolean;
   /** One is out on the board by day, or no longer; a file is held; what the pointer is on; and what was pressed last. */
   outside: Page["outside"]; held: Page["held"]; pointed: Page["pointed"]; pressed: Page["pressed"];
   /** What can be done in the scene, what is on in it, or where one stands is another than before. */
@@ -134,7 +136,7 @@ export function sceneInExplorer(around: Around): InExplorer {
     const old = root.getElementById("scene")!, fresh = document.createElement("canvas"); fresh.id = "scene"; old.replaceWith(fresh);
     // A page that opens on the scene by itself opens on all of it, whatever its visitor held last.
     const from: Partial<Given> = first?.at !== undefined ? { from: first.at } : fresh1 && first ? {} : stand && at === left ? { stand } : { from: at }, wanted = first?.day ?? day;
-    open = openScene(scene, root, { page, maps: [ownMap({ box: map, show: around.show, subject: around.subject, front: around.front }, host, session.signal)], night: around.dark(), lines: around.lines(), wish, ...from, ...(wanted ? { day: wanted } : {}), above, ...(sounded ? { sound: true } : {}), ...(planting ? { newcomers: planting.newcomers(put) } : {}), ...(arriving && begin ? { stand: begin.stand, sound: begin.sound, toward: scene.systems.at(-1)!.name } : {}) }); Object.assign(window, { __scene: open.api }); const mine = open;
+    open = openScene(scene, root, { page, maps: [ownMap({ box: map, show: around.show, subject: around.subject, front: around.front }, host, session.signal)], night: around.dark(), lines: around.lines(), kinds: around.kinds, wish, ...from, ...(wanted ? { day: wanted } : {}), above, ...(sounded ? { sound: true } : {}), ...(planting ? { newcomers: planting.newcomers(put) } : {}), ...(arriving && begin ? { stand: begin.stand, sound: begin.sound, toward: scene.systems.at(-1)!.name } : {}) }); Object.assign(window, { __scene: open.api }); const mine = open;
     // What was there stays there, and answers, until the scene has a picture to show.
     try { await mine.ready; } finally { button.removeAttribute("aria-busy"); } if (open !== mine) return; host.append(map); around.went(true);
     first = null; arriving = false; around.changed(); lift();

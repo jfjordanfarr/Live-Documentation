@@ -4,7 +4,7 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { activePalette, sceneOf } from "../palette";
 import type { SpatialLegendRow } from "../panels/spatial-legend";
 
-const WORDS: readonly [kind: string, word: string][] = [["implementation", "Code"], ["test", "Tests"], ["document", "Documents"], ["asset", "Pictures"], ["unsupported", "Not read"]];
+const WORDS: readonly [kind: string, word: string][] = [["implementation", "Code"], ["test", "Tests"], ["document", "Docs"], ["asset", "Assets"], ["unsupported", "Unsupported"]];
 
 /** The rows of the key for a scan, in reading order. `past` says whether anything is known of the days before this one. */
 export function sceneLegendRows(graph: LiveDocGraph, past: boolean): SpatialLegendRow[] {

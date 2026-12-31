@@ -209,3 +209,22 @@ test("a voice is built at the desk, and all of it goes out and comes in as text"
   await desk.getByRole("button", { name: "Copy" }).click(); const text = await desk.locator("textarea").inputValue(); expect(JSON.parse(text)).toEqual(built);
   await desk.getByRole("button", { name: "As it began" }).click(); expect((await settings()).voices.code.sound).toBe("Pure"); await desk.getByRole("button", { name: "Paste" }).click(); await desk.locator("textarea").fill(text); await expect.poll(settings).toEqual(built); expect(errors).toEqual([]);
 });
+
+test("kinds of files are hidden with the boxes the page has always had: out of the picture, out of the count and out of the sound, and nothing else changes", async ({ page }) => {
+  const errors = await open(page, PAST); await turnOn(page);
+  type Scene = { files: { path: string; kind: string; there: boolean; here: number }[]; desk: { heard: { voices: Record<string, { loud: number }>; reach: { low: number } } }; piece(): { score: { notes: unknown[] } } | null; toSlice(day: number): void };
+  const now = () => page.evaluate(() => { const { files, desk, piece } = (window as unknown as { __scene: Scene }).__scene, shown = files.filter(({ there, here }) => there && here === 1); return { code: shown.filter(({ kind }) => kind === "implementation").length, other: shown.filter(({ kind }) => kind !== "implementation").length, loud: desk.heard.voices.code.loud, words: desk.heard.voices.words.loud, notes: piece()?.score.notes.length ?? 0 }; });
+  await expect.poll(async () => (await now()).notes, { timeout: 20_000 }).toBeGreaterThan(0); const all = await now(); expect(all.code).toBeGreaterThan(0); expect(all.loud).toBeGreaterThan(0);
+  await dock(page, "Key").click(); const code = page.locator("#filter-toggle-code"); await expect(code).toBeChecked(); await code.uncheck(); await expect.poll(now).toEqual({ ...all, code: 0, loud: 0 }); await page.keyboard.press("Escape");
+  // Through the days it stays so, and the address says it: whoever opens it, or loads the page again, sees and hears the same.
+  await toDay(page, 1); await expect.poll(async () => (await now()).code).toBe(0); await page.reload(); await ready(page); await expect.poll(async () => { const { code: seen, loud } = await now(); return { seen, loud }; }, { timeout: 20_000 }).toEqual({ seen: 0, loud: 0 });
+  // A file that is gone to by its name is shown, whatever its kind.
+  const path = await page.evaluate(() => (window as unknown as { __scene: Scene }).__scene.files.find(({ kind }) => kind === "implementation")!.path); await choose(page, "subject", path.split("/").pop()!, { file: path }); await expect.poll(async () => (await now()).code, { timeout: 20_000 }).toBe(1);
+  await page.keyboard.press("Escape"); await dock(page, "Key").click(); await code.check(); await expect.poll(async () => { const { code: seen, loud } = await now(); return { seen: seen > 1, loud }; }, { timeout: 20_000 }).toEqual({ seen: true, loud: all.loud }); expect(errors).toEqual([]);
+});
+
+test("whoever has small speakers says so once, and it is no part of the text of the desk", async ({ page }) => {
+  const errors = await open(page, PAST); await turnOn(page); await dock(page, "Layout tuning").click(); const desk = page.locator(".scene-desk"), low = () => page.evaluate(() => (window as unknown as { __scene: { desk: { heard: { reach: { low: number } } } } }).__scene.desk.heard.reach.low);
+  expect(await low()).toBe(40); await desk.getByRole("button", { name: "Laptop" }).click(); expect(await low()).toBe(200); await desk.getByRole("button", { name: "Copy" }).click(); expect(JSON.parse(await desk.locator("textarea").inputValue())).not.toHaveProperty("reach");
+  await page.reload(); await ready(page); expect(await low()).toBe(200); expect(errors).toEqual([]);
+});

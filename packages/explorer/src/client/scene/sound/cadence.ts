@@ -19,8 +19,14 @@ export type Voice = "code" | "test" | "words" | "thing" | "unread" | "roots";
 export type Fate = "came" | "changed" | "left";
 /** Where in its building something is heard from: how far toward the east and toward the south of its middle, each from -1 to 1. Which side of an ear that is depends on which way whoever listens is turned. */
 export type Side = readonly [east: number, south: number];
-/** What a file sounds like: its pitch in octaves, its voice by its kind, how loud by how many use it, and where it stands. */
-export interface Tone { pitch: number; voice: Voice; loud: number; side: Side }
+/** What a file sounds like: its pitch in octaves, its voice by its kind, how loud, where it stands, and how much it is used, from 0 to 1. */
+export interface Tone { pitch: number; voice: Voice; loud: number; side: Side; used: number }
+/**
+ * The note a change begins on: that of its most used file, and of two that are used alike the lower. So the same files are heard
+ * in the same order whenever they change together, and one knows them again. Until December 31, 2026 a run began wherever the
+ * building had stopped last, and the same files made the same figure half the time.
+ */
+export const firstOf = <T extends { tone: Pick<Tone, "pitch" | "used"> }>(all: readonly T[]): T => all.reduce((a, b) => b.tone.used > a.tone.used || b.tone.used === a.tone.used && b.tone.pitch < a.tone.pitch ? b : a);
 /** One note: a file, or several at one pitch, touched by a change; or packages under a building, which are no files and say which building it is. */
 export interface Note { at: number; hertz: number; voice: Voice; loud: number; side: Side; how: Fate; files: number[]; house?: number }
 /** A file that nobody touched and that rings along, or that begins to ring before a large change reaches it. */
@@ -39,18 +45,17 @@ const YIELDS = 0.10, QUICK = 0.15, SLOW = 0.30;
 /** How fast it goes, how strongly notes are drawn into a pulse, and how much of what is tied to them rings along. */
 export interface Time { pace: number; pulse: number; along: number }
 /** Writes the changes down as notes in time. */
-export function cadence(moments: readonly Moment[], toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, { pace, pulse: DRAWN, along }: Time, /** The pulse it begins in, and the file that was heard last before it. */ from0: { pulse: number; last: number | null } = { pulse: 0.21, last: null }): Score {
+export function cadence(moments: readonly Moment[], toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, { pace, pulse: DRAWN, along }: Time, /** The pulse it begins in. */ begun = 0.21): Score {
   const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, kin = new Map<number, Map<number, number>>(), join = (a: number, b: number, much: number): void => { (kin.get(a) ?? kin.set(a, new Map()).get(a)!).set(b, much); }; for (const [a, b, much] of ties) { join(a, b, much); join(b, a, much); }
-  const tied = (a: number, b: number): number => kin.get(a)?.get(b) ?? 0, hertz = (pitch: number): number => lowest * 2 ** pitch; let now = 0.6, { pulse, last } = from0;
+  const tied = (a: number, b: number): number => kin.get(a)?.get(b) ?? 0, hertz = (pitch: number): number => lowest * 2 ** pitch; let now = 0.6, pulse = begun;
   moments.forEach((moment, k) => {
     const toneOf = (file: number): Tone | null => toneIn(file, k);
     const left: { file: number; files: number[]; how: Fate; tone: Tone }[] = [], taken = new Set<number>(); for (const [how, list] of [["left", moment.left], ["came", moment.came], ["changed", moment.changed]] as const) for (const file of list) { const tone = toneOf(file); if (tone && !taken.has(file)) { taken.add(file); left.push({ file, files: [file], how, tone }); } }
-    if (k) now += 0.22 + 0.30 * log2(1 + Math.max(0, moment.at - moments[k - 1].at) / (12 * MINUTE)); const many = left.length; if (many > SHARED) { const tongues = new Map<string, (typeof left)[number]>(); for (const one of left) { const key = `${Math.round(one.tone.pitch * 40)} ${one.tone.voice} ${one.how}`, had = tongues.get(key); if (had) { had.files.push(one.file); if (one.tone.loud > had.tone.loud) { had.file = one.file; had.tone = one.tone; } } else tongues.set(key, one); } left.splice(0, left.length, ...tongues.values()); for (const one of left) one.tone = { ...one.tone, loud: Math.min(1, one.tone.loud * (1 + 0.16 * log2(one.files.length))) }; }
+    if (k) now += 0.22 + 0.30 * log2(1 + Math.max(0, moment.at - moments[k - 1].at) / (12 * MINUTE)); const many = left.length; if (many > SHARED) { const tongues = new Map<string, (typeof left)[number]>(); for (const one of left) { const key = `${Math.round(one.tone.pitch * 40)} ${one.tone.voice} ${one.how}`, had = tongues.get(key); if (had) { had.files.push(one.file); const used = Math.max(had.tone.used, one.tone.used); if (one.tone.loud > had.tone.loud) { had.file = one.file; had.tone = one.tone; } had.tone = { ...had.tone, used }; } else tongues.set(key, one); } left.splice(0, left.length, ...tongues.values()); for (const one of left) one.tone = { ...one.tone, loud: Math.min(1, one.tone.loud * (1 + 0.16 * log2(one.files.length))) }; }
     const n = left.length; score.pulse.push(pulse); if (!n) { score.starts.push(now); score.ends.push(now); return; }
-    // The way through a change: each time to the file that is nearest, by use and by ear. It begins where the last one ended.
-    const way: typeof left = []; let from = last === null ? null : toneIn(last, k) ?? toneIn(last, k - 1); let near = last;
-    while (left.length) { let best = 0, least = Infinity; for (let i = 0; i < left.length; i++) { const { file, tone } = left[i], cost = (from ? Math.abs(tone.pitch - from.pitch) : tone.pitch * 0.5) - 1.1 * (near === null ? 0 : tied(near, file)) + (way.length ? 0 : 0.35 * tone.pitch); if (cost < least) { least = cost; best = i; } } const [next] = left.splice(best, 1); way.push(next); from = next.tone; near = next.file; }
-    last = near;
+    // The way through a change: each time to the file that is nearest, by use and by ear.
+    const begins = firstOf(left), way: typeof left = [begins]; left.splice(left.indexOf(begins), 1); let from = begins.tone, near = begins.file;
+    while (left.length) { let best = 0, least = Infinity; for (let i = 0; i < left.length; i++) { const { file, tone } = left[i], cost = Math.abs(tone.pitch - from.pitch) - 1.1 * tied(near, file); if (cost < least) { least = cost; best = i; } } const [next] = left.splice(best, 1); way.push(next); from = next.tone; near = next.file; }
     // A few files take their time, and many come as a run, for the ear can only take so many.
     const whole = Math.min(0.27 * n, 0.8 + 0.95 * log2(n), 4.6), gaps = way.map(({ file, tone }, i) => { if (!i) return 0; const before = way[i - 1], close = Math.max(tied(before.file, file), 0.5 * Math.max(0, 1 - Math.abs(tone.pitch - before.tone.pitch))); return 0.55 + 0.9 * (1 - close); }), sum = gaps.reduce((a, b) => a + b, 0) || 1, each = n > 1 ? whole / sum : 0;
     if (many >= LARGE) now += 0.42 * log2(many);

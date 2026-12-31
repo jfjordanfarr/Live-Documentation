@@ -31,13 +31,13 @@ function parted(moment: Moment, houseOf: (file: number) => number, houses: numbe
  */
 export function estate({ moments, slices, houseOf, houses, long }: Estate, toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, time: Course, home = 0): Piece {
   if (long !== undefined) return inPhrases({ moments, slices, parts: moment => houses === 1 ? [moment] : parted(moment, houseOf, houses), long, pulse: Math.max(0.09, Math.min(0.3, 0.21 / time.pace)), step: time.pulse, form: time.form, home }, toneIn, lowest);
-  const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, piece: Piece = { score, slices: [], told: [], strokes: 0, changes: 0 }, inHouse = Array.from({ length: houses }, (_, house) => (file: number): boolean => houseOf(file) === house), last = new Array<number | null>(houses).fill(null), own = new Array<Pair[]>(houses); let now = 0.6, pulse = 0.21;
+  const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, piece: Piece = { score, slices: [], told: [], strokes: 0, changes: 0 }, inHouse = Array.from({ length: houses }, (_, house) => (file: number): boolean => houseOf(file) === house), own = new Array<Pair[]>(houses); let now = 0.6, pulse = 0.21;
   if (houses > 1) { for (let house = 0; house < houses; house++) own[house] = []; for (const tie of ties) { const a = houseOf(tie[0]); if (a >= 0 && a === houseOf(tie[1])) own[a].push(tie); } } else own[0] = [...ties];
   slices.forEach((slice, s) => {
     piece.slices.push(now); score.starts.push(now); if (!slice.length) { now += 0.05; score.ends.push(now); return; }
     const parts = inHouse.flatMap((inIt, house) => {
       const list = slice.flatMap(k => { const part = houses === 1 ? moments[k] : within(moments[k], inIt); return part ? [{ part, k }] : []; }); if (!list.length) return [];
-      const written = cadence(list.map(one => one.part), (file, k) => toneIn(file, list[k].k), own[house], lowest, { ...time, pace: 1 }, { pulse, last: last[house] }); last[house] = list.at(-1)!.part.changed.at(-1) ?? list.at(-1)!.part.came.at(-1) ?? last[house];
+      const written = cadence(list.map(one => one.part), (file, k) => toneIn(file, list[k].k), own[house], lowest, { ...time, pace: 1 }, pulse);
       return [{ list, written, whole: Math.max(0.2, written.ends.at(-1)! - 0.6) }];
     });
     const whole = Math.max(0, ...parts.map(part => part.whole)), from = moments[slice[0]].at, until = moments[slice.at(-1)!].at, span = Math.max(1, until - from);

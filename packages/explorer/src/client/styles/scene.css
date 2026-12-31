@@ -120,6 +120,8 @@ body.scene-on:not(.scene-flat) #frame-sheet > .tuning-content { display: none; }
 .scene-desk .shapes svg { display: block; width: 22px; height: 16px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .scene-desk h3 button { float: right; margin-top: -6px; }
 .scene-desk .voice b { font-weight: 400; }
+/* The files of this voice are hidden in the key, and it is silent as long as they are. */
+.scene-desk .voice.hidden-kind { opacity: 0.45; }
 .scene-desk .voice b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--dot); }
 .scene-desk .voice select { padding: 4px; border: 1px solid var(--line-interactive); border-radius: 6px; background: var(--ground-raised); color: var(--text-normal); font: inherit; }
 

@@ -191,7 +191,7 @@ export function createFrame(config: FrameConfig): Frame {
 
   const syncKeySections = (onLocalMap: boolean, hasWorldDock = config.view() === "world" && config.hasBoard): void => {
     const scene = Boolean(config.inScene?.());
-    if (keyDisplaySection) keyDisplaySection.hidden = !onLocalMap || scene;
+    if (keyDisplaySection) keyDisplaySection.hidden = !onLocalMap && !scene;
     if (keyLegendSection) keyLegendSection.hidden = !onLocalMap && !scene;
     const showWorldTheme = (hasWorldDock || Boolean(config.inScene?.())) && Boolean(config.worldTheme);
     if (worldThemeRow) worldThemeRow.hidden = !showWorldTheme;

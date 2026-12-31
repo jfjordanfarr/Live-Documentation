@@ -6,6 +6,7 @@
  * beforehand, though: only where one stands is not. So the notes are added up here, beside the page, and what is left to
  * play is one strip for each building, whose walls and distance go on following whoever listens.
  */
+import { isFlat, through, type Bands } from "./bands";
 import type { Fate, Score, Voice } from "./cadence";
 import { lasts, played, type Patch } from "./patch";
 import { OVERTONES } from "./tune";
@@ -16,10 +17,18 @@ export const SOUNDS = {
 } as const;
 /** The name of a sound. */
 export type Sound = keyof typeof SOUNDS;
-/** How a voice sounds: one of these, or one built by hand (`patch.ts`), and how loud it is. */
-export interface Voiced { sound: Sound | "Own"; loud: number; patch?: Patch }
+/** How a voice sounds: one of these, or one built by hand (`patch.ts`), how loud it is, and what is taken from its low and high end or given to it. */
+export interface Voiced { sound: Sound | "Own"; loud: number; patch?: Patch; bands?: Bands }
 /** How each kind of thing sounds. */
 export type Voices = Record<Voice, Voiced>;
+/** From how low to how high notes may sound, in vibrations a second: what somebody's speakers can play, or what they like to hear. */
+export interface Reach { low: number; high: number }
+/** What is comfortable where nothing is in the way: from the lowest note of a bass to the highest of a piano. */
+export const REACH: Reach = { low: 40, high: 4200 };
+/** Puts a note that lies outside as many octaves up or down as it takes. Its name stays, and so does every chord it is part of. */
+export function within({ low, high }: Reach, hertz: number): number { let f = hertz; while (f < low * 0.999) f *= 2; while (f > high * 1.001 && f / 2 >= low * 0.999) f /= 2; return f; }
+/** What a mixer plays by. */
+export interface Playing { voices: Voices; reach: Reach }
 
 /** Each pitch is written out by itself, up to so many: one that is read just as it stands is added up five times as fast. Past that, every third of an octave is, and between them a note is played a little faster or slower. */
 const OWN = 240, GRID = 3, LOWEST = 65.4, /** For how long at most, in milliseconds, new pitches are written out for one stretch, before the nearest of those third octaves has to do. */ PATIENCE = 60;
@@ -38,6 +47,10 @@ export function writtenOut(rate: number, sound: Sound, f: number): Float32Array 
   const soft = Math.ceil(edge * rate), end = 0.03 * rate; let most = 0; for (let i = 0; i < soft && i < n; i++) out[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / soft); for (let i = Math.max(0, Math.floor(n - end)); i < n; i++) out[i] *= (n - i) / end; for (let i = 0; i < n; i++) most = Math.max(most, Math.abs(out[i])); for (let i = 0; i < n; i++) out[i] /= most || 1;
   return out;
 }
+/** A note of any voice, as it is to be played. */
+export function voiced(rate: number, { sound, patch, bands }: Voiced, hertz: number): Float32Array { const plain = sound === "Own" && patch ? played(rate, patch, hertz) : writtenOut(rate, sound === "Own" ? "Pure" : sound, hertz); return bands && !isFlat(bands) ? through(plain, rate, bands) : plain; }
+/** How high a voice plays a note that is written at this height. */
+export const heightOf = ({ sound, patch }: Voiced, { hertz, reach }: { hertz: number; reach: Reach }): number => within(reach, hertz * (sound === "Own" && patch ? 2 ** patch.octave : 1));
 /** The same for a file that leaves: it comes out of nothing and is gone. */
 function backward(table: Float32Array, rate: number): Float32Array {
   const long = table.length - 1, n = Math.min(long, Math.floor(0.9 * rate)), out = new Float32Array(n + 1); for (let i = 0; i < n; i++) out[i] = table[n - 1 - i] * Math.min(1, i / (0.5 * rate)); return out;
@@ -68,29 +81,29 @@ export class Mixer {
   private readonly tables = new Map<string, Float32Array>(); private voices: Sounding[] = []; private ringing: Ringing[] = []; private note = 0; private ring = 0; private now = 0;
   /** How many notes sounded at once in the last stretch, and how many too soft to be missed were let go. */
   sounding = 0; dropped = 0;
-  constructor(private readonly rate: number, private readonly piece: Packed, private how: Voices) {}
+  constructor(private readonly rate: number, private readonly piece: Packed, private how: Playing) {}
   /** A pitch written out, and how fast it is to be read. */
   private table(voice: Voiced, f: number, back: boolean): { table: Float32Array; step: number } {
     const sound = this.nameOf(voice), own = `${sound} ${f.toFixed(2)} ${back}`, known = this.tables.get(own); if (known) return { table: known, step: 1 };
-    const k = Math.round(Math.log2(f / LOWEST) * GRID), near = LOWEST * 2 ** (k / GRID), one = this.tables.size < OWN && this.spent < PATIENCE, key = one ? own : `${sound} ${near.toFixed(2)} ${back}`; let table = this.tables.get(key); if (!table) { const begun = performance.now(); table = back ? backward(this.table(voice, one ? f : near, false).table, this.rate) : voice.sound === "Own" && voice.patch ? played(this.rate, voice.patch, one ? f : near) : writtenOut(this.rate, voice.sound === "Own" ? "Pure" : voice.sound, one ? f : near); this.tables.set(key, table); this.spent += performance.now() - begun; } return { table, step: one ? 1 : f / near };
+    const k = Math.round(Math.log2(f / LOWEST) * GRID), near = LOWEST * 2 ** (k / GRID), one = this.tables.size < OWN && this.spent < PATIENCE, key = one ? own : `${sound} ${near.toFixed(2)} ${back}`; let table = this.tables.get(key); if (!table) { const begun = performance.now(); table = back ? backward(this.table(voice, one ? f : near, false).table, this.rate) : voiced(this.rate, voice, one ? f : near); this.tables.set(key, table); this.spent += performance.now() - begun; } return { table, step: one ? 1 : f / near };
   }
   /** How long writing out new pitches has taken for this stretch. */
-  private spent = 0; private readonly patches = new Map<Patch, string>();
-  private nameOf({ sound, patch }: Voiced): string { if (sound !== "Own" || !patch) return sound; let name = this.patches.get(patch); if (name === undefined) this.patches.set(patch, name = `own:${JSON.stringify(patch)}`); return name; }
+  private spent = 0; private readonly names = new Map<Voiced, string>();
+  private nameOf(voice: Voiced): string { const { sound, patch, bands } = voice, built = sound === "Own" && patch; if (!built && isFlat(bands)) return sound; let name = this.names.get(voice); if (name === undefined) this.names.set(voice, name = `own:${JSON.stringify([built ? patch : sound, bands])}`); return name; }
   /** Goes to a place in the piece, in samples; with those that began before it and still sound, or without. */
-  seek(from: number, how: Voices, still: boolean): void {
-    this.how = how; const used = new Set(Object.values(how).map(voice => this.nameOf(voice))); for (const key of this.tables.keys()) if (key.startsWith("own:") && !used.has(key.split(" ")[0])) this.tables.delete(key); this.now = from; this.voices = []; this.ringing = []; const { notes, rings } = this.piece, start = (at: number): number => Math.round(at * this.rate), first = (list: Float64Array): number => { let low = 0, high = list.length; while (low < high) { const mid = (low + high) >> 1; if (start(list[mid]) < from) low = mid + 1; else high = mid; } return low; };
+  seek(from: number, how: Playing, still: boolean): void {
+    this.how = how; this.names.clear(); const used = new Set(Object.values(how.voices).map(voice => this.nameOf(voice))); for (const key of this.tables.keys()) if (key.startsWith("own:") && !used.has(key.split(" ")[0])) this.tables.delete(key); this.now = from; this.voices = []; this.ringing = []; const { notes, rings } = this.piece, start = (at: number): number => Math.round(at * this.rate), first = (list: Float64Array): number => { let low = 0, high = list.length; while (low < high) { const mid = (low + high) >> 1; if (start(list[mid]) < from) low = mid + 1; else high = mid; } return low; };
     this.note = first(notes.at); this.ring = first(rings.at); if (!still) return;
     for (let i = this.note - 1; i >= 0 && from - start(notes.at[i]) < 6.2 * this.rate; i--) this.strike(i); for (let i = this.ring - 1; i >= 0 && from - start(rings.at[i]) < 12 * this.rate; i--) this.along(i);
   }
   /** Puts a note among those that sound. */
   private strike(i: number): void {
-    const { at, hertz, loud, side, fore, voice, how, house } = this.piece.notes, own = this.how[VOICES[voice[i]]], { sound, loud: share, patch } = own, f = hertz[i] * (sound === "Own" && patch ? 2 ** patch.octave : 1), left = how[i] === 2; if (share < 0.02) return;
+    const { at, hertz, loud, side, fore, voice, how, house } = this.piece.notes, { voices, reach } = this.how, own = voices[VOICES[voice[i]]], { sound, loud: share, patch } = own, f = heightOf(own, { hertz: hertz[i], reach }), left = how[i] === 2; if (share < 0.02) return;
     // An ear is keenest at two to four thousand and dull low down.
     const ear = f > 700 ? (700 / f) ** 0.42 : f < 160 ? (160 / f) ** 0.3 : 1, much = (0.09 + 0.23 * loud[i]) * share * ear * (left ? 0.6 : 1);
     const put = (h: number, m: number, late: number): void => { const { table, step } = this.table(own, h, left), from = Math.round((at[i] + late) * this.rate), place = (this.now - from) * step; if (place < table.length - 1) this.voices.push({ table, at: place, step, much: m, east: m * side[i], south: m * fore[i], house: house[i], dies: 1 / ((sound !== "Own" ? SOUNDS[sound].ring : patch ? lasts(patch) / 4 : 1) * this.rate) }); };
     // One that is new has its octave above it, softly.
-    put(f, much, 0); if (how[i] === 0 && f < 1000) put(2 * f, 0.22 * much, 0.09);
+    put(f, much, 0); if (how[i] === 0 && f < Math.min(1000, reach.high / 2)) put(2 * f, 0.22 * much, 0.09);
   }
   private along(i: number): void {
     const { at, rise, hertz, loud, long, side, fore, house } = this.piece.rings, one = { from: Math.round(at[i] * this.rate), rise: Math.max(1, rise[i] * this.rate), long: long[i] * this.rate, much: 0.055 * loud[i] * Math.min(1, (330 / hertz[i]) ** 0.35), hertz: hertz[i], east: side[i], south: fore[i], house: house[i] }; if (one.from + one.rise + one.long > this.now) this.ringing.push(one);

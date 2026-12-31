@@ -2115,7 +2115,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   scene = graphData.nodes.length === 0 ? null : sceneInExplorer({
     host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, ...sceneReady(), ...(mountOptions.planting ? { planting: mountOptions.planting } : {}), places: requireElement("scene-crumbs"),
     parent: requireElement("views"), room: requireElement("main"), desk: requireElement("scene-desk"),
-    dark: () => worldMapView.theme() === "dark", lines: () => worldMapView.connections(), light: () => { worldMapView.toggleTheme(); syncPerspectiveControls(); },
+    dark: () => worldMapView.theme() === "dark", lines: () => worldMapView.connections(), kinds: kind => fileAllowedByFilters(kind, state.filters), light: () => { worldMapView.toggleTheme(); syncPerspectiveControls(); },
     held: path => { if (path === null) smallPanel?.hide(); else if (nodesById.has(path)) smallPanel?.show({ file: path, symbol: null }); },
     pointed: what => nameLine?.point(what),
     pressed: what => nameLine?.last(what),
@@ -2487,65 +2487,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   syncFilterControls();
 
-  if (filterToggleCode) {
-    filterToggleCode.addEventListener("change", event => {
-      if (!(event.target instanceof HTMLInputElement)) {
-        return;
-      }
-      state.filters.showCode = event.target.checked;
-      schedulePersistUi();
-      persistExploration();
-      renderCurrentView();
-    });
-  }
-
-  if (filterToggleTests) {
-    filterToggleTests.addEventListener("change", event => {
-      if (!(event.target instanceof HTMLInputElement)) {
-        return;
-      }
-      state.filters.showTests = event.target.checked;
-      schedulePersistUi();
-      persistExploration();
-      renderCurrentView();
-    });
-  }
-
-  if (filterToggleAssets) {
-    filterToggleAssets.addEventListener("change", event => {
-      if (!(event.target instanceof HTMLInputElement)) {
-        return;
-      }
-      state.filters.showAssets = event.target.checked;
-      schedulePersistUi();
-      persistExploration();
-      renderCurrentView();
-    });
-  }
-
-  if (filterToggleDocs) {
-    filterToggleDocs.addEventListener("change", event => {
-      if (!(event.target instanceof HTMLInputElement)) {
-        return;
-      }
-      state.filters.showDocs = event.target.checked;
-      schedulePersistUi();
-      persistExploration();
-      renderCurrentView();
-    });
-  }
-
-  if (filterToggleUnsupported) {
-    filterToggleUnsupported.addEventListener("change", event => {
-      if (!(event.target instanceof HTMLInputElement)) {
-        return;
-      }
-      state.filters.showUnsupported = event.target.checked;
-      schedulePersistUi();
-      persistExploration();
-      renderCurrentView();
-    });
-  }
+  const kindBoxes: [HTMLInputElement | null, "showCode" | "showTests" | "showAssets" | "showDocs" | "showUnsupported"][] = [[filterToggleCode, "showCode"], [filterToggleTests, "showTests"], [filterToggleAssets, "showAssets"], [filterToggleDocs, "showDocs"], [filterToggleUnsupported, "showUnsupported"]];
+  for (const [box, kind] of kindBoxes) box?.addEventListener("change", () => {
+    state.filters[kind] = box.checked;
+    schedulePersistUi();
+    persistExploration();
+    renderCurrentView();
+    scene?.ask?.kinds();
+  });
 
   const perspectiveControls = document.createElement("div");
   perspectiveControls.className = "perspective-controls";
@@ -5173,6 +5122,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // The entry's settings are shown, as the entry says, and none of them becomes the reader's own.
     ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
     syncFilterControls();
+    scene?.ask?.kinds();
     state.held = nextHeld;
     state.arrival = nextArrival;
     arrivalForward = nextForward;

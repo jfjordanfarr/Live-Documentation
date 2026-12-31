@@ -118,7 +118,7 @@ One top search bar (`search/search-bar.ts`, `search/search-field.ts`, `search/gr
 ### Key (`#frame-key`: Appearance, Show, Legend)
 Opened upward from the bottom dock on Local Map (all three visually separated sections) or from the World Map bottom dock's **Appearance** control (**Appearance** only), or downward from `#frame-appearance-btn` off-map (**Appearance** only):
 - **Appearance (`#frame-key-appearance`):** `Palette` (`#tuning-palette`, 7 palettes: `Graphite vivid` default, `Moonlit ink`, `Slate structure`, `Legacy`, `Aurora night`, `Rosewood jade`, `Paper`). Viewer-owned: excluded from Tuning's changed count, Tuning Reset, and shared links.
-- **Show (`#frame-key-display`, 5 unified checkboxes — all `true` by default):** driven by one shared predicate (`fileAllowedByFilters`) across both 2D and 3D:
+- **Show (`#frame-key-display`, 5 unified checkboxes — all `true` by default):** driven by one shared predicate (`fileAllowedByFilters`) across 2D, 3D and [the one scene](one-scene.md#what-is-heard), where the voice of a hidden kind is mute as well:
   1. **Show Code** (`#filter-toggle-code`) — working source code archetypes.
   2. **Show Tests** (`#filter-toggle-tests`) — test files (`test` / `testing`).
   3. **Show Assets** (`#filter-toggle-assets`) — binary assets (`asset`).

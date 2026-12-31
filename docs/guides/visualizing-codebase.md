@@ -81,7 +81,7 @@ Files are kind-coloured spheres (hollow rings for unsupported files) with neutra
 
 #### Display Filters and Tuning
 
-Open **Key** at the bottom of the map. **Appearance** holds your palette. **Show** has five switches for Code, Tests, Assets, Docs and Unsupported files. They start on and apply in both 2D and 3D. Hiding documents leaves the **Documented** mark on the files they describe. Pinned or selected files can stay visible through a filter. Open **Layout tuning** to adjust spacing and movement.
+Open **Key** at the bottom of the map. **Appearance** holds your palette. **Show** has five switches for Code, Tests, Assets, Docs and Unsupported files. They start on and apply in 2D, in 3D and in the one scene, where a kind that is hidden is not heard either. Hiding documents leaves the **Documented** mark on the files they describe. Pinned or selected files can stay visible through a filter. Open **Layout tuning** to adjust spacing and movement.
 
 ### One scene
 
@@ -93,7 +93,7 @@ The button with a ball in a box, beside **Knowledge Center**, joins all of the a
 - **The board says how it is.** On the ground before a building stand up to three numbers: what is missing, what was read only in part, and what no reader knows. Press one for the files. The roots beneath a building are the packages it uses, and hanging on them whatever those bring along; two buildings that use the same one meet there. Press a root for what it is, who uses it and who brought it. Go through the days of a history, and they grow and draw back.
 - **Who uses whom.** Rest the pointer on a building to see its ways to the others, and press it to keep them. The button for connections draws all of them, and inside a building every tie between two files. **Flow** lets every file go to where its connections alone would have it, and **Structure** puts it back into its folder.
 - **See it grow.** Where a site carries a prepared history (`pack --scene`), a bar at the bottom holds its calendar. A mark is as tall as its day was large, for the place you are in. The largest are lit, and the outermost buttons go from one to the next. Press play, and choose how long the whole of it takes. What changed on a day lights up. A file you hold on a past day tells what it was called and whom it used then.
-- **Hear it grow.** Sound is off until you press **Sound** or the M key. Every file has a note of its own, and a change is heard as its files are struck. Outside a building you hear it through the wall. Two buildings that changed on one day sound together.
+- **Hear it grow.** Sound is off until you press **Sound** or the M key. Every file has a note of its own, and a change is heard as its files are struck. Outside a building you hear it through the wall. Two buildings that changed on one day sound together. On small speakers press **Laptop** or **Phone** under **Speakers** at the sound desk: what they cannot play is put up by whole octaves.
 - **Put another folder beside it.** In the scanning page, rest the pointer on free ground and press the four spots that appear. Choose a folder and read it. The new building stands where you put it, with the connections between the two drawn, and a saved copy keeps it there.
 - **Take a story.** A story of the board leads from place to place, and through time where its author dated its steps. You go at your own pace. Where nobody wrote one through time, **Its largest changes** is made from the history itself.
 
