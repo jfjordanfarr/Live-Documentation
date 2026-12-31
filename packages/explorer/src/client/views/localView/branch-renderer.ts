@@ -8,6 +8,7 @@
  */
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import { standsAtOnce } from "../../motion";
 import { assignEmptyNestedReposToContainers, formatNestedRepoStatus, indexNestedReposByPath, nestedRepoGlyphMarkup, type HostedEmptyNestedRepo, type NestedRepository } from "../../nested-repos";
 import { fileAllowedByFilters, type LocalMapTuning } from "../../types";
 import { EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../pin-state";
@@ -707,7 +708,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const oracleStartMode = Boolean((window as StartOracleWindow).__localMapStartOracle);
   const oracleAdoptMode = Boolean((window as AdoptionOracleWindow).__localMapAdoptionOracle);
   const synchronous = zeroWireStructure || tuning.orderSeed !== null || oracleStartMode;
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = standsAtOnce();
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
 
   let exploration = explored;

@@ -6,7 +6,7 @@
  */
 import { BoxGeometry, BufferAttribute, Color, DoubleSide, EdgesGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
 
-import { SCENE } from "../palette";
+import { activePalette, sceneOf } from "../palette";
 import { SPOT, spotsFor } from "./place";
 
 /** How far a scan has got. */
@@ -23,7 +23,7 @@ function sheet(colour: string): Mesh<PlaneGeometry, ShaderMaterial> {
 }
 /** The free place under the pointer, as large as the smallest building. */
 export class Plot {
-  readonly mesh = sheet(SCENE.boards.day.plot.spot); private shown = 0; private goal = 0; at: { x: number; z: number } | null = null;
+  readonly mesh = sheet(sceneOf(activePalette()).boards.day.plot.spot); private shown = 0; private goal = 0; at: { x: number; z: number } | null = null;
   /** Shows a place, or none. Says whether that is another one than before. */
   show(at: { x: number; z: number } | null, high: number): boolean { const other = at?.x !== this.at?.x || at?.z !== this.at?.z; this.at = at; this.goal = at ? 1 : 0; if (at) { this.mesh.position.set(at.x, high, at.z); this.mesh.scale.set(2 * SPOT, 1, 2 * SPOT); } return other; }
   /** One picture of it: shown or not, and in which colour; true while it still changes. */

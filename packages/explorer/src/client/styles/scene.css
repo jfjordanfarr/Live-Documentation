@@ -1,0 +1,23 @@
+/*
+ * The one scene in the Explorer (client/scene/in-explorer.ts). It lies over the World Map and the 3D map, which go on standing
+ * behind it, and has the page's own 2D map between its picture and its bars; that map's ground is then the floor of the room one
+ * is in. What belongs to the 2D map alone is shown while that is what one sees.
+ */
+
+#view-scene { position: absolute; inset: 0; z-index: 3; visibility: hidden; }
+body.scene-on #view-scene { visibility: visible; }
+body.scene-on :is(#view-world, #view-graph) { visibility: hidden; pointer-events: none; }
+body.scene-on:not(.scene-flat) :is(.perspective-controls, .local-help-btn, #controls, .history-scrubber, .small-panel, .pin-tray, .frame-story) { display: none; }
+
+#view-scene > #view-map { position: absolute; inset: 56px 0 0; background: transparent; --map-ground: transparent; will-change: opacity; }
+#view-scene > #view-map :is(.viewport-layer, .dom-layer) { background: transparent; }
+#view-scene > #view-map .local-directory-band.is-wall > .local-membrane > .local-membrane-shape { fill: var(--floor, var(--ground-page)); }
+
+/* Where one is, from the whole board down to a file, is said by the scene while it is shown. */
+#scene-crumbs { display: none; }
+body.scene-on #scene-crumbs { display: flex; }
+body.scene-on :is(#frame-crumb-list, #frame-out, #frame-board-slot) { display: none; }
+
+.frame-scene[aria-busy="true"] svg { animation: scene-placing 1.1s ease-in-out infinite alternate; }
+@keyframes scene-placing { to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .frame-scene[aria-busy="true"] svg { animation: none; opacity: 0.5; } }

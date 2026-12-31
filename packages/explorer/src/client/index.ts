@@ -113,6 +113,7 @@ import { readPlainAddress } from "./persistence/plain-address";
 import { extractCompressedFromInput, isShareableWebSurface, mergeExplorerSearchParams, readLocationParam, type LocationQueryLike } from "./persistence/view-code";
 import { referenceIndex, referenceKey, referenceOfLine, referenceRowName, resolveReferenceLine } from "./reference";
 import { displayDirectoryName, rootDisplayName } from "./root-name";
+import { sceneInExplorer, sceneWasOn, type InExplorer } from "./scene/in-explorer";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateEstate, readEmbeddedHistory, readEmbeddedScans } from "./stored-scan";
@@ -1320,7 +1321,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     readingLinks: { files, nodesById, bundledMarkdown },
     referencesFor: link => references.forLink(link, pathReference),
     lay: floor => layFloor(floor),
-    stepsBack: () => insideOf() !== undefined || roomsLead(),
+    stepsBack: () => scene?.on ? false : insideOf() !== undefined || roomsLead(),
     onOpenReference: line => openReference(line),
     onReadTarget: (target, fragment) => {
       openInspection(target);
@@ -2036,8 +2037,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     cleanups.push(() => addFolderLot.dispose());
   }
   /** The way between the board and the insides of its buildings: the plan in 2D and the room in 3D (views/passageStage.ts). */
+  let scene: InExplorer | null = null;
+  /** While the scene has the 2D map laid out for a file one is on the way to. */
+  let leadsDown = false;
   const passage = createPassage({
-    board: worldMapView, plan: localView, room: forceGraphView, building: insideOf,
+    board: worldMapView, plan: localView, room: forceGraphView, building: () => scene?.on ? undefined : insideOf(),
     shown: () => state.view !== "map" ? null : state.perspective === "3d" ? "room" : "plan",
     show: what => {
       if (what === "inside") { changePerspective(state.perspective, state.selectedNode); return; }
@@ -2052,7 +2056,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const building = thingHolding(file), stands = building === undefined || building === insideOf() ? undefined : document.querySelector(`#view-world .w-piece[data-piece="${CSS.escape(building)}"]`)?.getBoundingClientRect();
       return stands?.width ? { x: stands.x + stands.width / 2, y: stands.y + stands.height / 2 } : null;
     },
-    rooms: () => threeDOffered() && !roomsAreSlow,
+    rooms: () => !scene?.on && threeDOffered() && !roomsAreSlow,
     roomReady: () => {
       if (state.view === "map" && state.perspective === "2d") makeRoom("", true);
       return Boolean(roomAhead?.ready && roomAhead.of === "");
@@ -2077,6 +2081,37 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
   });
   cleanups.push(() => passage.dispose());
+  // The one scene, beside the views there are: it has the page's own 2D map as the last thing that opens.
+  scene = graphData.nodes.length === 0 ? null : sceneInExplorer({
+    host: requireElement("view-scene"), map: requireElement("view-map"), graph: bundle.graph, board: bundle.board, aside: bundle.sampleRoots ?? [], name: rootName, places: requireElement("scene-crumbs"),
+    show: path => {
+      const node = nodesById.get(path);
+      if (!node) return;
+      leadsDown = true;
+      try {
+        state.selectedNode = node;
+        centredDirectory = null;
+        state.discovery = null;
+        state.view = "map";
+        state.perspective = "2d";
+        setActiveView("map", "2d");
+        localView.prepareArrival();
+        renderCurrentView("change");
+      } finally { leadsDown = false; }
+    },
+    subject: () => state.selectedNode?.id,
+    went: on => {
+      document.body.classList.toggle("scene-on", on);
+      document.body.classList.remove("scene-flat");
+      forceGraphView.setActive(!on && state.view === "map" && state.perspective === "3d");
+      if (!on) renderCurrentView("show");
+    },
+    front: live => {
+      document.body.classList.toggle("scene-flat", live);
+      if (live) { localView.show(); persistExploration(); }
+    }
+  });
+  cleanups.push(() => scene?.dispose());
   layFloor = floor => passage.layPlan(floor);
   layRoom = (floor, framed, side) => passage.layRoom(floor, framed, side);
 
@@ -2777,6 +2812,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const appearanceTrigger = document.getElementById("frame-appearance-btn");
   const actionsUtilsEl = document.getElementById("frame-actions-utils") ?? requireElement("search-bar");
   const frameHeaderEl = document.getElementById("frame-header") ?? requireElement("search-bar");
+  if (scene) {
+    const { button } = scene;
+    actionsUtilsEl.insertBefore(button, appearanceTrigger?.parentElement === actionsUtilsEl ? appearanceTrigger : null);
+    // Whoever was in it last is in it again, once the page has drawn what it opened with.
+    if (sceneWasOn()) setTimeout(() => scene?.turn(true), 300);
+  }
   if (appearanceTrigger && appearanceTrigger.parentElement === actionsUtilsEl) {
     actionsUtilsEl.insertBefore(shareButton, appearanceTrigger);
   } else {
@@ -4182,6 +4223,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   /** Change representation around the map subject; the independently inspected evidence stays open. */
   function changePerspective(requested: LocalMapPerspective, target = state.selectedNode, hand?: HandTurn, back?: () => void): void {
+    if (scene?.on && requested === "3d") { scene.up(); return; }
     // What a hand has half turned goes on to where the button leads.
     if (!hand && target?.id === state.selectedNode?.id && passage.lead(requested === "3d" ? "room" : "plan")) return;
     passage.land();
@@ -5720,6 +5762,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    * its picture and resumes its search (the owner's choice, 2026-10-16).
    */
   function renderCurrentView(reason: "change" | "show" = "change"): void {
+    // In the one scene a file somebody chose, by a search or in a list, is gone to and not laid out at once.
+    if (scene?.on && !leadsDown && !scene.flat) {
+      if (state.view === "map" && state.selectedNode && scene.goTo(state.selectedNode.id)) return;
+      if (state.view !== "sources") return;
+    }
     makeRoomSoon();
     // History and navigation can interrupt an animated perspective change.
     if (changingPerspective && (state.view !== "map" || state.perspective !== transitionDestination)) {

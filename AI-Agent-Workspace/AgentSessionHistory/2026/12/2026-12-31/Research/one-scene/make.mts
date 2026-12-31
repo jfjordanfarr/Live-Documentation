@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import type { LiveDocGraph } from "../../../../../../../packages/engine/src/live-docs/graph";
+import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../../../../../../../packages/explorer/src/client/palette";
 import { readStoredFormGraph } from "../../../../../../../packages/engine/src/live-docs/graphFiles";
 import { openNodeHistoryPack } from "../../../../../../../packages/engine/src/live-docs/history/nodeSource";
 import { graphOfShape } from "../../../../../../../packages/engine/src/live-docs/history/queries";
@@ -71,7 +72,7 @@ async function page(data: SceneData): Promise<void> {
     for (const { key, file, base64Sha256 } of grammars) { hashes[`grammar:${key}`] = base64Sha256; blocks.push(`<script type="application/octet-stream" data-grammar="${key}">${fs.readFileSync(path.join(packed, "grammars", file)).toString("base64")}</script>`); }
   }
   const code = await bundle("scene-entry.ts", { SCAN_BLOCK_HASHES: JSON.stringify(hashes), PLACER: JSON.stringify(await bundle("placer.ts", {})), SKINS: JSON.stringify(await bundle("skins.ts", {})), TUNER: JSON.stringify(await bundle("sound/tuner.ts", {})), STRIPS: JSON.stringify(await bundle("sound/strips.ts", {})) }), text = JSON.stringify(data);
-  fs.mkdirSync(path.dirname(what.out), { recursive: true }); fs.writeFileSync(what.out, fs.readFileSync(path.join(here, "page.html"), "utf8").replace("__DATA__", () => text.replace(/</gu, "\\u003c")).replace("__BLOCKS__", () => blocks.join("\n")).replace("__CODE__", () => code.replace(/<\/(script)/giu, "<\\/$1")));
+  fs.mkdirSync(path.dirname(what.out), { recursive: true }); fs.writeFileSync(what.out, fs.readFileSync(path.join(here, "page.html"), "utf8").replace("__PALETTE__", () => paletteStylesheet(PALETTES[DEFAULT_PALETTE])).replace("__DATA__", () => text.replace(/</gu, "\\u003c")).replace("__BLOCKS__", () => blocks.join("\n")).replace("__CODE__", () => code.replace(/<\/(script)/giu, "<\\/$1")));
   lap(`${what.out}, ${(fs.statSync(what.out).size / 1048576).toFixed(1)} MB: ${data.systems.map(system => `${system.name} ${system.nest?.c ?? 0}`).join(", ")}`);
 }
 interface Commit { at: number; words: string; came: [string, number][]; changed: [string, number][]; left: [string, number][] }

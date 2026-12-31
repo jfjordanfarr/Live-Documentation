@@ -5,7 +5,7 @@
  */
 import { CanvasTexture, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three";
 
-import { SCENE } from "../palette";
+import { SCENE_MARKS } from "../palette";
 import type { Mark, Marks } from "./payload";
 
 /** One number on the ground: what it means in a few words, its sign and its colour by day and by night. */
@@ -14,9 +14,9 @@ export interface Sign { key: "missing" | "doubt" | "unknown"; words: string; day
 export function signsOf({ missing, unread, unmatched, unknown }: Marks): Sign[] {
   const sign = (key: Sign["key"], words: string, day: string, night: string, parts: Sign["parts"]): Sign => ({ key, words, day, night, parts: parts.filter(({ mark }) => mark.count), count: parts.reduce((sum, { mark }) => sum + mark.count, 0) });
   return [
-    sign("missing", "Named, and not there", ...SCENE.marks.missing, [{ words: "Named, and not there", mark: missing }]),
-    sign("doubt", "Unanswered, or read in part", ...SCENE.marks.doubt, [{ words: "Nothing here answers", mark: unmatched }, { words: "Read in part", mark: unread }]),
-    sign("unknown", "Of a kind not read", ...SCENE.marks.unknown, [{ words: "Of a kind not read", mark: unknown }])
+    sign("missing", "Named, and not there", ...SCENE_MARKS.missing, [{ words: "Named, and not there", mark: missing }]),
+    sign("doubt", "Unanswered, or read in part", ...SCENE_MARKS.doubt, [{ words: "Nothing here answers", mark: unmatched }, { words: "Read in part", mark: unread }]),
+    sign("unknown", "Of a kind not read", ...SCENE_MARKS.unknown, [{ words: "Of a kind not read", mark: unknown }])
   ].filter(({ count }) => count);
 }
 const TALL = 96, GAP = 46;

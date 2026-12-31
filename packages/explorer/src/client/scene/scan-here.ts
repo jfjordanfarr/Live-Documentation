@@ -8,6 +8,7 @@ import type { ScanProgressEvent } from "@live-documentation/generator/generatorC
 import { answerFrom, type ScanRequest, type WorkerNews } from "../scan-worker";
 import { createDirectoryHandleAdapter, createFileListAdapter, createPageGrammars, SCANNER_IDENTITY, type FolderAdapter } from "../scanner-ui";
 import { verifiedWorkerScript } from "../worker-block";
+import { beside } from "./beside";
 import { joined } from "./join";
 import type { SceneData } from "./payload";
 import type { ToPlace } from "./placer";
@@ -17,19 +18,12 @@ import type { Newcomers } from "./scene";
 const ROOT = "/ws";
 /** The code that places a building beside the page, as text: the build puts it here. */
 declare const PLACER: string;
-/** Runs a worker made from this code once: hands it one message and gives what it answers. */
-function besides<T>(code: string, message: unknown, hear: (worker: Worker, news: MessageEvent, done: (value: T) => void, fail: (error: Error) => void) => void, signal: AbortSignal): Promise<T> {
-  return new Promise((done, fail) => {
-    const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })), worker = new Worker(url), end = (): void => { worker.terminate(); URL.revokeObjectURL(url); }, refuse = (error: Error): void => { end(); fail(error); };
-    signal.addEventListener("abort", () => refuse(new Error("Stopped."))); worker.onerror = event => { event.preventDefault(); refuse(new Error(event.message || "A worker stopped.")); }; worker.onmessage = news => hear(worker, news, value => { end(); done(value); }, refuse); worker.postMessage(message);
-  });
-}
 /** Reads a folder and gives the scan's bytes. */
-const readFolder = async (folder: FolderAdapter, request: ScanRequest, tell: (event: ScanProgressEvent) => void, signal: AbortSignal): Promise<Uint8Array> => besides<Uint8Array>(await verifiedWorkerScript(), request, (worker, { data }: MessageEvent<WorkerNews>, done, fail) => {
+const readFolder = async (folder: FolderAdapter, request: ScanRequest, tell: (event: ScanProgressEvent) => void, signal: AbortSignal): Promise<Uint8Array> => beside<Uint8Array>(await verifiedWorkerScript(), request, (worker, { data }: MessageEvent<WorkerNews>, done, fail) => {
   if (data.kind === "ask") answerFrom(folder.host, data).then(answer => { if (!signal.aborted) worker.postMessage(answer); }, fail); else if (data.kind === "progress") tell(data.event); else if (data.kind === "done") done(data.bytes); else fail(new Error(data.message));
 }, signal);
 /** Places a scan as one building. */
-const placed = (asked: ToPlace, signal: AbortSignal): Promise<SceneData> => besides<SceneData>(PLACER, asked, (_worker, { data }: MessageEvent<SceneData>, done) => done(data), signal);
+const placed = (asked: ToPlace, signal: AbortSignal): Promise<SceneData> => beside<SceneData>(PLACER, asked, (_worker, { data }: MessageEvent<SceneData>, done) => done(data), signal);
 
 type DirectoryHandle = Parameters<typeof createDirectoryHandleAdapter>[0];
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", kind = ""): HTMLElementTagNameMap[K] => { const element = document.createElement(tag); if (text) element.textContent = text; if (kind) element.className = kind; return element; };
