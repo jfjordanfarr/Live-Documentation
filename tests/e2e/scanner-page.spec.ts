@@ -304,6 +304,13 @@ test.describe("self-contained scanning page on file://", () => {
       expect(await sharePage.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).toBe(initialCsp);
       expect(await sharePage.evaluate(() => document.body.dataset.readOnlyShare)).toBe("true");
       await expect(sharePage.locator("#scanner-provenance-chip")).toHaveText("Read-only snapshot");
+      // Beside it the Knowledge Center's words stay in their button, on a wide page and on a narrow one.
+      const size = sharePage.viewportSize()!;
+      for (const width of [1000, 1100, 1280, 1400, 1440]) {
+        await sharePage.setViewportSize({ width, height: size.height });
+        await expect.poll(() => sharePage.evaluate(() => { const button = document.querySelector("#knowledge-center-btn")!, { right } = button.getBoundingClientRect(); return [...button.querySelectorAll("span")].every(part => part.getBoundingClientRect().right <= right); }), `at ${width}`).toBe(true);
+      }
+      await sharePage.setViewportSize(size);
       await expect(sharePage.locator("#scanner-save-copy-btn")).toHaveCount(0);
       await expect(sharePage.locator("#scanner-add-folder-btn")).toHaveCount(0);
       await expect(sharePage.locator("#scanner-new-scan-btn")).toHaveCount(0);

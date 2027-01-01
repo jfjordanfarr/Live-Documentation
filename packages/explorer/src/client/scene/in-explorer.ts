@@ -154,7 +154,7 @@ export function sceneInExplorer(around: Around): InExplorer {
   };
   /** Gives the page back to the views it has. `again`: only until the scene is there anew, and what stands in its place meanwhile stays. */
   const leave = (again = false): void => {
-    mark(false); const early = coming && !again; if (!again) { button.removeAttribute("aria-busy"); still?.remove(); still = null; came(); } if (!open) { if (early) { around.went(false); around.changed(); } return; } stand = standOf((open.api as { eye: Eye }).eye); ({ day, kept } = open.place()); const mine = open; open = null;
+    mark(false); const early = !again && (coming || still !== null); if (!again) { button.removeAttribute("aria-busy"); still?.remove(); still = null; came(); } if (!open) { if (early) { around.went(false); around.changed(); } return; } stand = standOf((open.api as { eye: Eye }).eye); ({ day, kept } = open.place()); const mine = open; open = null;
     session?.abort(); mine.close(); places.replaceChildren(); place.insertBefore(map, after); around.went(false); left = around.at(); around.changed();
   };
   const failed = (error: unknown): void => { still?.remove(); still = null; if (coming) { came(); around.went(false); } button.title = error instanceof Error ? error.message : String(error); };

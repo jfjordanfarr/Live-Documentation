@@ -1357,6 +1357,21 @@ html[data-ground="light"] #scanner-save-copy-btn {
     white-space: nowrap;
 }
 
+/* Beside the Knowledge Center and the count there is room for its words only on a wide page; on others its icon says them when it is pointed at. */
+@media (min-width: 981px) and (max-width: 1419px) {
+    .scanner-explorer-bar--topbar .scanner-bar-provenance--compact[data-provenance="read-only"] {
+        position: relative;
+        padding: 0 8px;
+    }
+    .scanner-explorer-bar--topbar .scanner-bar-provenance--compact[data-provenance="read-only"] span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
 .scanner-bar-provenance .scanner-icon {
     width: 14px;
     height: 14px;
