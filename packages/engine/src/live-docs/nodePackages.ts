@@ -188,8 +188,8 @@ async function fileOf(name: string, part: string, folder: string, root: string, 
   return offers(manifest, part) ? toWorkspaceRelativePath(path.join(folder, "package.json"), root) : undefined;
 }
 
-/** Whether a manifest says that its package has something under a part of its name, be the file there or not. */
+/** Whether a manifest says that its package has something under a part of its name, be the file there or not. Without `exports` it speaks of the package as a whole alone: what lies under it is there or missing. */
 function offers(manifest: Manifest, part: string): boolean {
   if (manifest.exports !== undefined && manifest.exports !== null) return packageModules(manifest, part).length > 0;
-  return part !== "." || ["main", "module", "types"].some(key => typeof manifest[key] === "string" && manifest[key] !== "");
+  return part === "." && ["main", "module", "types"].some(key => typeof manifest[key] === "string" && manifest[key] !== "");
 }

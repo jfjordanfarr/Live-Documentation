@@ -411,6 +411,9 @@ const SQL_STATEMENT_STARTS: ReadonlySet<string> = new Set([
   "DEALLOCATE", "GOTO", "WAITFOR", "USE", "GRANT", "DENY", "REVOKE"
 ]);
 
+/** The words that begin a statement which names its own tables, so that what follows is no part of a string's being run before it; `ELSE` and `END` are also those of a `CASE` in the string. */
+const SQL_STATEMENTS_WITH_SOURCES: ReadonlySet<string> = new Set(["SELECT", "INSERT", "UPDATE", "DELETE", "MERGE", "FROM", "CREATE", "ALTER", "BEGIN", "DECLARE"]);
+
 /**
  * The schemas that hold the database engine's own catalog: SQL Server's
  * `sys` and `INFORMATION_SCHEMA` (the SQL standard's, which MySQL and
@@ -991,6 +994,8 @@ function readSqlTokens(allTokens: SqlToken[], place: SqlPlace, into: SqlReading)
     let inBody = false;
     /** The schema of the module the batch defines, which its one-part names bind by; a string it executes is a batch of its own. */
     let moduleSchema: string | undefined;
+    /** Whether the statement runs a string, as `EXECUTE IMMEDIATE …` and `OPEN c FOR …` do: its `USING` hands over values. */
+    let runsText = false;
     const refer = (verb: string, parts: string[], at: number, target: boolean): void => {
       const last = parts[parts.length - 1];
       if (last.startsWith("#")) return;
@@ -1014,6 +1019,8 @@ function readSqlTokens(allTokens: SqlToken[], place: SqlPlace, into: SqlReading)
       if (token.kind !== "word" && token.kind !== "name") continue;
       const word = token.kind === "word" ? token.value.toUpperCase() : "";
       const previous = tokens[index - 1];
+      if (word === "EXECUTE" || word === "OPEN") runsText = true;
+      else if (SQL_STATEMENTS_WITH_SOURCES.has(word)) runsText = false;
 
       if (word === "CREATE") {
         let at = index + 1;
@@ -1113,7 +1120,7 @@ function readSqlTokens(allTokens: SqlToken[], place: SqlPlace, into: SqlReading)
       } else if (word === "FROM" && (isWord(previous, "DISTINCT") || fromOfAFunction(tokens, index))) {
         // `IS [NOT] DISTINCT FROM x` compares; `TRIM(' ' FROM x)`, `EXTRACT(YEAR FROM x)` and their kin take a value.
         continue;
-      } else if (word === "FROM" || word === "JOIN" || word === "APPLY" || (word === "USING" && !isWord(tokens[at + 1], "INDEX"))) {
+      } else if (word === "FROM" || word === "JOIN" || word === "APPLY" || (word === "USING" && !runsText && !isWord(tokens[at + 1], "INDEX"))) {
         const sources = tableSources(tokens, at, word === "FROM");
         for (const source of sources) {
           if (source.parts) refer(word, source.parts, source.after, false);
@@ -1427,7 +1434,7 @@ export function sqlStringObjects(
       reference.name.linked
     );
     if (declared.length === 0 || filtered.noCompatible) {
-      if (declared.length === 0 && isEngineOwn(sqlNameParts(reference.raw))) continue;
+      if (declared.length === 0 && isEngineOwn(sqlNameParts(reference.raw), provider)) continue;
       const kind = sqlKeptKind(reference.verb);
       const before = objects.kinds.get(reference.raw);
       objects.kinds.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import path from "./enginePath";
 import type { FileHost, FolderEntries } from "./workspaceFiles";
-import { compileGlobPatterns, expandGlobBraces, matchesAnyGlob, matchGlobPattern, walkWorkspace } from "./workspaceWalk";
+import { compileGlobPatterns, expandGlobBraces, globOf, matchesAnyGlob, matchGlobPattern, walkWorkspace } from "./workspaceWalk";
 
 /** Builds a pure in-memory {@link FileHost} over a folder table and records every folder asked of `entries()`. */
 function memoryHost(
@@ -30,6 +30,13 @@ function memoryHost(
 }
 
 describe("in-memory glob matching", () => {
+  it("makes of a path the pattern that means it alone, whatever letters are in it", () => {
+    for (const name of ["app/(shop)/[id]/page.tsx", "app/{a,b}.ts", "what?.md", "a*b/[[...all]]/x.ts", "plain/file.ts", "odd[{]/x"]) {
+      expect(matchGlobPattern(name, globOf(name)), name).toBe(true); expect(matchGlobPattern(name.replace(/[a-z]/u, "z"), globOf(name)), name).toBe(false);
+    }
+    expect(matchGlobPattern("app/a.ts", globOf("app/{a,b}.ts"))).toBe(false); expect(matchGlobPattern("ab", globOf("a*b"))).toBe(false); expect(matchGlobPattern("app/i/x", `${globOf("app/[id]")}/**/*`)).toBe(false); expect(matchGlobPattern("app/[id]/x/y.ts", `${globOf("app/[id]")}/**/*`)).toBe(true);
+  });
+
   it("expands simple, chained and nested brace groups while leaving single-item or unclosed braces literal", () => {
     expect(expandGlobBraces("src/**/*.{ts,tsx}")).toEqual(["src/**/*.ts", "src/**/*.tsx"]);
     expect(expandGlobBraces("{a,b}/{c,d}.ts")).toEqual(["a/c.ts", "a/d.ts", "b/c.ts", "b/d.ts"]);

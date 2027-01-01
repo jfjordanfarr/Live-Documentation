@@ -37,10 +37,13 @@ describe("buildScene", () => {
     const scanned = shapeOf({ "glob/lib.rs": 500, "glob/new.rs": 100, "main.rs": 200 }, [["main.rs", "glob/lib.rs"], ["main.rs", "glob/new.rs"]]);
     const builder = new SequenceBuilder({ lens: { key: "0123456789abcdef", generator: { version: "0.0.0", code: null, commit: null, modified: null }, configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG }, source: { system: "git", root: ".", branch: "main", head: "c1", shallow: false, knowledgeBegins: "c0", sampling: { rule: "every-commit" }, authors: true } }, day(0), first); builder.add(day(1), second, { renamed: [], modified: [] });
     const packed = await writeHistoryPack(packInputOfSequence(builder.finish())); if (!packed.ok) throw new Error(packed.reason);
-    const data = await buildScene({ graph: graphOfShape(scanned), board: { text: BOARD, path: "board.md" }, history: packed.value }), paths = data.paths!, name = (places: number[]): string[] => places.map(i => paths[i]), last = data.days!.at(-1)!;
+    // The new file is a manifest that asks for a package, which hangs under its building on that day.
+    type File = (typeof graph.files)[string]; const graph = graphOfShape(scanned), made = graph.files["glob/new.rs"]; made.symbols = [{ name: "glob", kind: "package" } as File["symbols"][number]]; made.edges.push({ label: "memchr@2", kind: "import" } as File["edges"][number]);
+    const data = await buildScene({ graph, board: { text: BOARD, path: "board.md" }, history: packed.value }), paths = data.paths!, name = (places: number[]): string[] => places.map(i => paths[i]), last = data.days!.at(-1)!;
     // The one that came and went between the last day and the scan was never there as far as the days can tell.
     expect(name(last.came)).toEqual(["glob/new.rs"]); expect(name(last.left)).toEqual([]);
     expect(Object.fromEntries(last.uses.map(([at, ...to]) => [paths[at], name(to)]))).toEqual({ "main.rs": ["glob/lib.rs", "glob/new.rs"], "glob/new.rs": [] });
     expect(data.files.map(([path]) => path)).toContain("glob/new.rs");
+    expect(data.packages).toEqual(["memchr"]);
   });
 });

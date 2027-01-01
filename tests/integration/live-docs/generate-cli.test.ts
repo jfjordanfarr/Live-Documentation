@@ -104,6 +104,8 @@ beforeAll(async () => {
   fs.mkdirSync(path.join(at.bare, "sub"));
   fs.writeFileSync(path.join(at.bare, "top.ts"), "export const top = 0;\n", "utf8");
   fs.writeFileSync(path.join(at.bare, "sub", "c.ts"), "export const c = 3;\n", "utf8");
+  fs.mkdirSync(path.join(at.bare, "app", "(shop)", "[id]"), { recursive: true });
+  for (const file of ["app/(shop)/[id]/page.ts", "app/{a,b}.ts"]) fs.writeFileSync(path.join(at.bare, file), "export {};\n", "utf8");
   // Kinds of file no reader reads, as a .NET Framework repository holds them, in any case, beside a picture, which has
   // nothing to read, and a solution, which the solution reader reads since the .NET reader joined (2026-11-21).
   at.unsupported = makeWorkspace({});
@@ -183,7 +185,7 @@ beforeAll(async () => {
     recordNpm("npm in another repository", at.other, "live-documentation:generate", ["--dry-run"]),
     recordNpm("npm in a folder of another repository", path.join(at.other, "src", "deep"), "live-documentation:generate", ["--dry-run"]),
     recordNpm("npm in a folder with no configuration above", path.join(at.bare, "sub"), "live-documentation:generate", ["--dry-run"]),
-    ...[".", "sub", "nothing/**", ".."].map((named) => recordNpm(`npm, given ${named}`, at.bare, "live-documentation:generate", [named, "--dry-run"])),
+    ...[".", "sub", "nothing/**", "..", "sub top.ts", "sub .", "app/(shop)/[id] app/{a,b}.ts"].map((named) => recordNpm(`npm, given ${named}`, at.bare, "live-documentation:generate", [...named.split(" "), "--dry-run"])),
     ...commands.flatMap(([, script]) => ["--help", "-h", "--no-such-option"].map((flag) => record(`${script} ${flag}`, script, [flag])))
   ];
   await inPool(jobs, WIDTH);
@@ -250,8 +252,7 @@ describe("the folder a person runs a command from", () => {
 
 describe("a folder given to the scan without an option", () => {
   it("is all there is in it, and one outside the workspace is refused with the option that takes it", () => {
-    expect(ran("npm, given .").stdout).toContain("Processed 2 file(s) (dry-run)");
-    expect(ran("npm, given sub").stdout).toContain("Processed 1 file(s) (dry-run)");
+    for (const [named, files] of [[".", 4], ["sub", 1], ["sub top.ts", 2], ["sub .", 4], ["app/(shop)/[id] app/{a,b}.ts", 2]] as const) expect(ran(`npm, given ${named}`).stdout, named).toContain(`Processed ${files} file(s) (dry-run)`);
     const outside = ran("npm, given ..");
     expect(outside.status).toBe(1);
     expect(outside.stderr).toContain(`.. is a folder outside ${at.bare}. To scan it: --workspace ..`);

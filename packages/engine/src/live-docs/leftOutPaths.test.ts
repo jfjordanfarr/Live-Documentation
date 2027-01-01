@@ -123,6 +123,13 @@ describe("the rule every reader's answer passes", () => {
     expect(result.dependencies).toEqual([1, 2, 3].map(() => ({ specifier: LEFT_OUT_LABEL, symbols: [], kind: "import", leftOut: true })));
   });
 
+  it("takes a notice of several places that were looked at, of which one is left out, though its name holds a space", () => {
+    const notice = { reason: "paths no file in the workspace holds", subject: "Project Falcon.rst", path: "Project Falcon.rst\nProject Falcon.md\nProject Falcon.txt" };
+    const ask = (rule: string) => withholdLeftOutPaths({ symbols: [], dependencies: [], notices: [notice] }, "docs/index.rst", rules(rule));
+    expect(ask("docs/Project Falcon.md\n").notices ?? []).toEqual([]);
+    expect(ask("docs/Project Eagle.md\n").notices).toEqual([notice]);
+  });
+
   it("changes nothing where nothing might be left out, or where the scan has no rules to ask", () => {
     const analysis: SourceAnalysisResult = { symbols: [], dependencies: [dependency("./missing")] };
     expect(withholdLeftOutPaths(analysis, "src/entry.ts", isLeftOut)).toBe(analysis);

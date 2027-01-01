@@ -112,7 +112,7 @@ async function historyOf(bytes: Uint8Array, today: LiveDocGraph, most: number | 
     for (const at of fresh) last.uses.set(at, there(at)); for (const at of gone) last.uses.delete(at);
     const came = new Set(last.came), left = new Set(last.left); for (const at of fresh) if (!left.delete(at)) came.add(at); for (const at of gone) if (!came.delete(at)) left.add(at);
     last.came = [...came]; last.left = [...left]; last.changed = last.changed.filter(at => !other.has(at)); for (const at of gone) last.stirs.delete(at);
-    const told = names.at(-1)!; told.changed = [...told.changed.filter(([at]) => !other.has(at)), ...fresh.map((at): [string, Named] => [at, namedIn(today.files[at])]), ...gone.map((at): [string, null] => [at, null])];
+    const told = named.at(-1)!; told.changed = [...told.changed.filter(([at]) => !other.has(at)), ...fresh.map((at): [string, Named] => [at, namedIn(today.files[at])]), ...gone.map((at): [string, null] => [at, null])];
   }
   // Today's scan knows more of what is there now than the history does: its names, its packages, and what was left unread.
   for (const [at, one] of Object.entries(today.files)) if (Object.hasOwn(ever, at)) ever[at] = { ...one, outbound: ever[at].outbound, inbound: ever[at].inbound };
