@@ -10,9 +10,10 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { tellPath, type ToldStory } from "@live-documentation/engine/live-docs/story";
 
 import type { NestedRepository } from "../../nested-repos";
+import { iconButton } from "../../panels/icon-button";
 import { readStoredWorldTheme, shownWorldTheme, syncWorldSky, WorldMapController, WORLD_THEME_STORAGE_KEY, type BoardLight, type InsideView, type OpenedDoor, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
-import { buildWorldModel, type WorldFocus, type WorldSlice } from "./model";
+import { buildWorldModel, type WorldFocus, type WorldModel, type WorldSlice } from "./model";
 import type { FloorSeen } from "./projection";
 
 export { countPinsByPiece, type InsideView, type OpenedDoor, type OpenedThing, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
@@ -180,6 +181,17 @@ function rememberOffer(root: HTMLElement, door: OpenedDoor, returning: () => boo
   };
 }
 
+/** The button that opens what the board's author wrote, with how much is on the board in its tooltip. */
+function boardBook({ title, pieces, regions, crossings }: WorldModel, path: string, read: () => void): HTMLButtonElement {
+  const many = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
+  const book = iconButton(`Read ${title}`, '<path d="M12 6C9 4 6 4 2 4v15q5 0 10 2q5-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>');
+  book.title = `Read ${title} · ${[many(pieces.length, "system"), ...regions.length ? [many(regions.length, "region")] : [], ...crossings.length ? [many(crossings.length, "crossing")] : []].join(", ")}`;
+  book.dataset.docPath = path;
+  book.className = "frame-board-book";
+  book.addEventListener("click", read);
+  return book;
+}
+
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const { root, graph, board, rootName, nestedRepositories, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onNearer, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, onPoint, onLast, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
@@ -205,6 +217,10 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   }
   const joined = deriveBoardGraph(parsed, graph, board.path, options.sampleRoots);
   const model = buildWorldModel(parsed, joined, graph, nestedRepositories);
+  // What the author wrote belongs to the board and not to this map: its button is there from the start, also where the page opens
+  // on the one scene and this map is never drawn. Made when the map was first drawn, it was missing there (January 1, 2027).
+  const book = onReadBoard ? boardBook(model, board.path, onReadBoard) : null;
+  onBoardBook?.(book);
   const drawnDoorKeys = new Set(
     model.roads
       .filter((road) => road.kind === "call" && road.door?.name)
@@ -267,8 +283,9 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   const displayState = (): WorldMapOptions["initialState"] => ({ ...pendingState, connections: pendingState?.connections ?? ownConnections });
   const render = (): void => {
     if (!controller) {
+      onBoardBook?.(book);
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onBoardBook, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onNearer, onApproach: options.onApproach, leftJustNow: options.leftJustNow,
+        model, graph, book: { button: book, inBar: onBoardBook !== undefined }, onToggleAppearance, onThemeChange, onOpenFile, onOpenDirectory, onOpenReference, onOpenThing, onNearer, onApproach: options.onApproach, leftJustNow: options.leftJustNow,
         onOpenDoor: onOpenDoor && (door => {
           returnToOffer = rememberOffer(root, door, options.rememberHistoryEntry(), options.landed);
           onOpenDoor(door);
@@ -292,6 +309,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     render,
     dispose: () => {
       controller?.dispose();
+      onBoardBook?.(null);
       returnToOffer = undefined;
       controller = null;
       rendered = false;

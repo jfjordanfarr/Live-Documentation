@@ -38,6 +38,8 @@ export interface Score { notes: Note[]; rings: Ring[]; /** When each change begi
 const log2 = Math.log2, MINUTE = 60_000;
 /** From how many files on those that share a tongue are struck together, and from how many a change is a large one, that one hears coming. */
 const SHARED = 10;
+/** How many beats ago a figure may have been heard, or how many changes ago where each comes by itself, for its return to be told. In 23 histories work comes back to the same files soon more often than chance has it, at every scale alike, and less and less with distance: AI-Agent-Workspace/AgentSessionHistory/2027/01/2027-01-01/Research/echoes/README.md. */
+export const LATELY = 8;
 /** From how many files on a change is a large one. */
 export const LARGE = 40;
 /** How far a note is drawn into the pulse, how far the pulse gives way to the notes, and the range it may have: a note as short as an ear can follow, and one that still belongs to the last. */
@@ -52,7 +54,7 @@ export interface Time { pace: number; pulse: number; along: number }
 /** Writes the changes down as notes in time. */
 export function cadence(moments: readonly Moment[], toneIn: (file: number, change: number) => Tone | null, ties: readonly Pair[], lowest: number, { pace, pulse: DRAWN, along }: Time, /** The pulse it begins in. */ begun = 0.21, /** The figures in each change, those heard most often first. */ figuresIn: (change: number) => readonly Figure[] = () => []): Score {
   const score: Score = { notes: [], rings: [], starts: [], ends: [], length: 0, pulse: [] }, kin = new Map<number, Map<number, number>>(), join = (a: number, b: number, much: number): void => { (kin.get(a) ?? kin.set(a, new Map()).get(a)!).set(b, much); }; for (const [a, b, much] of ties) { join(a, b, much); join(b, a, much); }
-  const tied = (a: number, b: number): number => kin.get(a)?.get(b) ?? 0, hertz = (pitch: number): number => lowest * 2 ** pitch; let now = 0.6, pulse = begun, sung = 0;
+  const tied = (a: number, b: number): number => kin.get(a)?.get(b) ?? 0, hertz = (pitch: number): number => lowest * 2 ** pitch; let now = 0.6, pulse = begun, sung = 0; const cameAt = new Map<number, number>();
   moments.forEach((moment, k) => {
     const toneOf = (file: number): Tone | null => toneIn(file, k);
     const left: { file: number; files: number[]; how: Fate; tone: Tone }[] = [], taken = new Set<number>(); for (const [how, list] of [["left", moment.left], ["came", moment.came], ["changed", moment.changed]] as const) for (const file of list) { const tone = toneOf(file); if (tone && !taken.has(file)) { taken.add(file); left.push({ file, files: [file], how, tone }); } }
@@ -69,9 +71,9 @@ export function cadence(moments: readonly Moment[], toneIn: (file: number, chang
     // A figure has its own rhythm, in whole pulses, and is over sooner where there are many.
     const start = now; let at = now; const times = gaps.map((gap, i) => { if (!i) return at; if (i < notes) return at += beats[i] * beat; if (i === notes) return at += BREATH * beat; const free = gap * each; if (free > QUICK * 0.55) { const beats = Math.max(1, Math.round(free / pulse)), step = pulse * beats; pulse = Math.max(QUICK, Math.min(SLOW, pulse + YIELDS * (free / beats - pulse))); at += free + DRAWN * (step - free); } else at += free; return at; });
     const crowd = 1 / Math.sqrt(Math.max(1, n / Math.max(0.5, at - start) / 7)), stirred = new Map<number, { much: number; at: number }>();
-    // Each figure is said again as soon as it is over, as an echo.
-    const again = figured.map((list, f) => { const from = figured.slice(0, f).reduce((sum, one) => sum + one.length, 0); return { from, until: from + list.length, long: times[from + list.length - 1] - times[from] + beat }; });
-    way.forEach(({ files, how, tone }, i) => { const own = i < notes ? again.find(one => i < one.until) : undefined; score.notes.push({ at: times[i], hertz: hertz(tone.pitch), voice: tone.voice, loud: tone.loud * crowd, side: tone.side, how, files, ...(own && own.until - own.from > 1 ? { sung: sung + again.indexOf(own), again: own.long } : {}) }); for (const file of files) { const others = kin.get(file); if (others) for (const [other, much] of others) { if (taken.has(other)) continue; const one = stirred.get(other), more = tone.loud * much / Math.sqrt(others.size); if (one) one.much += more; else stirred.set(other, { much: more, at: times[i] }); } } });
+    // A figure of which half or more was here in the last few changes is said again as soon as it is over, as an echo.
+    const again = figured.map((list, f) => { const from = figured.slice(0, f).reduce((sum, one) => sum + one.length, 0); return { from, until: from + list.length, long: times[from + list.length - 1] - times[from] + beat, back: 2 * list.filter(({ files: [file] }) => k - (cameAt.get(file) ?? -Infinity) <= LATELY).length >= list.length }; }); for (const file of taken) cameAt.set(file, k);
+    way.forEach(({ files, how, tone }, i) => { const own = i < notes ? again.find(one => i < one.until) : undefined; score.notes.push({ at: times[i], hertz: hertz(tone.pitch), voice: tone.voice, loud: tone.loud * crowd, side: tone.side, how, files, ...(own && own.until - own.from > 1 ? { sung: sung + again.indexOf(own), ...(own.back ? { again: own.long } : {}) } : {}) }); for (const file of files) { const others = kin.get(file); if (others) for (const [other, much] of others) { if (taken.has(other)) continue; const one = stirred.get(other), more = tone.loud * much / Math.sqrt(others.size); if (one) one.much += more; else stirred.set(other, { much: more, at: times[i] }); } } });
     sung += figured.length;
     // What is tied to them rings along: the few that are stirred most.
     if (along) for (const [file, { much, at: first }] of [...stirred].sort((a, b) => b[1].much - a[1].much).slice(0, 7)) { const tone = toneOf(file); if (tone) score.rings.push({ at: first + 0.05, rise: 0.35, hertz: hertz(tone.pitch), loud: Math.min(1, 1.5 * much) * along, long: 2.4 + Math.min(3, at - start), side: tone.side, files: [file] }); }

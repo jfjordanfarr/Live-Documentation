@@ -41,7 +41,13 @@ const late = (swing: number): number => 0.5 + swing / 6;
 /** A place in pulses with the second of every two moved back. */
 const swung = (pulse: number, swing: number): number => pulse % 2 ? pulse - 1 + 2 * late(swing) : pulse;
 
-/** Puts every change at its place on the calendar. `times` are in the order in which they are told; a bar in which nothing was done is a bar of silence, and many such in a row are one. */
+/**
+ * How many silent bars stand for so many in a row in which nothing was done: one for one, and one more for every fourfold. Until January 1, 2027
+ * any number of them was one, and in BugNET a year and a half without work was a shorter pause than four months of it.
+ */
+export const restsFor = (empty: number): number => empty < 1 ? 0 : 1 + Math.round(Math.log2(empty) / 2);
+
+/** Puts every change at its place on the calendar. `times` are in the order in which they are told; a bar in which nothing was done is a bar of silence, and many such in a row are as many as restsFor says. */
 export function layOut(times: readonly number[], pace: Pace, swing: number): Laid {
   // A day is called by what most of it is: one that begins at ten in the evening is the next one.
   const ends = nightOf(times), night = ends < 12 ? ends : ends - 24, ofDay = times.map(t => ((t - night * HOUR) % DAY + DAY) % DAY), sorted = Float64Array.from(ofDay).sort(), n = times.length;
@@ -59,7 +65,7 @@ export function layOut(times: readonly number[], pace: Pace, swing: number): Lai
   times.forEach((t, i) => {
     latest = Math.max(latest, t); const own = latest === t ? ofDay[i] : ((latest - night * HOUR) % DAY + DAY) % DAY, day = Math.round((latest - night * HOUR - own) / DAY), way = ways.get(day) ?? ways.set(day, barOf(day)).get(day)!, long = way.beat * way.groups.reduce((a, b) => a + b, 0);
     if (way.bar !== here) {
-      const before = bars.at(-1); if (before) at = before.at + before.long; const gap = here === null ? 0 : way.bar - here; if (before && gap > (pace === "weeks" ? 7 : 1)) { bars.push({ ...before, at }); at += before.long; }
+      const before = bars.at(-1); if (before) at = before.at + before.long; const gap = here === null ? 0 : way.bar - here; if (before) for (let rest = restsFor(gap / (pace === "weeks" ? 7 : 1) - 1); rest > 0; rest--) { bars.push({ ...before, at }); at += before.long; }
       if (way.phrase !== phrase) { if (phrases.length) phrases.at(-1)!.end = at; phrases.push({ from: i, until: i, at, end: at }); phrase = way.phrase; } bars.push({ at, long, groups: way.groups, beat: way.beat }); here = way.bar;
     }
     const inDay = by(own), pulse = pace === "days" ? swung(Math.min(15, Math.floor(16 * inDay)), swing) : pace === "weeks" ? way.begins + (inDay < 0.5 ? 0 : 3 * late(swing)) : pace === "months" ? way.begins + swung(QUARTER[weekdayOf(day)], swing) : way.begins + swung(Math.min(5, Math.floor((monthOf(day)[1] - 1) / 5.2)), swing);

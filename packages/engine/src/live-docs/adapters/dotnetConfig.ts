@@ -120,6 +120,12 @@ function wcfContractsCompatible(clientContracts: readonly string[], listenerCont
   return clientContracts.some((contract) => listenerContracts.includes(contract));
 }
 
+/**
+ * An address without what may be a secret in it: a user and a password before the host, and everything from the question mark on,
+ * where keys are put. A scan travels; a board's own links are refused for the same. Who listens where is told by the rest.
+ */
+export const withoutSecrets = (address: string): string => address.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/iu, "$1").replace(/[?#].*$/su, "");
+
 function absoluteAddress(address: string, base: string | undefined): string | undefined {
   if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) {
     return address;
@@ -180,7 +186,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       if (element.name === "system.serviceModel") bindings.set(element, customSchemes(element));
       if (element.name === "service") {
         const bases = section(element, "host", "baseAddresses", "add").map(item => attribute(item, "baseAddress"));
-        serviceBases.set(element, bases.filter((base): base is string => Boolean(base)));
+        serviceBases.set(element, bases.filter((base): base is string => Boolean(base)).map(withoutSecrets));
       }
     }
 
@@ -210,7 +216,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
         }
         case "endpoint": {
           const name     = attribute(element, "name");
-          const address  = attribute(element, "address");
+          const written  = attribute(element, "address"), address = written === undefined ? undefined : withoutSecrets(written);
           const binding  = attribute(element, "binding")?.trim() || undefined;
           const contract = attribute(element, "contract");
           const model    = xmlAncestor(element, "system.serviceModel");

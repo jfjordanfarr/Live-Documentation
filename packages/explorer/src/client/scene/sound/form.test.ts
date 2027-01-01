@@ -24,8 +24,8 @@ describe("a long history told in little time", () => {
   it("begins each day no later than its first change, and the days in their order", () => {
     const { slices, score } = written(); expect(slices).toHaveLength(40); for (let i = 1; i < slices.length; i++) expect(slices[i]).toBeGreaterThanOrEqual(slices[i - 1]); expect(slices[0]).toBeLessThanOrEqual(score.notes[0].at); expect(slices.every(Number.isFinite)).toBe(true);
   });
-  it("has a month for a phrase, and passes over a long time in which nothing was done in one bar", () => {
-    const { score, slices } = written(); expect(score.starts.length).toBeGreaterThanOrEqual(3); expect(score.starts.length).toBeLessThanOrEqual(5); expect(slices[20] - slices[19]).toBeLessThan(3 * 2.9);
+  it("has a month for a phrase, and passes over a long time in which nothing was done in a few bars", () => {
+    const { score, slices } = written(); expect(score.starts.length).toBeGreaterThanOrEqual(3); expect(score.starts.length).toBeLessThanOrEqual(5); expect(slices[20] - slices[19]).toBeGreaterThan(2.9); expect(slices[20] - slices[19]).toBeLessThan(5 * 2.9);
   });
   it("strikes what was done on a Monday where a bar begins, and lets it be felt", () => {
     const monday = Date.UTC(2026, 0, 5), moments = Array.from({ length: 60 }, (_, d): Moment => ({ at: monday + d * 24 * HOUR + 10 * HOUR, came: [], changed: [d % 7], left: [] })), { score } = written({ moments, slices: moments.map((_, k) => [k]), houseOf: () => 0, houses: 1 }), on = (weekday: number): number[] => score.notes.filter(({ files }) => files[0] === weekday).map(({ loud }) => loud / toneIn(weekday).loud), mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length;

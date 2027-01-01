@@ -82,6 +82,18 @@ describe("dotnetConfigAdapter", () => {
     ]);
   });
 
+  it("keeps no password and no key that stands in an address", async () => {
+    const configPath = path.join(workspaceRoot, "Web.config");
+    await fs.writeFile(configPath, [
+      "<configuration><system.serviceModel><client>",
+      "  <endpoint name=\"Hub\" address=\"https://caller:secret-one@hub.example.test/Hub.svc?code=secret-two#secret-three\" contract=\"IHub\" />",
+      "</client><services><service name=\"Own\"><host><baseAddresses><add baseAddress=\"http://own:secret-four@own.example.test:8080/\" /></baseAddresses></host>",
+      "  <endpoint address=\"Own.svc\" binding=\"basicHttpBinding\" contract=\"IOwn\" /></service></services></system.serviceModel></configuration>"
+    ].join("\n"), "utf8");
+    const all = JSON.stringify(await dotnetConfigAdapter.analyze({ absolutePath: configPath, workspaceRoot }));
+    expect(all).not.toContain("secret"); expect(all).toContain("https://hub.example.test/Hub.svc"); expect(all).toContain("http://own.example.test:8080/Own.svc");
+  });
+
   it("joins a relative service address to the host's base address", async () => {
     const configPath = path.join(workspaceRoot, "App.config");
     await fs.writeFile(configPath, [
@@ -159,13 +171,13 @@ describe("dotnetConfigAdapter", () => {
       "    <x:add key=\"Prefixed\" value=\"1\" />",
       "  </appSettings>",
       "  <system.serviceModel><client>",
-      "    <endpoint name=\"Search\" address=\"http://search.example/find?a=1&amp;b=2\" contract=\"ISearch\" />",
+      "    <endpoint name=\"Search\" address=\"http://search.example/find/a&amp;b\" contract=\"ISearch\" />",
       "  </client></system.serviceModel>",
       "</configuration>"
     ].join("\n"), "utf8");
     const result = await dotnetConfigAdapter.analyze({ absolutePath: configPath, workspaceRoot });
     expect(result?.symbols.map((symbol) => `${symbol.kind} ${symbol.name}`)).toEqual(["setting Rule", "setting After.Rule", "setting Script", "endpoint Search"]);
-    expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["http://search.example/find?a=1&b=2"]);
+    expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["http://search.example/find/a&b"]);
   });
 
   // Microsoft's WCF samples: each sample's configuration names `Microsoft.ServiceModel.Samples.ICalculator`, which 24

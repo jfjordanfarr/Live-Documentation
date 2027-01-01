@@ -379,7 +379,13 @@ export function renderHistoryRow(
   const { head } = history;
   const window = head.window ? (head.window.rule === "last" ? `, last ${Number(head.window.count)}` : `, since ${escapeHtml(head.window.since)}`) : "";
   const truncated = head.source.shallow ? "; shallow clone" : "";
-  return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
+  return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(stepsOf(head))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
+}
+
+/** How many steps a history has, and of what: read once a month it does not hold every commit, and the number says so. */
+export function stepsOf({ commits, source: { sampling } }: { commits: number; source: { sampling: { rule: string; n?: number } } }): string {
+  if (sampling.rule === "daily" || sampling.rule === "weekly" || sampling.rule === "monthly") return plural(commits, `${sampling.rule} sample`);
+  return sampling.rule === "tags" ? plural(commits, "tagged commit") : sampling.rule === "every-nth" && sampling.n ? `${plural(commits, "commit")}, one in ${sampling.n}` : plural(commits, "commit");
 }
 
 /** Format Knowledge Center facts inside the shared untrusted quoted-data envelope for AI agents. */

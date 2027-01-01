@@ -102,6 +102,18 @@ async function historyOf(bytes: Uint8Array, today: LiveDocGraph, most: number | 
   for (const [at, path] of calledBefore) was.push([at, days.length, path]);
   // A lock file knows folders by the names they had; here they have those of the end.
   const read = folder === undefined ? { locks: asks.map(() => null), unread: [] } : await locksAt(folder, asks), named = names.map(({ changed, homes }, k): NamedDay => ({ changed, lock: atTheEnd(read.locks[k], homes) }));
+  // A scan may be newer than the history beside it. What it holds and the last day does not comes on that day, and what it holds no
+  // more goes: otherwise a file that the search finds and the 2D map shows has no place here, and nobody is told (January 1, 2027).
+  const last = days.at(-1)!, fresh = Object.keys(today.files).filter(at => !Object.hasOwn(before, at)), gone = Object.keys(before).filter(at => !Object.hasOwn(today.files, at)), other = new Set([...fresh, ...gone]);
+  if (other.size) {
+    const there = (at: string): string[] => [...new Set(today.files[at].outbound)].filter(to => to !== at && Object.hasOwn(today.files, to));
+    for (const at of fresh) { const known = Object.hasOwn(ever, at) ? ever[at] : undefined; ever[at] = { ...today.files[at], outbound: [...new Set([...known?.outbound ?? [], ...there(at)])], inbound: [...new Set([...known?.inbound ?? [], ...today.files[at].inbound])] }; }
+    for (const [at, { outbound }] of Object.entries(today.files)) if (outbound.some(to => other.has(to)) || Object.hasOwn(before, at) && before[at].outbound.some(to => other.has(to))) { last.uses.set(at, there(at)); ever[at] = { ...ever[at], outbound: [...new Set([...ever[at].outbound, ...there(at)])] }; for (const to of there(at)) if (!ever[to].inbound.includes(at)) ever[to] = { ...ever[to], inbound: [...ever[to].inbound, at] }; }
+    for (const at of fresh) last.uses.set(at, there(at)); for (const at of gone) last.uses.delete(at);
+    const came = new Set(last.came), left = new Set(last.left); for (const at of fresh) if (!left.delete(at)) came.add(at); for (const at of gone) if (!came.delete(at)) left.add(at);
+    last.came = [...came]; last.left = [...left]; last.changed = last.changed.filter(at => !other.has(at)); for (const at of gone) last.stirs.delete(at);
+    const told = names.at(-1)!; told.changed = [...told.changed.filter(([at]) => !other.has(at)), ...fresh.map((at): [string, Named] => [at, namedIn(today.files[at])]), ...gone.map((at): [string, null] => [at, null])];
+  }
   // Today's scan knows more of what is there now than the history does: its names, its packages, and what was left unread.
   for (const [at, one] of Object.entries(today.files)) if (Object.hasOwn(ever, at)) ever[at] = { ...one, outbound: ever[at].outbound, inbound: ever[at].inbound };
   const paths = Object.keys(ever).sort(), place = new Map(paths.map((at, i) => [at, i])), short = (some: Iterable<string>): number[] => [...some].map(at => place.get(at)!), years = list[0][0].slice(0, 4) !== list.at(-1)![0].slice(0, 4);

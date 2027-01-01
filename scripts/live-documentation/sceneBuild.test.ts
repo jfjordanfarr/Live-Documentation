@@ -32,4 +32,15 @@ describe("buildScene", () => {
     // The library stands on the first day already.
     expect(data.systems.find(system => system.name === "glob")!.days!.map(({ room }) => room > 0.01)).toEqual([true, true, true]);
   });
+  it("gives a file that is newer than the history its place on the last day, and lets one go that is no more", async () => {
+    const first = shapeOf({ "glob/lib.rs": 500, "main.rs": 200 }, [["main.rs", "glob/lib.rs"]]), second = shapeOf({ "glob/lib.rs": 500, "glob/old.rs": 300, "main.rs": 200 }, [["main.rs", "glob/lib.rs"], ["main.rs", "glob/old.rs"]]);
+    const scanned = shapeOf({ "glob/lib.rs": 500, "glob/new.rs": 100, "main.rs": 200 }, [["main.rs", "glob/lib.rs"], ["main.rs", "glob/new.rs"]]);
+    const builder = new SequenceBuilder({ lens: { key: "0123456789abcdef", generator: { version: "0.0.0", code: null, commit: null, modified: null }, configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG }, source: { system: "git", root: ".", branch: "main", head: "c1", shallow: false, knowledgeBegins: "c0", sampling: { rule: "every-commit" }, authors: true } }, day(0), first); builder.add(day(1), second, { renamed: [], modified: [] });
+    const packed = await writeHistoryPack(packInputOfSequence(builder.finish())); if (!packed.ok) throw new Error(packed.reason);
+    const data = await buildScene({ graph: graphOfShape(scanned), board: { text: BOARD, path: "board.md" }, history: packed.value }), paths = data.paths!, name = (places: number[]): string[] => places.map(i => paths[i]), last = data.days!.at(-1)!;
+    // The one that came and went between the last day and the scan was never there as far as the days can tell.
+    expect(name(last.came)).toEqual(["glob/new.rs"]); expect(name(last.left)).toEqual([]);
+    expect(Object.fromEntries(last.uses.map(([at, ...to]) => [paths[at], name(to)]))).toEqual({ "main.rs": ["glob/lib.rs", "glob/new.rs"], "glob/new.rs": [] });
+    expect(data.files.map(([path]) => path)).toContain("glob/new.rs");
+  });
 });
